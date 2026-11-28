@@ -112,6 +112,5 @@
   "install.cmdHint": "<p class=\"hero-cmd-hint\">注意: <code>example.invalid</code> はプレースホルダーです。起動前に置き換えてください。</p>",
   "a11y.tablist": "システム画面",
   "js.themeOnLight": "ライトテーマを有効化しました",
-  "js.themeOnDark": "ダークテーマを有効化しました",
-  "hero.buttonDemo": "デモを申し込む"
+  "js.themeOnDark": "ダークテーマを有効化しました"
 }

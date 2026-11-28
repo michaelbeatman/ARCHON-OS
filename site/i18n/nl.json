@@ -62,7 +62,7 @@
   "install.interactive": "<h3>Interactieve installers</h3><p><code>setup.ps1</code> voor Windows, <code>install.sh</code> voor Linux/macOS of een gestructureerde onboarding-prompt voor je AI-codeeragent (<a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/INSTALL_AGENT.md\">INSTALL_AGENT.md</a>).</p>",
   "install.codeComment": "# open http://localhost:8501 in de browser",
   "why.title": "<h2 class=\"sec\">Waarom Archon OS?</h2>",
-  "why.text": "<strong>Gebouwd voor commerciële verantwoordelijkheid en AVG-conformiteit, niet voor speelgoeddemo's.</strong> In tegenstelling tot prompt-chaining-bibliotheken die kostenplafonds, data-egress en compliance-grenzen overlaten aan maatwerk-lijmcode, handhaaft Archon OS standaard fail-closed lokale Zero-Egress-routing, Atomic BudgetBank-reserveringen, WebAuthn-Passkey-goedkeuringen, EU AI Act-/GoBD-documentatie en SHA-256-auditsporen - op 3 geconsolideerde SQLite WAL-databases (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress staat standaard uit en moet met lokale modellen worden ingeschakeld. Zero-Egress is geïmplementeerd maar staat standaard uit en moet met lokale modellen worden ingeschakeld.",
+  "why.text": "<strong>Gebouwd voor verantwoordelijkheid en AVG-conformiteit, niet voor speelgoeddemo's.</strong> In tegenstelling tot prompt-chaining-bibliotheken die kostenplafonds, data-egress en compliance-grenzen overlaten aan maatwerk-lijmcode, handhaaft Archon OS standaard fail-closed lokale Zero-Egress-routing, Atomic BudgetBank-reserveringen, WebAuthn-Passkey-goedkeuringen, EU AI Act-/GoBD-documentatie en SHA-256-auditsporen - op 3 geconsolideerde SQLite WAL-databases (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress staat standaard uit en moet met lokale modellen worden ingeschakeld. Zero-Egress is geïmplementeerd maar staat standaard uit en moet met lokale modellen worden ingeschakeld.",
   "faq.title": "<h2 class=\"sec\">Veelgestelde vragen</h2>",
   "faq.what": "<h3>Wat is Archon OS?</h3><p>Archon OS is een self-hosted, MIT-gelicentieerd Agentic Operating System op basis van Hermes Agent. Het organiseert 71 gespecialiseerde AI-rollen in 8 domeinen met budgetreserveringen vóór uitvoering, lokale Zero-Egress-LLM-routing, WebAuthn-Passkey-goedkeuringen en een met SHA-256 hash-geketend auditlog.</p>",
   "faq.leaks": "<h3>Hoe voorkomt het lekken van gevoelige gegevens?</h3><p>OmniRoute handhaaft een fail-closed Zero-Egress-beleid: financiën, contracten, CRM, HR en AVG-workloads draaien uitsluitend op lokale modellen (Ollama of LM Studio) binnen een intern Docker-netwerk zonder internetroute. Fail-closed geldt pas na activatie; standaard staat het uit.</p>",
@@ -112,6 +112,5 @@
   "install.cmdHint": "<p class=\"hero-cmd-hint\">Let op: <code>example.invalid</code> is een plaatshouder – vervang vóór het starten.</p>",
   "a11y.tablist": "Systeemweergaven",
   "js.themeOnLight": "Licht thema ingeschakeld",
-  "js.themeOnDark": "Donker thema ingeschakeld",
-  "hero.buttonDemo": "Demo aanvragen"
+  "js.themeOnDark": "Donker thema ingeschakeld"
 }

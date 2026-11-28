@@ -62,7 +62,7 @@
   "install.interactive": "<h3>Instaladores interactivos</h3><p><code>setup.ps1</code> para Windows, <code>install.sh</code> para Linux/macOS o un prompt de onboarding estructurado para tu agente de codificación IA (<a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/INSTALL_AGENT.md\">INSTALL_AGENT.md</a>).</p>",
   "install.codeComment": "# abre http://localhost:8501",
   "why.title": "<h2 class=\"sec\">¿Por qué Archon OS?</h2>",
-  "why.text": "<strong>Creado para la responsabilidad comercial y el cumplimiento del RGPD, no para demos de juguete.</strong> A diferencia de las bibliotecas de encadenamiento de prompts que delegan los límites de coste, la salida de datos y las fronteras de cumplimiento a código ad hoc, Archon OS aplica de serie enrutamiento local Zero-Egress a prueba de fallos, reservas Atomic BudgetBank, aprobaciones con Passkey WebAuthn, documentación EU AI Act / GoBD y trazas de auditoría SHA-256 - sobre 3 bases de datos SQLite WAL consolidadas (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress está desactivado por defecto y debe activarse con modelos locales. Zero-Egress está implementado, pero se entrega desactivado y debe activarse con modelos locales.",
+  "why.text": "<strong>Creado para la responsabilidad y el cumplimiento del RGPD, no para demos de juguete.</strong> A diferencia de las bibliotecas de encadenamiento de prompts que delegan los límites de coste, la salida de datos y las fronteras de cumplimiento a código ad hoc, Archon OS aplica de serie enrutamiento local Zero-Egress a prueba de fallos, reservas Atomic BudgetBank, aprobaciones con Passkey WebAuthn, documentación EU AI Act / GoBD y trazas de auditoría SHA-256 - sobre 3 bases de datos SQLite WAL consolidadas (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress está desactivado por defecto y debe activarse con modelos locales. Zero-Egress está implementado, pero se entrega desactivado y debe activarse con modelos locales.",
   "faq.title": "<h2 class=\"sec\">Preguntas frecuentes</h2>",
   "faq.what": "<h3>¿Qué es Archon OS?</h3><p>Archon OS es un Sistema Operativo Agentico autoalojado con licencia MIT basado en Hermes Agent. Organiza 71 roles de IA especialistas en 8 dominios con reservas presupuestarias previas a la ejecución, enrutamiento local Zero-Egress de LLM, aprobaciones con Passkey WebAuthn y un registro de auditoría encadenado por hash SHA-256.</p>",
   "faq.leaks": "<h3>¿Cómo evita fugas de datos sensibles?</h3><p>OmniRoute aplica una política Zero-Egress a prueba de fallos: finanzas, contratos, CRM, RR. HH. y cargas RGPD se ejecutan exclusivamente en modelos locales (Ollama o LM Studio) dentro de una red Docker interna sin ruta a internet. El fail-closed solo se aplica tras activarlo; por defecto está desactivado.</p>",
@@ -112,6 +112,5 @@
   "install.cmdHint": "<p class=\"hero-cmd-hint\">Nota: <code>example.invalid</code> es un marcador de posición; sustitúyelo por tu receptor antes de iniciar.</p>",
   "a11y.tablist": "Vistas del sistema",
   "js.themeOnLight": "Tema claro activado",
-  "js.themeOnDark": "Tema oscuro activado",
-  "hero.buttonDemo": "Solicitar demo"
+  "js.themeOnDark": "Tema oscuro activado"
 }

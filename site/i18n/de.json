@@ -62,7 +62,7 @@
   "install.interactive": "<h3>Interaktive Installer</h3><p><code>setup.ps1</code> für Windows, <code>install.sh</code> für Linux/macOS oder ein strukturierter Onboarding-Prompt für deinen KI-Coding-Agenten (<a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/INSTALL_AGENT.md\">INSTALL_AGENT.md</a>).</p>",
   "install.codeComment": "# öffne http://localhost:8501",
   "why.title": "<h2 class=\"sec\">Warum Archon OS?</h2>",
-  "why.text": "<strong>Gebaut für kommerzielle Verantwortung und DSGVO-Konformität, nicht für Spielzeug-Demos.</strong> Im Gegensatz zu Prompt-Chaining-Bibliotheken, die Kostenlimits, Datenabfluss und Compliance-Grenzen an individuellen Klebecode delegieren, sind bei Archon OS integriert: Atomic-BudgetBank-Reservierungen, WebAuthn-Passkey-Freigaben, EU-AI-Act-/GoBD-Dokumentation und SHA-256-Audit-Trails - Zero-Egress ist standardmäßig aus - auf 3 konsolidierten SQLite-WAL-Datenbanken (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress ist standardmäßig aus und muss mit lokalen Modellen aktiviert werden (siehe <code>settings.json</code>: <code>privacy.zero_egress</code>, <code>zero_egress_strict</code>).",
+  "why.text": "<strong>Gebaut für Verantwortung und DSGVO-Konformität, nicht für Spielzeug-Demos.</strong> Im Gegensatz zu Prompt-Chaining-Bibliotheken, die Kostenlimits, Datenabfluss und Compliance-Grenzen an individuellen Klebecode delegieren, sind bei Archon OS integriert: Atomic-BudgetBank-Reservierungen, WebAuthn-Passkey-Freigaben, EU-AI-Act-/GoBD-Dokumentation und SHA-256-Audit-Trails - Zero-Egress ist standardmäßig aus - auf 3 konsolidierten SQLite-WAL-Datenbanken (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress ist standardmäßig aus und muss mit lokalen Modellen aktiviert werden (siehe <code>settings.json</code>: <code>privacy.zero_egress</code>, <code>zero_egress_strict</code>).",
   "faq.title": "<h2 class=\"sec\">Häufige Fragen</h2>",
   "faq.what": "<h3>Was ist Archon OS?</h3><p>Archon OS ist ein selbstgehostetes, MIT-lizenziertes Agentic Operating System auf Basis von Hermes Agent. Es organisiert 71 spezialisierte KI-Rollen in 8 Domänen mit Budgetreservierungen vor der Ausführung, lokalem Zero-Egress-LLM-Routing, WebAuthn-Passkey-Freigaben und einem SHA-256 hash-geketteten Audit-Log.</p>",
   "faq.leaks": "<h3>Wie verhindert es Datenabfluss sensibler Daten?</h3><p>OmniRoute kann eine Fail-Closed Zero-Egress-Policy erzwingen: Finanzen, Verträge, CRM, HR und DSGVO-Workloads laufen nach Aktivierung ausschließlich auf lokalen Modellen (Ollama oder LM Studio) in einem internen Docker-Netz ohne Internet-Route. Fail-Closed greift erst nach Aktivierung von <code>privacy.zero_egress</code> und <code>zero_egress_strict</code> – im shipped Default (<code>privacy.zero_egress = false</code>) ist er aus.</p>",
@@ -112,6 +112,5 @@
   "install.cmdHint": "<p class=\"hero-cmd-hint\">Hinweis: <code>example.invalid</code> ist ein Platzhalter – vor dem Start durch deinen eigenen Webhook-Empfänger ersetzen.</p>",
   "a11y.tablist": "Systemansichten",
   "js.themeOnLight": "Helles Design aktiviert",
-  "js.themeOnDark": "Dunkles Design aktiviert",
-  "hero.buttonDemo": "Demo anfragen"
+  "js.themeOnDark": "Dunkles Design aktiviert"
 }

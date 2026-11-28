@@ -112,6 +112,5 @@
   "install.cmdHint": "<p class=\"hero-cmd-hint\">注意：<code>example.invalid</code> 是占位符，启动前请替换。</p>",
   "a11y.tablist": "系统视图",
   "js.themeOnLight": "浅色主题已启用",
-  "js.themeOnDark": "深色主题已启用",
-  "hero.buttonDemo": "申请演示"
+  "js.themeOnDark": "深色主题已启用"
 }

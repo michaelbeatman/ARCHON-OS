@@ -103,7 +103,7 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.6.0.2",
+      "softwareVersion": "0.6.2.5",
       "dateModified": "2026-11-28",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/it/",
@@ -358,7 +358,7 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.0.2 &middot; Zero-Egress optional &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.2.5 &middot; Zero-Egress optional &middot; MIT Open Source</span></div>
         <h1>Un OS multi-agente self-hosted: conformità al GDPR in base alla configurazione.</h1>
         <p class="hero-lead">Archon OS estende Hermes Agent a un Sistema Operativo Agentico la cui conformità dipende dalla configurazione: 71 profili specialisti in 8 domini, routing locale Zero-Egress fail-closed, limiti di costo Atomic BudgetBank, approvazioni con Passkey WebAuthn, dibattiti strutturati dell'AI Boardroom e un log di audit SHA-256 pronto per GoBD. I tuoi documenti, il tuo vault Obsidian, i tuoi modelli. La conformità dipende dalla configurazione: Zero-Egress è implementato ma attualmente disattivato.</p>
         <div class="btnrow">
@@ -366,12 +366,11 @@
           <code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code>
           <button type="button" class="btn copy-btn-hero" data-copy-cmd="" aria-label="Copia" title="Copia il comando di installazione">Copia</button>
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/docs/readme/README.it.md">README (IT)</a>
-          <a class="btn" href="mailto:archon.os.system@gmail.com?subject=Archon%20OS%20Demo-Anfrage">Richiedi una demo</a>
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS" target="_blank" rel="noopener noreferrer">Vedi su GitHub</a>
         </div>
         <p class="hero-cmd-hint">Nota: <code>example.invalid</code> è un segnaposto; sostituiscilo prima di avviare.</p>
         <div class="badges">
-          <span class="badge">v0.6.0.2 &middot; pre-1.0</span>
+          <span class="badge">v0.6.2.5 &middot; pre-1.0</span>
           <span class="badge">GDPR e EU AI Act: gestione conforme in base alla configurazione</span>
           <span class="badge">Zero-Egress implementato · attivabile (attualmente disattivato)</span>
           <span class="badge">Licenza MIT</span>
@@ -595,7 +594,7 @@
 <h2 class="sec" id="use-cases-fachbereiche">Use Cases</h2>
 <div class="feats" data-reveal><div class="feat"><h3>Acquisti · Confronto</h3><p>Offerte confrontate nel vault; invio solo dopo firma Passkey e limite giornaliero.</p></div><div class="feat"><h3>Controlling · Liquidità</h3><p>Piano a 13 settimane; ogni chiamata registrata con provider, modello e costo; export GoBD in un clic.</p></div><div class="feat"><h3>Compliance · Prove</h3><p>Matrice TOM (art. 32 GDPR), registro rischi EU AI Act e prova di cancellazione art. 17.</p></div></div>
 <p class="status" style="margin-top:0.9rem">Sono documentati una matrice TOM (art. 32 GDPR), un registro dei rischi EU AI Act e una prova di cancellazione dell'art. 17. Zero-Egress è implementato ma disattivato di default.</p>
-<p style="margin-top:0.9rem"><a class="btn primary" href="mailto:archon.os.system@gmail.com?subject=Archon%20OS%20demo%20request">Richiedi una demo</a> <a class="btn" href="#status">Stato completo &rarr;</a></p>
+<p style="margin-top:0.9rem"><a class="btn" href="#status">Stato completo &rarr;</a></p>
 
 
     <h2 class="sec" id="install">Installazione</h2>
@@ -618,7 +617,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <h2 class="sec">Perché Archon OS?</h2>
     <div class="governance-showcase" data-reveal>
       <div class="governance-copy">
-        <p><strong>Costruito per la responsabilità commerciale e la conformità GDPR, non per demo giocattolo.</strong> A differenza delle librerie di prompt-chaining che delegano limiti di costo, uscita dei dati e confini di conformità a codice incollato su misura, Archon OS applica fin da subito routing locale Zero-Egress fail-closed, prenotazioni Atomic BudgetBank, approvazioni con Passkey WebAuthn, documentazione EU AI Act / GoBD e tracce di audit SHA-256 - su 3 database SQLite WAL consolidati (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress è disattivato di default e va attivato con modelli locali. Zero-Egress è implementato ma disattivato di default e va attivato con modelli locali.</p>
+        <p><strong>Costruito per la responsabilità e la conformità GDPR, non per demo giocattolo.</strong> A differenza delle librerie di prompt-chaining che delegano limiti di costo, uscita dei dati e confini di conformità a codice incollato su misura, Archon OS applica fin da subito routing locale Zero-Egress fail-closed, prenotazioni Atomic BudgetBank, approvazioni con Passkey WebAuthn, documentazione EU AI Act / GoBD e tracce di audit SHA-256 - su 3 database SQLite WAL consolidati (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress è disattivato di default e va attivato con modelli locali. Zero-Egress è implementato ma disattivato di default e va attivato con modelli locali.</p>
         <ul class="governance-pillars">
           <li><strong>I. POLICY ENGINE</strong> &middot; Default-Deny e Warrant HMAC-SHA256</li>
           <li><strong>II. PASSKEY LOCK</strong> &middot; Approvazione WebAuthn / Windows Hello / Touch ID</li>

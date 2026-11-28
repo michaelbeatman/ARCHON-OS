@@ -112,6 +112,5 @@
   "install.cmdHint": "<p class=\"hero-cmd-hint\">참고: <code>example.invalid</code>는 자리표시자입니다. 시작 전에 교체하세요.</p>",
   "a11y.tablist": "시스템 화면",
   "js.themeOnLight": "라이트 테마가 활성화되었습니다",
-  "js.themeOnDark": "다크 테마가 활성화되었습니다",
-  "hero.buttonDemo": "데모 요청"
+  "js.themeOnDark": "다크 테마가 활성화되었습니다"
 }

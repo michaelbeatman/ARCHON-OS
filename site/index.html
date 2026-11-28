@@ -103,7 +103,7 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.6.0.2",
+      "softwareVersion": "0.6.2.5",
       "dateModified": "2026-11-28",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/",
@@ -358,7 +358,7 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.0.2 &middot; Zero-Egress optional &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.2.5 &middot; Zero-Egress optional &middot; MIT Open Source</span></div>
         <h1>Multi-agent automation that won't act without approval - self-hosted, open source.</h1>
         <p class="hero-lead">71 specialist agents get work done in your operation - with hard budget caps, passkey approvals and a tamper-evident audit log. A chatbot answers; Archon OS executes. Zero-Egress is fully implemented but not active here yet - local models or EU providers enable it.</p>
         <div class="btnrow">
@@ -366,12 +366,11 @@
           <code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code>
           <button type="button" class="btn copy-btn-hero" data-copy-cmd="" aria-label="Copy" title="Copy install command to clipboard">Copy</button>
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/README.md">README (EN)</a>
-          <a class="btn" href="mailto:archon.os.system@gmail.com?subject=Archon%20OS%20Demo-Anfrage">Request a demo</a>
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS" target="_blank" rel="noopener noreferrer">View the code</a>
         </div>
         <p class="hero-cmd-hint">Note: <code>example.invalid</code> is a placeholder — replace it with your own webhook receiver before starting.</p>
         <div class="badges">
-          <span class="badge">v0.6.0.2 &middot; pre-1.0</span>
+          <span class="badge">v0.6.2.5 &middot; pre-1.0</span>
           <span class="badge">GDPR / EU AI Act: compliance depends on configuration</span>
           <span class="badge">Zero-Egress implemented · activatable (currently off)</span>
           <span class="badge">MIT license</span>
@@ -592,10 +591,10 @@
   <table><thead><tr><th>Item</th><th>Archon OS</th><th>Note for your calculation</th></tr></thead><tbody><tr><td>License</td><td>€0 (MIT)</td><td>No license or seat fees, no vendor lock-in notice period.</td></tr><tr><td>Hardware (SMB team)</td><td>4–8 vCPU · 16–32 GB RAM · 8–12 GB VRAM</td><td>E.g. RTX 4060 Ti or Apple M2–M4; enterprise 32B–70B: 64 GB RAM / 24–48 GB VRAM.</td></tr><tr><td>Operation</td><td>Your responsibility (Docker, backups, updates, passkeys)</td><td>No DPA/SLA needed - instead internal operational responsibility and documentation duty.</td></tr><tr><td>Ongoing AI cost</td><td>€0 with a local model; optional capped cloud tokens</td><td>Per-agent daily limit configurable as a proxy at €1.50–2.50/day, hard-capped before dispatch.</td></tr><tr><td>Evidence value</td><td>SHA-256 audit chain + GoBD export</td><td>Verifiable records instead of manual documentation - an input parameter for the evaluation protocol.</td></tr></tbody></table>
 </div>
 <p style="margin:0.75rem 0 0;font-size:0.86rem;color:var(--fg-muted)">Example calculation and assumptions: <a href="architecture/#hardware">hardware profiles &rarr;</a> · <a href="gdpr-zero-egress/">TOM evidence &rarr;</a></p>
-<h2 class="sec" id="use-cases-fachbereiche">Use cases in a commercial operation</h2>
+<h2 class="sec" id="use-cases-fachbereiche">Use cases in professional environments</h2>
 <div class="feats" data-reveal><div class="feat"><h3>Procurement · Supplier comparison</h3><p>Offers from several suppliers are compared in the vault, terms and lead times are set side by side, and a contract draft is created. Approval only after passkey signature; no dispatch without a HITL gate. A daily budget prevents uncontrolled token spend.</p></div><div class="feat"><h3>Controlling · Liquidity &amp; budget</h3><p>13-week cash-flow planning and variance analysis from the Boardroom catalog; every dispatch is hash-chained with provider, model and cost. The one-click GoBD export supplies the audit protocol.</p></div><div class="feat"><h3>Compliance · Evidence duty</h3><p>TOM matrix under GDPR Art. 32, EU AI Act risk register and Art. 17 erasure record in the audit chain. Once enabled, sensitive categories run locally only - hard-stopping on failure instead of silently falling back to the cloud.</p></div></div>
 <p class="status" style="margin-top:0.9rem">Technical and organisational measures (TOMs under GDPR Art. 32) are documented as a matrix with verifiable evidence: <a href="gdpr-zero-egress/">TOM matrix, risk register &amp; GoBD &rarr;</a>. As the operator of your own instance you are responsible for configuration, operation and effectiveness - Archon OS supplies the mechanisms and the evidence.</p>
-<p style="margin-top:0.9rem"><a class="btn primary" href="mailto:archon.os.system@gmail.com?subject=Archon%20OS%20demo%20request">Request a demo</a> <a class="btn" href="#status">Full status &rarr;</a></p>
+<p style="margin-top:0.9rem"><a class="btn" href="#status">Full status &rarr;</a></p>
 
 
     <h2 class="sec" id="install">Install</h2>
@@ -618,7 +617,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <h2 class="sec">Why Archon OS?</h2>
     <div class="governance-showcase" data-reveal>
       <div class="governance-copy">
-        <p><strong>Built for commercial accountability and GDPR/DSGVO compliance, not toy demos.</strong> Unlike prompt-chaining libraries that leave cost caps, data egress, and compliance boundaries to custom glue code, Archon OS includes Atomic BudgetBank reservations, WebAuthn Passkey approvals, EU AI Act / GoBD documentation, and SHA-256 audit trails - Zero-Egress is off by default - on 3 consolidated SQLite WAL databases (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress is off by default and must be enabled with local models (see <code>settings.json</code>: <code>privacy.zero_egress</code>, <code>zero_egress_strict</code>).</p>
+        <p><strong>Built for accountability and GDPR/DSGVO compliance, not toy demos.</strong> Unlike prompt-chaining libraries that leave cost caps, data egress, and compliance boundaries to custom glue code, Archon OS includes Atomic BudgetBank reservations, WebAuthn Passkey approvals, EU AI Act / GoBD documentation, and SHA-256 audit trails - Zero-Egress is off by default - on 3 consolidated SQLite WAL databases (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress is off by default and must be enabled with local models (see <code>settings.json</code>: <code>privacy.zero_egress</code>, <code>zero_egress_strict</code>).</p>
         <ul class="governance-pillars">
           <li><strong>I. POLICY ENGINE</strong> &middot; Default-Deny &amp; HMAC-SHA256 Warrants</li>
           <li><strong>II. PASSKEY LOCK</strong> &middot; WebAuthn / Windows Hello / Touch ID HITL</li>

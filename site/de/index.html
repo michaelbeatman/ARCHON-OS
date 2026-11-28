@@ -103,7 +103,7 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.6.0.2",
+      "softwareVersion": "0.6.2.5",
       "dateModified": "2026-11-28",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/de/",
@@ -358,7 +358,7 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.0.2 &middot; Zero-Egress optional &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.2.5 &middot; Zero-Egress optional &middot; MIT Open Source</span></div>
         <h1>Multi-Agent-Automatisierung, die nichts ohne Freigabe ausführt – selbst gehostet, Open Source.</h1>
         <p class="hero-lead">71 KI-Spezialisten erledigen Aufgaben in deinem Betrieb – mit hartem Budget-Limit, Passkey-Freigabe und manipulationssicherem Audit-Log. Ein Chatbot antwortet; Archon OS führt aus. Zero-Egress ist vollständig implementiert, hier aber noch nicht aktiv – lokale KI oder EU-Anbieter schalten ihn ein.</p>
         <div class="btnrow">
@@ -366,12 +366,11 @@
           <code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code>
           <button type="button" class="btn copy-btn-hero" data-copy-cmd="" aria-label="Kopieren" title="Installationsbefehl in die Zwischenablage kopieren">Kopieren</button>
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/README.de.md">Deutsches README</a>
-          <a class="btn" href="mailto:archon.os.system@gmail.com?subject=Archon%20OS%20Demo-Anfrage">Demo anfragen</a>
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS" target="_blank" rel="noopener noreferrer">Code auf GitHub</a>
         </div>
         <p class="hero-cmd-hint">Hinweis: <code>example.invalid</code> ist ein Platzhalter – vor dem Start durch deinen eigenen Webhook-Empfänger ersetzen.</p>
         <div class="badges">
-          <span class="badge">v0.6.0.2 &middot; pre-1.0</span>
+          <span class="badge">v0.6.2.5 &middot; pre-1.0</span>
           <span class="badge">DSGVO &amp; EU AI Act: konformer Betrieb konfigurationsabhängig</span>
           <span class="badge">Zero-Egress implementiert · aktivierbar (aktuell aus)</span>
           <span class="badge">MIT-Lizenz</span>
@@ -595,7 +594,7 @@
 <h2 class="sec" id="use-cases-fachbereiche">Use Cases im Kaufmannsbetrieb</h2>
 <div class="feats" data-reveal><div class="feat"><h3>Einkauf · Lieferantenvergleich</h3><p>Angebote mehrerer Lieferanten werden im Vault verglichen, Konditionen und Lieferzeiten strukturiert gegenübergestellt und ein Vertragsentwurf erstellt. Freigabe erst nach Passkey-Signatur; kein Versand ohne HITL-Gate. Tagesbudget verhindert unkontrollierte Tokenausgaben.</p></div><div class="feat"><h3>Controlling · Liquidität &amp; Budget</h3><p>13-Wochen-Liquiditätsplanung und Abweichungsanalyse aus dem Boardroom-Katalog; jeder Dispatch wird mit Provider, Modell und Kosten hash-gekettet protokolliert. Der 1-Klick-GoBD-Export liefert das Prüfprotokoll.</p></div><div class="feat"><h3>Compliance · Nachweispflicht</h3><p>TOM-Matrix nach Art. 32 DSGVO, EU-AI-Act-Risikoregister und Art.-17-Löschbeleg in der Audit-Chain. Sensible Kategorien laufen nach Aktivierung von Zero-Egress ausschließlich lokal – bei Ausfall hart abbrechend statt still in die Cloud.</p></div></div>
 <p class="status" style="margin-top:0.9rem">Technische Schutzmaßnahmen (TOMs nach Art. 32 DSGVO) sind als Matrix mit prüfbarem Nachweis dokumentiert: <a href="dsgvo-zero-egress/">TOM-Matrix, Risikoregister &amp; GoBD &rarr;</a>. Als Betreiber deiner eigenen Instanz verantwortest du Konfiguration, Betrieb und Wirksamkeit der Maßnahmen – Archon OS liefert die Mechanismen und die Belege.</p>
-<p style="margin-top:0.9rem"><a class="btn primary" href="mailto:archon.os.system@gmail.com?subject=Archon%20OS%20Demo-Anfrage">Demo / Erstgespräch anfragen</a> <a class="btn" href="#status">Vollständiger Status &rarr;</a></p>
+<p style="margin-top:0.9rem"><a class="btn" href="#status">Vollständiger Status &rarr;</a></p>
 
 
     <h2 class="sec" id="install">Installation</h2>
@@ -618,7 +617,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <h2 class="sec">Warum Archon OS?</h2>
     <div class="governance-showcase" data-reveal>
       <div class="governance-copy">
-        <p><strong>Gebaut für kommerzielle Verantwortung und DSGVO-Konformität, nicht für Spielzeug-Demos.</strong> Im Gegensatz zu Prompt-Chaining-Bibliotheken, die Kostenlimits, Datenabfluss und Compliance-Grenzen an individuellen Klebecode delegieren, sind bei Archon OS integriert: Atomic-BudgetBank-Reservierungen, WebAuthn-Passkey-Freigaben, EU-AI-Act-/GoBD-Dokumentation und SHA-256-Audit-Trails - Zero-Egress ist standardmäßig aus - auf 3 konsolidierten SQLite-WAL-Datenbanken (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress ist standardmäßig aus und muss mit lokalen Modellen aktiviert werden (siehe <code>settings.json</code>: <code>privacy.zero_egress</code>, <code>zero_egress_strict</code>).</p>
+        <p><strong>Gebaut für Verantwortung und DSGVO-Konformität, nicht für Spielzeug-Demos.</strong> Im Gegensatz zu Prompt-Chaining-Bibliotheken, die Kostenlimits, Datenabfluss und Compliance-Grenzen an individuellen Klebecode delegieren, sind bei Archon OS integriert: Atomic-BudgetBank-Reservierungen, WebAuthn-Passkey-Freigaben, EU-AI-Act-/GoBD-Dokumentation und SHA-256-Audit-Trails - Zero-Egress ist standardmäßig aus - auf 3 konsolidierten SQLite-WAL-Datenbanken (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress ist standardmäßig aus und muss mit lokalen Modellen aktiviert werden (siehe <code>settings.json</code>: <code>privacy.zero_egress</code>, <code>zero_egress_strict</code>).</p>
         <ul class="governance-pillars">
           <li><strong>I. POLICY ENGINE</strong> &middot; Default-Deny &amp; HMAC-SHA256-Warrants</li>
           <li><strong>II. PASSKEY LOCK</strong> &middot; WebAuthn / Windows Hello / Touch ID HITL</li>

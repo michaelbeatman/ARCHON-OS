@@ -112,6 +112,5 @@
   "install.cmdHint": "<p class=\"hero-cmd-hint\">Внимание: <code>example.invalid</code> — заполнитель; замените его перед запуском.</p>",
   "a11y.tablist": "Системные виды",
   "js.themeOnLight": "Светлая тема включена",
-  "js.themeOnDark": "Тёмная тема включена",
-  "hero.buttonDemo": "Запросить демо"
+  "js.themeOnDark": "Тёмная тема включена"
 }

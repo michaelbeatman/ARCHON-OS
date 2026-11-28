@@ -103,7 +103,7 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.6.0.2",
+      "softwareVersion": "0.6.2.5",
       "dateModified": "2026-11-28",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/es/",
@@ -358,7 +358,7 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.0.2 &middot; Zero-Egress optional &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.2.5 &middot; Zero-Egress optional &middot; MIT Open Source</span></div>
         <h1>Un SO multiagente autoalojado: cumplimiento del RGPD según configuración.</h1>
         <p class="hero-lead">Archon OS convierte Hermes Agent en un Sistema Operativo Agentico cuya conformidad depende de la configuración: 71 perfiles especialistas en 8 dominios, enrutamiento local Zero-Egress a prueba de fallos, límites de coste con Atomic BudgetBank, aprobaciones con Passkey WebAuthn, debates estructurados en el AI Boardroom y un registro de auditoría SHA-256 listo para GoBD. Tus documentos, tu vault de Obsidian, tus modelos. El cumplimiento depende de la configuración: Zero-Egress está implementado, pero actualmente desactivado.</p>
         <div class="btnrow">
@@ -366,12 +366,11 @@
           <code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code>
           <button type="button" class="btn copy-btn-hero" data-copy-cmd="" aria-label="Copiar" title="Copiar el comando de instalación">Copiar</button>
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/docs/readme/README.es.md">README (ES)</a>
-          <a class="btn" href="mailto:archon.os.system@gmail.com?subject=Archon%20OS%20Demo-Anfrage">Solicitar demo</a>
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS" target="_blank" rel="noopener noreferrer">Ver en GitHub</a>
         </div>
         <p class="hero-cmd-hint">Nota: <code>example.invalid</code> es un marcador de posición; sustitúyelo por tu receptor antes de iniciar.</p>
         <div class="badges">
-          <span class="badge">v0.6.0.2 &middot; pre-1.0</span>
+          <span class="badge">v0.6.2.5 &middot; pre-1.0</span>
           <span class="badge">RGPD y EU AI Act: funcionamiento conforme según configuración</span>
           <span class="badge">Zero-Egress implementado · activable (actualmente desactivado)</span>
           <span class="badge">Licencia MIT</span>
@@ -595,7 +594,7 @@
 <h2 class="sec" id="use-cases-fachbereiche">Use Cases</h2>
 <div class="feats" data-reveal><div class="feat"><h3>Compras · Comparativa</h3><p>Ofertas comparadas en el vault; envío solo tras firma Passkey y límite diario.</p></div><div class="feat"><h3>Controlling · Liquidez</h3><p>Plan de liquidez a 13 semanas; cada llamada registrada con proveedor, modelo y coste; exportación GoBD en un clic.</p></div><div class="feat"><h3>Compliance · Pruebas</h3><p>Matriz TOM (art. 32 RGPD), registro EU AI Act y prueba de supresión del art. 17.</p></div></div>
 <p class="status" style="margin-top:0.9rem">Está documentada una matriz TOM (art. 32 RGPD), un registro de riesgos de la EU AI Act y una prueba de supresión del art. 17. Zero-Egress está implementado, pero desactivado por defecto.</p>
-<p style="margin-top:0.9rem"><a class="btn primary" href="mailto:archon.os.system@gmail.com?subject=Archon%20OS%20demo%20request">Solicitar demo</a> <a class="btn" href="#status">Estado completo &rarr;</a></p>
+<p style="margin-top:0.9rem"><a class="btn" href="#status">Estado completo &rarr;</a></p>
 
 
     <h2 class="sec" id="install">Instalación</h2>
@@ -618,7 +617,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <h2 class="sec">¿Por qué Archon OS?</h2>
     <div class="governance-showcase" data-reveal>
       <div class="governance-copy">
-        <p><strong>Creado para la responsabilidad comercial y el cumplimiento del RGPD, no para demos de juguete.</strong> A diferencia de las bibliotecas de encadenamiento de prompts que delegan los límites de coste, la salida de datos y las fronteras de cumplimiento a código ad hoc, Archon OS aplica de serie enrutamiento local Zero-Egress a prueba de fallos, reservas Atomic BudgetBank, aprobaciones con Passkey WebAuthn, documentación EU AI Act / GoBD y trazas de auditoría SHA-256 - sobre 3 bases de datos SQLite WAL consolidadas (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress está desactivado por defecto y debe activarse con modelos locales. Zero-Egress está implementado, pero se entrega desactivado y debe activarse con modelos locales.</p>
+        <p><strong>Creado para la responsabilidad y el cumplimiento del RGPD, no para demos de juguete.</strong> A diferencia de las bibliotecas de encadenamiento de prompts que delegan los límites de coste, la salida de datos y las fronteras de cumplimiento a código ad hoc, Archon OS aplica de serie enrutamiento local Zero-Egress a prueba de fallos, reservas Atomic BudgetBank, aprobaciones con Passkey WebAuthn, documentación EU AI Act / GoBD y trazas de auditoría SHA-256 - sobre 3 bases de datos SQLite WAL consolidadas (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress está desactivado por defecto y debe activarse con modelos locales. Zero-Egress está implementado, pero se entrega desactivado y debe activarse con modelos locales.</p>
         <ul class="governance-pillars">
           <li><strong>I. POLICY ENGINE</strong> &middot; Default-Deny y Warrants HMAC-SHA256</li>
           <li><strong>II. PASSKEY LOCK</strong> &middot; Aprobación WebAuthn / Windows Hello / Touch ID</li>

@@ -103,7 +103,7 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.6.0.2",
+      "softwareVersion": "0.6.2.5",
       "dateModified": "2026-11-28",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/nl/",
@@ -358,7 +358,7 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.0.2 &middot; Zero-Egress optional &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.2.5 &middot; Zero-Egress optional &middot; MIT Open Source</span></div>
         <h1>Een self-hosted multi-agentbesturingssysteem: AVG-conformiteit afhankelijk van configuratie.</h1>
         <p class="hero-lead">Archon OS breidt Hermes Agent uit tot een waarvan de naleving afhankelijk is van configuratie Agentic Operating System: 71 specialistprofielen in 8 domeinen, fail-closed lokale Zero-Egress-routing, Atomic BudgetBank kostenplafonds, WebAuthn-Passkey-goedkeuringen, gestructureerde AI Boardroom-debatten en een GoBD-klaar SHA-256-auditlog. Jouw documenten, jouw Obsidian-vault, jouw modellen. Conformiteit hangt af van configuratie: Zero-Egress is geïmplementeerd maar nu uit.</p>
         <div class="btnrow">
@@ -366,12 +366,11 @@
           <code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code>
           <button type="button" class="btn copy-btn-hero" data-copy-cmd="" aria-label="Kopiëren" title="Installatiecommando kopiëren">Kopiëren</button>
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/docs/readme/README.nl.md">README (NL)</a>
-          <a class="btn" href="mailto:archon.os.system@gmail.com?subject=Archon%20OS%20Demo-Anfrage">Demo aanvragen</a>
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS" target="_blank" rel="noopener noreferrer">Bekijk op GitHub</a>
         </div>
         <p class="hero-cmd-hint">Let op: <code>example.invalid</code> is een plaatshouder – vervang vóór het starten.</p>
         <div class="badges">
-          <span class="badge">v0.6.0.2 &middot; pre-1.0</span>
+          <span class="badge">v0.6.2.5 &middot; pre-1.0</span>
           <span class="badge">AVG &amp; EU AI Act: conform gebruik afhankelijk van configuratie</span>
           <span class="badge">Zero-Egress geïmplementeerd · in te schakelen (nu uit)</span>
           <span class="badge">MIT-licentie</span>
@@ -595,7 +594,7 @@
 <h2 class="sec" id="use-cases-fachbereiche">Use Cases</h2>
 <div class="feats" data-reveal><div class="feat"><h3>Inkoop · Vergelijking</h3><p>Offers vergeleken in de vault; verzending pas na Passkey-handtekening en daglimiet.</p></div><div class="feat"><h3>Controlling · Liquiditeit</h3><p>13-wekenplanning; elke aanroep vastgelegd met provider, model en kosten; GoBD-export met één klik.</p></div><div class="feat"><h3>Compliance · Bewijs</h3><p>TOM-matrix (art. 32 AVG), EU AI Act-risicoregister en art. 17-wisbewijs.</p></div></div>
 <p class="status" style="margin-top:0.9rem">Een TOM-matrix (art. 32 AVG), een EU AI Act-risicoregister en een art. 17-wisbewijs zijn gedocumenteerd. Zero-Egress is geïmplementeerd maar standaard uitgeschakeld.</p>
-<p style="margin-top:0.9rem"><a class="btn primary" href="mailto:archon.os.system@gmail.com?subject=Archon%20OS%20demo%20request">Demo aanvragen</a> <a class="btn" href="#status">Volledige status &rarr;</a></p>
+<p style="margin-top:0.9rem"><a class="btn" href="#status">Volledige status &rarr;</a></p>
 
 
     <h2 class="sec" id="install">Installatie</h2>
@@ -618,7 +617,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <h2 class="sec">Waarom Archon OS?</h2>
     <div class="governance-showcase" data-reveal>
       <div class="governance-copy">
-        <p><strong>Gebouwd voor commerciële verantwoordelijkheid en AVG-conformiteit, niet voor speelgoeddemo's.</strong> In tegenstelling tot prompt-chaining-bibliotheken die kostenplafonds, data-egress en compliance-grenzen overlaten aan maatwerk-lijmcode, handhaaft Archon OS standaard fail-closed lokale Zero-Egress-routing, Atomic BudgetBank-reserveringen, WebAuthn-Passkey-goedkeuringen, EU AI Act-/GoBD-documentatie en SHA-256-auditsporen - op 3 geconsolideerde SQLite WAL-databases (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress staat standaard uit en moet met lokale modellen worden ingeschakeld. Zero-Egress is geïmplementeerd maar staat standaard uit en moet met lokale modellen worden ingeschakeld.</p>
+        <p><strong>Gebouwd voor verantwoordelijkheid en AVG-conformiteit, niet voor speelgoeddemo's.</strong> In tegenstelling tot prompt-chaining-bibliotheken die kostenplafonds, data-egress en compliance-grenzen overlaten aan maatwerk-lijmcode, handhaaft Archon OS standaard fail-closed lokale Zero-Egress-routing, Atomic BudgetBank-reserveringen, WebAuthn-Passkey-goedkeuringen, EU AI Act-/GoBD-documentatie en SHA-256-auditsporen - op 3 geconsolideerde SQLite WAL-databases (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress staat standaard uit en moet met lokale modellen worden ingeschakeld. Zero-Egress is geïmplementeerd maar staat standaard uit en moet met lokale modellen worden ingeschakeld.</p>
         <ul class="governance-pillars">
           <li><strong>I. POLICY ENGINE</strong> &middot; Default-Deny &amp; HMAC-SHA256-warrants</li>
           <li><strong>II. PASSKEY LOCK</strong> &middot; WebAuthn / Windows Hello / Touch ID HITL</li>

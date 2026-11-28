@@ -158,13 +158,13 @@ def test_m8_network_inspect_is_readable_and_contract_is_documented():
     proxy = _service_block(compose, "docker-socket-proxy")
     acl = _read("deploy/docker-socket-proxy/haproxy.cfg")
     tasks = _read("ansible/roles/archon_node/tasks/main.yml")
-    report = _read("audit_reports/w5_c_report.md")
+    shutdown_clients = _read("archon/services/shutdown_clients.py")
 
     assert "NETWORKS=1" in proxy
     assert "archon-worker-zero-egress_net|archon-sandbox_net|archon-admin_net" in acl
     assert "/networks/(archon-worker-zero-egress_net" in acl
     assert "/json$ } METH_GET { env(NETWORKS) -m bool }" in acl
-    # Der fruehere Subtree (create/connect/delete) ist weg.
+    # Der frühere Subtree (create/connect/delete) ist weg.
     assert "/networks(/.*)?$" not in acl
 
     # Produktivpfad-Nachweis: der Ansible-Deploy prueft Internal=true hart.
@@ -177,7 +177,7 @@ def test_m8_network_inspect_is_readable_and_contract_is_documented():
     assert "'Internal') is True" in verify
     assert "sys.exit(0 if" in verify
 
-    # Vertrag an die Backend-Partition ist im Report dokumentiert (§0).
-    assert "RuntimeError" in report
-    assert "/readyz" in report
-    assert "ensure_worker_zero_egress_network" in report
+    # Vertrag an die Backend-Partition ist im Quellcode dokumentiert.
+    assert "RuntimeError" in shutdown_clients
+    assert "/readyz" in tasks
+    assert "ensure_worker_zero_egress_network" in shutdown_clients

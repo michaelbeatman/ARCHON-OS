@@ -2,6 +2,15 @@
 
 All notable changes to **Archon OS** are documented in this file.
 
+## [v0.6.2.5] — 2026-11-28 (Audit Remediation & CI Green)
+
+- **151 Audit-Befunde** behoben, davon 8 BLOCKER; 0 offen. Gesamtsuite **3472 passed / 16 skipped / 4 xfailed**, CI-Lauf grün.
+- **Sicherheit & Integrität:** Tenant-Isolation, SSRF-/Auth-Header-Schutz, Audit-Anker nur für die Primär-DB, fail-closed Startup-Gate, Zero-Egress-Modelnachweis.
+- **Orchestrierung:** Trajectory-ID serverseitig, `created_by`, Rollen-/Handoff-Verträge, Budget- und Loop-Gates.
+- **Betrieb:** Autoheal-/Watchdog-SLAs, Doku-/Versionsabgleich, Image-Pins, Restore-Gates.
+- **Projektseite:** Keine Demo- oder Erstgespräch-Angebote; Archon OS ist ein privates Open-Source-Projekt ohne Dienstleistungsbetrieb.
+- Interne Audit-/Bewertungsdokumente sind nicht Teil der öffentlichen Distribution.
+
 ## [Unreleased] — 2026-11-27 (Roadmap-Welle M67–M72, M95, M97–M100, M109, M111, M112)
 
 ### Added & Verified

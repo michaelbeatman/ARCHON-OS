@@ -10,7 +10,7 @@
   "nav.security": "<a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/SECURITY.md\">Sicherheit</a>",
   "hero.headline": "Multi-Agent-Automatisierung, die nichts ohne Freigabe ausführt – selbst gehostet, Open Source.",
   "hero.subline": "71 KI-Spezialisten erledigen Aufgaben in deinem Betrieb – mit hartem Budget-Limit, Passkey-Freigabe und manipulationssicherem Audit-Log. Ein Chatbot antwortet; Archon OS führt aus. Zero-Egress ist vollständig implementiert.",
-  "hero.buttonGithub": "Code auf GitHub",
+  "hero.buttonGithub": "Den Code sehen",
   "hero.buttonDocs": "Deutsches README",
   "hero.buttonQuickstart": "In 3 Schritten installieren",
   "badge.gdpr": "DSGVO &amp; EU AI Act: konformer Betrieb konfigurationsabhängig",

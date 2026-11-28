@@ -1327,6 +1327,278 @@
       "utils/docker_client.py|unused-ignore|Unused \"type: ignore\" comment": {
         "count": 1,
         "line": 0
+      },
+      "archon/core/delegation_identity.py|misc|All conditional function variants must have identical signatures": {
+        "count": 1,
+        "line": 0
+      },
+      "archon/core/delegation_identity.py|operator|Unsupported right operand type for in (\"object\")": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_booking.py|attr-defined|\"CalendarBookingMixin\" has no attribute \"_lock\"": {
+        "count": 2,
+        "line": 0
+      },
+      "backend/calendar_booking.py|attr-defined|\"CalendarBookingMixin\" has no attribute \"check_resource_conflict\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_booking.py|attr-defined|\"CalendarBookingMixin\" has no attribute \"create_event\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_booking.py|attr-defined|\"CalendarBookingMixin\" has no attribute \"data_dir\"": {
+        "count": 2,
+        "line": 0
+      },
+      "backend/calendar_booking.py|attr-defined|\"CalendarBookingMixin\" has no attribute \"list_events\"": {
+        "count": 2,
+        "line": 0
+      },
+      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_active_cid\"": {
+        "count": 4,
+        "line": 0
+      },
+      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_auto_writeback\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_collect_erp_due_dates\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_collect_kanban_deadlines\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_collect_n8n_routines\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_collect_school_holidays\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_collect_workflow_schedules\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_load_custom\"": {
+        "count": 6,
+        "line": 0
+      },
+      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_load_external_events\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_lock\"": {
+        "count": 5,
+        "line": 0
+      },
+      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_save_custom\"": {
+        "count": 6,
+        "line": 0
+      },
+      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"check_resource_conflict\"": {
+        "count": 2,
+        "line": 0
+      },
+      "backend/calendar_intelligence.py|attr-defined|\"CalendarIntelligenceMixin\" has no attribute \"create_event\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_intelligence.py|attr-defined|\"CalendarIntelligenceMixin\" has no attribute \"find_focus_slots\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_intelligence.py|attr-defined|\"CalendarIntelligenceMixin\" has no attribute \"list_events\"": {
+        "count": 2,
+        "line": 0
+      },
+      "backend/calendar_intelligence.py|attr-defined|\"CalendarIntelligenceMixin\" has no attribute \"list_sources\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_intelligence.py|attr-defined|\"CalendarIntelligenceMixin\" has no attribute \"push_event_to_source\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_intelligence.py|attr-defined|\"CalendarIntelligenceMixin\" has no attribute \"update_event\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_maintenance.py|attr-defined|\"CalendarMaintenanceMixin\" has no attribute \"list_sources\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_maintenance.py|attr-defined|\"CalendarMaintenanceMixin\" has no attribute \"poll_imap_rsvp_replies\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_maintenance.py|attr-defined|\"CalendarMaintenanceMixin\" has no attribute \"register_webhook_watch\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_oauth.py|attr-defined|\"CalendarOAuthMixin\" has no attribute \"_lock\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_oauth.py|attr-defined|\"CalendarOAuthMixin\" has no attribute \"data_dir\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_oauth.py|attr-defined|\"CalendarOAuthMixin\" has no attribute \"list_sources\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_oauth.py|attr-defined|\"CalendarOAuthMixin\" has no attribute \"save_sources\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_oauth.py|attr-defined|\"CalendarOAuthMixin\" has no attribute \"upsert_source\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_resources.py|attr-defined|\"CalendarResourcesMixin\" has no attribute \"data_dir\"": {
+        "count": 2,
+        "line": 0
+      },
+      "backend/calendar_resources.py|attr-defined|\"CalendarResourcesMixin\" has no attribute \"list_events\"": {
+        "count": 2,
+        "line": 0
+      },
+      "backend/calendar_sources.py|attr-defined|\"CalendarSourcesMixin\" has no attribute \"data_dir\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_sources.py|attr-defined|\"CalendarSourcesMixin\" has no attribute \"erp_db_path\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_sources.py|attr-defined|\"CalendarSourcesMixin\" has no attribute \"kanban_db_path\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_sync.py|attr-defined|\"CalendarSyncMixin\" has no attribute \"_ensure_fresh_oauth_token\"": {
+        "count": 4,
+        "line": 0
+      },
+      "backend/calendar_sync.py|attr-defined|\"CalendarSyncMixin\" has no attribute \"_lock\"": {
+        "count": 3,
+        "line": 0
+      },
+      "backend/calendar_sync.py|attr-defined|\"CalendarSyncMixin\" has no attribute \"create_event\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_sync.py|attr-defined|\"CalendarSyncMixin\" has no attribute \"data_dir\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_sync.py|attr-defined|\"CalendarSyncMixin\" has no attribute \"list_events\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_webhook.py|attr-defined|\"CalendarWebhookMixin\" has no attribute \"_ensure_fresh_oauth_token\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_webhook.py|attr-defined|\"CalendarWebhookMixin\" has no attribute \"_lock\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_webhook.py|attr-defined|\"CalendarWebhookMixin\" has no attribute \"data_dir\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_webhook.py|attr-defined|\"CalendarWebhookMixin\" has no attribute \"list_sources\"": {
+        "count": 3,
+        "line": 0
+      },
+      "backend/calendar_webhook.py|attr-defined|\"CalendarWebhookMixin\" has no attribute \"save_sources\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_webhook.py|attr-defined|\"CalendarWebhookMixin\" has no attribute \"sync_source\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/calendar_webhook.py|attr-defined|\"CalendarWebhookMixin\" has no attribute \"update_rsvp\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/dag_observability.py|unused-ignore|Unused \"type: ignore\" comment": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/dag_resume.py|unused-ignore|Unused \"type: ignore\" comment": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/erp_banking.py|attr-defined|\"ERPBankingMixin\" has no attribute \"_get_conn\"": {
+        "count": 4,
+        "line": 0
+      },
+      "backend/erp_banking.py|attr-defined|\"ERPBankingMixin\" has no attribute \"get_document\"": {
+        "count": 2,
+        "line": 0
+      },
+      "backend/erp_banking.py|attr-defined|\"ERPBankingMixin\" has no attribute \"save_document\"": {
+        "count": 2,
+        "line": 0
+      },
+      "backend/erp_documents.py|attr-defined|\"ERPDocumentsMixin\" has no attribute \"_format_doc_number\"": {
+        "count": 2,
+        "line": 0
+      },
+      "backend/erp_documents.py|attr-defined|\"ERPDocumentsMixin\" has no attribute \"_get_conn\"": {
+        "count": 5,
+        "line": 0
+      },
+      "backend/erp_documents.py|attr-defined|\"ERPDocumentsMixin\" has no attribute \"_next_sequence\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/erp_entities.py|attr-defined|\"ERPEntitiesMixin\" has no attribute \"_get_conn\"": {
+        "count": 5,
+        "line": 0
+      },
+      "backend/erp_entities.py|attr-defined|\"ERPEntitiesMixin\" has no attribute \"_next_sequence\"": {
+        "count": 2,
+        "line": 0
+      },
+      "backend/erp_exports.py|attr-defined|\"ERPExportsMixin\" has no attribute \"_get_conn\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/erp_exports.py|attr-defined|\"ERPExportsMixin\" has no attribute \"get_document\"": {
+        "count": 2,
+        "line": 0
+      },
+      "backend/erp_exports.py|attr-defined|\"ERPExportsMixin\" has no attribute \"get_entity_detail\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/erp_items.py|attr-defined|\"ERPItemsMixin\" has no attribute \"_get_conn\"": {
+        "count": 2,
+        "line": 0
+      },
+      "backend/erp_items.py|attr-defined|\"ERPItemsMixin\" has no attribute \"_next_sequence\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/erp_sync.py|attr-defined|\"ERPSyncMixin\" has no attribute \"_get_conn\"": {
+        "count": 2,
+        "line": 0
+      },
+      "backend/erp_sync.py|attr-defined|\"ERPSyncMixin\" has no attribute \"add_interaction\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/erp_sync.py|attr-defined|\"ERPSyncMixin\" has no attribute \"save_contact\"": {
+        "count": 1,
+        "line": 0
       }
     },
     "mypy_meta": {

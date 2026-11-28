@@ -28,10 +28,14 @@ from typing import Dict, Any, Optional, List
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 try:
-    from backend.db_paths import resolve_db as _resolve_db
+    from backend.db_paths import (
+        DB_BUSY_TIMEOUT_S as _BUSY_TIMEOUT_S,
+        resolve_db as _resolve_db,
+    )
     DB_PATH = _resolve_db("agentic_memory.db")
 except Exception:
     DB_PATH = os.path.join(WORKSPACE_DIR, "data", "agentic_memory.db")
+    _BUSY_TIMEOUT_S = 5.0  # SSOT: DB_BUSY_TIMEOUT_MS = 5000
 
 
 def _get_cfg() -> Dict[str, Any]:
@@ -289,7 +293,7 @@ class SemanticCacheManager:
         exact_hash = hashlib.sha256(
             f"{scope}::{model}::{_normalize_text(prompt)}".encode("utf-8")
         ).hexdigest()
-        with sqlite3.connect(DB_PATH, timeout=15.0, factory=_ArchonClosingConn) as conn:
+        with sqlite3.connect(DB_PATH, timeout=_BUSY_TIMEOUT_S, factory=_ArchonClosingConn) as conn:
             cur = conn.execute(
                 "DELETE FROM semantic_response_cache WHERE exact_hash = ? AND scope_key = ?",
                 (exact_hash, scope),

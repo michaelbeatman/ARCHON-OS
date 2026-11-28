@@ -143,8 +143,9 @@
   if (!reduced) {
     var stage = document.querySelector(".davinci-layers");
     var creationStage = document.querySelector(".creation-davinci-stage");
-    if (stage || creationStage) {
-      var ticking = false;
+    var faqStage = document.querySelector(".faq-davinci-stage");
+    if (stage || creationStage || faqStage) {
+
       var updateParallax = function () {
         var sy = window.scrollY || 0;
         if (stage) {
@@ -159,14 +160,16 @@
           var cShift = Math.max(-56, Math.min(56, centerDelta * -0.14));
           creationStage.style.setProperty("--creation-parallax", cShift.toFixed(1) + "px");
         }
-        ticking = false;
+        if (faqStage) {
+          var fr = faqStage.getBoundingClientRect();
+          var fDelta = (fr.top + fr.height * 0.5) - (window.innerHeight * 0.5);
+          var fShift = Math.max(-64, Math.min(64, fDelta * -0.16));
+          faqStage.style.setProperty("--faq-parallax", fShift.toFixed(1) + "px");
+        }
+
       };
       updateParallax();
-      window.addEventListener("scroll", function () {
-        if (ticking) return;
-        ticking = true;
-        requestAnimationFrame(updateParallax);
-      }, { passive: true });
+      window.addEventListener("scroll", updateParallax, { passive: true });
     }
 
     // 6. Subtle Scroll Reveals

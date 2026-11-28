@@ -1539,3 +1539,12 @@ body { overflow-x: clip; }
 @media (max-width: 720px) {
   .faq-davinci-stage { --faq-wheel-w: 91vw; right: calc(-0.5 * var(--faq-wheel-w)); opacity: 0.7; }
 }
+
+/* Runde 5: FAQ-Uhr eine halbe Kachel tiefer, mit Scroll-Parallax */
+.faq-davinci-stage {
+  top: calc(3rem + 170px);
+  transform: translate3d(0, var(--faq-parallax, 0px), 0);
+  will-change: transform;
+}
+@media (max-width: 960px) { .faq-davinci-stage { top: calc(2rem + 120px); } }
+@media (max-width: 720px) { .faq-davinci-stage { top: calc(1rem + 80px); } }

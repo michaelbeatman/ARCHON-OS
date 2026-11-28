@@ -8,20 +8,20 @@ nach ISO 19005-3 / Factur-X EN 16931), das den vollständigen EN-16931-XML-Daten
 (`factur-x.xml`) samt XMP-Metadaten als maschinenlesbaren Anhang einbettet.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 import logging
 _archon_exc_logger = logging.getLogger("erp_zugferd_pdf")
 
-import datetime
-import functools
-import hashlib
-import os
-import struct
-import textwrap
-import zlib
-from typing import Any, Dict, List, Optional, Tuple
+import datetime  # noqa: E402
+import functools  # noqa: E402
+import hashlib  # noqa: E402
+import os  # noqa: E402
+import struct  # noqa: E402
+import textwrap  # noqa: E402
+import zlib  # noqa: E402
+from typing import Any, Dict, List, Optional, Tuple  # noqa: E402
 
-from backend.compliance_pdf import _winansi_bytes
+from backend.compliance_pdf import _winansi_bytes  # noqa: E402
 
 PAGE_W = 595.28
 PAGE_H = 841.89

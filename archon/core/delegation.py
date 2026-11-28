@@ -23,6 +23,7 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from archon.core.constants import DELEGATION_PROTOCOL_PROMPT  # noqa: F401
 from backend.handoff_desk import mark_truncated
 
 
@@ -1670,6 +1671,7 @@ from archon.core.delegation_trajectory import (  # noqa: E402
 )
 
 __all__ = [
+    "DELEGATION_PROTOCOL_PROMPT",
     "_resume_trace_context",
     "_server_budget_allocation",
     "_server_budget_remaining_tokens",

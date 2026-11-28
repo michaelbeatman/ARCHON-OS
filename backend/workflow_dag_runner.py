@@ -22,6 +22,8 @@ import sys
 import types
 from typing import Any, Awaitable
 
+from backend.trace_context import note_local_trace_error  # noqa: F401
+
 from backend.dag_execution import (
     _blocked_node_result,
     _build_node_output,
@@ -123,6 +125,7 @@ from backend.dag_validation import (
 )
 
 __all__ = [
+    "note_local_trace_error",
     "_RUN_ROOT_SPANS",
     "_otel_end",
     "_otel_root_span_id",

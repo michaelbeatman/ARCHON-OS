@@ -202,6 +202,7 @@ jobs:
           backend/agent_scorecard_engine.py
           backend/api_key_manager.py
           backend/approval_policy_engine.py
+          backend/calendar_sources.py
           backend/audit_log.py
           backend/bandit_model_router.py
           backend/client_approval_portal.py

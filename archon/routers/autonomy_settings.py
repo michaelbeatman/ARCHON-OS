@@ -7,6 +7,7 @@ from typing import Dict
 
 from fastapi import APIRouter, Body, HTTPException, Query, Request
 from fastapi import Depends as _ArchonDepends
+from pydantic import Field
 
 from archon.routers._rbac import (
     forbid_viewer_writes as _forbid_viewer_writes,
@@ -14,11 +15,41 @@ from archon.routers._rbac import (
 from archon.routers._rbac import (
     require_admin_or_503,
 )
-from archon.routers._validated_body import PassthroughBody, as_payload
+from archon.routers._validated_body import PassthroughBody, TypedBody, as_payload
 
 logger = logging.getLogger("archon.routers.autonomy_settings")
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["autonomy_settings"])
+
+
+# --- D09/F70: echte Pydantic-v2-Schemas statt Raw-Dict-Passthrough ----------
+# `TypedBody` erbt ConfigDict(extra="ignore"). Pflichtfelder fehlen -> 422,
+# unbekannte Felder werden verworfen statt an Services durchgereicht.
+
+
+class ModelRouteRule(TypedBody):
+    task: str = Field(..., min_length=1)
+    model: str = Field(..., min_length=1)
+    label: str | None = None
+    provider: str = "openrouter"
+
+
+class ModelRoutingAutonomy(TypedBody):
+    operations: str = "approval"
+    orchestrator: str = "approval"
+
+
+class ModelRoutingSaveRequest(TypedBody):
+    routes: list[ModelRouteRule] = Field(..., min_length=1)
+    enabled: bool = False
+    autonomy: ModelRoutingAutonomy = Field(default_factory=ModelRoutingAutonomy)
+    support_profile_id: str = "default"
+
+
+class SemanticLookupRequest(TypedBody):
+    prompt: str = Field(..., min_length=1)
+    model: str = "any"
+    similarity_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
 def guardian_limits_path() -> str:
@@ -66,9 +97,9 @@ def api_get_model_routing():
 
 
 @router.post("/api/settings/model-routing")
-def api_save_model_routing(request: Request, payload: PassthroughBody = Body(...)):
+def api_save_model_routing(request: Request, payload: ModelRoutingSaveRequest = Body(...)):
     _require_admin(request)
-    data = as_payload(payload)
+    data = payload.model_dump(mode="json")
     from backend.model_routing import save_config
 
     try:
@@ -168,14 +199,13 @@ def api_save_autonomy_modules_settings(request: Request, payload: PassthroughBod
 
 
 @router.post("/api/cache/semantic-lookup")
-def api_semantic_cache_lookup(payload: PassthroughBody = Body(...)):
-    data = as_payload(payload)
+def api_semantic_cache_lookup(payload: SemanticLookupRequest = Body(...)):
     from backend.semantic_cache import semantic_cache_manager
 
     return semantic_cache_manager.lookup(
-        prompt=data.get("prompt", ""),
-        model=data.get("model", "any"),
-        threshold_override=data.get("similarity_threshold"),
+        prompt=payload.prompt,
+        model=payload.model,
+        threshold_override=payload.similarity_threshold,
     )
 
 

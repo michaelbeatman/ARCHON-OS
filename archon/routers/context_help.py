@@ -259,6 +259,8 @@ async def api_ask_help_assistant(payload: PassthroughBody = Body(...)):
     # D08/MED: ~70 Profil-.env-Dateien beim TTL-Miss nicht im Event-Loop lesen.
     all_keys = await asyncio.to_thread(api_provider.collect_keys)
     reply_text = ""
+    provider_errors: list[str] = []
+    used_fallback = False
 
     # Konfiguriertes Support-/Hilfe-Profil aus model_routing & agent_profiles laden
     support_profile_id = "default"
@@ -319,27 +321,40 @@ async def api_ask_help_assistant(payload: PassthroughBody = Body(...)):
             if isinstance(res, str) and res.strip():
                 reply_text = res.strip()
         except Exception as exc:
+            provider_errors.append(f"{prov}/{mod}: {exc}")
             logger.error(f"Help-Assistant-Chat an {prov}/{mod} fehlgeschlagen: {exc}")
 
     # Fallback: Keyword-basierte / kontextspezifische Offline-Antwort
     if not reply_text:
+        used_fallback = True
         q_low = question.lower()
         faq = ctx.get("faq", {})  # type: ignore[attr-defined]
         matched_faq = next((ans for kw, ans in faq.items() if kw in q_low), None)
         actions_txt = "\n- ".join(top_actions) if top_actions else "Siehe Bedienelemente im Kopfbereich der Ansicht."
+        fallback_note = (
+            "\n\n*(Keine KI-Antwort — Offline-Hilfe. Keiner der konfigurierten "
+            "KI-Provider war erreichbar; bitte Ollama oder einen gültigen API-Key "
+            "in den Einstellungen prüfen.)*"
+        )
         if matched_faq:
-            reply_text = f"{matched_faq}\n\n**Weitere Aktionen in {view_title}:**\n- {actions_txt}"
+            reply_text = f"{matched_faq}\n\n**Weitere Aktionen in {view_title}:**\n- {actions_txt}{fallback_note}"
         else:
             reply_text = (
                 f"**{view_title}**\n\n"
                 f"{view_purpose}\n\n"
-                f"**Wichtigste Aktionen in diesem Bereich:**\n- {actions_txt}\n\n"
-                f"*(Hinweis: Keiner der konfigurierten KI-Provider war erreichbar — bitte Ollama oder einen gültigen API-Key in den Einstellungen prüfen.)*"
+                f"**Wichtigste Aktionen in diesem Bereich:**\n- {actions_txt}"
+                f"{fallback_note}"
             )
 
-    return {
-        "status": "success",
+    result = {
+        "status": "degraded" if used_fallback else "success",
+        "source": "heuristic" if used_fallback else "llm",
         "view_id": view_id,
         "question": question,
-        "answer": reply_text
+        "answer": reply_text,
     }
+    if used_fallback:
+        # D12/114: Fallback ist maschinenlesbar, kein `status: success`.
+        result["fallback_reason"] = "ALL_PROVIDERS_UNAVAILABLE"
+        result["provider_errors"] = provider_errors
+    return result

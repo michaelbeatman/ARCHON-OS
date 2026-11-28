@@ -181,6 +181,14 @@ def list_providers(limit: Optional[int] = None) -> List[Dict[str, Any]]:
 
 _MODELS_TTL_CACHE: Dict[str, tuple] = {}
 _MODELS_TTL_SECONDS = 120.0
+
+# D06/48: feste Ziel-Allowlist fuer den OmniRoute-Modelllisten-Call.
+# Keine client-kontrollierte URL, kein rohes urlopen mit Redirect-Folge.
+_OMNIROUTE_MODEL_URLS = (
+    "http://omniroute:20128/v1/models",
+    "http://127.0.0.1:20128/v1/models",
+    "http://host.docker.internal:20128/v1/models",
+)
 # W5: Single-Flight pro Provider. Ohne Lock lief bei parallelen Requests der
 # komplette 3-URL-Fallback (bis 6 s) mehrfach gleichzeitig (Thundering Herd).
 _MODEL_LOCKS: Dict[str, threading.Lock] = {}
@@ -262,9 +270,18 @@ def _list_provider_models_uncached(norm_pid: str) -> List[str]:
 
     if norm_pid == "omniroute":
         # 1. Live-Abfrage an lokalen OmniRoute-Container
-        for url in ["http://omniroute:20128/v1/models", "http://127.0.0.1:20128/v1/models", "http://host.docker.internal:20128/v1/models"]:
+        for url in _OMNIROUTE_MODEL_URLS:
             try:
-                import urllib.request
+                from urllib.parse import urlparse
+
+                from utils.safe_http import safe_http_request
+
+                parsed = urlparse(url)
+                host = (parsed.hostname or "").lower().rstrip(".")
+                port = parsed.port or (443 if parsed.scheme == "https" else 80)
+                # Der Auth-Header geht ausschliesslich an das validierte Ziel;
+                # safe_http_request pinnt die IP und blockt 3xx hart (D06/48).
+                allowed = [f"{host}:{port}"]
                 headers = {"User-Agent": "ArchonOS"}
                 # M2: der Key wurde bisher nur fuer Chat-Completions injiziert,
                 # /v1/models lief ohne Auth und fiel still auf eine veraltete
@@ -279,24 +296,29 @@ def _list_provider_models_uncached(norm_pid: str) -> List[str]:
                 from backend.trace_context import child_span, inject_headers
                 with child_span():
                     headers = inject_headers(headers)
-                req = urllib.request.Request(url, headers=headers)
-                with urllib.request.urlopen(req, timeout=2.0) as resp:
-                    if resp.status == 200:
-                        data = json.loads(resp.read().decode("utf-8"))
-                        raw_models = [m.get("id") for m in data.get("data", []) if isinstance(m, dict) and m.get("id")]
-                        # Bereinigen von kryptischen Guards
-                        clean_models = [m for m in raw_models if "session-guard" not in m.lower()]  # type: ignore[union-attr]
-                        if clean_models:
-                            # Priorisiere auto/* Router-Modelle nach oben
-                            auto_routers = [m for m in clean_models if m.startswith("auto/") or m.startswith("omniroute/")]  # type: ignore[union-attr]
-                            other_models = [m for m in clean_models if not (m.startswith("auto/") or m.startswith("omniroute/"))]  # type: ignore[union-attr]
-                            return ProviderModelList(
-                                auto_routers + sorted(other_models),  # type: ignore[type-var]
-                                source="live",
-                                verified_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                                status="ok",
-                                note="Live verifiziert über /v1/models.",
-                            )
+                status_code, _resp_headers, raw = safe_http_request(
+                    url,
+                    timeout=2.0,
+                    max_bytes=4 * 1024 * 1024,
+                    allowed=allowed,
+                    headers=headers,
+                )
+                if int(status_code) == 200:
+                    data = json.loads(raw.decode("utf-8"))
+                    raw_models = [m.get("id") for m in data.get("data", []) if isinstance(m, dict) and m.get("id")]
+                    # Bereinigen von kryptischen Guards
+                    clean_models = [m for m in raw_models if "session-guard" not in m.lower()]  # type: ignore[union-attr]
+                    if clean_models:
+                        # Priorisiere auto/* Router-Modelle nach oben
+                        auto_routers = [m for m in clean_models if m.startswith("auto/") or m.startswith("omniroute/")]  # type: ignore[union-attr]
+                        other_models = [m for m in clean_models if not (m.startswith("auto/") or m.startswith("omniroute/"))]  # type: ignore[union-attr]
+                        return ProviderModelList(
+                            auto_routers + sorted(other_models),  # type: ignore[type-var]
+                            source="live",
+                            verified_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                            status="ok",
+                            note="Live verifiziert über /v1/models.",
+                        )
             except Exception as exc:
                 print(f"[APIProvider] Modell-Listen-Provider nicht erreichbar, nutze Fallback-Liste: {exc}", file=sys.stderr)
         print(

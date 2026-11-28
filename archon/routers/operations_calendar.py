@@ -14,7 +14,7 @@ import json
 from typing import Annotated, Any, Dict, List, Optional, Set, Union
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from archon.routers._rbac import forbid_viewer_writes, require_admin_or_503
@@ -542,7 +542,16 @@ async def receive_calendar_push_webhook(request: Request, validationToken: Optio
     )
     if not res.get("matched"):
         raise HTTPException(status_code=401, detail="Unbekannter Webhook-Kanal")
-    broadcast_calendar_update("webhook_synced", res)
+    # D12/105: "webhook_synced" nur broadcasten, wenn tatsächlich etwas
+    # importiert wurde. Ein Sync-Fehler ist kein Erfolgs-Event.
+    status = str(res.get("status") or "success")
+    imported_count = int(res.get("imported_count", 0) or 0)
+    if imported_count > 0:
+        broadcast_calendar_update("webhook_synced", res)
+    if status == "error":
+        return JSONResponse(status_code=502, content={"status": status, **res})
+    if status == "partial_failure":
+        return JSONResponse(status_code=207, content={"status": status, **res})
     return {"status": "success", **res}
 
 

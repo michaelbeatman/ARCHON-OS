@@ -575,10 +575,21 @@
             question: question
           })
         });
+        // D12/114: HTTP-Fehler und Fallbackstatus nie als KI-Antwort rendern.
+        if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
-        const answer = data.answer || "Keine Antwort erhalten.";
+        if (data.status === "error") {
+          throw new Error(data.error || data.error_code || "HTTP " + res.status);
+        }
+        const answer = data.answer || "";
+        if (!answer) throw new Error("EMPTY_HELP_RESPONSE");
+        const isFallback = data.status === "degraded" || data.status === "fallback" || data.source === "heuristic";
+        const label = isFallback
+          ? wbT('ui.wissensbibliothek.help_no_ai_label', 'Keine KI-Antwort – Offline-Hilfe ({source}):', { source: data.source || 'Heuristik' })
+          : wbT('ui.wissensbibliothek.help_assistant_label', 'Assistent ({source}):', { source: data.source || 'KI' });
+        const labelClass = isFallback ? "text-rose-500" : "text-[var(--muted-foreground)]";
         respEl.innerHTML = `
-          <div class="font-mono text-[10px] text-[var(--muted-foreground)] uppercase mb-1">${wbT('ui.wissensbibliothek.help_assistant_label', 'Assistent ({source}):', { source: data.source || wbT('ui.wissensbibliothek.heuristic', 'Heuristik') })}</div>
+          <div class="font-mono text-[10px] ${labelClass} uppercase mb-1">${label}</div>
           <div class="text-[12px] text-[var(--foreground)] leading-relaxed">${escapeHtmlHelp(answer)}</div>
         `;
       } catch (err) {

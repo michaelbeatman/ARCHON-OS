@@ -1006,6 +1006,22 @@ def save_channels_config(channels_cfg: Dict[str, Any]) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 # Step 3b / Step 4: n8n Automation Harness & External Credentials Vault
 # ---------------------------------------------------------------------------
+_DEFAULT_N8N_URL = "http://n8n:5678"
+
+
+def n8n_default_base_url() -> str:
+    """D06/47: SSOT für den n8n-Default (identisch mit core_dispatcher.N8N_URL)."""
+    configured = str(os.environ.get("N8N_URL") or "").strip().rstrip("/")
+    return configured or _DEFAULT_N8N_URL
+
+
+def _integration_default_base_url(spec: Dict[str, Any]) -> str:
+    """Laufzeit-Default einer Integration; n8n kommt immer aus N8N_URL."""
+    if str(spec.get("id") or "").strip().lower() == "n8n":
+        return n8n_default_base_url()
+    return str(spec.get("default_base_url") or "")
+
+
 SUPPORTED_INTEGRATIONS: Dict[str, Dict[str, Any]] = {
     "n8n": {
         "id": "n8n",
@@ -1015,7 +1031,9 @@ SUPPORTED_INTEGRATIONS: Dict[str, Dict[str, Any]] = {
         # D06-01/D06-08: eine Quelle. Sender (utils.safe_http), Inbound-Verifier
         # (archon/routers/mesh.py) und n8n-Container lesen denselben Namen.
         "secret_env_key": "ARCHON_WEBHOOK_HMAC_SECRET",
-        "default_base_url": "http://n8n:5678",
+        # Statischer Katalog-Default (identisch mit core_dispatcher.N8N_URL);
+        # die Laufzeit-Auflösung erfolgt über n8n_default_base_url() (N8N_URL).
+        "default_base_url": _DEFAULT_N8N_URL,
         "allowed_local_hosts": {"localhost", "127.0.0.1", "::1", "host.docker.internal", "n8n", "archon-n8n"},
     },
     "pocketbase": {
@@ -1036,7 +1054,7 @@ def validate_integration_url(service: str, base_url: Optional[str] = None) -> st
     if not spec:
         raise ValueError(f"Unsupported integration service '{service}'.")
 
-    candidate = (base_url or "").strip() or spec["default_base_url"]
+    candidate = (base_url or "").strip() or _integration_default_base_url(spec)
     parsed = urlparse(candidate)
     if parsed.scheme not in ("http", "https"):
         raise ValueError("Integration URL must use http or https scheme.")
@@ -1198,7 +1216,7 @@ def save_external_integrations(integrations_cfg: Optional[Dict[str, Any]]) -> Di
         return bool(current_env.get(k) or os.environ.get(k))
 
     sanitized_integrations = {
-        "n8n_url": n8n_url or current_env.get("N8N_URL") or os.environ.get("N8N_URL") or "http://n8n:5678",
+        "n8n_url": n8n_url or current_env.get("N8N_URL") or os.environ.get("N8N_URL") or n8n_default_base_url(),
         "n8n_webhook_path": n8n_webhook_path,
         "n8n_api_key_configured": _has_sec("N8N_API_KEY"),
         "n8n_webhook_secret_configured": (
@@ -1492,7 +1510,7 @@ def get_onboarding_status() -> Dict[str, Any]:
 
     saved_int = settings.get("integrations") if isinstance(settings.get("integrations"), dict) else {}
     sanitized_integrations = {
-        "n8n_url": str(saved_int.get("n8n_url") or file_env.get("N8N_URL") or os.environ.get("N8N_URL") or "http://n8n:5678"),  # type: ignore[union-attr]
+        "n8n_url": str(saved_int.get("n8n_url") or file_env.get("N8N_URL") or os.environ.get("N8N_URL") or n8n_default_base_url()),  # type: ignore[union-attr]
         "n8n_webhook_path": str(saved_int.get("n8n_webhook_path") or "/webhook/archon-execution"),  # type: ignore[union-attr]
         "n8n_api_key_configured": bool(saved_int.get("n8n_api_key_configured") or file_env.get("N8N_API_KEY") or os.environ.get("N8N_API_KEY")),  # type: ignore[union-attr]
         "n8n_webhook_secret_configured": bool(

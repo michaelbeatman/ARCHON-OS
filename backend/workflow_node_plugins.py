@@ -36,6 +36,55 @@ logger = logging.getLogger("archon.workflow_node_plugins")
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLUGINS_NODES_DIR = os.path.join(WORKSPACE_DIR, "plugins", "workflow_nodes")
 
+# D06/47: n8n ist im Produktivpfad ein eigener Container. Es gibt genau EINE
+# Quelle für den Webhook: N8N_URL (Default wie in core_dispatcher.py).
+_DEFAULT_N8N_URL = "http://n8n:5678"
+_N8N_WEBHOOK_PATH = "/webhook/archon-execution"
+_N8N_PLUGIN_IDS = frozenset({"n8n_webhook", "linkedin_publish"})
+_LEGACY_N8N_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost"})
+
+
+def n8n_default_base_url() -> str:
+    """Einzige Quelle für die n8n-Basis-URL (SSOT: N8N_URL)."""
+    configured = str(os.environ.get("N8N_URL") or "").strip().rstrip("/")
+    return configured or _DEFAULT_N8N_URL
+
+
+def n8n_execution_webhook_url() -> str:
+    return f"{n8n_default_base_url()}{_N8N_WEBHOOK_PATH}"
+
+
+def normalize_n8n_webhook_url(url: Optional[str]) -> str:
+    """Ersetzt veraltete Loopback-Defaults durch die N8N_URL-SSOT."""
+    value = str(url or "").strip()
+    try:
+        parsed = urllib.parse.urlparse(value)
+    except ValueError:
+        return value
+    if (
+        parsed.hostname in _LEGACY_N8N_LOOPBACK_HOSTS
+        and parsed.path.rstrip("/") == _N8N_WEBHOOK_PATH
+    ):
+        return n8n_execution_webhook_url()
+    return value
+
+
+def _resolve_n8n_spec(spec: Dict[str, Any]) -> Dict[str, Any]:
+    """Liefert Plugin-Specs mit zur Laufzeit aufgelösten n8n-Zielen."""
+    if str(spec.get("plugin_id") or "").strip().lower() not in _N8N_PLUGIN_IDS:
+        return spec
+    resolved = dict(spec)
+    canonical = n8n_execution_webhook_url()
+    resolved["http_endpoint"] = normalize_n8n_webhook_url(spec.get("http_endpoint")) or canonical
+    params: List[Dict[str, Any]] = []
+    for pdef in spec.get("params_schema") or []:
+        param = dict(pdef)
+        if param.get("key") == "webhook_url":
+            param["default"] = normalize_n8n_webhook_url(param.get("default")) or canonical
+        params.append(param)
+    resolved["params_schema"] = params
+    return resolved
+
 PluginHandler = Callable[[Dict[str, Any], Dict[str, Any], Dict[str, Any]], Awaitable[Dict[str, Any]]]
 
 
@@ -275,8 +324,9 @@ def get_workflow_node_plugin(plugin_id: str) -> Optional[Dict[str, Any]]:
     if not pid:
         return None
     if pid in CORE_NODE_PLUGINS:
-        return CORE_NODE_PLUGINS[pid]
-    return _load_third_party_node_plugins().get(pid)
+        return _resolve_n8n_spec(CORE_NODE_PLUGINS[pid])
+    third_party = _load_third_party_node_plugins().get(pid)
+    return _resolve_n8n_spec(third_party) if third_party else None
 
 
 def is_workflow_node_plugin(node_type: str) -> bool:
@@ -748,6 +798,11 @@ async def execute_workflow_node_plugin(
         endpoint_url = str(raw_endpoint or "").strip()
         if not endpoint_url:
             return {"status": "blocked", "error": "missing_webhook_url", "content": ""}
+        # D06/47: installierte Plugins koennen noch Legacy-Loopback-Defaults
+        # tragen (alte JSON-Dateien). Vor jeder Validierung auf N8N_URL SSOT
+        # normalisieren — kein Request an 127.0.0.1:5678 im Container.
+        if str(spec.get("plugin_id") or "").strip().lower() in _N8N_PLUGIN_IDS:
+            endpoint_url = normalize_n8n_webhook_url(endpoint_url)
 
         action = str(resolved_params.get("action") or spec.get("action") or "").strip()
         is_execution_webhook = (
@@ -1322,10 +1377,10 @@ WORKFLOW_NODE_MARKETPLACE_CATALOG: List[Dict[str, Any]] = [
         "source_name": "n8n",
         "source_url": "https://n8n.io",
         "description": "Uebergibt freigegebene Workflow-Ergebnisse an beliebige n8n-Automationen.",
-        "http_endpoint": "http://127.0.0.1:5678/webhook/archon-execution",
+        "http_endpoint": n8n_execution_webhook_url(),
         "outputs_schema": ["webhook_response", "content"],
         "params_schema": [
-            {"key": "webhook_url", "label": "n8n Webhook-URL", "type": "text", "default": "http://127.0.0.1:5678/webhook/archon-execution"},
+            {"key": "webhook_url", "label": "n8n Webhook-URL", "type": "text", "default": n8n_execution_webhook_url()},
             {"key": "action", "label": "Action-Name", "type": "text", "default": "publish_content"},
             {"key": "payload_text", "label": "Nutzdaten ({{upstream.step_1.content}})", "type": "textarea", "default": ""},
         ],
@@ -1357,7 +1412,7 @@ WORKFLOW_NODE_MARKETPLACE_CATALOG: List[Dict[str, Any]] = [
         "source_name": "LinkedIn / Typefully / n8n",
         "source_url": "https://developer.linkedin.com",
         "description": "Veroeffentlicht Text-Posts, Dokument-Karussells (PDF) oder Videos nach HITL-Freigabe.",
-        "http_endpoint": "http://127.0.0.1:5678/webhook/archon-execution",
+        "http_endpoint": n8n_execution_webhook_url(),
         "outputs_schema": ["post_url", "content"],
         "params_schema": [
             {"key": "post_text", "label": "Post-Text", "type": "textarea", "default": "{{upstream.step_1.content}}"},
@@ -1387,7 +1442,7 @@ def list_marketplace_plugins() -> List[Dict[str, Any]]:
         pid = spec["plugin_id"]
         catalog_ids.add(pid)
         items.append({
-            **spec,
+            **_resolve_n8n_spec(spec),
             "installed": pid in installed_map,
             "core": False,
         })

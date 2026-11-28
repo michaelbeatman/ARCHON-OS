@@ -1,0 +1,405 @@
+"""D09 Architektur-Budget-Gate: harte, rot werdende Ratchets statt Schein-Refactoring.
+
+Findet 69 (LOC/Methoden/Router-Importe), 70 (neue PassthroughBody-Handler),
+71 (neue `# type: ignore` / neue MyPy-Fehler) und 73 (neue Importzyklen).
+Bestehende Verstoesse sind im DATIERTEN config/architecture_budget.json als
+Allowlist mit Head und Datum abgelegt; jede Veraenderung nach oben ist rot.
+
+Aufruf in CI:
+    python scripts/check_arch_boundaries.py --root . --budget config/architecture_budget.json
+    python scripts/check_arch_boundaries.py --root . --budget config/architecture_budget.json \
+        --mypy-output mypy_full.txt --mypy-exit mypy_full.exit
+
+Baseline-Neuerzeugung (nur bewusst, nie automatisch im Gate):
+    python scripts/check_arch_boundaries.py --emit-baseline --mypy-output mypy_full.txt
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import re
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+from typing import Any, Iterable
+
+ROOT = Path(__file__).resolve().parents[1]
+BUDGET_PATH = ROOT / "config" / "architecture_budget.json"
+
+# Spiegelbaeume, Venvs und Archive sind nicht ausgelieferter Produktivcode.
+EXCLUDE = re.compile(
+    r"(^|/)(archive|_archive_legacy|docs/_archive|audit_reports/_archiv_[0-9_]+|"
+    r"antigravity_complete_skills_package|static/static|node_modules|\.ci_venv|"
+    r"\.venv|\.venv-tools|\.mypy_cache|\.ruff_cache|scratch|dist|site|quartz_app|"
+    r"notebooklm|__pycache__)(/|$)"
+)
+# Produktivgraph: main.py + backend/ + archon/ (deckungsgleich mit dem D09-Audit).
+PROD_PREFIXES = ("backend/", "archon/")
+# MyPy-Full-Run: zusaetzlich Skripte/Werkzeuge (mypy.ini-Kommentar: 488 Dateien).
+MYPY_PREFIXES = ("backend/", "archon/", "scripts/", "tools/", "utils/")
+ERR_START = re.compile(r"^(?P<file>.+?):(?P<line>\d+): error: (?P<message>.*)$")
+NOTE_START = re.compile(r"^.+?:\d+: note:")
+CODE_END = re.compile(r"\[([a-z][a-z0-9_-]*)\]\s*$")
+SUMMARY = re.compile(r"^(Found \d+ errors? in \d+ files?|Success: no issues found)", re.MULTILINE)
+
+
+def norm_path(path: str) -> str:
+    return path.replace("\\", "/").lstrip("./")
+
+
+def load_budget(path: Path | str = BUDGET_PATH) -> dict[str, Any]:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def _tracked_py_files(root: Path, prefixes: tuple[str, ...]) -> list[str]:
+    try:
+        result = subprocess.run(
+            ["git", "ls-files", "--", "*.py"],
+            cwd=root, capture_output=True, text=True, check=True,
+        )
+        names = [norm_path(x) for x in result.stdout.splitlines()]
+    except (OSError, subprocess.CalledProcessError):
+        names = [norm_path(str(p.relative_to(root))) for p in root.rglob("*.py")]
+    out = []
+    for name in names:
+        if EXCLUDE.search(name):
+            continue
+        if "/" not in name or name.startswith(prefixes):
+            out.append(name)
+    return sorted(out)
+
+
+def _module_name(rel: str) -> str:
+    stem = rel[:-11] if rel.endswith("/__init__.py") else rel[:-3]
+    return stem.replace("/", ".")
+
+
+def _cyclic_pairs(edges: Iterable[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Tarjan-SCC; jedes gerichtete Paar innerhalb einer SCC ist ein Zyklus."""
+    adj: dict[str, set[str]] = {}
+    radj: dict[str, set[str]] = {}
+    for a, b in edges:
+        adj.setdefault(a, set()).add(b)
+        radj.setdefault(b, set()).add(a)
+    visited: set[str] = set()
+    order: list[str] = []
+
+    def dfs(v: str) -> None:
+        visited.add(v)
+        for w in sorted(adj.get(v, ())):
+            if w not in visited:
+                dfs(w)
+        order.append(v)
+
+    for v in sorted(set(adj) | set(radj)):
+        if v not in visited:
+            dfs(v)
+    seen: set[str] = set()
+    comps: list[set[str]] = []
+    for v in reversed(order):
+        if v in seen:
+            continue
+        comp: set[str] = set()
+        stack = [v]
+        while stack:
+            x = stack.pop()
+            if x in seen:
+                continue
+            seen.add(x)
+            comp.add(x)
+            stack.extend(y for y in radj.get(x, ()) if y not in seen)
+        if len(comp) > 1:
+            comps.append(comp)
+    pairs = set()
+    for comp in comps:
+        for a, b in edges:
+            if a in comp and b in comp and a != b:
+                pairs.add((a, b))
+    return sorted(pairs)
+
+
+def scan_repository(root: Path | str = ROOT) -> dict[str, Any]:
+    root = Path(root)
+    prod_files = _tracked_py_files(root, PROD_PREFIXES)
+    mypy_files = _tracked_py_files(root, MYPY_PREFIXES)
+    prod_set = set(prod_files)
+    mod_names = {_module_name(f) for f in prod_files}
+    loc: dict[str, int] = {}
+    methods: dict[str, int] = {}
+    ignores: dict[str, int] = {}
+    passthrough: set[str] = set()
+    edges: set[tuple[str, str]] = set()
+    module_edges: set[tuple[str, str]] = set()
+
+    for rel in mypy_files:
+        text = (root / rel).read_text(encoding="utf-8", errors="replace")
+        count = sum(1 for line in text.splitlines() if "# type: ignore" in line)
+        if count:
+            ignores[rel] = count
+        if rel not in prod_set:
+            continue
+        loc[rel] = len(text.splitlines())
+        owner = _module_name(rel)
+        try:
+            tree = ast.parse(text, filename=rel)
+        except SyntaxError:
+            continue
+
+        def walk(node: ast.AST, in_function: bool = False) -> None:
+            for child in ast.iter_child_nodes(node):
+                nested = in_function or isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef))
+                if isinstance(child, (ast.Import, ast.ImportFrom)):
+                    targets: list[str] = []
+                    if isinstance(child, ast.Import):
+                        targets = [a.name for a in child.names]
+                    elif child.level == 0 and child.module:
+                        targets = [child.module]
+                    for target in targets:
+                        candidate = target
+                        while candidate and candidate not in mod_names:
+                            candidate = candidate.rpartition(".")[0]
+                        if candidate and candidate != owner:
+                            edges.add((owner, candidate))
+                            if not nested:
+                                module_edges.add((owner, candidate))
+                if isinstance(child, ast.ClassDef):
+                    methods[f"{rel}:{child.name}"] = sum(
+                        1 for x in child.body if isinstance(x, (ast.FunctionDef, ast.AsyncFunctionDef))
+                    )
+                if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    for arg in list(child.args.args) + list(child.args.kwonlyargs):
+                        annotation = ast.unparse(arg.annotation) if arg.annotation else ""
+                        if "PassthroughBody" in annotation:
+                            passthrough.add(f"{rel}:{child.lineno}")
+                walk(child, nested)
+
+        walk(tree)
+    main_path = root / "main.py"
+    router_imports = 0
+    if main_path.exists():
+        router_imports = sum(
+            1 for line in main_path.read_text(encoding="utf-8", errors="replace").splitlines()
+            if line.startswith("from archon.routers")
+        )
+    return {
+        "loc": loc,
+        "methods": methods,
+        "passthrough": sorted(passthrough),
+        "cycles": [" -> ".join(p) for p in _cyclic_pairs(edges)],
+        "module_level_cycles": [" -> ".join(p) for p in _cyclic_pairs(module_edges)],
+        "router_imports_main": router_imports,
+        "type_ignores": ignores,
+        "mypy_files": len(mypy_files),
+    }
+
+
+def evaluate_loc(loc: dict[str, int], budget: dict[str, Any]) -> list[str]:
+    cap = budget["limits"]["max_loc_per_module"]
+    allow = budget["allowlists"]["loc"]
+    out = []
+    for path, value in sorted(loc.items()):
+        if path in allow:
+            if value > allow[path]:
+                out.append(f"LOC growth: {path} {value} > ratchet {allow[path]}")
+        elif value > cap:
+            out.append(f"LOC budget exceeded: {path} {value} > {cap}")
+    return out
+
+
+def evaluate_methods(methods: dict[str, int], budget: dict[str, Any]) -> list[str]:
+    cap = budget["limits"]["max_methods_per_class"]
+    allow = budget["allowlists"]["methods"]
+    out = []
+    for path, value in sorted(methods.items()):
+        if path in allow:
+            if value > allow[path]:
+                out.append(f"method growth: {path} {value} > ratchet {allow[path]}")
+        elif value > cap:
+            out.append(f"method budget exceeded: {path} {value} > {cap}")
+    return out
+
+
+def evaluate_passthrough(sites: Iterable[str], budget: dict[str, Any]) -> list[str]:
+    rule = budget["allowlists"]["passthrough"]
+    allow = set(rule["sites"])
+    actual = set(sites)
+    out = [f"new PassthroughBody handler: {s}" for s in sorted(actual - allow)]
+    if len(actual) > rule.get("count", len(allow)):
+        out.append(f"PassthroughBody handler count grew: {len(actual)} > {rule['count']}")
+    return out
+
+
+def _pair_key(pair: Iterable[str]) -> tuple[str, str]:
+    a, b = pair
+    return (a, b) if a <= b else (b, a)
+
+
+def evaluate_cycles(
+    pairs: Iterable[tuple[str, str]],
+    budget: dict[str, Any],
+    module_level: Iterable[tuple[str, str]] = (),
+) -> list[str]:
+    allow = {_pair_key(x.split(" -> ")) for x in budget["allowlists"]["cycles"]["pairs"]}
+    module_keys = {_pair_key(p) for p in module_level}
+    actual = {_pair_key(p) for p in pairs}
+    out = []
+    for pair in sorted(actual):
+        label = " -> ".join(pair)
+        if pair in module_keys:
+            # Audit 73: auf Modulebene gab es 0 Zyklen; das bleibt hart verboten,
+            # auch wenn ein Paar funktionslokal ratchetiert ist.
+            out.append(f"module-level import cycle: {label}")
+        elif pair not in allow:
+            out.append(f"new import cycle: {label}")
+    return out
+
+
+def evaluate_type_ignores(counts: dict[str, int], budget: dict[str, Any]) -> list[str]:
+    allow = budget["allowlists"]["type_ignores"]
+    out = []
+    for path, count in sorted(counts.items()):
+        baseline = allow.get(path, 0)
+        if count > baseline:
+            out.append(f"new # type: ignore: {path} {count} > ratchet {baseline}")
+    return out
+
+
+def parse_mypy_output(text: str) -> Counter[str]:
+    """Mypy-Pretty-Output blocksweise parsen; zeros baselines key(file,code,message)."""
+    keys: Counter[str] = Counter()
+    current: dict[str, Any] | None = None
+
+    def finish() -> None:
+        if current is None:
+            return
+        message = re.sub(r"\s+", " ", " ".join(current["parts"])).strip()
+        code_match = CODE_END.search(message)
+        code = code_match.group(1) if code_match else "general"
+        message = message[: code_match.start()].strip() if code_match else message
+        key = f"{current['file']}|{code}|{message[:160]}"
+        keys[key] += 1
+
+    for line in text.splitlines():
+        match = ERR_START.match(line)
+        if match:
+            finish()
+            current = {
+                "file": norm_path(match.group("file")),
+                "line": int(match.group("line")),
+                "parts": [match.group("message")],
+            }
+        elif SUMMARY.match(line.strip()):
+            finish()
+            current = None
+        elif current is not None and not NOTE_START.match(line) and not line.startswith("    "):
+            # Pretty-Output: Fortsetzung der Meldung (ohne Einruck) zaehlt zum
+            # Key; Quelltextzeilen (4+ Leerzeichen), Carets und Notes nicht.
+            current["parts"].append(line.strip())
+    finish()
+    return keys
+
+
+def evaluate_mypy_output(text: str, budget: dict[str, Any], mypy_exit: int | None = None) -> list[str]:
+    out = []
+    if not SUMMARY.search(text):
+        out.append("MyPy full run produced no summary (empty/truncated output)")
+    if mypy_exit is not None and mypy_exit not in (0, 1):
+        out.append(f"MyPy aborted abnormally (exit {mypy_exit})")
+    allow = budget["allowlists"]["mypy_errors"]
+    found = parse_mypy_output(text)
+    for key, count in sorted(found.items()):
+        baseline = allow.get(key, {}).get("count", 0)
+        if count > baseline:
+            out.append(f"new MyPy error: {key} ({count} > {baseline})")
+    return out
+
+
+def evaluate_all(
+    scan: dict[str, Any],
+    budget: dict[str, Any],
+    mypy_text: str | None = None,
+    mypy_exit: int | None = None,
+) -> list[str]:
+    out = []
+    out += evaluate_loc(scan["loc"], budget)
+    out += evaluate_methods(scan["methods"], budget)
+    out += evaluate_passthrough(scan["passthrough"], budget)
+    out += evaluate_cycles(
+        (tuple(x.split(" -> ")) for x in scan["cycles"]),
+        budget,
+        module_level={tuple(x.split(" -> ")) for x in scan["module_level_cycles"]},
+    )
+    router_rule = budget["allowlists"]["router_imports_main"]
+    if scan["router_imports_main"] > router_rule["value"]:
+        out.append(
+            f"main.py router imports grew: {scan['router_imports_main']} > {router_rule['value']}"
+        )
+    out += evaluate_type_ignores(scan["type_ignores"], budget)
+    if mypy_text is not None:
+        out += evaluate_mypy_output(mypy_text, budget, mypy_exit)
+    return out
+
+
+def emit_baseline(scan: dict[str, Any], mypy_text: str | None = None) -> dict[str, Any]:
+    baseline: dict[str, Any] = {
+        "loc": dict(sorted(scan["loc"].items())),
+        "methods": dict(sorted(scan["methods"].items())),
+        "passthrough": {"count": len(scan["passthrough"]), "sites": scan["passthrough"]},
+        "cycles": {"pairs": scan["cycles"]},
+        "router_imports_main": {"value": scan["router_imports_main"]},
+        "type_ignores": dict(sorted(scan["type_ignores"].items())),
+    }
+    if mypy_text is not None:
+        baseline["mypy_errors"] = {
+            key: {"count": count, "line": 0}
+            for key, count in sorted(parse_mypy_output(mypy_text).items())
+        }
+    return baseline
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", default=str(ROOT))
+    parser.add_argument("--budget", default=str(BUDGET_PATH))
+    parser.add_argument("--mypy-output", help="Datei mit dem MyPy-Full-Run (pretty)")
+    parser.add_argument("--mypy-exit", help="Datei mit dem Exit-Code des MyPy-Full-Runs")
+    parser.add_argument("--mypy-files", action="store_true", help="Explizite Full-Run-Dateiliste ausgeben")
+    parser.add_argument("--report", action="store_true", help="Scan als JSON ausgeben")
+    parser.add_argument("--emit-baseline", action="store_true", help="Neue Baseline drucken")
+    args = parser.parse_args(argv)
+
+    if args.mypy_files:
+        # Einzige SSOT fuer den Full-Run-Scope: CI und Ratchet pruefen exakt
+        # dieselben Dateien (kein grep-Drift zwischen Step und Gate).
+        print(" ".join(_tracked_py_files(Path(args.root), MYPY_PREFIXES)))
+        return 0
+    scan = scan_repository(args.root)
+    if args.report:
+        print(json.dumps(scan, indent=2, ensure_ascii=False, sort_keys=True))
+        return 0
+    mypy_text = Path(args.mypy_output).read_text(encoding="utf-8", errors="replace") if args.mypy_output else None
+    if args.emit_baseline:
+        print(json.dumps(emit_baseline(scan, mypy_text), indent=2, ensure_ascii=False, sort_keys=True))
+        return 0
+    budget = load_budget(args.budget)
+    mypy_exit = int(Path(args.mypy_exit).read_text(encoding="utf-8").strip()) if args.mypy_exit else None
+    violations = evaluate_all(scan, budget, mypy_text, mypy_exit)
+    if violations:
+        print(f"ARCH-BUDGET: {len(violations)} Verstoesse (Baseline {budget['baseline_date']}):")
+        for item in violations:
+            print(f"  FAIL {item}")
+        return 1
+    print(
+        f"ARCH-BUDGET OK: LOC {len(scan['loc'])} Module, "
+        f"{len(scan['cycles'])} ratchetierte Zyklen, "
+        f"{len(scan['passthrough'])} Passthrough-Handler, "
+        f"{len(scan['type_ignores'])} Dateien mit type-ignore, "
+        f"main.py {scan['router_imports_main']} Router-Imports."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

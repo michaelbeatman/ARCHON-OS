@@ -107,6 +107,11 @@ def _cosine_similarity(vec_a: Dict[str, float], vec_b: Dict[str, float]) -> floa
     return round(min(1.0, max(0.0, dot)), 4)
 
 
+def _response_usable(value: Any) -> bool:
+    """D12/110: leerer String, None und Whitespace sind keine Cache-Nutzlast."""
+    return isinstance(value, str) and bool(value.strip())
+
+
 def _current_scope() -> str:
     """Aktueller Mandanten-/User-Scope aus dem Request-Kontext (falls gesetzt)."""
     tenant = ""
@@ -149,6 +154,14 @@ class SemanticCacheManager:
             conn.row_factory = sqlite3.Row
             # Abgelaufene Einträge bereinigen
             conn.execute("DELETE FROM semantic_response_cache WHERE expires_at < ?", (now_iso,))
+            # D12/110: Einträge ohne Nutzlast sind keine Treffer. Alteinträge
+            # und manipulierte Zeilen werden hier Invalidiert statt als
+            # `status=success, content=''` ausgeliefert.
+            conn.execute(
+                "DELETE FROM semantic_response_cache WHERE scope_key = ? "
+                "AND (response_text IS NULL OR TRIM(response_text) = '')",
+                (scope,),
+            )
 
             # 1. Exakter Hash-Match (O(1))
             row = conn.execute(
@@ -225,6 +238,9 @@ class SemanticCacheManager:
         cfg = _get_cfg()
         if not bool(cfg.get("enabled", True)):
             return {"stored": False, "bypassed": True}
+        if not _response_usable(response):
+            # D12/110: HTTP 200 ohne Nutzlast ist kein Cache-Erfolg.
+            return {"stored": False, "reason": "empty_response"}
 
         scope = str(scope_key or _current_scope())
         norm_prompt = _normalize_text(prompt)
@@ -264,6 +280,23 @@ class SemanticCacheManager:
             "tokens_saved_estimate": tokens_est,
             "expires_at": exp_iso
         }
+
+    def invalidate(
+        self, prompt: str, model: str = "any", scope_key: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """D12/110: unbrauchbaren Treffer aus dem Cache entfernen (Cache-Miss)."""
+        scope = str(scope_key or _current_scope())
+        exact_hash = hashlib.sha256(
+            f"{scope}::{model}::{_normalize_text(prompt)}".encode("utf-8")
+        ).hexdigest()
+        with sqlite3.connect(DB_PATH, timeout=15.0, factory=_ArchonClosingConn) as conn:
+            cur = conn.execute(
+                "DELETE FROM semantic_response_cache WHERE exact_hash = ? AND scope_key = ?",
+                (exact_hash, scope),
+            )
+            conn.commit()
+            removed = int(cur.rowcount or 0)
+        return {"invalidated": removed > 0, "removed": removed}
 
     def get_stats(self) -> Dict[str, Any]:
         cfg = _get_cfg()

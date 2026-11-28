@@ -18,6 +18,25 @@ from typing import Any, Dict, List, Optional
 from archon.core.runtime import WORKSPACE_DIR, logger
 
 
+def _audit_webhook_status(**payload: Any) -> None:
+    """D12/105: fehlgeschlagene Kalender-Push-Syncs sind auditierbar zu machen.
+
+    Der Schreibfehler selbst wird als ERROR geloggt (nie still verschluckt),
+    darf aber den eigentlichen Fehlerstatus nicht überschreiben.
+    """
+    try:
+        from backend.audit_log import chained_audit_log
+
+        chained_audit_log.record_event(
+            category="calendar_webhook",
+            action="calendar_webhook_sync_status",
+            agent_id="system",
+            payload=payload,
+        )
+    except Exception as exc:
+        logger.error("[Calendar] Webhook-Audit-Schreibfehler (D12/105): %s", exc)
+
+
 class OperationsCalendarManager:
     """Aggregiert Fristen, Zahlungsziele, Cronjobs und eigene Termine in einer Timeline."""
 
@@ -1703,25 +1722,57 @@ class OperationsCalendarManager:
             logger.info("[Calendar] Push-Webhook ohne gueltigen Kanal verworfen")
             return {"synced": [], "matched": False}
 
-        synced = []
+        synced: List[Dict[str, Any]] = []
         for s in matched:
             try:
                 res = self.sync_source(s["id"])
-                synced.append({"source_id": s["id"], "imported": res.get("imported", 0)})
+                synced.append({
+                    "source_id": s["id"],
+                    "status": "success",
+                    "imported": int(res.get("imported", 0) or 0),
+                })
             except Exception as exc:
-                synced.append({"source_id": s["id"], "error": str(exc)})
+                synced.append({"source_id": s["id"], "status": "error", "error": str(exc)})
+
+        failed = [e for e in synced if e.get("status") == "error"]
+        succeeded = [e for e in synced if e.get("status") != "error"]
+        imported_count = sum(int(e.get("imported", 0) or 0) for e in succeeded)
+        if failed:
+            status = "partial_failure" if succeeded else "error"
+            logger.error(
+                "[Calendar] Push-Webhook Sync unvollständig: %s Fehler, %s Erfolge, %s Importe",
+                len(failed), len(succeeded), imported_count,
+            )
+            _audit_webhook_status(
+                status=status,
+                failed_count=len(failed),
+                succeeded_count=len(succeeded),
+                imported_count=imported_count,
+                errors=[str(e.get("error") or "") for e in failed],
+            )
+        else:
+            status = "success"
+
         try:
             from backend.workflow_scheduler import dispatch_workflow_event
             dispatch_workflow_event(
                 source="calendar",
                 event_type="webhook_synced",
-                title=f"Push-Webhook Sync ({len(synced)} Quelle(n))",
+                title=f"Push-Webhook Sync ({status}, {len(synced)} Quelle(n))",
                 summary=str(synced),
-                payload={"synced": synced},
+                payload={"synced": synced, "status": status, "failed_count": len(failed),
+                         "imported_count": imported_count},
             )
         except Exception as exc:
-            logger.debug(f"[Calendar] Push-Webhook Event-Dispatch uebersprungen: {exc}")
-        return {"synced": synced, "matched": True}
+            logger.warning(f"[Calendar] Push-Webhook Event-Dispatch fehlgeschlagen: {exc}")
+        return {
+            "synced": synced,
+            "matched": True,
+            "status": status,
+            "failed_count": len(failed),
+            "succeeded_count": len(succeeded),
+            "imported_count": imported_count,
+        }
 
     # ── Eingehende .ics-RSVP-Antworten (METHOD:REPLY / IMAP) ────────────────
     def process_rsvp_ics_text(self, ics_text: str) -> List[Dict[str, Any]]:

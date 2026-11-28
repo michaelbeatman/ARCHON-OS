@@ -434,10 +434,19 @@ class ArchonMcpGateway:
             return True, json.dumps(data, ensure_ascii=False, indent=2)
         if uri == "archon://boardroom/frameworks":
             fw_path = os.path.join(WORKSPACE_DIR, "config", "boardroom_frameworks.json")
-            if os.path.exists(fw_path):
+            if not os.path.exists(fw_path):
+                # D12/107: eine leere Framework-Liste ist kein erfolgreicher
+                # Resource-Read — der JSON-RPC-Layer meldet daraus einen Fehler.
+                return False, "BOARDROOM_FRAMEWORKS_FILE_MISSING"
+            try:
                 with open(fw_path, "r", encoding="utf-8") as fh:
-                    return True, fh.read()
-            return True, json.dumps({"frameworks": []}, ensure_ascii=False)
+                    payload = fh.read()
+            except Exception as exc:
+                logger.error("[mcp_gateway] Boardroom-Frameworks nicht lesbar: %s", exc)
+                return False, f"BOARDROOM_FRAMEWORKS_READ_ERROR: {exc}"
+            if not str(payload or "").strip():
+                return False, "BOARDROOM_FRAMEWORKS_FILE_EMPTY"
+            return True, payload
         return False, f"Unbekannte Resource-URI: {uri}"
 
     def list_prompts(self) -> List[Dict[str, Any]]:
@@ -691,6 +700,8 @@ class ArchonMcpGateway:
             return {"status": "error", "message": "query darf nicht leer sein."}
         vault_root = os.path.realpath(OBSIDIAN_VAULT_DIR)
         matches: List[Dict[str, Any]] = []
+        read_errors: List[Dict[str, str]] = []
+        scanned = 0
         if os.path.exists(vault_root):
             for root, _, files in os.walk(vault_root):
                 for fname in sorted(files):
@@ -699,20 +710,36 @@ class ArchonMcpGateway:
                     fpath = os.path.realpath(os.path.join(root, fname))
                     if not (fpath == vault_root or fpath.startswith(vault_root + os.sep)):
                         continue
+                    scanned += 1
                     try:
                         with open(fpath, "r", encoding="utf-8", errors="ignore") as fh:
                             text = fh.read(8000)
-                        if query in fname.lower() or query in text.lower():
-                            rel = os.path.relpath(fpath, vault_root)
-                            matches.append({
-                                "file": rel,
-                                "snippet": text[:280].replace("\n", " "),
-                            })
-                            if len(matches) >= limit:
-                                return {"status": "success", "query": query, "count": len(matches), "matches": matches}
-                    except Exception:
+                    except Exception as exc:
+                        # D12/107: Lesefehler dürfen nicht zu "success, count: 0"
+                        # führen — sonst sieht ein kaputter Vault aus wie "keine Treffer".
+                        logger.error("[mcp_gateway] Vault-Datei nicht lesbar (%s): %s", fpath, exc)
+                        read_errors.append({"file": os.path.relpath(fpath, vault_root), "error": str(exc)})
                         continue
-        return {"status": "success", "query": query, "count": len(matches), "matches": matches}
+                    if query in fname.lower() or query in text.lower():
+                        rel = os.path.relpath(fpath, vault_root)
+                        matches.append({
+                            "file": rel,
+                            "snippet": text[:280].replace("\n", " "),
+                        })
+                        if len(matches) >= limit:
+                            break
+                if len(matches) >= limit:
+                    break
+        result: Dict[str, Any] = {"query": query, "matches": matches, "files_scanned": scanned}
+        if read_errors:
+            result["status"] = "partial_failure" if matches else "error"
+            result["error_code"] = "VAULT_READ_ERRORS"
+            result["error"] = f"{len(read_errors)} Vault-Datei(en) nicht lesbar"
+            result["read_errors"] = read_errors
+            # `count` wird nur bei einem sauberen Erfolg ausgeliefert.
+            return result
+        result.update({"status": "success", "count": len(matches)})
+        return result
 
     def execute_tool(
         self,
@@ -914,7 +941,7 @@ class ArchonMcpGateway:
             # laenger als `isError=false` an den MCP-Client gemeldet werden.
             # String-Results haben kein `.get()` (frueher AttributeError).
             if isinstance(result, dict):
-                is_error = str(result.get("status") or "").lower() == "error"
+                is_error = str(result.get("status") or "").lower() in ("error", "partial_failure")
                 error_code = str(result.get("error_code") or "") if is_error else ""
             else:
                 is_error = False

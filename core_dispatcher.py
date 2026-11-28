@@ -222,6 +222,14 @@ def _resolve_prompt_ref(agent_id: str, task_id: str = "", model: str = "") -> Di
     return _prompt_version_fallback(agent_id, model)
 
 
+def _is_usable_cache_hit(hit: Any) -> bool:
+    """D12/110: ein Treffer ohne Nutzlast ist ein Cache-Miss, kein Erfolg."""
+    if not isinstance(hit, dict) or not hit.get("hit"):
+        return False
+    response = hit.get("response")
+    return isinstance(response, str) and bool(response.strip())
+
+
 async def _audit_log_async(**kwargs: Any) -> Optional[dict]:
     """Audit-Nachweis aus dem Event-Loop auslagern (D11/D05: kein Sync-SQLite)."""
     def _write() -> Optional[dict]:
@@ -239,6 +247,57 @@ async def _audit_log_async(**kwargs: Any) -> Optional[dict]:
 
 
 _SILENT_FAILURE_FLAG_PREFIXES = ("tool_loop", "token_spike", "effort_collapse")
+
+
+async def _block_on_detector_unavailable(
+    res: dict,
+    *,
+    agent_id: str,
+    task_id: str,
+    run_id: str,
+    reason: str,
+) -> dict:
+    """D12/106: Detektor-Ausfall ist ein Blockadegrund, nie ein DEBUG-Hinweis.
+
+    Ein Dispatch, dessen Flugschreiber nicht auswertbar ist, darf weder als
+    ``success`` gelten noch in den Semantik-Cache geschrieben werden.
+    """
+    logger.error(
+        "[Dispatcher] Silent-Failure-Detektor nicht verfügbar (run=%s, agent=%s): %s",
+        run_id, agent_id, reason,
+    )
+    res["status"] = "blocked"
+    res["needs_human"] = True
+    res["cache_blocked"] = True
+    res["error_code"] = "SILENT_FAILURE_DETECTOR_UNAVAILABLE"
+    res["silent_failure_detector_error"] = reason
+    res["content"] = (
+        "🛑 [SILENT-FAILURE-DETECTOR-UNAVAILABLE]: Silent-Failure-Prüfung nicht "
+        "möglich — Erfolgsmeldung unterdrückt, HITL-Prüfung erforderlich."
+    )
+
+    def _write_audit() -> None:
+        try:
+            from backend.audit_log import chained_audit_log
+            with _AUDIT_WRITE_LOCK:
+                chained_audit_log.record_event(
+                    category="silent_failure",
+                    action="dispatch_blocked_detector_unavailable",
+                    agent_id=agent_id or "system",
+                    payload={
+                        "run_id": run_id,
+                        "task_id": task_id,
+                        "reason": reason,
+                        "status": "blocked",
+                        "error_code": res["error_code"],
+                    },
+                )
+        except Exception as audit_exc:
+            logger.error("[Dispatcher] Silent-Failure-Detector-Audit fehlgeschlagen: %s", audit_exc)
+            raise RuntimeError("audit_write_failed") from audit_exc
+
+    await asyncio.to_thread(_write_audit)
+    return res
 
 
 async def _guard_silent_failures(res: dict, agent_id: str, task_id: str) -> dict:
@@ -277,11 +336,14 @@ async def _guard_silent_failures(res: dict, agent_id: str, task_id: str) -> dict
     try:
         from backend.flightlog_backtester import detect_silent_failures
     except Exception as flight_exc:
-        logger.debug("[Dispatcher] Silent-Failure-Detektor nicht verfuegbar: %s", flight_exc)
-        return res
+        return await _block_on_detector_unavailable(
+            res, agent_id=agent_id, task_id=task_id, run_id=run_ids[0],
+            reason=f"import failed: {flight_exc}",
+        )
 
     finding: dict = {}
     run_id = run_ids[0]
+    call_errors: list[str] = []
     for rid in run_ids:
         try:
             candidate = await asyncio.to_thread(
@@ -289,13 +351,20 @@ async def _guard_silent_failures(res: dict, agent_id: str, task_id: str) -> dict
                 res.get("status", "success"), str(res.get("content") or ""),
             )
         except Exception as flight_exc:
-            logger.debug("[Dispatcher] Silent-Failure-Detektor fuer %s nicht verfuegbar: %s", rid, flight_exc)
+            logger.error("[Dispatcher] Silent-Failure-Detektor fuer %s fehlgeschlagen: %s", rid, flight_exc)
+            call_errors.append(f"{rid}: {flight_exc}")
             continue
         if not finding or candidate.get("flags"):
             finding = candidate
             run_id = rid
         if candidate.get("flags"):
             break
+    if call_errors:
+        # D12/106: ein nicht auswertbarer Detektor ist kein "grüner" Lauf.
+        return await _block_on_detector_unavailable(
+            res, agent_id=agent_id, task_id=task_id, run_id=run_id,
+            reason="; ".join(call_errors),
+        )
     if not finding:
         return res
 
@@ -310,6 +379,8 @@ async def _guard_silent_failures(res: dict, agent_id: str, task_id: str) -> dict
         run_id, agent_id, flags, status,
     )
     res["status"] = status
+    res["needs_human"] = status == "needs_human"
+    res["cache_blocked"] = True
     res["error_code"] = "SILENT_FAILURE_DETECTED"
     res["silent_failure_flags"] = flags
     res["silent_failure_run_id"] = run_id
@@ -1173,6 +1244,21 @@ async def dispatch_to_omniroute_or_container(
                     "content": f"🛑 [GOVERNANCE-GATE]: {gate_exc}",
                     "audit_event": getattr(gate_exc, "audit_event", None),
                 })
+        if cache_hit and cache_hit.get("hit") and not _is_usable_cache_hit(cache_hit):
+            # D12/110: leerer/null-Cache-Response ist kein Treffer. Eintrag
+            # invalidieren und regulär zum Provider laufen (kein Fake-Erfolg).
+            logger.warning("[Dispatcher] Cache-Treffer ohne Nutzlast verworfen (D12/110)")
+            cache_hit = None
+            try:
+                from backend.semantic_cache import semantic_cache_manager
+                await asyncio.to_thread(
+                    semantic_cache_manager.invalidate,
+                    prompt,
+                    model=model,
+                    scope_key=cache_scope,
+                )
+            except Exception as cache_inv_exc:
+                logger.error("[Dispatcher] Cache-Invalidierung fehlgeschlagen: %s", cache_inv_exc)
         if cache_hit and cache_hit.get("hit"):
             cached_content = str(cache_hit.get("response") or "")
             cache_clean_ok = True
@@ -1384,7 +1470,9 @@ async def dispatch_to_omniroute_or_container(
             is_ok = res.get("status") == "success"
 
             # Erfolgreiche Antwort im tenant-scoped Cache speichern (nur echte Calls).
-            if is_ok and res.get("content"):
+            # D12/106: ein vom Silent-Failure-Guard blockiertes Result darf
+            # niemals als Cache-Treffer weitergegeben werden.
+            if is_ok and not res.get("cache_blocked") and res.get("content"):
                 try:
                     from backend.semantic_cache import semantic_cache_manager
                     await asyncio.to_thread(

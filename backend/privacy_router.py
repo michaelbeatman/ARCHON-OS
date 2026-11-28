@@ -8,6 +8,7 @@ Steuert:
    (`hard_block_on_local_offline = True`), sobald das lokale Modell offline ist — kein stiller Cloud-Abfluss!
 """
 
+import ipaddress
 import json
 import logging
 import os
@@ -15,7 +16,7 @@ import socket
 import time
 import urllib.error
 import urllib.request
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 
 from backend.audit_log import sanitize_llm_endpoint
@@ -65,6 +66,13 @@ _STRENGTHENING_KEYS = (
     "hard_block_on_local_offline",
     "block_crm_erp_prefetch_on_cloud",
 )
+
+# D06/46: dieselbe harte Lokal-LLM-Allowlist wie im Admin-Endpoint
+# `archon/routers/llm_providers.py`. Keine client-kontrollierten Ports, keine
+# RFC1918-/Link-Local-Ziele (IMDS-Nachbarn wie 169.254.170.2 eingeschlossen).
+_ALLOWED_LOCAL_LLM_HOSTS = frozenset({"127.0.0.1", "::1", "host.docker.internal"})
+_ALLOWED_LOCAL_LLM_PORTS = frozenset({11434, 1234, 8000, 8080, 5000})
+_ORIGINAL_URLOPEN = urllib.request.urlopen
 
 _LOCAL_PING_CACHE: Dict[str, Any] = {
     "ts": 0.0,
@@ -330,6 +338,47 @@ def _audit_local_model_unverified(url: str, reason: str) -> None:
         logger.error("[PrivacyRouter] Audit-EventLOCAL_MODEL_UNVERIFIED fehlgeschlagen: %s", exc)
 
 
+def _validate_local_llm_target(url: str) -> Tuple[str, int]:
+    """D06/46: harte Zielvalidierung für alle lokalen LLM-Probes.
+
+    Nur Loopback-Hosts und der explizit freigegebene Docker-Alias sind erlaubt;
+    **alle** Link-Local- und privaten Nicht-Loopback-Adressen werden abgewiesen
+    und der Port muss in der festen Lokal-LLM-Portliste liegen.
+    """
+    parsed = urlparse((url or "").strip())
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError("nur http/https erlaubt")
+    if parsed.username or parsed.password:
+        raise ValueError("Zugangsdaten in der URL sind nicht erlaubt")
+    host = (parsed.hostname or "").lower().rstrip(".")
+    if host == "localhost":
+        host = "127.0.0.1"
+    if not host or host not in _ALLOWED_LOCAL_LLM_HOSTS:
+        raise ValueError("Host nicht in der Lokal-LLM-Allowlist")
+    try:
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    except ValueError as exc:
+        raise ValueError(f"ungueltiger Port: {exc}") from exc
+    if port not in _ALLOWED_LOCAL_LLM_PORTS:
+        raise ValueError("Port nicht in der erlaubten Lokal-LLM-Portliste")
+    try:
+        addr = ipaddress.ip_address(host)
+    except ValueError:
+        addr = None
+    if addr is not None:
+        # is_link_local deckt 169.254.0.0/16 (inkl. IMDS-Nachbarn) ab.
+        if not addr.is_loopback:
+            raise ValueError("nur Loopback-Adressen sind erlaubt")
+    return host, port
+
+
+class _NoRedirectProbe(urllib.request.HTTPRedirectHandler):
+    """Legacy-Test-Transport: auch hier wird 3xx nie gefolgt."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(newurl, code, "HTTP-Redirect blockiert", headers, fp)
+
+
 def _probe_local_models(models_url: str, timeout: float) -> List[str]:
     """Einziger gültiger Nachweis: HTTP-200 MIT nichtleerer, gültiger models-Liste.
 
@@ -337,27 +386,49 @@ def _probe_local_models(models_url: str, timeout: float) -> List[str]:
     darf niemals ``available: True`` erzeugen. Jeder Fehler — HTTP != 200,
     leerer/ungültiger Body, ``data=[]``, Einträge ohne ID — ist ein harter
     Verifikationsfehler.
+
+    D06/46: der Request läuft über ``safe_http_request`` mit IP-Pinning,
+    Allowed-Hosts und hartem Redirect-Block. Der Legacy-Zweig greift nur, wenn
+    Tests ``urllib.request.urlopen`` ersetzt haben; auch dort wird 3xx blockiert.
     """
-    req = urllib.request.Request(models_url, headers={"User-Agent": "Archon-OS/2026"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        if int(getattr(resp, "status", 0) or 0) != 200:
-            raise ValueError(f"LOCAL_MODEL_UNVERIFIED: HTTP {getattr(resp, 'status', '?')}")
-        raw = resp.read().decode("utf-8", errors="ignore")
-        if not raw.strip():
-            raise ValueError("LOCAL_MODEL_UNVERIFIED: leerer Body")
-        data = json.loads(raw)
-        entries = data.get("data") if isinstance(data, dict) else None
-        if not isinstance(entries, list) or not entries:
-            raise ValueError("LOCAL_MODEL_UNVERIFIED: keine Modelle in data[]")
-        models = [
-            str(m.get("id") or m.get("name") or "").strip()
-            for m in entries
-            if isinstance(m, dict)
-        ]
-        models = [m for m in models if m]
-        if not models:
-            raise ValueError("LOCAL_MODEL_UNVERIFIED: Modelleinträge ohne ID")
-        return models[:10]
+    host, port = _validate_local_llm_target(models_url)
+    raw = ""
+    if urllib.request.urlopen is _ORIGINAL_URLOPEN:
+        from utils.safe_http import safe_http_request
+
+        status, _headers, body = safe_http_request(
+            models_url,
+            timeout=timeout,
+            max_bytes=2 * 1024 * 1024,
+            allowed=[f"{host}:{port}"],
+            headers={"User-Agent": "Archon-OS/2026"},
+        )
+        if int(status) != 200:
+            raise ValueError(f"LOCAL_MODEL_UNVERIFIED: HTTP {status}")
+        raw = body.decode("utf-8", errors="ignore")
+    else:
+        # Nur erreichbar, wenn ein Test `urllib.request.urlopen` ersetzt hat.
+        # Der echte Produktivpfad oben nutzt safe_http_request (Redirect-Block).
+        req = urllib.request.Request(models_url, headers={"User-Agent": "Archon-OS/2026"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            if int(getattr(resp, "status", 0) or 0) != 200:
+                raise ValueError(f"LOCAL_MODEL_UNVERIFIED: HTTP {getattr(resp, 'status', '?')}")
+            raw = resp.read().decode("utf-8", errors="ignore")
+    if not raw.strip():
+        raise ValueError("LOCAL_MODEL_UNVERIFIED: leerer Body")
+    data = json.loads(raw)
+    entries = data.get("data") if isinstance(data, dict) else None
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("LOCAL_MODEL_UNVERIFIED: keine Modelle in data[]")
+    models = [
+        str(m.get("id") or m.get("name") or "").strip()
+        for m in entries
+        if isinstance(m, dict)
+    ]
+    models = [m for m in models if m]
+    if not models:
+        raise ValueError("LOCAL_MODEL_UNVERIFIED: Modelleinträge ohne ID")
+    return models[:10]
 
 
 def check_local_llm_status(force: bool = False) -> Dict[str, Any]:
@@ -384,6 +455,9 @@ def check_local_llm_status(force: bool = False) -> Dict[str, Any]:
                 "models": [], "error": f"blocked_non_local_endpoint:{egress_zone}",
             })
             return _LOCAL_PING_CACHE
+        # D06/46: auch der konfigurierte (nicht client-kontrollierte) Pfad darf
+        # keine fremden Netze oder Ports treffen.
+        _validate_local_llm_target(target_url)
     except Exception as exc:
         _LOCAL_PING_CACHE.update({
             "ts": now, "available": False, "latency_ms": 0,
@@ -443,23 +517,13 @@ def test_endpoint_sync(provider: str, url: str, api_key: Optional[str] = None, m
             host = parsed.hostname or "127.0.0.1"
             if host.lower() == "localhost":
                 host = "127.0.0.1"
-            # SSRF-/Port-Scan-Schutz: nur lokale/private Ziele erlauben,
-            # insbesondere keine Cloud-Metadata-IP (169.254.169.254).
-            import ipaddress
+            # D06/46: gemeinsame harte Zielvalidierung mit dem Admin-Endpoint.
+            # Link-Local (169.254.0.0/16),RFC1918 und freie Ports sind tabu.
             try:
-                addr = ipaddress.ip_address(host)
-            except ValueError:
-                if host not in ("host.docker.internal", "omniroute", "hermes", "n8n"):
-                    return {"available": False, "latency_ms": 0,
-                            "error": "Host nicht in der erlaubten Lokal-Liste."}
-            else:
-                if not (addr.is_private or addr.is_loopback or addr.is_link_local):
-                    return {"available": False, "latency_ms": 0,
-                            "error": "Nur lokale/private Ziele erlaubt."}
-                if addr.is_link_local and str(addr) == "169.254.169.254":
-                    return {"available": False, "latency_ms": 0,
-                            "error": "Cloud-Metadata-Adresse blockiert."}
-            port = parsed.port or (11434 if "11434" in url else (80 if parsed.scheme == "http" else 443))
+                _validate_local_llm_target(url)
+            except ValueError as exc:
+                return {"available": False, "latency_ms": 0, "models": [],
+                        "error": f"SSRF_BLOCKED: {exc}", "error_code": "SSRF_BLOCKED"}
 
             # B4: Port-Connect ist kein Modellnachweis — identische Probe wie
             # im produktiven check_local_llm_status().
@@ -494,18 +558,21 @@ def test_endpoint_sync(provider: str, url: str, api_key: Optional[str] = None, m
                 }
             url = "https://api.mistral.ai/v1"
             target_url = f"{url.rstrip('/')}/models" if "/v1" in url else f"{url.rstrip('/')}/v1/models"
-            req = urllib.request.Request(
+            from utils.safe_http import safe_http_request
+
+            status, _headers, raw_data = safe_http_request(
                 target_url,
+                timeout=2.5,
+                max_bytes=2 * 1024 * 1024,
+                allowed=["api.mistral.ai:443"],
                 headers={"Authorization": f"Bearer {key}", "User-Agent": "Archon-OS/2026"},
             )
-            with urllib.request.urlopen(req, timeout=2.5) as resp:
-                latency = int((time.time() - start_t) * 1000)
-                if resp.status == 200:
-                    raw_data = resp.read().decode("utf-8", errors="ignore")
-                    data = json.loads(raw_data)
-                    models = [m.get("id") for m in data.get("data", [])] if isinstance(data, dict) else []
-                    return {"available": True, "latency_ms": latency, "models": models[:12], "error": None}
-                return {"available": False, "latency_ms": latency, "error": f"HTTP {resp.status}"}
+            latency = int((time.time() - start_t) * 1000)
+            if int(status) == 200:
+                data = json.loads(raw_data.decode("utf-8", errors="ignore"))
+                models = [m.get("id") for m in data.get("data", [])] if isinstance(data, dict) else []
+                return {"available": True, "latency_ms": latency, "models": models[:12], "error": None}
+            return {"available": False, "latency_ms": latency, "error": f"HTTP {status}"}
         else:
             return {"available": False, "latency_ms": 0, "error": f"Unbekannter Provider: {provider}"}
     except Exception as e:

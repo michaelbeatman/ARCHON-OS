@@ -817,6 +817,33 @@ jobs:
             echo "Keine neuen Python-Dateien — kein Neumodul-Gate nötig."
           fi
 
+      - name: D09/F69+F73 — Architektur-Budget-Gate (HARTES GATE, datiert)
+        # LOC/Methoden/Router-Imports/Passthrough/Zyklen/type-ignore:
+        # bestehende Verstoesse sind im datierten config/architecture_budget.json
+        # als Ratchet abgelegt; jede Erhoehung und jeder neue Zyklus ist rot.
+        shell: bash
+        run: |
+          python scripts/check_arch_boundaries.py --root . \
+            --budget config/architecture_budget.json
+
+      - name: D09/F71 — MyPy-Full-Run + datiertes Baseline-Ratchet (HARTES GATE)
+        # Kein Changed-Files-Ratchet mehr als einziger MyPy-Schutz: der Full-Run
+        # ueber die exakt 490 Dateien aus --mypy-files laeuft hart. Die 21
+        # bekannten Fehler und 427 type-ignores duerfen nur sinken; neue
+        # Fehler/Ignores oder ein abnormaler MyPy-Exit machen den Step rot.
+        shell: bash
+        run: |
+          FILES=$(python scripts/check_arch_boundaries.py --root . --mypy-files)
+          echo "MyPy-Full-Run ueber $(echo $FILES | wc -w) Dateien"
+          set +e
+          mypy --config-file mypy.ini $FILES > mypy_full.txt 2>&1
+          CODE=$?
+          set -e
+          echo "$CODE" > mypy_full.exit
+          python scripts/check_arch_boundaries.py --root . \
+            --budget config/architecture_budget.json \
+            --mypy-output mypy_full.txt --mypy-exit mypy_full.exit
+
       - name: Coverage (HARTES GATE – pytest muss laufen)
         run: |
           coverage run -m pytest tests/ -q

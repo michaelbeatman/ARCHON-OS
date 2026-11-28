@@ -307,7 +307,7 @@ def build_json_ld(lang: str, cat: dict[str, str], version_bare: str, base_url: s
                     "@type": "Offer",
                     "price": "0",
                     "priceCurrency": "EUR",
-                    "description": "License fee 0 EUR (MIT). Infrastructure, configuration and operation are borne by the operator; optional cloud token costs are budget-capped.",
+                    "description": "License fee 0 EUR (MIT). Infrastructure, configuration and operation are borne by the operator; cloud token costs are budget-capped.",
                 },
             },
             {

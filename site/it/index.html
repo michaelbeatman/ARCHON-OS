@@ -35,12 +35,12 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:secure_url" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-it.png">
-<meta property="og:image:alt" content="Archon OS infografica: OS multi-agente aziendale, Zero-Egress opzionale, conformità in base alla configurazione, con ingranaggio tecnico">
+<meta property="og:image:alt" content="Archon OS infografica: OS multi-agente aziendale, Zero-Egress, conformità in base alla configurazione, con ingranaggio tecnico">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Archon OS: OS Multi-Agente Open Source (GDPR)">
 <meta name="twitter:description" content="OS multi-agente MIT self-hosted su Hermes Agent: 71 specialisti, 80 framework Boardroom, Zero-Egress implementato e attivabile con modelli locali (attualmente disattivato), BudgetBank, Passkey HITL e audit SHA-256.">
 <meta name="twitter:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-it.png">
-<meta name="twitter:image:alt" content="Archon OS: OS multi-agente aziendale, Zero-Egress opzionale, conformità in base alla configurazione">
+<meta name="twitter:image:alt" content="Archon OS: OS multi-agente aziendale, Zero-Egress, conformità in base alla configurazione">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -185,7 +185,7 @@
         "@type": "Offer",
         "price": "0",
         "priceCurrency": "EUR",
-        "description": "License fee 0 EUR (MIT). Infrastructure, configuration and operation are borne by the operator; optional cloud token costs are budget-capped."
+        "description": "License fee 0 EUR (MIT). Infrastructure, configuration and operation are borne by the operator; cloud token costs are budget-capped."
       }
     },
     {
@@ -358,30 +358,25 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.2.5 &middot; Zero-Egress optional &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.2.5 &middot; Zero-Egress &middot; MIT Open Source</span></div>
         <h1>Un OS multi-agente self-hosted: conformità al GDPR in base alla configurazione.</h1>
-        <p class="hero-lead">Archon OS estende Hermes Agent a un Sistema Operativo Agentico la cui conformità dipende dalla configurazione: 71 profili specialisti in 8 domini, routing locale Zero-Egress fail-closed, limiti di costo Atomic BudgetBank, approvazioni con Passkey WebAuthn, dibattiti strutturati dell'AI Boardroom e un log di audit SHA-256 pronto per GoBD. I tuoi documenti, il tuo vault Obsidian, i tuoi modelli. La conformità dipende dalla configurazione: Zero-Egress è implementato ma attualmente disattivato.</p>
+        <p class="hero-lead">Archon OS estende Hermes Agent a un Sistema Operativo Agentico la cui conformità dipende dalla configurazione: 71 profili specialisti in 8 domini, routing locale Zero-Egress fail-closed, limiti di costo Atomic BudgetBank, approvazioni con Passkey WebAuthn, dibattiti strutturati dell'AI Boardroom e un log di audit SHA-256 pronto per GoBD. I tuoi documenti, il tuo vault Obsidian, i tuoi modelli. Zero-Egress è implementato.</p>
         <div class="btnrow">
+          <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS" target="_blank" rel="noopener noreferrer">Vedi su GitHub</a>
           <a class="btn primary" href="#install">Avvio rapido</a>
           <code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code>
           <button type="button" class="btn copy-btn-hero" data-copy-cmd="" aria-label="Copia" title="Copia il comando di installazione">Copia</button>
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/docs/readme/README.it.md">README (IT)</a>
-          <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS" target="_blank" rel="noopener noreferrer">Vedi su GitHub</a>
         </div>
         <p class="hero-cmd-hint">Nota: <code>example.invalid</code> è un segnaposto; sostituiscilo prima di avviare.</p>
         <div class="badges">
           <span class="badge">v0.6.2.5 &middot; pre-1.0</span>
           <span class="badge">GDPR e EU AI Act: gestione conforme in base alla configurazione</span>
-          <span class="badge">Zero-Egress implementato · attivabile (attualmente disattivato)</span>
-          <span class="badge">Licenza MIT</span>
-          <span class="badge">71 specialisti · 8 domini</span>
-          <span class="badge">80 framework decisionali</span>
           <span class="badge">Docker amd64 / arm64</span>
           <span class="badge">11 lingue</span>
         </div>
       </div>
 
-      <div class="geo-strip"><div class="geo-kpi"><strong>71</strong><span>Profili Specialisti · 8 Domini</span></div><div class="geo-kpi"><strong>80</strong><span>Framework AI Boardroom</span></div><div class="geo-kpi"><strong>Implementato</strong><span>Zero-Egress · attivabile con modelli locali (attualmente disattivato)</span></div><div class="geo-kpi"><strong>MIT</strong><span>100% Open Source · 8 Container Docker</span></div></div>
     </div>
   </section>
 
@@ -408,7 +403,6 @@
       <div class="cockpit-bar">
         <span class="cockpit-dots" aria-hidden="true"><span></span><span></span><span></span></span>
         <span class="cockpit-title" data-cockpit-title>ARCHON OS // MISSION CONTROL</span>
-        <span class="cockpit-badge">ZERO-EGRESS · OPTIONAL</span>
       </div>
       <div class="cockpit-tabs" role="tablist" aria-label="Viste di sistema">
         <button type="button" class="cockpit-tab is-active" role="tab" id="shot-tab-1" aria-selected="true" aria-controls="shot-panel-1" tabindex="0" data-shot-tab>Mission Control</button>
@@ -427,7 +421,6 @@
         <figure id="shot-panel-6" role="tabpanel" aria-labelledby="shot-tab-6" tabindex="0" hidden data-shot-panel><img loading="lazy" src="../assets/img/org.webp" width="1024" height="559" alt="Organigramma e gerarchia"><figcaption>Gerarchia dell'organigramma - diagramma interattivo &amp; limiti di approvazione</figcaption></figure>
       </div>
     </div>
-    <p class="shot-note" style="font-size:0.78rem;color:var(--fg-muted);margin:0.4rem 0 0">Le illustrazioni decorative sono state generate con IA tramite Google Gemini (Nano Banana). Le viste di sistema sono schermate reali dell'interfaccia Archon OS con dati dimostrativi; i nomi di terzi restano di proprietà dei rispettivi titolari. Details: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">crediti immagini e visual IA</a>.</p>
     <div class="shots-thumbs" data-reveal>
       <button type="button" class="shot-thumb is-active" data-shot-thumb aria-pressed="true" aria-controls="shot-panel-1"><img loading="lazy" src="../assets/img/mission_control-480.webp" srcset="../assets/img/mission_control-480.webp 480w, ../assets/img/mission_control.webp 1024w" sizes="200px" width="200" height="109" alt=""><span>Mission Control</span></button>
       <button type="button" class="shot-thumb" data-shot-thumb aria-pressed="false" aria-controls="shot-panel-2"><img loading="lazy" src="../assets/img/kader-480.webp" srcset="../assets/img/kader-480.webp 480w, ../assets/img/kader.webp 1024w" sizes="200px" width="200" height="109" alt=""><span>Flotta Agenti</span></button>
@@ -530,14 +523,14 @@
       <div class="feat"><h3>Log di audit, EU AI Act &amp; GoBD</h3><p>Un log concatenato con hash SHA-256 registra ogni invio (provider, modello, host) a prova di manomissione, affiancato da un registro dei rischi EU AI Act e dall'export della documentazione procedurale GoBD in un clic.</p></div>
       <div class="feat"><h3>Vault Obsidian + RAG</h3><p>Il tuo vault è la base di conoscenza. Documenti e scansioni vengono letti via OCR, convertiti in Markdown e indicizzati in AnythingLLM/Chroma - in locale.</p></div>
       <div class="feat"><h3>Kanban con gate di approvazione</h3><p>I task attraversano un gate a quattro occhi: approvare, rifiutare con motivazione o escalare alla scadenza. Sopra si innestano il triage e-mail, il CRM e una suite ERP (alpha).</p></div>
-      <div class="feat"><h3>Disponibilità 24/7 &amp; self-healing</h3><p>Un heartbeat asincrono dell'event loop alimenta <code>/livez</code> (503 in caso di stallo) e il riavvio automatico Docker, supportato da un webhook esterno opzionale di dead-man-switch.</p></div>
+      <div class="feat"><h3>Disponibilità 24/7 &amp; self-healing</h3><p>Un heartbeat asincrono dell'event loop alimenta <code>/livez</code> (503 in caso di stallo) e il riavvio automatico Docker, supportato da un webhook esterno di dead-man-switch.</p></div>
       <div class="feat"><h3>Indurito &amp; tracciato</h3><p>Guardie SSRF e anti prompt-injection, trace ID distribuiti tra le chiamate degli agenti e rendering UI a batch per grandi cataloghi di prompt.</p></div>
       <div class="feat"><h3>Telegram, E-mail &amp; CRM</h3><p>Triage di e-mail e messaggi Telegram in arrivo verso task Kanban, sincronizzazione dei contatti e gestione di preventivi e contratti in un unico workspace.</p></div>
       <div class="feat"><h3>Passkey / WebAuthn HITL</h3><p>Le approvazioni ad alto rischio (pagamenti, sfondamenti di budget, azioni distruttive) richiedono firme crittografiche tramite Windows Hello, Touch ID o passkey hardware. I modelli non possono falsificare le approvazioni. Senza registrazione la funzione è disattivata per quell'utente: attivala prima della produzione.</p></div>
       <div class="feat"><h3>Atomic BudgetBank &amp; Warrant firmati</h3><p>I budget di token e costo vengono prenotati transactionalmente prima dell'esecuzione (<code>BEGIN IMMEDIATE</code>). Gli strumenti privilegiati richiedono warrant HMAC-SHA256 con scadenza.</p></div>
       <div class="feat"><h3>Effect-Ledger a prova di crash</h3><p>Gli effetti esterni sono tracciati in un ledger transazionale con chiavi di idempotenza e riconciliazione obbligatoria dopo stati sconosciuti - evita azioni duplicate.</p></div>
       <div class="feat"><h3>Autoheal, Chroma &amp; Litestream</h3><p>8 container base: <code>archon-autoheal</code> riavvia i servizi tramite <code>/livez</code>, <code>ChromaDB</code> gestisce il RAG vettoriale locale e <code>Litestream</code> replica SQLite WAL.</p></div>
-      <div class="feat"><h3>Alertmanager &amp; Osservabilità</h3><p>Profili Docker opzionali: <code>Prometheus</code>, <code>Alertmanager</code>, <code>Grafana</code>, <code>Loki</code>/<code>Promtail</code>, <code>OTel</code>/<code>Tempo</code>, <code>Uptime Kuma</code>, <code>Caddy</code>/<code>Authelia</code> SSO, <code>Metabase</code> e <code>DocuSeal</code>.</p></div>
+      <div class="feat"><h3>Alertmanager &amp; Osservabilità</h3><p>Profili Docker: <code>Prometheus</code>, <code>Alertmanager</code>, <code>Grafana</code>, <code>Loki</code>/<code>Promtail</code>, <code>OTel</code>/<code>Tempo</code>, <code>Uptime Kuma</code>, <code>Caddy</code>/<code>Authelia</code> SSO, <code>Metabase</code> e <code>DocuSeal</code>.</p></div>
       <div class="feat"><h3>832 Prompt, Multi-Tenant &amp; Vault</h3><p>832 template Prompt Studio, 18 skill attive (39 in catalogo), 6 server MCP, isolamento DB per società, cancellazione GDPR Art. 17, consenso § 201 StGB e AEAD Vault offline.</p></div>
     </div>
 
@@ -584,7 +577,7 @@
     <h2 class="sec">Guide Tecniche e Directory (HTML)</h2>
 <div class="hub-grid" data-reveal><a class="hub-card" href="../architecture/"><span class="hub-kicker">01 / Sistema</span><strong>Architettura &amp; Stack (EN)</strong><span>OmniRoute, PolicyEngine, Atomic BudgetBank, Effect-Ledger e 3× SQLite WAL.</span></a><a class="hub-card" href="../gdpr-zero-egress/"><span class="hub-kicker">02 / Conformità</span><strong>GDPR &amp; Zero-Egress (EN)</strong><span>Isolamento Docker fail-closed, registro EU AI Act ed export GoBD.</span></a><a class="hub-card" href="../compare/"><span class="hub-kicker">03 / Valutazione</span><strong>Confronto (EN)</strong><span>Matrice Archon OS vs. LangGraph, CrewAI, AutoGen, n8n e Dify.</span></a><a class="hub-card" href="boardroom-frameworks/"><span class="hub-kicker">04 / Boardroom</span><strong>80 Framework</strong><span>Catalogo ricercabile di metodologie di dibattito multi-prospettiva.</span></a><a class="hub-card" href="../specialists/"><span class="hub-kicker">05 / Flotta</span><strong>71 Specialisti (EN)</strong><span>Directory filtrabile dei 71 profili di agenti in 8 domini.</span></a><a class="hub-card" href="../second-brain/"><span class="hub-kicker">06 / 2nd Brain</span><strong>RAG, Fascicolo &amp; Auto-Evoluzione (EN)</strong><span>Obsidian Vault, knowledge base vettoriale ChromaDB, schede risultati per agente e sintesi skill.</span></a></div>
 
-    <div class="wrap b2b-section"><h3>Uso in ambienti regolamentati</h3><p><strong>Acquisti:</strong> confronti fornitori e bozze contratto passano da approvazione Passkey; i limiti di budget bloccano la spesa. <strong>Controlling:</strong> ogni chiamata è registrata con provider, modello e costo in una catena hash — export GoBD in un clic. <strong>Compliance:</strong> matrice TOM, registro rischi EU AI Act e consenso § 201 StGB sono configurazione, non componenti aggiuntivi.</p><p><strong>Economia:</strong> 0 € di licenza (MIT). Gestisci tu infrastruttura, configurazione ed esercizio; Zero-Egress è un'opzione esplicita, non una garanzia.</p></div>
+    <div class="wrap b2b-section"><h3>Uso in ambienti regolamentati</h3><p><strong>Acquisti:</strong> confronti fornitori e bozze contratto passano da approvazione Passkey; i limiti di budget bloccano la spesa. <strong>Controlling:</strong> ogni chiamata è registrata con provider, modello e costo in una catena hash — export GoBD in un clic. <strong>Compliance:</strong> matrice TOM, registro rischi EU AI Act e consenso § 201 StGB sono configurazione, non componenti aggiuntivi.</p><p><strong>Economia:</strong> 0 € di licenza (MIT). Gestisci tu infrastruttura, configurazione ed esercizio; Zero-Egress è implementato; lo stato onesto documenta la configurazione di consegna.</p></div>
 
     <h2 class="sec" id="wirtschaftlichkeit">Economia e TCO</h2>
 <div class="table-wrap" data-reveal>
@@ -798,6 +791,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <a href="../impressum/">Note legali</a>
     <a href="../datenschutz/">Informativa sulla privacy</a>
     <span>I marchi appartengono ai rispettivi proprietari.</span>
+    <span class="footer-visual-note">Le illustrazioni decorative sono state generate con IA tramite Google Gemini (Nano Banana). Le viste di sistema sono schermate reali dell'interfaccia Archon OS con dati dimostrativi; i nomi di terzi restano di proprietà dei rispettivi titolari. Details: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">crediti immagini e visual IA</a>.</span>
     <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">Crediti immagini e visual IA</a>
     <a href="../llms.txt">llms.txt</a> · <a href="../llms-full.txt">llms-full.txt</a>
   </div>

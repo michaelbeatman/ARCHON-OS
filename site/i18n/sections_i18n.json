@@ -163,7 +163,7 @@
         ],
         [
           "Ongoing AI cost",
-          "€0 with a local model; optional capped cloud tokens",
+          "€0 with a local model; capped cloud tokens",
           "Per-agent daily limit configurable as a proxy at €1.50–2.50/day, hard-capped before dispatch."
         ],
         [
@@ -356,7 +356,7 @@
         ],
         [
           "Laufende KI-Kosten",
-          "0 € bei lokalem Modell; optional gedeckelte Cloud-Tokens",
+          "0 € bei lokalem Modell; gedeckelte Cloud-Tokens",
           "Pro-Agent-Tageslimit als Ersatzwert 1,50–2,50 EUR/d konfigurierbar, hart begrenzt vor dem Dispatch."
         ],
         [

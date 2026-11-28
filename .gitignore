@@ -175,10 +175,13 @@ static/hermes-webui/static/
 !souls/
 !souls/**
 
-# Audit-Dokumentation (Fix-Status + 16 Domänenberichte) versionieren,
-# obwohl die breite **/*report*-Regel sie sonst verschluckt.
-!audit_reports/
-!audit_reports/2026-11-24_*.md
+# Interne Audit-/Handover-Artefakte — strikt lokal, nie öffentlich
+audit_reports/
+HERMES_HANDOFF_*.md
+docs/system/AUDIT_*
+docs/system/*AUDIT*.md
+docs/AUDIT_FINDINGS_REGISTER.md
+docs/hermes_marketplace_analyse.xlsx
 
 # Lokale Audit-Artefakte – nicht veröffentlichen
 .audit-landing/

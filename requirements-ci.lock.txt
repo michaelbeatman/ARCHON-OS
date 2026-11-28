@@ -6,7 +6,8 @@
 # Install: pip install --require-hashes --no-deps -r requirements-ci.lock.txt
 # Reproduction (Python-3.13-venv): pip-compile --generate-hashes
 #   --output-file=requirements-ci.lock.txt <Seeds: pip pyyaml requests psutil
-#   pip-audit bandit ruff mypy coverage cyclonedx-bom import-linter>.
+#   pip-audit bandit ruff mypy coverage cyclonedx-bom import-linter.
+#  pytest 9.2.0, iniconfig 2.3.1, pluggy 1.7.0 (Hashes aus requirements-test.lock.txt).
 # Seeds-Fassung: pip 26.3, pyyaml 6.0.4, requests 2.34.2, psutil 7.2.2,
 # pip-audit 2.10.1, bandit 1.9.4, ruff 0.17.6, mypy 2.4.1, coverage 7.17.5,
 # cyclonedx-bom 9.0.0 (liefert das CLI cyclonedx-py), import-linter 2.17
@@ -370,3 +371,23 @@ webcolors==25.10.0 \
     --hash=sha256:032c727334856fc0b968f63daa252a1ac93d33db2f5267756623c210e57a4f1d \
     --hash=sha256:62abae86504f66d0f6364c2a8520de4a0c47b80c03fc3a5f1815fedbef7c19bf
     # via jsonschema==4.26.0
+
+# Pytest-Runner fuer den Chaos-SLA-Gate (identische Hashes wie requirements-test.lock.txt).
+
+iniconfig==2.3.1 \
+    --hash=sha256:67f4b9c50da0dedf52af349e7749a80a9057a5031199791b906c3bb3ae878960 \
+    --hash=sha256:9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7
+    # via pytest
+
+pluggy==1.7.0 \
+    --hash=sha256:7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec \
+    --hash=sha256:d1eaa46ebb595891b860ab086b4d09c8588af65ebd4361b8e8f4bb8920b90ba8
+    # via pytest
+
+pytest==9.2.0 \
+    --hash=sha256:07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588 \
+    --hash=sha256:97c4f3b1f3c7414aa36465e09b8220f1d03627993bd51b1282e193753c80557b
+    # via
+    #   -r requirements-test.txt
+    #   pytest-asyncio
+    #   pytest-xdist

@@ -91,7 +91,7 @@
   "footer.privacy": "プライバシー",
   "nav.skip": "本文へスキップ",
   "faq.chatbot": "<h3>通常のチャットボットと Archon OS はどう違う？</h3><p>チャットボットは回答します。Archon OS は<strong>ルールを強制します</strong>：呼び出し前の予算ゲート、高リスク操作の Passkey 承認、検証可能な監査チェーン。違いは会話ではなく強制です。</p>",
-  "b2b.section": "<h3>規制環境での利用</h3><p><strong>調達：</strong>サプライヤー比較と契約草案は Passkey 承認を経由し、予算上限が支出を抑制します。<strong>管理会計：</strong>呼び出しごとにプロバイダー、モデル、コストをハッシュチェーンで記録 — GoBD エクスポートはワンクリック。<strong>コンプライアンス：</strong>TOM マトリクス、EU AI Act リスク登録簿、§ 201 StGB 同意ゲートは設定であり、追加オプションではありません。</p><p><strong>経済性：</strong>ライセンス 0 €（MIT）。インフラ・設定・運用はあなたの責任です。Zero-Egress は実装済みです。出荷時の設定は正直なステータスに記載されています。</p>",
+  "b2b.section": "<h2 class=\"sec\">規制環境での利用</h2><p><strong>調達：</strong>サプライヤー比較と契約草案は Passkey 承認を経由し、予算上限が支出を抑制します。<strong>管理会計：</strong>呼び出しごとにプロバイダー、モデル、コストをハッシュチェーンで記録 — GoBD エクスポートはワンクリック。<strong>コンプライアンス：</strong>TOM マトリクス、EU AI Act リスク登録簿、§ 201 StGB 同意ゲートは設定であり、追加オプションではありません。</p><p><strong>経済性：</strong>ライセンス 0 €（MIT）。インフラ・設定・運用はあなたの責任です。Zero-Egress は実装済みです。出荷時の設定は正直なステータスに記載されています。</p>",
   "footer.trademarks": "商標はそれぞれの所有者に属します。",
   "nav.menu": "メニュー",
   "media.note": "装飾イラストは Google Gemini (Nano Banana) で AI 生成されています。システム画面はデモデータを含む Archon OS UI の実際のスクリーンショットです。第三者の社名・製品名は各権利者に属します。 Details: <a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets\">画像クレジットとAI生成ビジュアル</a>.",
@@ -105,8 +105,16 @@
   "js.copyFailed": "コピーできませんでした – コマンドを手動で選択してコピーしてください。",
   "js.themeToggleLight": "ライトテーマに切り替える",
   "js.themeToggleDark": "ダークテーマに切り替える",
-  "install.cmdHint": "<p class=\"hero-cmd-hint\">注意: <code>example.invalid</code> はプレースホルダーです。起動前に置き換えてください。</p>",
+  "install.cmdHint": "注意: <code>example.invalid</code> はプレースホルダーです。起動前に置き換えてください。",
   "a11y.tablist": "システム画面",
   "js.themeOnLight": "ライトテーマを有効化しました",
-  "js.themeOnDark": "ダークテーマを有効化しました"
+  "js.themeOnDark": "ダークテーマを有効化しました",
+  "badge.specialists": "71専門家 · 8ドメイン",
+  "badge.frameworks": "80の意思決定フレームワーク",
+  "badge.passkey": "Passkey承認（HITL）",
+  "badge.audit": "SHA-256 イベントチェーン",
+  "badge.budget": "アトミックな BudgetBank",
+  "badge.zeroEgress": "Zero-Egress ローカルルーティング",
+  "badge.mit": "MIT オープンソース",
+  "badge.docker": "Docker amd64 / arm64 対応"
 }

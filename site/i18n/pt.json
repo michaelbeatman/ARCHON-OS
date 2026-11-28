@@ -91,7 +91,7 @@
   "footer.privacy": "Privacidade",
   "nav.skip": "Ir para o conteúdo",
   "faq.chatbot": "<h3>Como o Archon OS se difere de um chatbot comum?</h3><p>Um chatbot responde. O Archon OS <strong>aplica regras</strong>: limites de orçamento antes de cada chamada, aprovações por Passkey e uma cadeia de auditoria verificável. A diferença é a aplicação, não a conversa.</p>",
-  "b2b.section": "<h3>Uso em ambientes regulados</h3><p><strong>Compras:</strong> comparações de fornecedores e rascunhos de contratos passam por aprovação Passkey; limites de orçamento travam gastos. <strong>Controlling:</strong> cada chamada é registada com fornecedor, modelo e custo numa cadeia de hash — exportação GoBD num clique. <strong>Compliance:</strong> matriz TOM, registo de riscos EU AI Act e consentimento § 201 StGB são configuração, não extras.</p><p><strong>Economia:</strong> 0 € de licença (MIT). Tu deténs infraestrutura, configuração e operação; Zero-Egress está implementado; o estado honesto documenta a configuração de entrega.</p>",
+  "b2b.section": "<h2 class=\"sec\">Uso em ambientes regulados</h2><p><strong>Compras:</strong> comparações de fornecedores e rascunhos de contratos passam por aprovação Passkey; limites de orçamento travam gastos. <strong>Controlling:</strong> cada chamada é registada com fornecedor, modelo e custo numa cadeia de hash — exportação GoBD num clique. <strong>Compliance:</strong> matriz TOM, registo de riscos EU AI Act e consentimento § 201 StGB são configuração, não extras.</p><p><strong>Economia:</strong> 0 € de licença (MIT). Tu deténs infraestrutura, configuração e operação; Zero-Egress está implementado; o estado honesto documenta a configuração de entrega.</p>",
   "footer.trademarks": "As marcas pertencem aos respetivos proprietários.",
   "nav.menu": "Abrir menu",
   "media.note": "As ilustrações decorativas foram geradas por IA com o Google Gemini (Nano Banana). As vistas do sistema são capturas reais da interface do Archon OS com dados de demonstração; os nomes de terceiros permanecem propriedade dos respetivos titulares. Details: <a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets\">créditos de imagem e visuais IA</a>.",
@@ -105,8 +105,16 @@
   "js.copyFailed": "Falha ao copiar – selecione e copie o comando manualmente.",
   "js.themeToggleLight": "Mudar para tema claro",
   "js.themeToggleDark": "Mudar para tema escuro",
-  "install.cmdHint": "<p class=\"hero-cmd-hint\">Nota: <code>example.invalid</code> é um marcador; substitua-o antes de iniciar.</p>",
+  "install.cmdHint": "Nota: <code>example.invalid</code> é um marcador; substitua-o antes de iniciar.",
   "a11y.tablist": "Vistas do sistema",
   "js.themeOnLight": "Tema claro ativado",
-  "js.themeOnDark": "Tema escuro ativado"
+  "js.themeOnDark": "Tema escuro ativado",
+  "badge.specialists": "71 especialistas · 8 domínios",
+  "badge.frameworks": "80 frameworks de decisão",
+  "badge.passkey": "Aprovações Passkey HITL",
+  "badge.audit": "Cadeia de eventos SHA-256",
+  "badge.budget": "BudgetBank atômica",
+  "badge.zeroEgress": "Roteamento local Zero-Egress",
+  "badge.mit": "MIT código aberto",
+  "badge.docker": "Docker para amd64 / arm64"
 }

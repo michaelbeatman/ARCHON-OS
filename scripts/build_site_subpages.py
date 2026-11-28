@@ -493,7 +493,7 @@ def _render_shell(
   </div>
 </main>
 
-<footer>
+<footer class="subpage-footer">
   <div class="wrap">
     <a href="{home_href}">Archon OS {_esc(nav["home"])}</a>
     <a href="{REPO_URL}">GitHub</a>

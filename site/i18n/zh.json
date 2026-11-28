@@ -91,7 +91,7 @@
   "footer.privacy": "隐私政策",
   "nav.skip": "跳到主要内容",
   "faq.chatbot": "<h3>Archon OS 与普通聊天机器人有何不同？</h3><p>聊天机器人负责回答。Archon OS 负责<strong>执行约束</strong>：每次调用前的预算闸门、高风险操作的 Passkey 批准以及可验证的审计链。区别在于强制执行，而非对话。</p>",
-  "b2b.section": "<h3>面向受监管环境的使用场景</h3><p><strong>采购：</strong>供应商比选与合同草案需经 Passkey 批准；预算上限抑制失控支出。<strong> Controlling：</strong>每次调用均记录提供商、模型与成本并写入哈希链 — 一键导出 GoBD 文档。<strong>合规：</strong>TOM 矩阵、EU AI Act 风险登记册与 § 201 StGB 同意门控属于配置，而非附加组件。</p><p><strong>经济性：</strong>许可费 0 €（MIT）。基础设施、配置与运维由你承担；Zero-Egress 已实现；交付默认配置见诚实状态。</p>",
+  "b2b.section": "<h2 class=\"sec\">面向受监管环境的使用场景</h2><p><strong>采购：</strong>供应商比选与合同草案需经 Passkey 批准；预算上限抑制失控支出。<strong> Controlling：</strong>每次调用均记录提供商、模型与成本并写入哈希链 — 一键导出 GoBD 文档。<strong>合规：</strong>TOM 矩阵、EU AI Act 风险登记册与 § 201 StGB 同意门控属于配置，而非附加组件。</p><p><strong>经济性：</strong>许可费 0 €（MIT）。基础设施、配置与运维由你承担；Zero-Egress 已实现；交付默认配置见诚实状态。</p>",
   "footer.trademarks": "商标归各自所有者所有。",
   "nav.menu": "菜单",
   "media.note": "装饰插图使用 Google Gemini (Nano Banana) 生成。系统视图是包含演示数据的 Archon OS 界面真实截图；第三方名称归各自权利人所有。 Details: <a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets\">图片来源与 AI 生成图像</a>.",
@@ -105,8 +105,16 @@
   "js.copyFailed": "复制失败 – 请手动选择并复制命令。",
   "js.themeToggleLight": "切换到浅色主题",
   "js.themeToggleDark": "切换到深色主题",
-  "install.cmdHint": "<p class=\"hero-cmd-hint\">注意：<code>example.invalid</code> 是占位符，启动前请替换。</p>",
+  "install.cmdHint": "注意：<code>example.invalid</code> 是占位符，启动前请替换。",
   "a11y.tablist": "系统视图",
   "js.themeOnLight": "浅色主题已启用",
-  "js.themeOnDark": "深色主题已启用"
+  "js.themeOnDark": "深色主题已启用",
+  "badge.specialists": "71 位专家 · 8 大领域",
+  "badge.frameworks": "80 种决策框架",
+  "badge.passkey": "Passkey 通行密钥审批",
+  "badge.audit": "SHA-256 事件链",
+  "badge.budget": "原子化 BudgetBank",
+  "badge.zeroEgress": "Zero-Egress 本地路由",
+  "badge.mit": "MIT 开源",
+  "badge.docker": "Docker 支持 amd64 / arm64"
 }

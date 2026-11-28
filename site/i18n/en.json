@@ -91,7 +91,7 @@
   "footer.privacy": "Privacy",
   "nav.skip": "Skip to content",
   "faq.chatbot": "<h3>How is Archon OS different from a regular chatbot?</h3><p>A chatbot answers. Archon OS <strong>enforces</strong>: budget gates before every model call, passkey approvals for high-risk actions, and a verifiable audit trail. The difference is enforcement, not conversation.</p>",
-  "b2b.section": "<h3>Built for regulated environments</h3><p><strong>Procurement:</strong> supplier comparisons and contract drafts run behind passkey approvals; budget caps stop uncontrolled agent spend. <strong>Controlling:</strong> every dispatch is logged with provider, model and cost in a hash-chained trail — one-click GoBD export. <strong>Compliance:</strong> TOM matrix, EU AI Act risk register and a consent gate under § 201 StGB (confidentiality of speech) are configuration, not add-ons.</p><p><strong>Economics:</strong> €0 licence (MIT). You own infrastructure, configuration and operation; Zero-Egress is fully implemented; the honest status lists the delivery defaults.</p><p style=\"margin-top:0.75rem;font-size:0.86rem;color:var(--fg-muted)\"><strong>Scope limitation (honest status):</strong> Zero-Egress is off by default and must be enabled with local models or EU providers. The ERP/CRM module is alpha and multi-user role enforcement is still being hardened. Agent output is decision support, not licensed advice. <a href=\"#status\">Full status →</a></p>",
+  "b2b.section": "<h2 class=\"sec\">Built for regulated environments</h2><p><strong>Procurement:</strong> supplier comparisons and contract drafts run behind passkey approvals; budget caps stop uncontrolled agent spend. <strong>Controlling:</strong> every dispatch is logged with provider, model and cost in a hash-chained trail — one-click GoBD export. <strong>Compliance:</strong> TOM matrix, EU AI Act risk register and a consent gate under § 201 StGB (confidentiality of speech) are configuration, not add-ons.</p><p><strong>Economics:</strong> €0 licence (MIT). You own infrastructure, configuration and operation; Zero-Egress is fully implemented; the honest status lists the delivery defaults.</p><p style=\"margin-top:0.75rem;font-size:0.86rem;color:var(--fg-muted)\"><strong>Scope limitation (honest status):</strong> Zero-Egress is off by default and must be enabled with local models or EU providers. The ERP/CRM module is alpha and multi-user role enforcement is still being hardened. Agent output is decision support, not licensed advice.</p>",
   "footer.trademarks": "Trademarks are the property of their respective owners.",
   "nav.menu": "Menu",
   "media.note": "The decorative illustrations were AI-generated with Google Gemini (Nano Banana). The system views are real screenshots of the Archon OS UI containing demo data; third-party company and product names remain the property of their respective owners. Details: <a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets\">image credits &amp; AI-generated visuals</a>.",
@@ -105,8 +105,16 @@
   "js.copyFailed": "Copy failed — please select and copy the command manually.",
   "js.themeToggleLight": "Switch to light theme",
   "js.themeToggleDark": "Switch to dark theme",
-  "install.cmdHint": "<p class=\"hero-cmd-hint\">Note: <code>example.invalid</code> is a placeholder — replace it with your own webhook receiver before starting.</p>",
+  "install.cmdHint": "Note: <code>example.invalid</code> is a placeholder — replace it with your own webhook receiver before starting.",
   "a11y.tablist": "System views",
   "js.themeOnLight": "Light theme enabled",
-  "js.themeOnDark": "Dark theme enabled"
+  "js.themeOnDark": "Dark theme enabled",
+  "badge.specialists": "71 specialists · 8 domains",
+  "badge.frameworks": "80 decision frameworks",
+  "badge.passkey": "Passkey HITL approvals",
+  "badge.audit": "SHA-256 event chain",
+  "badge.budget": "Atomic BudgetBank",
+  "badge.zeroEgress": "Zero-Egress local routing",
+  "badge.mit": "MIT open source",
+  "badge.docker": "Docker for amd64 / arm64"
 }

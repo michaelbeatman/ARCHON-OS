@@ -364,15 +364,21 @@
         <div class="btnrow">
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS" target="_blank" rel="noopener noreferrer">GitHub에서 보기</a>
           <a class="btn primary" href="#install">빠른 시작</a>
-          <code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code>
           <button type="button" class="btn copy-btn-hero" data-copy-cmd="" aria-label="복사" title="설치 명령 복사">복사</button>
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/docs/readme/README.ko.md">README (KO)</a>
         </div>
-        <p class="hero-cmd-hint">참고: <code>example.invalid</code>는 자리표시자입니다. 시작 전에 교체하세요.</p>
+        <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
           <span class="badge">v0.6.2.5 &middot; pre-1.0</span>
           <span class="badge">GDPR / EU AI Act: 설정에 따른 준수 운영</span>
-          <span class="badge">Docker amd64 / arm64</span>
+          <span class="badge">71 전문가 · 8개 도메인</span>
+          <span class="badge">80개 의사결정 프레임워크</span>
+          <span class="badge">Passkey 승인(HITL)</span>
+          <span class="badge">SHA-256 이벤트 체인</span>
+          <span class="badge">아토믹 BudgetBank</span>
+          <span class="badge">Zero-Egress 로컬 라우팅</span>
+          <span class="badge">MIT 오픈 소스</span>
+          <span class="badge">Docker amd64 / arm64 지원</span>
           <span class="badge">11개 언어</span>
         </div>
       </div>
@@ -577,7 +583,9 @@
     <h2 class="sec">심층 기술 가이드 및 디렉터리 (HTML)</h2>
 <div class="hub-grid" data-reveal><a class="hub-card" href="../architecture/"><span class="hub-kicker">01 / 시스템</span><strong>아키텍처 &amp; 스택 (EN)</strong><span>OmniRoute, PolicyEngine, Atomic BudgetBank, Effect-Ledger, 3× SQLite WAL.</span></a><a class="hub-card" href="../gdpr-zero-egress/"><span class="hub-kicker">02 / 컴플라이언스</span><strong>GDPR &amp; Zero-Egress (EN)</strong><span>Fail-closed Docker 격리, EU AI Act 위험 등록부 및 GoBD 감사 내보내기.</span></a><a class="hub-card" href="../compare/"><span class="hub-kicker">03 / 비교 평가</span><strong>프레임워크 비교 (EN)</strong><span>Archon OS vs. LangGraph, CrewAI, AutoGen, n8n, Dify 기능 비교표.</span></a><a class="hub-card" href="boardroom-frameworks/"><span class="hub-kicker">04 / Boardroom</span><strong>80 프레임워크</strong><span>다각도 토론 방법론을 검색·필터링할 수 있는 HTML 카탈로그.</span></a><a class="hub-card" href="../specialists/"><span class="hub-kicker">05 / 플릿</span><strong>71 전문가 프로필 (EN)</strong><span>8개 도메인의 71개 전문 에이전트 역할과 가드레일 디렉터리.</span></a><a class="hub-card" href="../second-brain/"><span class="hub-kicker">06 / 2nd Brain</span><strong>RAG, 인사 파일 &amp; 자기 진화 (EN)</strong><span>Obsidian Vault, ChromaDB 벡터 지식 DB, 에이전트 성과·학습 기록 및 스킬 자동 합성.</span></a></div>
 
-    <div class="wrap b2b-section"><h3>규제 환경에서의 활용</h3><p><strong>구매:</strong> 공급업체 비교와 계약 초안은 Passkey 승인을 거치며, 예산 상한이 지출을 억제합니다. <strong>관리회계:</strong> 모든 호출을 공급자, 모델, 비용과 함께 해시 체인에 기록 — GoBD 내보내기는 한 번의 클릭. <strong>컴플라이언스:</strong> TOM 매트릭스, EU AI Act 위험 등록부, § 201 StGB 동의 게이트는 설정이며 부가 기능이 아닙니다.</p><p><strong>경제성:</strong> 라이선스 0 €(MIT). 인프라, 설정, 운영은 사용자의 책임입니다. Zero-Egress는 구현되었습니다. 기본 설정은 정직한 상태에 문서화되어 있습니다.</p></div>
+    <section class="b2b-section-wrap">
+      <div class="wrap b2b-section"><h2 class="sec">규제 환경에서의 활용</h2><p><strong>구매:</strong> 공급업체 비교와 계약 초안은 Passkey 승인을 거치며, 예산 상한이 지출을 억제합니다. <strong>관리회계:</strong> 모든 호출을 공급자, 모델, 비용과 함께 해시 체인에 기록 — GoBD 내보내기는 한 번의 클릭. <strong>컴플라이언스:</strong> TOM 매트릭스, EU AI Act 위험 등록부, § 201 StGB 동의 게이트는 설정이며 부가 기능이 아닙니다.</p><p><strong>경제성:</strong> 라이선스 0 €(MIT). 인프라, 설정, 운영은 사용자의 책임입니다. Zero-Egress는 구현되었습니다. 기본 설정은 정직한 상태에 문서화되어 있습니다.</p></div>
+    </section>
 
     <h2 class="sec" id="wirtschaftlichkeit">경제성 및 TCO</h2>
 <div class="table-wrap" data-reveal>
@@ -587,7 +595,6 @@
 <h2 class="sec" id="use-cases-fachbereiche">사용 사례</h2>
 <div class="feats" data-reveal><div class="feat"><h3>구매 · 공급업체 비교</h3><p>제안을 Vault에서 비교하고 Passkey 서명 후에만 전송. 일일 한도 적용.</p></div><div class="feat"><h3>관리회계 · 유동성</h3><p>13주 현금흐름 계획. 모든 호출을 공급자·모델·비용과 기록하고 GoBD 내보내기는 한 번의 클릭.</p></div><div class="feat"><h3>컴플라이언스 · 증거</h3><p>TOM 매트릭스(GDPR 32조), EU AI Act 위험 등록부, 17조 삭제 증거.</p></div></div>
 <p class="status" style="margin-top:0.9rem">TOM 매트릭스(GDPR 제32조), EU AI Act 위험 등록부 및 제17조 삭제 증거가 문서화되었습니다. Zero-Egress는 구현되었지만 기본값은 꺼져 있습니다.</p>
-<p style="margin-top:0.9rem"><a class="btn" href="#status">전체 상태 &rarr;</a></p>
 
 
     <h2 class="sec" id="install">설치</h2>
@@ -717,15 +724,9 @@ docker compose -f docker-compose.demo.yml up --build -d
 
     <section class="faq-zone">
       <h2 class="sec">자주 묻는 질문</h2>
-      <div class="feats faq-grid" data-reveal>
-        <div class="feat"><h3>Archon OS란 무엇인가요?</h3><p>Archon OS는 Hermes Agent 기반의 MIT 라이선스 자체 호스팅 에이전트 운영체제입니다. 8개 도메인에 71개 전문 AI 역할을 편성하며, 실행 전 예산 예약, 로컬 Zero-Egress LLM 라우팅, WebAuthn 패스키 승인, SHA-256 해시 체인 감사 로그를 갖추고 있습니다.</p></div>
-        <div class="feat"><h3>민감한 데이터 유출을 어떻게 막나요?</h3><p>OmniRoute가 페일 클로즈 Zero-Egress 정책을 적용합니다: 재무, 계약, CRM, 인사, GDPR 워크로드는 인터넷 경로가 없는 내부 Docker 네트워크의 로컬 모델(Ollama 또는 LM Studio)에서만 실행됩니다. 페일 클로즈는 활성화 후에만 적용됩니다. 기본값은 꺼짐입니다.</p></div>
-        <div class="feat"><h3>토큰 비용 &amp; 위험한 작업은 어떻게 통제되나요?</h3><p>중앙 PolicyEngine이 디스패치 전 권한을 검증하고, 권한 있는 도구는 시간 제한 서명 Warrant가 필요하며, BudgetBank가 자금을 원자적으로 예약하고, 고위험 승인에는 WebAuthn 패스키 서명이 필요합니다.</p></div>
-        <div class="feat"><h3>GDPR &amp; EU AI Act에 대응하나요?</h3><p>설정에 따라 달라집니다. 민감한 업무 워크로드는 페일 클로즈 Zero-Egress로 서버에 남으며, EU AI Act 위험 등록부, 위변조 탐지 SHA-256 감사 로그, 원클릭 GoBD 절차 문서 내보내기로 뒷받침됩니다.</p></div>
-        <div class="feat"><h3>일반 챗봇과 Archon OS의 차이는 무엇인가요?</h3><p>챗봇은 답합니다. Archon OS는 <strong>규칙을 강제합니다</strong>: 호출 전 예산 게이트, 위험 작업의 Passkey 승인, 검증 가능한 감사 체인. 차이는 대화가 아니라 강제입니다.</p></div>
-        <div class="faq-davinci-slot" aria-hidden="true">
-          <div class="faq-davinci-frame">
-            <div class="davinci-layer-under"><svg class="davinci-underlayer-svg" viewBox="0 0 1024 764" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <div class="faq-davinci-stage" aria-hidden="true">
+        <div class="faq-davinci-frame">
+          <div class="davinci-layer-under"><svg class="davinci-underlayer-svg" viewBox="0 0 1024 764" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <g class="cw-gear cw-dv-main" style="transform-origin:500px 384px">
     <path class="eng-under-gear" d="M 758.00 384.00 L 757.83 393.45 L 775.68 397.36 L 775.06 406.74 L 756.85 408.28 L 755.79 417.68 L 754.39 427.03 L 771.57 433.23 L 769.74 442.44 L 751.49 441.60 L 749.21 450.78 L 746.59 459.86 L 762.82 468.26 L 759.81 477.15 L 741.82 473.93 L 738.36 482.73 L 734.58 491.40 L 749.58 501.84 L 745.42 510.27 L 728.01 504.73 L 723.43 513.00 L 718.56 521.10 L 732.06 533.41 L 726.84 541.22 L 710.30 533.45 L 704.69 541.06 L 698.79 548.46 L 710.57 562.42 L 704.38 569.48 L 689.00 559.63 L 682.43 566.43 L 675.63 573.00 L 685.48 588.38 L 678.42 594.57 L 664.46 582.79 L 657.06 588.69 L 649.45 594.30 L 657.22 610.84 L 649.41 616.06 L 637.10 602.56 L 629.00 607.43 L 620.73 612.01 L 626.27 629.42 L 617.84 633.58 L 607.40 618.58 L 598.73 622.36 L 589.93 625.82 L 593.15 643.81 L 584.26 646.82 L 575.86 630.59 L 566.78 633.21 L 557.60 635.49 L 558.44 653.74 L 549.23 655.57 L 543.03 638.39 L 533.68 639.79 L 524.28 640.85 L 522.74 659.06 L 513.36 659.68 L 509.45 641.83 L 500.00 642.00 L 490.55 641.83 L 486.64 659.68 L 477.26 659.06 L 475.72 640.85 L 466.32 639.79 L 456.97 638.39 L 450.77 655.57 L 441.56 653.74 L 442.40 635.49 L 433.22 633.21 L 424.14 630.59 L 415.74 646.82 L 406.85 643.81 L 410.07 625.82 L 401.27 622.36 L 392.60 618.58 L 382.16 633.58 L 373.73 629.42 L 379.27 612.01 L 371.00 607.43 L 362.90 602.56 L 350.59 616.06 L 342.78 610.84 L 350.55 594.30 L 342.94 588.69 L 335.54 582.79 L 321.58 594.57 L 314.52 588.38 L 324.37 573.00 L 317.57 566.43 L 311.00 559.63 L 295.62 569.48 L 289.43 562.42 L 301.21 548.46 L 295.31 541.06 L 289.70 533.45 L 273.16 541.22 L 267.94 533.41 L 281.44 521.10 L 276.57 513.00 L 271.99 504.73 L 254.58 510.27 L 250.42 501.84 L 265.42 491.40 L 261.64 482.73 L 258.18 473.93 L 240.19 477.15 L 237.18 468.26 L 253.41 459.86 L 250.79 450.78 L 248.51 441.60 L 230.26 442.44 L 228.43 433.23 L 245.61 427.03 L 244.21 417.68 L 243.15 408.28 L 224.94 406.74 L 224.32 397.36 L 242.17 393.45 L 242.00 384.00 L 242.17 374.55 L 224.32 370.64 L 224.94 361.26 L 243.15 359.72 L 244.21 350.32 L 245.61 340.97 L 228.43 334.77 L 230.26 325.56 L 248.51 326.40 L 250.79 317.22 L 253.41 308.14 L 237.18 299.74 L 240.19 290.85 L 258.18 294.07 L 261.64 285.27 L 265.42 276.60 L 250.42 266.16 L 254.58 257.73 L 271.99 263.27 L 276.57 255.00 L 281.44 246.90 L 267.94 234.59 L 273.16 226.78 L 289.70 234.55 L 295.31 226.94 L 301.21 219.54 L 289.43 205.58 L 295.62 198.52 L 311.00 208.37 L 317.57 201.57 L 324.37 195.00 L 314.52 179.62 L 321.58 173.43 L 335.54 185.21 L 342.94 179.31 L 350.55 173.70 L 342.78 157.16 L 350.59 151.94 L 362.90 165.44 L 371.00 160.57 L 379.27 155.99 L 373.73 138.58 L 382.16 134.42 L 392.60 149.42 L 401.27 145.64 L 410.07 142.18 L 406.85 124.19 L 415.74 121.18 L 424.14 137.41 L 433.22 134.79 L 442.40 132.51 L 441.56 114.26 L 450.77 112.43 L 456.97 129.61 L 466.32 128.21 L 475.72 127.15 L 477.26 108.94 L 486.64 108.32 L 490.55 126.17 L 500.00 126.00 L 509.45 126.17 L 513.36 108.32 L 522.74 108.94 L 524.28 127.15 L 533.68 128.21 L 543.03 129.61 L 549.23 112.43 L 558.44 114.26 L 557.60 132.51 L 566.78 134.79 L 575.86 137.41 L 584.26 121.18 L 593.15 124.19 L 589.93 142.18 L 598.73 145.64 L 607.40 149.42 L 617.84 134.42 L 626.27 138.58 L 620.73 155.99 L 629.00 160.57 L 637.10 165.44 L 649.41 151.94 L 657.22 157.16 L 649.45 173.70 L 657.06 179.31 L 664.46 185.21 L 678.42 173.43 L 685.48 179.62 L 675.63 195.00 L 682.43 201.57 L 689.00 208.37 L 704.38 198.52 L 710.57 205.58 L 698.79 219.54 L 704.69 226.94 L 710.30 234.55 L 726.84 226.78 L 732.06 234.59 L 718.56 246.90 L 723.43 255.00 L 728.01 263.27 L 745.42 257.73 L 749.58 266.16 L 734.58 276.60 L 738.36 285.27 L 741.82 294.07 L 759.81 290.85 L 762.82 299.74 L 746.59 308.14 L 749.21 317.22 L 751.49 326.40 L 769.74 325.56 L 771.57 334.77 L 754.39 340.97 L 755.79 350.32 L 756.85 359.72 L 775.06 361.26 L 775.68 370.64 L 757.83 374.55 Z"/>
     <circle class="eng-under-ring" cx="500" cy="384" r="246"/>
@@ -746,18 +747,24 @@ docker compose -f docker-compose.demo.yml up --build -d
     <circle class="eng-under-ring" cx="676" cy="386" r="76" stroke-dasharray="10 10"/>
   </g>
 </svg></div>
-            <div class="davinci-layer-plate">
-              <img class="davinci-plate-img" data-theme-dark="../assets/img/davinci_wheel_dark.webp" data-theme-light="../assets/img/davinci_wheel_light.webp" src="../assets/img/davinci_wheel_dark.webp" width="1024" height="764" alt="" loading="lazy" decoding="async">
-            </div>
-            <div class="davinci-layer-over"><svg class="davinci-overlay-svg" viewBox="0 0 1024 764" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <div class="davinci-layer-plate">
+            <img class="davinci-plate-img" data-theme-dark="../assets/img/davinci_wheel_dark.webp" data-theme-light="../assets/img/davinci_wheel_light.webp" src="../assets/img/davinci_wheel_dark.webp" width="1024" height="764" alt="" loading="lazy" decoding="async">
+          </div>
+          <div class="davinci-layer-over"><svg class="davinci-overlay-svg" viewBox="0 0 1024 764" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <g class="cw-hand-sweep" style="transform-origin:424px 200px">
     <line class="eng-dial-hand" x1="424" y1="214" x2="424" y2="132"/>
     <circle class="eng-rivet-bright" cx="424" cy="200" r="4"/>
   </g>
   <circle class="eng-telemetry-orbit" cx="500" cy="384" r="326"/>
 </svg></div>
-          </div>
         </div>
+      </div>
+      <div class="feats faq-grid" data-reveal>
+        <div class="feat"><h3>Archon OS란 무엇인가요?</h3><p>Archon OS는 Hermes Agent 기반의 MIT 라이선스 자체 호스팅 에이전트 운영체제입니다. 8개 도메인에 71개 전문 AI 역할을 편성하며, 실행 전 예산 예약, 로컬 Zero-Egress LLM 라우팅, WebAuthn 패스키 승인, SHA-256 해시 체인 감사 로그를 갖추고 있습니다.</p></div>
+        <div class="feat"><h3>민감한 데이터 유출을 어떻게 막나요?</h3><p>OmniRoute가 페일 클로즈 Zero-Egress 정책을 적용합니다: 재무, 계약, CRM, 인사, GDPR 워크로드는 인터넷 경로가 없는 내부 Docker 네트워크의 로컬 모델(Ollama 또는 LM Studio)에서만 실행됩니다. 페일 클로즈는 활성화 후에만 적용됩니다. 기본값은 꺼짐입니다.</p></div>
+        <div class="feat"><h3>토큰 비용 &amp; 위험한 작업은 어떻게 통제되나요?</h3><p>중앙 PolicyEngine이 디스패치 전 권한을 검증하고, 권한 있는 도구는 시간 제한 서명 Warrant가 필요하며, BudgetBank가 자금을 원자적으로 예약하고, 고위험 승인에는 WebAuthn 패스키 서명이 필요합니다.</p></div>
+        <div class="feat"><h3>GDPR &amp; EU AI Act에 대응하나요?</h3><p>설정에 따라 달라집니다. 민감한 업무 워크로드는 페일 클로즈 Zero-Egress로 서버에 남으며, EU AI Act 위험 등록부, 위변조 탐지 SHA-256 감사 로그, 원클릭 GoBD 절차 문서 내보내기로 뒷받침됩니다.</p></div>
+        <div class="feat"><h3>일반 챗봇과 Archon OS의 차이는 무엇인가요?</h3><p>챗봇은 답합니다. Archon OS는 <strong>규칙을 강제합니다</strong>: 호출 전 예산 게이트, 위험 작업의 Passkey 승인, 검증 가능한 감사 체인. 차이는 대화가 아니라 강제입니다.</p></div>
       </div>
     </section>
 
@@ -792,6 +799,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <a href="../datenschutz/">개인정보 처리방침</a>
     <span>상표는 각각의 소유자에게 속합니다.</span>
     <span class="footer-visual-note">장식 일러스트는 Google Gemini (Nano Banana)로 AI 생성되었습니다. 시스템 화면은 데모 데이터가 포함된 Archon OS UI의 실제 스크린샷입니다. 타사 이름은 각 권리자에게 속합니다. Details: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">이미지 출처 및 AI 생성 이미지</a>.</span>
+    <span class="footer-cmd-note">참고: <code>example.invalid</code>는 자리표시자입니다. 시작 전에 교체하세요.</span>
     <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">이미지 출처 및 AI 생성 이미지</a>
     <a href="../llms.txt">llms.txt</a> · <a href="../llms-full.txt">llms-full.txt</a>
   </div>

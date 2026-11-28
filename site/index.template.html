@@ -76,15 +76,21 @@
         <div class="btnrow">
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS" target="_blank" rel="noopener noreferrer">{{hero.buttonGithub}}</a>
           <a class="btn primary" href="#install">{{hero.buttonQuickstart}}</a>
-          <code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code>
           <button type="button" class="btn copy-btn-hero" data-copy-cmd="" aria-label="{{js.copy}}" title="{{js.copyTitle}}">{{js.copy}}</button>
           <a class="btn" href="{{DOC_HREF}}">{{hero.buttonDocs}}</a>
         </div>
-        {{install.cmdHint}}
+        <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
           <span class="badge">{{VERSION}} &middot; pre-1.0</span>
           <span class="badge">{{badge.gdpr}}</span>
-          <span class="badge">Docker amd64 / arm64</span>
+          <span class="badge">{{badge.specialists}}</span>
+          <span class="badge">{{badge.frameworks}}</span>
+          <span class="badge">{{badge.passkey}}</span>
+          <span class="badge">{{badge.audit}}</span>
+          <span class="badge">{{badge.budget}}</span>
+          <span class="badge">{{badge.zeroEgress}}</span>
+          <span class="badge">{{badge.mit}}</span>
+          <span class="badge">{{badge.docker}}</span>
           <span class="badge">{{badge.languages}}</span>
         </div>
       </div>
@@ -179,7 +185,9 @@
 
     {{HUB_SECTION_HTML}}
 
-    <div class="wrap b2b-section">{{b2b.section}}</div>
+    <section class="b2b-section-wrap">
+      <div class="wrap b2b-section">{{b2b.section}}</div>
+    </section>
 
     {{B2B_EXTRA_HTML}}
 
@@ -215,21 +223,21 @@ docker compose -f docker-compose.demo.yml up --build -d
 
     <section class="faq-zone">
       {{faq.title}}
+      <div class="faq-davinci-stage" aria-hidden="true">
+        <div class="faq-davinci-frame">
+          <div class="davinci-layer-under">{{DAVINCI_WHEEL_UNDERLAYER_SVG}}</div>
+          <div class="davinci-layer-plate">
+            <img class="davinci-plate-img" data-theme-dark="{{BASE}}assets/img/davinci_wheel_dark.webp" data-theme-light="{{BASE}}assets/img/davinci_wheel_light.webp" src="{{BASE}}assets/img/davinci_wheel_dark.webp" width="1024" height="764" alt="" loading="lazy" decoding="async">
+          </div>
+          <div class="davinci-layer-over">{{DAVINCI_WHEEL_OVERLAY_SVG}}</div>
+        </div>
+      </div>
       <div class="feats faq-grid" data-reveal>
         <div class="feat">{{faq.what}}</div>
         <div class="feat">{{faq.leaks}}</div>
         <div class="feat">{{faq.costs}}</div>
         <div class="feat">{{faq.gdpr}}</div>
         <div class="feat">{{faq.chatbot}}</div>
-        <div class="faq-davinci-slot" aria-hidden="true">
-          <div class="faq-davinci-frame">
-            <div class="davinci-layer-under">{{DAVINCI_WHEEL_UNDERLAYER_SVG}}</div>
-            <div class="davinci-layer-plate">
-              <img class="davinci-plate-img" data-theme-dark="{{BASE}}assets/img/davinci_wheel_dark.webp" data-theme-light="{{BASE}}assets/img/davinci_wheel_light.webp" src="{{BASE}}assets/img/davinci_wheel_dark.webp" width="1024" height="764" alt="" loading="lazy" decoding="async">
-            </div>
-            <div class="davinci-layer-over">{{DAVINCI_WHEEL_OVERLAY_SVG}}</div>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -264,6 +272,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <a href="{{BASE}}datenschutz/">{{footer.privacy}}</a>
     <span>{{footer.trademarks}}</span>
     <span class="footer-visual-note">{{media.note}}</span>
+    <span class="footer-cmd-note">{{install.cmdHint}}</span>
     <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">{{footer.mediaCredits}}</a>
     <a href="{{BASE}}llms.txt">llms.txt</a> · <a href="{{BASE}}llms-full.txt">llms-full.txt</a>
   </div>

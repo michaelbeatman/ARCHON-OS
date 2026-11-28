@@ -91,7 +91,7 @@
   "footer.privacy": "개인정보 처리방침",
   "nav.skip": "본문으로 건너뛰기",
   "faq.chatbot": "<h3>일반 챗봇과 Archon OS의 차이는 무엇인가요?</h3><p>챗봇은 답합니다. Archon OS는 <strong>규칙을 강제합니다</strong>: 호출 전 예산 게이트, 위험 작업의 Passkey 승인, 검증 가능한 감사 체인. 차이는 대화가 아니라 강제입니다.</p>",
-  "b2b.section": "<h3>규제 환경에서의 활용</h3><p><strong>구매:</strong> 공급업체 비교와 계약 초안은 Passkey 승인을 거치며, 예산 상한이 지출을 억제합니다. <strong>관리회계:</strong> 모든 호출을 공급자, 모델, 비용과 함께 해시 체인에 기록 — GoBD 내보내기는 한 번의 클릭. <strong>컴플라이언스:</strong> TOM 매트릭스, EU AI Act 위험 등록부, § 201 StGB 동의 게이트는 설정이며 부가 기능이 아닙니다.</p><p><strong>경제성:</strong> 라이선스 0 €(MIT). 인프라, 설정, 운영은 사용자의 책임입니다. Zero-Egress는 구현되었습니다. 기본 설정은 정직한 상태에 문서화되어 있습니다.</p>",
+  "b2b.section": "<h2 class=\"sec\">규제 환경에서의 활용</h2><p><strong>구매:</strong> 공급업체 비교와 계약 초안은 Passkey 승인을 거치며, 예산 상한이 지출을 억제합니다. <strong>관리회계:</strong> 모든 호출을 공급자, 모델, 비용과 함께 해시 체인에 기록 — GoBD 내보내기는 한 번의 클릭. <strong>컴플라이언스:</strong> TOM 매트릭스, EU AI Act 위험 등록부, § 201 StGB 동의 게이트는 설정이며 부가 기능이 아닙니다.</p><p><strong>경제성:</strong> 라이선스 0 €(MIT). 인프라, 설정, 운영은 사용자의 책임입니다. Zero-Egress는 구현되었습니다. 기본 설정은 정직한 상태에 문서화되어 있습니다.</p>",
   "footer.trademarks": "상표는 각각의 소유자에게 속합니다.",
   "nav.menu": "메뉴",
   "media.note": "장식 일러스트는 Google Gemini (Nano Banana)로 AI 생성되었습니다. 시스템 화면은 데모 데이터가 포함된 Archon OS UI의 실제 스크린샷입니다. 타사 이름은 각 권리자에게 속합니다. Details: <a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets\">이미지 출처 및 AI 생성 이미지</a>.",
@@ -105,8 +105,16 @@
   "js.copyFailed": "복사하지 못했습니다 – 명령을 직접 선택해 복사하세요.",
   "js.themeToggleLight": "라이트 테마로 전환",
   "js.themeToggleDark": "다크 테마로 전환",
-  "install.cmdHint": "<p class=\"hero-cmd-hint\">참고: <code>example.invalid</code>는 자리표시자입니다. 시작 전에 교체하세요.</p>",
+  "install.cmdHint": "참고: <code>example.invalid</code>는 자리표시자입니다. 시작 전에 교체하세요.",
   "a11y.tablist": "시스템 화면",
   "js.themeOnLight": "라이트 테마가 활성화되었습니다",
-  "js.themeOnDark": "다크 테마가 활성화되었습니다"
+  "js.themeOnDark": "다크 테마가 활성화되었습니다",
+  "badge.specialists": "71 전문가 · 8개 도메인",
+  "badge.frameworks": "80개 의사결정 프레임워크",
+  "badge.passkey": "Passkey 승인(HITL)",
+  "badge.audit": "SHA-256 이벤트 체인",
+  "badge.budget": "아토믹 BudgetBank",
+  "badge.zeroEgress": "Zero-Egress 로컬 라우팅",
+  "badge.mit": "MIT 오픈 소스",
+  "badge.docker": "Docker amd64 / arm64 지원"
 }

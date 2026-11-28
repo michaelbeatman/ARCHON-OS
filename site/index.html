@@ -364,15 +364,21 @@
         <div class="btnrow">
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS" target="_blank" rel="noopener noreferrer">View the code</a>
           <a class="btn primary" href="#install">Install in 3 steps</a>
-          <code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code>
           <button type="button" class="btn copy-btn-hero" data-copy-cmd="" aria-label="Copy" title="Copy install command to clipboard">Copy</button>
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/README.md">README (EN)</a>
         </div>
-        <p class="hero-cmd-hint">Note: <code>example.invalid</code> is a placeholder — replace it with your own webhook receiver before starting.</p>
+        <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
           <span class="badge">v0.6.2.5 &middot; pre-1.0</span>
           <span class="badge">GDPR / EU AI Act: compliance depends on configuration</span>
-          <span class="badge">Docker amd64 / arm64</span>
+          <span class="badge">71 specialists · 8 domains</span>
+          <span class="badge">80 decision frameworks</span>
+          <span class="badge">Passkey HITL approvals</span>
+          <span class="badge">SHA-256 event chain</span>
+          <span class="badge">Atomic BudgetBank</span>
+          <span class="badge">Zero-Egress local routing</span>
+          <span class="badge">MIT open source</span>
+          <span class="badge">Docker for amd64 / arm64</span>
           <span class="badge">11 languages</span>
         </div>
       </div>
@@ -577,7 +583,9 @@
     <h2 class="sec">Deep-Dive Guides &amp; Directories</h2>
 <div class="hub-grid" data-reveal><a class="hub-card" href="architecture/"><span class="hub-kicker">01 / System</span><strong>Architecture &amp; Stack</strong><span>OmniRoute, PolicyEngine, Atomic BudgetBank, Effect-Ledger &amp; 3x SQLite WAL.</span></a><a class="hub-card" href="gdpr-zero-egress/"><span class="hub-kicker">02 / Compliance</span><strong>GDPR &amp; Zero-Egress</strong><span>Fail-closed Docker isolation, EU AI Act registry &amp; GoBD audit exports.</span></a><a class="hub-card" href="compare/"><span class="hub-kicker">03 / Evaluation</span><strong>Framework Comparison</strong><span>Archon OS vs. LangGraph, CrewAI, AutoGen, n8n &amp; Dify feature matrix.</span></a><a class="hub-card" href="boardroom-frameworks/"><span class="hub-kicker">04 / Boardroom</span><strong>80 Frameworks</strong><span>Searchable HTML catalog of structured multi-perspective debate methods.</span></a><a class="hub-card" href="specialists/"><span class="hub-kicker">05 / Fleet</span><strong>71 Specialists</strong><span>Filterable directory of all specialist agent profiles across 8 domains.</span></a><a class="hub-card" href="second-brain/"><span class="hub-kicker">06 / 2nd Brain</span><strong>RAG, HR Files &amp; Self-Evolution</strong><span>Obsidian Vault, ChromaDB vector knowledge base, agent win/scorecard files &amp; skill synthesis.</span></a></div>
 
-    <div class="wrap b2b-section"><h3>Built for regulated environments</h3><p><strong>Procurement:</strong> supplier comparisons and contract drafts run behind passkey approvals; budget caps stop uncontrolled agent spend. <strong>Controlling:</strong> every dispatch is logged with provider, model and cost in a hash-chained trail — one-click GoBD export. <strong>Compliance:</strong> TOM matrix, EU AI Act risk register and a consent gate under § 201 StGB (confidentiality of speech) are configuration, not add-ons.</p><p><strong>Economics:</strong> €0 licence (MIT). You own infrastructure, configuration and operation; Zero-Egress is fully implemented; the honest status lists the delivery defaults.</p><p style="margin-top:0.75rem;font-size:0.86rem;color:var(--fg-muted)"><strong>Scope limitation (honest status):</strong> Zero-Egress is off by default and must be enabled with local models or EU providers. The ERP/CRM module is alpha and multi-user role enforcement is still being hardened. Agent output is decision support, not licensed advice. <a href="#status">Full status →</a></p></div>
+    <section class="b2b-section-wrap">
+      <div class="wrap b2b-section"><h2 class="sec">Built for regulated environments</h2><p><strong>Procurement:</strong> supplier comparisons and contract drafts run behind passkey approvals; budget caps stop uncontrolled agent spend. <strong>Controlling:</strong> every dispatch is logged with provider, model and cost in a hash-chained trail — one-click GoBD export. <strong>Compliance:</strong> TOM matrix, EU AI Act risk register and a consent gate under § 201 StGB (confidentiality of speech) are configuration, not add-ons.</p><p><strong>Economics:</strong> €0 licence (MIT). You own infrastructure, configuration and operation; Zero-Egress is fully implemented; the honest status lists the delivery defaults.</p><p style="margin-top:0.75rem;font-size:0.86rem;color:var(--fg-muted)"><strong>Scope limitation (honest status):</strong> Zero-Egress is off by default and must be enabled with local models or EU providers. The ERP/CRM module is alpha and multi-user role enforcement is still being hardened. Agent output is decision support, not licensed advice.</p></div>
+    </section>
 
     <h2 class="sec" id="wirtschaftlichkeit">Economics &amp; TCO</h2>
 <div class="table-wrap" data-reveal>
@@ -587,7 +595,6 @@
 <h2 class="sec" id="use-cases-fachbereiche">Use cases in professional environments</h2>
 <div class="feats" data-reveal><div class="feat"><h3>Procurement · Supplier comparison</h3><p>Offers from several suppliers are compared in the vault, terms and lead times are set side by side, and a contract draft is created. Approval only after passkey signature; no dispatch without a HITL gate. A daily budget prevents uncontrolled token spend.</p></div><div class="feat"><h3>Controlling · Liquidity &amp; budget</h3><p>13-week cash-flow planning and variance analysis from the Boardroom catalog; every dispatch is hash-chained with provider, model and cost. The one-click GoBD export supplies the audit protocol.</p></div><div class="feat"><h3>Compliance · Evidence duty</h3><p>TOM matrix under GDPR Art. 32, EU AI Act risk register and Art. 17 erasure record in the audit chain. Once enabled, sensitive categories run locally only - hard-stopping on failure instead of silently falling back to the cloud.</p></div></div>
 <p class="status" style="margin-top:0.9rem">Technical and organisational measures (TOMs under GDPR Art. 32) are documented as a matrix with verifiable evidence: <a href="gdpr-zero-egress/">TOM matrix, risk register &amp; GoBD &rarr;</a>. As the operator of your own instance you are responsible for configuration, operation and effectiveness - Archon OS supplies the mechanisms and the evidence.</p>
-<p style="margin-top:0.9rem"><a class="btn" href="#status">Full status &rarr;</a></p>
 
 
     <h2 class="sec" id="install">Install</h2>
@@ -717,15 +724,9 @@ docker compose -f docker-compose.demo.yml up --build -d
 
     <section class="faq-zone">
       <h2 class="sec">Frequently Asked Questions</h2>
-      <div class="feats faq-grid" data-reveal>
-        <div class="feat"><h3>What is Archon OS?</h3><p>Archon OS is a self-hosted, MIT-licensed Agentic Operating System built on Hermes Agent. It organizes 71 specialist AI roles across 8 domains with pre-execution budget reservations, Zero-Egress local LLM routing, WebAuthn Passkey approvals, and a SHA-256 hash-chained audit log.</p></div>
-        <div class="feat"><h3>How does it prevent sensitive data leaks?</h3><p>OmniRoute enforces a fail-closed Zero-Egress policy: finance, contracts, CRM, HR, and GDPR workloads run exclusively on local models (Ollama or LM Studio) inside an internal Docker network without an internet route. Fail-closed applies only when enabled; the shipped default is <code>privacy.zero_egress = false</code>.</p></div>
-        <div class="feat"><h3>How are token costs &amp; risky actions controlled?</h3><p>A central PolicyEngine validates permissions before dispatch, privileged tools require signed time-bound warrants, BudgetBank reserves funds atomically, and high-risk approvals require WebAuthn Passkey signatures.</p></div>
-        <div class="feat"><h3>Is it GDPR / EU AI Act ready?</h3><p>Compliance depends on configuration. Zero-Egress is off in the shipped state (<code>privacy.zero_egress = false</code>); only once enabled with local models do sensitive workloads stay on your server under fail-closed Zero-Egress, backed by an EU AI Act risk register, tamper-evident SHA-256 audit logs and one-click GoBD export.</p></div>
-        <div class="feat"><h3>How is Archon OS different from a regular chatbot?</h3><p>A chatbot answers. Archon OS <strong>enforces</strong>: budget gates before every model call, passkey approvals for high-risk actions, and a verifiable audit trail. The difference is enforcement, not conversation.</p></div>
-        <div class="faq-davinci-slot" aria-hidden="true">
-          <div class="faq-davinci-frame">
-            <div class="davinci-layer-under"><svg class="davinci-underlayer-svg" viewBox="0 0 1024 764" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <div class="faq-davinci-stage" aria-hidden="true">
+        <div class="faq-davinci-frame">
+          <div class="davinci-layer-under"><svg class="davinci-underlayer-svg" viewBox="0 0 1024 764" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <g class="cw-gear cw-dv-main" style="transform-origin:500px 384px">
     <path class="eng-under-gear" d="M 758.00 384.00 L 757.83 393.45 L 775.68 397.36 L 775.06 406.74 L 756.85 408.28 L 755.79 417.68 L 754.39 427.03 L 771.57 433.23 L 769.74 442.44 L 751.49 441.60 L 749.21 450.78 L 746.59 459.86 L 762.82 468.26 L 759.81 477.15 L 741.82 473.93 L 738.36 482.73 L 734.58 491.40 L 749.58 501.84 L 745.42 510.27 L 728.01 504.73 L 723.43 513.00 L 718.56 521.10 L 732.06 533.41 L 726.84 541.22 L 710.30 533.45 L 704.69 541.06 L 698.79 548.46 L 710.57 562.42 L 704.38 569.48 L 689.00 559.63 L 682.43 566.43 L 675.63 573.00 L 685.48 588.38 L 678.42 594.57 L 664.46 582.79 L 657.06 588.69 L 649.45 594.30 L 657.22 610.84 L 649.41 616.06 L 637.10 602.56 L 629.00 607.43 L 620.73 612.01 L 626.27 629.42 L 617.84 633.58 L 607.40 618.58 L 598.73 622.36 L 589.93 625.82 L 593.15 643.81 L 584.26 646.82 L 575.86 630.59 L 566.78 633.21 L 557.60 635.49 L 558.44 653.74 L 549.23 655.57 L 543.03 638.39 L 533.68 639.79 L 524.28 640.85 L 522.74 659.06 L 513.36 659.68 L 509.45 641.83 L 500.00 642.00 L 490.55 641.83 L 486.64 659.68 L 477.26 659.06 L 475.72 640.85 L 466.32 639.79 L 456.97 638.39 L 450.77 655.57 L 441.56 653.74 L 442.40 635.49 L 433.22 633.21 L 424.14 630.59 L 415.74 646.82 L 406.85 643.81 L 410.07 625.82 L 401.27 622.36 L 392.60 618.58 L 382.16 633.58 L 373.73 629.42 L 379.27 612.01 L 371.00 607.43 L 362.90 602.56 L 350.59 616.06 L 342.78 610.84 L 350.55 594.30 L 342.94 588.69 L 335.54 582.79 L 321.58 594.57 L 314.52 588.38 L 324.37 573.00 L 317.57 566.43 L 311.00 559.63 L 295.62 569.48 L 289.43 562.42 L 301.21 548.46 L 295.31 541.06 L 289.70 533.45 L 273.16 541.22 L 267.94 533.41 L 281.44 521.10 L 276.57 513.00 L 271.99 504.73 L 254.58 510.27 L 250.42 501.84 L 265.42 491.40 L 261.64 482.73 L 258.18 473.93 L 240.19 477.15 L 237.18 468.26 L 253.41 459.86 L 250.79 450.78 L 248.51 441.60 L 230.26 442.44 L 228.43 433.23 L 245.61 427.03 L 244.21 417.68 L 243.15 408.28 L 224.94 406.74 L 224.32 397.36 L 242.17 393.45 L 242.00 384.00 L 242.17 374.55 L 224.32 370.64 L 224.94 361.26 L 243.15 359.72 L 244.21 350.32 L 245.61 340.97 L 228.43 334.77 L 230.26 325.56 L 248.51 326.40 L 250.79 317.22 L 253.41 308.14 L 237.18 299.74 L 240.19 290.85 L 258.18 294.07 L 261.64 285.27 L 265.42 276.60 L 250.42 266.16 L 254.58 257.73 L 271.99 263.27 L 276.57 255.00 L 281.44 246.90 L 267.94 234.59 L 273.16 226.78 L 289.70 234.55 L 295.31 226.94 L 301.21 219.54 L 289.43 205.58 L 295.62 198.52 L 311.00 208.37 L 317.57 201.57 L 324.37 195.00 L 314.52 179.62 L 321.58 173.43 L 335.54 185.21 L 342.94 179.31 L 350.55 173.70 L 342.78 157.16 L 350.59 151.94 L 362.90 165.44 L 371.00 160.57 L 379.27 155.99 L 373.73 138.58 L 382.16 134.42 L 392.60 149.42 L 401.27 145.64 L 410.07 142.18 L 406.85 124.19 L 415.74 121.18 L 424.14 137.41 L 433.22 134.79 L 442.40 132.51 L 441.56 114.26 L 450.77 112.43 L 456.97 129.61 L 466.32 128.21 L 475.72 127.15 L 477.26 108.94 L 486.64 108.32 L 490.55 126.17 L 500.00 126.00 L 509.45 126.17 L 513.36 108.32 L 522.74 108.94 L 524.28 127.15 L 533.68 128.21 L 543.03 129.61 L 549.23 112.43 L 558.44 114.26 L 557.60 132.51 L 566.78 134.79 L 575.86 137.41 L 584.26 121.18 L 593.15 124.19 L 589.93 142.18 L 598.73 145.64 L 607.40 149.42 L 617.84 134.42 L 626.27 138.58 L 620.73 155.99 L 629.00 160.57 L 637.10 165.44 L 649.41 151.94 L 657.22 157.16 L 649.45 173.70 L 657.06 179.31 L 664.46 185.21 L 678.42 173.43 L 685.48 179.62 L 675.63 195.00 L 682.43 201.57 L 689.00 208.37 L 704.38 198.52 L 710.57 205.58 L 698.79 219.54 L 704.69 226.94 L 710.30 234.55 L 726.84 226.78 L 732.06 234.59 L 718.56 246.90 L 723.43 255.00 L 728.01 263.27 L 745.42 257.73 L 749.58 266.16 L 734.58 276.60 L 738.36 285.27 L 741.82 294.07 L 759.81 290.85 L 762.82 299.74 L 746.59 308.14 L 749.21 317.22 L 751.49 326.40 L 769.74 325.56 L 771.57 334.77 L 754.39 340.97 L 755.79 350.32 L 756.85 359.72 L 775.06 361.26 L 775.68 370.64 L 757.83 374.55 Z"/>
     <circle class="eng-under-ring" cx="500" cy="384" r="246"/>
@@ -746,18 +747,24 @@ docker compose -f docker-compose.demo.yml up --build -d
     <circle class="eng-under-ring" cx="676" cy="386" r="76" stroke-dasharray="10 10"/>
   </g>
 </svg></div>
-            <div class="davinci-layer-plate">
-              <img class="davinci-plate-img" data-theme-dark="assets/img/davinci_wheel_dark.webp" data-theme-light="assets/img/davinci_wheel_light.webp" src="assets/img/davinci_wheel_dark.webp" width="1024" height="764" alt="" loading="lazy" decoding="async">
-            </div>
-            <div class="davinci-layer-over"><svg class="davinci-overlay-svg" viewBox="0 0 1024 764" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <div class="davinci-layer-plate">
+            <img class="davinci-plate-img" data-theme-dark="assets/img/davinci_wheel_dark.webp" data-theme-light="assets/img/davinci_wheel_light.webp" src="assets/img/davinci_wheel_dark.webp" width="1024" height="764" alt="" loading="lazy" decoding="async">
+          </div>
+          <div class="davinci-layer-over"><svg class="davinci-overlay-svg" viewBox="0 0 1024 764" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <g class="cw-hand-sweep" style="transform-origin:424px 200px">
     <line class="eng-dial-hand" x1="424" y1="214" x2="424" y2="132"/>
     <circle class="eng-rivet-bright" cx="424" cy="200" r="4"/>
   </g>
   <circle class="eng-telemetry-orbit" cx="500" cy="384" r="326"/>
 </svg></div>
-          </div>
         </div>
+      </div>
+      <div class="feats faq-grid" data-reveal>
+        <div class="feat"><h3>What is Archon OS?</h3><p>Archon OS is a self-hosted, MIT-licensed Agentic Operating System built on Hermes Agent. It organizes 71 specialist AI roles across 8 domains with pre-execution budget reservations, Zero-Egress local LLM routing, WebAuthn Passkey approvals, and a SHA-256 hash-chained audit log.</p></div>
+        <div class="feat"><h3>How does it prevent sensitive data leaks?</h3><p>OmniRoute enforces a fail-closed Zero-Egress policy: finance, contracts, CRM, HR, and GDPR workloads run exclusively on local models (Ollama or LM Studio) inside an internal Docker network without an internet route. Fail-closed applies only when enabled; the shipped default is <code>privacy.zero_egress = false</code>.</p></div>
+        <div class="feat"><h3>How are token costs &amp; risky actions controlled?</h3><p>A central PolicyEngine validates permissions before dispatch, privileged tools require signed time-bound warrants, BudgetBank reserves funds atomically, and high-risk approvals require WebAuthn Passkey signatures.</p></div>
+        <div class="feat"><h3>Is it GDPR / EU AI Act ready?</h3><p>Compliance depends on configuration. Zero-Egress is off in the shipped state (<code>privacy.zero_egress = false</code>); only once enabled with local models do sensitive workloads stay on your server under fail-closed Zero-Egress, backed by an EU AI Act risk register, tamper-evident SHA-256 audit logs and one-click GoBD export.</p></div>
+        <div class="feat"><h3>How is Archon OS different from a regular chatbot?</h3><p>A chatbot answers. Archon OS <strong>enforces</strong>: budget gates before every model call, passkey approvals for high-risk actions, and a verifiable audit trail. The difference is enforcement, not conversation.</p></div>
       </div>
     </section>
 
@@ -792,6 +799,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <a href="datenschutz/">Privacy</a>
     <span>Trademarks are the property of their respective owners.</span>
     <span class="footer-visual-note">The decorative illustrations were AI-generated with Google Gemini (Nano Banana). The system views are real screenshots of the Archon OS UI containing demo data; third-party company and product names remain the property of their respective owners. Details: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">image credits &amp; AI-generated visuals</a>.</span>
+    <span class="footer-cmd-note">Note: <code>example.invalid</code> is a placeholder — replace it with your own webhook receiver before starting.</span>
     <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">Image credits &amp; AI-generated visuals</a>
     <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a>
   </div>

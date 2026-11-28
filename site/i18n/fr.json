@@ -91,7 +91,7 @@
   "footer.privacy": "Confidentialité",
   "nav.skip": "Aller au contenu",
   "faq.chatbot": "<h3>En quoi Archon OS diffère-t-il d'un chatbot classique ?</h3><p>Un chatbot répond. Archon OS <strong>applique des règles</strong> : plafonds budgétaires avant chaque appel, validations par Passkey et une chaîne d'audit vérifiable. La différence tient à l'application, pas à la conversation.</p>",
-  "b2b.section": "<h3>Usage en environnement réglementé</h3><p><strong>Achats :</strong> comparatifs fournisseurs et projets de contrat passent par validation Passkey ; les plafonds budgétaires limitent les dépenses. <strong>Contrôle de gestion :</strong> chaque appel est journalisé avec fournisseur, modèle et coût dans une chaîne de hachage — export GoBD en un clic. <strong>Conformité :</strong> matrice TOM, registre de risques EU AI Act et consentement § 201 StGB sont de la configuration, pas des options.</p><p><strong>Économie :</strong> 0 € de licence (MIT). Vous portez l'infrastructure, la configuration et l'exploitation ; Zero-Egress est implémenté ; l'état honnête documente la configuration de livraison.</p>",
+  "b2b.section": "<h2 class=\"sec\">Usage en environnement réglementé</h2><p><strong>Achats :</strong> comparatifs fournisseurs et projets de contrat passent par validation Passkey ; les plafonds budgétaires limitent les dépenses. <strong>Contrôle de gestion :</strong> chaque appel est journalisé avec fournisseur, modèle et coût dans une chaîne de hachage — export GoBD en un clic. <strong>Conformité :</strong> matrice TOM, registre de risques EU AI Act et consentement § 201 StGB sont de la configuration, pas des options.</p><p><strong>Économie :</strong> 0 € de licence (MIT). Vous portez l'infrastructure, la configuration et l'exploitation ; Zero-Egress est implémenté ; l'état honnête documente la configuration de livraison.</p>",
   "footer.trademarks": "Les marques appartiennent à leurs propriétaires respectifs.",
   "nav.menu": "Ouvrir le menu",
   "media.note": "Les illustrations décoratives ont été générées par IA avec Google Gemini (Nano Banana). Les vues système sont de vraies captures de l'interface Archon OS contenant des données de démonstration ; les noms de tiers restent la propriété de leurs titulaires. Details: <a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets\">crédits d'images &amp; visuels IA</a>.",
@@ -105,8 +105,16 @@
   "js.copyFailed": "Copie impossible – veuillez sélectionner et copier la commande manuellement.",
   "js.themeToggleLight": "Passer au thème clair",
   "js.themeToggleDark": "Passer au thème sombre",
-  "install.cmdHint": "<p class=\"hero-cmd-hint\">Note : <code>example.invalid</code> est un espace réservé ; remplacez-le avant de démarrer.</p>",
+  "install.cmdHint": "Note : <code>example.invalid</code> est un espace réservé ; remplacez-le avant de démarrer.",
   "a11y.tablist": "Vues système",
   "js.themeOnLight": "Thème clair activé",
-  "js.themeOnDark": "Thème sombre activé"
+  "js.themeOnDark": "Thème sombre activé",
+  "badge.specialists": "71 spécialistes · 8 domaines",
+  "badge.frameworks": "80 frameworks de décision",
+  "badge.passkey": "Validations Passkey HITL",
+  "badge.audit": "Chaîne d’événements SHA-256",
+  "badge.budget": "BudgetBank atomique",
+  "badge.zeroEgress": "Routage local Zero-Egress",
+  "badge.mit": "MIT logiciel libre",
+  "badge.docker": "Docker pour amd64 / arm64"
 }

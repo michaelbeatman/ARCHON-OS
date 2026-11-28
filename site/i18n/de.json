@@ -91,7 +91,7 @@
   "footer.privacy": "Datenschutz",
   "nav.skip": "Zum Inhalt springen",
   "faq.chatbot": "<h3>Worin unterscheidet sich Archon OS von einem normalen Chatbot?</h3><p>Ein Chatbot antwortet. Archon OS <strong>führt aus</strong>: Budget-Gates vor jedem Modellaufruf, Passkey-Freigaben für riskante Aktionen und eine prüfbare Audit-Kette. Der Unterschied ist Durchsetzung, nicht Konversation.</p>",
-  "b2b.section": "<h3>Einsatz in regulierten Umgebungen</h3><p><strong>Einkauf:</strong> Lieferantenvergleiche und Vertragsentwürfe laufen hinter Passkey-Freigaben; Budget-Limits bremsen unkontrollierte Agentenausgaben. <strong>Controlling:</strong> Jeder Dispatch wird mit Provider, Modell und Kosten hash-gekettet protokolliert – GoBD-Export mit einem Klick. <strong>Compliance:</strong> TOM-Matrix, EU-AI-Act-Risikoregister und Einwilligungs-Gate nach § 201 StGB sind Konfiguration, kein Add-on.</p><p><strong>Wirtschaftlichkeit:</strong> 0 € Lizenz (MIT). Du trägst Infrastruktur, Konfiguration und Betrieb; Zero-Egress ist vollständig implementiert; den Auslieferungszustand findest du im ehrlichen Status.</p><p style=\"margin-top:0.75rem;font-size:0.86rem;color:var(--fg-muted)\"><strong>Einschränkung (Ehrlicher Status):</strong> Zero-Egress ist derzeit standardmäßig deaktiviert und muss mit lokaler KI oder EU-Anbietern aktiviert werden. ERP/CRM-Modul ist Alpha, die Mehrbenutzer-Rollendurchsetzung wird noch gehärtet. Agenten-Output ist Entscheidungsunterstützung, keine lizenzierte Beratung. <a href=\"#status\">Vollständiger Status →</a></p>",
+  "b2b.section": "<h2 class=\"sec\">Einsatz in regulierten Umgebungen</h2><p><strong>Einkauf:</strong> Lieferantenvergleiche und Vertragsentwürfe laufen hinter Passkey-Freigaben; Budget-Limits bremsen unkontrollierte Agentenausgaben. <strong>Controlling:</strong> Jeder Dispatch wird mit Provider, Modell und Kosten hash-gekettet protokolliert – GoBD-Export mit einem Klick. <strong>Compliance:</strong> TOM-Matrix, EU-AI-Act-Risikoregister und Einwilligungs-Gate nach § 201 StGB sind Konfiguration, kein Add-on.</p><p><strong>Wirtschaftlichkeit:</strong> 0 € Lizenz (MIT). Du trägst Infrastruktur, Konfiguration und Betrieb; Zero-Egress ist vollständig implementiert; den Auslieferungszustand findest du im ehrlichen Status.</p><p style=\"margin-top:0.75rem;font-size:0.86rem;color:var(--fg-muted)\"><strong>Einschränkung (Ehrlicher Status):</strong> Zero-Egress ist derzeit standardmäßig deaktiviert und muss mit lokaler KI oder EU-Anbietern aktiviert werden. ERP/CRM-Modul ist Alpha, die Mehrbenutzer-Rollendurchsetzung wird noch gehärtet. Agenten-Output ist Entscheidungsunterstützung, keine lizenzierte Beratung.</p>",
   "footer.trademarks": "Marken gehören ihren jeweiligen Inhabern.",
   "nav.menu": "Menü",
   "media.note": "Die Dekor-Grafiken wurden mit Google Gemini (Nano Banana) KI-generiert. Die Systemansichten sind echte Screenshots der Archon OS Oberfläche mit Demo-Daten; Firmen- und Produktnamen Dritter bleiben Eigentum ihrer respective Inhaber. Details: <a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets\">Bildnachweise &amp; KI-Visuals</a>.",
@@ -105,8 +105,16 @@
   "js.copyFailed": "Kopieren fehlgeschlagen – bitte Befehl manuell markieren und kopieren.",
   "js.themeToggleLight": "Zum hellen Design wechseln",
   "js.themeToggleDark": "Zum dunklen Design wechseln",
-  "install.cmdHint": "<p class=\"hero-cmd-hint\">Hinweis: <code>example.invalid</code> ist ein Platzhalter – vor dem Start durch deinen eigenen Webhook-Empfänger ersetzen.</p>",
+  "install.cmdHint": "Hinweis: <code>example.invalid</code> ist ein Platzhalter – vor dem Start durch deinen eigenen Webhook-Empfänger ersetzen.",
   "a11y.tablist": "Systemansichten",
   "js.themeOnLight": "Helles Design aktiviert",
-  "js.themeOnDark": "Dunkles Design aktiviert"
+  "js.themeOnDark": "Dunkles Design aktiviert",
+  "badge.specialists": "71 Spezialisten · 8 Domänen",
+  "badge.frameworks": "80 Entscheidungs-Frameworks",
+  "badge.passkey": "Passkey-Freigabe (HITL)",
+  "badge.audit": "SHA-256 Event-Chain",
+  "badge.budget": "Atomare BudgetBank",
+  "badge.zeroEgress": "Zero-Egress lokales Routing",
+  "badge.mit": "MIT Open Source",
+  "badge.docker": "Docker für amd64 / arm64"
 }

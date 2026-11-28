@@ -91,7 +91,7 @@
   "footer.privacy": "Privacybeleid",
   "nav.skip": "Naar inhoud springen",
   "faq.chatbot": "<h3>Hoe verschilt Archon OS van een gewone chatbot?</h3><p>Een chatbot antwoordt. Archon OS <strong>handhaaft regels</strong>: budgetlimieten vóór elke modelaanroep, Passkey-goedkeuringen en een controleerbare auditketen. Het verschil is handhaving, niet gesprek.</p>",
-  "b2b.section": "<h3>Gebruik in gereguleerde omgevingen</h3><p><strong>Inkoop:</strong> leveranciersvergelijkingen en conceptcontracten verlopen via Passkey-goedkeuring; budgetlimieten remmen uitgaven. <strong>Controlling:</strong> elke aanroep wordt met provider, model en kosten in een hashketen vastgelegd — GoBD-export met één klik. <strong>Compliance:</strong> TOM-matrix, EU AI Act-risicoregister en § 201 StGB-toestemming zijn configuratie, geen add-ons.</p><p><strong>Economie:</strong> 0 € licentie (MIT). Jij draagt infrastructuur, configuratie en beheer; Zero-Egress is geïmplementeerd; de leveringsstand staat in de eerlijke status.</p>",
+  "b2b.section": "<h2 class=\"sec\">Gebruik in gereguleerde omgevingen</h2><p><strong>Inkoop:</strong> leveranciersvergelijkingen en conceptcontracten verlopen via Passkey-goedkeuring; budgetlimieten remmen uitgaven. <strong>Controlling:</strong> elke aanroep wordt met provider, model en kosten in een hashketen vastgelegd — GoBD-export met één klik. <strong>Compliance:</strong> TOM-matrix, EU AI Act-risicoregister en § 201 StGB-toestemming zijn configuratie, geen add-ons.</p><p><strong>Economie:</strong> 0 € licentie (MIT). Jij draagt infrastructuur, configuratie en beheer; Zero-Egress is geïmplementeerd; de leveringsstand staat in de eerlijke status.</p>",
   "footer.trademarks": "Merken zijn eigendom van hun respectieve houders.",
   "nav.menu": "Menu openen",
   "media.note": "De decoratieve illustraties zijn AI-gegenereerd met Google Gemini (Nano Banana). De systeemweergaven zijn echte screenshots van de Archon OS-interface met demogegevens; namen van derden blijven eigendom van hun houders. Details: <a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets\">beeldcredits &amp; AI-visuals</a>.",
@@ -105,8 +105,16 @@
   "js.copyFailed": "Kopiëren mislukt – selecteer en kopieer het commando handmatig.",
   "js.themeToggleLight": "Naar licht thema wisselen",
   "js.themeToggleDark": "Naar donker thema wisselen",
-  "install.cmdHint": "<p class=\"hero-cmd-hint\">Let op: <code>example.invalid</code> is een plaatshouder – vervang vóór het starten.</p>",
+  "install.cmdHint": "Let op: <code>example.invalid</code> is een plaatshouder – vervang vóór het starten.",
   "a11y.tablist": "Systeemweergaven",
   "js.themeOnLight": "Licht thema ingeschakeld",
-  "js.themeOnDark": "Donker thema ingeschakeld"
+  "js.themeOnDark": "Donker thema ingeschakeld",
+  "badge.specialists": "71 specialisten · 8 domeinen",
+  "badge.frameworks": "80 besluitvormingsframeworks",
+  "badge.passkey": "Passkey HITL-goedkeuringen",
+  "badge.audit": "SHA-256 gebeurtenisketen",
+  "badge.budget": "Atomische BudgetBank",
+  "badge.zeroEgress": "Zero-Egress lokale routing",
+  "badge.mit": "MIT opensource",
+  "badge.docker": "Docker voor amd64 / arm64"
 }

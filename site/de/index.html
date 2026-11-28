@@ -364,15 +364,21 @@
         <div class="btnrow">
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS" target="_blank" rel="noopener noreferrer">Code auf GitHub</a>
           <a class="btn primary" href="#install">In 3 Schritten installieren</a>
-          <code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code>
           <button type="button" class="btn copy-btn-hero" data-copy-cmd="" aria-label="Kopieren" title="Installationsbefehl in die Zwischenablage kopieren">Kopieren</button>
           <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/README.de.md">Deutsches README</a>
         </div>
-        <p class="hero-cmd-hint">Hinweis: <code>example.invalid</code> ist ein Platzhalter – vor dem Start durch deinen eigenen Webhook-Empfänger ersetzen.</p>
+        <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
           <span class="badge">v0.6.2.5 &middot; pre-1.0</span>
           <span class="badge">DSGVO &amp; EU AI Act: konformer Betrieb konfigurationsabhängig</span>
-          <span class="badge">Docker amd64 / arm64</span>
+          <span class="badge">71 Spezialisten · 8 Domänen</span>
+          <span class="badge">80 Entscheidungs-Frameworks</span>
+          <span class="badge">Passkey-Freigabe (HITL)</span>
+          <span class="badge">SHA-256 Event-Chain</span>
+          <span class="badge">Atomare BudgetBank</span>
+          <span class="badge">Zero-Egress lokales Routing</span>
+          <span class="badge">MIT Open Source</span>
+          <span class="badge">Docker für amd64 / arm64</span>
           <span class="badge">11 Sprachen</span>
         </div>
       </div>
@@ -577,7 +583,9 @@
     <h2 class="sec">Vertiefende Wissensseiten (HTML)</h2>
 <div class="hub-grid" data-reveal><a class="hub-card" href="architektur/"><span class="hub-kicker">01 / System</span><strong>Architektur &amp; Stack</strong><span>OmniRoute, PolicyEngine, Atomic BudgetBank, Effect-Ledger &amp; 3× SQLite WAL.</span></a><a class="hub-card" href="dsgvo-zero-egress/"><span class="hub-kicker">02 / Compliance</span><strong>DSGVO &amp; Zero-Egress</strong><span>Fail-Closed Docker-Isolation, EU-AI-Act-Register &amp; GoBD-Verfahrensdoku.</span></a><a class="hub-card" href="vergleich/"><span class="hub-kicker">03 / Bewertung</span><strong>Systemvergleich</strong><span>Archon OS vs. LangGraph, CrewAI, AutoGen, n8n &amp; Dify im Direktvergleich.</span></a><a class="hub-card" href="boardroom-frameworks/"><span class="hub-kicker">04 / Boardroom</span><strong>80 Frameworks</strong><span>Durchsuchbarer Katalog aller Decision-Engine-Methodiken von OKR bis Pre-Mortem.</span></a><a class="hub-card" href="spezialisten/"><span class="hub-kicker">05 / Flotte</span><strong>71 Spezialisten</strong><span>Alle Agenten-Profile aus 8 Domänen inkl. Budget-Grenzen &amp; Guardrails.</span></a><a class="hub-card" href="second-brain-gedaechtnis/"><span class="hub-kicker">06 / 2nd Brain</span><strong>RAG, Personalakte &amp; Self-Evolution</strong><span>Obsidian Vault, ChromaDB-Wissensdatenbank, Agenten-Personalakten (Wins/Learnings) &amp; Skill-Synthese.</span></a></div>
 
-    <div class="wrap b2b-section"><h3>Einsatz in regulierten Umgebungen</h3><p><strong>Einkauf:</strong> Lieferantenvergleiche und Vertragsentwürfe laufen hinter Passkey-Freigaben; Budget-Limits bremsen unkontrollierte Agentenausgaben. <strong>Controlling:</strong> Jeder Dispatch wird mit Provider, Modell und Kosten hash-gekettet protokolliert – GoBD-Export mit einem Klick. <strong>Compliance:</strong> TOM-Matrix, EU-AI-Act-Risikoregister und Einwilligungs-Gate nach § 201 StGB sind Konfiguration, kein Add-on.</p><p><strong>Wirtschaftlichkeit:</strong> 0 € Lizenz (MIT). Du trägst Infrastruktur, Konfiguration und Betrieb; Zero-Egress ist vollständig implementiert; den Auslieferungszustand findest du im ehrlichen Status.</p><p style="margin-top:0.75rem;font-size:0.86rem;color:var(--fg-muted)"><strong>Einschränkung (Ehrlicher Status):</strong> Zero-Egress ist derzeit standardmäßig deaktiviert und muss mit lokaler KI oder EU-Anbietern aktiviert werden. ERP/CRM-Modul ist Alpha, die Mehrbenutzer-Rollendurchsetzung wird noch gehärtet. Agenten-Output ist Entscheidungsunterstützung, keine lizenzierte Beratung. <a href="#status">Vollständiger Status →</a></p></div>
+    <section class="b2b-section-wrap">
+      <div class="wrap b2b-section"><h2 class="sec">Einsatz in regulierten Umgebungen</h2><p><strong>Einkauf:</strong> Lieferantenvergleiche und Vertragsentwürfe laufen hinter Passkey-Freigaben; Budget-Limits bremsen unkontrollierte Agentenausgaben. <strong>Controlling:</strong> Jeder Dispatch wird mit Provider, Modell und Kosten hash-gekettet protokolliert – GoBD-Export mit einem Klick. <strong>Compliance:</strong> TOM-Matrix, EU-AI-Act-Risikoregister und Einwilligungs-Gate nach § 201 StGB sind Konfiguration, kein Add-on.</p><p><strong>Wirtschaftlichkeit:</strong> 0 € Lizenz (MIT). Du trägst Infrastruktur, Konfiguration und Betrieb; Zero-Egress ist vollständig implementiert; den Auslieferungszustand findest du im ehrlichen Status.</p><p style="margin-top:0.75rem;font-size:0.86rem;color:var(--fg-muted)"><strong>Einschränkung (Ehrlicher Status):</strong> Zero-Egress ist derzeit standardmäßig deaktiviert und muss mit lokaler KI oder EU-Anbietern aktiviert werden. ERP/CRM-Modul ist Alpha, die Mehrbenutzer-Rollendurchsetzung wird noch gehärtet. Agenten-Output ist Entscheidungsunterstützung, keine lizenzierte Beratung.</p></div>
+    </section>
 
     <h2 class="sec" id="wirtschaftlichkeit">Wirtschaftlichkeit &amp; TCO</h2>
 <div class="table-wrap" data-reveal>
@@ -587,7 +595,6 @@
 <h2 class="sec" id="use-cases-fachbereiche">Use Cases im Kaufmannsbetrieb</h2>
 <div class="feats" data-reveal><div class="feat"><h3>Einkauf · Lieferantenvergleich</h3><p>Angebote mehrerer Lieferanten werden im Vault verglichen, Konditionen und Lieferzeiten strukturiert gegenübergestellt und ein Vertragsentwurf erstellt. Freigabe erst nach Passkey-Signatur; kein Versand ohne HITL-Gate. Tagesbudget verhindert unkontrollierte Tokenausgaben.</p></div><div class="feat"><h3>Controlling · Liquidität &amp; Budget</h3><p>13-Wochen-Liquiditätsplanung und Abweichungsanalyse aus dem Boardroom-Katalog; jeder Dispatch wird mit Provider, Modell und Kosten hash-gekettet protokolliert. Der 1-Klick-GoBD-Export liefert das Prüfprotokoll.</p></div><div class="feat"><h3>Compliance · Nachweispflicht</h3><p>TOM-Matrix nach Art. 32 DSGVO, EU-AI-Act-Risikoregister und Art.-17-Löschbeleg in der Audit-Chain. Sensible Kategorien laufen nach Aktivierung von Zero-Egress ausschließlich lokal – bei Ausfall hart abbrechend statt still in die Cloud.</p></div></div>
 <p class="status" style="margin-top:0.9rem">Technische Schutzmaßnahmen (TOMs nach Art. 32 DSGVO) sind als Matrix mit prüfbarem Nachweis dokumentiert: <a href="dsgvo-zero-egress/">TOM-Matrix, Risikoregister &amp; GoBD &rarr;</a>. Als Betreiber deiner eigenen Instanz verantwortest du Konfiguration, Betrieb und Wirksamkeit der Maßnahmen – Archon OS liefert die Mechanismen und die Belege.</p>
-<p style="margin-top:0.9rem"><a class="btn" href="#status">Vollständiger Status &rarr;</a></p>
 
 
     <h2 class="sec" id="install">Installation</h2>
@@ -717,15 +724,9 @@ docker compose -f docker-compose.demo.yml up --build -d
 
     <section class="faq-zone">
       <h2 class="sec">Häufige Fragen</h2>
-      <div class="feats faq-grid" data-reveal>
-        <div class="feat"><h3>Was ist Archon OS?</h3><p>Archon OS ist ein selbstgehostetes, MIT-lizenziertes Agentic Operating System auf Basis von Hermes Agent. Es organisiert 71 spezialisierte KI-Rollen in 8 Domänen mit Budgetreservierungen vor der Ausführung, lokalem Zero-Egress-LLM-Routing, WebAuthn-Passkey-Freigaben und einem SHA-256 hash-geketteten Audit-Log.</p></div>
-        <div class="feat"><h3>Wie verhindert es Datenabfluss sensibler Daten?</h3><p>OmniRoute kann eine Fail-Closed Zero-Egress-Policy erzwingen: Finanzen, Verträge, CRM, HR und DSGVO-Workloads laufen nach Aktivierung ausschließlich auf lokalen Modellen (Ollama oder LM Studio) in einem internen Docker-Netz ohne Internet-Route. Fail-Closed greift erst nach Aktivierung von <code>privacy.zero_egress</code> und <code>zero_egress_strict</code> – im shipped Default (<code>privacy.zero_egress = false</code>) ist er aus.</p></div>
-        <div class="feat"><h3>Wie werden Token-Kosten &amp; riskante Aktionen kontrolliert?</h3><p>Eine zentrale PolicyEngine prüft Berechtigungen vor dem Dispatch, privilegierte Tools benötigen signierte, zeitlich begrenzte Warrants, die BudgetBank reserviert Mittel atomar, und Hochrisiko-Freigaben erfordern WebAuthn-Passkey-Signaturen.</p></div>
-        <div class="feat"><h3>Ist es DSGVO- &amp; EU-AI-Act-ready?</h3><p>Konformität ist konfigurationsabhängig. Im Auslieferungszustand ist Zero-Egress aus (<code>privacy.zero_egress = false</code>); erst nach Aktivierung mit lokalen Modellen bleiben sensible Workloads mit Fail-Closed Zero-Egress auf deinem Server, gestützt durch ein EU-AI-Act-Risikoregister, manipulationssichere SHA-256-Audit-Logs und den 1-Klick-Export der GoBD-Verfahrensdokumentation.</p></div>
-        <div class="feat"><h3>Worin unterscheidet sich Archon OS von einem normalen Chatbot?</h3><p>Ein Chatbot antwortet. Archon OS <strong>führt aus</strong>: Budget-Gates vor jedem Modellaufruf, Passkey-Freigaben für riskante Aktionen und eine prüfbare Audit-Kette. Der Unterschied ist Durchsetzung, nicht Konversation.</p></div>
-        <div class="faq-davinci-slot" aria-hidden="true">
-          <div class="faq-davinci-frame">
-            <div class="davinci-layer-under"><svg class="davinci-underlayer-svg" viewBox="0 0 1024 764" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <div class="faq-davinci-stage" aria-hidden="true">
+        <div class="faq-davinci-frame">
+          <div class="davinci-layer-under"><svg class="davinci-underlayer-svg" viewBox="0 0 1024 764" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <g class="cw-gear cw-dv-main" style="transform-origin:500px 384px">
     <path class="eng-under-gear" d="M 758.00 384.00 L 757.83 393.45 L 775.68 397.36 L 775.06 406.74 L 756.85 408.28 L 755.79 417.68 L 754.39 427.03 L 771.57 433.23 L 769.74 442.44 L 751.49 441.60 L 749.21 450.78 L 746.59 459.86 L 762.82 468.26 L 759.81 477.15 L 741.82 473.93 L 738.36 482.73 L 734.58 491.40 L 749.58 501.84 L 745.42 510.27 L 728.01 504.73 L 723.43 513.00 L 718.56 521.10 L 732.06 533.41 L 726.84 541.22 L 710.30 533.45 L 704.69 541.06 L 698.79 548.46 L 710.57 562.42 L 704.38 569.48 L 689.00 559.63 L 682.43 566.43 L 675.63 573.00 L 685.48 588.38 L 678.42 594.57 L 664.46 582.79 L 657.06 588.69 L 649.45 594.30 L 657.22 610.84 L 649.41 616.06 L 637.10 602.56 L 629.00 607.43 L 620.73 612.01 L 626.27 629.42 L 617.84 633.58 L 607.40 618.58 L 598.73 622.36 L 589.93 625.82 L 593.15 643.81 L 584.26 646.82 L 575.86 630.59 L 566.78 633.21 L 557.60 635.49 L 558.44 653.74 L 549.23 655.57 L 543.03 638.39 L 533.68 639.79 L 524.28 640.85 L 522.74 659.06 L 513.36 659.68 L 509.45 641.83 L 500.00 642.00 L 490.55 641.83 L 486.64 659.68 L 477.26 659.06 L 475.72 640.85 L 466.32 639.79 L 456.97 638.39 L 450.77 655.57 L 441.56 653.74 L 442.40 635.49 L 433.22 633.21 L 424.14 630.59 L 415.74 646.82 L 406.85 643.81 L 410.07 625.82 L 401.27 622.36 L 392.60 618.58 L 382.16 633.58 L 373.73 629.42 L 379.27 612.01 L 371.00 607.43 L 362.90 602.56 L 350.59 616.06 L 342.78 610.84 L 350.55 594.30 L 342.94 588.69 L 335.54 582.79 L 321.58 594.57 L 314.52 588.38 L 324.37 573.00 L 317.57 566.43 L 311.00 559.63 L 295.62 569.48 L 289.43 562.42 L 301.21 548.46 L 295.31 541.06 L 289.70 533.45 L 273.16 541.22 L 267.94 533.41 L 281.44 521.10 L 276.57 513.00 L 271.99 504.73 L 254.58 510.27 L 250.42 501.84 L 265.42 491.40 L 261.64 482.73 L 258.18 473.93 L 240.19 477.15 L 237.18 468.26 L 253.41 459.86 L 250.79 450.78 L 248.51 441.60 L 230.26 442.44 L 228.43 433.23 L 245.61 427.03 L 244.21 417.68 L 243.15 408.28 L 224.94 406.74 L 224.32 397.36 L 242.17 393.45 L 242.00 384.00 L 242.17 374.55 L 224.32 370.64 L 224.94 361.26 L 243.15 359.72 L 244.21 350.32 L 245.61 340.97 L 228.43 334.77 L 230.26 325.56 L 248.51 326.40 L 250.79 317.22 L 253.41 308.14 L 237.18 299.74 L 240.19 290.85 L 258.18 294.07 L 261.64 285.27 L 265.42 276.60 L 250.42 266.16 L 254.58 257.73 L 271.99 263.27 L 276.57 255.00 L 281.44 246.90 L 267.94 234.59 L 273.16 226.78 L 289.70 234.55 L 295.31 226.94 L 301.21 219.54 L 289.43 205.58 L 295.62 198.52 L 311.00 208.37 L 317.57 201.57 L 324.37 195.00 L 314.52 179.62 L 321.58 173.43 L 335.54 185.21 L 342.94 179.31 L 350.55 173.70 L 342.78 157.16 L 350.59 151.94 L 362.90 165.44 L 371.00 160.57 L 379.27 155.99 L 373.73 138.58 L 382.16 134.42 L 392.60 149.42 L 401.27 145.64 L 410.07 142.18 L 406.85 124.19 L 415.74 121.18 L 424.14 137.41 L 433.22 134.79 L 442.40 132.51 L 441.56 114.26 L 450.77 112.43 L 456.97 129.61 L 466.32 128.21 L 475.72 127.15 L 477.26 108.94 L 486.64 108.32 L 490.55 126.17 L 500.00 126.00 L 509.45 126.17 L 513.36 108.32 L 522.74 108.94 L 524.28 127.15 L 533.68 128.21 L 543.03 129.61 L 549.23 112.43 L 558.44 114.26 L 557.60 132.51 L 566.78 134.79 L 575.86 137.41 L 584.26 121.18 L 593.15 124.19 L 589.93 142.18 L 598.73 145.64 L 607.40 149.42 L 617.84 134.42 L 626.27 138.58 L 620.73 155.99 L 629.00 160.57 L 637.10 165.44 L 649.41 151.94 L 657.22 157.16 L 649.45 173.70 L 657.06 179.31 L 664.46 185.21 L 678.42 173.43 L 685.48 179.62 L 675.63 195.00 L 682.43 201.57 L 689.00 208.37 L 704.38 198.52 L 710.57 205.58 L 698.79 219.54 L 704.69 226.94 L 710.30 234.55 L 726.84 226.78 L 732.06 234.59 L 718.56 246.90 L 723.43 255.00 L 728.01 263.27 L 745.42 257.73 L 749.58 266.16 L 734.58 276.60 L 738.36 285.27 L 741.82 294.07 L 759.81 290.85 L 762.82 299.74 L 746.59 308.14 L 749.21 317.22 L 751.49 326.40 L 769.74 325.56 L 771.57 334.77 L 754.39 340.97 L 755.79 350.32 L 756.85 359.72 L 775.06 361.26 L 775.68 370.64 L 757.83 374.55 Z"/>
     <circle class="eng-under-ring" cx="500" cy="384" r="246"/>
@@ -746,18 +747,24 @@ docker compose -f docker-compose.demo.yml up --build -d
     <circle class="eng-under-ring" cx="676" cy="386" r="76" stroke-dasharray="10 10"/>
   </g>
 </svg></div>
-            <div class="davinci-layer-plate">
-              <img class="davinci-plate-img" data-theme-dark="../assets/img/davinci_wheel_dark.webp" data-theme-light="../assets/img/davinci_wheel_light.webp" src="../assets/img/davinci_wheel_dark.webp" width="1024" height="764" alt="" loading="lazy" decoding="async">
-            </div>
-            <div class="davinci-layer-over"><svg class="davinci-overlay-svg" viewBox="0 0 1024 764" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <div class="davinci-layer-plate">
+            <img class="davinci-plate-img" data-theme-dark="../assets/img/davinci_wheel_dark.webp" data-theme-light="../assets/img/davinci_wheel_light.webp" src="../assets/img/davinci_wheel_dark.webp" width="1024" height="764" alt="" loading="lazy" decoding="async">
+          </div>
+          <div class="davinci-layer-over"><svg class="davinci-overlay-svg" viewBox="0 0 1024 764" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <g class="cw-hand-sweep" style="transform-origin:424px 200px">
     <line class="eng-dial-hand" x1="424" y1="214" x2="424" y2="132"/>
     <circle class="eng-rivet-bright" cx="424" cy="200" r="4"/>
   </g>
   <circle class="eng-telemetry-orbit" cx="500" cy="384" r="326"/>
 </svg></div>
-          </div>
         </div>
+      </div>
+      <div class="feats faq-grid" data-reveal>
+        <div class="feat"><h3>Was ist Archon OS?</h3><p>Archon OS ist ein selbstgehostetes, MIT-lizenziertes Agentic Operating System auf Basis von Hermes Agent. Es organisiert 71 spezialisierte KI-Rollen in 8 Domänen mit Budgetreservierungen vor der Ausführung, lokalem Zero-Egress-LLM-Routing, WebAuthn-Passkey-Freigaben und einem SHA-256 hash-geketteten Audit-Log.</p></div>
+        <div class="feat"><h3>Wie verhindert es Datenabfluss sensibler Daten?</h3><p>OmniRoute kann eine Fail-Closed Zero-Egress-Policy erzwingen: Finanzen, Verträge, CRM, HR und DSGVO-Workloads laufen nach Aktivierung ausschließlich auf lokalen Modellen (Ollama oder LM Studio) in einem internen Docker-Netz ohne Internet-Route. Fail-Closed greift erst nach Aktivierung von <code>privacy.zero_egress</code> und <code>zero_egress_strict</code> – im shipped Default (<code>privacy.zero_egress = false</code>) ist er aus.</p></div>
+        <div class="feat"><h3>Wie werden Token-Kosten &amp; riskante Aktionen kontrolliert?</h3><p>Eine zentrale PolicyEngine prüft Berechtigungen vor dem Dispatch, privilegierte Tools benötigen signierte, zeitlich begrenzte Warrants, die BudgetBank reserviert Mittel atomar, und Hochrisiko-Freigaben erfordern WebAuthn-Passkey-Signaturen.</p></div>
+        <div class="feat"><h3>Ist es DSGVO- &amp; EU-AI-Act-ready?</h3><p>Konformität ist konfigurationsabhängig. Im Auslieferungszustand ist Zero-Egress aus (<code>privacy.zero_egress = false</code>); erst nach Aktivierung mit lokalen Modellen bleiben sensible Workloads mit Fail-Closed Zero-Egress auf deinem Server, gestützt durch ein EU-AI-Act-Risikoregister, manipulationssichere SHA-256-Audit-Logs und den 1-Klick-Export der GoBD-Verfahrensdokumentation.</p></div>
+        <div class="feat"><h3>Worin unterscheidet sich Archon OS von einem normalen Chatbot?</h3><p>Ein Chatbot antwortet. Archon OS <strong>führt aus</strong>: Budget-Gates vor jedem Modellaufruf, Passkey-Freigaben für riskante Aktionen und eine prüfbare Audit-Kette. Der Unterschied ist Durchsetzung, nicht Konversation.</p></div>
       </div>
     </section>
 
@@ -792,6 +799,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <a href="../datenschutz/">Datenschutz</a>
     <span>Marken gehören ihren jeweiligen Inhabern.</span>
     <span class="footer-visual-note">Die Dekor-Grafiken wurden mit Google Gemini (Nano Banana) KI-generiert. Die Systemansichten sind echte Screenshots der Archon OS Oberfläche mit Demo-Daten; Firmen- und Produktnamen Dritter bleiben Eigentum ihrer respective Inhaber. Details: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">Bildnachweise &amp; KI-Visuals</a>.</span>
+    <span class="footer-cmd-note">Hinweis: <code>example.invalid</code> ist ein Platzhalter – vor dem Start durch deinen eigenen Webhook-Empfänger ersetzen.</span>
     <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">Bildnachweise &amp; KI-Visuals</a>
     <a href="../llms.txt">llms.txt</a> · <a href="../llms-full.txt">llms-full.txt</a>
   </div>

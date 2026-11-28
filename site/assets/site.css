@@ -1439,3 +1439,58 @@ main [id], .hero [id], section [id] { scroll-margin-top: 5.5rem; }
 html.js.reveal-ready [data-reveal] { opacity: 0; transform: translateY(14px); transition: opacity 840ms var(--ease-out), transform 840ms var(--ease-out); }
 html.js.reveal-ready [data-reveal].is-visible { opacity: 1; transform: translateY(0); }
 .hero-cmd-hint { font-size: 0.78rem; color: var(--fg-muted); margin: 0.35rem 0 0; }
+
+/* ================================================================
+ * Runde 2: Button-Zeile, Feature-Pills, B2B-Sektion, Hintergrund-Uhr,
+ * Unterseiten-Rad doppelt gross und nach rechts, Footer-Abstand zu Null.
+ * ================================================================ */
+body { overflow-x: clip; }
+.hero .btnrow { flex-wrap: nowrap; }
+@media (max-width: 760px) { .hero .btnrow { flex-wrap: wrap; } }
+.hero-cmd-wrap { margin-top: 0.8rem; }
+.hero-cmd-wrap .hero-cmd { display: block; margin: 0; }
+.badges { row-gap: 0.5rem; }
+.b2b-section-wrap {
+  margin-top: 3rem;
+  padding: 2.75rem 0 0.5rem;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-subtle);
+}
+.b2b-section-wrap .b2b-section { padding-bottom: 0.5rem; }
+.b2b-section-wrap .sec { margin-top: 0; }
+.footer-cmd-note { flex: 1 1 100%; max-width: 70rem; font-size: 0.76rem; line-height: 1.5; text-align: center; color: var(--fg-subtle); }
+.footer-cmd-note code { font-family: var(--font-mono); }
+
+/* FAQ-Uhr: vollständiger Hintergrund-Layer, Zentrum auf der rechten Kante des Arbeitsbereichs */
+.faq-zone { position: relative; isolation: isolate; overflow: visible; }
+.faq-davinci-stage {
+  position: absolute;
+  top: 3rem;
+  right: calc(-1 * min(600px, 42vw));
+  width: min(1200px, 84vw);
+  aspect-ratio: 1024 / 764;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.faq-davinci-stage .faq-davinci-frame {
+  position: relative;
+  top: auto; right: auto; left: auto;
+  width: 100%; height: 100%;
+  aspect-ratio: auto;
+  mask-image: radial-gradient(ellipse 62% 52% at 50% 50%, #000 28%, rgba(0,0,0,.32) 70%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 62% 52% at 50% 50%, #000 28%, rgba(0,0,0,.32) 70%, transparent 100%);
+}
+.faq-grid .feat { z-index: 2; }
+@media (max-width: 960px) {
+  .faq-davinci-stage { width: min(900px, 110vw); right: -18vw; top: 2rem; }
+}
+@media (max-width: 720px) {
+  .faq-davinci-stage { width: 130vw; right: -28vw; top: 1rem; opacity: 0.7; }
+}
+
+/* Unterseiten: Rad doppelt so gross, nach rechts verschoben, footer-direkt */
+.subpage-wheel-stage { width: 100%; max-width: none; margin: 1.5rem 0 -5rem; padding: 0; justify-content: flex-end; }
+.subpage-wheel-wrap { width: clamp(700px, 70vw, 1000px); opacity: 0.42; transform: translateX(25%); }
+.subpage-footer { margin-top: 0; }

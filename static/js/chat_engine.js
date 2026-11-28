@@ -793,6 +793,172 @@ async function initMasterChat() {
         </div>
       `;
     }
+    // --- D11-10: A2A-Envelope-Renderer im ausgelieferten Chat ----------------
+    // Der Delegationspfad (archon/core/delegation.py) schreibt in die
+    // Delegator-Session nur `**A2A-Handoff:** `<id>`` als Freitext. Der
+    // Renderer erkennt diese Referenz ODER ein vollständiges JSON-Envelope
+    // (payload_hash/message_id) und zeigt die signierten Felder als Karte.
+    // Die vollen Deliverables lädt hydrateA2AHandoffEnvelope() aus der
+    // Handoff-SSOT nach (GET /api/handoff/{id} -> get_handoff()).
+    function parseA2AHandoffEnvelope(raw) {
+      const text = String(raw == null ? "" : raw);
+      if (!text) return { id: "", envelope: null };
+      const candidates = [text];
+      const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      if (fenced) candidates.push(fenced[1]);
+      let envelope = null;
+      for (const candidate of candidates) {
+        const snippet = String(candidate || "").trim();
+        if (!snippet.startsWith("{")) continue;
+        try {
+          const parsed = JSON.parse(snippet);
+          if (parsed && typeof parsed === "object" &&
+              (parsed.payload_hash || parsed.message_id || parsed.envelope)) {
+            envelope = parsed;
+            break;
+          }
+        } catch (e) { /* kein JSON-Envelope, Markdown-Referenz wird geprüft */ }
+      }
+      const nested = envelope && envelope.envelope && typeof envelope.envelope === "object"
+        ? envelope.envelope : envelope;
+      const reference = text.match(/\*\*A2A-Handoff:\*\*\s*`?([A-Za-z0-9_.:-]+)`?/i);
+      const id = String((envelope && envelope.handoff_id) || (nested && nested.handoff_id) ||
+                        (reference ? reference[1] : "") || "");
+      return { id: id, envelope: nested };
+    }
+
+    function renderA2AHandoffEnvelope(safeContent) {
+      const parsed = parseA2AHandoffEnvelope(safeContent);
+      const env = parsed.envelope || {};
+      const handoffId = parsed.id;
+      if (!handoffId && !env.message_id && !env.payload_hash) return "";
+      const field = (v) => escapeHtml(v == null || v === "" ? "—" : String(v));
+      const hash = String(env.payload_hash || "");
+      const signed = hash.indexOf("hmac-sha256:") === 0;
+      const hmacLabel = !hash ? "nicht geladen" : (signed ? "HMAC verifizierbar" : "Hash ohne HMAC-Präfix");
+      const hmacClass = signed ? "text-emerald-600 dark:text-emerald-400"
+                               : "text-amber-600 dark:text-amber-400";
+      const confRaw = env.confidence;
+      const confidence = (confRaw === undefined || confRaw === null || confRaw === "")
+        ? "—"
+        : (Number.isFinite(Number(confRaw)) ? Number(confRaw).toFixed(2) : String(confRaw));
+      const attachments = Array.isArray(env.attachments) ? env.attachments : [];
+      const attachmentsHtml = attachments.length
+        ? `<div class="flex flex-wrap gap-1">${attachments.map(a =>
+            `<span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] font-mono text-[9px]" title="${field(a)}">${field(a)}</span>`
+          ).join("")}</div>`
+        : "";
+      const acceptArg = escapeHtml(JSON.stringify(handoffId)).replace(/'/g, "&#39;");
+      return `
+        <div class="mt-3 p-3 rounded-lg bg-[var(--card)] text-xs text-[var(--foreground)] space-y-2"
+             data-a2a-handoff-id="${field(handoffId)}"
+             data-a2a-to-agent="${field(env.to_agent)}"
+             data-a2a-hydrated="${hash ? "1" : "0"}">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 font-mono font-bold text-[10.5px] uppercase tracking-wider">
+              <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+              <span>${chatT("ui.chat_engine.a2a_handoff_title", "A2A-Übergabe")}</span>
+              <span class="font-normal normal-case tracking-normal text-[var(--muted-foreground)]">${field(handoffId)}</span>
+            </div>
+            <span data-a2a-field="hmac" class="font-mono text-[9.5px] ${hmacClass}">${hmacLabel}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1 font-mono text-[9.5px] text-[var(--muted-foreground)]">
+            <div>message_id: <span class="text-[var(--foreground)]" data-a2a-field="message_id">${field(env.message_id)}</span></div>
+            <div>reply_to: <span class="text-[var(--foreground)]" data-a2a-field="reply_to">${field(env.reply_to)}</span></div>
+            <div>correlation_id: <span class="text-[var(--foreground)]" data-a2a-field="correlation_id">${field(env.correlation_id)}</span></div>
+            <div>confidence: <span class="text-[var(--foreground)]" data-a2a-field="confidence">${field(confidence)}</span></div>
+            <div class="sm:col-span-2">payload_hash: <span class="text-[var(--foreground)] break-all" data-a2a-field="payload_hash">${field(hash)}</span></div>
+          </div>
+          <div data-a2a-field="attachments">${attachmentsHtml}</div>
+          <details class="text-left">
+            <summary class="cursor-pointer font-mono text-[9.5px] text-[var(--muted-foreground)] hover:underline select-none">${chatT("ui.chat_engine.a2a_result_hint", "Vollständiges Ergebnis anzeigen")}</summary>
+            <pre class="mt-1 p-2 rounded bg-[var(--secondary)] whitespace-pre-wrap break-words font-mono text-[9.5px]" data-a2a-field="result">${field(env.deliverables && env.deliverables.result ? env.deliverables.result : "")}</pre>
+          </details>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span data-a2a-field="status" class="font-mono text-[9px] text-[var(--muted-foreground)]">${chatT("ui.chat_engine.a2a_pending", "Annahme ausstehend")}</span>
+            <button type="button" onclick="acceptA2AHandoff(this, ${acceptArg})"
+                    class="px-2 py-1 rounded-md bg-[var(--secondary)] text-[10px] font-semibold cursor-pointer hover:bg-[var(--muted)] transition disabled:opacity-50">
+              ${chatT("ui.chat_engine.a2a_accept", "Übergabe annehmen")}
+            </button>
+          </div>
+        </div>`;
+    }
+
+    window.hydrateA2AHandoffEnvelope = async function(card, handoffId) {
+      if (!card || !handoffId || card.getAttribute("data-a2a-hydrated") === "1") return;
+      const set = (key, value) => {
+        const el = card.querySelector('[data-a2a-field="' + key + '"]');
+        if (el) el.textContent = value == null || value === "" ? "—" : String(value);
+      };
+      try {
+        const res = await fetch("/api/handoff/" + encodeURIComponent(handoffId), {
+          signal: AbortSignal.timeout(8000)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const env = data.envelope || data;
+        set("message_id", env.message_id || data.message_id);
+        set("reply_to", env.reply_to || data.reply_to);
+        set("correlation_id", env.correlation_id || data.correlation_id);
+        set("confidence", env.confidence != null ? Number(env.confidence).toFixed(2) : data.confidence);
+        const hash = String(data.payload_hash || env.payload_hash || "");
+        set("payload_hash", hash);
+        const hmacEl = card.querySelector('[data-a2a-field="hmac"]');
+        if (hmacEl) {
+          const signed = hash.indexOf("hmac-sha256:") === 0;
+          hmacEl.textContent = signed ? "HMAC verifizierbar" : (hash ? "Hash ohne HMAC-Präfix" : "Hash fehlt");
+          hmacEl.className = "font-mono text-[9.5px] " +
+            (signed ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400");
+        }
+        const result = (data.deliverables && data.deliverables.result) || "";
+        set("result", result);
+        const statusEl = card.querySelector('[data-a2a-field="status"]');
+        if (statusEl) statusEl.textContent = String(data.status || "pending_acceptance");
+        if (data.to_agent) card.setAttribute("data-a2a-to-agent", String(data.to_agent));
+        const attachments = Array.isArray(data.attachments) ? data.attachments : [];
+        const attEl = card.querySelector('[data-a2a-field="attachments"]');
+        if (attEl && attachments.length) {
+          attEl.innerHTML = attachments.map(a =>
+            `<span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] font-mono text-[9px]" title="${escapeHtml(String(a))}">${escapeHtml(String(a))}</span>`
+          ).join("");
+        }
+        card.setAttribute("data-a2a-hydrated", "1");
+      } catch (e) {
+        set("hmac", "Details nicht ladbar");
+        console.warn("[A2A] Envelope-Details nicht ladbar:", e);
+      }
+    };
+
+    window.acceptA2AHandoff = async function(btn, handoffId) {
+      if (!handoffId) return;
+      const card = btn && btn.closest ? btn.closest("[data-a2a-handoff-id]") : null;
+      const receivingAgent = card ? (card.getAttribute("data-a2a-to-agent") || "") : "";
+      const statusEl = card ? card.querySelector('[data-a2a-field="status"]') : null;
+      if (!receivingAgent) {
+        if (statusEl) statusEl.textContent = "Empfänger nicht geladen — Annahme nicht möglich";
+        console.warn("[A2A] Kein verifizierter Empfänger für", handoffId);
+        return;
+      }
+      if (btn) btn.disabled = true;
+      if (statusEl) statusEl.textContent = "Annahme läuft…";
+      try {
+        const res = await fetch("/api/handoff/" + encodeURIComponent(handoffId) + "/accept", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ receiving_agent: receivingAgent }),
+          signal: AbortSignal.timeout(8000)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || ("HTTP " + res.status));
+        if (statusEl) statusEl.textContent = "Angenommen: " + String(data.status || "accepted");
+      } catch (e) {
+        if (statusEl) statusEl.textContent = "Annahme fehlgeschlagen: " + String(e);
+        console.warn("[A2A] Annahme fehlgeschlagen:", e);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+
     // 7. Nachrichten rendern (Monochrome Theme-Aware Chat Bubble)
     function appendMasterChatMessageBubble(role, content, timestamp, msgId, skipBatchIcons = false) {
       try { scheduleMasterChatContextMeter(); } catch (e) { /* Meter optional */ }
@@ -974,6 +1140,10 @@ async function initMasterChat() {
           ? window.archonLinkifyHtml(typeof formatMarkdownText === "function" ? formatMarkdownText(safeContent) : escapeHtml(safeContent))
           : (typeof formatMarkdownText === "function" ? formatMarkdownText(safeContent) : escapeHtml(safeContent)));
 
+        // D11-10: A2A-Envelope-Karte aus der Nachricht (Markdown-Referenz
+        // oder strukturiertes JSON). Kein Envelope => leerer String.
+        const a2aEnvelopeHtml = renderA2AHandoffEnvelope(safeContent);
+
         // Prüfen, ob HITL Freigabe erforderlich ist
         const hasApprovalGate = safeContent.includes("Freigabe erforderlich") || safeContent.includes("Missions-Modus");
         const actionCardHtml = hasApprovalGate ? `
@@ -1016,6 +1186,7 @@ async function initMasterChat() {
                 </div>
               </div>
               <div class="chat-assistant-body chat-markdown font-sans leading-relaxed text-[var(--foreground)]">${formattedContent}</div>
+              ${a2aEnvelopeHtml}
               ${actionCardHtml}
               <div class="pt-2 mt-2 border-t border-[var(--border)] flex flex-col gap-1.5 text-[9.5px] font-mono text-[var(--muted-foreground)]">
                 <div class="flex items-center justify-between">
@@ -1029,6 +1200,12 @@ async function initMasterChat() {
         `;
       }
       messagesContainer.appendChild(bubbleWrap);
+      // D11-10: volle Deliverables/HMAC-Status asynchron aus der Handoff-SSOT
+      // nachladen. Ohne Envelope-Karte passiert nichts.
+      const a2aCard = bubbleWrap.querySelector("[data-a2a-handoff-id]");
+      if (a2aCard && a2aCard.getAttribute("data-a2a-handoff-id")) {
+        window.hydrateA2AHandoffEnvelope(a2aCard, a2aCard.getAttribute("data-a2a-handoff-id"));
+      }
       if (!skipBatchIcons) {
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
         if (window.lucide && typeof lucide.createIcons === "function") {

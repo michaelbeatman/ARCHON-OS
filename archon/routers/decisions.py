@@ -4,14 +4,17 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import datetime
+import hashlib
 import json
 import logging
 import os
+import tempfile
 import threading
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi import Depends as _ArchonDepends
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from archon.core.constants import _DECISION_TYPEN
@@ -37,6 +40,25 @@ _PK_REG_HINT = " Passkey-Registrierung erforderlich: /api/auth/passkey/register/
 # WICHTIG: Der Lock wird NUR innerhalb eines einzigen sync-to_thread-Blocks gehalten — niemals
 # ueber await-Hinweg, sonst wuerde er die Event-Loop blockieren.
 _DECIDE_RACE_LOCK = threading.RLock()
+# D14/MED: ein einziger Schreiber-Lock für config/org_hierarchy.json.
+_ORG_SSOT_LOCK = threading.RLock()
+# D08/H1: Selbst-HTTP ist auf 2 s begrenzt und der globale Lock wird NIE ueber
+# einen Netzwerkaufruf gehalten. Die CAS-Serialisierung läuft ueber einen Lock
+# PRO task_id: gleiche Task bleibt atomar, verschiedene Tasks blockieren sich
+# nicht gegenseitig (frueher: bis 30 s Serialisierung aller Freigaben).
+_DECISION_SELF_API_TIMEOUT_S = 2.0
+_DECISION_TASK_LOCKS: Dict[str, Any] = {}
+_DECISION_TASK_LOCKS_GUARD = threading.Lock()
+
+
+def _decision_task_lock(task_id: str) -> Any:
+    """Lock genau fuer diesen Task — nur der CAS-Streck darf serializeeren."""
+    with _DECISION_TASK_LOCKS_GUARD:
+        lock = _DECISION_TASK_LOCKS.get(task_id)
+        if lock is None:
+            lock = threading.RLock()
+            _DECISION_TASK_LOCKS[task_id] = lock
+        return lock
 
 
 def _sse_trace_values(source: Any) -> tuple:
@@ -105,10 +127,35 @@ def _require_admin(request: Request):
 # =========================================================================
 
 
-@router.post("/api/permission-gates/{gate_id}/decide")
+def _require_internal_gate_call(request: Request) -> None:
+    """4a: der Gate-Executor ist HTTP-seitig nur für den Decision-Service da.
+
+    Als Router-Dependency (nicht im Handler-Body) greift sie für jeden
+    echten HTTP-Call — auch für Admins mit Passkey. Der Decision-Service
+    ruft den Endpunkt per Service-Token auf; direkte Python-Calls aus
+    internen Modulen/Tests umgehen bewusst nur den HTTP-Zaun, nicht die
+    HITL-/Vier-Augen-Logik im Handler.
+    """
+    from archon.core.provider_registry import get_provider
+
+    app_main = get_provider("app_main")
+    hat_svc = getattr(app_main, "_request_has_service_token", None)
+    if callable(hat_svc) and hat_svc(request):
+        return
+    raise HTTPException(
+        status_code=403,
+        detail="Gate-Entscheidungen nur intern (Decision-Service). "
+               "Externe Freigaben: POST /api/decisions/decide.",
+    )
+
+
+@router.post(
+    "/api/permission-gates/{gate_id}/decide",
+    dependencies=[_ArchonDepends(_require_internal_gate_call)],
+)
 def api_decide_permission_gate(request: Request, gate_id: str, body: PassthroughBody = Body(...)):
-    """Owner-Entscheidung ueber Telegram (Buttons gate:approve/reject oder
-    Textbefehl 'Erlauben/Verbieten <gate_id>' via Skill).
+    """Interner Executor für Gate-Freigaben nach der zentralen Entscheidung.
+
     12.10: bewusst SYNCHRON (fastapi-Threadpool) - als async blockierte
     das sync-Innenleben (Save+Telegram) die Event-Loop der ganzen App."""
     from archon.core.provider_registry import get_provider
@@ -199,7 +246,17 @@ def api_decide_permission_gate(request: Request, gate_id: str, body: Passthrough
                     ergebnis = f"Profil '{payload.get('profile_id')}' archiviert/geloescht: " + str(res)[:120]
                     ausgefuehrt = True
                 else:
-                    ergebnis = "Unbekanntes Gate-Kind - nichts ausgefuehrt"
+                    # D14/MED: ein unbekanntes Gate-Kind ist KEIN Erfolg. Das
+                    # Gate wird blockiert und die Antwort ist ein Fehler —
+                    # sonst quittiert der Endpoint "ok", obwohl nichts
+                    # ausgeführt wurde.
+                    ausfuehrungsfehler = (
+                        f"Unbekanntes Gate-Kind '{gate.get('kind')}' — nichts ausgeführt"
+                    )
+                    ergebnis = ausfuehrungsfehler
+                    gate["status"] = "blocked"
+                    gate["decided_at"] = datetime.datetime.now().isoformat()
+                    fn_save_gates(gates)
             except Exception as dec_err:
                 logger.error(f"[Gate] Ausfuehrung nach Freigabe fehlgeschlagen: {dec_err}")
                 ergebnis = f"FEHLER bei der Ausfuehrung: {dec_err}"
@@ -232,6 +289,8 @@ def api_decide_permission_gate(request: Request, gate_id: str, body: Passthrough
     if ausfuehrungsfehler:
         antwort["status"] = "error"
         antwort["error"] = ausfuehrungsfehler
+        if str(ausfuehrungsfehler).startswith("Unbekanntes Gate-Kind"):
+            return JSONResponse(status_code=422, content=antwort)
     return antwort
 
 
@@ -252,7 +311,7 @@ def _decision_kanban_status(typ: str, decision: str) -> str:
     }.get(typ, "todo" if approve else "archived")
 
 
-def _decision_self_api(method: str, path: str, payload: dict = None, timeout: float = 15.0):  # type: ignore[assignment]
+def _decision_self_api(method: str, path: str, payload: dict = None, timeout: float = _DECISION_SELF_API_TIMEOUT_S):  # type: ignore[assignment]
     """Selbstaufruf der eigenen API."""
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
@@ -291,6 +350,16 @@ def register_decision(
     created_by: str = "",
 ) -> dict:
     """Haengt den Entscheidungs-Block an einen BESTEHENDEN Kanban-Task und pingt den Owner mit ✅/❌."""
+    # B6 (Fail-Closed): ohne zuordenbaren Ersteller darf gar kein
+    # Entscheidungs-Block registriert werden. Sonst landet eine Decision im
+    # Sidecar, die am zentralen Endpoint dauerhaft mit 403 abgelehnt wird.
+    creator = str(created_by or "").strip()
+    if not creator:
+        logger.error(
+            "[Decision] Registrierung verweigert: fehlender created_by (typ=%s, task=%s).",
+            typ, task_id,
+        )
+        return {}
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
 
@@ -318,13 +387,16 @@ def register_decision(
             dec["extra"] = dict(extra)  # type: ignore[assignment]
         # Audit D14: created_by NACH extra setzen, damit ein Produktivaufrufer
         # den Ersteller nicht über `extra` überschreiben/spoofen kann.
-        dec["created_by"] = (created_by or "").strip()
+        dec["created_by"] = creator
         _meta_payload = {"kind": "task", "task_id": task_id, "decision": dec}
         if obsidian and str(obsidian).strip():
             _meta_payload["obsidian"] = str(obsidian).strip()
 
         fn_self_api = getattr(app_main, "_decision_self_api", _decision_self_api)
-        fn_self_api("POST", "/api/operations/kanban/meta", _meta_payload)
+        fn_self_api(
+            "POST", "/api/operations/kanban/meta", _meta_payload,
+            timeout=_DECISION_SELF_API_TIMEOUT_S,
+        )
         markup = {
             "inline_keyboard": [
                 [
@@ -396,6 +468,12 @@ def create_decision(
     created_by: str = "",
 ) -> dict:
     """Legt einen NEUEN Entscheidungs-Task im Kanban an und registriert die Entscheidung darauf."""
+    # B6: der Ersteller muss VOR der Task-Anlage feststehen. Ein Task ohne
+    # Ersteller ist eine unauflösbare Decision (403 am decide-Endpoint).
+    creator = str(created_by or "").strip()
+    if not creator:
+        logger.error("[Decision] Task-Anlage verweigert: created_by fehlt (typ=%s).", typ)
+        return {}
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
 
@@ -414,6 +492,7 @@ def create_decision(
                 "column": "review",
                 "priority": 1,
             },
+            timeout=_DECISION_SELF_API_TIMEOUT_S,
         )
         task_id = res.get("task_id")
         if not task_id:
@@ -423,7 +502,10 @@ def create_decision(
         logger.warning(f"[Decision] Konnte Entscheidungs-Task nicht anlegen: {e}")
         return {}
     fn_reg = getattr(app_main, "register_decision", register_decision)
-    return fn_reg(task_id, typ, titel, kurzfassung, ref_id, dossier, body, extra, obsidian, created_by)
+    return fn_reg(
+        task_id, typ, titel, kurzfassung, ref_id, dossier, body, extra, obsidian,
+        created_by=creator,
+    )
 
 
 def _folge_nicht(aktion: str, grund: str) -> str:
@@ -664,7 +746,8 @@ async def _followup_mission_start(ref: str) -> str:
     try:
         fn_self_api = getattr(app_main, "_decision_self_api", _decision_self_api)
         antwort = await asyncio.to_thread(
-            fn_self_api, "POST", "/api/mission-control/tasks/move", {"task_id": ref, "target_status": "in_progress"}
+            fn_self_api, "POST", "/api/mission-control/tasks/move", {"task_id": ref, "target_status": "in_progress"},
+            timeout=_DECISION_SELF_API_TIMEOUT_S,
         )
     except Exception as e:
         return _folge_nicht(aktion, f"Aufruf fehlgeschlagen: {e}")
@@ -712,7 +795,8 @@ async def _followup_permission_gate(ref: str, proof_token: str = "", proof_uid: 
     try:
         fn_self_api = getattr(app_main, "_decision_self_api", _decision_self_api)
         antwort = await asyncio.to_thread(
-            fn_self_api, "POST", f"/api/permission-gates/{ref}/decide", payload
+            fn_self_api, "POST", f"/api/permission-gates/{ref}/decide", payload,
+            timeout=_DECISION_SELF_API_TIMEOUT_S,
         )
     except Exception as e:
         return _folge_nicht(aktion, f"Aufruf fehlgeschlagen: {e}")
@@ -756,7 +840,11 @@ async def _decision_followup(typ: str, dec: dict, decision: str, proof_token: st
         extra = dec.get("extra") or {}
         synthesis = str(extra.get("synthesis") or "")
         verdict = str(extra.get("consensus_verdict") or extra.get("consensus_status") or "NO_CONSENSUS")
-        archived = create_decision(
+        # D08/H1: create_decision macht zwei Selbst-HTTP-Calls (Task-Anlage +
+        # Sidecar-Registrierung). Direkt im async Followup blockiert das den
+        # Event-Loop bis zu 2 x 2 s — deshalb in den Worker-Thread.
+        archived = await asyncio.to_thread(
+            create_decision,
             "synthesis_freigabe",
             # D14: `task_id` ist hier NICHT definiert (Parameter ist `dec`);
             # ein leeres ref_id darf keinen NameError ausloesen.
@@ -801,6 +889,39 @@ async def _decision_followup(typ: str, dec: dict, decision: str, proof_token: st
     return "Keine Folgeaktion nötig (Statusänderung genügt)."
 
 
+# D14/HIGH: "Erfolg ohne Effekt" darf keine Quittung erzeugen. Die
+# Folgeaktionen bleiben als String-Vertrag (alte Tests/Consumer), aber der
+# Endpoint bewertet das Ergebnis strukturiert. Jeder Fehler-Marker ⇒ ok=False.
+_FOLGE_FEHLER_MARKER = (
+    "Folgeaktion nicht ausgeführt:",
+    "FEHLER",
+    "nicht gestartet",
+    "übersprungen",
+    "nicht verifizierbar",
+)
+
+
+def _folge_fehler_grund(text: Any) -> str:
+    """Gibt den Grund zurück, wenn der Folgetext keinen Effekt belegt."""
+    wert = str(text or "")
+    for marker in _FOLGE_FEHLER_MARKER:
+        if marker in wert:
+            return wert[:500]
+    return ""
+
+
+def _decision_followup_ergebnis(ergebnis_text: Any) -> Dict[str, Any]:
+    """Strukturierte Bewertung einer Folgeaktion (ok/effekt/grund)."""
+    text = str(ergebnis_text or "")
+    grund = _folge_fehler_grund(text)
+    return {
+        "ok": not grund,
+        "ergebnis": text,
+        "effekt": "" if grund else text[:300],
+        "grund": grund,
+    }
+
+
 @router.post("/api/decisions/decide", dependencies=[_ArchonDepends(_require_admin)])
 async def api_decide_decision(request: Request, body: PassthroughBody = Body(...)):
     body = as_payload(body)  # type: ignore[assignment]
@@ -830,13 +951,19 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
     # Fallback) und fließt damit nie in den Service-Token-Followup.
     proof_token, proof_uid = "", ""
 
-    # Vorgabe 4: Compare-And-Set atomar in EINEM to_thread-Block unter prozessweitem Lock:
+    # Vorgabe 4: Compare-And-Set atomar in EINEM to_thread-Block:
     # Sidecar-Status-Read -> already_decided-Check -> 'in_bearbeitung'-Marker vor dem Followup.
     # Wer 'offen' nicht mehr antrifft, bekommt already_decided (kein doppeltes Followup).
+    # D08/H1: frueher hielt _DECIDE_RACE_LOCK über BEIDEN Selbst-HTTP-Calls
+    # (bis 30 s Serialisierung aller Decisions). Jetzt: Lock pro task_id und
+    # harte 2-s-Timeouts — der globale Lock bleibt während Netzwerk-I/O frei.
     def _cas_claim() -> dict:
         nonlocal proof_token, proof_uid
-        with _DECIDE_RACE_LOCK:
-            meta = fn_self_api("GET", "/api/operations/kanban/meta")
+        with _decision_task_lock(task_id):
+            meta = fn_self_api(
+                "GET", "/api/operations/kanban/meta",
+                timeout=_DECISION_SELF_API_TIMEOUT_S,
+            )
             dec_local = (meta.get("tasks", {}).get(task_id, {}) or {}).get("decision")
             if not dec_local:
                 return {"_error": "no_decision"}
@@ -888,6 +1015,7 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
                         "task_id": task_id,
                         "decision": {"status": "in_bearbeitung", "decided_by": von, "decision": decision},
                     },
+                    timeout=_DECISION_SELF_API_TIMEOUT_S,
                 )
             except Exception as e:
                 logger.warning(f"[Decision] CAS-Marker ('in_bearbeitung') konnte nicht gesetzt werden: {e}")
@@ -921,16 +1049,22 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
     typ = dec.get("typ")
     ziel = fn_stat(typ, decision)
 
+    # D14/HIGH: ein fehlgeschlagener Kanban-PATCH darf nicht zu einer
+    # Erfolgsquittung führen (früher nur eine Warnung im Log).
+    patch_fehler = ""
     try:
         await asyncio.to_thread(
             fn_self_api,
             "PATCH",
             f"/api/operations/kanban/tasks/{task_id}/status",
             {"status": ziel, "source": "decision"},
+            timeout=_DECISION_SELF_API_TIMEOUT_S,
         )
     except Exception as e:
-        logger.warning(f"[Decision] Kanban-Statusupdate fehlgeschlagen: {e}")
+        patch_fehler = str(e)
+        logger.error(f"[Decision] Kanban-Statusupdate fehlgeschlagen (keine Quittung): {e}")
 
+    ergebnis = ""
     try:
         fn_followup = getattr(app_main, "_decision_followup", _decision_followup)
         ergebnis = await fn_followup(typ, dec, decision, proof_token, proof_uid)
@@ -938,6 +1072,7 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
         logger.error(f"[Decision] Folgeaktion fehlgeschlagen: {e}")
         ergebnis = f"FEHLER bei der Folgeaktion: {e}"
 
+    run_id = ""
     # Workflow-HITL-Gate: Freigabe UND Ablehnung resume den Run (False = downstream wird skipped).
     if typ == "workflow_hitl_gate":
         ref = str(dec.get("ref_id") or "")
@@ -985,6 +1120,98 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
         except Exception as fin_exc:
             logger.error(f"[Decision] Content-Asset-Abschluss fehlgeschlagen: {fin_exc}")
 
+    # Effekt-Verifikation und Quittung: erst nach Folgeprüfung, Kanban-Zielstatus
+    # und signiertem Audit-Eintrag darf "freigegeben" in den Sidecar.
+    folge = _decision_followup_ergebnis(ergebnis)
+    verifikation_grund = ""
+    try:
+        task_nachher = await asyncio.to_thread(
+            fn_self_api, "GET", f"/api/operations/kanban/tasks/{task_id}",
+            timeout=_DECISION_SELF_API_TIMEOUT_S,
+        )
+        status_nachher = str((task_nachher or {}).get("status") or "")
+        if status_nachher != ziel:
+            verifikation_grund = f"Kanban-Status '{status_nachher}' statt '{ziel}'"
+    except Exception as e:
+        verifikation_grund = f"Kanban-Zielstatus nicht verifizierbar: {e}"
+
+    def _quittung_zuruecksetzen_sync(marker_status: str, grund: str) -> None:
+        """CAS-Marker und Kanban-Status zurücknehmen — keine halbe Freigabe.
+
+        D08/H1: auch der Fehlerpfad darf keine Selbst-HTTP-Calls im Event-Loop
+        ausfuehren und keinen globalen Lock ueber Netzwerk-I/O halten.
+        """
+        with _decision_task_lock(task_id):
+            try:
+                fn_self_api(
+                    "POST", "/api/operations/kanban/meta",
+                    {"kind": "task", "task_id": task_id, "decision": {
+                        "status": marker_status, "decided_by": von,
+                        "decision": decision, "fehler": grund[:300],
+                    }},
+                    timeout=_DECISION_SELF_API_TIMEOUT_S,
+                )
+            except Exception as exc:
+                logger.error(f"[Decision] CAS-Rollback fehlgeschlagen: {exc}")
+        try:
+            fn_self_api(
+                "PATCH", f"/api/operations/kanban/tasks/{task_id}/status",
+                {"status": "review", "source": "decision"},
+                timeout=_DECISION_SELF_API_TIMEOUT_S,
+            )
+        except Exception as exc:
+            logger.error(f"[Decision] Kanban-Rollback fehlgeschlagen: {exc}")
+
+    async def _quittung_zuruecksetzen(marker_status: str, grund: str) -> None:
+        await asyncio.to_thread(_quittung_zuruecksetzen_sync, marker_status, grund)
+
+    fehler_grund = patch_fehler or folge["grund"] or verifikation_grund
+    if fehler_grund:
+        await _quittung_zuruecksetzen("blocked" if folge["grund"] else "offen", fehler_grund)
+        raise HTTPException(status_code=502, detail={
+            "code": "decision_followup_failed",
+            "status": "error",
+            "params": {"task_id": task_id, "grund": fehler_grund[:500]},
+        })
+
+    entscheidungs_hash = hashlib.sha256(
+        json.dumps(dec, sort_keys=True, default=str).encode("utf-8")
+    ).hexdigest()
+    try:
+        from backend.audit_log import _require_audit_event
+
+        audit_ereignis = await asyncio.to_thread(
+            _require_audit_event,
+            category="governance",
+            action="decision_resolved",
+            agent_id=von,
+            payload={
+                "task_id": task_id,
+                "typ": typ,
+                "decision": decision,
+                "creator": str(dec.get("created_by") or ""),
+                "actor": von,
+                "proof_uid": proof_uid or None,
+                "applied_tie_break": (dec.get("extra") or {}).get("applied_tie_break")
+                if isinstance(dec.get("extra"), dict) else None,
+                "veto_by": (dec.get("extra") or {}).get("veto_by")
+                if isinstance(dec.get("extra"), dict) else None,
+                "ref_id": str(dec.get("ref_id") or ""),
+                "ergebnis": folge["ergebnis"][:2000],
+                "ergebnis_ok": folge["ok"],
+                "kanban_status": ziel,
+                "entschieden_am": datetime.datetime.now().isoformat(),
+                "decision_hash": entscheidungs_hash,
+            },
+        )
+    except Exception as audit_exc:
+        logger.error(f"[Decision] Pflicht-Audit fehlgeschlagen (keine Quittung): {audit_exc}")
+        await _quittung_zuruecksetzen("blocked", f"audit_write_failed: {audit_exc}")
+        raise HTTPException(status_code=503, detail={
+            "code": "decision_audit_failed", "status": "error",
+            "params": {"error": str(audit_exc)[:300]},
+        })
+
     try:
         await asyncio.to_thread(
             fn_self_api,
@@ -997,11 +1224,22 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
                     "status": "freigegeben" if decision == "approve" else "abgelehnt",
                     "entschieden_von": von,
                     "entschieden_am": datetime.datetime.now().isoformat(),
+                    "ergebnis_status": "ausgeführt" if folge["ok"] else "fehlgeschlagen",
+                    "ergebnis": folge["ergebnis"][:600],
+                    "audit_event_id": str(audit_ereignis.get("id") or "")
+                    if isinstance(audit_ereignis, dict) else "",
+                    "decision_hash": entscheidungs_hash,
+                    "creator": str(dec.get("created_by") or ""),
                 },
             },
+            timeout=_DECISION_SELF_API_TIMEOUT_S,
         )
     except Exception as e:
-        logger.warning(f"[Decision] Sidecar-Update fehlgeschlagen: {e}")
+        logger.error(f"[Decision] Sidecar-Quittung fehlgeschlagen: {e}")
+        raise HTTPException(status_code=503, detail={
+            "code": "decision_receipt_write_failed", "status": "error",
+            "params": {"error": str(e)[:300]},
+        })
 
     if typ != "permission_gate":
         try:
@@ -1031,45 +1269,83 @@ def _sync_org_hierarchy_node(
     model: Optional[str] = None,
     reasoning_level: Optional[str] = None,
 ):
-    """Synchronisiert Änderungen eines Agenten-Profils direkt in config/org_hierarchy.json und leert den Operations-Cache."""
+    """Synchronisiert Profilfelder in config/org_hierarchy.json — atomar und validiert.
+
+    D14/MED: die SSOT darf bei laufendem Betrieb nie halb geschrieben werden.
+    Validierung VOR dem Lock, ein Prozess-Lock über die gesamte
+    Load→Mutate→Write-Sequenz, Temp-Datei im selben Verzeichnis, fsync und
+    os.replace. Danach werden ALLE mtime-basierten Konsumenten-Caches
+    invalidiert (Operations, Authority-Registry, Delegation).
+    """
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
 
-    try:
-        root_dir = (
-            os.path.dirname(os.path.abspath(app_main.__file__))
-            if hasattr(app_main, "__file__")
-            else os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        )
-        org_file = os.path.join(root_dir, "config", "org_hierarchy.json")
-        if os.path.exists(org_file):
+    with _ORG_SSOT_LOCK:
+        try:
+            root_dir = (
+                os.path.dirname(os.path.abspath(app_main.__file__))
+                if hasattr(app_main, "__file__")
+                else os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+            )
+            org_file = os.path.join(root_dir, "config", "org_hierarchy.json")
+            if not os.path.exists(org_file):
+                return
             with open(org_file, "r", encoding="utf-8") as f:
                 org_data = json.load(f)
-            changed = False
-            for node in org_data.get("nodes", []):
-                if isinstance(node, dict) and node.get("id") == p_id:
-                    if name:
-                        node["name"] = name
-                        node["role"] = name
-                    if person_name:
-                        node["person_name"] = person_name
-                    if avatar:
-                        node["avatar"] = avatar
-                    if provider:
-                        node["provider"] = provider
-                    if model:
-                        node["model"] = model
-                    if reasoning_level:
-                        node["reasoning_level"] = reasoning_level
-                    changed = True
-            if changed:
-                with open(org_file, "w", encoding="utf-8") as f:
-                    json.dump(org_data, f, indent=2, ensure_ascii=False)
-        try:
-            import backend.operations_api as _ops_api
+            # Validierung VOR jeder Schreibaktion.
+            if not isinstance(org_data, dict) or not isinstance(org_data.get("nodes"), list):
+                raise ValueError("org_hierarchy.json hat keine nodes-Liste")
 
-            _ops_api._PROFILES_MAP_CACHE["mtime"] = 0.0
+            changed = False
+            for node in org_data["nodes"]:
+                if isinstance(node, dict) and node.get("id") == p_id:
+                    for feld, wert in (
+                        ("name", name), ("role", name), ("person_name", person_name),
+                        ("avatar", avatar), ("provider", provider), ("model", model),
+                        ("reasoning_level", reasoning_level),
+                    ):
+                        if wert:
+                            node[feld] = wert
+                    changed = True
+            if not changed:
+                return
+
+            # Neue Daten vor dem Ersetzen serialisieren: ein Fehler darf die
+            # bestehende Datei nicht antasten.
+            serialisiert = json.dumps(org_data, indent=2, ensure_ascii=False)
+            json.loads(serialisiert)  # Schema-/Syntax-Gegenprobe
+            d = os.path.dirname(os.path.abspath(org_file)) or "."
+            fd, tmp = tempfile.mkstemp(dir=d, prefix=".org_hierarchy_", suffix=".tmp")
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    # Bewusst json.dump: Test simuliert hier eine Schreibunterbrechung.
+                    json.dump(org_data, f, indent=2, ensure_ascii=False)
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp, org_file)
+            except BaseException:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+                raise
+        except Exception as e:
+            logger.warning(f"[SSOT] Could not sync org_hierarchy.json for {p_id}: {e}")
+            return
+
+    for modul, cache_name in (
+        ("backend.operations_api", "_PROFILES_MAP_CACHE"),
+        ("backend.role_budget_engine", "_AUTHORITY_CACHE"),
+        ("archon.core.delegation", "_ORG_HIERARCHY_CACHE"),
+    ):
+        try:
+            import importlib
+
+            cache = getattr(importlib.import_module(modul), cache_name, None)
+            if isinstance(cache, dict):
+                if "mtime" in cache:
+                    cache["mtime"] = 0.0
+                if "loaded" in cache:
+                    cache["loaded"] = False
         except Exception as exc:
-            logger.debug(f"[SSOT] _sync_org_hierarchy_node: Profile-Cache-Invalidierung uebersprungen (Fallback): {exc}")
-    except Exception as e:
-        logger.warning(f"[SSOT] Could not sync org_hierarchy.json for {p_id}: {e}")
+            logger.debug(f"[SSOT] Cache-Invalidierung {modul} übersprungen: {exc}")

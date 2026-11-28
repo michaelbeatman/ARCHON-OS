@@ -581,6 +581,24 @@ async def stream_comm_feed(request: Request):
 
 
 
+def _ssot_hierarchy_tier(agent_id: str, fallback: int = 3) -> int:
+    """V02: EINE Hierarchie-SSOT — Tier aus config/org_hierarchy.json.
+
+    Der fruehere Fallback-Generator setzte beide Chief-Rollen hart auf tier=1
+    und widersprach damit der JSON-SSOT (UI vs. Berechtigung). Fail-closed:
+    ohne lesbares Organigramm gilt das konservative `fallback`.
+    """
+    try:
+        with open(_get_org_hierarchy_file(), "r", encoding="utf-8") as f:
+            data = json.load(f)
+        for node in data.get("nodes") or []:
+            if str(node.get("id") or "") == str(agent_id):
+                return max(1, min(3, int(node.get("tier") or fallback)))
+    except Exception as exc:
+        _archon_exc_logger.warning("[operations_org] Tier-SSOT nicht lesbar: %s", exc)
+    return fallback
+
+
 def _generate_default_hierarchy():
     deps = _get_ops_deps()
     profiles = deps.load_profiles_map()
@@ -616,8 +634,14 @@ def _generate_default_hierarchy():
             "status": "active",
         }
 
-    nodes.append(_make_node("executive_decision_architect", 1320, 40, tier=1, team_id="team_strategy"))
-    nodes.append(_make_node("system_architect_orchestrator", 1320, 200, tier=1, team_id="team_tech"))
+    nodes.append(_make_node(
+        "executive_decision_architect", 1320, 40,
+        tier=_ssot_hierarchy_tier("executive_decision_architect", 1), team_id="team_strategy",
+    ))
+    nodes.append(_make_node(
+        "system_architect_orchestrator", 1320, 200,
+        tier=_ssot_hierarchy_tier("system_architect_orchestrator", 2), team_id="team_tech",
+    ))
     links.append({"from": "executive_decision_architect", "to": "system_architect_orchestrator"})
 
     team_x_coords = {
@@ -635,7 +659,7 @@ def _generate_default_hierarchy():
         lead_id = t["lead_id"]
 
         if lead_id not in ["executive_decision_architect", "system_architect_orchestrator"]:
-            nodes.append(_make_node(lead_id, tx + 100, 380, tier=2, team_id=tid))  # type: ignore[arg-type, arg-type]
+            nodes.append(_make_node(lead_id, tx + 100, 380, tier=_ssot_hierarchy_tier(str(lead_id), 2), team_id=tid))  # type: ignore[arg-type, arg-type]
 
         if lead_id not in ["executive_decision_architect", "system_architect_orchestrator"]:
             parent_id = "system_architect_orchestrator" if tid in ["team_tech", "team_operations"] else "executive_decision_architect"
@@ -647,7 +671,7 @@ def _generate_default_hierarchy():
             row = s_idx // 2
             sx = tx + (col * 200)
             sy = 560 + (row * 180)
-            nodes.append(_make_node(s_id, sx, sy, tier=3, team_id=tid))  # type: ignore[arg-type]
+            nodes.append(_make_node(s_id, sx, sy, tier=_ssot_hierarchy_tier(str(s_id), 3), team_id=tid))  # type: ignore[arg-type]
             links.append({"from": lead_id, "to": s_id})  # type: ignore[dict-item]
 
     links = [link for link in links if link.get("from") and link.get("to") and link["from"] != link["to"]]
@@ -1001,6 +1025,14 @@ def api_get_all_role_budgets():
 def api_update_role_budget_policy(request: Request, req: RoleBudgetPolicyUpdateRequest):
     """Setzt oder aktualisiert das harte Tages-/Monats-Token- und Euro-Limit einer Rolle."""
     require_admin_or_503(request)
+    # M05: Cap-Abschalten ist NUR in dokumentierten Testpfaden mit explizitem
+    # ENV-Flag zulaessig (analog ARCHON_ALLOW_LOOP_DETECTION_OFF). Ohne Flag
+    # bleibt der Hart-Cap auch bei Clients aktiv, die `false` senden.
+    if req.hard_cap_enabled is False and os.environ.get("ARCHON_ALLOW_HARD_CAP_OFF", "").strip() != "1":
+        raise HTTPException(status_code=409, detail={
+            "code": "HARD_CAP_OPT_OUT_REQUIRES_TEST_FLAG",
+            "reason": "hard_cap_enabled=false benötigt ARCHON_ALLOW_HARD_CAP_OFF=1 (Test-ENV).",
+        })
     from backend.role_budget_engine import get_role_usage_today, set_role_budget_policy
     policy = set_role_budget_policy(
         agent_id=req.agent_id,

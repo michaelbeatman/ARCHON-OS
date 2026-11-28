@@ -300,8 +300,24 @@ class ArchonMcpGateway:
         if not raw_token:
             return False, None, "Fehlender API-Key (erwartet: Authorization: Bearer archon_live_... oder X-Archon-API-Key)."
 
+        # Welle F1c / F04-07: der API-Key ist an seinen Mandanten gebunden.
+        # Der erwartete Mandant kommt ausschliesslich aus dem Request-Header
+        # (oder dem request-lokalen Kontext) — niemals aus dem Key selbst.
+        expected_tenant = (
+            lower_headers.get("x-tenant-id") or lower_headers.get("x-company-id") or ""
+        ).strip()
+        if not expected_tenant:
+            try:
+                from backend.tenant_context import tenant_context
+
+                expected_tenant = str(tenant_context.get_active_tenant_id() or "default").strip()
+            except Exception as exc:
+                return False, None, f"Mandantenkontext nicht verfuegbar (fail-closed): {exc}"
+
         from backend.api_key_manager import api_key_manager
-        return api_key_manager.validate_and_consume(raw_token)
+        return api_key_manager.validate_and_consume(
+            raw_token, expected_tenant=expected_tenant
+        )
 
     # ------------------------------------------------------------------
     # Tool-Definitionen (7 Basis-Tools + 3 Enterprise/Spezialisten-Tools)

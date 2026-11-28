@@ -87,7 +87,11 @@ for _root in _TENANT_ROOTS:
                 DATABASES.append((f"tenant_{_tid}_{_stem}", _path, False))
 
 LOCAL_BACKUP_DIR = os.path.join(PROJECT, "data", "backups")
-NAS_BACKUP_DIR = r"Y:\_ARCHON Backups"
+# F1a/MED: der NAS-Pfad ist deploy-seitig konfigurierbar (Ansible-Variable
+# ``archon_nas_backup_dir``). Ohne Env bleibt der historische Default aktiv;
+# ein fehlendes/nicht beschreibbares Ziel zaehlt weiterhin als Fehler und
+# fuehrt zu Exit 1 (der Cron alarmiert dann extern).
+NAS_BACKUP_DIR = os.environ.get("ARCHON_NAS_BACKUP_DIR") or r"Y:\\_ARCHON Backups"
 
 
 def backup_sqlite_safe(src_path: str, dst_path: str) -> bool:

@@ -33,11 +33,14 @@
 #     Ein Dry-Run ist 'skipped' und bricht den Gate (exit 1).
 #   * scripts/automated_restore_test.py -> exit 0 NUR bei overall_status=PASSED,
 #     inklusive echtem `litestream restore` je Replikat und Frische-Gate.
-# REALITAET: .github/workflows/ci.yml ruft derzeit NUR automated_restore_test.py;
-# chaos_tester.py ist dort NICHT verdrahtet (fruehere Behauptung "harter CI-Gate"
-# war falsch). Der Chaos-Lauf muss ueber den Ansible-6-h-Cron bzw. einen
-# expliziten CI-Step getriggert werden. Bis dahin darf kein Bericht einen
-# bereits aktiven CI-Gate behaupten. Bitte hier keine Schein-Alerts ergaenzen.
+# F1a/MED: der Chaos-Gate ist jetzt in .github/workflows/ci.yml als
+# "Chaos-SLA-Gate (ausgelöster Compose-Stand, hart)" verdrahtet: er liest die
+# aufgelöste Compose-Konfiguration, verlangt INTERVAL*FAILURES+TIMEOUT < 15 s
+# und AUTOHEAL_HEALTH_GATE=0 und bricht otherwise mit Exit 1 ab. Der 6-h-Cron
+# bleibt zusaetzlich aktiv und alarmiert bei Exit != 0 ueber den externen
+# Webhook. Die SLA wird weiterhin von t_fail bis zum ersten /livez-200
+# gemessen; ein Dry-Run bleibt "skipped" und damit rot (kein Scheinerfolg).
+# Fuer diese Regeln gibt es bewusst keine erfundene Prometheus-Metrik.
 
 groups:
   - name: archon-heartbeat

@@ -8,7 +8,6 @@ import logging
 logger = logging.getLogger("archon.routers.operations_finetuning")
 
 import os
-import sqlite3
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -30,8 +29,13 @@ def _query_feedback_and_learnings_counts(db_path: str) -> tuple[int, int]:
     feedback_count = 0
     learnings_count = 0
     if os.path.exists(db_path):
-        conn = sqlite3.connect(db_path)
+        # D08/MED: SSOT backend.db_paths (busy_timeout=5000, WAL, cache_size).
+        # Der alte nackte sqlite3.connect() hatte keinerlei Lock-Haertung.
+        from backend.db_paths import get_db_connection
+
+        conn = get_db_connection(db_path)
         try:
+            conn.execute("PRAGMA query_only = ON;")  # reiner Zaehl-Reader
             feedback_count = conn.execute("SELECT COUNT(*) FROM human_feedback").fetchone()[0]
         except Exception as exc:
             logger.warning(f"feedback_count aus {db_path} konnte nicht gelesen werden: {exc}")

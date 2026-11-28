@@ -1,0 +1,16 @@
+# Archon OS ist eine Anwendung, kein verteiltes Python-Paket. Diese Datei
+# liefert nur Packaging-Metadaten (F5d/D09, Befund 75). Die Runtime-SSA bleibt
+# requirements.txt + requirements.lock.txt; hier werden keine Abhängigkeiten
+# dupliziert oder Tool-Konfigurationen aus ruff.toml / mypy.ini gespiegelt.
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "archon-os"
+version = "0.6.0.2"
+description = "Archon OS - lokale Agenten-, Operations- und ERP-Plattform"
+requires-python = ">=3.13"
+
+[tool.setuptools]
+packages = []

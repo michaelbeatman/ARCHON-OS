@@ -235,7 +235,7 @@ async def _deadlock_supervisor_loop() -> None:
                 recover_stale_synthesis,
                 deps.load_mission_control_data,
                 deps.update_mission_control_data,
-                ttl_seconds=900,
+                ttl_seconds=30,  # V06: 30-s-Watchdog (SSOT Default in orchestration)
                 restart=_schedule_synthesis_restart,
             )
             if stale:
@@ -311,7 +311,9 @@ async def _deadlock_supervisor_loop() -> None:
         except Exception as e:
             logger.error(f"[Approval] Timeout-Eskalation fehlgeschlagen: {e}")
 
-        await asyncio.sleep(30)
+        # V06: 15-s-Intervall < 30-s-Synthese-TTL, damit der Watchdog nicht
+        # seltener laeuft als seine eigene Schwelle.
+        await asyncio.sleep(15)
 
 
 @_exclusive_loop("db_maintenance")

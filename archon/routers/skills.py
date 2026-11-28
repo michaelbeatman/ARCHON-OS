@@ -406,7 +406,11 @@ def api_get_hermes_skills(force: bool = False):
             logger.debug(f"[Skills] Skill-Datei uebersprungen ({file_path}): {parse_err}")
 
     if not discovered_skills:
-        discovered_skills = GLOBAL_HERMES_SKILLS
+        # F2c/D15: der reine Katalog GLOBAL_HERMES_SKILLS hat keine SKILL.md
+        # und wurde deshalb früher als "verfügbar" ausgegeben. Fail-closed:
+        # ohne echte Datei ist der Skill nicht verdrahtet (siehe Einzel-Endpoint).
+        logger.warning("[Skills] Dateiindex leer — Katalog wird nicht als verfügbar ausgegeben.")
+        return []
 
     _HERMES_SKILLS_CACHE = discovered_skills
     _HERMES_SKILLS_CACHE_TIME = now
@@ -446,41 +450,24 @@ def api_get_single_hermes_skill(skill_id: str):
         except Exception as e:
             print(f"[Skills API] Error reading {file_path}: {e}")
 
-    # Fallback to Global Hermes skills
-    for item in GLOBAL_HERMES_SKILLS:
-        if item.get("id") == skill_id or item.get("id") == f"skill-{skill_id}":
-            return {
-                **item,
-                "content": f"---\nname: \"{item.get('name')}\"\ncategory: \"{item.get('category')}\"\ndescription: \"{item.get('description')}\"\ntags: {json.dumps(item.get('tags', []))}\n---\n\n# {item.get('name')}\n{item.get('description')}\n\n## Parameter & Ausführung\nFühre diesen Skill im Kontext des übergeordneten Agenten aus.",
-                "file_path": "",
-                "has_original_backup": False
-            }
-
-    # Bekannte Domänen-Kompetenzen
-    if skill_id.lower() in _DOMAIN_COMPETENCIES:
-        d_name, d_cat, d_desc = _DOMAIN_COMPETENCIES[skill_id.lower()]
-        return {
-            "id": skill_id,
-            "name": d_name,
-            "category": d_cat,
-            "description": d_desc,
-            "tags": [d_cat, "Kompetenz"],
-            "content": f"# {d_name}\n\n{d_desc}\n\n## Status\nAktive Kernkompetenz im Profil dieses Agenten.",
+    # F2c/D15: FAIL-CLOSED. Die alten Fallbacks (GLOBAL_HERMES_SKILLS,
+    # _DOMAIN_COMPETENCIES, erfundene "Fachkompetenz") haben fuer 65 nur
+    # deklarierte Namen einen Fake-Skill mit file_path="" ausgeliefert.
+    # Ein Skill ohne echte SKILL.md ist nicht verdrahtet und darf weder
+    # Inhalt noch Status "aktiv" vortaeuschen.
+    logger.warning("[Skills] Keine SKILL.md fuer skill_id=%s — fail-closed 404.", skill_id)
+    raise HTTPException(
+        status_code=404,
+        detail={
+            "code": "skill_not_wired",
+            "skill_id": skill_id,
+            "message": (
+                f"Skill '{skill_id}' ist deklariert, hat aber keine auflösbare SKILL.md. "
+                "Kein Ersatzinhalt wird erfunden."
+            ),
             "file_path": "",
-            "has_original_backup": False
-        }
-            
-    clean_title = skill_id.replace("-", " ").replace("_", " ").title()
-    return {
-        "id": skill_id,
-        "name": clean_title,
-        "category": "Fachkompetenz",
-        "description": f"Spezialisierte Fachkompetenz '{clean_title}' für diesen Agenten.",
-        "tags": ["Fachkompetenz"],
-        "content": f"# Fachkompetenz: {clean_title}\n\nSpezialisierte Handlungsanweisung und Fachkompetenz für diesen Agenten.",
-        "file_path": "",
-        "has_original_backup": False
-    }
+        },
+    )
 
 
 @router.post("/api/hermes/skills/{skill_id}")

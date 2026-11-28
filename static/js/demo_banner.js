@@ -481,11 +481,24 @@
     if (el && el.parentNode) el.parentNode.removeChild(el);
   }
 
+  function showDemoStatusError(message) {
+    console.warn("[Demo-Banner] " + message);
+    let el = document.getElementById('archon-demo-status-error');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'archon-demo-status-error';
+      el.setAttribute('role', 'status');
+      el.style.cssText = 'position:fixed;bottom:8px;left:8px;z-index:99999;background:#7f1d1d;color:#fff;padding:6px 10px;border-radius:6px;font:12px monospace;';
+      (document.body || document.documentElement).appendChild(el);
+    }
+    el.textContent = 'Demo-Status nicht verfügbar: ' + message;
+  }
+
   async function initDemoBanner() {
     activeLang = detectLang();
     try {
       const res = await fetch('/api/demo/status?lang=' + encodeURIComponent(activeLang));
-      if (!res.ok) return;
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       demoStatus = data;
       if (data && data.demo_mode === true) {
@@ -498,8 +511,9 @@
           });
         }
       }
-    } catch (_err) {
-      // Silent no-op when offline or endpoint not wired yet.
+    } catch (err) {
+      console.warn("[Demo-Banner] Status-Anfrage fehlgeschlagen:", err);
+      showDemoStatusError(err && err.message ? err.message : String(err));
     }
   }
 

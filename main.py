@@ -875,7 +875,12 @@ async def _archon_lifespan(_app_instance):
     async with lifespan_context(
         startup_hooks=list(_STARTUP_HOOKS),
         shutdown_hooks=list(_SHUTDOWN_HOOKS),
-        fail_fast_hooks=_FAIL_FAST_HOOKS,
+        # D10-F1e: der Watchdog-Supervisor ist kein optionaler Hook. Sein
+        # Startfehler muss den Lifespan abbrechen, damit `restart:
+        # unless-stopped` sofort greift. Die Konstante _FAIL_FAST_HOOKS
+        # beschreibt weiterhin die 5 Audit-/Router-Guards; der effektive
+        # Satz wird hier um den Watchdog-Hook ergänzt.
+        fail_fast_hooks=set(_FAIL_FAST_HOOKS) | {"_start_watchdog_daemon"},
         init_readiness_probe_table=_init_readiness_probe_table,
     ):
         yield
@@ -920,12 +925,12 @@ except Exception as _err_dm:
     logger.warning(f"[DemoMode] DemoModeMiddleware nicht aktiv: {_err_dm}")
 
 # --- Exception-Handler (Etappe 4): code+params Format für API-Fehler ---
-try:
-    from archon.core.exceptions import register_exception_handlers
-    register_exception_handlers(app)
-    logger.info("[i18n] Exception-Handler registriert (code+params)")
-except Exception as _err_eh:
-    logger.warning(f"[i18n] Exception-Handler nicht aktiv: {_err_eh}")
+# D07/H1: kein weiches try/except mehr. Ein fehlgeschlagener Handler-Eintrag
+# bedeutet eine unvollstaendige zentrale Fehlerbehandlung; die strikte Variante
+# loggt auf ERROR und re-raist — der Modulimport bricht den Start hart ab.
+from archon.core.exceptions import register_exception_handlers_strict
+
+register_exception_handlers_strict(app)
 
 @app.middleware("http")
 async def add_no_cache_for_avatars(request: Request, call_next):
@@ -1180,8 +1185,15 @@ def _start_watchdog_daemon():
         from watchdog_daemon import start_background_watchdog
         watchdog_runner = start_background_watchdog()
     except Exception as e:
-        print(f"Failed to start watchdog_daemon: {e}", file=sys.stderr)
+        # D10-F1e: frueher print(stderr) + watchdog_runner=None — der
+        # Lifespan lief ohne Loop-Überwachung weiter und /readyz blieb ready.
+        # Fail-closed: sichtbar im Log UND re-raisen; der Hook steht im
+        # effektiven Fail-Fast-Satz (s. _archon_lifespan), der Start bricht ab.
         watchdog_runner = None
+        logger.error(
+            "[Startup] Watchdog-Supervisor nicht startbar — Start abgebrochen: %s", e
+        )
+        raise
 
 # ROLES_FILE/SERVICES_FILE: effektiv gilt die spaetere Definition unter
 # WORKSPACE_DIR (Z. ~2520) — die MEMORY_DIR-Variante war wirkungslos.
@@ -1939,6 +1951,17 @@ try:
 except Exception as _e_needs_me:
     _ROUTER_LOAD_ERRORS.append(f"needs_me_router: {_e_needs_me}")
     logger.error(f"[Router] Needs-Me-Router nicht registriert: {_e_needs_me}")
+
+# F3b/CEO-Vertrag: zentraler Posteingang für alle Ausgangsmeldungen.
+# Nur der Router-Include liegt in main.py; Fachlogik in backend/ceo_inbox.py
+# und archon/routers/ceo_inbox.py.
+try:
+    from archon.routers.ceo_inbox import router as _ceo_inbox_router
+
+    app.include_router(_ceo_inbox_router)
+except Exception as _e_ceo_inbox:
+    _ROUTER_LOAD_ERRORS.append(f"ceo_inbox_router: {_e_ceo_inbox}")
+    logger.error(f"[Router] CEO-Posteingang nicht registriert: {_e_ceo_inbox}")
 
 
 # M4: _assert_router_health liegt in archon/services/runtime_endpoints.py.

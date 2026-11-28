@@ -17,6 +17,7 @@ import hashlib
 import hmac
 import json
 import logging
+import math
 import os
 import secrets
 import sqlite3
@@ -88,10 +89,17 @@ def mark_truncated(text: Any, limit: int, *, artifact: str = "Vollversion in Dat
     die Anzahl verworfener Zeichen und den Ort der vollstaendigen Fassung.
     """
     raw = str(text or "")
-    if limit <= 0 or len(raw) <= limit:
+    cap = int(limit)
+    if cap <= 0 or len(raw) <= cap:
         return raw
-    marker = TRUNCATION_MARKER_TEMPLATE.format(n=len(raw) - int(limit), artifact=artifact)
-    budget = max(0, int(limit) - len(marker))
+    # D11/S-11.7: `limit` ist das INHALTS-Budget; der Marker ist Metadaten
+    # und wird addiert. Damit ist `n = len(raw) - limit` exakt die Zahl der
+    # tatsaechlich verworfenen Zeichen — frueher wurde `limit` als
+    # Gesamtlaenge inkl. Marker verstanden und der Wert war um die
+    # Marker-Laenge zu niedrig (2200/2000: gemeldet 200, verworfen 260).
+    budget = max(0, cap)
+    n = len(raw) - budget
+    marker = TRUNCATION_MARKER_TEMPLATE.format(n=n, artifact=artifact)
     head = budget // 2
     tail = budget - head
     return raw[:head] + marker + (raw[-tail:] if tail else "")
@@ -127,6 +135,32 @@ class HandoffDeliverables(BaseModel):
     status: str = ""
 
 
+class StrictHandoffDeliverables(BaseModel):
+    """D11/S-11.12: getyptes Deliverables-Schema ohne Schattenfelder.
+
+    Bereitgestellt als Import-Vertrag für ``archon/routers/mesh.py``; die
+    Verdrahtung des HTTP-Request-Modells liegt ausserhalb der Schreibrechte
+    dieser Welle (Handoff an den Other-Agent).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    result: str = Field(..., min_length=1)
+    status: str = Field(..., min_length=1)
+
+
+class StrictHandoffRequest(BaseModel):
+    """Striktes Create-Request-Modell (400 statt späterem 500)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    task_id: str = Field(..., min_length=1)
+    from_agent: str = Field(..., min_length=1)
+    to_agent: str = Field(..., min_length=1)
+    deliverables: StrictHandoffDeliverables
+    acceptance_criteria: str = Field(..., min_length=1)
+
+
 def _handoff_hmac_key() -> bytes:
     """HMAC-Key ausschliesslich aus der ENV (analog zur Audit-Kette)."""
     key = os.environ.get(HANDOFF_HMAC_ENV, "").strip().encode("utf-8")
@@ -149,12 +183,64 @@ def _sign_envelope(envelope: HandoffEnvelope) -> str:
 
 
 def _coerce_confidence(value: Any) -> float:
-    """Confidence ist immer eine Zahl in [0.0, 1.0]; Default 1.0."""
+    """Confidence ist immer eine Zahl in [0.0, 1.0]; Default 1.0.
+
+    Nur fuer die *Eingabe* an ``create_handoff`` (Rueckwaertskompatibilitaet).
+    SQLite-Rohwerte werden dagegen strikt validiert (siehe
+    ``_confidence_from_row``): ein stilles Defaulten auf 1.0 wuerde den HMAC
+    eines manipulierten Envelopes ungueltigerweise bestehen lassen.
+    """
     try:
         conf = float(value)
     except (TypeError, ValueError):
         return 1.0
     return max(0.0, min(1.0, conf))
+
+
+def _confidence_from_row(value: Any) -> float:
+    """D11/S-11.8: strikte Validierung des signierten Rohwerts aus SQLite."""
+    if value is None or isinstance(value, bool):
+        raise ValueError("confidence ist kein gueltiger Zahlenwert")
+    try:
+        conf = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("confidence ist kein gueltiger Zahlenwert") from exc
+    if not math.isfinite(conf) or conf < 0.0 or conf > 1.0:
+        raise ValueError(f"confidence out of range: {value!r}")
+    return conf
+
+
+def _attachments_from_row(value: Any) -> List[str]:
+    """D11/S-11.8: ungueltiges attachments_json darf nicht zu [] werden."""
+    if value is None or value == "":
+        raise ValueError("attachments_json fehlt")
+    try:
+        parsed = json.loads(str(value))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("attachments_json ist kein JSON-Array") from exc
+    if not isinstance(parsed, list) or any(not isinstance(item, str) for item in parsed):
+        raise ValueError("attachments_json ist kein JSON-Array von Strings")
+    return list(parsed)
+
+
+# D11/S-11.1: ein vor dem Dispatch angelegter Envelope traegt den Auftragstext
+# als `result` und den Platzhalter-Status `delegated`. Das ist kein Ergebnis.
+_PLACEHOLDER_STATUSES = frozenset(
+    {"", "unknown", "delegated", "pending", "pending_acceptance", "assigned", "queued"}
+)
+
+
+def _is_placeholder_result(result: str, status: str, criteria: str) -> bool:
+    """Erkennt Auftrags-Platzhalter, die keine echte Quittierung sind."""
+    if str(status or "").strip().lower() in _PLACEHOLDER_STATUSES:
+        return True
+    normalized = str(result or "").strip()
+    if not normalized:
+        return True
+    # `result == auftrag` ist der im Audit verifizierte konkrete Platzhalter.
+    if criteria and normalized == str(criteria).strip():
+        return True
+    return False
 
 
 def summarize_for_handoff(text: Any, limit: int = 2000, *, artifact: str = "deliverables_json") -> str:
@@ -332,12 +418,9 @@ class HandoffDesk:
             raise ValueError("deliverables_json ist kein JSON-Objekt") from exc
         if not isinstance(deliverables, dict):
             raise ValueError("deliverables_json ist kein JSON-Objekt")
-        try:
-            attachments = json.loads(item.get("attachments_json") or "[]")
-        except (TypeError, ValueError):
-            attachments = []
-        if not isinstance(attachments, list):
-            attachments = []
+        # D11/S-11.8: Rohwerte strikt validieren. Ein stilles Defaulten auf
+        # 1.0 / [] liess den HMAC manipulierter Zeilen bestehen.
+        attachments = _attachments_from_row(item.get("attachments_json"))
         return HandoffEnvelope.model_validate({
             "task_id": str(item.get("task_id") or ""),
             "from_agent": str(item.get("from_agent") or ""),
@@ -349,7 +432,7 @@ class HandoffDesk:
             "correlation_id": str(item.get("correlation_id") or ""),
             "trace_id": str(item.get("trace_id") or ""),
             "session_id": str(item.get("session_id") or ""),
-            "confidence": _coerce_confidence(item.get("confidence")),
+            "confidence": _confidence_from_row(item.get("confidence")),
             "attachments": [str(x) for x in attachments],
         })
 
@@ -362,7 +445,11 @@ class HandoffDesk:
         return hmac.compare_digest(_sign_envelope(envelope), stored)
 
     def verify_payload_hash(self, handoff_id: str) -> bool:
-        """Oeffentlicher Pruefpfad fuer Manipulationen an einer Übergabe."""
+        """Oeffentlicher Pruefpfad fuer Manipulationen an einer Übergabe.
+
+        D11/S-11.8: Schema-invalide Rohwerte sind ein Verifikationsfehler,
+        kein Grund, den defaulteten Envelope gegen den HMAC zu pruefen.
+        """
         with self._get_conn() as conn:
             row = conn.execute(
                 "SELECT * FROM agent_handoffs WHERE id = ?", (handoff_id,)
@@ -370,9 +457,12 @@ class HandoffDesk:
             if not row:
                 return False
             item = dict(row)
-            return self.verify_envelope(
-                self._envelope_from_row(item), str(item.get("payload_hash") or "")
-            )
+            try:
+                envelope = self._envelope_from_row(item)
+            except (ValidationError, ValueError, RuntimeError) as exc:
+                logger.warning("[HandoffDesk] Envelope-Schema ungueltig: %s", exc)
+                return False
+            return self.verify_envelope(envelope, str(item.get("payload_hash") or ""))
 
     def accept_handoff(self, handoff_id: str, receiving_agent: str) -> Dict[str, Any]:
         """Der Folge-Agent quittiert die fehlerfreie Übernahme (validiert)."""
@@ -408,6 +498,17 @@ class HandoffDesk:
             criteria = str(item.get("acceptance_criteria") or "").strip()
             if not criteria:
                 return {"status": "error", "message": f"Übergabe {handoff_id} hat keine Akzeptanzkriterien."}
+            # D11/S-11.1: Nicht-Leerheit ist keine Erfuellung. Der vor dem
+            # Dispatch angelegte Envelope traegt den Auftrag als `result`
+            # und `status=delegated` — das darf nie als Annahme gelten.
+            if _is_placeholder_result(result, status, criteria):
+                return {
+                    "status": "error",
+                    "message": (
+                        f"Übergabe {handoff_id}: Platzhalter-Ergebnis "
+                        f"(placeholder_result) — echte Empfänger-Quittierung erforderlich."
+                    ),
+                }
 
             conn.execute("""
                 UPDATE agent_handoffs
@@ -419,6 +520,14 @@ class HandoffDesk:
             return {
                 "status": "accepted",
                 "handoff_id": handoff_id,
+                # D11/S-11.9: der verifizierte Entscheidungskontext aus dem
+                # signierten Envelope wandert in die Annahme-Antwort, damit
+                # nachgelagerte task_events ihn nicht verlieren.
+                "deliverables": dict(envelope.deliverables),
+                "acceptance_criteria": criteria,
+                "confidence": float(envelope.confidence),
+                "result": result,
+                "result_status": status,
                 # D11 (A8): verifizierte Korrelationsfakten aus dem signierten
                 # Envelope an den automatischen Konsumenten durchreichen
                 # (task_events.payload / mc_task_meta).Nie erfunden.
@@ -564,13 +673,34 @@ def require_accepted_handoff(
             return {"allowed": False, "handoff_id": handoff_id, "reason": "handoff_hmac_invalid"}
     except Exception as exc:
         return {"allowed": False, "handoff_id": handoff_id, "reason": f"handoff_schema_invalid: {exc}"}
+    # Auch ein noch nicht quittierter Envelope wird nach Inhalt geprüft:
+    # der Auftragstext darf nicht als Ergebnis durchgewinkt werden.
+    try:
+        payload = HandoffDeliverables.model_validate(envelope.deliverables)
+        result_text = str(payload.result or "").strip()
+        status_text = str(payload.status or "").strip()
+    except (ValidationError, ValueError) as exc:
+        return {
+            "allowed": False, "handoff_id": handoff_id,
+            "reason": f"handoff_schema_invalid: {exc}",
+        }
+    criteria_text = str(item.get("acceptance_criteria") or "").strip()
+    if _is_placeholder_result(result_text, status_text, criteria_text):
+        return {
+            "allowed": False, "handoff_id": handoff_id,
+            "reason": "handoff_placeholder_result: Auftrag ist kein Ergebnis",
+        }
+    # D11/S-11.1: der Gate ist ein LESENDER HARTER GATE. Er darf niemals
+    # selbst `accept_handoff()` aufrufen — das war die Auto-Akzeptanz mit
+    # `result = auftrag` / `status = delegated`. Nur der Empfänger quittiert.
     if str(item.get("status") or "") != "accepted":
-        result = desk.accept_handoff(handoff_id, executor)
-        if str(result.get("status") or "") != "accepted":
-            return {
-                "allowed": False, "handoff_id": handoff_id,
-                "reason": f"handoff_not_accepted: {result.get('message')}",
-            }
+        return {
+            "allowed": False, "handoff_id": handoff_id,
+            "reason": (
+                "handoff_not_accepted: keine Empfänger-Quittierung "
+                f"(status={str(item.get('status') or '')!r})"
+            ),
+        }
     return {
         "allowed": True,
         "handoff_id": handoff_id,

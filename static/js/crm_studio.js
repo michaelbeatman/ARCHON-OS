@@ -1355,12 +1355,71 @@ window.crmStudio = (function() {
       .catch(err => alert(`Fehler: ${err.message}`));
   }
 
+  async function recordCrmDictation(mode) {
+    if (!currentDrawerContact || !currentDrawerContact.id) {
+      alert('Bitte zuerst einen Kontakt öffnen.');
+      return;
+    }
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function' || typeof MediaRecorder === 'undefined') {
+      alert('Audio-Diktat nicht verfügbar: Dieser Browser unterstützt keine Audioaufnahme.');
+      return;
+    }
+    let stream = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      const chunks = [];
+      recorder.ondataavailable = event => {
+        if (event.data && event.data.size > 0) chunks.push(event.data);
+      };
+      const stopped = new Promise(resolve => { recorder.onstop = resolve; });
+      alert('Aufnahme läuft – bitte sprechen. Der erscheinende Dialog beendet die Aufnahme.');
+      recorder.start();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      if (typeof confirm === 'function' && !confirm('Aufnahme beenden und transkribieren?')) {
+        recorder.stop();
+        await stopped;
+        alert('Aufnahme verworfen – es wurde keine Notiz gespeichert.');
+        return;
+      }
+      recorder.stop();
+      await stopped;
+      if (!chunks.length) throw new Error('Keine Audiodaten aufgenommen');
+      const blob = new Blob(chunks, { type: chunks[0].type || 'audio/webm' });
+      const form = new FormData();
+      form.append('file', blob, 'diktat.webm');
+      form.append('language', 'de');
+      const res = await fetch('/api/voice/transcribe', { method: 'POST', body: form });
+      if (!res.ok) throw new Error('Transkription fehlgeschlagen: HTTP ' + res.status);
+      const data = await res.json();
+      const text = String((data && (data.text || data.transcript)) || '').trim();
+      if (!text) throw new Error('Transkription war leer');
+      const noteResp = await fetch(`/api/crm/contacts/${currentDrawerContact.id}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, channel: 'note', direction: 'outbound', sender: 'Michael Keller' })
+      });
+      if (!noteResp.ok) throw new Error('Notiz nicht gespeichert: HTTP ' + noteResp.status);
+      const noteRes = await noteResp.json();
+      if (!noteRes.message) throw new Error('Notiz wurde nicht vom Server bestätigt');
+      if (!currentDrawerContact.messages) currentDrawerContact.messages = [];
+      currentDrawerContact.messages.unshift(noteRes.message);
+      renderDrawerMessages(currentDrawerContact.messages);
+      alert((mode === 'meeting' ? 'Meeting-Diktat' : 'Audio-Diktat') + ' transkribiert und als Notiz gespeichert:\n' + text);
+    } catch (err) {
+      console.error('[CRM Studio] Diktat fehlgeschlagen:', err);
+      alert('Fehler beim Diktat: ' + err.message);
+    } finally {
+      if (stream) stream.getTracks().forEach(track => track.stop());
+    }
+  }
+
   function triggerAudioDictation() {
-    alert(crmT('ui.crm_studio.audio_dictation_info', 'Audio-Diktat aktiviert: Sprechen Sie Ihre Notiz ein (Whisper AI Transkription aktiv)...'));
+    recordCrmDictation('audio');
   }
 
   function triggerMeetingDictation() {
-    alert(crmT('ui.crm_studio.meeting_dictation_info', 'Meeting-Diktat aktiviert: Zwei-Spur-Aufnahme gestartet (Auto-Zusammenfassung aktiv)...'));
+    recordCrmDictation('meeting');
   }
 
   function scheduleFollowUp() {
@@ -1749,8 +1808,7 @@ window.crmStudio = (function() {
     if (grossEl) grossEl.textContent = `${gross.toLocaleString(crmLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
   }
 
-  function submitNewDocument() {
-    const num = document.getElementById('cd-doc-number')?.value.trim() || `DOC-${Date.now()}`;
+  async function submitNewDocument() {
     const sel = document.getElementById('cd-doc-item-select');
     const opt = sel?.options[sel.selectedIndex];
     const title = opt?.dataset.title || crmT('ui.crm_studio.doc_service_default', 'Dienstleistung / Projektleistungen');
@@ -1759,37 +1817,73 @@ window.crmStudio = (function() {
     const net = price * qty;
     const gross = net * 1.19;
 
-    const tbody = document.getElementById('cd-vorgaenge-tbody');
+    const entityId = currentDrawerContact?.entity_id || '';
+    if (!entityId) {
+      alert(crmT('ui.crm_studio.doc_entity_missing', 'Kein Geschäftspartner zugeordnet – Beleg kann nicht angelegt werden.'));
+      return;
+    }
     const isOffer = currentActiveDocType === 'offer';
-    const typeBadge = isOffer
-      ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">${crmT('ui.crm_studio.doc_offer', 'Angebot')}</span>`
-      : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${crmT('ui.crm_studio.doc_order', 'Auftrag')}</span>`;
-    const statusBadge = isOffer
-      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">${crmT('ui.crm_studio.doc_draft', 'Entwurf')}</span>`
-      : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${crmT('ui.crm_studio.doc_confirmed', 'Bestätigt')}</span>`;
 
-    const todayDe = new Date().toLocaleDateString(crmLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' });
-
-    if (tbody) {
-      const newTr = document.createElement('tr');
-      newTr.innerHTML = `
+    try {
+      const res = await fetch('/api/erp/documents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          entity_id: entityId,
+          company_id: currentDrawerContact?.company_id || undefined,
+          doc_type: isOffer ? 'offer' : 'order',
+          status: 'draft',
+          lines: [{
+            title: title,
+            description: title,
+            unit: 'Pauschal',
+            quantity: qty,
+            unit_price_net: price,
+            tax_rate_pct: 19
+          }]
+        })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const result = await res.json();
+      const saved = result && result.document;
+      if (!result || result.success !== true || !saved || !saved.id) {
+        throw new Error('Beleg wurde nicht vom Server bestätigt');
+      }
+      const docId = saved.id;
+      const docNo = saved.doc_number || docId;
+      const serverStatus = saved.status || 'draft';
+      const statusText = serverStatus === 'draft'
+        ? crmT('ui.crm_studio.doc_draft', 'Entwurf')
+        : (serverStatus === 'booked' ? crmT('ui.crm_studio.doc_confirmed', 'Bestätigt') : serverStatus);
+      const typeBadge = isOffer
+        ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">${crmT('ui.crm_studio.doc_offer', 'Angebot')}</span>`
+        : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${crmT('ui.crm_studio.doc_order', 'Auftrag')}</span>`;
+      const statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-100 text-zinc-700 border border-zinc-200">${statusText}</span>`;
+      const todayDe = new Date().toLocaleDateString(crmLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const tbody = document.getElementById('cd-vorgaenge-tbody');
+      if (tbody) {
+        const newTr = document.createElement('tr');
+        newTr.innerHTML = `
         <td class="py-3 px-3">${typeBadge}</td>
-        <td class="py-3 px-3 font-bold text-zinc-900 dark:text-zinc-100">${num}</td>
+        <td class="py-3 px-3 font-bold text-zinc-900 dark:text-zinc-100">${escapeHtml(String(docNo))}</td>
         <td class="py-3 px-3 text-zinc-500">${todayDe}</td>
         <td class="py-3 px-3">${net.toLocaleString(crmLocale(), { minimumFractionDigits: 2 })} €</td>
         <td class="py-3 px-3 font-bold">${gross.toLocaleString(crmLocale(), { minimumFractionDigits: 2 })} €</td>
         <td class="py-3 px-3">${statusBadge}</td>
         <td class="py-3 px-3 text-right">
-          <button type="button" onclick="crmStudio.openDocumentPdf('${num}', '${isOffer ? 'offer' : 'order_confirmation'}', ${net}, '${escapeHtml(currentDrawerContact?.unternehmen || currentDrawerContact?.name || crmT('ui.crm_studio.default_customer', 'Kunde'))}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 font-bold text-xs cursor-pointer border border-emerald-200 dark:border-emerald-800 shadow-2xs">
+          <button type="button" onclick="crmStudio.openDocumentPdf('${encodeURIComponent(docId)}', '${isOffer ? 'offer' : 'order_confirmation'}', ${net}, '${escapeHtml(currentDrawerContact?.unternehmen || currentDrawerContact?.name || crmT('ui.crm_studio.default_customer', 'Kunde'))}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 font-bold text-xs cursor-pointer border border-emerald-200 dark:border-emerald-800 shadow-2xs">
             📄 DIN-PDF
           </button>
         </td>
       `;
-      tbody.prepend(newTr);
+        tbody.prepend(newTr);
+      }
+      toggleDocBuilder(false);
+      openDocumentPdf(docId, isOffer ? 'offer' : 'order_confirmation', net, currentDrawerContact?.unternehmen || currentDrawerContact?.name);
+    } catch (err) {
+      console.error('[CRM Studio] Beleg anlegen fehlgeschlagen:', err);
+      alert('Beleg konnte nicht angelegt werden: ' + err.message);
     }
-
-    toggleDocBuilder(false);
-    openDocumentPdf(num, isOffer ? 'offer' : 'order_confirmation', net, currentDrawerContact?.unternehmen || currentDrawerContact?.name);
   }
 
   function openDocumentPdf(docNo, docType, amountNet, entityName) {
@@ -1803,13 +1897,11 @@ window.crmStudio = (function() {
 
   function createNewDocumentForContact(type) {
     if (!currentDrawerContact) return;
-    const isOffer = type === 'offer';
-    const prefix = isOffer ? 'ANG-2026' : 'AB-2026';
-    const rand = Math.floor(1000 + Math.random() * 9000);
-    const docNo = `${prefix}-${rand}`;
-    const amount = prompt(crmT('ui.crm_studio.prompt_new_doc_amount', 'Nettobetrag für neues {type} (€):', { type: isOffer ? crmT('ui.crm_studio.doc_offer', 'Angebot') : crmT('ui.crm_studio.doc_confirmation', 'Auftragsbestätigung') }), '5000.00');
-    if (!amount) return;
-    openDocumentPdf(docNo, isOffer ? 'offer' : 'order_confirmation', parseFloat(amount), currentDrawerContact.unternehmen || currentDrawerContact.name);
+    currentActiveDocType = type === 'offer' ? 'offer' : 'order';
+    toggleDocBuilder(true);
+    const numEl = document.getElementById('cd-doc-number');
+    if (numEl) numEl.value = '';
+    alert(crmT('ui.crm_studio.doc_number_server_hint', 'Die Belegnummer wird beim Anlegen serverseitig vergeben (GoBD).'));
   }
 
   // Keyboard shortcut: Escape closes drawer

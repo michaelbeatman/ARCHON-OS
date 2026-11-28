@@ -277,8 +277,16 @@ class OpenTelemetryTracer:
         # Hartes Sampling: "00-...-00" erzeugt gar keinen lokalen Span und
         # damit auch nichts, was spaeter exportiert werden koennte.
         if not sampled:
-            self._record_stats["sampled_out"] += 1  # type: ignore[operator]
-            return ""
+            # F5c/D16: Audit/HITL erzwingt 1.0 auch bei always_off/...-00.
+            from backend.trace_context import audit_sampling_forced
+
+            if audit_sampling_forced():
+                sampled = True
+                attrs["archon.sampled"] = True
+                attrs["archon.audit_sampling"] = "forced_1.0"
+            if not sampled:
+                self._record_stats["sampled_out"] += 1  # type: ignore[operator]
+                return ""
 
         now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
         total_tokens = input_tokens + output_tokens
@@ -308,6 +316,74 @@ class OpenTelemetryTracer:
 
         return span_id
 
+    def record_root_span(
+        self,
+        trace_id: str,
+        span_id: str,
+        name: str,
+        attributes: Optional[Dict[str, Any]] = None,
+    ) -> str:
+        """F5c/D16: persistiert die Root-Span am HTTP-Ingress (idempotent).
+
+        Die ID stammt aus dem aktiven Kontext (bzw. eingehenden traceparent),
+        nicht aus einem zweiten Root. Bei unsampled bleibt die Zeile bewusst
+        leer — konsistent mit der harten Sampling-Regel in ``record_span``.
+        """
+        tid = self.start_trace(name=name, trace_id=trace_id)
+        with self._get_conn() as conn:
+            known = conn.execute(
+                "SELECT 1 FROM otel_spans WHERE span_id = ?", (span_id,)
+            ).fetchone()
+        if known:
+            return span_id
+        attrs = dict(attributes or {})
+        attrs.setdefault("archon.root", True)
+        try:
+            return self.record_span(
+                tid, name=name, span_type="root", _span_id=span_id, attributes=attrs
+            )
+        except sqlite3.IntegrityError:
+            # Parallele Ingress-Zeile hat denselben Root bereits geschrieben.
+            return span_id
+
+    @staticmethod
+    def _build_span_tree(span_rows: List[sqlite3.Row]) -> Tuple[
+        List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]], str
+    ]:
+        """F5c/D16: verschachtelt Spans nach parent_span_id und markiert Orphans.
+
+        Die flache Liste bleibt fuer bestehende Konsumenten erhalten; zusaetzlich
+        entstehen ``children``-Arrays pro Span, die Wurzel-Kinder und eine
+        getrennte Orphan-Liste (Parent fehlt / Selbstloop).
+        """
+        flat = [dict(row) for row in span_rows]
+        by_id: Dict[str, Dict[str, Any]] = {}
+        for span in flat:
+            item = dict(span)
+            item["children"] = []
+            by_id[str(item.get("span_id") or "")] = item
+        roots: List[Dict[str, Any]] = []
+        orphans: List[Dict[str, Any]] = []
+        root_id = ""
+        for item in by_id.values():
+            parent = str(item.get("parent_span_id") or "").strip()
+            if item.get("span_type") == "root" and not root_id:
+                root_id = str(item["span_id"])
+            if not parent:
+                roots.append(item)
+                continue
+            parent_item = by_id.get(parent)
+            if parent_item is None or parent == str(item["span_id"]):
+                item["orphan_reason"] = (
+                    "self_parent" if parent == str(item["span_id"]) else "missing_parent"
+                )
+                orphans.append(item)
+            else:
+                parent_item["children"].append(item)
+        if not root_id and roots:
+            root_id = str(roots[0]["span_id"])
+        return flat, roots, orphans, root_id
+
     def get_trace_tree(self, trace_or_task_id: str) -> Optional[Dict[str, Any]]:
         """Gibt den vollständigen Trace-Baum mit allen verschachtelten Spans zurück."""
         with self._get_conn() as conn:
@@ -331,9 +407,12 @@ class OpenTelemetryTracer:
             """, (actual_trace_id,))
             span_rows = cur.fetchall()
 
-            spans = [dict(s) for s in span_rows]
+            spans, roots, orphans, root_sid = self._build_span_tree(span_rows)
             trace_dict["spans"] = spans
             trace_dict["span_count"] = len(spans)
+            trace_dict["children"] = roots
+            trace_dict["orphans"] = orphans
+            trace_dict["root_span_id"] = root_sid
             return trace_dict
 
     def list_recent_traces(self, limit: int = 25) -> List[Dict[str, Any]]:
@@ -384,6 +463,19 @@ class OpenTelemetryTracer:
         except Exception:
             return str(int(time.time() * 1_000_000_000))
 
+    def _persisted_root_span_id(self, trace_id: str) -> str:
+        """F5c/D16: echte Root-Zeile aus otel_spans statt erfundener ID."""
+        if not trace_id:
+            return ""
+        with self._get_conn() as conn:
+            row = conn.execute(
+                "SELECT span_id FROM otel_spans WHERE trace_id = ? "
+                "AND (span_type = 'root' OR COALESCE(parent_span_id, '') = '') "
+                "ORDER BY start_time ASC LIMIT 1",
+                (trace_id,),
+            ).fetchone()
+        return str(row[0]) if row else ""
+
     def _build_otlp_payload(self, tree: Dict[str, Any]) -> Dict[str, Any]:
         service_name = os.getenv("OTEL_SERVICE_NAME", "archon-os").strip() or "archon-os"
         tid_hex = self._to_otlp_hex(tree.get("trace_id", ""), 32)
@@ -424,7 +516,9 @@ class OpenTelemetryTracer:
             # Re-Audit M3: kein zufaelliger zweiter Root. Nur eine vom Aufrufer
             # persistierte Root-Span-ID darf hier verwendet werden; sonst bleibt
             # der Trace bewusst leer (gueltiges OTLP ohne Spans).
-            root_sid = str(tree.get("span_id") or "").strip()
+            root_sid = str(tree.get("root_span_id") or tree.get("span_id") or "").strip()
+            if not root_sid:
+                root_sid = self._persisted_root_span_id(str(tree.get("trace_id") or ""))
             if root_sid:
                 spans_out.append({
                     "traceId": tid_hex,

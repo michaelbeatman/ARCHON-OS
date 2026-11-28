@@ -26,7 +26,6 @@ import json
 import hashlib
 import asyncio
 import datetime
-import urllib.request
 import urllib.parse
 import xml.etree.ElementTree as ET
 from typing import Dict, Any, List, Optional
@@ -219,64 +218,72 @@ def _fetch_rss_items(url: str, max_items: int = 10) -> List[Dict[str, str]]:
     return items
 
 
-def _send_telegram_notification(text: str, reply_markup: Optional[dict] = None) -> bool:
-    """Sendet Telegram-Nachricht via telegram_notify oder direkt per urllib Fallback."""
-    # 1. Versuche telegram_notify falls verfügbar
-    try:
-        import telegram_notify
-        sent = (
-            telegram_notify.send_telegram_message(text)
-            if reply_markup is None
-            else telegram_notify.send_telegram_message(text, reply_markup=reply_markup)
-        )
-        if sent:
-            return True
-    except Exception as exc:
-        logger.debug("[Watchdog] telegram_notify nicht verfuegbar oder Sendeversuch fehlgeschlagen: %s", exc)
-
-    # 2. Standalone Fallback mit .env
-    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
-    if not token or not chat_id:
-        env_path = os.path.expanduser("~/.hermes/.env")
-        if os.path.exists(env_path):
-            try:
-                with open(env_path, "r", encoding="utf-8") as ef:
-                    for line in ef:
-                        line = line.strip()
-                        if line.startswith("TELEGRAM_BOT_TOKEN="):
-                            token = line.split("=", 1)[1].strip()
-                        elif line.startswith("TELEGRAM_CHAT_ID=") or line.startswith("TELEGRAM_HOME_CHANNEL="):
-                            if not chat_id:
-                                chat_id = line.split("=", 1)[1].strip()
-            except Exception as exc:
-                logger.debug("[Watchdog] .env-Telegram-Zeilen unlesbar: %s", exc)
-
-    if not token or not chat_id:
-        return False
-
-    url = f"https://api.telegram.org/bot{token}/sendMessage"
-    payload_dict = {
-        "chat_id": chat_id,
-        "text": text,
-        "parse_mode": "HTML",
-        "disable_web_page_preview": False
+def _ceo_briefing_payload(text: str, priority: str, source: str) -> Dict[str, Any]:
+    """Einheitliches Briefing-Format für den CEO-Posteingang (P0 zuerst)."""
+    return {
+        "text": str(text or ""),
+        "priority": str(priority or "P0").upper().strip(),
+        "source": str(source or "internet_watchdog"),
+        "channel": "ceo_inbox",
+        "created_at": datetime.datetime.now().isoformat(),
     }
-    if reply_markup:
-        payload_dict["reply_markup"] = reply_markup
-    payload = json.dumps(payload_dict).encode("utf-8")
 
-    req = urllib.request.Request(
-        url,
-        data=payload,
-        headers={"Content-Type": "application/json"}
-    )
+
+def _submit_ceo_briefing(
+    text: str, priority: str = "P0", source: str = "internet_watchdog",
+    metadata: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Meldung an den CEO-Posteingang — NIEMALS direkt an Telegram.
+
+    User-Entscheidung 28.11.2026: P0 zuerst an den CEO. Nur wenn der CEO
+    nicht erreichbar ist, darf `default` eine gekennzeichnete Notfall-
+    nachricht über den Bot senden. Dieser Notfall-Pfad liegt bewusst NICHT
+    in diesem Modul (kein direkter Bot-API-Call).
+    `backend.ceo_inbox` wird defensiv importiert, weil es parallel von
+    einem anderen Agenten angelegt wird.
+    """
+    payload = _ceo_briefing_payload(text, priority, source)
+    if metadata:
+        payload["metadata"] = metadata
     try:
-        with urllib.request.urlopen(req, timeout=8.0) as resp:
-            return resp.status == 200
-    except Exception as e:
-        print(f"[Watchdog] Standalone Telegram Fallback Fehler: {e}", file=sys.stderr)
-        return False
+        import importlib
+        ceo_inbox = importlib.import_module("backend.ceo_inbox")
+    except Exception as exc:
+        logger.warning("[Watchdog] CEO-Posteingang nicht verfügbar: %s", exc)
+        return {**payload, "submitted": False, "delivered": False,
+                "fallback": "DEFAULT_ESCALATION_REQUIRED"}
+    candidates = ("submit_to_ceo", "submit_briefing", "submit_to_ceo_inbox", "submit_message", "submit")
+    for name in candidates:
+        fn = getattr(ceo_inbox, name, None)
+        if not callable(fn):
+            continue
+        try:
+            if name == "submit_to_ceo":
+                result = fn(
+                    source=str(payload.get("source") or source),
+                    priority=str(payload.get("priority") or priority),
+                    payload=payload,
+                    trace_id=str(payload.get("trace_id") or ""),
+                )
+            else:
+                result = fn(payload)
+        except TypeError:
+            try:
+                result = fn(**payload)
+            except TypeError:
+                continue
+        delivered = bool(
+            result.get("delivered", True)
+        ) if isinstance(result, dict) else bool(result)
+        result_out = {**payload, "submitted": True, "delivered": delivered, "result": result}
+        if not delivered:
+            # P0 war im CEO-Posteingang nicht zustellbar: Eskalation ist
+            # ausschließlich Sache von `default` (gekennzeichneter Bot-Pfad).
+            result_out["fallback"] = "DEFAULT_ESCALATION_REQUIRED"
+        return result_out
+    logger.warning("[Watchdog] CEO-Posteingang ohne Submit-Funktion.")
+    return {**payload, "submitted": False, "delivered": False,
+            "fallback": "DEFAULT_ESCALATION_REQUIRED"}
 
 
 def run_watchdog_scan(force: bool = False) -> Dict[str, Any]:
@@ -420,7 +427,7 @@ def run_watchdog_scan(force: bool = False) -> Dict[str, Any]:
                         if f.get("link"):
                             btns.append([{"text": "↗ Originalartikel", "url": f["link"]}])
                         
-                        _send_telegram_notification("\n".join(msg_lines), reply_markup={"inline_keyboard": btns} if btns else None)
+                        _submit_ceo_briefing("\n".join(msg_lines), priority="P0", source="internet_watchdog_prio")
                     except Exception as e:
                         print(f"[Watchdog] Prio-Alarm Fehler: {e}", file=sys.stderr)
 
@@ -448,7 +455,7 @@ def run_watchdog_scan(force: bool = False) -> Dict[str, Any]:
                 lines.append(f"\n<i>... und {len(new_findings) - 3} weitere im Radar-Stream.</i>")
             
             kb = {"inline_keyboard": inline_buttons} if inline_buttons else None
-            _send_telegram_notification("\n".join(lines), reply_markup=kb)
+            _submit_ceo_briefing("\n".join(lines), priority="P0", source="internet_watchdog_radar")
         except Exception as e:
             print(f"[Watchdog] Telegram-Alert Fehler: {e}", file=sys.stderr)
 

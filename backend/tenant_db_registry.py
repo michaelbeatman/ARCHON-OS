@@ -38,6 +38,21 @@ def sanitize_tenant_id(tenant_id: str) -> str:
     return clean or "default"
 
 
+# F0/D03-MED: EINZIGe Schutzliste für beide Art.17-Wege (Router /api/v2/gdpr/erase
+# und GDPRComplianceEngine). Nur GoBD-Beleg-/Hashketten-Tabellen sind geschützt.
+# `learnings` war hier falsch gelistet und blieb daher in der v2-Löschung
+# unmaskiert, während der andere Weg es korrekt anonymisierte.
+PROTECTED_ART17_TABLES = frozenset({
+    "audit_log",
+    "erp_documents",
+    "erp_document_lines",
+    "gdpr_audit_log",
+    "receipts",
+    "invoices",
+    "treasury_transactions",
+})
+
+
 def resolve_tenant_db_path(db_name: str, tenant_id: str = "default", base_dir: Optional[str] = None) -> str:
     """Loest einen DB-Namen physisch isoliert pro Mandant auf (data/tenants/<tid>/<db>).
 
@@ -77,12 +92,8 @@ def gdpr_erase_subject_data(
         .replace("_", "\\_")
     )
     like_val = f"%{escaped_needle}%"
-    # GoBD/Compliance-Ausschluss (Audit v3 1.3.6): Diese Tabellen werden NIE per
-    # Art.-17-Skript geloescht (Hashketten-/Belegpersistenz).
-    protected_tables = {
-        "audit_log", "erp_documents", "erp_document_lines",
-        "treasury_transactions", "gdpr_audit_log", "receipts", "invoices", "learnings",
-    }
+    # Schutzliste aus EINER Quelle (siehe PROTECTED_ART17_TABLES).
+    protected_tables = PROTECTED_ART17_TABLES
 
     # D03/HIGH: alle 11 REGISTERED_V2_DBS ueber den physischen
     # Mandanten-Resolver erreichen. `tenant_context.resolve_active_db()` lehnt
@@ -107,22 +118,35 @@ def gdpr_erase_subject_data(
             else:
                 # Kern-/konsolidierte DBs: autoritativer Resolver (mit
                 # Legacy-Migrationslogik). Kein Fallback auf eine falsche Datei.
-                resolved_name = db_name
-                try:
-                    from backend.db_consolidation import is_consolidation_active
-                    if db_name == "agentic_memory.db" and is_consolidation_active(APP_DATA_DIR):
-                        resolved_name = "memory.db"
-                except Exception as exc:
-                    logger.error(
-                        "[TenantDB] Konsolidierungscheck für %s fehlgeschlagen: %s",
-                        db_name, exc,
-                    )
-                    resolver_errors.append(f"{db_name}: Konsolidierungscheck: {exc}")
-                    # Weitere DBs pruefen, um ALLE Fehler zu sammeln — am Ende
-                    # folgt der HARTE Abbruch (keine success-Quittung).
-                    continue
                 from backend.tenant_context import tenant_context
-                db_path = tenant_context.resolve_active_db(resolved_name, tenant_id)
+                if db_name == "agentic_memory.db":
+                    # F0/D03-MED: der Legacy-Name ist nicht bei
+                    # tenant_context registriert — frueher endete Art.17 hier
+                    # in einem Resolverfehler und die Quittung wurde verweigert.
+                    # Physisches Ziel ist die tenant-eigene memory.db.
+                    db_path = resolve_tenant_db_path("memory.db", tenant_id, base_dir=APP_DATA_DIR)
+                else:
+                    resolved_name = db_name
+                    try:
+                        from backend.db_consolidation import is_consolidation_active
+                        # F0: die Konsolidierung darf die physische Isolation
+                        # nicht ueberstimmen; ein Checkfehler bleibt aber hart.
+                        if is_consolidation_active(APP_DATA_DIR):
+                            from backend.tenant_context import (
+                                CONSOLIDATED_TENANT_DBS, ISOLATED_TENANT_DBS,
+                            )
+                            if resolved_name not in (CONSOLIDATED_TENANT_DBS + ISOLATED_TENANT_DBS):
+                                raise ValueError(
+                                    f"{resolved_name} ist nicht als Tenant-DB registriert"
+                                )
+                    except Exception as exc:
+                        logger.error(
+                            "[TenantDB] Konsolidierungscheck für %s fehlgeschlagen: %s",
+                            db_name, exc,
+                        )
+                        resolver_errors.append(f"{db_name}: Konsolidierungscheck: {exc}")
+                        continue
+                    db_path = tenant_context.resolve_active_db(resolved_name, tenant_id)
         except Exception as exc:
             logger.error("[TenantDB] Art.17-Resolver %s fehlgeschlagen: %s", db_name, exc)
             resolver_errors.append(f"{db_name}: {exc}")

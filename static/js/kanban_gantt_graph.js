@@ -432,8 +432,19 @@
     container.innerHTML = '<div class="p-4 text-sm text-[var(--muted-foreground)]">Lade Gantt-Kalender...</div>';
     try {
       const res = await fetch('/api/operations/kanban/gantt');
+      if (!res.ok) {
+        let detail = '';
+        try {
+          const errBody = await res.json();
+          detail = (errBody && (errBody.error_code || errBody.detail)) || '';
+        } catch (_) { /* Fehlerbody nicht JSON */ }
+        throw new Error('HTTP ' + res.status + (detail ? ': ' + detail : ''));
+      }
       const data = await res.json();
-      const items = data.items || [];
+      if (!data || !Array.isArray(data.items)) {
+        throw new Error('EMPTY_PAYLOAD: Gantt-Nutzlast fehlt oder ist kein Array');
+      }
+      const items = data.items;
       if (!items.length) {
         container.innerHTML = '<div class="p-6 text-sm text-[var(--muted-foreground)] bg-[var(--card)] rounded-xl border border-[var(--border)]">Keine Kanban-Tasks für die Gantt-Timeline vorhanden.</div>';
         return;

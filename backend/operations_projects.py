@@ -17,7 +17,9 @@ import mimetypes
 import os
 import sqlite3
 import sys
+import tempfile
 import threading
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
@@ -353,24 +355,105 @@ def get_session_usage_map() -> Dict[str, Any]:
 
 
 def load_projects_meta(projects_meta_file: str) -> Dict[str, Any]:
+    """F0/D03-HIGH: Parsefehler nie als ``{}`` quittieren (Datenverlust-Guard)."""
     try:
         with open(projects_meta_file, "r", encoding="utf-8") as f:
             data = json.load(f)
-        return data if isinstance(data, dict) else {}
     except FileNotFoundError:
         return {}
-    except Exception:
-        return {}
+    except Exception as exc:
+        raise RuntimeError(
+            f"[projects_meta] Datei nicht lesbar, Update abgebrochen: {exc}"
+        ) from exc
+    if not isinstance(data, dict):
+        raise RuntimeError("[projects_meta] Datei enthaelt kein Dict, Update abgebrochen.")
+    return data
+
+
+def _projects_meta_fingerprint(projects_meta_file: str):
+    try:
+        st = os.stat(projects_meta_file)
+        return (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None
+
+
+@contextmanager
+def _projects_meta_owner_lock():
+    """Single-Owner-Lock über Prozesse hinweg (Uvicorn-Worker/Cron)."""
+    try:
+        from backend.process_lock import try_acquire_loop_lock
+    except Exception as exc:
+        raise RuntimeError(
+            f"[projects_meta] Cross-Prozess-Lock nicht verfuegbar: {exc}"
+        ) from exc
+    lock = try_acquire_loop_lock("projects_meta", timeout=5.0)
+    if lock is None:
+        raise RuntimeError(
+            "[projects_meta] Sidecar wird von einem anderen Prozess geschrieben — "
+            "Update abgebrochen (kein ungesperrtes Read-Modify-Write)."
+        )
+    try:
+        yield
+    finally:
+        lock.release()
+
+
+def _write_projects_meta_atomic(projects_meta_file: str, data: Dict[str, Any]) -> None:
+    """tempfile.mkstemp + fsync(File + Verzeichnis) + os.replace."""
+    directory = os.path.dirname(os.path.abspath(projects_meta_file)) or "."
+    os.makedirs(directory, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=directory, prefix=".projects_meta_", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, projects_meta_file)
+        try:
+            dir_fd = os.open(directory, os.O_RDONLY)
+            try:
+                os.fsync(dir_fd)
+            finally:
+                os.close(dir_fd)
+        except OSError:
+            pass
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def save_projects_meta(projects_meta_file: str, data: Dict[str, Any]) -> None:
-    os.makedirs(os.path.dirname(projects_meta_file), exist_ok=True)
-    tmp = projects_meta_file + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, projects_meta_file)
+    """Atomarer Schreibpfad — nur innerhalb des Owner-Locks aufrufen."""
+    _write_projects_meta_atomic(projects_meta_file, data)
+
+
+def update_projects_meta(
+    project_id: str,
+    patch: Dict[str, Any],
+    projects_meta_file: str,
+) -> Dict[str, Any]:
+    """Einziger Besitzer der Datei: lesen → mutieren → schreiben unter Lock.
+
+    Der Fingerprint-Compare verhindert, dass ein Fremdschreiber zwischen
+    Lesen und Schreiben still ueberschrieben wird.
+    """
+    with _PROJECTS_META_LOCK, _projects_meta_owner_lock():
+        data = load_projects_meta(projects_meta_file)
+        before = _projects_meta_fingerprint(projects_meta_file)
+        entry = dict(data.get(project_id) or {})
+        entry.update(patch)
+        data[project_id] = entry
+        if before is not None and _projects_meta_fingerprint(projects_meta_file) != before:
+            raise RuntimeError(
+                "[projects_meta] Datei wurde waehrend des Updates extern geaendert — "
+                "Schreiben abgebrochen (kein Datenverlust)."
+            )
+        save_projects_meta(projects_meta_file, data)
+        return entry
 
 
 def _parse_ts_and_num(val: Any, fallback_ts: float) -> Tuple[float, str, str]:
@@ -755,14 +838,11 @@ def update_project_meta_entry(
     projects_meta_file: str,
 ) -> Dict[str, Any]:
     patch = {k: v for k, v in upd.model_dump().items() if v is not None and k in _PROJECTS_META_ALLOWED}
+    # Validierung VOR dem Lock (F0/D03-HIGH): keine Sperre fuer gueltige
+    # Eingaben, 422 bleibt unveraendert.
     if "status" in patch and patch["status"] not in ("in_progress", "completed", "planned"):
         raise HTTPException(status_code=422, detail="status muss in_progress|completed|planned sein.")
-    with _PROJECTS_META_LOCK:
-        data = load_projects_meta(projects_meta_file)
-        entry = data.get(project_id) or {}
-        entry.update(patch)
-        data[project_id] = entry
-        save_projects_meta(projects_meta_file, data)
+    entry = update_projects_meta(project_id, patch, projects_meta_file)
     return {"status": "success", "project_id": project_id, "meta": entry}
 
 

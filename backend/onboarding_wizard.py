@@ -1012,8 +1012,10 @@ SUPPORTED_INTEGRATIONS: Dict[str, Dict[str, Any]] = {
         "name": "n8n Workflow & Agent Harness",
         "url_env_key": "N8N_URL",
         "key_env_key": "N8N_API_KEY",
-        "secret_env_key": "N8N_WEBHOOK_SECRET",
-        "default_base_url": "http://localhost:5678",
+        # D06-01/D06-08: eine Quelle. Sender (utils.safe_http), Inbound-Verifier
+        # (archon/routers/mesh.py) und n8n-Container lesen denselben Namen.
+        "secret_env_key": "ARCHON_WEBHOOK_HMAC_SECRET",
+        "default_base_url": "http://n8n:5678",
         "allowed_local_hosts": {"localhost", "127.0.0.1", "::1", "host.docker.internal", "n8n", "archon-n8n"},
     },
     "pocketbase": {
@@ -1149,6 +1151,14 @@ def save_external_integrations(integrations_cfg: Optional[Dict[str, Any]]) -> Di
 
     n8n_api_key = integrations_cfg.get("n8n_api_key")
     n8n_webhook_secret = integrations_cfg.get("n8n_webhook_secret")
+    # D06-01: Migration bestehender .env-Dateien. Der Legacy-Name wird nur
+    # lesend übernommen und nie wieder als Ziel geschrieben.
+    existing_env = parse_env_file()
+    if n8n_webhook_secret is None:
+        n8n_webhook_secret = (
+            existing_env.get("ARCHON_WEBHOOK_HMAC_SECRET")
+            or existing_env.get("N8N_WEBHOOK_SECRET")
+        )
     firecrawl_api_key = integrations_cfg.get("firecrawl_api_key")
     linkedin_access_token = integrations_cfg.get("linkedin_access_token")
     github_token = integrations_cfg.get("github_token")
@@ -1162,7 +1172,7 @@ def save_external_integrations(integrations_cfg: Optional[Dict[str, Any]]) -> Di
     if n8n_api_key is not None:
         env_updates["N8N_API_KEY"] = str(n8n_api_key)
     if n8n_webhook_secret is not None:
-        env_updates["N8N_WEBHOOK_SECRET"] = str(n8n_webhook_secret)
+        env_updates["ARCHON_WEBHOOK_HMAC_SECRET"] = str(n8n_webhook_secret)
     if firecrawl_api_key is not None:
         env_updates["FIRECRAWL_API_KEY"] = str(firecrawl_api_key)
     if linkedin_access_token is not None:
@@ -1174,7 +1184,7 @@ def save_external_integrations(integrations_cfg: Optional[Dict[str, Any]]) -> Di
 
     secret_keys = (
         "N8N_API_KEY",
-        "N8N_WEBHOOK_SECRET",
+        "ARCHON_WEBHOOK_HMAC_SECRET",
         "FIRECRAWL_API_KEY",
         "LINKEDIN_ACCESS_TOKEN",
         "GITHUB_TOKEN",
@@ -1188,10 +1198,12 @@ def save_external_integrations(integrations_cfg: Optional[Dict[str, Any]]) -> Di
         return bool(current_env.get(k) or os.environ.get(k))
 
     sanitized_integrations = {
-        "n8n_url": n8n_url or current_env.get("N8N_URL") or os.environ.get("N8N_URL") or "http://localhost:5678",
+        "n8n_url": n8n_url or current_env.get("N8N_URL") or os.environ.get("N8N_URL") or "http://n8n:5678",
         "n8n_webhook_path": n8n_webhook_path,
         "n8n_api_key_configured": _has_sec("N8N_API_KEY"),
-        "n8n_webhook_secret_configured": _has_sec("N8N_WEBHOOK_SECRET"),
+        "n8n_webhook_secret_configured": (
+            _has_sec("ARCHON_WEBHOOK_HMAC_SECRET") or _has_sec("N8N_WEBHOOK_SECRET")
+        ),
         "pocketbase_url": pb_url or current_env.get("POCKETBASE_URL") or os.environ.get("POCKETBASE_URL") or "http://127.0.0.1:8090",
         "firecrawl_configured": _has_sec("FIRECRAWL_API_KEY"),
         "linkedin_configured": _has_sec("LINKEDIN_ACCESS_TOKEN"),
@@ -1480,10 +1492,14 @@ def get_onboarding_status() -> Dict[str, Any]:
 
     saved_int = settings.get("integrations") if isinstance(settings.get("integrations"), dict) else {}
     sanitized_integrations = {
-        "n8n_url": str(saved_int.get("n8n_url") or file_env.get("N8N_URL") or os.environ.get("N8N_URL") or "http://localhost:5678"),  # type: ignore[union-attr]
+        "n8n_url": str(saved_int.get("n8n_url") or file_env.get("N8N_URL") or os.environ.get("N8N_URL") or "http://n8n:5678"),  # type: ignore[union-attr]
         "n8n_webhook_path": str(saved_int.get("n8n_webhook_path") or "/webhook/archon-execution"),  # type: ignore[union-attr]
         "n8n_api_key_configured": bool(saved_int.get("n8n_api_key_configured") or file_env.get("N8N_API_KEY") or os.environ.get("N8N_API_KEY")),  # type: ignore[union-attr]
-        "n8n_webhook_secret_configured": bool(saved_int.get("n8n_webhook_secret_configured") or file_env.get("N8N_WEBHOOK_SECRET") or os.environ.get("N8N_WEBHOOK_SECRET")),  # type: ignore[union-attr]
+        "n8n_webhook_secret_configured": bool(
+            saved_int.get("n8n_webhook_secret_configured")
+            or file_env.get("ARCHON_WEBHOOK_HMAC_SECRET") or os.environ.get("ARCHON_WEBHOOK_HMAC_SECRET")
+            or file_env.get("N8N_WEBHOOK_SECRET") or os.environ.get("N8N_WEBHOOK_SECRET")
+        ),  # type: ignore[union-attr]
         "pocketbase_url": str(saved_int.get("pocketbase_url") or file_env.get("POCKETBASE_URL") or os.environ.get("POCKETBASE_URL") or "http://127.0.0.1:8090"),  # type: ignore[union-attr]
         "firecrawl_configured": bool(saved_int.get("firecrawl_configured") or file_env.get("FIRECRAWL_API_KEY") or os.environ.get("FIRECRAWL_API_KEY")),  # type: ignore[union-attr]
         "linkedin_configured": bool(saved_int.get("linkedin_configured") or file_env.get("LINKEDIN_ACCESS_TOKEN") or os.environ.get("LINKEDIN_ACCESS_TOKEN")),  # type: ignore[union-attr]

@@ -6,7 +6,11 @@
     auto_https off
 }
 
-# Primärer Gateway-Host (Port 80 / 443)
+# F1a/MED: Port 443 war veröffentlicht, aber ohne TLS-Listener tot. Die
+# Routen werden EINMAL definiert und von :80 und :443 importiert, damit
+# HTTPS dieselben Dienste (inkl. /health-Bypass) bedient. `tls internal`
+# erzeugt eine lokale CA — kein externes Zertifikat im Repo. Für echte
+# Public-TLS den Betreiber `tls <cert> <key>` setzen lassen.
 :80 {
     # Logging
     log {
@@ -15,15 +19,39 @@
         level INFO
     }
 
-    # Sicherheits-Header (Zero Trust)
+    # Sicherheits-Header (Zero Trust) — HSTS NUR ueber TLS, siehe :443.
     header {
-        # HSTS nur mit echter TLS-Terminierung setzen: auto_https ist off und
-        # es gibt keinen TLS-Listener. Ein HSTS-Header ohne HTTPS ist irreführend.
         X-Content-Type-Options "nosniff"
         X-Frame-Options "SAMEORIGIN"
         Referrer-Policy "strict-origin-when-cross-origin"
         -Server
     }
+
+    import gateway_routes
+}
+
+:443 {
+    log {
+        output stdout
+        format console
+        level INFO
+    }
+
+    tls internal
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        -Server
+    }
+
+    import gateway_routes
+}
+
+# Gemeinsame Routen für beide Listener.
+(gateway_routes) {
 
     # Öffentliche Endpunkte (Healthchecks & Prometheus Scrapes ohne Auth)
     @public {

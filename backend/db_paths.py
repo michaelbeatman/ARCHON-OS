@@ -30,6 +30,31 @@ logger = logging.getLogger("archon.db_paths")
 DB_BUSY_TIMEOUT_MS = 5000
 DB_BUSY_TIMEOUT_S = DB_BUSY_TIMEOUT_MS / 1000.0
 
+# F0/D03-MED (DEFERRED): der busy_timeout-Ratchet ist bewusst datiert.
+# 133 abweichende Setzer in 73 Dateien (Stichtag 28.11.2026) laufen bis
+# 2026-12-31 geduldet; danach gilt der harte Gate ohne --allow-drift.
+# `backend/audit_log.py` (connect_timeout=30.0) und `backend/api_key_manager.py`
+# stehen auf der bekannten Drift-Liste — diese Dateien sind in dieser Welle
+# NICHT aenderbar und werden deshalb nur dokumentiert, nicht gepatcht.
+BUSY_TIMEOUT_RATCHET_DEADLINE = "2026-12-31"
+BUSY_TIMEOUT_RATCHET_NOTES = (
+    "DEFERRED: 133 Abweicher in 73 Dateien, Ratchet bis 2026-12-31.",
+    "backend/audit_log.py:597 connect_timeout=30.0 — bekannte Drift, tabu in F0.",
+    "backend/db_backup_manager.py:714 connect_timeout=2.0 — kurze Read-Only-Probe.",
+    "probe_connection(path, timeout) fuer Proben einfuehren, danach Gate hart schalten.",
+)
+
+# F0/D03-MED: Entscheidung zur leeren Root-DB `data/memory.db` (4096 B, 0
+# Tabellen). Sie ist kein gueltiges Litestream-/Backup-Ziel. Die echten
+# Memory-Daten liegen unter data/tenants/<tid>/memory.db. Bis
+# config/litestream.yml und backup_archon.py (ausserhalb dieser Welle) auf
+# die Tenant-Ziele umgestellt sind, markiert der Validator die leere
+# Root-Datei hart als ungueltig — kein stilles Replizieren eines Leerlings.
+LITESTREAM_MEMORY_DB_POLICY = (
+    "data/memory.db (Root) ist leer und darf nicht primäres Replikationsziel sein; "
+    "Art.15/17 und Backups adressieren data/tenants/<tid>/memory.db."
+)
+
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # W6: Test-DB-Isolation. Wenn pytest und der laufende Container gleichzeitig
 # auf dasselbe Bind-Mount ./data/*.db schreiben, entsteht WAL-Korruption
@@ -84,6 +109,40 @@ def _has_tables(path: str) -> bool:
             con.close()
     except Exception:
         return False
+
+
+def validate_litestream_target(db_path: str) -> dict:
+    """F0/D03-MED: Replikationsziel darf keine leere SQLite-Datei sein.
+
+    Die leere Root-`data/memory.db` wurde mit 10-s-Intervall repliziert und
+    als "primäres Ziel" quittiert, obwohl alle Memory-Daten in Tenant-DBs
+    liegen. Dieser Validator ist der fail-closed Ersatz fuer die
+    Konfigurationsaenderung in `litestream.yml` / `backup_archon.py` (beide
+    ausserhalb der Schreibrechte dieser Welle).
+    """
+    path = os.path.abspath(str(db_path or ""))
+    if not os.path.isfile(path):
+        raise RuntimeError(f"Litestream-Ziel fehlt: {path} — Replikation abgebrochen.")
+    if os.path.getsize(path) == 0:
+        raise RuntimeError(f"Litestream-Ziel ist leer: {path} — Replikation abgebrochen.")
+    try:
+        con = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=DB_BUSY_TIMEOUT_S)
+        try:
+            count = int(
+                con.execute(
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type='table'"
+                ).fetchone()[0]
+            )
+        finally:
+            con.close()
+    except sqlite3.Error as exc:
+        raise RuntimeError(f"Litestream-Ziel nicht lesbar: {path}: {exc}") from exc
+    if count == 0:
+        raise RuntimeError(
+            f"Litestream-Ziel '{path}' hat 0 Tabellen — "
+            "leere Root-DB ist kein gueltiges Ziel."
+        )
+    return {"path": path, "table_count": count, "policy": LITESTREAM_MEMORY_DB_POLICY}
 
 
 def db_candidates(filename: str) -> list[str]:

@@ -108,6 +108,9 @@ class HandoffDelegationPayload(BaseModel):
     # nur eine neue Root-Span starten (Kette bricht an der Orchestrator→Child-Grenze).
     span_id: str = ""
     traceparent: str = ""
+    # H3/D11-02: W3C-tracestate gehoert zur selben signierten Kante. Ohne ihn
+    # verliert ein Resume Vendor-Kontext (z. B. `congo=...`) im Kind.
+    tracestate: str = ""
     warrant_id: str = ""
     complexity_weight: float = 1.0
     budget_share_pct: float = 0.0
@@ -140,7 +143,7 @@ _SIGNED_DELEGATION_FIELDS = (
     "token_budget",
     # D16/M2: Trace-Kontext ist sicherheitsrelevant (Resume-Korrelation) und
     # gehoert in den signierten Teil — Manipulation muss die HMAC-Prüfung brechen.
-    "span_id", "traceparent",
+    "span_id", "traceparent", "tracestate",
 )
 _DELEGATION_HMAC_PREFIX = "dlg-hmac-sha256:"
 _DELEGATION_HMAC_ENV = "ARCHON_DELEGATION_HMAC_KEY"
@@ -173,6 +176,11 @@ def _delegation_signed_bytes(payload: Dict[str, Any]) -> bytes:
     fields: Tuple[str, ...] = _SIGNED_DELEGATION_FIELDS
     if not payload.get("span_id") and not payload.get("traceparent"):
         fields = tuple(f for f in fields if f not in ("span_id", "traceparent"))
+    # H3: Legacy-Payloads haben das Feld gar nicht (nicht: leer). Nur dann
+    # auslassen, damit alt signierte Events weiter verifizieren; ein neu
+    # gesetztes — auch leeres — tracestate bleibt dagegen signiert.
+    if "tracestate" not in payload:
+        fields = tuple(f for f in fields if f != "tracestate")
     canonical = {k: payload.get(k) for k in fields}
     return json.dumps(
         canonical, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
@@ -381,6 +389,31 @@ def _server_delegation_trace_context(payload: Dict[str, Any]) -> Dict[str, str]:
     return {"trace_id": tid, "span_id": sid, "traceparent": traceparent}
 
 
+def _server_delegation_tracestate(
+    payload: Dict[str, Any], active_trace: Dict[str, str]
+) -> str:
+    """H3/D11-02: W3C-tracestate aus der SSOT, nie aus einem fremden Trace.
+
+    Der aktive Request-/Dispatcher-Kontext hat Vorrang. Nur cross-prozess ohne
+    aktiven Kontext wird ein validierter Upstream-Wert uebernommen — und nur,
+    wenn er zur selben trace_id gehoert (kein Kontext-Mixing).
+    """
+    try:
+        from backend.trace_context import current_tracestate, sanitize_tracestate
+
+        value = str(current_tracestate() or "")
+        if not value:
+            client_value = str(payload.get("tracestate") or "")
+            client_tid = str(payload.get("trace_id") or "").strip().lower()
+            active_tid = str(active_trace.get("trace_id") or "")
+            if client_value and (not active_tid or not client_tid or client_tid == active_tid):
+                value = client_value
+        return sanitize_tracestate(value)
+    except Exception as exc:
+        logger.debug("[Delegation] tracestate nicht lesbar — leer signiert: %s", exc)
+        return ""
+
+
 def _resume_trace_context(meta: Dict[str, Any]):
     """D16/M2: SSOT für den Resume-Pfad (created-Event → alter W3C-Kontext).
 
@@ -390,11 +423,33 @@ def _resume_trace_context(meta: Dict[str, Any]):
     tid = str(meta.get("trace_id") or "").strip()
     sid = str(meta.get("span_id") or "").strip()
     tp = str(meta.get("traceparent") or "").strip()
+    ts = str(meta.get("tracestate") or "").strip()
     if not tid and not tp:
         return contextlib.nullcontext()
     from backend.trace_context import use_trace_context
 
-    return use_trace_context(trace_id=tid, span_id=sid, traceparent=tp)
+    return use_trace_context(trace_id=tid, span_id=sid, traceparent=tp, tracestate=ts or None)
+
+
+def _server_trajectory_id_from_payload(
+    payload: Dict[str, Any], session_id: str = "", task_id: str = ""
+) -> str:
+    """B5: serverseitige Trajectory aus Ticket/Session — nie aus dem LLM-Block.
+
+    `payload["trajectory_id"]` wird bewusst NICHT gelesen. Ein `root_ticket_id`
+    mit `traj-`-Praefix ist ebenfalls kein signiertes Ticket und wird von
+    `server_trajectory_id()` verworfen.
+    """
+    from backend.trajectory_budget import server_trajectory_id
+
+    known = _SESSION_TRAJECTORY.get(str(session_id or "")) if session_id else ""
+    if known:
+        return str(known)
+    return server_trajectory_id(
+        root_ticket_id=str(payload.get("root_ticket_id") or payload.get("root_ticket") or ""),
+        session_id=str(session_id or payload.get("origin_session_id") or payload.get("session_id") or ""),
+        task_id=str(task_id or payload.get("task_id") or payload.get("parent_project_id") or ""),
+    )
 
 
 def resolve_server_delegation_context(
@@ -405,7 +460,9 @@ def resolve_server_delegation_context(
     session_id: str = "",
 ) -> Dict[str, Any]:
     """Überschreibt client gelieferte Kontextfelder mit Server-Werten."""
-    tid = trajectory_id or str(payload.get("trajectory_id") or "")
+    # B5: niemals die trajectory_id aus dem LLM-Payload lesen. Der Key kommt
+    # ausschliesslich aus dem signierten Root-Ticket / der Server-Session.
+    tid = trajectory_id or _server_trajectory_id_from_payload(payload)
     allocation = _server_budget_allocation(task_id)
     active_trace = _server_delegation_trace_context(payload)
     return {
@@ -421,6 +478,8 @@ def resolve_server_delegation_context(
         # W3-C/M1/M5: Warrant und Budget-Gewichtung serverseitig.
         # D16/M2: kompletter W3C-Kontext (trace_id/span_id/traceparent) aus der SSOT.
         **active_trace,
+        # H3: tracestate kommt aus derselben SSOT und wird mit signiert.
+        "tracestate": _server_delegation_tracestate(payload, active_trace),
         "warrant_id": str(payload.get("warrant_id") or ""),
         **allocation,
     }
@@ -447,6 +506,12 @@ def canonicalize_delegation_payload(
     Projektion.
     """
     data = _delegation_dict(raw)
+    # B5: die clientseitige trajectory_id wird VOR der Kanonisierung entfernt
+    # und nie signiert. Nur ein serverseitig abgeleiteter Wert landet im
+    # signierten Payload; ein abweichender Client-Wert wird als Beleg im
+    # Extensions-Feld dokumentiert und auditiert.
+    client_trajectory_id = str(data.get("trajectory_id") or "")
+    data.pop("trajectory_id", None)
     # D11-H1: Verify VOR der Kanonisierung. Die bisherige Prüfung nach dem
     # Ueberschreiben der Signatur war wirkungsloses Signaturentheater.
     if require_signature and not (
@@ -484,8 +549,19 @@ def canonicalize_delegation_payload(
     normalized["extensions"] = {**extensions, **dict(data.get("extensions") or {})}
 
     validated = HandoffDelegationPayload.model_validate(normalized).model_dump()
+    # B5: die signierte ID ist IMMER serverseitig abgeleitet (Ticket/Session).
+    server_tid = trajectory_id or _server_trajectory_id_from_payload(
+        validated, session_id=session_id, task_id=task_id,
+    )
+    validated["trajectory_id"] = server_tid
+    if client_trajectory_id and client_trajectory_id != server_tid:
+        validated.setdefault("extensions", {})["_client_trajectory_id"] = client_trajectory_id[:200]
+        logger.warning(
+            "[Delegation] B5/TRAJECTORY_MISMATCH: Client-ID %s verworfen, "
+            "serverseitige Trajectory %s signiert.", client_trajectory_id[:80], server_tid,
+        )
     validated.update(resolve_server_delegation_context(
-        validated, trajectory_id=trajectory_id, task_id=task_id, session_id=session_id,
+        validated, trajectory_id=server_tid, task_id=task_id, session_id=session_id,
     ))
     validated["payload_signature"] = sign_delegation_payload(validated)
     return validated
@@ -635,6 +711,13 @@ def _register_decision(
         main_mod = sys.modules.get("main")
         if main_mod and hasattr(main_mod, "register_decision"):
             fn = main_mod.register_decision
+    # B6: fail-closed Vier-Augen — Entscheidungen aus dem Hintergrund haben
+    # keinen HTTP-Session-Actor, daher einen benannten Service-Principal setzen.
+    # Ein verifizierter Session-Actor hat Vorrang; ein leerer/whitespace-Wert
+    # darf dagegen nie durchgereicht werden (setdefault greift nur bei fehlendem
+    # Key, nicht bei '' — sonst 403 four_eyes_violation am decide-Endpoint).
+    creator = str(kwargs.get("created_by") or "").strip()
+    kwargs["created_by"] = creator or "service:delegation-review"
     result = fn(*args, **kwargs) if fn else None
     if fn is None:
         logger.warning("[Delegation] register_decision nicht verfuegbar.")
@@ -655,7 +738,7 @@ def _register_decision(
     return result
 
 
-_ORG_HIERARCHY_CACHE = {"mtime": 0.0, "nodes": {}, "aliases": {}, "loaded": False}
+_ORG_HIERARCHY_CACHE = {"mtime": 0.0, "nodes": {}, "links": set(), "aliases": {}, "loaded": False}
 
 
 def _load_org_hierarchy_map():
@@ -678,8 +761,14 @@ def _load_org_hierarchy_map():
                 for k, v in (data.get("aliases") or {}).items()
                 if str(k or "").strip() and str(v or "").strip()
             }
+            links = {
+                (str(l.get("from") or ""), str(l.get("to") or ""))
+                for l in (data.get("links") or [])
+                if isinstance(l, dict) and l.get("from") and l.get("to")
+            }
             _ORG_HIERARCHY_CACHE.update(
-                {"mtime": mtime, "nodes": nodes, "aliases": aliases, "loaded": True}
+                {"mtime": mtime, "nodes": nodes, "links": links,
+                 "aliases": aliases, "loaded": True}
             )
         return _ORG_HIERARCHY_CACHE["nodes"]
     except Exception as e:
@@ -877,24 +966,40 @@ def soul_tier_already_injected(system_prompt: str) -> bool:
 
 
 def _canonical_soul_sha256_for_dispatch(agent_id: str) -> str:
-    """Live-Hash aus ``souls/<id>/SOUL.md``.
+    """B8: Hash EXAKT des tatsaechlich injizierten Prompts (agent_profiles.json).
 
-    Normalisierung identisch zu
-    ``backend.eu_ai_act_inventory._compute_soul_sha256`` bzw.
-    ``backend.compliance_engine.ComplianceEngine._canonical_soul_sha256``,
-    damit der im Inventar gepinnte Hash direkt vergleichbar ist.
+    ``souls/<id>/SOUL.md`` ist nur ein Artefakt/Mount und darf nicht als
+    Hash-SSOT dienen (71/71 Mismatch gegen das Inventar). Normalisierung und
+    Hashalgorythmus entsprechen ``backend.eu_ai_act_inventory._hash_soul_text``.
+    Fehlt Profil oder Prompt, wird fail-closed ``""`` geliefert.
     """
+    aid = str(agent_id or "").strip()
+    if not aid:
+        return ""
     repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    canon = os.path.join(repo_root, "souls", str(agent_id or "").strip(), "SOUL.md")
-    if not os.path.isfile(canon):
-        return ""
     try:
-        with open(canon, "r", encoding="utf-8", newline="") as fh:
-            text = fh.read().replace("\r\n", "\n").replace("\r", "\n").strip()
+        from backend.eu_ai_act_inventory import _hash_soul_text
+    except Exception:
+        def _hash_soul_text(text: str):
+            normalized = str(text or "").replace(chr(13) + chr(10), chr(10)).replace(chr(13), chr(10)).strip()
+            return hashlib.sha256(normalized.encode("utf-8")).hexdigest() if normalized else None
+    try:
+        with open(os.path.join(repo_root, "agent_profiles.json"), "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        profiles = data if isinstance(data, list) else list(data.values())
+        for prof in profiles:
+            if isinstance(prof, dict) and str(prof.get("id") or "").strip() == aid:
+                prompt = prof.get("prompt") or prof.get("system_prompt") or ""
+                hashed = _hash_soul_text(prompt)
+                if not hashed:
+                    logger.error("[Delegation] B8/fail-closed: leerer Prompt im Profil %s", aid)
+                    return ""
+                return str(hashed)
     except Exception as exc:
-        logger.warning("[Delegation] kanonisches SOUL %s nicht lesbar: %s", agent_id, exc)
+        logger.error("[Delegation] B8/fail-closed: Prompt-SSOT fuer %s nicht lesbar: %s", aid, exc)
         return ""
-    return hashlib.sha256(text.encode("utf-8")).hexdigest() if text else ""
+    logger.error("[Delegation] B8/fail-closed: Profil %s fehlt in agent_profiles.json", aid)
+    return ""
 
 
 def build_dispatch_soul_context(agent_id: str, profile_soul_mode: str = "") -> Dict[str, Any]:
@@ -981,6 +1086,12 @@ def _apex_ids() -> frozenset:
     )
 
 
+def _org_authority_edge(delegator_id: str, target_id: str) -> bool:
+    """V02: `links` der JSON-SSOT sind Authority-Edges ueber Team-Grenzen."""
+    _load_org_hierarchy_map()  # Cache inkl. links bei mtime-Aenderung auffrischen
+    return (str(delegator_id), str(target_id)) in _ORG_HIERARCHY_CACHE.get("links", set())
+
+
 def _check_delegation_permission(delegator_id: str, target_id: str):
     """Hierarchie-Regeln: Tier 1 (APEX) -> alle; Tier 2 (LEAD) -> eigenes Team; Tier 3 -> keine Delegation."""
     org = _load_org_hierarchy_map()
@@ -1001,7 +1112,10 @@ def _check_delegation_permission(delegator_id: str, target_id: str):
     if d["tier"] == 2:
         if t and t.get("team_id") and t.get("team_id") == d.get("team_id"):
             return True, "LEAD->Team"
-        return False, (f"LEAD '{delegator_id}' (Team {d.get('team_id')}) darf nur an das eigene Team delegieren — "
+        if t and _org_authority_edge(delegator_id, target_id):
+            return True, "LEAD->Authority-Link"
+        return False, (f"LEAD '{delegator_id}' (Team {d.get('team_id')}) darf nur an das eigene Team oder "
+                       f"eine dokumentierte Berichtslinie delegieren — "
                        f"'{target_id}' gehört zu Team {(t or {}).get('team_id', 'unbekannt')}.")
     return False, f"Spezialist '{delegator_id}' (Tier 3) darf nicht delegieren. Bitte beim eigenen LEAD eskalieren."
 
@@ -1060,24 +1174,16 @@ class DelegationReceipt(str):
 
 
 def _resolve_trajectory_id(payload: Dict[str, Any], origin_session_id: Optional[str]) -> str:
-    """Ein Key fuer die ganze Kette — root_ticket > payload > Session."""
-    from backend.trajectory_budget import normalize_trajectory_id
-    seed = (
-        payload.get("trajectory_id")
-        or payload.get("root_ticket_id")
-        or payload.get("root_ticket")
-        or origin_session_id
-        or payload.get("parent_project_id")
+    """B5: EIN serverseitiger Key aus signiertem Ticket/Session fuer die Kette.
+
+    Die `trajectory_id` aus dem LLM-Delegationsblock wird bewusst NICHT
+    verwendet (frische `traj-*` wuerde Hop-/Zyklus-/Token-/Replan-Caps
+    zuruecksetzen). Bekannte Sub-Sessions zeigen immer auf die Wurzel.
+    """
+    return _server_trajectory_id_from_payload(
+        payload, session_id=str(origin_session_id or ""),
+        task_id=str(payload.get("task_id") or ""),
     )
-    tid = normalize_trajectory_id(
-        str(seed) if seed else None,
-        str(payload.get("root_ticket_id") or seed) if seed else None,
-        str(origin_session_id or ""),
-    )
-    # Bekannte Sub-Session? Dann IMMER die Wurzel-Trajectory verwenden (A->B->A).
-    if seed and str(seed) in _SESSION_TRAJECTORY:
-        tid = _SESSION_TRAJECTORY[str(seed)]
-    return tid
 
 
 def _get_chain(tid: str) -> list:
@@ -1191,6 +1297,43 @@ def _resolve_handoff_criteria(criteria: Optional[str], prof_id: str, task_id: st
         f"Ergebnis von @{prof_id} fuer Task {task_id} fachlich pruefen; "
         "Status, Artefakte und Quittung im Kanban/Obsidian gegennehmen."
     )
+
+
+def _typed_a2a_feedback(envelope: Dict[str, Any]) -> str:
+    """H3/D11-10: A2A-Envelope als typisiertes, HMAC-verifiziertes Objekt.
+
+    SSOT ist das von ``create_handoff()`` erzeugte und gespeicherte Envelope —
+    nicht der Freitext in der Delegator-Session. Schema und HMAC werden vor
+    der Weitergabe geprüft; ein manipulierter Hash erzeugt bewusst KEINE
+    scheinbar gueltige Envelope-Karte (fail-closed, sichtbar im Log).
+    Das json-Block-Format ist der Vertrag mit dem Chat-Renderer; das volle
+    Ergebnis bleibt in ``agent_handoffs`` und wird dort nachgeladen.
+    """
+    from backend.handoff_desk import HandoffEnvelope, handoff_desk
+
+    typed = HandoffEnvelope.model_validate(dict(envelope.get("envelope") or {}))
+    payload_hash = str(envelope.get("payload_hash") or "")
+    if not payload_hash.startswith("hmac-sha256:") or not handoff_desk.verify_envelope(
+        typed, payload_hash
+    ):
+        raise ValueError("A2A-Envelope ohne gueltigen HMAC — keine strukturierte Weitergabe")
+    payload = {
+        "handoff_id": str(envelope.get("handoff_id") or ""),
+        "message_id": typed.message_id,
+        "reply_to": typed.reply_to,
+        "correlation_id": typed.correlation_id,
+        "trace_id": typed.trace_id,
+        "session_id": typed.session_id,
+        "from_agent": typed.from_agent,
+        "to_agent": typed.to_agent,
+        "confidence": typed.confidence,
+        "attachments": list(typed.attachments),
+        "status": str(envelope.get("status") or ""),
+        "result_status": str(typed.deliverables.get("status") or ""),
+        "payload_hash": payload_hash,
+        "summary": str(envelope.get("summary") or ""),
+    }
+    return "```json\n" + json.dumps(payload, sort_keys=True, ensure_ascii=False) + "\n```"
 
 
 def _delegation_eval_gate_config() -> Dict[str, Any]:
@@ -1805,6 +1948,30 @@ def _mark_delegation_task_timed_out(task_id: str, reason: str) -> bool:
     return changed
 
 
+# V03: die Lease-TTL (120 s, deadlock_supervisor) ist KEINE Task-Deadline.
+# Der Heartbeat erneuert die Lease alle 30 s; ein langer Subagent darf deshalb
+# nicht nach 90 s abgebrochen werden. Explizite, dokumentierte Obergrenze 1200 s.
+WATCHDOG_DEADLINE_DEFAULT_SECONDS = 1200.0
+WATCHDOG_DEADLINE_MAX_SECONDS = 1200.0
+
+
+def _watchdog_deadline_seconds(cfg: Optional[Dict[str, Any]] = None) -> float:
+    """Konfigurierbare Watchdog-Deadline, hart begrenzt auf 1200 s."""
+    if cfg is None:
+        try:
+            from backend.autonomy_settings import get_module_config
+            cfg = get_module_config("delegation") or {}
+        except Exception:
+            cfg = {}
+    try:
+        value = float(cfg.get("watcher_deadline_seconds", WATCHDOG_DEADLINE_DEFAULT_SECONDS))
+    except (TypeError, ValueError):
+        value = WATCHDOG_DEADLINE_DEFAULT_SECONDS
+    if value <= 0:
+        value = WATCHDOG_DEADLINE_DEFAULT_SECONDS
+    return max(30.0, min(value, WATCHDOG_DEADLINE_MAX_SECONDS))
+
+
 async def _watch_delegated_task(
     task_id: str,
     s_id: str,
@@ -1840,19 +2007,13 @@ async def _watch_delegated_task(
                 return default
             return value if value > 0 else default
 
-        deadline_seconds = _cfg_number("watcher_deadline_seconds", 1200, float)
+        deadline_seconds = _watchdog_deadline_seconds(cfg)
         fallback_poll_seconds = _cfg_number("watcher_fallback_poll_seconds", 60, float)
         retry_count = int(_cfg_number("watcher_retry_count", 3, float))
 
-        # D: die Lease hat eine MIN-TTL von 120 s (deadlock_supervisor). Der
-        # alte Konfigurations-Default lag weit darueber; der Heartbeat haelt die
-        # Lease zwar, aber fail-closed bleiben wir unter der TTL, damit ein
-        # verwaister Watcher nie in den Supervisor-Rollover (todo) laeuft.
-        try:
-            from backend.deadlock_supervisor import MIN_LEASE_TTL_SECONDS as _LEASE_TTL
-        except Exception:
-            _LEASE_TTL = 120
-        deadline_seconds = min(deadline_seconds, max(30.0, float(_LEASE_TTL) - 30.0))
+        # V03: bewusst KEINE Kappe auf MIN_LEASE_TTL_SECONDS — die Lease wird
+        # alle 30 s geheartbeatet und ist keine Task-Deadline. Die Obergrenze
+        # von 1200 s liegt in `_watchdog_deadline_seconds()`.
 
         deadline = time.time() + deadline_seconds
         final = None
@@ -1946,7 +2107,7 @@ async def _watch_delegated_task(
                 logger.warning("[Delegation] Worker-Task %s nach Deadline abgebrochen", task_id)
             _save_message_to_db(s_id, "assistant",
                 f"⏱️ DELEGATION-TIMEOUT — Der Task läuft {timeout_reason}. "
-                "Status im Kanban: fehlgeschlagen (kein automatischer Wiederholungslauf).")
+                "Status im Kanban: cancelled (DELEGATION-TIMEOUT, kein automatischer Wiederholungslauf).")
             return
         _DELEGATED_WORKER_TASKS.pop(task_id, None)
         status, result = final[0], (final[1] or "").strip()
@@ -2135,6 +2296,7 @@ async def _watch_delegated_task(
                 # Freitext. Der Handoff-Desk existierte, wurde aber von keinem
                 # Dispatcher-Pfad genutzt.
                 handoff_id = ""
+                envelope: Dict[str, Any] = {}
                 try:
                     from backend.handoff_desk import handoff_desk
                     try:
@@ -2193,13 +2355,27 @@ async def _watch_delegated_task(
                 except Exception as he:
                     logger.debug(f"[Delegation] Handoff-Envelope nicht angelegt: {he}")
 
+                # H3/D11-10: die Delegator-Session konsumiert das typisierte,
+                # HMAC-verifizierte Envelope aus create_handoff() — keine
+                # Freitext-ID mehr als Ersatz für die A2A-Nachricht.
+                a2a_json = ""
+                if handoff_id:
+                    try:
+                        a2a_json = _typed_a2a_feedback(envelope)
+                    except Exception as a2a_exc:
+                        logger.warning(
+                            "[Delegation] A2A-Envelope %s nicht strukturiert weitergegeben: %s",
+                            handoff_id, a2a_exc,
+                        )
+                        handoff_id = ""  # kein gueltiger HMAC -> kein scheinbar gueltiger Handoff
                 delegator_feedback = (
                     f"{status_badge}: Der Sub-Agent `@{prof_id}` hat Task `{task_id}` ({final_title}) abgeschlossen.\n\n"
-                    f"**A2A-Handoff:** `{handoff_id or 'nicht protokolliert'}`\n"
-                    f"**Ergebnis:**\n{mark_truncated(result, 4000, artifact='deliverables_json') if result else '(Ergebnis liegt im Projektordner/Kanban)'}\n"
-                    f"{attach_note}\n\n"
-                    f"*(Status im Kanban: `{status}`)*"
-                    f"{supervisor_hint}"
+                    + (f"{a2a_json}\n\n" if a2a_json else
+                       "A2A-Uebergabe nicht protokolliert (HMAC ungueltig).\n\n")
+                    + f"**Ergebnis (gekuerzt):**\n{mark_truncated(result, 4000, artifact='deliverables_json') if result else '(Ergebnis liegt im Projektordner/Kanban)'}\n"
+                    + f"{attach_note}\n\n"
+                    + f"*(Status im Kanban: `{status}`)*"
+                    + f"{supervisor_hint}"
                 )
                 # K-5: Das Ergebnis eines Sub-Agenten ist KEINE User-Aussage.
                 # Vorher role='user' → Taint-/HITL-/Audit-Logik sah einen
@@ -2425,6 +2601,16 @@ def _execute_delegation(delegator_id, payload, provider, all_keys, origin_sessio
     # verschärft — `ensure_trajectory` darf nur verschärfen, nie erweitern.
     _traj = ensure_trajectory(_tid, _root_ticket, max_hops=_MAX_DELEGATION_DEPTH)
     _chain = _get_chain(_tid)
+    # B5/BLOCKER: eine aus dem LLM-Delegationsblock stammende trajectory_id
+    # darf NIE die serverseitige SSOT ersetzen. Abweichung = harte Blockade
+    # vor dem Task-Anlegen (Audit + HITL via _block_receipt).
+    _client_tid = str(payload.get("trajectory_id") or "").strip()
+    if _client_tid and _client_tid != _tid and _client_tid not in _SESSION_TRAJECTORY.values():
+        return _block_receipt(
+            _tid, ziel, _chain, "TRAJECTORY_MISMATCH",
+            f"Client-ID '{_client_tid[:80]}' weicht von der serverseitig aus Ticket/"
+            f"Session abgeleiteten Trajectory '{_tid}' ab — kein Budget-Minting.",
+        )
     _hard_depth = min(_MAX_DELEGATION_DEPTH, int(_traj.get("max_hops") or _MAX_DELEGATION_DEPTH))
     if not _had_parent_budget and not payload.get("root_ticket_id") and not origin_session_id:
         return _block_receipt(_tid, ziel, _chain, "NO_PARENT_BUDGET",

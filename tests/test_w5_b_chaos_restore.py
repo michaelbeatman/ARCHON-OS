@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -22,6 +23,69 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+
+_COMPOSE_VAR = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?:(:[-?])([^}]*))?\}")
+
+
+def _env_example_defaults() -> dict[str, str]:
+    """Ausgelieferte Defaults aus `.env.example` (nicht Modul-Defaults)."""
+    values: dict[str, str] = {}
+    for raw in (ROOT / ".env.example").read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        values[key.strip()] = value.strip().strip('"').strip("'")
+    return values
+
+
+def _resolve_compose_var(raw: str, defaults: dict[str, str]) -> str:
+    """Löst `${VAR:-default}` / `${VAR:?msg}` wie Compose auf."""
+
+    def _replace(match: re.Match[str]) -> str:
+        key, operator, argument = match.group(1), match.group(2), match.group(3)
+        value = defaults.get(key, "")
+        if value:
+            return value
+        if operator in (":-", "-"):
+            return argument or ""
+        if operator in (":?", "?"):
+            raise AssertionError(f"Pflicht-Env {key} fehlt in .env.example: {argument}")
+        return ""
+
+    return _COMPOSE_VAR.sub(_replace, raw)
+
+
+def _deployed_autoheal_env() -> dict[str, str]:
+    """Environment des ausgelieferten `archon-autoheal`-Dienstes auflösen."""
+    lines = (ROOT / "docker-compose.yml").read_text(encoding="utf-8").splitlines()
+    start = next(i for i, line in enumerate(lines) if line.strip() == "archon-autoheal:")
+    block: list[str] = []
+    for line in lines[start + 1:]:
+        if line and not line[0].isspace() and not line.lstrip().startswith("#"):
+            break
+        block.append(line)
+
+    defaults = _env_example_defaults()
+    deployed: dict[str, str] = {}
+    in_environment = False
+    for line in block:
+        stripped = line.strip()
+        if stripped == "environment:":
+            in_environment = True
+            continue
+        if not in_environment:
+            continue
+        if not stripped:
+            continue
+        if line.startswith("    ") and not line.startswith("      "):
+            break
+        if not line.startswith("      - "):
+            continue
+        key, _sep, value = stripped[2:].partition("=")
+        deployed[key.strip()] = _resolve_compose_var(value.strip(), defaults)
+    return deployed
 
 
 class _FakeDockerClient:
@@ -133,12 +197,46 @@ def test_d10_h1_never_healthy_is_failed_not_passed(monkeypatch):
 
 
 def test_d10_h1_autoheal_detection_budget_and_fast_stop(monkeypatch):
-    """Erkennung <= 15 s und kurzes SIGTERM-Fenster statt 90-s-Health-Gate."""
+    """B3: die SLA gilt für den AUSGELIEFERTEN Compose-Stand, nicht für Modul-Defaults."""
     import scripts.archon_autoheal as autoheal
 
-    detection_budget = autoheal.INTERVAL * autoheal.FAILURES + autoheal.PROBE_TIMEOUT
-    assert detection_budget <= 15.0, (autoheal.INTERVAL, autoheal.FAILURES, autoheal.PROBE_TIMEOUT)
-    assert autoheal.HEALTH_GATE is False, "Docker-Health-Gate wuerde die SLA brechen"
+    deployed = _deployed_autoheal_env()
+    interval = float(deployed["AUTOHEAL_INTERVAL_S"])
+    failures = int(deployed["AUTOHEAL_FAILURES"])
+    probe_timeout = float(deployed["AUTOHEAL_PROBE_TIMEOUT_S"])
+    health_gate = deployed["AUTOHEAL_HEALTH_GATE"].strip().lower() not in ("0", "false", "no")
+    detection = interval * failures + probe_timeout
+
+    assert detection <= 15.0, (
+        f"Ausgelieferter Compose-Stand: {interval:g}s × {failures} + {probe_timeout:g}s "
+        f"= {detection:.1f}s Erkennung (SLA < 15 s); health_gate={health_gate}"
+    )
+    assert health_gate is False, (
+        "AUTOHEAL_HEALTH_GATE im Deploy erzwingt das ~90-s-Docker-Health-Gate"
+    )
+
+    # Beweis, dass das Modul die aufgelösten Deploy-Werte WIRKLICH konsumiert
+    # (der frühere Test prüfte nur den Modul-Default und blieb daher grün).
+    probe_script = (
+        "import json, scripts.archon_autoheal as a; "
+        "print(json.dumps({'interval': a.INTERVAL, 'failures': a.FAILURES, "
+        "'probe_timeout': a.PROBE_TIMEOUT, 'health_gate': a.HEALTH_GATE, "
+        "'stop_grace': a.STOP_GRACE_S}))"
+    )
+    child_env = os.environ.copy()
+    child_env.update(deployed)
+    child_env["PYTHONPATH"] = str(ROOT)
+    actual = json.loads(
+        subprocess.check_output(
+            [sys.executable, "-c", probe_script],
+            cwd=ROOT, env=child_env, text=True,
+        )
+    )
+    assert actual["interval"] == interval
+    assert actual["failures"] == failures
+    assert actual["probe_timeout"] == probe_timeout
+    assert actual["health_gate"] is False
+    assert actual["stop_grace"] <= 2, "SIGTERM-Fenster frisst sonst das SLA-Budget"
 
     calls: list[tuple[str, str]] = []
 
@@ -393,4 +491,5 @@ def test_d10_m2_guide_and_alerts_are_honest():
 
     alerts = (ROOT / "config" / "prometheus" / "alerts.yml").read_text(encoding="utf-8")
     assert "tests_skipped" in alerts
-    assert "nicht verdrahtet" in alerts.lower()
+    assert "Chaos-SLA-Gate" in alerts, "CI-Gate muss im Alert-Kommentar benannt sein"
+    assert "nicht verdrahtet" not in alerts.lower(), "veraltete Falschbehauptung"

@@ -124,23 +124,14 @@ def create_permission_gate(kind: str, detail: str, requested_by: str, payload: d
         "profil_loeschen": "🗑️ Profil löschen",
     }.get(kind, "Rechte-Erweiterung")
 
-    text = (
-        f"🔐 RECHTE-FREIGABE NÖTIG\n\n"
-        f"{knopf_text}\n"
-        f"Details: {detail}\n"
-        f"Angefordert von: {requested_by}\n"
-        f"Gate-ID: {gate_id}\n\n"
-        f'Text-Fallback: "Erlauben {gate_id}" oder "Verbieten {gate_id}"'
-    )
-    reply_markup = {"inline_keyboard": [[
-        {"text": "✅ Erlauben", "callback_data": f"gate:approve:{gate_id}"},
-        {"text": "❌ Verbieten", "callback_data": f"gate:reject:{gate_id}"},
-    ]]}
-
+    # B6/4a: der Ersteller des Decision-Blocks ist der anfragende Principal.
+    # Ohne Ersteller wird KEIN Decision-Task angelegt (sonst dauerhaft 403 am
+    # zentralen Endpoint).
+    creator = str(requested_by or "").strip()
+    decision_task_id = ""
     factory = get_decision_factory()
-    try:
-        _dec = {}
-        if factory is not None:
+    if factory is not None and creator:
+        try:
             _dec = factory(
                 "permission_gate",
                 f"{knopf_text}: {str(detail)[:90]}",
@@ -148,15 +139,75 @@ def create_permission_gate(kind: str, detail: str, requested_by: str, payload: d
                 ref_id=gate_id,
                 body=(f"Gate-ID: {gate_id}\n{detail}\nAngefordert von: {requested_by}\n\n"
                       f'Text-Fallback: "Erlauben {gate_id}" oder "Verbieten {gate_id}"'),
-                extra={"gate_id": gate_id, "requested_by": requested_by,
-                       "von": requested_by, "projekt": str(detail)[:60]},
+                extra={
+                    "gate_id": gate_id,
+                    "requested_by": requested_by,
+                    "von": "executive_decision_architect",
+                    "approve_endpoint": "/api/decisions/decide",
+                    "projekt": str(detail)[:60],
+                },
+                created_by=creator,
             )
-        if not _dec:
-            logger.warning("[Gate] Entscheidungs-Task nicht anlegbar — Fallback auf eigenen Ping.")
-            from telegram_notify import send_telegram_message
-            send_telegram_message(text, reply_markup=reply_markup)
-    except Exception as tg_err:
-        logger.warning(f"[Gate] Entscheidungs-Ping fehlgeschlagen: {tg_err}")
+            decision_task_id = str((_dec or {}).get("task_id") or "").strip()
+        except Exception as tg_err:
+            logger.warning(f"[Gate] Entscheidungs-Task nicht anlegbar: {tg_err}")
+    elif factory is not None:
+        logger.error(f"[Gate] Kein zuordenbarer requested_by fuer {gate_id} — Decision nicht angelegt.")
+
+    if decision_task_id:
+        # gate_id ↔ Kanban-Task ist die Adresse der Buttons. Die Zuordnung
+        # muss auf Platte stehen, BEVOR ein Button verschickt wird.
+        with _GATES_LOCK:
+            gates = load_permission_gates()
+            for gespeichertes in gates.get("gates", []):
+                if gespeichertes.get("id") == gate_id:
+                    gespeichertes["decision_task_id"] = decision_task_id
+            if not save_permission_gates(gates):
+                logger.error(f"[Gate] Zuordnung {gate_id}→{decision_task_id} nicht persistiert — Fallback.")
+                decision_task_id = ""
+        if decision_task_id:
+            gate["decision_task_id"] = decision_task_id
+
+    text = (
+        f"🔐 RECHTE-FREIGABE NÖTIG\n\n"
+        f"{knopf_text}\n"
+        f"Details: {detail}\n"
+        f"Angefordert von: {requested_by}\n"
+        f"Gate-ID: {gate_id}\n"
+    )
+    if decision_task_id:
+        text += f"Entscheidungs-Task: {decision_task_id}\n"
+        text += (f'Text-Fallback: "Erlauben {decision_task_id}" '
+                 f'oder "Verbieten {decision_task_id}"')
+    else:
+        text += f'Text-Fallback: "Erlauben {gate_id}" oder "Verbieten {gate_id}"'
+
+    # Die gate:approve|reject-Buttons BLEIBEN (User-Entscheidung 4a), zeigen
+    # aber auf den Entscheidungs-Task. Der Telegram-Adapter ruft damit
+    # POST /api/decisions/decide mit von=executive_decision_architect auf —
+    # nicht mehr den internen Gate-Executor.
+    reply_markup = None
+    if decision_task_id:
+        reply_markup = {"inline_keyboard": [[
+            {"text": "✅ Erlauben", "callback_data": f"gate:approve:{decision_task_id}"},
+            {"text": "❌ Verbieten", "callback_data": f"gate:reject:{decision_task_id}"},
+        ]]}
+
+    if not decision_task_id:
+        # Nichts still ins Leere: ohne Decision-Task geht die Meldung in den
+        # zentralen CEO-Posteingang, nie direkt ans Handy.
+        try:
+            from backend.ceo_inbox import submit_to_ceo
+
+            submit_to_ceo(
+                source="permission_gate",
+                priority="P1",
+                payload={"text": text, "gate_id": gate_id, "kind": kind,
+                         "reply_markup": reply_markup},
+                trace_id=gate_id,
+            )
+        except Exception as inbox_err:
+            logger.error(f"[Gate] CEO-Posteingang nicht erreichbar: {inbox_err}")
 
     add_ticker("Rechte-Gate", f"Owner-Bestätigung offen: {knopf_text} ({gate_id})")
     logger.info(f"[Gate] {kind} fuer '{detail}' -> Warte auf Telegram-Bestätigung ({gate_id})")

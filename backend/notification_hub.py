@@ -4,8 +4,8 @@ Zentraler Multi-Channel Notification Hub für Archon OS (Pillar 3 & 6).
 Routet Systemereignisse nach Schweregrad und Ruhezeit-Richtlinien:
 - INFO: Nur UI-Toast / Dashboard-Feed
 - WARNING: Dashboard-Feed + Audit-Log (+ Telegram tagsüber)
-- CRITICAL: Sofortiger Telegram-Push an den Benutzer (durchbricht auch Ruhezeiten)
-- RUHEZEITEN: Nachts (z. B. 22:00–07:00 Uhr) werden nicht-kritische Telegram-Pings stummgeschaltet
+- CRITICAL: P0-Briefing sofort in den CEO-Posteingang (durchbricht Ruhezeiten)
+- RUHEZEITEN: Nachts (z. B. 22:00–07:00 Uhr) werden nicht-kritische CEO-Pings stummgeschaltet
   und für das Morgen-Standup gepuffert.
 """
 
@@ -22,6 +22,62 @@ try:
     DB_PATH = _resolve_db("agentic_memory.db")
 except Exception:
     DB_PATH = os.path.join(WORKSPACE_DIR, "data", "agentic_memory.db")
+
+def _ceo_inbox_priority(severity: str) -> str:
+    """CRITICAL → P0, WARNING → P1, INFO → P2 (CEO-Posteingang zuerst)."""
+    return {"CRITICAL": "P0", "WARNING": "P1"}.get(str(severity or "").upper(), "P2")
+
+
+def _submit_ceo_briefing(text: str, severity: str, title: str, category: str) -> Dict[str, Any]:
+    """Meldung mit Prioritätsflag an den CEO-Posteingang, nie direkt Telegram.
+
+    `backend.ceo_inbox` entsteht parallel in einer anderen Welle und wird
+    deshalb defensiv importiert. Ist der CEO nicht erreichbar, wird NUR
+    ein Eskalationshinweis für `default` zurückgegeben — der gekennzeichnete
+    Notfall-Botversand liegt nicht in diesem Modul.
+    """
+    payload = {
+        "text": str(text or ""),
+        "priority": _ceo_inbox_priority(severity),
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": str(title or "")[:300],
+        "category": str(category or "system"),
+        "created_at": datetime.datetime.now().isoformat(),
+    }
+    try:
+        import importlib
+        ceo_inbox = importlib.import_module("backend.ceo_inbox")
+    except Exception as exc:
+        logger_like = f"[NotificationHub] CEO-Posteingang nicht verfügbar: {exc}"
+        print(logger_like, file=sys.stderr)
+        return {**payload, "submitted": False, "delivered": False,
+                "fallback": "DEFAULT_ESCALATION_REQUIRED"}
+    candidates = ("submit_to_ceo", "submit_briefing", "submit_to_ceo_inbox", "submit_message", "submit")
+    for name in candidates:
+        fn = getattr(ceo_inbox, name, None)
+        if not callable(fn):
+            continue
+        try:
+            if name == "submit_to_ceo":
+                result = fn(
+                    source=str(payload.get("source") or "notification_hub"),
+                    priority=str(payload.get("priority") or "P2"),
+                    payload=payload,
+                    trace_id=str(payload.get("trace_id") or ""),
+                )
+            else:
+                result = fn(payload)
+        except TypeError:
+            try:
+                result = fn(**payload)
+            except TypeError:
+                continue
+        delivered = bool(result.get("delivered", True)) if isinstance(result, dict) else bool(result)
+        return {**payload, "submitted": True, "delivered": delivered, "result": result}
+    return {**payload, "submitted": False, "delivered": False,
+            "fallback": "DEFAULT_ESCALATION_REQUIRED"}
+
 
 class NotificationHub:
     def __init__(self, db_path: str = DB_PATH):
@@ -153,21 +209,24 @@ class NotificationHub:
                 if in_quiet and not (is_critical and policy.get("allow_critical_during_quiet_hours", True)):
                     # Stummgeschaltet wegen Ruhezeit
                     was_suppressed = True
-                    dispatched_channels.append("telegram_quiet_suppressed")
+                    dispatched_channels.append("ceo_inbox_quiet_suppressed")
                 else:
                     try:
-                        import telegram_notify
-                        icon = "🚨" if is_critical else "⚠️"
-                        tg_text = (
-                            f"{icon} *[{sev}] {title}*\n\n"
-                            f"{clean_msg}\n\n"
-                            f"⏰ *Zeitpunkt:* {datetime.datetime.now().strftime('%H:%M:%S')}\n"
-                            f"📂 *Kategorie:* {category}"
+                        briefing = _submit_ceo_briefing(
+                            clean_msg, sev, title, category,
                         )
-                        telegram_notify.send_telegram_message(tg_text)
-                        dispatched_channels.append("telegram")
+                        dispatched_channels.append(
+                            "ceo_inbox" if briefing.get("delivered")
+                            else "ceo_inbox_unavailable",
+                        )
+                        if not briefing.get("delivered"):
+                            print(
+                                f"[NotificationHub] CEO nicht erreichbar: {briefing.get('fallback')}",
+                                file=sys.stderr,
+                            )
                     except Exception as e:
-                        print(f"[NotificationHub] Telegram push error: {e}", file=sys.stderr)
+                        print(f"[NotificationHub] CEO-Briefing fehlgeschlagen: {e}", file=sys.stderr)
+                        dispatched_channels.append("ceo_inbox_unavailable")
 
         # In SQLite protokollieren
         with self._get_conn() as conn:

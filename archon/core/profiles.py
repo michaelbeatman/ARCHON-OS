@@ -420,6 +420,112 @@ def _project_profiles_for_lang(profiles: List[Dict[str, Any]], lang: str) -> Lis
     return localized
 
 
+_SKILL_INDEX_SNAPSHOT: Dict[str, str] = {}
+_SKILL_INDEX_SNAPSHOT_TIME = 0.0
+_SKILL_INDEX_SNAPSHOT_TTL = 300.0
+
+
+def _skill_index_snapshot() -> Dict[str, str]:
+    """Frischer Skill-Datei-Index als gemeinsame Snapshot-SSOT.
+
+    Der Disk-Cache von ``build_skills_file_index()`` kann veraltet sein
+    (auf dem Host gemessen: 202 statt 1542 Einträge, ``decision-logger``
+    fehlte). Ein einmaliger Force-Refresh pro TTL verhindert, dass echte
+    SKILL.md-Dateien faelschlich als "nicht verdrahtet" gefiltert werden.
+    """
+    global _SKILL_INDEX_SNAPSHOT, _SKILL_INDEX_SNAPSHOT_TIME
+    now = time.time()
+    if _SKILL_INDEX_SNAPSHOT and (now - _SKILL_INDEX_SNAPSHOT_TIME) < _SKILL_INDEX_SNAPSHOT_TTL:
+        return _SKILL_INDEX_SNAPSHOT
+    try:
+        from archon.routers.skills import build_skills_file_index
+        _SKILL_INDEX_SNAPSHOT = dict(build_skills_file_index(force=True))
+        _SKILL_INDEX_SNAPSHOT_TIME = now
+    except Exception as exc:
+        logger.warning("[Profiles] Skill-Index nicht verfügbar (fail-closed): %s", exc)
+        _SKILL_INDEX_SNAPSHOT = {}
+        _SKILL_INDEX_SNAPSHOT_TIME = now
+    return _SKILL_INDEX_SNAPSHOT
+
+
+def resolve_wired_skills(
+    skills: Any, resolver: Optional[Any] = None
+) -> tuple[List[str], List[str]]:
+    """F2c/D15: nur gegen eine echte SKILL.md auflösbare Namen sind aktiv.
+
+    Ohne ``resolver`` wird der zentrale Skill-Datei-Index konsultiert. Ein
+    Name ohne SKILL.md ist NICHT aktiv, wird aber als ``skills_unresolved``
+    gemeldet (kein stilles Verschwinden). Ein Fehler beim Auflösen ist
+    fail-closed: der Name gilt als nicht verdrahtet.
+    """
+    if resolver is None:
+        # F2c/D15: EIN Index-Snapshot pro Aufruf. `find_skill_file()` wuerde
+        # fuer JEDEN nicht vorhandenen Namen alle Skill-Roots per Direktpfad
+        # absuchen (gemessen ~1,5 s pro Name) — bei 71 Profiles × ~10 Skills
+        # haengt die API damit minutenlang. Der Index ist dieselbe SSOT wie
+        # `/api/hermes/skills`; ein Name ohne Eintrag darin ist fail-closed
+        # nicht verdrahtet. Da nur Index-WERTE als Pfad benutzt werden, ist
+        # die Auflösung zugleich path-jail-sicher (kein Name wird zum Pfad).
+        try:
+            index = _skill_index_snapshot()
+        except Exception as exc:
+            logger.warning("[Profiles] Skill-Index nicht verfügbar (fail-closed): %s", exc)
+            index = {}
+
+        def resolver(name: str):
+            clean = str(name or "").strip()
+            if not clean:
+                return None
+            variants = [
+                clean,
+                clean[6:] if clean.startswith("skill-") else f"skill-{clean}",
+            ]
+            for variant in variants:
+                path = index.get(variant)
+                if path and os.path.exists(path):
+                    return path
+            return None
+
+    wired: List[str] = []
+    unresolved: List[str] = []
+    seen: set[str] = set()
+    for raw in skills or []:
+        name = str(raw or "").strip()
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        try:
+            path = resolver(name)
+        except Exception as exc:
+            logger.debug("[Profiles] Skill %s nicht auflösbar: %s", name, exc)
+            path = None
+        (wired if path else unresolved).append(name)
+    return wired, unresolved
+
+
+def _filter_cached_profile_skills(profiles: Any) -> List[Dict[str, Any]]:
+    """F2c/D15: Fail-Closed-Skillfilter auch fuer den Fast-Prewarm-Cache.
+
+    Der Import-Pre-Warm-Cache ist die rohe ``agent_profiles.json`` und damit
+    nur DEKLARIERTE Skill-Namen. Ginge er direkt an die API, umgeht er den
+    Enrichment-Pfad und meldet Namen ohne echte SKILL.md als aktiv. Eintraege,
+    die bereits angereichert wurden, tragen ``skills_unresolved`` und werden
+    nicht erneut aufgeloest (Idempotenz, kein zweiter Index-Durchlauf).
+    """
+    filtered: List[Dict[str, Any]] = []
+    for raw_prof in profiles or []:
+        if not isinstance(raw_prof, dict):
+            filtered.append(raw_prof)
+            continue
+        prof = dict(raw_prof)  # Copy-on-Write: der globale Cache bleibt roh
+        if "skills_unresolved" not in prof:
+            wired, unresolved = resolve_wired_skills(prof.get("skills"))
+            prof["skills"] = wired
+            prof["skills_unresolved"] = unresolved
+        filtered.append(prof)
+    return filtered
+
+
 def api_get_hermes_profiles(lang: Optional[str] = None):
     global _HERMES_PROFILES_CACHE, _HERMES_PROFILES_CACHE_TIME, _HERMES_PROFILES_CACHE_MTIME
     resolved_lang = _resolve_profiles_lang(lang)
@@ -430,7 +536,7 @@ def api_get_hermes_profiles(lang: Optional[str] = None):
         and (now - _HERMES_PROFILES_CACHE_TIME) < _HERMES_PROFILES_CACHE_TTL
         and (_HERMES_PROFILES_CACHE_MTIME == 0.0 or cur_mtime <= _HERMES_PROFILES_CACHE_MTIME)
     ):
-        cached = _HERMES_PROFILES_CACHE
+        cached = _filter_cached_profile_skills(_HERMES_PROFILES_CACHE)
         try:
             from backend.domain_activation import filter_active_profiles
             cached = filter_active_profiles(cached)
@@ -524,6 +630,10 @@ def api_get_hermes_profiles(lang: Optional[str] = None):
             if isinstance(fallback.get("skills"), list):
                 active_skills.extend(fallback["skills"])
         active_skills = list(dict.fromkeys([s for s in active_skills if s]))
+        declared_skills = list(active_skills)  # SSOT auf Disk bleibt unangetastet
+        # F2c/D15: nur echt verdrahtete Skills sind aktiv; der Rest wird
+        # sichtbar als "nicht verdrahtet" gemeldet statt Fake-Inhalte zu laden.
+        active_skills, unresolved_skills = resolve_wired_skills(active_skills)
 
         # Attribute auflösen (YAML -> Disk -> JSON Fallback -> Defaults)
         name = ydata.get("name") or fallback.get("name") or p_id.replace("_", " ").title()
@@ -619,7 +729,7 @@ def api_get_hermes_profiles(lang: Optional[str] = None):
                     "avatar": avatar_val,
                     "avatar_url": avatar_val,
                     "tools": tools,
-                    "skills": active_skills,
+                    "skills": declared_skills,
                     "status": status_val,
                     "is_favorite": is_fav,
                     "provider": provider,
@@ -645,6 +755,7 @@ def api_get_hermes_profiles(lang: Optional[str] = None):
             "prompt_en": prompt_en,
             "system_prompt_en": system_prompt_en,
             "skills": active_skills,
+            "skills_unresolved": unresolved_skills,
             "tools": tools,
             "avatar": avatar_val,
             "avatar_url": avatar_val,
@@ -1138,28 +1249,63 @@ def sanitize_prompt_tool_declaration(system_prompt: str, prof: Optional[Dict[str
     return base
 
 
+_NEG_SCOPE_MARKER_DE = "NEGATIVE_SCOPE (Strikt verboten / Nicht-Zustaendigkeiten):"
+_NEG_SCOPE_MARKER_EN = "NEGATIVE_SCOPE (Strictly forbidden / Out of scope):"
+
+
+def _negative_scope_text(value: Any) -> str:
+    if isinstance(value, (list, tuple, set)):
+        return "; ".join(str(x).strip() for x in value if str(x).strip())
+    return str(value or "").strip()
+
+
+def _prompt_is_english(text: str, prof: Optional[Dict[str, Any]] = None) -> bool:
+    """Sprachwahl am injizierten Prompt, nicht an der UI-Sprache."""
+    low = str(text or "").lower()
+    en_hits = len(re.findall(
+        r"\b(you are|never|must not|shall not|without authorisation|responsibilities|competencies|authorized)\b",
+        low,
+    ))
+    de_hits = len(re.findall(
+        r"\b(du bist|sie sind|niemals|darf nicht|nicht zustaendig|zustaendigkeiten|verantwortlich|befugt)\b",
+        low,
+    ))
+    if en_hits != de_hits:
+        return en_hits > de_hits
+    if isinstance(prof, dict):
+        prompt_en = str(prof.get("prompt_en") or prof.get("system_prompt_en") or "").strip()
+        return bool(prompt_en and prompt_en == str(text or "").strip())
+    return False
+
+
 def append_negative_scope(
     system_prompt: str, prof: Optional[Dict[str, Any]]
 ) -> str:
-    """Haengt `negative_scope` und den Pflicht-Haftungshinweis idempotent an.
+    """Haengt die passende Negativabgrenzung sprachkonsistent und genau einmal an.
 
-    Produktiv-Konsument in chat/agent_chat/quickchat/telegram/governance und
-    orchestration. Die Tool-Deklaration wird dabei aus der SSOT regeneriert.
+    F2c/D15: der gespeicherte Prompt ist vielfach englisch und enthaelt schon
+    ``negative_scope_en``. Frueher wurde trotzdem zusaetzlich die deutsche
+    Variante aus dem JSON-Fallback angehaengt (zweisprachige Doppelabgrenzung).
+    Jetzt: Sprache aus dem Prompt ableiten, DE/EN-Varianten als semantisch
+    aequivalenten Schutz erkennen und nur einmal injizieren.
     """
     base = sanitize_prompt_tool_declaration(str(system_prompt or ""), prof)
     if not isinstance(prof, dict):
         return base
-    neg = prof.get("negative_scope")
-    neg_text = ""
-    if neg:
-        if isinstance(neg, (list, tuple, set)):
-            neg_text = "; ".join(str(x).strip() for x in neg if str(x).strip())
-        else:
-            neg_text = str(neg).strip()
-    marker = "NEGATIVE_SCOPE (Strikt verboten / Nicht-Zustaendigkeiten):"
-    if neg_text and marker not in base and neg_text not in base:
+    neg_de = _negative_scope_text(prof.get("negative_scope"))
+    neg_en = _negative_scope_text(prof.get("negative_scope_en"))
+    english = _prompt_is_english(base, prof)
+    chosen = neg_en if (english and neg_en) else (neg_de or neg_en)
+    # Idempotenz: Marker ODER eine der beiden Sprachvarianten ist bereits da.
+    already = (
+        "NEGATIVE_SCOPE" in base
+        or bool(neg_de and neg_de in base)
+        or bool(neg_en and neg_en in base)
+    )
+    if chosen and not already:
+        marker = _NEG_SCOPE_MARKER_EN if chosen == neg_en else _NEG_SCOPE_MARKER_DE
         sep = "\n\n" if base else ""
-        base = f"{base}{sep}{marker}\n{neg_text}"
+        base = f"{base}{sep}{marker}\n{chosen}"
     notice = liability_notice_block(prof)
     if notice and LIABILITY_MARKER not in base:
         base = f"{base}\n\n{notice}"
@@ -1284,7 +1430,7 @@ __all__ = [
     "is_tool_available", "tool_availability",
     "get_hermes_profiles_base_dirs", "get_primary_hermes_profiles_dir",
     "invalidate_hermes_profiles_cache", "api_get_hermes_profiles",
-    "append_negative_scope", "sanitize_prompt_tool_declaration",
+    "resolve_wired_skills", "append_negative_scope", "sanitize_prompt_tool_declaration",
     "liability_group_for_profile", "liability_disclaimer_for_profile",
     "liability_notice_block", "record_liability_acknowledgement",
     "active_liability_acknowledgement", "require_liability_acknowledgement",

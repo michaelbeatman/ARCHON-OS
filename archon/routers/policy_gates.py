@@ -205,8 +205,12 @@ def api_policy_gates_evaluate(
         amount_eur=payload.amount_eur,
         vendor=payload.vendor,
         estimated_cost_usd=payload.estimated_cost_usd,
-        actor=payload.actor or actor,
-        approver=payload.approver or actor,
+        # Welle F1c / F04-03: Actor und Approver stammen ausschliesslich aus
+        # der Session. Body-Werte sind veraltete Client-Felder und werden
+        # ignoriert — sonst koennte ein Request einen fremden Genehmiger
+        # unterschieben und die M95-RBAC umgehen.
+        actor=actor,
+        approver=actor,
         request_id=payload.request_id,
         chain_depth=payload.chain_depth,
         actions_in_chain=payload.actions_in_chain,
@@ -227,13 +231,17 @@ def api_policy_gates_issue_tokens(
         approve = issue_approval_token(
             payload.request_id,
             "approve",
-            actor=payload.actor or actor,
+            # F1c/F04-03: Token-Bindung ebenfalls an den Session-Actor; ein
+            # Body-Actor wuerde sonst die M95-Personenbindung unterlaufen.
+            actor=actor,
             ttl_seconds=payload.ttl_seconds,
         )
         deny = issue_approval_token(
             payload.request_id,
             "deny",
-            actor=payload.actor or actor,
+            # F1c/F04-03: Token-Bindung ebenfalls an den Session-Actor; ein
+            # Body-Actor wuerde sonst die M95-Personenbindung unterlaufen.
+            actor=actor,
             ttl_seconds=payload.ttl_seconds,
         )
     except ValueError as exc:

@@ -63,6 +63,42 @@ def _prompt_ref(agent_id: str, model: str = "") -> Dict[str, Any]:
     }
 
 
+def apply_effective_prompt(
+    messages: Optional[List[Dict[str, Any]]],
+    agent_id: str,
+    task_id: Optional[str] = None,
+    *,
+    effective: Optional[Dict[str, Any]] = None,
+    registry: Any = None,
+) -> List[Dict[str, Any]]:
+    """D11/S-11.2: injiziert den Registry-Prompt in die fuehrende System-Nachricht.
+
+    Entscheidend ist EIN Lesepfad: Canary-Entscheidung, ausgelieferter Text
+    und ``prompt_hash`` stammen aus derselben ``get_effective_prompt()``-
+    Antwort. Werden ``effective``/``registry`` uebergeben, wird genau diese
+    Antwort verwendet (kein zweiter, moeglicherweise anderer Canary-Zug).
+    Ohne Registry-Text wird nichts erfunden und nichts ersetzt.
+    """
+    out: List[Dict[str, Any]] = [dict(m) for m in (messages or []) if isinstance(m, dict)]
+    eff = effective
+    if eff is None:
+        try:
+            if registry is None:
+                from backend.prompt_registry import prompt_registry as registry  # type: ignore[assignment]
+            eff = registry.get_effective_prompt(agent_id, task_id)
+        except Exception as exc:
+            logger.debug("[LLM-Kernel] Prompt-Registry nicht erreichbar: %s", exc)
+            return out
+    prompt_text = str((eff or {}).get("prompt") or "")
+    if not prompt_text:
+        return out
+    if out and str(out[0].get("role") or "").strip().lower() == "system":
+        out[0] = {**out[0], "content": prompt_text}
+    else:
+        out.insert(0, {"role": "system", "content": prompt_text})
+    return out
+
+
 def _with_dispatch_context(
     res: Any,
     *,
@@ -283,6 +319,17 @@ async def dispatch_llm(
             if system_prompt:
                 msgs.append({"role": "system", "content": system_prompt})
             msgs.append({"role": "user", "content": prompt})
+        # D11/S-11.2 (HIGH): EIN Lesepfad. Der effektive Prompt wird in die
+        # führende System-Nachricht injiziert; dieselbe Antwort liefert
+        # Version/Canary/Hash für den Audit-Proof. Vorher wurde `_eff` nur
+        # für Metadaten gelesen und der alte System-Prompt dispatchiert.
+        try:
+            from backend.prompt_registry import prompt_registry
+            _eff = prompt_registry.get_effective_prompt(agent_id, task_id or None)
+        except Exception as _pref_exc:
+            logger.debug("[LLM-Kernel] Prompt-Ref im Stream-Pfad nicht aufloesbar: %s", _pref_exc)
+            _eff = None
+        msgs = apply_effective_prompt(msgs, agent_id, task_id, effective=_eff)
         # D08/S-8.1: der Profil-.env-Scan liest ~70 Dateien synchron — nicht
         # im Event-Loop blockieren (der TTL-Cache begrenzt nur die Frequenz).
         all_keys = (await asyncio.to_thread(api_provider.collect_keys)) or {}
@@ -294,31 +341,28 @@ async def dispatch_llm(
         ref = _prompt_ref(agent_id, eff_model)
         # D11/S-11.2: auch der Stream-Pfad muss die echte Registry-Referenz
         # (Version/Canary/Hash) im Result zurueckgeben, nicht den leeren Fallback.
-        try:
-            from backend.prompt_registry import prompt_registry
-            _eff = prompt_registry.get_effective_prompt(agent_id, task_id or None)
-            if _eff and _eff.get("prompt"):
-                _prompt_text = str(_eff.get("prompt") or "")
-                _is_canary = bool(_eff.get("is_canary") or _eff.get("canary") or False)
-                _version = str(
-                    _eff.get("version_num") or _eff.get("version") or _eff.get("prompt_version") or ""
-                )
-                ref = {
-                    **ref,
-                    "version": _version,
-                    "version_num": _eff.get("version_num") or 0,
-                    "prompt_version": _version,
-                    "prompt_hash": hashlib.sha256(_prompt_text.encode("utf-8")).hexdigest(),
-                    "prompt_chars": len(_prompt_text),
-                    "canary": _is_canary,
-                    "is_canary": _is_canary,
-                    "canary_percentage": _eff.get("canary_percentage") or 0,
-                    "model": _eff.get("model") or eff_model,
-                    "source": "prompt_registry",
-                    "resolved": True,
-                }
-        except Exception as _pref_exc:
-            logger.debug("[LLM-Kernel] Prompt-Ref im Stream-Pfad nicht aufloesbar: %s", _pref_exc)
+        if _eff and _eff.get("prompt"):
+            _prompt_text = str(_eff.get("prompt") or "")
+            _is_canary = bool(_eff.get("is_canary") or _eff.get("canary") or False)
+            _version = str(
+                _eff.get("version_num") or _eff.get("version") or _eff.get("prompt_version") or ""
+            )
+            ref = {
+                **ref,
+                "version": _version,
+                "version_num": _eff.get("version_num") or 0,
+                "prompt_version": _version,
+                "prompt_hash": hashlib.sha256(_prompt_text.encode("utf-8")).hexdigest(),
+                "prompt_chars": len(_prompt_text),
+                "canary": _is_canary,
+                "is_canary": _is_canary,
+                "canary_percentage": _eff.get("canary_percentage") or 0,
+                "model": _eff.get("model") or eff_model,
+                "source": "prompt_registry",
+                "resolved": True,
+                # Nachweisbar derselbe Text, der an den Router geht.
+                "injected": True,
+            }
 
         async def _traced_stream():
             started = time.perf_counter()

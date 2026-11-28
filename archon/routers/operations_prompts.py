@@ -146,6 +146,15 @@ def api_promote_prompt_canary(request: Request, agent_id: str, req: PromptPromot
         res = prompt_registry.promote_canary(agent_id, int(version))
         return res
     except ValueError as ve:
-        raise HTTPException(status_code=400, detail=str(ve))
+        # D11-12/MED: promote_canary() liefert `eval_gate_failed` (fehlender
+        # oder zu niedriger Eval-Score). Der Code muss als 400 am Client
+        # ankommen, nicht als generischer Fehlertext oder 500.
+        reason = str(ve)
+        if "eval_gate" in reason:
+            raise HTTPException(
+                status_code=400,
+                detail={"code": "eval_gate_failed", "reason": reason},
+            ) from ve
+        raise HTTPException(status_code=400, detail=reason) from ve
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

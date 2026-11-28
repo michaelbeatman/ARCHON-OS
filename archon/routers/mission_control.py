@@ -11,6 +11,7 @@ Extrahiert aus main.py. Nutzt Core-Module für alle Dependencies.
 import asyncio
 import datetime
 import hashlib
+import itertools
 import os
 import time
 import uuid
@@ -54,6 +55,11 @@ from backend.cancellation import cancel_scope, get_child_token, get_token, reset
 # references/modularisierung-monolith.md §2b.
 _DEPS: Dict[str, Any] = {}
 
+# D08/MED: Request-Reihenfolge als Sequenz. Ein spaeter gestarteter, schnellerer
+# Request darf nicht von einem frueher gestarteten, langsameren ueberschrieben
+# werden — ein reiner Timestamp-Vergleich greift hier zu kurz.
+_MC_CACHE_SEQ = itertools.count()
+
 
 def configure(**deps: Any) -> None:
     """Registriert die aus main.py injizierten Abhaengigkeiten (einmalig beim Import)."""
@@ -90,6 +96,7 @@ class TaskMoveRequest(BaseModel):
 @router.get("/api/mission-control/state")
 async def get_mission_control_state():
     now_mc = time.time()
+    _seq = next(_MC_CACHE_SEQ)
     try:
         from backend.tenant_context import tenant_context
         _tenant_id = tenant_context.get_active_tenant_id()
@@ -209,9 +216,14 @@ async def get_mission_control_state():
         "audit_logs": live_logs[:25]
     }
     with _MC_CACHE_LOCK:
-        _MC_STATE_CACHE["ts"] = now_mc
-        _MC_STATE_CACHE["data"] = res_payload
-        _MC_STATE_CACHE["tenant"] = _tenant_id
+        # D08/MED: Compare-and-Swap. Timestamp ERST hier nehmen (nicht beim
+        # Request-Start), und nur schreiben, wenn dieser Request nicht aelter
+        # ist als der bereits im Cache liegende.
+        if _seq >= int(_MC_STATE_CACHE.get("seq", 0)):
+            _MC_STATE_CACHE["ts"] = time.time()
+            _MC_STATE_CACHE["seq"] = _seq
+            _MC_STATE_CACHE["data"] = res_payload
+            _MC_STATE_CACHE["tenant"] = _tenant_id
     return res_payload
 
 
@@ -338,6 +350,11 @@ async def move_mission_control_task(req: TaskMoveRequest):
             return {"found": True, "invalid_status": req.target_status, "task": task}
 
         prev_status = task.get("status", "")
+        # D07/HIGH: Ein gecancelter Task ist terminal. reset_scope() gibt
+        # spaeteren Laeufen zwar frische Tokens, der Zustandswechsel darf aber
+        # nicht wieder eine Ausfuehrung ausloesen (Zombie-Wiederaufnahme).
+        if prev_status == "cancelled" and req.target_status != "dismissed":
+            return {"found": True, "cancelled_task": True, "task": task}
         # Verhindere direkten Sprung von 'approval'/'backlog' auf 'completed' ohne Ausfuehrung
         if req.target_status == "completed" and prev_status in ("approval", "backlog") and not req.result_summary:
             return {"found": True, "approval_required": True, "task": task}
@@ -416,6 +433,8 @@ async def move_mission_control_task(req: TaskMoveRequest):
         raise HTTPException(status_code=400, detail=f"Ungueltiger Zielstatus: {plan['invalid_status']}")
     if plan.get("approval_required"):
         raise HTTPException(status_code=409, detail="Direkter Abschluss ohne vorherige Ausfuehrung oder Ergebnis nicht erlaubt.")
+    if plan.get("cancelled_task"):
+        raise HTTPException(status_code=409, detail="Abgebrochene Tasks sind nicht wieder startbar.")
 
     task = plan["task"]
 
@@ -488,6 +507,48 @@ async def cancel_mission_control_task(request: Request, task_id: str, reason: st
     from archon.routers._rbac import require_admin_or_503
     require_admin_or_503(request)  # Abbruch ist eine Admin-Aktion
     why = str(reason or "operator_cancel")
+    cancelled_at = datetime.datetime.now().isoformat(timespec="seconds")
+
+    # D07/HIGH: Der zentrale Cancel-Endpoint ist der Schreibpfad. Ohne diesen
+    # Store-Effekt bleibt ein nicht laufender Task (backlog/approval/scheduled)
+    # im alten Status und ist nach dem Scope-Reset wieder startbar.
+    # `cancel_reason`/`cancelled_at` werden zusaetzlich in die SQLite-
+    # Whitelist-Keys `failure_reason`/`completed_at` gespiegelt, damit der
+    # Beleg einen Reload ueberlebt (archon/core/mission_control.py:61-103).
+    def _mark_cancelled(data: dict) -> dict:
+        tasks = data.get("tasks", [])
+        task = next((t for t in tasks if t.get("id") == task_id), None)
+        if task is None:
+            return {"found": False, "task_id": task_id}
+        task["status"] = "cancelled"
+        task["cancel_reason"] = why
+        task["cancelled_at"] = cancelled_at
+        task["failure_reason"] = f"cancelled:{why}@{cancelled_at}"
+        task["completed_at"] = cancelled_at
+        data.setdefault("audit_logs", []).insert(0, {
+            "time": time.strftime("%H:%M:%S"),
+            "source": "Cancel",
+            "msg": f"Task #{task_id} abgebrochen: {why}",
+        })
+        data["audit_logs"] = data["audit_logs"][:25]
+        return {"found": True, "task": task}
+
+    persisted = False
+    try:
+        _write = await asyncio.to_thread(update_mission_control_data, _mark_cancelled)
+        persisted = bool(_write.get("found"))
+    except Exception as exc:
+        # Keine stille Falle: der User muss sehen, dass der Status nicht
+        # geschrieben wurde — die Tokens werden trotzdem abgebrochen.
+        detail = f"{type(exc).__name__}: {exc}"
+        logger.error("[MissionControl] Cancel-Status nicht persistiert: %s", detail)
+        add_ticker("MissionControl", f"Abbruch-Status von #{task_id} nicht persistiert: {detail}")
+        broadcast_event("cancel_status_persist_failed", {
+            "task_id": task_id, "reason": why, "error": detail,
+        })
+    if persisted:
+        invalidate()  # Cache darf keinen alten Status weiterliefern
+
     cancelled = []
     if cancel_scope(f"task:{task_id}", why):
         cancelled.append(f"task:{task_id}")
@@ -503,8 +564,25 @@ async def cancel_mission_control_task(request: Request, task_id: str, reason: st
             reset_scope(scope)
     except Exception as exc:
         logger.warning("[MissionControl] Cancel-Scope-Reset fehlgeschlagen: %s", exc)
-    broadcast_event("task_cancelled", {"task_id": task_id, "reason": why, "scopes": cancelled})
-    return {"status": "ok", "task_id": task_id, "cancelled_scopes": cancelled}
+    broadcast_event("task_status", {
+        "task_id": task_id,
+        "status": "cancelled",
+        "reason": why,
+        "cancel_reason": why,
+        "cancelled_at": cancelled_at,
+        "persisted": persisted,
+    })
+    broadcast_event("task_cancelled", {
+        "task_id": task_id, "reason": why, "scopes": cancelled, "persisted": persisted,
+    })
+    return {
+        "status": "ok",
+        "task_id": task_id,
+        "cancelled_scopes": cancelled,
+        "persisted": persisted,
+        "cancel_reason": why,
+        "cancelled_at": cancelled_at,
+    }
 
 
 @router.get("/api/mission-control/task/{task_id}/artifact")

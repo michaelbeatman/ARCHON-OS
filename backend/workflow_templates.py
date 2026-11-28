@@ -1216,25 +1216,80 @@ def _build_dag_def_from_template(
     return dag_def
 
 
-def _run_dag_in_background_thread(dag_def: Dict[str, Any], run_id: str) -> None:
+def _dag_trace_columns() -> Dict[str, Any]:
+    """F5c/D16: Request-Kontext vor dem Thread-/Task-Wechsel einfrieren.
+
+    ``contextvars`` werden von ``asyncio.to_thread`` kopiert, aber ein
+    neu gestarteter Thread/loop hat davon nichts. Die Werte werden deshalb
+    explizit mitgefuehrt und im Runner per ``use_trace_context`` re-gebunden.
+    """
+    try:
+        from backend import trace_context as tc
+
+        tid, sid = tc.current_trace_id(), tc.current_span_id()
+        if not tid or not sid:
+            return {}
+        return {
+            "trace_id": tid,
+            "span_id": sid,
+            "traceparent": tc.format_traceparent(tid, sid, tc.current_sampled()),
+            "tracestate": tc.current_tracestate(),
+            "sampled": tc.current_sampled(),
+        }
+    except Exception as exc:
+        logger.warning("[D16] Trace-Kontext fuer DAG-Start nicht lesbar: %s", exc)
+        return {}
+
+
+async def _run_dag_with_trace(run_fn: Any, dag_def: Dict[str, Any], run_id: str,
+                              trace_columns: Optional[Dict[str, Any]] = None) -> Any:
+    """F5c/D16: Trace-Kontext waehrend der AUSFUEHRUNG des Runners binden."""
+    cols = dict(trace_columns or {})
+    if not cols.get("trace_id"):
+        return await run_fn(dag_def=dag_def, run_id=run_id)
+    from backend import trace_context as tc
+
+    bindings: Dict[str, Any] = {
+        "trace_id": cols["trace_id"],
+        "span_id": cols.get("span_id") or "",
+        "traceparent": cols.get("traceparent") or "",
+        "tracestate": cols.get("tracestate") or "",
+    }
+    if cols.get("sampled") is not None:
+        bindings["sampled"] = bool(cols["sampled"])
+    with tc.use_trace_context(**bindings):
+        return await run_fn(dag_def=dag_def, run_id=run_id)
+
+
+def _run_dag_in_background_thread(dag_def: Dict[str, Any], run_id: str,
+                                  trace_columns: Optional[Dict[str, Any]] = None) -> None:
     from backend.workflow_dag_runner import run_workflow_dag
-    asyncio.run(run_workflow_dag(dag_def=dag_def, run_id=run_id))
+
+    asyncio.run(_run_dag_with_trace(run_workflow_dag, dag_def, run_id, trace_columns))
 
 
 def _schedule_dag_execution(dag_def: Dict[str, Any], run_id: str) -> Dict[str, Any]:
     """Startet den DAG-Runner aus beliebigem Kontext: im laufenden Event-Loop
-    als Task, sonst als eigener Daemon-Thread mit eigenem Loop."""
+    als Task, sonst als eigener Daemon-Thread mit eigenem Loop.
+
+    F5c/D16: der Trace-Kontext wird in BEIDEN Pfaden explizit mitgefuehrt,
+    damit Node-/Tool-Spans im Trace des auslösenden Requests landen.
+    """
     from backend.workflow_dag_runner import run_workflow_dag
+
+    trace_columns = _dag_trace_columns()
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:
         loop = None
     if loop is not None:
-        loop.create_task(run_workflow_dag(dag_def=dag_def, run_id=run_id))
+        loop.create_task(
+            _run_dag_with_trace(run_workflow_dag, dag_def, run_id, trace_columns)
+        )
         return {"execution": "async_task"}
     threading.Thread(
         target=_run_dag_in_background_thread,
-        args=(dag_def, run_id),
+        args=(dag_def, run_id, trace_columns),
         name=f"wf-dag-{run_id}",
         daemon=True,
     ).start()

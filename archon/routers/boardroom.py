@@ -111,6 +111,80 @@ def _audit_boardroom(action: str, actor_id: str, payload: Dict[str, Any]) -> Non
         logger.error("[Boardroom] Audit-Spiegelung fehlgeschlagen (%s): %s", action, exc)
 
 
+def _report_boardroom_write_failure(
+    kind: str, exc: Exception, actor_id: str, target: Dict[str, Any]
+) -> None:
+    """D07/MED: Schreibfehler nie verschlucken, nie `approved` ohne Beleg."""
+    detail = f"{type(exc).__name__}: {exc}"
+    logger.error(f"[Boardroom] {kind}-Schreibfehler: {detail}")
+    action = "artifact_write_failed" if kind in ("vault", "artifact") else "history_write_failed"
+    _audit_boardroom(action, actor_id or "boardroom-service", {
+        "kind": kind,
+        "error": detail,
+        "task": str(target.get("task") or "")[:140],
+    })
+    target["artifact_write_failed"] = True
+    target["write_error"] = detail
+    if str(target.get("decision_status") or "") == "approved":
+        target["decision_status"] = "incomplete"
+
+
+async def _archive_cancelled_boardroom(
+    req: "BoardroomRequest",
+    chairman_agent: Dict[str, Any],
+    all_debate_agents: list,
+    reason: str,
+    scope: str,
+    transcript: str,
+    actor_id: str,
+) -> Dict[str, Any]:
+    """D07/HIGH: Abbruch genau einmal als `cancelled` archivieren."""
+    hist_entry: Dict[str, Any] = {
+        "id": f"deb_{int(time.time())}_{uuid.uuid4().hex[:6]}",
+        "timestamp": datetime.datetime.now().isoformat(),
+        "date_display": datetime.datetime.now().strftime("%d.%m.%Y · %H:%M Uhr"),
+        "task": req.task,
+        "framework": req.framework,
+        "chairman": chairman_agent.get("name", "Moderator"),
+        "use_moa": req.use_moa,
+        "rounds": req.rounds,
+        "status": "cancelled",
+        "consensus_status": "CANCELLED",
+        "consensus_verdict": "CANCELLED",
+        "consensus": _consensus_audit_object({
+            "consensus_verdict": "CANCELLED",
+            "cancel_reason": reason,
+        }),
+        "storm_panel": None,
+        "requires_human_gate": False,
+        "decision_status": "cancelled",
+        "slots_count": max(0, len(all_debate_agents) - 1),
+        "slots": [
+            {"name": a.get("name", ""), "role": a.get("role", ""), "model": a.get("model", "")}
+            for a in all_debate_agents[1:]
+        ],
+        "transcript": transcript,
+        "synthesis": "",
+        "vault_file": "",
+        "cancel_reason": reason,
+        "cancel_scope": scope,
+        "_actor_id": actor_id,
+    }
+    try:
+        await asyncio.to_thread(
+            _persist_boardroom_result_sync, hist_entry,
+            actor_id=actor_id,
+            task=req.task, framework=req.framework,
+            dispatch_workflow=False,
+            consensus_status="CANCELLED",
+            escalate=False,
+            res={"status": "cancelled", "cancel_reason": reason},
+        )
+    except Exception as exc:
+        _report_boardroom_write_failure("history", exc, actor_id, hist_entry)
+    return hist_entry
+
+
 def _boardroom_utc_now() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
 
@@ -791,26 +865,29 @@ async def api_run_boardroom(req: BoardroomRequest, request: Request = None):  # 
 
     # Speichere finales Protokoll im Obsidian Vault
     try:
-        vault_dir = OBSIDIAN_VAULT_DIR
-        ts_str = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        vault_file = os.path.join(vault_dir, f"boardroom_debatte_{ts_str}.md")
-        
-        md_content = f"# AI Boardroom Debatte: {req.task}\n\n"
-        md_content += f"**Datum:** {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
-        md_content += f"**Methodik-Framework:** {req.framework}\n"
-        md_content += f"**Chairman:** {res.get('chairman', {}).get('name', 'Unbekannt')}\n"
-        md_content += f"**Max Runden:** {req.rounds}\n\n"
-        md_content += f"## Diskussionsprotokoll\n\n{res.get('transcript', '')}\n\n"
-        _vault_heading = "## Finale Synthese" if _has_consensus else "## Konfliktanalyse / keine Entscheidung"
-        md_content += f"{_vault_heading}\n\n{res.get('synthesis', '')}\n"
-        
-        def _write_vault_note(path: str, text: str) -> None:
-            # D08/H-08-5: Verzeichnis-Anlegen + open/fsync im selben Worker.
-            os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-            with open(path, "w", encoding="utf-8") as f:
-                f.write(text)
-        await asyncio.to_thread(_write_vault_note, vault_file, md_content)
-        add_ticker("AI Boardroom", f"Protokoll im Vault gespeichert: boardroom_debatte_{ts_str}.md")
+        try:
+            vault_dir = OBSIDIAN_VAULT_DIR
+            ts_str = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+            vault_file = os.path.join(vault_dir, f"boardroom_debatte_{ts_str}.md")
+            
+            md_content = f"# AI Boardroom Debatte: {req.task}\n\n"
+            md_content += f"**Datum:** {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+            md_content += f"**Methodik-Framework:** {req.framework}\n"
+            md_content += f"**Chairman:** {res.get('chairman', {}).get('name', 'Unbekannt')}\n"
+            md_content += f"**Max Runden:** {req.rounds}\n\n"
+            md_content += f"## Diskussionsprotokoll\n\n{res.get('transcript', '')}\n\n"
+            _vault_heading = "## Finale Synthese" if _has_consensus else "## Konfliktanalyse / keine Entscheidung"
+            md_content += f"{_vault_heading}\n\n{res.get('synthesis', '')}\n"
+            
+            def _write_vault_note(path: str, text: str) -> None:
+                # D08/H-08-5: Verzeichnis-Anlegen + open/fsync im selben Worker.
+                os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(text)
+            await asyncio.to_thread(_write_vault_note, vault_file, md_content)
+            add_ticker("AI Boardroom", f"Protokoll im Vault gespeichert: boardroom_debatte_{ts_str}.md")
+        except Exception as e:
+            _report_boardroom_write_failure("vault", e, "boardroom-service", res)
 
         # Speichere strukturierten Eintrag in boardroom_history
         try:
@@ -849,7 +926,7 @@ async def api_run_boardroom(req: BoardroomRequest, request: Request = None):  # 
                 "consensus": _consensus_audit_object(res),
                 "storm_panel": res.get("storm_panel") if not _has_consensus else None,
                 "requires_human_gate": bool(res.get("requires_human_gate")),
-                "decision_status": _decision_status,
+                "decision_status": "incomplete" if res.get("artifact_write_failed") else _decision_status,
                 "slots_count": max(0, len(all_debate_agents) - 1),
                 "slots": [
                     {"name": a.get("name", ""), "role": a.get("role", ""), "model": a.get("model", "")}
@@ -857,7 +934,7 @@ async def api_run_boardroom(req: BoardroomRequest, request: Request = None):  # 
                 ],
                 "transcript": res.get("transcript", ""),
                 "synthesis": res.get("synthesis", ""),
-                "vault_file": f"boardroom_debatte_{ts_str}.md",
+                "vault_file": "" if res.get("artifact_write_failed") else f"boardroom_debatte_{ts_str}.md",
                 # D02/HIGH: ein Abbruch bleibt als solcher erkennbar — die
                 # Begruendung gehoert in History UND Audit-Kette, nicht nur
                 # in ein Metadatenfeld des Dispatch-Ergebnisses.
@@ -880,13 +957,14 @@ async def api_run_boardroom(req: BoardroomRequest, request: Request = None):  # 
                 res=res,
             )
             res["history_id"] = _persisted["history_id"]
+            res["decision_status"] = str(hist_entry.get("decision_status") or _decision_status)
             if not _is_final_decision:
                 res["no_consensus_escalation_id"] = _persisted.get("escalation_id")
         except Exception as e:
-            print(f"Error saving boardroom history item in run: {e}")
+            _report_boardroom_write_failure("history", e, "boardroom-service", res)
     except Exception as e:
-        print(f"Error saving obsidian vault note: {e}")
-        
+        _report_boardroom_write_failure("vault", e, "boardroom-service", res)
+
     return res
 
 
@@ -907,6 +985,33 @@ async def api_stream_boardroom(req: BoardroomRequest, request: Request):
         # D14/M2: echte Seat-Perspektiven aus dem Stream sammeln, damit das
         # NO_CONSENSUS-STORM-Panel nicht mit leeren Belegen arbeitet.
         running_perspectives: Dict[str, str] = {}
+        cancelled_handled = False
+
+        async def _archive_cancelled_once(reason: str, content: str) -> Dict[str, Any]:
+            """Killswitch-Terminalpfad: genau ein Archiv-Eintrag + Frame."""
+            nonlocal cancelled_handled
+            cancelled_handled = True
+            try:
+                from archon.routers._rbac import get_session_actor
+                cancel_actor = str(get_session_actor(request, fallback="boardroom-service"))
+            except Exception:
+                cancel_actor = "boardroom-service"
+            # agent_response-Event koennen vor dem Abbruch eingegangen sein;
+            # sie gehoeren als Beleg in das archivierte Protokoll.
+            cancel_transcript = running_transcript or "\n\n".join(
+                f"### {name}: {text}" for name, text in running_perspectives.items() if text
+            )
+            await _archive_cancelled_boardroom(
+                req, chairman_agent, all_debate_agents,
+                reason, cancel_token.scope, cancel_transcript, cancel_actor,
+            )
+            return {
+                "type": "cancelled",
+                "content": content,
+                "cancel_reason": reason,
+                "decision_status": "cancelled",
+            }
+
         # KRITISCH (Audit 23.11.2026): clear_scope() muss auch bei
         # Client-Disconnect / Exception laufen, sonst bleibt der Token in der
         # Registry und der Killswitch wirkt auf verwaiste Scopes.
@@ -922,13 +1027,25 @@ async def api_stream_boardroom(req: BoardroomRequest, request: Request):
                 moa_aggregator=req.moa_aggregator,  # type: ignore[arg-type]
                 cancel_token=cancel_token,
             ):
+                ev_type = str(ev.get("type") or "")
+                if ev_type == "cancelled":
+                    # D07/HIGH: Terminal-Event VOR cancel_token.check() an den
+                    # Client liefern — der geworfene CancelledError verschluckt
+                    # sonst genau dieses Event. Genau einmal archivieren.
+                    cancel_reason = str(ev.get("cancel_reason") or cancel_token.reason or "")
+                    cancel_event = await _archive_cancelled_once(
+                        cancel_reason, str(ev.get("content") or "Debatte abgebrochen")
+                    )
+                    cancel_event["round"] = ev.get("round")
+                    yield f"data: {json.dumps(cancel_event, ensure_ascii=False)}\n\n"
+                    break
+                if ev.get("type") == "agent_response" and ev.get("agent_id"):
+                    running_perspectives[str(ev["agent_id"])] = str(ev.get("content") or "")
                 cancel_token.check()
                 if await request.is_disconnected():
                     print("[AI Boardroom] Client disconnected. Beende Debatten-Stream vorzeitig.")
                     cancel_token.cancel("client_disconnect")
                     break
-                if str(ev.get("type") or "") == "agent_response" and ev.get("agent_id"):
-                    running_perspectives[str(ev["agent_id"])] = str(ev.get("content") or "")
                 if ev.get("type") == "done":
                     running_transcript = ev.get("transcript", "")
                     _stream_verdict = str(
@@ -996,7 +1113,7 @@ async def api_stream_boardroom(req: BoardroomRequest, request: Request):
                         add_ticker("AI Boardroom", f"Protokoll im Vault gespeichert: {vault_file_name}")
                         ev["vault_file"] = vault_file_name
                     except Exception as e:
-                        print(f"Error saving obsidian vault note: {e}")
+                        _report_boardroom_write_failure("vault", e, "boardroom-service", ev)
 
                     # Save structured debate entry to boardroom history
                     try:
@@ -1017,8 +1134,9 @@ async def api_stream_boardroom(req: BoardroomRequest, request: Request):
                             "storm_panel": ev.get("storm_panel") if not _stream_final else None,
                             "requires_human_gate": bool(ev.get("requires_human_gate")),
                             "decision_status": (
-                                "approved" if _stream_final else
-                                ("incomplete" if _stream_verdict.startswith("CONSENSUS_REACHED") else "no_consensus")
+                                "incomplete" if ev.get("artifact_write_failed") else
+                                ("approved" if _stream_final else
+                                 ("incomplete" if _stream_verdict.startswith("CONSENSUS_REACHED") else "no_consensus"))
                             ),
                             "slots_count": max(0, len(all_debate_agents) - 1),
                             "slots": [
@@ -1059,6 +1177,22 @@ async def api_stream_boardroom(req: BoardroomRequest, request: Request):
 
                 payload = json.dumps(ev, ensure_ascii=False)
                 yield f"data: {payload}\n\n"
+
+            # Producer normal beendet, aber der Killswitch hat den Token
+            # gesetzt (z. B. Client-Disconnect): trotzdem terminal archivieren.
+            if cancel_token.cancelled and not cancelled_handled:
+                _reason = str(cancel_token.reason or "stream_cancelled")
+                _event = await _archive_cancelled_once(_reason, f"Debatte abgebrochen: {_reason}")
+                yield f"data: {json.dumps(_event, ensure_ascii=False)}\n\n"
+        except asyncio.CancelledError:
+            # D07/HIGH: Der Consumer kann das CancelledError VOR dem
+            # Producer-Event sehen (cancel_token.check()). Dann darf der
+            # Abbruch weder stil verschwinden noch unarchiviert bleiben.
+            if not cancel_token.cancelled or cancelled_handled:
+                raise
+            _reason = str(cancel_token.reason or "stream_cancelled")
+            _event = await _archive_cancelled_once(_reason, f"Debatte abgebrochen: {_reason}")
+            yield f"data: {json.dumps(_event, ensure_ascii=False)}\n\n"
         finally:
             cancel_token.cancel("stream_finished")
             clear_scope(cancel_token.scope)

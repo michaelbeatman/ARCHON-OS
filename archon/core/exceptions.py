@@ -178,10 +178,33 @@ async def generic_exception_handler(request: Request, exc: Exception) -> JSONRes
     )
 
 
-def register_exception_handlers(app):
+def register_exception_handlers(app) -> None:
     """Registriert alle Exception-Handler in der FastAPI App."""
-    app.add_exception_handler(HTTPException, http_exception_handler)
-    app.add_exception_handler(RequestValidationError, validation_exception_handler)
-    app.add_exception_handler(StarletteHTTPException, starlette_http_exception_handler)
-    app.add_exception_handler(Exception, generic_exception_handler)
+    register_exception_handlers_strict(app)
+
+
+_EXCEPTION_HANDLERS = (
+    (HTTPException, http_exception_handler),
+    (RequestValidationError, validation_exception_handler),
+    (StarletteHTTPException, starlette_http_exception_handler),
+    (Exception, generic_exception_handler),
+)
+
+
+def register_exception_handlers_strict(app) -> None:
+    """D07/HIGH: Handler-Registrierung fail-closed, nie teilweise aktiv.
+
+    Jeder fehlgeschlagene ``add_exception_handler``-Aufruf wird als Fehler
+    geloggt und an den Aufrufer weitergegeben. Eine App mit fehlenden
+    Handlern darf nicht als ordnungsgemäß initialisiert gelten.
+    """
+    for kind, handler in _EXCEPTION_HANDLERS:
+        try:
+            app.add_exception_handler(kind, handler)
+        except Exception as exc:
+            logger.error(
+                "[i18n] Exception-Handler %s nicht registriert: %s",
+                getattr(kind, "__name__", str(kind)), exc,
+            )
+            raise
     logger.info("[i18n] Exception-Handler registriert (code+params Format, inkl. 500-Catch-All)")

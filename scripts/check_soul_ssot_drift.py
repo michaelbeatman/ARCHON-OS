@@ -17,6 +17,7 @@ import argparse
 import hashlib
 import json
 import os
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,6 +43,39 @@ def _allowed_foreign_caches() -> set[str]:
 
 def _sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def check_inventory_pins(root: Path) -> list[str]:
+    """D15/B8 (User-Entscheidung 2): 0 Pin-Mismatches gegen den injizierten Prompt.
+
+    Der Pin darf NICHT gegen souls/<id>/SOUL.md verglichen werden — er hasht
+    exakt den Text, der als System-Prompt injiziert wird. Derselbe Resolver
+    wie in der Inventar-Erzeugung verhindert zwei Hash-Quellen.
+    """
+    inv_path = root / "data" / "eu_ai_act_inventory.json"
+    profiles_path = root / "agent_profiles.json"
+    if not inv_path.is_file() or not profiles_path.is_file():
+        return []
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    try:
+        from backend.eu_ai_act_inventory import _hash_soul_text, resolve_injected_prompt
+
+        inventory = json.loads(inv_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return [f"Pin-Gate nicht ausfuehrbar: {exc}"]
+    problems: list[str] = []
+    for item in inventory:
+        aid = str(item.get("agent_id") or "")
+        pin = str(item.get("soul_sha256") or "")
+        expected = _hash_soul_text(resolve_injected_prompt(aid, profiles_file=str(profiles_path)))
+        if not pin:
+            problems.append(f"{aid}: soul_sha256-Pin fehlt")
+        elif not expected:
+            problems.append(f"{aid}: kein injizierter Prompt fuer den Pin vorhanden")
+        elif pin != expected:
+            problems.append(f"{aid}: soul_sha256-Pin != injizierter Prompt")
+    return problems
 
 
 def main() -> int:
@@ -115,6 +149,8 @@ def main() -> int:
             f"nur {checked} Runtime-SOULs geprueft — Minimum {args.min_checked} "
             "(Runtime-Caches fehlen im Checkout oder sind nicht synchronisiert)"
         )
+
+    problems.extend(check_inventory_pins(ROOT))
 
     print(f"[DRIFT] {checked} Runtime-SOULs gegen {len(canon_hashes)} kanonische Profile geprüft; {len(problems)} Abweichungen.")
     for item in problems[:25]:

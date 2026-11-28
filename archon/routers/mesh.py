@@ -11,7 +11,8 @@ import logging
 import os
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from backend.handoff_desk import StrictHandoffRequest
 
 from fastapi import APIRouter, Body, HTTPException, Query, Request
 
@@ -85,12 +86,14 @@ class VisionAnalyzeRequest(_MeshRequest):
     focus_prompt: str = "Beschreibe den Inhalt dieses Screenshots detailliert."
 
 
-class HandoffCreateRequest(_MeshRequest):
-    task_id: str = ""
-    from_agent: str = ""
-    to_agent: str = ""
-    deliverables: Dict[str, Any] = Field(default_factory=dict)
-    acceptance_criteria: str = ""
+class HandoffCreateRequest(StrictHandoffRequest):
+    """D11-13/MED: striktes Request-Modell aus der Handoff-Desk-SSOT.
+
+    ``min_length=1`` auf allen ID-/Kriterienfeldern, getyptes
+    ``StrictHandoffDeliverables`` und ``extra="forbid"`` verhindern, dass
+    unstrukturierte Payloads erst im Deskergebnis als unbehandelte
+    ValidationError (HTTP 500) auffallen.
+    """
 
 
 class HandoffAcceptRequest(_MeshRequest):
@@ -239,7 +242,13 @@ def _verify_inbound_signature(raw_body: bytes, supplied: str) -> bool:
 
     Secret ausschliesslich aus der Umwelt; kein Default, kein Platzhalter.
     """
-    secret = (os.environ.get("ARCHON_WEBHOOK_HMAC_SECRET") or "").strip()
+    # D06-01: SSOT ist ARCHON_WEBHOOK_HMAC_SECRET. Der legacy Name wird nur
+    # lesend akzeptiert, damit bestehende .env-Dateien während der Migration
+    # nicht sofort alle Webhooks ablehnen. Nie als Schreibziel verwenden.
+    secret = (
+        (os.environ.get("ARCHON_WEBHOOK_HMAC_SECRET") or "").strip()
+        or (os.environ.get("N8N_WEBHOOK_SECRET") or "").strip()
+    )
     sig = str(supplied or "").strip()
     if not secret or not sig:
         return False
@@ -351,18 +360,51 @@ def api_analyze_vision(payload: VisionAnalyzeRequest = Body(...)):
 # --- HANDOFF DESK ---
 
 
+def _handoff_schema_400(exc: ValidationError) -> HTTPException:
+    """D11-13/MED: Schemafehler sichtbar als 400, nie als unbehandelter 500."""
+    return HTTPException(
+        status_code=400,
+        detail=f"handoff_schema_invalid: {exc.errors()}",
+    )
+
+
 @router.post("/api/handoff/create")
-def api_create_handoff(payload: HandoffCreateRequest = Body(...)):
-    data = payload.model_dump() if hasattr(payload, "model_dump") else dict(payload)
+def api_create_handoff(payload: Dict[str, Any] = Body(...)):
+    """D11-13/MED: strikte Request-Validierung vor dem Handoff-Desk."""
+    try:
+        req = HandoffCreateRequest.model_validate(payload)
+    except ValidationError as exc:
+        raise _handoff_schema_400(exc) from exc
+
     from backend.handoff_desk import handoff_desk
 
-    return handoff_desk.create_handoff(
-        task_id=data.get("task_id", ""),
-        from_agent=data.get("from_agent", ""),
-        to_agent=data.get("to_agent", ""),
-        deliverables=data.get("deliverables", {}),
-        acceptance_criteria=data.get("acceptance_criteria", ""),
-    )
+    try:
+        return handoff_desk.create_handoff(
+            task_id=req.task_id,
+            from_agent=req.from_agent,
+            to_agent=req.to_agent,
+            deliverables=req.deliverables.model_dump(),
+            acceptance_criteria=req.acceptance_criteria,
+        )
+    except ValidationError as exc:
+        raise _handoff_schema_400(exc) from exc
+
+
+@router.get("/api/handoff/{handoff_id}")
+def api_get_handoff(handoff_id: str):
+    """D11-10/MED: Envelope-Details für den Chat-Renderer.
+
+    In der Delegator-Session steht nur die Handoff-ID als Freitext. Der Chat
+    lädt die vollständigen Deliverables, den HMAC-Status sowie message_id,
+    reply_to, correlation_id und attachments aus der SQLite-SSOT nach —
+    `get_handoff()` liefert genau dieses signierte Dokument.
+    """
+    from backend.handoff_desk import handoff_desk
+
+    envelope = handoff_desk.get_handoff(handoff_id)
+    if not envelope:
+        raise HTTPException(status_code=404, detail="handoff_not_found")
+    return envelope
 
 
 @router.post("/api/handoff/{handoff_id}/accept")

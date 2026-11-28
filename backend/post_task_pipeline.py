@@ -28,14 +28,20 @@ logger = logging.getLogger(__name__)
 # Basispfade
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+def get_vault_root() -> Path:
+    """Physische Vault-Wurzel — NIE ein Schreibziel ohne Mandanten-Segment."""
+    from backend.tenant_context import resolve_vault_root
+    return Path(resolve_vault_root())
+
+
 def get_vault_dir() -> Path:
-    env_p = os.environ.get("OBSIDIAN_VAULT_PATH")
-    if env_p and Path(env_p).exists():
-        return Path(env_p)
-    for cand in [Path("/opt/data/obsidian"), Path(r"./obsidian_vault"), Path("./obsidian_vault")]:
-        if cand.exists():
-            return cand
-    return Path(r"./obsidian_vault")
+    """F0/D03-HIGH: EIN tenant-bewusster Resolver für alle Artefakt-Schreiber.
+
+    Die Pfadlogik liegt in ``backend.tenant_context.resolve_vault_dir`` und ist
+    damit identisch mit der Vault-API. Ein Fehler ist hart (kein Root-Fallback).
+    """
+    from backend.tenant_context import resolve_vault_dir
+    return Path(resolve_vault_dir())
 
 def get_hermes_dir() -> Path:
     for cand in [Path("/opt/data"), Path(os.environ.get("USERPROFILE", os.path.expanduser("~"))) / ".hermes"]:
@@ -43,7 +49,7 @@ def get_hermes_dir() -> Path:
             return cand
     return Path("/opt/data")
 
-VAULT_DIR = get_vault_dir()
+VAULT_DIR = get_vault_root()  # Wurzel (Legacy-Konstante); Schreiber nutzen get_vault_dir()
 HERMES_DIR = get_hermes_dir()
 
 # LocalMemoryBridge importieren
@@ -189,7 +195,7 @@ def project_folder_name(task: dict) -> str:
 
     # 1. Prüfe, ob in 01_PROJEKTE bereits ein passender Ordner existiert (Vermeidet Duplikate)
     try:
-        p_root = VAULT_DIR / "01_PROJEKTE"
+        p_root = get_vault_dir() / "01_PROJEKTE"
         if p_root.is_dir():
             for d in p_root.iterdir():
                 if not d.is_dir():
@@ -236,7 +242,7 @@ def write_project_folder_artifact(task: dict) -> Dict[str, str]:
 
     # User-Vorgabe 09.10.2026: Mission-Projekte gehören in 01_PROJEKTE (wie
     # Delegations-Projekte), nicht in das alte Projects/-Verzeichnis.
-    proj_dir = VAULT_DIR / "01_PROJEKTE" / folder_name
+    proj_dir = get_vault_dir() / "01_PROJEKTE" / folder_name
     z_dir = proj_dir / "01_Zwischenberichte"
     m_dir = proj_dir / "02_Medien"
     e_dir = proj_dir / "03_Endprodukte"
@@ -340,7 +346,7 @@ primary_document: "[[{task_id}_{task_slug}]]"
         print(f"[PostTaskPipeline] Warning: Could not mirror to showroom: {e}")
 
     # Spiegelung in Einzelberichte (Format: YYYY-MM-DD_<agent>_<task>.md)
-    einzel_dir = VAULT_DIR / "Projects" / "Einzelberichte" / "03_Endprodukte"
+    einzel_dir = get_vault_dir() / "Projects" / "Einzelberichte" / "03_Endprodukte"
     einzel_dir.mkdir(parents=True, exist_ok=True)
     einzel_file_name = f"{today}_{agent_id}_{task_id}_{task_slug}.md" if task_slug != "task" else f"{today}_{agent_id}_{task_id}.md"
     einzel_file = einzel_dir / einzel_file_name
@@ -366,7 +372,7 @@ def update_agent_personalakte(agent_id: str, task_id: str, raw_title: str, file_
     - Setzt last_evaluation auf heute
     - Fügt die Tabellen-Zeile unter Abschnitt 5 ein
     """
-    akten_dir = VAULT_DIR / "00_HR_Agenten" / "Personalakten"
+    akten_dir = get_vault_dir() / "00_HR_Agenten" / "Personalakten"
     akte_file = akten_dir / f"{agent_id}.md"
 
     if not akte_file.exists():
@@ -438,7 +444,7 @@ Verknüpftes Projekt:
     try:
         bridge = LocalMemoryBridge(
             db_path=str(HERMES_DIR / "agentic_memory.db"),
-            vault_path=str(VAULT_DIR)
+            vault_path=str(get_vault_dir())
         )
         # Autonomes Fact-Harvesting & Deduplikation aktivieren
         corpus_to_scan = f"{raw_title}\n{summary}\n{detailed_note}"

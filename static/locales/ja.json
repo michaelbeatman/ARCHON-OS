@@ -5928,34 +5928,44 @@
   },
   "plural": {
     "item_count": {
-      "other": "{count} アイテム"
+      "other": "{count} アイテム",
+      "one": "{count} アイテム"
     },
     "message_count": {
-      "other": "{count} メッセージ"
+      "other": "{count} メッセージ",
+      "one": "{count} メッセージ"
     },
     "task_count": {
-      "other": "{count} タスク"
+      "other": "{count} タスク",
+      "one": "{count} タスク"
     },
     "agent_count": {
-      "other": "{count} エージェント"
+      "other": "{count} エージェント",
+      "one": "{count} エージェント"
     },
     "page_count": {
-      "other": "{count} ページ"
+      "other": "{count} ページ",
+      "one": "{count} ページ"
     },
     "file_count": {
-      "other": "{count} ファイル"
+      "other": "{count} ファイル",
+      "one": "{count} ファイル"
     },
     "error_count": {
-      "other": "{count} エラー"
+      "other": "{count} エラー",
+      "one": "{count} エラー"
     },
     "warning_count": {
-      "other": "{count} 警告"
+      "other": "{count} 警告",
+      "one": "{count} 警告"
     },
     "result_count": {
-      "other": "{count} 結果"
+      "other": "{count} 結果",
+      "one": "{count} 結果"
     },
     "contact_count": {
-      "other": "{count} 連絡先"
+      "other": "{count} 連絡先",
+      "one": "{count} 連絡先"
     }
   }
 }

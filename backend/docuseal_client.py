@@ -361,6 +361,8 @@ class DocuSealClient:
 
         now_iso = datetime.datetime.now().isoformat()
         kanban_task_id = None
+        kanban_task_updated: Optional[str] = None
+        errors: List[str] = []
         company_id = "default"
 
         is_completed = ev_low in ("submission.completed", "form.completed")
@@ -389,7 +391,9 @@ class DocuSealClient:
                         if len(row) > 1 and row[1]:
                             company_id = str(row[1])
             except Exception as e:
-                print(f"[DocuSeal] Webhook lookup error: {e}", file=sys.stderr)
+                msg = f"Webhook-Lookup fehlgeschlagen: {e}"
+                errors.append(msg)
+                _archon_exc_logger.error("[DocuSeal] %s", msg)
 
         signed_doc_path: Optional[str] = None
         if is_completed:
@@ -418,7 +422,9 @@ class DocuSealClient:
                         """, (target_status, 1 if is_completed else 0, now_iso, sub_id))
                     conn.commit()
             except Exception as e:
-                print(f"[DocuSeal] Webhook DB error: {e}", file=sys.stderr)
+                msg = f"Vertragsstatus-Update fehlgeschlagen: {e}"
+                errors.append(msg)
+                _archon_exc_logger.error("[DocuSeal] %s", msg)
 
         # 2. Update Kanban-Task differenziert nach Status
         if kanban_task_id and os.path.exists(self.kanban_db):
@@ -434,8 +440,11 @@ class DocuSealClient:
                         reason_txt = "Signaturanfrage vom Unterzeichner abgelehnt." if target_status == "declined" else "Signaturanfrage abgelaufen."
                         conn.execute("UPDATE tasks SET result = ? WHERE id = ?", (reason_txt, kanban_task_id))
                     conn.commit()
+                    kanban_task_updated = str(kanban_task_id)
             except Exception as e:
-                print(f"[DocuSeal] Webhook Kanban error: {e}", file=sys.stderr)
+                msg = f"Kanban-Task-Update fehlgeschlagen: {e}"
+                errors.append(msg)
+                _archon_exc_logger.error("[DocuSeal] %s", msg)
 
         # 3. Differenzierte Benachrichtigung absetzen
         try:
@@ -472,13 +481,35 @@ class DocuSealClient:
         except Exception as _exc:
             _archon_exc_logger.debug("[docuseal_client] Ignorierte Ausnahme (Z.428): %s", _exc)
 
+        # B/H: kein "processed" ohne nachgewiesenen Schrieb. Fehlende DB-Dateien
+        # sind genau wie Exception-Fehler sichtbare Verarbeitungsfehler.
+        if not os.path.exists(self.memory_db):
+            errors.append(f"Vertrags-DB nicht vorhanden: {self.memory_db}")
+        if kanban_task_id and not os.path.exists(self.kanban_db):
+            errors.append(f"Kanban-DB nicht vorhanden: {self.kanban_db}")
+        if errors:
+            _archon_exc_logger.error(
+                "[DocuSeal] Webhook %s nicht verarbeitet: %s", sub_id, "; ".join(errors)
+            )
+            return {
+                "status": "error",
+                "error_code": "DOCUSEAL_WEBHOOK_PERSISTENCE_FAILED",
+                "event_type": event_type,
+                "target_status": target_status,
+                "submission_id": sub_id,
+                "signed_document_path": signed_doc_path,
+                "kanban_task_updated": None,
+                "errors": errors,
+            }
+
         return {
             "status": "processed",
             "event_type": event_type,
             "target_status": target_status,
             "submission_id": sub_id,
             "signed_document_path": signed_doc_path,
-            "kanban_task_updated": kanban_task_id,
+            "kanban_task_updated": kanban_task_updated,
+            "errors": [],
         }
 
     def list_contracts(self, limit: int = 50, company_id: Optional[str] = None) -> List[Dict[str, Any]]:

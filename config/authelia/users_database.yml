@@ -2,10 +2,15 @@
 # Authelia user directory template for Archon OS
 # Generate real Argon2id hashes via: docker run --rm authelia/authelia:4.38 authelia crypto hash generate argon2 --password 'CHANGE_ME'
 
+# F1a/MED: KEINE Argon2id-Hashes im Repo — das sind Secrets. Vor dem
+# gateway-Profil müssen echte Hashes aus dem Secret-Store erzeugt und hier
+# auf dem Zielhost eingesetzt werden:
+#   authelia crypto hash generate argon2 --password '<aus Secret-Store>'
+# Solange BOOTSTRAP_REQUIRED steht, bricht der Ansible-Gate hart ab.
 users:
   admin:
     displayname: "Archon Administrator"
-    password: "$argon2id$v=19$m=65536,t=3,p=4$dummyhashfordevelopment2026$X8zYwQ5eJ91dummyhashvalueonlyforlocalsetup"
+    password: "BOOTSTRAP_REQUIRED"
     email: "admin@archon.local"
     groups:
       - admins
@@ -13,7 +18,7 @@ users:
 
   operator:
     displayname: "Operations Lead"
-    password: "$argon2id$v=19$m=65536,t=3,p=4$dummyhashfordevelopment2026$X8zYwQ5eJ91dummyhashvalueonlyforlocalsetup"
+    password: "BOOTSTRAP_REQUIRED"
     email: "operator@archon.local"
     groups:
       - operators

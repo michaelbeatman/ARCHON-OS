@@ -3002,7 +3002,7 @@
 
     async function saveProfileChangesDirectly() {
       const prof = hermesProfilesData.find(p => p.id === currentSelectedProfileId);
-      if (!prof) return;
+      if (!prof) return false;
       try {
         const payload = {
           id: prof.id,
@@ -3026,20 +3026,24 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.status === "pending_owner_approval") {
-            showArchonToast(data.message || "Neue Tool-Freigabe wartet auf Telegram-Bestätigung.", "info");
-          } else if (data && data.profile && data.profile.prompt) {
-            prof.prompt = data.profile.prompt;
-            prof.system_prompt = data.profile.prompt;
-            const prevEl = document.getElementById("prof-edit-prompt-preview");
-            if (prevEl) prevEl.innerText = prof.prompt;
-            await loadInlineSoulMarkdown(prof.id);
-          }
+        if (!res.ok) {
+          console.warn("[Profile AutoSave] HTTP " + res.status);
+          return false;
         }
+        const data = await res.json();
+        if (data && data.status === "pending_owner_approval") {
+          showArchonToast(data.message || "Neue Tool-Freigabe wartet auf Telegram-Bestätigung.", "info");
+        } else if (data && data.profile && data.profile.prompt) {
+          prof.prompt = data.profile.prompt;
+          prof.system_prompt = data.profile.prompt;
+          const prevEl = document.getElementById("prof-edit-prompt-preview");
+          if (prevEl) prevEl.innerText = prof.prompt;
+          await loadInlineSoulMarkdown(prof.id);
+        }
+        return true;
       } catch (err) {
         console.warn("[Profile AutoSave] Failed to save skills/tools changes:", err);
+        return false;
       }
     }
 
@@ -3076,6 +3080,18 @@
         });
       }
       
+      // F2c/D15: deklarierte, aber nicht verdrahtete Skills sichtbar machen —
+      // kein Klick, kein Fake-Inhalt (API liefert dafuer fail-closed 404).
+      const currentProf = hermesProfilesData.find(p => p.id === currentSelectedProfileId);
+      const unwired = (currentProf && Array.isArray(currentProf.skills_unresolved))
+        ? currentProf.skills_unresolved : [];
+      if (unwired.length > 0) {
+        const note = document.createElement("div");
+        note.className = "text-[10px] text-[var(--muted-foreground)] font-mono py-1 px-1";
+        note.textContent = profT('ui.agent_profiles.skills_unwired', 'Nicht verdrahtet (ohne SKILL.md): ') + unwired.join(', ');
+        tagsContainer.appendChild(note);
+      }
+
       renderAvailableSkillsCatalog(availableSkillsSearchFilter);
       
       if (!currentInspectedSkillId && skillsList && skillsList.length > 0) {
@@ -3169,10 +3185,17 @@
           if (contentEl) {
             contentEl.innerText = full.content || full.description || "# Keine SKILL.md Datei gefunden.";
           }
+        } else if (res.status === 404) {
+          // F2c/D15: fail-closed — keine erfundenen Inhalte anzeigen.
+          if (catEl) catEl.innerText = profT('ui.agent_profiles.skill_not_wired', 'Nicht verdrahtet');
+          if (pathEl) pathEl.innerText = "";
+          if (contentEl) contentEl.innerText = profT('ui.agent_profiles.skill_not_wired_detail', 'Keine SKILL.md gefunden. Dieser Skill ist nur deklariert und nicht verdrahtet.');
+        } else {
+          throw new Error("HTTP " + res.status);
         }
       } catch (err) {
         console.warn("Inspector load skill error:", err);
-        if (contentEl) contentEl.innerText = skObj.description || "Fehler beim Laden der Datei.";
+        if (contentEl) contentEl.innerText = profT('ui.agent_profiles.skill_load_error', 'Skill-Details konnten nicht geladen werden.');
       }
     }
 
@@ -3477,7 +3500,7 @@
       const modal = document.getElementById("tool-config-modal");
       if (modal) modal.classList.add("hidden");
     }
-    function saveToolConfigFromModal() {
+    async function saveToolConfigFromModal() {
       const toolId = document.getElementById("tool-modal-tool-id")?.value;
       const tool = AVAILABLE_SYSTEM_TOOLS.find(t => t.id === toolId);
       if (tool) {
@@ -3487,16 +3510,24 @@
       }
       const isActive = document.getElementById("tool-modal-active-toggle")?.checked;
       const prof = hermesProfilesData.find(p => p.id === currentSelectedProfileId);
-      if (prof) {
-        if (!prof.tools) prof.tools = AVAILABLE_SYSTEM_TOOLS.map(t => t.id);
-        if (isActive && !prof.tools.includes(toolId)) {
-          prof.tools.push(toolId);
-        } else if (!isActive && prof.tools.includes(toolId)) {
-          prof.tools = prof.tools.filter(t => t !== toolId);
-        }
-        renderActiveProfileTools(prof.tools);
+      if (!prof) {
+        showArchonToast("Kein Profil ausgewählt – Einstellungen nicht gespeichert.", "error");
+        return;
       }
+      if (!prof.tools) prof.tools = AVAILABLE_SYSTEM_TOOLS.map(t => t.id);
+      if (isActive && !prof.tools.includes(toolId)) {
+        prof.tools.push(toolId);
+      } else if (!isActive && prof.tools.includes(toolId)) {
+        prof.tools = prof.tools.filter(t => t !== toolId);
+      }
+      const saved = await saveProfileChangesDirectly();
+      if (!saved) {
+        showArchonToast("Tool-Einstellungen konnten nicht gespeichert werden. Das Modal bleibt geöffnet.", "error");
+        return;
+      }
+      renderActiveProfileTools(prof.tools);
       closeToolConfigModal();
+      showArchonToast("Tool-Einstellungen gespeichert und im Profil persistiert.", "success");
     }
     async function openSkillDetailModal(skillId) {
       const idEl = document.getElementById("skill-edit-id");
@@ -3997,6 +4028,7 @@ window.openToolConfigModalFromInspector = typeof openToolConfigModalFromInspecto
     let cadreBotScreenFullscreen = false;
     let cadreBotScreenA11yActive = true;
     let cadrePbDRecordingActive = false;
+    let cadrePbDSessionId = "";
     let cadrePbDRecordedSteps = 0;
     let cursorDemoTimer = null;
     let cursorCurrentPos = { x: 50, y: 50 };
@@ -4053,7 +4085,12 @@ window.openToolConfigModalFromInspector = typeof openToolConfigModalFromInspecto
               creator_agent: currentId
             })
           });
+          if (!res.ok) throw new Error("HTTP " + res.status);
           const data = await res.json();
+          if (!data || !(data.status === "recording_started" && data.session_id)) {
+            throw new Error((data && data.message) || "Aufnahme wurde nicht vom Recorder bestätigt.");
+          }
+          cadrePbDSessionId = data.session_id;
           cadrePbDRecordingActive = true;
           cadrePbDRecordedSteps = 0;
 
@@ -4091,8 +4128,10 @@ window.openToolConfigModalFromInspector = typeof openToolConfigModalFromInspecto
             body: JSON.stringify({ skill_slug: skillSlug })
           });
           const data = await res.json();
+          if (!res.ok) throw new Error("HTTP " + res.status);
 
           cadrePbDRecordingActive = false;
+          cadrePbDSessionId = "";
           detachCanvasDemonstrationListeners();
 
           if (btn) {
@@ -4269,23 +4308,61 @@ window.openToolConfigModalFromInspector = typeof openToolConfigModalFromInspecto
       requestAnimationFrame(step);
     }
 
-    function navigateCadreBotScreen() {
+    async function navigateCadreBotScreen() {
       const urlInput = document.getElementById("cadre-botscreen-url");
       const titleEl = document.getElementById("cadre-botscreen-title");
       const url = urlInput ? urlInput.value.trim() : "";
       if (!url) return;
-      if (titleEl) titleEl.innerText = url + " — Sitzung aktiv";
-      fetch("/api/operations/bot-screen/takeover/request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason: "Manuelle Navigation durch Bediener", url: url })
-      }).catch(() => {});
+      try {
+        const res = await fetch("/api/operations/bot-screen/takeover/request", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: "Manuelle Navigation durch Bediener", url: url })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!(res.ok && data.status === "takeover_active")) {
+          throw new Error(data.detail || data.message || ("HTTP " + res.status));
+        }
+        if (titleEl) titleEl.innerText = url + " — Sitzung aktiv";
+      } catch (err) {
+        if (titleEl) titleEl.innerText = "Takeover nicht bestätigt: " + err.message;
+        alert("Sitzung konnte nicht übernommen werden: " + err.message);
+      }
     }
 
-    function refreshCadreBotScreen() {
+    async function refreshCadreBotScreen() {
       const titleEl = document.getElementById("cadre-botscreen-title");
+      const urlInput = document.getElementById("cadre-botscreen-url");
+      const displayEl = document.getElementById("botscreen-display-status");
+      const sessionEl = document.getElementById("botscreen-session-user");
+      const stateEl = document.getElementById("botscreen-session-state");
       if (titleEl) titleEl.classList.add("animate-pulse");
-      setTimeout(() => { if (titleEl) titleEl.classList.remove("animate-pulse"); }, 600);
+      try {
+        const res = await fetch("/api/operations/bot-screen/status", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(5000)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const state = (data && data.state) ? data.state : data;
+        if (!state || state.active !== true) throw new Error("Kein bestätigter Bildschirmzustand");
+        const currentUrl = state.current_url || "";
+        if (titleEl) {
+          titleEl.innerText = currentUrl
+            ? (currentUrl + (state.takeover_requested ? " — Sitzung aktiv" : " — Status bestätigt"))
+            : "Kein Live-Zustand verfügbar";
+        }
+        if (urlInput && currentUrl) urlInput.value = currentUrl;
+        if (displayEl) displayEl.innerText = `${state.display || "unbekannt"} (${state.resolution || "unbekannt"})`;
+        if (sessionEl) sessionEl.innerText = "Agent: " + (state.agent_name || "unbekannt");
+        if (stateEl) stateEl.innerText = state.takeover_requested ? "Takeover aktiv" : "Status bestätigt";
+      } catch (err) {
+        if (titleEl) titleEl.innerText = "Status nicht verfügbar: " + err.message;
+        if (stateEl) stateEl.innerText = "Nicht verbunden";
+        showArchonToast("Bildschirmstatus konnte nicht geladen werden: " + err.message, "error");
+      } finally {
+        setTimeout(() => { if (titleEl) titleEl.classList.remove("animate-pulse"); }, 600);
+      }
     }
 
     function toggleCadreBotScreenFullscreen() {

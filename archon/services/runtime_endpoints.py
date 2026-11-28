@@ -15,6 +15,7 @@ bereitgestellt.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import os
@@ -30,7 +31,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from archon.core.runtime import subscribe_events, unsubscribe_events
+from backend.trace_context import current_span_id as _current_span_id
+from backend.trace_context import current_trace_id as _current_trace_id
 from backend.trace_context import extract_headers as _extract_traceparent
+from backend.trace_context import forced_audit_sampling as _forced_audit_sampling
 from backend.trace_context import response_trace_headers as _response_trace_headers
 from backend.trace_context import start_trace as _start_trace
 
@@ -63,24 +67,75 @@ def _deps() -> RuntimeEndpointsDeps:
     return _DEPS_PROVIDER()
 
 
+_AUDIT_PATH_PREFIXES = (
+    "/api/decisions",
+    "/api/audit",
+    "/api/permission-gates",
+    "/api/hitl",
+)
+
+
+def _is_audit_path(path: str) -> bool:
+    """F5c/D16: HTTP-Chokepoints, an denen Audit/HITL Sampling 1.0 erzwingt."""
+    return str(path or "").startswith(_AUDIT_PATH_PREFIXES)
+
+
+def _record_ingress_root_span(request: Request) -> None:
+    """F5c/D16: persistiert die eingehende Span-ID als echte Root-Zeile.
+
+    Ohne diese Zeile zeigen alle Child-Spans auf eine parentSpanId, die es in
+    ``otel_spans`` nie gibt (Audit D16/HIGH, Befund 1).
+    """
+    tid, sid = _current_trace_id(), _current_span_id()
+    if not tid or not sid:
+        return
+    try:
+        from backend.otel_tracer import tracer
+
+        tracer.record_root_span(
+            tid,
+            sid,
+            name=f"http.{str(request.method).lower()}.{request.url.path}",
+            attributes={
+                "http.method": str(request.method),
+                "http.route": str(request.url.path),
+                "incoming_span": sid,
+            },
+        )
+    except Exception as exc:
+        # Nichts laeuft still ins Leere: Root-Span-Verlust ist sichtbar.
+        logger.warning("[Trace] Root-Span am Ingress fehlgeschlagen: %s", exc)
+
+
 class TraceContextMiddleware(BaseHTTPMiddleware):
     """Audit D16/HIGH: W3C Trace Context an der Systemgrenze (aeusserste Schicht)."""
 
     async def dispatch(self, request: Request, call_next: Callable[..., Any]) -> Any:
-        _start_trace(_extract_traceparent(request.headers))
-        response = await call_next(request)
-        try:
-            from backend.metrics_collector import record_trace_exemplar
+        # F5c/D16: Audit-/HITL-Pfade hart mit Sampling 1.0 — auch bei
+        # eingehendem traceparent "...-00" oder always_off.
+        audit_ctx = (
+            _forced_audit_sampling()
+            if _is_audit_path(request.url.path)
+            else contextlib.nullcontext()
+        )
+        with audit_ctx:
+            _start_trace(_extract_traceparent(request.headers))
+            # SQLite-Write aus der Event-Loop auslagern; to_thread kopiert
+            # den gerade gesetzten Trace-Kontext in den Worker.
+            await asyncio.to_thread(_record_ingress_root_span, request)
+            response = await call_next(request)
+            try:
+                from backend.metrics_collector import record_trace_exemplar
 
-            record_trace_exemplar(
-                "archon_agent_dispatches_total",
-                labels={"route": request.url.path, "status": response.status_code},
-            )
-        except Exception as _exemplar_exc:
-            logger.debug("[Trace] Exemplar nicht aufgezeichnet: %s", _exemplar_exc)
-        for key, value in _response_trace_headers(dict(response.headers)).items():
-            response.headers[key] = value
-        return response
+                record_trace_exemplar(
+                    "archon_agent_dispatches_total",
+                    labels={"route": request.url.path, "status": response.status_code},
+                )
+            except Exception as _exemplar_exc:
+                logger.debug("[Trace] Exemplar nicht aufgezeichnet: %s", _exemplar_exc)
+            for key, value in _response_trace_headers(dict(response.headers)).items():
+                response.headers[key] = value
+            return response
 
 
 def install_cors_middleware(app: FastAPI) -> None:
@@ -317,7 +372,13 @@ async def _cancel_tracked_tasks() -> None:
         if n:
             logger.info("[Shutdown] %s registrierte Task(s) abgebrochen.", n)
     except Exception as exc:
-        logger.debug(f"[Shutdown] TaskRegistry-Hinweis: {exc}")
+        # D07/HIGH: ein fehlgeschlagener Cancel ist kein DEBUG-Hinweis. Das
+        # Pflicht-Event wird geschrieben (Strict-Modus: Exception propagiert),
+        # und die Loop-Flags bleiben gesetzt, damit nichts als "beendet" gilt.
+        detail = f"{type(exc).__name__}: {exc}"
+        logger.error("[Shutdown] TaskRegistry-Cancel fehlgeschlagen: %s", detail)
+        _audit_shutdown_failure("task_cancel_failed", detail)
+        return
     d.reset_loops_started()
 
 

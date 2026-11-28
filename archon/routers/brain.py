@@ -362,8 +362,10 @@ async def api_library_upload(request: Request):
         )
         raw_dir = resolve_raw_docs_dir()
         vault_dir = resolve_vault_path()
-        os.makedirs(raw_dir, exist_ok=True)
-        
+        # D08/MED: Verzeichnis-Anlage ist blockierendes FS-I/O und gehoert
+        # nicht in den Event-Loop (wie der nachfolgende Schreibpfad bereits).
+        await asyncio.to_thread(os.makedirs, raw_dir, exist_ok=True)
+
         form = await request.form()
         uploaded_files = form.getlist("files") or form.getlist("file")
         if not uploaded_files:

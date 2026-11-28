@@ -145,7 +145,7 @@ def api_get_otel_tracing_status():
 
 @router.get("/traces/otel/{trace_or_task_id}")
 def api_get_otel_trace_tree(trace_or_task_id: str):
-    """OpenTelemetry & Langfuse Tracing: Liefert den vollständigen hierarchischen Trace- und Span-Baum."""
+    """Liefert den vollständigen hierarchischen Trace-Baum (children/orphans/root_span_id)."""
     try:
         from backend.otel_tracer import tracer
         tree = tracer.get_trace_tree(trace_or_task_id)

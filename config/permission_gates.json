@@ -1,3 +1,13 @@
 {
-  "gates": []
+  "gates": [],
+  "_schema": {
+    "gate_record_required_fields": [
+      "id",
+      "kind",
+      "requested_by",
+      "decision_task_id",
+      "status"
+    ],
+    "decision_task_id": "Eindeutiger Kanban-Task mit decision-Block. Die Buttons gate:approve/reject:<decision_task_id> rufen POST /api/decisions/decide mit von=executive_decision_architect auf; POST /api/permission-gates/{id}/decide ist nur der interne Decision-Service-Executor."
+  }
 }

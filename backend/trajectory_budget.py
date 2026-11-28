@@ -111,6 +111,7 @@ def init_trajectory_tables(conn: sqlite3.Connection) -> None:
             tokens_used INTEGER NOT NULL DEFAULT 0,
             max_replans INTEGER NOT NULL DEFAULT 2,
             replans_used INTEGER NOT NULL DEFAULT 0,
+            repeat_steps_used INTEGER NOT NULL DEFAULT 0,
             visited_agents TEXT NOT NULL DEFAULT '[]',
             state TEXT NOT NULL DEFAULT 'active',
             last_reason TEXT NOT NULL DEFAULT '',
@@ -125,6 +126,8 @@ def init_trajectory_tables(conn: sqlite3.Connection) -> None:
     cols = {r[1] for r in conn.execute("PRAGMA table_info(trajectory_budgets)").fetchall()}
     if "replans_used" not in cols:
         conn.execute("ALTER TABLE trajectory_budgets ADD COLUMN replans_used INTEGER NOT NULL DEFAULT 0")
+    if "repeat_steps_used" not in cols:
+        conn.execute("ALTER TABLE trajectory_budgets ADD COLUMN repeat_steps_used INTEGER NOT NULL DEFAULT 0")
     if "last_reason" not in cols:
         conn.execute("ALTER TABLE trajectory_budgets ADD COLUMN last_reason TEXT NOT NULL DEFAULT ''")
     # D13-M3: Reservierung vs. tatsaechlicher Verbrauch werden getrennt
@@ -371,6 +374,33 @@ def normalize_trajectory_id(
     return stable_trajectory_id(seed)
 
 
+def server_trajectory_id(
+    root_ticket_id: Optional[str] = None,
+    session_id: Optional[str] = None,
+    task_id: Optional[str] = None,
+) -> str:
+    """B5: einzige serverseitige Trajectory-Ableitung (Ticket/Session/Task).
+
+    Diese Funktion nimmt bewusst KEINE ``trajectory_id`` entgegen — schon gar
+    keine ``traj-*``-Zeichenkette aus einem LLM-Delegationsblock. Die ID wird
+    immer aus dem signierten Root-Ticket, der Session oder der Task-ID neu
+    gebildet; ein frischer Client-Wert kann damit keine Hop-, Zyklus-, Token-
+    oder Replan-Caps zuruecksetzen.
+    """
+    root = str(root_ticket_id or "").strip()
+    if root.startswith("traj-"):
+        # Kein signiertes Ticket — clientseitig minted ID niemals als Root.
+        root = ""
+    base = (
+        root
+        or str(session_id or "").strip()
+        or str(task_id or "").strip()
+        or current_trajectory_root()
+        or UNROOTED_TRAJECTORY_SEED
+    )
+    return stable_trajectory_id(base)
+
+
 def _audit(trajectory_id: str, msg: str, task_id: str = "") -> None:
     logger.warning("[TrajectoryBudget] %s | trajectory=%s ticket=%s", msg, trajectory_id, task_id)
     try:
@@ -527,9 +557,15 @@ def reserve_hop(
             aid and any(v == aid or v.startswith(f"{aid}::") for v in visited)
         )
         repeat_class = allow_repeat or reason_text.startswith(REPEAT_REASON_PREFIXES)
-        # Wiederholungen sind KEINE Delegation: sie werden ausschliesslich ueber
-        # das repeat_budget gedeckelt und belasten nicht max_hops (die SSOT
-        # MAX_DELEGATION_DEPTH=3 gilt fuer echte Agentwechsel).
+        # M04: Repeat-Schritte werden ueber einen TRAJECTORY-weiten Gesamt-Cap
+        # begrenzt (nicht nur pro Reason-Key). Echte Agentwechsel bleiben
+        # separat ueber hops_used/max_hops gedeckelt.
+        hops_used = int(row["hops_used"] or 0)
+        max_hops = int(row["max_hops"])
+        repeat_steps = int(row["repeat_steps_used"] or 0)
+        # Ein Schritt ist der Root-Agent selbst; die restlichen (max_hops-1)
+        # Schritte sind der trajectory-weite Repeat-Total (M04).
+        max_repeat_steps = max(0, max_hops - 1)
         counted_repeat = False
         if is_qualified_visit:
             if not repeat_class:
@@ -549,10 +585,20 @@ def reserve_hop(
                         "agent_id": aid, "reason_key": rkey, "repeat_used": used, "repeat_limit": cap,
                         "trajectory_id": tid, "hops_used": int(blocked.get("hops_used", 0)),
                         "max_hops": int(blocked.get("max_hops", MAX_DELEGATION_DEPTH))}
+            if repeat_steps >= max_repeat_steps:
+                blocked = _block(conn, tid, "REPEAT_STEPS_EXCEEDED")
+                _audit(
+                    tid,
+                    f"REPEAT_STEPS_EXCEEDED ({repeat_steps}/{max_repeat_steps}) via {aid} ({reason_text})",
+                    str(root_ticket_id or ""),
+                )
+                return {"allowed": False, "reason": "DEPTH_EXCEEDED", "detail": "REPEAT_STEPS_EXCEEDED",
+                        "agent_id": aid, "trajectory_id": tid,
+                        "hops_used": int(blocked.get("hops_used", 0)),
+                        "max_hops": int(blocked.get("max_hops", max_hops))}
             _consume_repeat_budget(conn, tid, aid, rkey, used + 1)
+            repeat_steps += 1
             counted_repeat = True
-        hops_used = int(row["hops_used"] or 0)
-        max_hops = int(row["max_hops"])
         if hops_used >= max_hops:
             blocked = _block(conn, tid, "DEPTH_EXCEEDED")
             _audit(tid, f"DEPTH_EXCEEDED ({hops_used}/{max_hops}) via {reason_text}", str(root_ticket_id or ""))
@@ -570,9 +616,9 @@ def reserve_hop(
                     visited.append(marker)
         new_hops = hops_used if counted_repeat else hops_used + 1
         conn.execute(
-            "UPDATE trajectory_budgets SET hops_used = ?, visited_agents = ?, updated_at = ? "
-            "WHERE trajectory_id = ?",
-            (new_hops, json.dumps(visited, ensure_ascii=False), time.time(), tid),
+            "UPDATE trajectory_budgets SET hops_used = ?, repeat_steps_used = ?, "
+            "visited_agents = ?, updated_at = ? WHERE trajectory_id = ?",
+            (new_hops, repeat_steps, json.dumps(visited, ensure_ascii=False), time.time(), tid),
         )
         conn.commit()
         return {"allowed": True, "reason": "ok", "trajectory_id": tid,
@@ -628,6 +674,35 @@ def reserve_replan(
         conn.commit()
         return {"allowed": True, "reason": "ok", "replan_count": used + 1,
                 "max_replans": cap, "trajectory_id": tid}
+
+
+def refund_replan(
+    trajectory_id: str,
+    *,
+    run_id: str = "",
+    db_path: Optional[str] = None,
+) -> Dict[str, Any]:
+    """M02: reservierten Replan-Slot bei invalidem Plan gegenbuchen.
+
+    Kein Zustand wird erfunden: der Zaehler wird nur um 1 gesenkt (minimum 0)
+    und der Refund auditiert. Eine bereits `blocked` Trajectory wird dadurch
+    NICHT reaktiviert.
+    """
+    tid = normalize_trajectory_id(trajectory_id, run_id)
+    with _WRITE_LOCK, _connect(db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute(
+            "UPDATE trajectory_budgets SET replans_used = MAX(0, replans_used - 1), "
+            "updated_at = ? WHERE trajectory_id = ?",
+            (time.time(), tid),
+        )
+        conn.commit()
+        row = conn.execute(
+            "SELECT replans_used FROM trajectory_budgets WHERE trajectory_id = ?", (tid,)
+        ).fetchone()
+    _audit(tid, f"replan_refund:invalid_plan via {run_id}", run_id)
+    return {"refunded": True, "trajectory_id": tid,
+            "replan_count": int(row["replans_used"]) if row else 0}
 
 
 def inherit_replan_count(

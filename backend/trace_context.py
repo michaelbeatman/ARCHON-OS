@@ -43,6 +43,12 @@ _current_tracestate: contextvars.ContextVar[str] = contextvars.ContextVar("archo
 _current_sampled: contextvars.ContextVar[Optional[bool]] = contextvars.ContextVar(
     "archon_sampled", default=None
 )
+# F5c/D16: Audit-/HITL-Pfade gelten hart als gesampelt (1.0). Ein eigener
+# ContextVar markiert den Zwang, damit er auch bei `always_off` und bei
+# eingehendem `...-00` nicht von der normalen Sampling-Politik ueberstimmt wird.
+_audit_forced: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "archon_audit_forced", default=False
+)
 
 
 def new_ids() -> tuple[str, str]:
@@ -112,6 +118,8 @@ def should_sample(force: Optional[bool] = None, *, ignore_parent: bool = False) 
     Audit-/HITL-Pfade rufen ``force_sample_audit()`` bzw. ``should_sample(True)``
     auf und werden damit immer gesampelt (1.0).
     """
+    if _audit_forced.get():
+        return True
     if force is not None:
         return bool(force)
     name = (os.getenv("OTEL_TRACES_SAMPLER") or "parentbased_always_on").strip().lower()
@@ -132,8 +140,30 @@ def should_sample(force: Optional[bool] = None, *, ignore_parent: bool = False) 
 
 def force_sample_audit() -> bool:
     """Audit/HITL: Sampling hart auf 1.0 setzen (auch bei ratio-/off-Konfiguration)."""
+    _audit_forced.set(True)
     _current_sampled.set(True)
     return True
+
+
+def audit_sampling_forced() -> bool:
+    """F5c/D16: gilt in diesem Kontext die harte Audit-Regel (1.0)?"""
+    return bool(_audit_forced.get())
+
+
+@contextlib.contextmanager
+def forced_audit_sampling() -> Iterator[None]:
+    """Chokepoint-Kontext: Sampling 1.0, danach deterministisch restauriert.
+
+    Ohne das Reset wuerde ein Audit-Request den Zwang auf den naechsten
+    Request desselben Task-Kontexts vererben (BaseHTTPMiddleware).
+    """
+    tok_forced = _audit_forced.set(True)
+    tok_sampled = _current_sampled.set(True)
+    try:
+        yield
+    finally:
+        _current_sampled.reset(tok_sampled)
+        _audit_forced.reset(tok_forced)
 
 
 logger = logging.getLogger(__name__)

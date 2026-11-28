@@ -9,12 +9,100 @@
 (function () {
   const OVERLAY_ID = 'archon-auth-gate';
 
+  // F5e/D16: Boundary fürtraceparent/tracestate/X-Trace-Id der produktiven SPA.
+  // Der Inline-Wrapper in index.html lädt vor diesem Skript und ruft die
+  // Helfer erst zum Request-Zeitpunkt ab (daher kein Ladereihenfolge-Konflikt).
+  const TRACE_PARENT_RE = /^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$/i;
+  const TRACE_ID_RE = /^[0-9a-f]{32}$/i;
+  const traceState = { traceparent: '', tracestate: '', traceId: '' };
+
+  function randomHex(bytes) {
+    const parts = [];
+    const webCrypto = (typeof window !== 'undefined' && window.crypto)
+      || (typeof crypto !== 'undefined' ? crypto : null);
+    if (webCrypto && typeof webCrypto.getRandomValues === 'function') {
+      const buf = new Uint8Array(bytes);
+      webCrypto.getRandomValues(buf);
+      for (const value of buf) parts.push(value.toString(16).padStart(2, '0'));
+    } else {
+      for (let i = 0; i < bytes; i++) parts.push(Math.floor(Math.random() * 256).toString(16).padStart(2, '0'));
+    }
+    return parts.join('');
+  }
+
+  function traceIdFrom(tp) {
+    return TRACE_PARENT_RE.test(tp || '') ? String(tp).slice(3, 35) : '';
+  }
+
+  function forkTraceparent() {
+    const tid = traceIdFrom(traceState.traceparent)
+      || (TRACE_ID_RE.test(traceState.traceId) ? String(traceState.traceId).toLowerCase() : '');
+    return tid ? '00-' + tid + '-' + randomHex(8) + '-01' : '';
+  }
+
+  function normalizeHeaders(value) {
+    const out = {};
+    if (!value) return out;
+    if (typeof Headers !== 'undefined' && value instanceof Headers) {
+      value.forEach((v, k) => { out[k] = v; });
+      return out;
+    }
+    if (Array.isArray(value)) {
+      for (const pair of value) out[pair[0]] = pair[1];
+      return out;
+    }
+    for (const key of Object.keys(value)) out[key] = value[key];
+    return out;
+  }
+
+  function hasHeader(headers, name) {
+    const lower = String(name).toLowerCase();
+    return Object.keys(headers).some(k => k.toLowerCase() === lower);
+  }
+
+  function boundaryHeaders(existing) {
+    const out = normalizeHeaders(existing);
+    if (!hasHeader(out, 'traceparent')) {
+      out.traceparent = forkTraceparent() || ('00-' + randomHex(16) + '-' + randomHex(8) + '-01');
+    }
+    if (traceState.tracestate && !hasHeader(out, 'tracestate')) {
+      out.tracestate = traceState.tracestate;
+    }
+    return out;
+  }
+
+  function observeTraceResponse(res) {
+    if (!res || !res.headers || typeof res.headers.get !== 'function') return;
+    const tp = String(res.headers.get('traceparent') || '');
+    if (TRACE_PARENT_RE.test(tp)) {
+      traceState.traceparent = tp;
+      traceState.traceId = traceIdFrom(tp);
+    }
+    const tid = String(res.headers.get('X-Trace-Id') || '').trim();
+    if (TRACE_ID_RE.test(tid)) traceState.traceId = tid.toLowerCase();
+    const ts = String(res.headers.get('tracestate') || '').trim();
+    if (ts) traceState.tracestate = ts.slice(0, 256);
+  }
+
+  window.archonTraceBoundary = {
+    headers: boundaryHeaders,
+    observe: observeTraceResponse,
+    state: traceState
+  };
+
   async function status() {
     try {
       const r = await fetch('/api/auth/status');
-      return await r.json();
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      if (!d || typeof d.auth_enabled !== 'boolean') {
+        throw new Error('INVALID_AUTH_STATUS');
+      }
+      return { auth_enabled: d.auth_enabled, verification_error: null };
     } catch (e) {
-      return { auth_enabled: false };
+      // Fail-closed: ein Netzwerk-/Parse-/HTTP-Fehler darf NIE daraus
+      // schliessen, dass Auth deaktiviert sei (Gate würde sich selbst abschalten).
+      return { auth_enabled: null, verification_error: String((e && e.message) || e) };
     }
   }
 
@@ -82,6 +170,10 @@
 
   async function check() {
     const s = await status();
+    if (s.verification_error) {
+      show('Auth-Modus konnte nicht verifiziert werden: ' + s.verification_error);
+      return;
+    }
     if (!s.auth_enabled) return;
     try {
       const r = await fetch('/api/auth/me');

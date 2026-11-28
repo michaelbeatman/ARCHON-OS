@@ -844,6 +844,24 @@ async def execute_workflow_node_plugin(
             data=body_bytes if method != "GET" else None,
             timeout=float(spec.get("timeout_sec") or 30.0),
         )
+        # H: HTTP 200 ohne Nutzlast ist KEIN Erfolg. Vor jeder Branche
+        # (Binary/JSON) hart fail-closed — sonst entstehen 0-Byte-Dateien oder
+        # ein als "{}" quittierter leerer Body.
+        if int(_status_code) < 200 or int(_status_code) >= 300 or not raw_bytes:
+            reason = "EMPTY_TOOL_RESULT" if not raw_bytes else f"HTTP_{_status_code}"
+            logger.warning(
+                "Node-Plugin %s: Antwort ohne Nutzlast (HTTP %s, %d Bytes)",
+                spec["plugin_id"], _status_code, len(raw_bytes or b""),
+            )
+            return {
+                "status": "error",
+                "error": reason,
+                "error_code": "EMPTY_TOOL_RESULT" if not raw_bytes else reason,
+                "execution": "rejected",
+                "content": "Keine verwertbare Nutzlast vom Plugin-Endpunkt erhalten.",
+                "data": {},
+            }
+
         ctype = str(resp_headers.get("content-type") or "").lower()
 
         # Binaer-Download direkt in Showroom-Medienverzeichnis speichern
@@ -881,7 +899,25 @@ async def execute_workflow_node_plugin(
                 out_payload["image_path"] = out_file
             return out_payload
 
-        data = json.loads(raw_bytes.decode("utf-8", errors="replace")) if raw_bytes else {}
+        try:
+            data = json.loads(raw_bytes.decode("utf-8", errors="replace"))
+        except Exception as exc:
+            logger.warning("Node-Plugin %s: ungültiger JSON-Body: %s", spec["plugin_id"], exc)
+            return {
+                "status": "error",
+                "error": "INVALID_JSON_RESPONSE",
+                "error_code": "INVALID_JSON_RESPONSE",
+                "content": "Plugin-Antwort ist kein gültiges JSON.",
+                "data": {},
+            }
+        if not data:
+            return {
+                "status": "error",
+                "error": "EMPTY_TOOL_RESULT",
+                "error_code": "EMPTY_TOOL_RESULT",
+                "content": "Plugin-Antwort enthält keine Nutzlast.",
+                "data": {},
+            }
         data_dict = data if isinstance(data, dict) else {"raw": data}
 
         # Asynchrones Job-Polling falls poll_endpoint konfiguriert ist
@@ -954,6 +990,17 @@ async def execute_workflow_node_plugin(
                     "content": json.dumps(data_dict, ensure_ascii=False),
                     "data": data_dict,
                 }
+
+        # Letzte Verteidigung: auch nach dem Polling darf kein leeres Dict
+        # als success durchgereicht werden.
+        if not data_dict:
+            return {
+                "status": "error",
+                "error": "EMPTY_TOOL_RESULT",
+                "error_code": "EMPTY_TOOL_RESULT",
+                "content": "Plugin-Antwort enthält keine Nutzlast.",
+                "data": {},
+            }
 
         # H4: externe Antwort darf die Steuerungsfelder des Ergebnisses nicht
         # ueberschreiben (status/content/error/media_path). Alle externen

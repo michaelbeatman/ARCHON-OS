@@ -2112,12 +2112,37 @@ print('Ausführung erfolgreich!')</textarea>
     </main>
   <script src="/static/js/archon_i18n.js?v=2026112202"></script>
   <script src="/static/js/auth_manager.js?v=20261116b"></script>
-  <script src="/static/js/auth_gate.js"></script>
-  <script src="/static/js/chat_engine.js?v=2026112201"></script>
+  <script id="archon-trace-fetch-wrapper">
+  /* F5e/D16: Browser-Grenze — jeder /api/-Fetch trägt ein W3C-traceparent und
+     übernimmt X-Trace-Id/traceparent/tracestate aus der Antwort. Läuft VOR
+     auth_gate.js; die Boundary-Helper werden erst beim Fetch aufgelöst. */
+  (function () {
+    if (window.__archonTraceFetchWrapped) return;
+    window.__archonTraceFetchWrapped = true;
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      const url = typeof input === 'string' ? input : ((input && input.url) || '');
+      let nextInit = init;
+      if (url.indexOf('/api/') !== -1) {
+        const boundary = window.archonTraceBoundary;
+        if (boundary && typeof boundary.headers === 'function') {
+          nextInit = Object.assign({}, init || {}, { headers: boundary.headers(init && init.headers) });
+        }
+      }
+      return nativeFetch(input, nextInit).then(function (res) {
+        const boundary = window.archonTraceBoundary;
+        if (boundary && typeof boundary.observe === 'function') boundary.observe(res);
+        return res;
+      });
+    };
+  })();
+  </script>
+  <script src="/static/js/auth_gate.js?v=2026112803"></script>
+  <script src="/static/js/chat_engine.js?v=2026112803"></script>
   <script src="/static/js/system_settings.js?v=2026112011"></script>
   <script src="/static/js/settings_search.js?v=2026111113"></script>
   <script src="/static/js/system_update_badge.js?v=20261117"></script>
-  <script src="/static/js/agent_profiles.js?v=2026112029"></script>
+  <script src="/static/js/agent_profiles.js?v=2026112801"></script>
   <script src="/static/js/customizer.js?v=2026112018"></script>
   <script src="/static/js/component_design_studio.js?v=2026112031"></script>
   <script src="/static/js/command_palette.js?v=2026111113"></script>
@@ -2143,7 +2168,7 @@ print('Ausführung erfolgreich!')</textarea>
   </script>
   <script src="/static/js/mission_control_cockpit.js?v=2026112303"></script>
   <script src="/static/js/research_lab.js?v=2026112201"></script>
-  <script src="/static/js/operations_kanban.js?v=2026112202"></script>
+  <script src="/static/js/operations_kanban.js?v=2026112801"></script>
   <script src="/static/js/kanban_gantt_graph.js?v=2026112032"></script>
   <script src="/static/js/passkey_hitl.js?v=2026112035"></script>
   <script src="/static/js/sidebar_v2.js?v=2026111901"></script>
@@ -2157,8 +2182,8 @@ print('Ausführung erfolgreich!')</textarea>
   <script src="/static/js/finance_controller.js?v=2026112047"></script>
   <script src="/static/js/treasury_studio.js?v=2026112202" defer></script>
   <script src="/static/js/approval_policies_controller.js?v=2026112010"></script>
-  <script src="/static/js/prompt_studio.js?v=2026111113"></script>
-  <script src="/static/js/wissensbibliothek.js?v=2026111113"></script>
+  <script src="/static/js/prompt_studio.js?v=2026112801"></script>
+  <script src="/static/js/wissensbibliothek.js?v=2026112801"></script>
   <script src="/static/js/skill_markt.js?v=2026112201"></script>
   <script>
     // =========================================================================
@@ -2718,7 +2743,7 @@ print('Ausführung erfolgreich!')</textarea>
         _v2Mount('/static/views/view_app_frame_studio.html?v=2026112202', 'view-app-frame-studio-mount', () => { if (typeof lucide !== 'undefined') lucide.createIcons(); }),
         _v2Mount('/static/views/system_settings_modal.html?v=2026112202', 'system-settings-mount'),
         _v2Mount('/static/views/operations_view.html?v=2026112202', 'view-operations-mount'),
-        _v2Mount('/static/views/agent_profiles_view.html?v=2026112202', 'view-agent-profiles-mount'),
+        _v2Mount('/static/views/agent_profiles_view.html?v=2026112801', 'view-agent-profiles-mount'),
         _v2Mount('/static/views/master_chat_view.html?v=2026112202', 'view-master-chat-mount'),
       ];
       const _deferredSpecs = [
@@ -2732,7 +2757,7 @@ print('Ausführung erfolgreich!')</textarea>
         ['watchdog', '/static/views/watchdog_view.html?v=2026112202', 'view-watchdog-mount', () => { if (typeof lucide !== 'undefined') lucide.createIcons(); if (typeof initWatchdogView === 'function') initWatchdogView(); }],
         ['finance', '/static/views/view_finance.html?v=2026112202', 'view-finance-mount', () => { if (typeof lucide !== 'undefined') lucide.createIcons(); if (typeof initFinanceView === 'function') initFinanceView(); }],
         ['approval-policies', '/static/views/view_approval_policies.html?v=2026112202', 'view-approval-policies-mount', () => { if (typeof lucide !== 'undefined') lucide.createIcons(); if (typeof initApprovalPoliciesView === 'function') initApprovalPoliciesView(); }],
-        ['addresses', '/static/views/view_addresses.html?v=2026112202', 'view-addresses-mount', () => { if (typeof lucide !== 'undefined') lucide.createIcons(); if (typeof initAddressesView === 'function') initAddressesView(); }],
+        ['addresses', '/static/views/view_addresses.html?v=2026112801', 'view-addresses-mount', () => { if (typeof lucide !== 'undefined') lucide.createIcons(); if (typeof initAddressesView === 'function') initAddressesView(); }],
         ['items', '/static/views/view_items.html?v=2026112202', 'view-items-mount', () => { if (typeof lucide !== 'undefined') lucide.createIcons(); if (typeof initItemsView === 'function') initItemsView(); }],
         ['operations-erp', '/static/views/view_operations_erp.html?v=2026112202', 'view-operations-erp-mount', () => { if (typeof lucide !== 'undefined') lucide.createIcons(); if (typeof initOperationsErpView === 'function') initOperationsErpView(); }],
       ];
@@ -13713,8 +13738,8 @@ ${logExcerpt}
 
   <script src="/static/js/corporate_controller.js?v=2026111113"></script>
   <script src="/static/erp_studio.js?v=2026111113"></script>
-  <script src="/static/js/crm_studio.js?v=2026111113"></script>
-  <script src="/static/js/demo_banner.js" defer></script>
+  <script src="/static/js/crm_studio.js?v=2026112801"></script>
+  <script src="/static/js/demo_banner.js?v=2026112801" defer></script>
   <script src="/static/js/onboarding_wizard.js?v=2026111903" defer></script>
   <script src="/static/js/tenant_switcher.js?v=20261116b" defer></script>
   <script src="/static/js/playbooks_studio.js?v=2026112036" defer></script>

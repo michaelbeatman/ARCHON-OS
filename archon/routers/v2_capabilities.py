@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi import Depends as _ArchonDepends
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel, ConfigDict, Field, field_validator  # noqa: E402
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator  # noqa: E402
 
 from archon.routers._rbac import (
     forbid_viewer_writes as _forbid_viewer_writes,
@@ -737,11 +737,23 @@ class WatchdogScoreRequest(BaseModel):
 
 
 class GdprEraseRequest(BaseModel):
-    # 'subject' bewusst ohne min_length: die leere Pruefung bleibt im Backend
-    # und liefert weiterhin die etablierte HTTP 400 mit altem Body-Shape.
+    # User-Entscheidung 3: KEIN tenant_id im Body. Der Mandant kommt aus
+    # der ContextVar am Ingress. Ein client-gesteuerter Fremdmandant ist
+    # eine IDOR — der Validator antwortet 403, statt still zu ignorieren.
     model_config = ConfigDict(extra="ignore")
     subject: str = Field(default="", max_length=300)
-    tenant_id: str = Field(default="default", max_length=120)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _reject_body_tenant(cls, values: Any) -> Any:
+        if isinstance(values, dict):
+            supplied = str(values.get("tenant_id") or "").strip()
+            if supplied:
+                raise HTTPException(
+                    status_code=403,
+                    detail="tenant_id im Body ist nicht zulaessig — Mandant aus dem Request-Kontext.",
+                )
+        return values
 
 
 class TelegramRouteRequest(BaseModel):
@@ -1114,13 +1126,29 @@ def api_v2_watchdog_score(req: WatchdogScoreRequest):
 @router.post("/api/v2/gdpr/erase")
 def api_v2_gdpr_erase(request: Request, req: GdprEraseRequest):
     require_admin_or_503(request)
+    from backend.tenant_context import (
+        get_request_tenant_id,
+        has_request_tenant_context,
+        require_active_tenant_id,
+        tenant_context,
+    )
+    # B1/User-Entscheidung 3: Mandant NUR aus der ContextVar am Ingress.
+    # Body-Felder sind im Modell nicht vorhanden (und werden per 403 abgelehnt).
+    try:
+        tid = (
+            require_active_tenant_id()
+            if has_request_tenant_context() or get_request_tenant_id()
+            else tenant_context.get_active_tenant_id()
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     from backend.tenant_db_registry import gdpr_erase_subject_data
     try:
         return {
             "status": "success",
             **gdpr_erase_subject_data(
                 subject_identifier=req.subject,
-                tenant_id=req.tenant_id,
+                tenant_id=tid,
             ),
         }
     except ValueError as exc:

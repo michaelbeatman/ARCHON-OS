@@ -249,10 +249,17 @@
     name: "archon-litestream-restore-test"
     minute: "0"
     hour: "*/6"
-    job: "cd {{ archon_install_root }} && docker compose -f docker-compose.yml exec -T archon-os python scripts/automated_restore_test.py >> {{ archon_install_root }}/logs/restore_test.log 2>&1"
+    job: >-
+      cd {{ archon_install_root }} && set -a && . ./.env && set +a &&
+      (docker compose -f docker-compose.yml exec -T archon-os python scripts/automated_restore_test.py ||
+      (printf '{"status":"critical","source":"archon-restore-test-cron","reason":"exit_nonzero"}' |
+      curl -fsS --max-time 10 -X POST -H 'Content-Type: application/json' --data-binary @- "$ARCHON_HEARTBEAT_WEBHOOK_URL" || true))
+      >> {{ archon_install_root }}/logs/restore_test.log 2>&1
     user: "{{ archon_user_name }}"
   # W5-C/D10-M3: nicht mehr an Observability gebunden — der 6-h-Restore-Test
   # ist im Default (archon_dr_enabled: true) Teil des 24/7-Betriebs.
+  # F1a: Exit 1 erzeugt jetzt zusaetzlich einen kritischen Webhook-Alarm statt
+  # nur einer Zeile im Cron-Log.
   when:
     - archon_dr_enabled | bool
     - archon_litestream_replica_dir | default('') | length > 0
@@ -261,13 +268,18 @@
   # Restart-Recovery SLA < 15 s und echte WAL-Schreiblast (8x50
   # BEGIN IMMEDIATE) werden alle 6 h gemessen. `--live` ist noetig, damit
   # die SLA ueberhaupt gemessen wird (dry_run = nicht pruefbar). Ein Bruch
-  # lässt die Suite mit Exit 1 fehlschlagen und landet im Cron-Log;
-  # der CI-Gate nutzt denselben Exit-Code.
+  # lässt die Suite mit Exit 1 fehlschlagen; F1a sendet jetzt zusätzlich
+  # einen kritischen Alarm statt nur ins Cron-Log zu schreiben.
   cron:
     name: "archon-chaos-resilience-test"
     minute: "15"
     hour: "*/6"
-    job: "cd {{ archon_install_root }} && docker compose -f docker-compose.yml exec -T archon-os python scripts/chaos_tester.py --live >> {{ archon_install_root }}/logs/chaos_test.log 2>&1"
+    job: >-
+      cd {{ archon_install_root }} && set -a && . ./.env && set +a &&
+      (docker compose -f docker-compose.yml exec -T archon-os python scripts/chaos_tester.py --live ||
+      (printf '{"status":"critical","source":"archon-chaos-test-cron","reason":"sla_or_gate_failed"}' |
+      curl -fsS --max-time 10 -X POST -H 'Content-Type: application/json' --data-binary @- "$ARCHON_HEARTBEAT_WEBHOOK_URL" || true))
+      >> {{ archon_install_root }}/logs/chaos_test.log 2>&1
     user: "{{ archon_user_name }}"
   # W5-C/D10-M3: wie der Restore-Test an DR statt an Monitoring gebunden.
   when: archon_dr_enabled | bool
@@ -276,14 +288,61 @@
   # W5-C: Der In-App-Heartbeat wird aus dem 30-s-Deadlock-Loop geschrieben —
   # haengt dieser, sterben Sender UND Pruefer gleichzeitig. Dieser Cron
   # schreibt den externen Dead-Man-Heartbeat unabhaengig davon alle 5 min.
+  # F1a/HIGH: der Cron prueft zuerst /livez (3 s Timeout). Nur bei HTTP 200
+  # wird status:ok gesendet; bei Stall/crash geht status:critical WITH reason
+  # raus. Empfänger-Contract: status:ok gilt NUR mit source:archon-cron-heartbeat;
+  # In-App-`stale` darf nie durch diesen Cron ueberschrieben werden.
   # Die Webhook-URL bleibt NUR in der .env (nicht in crontab -l sichtbar);
   # Compose erzwingt sie zusaetzlich ueber ${...:?...}.
   cron:
     name: "archon-deadman-heartbeat"
     minute: "*/5"
-    job: "cd {{ archon_install_root }} && set -a && . ./.env && set +a && curl -fsS --max-time 10 -X POST -H 'Content-Type: application/json' -d '{\"status\":\"ok\",\"source\":\"archon-cron-heartbeat\"}' \"$ARCHON_HEARTBEAT_WEBHOOK_URL\" >> {{ archon_install_root }}/logs/heartbeat.log 2>&1"
+    job: >-
+      cd {{ archon_install_root }} && set -a && . ./.env && set +a &&
+      if curl -fsS --max-time 3 127.0.0.1:8501/livez >/dev/null 2>&1;
+      then _ah_status=ok; _ah_reason=livez_ok;
+      else _ah_status=critical; _ah_reason=livez_probe_failed; fi &&
+      curl -fsS --max-time 10 -X POST -H 'Content-Type: application/json'
+      -d "{\"status\":\"$_ah_status\",\"source\":\"archon-cron-heartbeat\",\"reason\":\"$_ah_reason\"}" "$ARCHON_HEARTBEAT_WEBHOOK_URL"
+      >> {{ archon_install_root }}/logs/heartbeat.log 2>&1
     user: "{{ archon_user_name }}"
   when: archon_deadman_enabled | bool
+
+- name: Schedule daily 7d/180d NAS backup (Audit D10)
+  # F1a/MED: `backup_archon.py` existierte, hatte aber KEINEN Schedule. Der
+  # taegliche Job sichert lokal 7 Tage und auf das NAS 180 Tage. Ein Exit 1
+  # (z. B. NAS-Ziel fehlt) alarmiert ueber denselben externen Webhook; der
+  # Pfad kommt aus der Rolle, nie aus der crontab.
+  cron:
+    name: "archon-nas-backup"
+    minute: "17"
+    hour: "3"
+    job: >-
+      cd {{ archon_install_root }} && set -a && . ./.env && set +a &&
+      (ARCHON_NAS_BACKUP_DIR="{{ archon_nas_backup_dir }}" python backup_archon.py
+      --local-days {{ archon_local_backup_days }} --nas-days {{ archon_nas_backup_days }} ||
+      (printf '{"status":"critical","source":"archon-nas-backup-cron","reason":"backup_exit_nonzero"}' |
+      curl -fsS --max-time 10 -X POST -H 'Content-Type: application/json' --data-binary @- "$ARCHON_HEARTBEAT_WEBHOOK_URL" || true))
+      >> {{ archon_install_root }}/logs/nas_backup.log 2>&1
+    user: "{{ archon_user_name }}"
+  when: archon_nas_backup_enabled | bool
+
+- name: Authelia Bootstrap-Gate
+  # F1a/MED: `users_database.yml` enthaelt im Repo bewusst KEINE Argon2id-
+  # Hashes (Secrets gehoeren nicht ins Git). Vor dem gateway-Profil muss ein
+  # Betreiber echte Hashes erzeugen und in der Datei auf dem Zielhost ersetzen:
+  #   docker compose --profile gateway exec -T authelia \
+  #     authelia crypto hash generate argon2 --password '<aus Secret-Store>'
+  # Ohne diesen Schritt bricht der Deploy hier hart ab (fail-closed).
+  assert:
+    that:
+      - "'BOOTSTRAP_REQUIRED' not in lookup('file', archon_install_root ~ '/config/authelia/users_database.yml')"
+    fail_msg: >-
+      Authelia users_database.yml enthält BOOTSTRAP_REQUIRED: echte Argon2id-
+      Hashes müssen vor dem gateway-Profil aus dem Secret-Store erzeugt werden.
+      Keine Dummy-Hashes einchecken.
+  when: archon_gateway_enabled | bool
+  run_once: true
 
 - name: Verify Zero-Egress worker network is inspectable via socket proxy (Audit D10/M8)
   # W5-C: NETWORKS=1 + enge /networks/<name>/json-ACL in haproxy.cfg machen

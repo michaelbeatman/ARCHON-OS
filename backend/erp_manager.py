@@ -28,6 +28,7 @@ import sqlite3
 import uuid
 import xml.etree.ElementTree as ET
 from typing import Any, Dict, List, Optional, Tuple, cast
+from urllib.parse import urlsplit
 from xml.sax.saxutils import escape as _xml_escape
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -68,6 +69,68 @@ def _sanitize_company_id(company_id: Optional[str]) -> str:
         return cid or "default"
 
 
+_POCKETBASE_LOOPBACK_HOSTS = frozenset(
+    {"127.0.0.1", "localhost", "::1", "host.docker.internal"}
+)
+
+
+def _pocketbase_trace_headers(
+    base: Optional[Dict[str, str]] = None,
+) -> Dict[str, str]:
+    """F5e/D16: W3C-Kontext über die PocketBase-Grenze (Serverpfad).
+
+    Die Browser-Injektion in ``frontend/src/lib/pocketbase.ts`` erreicht den
+    Serverpfad nicht. Hier wird ein echter Child-Span im aktiven Trace
+    geöffnet (damit die Kante im OTel-Baum persistiert) und dessen ID in
+    ``traceparent``/``tracestate``/``X-Trace-Id`` injiziert.
+    """
+    from backend.trace_context import child_span, inject_headers
+
+    with child_span() as (trace_id, span_id, _parent_span_id):
+        headers = inject_headers(base, trace_id=trace_id, span_id=span_id)
+    headers["X-Trace-Id"] = trace_id
+    return headers
+
+
+def _persist_pocketbase_trace(conn: sqlite3.Connection, headers: Dict[str, str]) -> None:
+    """Letzten PocketBase-Hop bestandskompatibel in erp_sync_config spiegeln."""
+    tid = str(headers.get("X-Trace-Id") or "")
+    tp = str(headers.get("traceparent") or "")
+    sid = tp[36:52] if len(tp) >= 52 else ""
+    try:
+        cols = {str(r[1]) for r in conn.execute("PRAGMA table_info(erp_sync_config)").fetchall()}
+        for col in ("last_trace_id", "last_span_id"):
+            if col not in cols:
+                conn.execute(f"ALTER TABLE erp_sync_config ADD COLUMN {col} TEXT DEFAULT ''")
+        with conn:
+            conn.execute(
+                "UPDATE erp_sync_config SET last_trace_id = ?, last_span_id = ? WHERE id = 1",
+                (tid, sid),
+            )
+    except Exception as exc:
+        logger.warning("[ERP] PocketBase-Trace-Spiegelung fehlgeschlagen: %s", exc)
+
+
+def pocketbase_allowed_hosts(url: str) -> set[str]:
+    """Harte Allowlist fuer den lokalen PocketBase-Sync (F0/D03-HIGH).
+
+    Der Default ``http://127.0.0.1:8090`` wurde bisher an
+    ``check_public_url_with_ip()`` (public_only=True) uebergeben und damit
+    als Web-Egress blockiert. Explizit konfigurierte lokale Endpunkte werden
+    ueber ``check_target_url_with_ip(allowed=...)`` geprueft; Redirect-Block,
+    IP-Pinning und max_bytes bleiben unveraendert in safe_http_request aktiv.
+    """
+    parts = urlsplit(str(url or "").strip())
+    host = (parts.hostname or "").lower().rstrip(".")
+    if parts.scheme not in ("http", "https") or not host:
+        raise ValueError(f"PocketBase-URL ungueltig: {url!r}")
+    if host not in _POCKETBASE_LOOPBACK_HOSTS:
+        raise ValueError(
+            f"PocketBase-Host {host!r} ist nicht in der lokalen Allowlist — Sync abgebrochen."
+        )
+    return {host}
+
+
 def get_tenant_db_path(company_id: Optional[str] = None) -> str:
     """Autoritative ERP-DB über tenant_context auflösen (kein Split-Brain)."""
     cid = _sanitize_company_id(company_id)
@@ -99,6 +162,82 @@ def get_tenant_db_path(company_id: Optional[str] = None) -> str:
         return path
 
 
+# Statische Basisversion: gueltiges SQL auch fuer Legacy-Kopien ohne
+# updated_at/dunning_level/paid_at. Wird von ensure_gobd_trigger als Fallback
+# und von Source-Inspektionstests verwendet.
+_GOBD_TRIGGER_SQL = """CREATE TRIGGER erp_documents_gobd_no_tamper
+BEFORE UPDATE ON erp_documents
+WHEN OLD.booked_at IS NOT NULL AND (
+    NEW.booked_at IS NOT OLD.booked_at
+    OR NEW.recipient_snapshot_json IS NOT OLD.recipient_snapshot_json
+    OR (OLD.status IN ('booked', 'paid', 'cancelled') AND NEW.status = 'draft')
+    OR NEW.amount_net IS NOT OLD.amount_net
+    OR NEW.tax_amount IS NOT OLD.tax_amount
+    OR NEW.amount_gross IS NOT OLD.amount_gross
+    OR NEW.entity_id IS NOT OLD.entity_id
+    OR NEW.issue_date IS NOT OLD.issue_date
+)
+BEGIN
+    SELECT RAISE(ABORT, 'GoBD: booked document immutable');
+END"""
+
+
+def ensure_gobd_trigger(conn: sqlite3.Connection) -> None:
+    """Einzige GoBD-Trigger-Definition; ersetzt schwaechere Bestandstrigger.
+
+    Neu gegen F0/D03-MED: ``updated_at`` ist ebenfalls geschuetzt. Die sole
+    Ausnahme ist der dokumentierte Mahnpfad: ein fortgeschriebener
+    ``dunning_level`` darf zusammen mit ``updated_at`` geschrieben werden.
+    Alle anderen Updates auf gebuchten Belegen brechen per RAISE(ABORT) ab.
+    """
+    try:
+        cols = {str(r[1]) for r in conn.execute("PRAGMA table_info(erp_documents)").fetchall()}
+    except sqlite3.Error:
+        return
+    core = (
+        "booked_at", "recipient_snapshot_json", "status", "amount_net",
+        "tax_amount", "amount_gross", "entity_id", "issue_date",
+    )
+    if not set(core) <= cols:
+        return
+    enhanced_cols = {"updated_at", "dunning_level", "paid_at"}
+    if not enhanced_cols <= cols:
+        conn.execute("DROP TRIGGER IF EXISTS erp_documents_gobd_no_tamper")
+        conn.execute(_GOBD_TRIGGER_SQL)
+        return
+    conditions = [
+        "NEW.booked_at IS NOT OLD.booked_at",
+        "NEW.recipient_snapshot_json IS NOT OLD.recipient_snapshot_json",
+        "(OLD.status IN ('booked', 'paid', 'cancelled') AND NEW.status = 'draft')",
+        "NEW.amount_net IS NOT OLD.amount_net",
+        "NEW.tax_amount IS NOT OLD.tax_amount",
+        "NEW.amount_gross IS NOT OLD.amount_gross",
+        "NEW.entity_id IS NOT OLD.entity_id",
+        "NEW.issue_date IS NOT OLD.issue_date",
+    ]
+    if "updated_at" in cols:
+        silent_update = [
+            "NEW.updated_at IS NOT OLD.updated_at",
+            "NEW.status IS OLD.status",
+        ]
+        # Nur der Mahnpfad (dunning_level fortschreiben) ist erlaubt.
+        if "dunning_level" in cols:
+            silent_update.append("NEW.dunning_level IS OLD.dunning_level")
+        if "paid_at" in cols:
+            silent_update.append("NEW.paid_at IS OLD.paid_at")
+        conditions.append("(" + " AND ".join(silent_update) + ")")
+    conn.execute("DROP TRIGGER IF EXISTS erp_documents_gobd_no_tamper")
+    conn.execute(
+        "CREATE TRIGGER erp_documents_gobd_no_tamper\n"
+        "BEFORE UPDATE ON erp_documents\n"
+        "WHEN OLD.booked_at IS NOT NULL AND (\n"
+        + "\n    OR ".join(conditions)
+        + "\n)\nBEGIN\n"
+        "    SELECT RAISE(ABORT, 'GoBD: booked document immutable');\n"
+        "END"
+    )
+
+
 class ERPManager:
     """Mandantenfähige CRM- & Mini-ERP-Engine für Archon OS."""
 
@@ -124,6 +263,76 @@ class ERPManager:
             self._initialized_tenants.add(cid)
 
         return conn, cid
+
+    def ensure_gobd_triggers_on_tenant_copies(self, company_id: Optional[str] = None) -> int:
+        """F0/D03-MED: Trigger auf ALLEN physisch vorhandenen ERP-Kopien nachziehen.
+
+        Nur das Verzeichnis des angegebenen Mandanten; keine anderen Tenants,
+        kein Root-Fallback. Bereits vorhandene (schwaechere) Trigger werden
+        ersetzt. Rueckgabe: Anzahl der gehaerteten Dateien.
+        """
+        cid = _sanitize_company_id(company_id)
+        primary = get_tenant_db_path(cid)
+        tenant_dir = os.path.dirname(primary)
+        paths = {os.path.realpath(primary)}
+        for name in ("erp.db", "business.db", "ops.db"):
+            candidate = os.path.join(tenant_dir, name)
+            if os.path.isfile(candidate):
+                paths.add(os.path.realpath(candidate))
+        hardened = 0
+        for path in sorted(paths):
+            if not os.path.isfile(path):
+                continue
+            conn = sqlite3.connect(path, timeout=DB_BUSY_TIMEOUT_MS / 1000.0)
+            try:
+                if not conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='erp_documents'"
+                ).fetchone():
+                    continue
+                with conn:
+                    ensure_gobd_trigger(conn)
+                hardened += 1
+            except sqlite3.Error as exc:
+                logger.error("[GoBD] Trigger auf %s nicht setzbar: %s", path, exc)
+            finally:
+                conn.close()
+        return hardened
+
+    def apply_dunning_status(
+        self,
+        doc_number: str,
+        dunning_level: int,
+        company_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """GoBD-checkter Mahnschreibpfad (statt direkter UPDATE aus dem Dunning-Engine).
+
+        Aenderung ausschliesslich an ``dunning_level`` + ``updated_at``; der
+        Trigger laesst genau diese Kombination auf gebuchten Belegen zu.
+        """
+        level = int(dunning_level)
+        conn, cid = self._get_conn(company_id)
+        try:
+            row = conn.execute(
+                "SELECT id, dunning_level FROM erp_documents WHERE doc_number = ?",
+                (doc_number,),
+            ).fetchone()
+            if row is None:
+                raise ValueError(f"Beleg {doc_number!r} nicht gefunden.")
+            with conn:
+                cur = conn.execute(
+                    """UPDATE erp_documents SET dunning_level = ?,
+                       updated_at = CURRENT_TIMESTAMP
+                       WHERE doc_number = ? AND dunning_level < ?""",
+                    (level, doc_number, level),
+                )
+            return {
+                "doc_number": doc_number,
+                "dunning_level": level,
+                "changed": cur.rowcount > 0,
+                "company_id": cid,
+            }
+        finally:
+            conn.close()
 
     @staticmethod
     def _migrate_pocketbase_unique(conn: sqlite3.Connection) -> None:
@@ -377,35 +586,11 @@ class ERPManager:
                     FOREIGN KEY (entity_id) REFERENCES crm_entities(id)
                 )
             """)
-            # D03/MED (W1-D): GoBD-Unveränderlichkeit als DB-Constraint, nicht
-            # nur als App-Level-Guard in save_document(). Jeder andere
-            # Write-Pfad und direkter SQL-Zugriff muss gebuchte Belege
-            # unverändert lassen. Der alte Trigger schützte nur booked_at und
-            # recipient_snapshot_json — Status- und Betragsänderungen per
-            # direktem UPDATE waren moeglich. Bestehende Trigger muessen
-            # ersetzt werden (CREATE TRIGGER IF NOT EXISTS liesse die alte
-            # Version in Bestands-DBs stehen).
-            conn.execute("DROP TRIGGER IF EXISTS erp_documents_gobd_no_tamper")
-            conn.execute("""
-                CREATE TRIGGER erp_documents_gobd_no_tamper
-                BEFORE UPDATE ON erp_documents
-                WHEN OLD.booked_at IS NOT NULL AND (
-                    NEW.booked_at IS NOT OLD.booked_at
-                    OR NEW.recipient_snapshot_json IS NOT OLD.recipient_snapshot_json
-                    OR (
-                        OLD.status IN ('booked', 'paid', 'cancelled')
-                        AND NEW.status = 'draft'
-                    )
-                    OR NEW.amount_net IS NOT OLD.amount_net
-                    OR NEW.tax_amount IS NOT OLD.tax_amount
-                    OR NEW.amount_gross IS NOT OLD.amount_gross
-                    OR NEW.entity_id IS NOT OLD.entity_id
-                    OR NEW.issue_date IS NOT OLD.issue_date
-                )
-                BEGIN
-                    SELECT RAISE(ABORT, 'GoBD: booked document immutable');
-                END
-            """)
+            # D03/MED (W1-D, F0): GoBD-Unveränderlichkeit als DB-Constraint,
+            # jetzt für JEDE physische ERP-Kopie (siehe
+            # ensure_gobd_triggers_on_tenant_copies). Die Definition liegt in
+            # einer einzigen Funktion, damit Kopien nicht auseinanderlaufen.
+            ensure_gobd_trigger(conn)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_docs_type_status ON erp_documents(doc_type, status);")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_docs_entity ON erp_documents(entity_id);")
 
@@ -470,6 +655,11 @@ class ERPManager:
             count_ent = conn.execute("SELECT COUNT(*) FROM crm_entities").fetchone()[0]
             if count_ent == 0:
                 self._seed_primary_tenant(conn, cid)
+
+        # F0/D03-MED: Bestandskopien (erp.db, business.db, ops.db) desselben
+        # Mandanten bekommen denselben GoBD-Trigger. Kein Zugriff auf andere
+        # Mandantenverzeichnisse.
+        self.ensure_gobd_triggers_on_tenant_copies(cid)
 
     def _next_sequence(self, conn: sqlite3.Connection, seq_key: str) -> int:
         conn.execute(
@@ -1621,6 +1811,15 @@ class ERPManager:
                 booked_at = ex.get("booked_at")
                 if new_status in ("booked", "sent", "paid") and not booked_at:
                     booked_at = now_ts
+                # F0/GoBD: eine No-Op-Wiederholung (gleicher Status, gleiche
+                # Buchungs-/Zahlungszeit) darf nicht nur `updated_at` fortschreiben
+                # — der DB-Trigger wehrt genau diesen stillen Schreibpfad ab.
+                if (
+                    new_status == cur_status
+                    and (paid_at or None) == (ex.get("paid_at") or None)
+                    and (booked_at or None) == (ex.get("booked_at") or None)
+                ):
+                    return cast(Dict[str, Any], self.get_document(doc_id, company_id=cid))
                 with conn:
                     conn.execute(
                         "UPDATE erp_documents SET status = ?, paid_at = ?, booked_at = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
@@ -3247,20 +3446,43 @@ class ERPManager:
                 pb_url = str(cfg["pocketbase_url"]).rstrip("/")
                 coll = str(cfg["collection_name"])
                 url = f"{pb_url}/api/collections/{coll}/records?perPage=500"
+                # F0/D03-HIGH: der lokale PocketBase ist KEIN Web-Egress.
+                # `public_only=True` verwarf die eigene Default-URL und
+                # quittierte dauerhaft 'offline'. Harte Loopback-Allowlist,
+                # Redirect-Block + IP-Pinning bleiben in safe_http_request aktiv.
+                try:
+                    allowed_hosts = pocketbase_allowed_hosts(pb_url)
+                except ValueError as host_exc:
+                    now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                    with conn:
+                        conn.execute(
+                            """UPDATE erp_sync_config
+                               SET last_sync_at = ?, last_sync_status = 'offline',
+                                   last_sync_summary = ? WHERE id = 1""",
+                            (now_str, f"PocketBase-Ziel abgewiesen: {host_exc}"),
+                        )
+                    return {
+                        "success": False,
+                        "status": "offline",
+                        "company_id": cid,
+                        "message": str(host_exc),
+                    }
+                # F5e/D16: Trace-Header + Hop-Span vor dem eigentlichen Hop.
+                pb_trace_headers = _pocketbase_trace_headers({"Accept": "application/json"})
+                _persist_pocketbase_trace(conn, pb_trace_headers)
                 try:
                     # D06-M2: niemals rohes urlopen() — das folgt 3xx automatisch
                     # und könnte eine validierte URL auf IMDS/localhost umlenken.
-                    # safe_http_request blockt Redirects, pinnt die geprüfte IP
-                    # und begrenzt die Antwortgröße.
                     from utils.safe_http import safe_http_request
 
                     status_code, _resp_headers, raw = safe_http_request(
                         url,
                         method="GET",
-                        headers={"Accept": "application/json"},
+                        headers=pb_trace_headers,
                         timeout=4.0,
                         max_bytes=2 * 1024 * 1024,
-                        public_only=True,
+                        public_only=False,
+                        allowed=allowed_hosts,
                     )
                     if status_code != 200:
                         raise RuntimeError(f"HTTP {status_code}")
@@ -3282,6 +3504,8 @@ class ERPManager:
                         "success": False,
                         "status": "offline",
                         "company_id": cid,
+                        "trace_id": pb_trace_headers.get("X-Trace-Id", ""),
+                        "span_id": pb_trace_headers.get("traceparent", "")[36:52],
                         "message": f"Laptop-PocketBase ({pb_url}) nicht erreichbar – Mandanten-DB arbeitet lokal autark."
                     }
 
@@ -3415,6 +3639,8 @@ class ERPManager:
                 "created_entities": created_entities,
                 "synced_contacts": synced_contacts,
                 "synced_messages": synced_messages,
+                "trace_id": pb_trace_headers.get("X-Trace-Id", "") if mock_records is None else "",
+                "span_id": pb_trace_headers.get("traceparent", "")[36:52] if mock_records is None else "",
                 "summary": summary
             }
         finally:

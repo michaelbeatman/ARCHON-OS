@@ -104,6 +104,24 @@ VALID_SCOPES = {
     "admin_full": "Vollzugriff auf alle System-APIs & Konfigurationen"
 }
 
+def _normalize_tenant_id(value: Any) -> str:
+    """F1c/F04-07: einheitliche, serverseitig validierte Mandanten-ID."""
+    tid = str(value or "default").strip()
+    if not tid or len(tid) > 64 or not all(ch.isalnum() or ch in "-_" for ch in tid):
+        raise ValueError("tenant_id ungueltig (nur [A-Za-z0-9_-], 1..64 Zeichen).")
+    return tid
+
+
+def _default_tenant_id() -> str:
+    """F1c/F04-07: Default-Mandant aus dem Kontext, nie aus dem Token."""
+    try:
+        from backend.tenant_context import tenant_context
+
+        return _normalize_tenant_id(tenant_context.get_active_tenant_id() or "default")
+    except Exception:
+        return "default"
+
+
 class ApiKeyManager:
     def __init__(self, db_path: str = DB_FILE):
         self.db_path = db_path
@@ -148,12 +166,19 @@ class ApiKeyManager:
                     rate_limit_rpd INTEGER DEFAULT 5000,
                     created_at TEXT NOT NULL,
                     created_by TEXT NOT NULL,
+                    tenant_id TEXT NOT NULL DEFAULT 'default',
                     last_used_at TEXT,
                     is_active INTEGER DEFAULT 1,
                     revoked_at TEXT,
                     revoked_by TEXT
                 );
             """)
+            # F1c/F04-07: bestehende DBs ohne Mandantenspalte migrieren.
+            cols = {str(r["name"]) for r in conn.execute("PRAGMA table_info(api_keys)").fetchall()}
+            if "tenant_id" not in cols:
+                conn.execute(
+                    "ALTER TABLE api_keys ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'"
+                )
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS api_key_audit_log (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -337,7 +362,8 @@ class ApiKeyManager:
         scopes: List[str],
         rate_limit_rpm: int = 60,
         rate_limit_rpd: int = 5000,
-        created_by: str = "admin"
+        created_by: str = "admin",
+        tenant_id: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         Erstellt einen neuen kryptografischen API-Key.
@@ -359,13 +385,16 @@ class ApiKeyManager:
         key_hash = self._hash_token(raw_token)
         key_id = f"key_{secrets.token_hex(8)}"
         now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        clean_tenant = _normalize_tenant_id(
+            tenant_id if tenant_id is not None else _default_tenant_id()
+        )
 
         with self._get_conn() as conn:
             conn.execute("""
                 INSERT INTO api_keys (
                     key_id, name, key_prefix, key_hash, scopes,
-                    rate_limit_rpm, rate_limit_rpd, created_at, created_by, is_active
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+                    rate_limit_rpm, rate_limit_rpd, created_at, created_by, tenant_id, is_active
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
             """, (
                 key_id,
                 name.strip(),
@@ -375,7 +404,8 @@ class ApiKeyManager:
                 int(rate_limit_rpm),
                 int(rate_limit_rpd),
                 now_iso,
-                created_by
+                created_by,
+                clean_tenant
             ))
 
             audit_details = {
@@ -383,7 +413,8 @@ class ApiKeyManager:
                 "key_prefix": key_prefix,
                 "scopes": cleaned_scopes,
                 "rate_limit_rpm": rate_limit_rpm,
-                "rate_limit_rpd": rate_limit_rpd
+                "rate_limit_rpd": rate_limit_rpd,
+                "tenant_id": clean_tenant
             }
             self._log_audit(key_id, "KEY_CREATED", audit_details, created_by=created_by, conn=conn, emit_global=False)
             conn.commit()
@@ -401,6 +432,7 @@ class ApiKeyManager:
             "rate_limit_rpd": rate_limit_rpd,
             "created_at": now_iso,
             "created_by": created_by,
+            "tenant_id": clean_tenant,
             # F-031: Audit-Fehler im Aktions-Result sichtbar.
             **global_audit,
         }
@@ -425,7 +457,7 @@ class ApiKeyManager:
 
         with self._get_conn() as conn:
             row = conn.execute("""
-                SELECT key_id, name, scopes, rate_limit_rpm, rate_limit_rpd, created_at, is_active
+                SELECT key_id, name, scopes, rate_limit_rpm, rate_limit_rpd, created_at, is_active, tenant_id
                 FROM api_keys WHERE key_id = ?
             """, (key_id,)).fetchone()
             if row is None or not row["is_active"]:
@@ -451,6 +483,7 @@ class ApiKeyManager:
                 "token_masked": mask_secret(raw_token),
                 "rotated_at": now_iso,
                 "rotated_by": rotated_by,
+                "tenant_id": str(row["tenant_id"] or "default"),
             }
             self._log_audit(
                 key_id, "KEY_ROTATED", audit_details,
@@ -474,6 +507,7 @@ class ApiKeyManager:
             "created_at": row["created_at"],
             "rotated_at": now_iso,
             "rotated_by": rotated_by,
+            "tenant_id": str(row["tenant_id"] or "default"),
             **global_audit,
         }
 
@@ -482,7 +516,7 @@ class ApiKeyManager:
         with self._get_conn() as conn:
             rows = conn.execute("""
                 SELECT key_id, name, key_prefix, scopes, rate_limit_rpm, rate_limit_rpd,
-                       created_at, created_by, last_used_at, is_active, revoked_at, revoked_by
+                       created_at, created_by, last_used_at, is_active, revoked_at, revoked_by, tenant_id
                 FROM api_keys
                 ORDER BY created_at DESC
             """).fetchall()
@@ -507,7 +541,8 @@ class ApiKeyManager:
                     "last_used_at": r["last_used_at"],
                     "is_active": bool(r["is_active"]),
                     "revoked_at": r["revoked_at"],
-                    "revoked_by": r["revoked_by"]
+                    "revoked_by": r["revoked_by"],
+                    "tenant_id": str(r["tenant_id"] or "default"),
                 })
             return result
 
@@ -524,7 +559,13 @@ class ApiKeyManager:
             if cur.rowcount == 0:
                 return False
 
-            rev_details = {"revoked_at": now_iso, "revoked_by": revoked_by}
+            tenant_row = conn.execute(
+                "SELECT tenant_id FROM api_keys WHERE key_id = ?", (key_id,)
+            ).fetchone()
+            rev_details = {
+                "revoked_at": now_iso, "revoked_by": revoked_by,
+                "tenant_id": str((tenant_row["tenant_id"] if tenant_row else "") or "default"),
+            }
             self._log_audit(key_id, "KEY_REVOKED", rev_details, created_by=revoked_by, conn=conn, emit_global=False)
             conn.commit()
         global_audit = self._emit_global_audit(key_id, "KEY_REVOKED", rev_details, revoked_by)
@@ -539,7 +580,13 @@ class ApiKeyManager:
             if cur.rowcount == 0:
                 return False
 
-            del_details = {"deleted_by": deleted_by}
+            tenant_row = conn.execute(
+                "SELECT tenant_id FROM api_keys WHERE key_id = ?", (key_id,)
+            ).fetchone()
+            del_details = {
+                "deleted_by": deleted_by,
+                "tenant_id": str((tenant_row["tenant_id"] if tenant_row else "") or "default"),
+            }
             self._log_audit(key_id, "KEY_DELETED", del_details, created_by=deleted_by, conn=conn, emit_global=False)
             conn.commit()
         global_audit = self._emit_global_audit(key_id, "KEY_DELETED", del_details, deleted_by)
@@ -547,7 +594,12 @@ class ApiKeyManager:
         _raise_if_audit_failed(global_audit, "api_key_delete")
         return True
 
-    def validate_and_consume(self, raw_token: str, required_scope: Optional[str] = None) -> Tuple[bool, Optional[Dict[str, Any]], str]:
+    def validate_and_consume(
+        self,
+        raw_token: str,
+        required_scope: Optional[str] = None,
+        expected_tenant: Optional[str] = None,
+    ) -> Tuple[bool, Optional[Dict[str, Any]], str]:
         """
         Validiert einen einkommenden API-Key gegen Hash, Scopes und Sliding-Window Rate-Limits.
         Rueckgabe: (is_valid: bool, key_info: dict, error_msg: str)
@@ -560,7 +612,7 @@ class ApiKeyManager:
             # D04/H-04-2: KEIN Legacy-Hash-Pfad mehr. Keys unter dem alten,
             # öffentlich bekannten Salt sind kompromittiert und werden abgelehnt.
             row = conn.execute("""
-                SELECT key_id, name, scopes, rate_limit_rpm, rate_limit_rpd, is_active
+                SELECT key_id, name, scopes, rate_limit_rpm, rate_limit_rpd, is_active, tenant_id
                 FROM api_keys
                 WHERE key_hash = ?
             """, (key_hash,)).fetchone()
@@ -570,6 +622,18 @@ class ApiKeyManager:
 
             if not row["is_active"]:
                 return False, None, "API-Key wurde widerrufen (inaktiv)."
+
+            # F1c/F04-07: der Key gilt nur im ausstellenden Mandanten.
+            # Ohne erwarteten Mandanten gilt der migrationsfaellige Default;
+            # der MCP-Pfad reicht den Header-Mandanten immer explizit durch.
+            try:
+                want_tenant = _normalize_tenant_id(
+                    expected_tenant if expected_tenant is not None else _default_tenant_id()
+                )
+            except ValueError as exc:
+                return False, None, str(exc)
+            if str(row["tenant_id"] or "default").strip().lower() != want_tenant.lower():
+                return False, None, "tenant_mismatch: API-Key gehoert zu einem anderen Mandanten."
 
             key_id = row["key_id"]
             rpm = row["rate_limit_rpm"] or 0
@@ -618,7 +682,8 @@ class ApiKeyManager:
                 "name": row["name"],
                 "scopes": scopes,
                 "rate_limit_rpm": rpm,
-                "rate_limit_rpd": rpd
+                "rate_limit_rpd": rpd,
+                "tenant_id": str(row["tenant_id"] or "default"),
             }, "OK"
 
     def get_audit_trail(self, limit: int = 50) -> List[Dict[str, Any]]:

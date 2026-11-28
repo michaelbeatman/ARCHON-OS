@@ -888,17 +888,29 @@
         alert("Netzwerkfehler: " + err.message);
       }
     }
+    let modelsListSource = "live";
     async function deployAllApiKeysToProfiles() {
       try {
-        const res = await fetch("/api/llm-providers/save-key", {
+        const res = await fetch("/api/llm-providers/deploy", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ env_name: "DEPLOY_TRIGGER", key_value: "1" })
+          headers: { "Content-Type": "application/json" }
         });
-        alert("API-Keys wurden erfolgreich über alle isolierten Hermes-Profile synchronisiert.");
+        const data = await res.json().catch(() => ({}));
+        if (!(res.ok && data.status === "ok")) {
+          throw new Error(data.message || ("HTTP " + res.status));
+        }
+        if (typeof showNotification === "function") {
+          showNotification("Key-Verteilung", data.message || "Keys auf isolierte Profile verteilt.", "success");
+        } else {
+          alert(data.message || "Keys auf isolierte Profile verteilt.");
+        }
         loadLLMProvidersSettings();
       } catch (err) {
-        alert("Fehler bei der Synchronisation: " + err.message);
+        if (typeof showNotification === "function") {
+          showNotification("Key-Verteilung fehlgeschlagen", err.message, "error");
+        } else {
+          alert("Fehler bei der Synchronisation: " + err.message);
+        }
       }
     }
     async function testOmniRouteConnection() {
@@ -963,9 +975,12 @@
           roleOptions += `<option value="${r.id}" ${sel}>${r.name}</option>`;
         });
         let modelOptions = "";
+        const modelStaleHint = (modelsListSource === "static_fallback" || modelsListSource === "http_error")
+          ? " (möglicherweise veraltet)"
+          : "";
         modelsList.forEach(m => {
           const sel = service.model === m ? "selected" : "";
-          modelOptions += `<option value="${m}" ${sel}>${m}</option>`;
+          modelOptions += `<option value="${m}" ${sel}>${m}${modelStaleHint}</option>`;
         });
         const _escSvc = typeof escapeHtml === "function"
           ? escapeHtml
@@ -1577,11 +1592,19 @@
       }
       
       try {
-        await fetch("/api/roles", {
+        const res = await fetch("/api/roles", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(roles)
         });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const saved = await res.json();
+        if (!saved || saved.status !== "success") throw new Error("Schreibvorgang nicht bestätigt");
+        const checkRes = await fetch("/api/roles");
+        if (!checkRes.ok) throw new Error("HTTP " + checkRes.status + " beim Gegenlesen");
+        const persisted = await checkRes.json();
+        const verified = Array.isArray(persisted) && persisted.some(r => r.name === name && r.prompt === prompt);
+        if (!verified) throw new Error("Rolle nicht im Serverbestand gefunden");
         alert("Rolle erfolgreich gespeichert!");
         populateSettingsRoleDropdown();
         renderAgentsSidebar();
@@ -1717,11 +1740,20 @@
       categorizedFrameworksData[catSelect][nameInput] = instInput;
       currentEditingFrameworkName = nameInput;
       try {
-        await fetch("/api/boardroom/frameworks", {
+        const res = await fetch("/api/boardroom/frameworks", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(categorizedFrameworksData)
         });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const saved = await res.json();
+        if (!saved || saved.status !== "success") throw new Error("Schreibvorgang nicht bestätigt");
+        const checkRes = await fetch("/api/boardroom/frameworks");
+        if (!checkRes.ok) throw new Error("HTTP " + checkRes.status + " beim Gegenlesen");
+        const persisted = await checkRes.json();
+        const stored = persisted && persisted[catSelect] ? persisted[catSelect][nameInput] : null;
+        const storedText = typeof stored === "string" ? stored : (stored && stored.system_instruction) || "";
+        if (storedText !== instInput) throw new Error("Framework nicht im Serverbestand gefunden");
         alert("Methodik-Framework erfolgreich gespeichert!");
         populateSettingsFrameworkDropdown();
         loadBoardroomFrameworks();
@@ -1730,9 +1762,19 @@
       }
     }
     async function resetFrameworksToDefault() {
-      if (confirm("Möchtest du alle Methodik-Frameworks auf die 23 Basis-Standards zurücksetzen?")) {
+      if (confirm("Möchtest du alle Methodik-Frameworks auf die Werkseinstellungen zurücksetzen?")) {
         try {
-          await fetch("/api/boardroom/frameworks/reset", { method: "POST" });
+          const res = await fetch("/api/boardroom/frameworks/reset", { method: "POST" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const saved = await res.json();
+          if (!saved || saved.status !== "success") throw new Error("Zurücksetzen nicht bestätigt");
+          const checkRes = await fetch("/api/boardroom/frameworks");
+          if (!checkRes.ok) throw new Error("HTTP " + checkRes.status + " beim Gegenlesen");
+          const persisted = await checkRes.json();
+          const count = Object.values(persisted || {}).reduce(
+            (total, group) => total + Object.keys(group || {}).length, 0
+          );
+          if (count === 0) throw new Error("Keine Basis-Frameworks im Serverbestand");
           await loadFrameworksFromServer();
           currentEditingFrameworkName = "";
           populateSettingsFrameworkDropdown();
@@ -1741,7 +1783,7 @@
             loadFrameworkIntoSettingsEditor(select.options[0].value);
           }
           loadBoardroomFrameworks();
-          alert("Erfolgreich auf alle 23 Basis-Frameworks zurückgesetzt.");
+          alert("Erfolgreich auf alle " + count + " Basis-Frameworks zurückgesetzt.");
         } catch (e) {
           alert("Fehler beim Zurücksetzen: " + e);
         }
@@ -1751,13 +1793,21 @@
       try {
         const res = await fetch("/api/v1/models");
         if (res.ok) {
-          modelsList = await res.json();
+          const payload = await res.json();
+          modelsList = Array.isArray(payload)
+            ? payload
+            : (Array.isArray(payload && payload.models) ? payload.models : []);
+          modelsListSource = (!Array.isArray(payload) && payload && payload.source) ? payload.source : "live";
+        } else {
+          modelsListSource = "http_error";
         }
       } catch (e) {
         console.error("Failed to load models from server:", e);
+        modelsListSource = "http_error";
       }
       if (!modelsList || modelsList.length === 0) {
         modelsList = ["free-forever", "gpt-4o", "gpt-4o-mini", "claude-3-5-sonnet", "deepseek-r1", "hermes-3", "llama-3.3-70b"];
+        modelsListSource = "static_fallback";
       }
     }
     async function loadKanbanFromServer() {

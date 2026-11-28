@@ -202,19 +202,42 @@ class ProviderModelList(list):
     ob die Liste live verifiziert oder nur ein statischer Fallback ist.
     """
 
-    def __init__(self, iterable=(), *, source: str, verified_at, status: str):
+    def __init__(self, iterable=(), *, source: str, verified_at, status: str, note: str = ""):
         super().__init__(iterable)
         self.source = source
         self.verified_at = verified_at
         self.status = status
+        self.note = note
+
+
+def _static_model_list(models: Any) -> "ProviderModelList":
+    """HIGH: statische Kataloge NIE als `live`/`ok` ausgeben.
+
+    `source="static_fallback"` ist der von der API-Fassade (tabu für diese
+    Welle) ausgewertete Wert; `note` liefert den sichtbaren Hinweis
+    „möglicherweise veraltet“ für Clients, die Provenienz direkt lesen.
+    """
+    return ProviderModelList(
+        models,
+        source="static_fallback",
+        verified_at=None,
+        status="degraded",
+        note="Statischer Modellkatalog — möglicherweise veraltet, kein Live-Nachweis.",
+    )
 
 
 def model_list_provenance(models: Any) -> Dict[str, Any]:
-    """Kennzeichnet eine Modellliste als `live` oder `static_fallback`/`degraded`."""
+    """Kennzeichnet eine Modellliste als `live` oder statisch/`degraded`.
+
+    Ein nacktes `list`-Objekt (Legacy-Pfad) ist niemals ein Live-Nachweis:
+    der Default ist fail-closed `static_fallback`/`degraded` statt `live`/`ok`.
+    """
     return {
-        "source": getattr(models, "source", "live"),
+        "source": getattr(models, "source", "static_fallback"),
         "verified_at": getattr(models, "verified_at", None),
-        "status": getattr(models, "status", "ok"),
+        "status": getattr(models, "status", "degraded"),
+        "note": getattr(models, "note", "")
+        or "Statischer Modellkatalog — möglicherweise veraltet, kein Live-Nachweis.",
     }
 
 
@@ -272,6 +295,7 @@ def _list_provider_models_uncached(norm_pid: str) -> List[str]:
                                 source="live",
                                 verified_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
                                 status="ok",
+                                note="Live verifiziert über /v1/models.",
                             )
             except Exception as exc:
                 print(f"[APIProvider] Modell-Listen-Provider nicht erreichbar, nutze Fallback-Liste: {exc}", file=sys.stderr)
@@ -348,9 +372,11 @@ def _list_provider_models_uncached(norm_pid: str) -> List[str]:
         extras = popular_extras.get("openrouter", [])
         top_list = [m for m in extras if m in combined_set]
         remainder = sorted(list(combined_set - set(top_list)))
-        return top_list + remainder
+        # HIGH: auch OpenRouter ohne Live-Call ist ein statischer Katalog —
+        # niemals `source=live`/`status=ok` etikettieren.
+        return _static_model_list(top_list + remainder)
 
-    return sorted(list(combined_set))
+    return _static_model_list(sorted(combined_set))
 
 
 def provider_env_vars(pid: str) -> List[str]:

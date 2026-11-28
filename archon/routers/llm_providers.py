@@ -1,9 +1,13 @@
 """LLM-Provider-Verwaltung (Auswahl, Keys, Preise, Privacy-Routing)."""
 
 import datetime
+import ipaddress
+import json
 import os
 import re
-from typing import Any, Dict, List, Optional
+import time
+from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi import Depends as _ArchonDepends
@@ -19,6 +23,7 @@ from archon.routers._rbac import (
     require_session_actor,
 )
 from backend.credential_masking import mask_secret
+from utils.safe_http import safe_http_request
 from backend.llm_prices import (
     _get_llm_prices_impl,
     get_llm_prices,
@@ -480,6 +485,45 @@ def save_llm_provider_key(request: Request, req: LLMProviderSaveKeyRequest):
         return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
 
 
+@router.post("/api/llm-providers/deploy")
+def deploy_all_provider_keys(request: Request):
+    """F4a/F01: echte Verteilung des Key-Bestands auf alle isolierten Profile.
+
+    Kein Dummy-Trigger: ``api_provider.deploy_keys()`` liest den tatsächlichen
+    Key-Bestand via ``collect_keys()`` und schreibt ihn in zentrale .env sowie
+    jede Profil-.env. Erfolg wird ausschließlich aus dem Recorder-Status
+    abgeleitet; jeder andere Status wird als HTTP-Fehler zurückgegeben.
+    """
+    require_admin_or_503(request)  # RBAC: Admin-Sache wie save-key
+    try:
+        import api_provider
+
+        deploy_res = api_provider.deploy_keys(dry_run=False)
+        if deploy_res.get("status") != "ok":
+            logger.warning(
+                f"[llm-providers] deploy: Verteilung meldet '{deploy_res.get('status')}'"
+            )
+            return JSONResponse(
+                status_code=502,
+                content={
+                    "status": "error",
+                    "message": deploy_res.get("text") or "Key-Verteilung fehlgeschlagen.",
+                    "deploy": deploy_res,
+                },
+            )
+        return {
+            "status": "ok",
+            "message": (
+                f"{len(deploy_res.get('keys_found') or [])} Keys auf "
+                f"{deploy_res.get('targets')} Ziele verteilt."
+            ),
+            "deploy": deploy_res,
+        }
+    except Exception as e:
+        logger.error(f"[llm-providers] deploy error: {e}", exc_info=True)
+        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+
+
 @router.get("/api/provider-keys")
 def api_list_provider_keys(request: Request):
     """Maskierte Uebersicht ausgehender Provider-Keys (nie Klartext oder Hashes)."""
@@ -700,6 +744,46 @@ def api_save_privacy_routing(request: Request, payload: PrivacyRoutingRequest):
         return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
 
 
+# D06-07: der lokale Test-Connection-Pfad darf niemals Link-Local/IMDS
+# oder einen client-kontrollierten Port treffen. Der Probe-Hop läuft über
+# den SSRF-geschützten Client (IP-Pinning + hartes Redirect-Block).
+_ALLOWED_LOCAL_LLM_HOSTS = frozenset({
+    "127.0.0.1", "::1", "host.docker.internal",
+})
+_ALLOWED_LOCAL_LLM_PORTS = frozenset({11434, 1234, 8000, 8080, 5000})
+
+
+def _validate_local_connection_url(url: str) -> Tuple[str, int, str]:
+    parsed = urlparse((url or "").strip())
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError("nur http/https erlaubt")
+    if parsed.username or parsed.password:
+        raise ValueError("Zugangsdaten in der URL sind nicht erlaubt")
+    host = (parsed.hostname or "").lower().rstrip(".")
+    if not host:
+        raise ValueError("URL ohne Host")
+    if host == "localhost":
+        host = "127.0.0.1"
+    try:
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    except ValueError as exc:
+        raise ValueError(f"ungueltiger Port: {exc}") from exc
+    if host not in _ALLOWED_LOCAL_LLM_HOSTS:
+        raise ValueError("Host nicht in der Lokal-LLM-Allowlist")
+    try:
+        addr = ipaddress.ip_address(host)
+    except ValueError:
+        addr = None
+    if addr is not None and not addr.is_loopback:
+        raise ValueError("nur Loopback-Adressen sind erlaubt")
+    if port not in _ALLOWED_LOCAL_LLM_PORTS:
+        raise ValueError("Port nicht in der erlaubten Lokal-LLM-Portliste")
+    base = f"{parsed.scheme}://{host}:{port}"
+    path = parsed.path.rstrip("/")
+    suffix = "/models" if path.endswith("/v1") else "/v1/models"
+    return host, port, f"{base}{suffix}"
+
+
 @router.post("/api/llm-providers/test-connection")
 def api_test_provider_connection(request: Request, payload: ProviderConnectionTestRequest):
     """Testet die Live-Verbindung zu einem lokalen LLM oder Mistral AI (t-c4489c)."""
@@ -708,6 +792,39 @@ def api_test_provider_connection(request: Request, payload: ProviderConnectionTe
         # Direkte Python-Aufrufer/interne Automaten senden ein Dict; Pydantic
         # v2 validiert es hier nach (kein AttributeError/500 mehr).
         payload = ProviderConnectionTestRequest(**payload)
+    if (payload.provider or "").strip().lower() == "local":
+        try:
+            host, port, models_url = _validate_local_connection_url(payload.url)
+        except ValueError as exc:
+            return {"status": "ok", "result": {
+                "available": False, "latency_ms": 0, "models": [],
+                "error": f"SSRF_BLOCKED: {exc}", "error_code": "SSRF_BLOCKED",
+            }}
+        started = time.time()
+        try:
+            _status, _headers, raw = safe_http_request(
+                models_url,
+                allowed=[f"{host}:{port}"],
+                timeout=1.0,
+                max_bytes=1024 * 1024,
+                headers={"User-Agent": "ArchonOS/2026"},
+            )
+            data = json.loads(raw.decode("utf-8", errors="ignore"))
+            entries = data.get("data") if isinstance(data, dict) else None
+            models = [
+                str(m.get("id") or m.get("name") or "").strip()
+                for m in entries if isinstance(m, dict)
+            ] if isinstance(entries, list) else []
+            models = [m for m in models if m][:10]
+            if not models:
+                raise ValueError("keine Modelle in data[]")
+            res = {"available": True, "latency_ms": max(1, int((time.time() - started) * 1000)),
+                   "models": models, "error": None, "error_code": None}
+        except Exception as exc:
+            res = {"available": False, "latency_ms": 0, "models": [],
+                   "error": f"LOCAL_MODEL_UNVERIFIED: {exc}",
+                   "error_code": "LOCAL_MODEL_UNVERIFIED"}
+        return {"status": "ok", "result": res}
     try:
         from backend.privacy_router import test_endpoint_sync
         res = test_endpoint_sync(

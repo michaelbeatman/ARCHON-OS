@@ -299,7 +299,8 @@
       "passkey_devices_label": "Registered Passkeys",
       "passkey_test_btn": "Test",
       "passkey_add_btn": "+ Register Passkey",
-      "passkey_none": "No passkey registered yet."
+      "passkey_none": "No passkey registered yet.",
+      "change_own_pw_btn": "Wachtwoord wijzigen"
     },
     "routing": {
       "active_label": "actief",
@@ -2495,7 +2496,9 @@
       "placeholder_weise_den_agenten_an_z_b_pruef": "Geef de agent instructies... (bv. 'Controleer alle 12 sollicitaties, filter op Senior Coder en vat ze samen')",
       "placeholder_vorlagen_durchsuchen": "Sjablonen doorzoeken...",
       "placeholder_skills_durchsuchen": "Skills doorzoeken...",
-      "placeholder_architektur_coding_review": "Architectuur, Coding, Review"
+      "placeholder_architektur_coding_review": "Architectuur, Coding, Review",
+      "haftung_dialog_bestaetigungstext_label": "Bevestigingstekst:",
+      "haftung_dialog_pflicht_badge": "Verplicht"
     },
     "log_stream": {
       "title_help": "Hulp bij telemetrie & logs",

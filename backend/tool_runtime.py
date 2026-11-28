@@ -23,26 +23,43 @@ from backend.delegation_isolation import mark_session_tainted_on_tool_read
 logger = logging.getLogger("archon.tool_runtime")
 
 
+def _tool_trace_context(
+    trace_id: str = "", span_id: str = "",
+) -> tuple[str, str]:
+    """F5e/D16: expliziten Parent-Span-Handoff vor aktiven ContextVars lesen.
+
+    Ein Hintergrundpfad (DAG-Runner, ``asyncio.to_thread``/``create_task``)
+    verliert die ContextVars; ohne diese Parameter würde der Tool-Span still
+    verworfen. Der Aufrufer kann trace_id/span_id des Run-Roots explizit
+    reichen. Ohne Parameter bleibt das alte Verhalten (aktiver Kontext).
+    """
+    from backend.trace_context import current_span_id, current_trace_id
+
+    return (
+        str(trace_id or current_trace_id() or "").strip(),
+        str(span_id or current_span_id() or "").strip(),
+    )
+
+
 def _record_tool_span(
     tool_name: str,
     *,
     status: str = "OK",
     agent_id: str = "",
     attributes: Optional[Dict[str, Any]] = None,
+    trace_id: str = "",
+    span_id: str = "",
 ) -> None:
     """D16/MED: Tool-Calls als eigene Spans im OTel-Baum sichtbar machen.
 
-    Ohne aktiven Trace wird bewusst kein Span erfunden. Fehler beim
-    Schreiben werden ueber die zentrale trace_context-Fehlerzaehlung
-    sichtbar, nie still verschluckt.
+    Ohne aktiven Trace und ohne expliziten Handoff wird bewusst kein Span
+    erfunden. Fehler beim Schreiben werden ueber die zentrale
+    trace_context-Fehlerzaehlung sichtbar, nie still verschluckt.
     """
     try:
-        from backend.trace_context import current_span_id, current_trace_id
-
-        tid = str(current_trace_id() or "")
+        tid, sid = _tool_trace_context(trace_id=trace_id, span_id=span_id)
         if not tid:
             return
-        sid = str(current_span_id() or "")
         from backend.otel_tracer import tracer
 
         tracer.record_span(
@@ -312,8 +329,12 @@ def _guard_result_verdict(tool_name: str, result: Any) -> Dict[str, Any]:
                     guard_errors.append("EMPTY_TOOL_RESULT_FIELD")
                 return {k: _walk(val, depth + 1, f"{path}.{k}") for k, val in v.items()}
             if isinstance(v, (list, tuple)):
-                # Eine leere Liste heisst "keine Treffer" und ist kein
-                # leeres Tool-Ergebnis (der Ingest-Pfad meldet Ausfaelle selbst).
+                # D12/MED: eine leere Liste ist nur dann "keine Treffer", wenn
+                # das Feld KEIN primärer Ergebnisträger ist. `result: []`,
+                # `data: []`, `payload: []` usw. sind leere Tool-Ergebnisse.
+                if not v and _is_empty_relevant_leaf(path):
+                    empty_fields.append(path)
+                    guard_errors.append("EMPTY_TOOL_RESULT_FIELD")
                 return [_walk(x, depth + 1, f"{path}[{i}]") for i, x in enumerate(v)]
             # Zahlen (inkl. 0) und Booleans sind nur als Gesamtergebnis leer
             # (siehe `is_empty_tool_result(result)` am Funktionsanfang).

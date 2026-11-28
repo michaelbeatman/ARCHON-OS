@@ -295,7 +295,8 @@ class _ReplanRequest(BaseModel):
     run_id: str = Field(min_length=1)
     reason: str = Field(min_length=1)
     new_dag_def: Dict[str, Any] = Field(default_factory=dict)
-    trajectory_id: str = ""
+    # H03: bewusst KEIN trajectory_id im Body — die ID kommt serverseitig
+    # aus old_dag[root_ticket_id]/run_id (Cap deckelt pro Ticket).
 
 
 @router.post("/api/execution/dag/replan")
@@ -307,7 +308,6 @@ def api_request_dag_replan(request: Request, body: _ReplanRequest):
         run_id=body.run_id,
         new_dag_def=body.new_dag_def or {},
         reason=body.reason,
-        trajectory_id=body.trajectory_id or None,
     )
     if not res.get("allowed", False):
         raise HTTPException(status_code=409, detail=res)

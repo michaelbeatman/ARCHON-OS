@@ -5928,34 +5928,44 @@
   },
   "plural": {
     "item_count": {
-      "other": "{count} 항목"
+      "other": "{count} 항목",
+      "one": "{count} 항목"
     },
     "message_count": {
-      "other": "{count} 메시지"
+      "other": "{count} 메시지",
+      "one": "{count} 메시지"
     },
     "task_count": {
-      "other": "{count} 작업"
+      "other": "{count} 작업",
+      "one": "{count} 작업"
     },
     "agent_count": {
-      "other": "{count} 에이전트"
+      "other": "{count} 에이전트",
+      "one": "{count} 에이전트"
     },
     "page_count": {
-      "other": "{count} 페이지"
+      "other": "{count} 페이지",
+      "one": "{count} 페이지"
     },
     "file_count": {
-      "other": "{count} 파일"
+      "other": "{count} 파일",
+      "one": "{count} 파일"
     },
     "error_count": {
-      "other": "{count} 오류"
+      "other": "{count} 오류",
+      "one": "{count} 오류"
     },
     "warning_count": {
-      "other": "{count} 경고"
+      "other": "{count} 경고",
+      "one": "{count} 경고"
     },
     "result_count": {
-      "other": "{count} 결과"
+      "other": "{count} 결과",
+      "one": "{count} 결과"
     },
     "contact_count": {
-      "other": "{count} 연락처"
+      "other": "{count} 연락처",
+      "one": "{count} 연락처"
     }
   }
 }

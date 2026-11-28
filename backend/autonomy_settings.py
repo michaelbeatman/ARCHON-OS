@@ -131,7 +131,7 @@ DEFAULT_AUTONOMY_SETTINGS: Dict[str, Dict[str, Any]] = {
         "enabled": True,
         "trigger_token_threshold": 6000,
         "auto_compact_pct": 85,
-        "keep_recent_turns": 4,
+        "keep_recent_turns": 20,
         "target_compression_ratio": 0.30
     },
     # Paket 1 (Feature 5): SQLite Connection-Pool & Async Write-Batching

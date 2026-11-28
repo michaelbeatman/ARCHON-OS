@@ -237,6 +237,7 @@ def init_budget_tables(db_path: Optional[str] = None) -> None:
                     monthly_cost_limit_eur REAL NOT NULL DEFAULT 30.00,
                     hard_cap_enabled INTEGER NOT NULL DEFAULT 1,
                     auto_pause_on_exceed INTEGER NOT NULL DEFAULT 1,
+                    status TEXT NOT NULL DEFAULT 'active',
                     updated_at TEXT NOT NULL
                 );
 
@@ -299,6 +300,12 @@ def init_budget_tables(db_path: Optional[str] = None) -> None:
                 conn.execute(
                     "ALTER TABLE budget_reservations ADD COLUMN trajectory_id TEXT NOT NULL DEFAULT ''"
                 )
+            # V05: additive Migration des persistenten Rollenstatus.
+            policy_cols = {str(r[1]) for r in conn.execute("PRAGMA table_info(role_budget_policies)").fetchall()}
+            if "status" not in policy_cols:
+                conn.execute(
+                    "ALTER TABLE role_budget_policies ADD COLUMN status TEXT NOT NULL DEFAULT 'active'"
+                )
             conn.commit()
             _INITIALIZED_BUDGET_DBS.add(target)
 
@@ -331,6 +338,7 @@ def get_default_role_budget(agent_id: str) -> Dict[str, Any]:
         "monthly_cost_limit_eur": 30.00,
         "hard_cap_enabled": True,
         "auto_pause_on_exceed": True,
+        "status": "active",
     }
 
 
@@ -354,6 +362,7 @@ def get_role_budget_policy(agent_id: str, db_path: Optional[str] = None) -> Dict
                 "monthly_cost_limit_eur": float(row["monthly_cost_limit_eur"]),
                 "hard_cap_enabled": bool(row["hard_cap_enabled"]),
                 "auto_pause_on_exceed": bool(row["auto_pause_on_exceed"]),
+                "status": str(row["status"] or "active"),
             }
 
     # 2. Check agent_profiles.json fields if present
@@ -405,6 +414,9 @@ def set_role_budget_policy(
     new_eur = max(0.01, float(daily_cost_limit_eur)) if daily_cost_limit_eur is not None else current["daily_cost_limit_eur"]
     new_month = max(0.10, float(monthly_cost_limit_eur)) if monthly_cost_limit_eur is not None else current["monthly_cost_limit_eur"]
     new_hard = bool(hard_cap_enabled) if hard_cap_enabled is not None else current["hard_cap_enabled"]
+    # M05: kein stilles Cap-Opt-out ueber die API — nur mit Test-ENV-Flag.
+    if not new_hard and os.environ.get("ARCHON_ALLOW_HARD_CAP_OFF", "").strip() != "1":
+        new_hard = True
     new_pause = bool(auto_pause_on_exceed) if auto_pause_on_exceed is not None else current["auto_pause_on_exceed"]
     now_iso = datetime.datetime.now().isoformat()
 
@@ -440,6 +452,46 @@ def set_role_budget_policy(
         )
         conn.commit()
 
+    return get_role_budget_policy(aid, db_path=db_path)
+
+
+# V05/M05: harte Caps sind default an. Abschalten NUR mit dokumentiertem
+# Test-ENV-Flag (analog ARCHON_ALLOW_LOOP_DETECTION_OFF).
+HARD_CAP_TEST_ENV = "ARCHON_ALLOW_HARD_CAP_OFF"
+
+
+def _hard_caps_enforced(policy: Dict[str, Any]) -> bool:
+    # Ohne Test-Flag ist ein (z. B. per DB manipuliertes) hard_cap_enabled=0
+    # wirkungslos — die Caps bleiben hart. Nur mit explizitem Flag darf die
+    # Testumgebung sie abschalten.
+    if bool(policy.get("hard_cap_enabled", True)):
+        return True
+    return os.environ.get(HARD_CAP_TEST_ENV, "").strip() != "1"
+
+
+def set_role_budget_status(
+    agent_id: str, status: str, *, db_path: Optional[str] = None
+) -> Dict[str, Any]:
+    """V05: persistenten Rollenstatus setzen (paused_budget/active).
+
+    Pausieren ist hart: `BudgetBank.check()`/`reserve()` verweigern danach
+    jeden Dispatch. Freigabe erfolgt bewusst ueber einen zweiten, auditierbaren
+    Aufruf (HITL), nie automatisch durch einen Lauf.
+    """
+    if status not in ("active", "paused_budget"):
+        raise ValueError(f"unbekannter Rollen-Budgetstatus: {status}")
+    init_budget_tables(db_path)
+    aid = (agent_id or "").strip()
+    if not aid:
+        raise ValueError("agent_id_required")
+    set_role_budget_policy(agent_id=aid, db_path=db_path)  # Policy-Zeile guarantee
+    with _get_conn(db_path) as conn:
+        conn.execute(
+            "UPDATE role_budget_policies SET status = ?, updated_at = ? WHERE agent_id = ?",
+            (status, datetime.datetime.now().isoformat(), aid),
+        )
+        conn.commit()
+    logger.warning("[RoleBudget] Rollenstatus %s = %s (HITL-Freigabe erforderlich)", aid, status)
     return get_role_budget_policy(aid, db_path=db_path)
 
 
@@ -496,7 +548,10 @@ def get_role_usage_today(agent_id: str, db_path: Optional[str] = None) -> Dict[s
         "hard_cap_enabled": policy["hard_cap_enabled"],
         "is_exceeded": exceeded,
         "paused_at": paused_at,
-        "budget_status": "paused_budget" if (exceeded and policy["hard_cap_enabled"]) else (
+        "budget_status": "paused_budget" if (
+            str(policy.get("status") or "active") == "paused_budget"
+            or (exceeded and policy["hard_cap_enabled"])
+        ) else (
             "warning" if max(tok_pct, eur_pct) >= 80.0 else "ok"
         ),
     }
@@ -815,7 +870,9 @@ def allocate_task_budget_to_subagents(
     for sub in subtasks:
         w = sub.get("complexity_weight")
         if isinstance(w, (int, float)) and w > 0:
-            weights.append(float(w))
+            # M01: explizite Gewichte muessen in die dokumentierte Spanne 0.7–2.0;
+            # ein Wert wie 1000 wuerde den 85%-Pool absorbieren.
+            weights.append(max(0.7, min(2.0, float(w))))
         else:
             weights.append(
                 score_subtask_complexity(
@@ -1386,7 +1443,8 @@ class BudgetBank:
             "daily_cost_limit_eur": float(row["daily_cost_limit_eur"]),
             "hard_cap_enabled": bool(row["hard_cap_enabled"]),
             "auto_pause_on_exceed": bool(row["auto_pause_on_exceed"]),
-        }
+            "status": str(row["status"] or "active"),
+            }
 
     @staticmethod
     def _usage(conn: sqlite3.Connection, aid: str) -> Tuple[int, float]:
@@ -1436,13 +1494,21 @@ class BudgetBank:
         usage = get_role_usage_today(aid, db_path=self.db_path)
         with _get_conn(self.db_path) as conn:
             policy = self._policy(conn, aid)
+            # V05: persistenter Pause-Status ist ein HARTES Gate — vor allen
+            # Cap-Pruefungen, auch bei freiem Cap (HITL zum Freigeben).
+            if str(policy.get("status") or "active") == "paused_budget":
+                return {
+                    "allowed": False, "agent_id": aid, "task_id": task_id,
+                    "error_code": "ROLE_PAUSED_BUDGET", "usage": usage,
+                    "reason": f"Rolle '{aid}' ist im Budget-Status paused_budget (HITL-Freigabe erforderlich).",
+                }
             used_tok, used_eur = self._usage(conn, aid)
             # FRUEHER: nur Reservierungen DESSELBEN task_id -> parallele
             # Tasks desselben Agenten reservierten sich gegenseitig nicht
             # und das harte Tages-Cap war wirkungslos.
             res_tok, res_eur = self._reserved(conn, aid, None, now)
 
-            if policy["hard_cap_enabled"]:
+            if _hard_caps_enforced(policy):
                 if used_tok + res_tok + est_tok > policy["daily_token_budget"]:
                     return {
                         "allowed": False, "agent_id": aid, "task_id": task_id,
@@ -1514,6 +1580,14 @@ class BudgetBank:
                 (now, now),
             )
             policy = self._policy(conn, aid)
+            # V05: pausierte Rolle blockiert auch die atomare Reservierung.
+            if str(policy.get("status") or "active") == "paused_budget":
+                conn.rollback()
+                return {
+                    "allowed": False, "agent_id": aid, "task_id": task_id,
+                    "error_code": "ROLE_PAUSED_BUDGET",
+                    "reason": f"Rolle '{aid}' ist im Budget-Status paused_budget (HITL-Freigabe erforderlich).",
+                }
             used_tok, used_eur = self._usage(conn, aid)
             # FRUEHER: nur Reservierungen DESSELBEN task_id -> parallele
             # Tasks desselben Agenten reservierten sich gegenseitig nicht
@@ -1550,7 +1624,7 @@ class BudgetBank:
                         "reason": f"Keine task_budget_allocations-Zeile für Task '{task_id}' — "
                                   "Reservierung ohne hartes Ticket-Cap verweigert.",
                     }
-            if policy["hard_cap_enabled"]:
+            if _hard_caps_enforced(policy):
                 if used_tok + res_tok + est_tok > policy["daily_token_budget"]:
                     conn.rollback()
                     return {"allowed": False, "agent_id": aid, "task_id": task_id,

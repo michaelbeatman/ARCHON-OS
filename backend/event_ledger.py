@@ -390,6 +390,16 @@ class CallbackAnchorStore:
 def anchor_store_from_env() -> Optional[AnchorStore]:
     """Baut den konfigurierten Datei-/WORM-Adapter (leer = kein Anker)."""
     path = str(os.environ.get("ARCHON_EVENT_LEDGER_ANCHOR_PATH") or "").strip()
+    if not path and _is_production():
+        # F1b/HIGH: docker-compose.yml ist in dieser Welle tabu. Der externe
+        # Ledger-Anker wird deshalb aus dem bereits gesetzten Audit-Ankerziel
+        # abgeleitet (gleicher WORM-/Timestamp-Bind-Mount), statt still ganz
+        # ohne Adapter zu laufen.
+        audit_anchor = str(os.environ.get("ARCHON_AUDIT_ANCHOR_PATH") or "").strip()
+        if audit_anchor:
+            path = os.path.join(
+                os.path.dirname(os.path.abspath(audit_anchor)), "event_ledger_anchor.log"
+            )
     if not path:
         return None
     worm = str(os.environ.get("ARCHON_EVENT_LEDGER_ANCHOR_WORM") or "").strip().lower() in (
@@ -1242,6 +1252,57 @@ class EventLedger:
         }
 
 
+# F1b/HIGH — Produzent & gemeinsame Instanz. Das Ledger hatte bisher nur
+# Lese-Router und einen Anker-Worker, aber keinen Schreiber im Produktivpfad.
+_LEDGER_CACHE: Dict[str, "EventLedger"] = {}
+_LEDGER_CACHE_LOCK = threading.Lock()
+
+
+def get_event_ledger(db_path: Optional[str] = None) -> EventLedger:
+    """Eine Instanz pro DB-Pfad — Produzent, Worker und Verify teilen sie."""
+    key = os.path.abspath(str(db_path or default_ledger_path()))
+    with _LEDGER_CACHE_LOCK:
+        ledger = _LEDGER_CACHE.get(key)
+        if ledger is None:
+            ledger = EventLedger(key)
+            _LEDGER_CACHE[key] = ledger
+        return ledger
+
+
+def record_audit_event(
+    *,
+    db_path: str,
+    event_type: str,
+    actor: str,
+    payload: Optional[Dict[str, Any]] = None,
+    transaction_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Spiegelt einen signierten Audit-Block als Ledger-BEGIN/COMMIT.
+
+    Ein Fehler wird nicht verschluckt: der Aufrufer (Audit-Chokepoint)
+    eskaliert ihn in Produktion. Ohne konfigurierten Adapter bleibt der
+    Merkle-Root bewusst ungeschrieben — die Verification ist dann
+    fail-closed, sobald ein Adapter-/Produktionsziel existiert.
+    """
+    ledger = get_event_ledger(db_path)
+    begin = ledger.begin_transaction(
+        event_type=event_type,
+        actor=actor,
+        payload=payload,
+        transaction_id=transaction_id,
+    )
+    ledger.commit_transaction(begin.transaction_id, actor=actor)
+    anchored = False
+    if ledger.anchor_store is not None:
+        ledger.anchor_batch()
+        anchored = True
+    return {
+        "ledger_path": ledger.db_path,
+        "transaction_id": begin.transaction_id,
+        "anchored": anchored,
+    }
+
+
 # Modul-Level-Singleton wird bewusst NICHT angelegt: der Router injiziert die
 # Instanz per configure(), damit Tests und Integration eigene DB-Pfade nutzen.
 _ANCHOR_WORKER: Dict[str, Any] = {"stopper": None, "thread": None}
@@ -1265,7 +1326,7 @@ def start_anchor_worker(interval_sec: float = 60.0) -> Callable[[], None]:
     def _loop() -> None:
         while not stop.is_set():
             try:
-                ledger = EventLedger()
+                ledger = get_event_ledger()  # F1b: identische Instanz wie der Produzent
                 if ledger.anchor_store is None:
                     logger.debug(
                         "[EventLedger] Kein Anker-Adapter konfiguriert — "

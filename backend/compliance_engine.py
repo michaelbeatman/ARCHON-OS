@@ -81,6 +81,43 @@ class ComplianceEngine:
         from backend.audit_log import chained_audit_log
         return chained_audit_log
 
+    def record_blocked_proof(
+        self,
+        *,
+        agent_id: str,
+        reason: str,
+        error_code: str = "COMPLIANCE_BLOCKED",
+        provider: str = "",
+        model: str = "",
+        target_endpoint: str = "egress-firewall://proof.local",
+    ) -> Dict[str, Any]:
+        """F1b/HIGH: signierter llm_dispatch-Proof fuer jeden EU-AI-Act-Block.
+
+        Der Block bleibt in jedem Fall aktiv. Ein Schreibfehler wird bei
+        ARCHON_AUDIT_STRICT=1 (Default) als harter Fehler weitergegeben —
+        kein scheinbarer Block ohne Beweiskette.
+        """
+        from backend.llm_egress_guard import _record_blocked_proof
+
+        try:
+            return _record_blocked_proof(
+                alog=self._get_audit_log(),
+                agent_id=agent_id or "system",
+                provider=provider or "egress-firewall",
+                model=model or "egress-proof",
+                target_endpoint=target_endpoint,
+                action="llm_dispatch_blocked_compliance",
+                error_code=error_code,
+                reason=reason,
+                data_category="compliance",
+                extra={"gate": "eu_ai_act"},
+            )
+        except Exception as exc:
+            logger.error("[Compliance] Block-Proof %s nicht schreibbar: %s", error_code, exc)
+            if _audit_strict():
+                raise RuntimeError("audit_write_failed") from exc
+            return {"error": str(exc), "error_code": "AUDIT_PROOF_WRITE_FAILED"}
+
     # ------------------------------------------------------------------
     # Art. 4 EU AI Act — KI-Kompetenznachweis-Register
     # ------------------------------------------------------------------

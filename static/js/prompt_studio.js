@@ -2171,8 +2171,13 @@ Erstelle die Auswertung vollständig auf Deutsch, präzise gegliedert in Markdow
         }
       });
       
-      await saveRolesToServer();
+      const rolesSaved = await saveRolesToServer();
       await saveAgentsToServer();
+      const agentsPersisted = await verifyAgentsPersisted();
+      if (!rolesSaved || !agentsPersisted) {
+        alert(psT('ui.prompt_studio.role_save_failed', 'Rolle konnte nicht gespeichert und synchronisiert werden.'));
+        return;
+      }
       await loadAgentsFromServer();
       populateRoleManagerDropdown();
       loadRoleIntoEditor(currentEditingRoleId);
@@ -2221,12 +2226,37 @@ Erstelle die Auswertung vollständig auf Deutsch, präzise gegliedert in Markdow
     }
     async function saveRolesToServer() {
       try {
-        await fetch("/api/roles", {
+        const res = await fetch("/api/roles", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(roles)
         });
-      } catch (e) { console.error("Error saving roles:", e); }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (!data || data.status !== "success") throw new Error("Schreibvorgang nicht bestätigt");
+        return true;
+      } catch (e) {
+        console.error("Error saving roles:", e);
+        if (typeof showNotification === "function") {
+          showNotification("Rollen", "Speichern fehlgeschlagen: " + e.message, "error");
+        }
+        return false;
+      }
+    }
+    async function verifyAgentsPersisted() {
+      try {
+        const res = await fetch("/api/agents", { cache: "no-store" });
+        if (!res.ok) return false;
+        const persisted = await res.json();
+        if (!Array.isArray(persisted)) return false;
+        return agents.every(a => {
+          const found = persisted.find(p => String(p.id) === String(a.id));
+          return !!found && String(found.prompt || "") === String(a.prompt || "");
+        });
+      } catch (e) {
+        console.error("Error verifying agents:", e);
+        return false;
+      }
     }
     // System Prompt sicher anzeigen: kein alert() und keine Interpolation des
     // Prompt-Textes in ein onclick-Attribut. textContent verhindert Injektion.

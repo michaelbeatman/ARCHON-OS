@@ -156,6 +156,36 @@ function withSignal(init: RequestInit | undefined, signal?: AbortSignal): Reques
   return { ...(init || {}), signal };
 }
 
+/** Antwort-Header des Proxy übernehmen (X-Trace-Id ist per CORS exponiert). */
+export function adoptArchonTraceResponse(res: Response): void {
+  setArchonTraceparent(res.headers.get('traceparent'));
+  setArchonTracestate(res.headers.get('tracestate'));
+  setArchonTraceId(res.headers.get('X-Trace-Id'));
+}
+
+/**
+ * F5c/D16: einmalige Installation eines globalen Fetch-Wrappers.
+ * Die produktive SPA lädt dieses Modul bislang NICHT (siehe Handoff
+ * static/js/auth_gate.js) — die Funktion ist die vorgezogene, testbare
+ * Client-Seite für die Verdrahtung im ausgelieferten static/js-Pfad.
+ */
+let installedArchonTraceFetch = false;
+
+export function installArchonTraceFetch(): void {
+  if (installedArchonTraceFetch || typeof window === 'undefined') return;
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = typeof input === 'string'
+      ? input
+      : input instanceof URL ? input.href : input.url;
+    const isApi = url.startsWith('/api/');
+    const res = await originalFetch(input, isApi ? withTraceHeaders(init) : init);
+    if (isApi) adoptArchonTraceResponse(res);
+    return res;
+  };
+  installedArchonTraceFetch = true;
+}
+
 /**
  * D16/R-B6: zentraler Fetch-Wrapper fuer ALLE Browser-Requests (auch die,
  * die nicht ueber `archonFetch` laufen). Injiziert traceparent/tracestate,
@@ -164,9 +194,7 @@ function withSignal(init: RequestInit | undefined, signal?: AbortSignal): Reques
 export async function tracedFetch(url: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(url, withTraceHeaders(init));
   // Der Proxy gibt den fortgefuehrten Kontext zurueck -> naechster Hop erbt ihn.
-  setArchonTraceparent(res.headers.get('traceparent'));
-  setArchonTracestate(res.headers.get('tracestate'));
-  setArchonTraceId(res.headers.get('X-Trace-Id'));
+  adoptArchonTraceResponse(res);
   return res;
 }
 

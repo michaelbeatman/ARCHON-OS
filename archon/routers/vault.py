@@ -138,20 +138,17 @@ def _active_tenant_id() -> str:
 def _get_vault_dir(tenant_id: Optional[str] = None) -> str:
     """Einzige, tenant-bewusste Vault-Wurzel für ALLE Vault-Endpunkte.
 
-    D03-H1: immer ``<vault_root>/<tenant_id>``. Auch die Primärmandanten
-    (``default``, ``archon-systems``) erhalten ihren eigenen Ordner; die globale
-    Wurzel wird nie als Vault-Ziel zurueckgegeben. Ein Resolverfehler ist ein
-    harter Fehler, kein stiller Fallback auf ``default``.
+    F0/D03-HIGH: die Pfadlogik liegt ausschliesslich in
+    ``backend.tenant_context.resolve_vault_dir``. Der Router darf keinen
+    eigenen Root-Fallback und kein zweites tenant-Segment berechnen — das
+    war die Split-Brain-Ursache gegenueber dem Artefakt-Schreiber.
     """
-    main_mod = sys.modules.get("main")
-    if main_mod and hasattr(main_mod, "OBSIDIAN_VAULT_DIR"):
-        root = getattr(main_mod, "OBSIDIAN_VAULT_DIR")
-    else:
-        root = OBSIDIAN_VAULT_DIR
+    from backend.tenant_context import resolve_vault_dir
+
     tid = _checked_tenant_id(tenant_id if tenant_id is not None else _active_tenant_id())
-    tenant_dir = os.path.join(root, tid)
-    os.makedirs(tenant_dir, exist_ok=True)
-    return tenant_dir
+    main_mod = sys.modules.get("main")
+    main_root = getattr(main_mod, "OBSIDIAN_VAULT_DIR", None) if main_mod else None
+    return resolve_vault_dir(tid, root=main_root or OBSIDIAN_VAULT_DIR)
 
 
 def _tenant_vault_context() -> tuple[str, str]:

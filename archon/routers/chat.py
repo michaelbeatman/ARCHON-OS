@@ -137,6 +137,50 @@ def history_with_dropped_marker(
     ]
 
 
+def load_recent_chat_history_with_marker(
+    session_id: str, limit: int = 50
+) -> List[Dict[str, str]]:
+    """D11/S-11.6: Streame-History-Kürzung wird sichtbar ( statt stiller 50er-Cap ).
+
+    Die Gesamtzahl aktiver Nachrichten wird gezaehlt; die Differenz zur
+    geladenen Fenstergröße ist der echte `dropped`-Wert. Der Volltextort
+    (state.db.messages) steht im Marker. Kein erfundenes Ergebnis.
+    """
+    cap = max(1, int(limit))
+    with _get_state_db() as conn:
+        total = int(conn.execute(
+            "SELECT COUNT(*) FROM messages WHERE session_id = ? AND active = 1",
+            (session_id,),
+        ).fetchone()[0])
+        rows = conn.execute(
+            "SELECT role, content FROM messages WHERE session_id = ? AND active = 1 "
+            "ORDER BY id DESC LIMIT ?",
+            (session_id, cap),
+        ).fetchall()
+    recent = [dict(r) for r in reversed(rows)]
+    dropped = max(0, total - len(recent))
+    if not dropped:
+        return recent
+    return history_with_dropped_marker(
+        recent, cap,
+        artifact=f"state.db.messages:{session_id}",
+        dropped=dropped,
+    )
+
+
+def resolve_effective_prompt_messages(
+    messages: List[Dict[str, Any]], agent_id: str, task_id: Optional[str]
+) -> List[Dict[str, Any]]:
+    """D11/S-11.2: Chat-Stream und LLM-Kernel teilen einen Registry-Chokepoint.
+
+    Der Canary-Entscheid bestimmt den tatsaechlich an den Router gehenden
+    System-Prompt — nicht nur Audit-Metadaten.
+    """
+    from backend import llm_kernel as _llm_kernel
+
+    return _llm_kernel.apply_effective_prompt(messages, agent_id, task_id)
+
+
 def _load_state_history(session_id: str, limit: int = 12) -> List[Dict[str, str]]:
     """Liest die letzten Nachrichten einer Sitzung aus state.db als Chat-Historie."""
     try:
@@ -1166,15 +1210,22 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
 
     # Lade letzten Kontext aus DB (bis zu 50 Nachrichten fuer stabilen Sitzungsverlauf)
     recent_messages = []
+    sanitized_count = 0
     try:
-        raw_rows = await asyncio.to_thread(_db_load_recent_chat_messages, session_id, 50)
-        for r in reversed(raw_rows):
+        # D11/S-11.6: markierte History statt stiller 50er-Kappung.
+        recent_history = await asyncio.to_thread(
+            load_recent_chat_history_with_marker, session_id, 50
+        )
+        for r in recent_history:
             content_val = r["content"]
             role_val = r["role"]
             # Sanitize repetitive metadata footers and system checks from context history to prevent autoregressive feedback loops
             if role_val == "assistant" and isinstance(content_val, str):
-                content_val = re.sub(r'(\n|\r\n)*\s*(\*?-?\s*Routed to:[^\n]+|\*?-?\s*🧠 Antwort generiert von[^\n]+)', '', content_val)
+                before_sanitize = content_val
+                content_val = re.sub(r"(\n|\r\n)*\s*(\*?-?\s*Routed to:[^\n]+|\*?-?\s*🧠 Antwort generiert von[^\n]+)", "", content_val)
                 content_val = re.sub(r'\(System-Check via mcp__[^\)]+\)\s*[🟢🔴🟡]?', '', content_val).strip()
+                if content_val != before_sanitize:
+                    sanitized_count += 1
 
             # Dateianhänge (bis zu 5 Dateien: Bilder als multimodale Vision-Inhalte, Text/Code als Prompt-Inhalt)
             if role_val == "user" and "[Datei angehängt:" in content_val:
@@ -1245,6 +1296,17 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
         logger.warning(f"[Chat Stream] Konnte Kontext nicht laden: {e}")
         recent_messages = [{"role": "user", "content": user_msg}]
 
+    # D11/S-11.6: still bereinigte Assistant-Footer werden sichtbar markiert
+    # und im Log quittiert (kein Kontextverlust ohne Nachweis).
+    if sanitized_count:
+        sanitize_marker = (
+            f"[CHAT-HISTORY BEREINIGT: {sanitized_count} Assistant-Nachricht(en) "
+            f"um wiederholte Routing-/System-Check-Footer bereinigt — "
+            f"Vollversion in state.db.messages:{session_id}]"
+        )
+        recent_messages.insert(0, {"role": "system", "content": sanitize_marker})
+        logger.info("[Chat Stream] History-Sanitierung: %s", sanitize_marker)
+
     # Enterprise Skill Resolver (Dynamische Kontext-Injektion für Session)
     skills_prompt_block = None
     freshly_loaded_skills: List[str] = []
@@ -1266,6 +1328,13 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
         payload_messages = [{"role": "system", "content": system_prompt}, {"role": "system", "content": skills_prompt_block}] + recent_messages
     else:
         payload_messages = [{"role": "system", "content": system_prompt}] + recent_messages
+
+    # D11/S-11.2 (HIGH): der Canary aus der Prompt-Registry bestimmt den
+    # tatsaechlich an den Router gelieferten System-Prompt. Ohne diesen
+    # Chokepoint waren Version/Hash nur Audit-Theater.
+    payload_messages = resolve_effective_prompt_messages(
+        payload_messages, agent_id, locals().get("task_id") or session_id
+    )
 
     def _sync_subagents_count_from_store(mission_task_id: Optional[str]) -> Optional[int]:
         """D01/MED: `subagents_count` aus der echten Anzahl erzeugter Subtasks ableiten.

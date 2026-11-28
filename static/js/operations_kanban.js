@@ -584,10 +584,18 @@
           token_budget: tokVal,
           require_hitl: hitlVal
         })
-      }).then(r => r.json()).then(() => {
+      }).then(async r => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const data = await r.json();
+        if (!(data && data.status === 'ok')) throw new Error('Schreiben nicht bestätigt');
         if (typeof showNotification === 'function') showNotification('Task', 'Metadaten & Aufwand gespeichert.', 'success');
         loadOperationsData(false);
-      }).catch(e => console.error('[Kanban] Fälligkeit/Tags speichern fehlgeschlagen:', e));
+      }).catch(e => {
+        console.error('[Kanban] Fälligkeit/Tags speichern fehlgeschlagen:', e);
+        if (typeof showNotification === 'function') {
+          showNotification('Task', 'Metadaten & Aufwand nicht gespeichert: ' + e.message, 'error');
+        }
+      });
     }
 
     // =========================================================================

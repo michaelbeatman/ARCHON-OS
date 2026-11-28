@@ -25,11 +25,29 @@ logger = logging.getLogger("archon_os")
 
 __all__ = ["lifespan_context"]
 
-# D07-M7: Gesamtbudget fuer den kompletten Shutdown (Hooks + Liveness-Stop).
-_SHUTDOWN_BUDGET_SECONDS = 10.0
-# D10-M7: zusaetzlich zum Gesamtbudget ein Einzelfenster je Hook, damit ein
-# einzelner Hook nicht das gesamte Budget auffressen kann.
-_HOOK_TIMEOUT_SECONDS = 3.0
+# D07-M7 / D10-F1e: Gesamtbudget fuer den kompletten Shutdown (Hooks +
+# Liveness-Stop). Die Summe der Phasen (Drain 5 s, gather 10 s, Watchdog-Stopp
+# bis ~10 s) braucht mehr als das alte 10-s-Budget.
+_SHUTDOWN_BUDGET_SECONDS = 20.0
+# D10-F1e: Einzelfenster je Hook, damit ein einzelner Hook nicht das gesamte
+# Budget auffressen kann. Das alte 3-s-Fenster hat den inneren 10-s-gather,
+# die 5-s-Drainphase und den Watchdog-Stopp abgeschnitten, waehrend die
+# to_thread-Arbeit weiterlief (Use-after-close / unvollstaendiger Checkpoint).
+_HOOK_TIMEOUT_SECONDS = 10.0
+# D10-F1e: die drei kritischen Hook-Namen sind unabhaengig vom globalen
+# Default auf mindestens 10 s festgelegt. `_hook_timeout_seconds` nimmt das
+# Maximum, damit ein kleineres Globalsfenster (z. B. in Skalierungstests)
+# diese Phasen nicht wieder kappt.
+_HOOK_TIMEOUT_OVERRIDES_SECONDS = {
+    "on_shutdown_graceful": 10.0,      # Drain 5 s + Checkpoint/WAL-Flush
+    "_cancel_background_tasks": 10.0,  # asyncio.gather(..., timeout=10.0)
+    "_stop_watchdog_daemon": 10.0,     # join + terminate + kill (~10 s)
+}
+
+
+def _hook_timeout_seconds(name: str) -> float:
+    """D10-F1e: wirksames Einzelfenster eines Shutdown-Hooks in Sekunden."""
+    return max(_HOOK_TIMEOUT_SECONDS, _HOOK_TIMEOUT_OVERRIDES_SECONDS.get(name, 0.0))
 
 # D10-M7: die Hook-Liste kommt aus main.py (dort in REVERSED order gedacht).
 # main.py gehoert nicht zu dieser Partition — die Reihenfolge-Korrektur
@@ -192,7 +210,7 @@ async def lifespan_context(
                     # D10-M7: Gesamt- UND Einzelfenster; bei to_thread laeuft
                     # der Worker-Thread weiter, der Shutdown wartet nicht mehr.
                     await asyncio.wait_for(
-                        _awaited, timeout=min(_remaining, _HOOK_TIMEOUT_SECONDS)
+                        _awaited, timeout=min(_remaining, _hook_timeout_seconds(name))
                     )
                     _audit_shutdown_hook(
                         name, "ok", (time.monotonic() - _started) * 1000.0

@@ -87,6 +87,19 @@ archon_dr_enabled: true
 # erzwungen). Ohne Empfaenger bricht der Deploy am config-Gate ab.
 archon_deadman_enabled: true
 
+# Audit D10/F1a (Welle F1a): 7 Tage lokal / 180 Tage NAS sind ein
+# 24/7-Betriebsmittel, kein manueller Windows-Task. Der taegliche Cron
+# uebergibt den NAS-Pfad als Env; ``backup_archon.py`` failt bei NAS-Fehler.
+archon_nas_backup_enabled: true
+archon_nas_backup_dir: "Y:\\_ARCHON Backups"
+archon_local_backup_days: 7
+archon_nas_backup_days: 180
+
+# F1a/MED: das Gateway-Profil ist Opt-in. Nur mit echter, aus dem
+# Secret-Store erzeugter Argon2id-User-DB darf es aktiviert werden
+# (Task ``Authelia Bootstrap-Gate`` bricht sonst hart ab).
+archon_gateway_enabled: false
+
 # Audit D10/DR: Das Litestream-Replikat liegt auf einem vom DB-Volumen
 # GETRENNTEN Ziel. Der Betreiber mountet /mnt/archon-dr (NAS/externes Volume)
 # und passt den Pfad an; der Deploy bricht ab, wenn das Ziel nicht existiert.

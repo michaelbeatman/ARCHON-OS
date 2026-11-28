@@ -1,23 +1,53 @@
 # Ruff-Konfiguration für den HARTEN Qualitätscheck (Audit D09 / Register C24).
 # Die CI-Stufe schaltet rot: kritische Klassen (E9,F63,F7,F82) laufen global,
 # der Changed-Files-Ratchet prueft E,F,I ohne die Legacy-Ignore-Liste.
-# Die `ignore`-Liste unten gilt nur fuer den Legacy-Bestand, nicht fuer
-# geaenderte Dateien (siehe .github/workflows/ci.yml Ratchet-Schritt).
+# Die `ignore`-Liste unten gilt fuer konfigurationsgetriebene Laeufe; der
+# CI-Ratchet ueberschreibt sie mit `--ignore E501` (siehe ci.yml) und prueft
+# geaenderte Dateien dadurch ohnehin mit E,F,I. F5a: E401/E702 sind aus dem
+# globalen Ignore entfernt und nur noch fuer dokumentierte Legacy-Dateien
+# per-file-ignores erlaubt. Kein globaler Umschalter wurde gelockert.
 line-length = 100
 target-version = "py313"
 
 [lint]
 select = ["E", "F", "I"]
 
-# Bewusste Deferrals: Der Legacy-Bestand ist noch nicht auf diese Regeln
-# aufgeräumt. Sie bleiben als Warnung sichtbar, sobald sie aktiviert werden.
+# F5a / D09 (gemessen 2026-11-28, ruff 0.17.6, Scope CI + tests):
+#   E401: 17 Verstöße in 15 Dateien  -> aktiv, 15 Legacy-Ausnahmen unten
+#   E702: 39 Verstöße in  4 Dateien  -> aktiv,  4 Legacy-Ausnahmen unten
+# Positivlisten sind abschließend: neue Dateien und nicht gelistete Dateien
+# werden sofort geprüft. Negativprobe: tests/test_f5a_config_status.py.
+# Bewusste Deferrals (unverändert, kein globaler Umschalter): E402 790,
+# E501 Zielwert, E701 56, E741 20, F401 515, F841 27 Verstöße. Staging-Plan:
+# zuerst E701 (7 Dateien) und E741 (10 Dateien) per Positivliste aktivieren,
+# dann F841 (19 Dateien), zuletzt F401 (150 Dateien) — jede Stufe mit
+# fallender Allowlist und Negativprobe, nie als globale Regel lockerung.
 ignore = [
-  "E401",  # multiple imports on one line - kosmetisch
   "E402",  # module import not at top - Skripte setzen sys.path bewusst
   "E501",  # line too long - 100 Zeichen ist Zielwert, nicht hart erzwungen
-  "E701",  # multiple statements on one line (colon) - kosmetisch
-  "E702",  # multiple statements on one line (semicolon) - kosmetisch
-  "E741",  # ambiguous variable name - Legacy-Namen (l, O, I)
-  "F401",  # unused import - großer Legacy-Rückstand, deferred
-  "F841",  # unused variable - deferred
+  "E701",  # multiple statements on one line (colon) - staging: 7 Dateien
+  "E741",  # ambiguous variable name - Legacy-Namen (l, O, I), staging: 10 Dateien
+  "F401",  # unused import - großer Legacy-Rückstand, staging: 150 Dateien
+  "F841",  # unused variable - staging: 19 Dateien
 ]
+
+[lint.per-file-ignores]
+# E401 — multiple imports on one line (17 Verstöße / 15 Dateien).
+"archon/routers/guardian.py" = ["E401"]
+"archon/routers/hermes_config.py" = ["E401"]
+"archon/routers/hermes_profiles.py" = ["E401"]
+"archon/services/profiles_service.py" = ["E401"]
+"scripts/apply_fr_docs.py" = ["E401"]
+"scripts/archon_crm_mcp.py" = ["E401"]
+"scripts/build_ko_offline.py" = ["E401"]
+"scripts/build_pt_docs.py" = ["E401", "E702"]
+"scripts/es_translate_local.py" = ["E401", "E702"]
+"scripts/read_comments.py" = ["E401"]
+"scripts/smoke_test_endpoints.py" = ["E401"]
+"scripts/translate_ja_offline.py" = ["E401"]
+"scripts/translate_nl_local.py" = ["E401", "E702"]
+"scripts/translate_zh_offline.py" = ["E401", "E702"]
+"update_dist.py" = ["E401"]
+# E702 — multiple statements on one line (39 Verstöße / 4 Dateien).
+# Die vier Dateien stehen oben bereits kombiniert mit E401; keine weiteren
+# Ausnahmen. Alle Angaben sind gegen `.venv/Scripts/ruff.exe 0.17.6` gemessen.

@@ -299,7 +299,8 @@
       "passkey_devices_label": "Registered Passkeys",
       "passkey_test_btn": "Test",
       "passkey_add_btn": "+ Register Passkey",
-      "passkey_none": "No passkey registered yet."
+      "passkey_none": "No passkey registered yet.",
+      "change_own_pw_btn": "Cambia password"
     },
     "routing": {
       "active_label": "attivo",
@@ -2495,7 +2496,9 @@
       "placeholder_weise_den_agenten_an_z_b_pruef": "Istruisci l'agente... (es. 'Esamina tutte le 12 candidature, filtra per Senior Coder e riassumile')",
       "placeholder_vorlagen_durchsuchen": "Cerca modelli...",
       "placeholder_skills_durchsuchen": "Cerca skill...",
-      "placeholder_architektur_coding_review": "Architettura, Coding, Review"
+      "placeholder_architektur_coding_review": "Architettura, Coding, Review",
+      "haftung_dialog_bestaetigungstext_label": "Testo di conferma:",
+      "haftung_dialog_pflicht_badge": "Obbligatorio"
     },
     "log_stream": {
       "title_help": "Guida a Telemetria e Log",
@@ -3659,7 +3662,9 @@
       "tab_title_operations": "Operations (Centrale progetti)",
       "tab_title_organisation": "Organizzazione",
       "title": "Operazioni",
-      "filter_archived": "Archivio"
+      "filter_archived": "Archivio",
+      "n8n_loading": "Caricamento del motore di flussi n8n...",
+      "n8n_open_external": "Apri in una nuova scheda ↗"
     },
     "pricing": {
       "cache_note": "I prezzi vengono memorizzati in cache nella RAM per 1 ora e aggiornati continuamente da OpenRouter.",

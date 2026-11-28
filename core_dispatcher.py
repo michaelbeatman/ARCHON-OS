@@ -449,7 +449,8 @@ async def trigger_n8n_execution(
     final_report_path: str,
     content: str,
     target_action: str = "none",
-    timeout: int = 10
+    timeout: int = 10,
+    *, execution_id: str = "", idempotency_key: Optional[str] = None,
 ) -> dict:
     """
     Sendet einen asynchronen Outbound-Webhook an n8n (Port 5678).
@@ -471,14 +472,22 @@ async def trigger_n8n_execution(
         "action": action,
         "executed_at": executed_at,
     }
-    # Deterministischer Idempotency-Key aus (parent_project_id, action, executed_at).
-    key_source = json.dumps(
-        {"parent_project_id": str(parent_project_id or ""), "action": action,
-         "executed_at": executed_at},
-        sort_keys=True, ensure_ascii=False, separators=(",", ":"),
-    )
-    idem = hashlib.sha256(key_source.encode("utf-8")).hexdigest()
+    # D06-02: stabille Ausführungsidentität. `executed_at` ist NUR Payload-
+    # feld — ein Producer-Retry mit neuem Zeitstempel muss denselben Key
+    # erzeugen, damit die Outbox-Dedup greift.
+    if idempotency_key and str(idempotency_key).strip():
+        idem = str(idempotency_key).strip()
+    else:
+        key_source = json.dumps(
+            {"parent_project_id": str(parent_project_id or ""), "action": action,
+             "final_report_path": str(final_report_path or ""),
+             "execution_id": str(execution_id or "")},
+            sort_keys=True, ensure_ascii=False, separators=(",", ":"),
+        )
+        idem = hashlib.sha256(key_source.encode("utf-8")).hexdigest()
     payload["idempotency_key"] = idem
+    if execution_id:
+        payload["execution_id"] = str(execution_id)
 
     async def _httpx_transport(target, method, headers, body, request_timeout):
         """Echter HTTP-Hop; Idempotency-Key und Trace stammen aus der Outbox.
@@ -600,18 +609,33 @@ def _gate_container_dispatch(agent_name: str, provider: str, model: str, prompt:
             aid, system_prompt=system_prompt or prompt or ""
         )
         if not chk.get("allowed", True):
-            raise ZeroEgressBlockedError(
-                chk.get("reason") or f"Compliance Guardrail blockiert '{aid}'.",
-                error_code=chk.get("error_code") or "COMPLIANCE_BLOCKED",
+            error_code = chk.get("error_code") or "COMPLIANCE_BLOCKED"
+            reason = chk.get("reason") or f"Compliance Guardrail blockiert '{aid}'."
+            # F1b/HIGH: auch der Container-Gate-Block braucht einen Proof.
+            proof = compliance_engine.record_blocked_proof(
+                agent_id=aid, reason=reason, error_code=error_code,
+                provider=provider or "", model=model or "", target_endpoint=url or "egress-firewall://proof.local",
             )
+            raise ZeroEgressBlockedError(reason, error_code=error_code, audit_event=proof)
     except ZeroEgressBlockedError:
         raise
     except Exception as exc:
         # F-041: kein Dispatch ohne auswertbares Compliance-Gate.
         logger.error(f"[Dispatcher] Compliance-Check fehlgeschlagen — blockiert: {exc}")
+        if isinstance(exc, RuntimeError) and str(exc) == "audit_write_failed":
+            raise
+        from backend.compliance_engine import compliance_engine
+
+        proof = compliance_engine.record_blocked_proof(
+            agent_id=aid,
+            reason=f"Compliance-Gate nicht verfuegbar: {exc}",
+            error_code="COMPLIANCE_GATE_UNAVAILABLE",
+            provider=provider or "", model=model or "", target_endpoint=url or "egress-firewall://proof.local",
+        )
         raise ZeroEgressBlockedError(
             f"Compliance-Gate nicht verfuegbar: {exc}",
             error_code="COMPLIANCE_GATE_UNAVAILABLE",
+            audit_event=proof,
         ) from exc
 
     explicit_cat = ""
@@ -695,6 +719,7 @@ async def _dispatch_to_container_endpoint(
         return _with_prompt_info({
             "status": "blocked", "error_code": ze.error_code,
             "content": f"🛑 [ZERO-EGRESS HARD-BLOCK]: {ze}",
+            "audit_event": getattr(ze, "audit_event", {}),
         })
 
     # D06-M1: gleiche zwei Prüfungen wie _audited_post() — Firewall (im Gate)
@@ -1824,12 +1849,31 @@ async def _dispatch_to_omniroute_or_container_impl(
         from backend.compliance_engine import compliance_engine
         chk = compliance_engine.check_activation_allowed(agent_id, system_prompt=system_prompt or "")
         if not chk.get("allowed", True):
+            error_code = chk.get("error_code") or "COMPLIANCE_BLOCKED"
+            reason = chk.get("reason") or "EU AI Act Guardrail verweigert Aktivierung."
+            # F1b/HIGH: geblockter Dispatch ohne signierten Proof war unsichtbar.
+            proof = compliance_engine.record_blocked_proof(
+                agent_id=agent_id or "system", reason=reason, error_code=error_code
+            )
             return {
                 "status": "blocked",
-                "error": chk.get("reason") or "EU AI Act Guardrail verweigert Aktivierung.",
-                "error_code": chk.get("error_code") or "COMPLIANCE_BLOCKED",
-                "content": f"🛑 [COMPLIANCE GUARDRAIL BLOCK]: {chk.get('reason')}",
+                "error": reason,
+                "error_code": error_code,
+                "content": f"🛑 [COMPLIANCE GUARDRAIL BLOCK]: {reason}",
+                "audit_event": proof,
             }
+    except RuntimeError as cmp_err:
+        # F1b/HIGH: ein fehlgeschlagener Pflicht-Proof darf nicht als
+        # "Gate unavailable" weiterlaufen — hart abbrechen.
+        if str(cmp_err) == "audit_write_failed":
+            raise
+        logger.error(f"[Dispatcher] Compliance-Runtimefehler: {cmp_err}")
+        return {
+            "status": "blocked",
+            "error": f"Compliance-Gate nicht verfuegbar: {cmp_err}",
+            "error_code": "COMPLIANCE_GATE_UNAVAILABLE",
+            "content": "🛑 [COMPLIANCE GUARDRAIL UNAVAILABLE]",
+        }
     except Exception as cmp_err:
         # F-041: fail-closed statt Warnung + Weiterlauf des LLM-Dispatchs.
         logger.error(f"[Dispatcher] Compliance-Engine Pruefung fuer '{agent_id}' fehlgeschlagen — blockiert: {cmp_err}")

@@ -605,6 +605,33 @@ async def update_task_status_impl(
             detail=f"Ungültiger Status '{req.status}'. Erlaubt sind: {', '.join(sorted(d.valid_kanban_statuses))}",
         )
 
+    # D14/HIGH (Entscheidungs-Hoheit): ab `review` darf KEIN direkter
+    # Status-PATCH an einem Task mit offenen Decision-Block greifen. Sonst
+    # bleiben Vier-Augen, HITL-Proof, Folgeaktion und Quittung aus. Der Check
+    # steht VOR jedem DB-Update und vor jedem status_changed-Event.
+    if (req.source or "") != "decision":
+        try:
+            alter_status = await asyncio.to_thread(d.task_status, task_id)
+            if str(alter_status or "").lower() == "review":
+                meta = await asyncio.to_thread(d.load_kanban_meta) or {}
+                block = ((meta.get("tasks", {}) or {}).get(task_id, {}) or {}).get("decision")
+                if block:
+                    raise HTTPException(status_code=409, detail={
+                        "code": "decision_direct_patch_blocked",
+                        "params": {
+                            "task_id": task_id,
+                            "hinweis": "Entscheidungen nur über POST /api/decisions/decide",
+                        },
+                    })
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logger.error("[OperationsAPI] Decision-Guard nicht lesbar (fail-closed): %s", exc)
+            raise HTTPException(status_code=503, detail={
+                "code": "decision_guard_unavailable",
+                "params": {"hinweis": "POST /api/decisions/decide", "error": str(exc)[:200]},
+            })
+
     override_evidence: Optional[Dict[str, Any]] = None
     if bool(req.force) and new_status == "done":
         review = await asyncio.to_thread(d.current_quality_review, task_id)
@@ -680,17 +707,27 @@ async def update_task_status_impl(
                 .get("decision")
             )
             if _dm:
-                from telegram_notify import send_telegram_message
-
                 _verb = (
                     "✅ freigegeben"
                     if new_status in ("todo", "in_progress", "done")
                     else "⛔ abgelehnt/verworfen"
                 )
-                await asyncio.to_thread(
-                    send_telegram_message,
+                # CEO-Vertrag: auch dieser Hinweis geht in den zentralen
+                # Posteingang, nie direkt ans Handy (telegram_bot ist nur
+                # Sprachorgan und bekommt Inhalte vom CEO übergeben).
+                from backend.ceo_inbox import submit_to_ceo
+
+                _text = (
                     f"{_verb} — {_dm.get('titel') or task_id}\n"
-                    f"(im Kanban verschoben: review → {new_status})",
+                    f"(im Kanban verschoben: review → {new_status})"
+                )
+                await asyncio.to_thread(
+                    submit_to_ceo,
+                    source="operations_kanban",
+                    priority="P2",
+                    payload={"text": _text, "task_id": task_id,
+                             "from": "review", "to": new_status},
+                    trace_id=f"kanban-{task_id}",
                 )
         except Exception as _tg_err:
             print(

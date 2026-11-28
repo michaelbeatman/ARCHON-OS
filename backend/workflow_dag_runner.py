@@ -42,19 +42,55 @@ from backend.trace_context import note_local_trace_error
 logger = logging.getLogger("archon.workflow_dag")
 
 
+# D16/H4: `asyncio.to_thread()` kopiert ContextVars in den Worker, aber nicht
+# zurueck in den Aufrufer. Der Runner muss sich die persistierte Root-Span-ID
+# daher selbst merken und sie als explizite Parent-Kante an jeden Node-Span
+# reichen — sonst entstehen parentlose Roots im Trace-Baum.
+_RUN_ROOT_SPANS: Dict[str, str] = {}
+
+
+def _otel_root_span_id(trace_id: str) -> str:
+    """Persistierte Root-Span-ID eines DAG-Runs (fail-closed: leerer String)."""
+    return str(_RUN_ROOT_SPANS.get(str(trace_id or "")) or "")
+
+
 async def _otel_start(name: str, run_id: str) -> Optional[str]:
     try:
         from backend.otel_tracer import tracer
-        return await asyncio.to_thread(tracer.start_trace, name, run_id, "workflow_engine")
+
+        tid = await asyncio.to_thread(tracer.start_trace, name, run_id, "workflow_engine")
+        if tid:
+            root_sid = await asyncio.to_thread(
+                tracer.record_root_span,
+                tid,
+                secrets.token_hex(8),
+                name,
+                {"archon.run_id": run_id, "archon.workflow": True},
+            )
+            if root_sid:
+                _RUN_ROOT_SPANS[str(tid)] = str(root_sid)
+        return tid
     except Exception as exc:
         note_local_trace_error("OTel-Trace-Start fehlgeschlagen", exc)
         return None
 
 
-async def _otel_span(trace_id: str, **kwargs: Any) -> None:
+async def _otel_span(
+    trace_id: str, *, parent_span_id: Optional[str] = None, **kwargs: Any
+) -> None:
+    """Node-Span mit EXPLIZITER Parent-Kante am Tracer anmelden.
+
+    Ohne uebergebenen Parent gilt der persistierte Root-Span des Runs. Ein
+    leerer Wert wird als ``None`` gereicht (kein erfundener Parent, kein
+    Selbstloop) — der Tracer entscheidet dann fail-closed.
+    """
     try:
         from backend.otel_tracer import tracer
-        await asyncio.to_thread(tracer.record_span, trace_id, **kwargs)
+
+        parent = str(parent_span_id or _otel_root_span_id(trace_id) or "")
+        await asyncio.to_thread(
+            tracer.record_span, trace_id, parent_span_id=parent or None, **kwargs
+        )
     except Exception as exc:
         note_local_trace_error("OTel-Span fehlgeschlagen", exc)
 
@@ -63,6 +99,8 @@ async def _otel_end(trace_id: str, status: str) -> None:
     try:
         from backend.otel_tracer import tracer
         await asyncio.to_thread(tracer.end_trace, trace_id, status)
+        # Cache nicht ueber die Lebensdauer des Prozesses wachsen lassen.
+        _RUN_ROOT_SPANS.pop(str(trace_id or ""), None)
     except Exception as exc:
         note_local_trace_error("OTel-Trace-Ende fehlgeschlagen", exc)
 
@@ -122,6 +160,32 @@ def _persist_run_cancelled_sync(
     except Exception as exc:
         return {"updated": False, "error": f"{type(exc).__name__}: {exc}"}
     return {"updated": updated, "error": "" if updated else "run_row_not_found"}
+
+
+def _persist_node_states_cancelled_sync(
+    db_path: Optional[str], rid: str, tenant_id: Optional[str] = None
+) -> Dict[str, Any]:
+    """V04: Cancel auch in `workflow_node_states` persistieren (CAS gegen running).
+
+    Der Run-Status allein liess Nodes auf `running` — Resume/UI sahen einen
+    laufenden Knoten in einem bereits abgebrochenen Run.
+    """
+    updated = 0
+    try:
+        with _connect(db_path, tenant_id=tenant_id) as conn:
+            cur = conn.execute(
+                "UPDATE workflow_node_states SET status = 'cancelled', output_json = ?, updated_at = ? "
+                "WHERE tenant_id = ? AND run_id = ? AND status = 'running'",
+                (json.dumps({"status": "cancelled"}, ensure_ascii=False), time.time(),
+                 _ledger_tenant(), rid),
+            )
+            updated = int(cur.rowcount or 0)
+            conn.commit()
+    except RuntimeError:
+        raise
+    except Exception as exc:
+        return {"updated": 0, "error": f"{type(exc).__name__}: {exc}"}
+    return {"updated": updated, "error": ""}
 
 
 def _persist_run_status_sync(
@@ -726,15 +790,14 @@ def request_dag_replan(
     existing = get_workflow_run(run_id, db_path=db_path, tenant_id=tenant_id)
     if not existing:
         return {"allowed": False, "reason": "run_not_found"}
-    from backend.trajectory_budget import (
-        normalize_trajectory_id,
-        reserve_replan,
-    )
     old_dag = existing.get("dag") or {}
-    tid = normalize_trajectory_id(
-        trajectory_id or old_dag.get("trajectory_id"),
-        old_dag.get("root_ticket_id") or run_id,
-    )
+    # H03: die Client-ID wird bewusst ignoriert. Cap pro Ticket, nicht pro
+    # run_id und nicht ueberschreibbar durch den Body des Replan-Endpoints.
+    from backend.trajectory_budget import reserve_replan, server_trajectory_id
+    root = str(old_dag.get("root_ticket_id") or "")
+    if root.startswith("traj-"):
+        root = ""  # kein signiertes Ticket
+    tid = server_trajectory_id(root_ticket_id=root, task_id=run_id)
     reservation = reserve_replan(
         tid, run_id=run_id, dag_def=old_dag, reason=reason, db_path=db_path,
     )
@@ -772,6 +835,17 @@ def request_dag_replan(
     candidate.setdefault("root_ticket_id", old_dag.get("root_ticket_id") or run_id)
     validation = validate_dag_def(candidate)
     if not validation["valid"]:
+        # M02: ein INVALIDER Replan verbraucht keinen Slot (sonst sind nach
+        # zwei Fehlversuchen nur noch 0 von 2 echten Replans moeglich).
+        try:
+            from backend.trajectory_budget import refund_replan
+            refund_replan(tid, run_id=run_id, db_path=db_path)
+        except Exception as _refund_exc:
+            logger.error("[WorkflowDAG] Replan-Refund fehlgeschlagen für %s: %s", run_id, _refund_exc)
+            _recovery_audit("replan_refund_failed", {
+                "run_id": run_id, "trajectory_id": tid,
+                "detail": f"{type(_refund_exc).__name__}: {_refund_exc}"[:500],
+            })
         return {"allowed": False, "reason": "invalid_plan",
                 "errors": validation["errors"], "trajectory_id": tid}
     with _connect(db_path, tenant_id=tenant_id) as conn:
@@ -1460,6 +1534,7 @@ async def _dispatch_with_node_budget(
     # D13/MED: Token-Cap ZUR LAUFZEIT durchsetzen. `record_tokens()` lief frueher
     # erst nach dem Run — `tokens_used` blieb waehrenddessen konstant 0.
     _tid = str(node.get("_trajectory_id") or "")
+    _rid = ""
     if _tid.startswith("traj-"):
         _projected = max(1, int(res.get("input_tokens") or 0) + int(res.get("output_tokens") or 0))
         try:
@@ -1470,12 +1545,42 @@ async def _dispatch_with_node_budget(
             if not _token_res.get("allowed", True):
                 logger.error("[WorkflowDAG] Trajectory-Token-Cap vor Dispatch: %s", _token_res.get("reason"))
                 return _blocked_node_result(node, "TRAJECTORY_TOKEN_CAP"), True
+            _rid = str(_token_res.get("reservation_id") or "")
         except Exception as _tok_exc:
             logger.error("[WorkflowDAG] Token-Reservierung fehlgeschlagen (fail-closed): %s", _tok_exc)
             return _blocked_node_result(node, "TRAJECTORY_TOKEN_CAP"), True
     import core_dispatcher
-    out = await core_dispatcher.dispatch_to_omniroute_or_container(**kwargs)
-    return out, False
+    _out: Any = None
+    try:
+        _out = await core_dispatcher.dispatch_to_omniroute_or_container(**kwargs)
+        return _out, False
+    finally:
+        # H01: JEDER Dispatch-Beleg wird einzeln abgerechnet — nicht erst am
+        # Run-Ende gegen die juengste offene Reservierung. Bei Block/Fehler/
+        # Cancel wird die Schätzung freigegeben (kein dauerhaftes reserved_tokens).
+        if _rid:
+            try:
+                from backend.trajectory_budget import finalize_tokens, release_tokens
+                _ok = isinstance(_out, dict) and str(_out.get("status") or "success").lower() not in (
+                    "error", "failed", "blocked", "cancelled"
+                )
+                if _ok:
+                    _actual = max(0, int(_out.get("input_tokens") or 0)) + max(0, int(_out.get("output_tokens") or 0))
+                    finalize_tokens(
+                        _tid, reservation_id=_rid, actual_tokens=_actual, outcome="settled",
+                        reason=f"dag_dispatch:{node.get('id')}:{phase}",
+                    )
+                else:
+                    release_tokens(
+                        _tid, reservation_id=_rid,
+                        reason=f"dag_dispatch_failed:{node.get('id')}:{phase}",
+                    )
+            except Exception as _settle_exc:
+                logger.error("[WorkflowDAG] Trajectory-Reservierung %s nicht abgerechnet: %s", _rid, _settle_exc)
+                _recovery_audit("trajectory_settle_failed", {
+                    "reservation_id": _rid, "node_id": str(node.get("id") or ""),
+                    "detail": f"{type(_settle_exc).__name__}: {_settle_exc}"[:500],
+                })
 
 
 def _compute_node_cost(
@@ -2047,6 +2152,15 @@ async def _exec_with_retry_and_timeout(
             else:
                 # Erfolgreiche Nicht-Dict-Werte explizit als Erfolg kennzeichnen.
                 out = {"status": "success", "result": res}
+            # H02: harte Budget-/Hop-Blockaden sind terminal — kein Retry, keine DLQ.
+            # Nur echte Provider-/Timeout-Fehler werden wiederholt.
+            if isinstance(out, dict) and (
+                out.get("needs_human") or str(out.get("block_kind") or "") in {
+                    "node_budget", "TRAJECTORY_TOKEN_CAP", "HOP_CAP_REACHED",
+                    "CYCLE_DETECTED", "DEPTH_EXCEEDED",
+                }
+            ):
+                return out
             if out.get("status") != "error":
                 if idempotency_key:
                     try:
@@ -2123,6 +2237,12 @@ async def run_workflow_dag(
                 outcome = await asyncio.to_thread(
                     _persist_run_cancelled_sync, db_path, rid, tenant_id
                 )
+                # V04: Nodes ebenfalls terminal markieren — kein `running`-Rest.
+                node_outcome = await asyncio.to_thread(
+                    _persist_node_states_cancelled_sync, db_path, rid, tenant_id
+                )
+                if node_outcome.get("error"):
+                    raise RuntimeError(f"Node-Cancel nicht persistiert: {node_outcome['error']}")
                 if not outcome.get("updated"):
                     from backend.durable_execution_kernel import CANCELLED
 
@@ -2673,6 +2793,9 @@ async def _run_workflow_dag_locked(
             _is_gate = requires_gate or ntype == "quality_gate"
             await _otel_span(
                 trace_id,
+                # D16/H4: explizite Parent-Kante — die to_thread-Kopie des
+                # Trace-Starts laesst current_span_id() im Runner leer.
+                parent_span_id=_otel_root_span_id(trace_id) or None,
                 name=f"dag.node.{nid}",
                 span_type="gate" if _is_gate else "agent",
                 agent_id=str(node.get("agent_id") or "workflow_engine"),

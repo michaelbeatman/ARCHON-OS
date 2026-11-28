@@ -2176,27 +2176,48 @@
   if (document.body) _calSettingsObs.observe(document.body, { childList: true, subtree: true });
 
   const _notifiedReminders = new Set();
+  let _reminderCheckInFlight = false;
+
+  function pruneNotifiedReminders(todayIso) {
+    const suffix = `_${todayIso}`;
+    for (const key of _notifiedReminders) {
+      if (!key.endsWith(suffix)) _notifiedReminders.delete(key);
+    }
+  }
+
   function checkCalendarReminders() {
-    if (!_allEvents.length) return;
-    const now = new Date();
-    const todayIso = toIsoDate(now);
-    const nowMin = now.getHours() * 60 + now.getMinutes();
-    _allEvents.forEach((ev) => {
-      const rem = Number(ev.reminder_min || 0);
-      if (!rem || ev.date !== todayIso || !ev.time) return;
-      const startMin = parseMinutes(ev.time);
-      if (startMin === null) return;
-      const diff = startMin - nowMin;
-      const key = `${ev.id}_${todayIso}`;
-      if (diff >= 0 && diff <= rem && !_notifiedReminders.has(key)) {
-        _notifiedReminders.add(key);
-        const msg = `Termin in ${diff} Min: ${ev.title} (${ev.time})`;
-        if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-          try { new Notification("Archon OS Kalender", { body: msg }); } catch (_) {}
+    if (_reminderCheckInFlight) return 0;
+    if (!_allEvents.length) return 0;
+    _reminderCheckInFlight = true;
+    let notified = 0;
+    try {
+      const now = new Date();
+      const todayIso = toIsoDate(now);
+      // Nur der aktuelle Tag bleibt im Set — ein tagelang offener Tab konnte
+      // sonst unbegrenzt alte Keys ansammeln.
+      pruneNotifiedReminders(todayIso);
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      _allEvents.forEach((ev) => {
+        const rem = Number(ev.reminder_min || 0);
+        if (!rem || ev.date !== todayIso || !ev.time) return;
+        const startMin = parseMinutes(ev.time);
+        if (startMin === null) return;
+        const diff = startMin - nowMin;
+        const key = `${ev.id}_${todayIso}`;
+        if (diff >= 0 && diff <= rem && !_notifiedReminders.has(key)) {
+          _notifiedReminders.add(key);
+          notified += 1;
+          const msg = `Termin in ${diff} Min: ${ev.title} (${ev.time})`;
+          if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+            try { new Notification("Archon OS Kalender", { body: msg }); } catch (_) {}
+          }
+          if (typeof window.showToast === "function") window.showToast(msg, "info");
         }
-        if (typeof window.showToast === "function") window.showToast(msg, "info");
-      }
-    });
+      });
+    } finally {
+      _reminderCheckInFlight = false;
+    }
+    return notified;
   }
 
   function connectCalendarWebSocket() {
@@ -2209,7 +2230,8 @@
         try {
           const msg = JSON.parse(ev.data || "{}");
           if (msg.type === "calendar_changed" && document.getElementById("ops-view-calendar")?.dataset.calMounted) {
-            reloadCalendarData().catch(() => {});
+            // D08/MED: Erinnerungen ereignisgetrieben statt 30-s-Polling.
+            reloadCalendarData().then(() => checkCalendarReminders()).catch(() => {});
           }
         } catch (_) {}
       };
@@ -2226,7 +2248,9 @@
       }, 400);
     }
     injectCalendarSettingsCard();
-    setInterval(checkCalendarReminders, 30000);
+    // D08/MED: kein eigenes 30-s-Interval mehr (WebSocket calendar_changed
+    // liefert die Änderung bereits; kein Handle, das beim View-Wechsel
+    // zurueckbleiben koennte).
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/static/sw_calendar.js").catch(() => {});
     }

@@ -13,7 +13,14 @@ import json
 import sqlite3
 import difflib
 import hashlib
+import math
 from typing import Dict, Any, List, Optional
+
+# D11/S-11.11: Die Soll-Spec fordert ein Eval-Gate, nennt aber keine Zahl.
+# Schwelle daher explizit konfigurierbar; Default 0.0 bedeutet: ein
+# verifizierter Score im offenen Intervall (0, 1] muss vorhanden sein.
+MIN_EVAL_SCORE_ENV = "ARCHON_PROMPT_MIN_EVAL_SCORE"
+DEFAULT_MIN_EVAL_SCORE = 0.0
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROFILES_FILE = os.path.join(WORKSPACE_DIR, "agent_profiles.json")
@@ -265,29 +272,77 @@ class PromptRegistry:
             "canary_percentage": percentage
         }
 
-    def promote_canary(self, agent_id: str, version_num: int) -> Dict[str, Any]:
-        """Befördert eine Canary-Version zur vollwertigen aktiven Version (100% Traffic)."""
+    def promote_canary(
+        self,
+        agent_id: str,
+        version_num: int,
+        *,
+        min_eval_score: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """Befördert eine Canary-Version erst nach bestandenem Eval-Gate.
+
+        D11/S-11.11: vorher reine UPDATEs ohne Score-Prüfung — Promotion war
+        damit eine Formalie. Ohne verifiziertes Eval-Ergebnis wird
+        ``ValueError`` mit dem Code ``eval_gate_failed`` geworfen (der
+        tabu Endpoint in ``operations_prompts.py`` muss ihn zu 400 mappen,
+        Handoff an den Other-Agent).
+        """
         ver = self.get_version(agent_id, version_num)
         if not ver:
             raise ValueError(f"Version {version_num} nicht gefunden.")
+
+        raw_threshold = (
+            min_eval_score
+            if min_eval_score is not None
+            else os.environ.get(MIN_EVAL_SCORE_ENV, str(DEFAULT_MIN_EVAL_SCORE))
+        )
+        try:
+            threshold = float(raw_threshold)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"eval_gate_failed: ungueltige Schwelle {raw_threshold!r}") from exc
+        try:
+            score = float(ver.get("performance_score") or 0.0)
+        except (TypeError, ValueError):
+            score = 0.0
+        if (
+            not math.isfinite(score)
+            or not math.isfinite(threshold)
+            or score <= 0.0
+            or score < threshold
+            or score > 1.0
+        ):
+            raise ValueError(
+                f"eval_gate_failed: Version {version_num} hat keinen verifizierten "
+                f"Eval-Score (score={score}, minimum={threshold})"
+            )
 
         with self._get_conn() as conn:
             cur = conn.cursor()
             cur.execute("UPDATE prompt_versions SET is_active = 0, canary_percentage = 0 WHERE agent_id = ?", (agent_id,))
             cur.execute("""
                 UPDATE prompt_versions 
-                SET is_active = 1, canary_percentage = 0, commit_message = commit_message || ' [PROMOTED TO STABLE]'
+                SET is_active = 1, canary_percentage = 0,
+                    commit_message = commit_message || ?
                 WHERE agent_id = ? AND version_num = ?
-            """, (agent_id, version_num))
+            """, (
+                f" [PROMOTED TO STABLE; eval_score={score:.3f}; minimum={threshold:.3f}]",
+                agent_id, version_num,
+            ))
             conn.commit()
 
+        _archon_exc_logger.info(
+            "[prompt_registry] Promotion %s v%s nach Eval-Gate (score=%s, minimum=%s)",
+            agent_id, version_num, score, threshold,
+        )
         self._sync_profiles_json(agent_id, ver["prompt"], ver.get("model"))
 
         return {
             "status": "success",
             "action": "promote_canary",
             "agent_id": agent_id,
-            "active_version": version_num
+            "active_version": version_num,
+            "eval_score": score,
+            "eval_minimum": threshold,
         }
 
     @staticmethod
@@ -340,17 +395,21 @@ class PromptRegistry:
 
             if canary:
                 canary_pct = canary["canary_percentage"]
-                # Deterministisches Hashing per task_id
-                routing_key = task_id or os.urandom(8).hex()
-                # Deterministischer Canary-Bucket, kein Sicherheitszweck.
-                hash_val = int(
-                    hashlib.md5(routing_key.encode("utf-8"), usedforsecurity=False).hexdigest(), 16
-                ) % 100
-                if hash_val < canary_pct:
-                    return self._effective_ref(
-                        agent_id, canary["prompt"], canary["version_num"],
-                        canary["model"], True, canary_pct,
-                    )
+                # D11/S-11.10: deterministisches MD5(task_id) mod 100. Ohne
+                # task_id gab es frueher `os.urandom(8)` als Routing-Key —
+                # wiederholte Calls desselben Agenten wechselten zwischen
+                # Canary und stabiler Version. Fail-closed: ohne Task-ID
+                # wird die stabile Version ausgeliefert.
+                route_key = str(task_id or "").strip()
+                if route_key:
+                    hash_val = int(
+                        hashlib.md5(route_key.encode("utf-8"), usedforsecurity=False).hexdigest(), 16
+                    ) % 100
+                    if hash_val < canary_pct:
+                        return self._effective_ref(
+                            agent_id, canary["prompt"], canary["version_num"],
+                            canary["model"], True, canary_pct,
+                        )
 
             # 2. Standardmäßig aktive Version zurückgeben
             cur.execute("""

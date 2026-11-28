@@ -9,6 +9,7 @@ mit 1-Klick Prüfer-Export (JSON/CSV) und kryptografischer Integritätsprüfung.
 import contextlib
 import csv
 import datetime
+import functools
 import hashlib
 import hmac
 import io
@@ -499,6 +500,26 @@ def _span_id_from_event_context(
     return ""
 
 
+def _forced_audit_sampling_1_0(fn):
+    """F5e/D16: Audit-Chokepoint mit harter Sampling-Regel 1.0.
+
+    Ein eingehendes ``traceparent ...-00`` oder ``OTEL_TRACES_SAMPLER=always_off``
+    darf den Audit-Span nicht verwerfen — sonst steht der signierte Audit-Block
+    ohne Beweiskette im Tracing-Baum. Der Kontext wird danach deterministisch
+    restauriert, damit ein Audit-Request nicht auf den nächsten Request des
+    gleichen Task-Kontexts durchschlägt.
+    """
+
+    @functools.wraps(fn)
+    def _wrapped(*args, **kwargs):
+        from backend.trace_context import forced_audit_sampling
+
+        with forced_audit_sampling():
+            return fn(*args, **kwargs)
+
+    return _wrapped
+
+
 class ChainedAuditLog:
     def __init__(self, db_path: str = DB_PATH, start_anchor: bool = True):
         self.db_path = db_path
@@ -557,6 +578,11 @@ class ChainedAuditLog:
     def _write_anchor(self, path: Optional[str] = None) -> Optional[str]:
         anchor = (path or os.environ.get("ARCHON_AUDIT_ANCHOR_PATH", "")).strip()
         if not anchor:
+            return None
+        # Nur die PRIMÄRE Audit-DB darf in die globale Ankerdatei schreiben.
+        # Sekundäre/Tenant-DBs haben eigene, bei 1 beginnende ids und würden
+        # sonst die Monotonie der Zentralkette zerstören (bid 1 nach bid 20).
+        if os.path.abspath(self.db_path) != os.path.abspath(DB_PATH):
             return None
         conn = self._get_conn()
         try:
@@ -697,6 +723,7 @@ class ChainedAuditLog:
         finally:
             conn.close()
 
+    @_forced_audit_sampling_1_0
     def record_event(
         self,
         category: str,
@@ -726,6 +753,12 @@ class ChainedAuditLog:
         from backend.trace_context import (
             current_trace_id as _current_trace_id,
         )
+        from backend.trace_context import force_sample_audit
+
+        # F5e/D16: expliziter Chokepoint-Aufruf (der Dekorator stellt danach
+        # den Ursprungswert wieder her). Auch ein ...-00-Parent wird hier
+        # hart auf 1.0 gesetzt.
+        force_sample_audit()
 
         # D16: Reihenfolge — expliziter Parameter > Receipt-/Event-Kontext >
         # aktiver Request-Kontext. Kein Fallback auf neu generierte IDs.
@@ -858,6 +891,72 @@ class ChainedAuditLog:
                 raise
             finally:
                 conn.close()
+
+            # F1b/MED: Anker bei JEDEM Schreibabschluss statt nur im 300-s-
+            # Intervall — sonst verletzt die neue Head-Gleichheit den
+            # Normalbetrieb zwischen zwei Ankerlaeufen.
+            try:
+                self._write_anchor()
+            except Exception as anchor_exc:
+                logger.error("[Audit] Anker nach Block %s fehlgeschlagen: %s", event_id, anchor_exc)
+                if _is_production():
+                    raise RuntimeError("audit_anchor_write_failed") from anchor_exc
+
+            # F1b/HIGH: echter Produzent fuer das Merkle-Event-Ledger. Die
+            # Ledger-DB liegt in derselben Heimat wie diese Audit-DB und ist
+            # damit bei tmp_path-Tests vollstaendig isoliert.
+            try:
+                from backend.event_ledger import record_audit_event
+
+                record_audit_event(
+                    db_path=os.path.join(
+                        os.path.dirname(os.path.abspath(self.db_path)), "event_ledger.db"
+                    ),
+                    event_type=f"audit.{category}",
+                    actor=agent_id or "system",
+                    payload={
+                        "audit_event_id": event_id,
+                        "action": action,
+                        "category": category,
+                    },
+                )
+            except Exception as ledger_exc:
+                logger.error(
+                    "[Audit] Event-Ledger-Spiegel fuer Block %s fehlgeschlagen: %s",
+                    event_id,
+                    ledger_exc,
+                )
+                if _is_production():
+                    raise RuntimeError("event_ledger_write_failed") from ledger_exc
+
+            # F5e/D16: der signierte Audit-Block bekommt seinen eigenen Span
+            # im selben Trace. Durch den Chokepoint (Sampling 1.0) bleibt der
+            # Span auch bei always_off/...-00 erhalten und trägt den Hash als
+            # kryptografische Verbindung zurück in die Audit-Kette.
+            if trace_id_val:
+                try:
+                    from backend.otel_tracer import tracer as _audit_tracer
+
+                    _audit_tracer.record_span(
+                        trace_id=trace_id_val,
+                        name=f"audit.{category}.{action}",
+                        span_type="audit",
+                        parent_span_id=span_id_val or None,
+                        agent_id=agent_id or None,
+                        status="OK",
+                        attributes={
+                            "audit.event_id": event_id,
+                            "audit.category": str(category),
+                            "audit.action": str(action),
+                            "audit.hash": current_hash,
+                            "archon.audit_chain": True,
+                        },
+                    )
+                except Exception as span_exc:
+                    logger.warning(
+                        "[Audit] Audit-Span für Block %s nicht geschrieben: %s",
+                        event_id, span_exc,
+                    )
 
             result = {
                 "event_id": event_id,
@@ -1101,17 +1200,10 @@ class ChainedAuditLog:
                         ),
                     }
 
-                if not rows:
-                    return {
-                        "valid": True,
-                        "hmac_active": key_active,
-                        "total_records": 0,
-                        "llm_dispatch_records": 0,
-                        "genesis_hash": GENESIS_HASH,
-                        "latest_hash": GENESIS_HASH,
-                        "message": "Audit-Log ist leer. Keine Transaktionen vorhanden.",
-                    }
-
+                # F1b/B2: die fruehere Leer-Rueckkehr (valid=True) lag VOR allen
+                # Anker-, Trigger- und Produktions-Gates. Eine verschwundene
+                # Kette wurde damit als gruen quittiert. Die Bewertung leerer
+                # Ketten steht jetzt unten bei den Gates (~1380-1420).
                 expected_prev = GENESIS_HASH
                 llm_dispatch_count = 0
                 chain_hashes: List[str] = []  # G: alle Head-Hashes fuer Anker-Pruefung
@@ -1293,6 +1385,10 @@ class ChainedAuditLog:
                 # Format v1 (Legacy, 2 Spalten): ts \t current_hash
                 anchor_path = os.environ.get("ARCHON_AUDIT_ANCHOR_PATH", "").strip()
                 anchor_ok: Optional[bool] = None
+                # F1b/MED: auch ohne Ankerdatei definierte Vergleichswerte —
+                # sonst greift die Head-Pruefung auf ungebundene Namen zu.
+                prev_anchor_id = -1
+                prev_legacy_idx = -1
                 id_to_hash = {int(r["id"]): str(r["current_hash"] or "") for r in rows}
                 max_id = int(rows[-1]["id"]) if rows else 0
                 known_anchor_keys = _anchor_known_keys()
@@ -1377,13 +1473,67 @@ class ChainedAuditLog:
                     except Exception as exc:
                         logger.error("Audit-Log: Anker nicht lesbar: %s", exc)
                         anchor_ok = False
+                # F1b/MED: der letzte Anker muss dem Ketten-Head entsprechen.
+                # Vorher genuegte bid <= max_id; ein Anker auf Block N-1 bei
+                # vorhandenem Block N liess Tail-Loeschung unentdeckt.
+                anchor_head_mismatch = False
+                if anchor_ok is True and rows:
+                    if prev_anchor_id >= 0 and prev_anchor_id != max_id:
+                        anchor_head_mismatch = True
+                    elif (
+                        prev_anchor_id < 0
+                        and prev_legacy_idx >= 0
+                        and prev_legacy_idx != len(chain_hashes) - 1
+                    ):
+                        anchor_head_mismatch = True
+                if anchor_head_mismatch:
+                    anchor_ok = False
                 if anchor_ok is False:
                     return {
                         "valid": False,
                         "triggers_intact": triggers_intact,
                         "corrupted_id": "audit_anchor",
-                        "reason": "Externer Audit-Anker ungueltig oder weicht von der Kette ab (Tail-Loeschung, Rollback oder Signaturbruch).",
+                        "reason": (
+                            "Externer Audit-Anker ungueltig oder weicht vom Ketten-Head ab "
+                            "(Tail-Loeschung, Rollback oder Signaturbruch)."
+                        ),
                     }
+                # F1b/B2: Struktur- und Leer-Gates VOR dem frueheren Early-Return.
+                if not triggers_intact and not _allow_insecure_audit_dev():
+                    return {
+                        "valid": False,
+                        "triggers_intact": False,
+                        "corrupted_id": "audit_triggers",
+                        "reason": "Append-only SQLite-Trigger auf audit_log fehlen (moegliche Manipulation).",
+                    }
+                if not rows:
+                    empty_result: Dict[str, Any] = {
+                        "valid": False,
+                        "triggers_intact": triggers_intact,
+                        "anchor_verified": anchor_ok,
+                        "hmac_active": key_active,
+                        "total_records": 0,
+                        "llm_dispatch_records": 0,
+                        "corrupted_id": "audit_log_empty",
+                        "reason": "empty_audit_log_without_anchor",
+                        "message": "Leere Audit-Kette ist nicht verifizierbar (Fail-Closed).",
+                    }
+                    if (
+                        _is_production()
+                        or bool(anchor_path)
+                        or os.path.abspath(self.db_path) == os.path.abspath(DB_PATH)
+                    ):
+                        return empty_result
+                    # Isolierte Dev-/Test-DB ohne Ankerziel: bewusst weiterhin
+                    # als leere, aber unverankerte Kette ausgewiesen.
+                    empty_result.update(
+                        {
+                            "valid": True,
+                            "reason": "",
+                            "message": "Audit-Log ist leer. Keine Transaktionen vorhanden.",
+                        }
+                    )
+                    return empty_result
                 # H-05-2: externer Anker ist Produktions-Default. Ohne Ziel
                 # fail-closed statt inaktiv — kein stilles "valid=True".
                 if _is_production() and not anchor_path and not _allow_insecure_audit_dev():
@@ -1393,16 +1543,7 @@ class ChainedAuditLog:
                         "corrupted_id": "audit_anchor",
                         "reason": "Kein externer Audit-Anker konfiguriert — Produktion fail-closed.",
                     }
-                # D05/H: Strukturprüfungen unbedingt, also ohne is_prod.
-                # Einziger (laut geloggter) Ausweg: explizites
-                # ARCHON_ALLOW_INSECURE_AUDIT_DEV=1 — in Produktion wirkungslos.
-                if not triggers_intact and not _allow_insecure_audit_dev():
-                    return {
-                        "valid": False,
-                        "triggers_intact": False,
-                        "corrupted_id": "audit_triggers",
-                        "reason": "Append-only SQLite-Trigger auf audit_log fehlen (moegliche Manipulation).",
-                    }
+                # F1b/B2: Trigger-Gate steht jetzt VOR der Leer-Pruefung (siehe oben).
                 # D05/H: Auf der produktiven Zentral-DB ist ein fehlender externer
                 # Anker KEIN Erfolg — auf isolierten tmp_path-Test-DBs ohne
                 # Anker-Datei wird nur eine vorhandene/gebrochene Anker-Datei

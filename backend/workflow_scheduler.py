@@ -73,6 +73,7 @@ _EVENT_BUS_CIRCUIT_COOLDOWN_SEC = max(
 )
 _EVENT_BUS_CIRCUIT_OPEN_TOTAL: Dict[Tuple[str, str], int] = {}
 _EVENT_BUS_CIRCUIT_BLOCKED_TOTAL: Dict[Tuple[str, str], int] = {}
+_EVENT_BUS_CIRCUIT_FAILURE_TOTAL: Dict[str, int] = {}
 _EVENT_BUS_CIRCUIT_LOCK = threading.Lock()
 
 
@@ -80,6 +81,12 @@ def event_bus_circuit_open_total() -> Dict[str, int]:
     """Metrik `event_bus_circuit_open_total{source,target}` als Zaehler-Map."""
     with _EVENT_BUS_CIRCUIT_LOCK:
         return {f"{src}|{tgt}": n for (src, tgt), n in _EVENT_BUS_CIRCUIT_OPEN_TOTAL.items()}
+
+
+def event_bus_circuit_failure_total() -> Dict[str, int]:
+    """Metrik `circuit_failure_total{source,target,reason}` für echte Triggerfehler."""
+    with _EVENT_BUS_CIRCUIT_LOCK:
+        return dict(_EVENT_BUS_CIRCUIT_FAILURE_TOTAL)
 
 
 def event_bus_circuit_blocked_total() -> Dict[str, int]:
@@ -161,6 +168,36 @@ class EventBusCircuitBreaker:
                     "[EventBus] Circuit OPEN: source=%s target=%s tenant=%s "
                     "(%d aufeinanderfolgende rate_limited, cooldown=%.1fs)",
                     key[1], key[2], key[0], st["consecutive"], self.cooldown,
+                )
+
+    def record_failure(
+        self, source: str, target: str, tenant_id: str = "default", reason: str = "trigger_error",
+    ) -> None:
+        """Ein fehlgeschlagener Trigger ist ein echtes Breaker-Event."""
+        key = self._key(source, target, tenant_id)
+        with _EVENT_BUS_CIRCUIT_LOCK:
+            st = self._state.setdefault(key, {
+                "state": "CLOSED", "consecutive": 0, "open_until": 0.0,
+                "probing": False, "probe_at": 0.0,
+            })
+            st["consecutive"] = int(st.get("consecutive") or 0) + 1
+            st["probing"] = False
+            st["probe_at"] = 0.0
+            reason_key = f"{key[1]}|{key[2]}|{str(reason)[:80]}"
+            _EVENT_BUS_CIRCUIT_FAILURE_TOTAL[reason_key] = (
+                _EVENT_BUS_CIRCUIT_FAILURE_TOTAL.get(reason_key, 0) + 1
+            )
+            if st["consecutive"] >= self.threshold:
+                st["state"] = "OPEN"
+                st["open_until"] = time.time() + self.cooldown
+                pair = (key[1], key[2])
+                _EVENT_BUS_CIRCUIT_OPEN_TOTAL[pair] = (
+                    _EVENT_BUS_CIRCUIT_OPEN_TOTAL.get(pair, 0) + 1
+                )
+                logger.warning(
+                    "[EventBus] Circuit OPEN: source=%s target=%s tenant=%s "
+                    "(%d aufeinanderfolgende Fehler, zuletzt=%s)",
+                    key[1], key[2], key[0], st["consecutive"], reason,
                 )
 
     def record_success(self, source: str, target: str, tenant_id: str = "default") -> None:
@@ -1183,15 +1220,21 @@ def dispatch_workflow_event(
     bypass_hitl: bool = False,
     tenant_id: Optional[str] = None,
     trace_columns: Optional[Dict[str, Any]] = None,
+    skip_dedup: bool = False,
 ) -> Dict[str, Any]:
-    """Oeffentlicher Einstieg: Outbound-Child-Span + Trace-Kontext (W4-B/D16)."""
+    """Oeffentlicher Einstieg: Outbound-Child-Span + Trace-Kontext (W4-B/D16).
+
+    F5e/D16: ``skip_dedup`` ist NUR fuer Replays gedacht — der Replay trägt
+    bewusst die ``correlation_id`` des Ursprungsereignisses, wuerde aber ohne
+    diesen Schalter vom eigenen Dedup-Filter als ``skipped_loop`` verworfen.
+    """
     init_schedules_db()
     _init_policies_table()
     with _workflow_event_trace(trace_columns) as trace_cols:
         return _dispatch_workflow_event_impl(
             source=source, event_type=event_type, title=title, summary=summary,
             payload=payload, correlation_id=correlation_id, bypass_hitl=bypass_hitl,
-            tenant_id=tenant_id, trace_columns=trace_cols,
+            tenant_id=tenant_id, trace_columns=trace_cols, skip_dedup=skip_dedup,
         )
 
 
@@ -1205,6 +1248,7 @@ def _dispatch_workflow_event_impl(
     bypass_hitl: bool = False,
     tenant_id: Optional[str] = None,
     trace_columns: Optional[Dict[str, Any]] = None,
+    skip_dedup: bool = False,
 ) -> Dict[str, Any]:
     """Zentraler Event-Bus für Watchdog, Posteingang, Research Lab und AI Boardroom.
 
@@ -1238,7 +1282,9 @@ def _dispatch_workflow_event_impl(
 
     conn = _get_conn()
     try:
-        if corr:
+        # F5e/D16: Replay behält die correlation_id des Ursprungs; der
+        # Dedup-Filter darf den bewussten Replay nicht als Loop verwerfen.
+        if corr and not skip_dedup:
             dup = conn.execute(
                 f"SELECT id FROM workflow_events WHERE correlation_id = ? AND source = ? "
                 f"AND {tenant_sql} LIMIT 1",
@@ -1316,9 +1362,8 @@ def _dispatch_workflow_event_impl(
             )
             conn.commit()
             return {"event_id": event_id, "status": "rate_limited", "triggered": []}
-        # Erfolgreich am Breaker vorbei: CLOSED (auch ein HALF_OPEN-Probe).
-        for target in targets:
-            event_bus_breaker.record_success(src, target, tid)
+        # D06-05: KEIN record_success mehr vor dem Effekt. Der Breaker
+        # wird erst nach dem tatsächlichen Trigger-Ergebnis aktualisiert.
 
         placeholders = ",".join("?" for _ in source_triggers)
         rows = conn.execute(
@@ -1330,6 +1375,8 @@ def _dispatch_workflow_event_impl(
         haystack = f"{title} {summary} {json.dumps(payload_dict, ensure_ascii=False)}".lower()
         matched_ids: List[str] = []
         triggered_runs: List[Dict[str, Any]] = []
+        confirmed_targets: Set[str] = set()
+        failed_targets: Dict[str, str] = {}
         blocked_by_policy = False
         awaiting_hitl = False
 
@@ -1366,15 +1413,38 @@ def _dispatch_workflow_event_impl(
             for k in _TRACE_EVENT_COLS:
                 if trace_cols.get(k):
                     extra[f"event_{k}"] = trace_cols[k]
-            res = _execute_schedule_row(conn, row, now, extra_inputs=extra)
-            if res:
-                triggered_runs.append(res)
+            try:
+                res = _execute_schedule_row(conn, row, now, extra_inputs=extra)
+                if res:
+                    triggered_runs.append(res)
+                    confirmed_targets.add(str(target_dom))
+            except Exception as exc:
+                failed_targets[str(target_dom)] = f"{type(exc).__name__}: {exc}"[:120]
+                logger.warning(
+                    "[WorkflowScheduler] Trigger-Effekt fehlgeschlagen: source=%s "
+                    "target=%s schedule=%s: %s", src, target_dom, row["id"], exc,
+                )
 
-        status = "triggered" if triggered_runs else (
+        if failed_targets and not triggered_runs:
+            status = "trigger_failed"
+        else:
+            status = "triggered" if triggered_runs else (
             "blocked_policy" if blocked_by_policy
             else ("awaiting_hitl" if awaiting_hitl
-                  else ("matched_skipped" if matched_ids else "no_match"))
+                      else ("matched_skipped" if matched_ids else "no_match"))
+            )
+        # D06-05: Erfolg NUR nach bestätigtem Effekt (Run oder legitimer
+        # Abschluss ohne Treffer); echte Triggerfehler öffnen den Breaker.
+        legitimate = bool(triggered_runs) or status in (
+            "no_match", "matched_skipped", "blocked_policy", "awaiting_hitl",
         )
+        for target in dict.fromkeys([*targets, *confirmed_targets, *failed_targets]):
+            if target in failed_targets:
+                event_bus_breaker.record_failure(
+                    src, target, tid, reason=failed_targets[target],
+                )
+            elif legitimate:
+                event_bus_breaker.record_success(src, target, tid)
         conn.execute(
             """
             INSERT INTO workflow_events (
@@ -1573,9 +1643,10 @@ def replay_workflow_event(
         ).fetchone()
         if not row:
             raise KeyError("event_not_found")
-        payload = json.loads(row["payload_json"] or "{}")
-        replay_tenant = str(row["tenant_id"] or tid)
-        if bypass_hitl and row["status"] == "awaiting_hitl":
+        original = dict(row)
+        payload = json.loads(original.get("payload_json") or "{}")
+        replay_tenant = str(original.get("tenant_id") or tid)
+        if bypass_hitl and original.get("status") == "awaiting_hitl":
             conn.execute(
                 f"UPDATE workflow_events SET status = 'hitl_approved' WHERE id = ? AND {tenant_sql}",
                 (event_id, *tenant_params),
@@ -1583,16 +1654,44 @@ def replay_workflow_event(
             conn.commit()
     finally:
         conn.close()
-    return dispatch_workflow_event(
-        source=row["source"],
-        event_type=f"{row['event_type']}_replay",
-        title=row["title"],
-        summary=row["summary"],
-        payload=payload,
-        correlation_id=None,
-        bypass_hitl=bypass_hitl,
-        tenant_id=replay_tenant,
-    )
+    # F5e/D16: die Replay-Kette bleibt im Ursprung-Trace. Der neue Span ist
+    # ein echtes Kind des Ursprungs-Spans; correlation_id und tracestate
+    # werden unverändert übernommen (kein neuer Root, kein kausaler Bruch).
+    from backend import trace_context as tc
+
+    incoming = str(original.get("traceparent") or "")
+    if not incoming and original.get("trace_id") and original.get("span_id"):
+        incoming = tc.format_traceparent(
+            str(original["trace_id"]), str(original["span_id"]), sampled=True,
+        )
+    with tc.child_span(
+        incoming=incoming or None,
+        tracestate=str(original.get("tracestate") or "") or None,
+    ) as (replay_tid, replay_sid, parent_sid):
+        trace_columns: Dict[str, Any] = {
+            "trace_id": replay_tid,
+            "span_id": replay_sid,
+            "traceparent": tc.format_traceparent(
+                replay_tid, replay_sid, bool(tc.current_sampled())
+            ),
+            "tracestate": tc.sanitize_tracestate(tc.current_tracestate()),
+        }
+        logger.info(
+            "[WorkflowScheduler] Replay %s: trace=%s parent=%s correlation=%s",
+            event_id, replay_tid, parent_sid or "", original.get("correlation_id") or "",
+        )
+        return dispatch_workflow_event(
+            source=str(original.get("source") or "manual"),
+            event_type=f"{original.get('event_type') or 'event'}_replay",
+            title=str(original.get("title") or ""),
+            summary=str(original.get("summary") or ""),
+            payload=payload,
+            correlation_id=str(original.get("correlation_id") or ""),
+            bypass_hitl=bypass_hitl,
+            tenant_id=replay_tenant,
+            trace_columns=trace_columns,
+            skip_dedup=True,
+        )
 
 
 def approve_and_replay_hitl_event(

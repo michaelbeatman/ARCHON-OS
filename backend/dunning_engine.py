@@ -583,23 +583,16 @@ class DunningEngine:
         # 4. ERP-Synchronisierung (Beleg-Mahnstatus im aktiven Mandanten nachführen, falls vorhanden)
         try:
             import backend.erp_manager as _erp_mod
-            # Es gibt keine Funktion get_erp_manager() — der Import war toter
-            # Code und wurde verschluckt. Stattdessen das Modul-Singleton.
             erp_mgr = getattr(_erp_mod, "erp_manager", None)
             if erp_mgr is None:
                 _factory = getattr(_erp_mod, "get_erp_manager", None)
                 erp_mgr = _factory() if callable(_factory) else None
             if erp_mgr is None:
                 raise RuntimeError("erp_manager-Singleton nicht verfügbar")
-            e_conn, _ = erp_mgr._get_conn()
-            try:
-                e_conn.execute(
-                    "UPDATE erp_documents SET updated_at = CURRENT_TIMESTAMP WHERE doc_number = ?",
-                    (inv_id,),
-                )
-                e_conn.commit()
-            finally:
-                e_conn.close()
+            # F0/D03-MED: kein direkter UPDATE mehr. Der GoBD-checked Pfad
+            # schreibt ausschliesslich dunning_level + updated_at und laesst
+            # den DB-Trigger bewusst greifen (Buchungsbelege bleiben immutable).
+            erp_mgr.apply_dunning_status(inv_id, lvl)
         except Exception as exc:
             print(f"[DunningEngine] ERP-Mahnstatus-Sync fehlgeschlagen: {exc}", file=sys.stderr)
 

@@ -76,11 +76,23 @@ def _find_session_model(session_id: str) -> Optional[str]:
 
 
 def _compactor_keep_recent() -> int:
+    """D11/S-11.6: Default 20 aus der Soll-Spec, in allen drei Schichten.
+
+    Die harte Zahl 4 kam in allen Schichten vor und verdichtete damit 16
+    Turns mehr als spezifiziert. Der Config-Default ist jetzt die SSOT;
+    der Fallback bleibt bewusst gleich, damit ein fehlender Config-Eintrag
+    nicht wieder still auf 4 zurueckfaellt.
+    """
     try:
-        from backend.autonomy_settings import get_module_config
-        return max(1, min(100, int(get_module_config("context_compactor").get("keep_recent_turns", 4))))
+        from backend.autonomy_settings import DEFAULT_AUTONOMY_SETTINGS, get_module_config
+
+        default = int(
+            DEFAULT_AUTONOMY_SETTINGS.get("context_compactor", {}).get("keep_recent_turns", 20)
+        )
+        configured = get_module_config("context_compactor").get("keep_recent_turns", default)
+        return max(1, min(100, int(configured)))
     except Exception:
-        return 4
+        return 20
 
 
 def compact_session_core(session_id: str, model: Optional[str] = None) -> Dict[str, Any]:

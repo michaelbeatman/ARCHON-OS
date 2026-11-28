@@ -22,6 +22,7 @@ import logging
 import os
 import re
 import sqlite3
+import sys
 import threading
 from typing import Any, Dict, List, Optional
 
@@ -47,6 +48,17 @@ def _record_audit_error(action: str, exc: BaseException) -> None:
 _REQUEST_TENANT_VAR: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
     "archon_request_tenant", default=None
 )
+# D03/F0 + User-Entscheidung 3: der Ingress setzt den Kontext. Nur wenn der
+# Ingress tatsaechlich gelaufen ist, darf ein fehlender Mandant als fail-closed
+# behandelt werden. Direkte interne/systemische Aufrufe ohne Ingress bleiben
+# ueber den konfigurierten Mandanten adressierbar (explizite Systempfade).
+_REQUEST_TENANT_SET: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "archon_request_tenant_set", default=False
+)
+
+# Ein benannter System-Principal AUSSCHLIESSLICH fuer explizite Systempfade.
+# Er ist nie ein Mandant und darf nie als Art.15/17-Ziel fungieren.
+SYSTEM_PRINCIPAL = "system"
 
 
 def set_request_tenant(company_id: Optional[str]) -> contextvars.Token:
@@ -55,9 +67,43 @@ def set_request_tenant(company_id: Optional[str]) -> contextvars.Token:
     return _REQUEST_TENANT_VAR.set(val)
 
 
+def mark_request_tenant_context() -> contextvars.Token:
+    """Markiert, dass der Ingress den Mandantenkontext gesetzt hat (auch leer)."""
+    return _REQUEST_TENANT_SET.set(True)
+
+
 def reset_request_tenant(token: contextvars.Token) -> None:
     """Setzt den Request-Mandantenkontext nach Abschluss des Requests zurueck."""
     _REQUEST_TENANT_VAR.reset(token)
+
+
+def get_request_tenant_id() -> Optional[str]:
+    """Nur der Ingress-Kontext (kein Corporate-Fallback) — fuer Scope-Entscheidungen."""
+    val = _REQUEST_TENANT_VAR.get()
+    return sanitize_tenant_id(val) if val else None
+
+
+def has_request_tenant_context() -> bool:
+    """True, wenn der Ingress den Mandantenkontext gesetzt hat (auch leer)."""
+    return bool(_REQUEST_TENANT_SET.get())
+
+
+def require_active_tenant_id() -> str:
+    """Mandant aus dem Ingress-Kontext; ohne Mandant fail-closed.
+
+    Kein Body-Wert, kein Header-Reply, kein stiller ``default``-Fallback,
+    sobald der Ingress den Kontext gesetzt hat. Service-Tokens ohne Mandant
+    werden damit abgewehrt; nur explizite Systempfade duerfen den konfigurierten
+    Mandanten ohne Ingress-Kontext verwenden.
+    """
+    val = _REQUEST_TENANT_VAR.get()
+    if val:
+        return sanitize_tenant_id(val)
+    if _REQUEST_TENANT_SET.get():
+        raise RuntimeError(
+            "Kein aktiver Mandant im Request-Kontext — Zugriff verweigert (fail-closed)."
+        )
+    return sanitize_tenant_id(tenant_context.get_active_tenant_id())
 
 ISOLATED_TENANT_DBS = ("erp.db", "kanban.db", "crm.db", "contracts.db", "deals.db")
 CONSOLIDATED_TENANT_DBS = ("ops.db", "business.db", "memory.db")
@@ -127,6 +173,56 @@ def sanitize_tenant_id(company_id: Optional[str]) -> str:
     raw = str(company_id or "default").strip()
     cleaned = re.sub(r"[^a-zA-Z0-9_-]", "_", raw).strip("_")
     return cleaned or "default"
+
+
+def resolve_vault_root(root: Optional[str] = None) -> str:
+    """Einzige Vault-Wurzel: explizit > Env > laufendes main > Workspace.
+
+    Die Wurzel ist NIE ein Vault-Ziel; sie wird immer um ein Mandanten-Segment
+    ergaenzt (``resolve_vault_dir``). Fehlt eine physische Wurzel, wird die
+    deterministische Workspace-Wurzel geliefert — kein stilles Split-Brain
+    durch unterschiedliche Fallback-Verzeichnisse.
+    """
+    candidates: List[str] = []
+    if root:
+        candidates.append(str(root))
+    env_root = os.environ.get("OBSIDIAN_VAULT_PATH", "").strip()
+    if env_root:
+        candidates.append(env_root)
+    main_mod = sys.modules.get("main")
+    main_root = getattr(main_mod, "OBSIDIAN_VAULT_DIR", "") if main_mod else ""
+    if main_root:
+        candidates.append(str(main_root))
+    candidates.append(os.path.join(WORKSPACE_DIR, "obsidian_vault"))
+    for candidate in candidates:
+        path = os.path.realpath(os.path.expanduser(candidate))
+        if os.path.isdir(path):
+            return path
+    return os.path.realpath(candidates[-1])
+
+
+def resolve_vault_dir(
+    tenant_id: Optional[str] = None,
+    root: Optional[str] = None,
+    create: bool = True,
+) -> str:
+    """D03-HIGH: EIN tenant-bewusster Vault-Resolver fuer ALLE Schreiber.
+
+    Liefert ausschliesslich ``<vault_root>/<tenant_id>``. Ein ungueltiger oder
+    fehlender Mandant ist ein harter Fehler (kein Root-Fallback, kein
+    ``default``-Fallback). Der System-Principal ist hier bewusst ausgeschlossen.
+    """
+    tid = sanitize_tenant_id(tenant_id) if tenant_id else require_active_tenant_id()
+    if not tid or tid in (".", "..", SYSTEM_PRINCIPAL):
+        raise RuntimeError(f"Ungueltiger Vault-Mandant {tid!r} — Zugriff verweigert.")
+    base = resolve_vault_root(root)
+    target = os.path.realpath(os.path.join(base, tid))
+    base_real = os.path.realpath(base)
+    if not (target == base_real or target.startswith(base_real + os.sep)):
+        raise RuntimeError(f"Vault-Pfad ausserhalb der Wurzel: {tid!r}")
+    if create:
+        os.makedirs(target, exist_ok=True)
+    return target
 
 
 def _db_has_tables(db_path: str) -> bool:
@@ -482,26 +578,14 @@ class TenantContextManager:
             # konsistent in das Mandantenverzeichnis kopiert. Danach gibt es
             # keine geteilten Daten mehr und Art.-17 kann sauber löschen.
             if FULL_TENANT_ISOLATION:
-                # d03: Auch bei FULL_TENANT_ISOLATION bleibt die 28->3-Konsolidierung
-                # erreichbar — pro Mandant unter data/tenants/<tid>/{ops,business,memory}.db,
-                # damit Voll-Isolation und 3-DB-Konsolidierung keinen Split-Brain bilden.
-                try:
-                    from backend.db_consolidation import (
-                        is_consolidation_active,
-                        resolve_consolidated_domain,
-                    )
-                    if is_consolidation_active(self._data_root):
-                        dom_name = fname if fname in CONSOLIDATED_TENANT_DBS else resolve_consolidated_domain(fname)
-                        cons_tenant = os.path.join(self.get_tenant_dir(tid), dom_name)
-                        if _db_has_tables(cons_tenant):
-                            return cons_tenant
-                except Exception as cons_exc:
-                    logger.debug(f"[TenantContext] Konsolidierungs-Aufloesung (full-isolation) uebersprungen: {cons_exc}")
-                # F-014: Die Legacy-Kopie darf NUR fuer Primärmandanten laufen.
-                # Ohne diesen Guard erbt jeder neu angelegte Sekundärmandant die
-                # Business-/CRM-Daten des Primärmandanten (reale Cross-Tenant-
-                # Vermischung, im Bestand nachgewiesen). Sekundärmandanten erhalten
-                # ausschliesslich ein leeres, inicialisiertes Schema.
+                # F0/D03-HIGH (User-Entscheidung 22.11.2026): die physisch
+                # isolierte Datei ist IMMER das Schreibziel. Die 28→3-
+                # Konsolidierung darf hier nicht dazwischenfunken: bisher
+                # wurde fuer `erp.db` die `business.db` desselben Tenants
+                # zurueckgegeben (stale Kopien ohne GoBD-Trigger, Art.17
+                # nicht auf die Buchungs-DB anwendbar). Konsolidierte Namen
+                # (ops/business/memory) sind bereits ihre isolierte Datei.
+                # Namensauflösung fuer Consumer uebernimmt db_paths.resolve_db().
                 if (not os.path.isfile(isolated_path)) and (tid in PRIMARY_TENANT_IDS):
                     legacy_candidates = [
                         os.path.join(self._data_root, fname),

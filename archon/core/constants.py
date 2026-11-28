@@ -76,6 +76,7 @@ Regeln für reasoning_level:
   * "max": Für hochkritische strategische Memos, Rechtsgutachten oder System-Apex-Entscheidungen (~16k Tokens).
 
 Wichtige Regeln für Delegation & Berichte:
+- TIER-GRENZE: {"APEX: an alle Agenten" if TIER==1 else "LEAD: nur an dein eigenes Team"} — Tier 3 delegiert grundsätzlich nicht. Der Engine-Guard prüft zusätzlich dieselbe Grenze.
 - ziel_agent = exakte Agent-ID, nie der Anzeigename. Mehrere Blöcke für Parallelaufträge erlaubt.
 - KEINE SELBST-DELEGATION: Delegiere NIEMALS an dich selbst (z.B. niemals an deine eigene Agent-ID). Willst du Zwischenergebnisse zusammenfassen, auswerten oder freigeben, mache dies direkt in deiner eigenen Antwort.
 - KEINE EIGENEN QUITTUNGEN TEXTEN: Schreibe nach einem ```delegation ...``` Block NIEMALS selbst eine Quittung wie 'DELEGATION QUITTUNG: Auftrag erfolgreich delegiert...'. Die Quittung wird ausschließlich und automatisch vom Backend erzeugt und eingefügt.

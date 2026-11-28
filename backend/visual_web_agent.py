@@ -11,12 +11,21 @@ import os
 import sys
 import time
 import json
-import urllib.request
 from typing import Dict, Any, List, Optional
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VISUAL_TRACES_DIR = os.path.join(WORKSPACE_DIR, ".hermes", "visual_traces")
 os.makedirs(VISUAL_TRACES_DIR, exist_ok=True)
+
+def _assert_public_request_url(url: str):
+    """Einzelne Browser-Requests gegen dieselbe Public-Only-Regel prüfen.
+
+    D06-06: `page.route()` ruft diesen Hook für jeden Hop auf; damit werden
+    auch 3xx-Ziele (z. B. 169.254.169.254) vor dem Connect abgelehnt.
+    """
+    from utils.egress_guard import check_public_url
+    return check_public_url(url)
+
 
 class VisualWebAgent:
     def __init__(self, traces_dir: str = VISUAL_TRACES_DIR):
@@ -46,7 +55,8 @@ class VisualWebAgent:
         from utils.path_jail import PathJailError, safe_identifier, safe_path_within
 
         try:
-            target_url = check_public_url(target_url)
+            validated = check_public_url(target_url)
+            target_url = str(validated)  # geprüfte URL, kein roher Client-String
             clean_task_id = safe_identifier(task_id, label="task_id")
             task_dir = safe_path_within(
                 os.path.join(self.traces_dir, clean_task_id),
@@ -75,7 +85,25 @@ class VisualWebAgent:
                 with sync_playwright() as p:
                     browser = p.chromium.launch(headless=True)
                     page = browser.new_page(viewport={"width": 1280, "height": 800})
+                    blocked_urls: List[str] = []
+
+                    def _ssrf_route(route):
+                        try:
+                            _assert_public_request_url(route.request.url)
+                        except EgressBlocked:
+                            blocked_urls.append(str(route.request.url))
+                            route.abort()
+                            return
+                        route.continue_()
+
+                    page.route("**/*", _ssrf_route)
                     page.goto(target_url, timeout=30000, wait_until="networkidle")
+                    if blocked_urls:
+                        browser.close()
+                        return {"status": "blocked", "target_url": target_url,
+                                "error": "SSRF: Redirect/Request blockiert",
+                                "blocked_urls": blocked_urls[:10]}
+
 
                     shot_path = None
                     if capture_screenshots:
@@ -133,12 +161,18 @@ class VisualWebAgent:
                 _archon_exc_logger.debug("[visual_web_agent] Ignorierte Ausnahme (Z.130): %s", _exc)
 
         try:
-            req = urllib.request.Request(
-                target_url,
-                headers={"User-Agent": "ArchonOS-VisualAgent/2.0"}
+            # D06-06: keinst rohes urlopen mehr — safe_http_request pinnt die
+            # geprüfte IP, blockt 3xx hart (Redirect-SSRF) und begrenzt die
+            # Antwortgröße.
+            from utils.safe_http import safe_http_request
+            _status, _headers, _raw = safe_http_request(
+                str(validated),
+                headers={"User-Agent": "ArchonOS-VisualAgent/2.0"},
+                timeout=15.0,
+                max_bytes=2 * 1024 * 1024,
+                public_only=True,
             )
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                html = resp.read().decode("utf-8", errors="ignore")
+            html = _raw.decode("utf-8", errors="ignore")
 
             return {
                 "status": "success",

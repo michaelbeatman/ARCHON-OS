@@ -806,12 +806,44 @@ def evaluate_policy_gate(
         m95["approver"] = eff_approver
         with engine._get_conn() as conn:
             user = engine._lookup_human_user(conn, eff_approver)
-        if user is not None:
-            if not user["is_active"] or user["role"] not in required_roles:
-                return _finish(
-                    "deny", "m95_insufficient_role",
-                    f"Rolle '{user['role']}' darf Domain '{clean_domain}' nicht freigeben.",
+        # Welle F1c / F04-03: fehlte der else-Zweig, wurde M95/RBAC fuer
+        # unbekannte Identitaeten einfach uebersprungen (HITL-Bypass).
+        # Nicht verifizierbar = nicht freigabeberechtigt (fail-closed).
+        if user is None:
+            # Ein ungueltiges Token bleibt der praezisere Ablehnungsgrund
+            # (bestehende M69-Semantik). Beide Pfade enden in deny.
+            if approval_token:
+                expected_pre = (
+                    "approve" if clean_action == "approve"
+                    else "deny" if clean_action in ("deny", "reject")
+                    else None
                 )
+                precheck = verify_approval_token(
+                    approval_token,
+                    expected_action=expected_pre,
+                    expected_request_id=request_id or None,
+                    consume=False,
+                    policy=policy,
+                    db_path=db_path,
+                    now_epoch=now_epoch,
+                )
+                if not precheck["valid"]:
+                    gate["token"]["present"] = True
+                    gate["token"]["valid"] = False
+                    gate["token"]["reason"] = str(precheck["reason"])
+                    return _finish(
+                        "deny", "approval_token_invalid",
+                        f"Freigabe-Token abgelehnt ({precheck['reason']}).",
+                    )
+            return _finish(
+                "deny", "m95_approver_unverified",
+                "Genehmiger konnte nicht als registrierter Mensch verifiziert werden (M95).",
+            )
+        if not user["is_active"] or user["role"] not in required_roles:
+            return _finish(
+                "deny", "m95_insufficient_role",
+                f"Rolle '{user['role']}' darf Domain '{clean_domain}' nicht freigeben.",
+            )
 
     token_info = gate["token"]
     token_info["present"] = bool(approval_token)

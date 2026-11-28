@@ -110,6 +110,58 @@ def _cache_policy_context(agent_id: str, role: str = "", prompt: str = "") -> Tu
         return "confidential", True
 
 
+def _cache_hit_blocked_proof(
+    *,
+    agent_id: str,
+    provider: str,
+    model: str,
+    action: str,
+    error_code: str,
+    reason: str,
+    data_category: str = "compliance",
+    target_endpoint: str = "egress-firewall://cache-hit",
+) -> Dict[str, Any]:
+    """F1d: jeden geblockten Cache-Hit mit signiertem llm_dispatch-Proof versehen.
+
+    ``ZeroEgressBlockedError.audit_event`` ist der einzige Kanal, ueber den der
+    Dispatcher den signierten Beweis an den Aufrufer weitergibt. Ohne Proof ist
+    die Kette unvollstaendig — ein solcher Block darf nie still als vollstaendig
+    gelten. Ein Proof-Schreibfehler wird nicht verschluckt, sondern explizit als
+    ``chain_complete=False`` markiert; der Block bleibt in jedem Fall aktiv.
+    """
+    from backend.audit_log import chained_audit_log
+    from backend.llm_egress_guard import _record_blocked_proof
+
+    try:
+        return _record_blocked_proof(
+            alog=chained_audit_log,
+            agent_id=agent_id or "system",
+            provider=provider or "egress-firewall",
+            model=model or "egress-proof",
+            target_endpoint=target_endpoint or "egress-firewall://cache-hit",
+            action=action,
+            error_code=error_code,
+            reason=reason,
+            data_category=data_category or "compliance",
+            extra={"gate": "cache_hit", "chain_complete": True},
+        )
+    except Exception as exc:
+        # Kein stiller Fallback: der Dispatch bleibt blockiert, die fehlende
+        # Beweiskette wird jedoch sichtbar im audit_event markiert.
+        logger.error(
+            "[Dispatcher] Cache-Hit-Block-Proof %s nicht schreibbar (fail-closed): %s",
+            error_code,
+            exc,
+        )
+        return {
+            "error": f"{type(exc).__name__}: {exc}",
+            "error_code": "AUDIT_PROOF_WRITE_FAILED",
+            "chain_complete": False,
+            "cache_hit": True,
+            "gate": "cache_hit",
+        }
+
+
 def _validate_cache_hit_gate(
     agent_id: str,
     provider: str,
@@ -130,17 +182,38 @@ def _validate_cache_hit_gate(
             agent_id, system_prompt=system_prompt or prompt or ""
         )
         if not chk.get("allowed", True):
+            reason = chk.get("reason") or f"Compliance Guardrail blockiert '{agent_id}'."
+            error_code = chk.get("error_code") or "COMPLIANCE_BLOCKED"
+            proof = _cache_hit_blocked_proof(
+                agent_id=agent_id,
+                provider=provider,
+                model=model,
+                action="llm_dispatch_blocked_compliance_cache_hit",
+                error_code=error_code,
+                reason=reason,
+            )
             raise ZeroEgressBlockedError(
-                chk.get("reason") or f"Compliance Guardrail blockiert '{agent_id}'.",
-                error_code=chk.get("error_code") or "COMPLIANCE_BLOCKED",
+                reason,
+                error_code=error_code,
+                audit_event=proof,
             )
     except ZeroEgressBlockedError:
         raise
     except Exception as exc:
         logger.error("[Dispatcher] Cache-Hit Compliance-Gate nicht verfuegbar — blockiert: %s", exc)
-        raise ZeroEgressBlockedError(
-            f"Compliance-Gate nicht verfuegbar: {exc}",
+        reason = f"Compliance-Gate nicht verfuegbar: {exc}"
+        proof = _cache_hit_blocked_proof(
+            agent_id=agent_id,
+            provider=provider,
+            model=model,
+            action="llm_dispatch_blocked_compliance_gate_unavailable",
             error_code="COMPLIANCE_GATE_UNAVAILABLE",
+            reason=reason,
+        )
+        raise ZeroEgressBlockedError(
+            reason,
+            error_code="COMPLIANCE_GATE_UNAVAILABLE",
+            audit_event=proof,
         ) from exc
 
     explicit_cat = ""
@@ -161,9 +234,23 @@ def _validate_cache_hit_gate(
         explicit_category=explicit_cat,
     )
     if not gate.get("allowed", True):
-        raise ZeroEgressBlockedError(
-            "Dispatch-Gate verweigert den Cache-Hit (fail-closed).",
+        # F1d: auch der Rueckgabe-Block des Egress-Gates braucht seinen
+        # signierten llm_dispatch-Proof — sonst bleibt die Kette lueckenhaft.
+        reason = "Dispatch-Gate verweigert den Cache-Hit (fail-closed)."
+        proof = _cache_hit_blocked_proof(
+            agent_id=agent_id,
+            provider=provider,
+            model=model,
+            action="llm_dispatch_blocked_cache_hit_gate",
             error_code="LLM_DISPATCH_GATE_BLOCKED",
+            reason=reason,
+            data_category=str(gate.get("data_category") or explicit_cat or "general"),
+            target_endpoint=str(gate.get("target_url") or "egress-firewall://cache-hit"),
+        )
+        raise ZeroEgressBlockedError(
+            reason,
+            error_code="LLM_DISPATCH_GATE_BLOCKED",
+            audit_event=proof,
         )
     return gate
 

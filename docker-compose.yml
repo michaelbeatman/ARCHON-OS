@@ -33,6 +33,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    # F5d-PIN (D09): lokales Build-Image, kein Registry-Digest verifizierbar.
+    # `docker image inspect agent-os-container:v0.6.0.2` = No such image;
+    # Tag deshalb an config/version.json gekoppelt statt @sha256 erfunden.
+    # Build-Inputs: Dockerfile@sha256:f6f99202a6a039332bda76d8781999c504b4a5f70d7030d902c6bedb968de1a5
+    # requirements.lock.txt@sha256:659d28a3cab5b8367eedae6e39b51404a3d4cb3b74f5a0ae5c60ad708244312a
     image: agent-os-container:v0.6.0.2
     container_name: ${ARCHON_CONTAINER_NAME:-ARCHON-OS}
     init: true
@@ -177,6 +182,14 @@ services:
       - ./obsidian_vault:/app/obsidian_vault
       - ./plugins:/app/plugins
       - ./config:/app/config
+      # D15/B7 (Welle F2c): kanonische SOUL-Artefakte sind keine quellcode-
+      # Datei und stehen deshalb NICHT im Image. Ohne diesen Mount liefert
+      # _canonical_soul_sha256_for_dispatch() "" und der Worker blockiert
+      # jeden Dispatch mit SOUL_PIN_DRIFT. Read-only: souls/ ist SSOT, der
+      # Container darf sie nicht überschreiben. Nach Compose-Recreate mit
+      # `docker exec ARCHON-OS ls /app/souls` gegenprüfen (kein Restart im
+      # laufenden Stack — die Mount-Änderung braucht ein Recreate).
+      - ./souls:/app/souls:ro
       # C14: Die von backend/* genutzte settings.json (/app/settings.json) lag
       # bisher nur im Image und war wegen read_only:true nicht beschreibbar ->
       # Feature-Flags, Schwellen und Auth-Konfiguration konnten zur Laufzeit
@@ -1060,11 +1073,16 @@ services:
       # externe Autoheal darf nicht ohne Dead-Man-Empfaenger starten.
       - ARCHON_HEARTBEAT_WEBHOOK_URL=${ARCHON_HEARTBEAT_WEBHOOK_URL:?ARCHON_HEARTBEAT_WEBHOOK_URL muss in .env gesetzt sein (Dead-Man-Switch ohne Empfaenger wirkungslos, Audit D10-M4)}
       - AUTOHEAL_CONTAINER=${ARCHON_CONTAINER_NAME:-ARCHON-OS}
-      - AUTOHEAL_INTERVAL_S=${AUTOHEAL_INTERVAL_S:-30}
-      - AUTOHEAL_FAILURES=${AUTOHEAL_FAILURES:-5}
+      # BLOCKER B3: Werte aus .env.example, auf <15 s abgestimmt
+      # (5 × 2 + 2 = 12 s Erkennung). Nicht auf 30/5/5/1 zuruecksetzen —
+      # der CI-Gate prueft den aufgeloesten Stand gegen INTERVAL*FAILURES+TIMEOUT.
+      - AUTOHEAL_INTERVAL_S=${AUTOHEAL_INTERVAL_S:-5}
+      - AUTOHEAL_FAILURES=${AUTOHEAL_FAILURES:-2}
       - AUTOHEAL_COOLDOWN_S=${AUTOHEAL_COOLDOWN_S:-900}
-      - AUTOHEAL_PROBE_TIMEOUT_S=${AUTOHEAL_PROBE_TIMEOUT_S:-5}
-      - AUTOHEAL_HEALTH_GATE=${AUTOHEAL_HEALTH_GATE:-1}
+      - AUTOHEAL_PROBE_TIMEOUT_S=${AUTOHEAL_PROBE_TIMEOUT_S:-2}
+      # 0 = /livez-503 (inkl. watchdog_stale) greift sofort; das Docker-
+      # Health-Gate braucht ~90 s und wuerde die SLA brechen.
+      - AUTOHEAL_HEALTH_GATE=${AUTOHEAL_HEALTH_GATE:-0}
       # Audit D10: Altersschwelle des Watchdog-Heartbeats im externen Probe.
       # Muss mit ARCHON_WATCHDOG_MAX_LAST_SEEN_AGE_S im Daemon abstimmen, sonst
       # meldet /livez frueher als dieser Probe greift.

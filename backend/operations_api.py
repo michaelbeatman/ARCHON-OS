@@ -1089,7 +1089,30 @@ def api_esign_webhook(request: Request, payload: EsignWebhookEvent):
     try:
         from backend.docuseal_client import docuseal_client
         res = docuseal_client.handle_webhook_event(payload.model_dump())
-        return {"status": "success", "webhook_result": res}
+        # H: der Endpoint darf nur Erfolg quittieren, wenn der Consumer einen
+        # verifizierten Effekt (`processed`) gemeldet hat.
+        res_status = str((res or {}).get("status") or "").strip().lower()
+        if res_status == "processed":
+            return {"status": "success", "webhook_result": res}
+        if res_status in ("ignored", "rejected"):
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "message": f"DocuSeal-Event nicht verarbeitet: {res_status}",
+                    "reason": (res or {}).get("reason", ""),
+                    "webhook_result": res,
+                },
+            )
+        raise HTTPException(
+            status_code=502,
+            detail={
+                "message": "DocuSeal-Webhook-Verarbeitung fehlgeschlagen — kein verifizierter Effekt.",
+                "error_code": (res or {}).get("error_code") or "DOCUSEAL_WEBHOOK_UNVERIFIED",
+                "webhook_result": res,
+            },
+        )
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Webhook Verarbeitung fehlgeschlagen: {e}")
 

@@ -1105,6 +1105,134 @@ Gib deine Antwort AUSSCHLIESSLICH als valides JSON im folgenden Format zurück:
         logger.warning(f"[Cascade-Loop] Fehler bei Sandy-Staffing: {e}")
 
 
+# D08/H1 (orchestration.py:1200 und :1845): Vault-Schreiben mit fsync,
+# os.replace und SHA-Lesen gehoert in sync-Helfer. Die Coroutinen rufen die
+# Helfer ueber ``await asyncio.to_thread(...)`` auf; der Event-Loop bleibt frei.
+def _write_verified_vault_file(
+    ziel_verzeichnis: str,
+    dateiname: str,
+    inhalt: str,
+    *,
+    erwartete_sha256: str = "",
+    newline: str = "",
+) -> str:
+    """Ein atomarer, verifizierter Schreibvorgang (sync, nur im Worker-Thread)."""
+    import hashlib
+
+    ziel = os.path.join(ziel_verzeichnis, dateiname)
+    if os.path.commonpath(
+        [os.path.abspath(ziel), os.path.abspath(ziel_verzeichnis)]
+    ) != os.path.abspath(ziel_verzeichnis):
+        raise ValueError(f"Ziel ausserhalb des erlaubten Verzeichnisses: {ziel}")
+    os.makedirs(ziel_verzeichnis, exist_ok=True)
+    tmp_p = os.path.join(
+        ziel_verzeichnis, f".{dateiname}.tmp_{os.getpid()}_{int(time.time() * 1000)}"
+    )
+    try:
+        # newline="" verhindert die CRLF-Uebersetzung auf Windows, sonst
+        # weicht die Datei und ihr SHA-256 vom erwarteten Inhalt ab.
+        with open(tmp_p, "w", encoding="utf-8", newline=newline) as f:
+            f.write(inhalt)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_p, ziel)
+        tmp_p = ""
+        if not (os.path.isfile(ziel) and os.path.getsize(ziel) > 0):
+            raise IOError(f"Atomare Verifikation fehlgeschlagen (leer/fehlt): {ziel}")
+        if erwartete_sha256:
+            with open(ziel, "rb") as fh:
+                if hashlib.sha256(fh.read()).hexdigest() != erwartete_sha256:
+                    raise IOError(f"SHA-256-Verifikation fehlgeschlagen: {ziel}")
+        return ziel
+    finally:
+        if tmp_p:
+            try:
+                os.unlink(tmp_p)
+            except OSError:
+                pass
+
+
+def _write_final_artifacts_sync(
+    target_dirs: List[str], fan_ordner: str, dateiname: str, inhalt: str
+) -> tuple:
+    """Finalbericht in alle Replikate; Rueckgabe (letzter Pfad, Fehlerliste)."""
+    import hashlib
+
+    erwartet = hashlib.sha256(inhalt.encode("utf-8")).hexdigest()
+    errors: List[str] = []
+    letzter_pfad = ""
+    for d in target_dirs:
+        try:
+            ziel_verzeichnis = (
+                os.path.join(d, fan_ordner, "03_Endprodukte") if fan_ordner else d
+            )
+            letzter_pfad = _write_verified_vault_file(
+                ziel_verzeichnis, dateiname, inhalt,
+                erwartete_sha256=erwartet, newline="",
+            )
+        except Exception as we:
+            errors.append(f"{d}: {we}")
+            logger.error(
+                "[Synthese] Atomares Schreiben des Finalberichts nach %s fehlgeschlagen: %s",
+                d, we,
+            )
+    return letzter_pfad, errors
+
+
+def _write_synthesis_draft_sync(
+    target_dirs: List[str],
+    fan_ordner: str,
+    dateiname: str,
+    inhalt: str,
+    task_id: str = "",
+) -> tuple:
+    """Entwurf + Hash-Manifest; Rueckgabe (Pfade, Fehlerliste, letzter Pfad)."""
+    import hashlib
+
+    erwartet = hashlib.sha256(inhalt.encode("utf-8")).hexdigest()
+    written: List[str] = []
+    errors: List[str] = []
+    letzter_pfad = ""
+    for d in target_dirs:
+        try:
+            ziel_verzeichnis = (
+                os.path.join(d, fan_ordner, "03_Endprodukte") if fan_ordner else d
+            )
+            letzter_pfad = _write_verified_vault_file(
+                ziel_verzeichnis, dateiname, inhalt, newline=""
+            )
+            written.append(letzter_pfad)
+        except Exception as write_exc:
+            errors.append(f"{d}: {write_exc}")
+            logger.error(
+                "[Synthesis] Atomares Schreiben des Entwurfs nach %s fehlgeschlagen: %s",
+                d, write_exc,
+            )
+    # Hash-Manifest atomar neben dem zuletzt geschriebenen Entwurf ablegen (F13).
+    if letzter_pfad:
+        try:
+            m_path = letzter_pfad + ".sync_manifest.json"
+            manifest = {
+                "task_id": task_id,
+                "authoritative": letzter_pfad,
+                "content_sha256": erwartet,
+                "replicas": written[:-1],
+                "status": "partial" if errors else "ok",
+                "errors": errors,
+            }
+            m_tmp = m_path + f".tmp_{os.getpid()}"
+            with open(m_tmp, "w", encoding="utf-8") as mf:
+                json.dump(manifest, mf, indent=2, ensure_ascii=False)
+                mf.flush()
+                os.fsync(mf.fileno())
+            os.replace(m_tmp, m_path)
+        except Exception as m_exc:
+            logger.warning(
+                "[Synthesis] Hash-Manifest konnte nicht geschrieben werden: %s", m_exc
+            )
+    return written, errors, letzter_pfad
+
+
 async def _finalize_synthesis_after_approval(
     parent_pid: str,
     draft_path: str,
@@ -1181,54 +1309,18 @@ async def _finalize_synthesis_after_approval(
         final_obs_path = (os.path.join(PROJEKTE_DIR, _fan_ordner, "03_Endprodukte", final_name)
                           if _fan_ordner else os.path.join(PROJEKTE_DIR, final_name))
         # D03-M1: derselbe atomare, verifizierte Writer wie im Entwurfspfad
-        # (_run_synthesis_cascade, Z. ~1762-1769): commonpath-Jail, Temp im
+        # (_run_synthesis_cascade): commonpath-Jail, Temp im
         # selben Verzeichnis, fsync, os.replace, size>0 und SHA-256 gegen den
         # erwarteten Inhalt. Teilfehler werden gesammelt und fuehren zum Block.
-        import hashlib
-
-        final_sha256 = hashlib.sha256(final_body.encode("utf-8")).hexdigest()
-        written = False
-        final_write_errors: List[str] = []
-        for d in target_dirs:
-            d_ziel = ""
-            tmp_p = ""
-            try:
-                d_ziel = os.path.join(d, _fan_ordner, "03_Endprodukte") if _fan_ordner else d
-                p = os.path.join(d_ziel, final_name)
-                if os.path.commonpath([os.path.abspath(p), os.path.abspath(d_ziel)]) != os.path.abspath(d_ziel):
-                    raise ValueError(f"Ziel ausserhalb des erlaubten Verzeichnisses: {p}")
-                os.makedirs(d_ziel, exist_ok=True)
-                tmp_p = os.path.join(d_ziel, f".{final_name}.tmp_{os.getpid()}_{int(time.time() * 1000)}")
-                # newline="" verhindert auf Windows die CRLF-Uebersetzung, sonst
-                # weicht die Datei (und ihr SHA-256) vom erwarteten Inhalt ab.
-                with open(tmp_p, "w", encoding="utf-8", newline="") as f:
-                    f.write(final_body)
-                    f.flush()
-                    os.fsync(f.fileno())
-                os.replace(tmp_p, p)
-                tmp_p = ""
-                if not (os.path.isfile(p) and os.path.getsize(p) > 0):
-                    raise IOError(f"Atomare Verifikation fehlgeschlagen (leer/fehlt): {p}")
-                with open(p, "rb") as fh:
-                    if hashlib.sha256(fh.read()).hexdigest() != final_sha256:
-                        raise IOError(f"SHA-256-Verifikation fehlgeschlagen: {p}")
-                written = True
-                final_obs_path = p
-            except Exception as we:
-                final_write_errors.append(f"{d}: {we}")
-                logger.error(
-                    "[Synthese] Atomares Schreiben des Finalberichts nach %s fehlgeschlagen: %s",
-                    d, we,
-                )
-            finally:
-                if tmp_p:
-                    try:
-                        os.unlink(tmp_p)
-                    except OSError:
-                        pass
+        # D08/H1: als EIN sync-Helfer in den Worker-Thread (kein fsync/replace
+        # und keine SHA-Lese im Event-Loop).
+        final_obs_path, final_write_errors = await asyncio.to_thread(
+            _write_final_artifacts_sync,
+            target_dirs, _fan_ordner, final_name, final_body,
+        )
 
         # D03-M1: JEDER Ziel-Fehler blockiert, auch bei mindestens einem Erfolg.
-        if not written or final_write_errors:
+        if not final_obs_path or final_write_errors:
             # F-040: fehlgeschlagene Verifikation darf NIE `completed`+"finalisiert"
             # ergeben. Stattdessen terminal blockieren und eskalieren.
             reason = (
@@ -1834,54 +1926,15 @@ ein Satz Begruendung. Keine weiteren Absaetze, keine Begruessung."""
         f"\n\n---\n\n## Unabhängige Qualitätsprüfung (Kritischer Reviewer)\n\n{reviewer_critique}\n"
         if reviewer_critique else ""
     )
-    import hashlib
     draft_content = f"# Synthese-Entwurf: {parent_title}\n\n{synthesis_reply}{critique_section}"
-    draft_sha256 = hashlib.sha256(draft_content.encode("utf-8")).hexdigest()
-    written_draft_paths: List[str] = []
-    draft_write_errors: List[str] = []
-    for d in target_dirs:
-        try:
-            d_ziel = os.path.join(d, _fan_ordner, "03_Endprodukte") if _fan_ordner else d
-            os.makedirs(d_ziel, exist_ok=True)
-            p = os.path.join(d_ziel, draft_name)
-            if os.path.commonpath([os.path.abspath(p), os.path.abspath(d_ziel)]) != os.path.abspath(d_ziel):
-                raise ValueError(f"Ziel ausserhalb des erlaubten Verzeichnisses: {p}")
-            tmp_p = os.path.join(d_ziel, f".{draft_name}.tmp_{os.getpid()}_{int(time.time() * 1000)}")
-            with open(tmp_p, "w", encoding="utf-8") as f:
-                f.write(draft_content)
-                f.flush()
-                os.fsync(f.fileno())
-            os.replace(tmp_p, p)
-            if not (os.path.isfile(p) and os.path.getsize(p) > 0):
-                raise IOError(f"Atomare Verifikation fehlgeschlagen (leer/fehlt): {p}")
-            written_draft_paths.append(p)
-            draft_path = p
-        except Exception as write_exc:
-            draft_write_errors.append(f"{d}: {write_exc}")
-            logger.error("[Synthesis] Atomares Schreiben des Entwurfs nach %s fehlgeschlagen: %s", d, write_exc)
-    if not written_draft_paths:
-        raise RuntimeError(
-            f"blocked: synthesis_draft_write_failed ({'; '.join(draft_write_errors) or 'no target_dirs'})"
-        )
-    # Hash-Manifest atomar neben dem zuletzt geschriebenen Entwurf ablegen (F13)
-    try:
-        m_path = draft_path + ".sync_manifest.json"
-        m_tmp = m_path + f".tmp_{os.getpid()}"
-        manifest = {
-            "task_id": parent_project_id,
-            "authoritative": draft_path,
-            "content_sha256": draft_sha256,
-            "replicas": written_draft_paths[:-1],
-            "status": "partial" if draft_write_errors else "ok",
-            "errors": draft_write_errors,
-        }
-        with open(m_tmp, "w", encoding="utf-8") as mf:
-            json.dump(manifest, mf, indent=2, ensure_ascii=False)
-            mf.flush()
-            os.fsync(mf.fileno())
-        os.replace(m_tmp, m_path)
-    except Exception as m_exc:
-        logger.warning("[Synthesis] Hash-Manifest konnte nicht geschrieben werden: %s", m_exc)
+    # D08/H1: Entwurf + Replikate + Hash-Manifest laufen als EIN sync-Helfer
+    # im Worker-Thread (frueher drei fsync + SHA-Lese direkt im Event-Loop).
+    written_draft_paths, draft_write_errors, geschriebener_entwurf = await asyncio.to_thread(
+        _write_synthesis_draft_sync,
+        target_dirs, _fan_ordner, draft_name, draft_content, parent_project_id,
+    )
+    if geschriebener_entwurf:
+        draft_path = geschriebener_entwurf
 
     # --- ATOMARER COMMIT: synthesis_draft_path in Parent-Task schreiben ---
     # Wir nutzen update_mc für atomares Merge (nur Parent-Task Update, keine Tasks-Listen-Änderung)
@@ -1949,6 +2002,9 @@ ein Satz Begruendung. Keine weiteren Absaetze, keine Begruessung."""
                      ],
                  })},                                                                # extra
                 (f"01_PROJEKTE/{_fan_ordner}" if _fan_ordner else None),             # obsidian
+                # B6: Hintergrund-Synthese hat keinen HTTP-Session-Actor;
+                # benannter Service-Principal statt leerem created_by (403-Gate).
+                created_by="service:orchestrator-fan-in",
             )
         except Exception as _de:
             logger.warning(f"[Synthese] Entscheidung anlegen fehlgeschlagen: {_de}")
@@ -1976,7 +2032,7 @@ def recover_stale_synthesis(
     load_mc: LoadMC,
     update_mc: Callable[[Callable[[Dict[str, Any]], None]], None],
     *,
-    ttl_seconds: int = 900,
+    ttl_seconds: int = 30,
     restart: Optional[Callable[[str], Any]] = None,
 ) -> List[str]:
     """Setzt verwaiste ``synthesis_started``-Flags zurueck und startet neu.

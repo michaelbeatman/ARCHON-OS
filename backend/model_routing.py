@@ -18,9 +18,12 @@ des Profils, niemals ein stiller Fallback auf ein fremdes Modell.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import threading
 from typing import Any, Dict
+
+logger = logging.getLogger("model_routing")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_PATH = os.path.join(ROOT, "data", "model_routing.json")
@@ -60,15 +63,41 @@ def _normalize_route(item: dict) -> dict | None:
     }
 
 
+MODEL_ROUTING_CONFIG_INVALID = "MODEL_ROUTING_CONFIG_INVALID"
+
+
+def _degraded_defaults(reason: str) -> dict:
+    """MED: ein Lese-/Parsefehler ist kein normaler Default-Zustand.
+
+    Die Defaults bleiben fail-closed (`enabled=False`, Approval-Autonomie),
+    werden aber mit `source`/`degraded`/`error_code` markiert, damit Aufrufer
+    und UI den stillen Modellwechsel erkennen können.
+    """
+    logger.error(
+        "[ModelRouting] %s: %s — verwende Defaults (enabled=False); "
+        "Modellzuordnung ist NICHT aus der Konfiguration verifiziert.",
+        MODEL_ROUTING_CONFIG_INVALID, reason,
+    )
+    cfg = json.loads(json.dumps(DEFAULT_CONFIG))
+    cfg["enabled"] = False
+    cfg.update({
+        "source": "default",
+        "degraded": True,
+        "error_code": MODEL_ROUTING_CONFIG_INVALID,
+        "error": reason,
+    })
+    return cfg
+
+
 def load_config() -> dict:
     with _LOCK:
         if not os.path.exists(CONFIG_PATH):
-            return json.loads(json.dumps(DEFAULT_CONFIG))
+            return _degraded_defaults(f"Konfigurationsdatei fehlt: {CONFIG_PATH}")
         try:
             with open(CONFIG_PATH, "r", encoding="utf-8") as f:
                 data = json.load(f) or {}
-        except Exception:
-            return json.loads(json.dumps(DEFAULT_CONFIG))
+        except Exception as exc:
+            return _degraded_defaults(f"Konfiguration nicht lesbar: {exc}")
 
     cfg: Dict[str, Any] = {
         "enabled": bool(data.get("enabled", False)),
@@ -87,6 +116,7 @@ def load_config() -> dict:
     for key in ("operations", "orchestrator"):
         level = str(autonomy.get(key, "approval")).strip().lower()
         cfg["autonomy"][key] = level if level in AUTONOMY_LEVELS else "approval"
+    cfg.update({"source": "file", "degraded": False, "error_code": None, "error": None})
     return cfg
 
 

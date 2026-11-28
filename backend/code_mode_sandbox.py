@@ -22,6 +22,7 @@ import ast
 import asyncio
 import inspect
 import json
+import logging
 import os
 import re
 import subprocess
@@ -33,6 +34,8 @@ from dataclasses import dataclass
 from typing import Any, Dict, FrozenSet, Iterable, Optional
 
 from backend.code_mode_capability_broker import mask_broker_response
+
+logger = logging.getLogger("archon.code_mode_sandbox")
 
 __all__ = [
     "SandboxViolation",
@@ -127,6 +130,10 @@ class SandboxResult:
     timed_out: bool
     error: str
     duration_ms: int
+    # D07/HIGH: ein fehlgeschlagener Reap nach dem Kill ist kein DEBUG-Detail,
+    # sondern ein sichtbarer Zustand des Ergebnisses.
+    reap_failed: bool = False
+    error_class: str = ""
 
 
 # ---------------------------------------------------------------------------
@@ -347,6 +354,8 @@ def _failure(
     exit_code: int = -1,
     timed_out: bool = False,
     duration_ms: int = 0,
+    reap_failed: bool = False,
+    error_class: str = "",
 ) -> SandboxResult:
     return SandboxResult(
         ok=False,
@@ -356,6 +365,8 @@ def _failure(
         timed_out=timed_out,
         error=error,
         duration_ms=duration_ms,
+        reap_failed=reap_failed,
+        error_class=error_class,
     )
 
 
@@ -571,18 +582,28 @@ def execute_code(
         bridge_thread.start()
 
         timed_out = False
+        reap_failed = False
         try:
             process.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             timed_out = True
             try:
                 process.kill()
-            except OSError:
-                pass
+            except OSError as kill_exc:
+                logger.error(
+                    "[CodeModeSandbox] Kill des Kindprozesses %s fehlgeschlagen: %s: %s",
+                    getattr(process, "pid", "?"), type(kill_exc).__name__, kill_exc,
+                )
             try:
                 process.wait(timeout=1.0)
-            except subprocess.TimeoutExpired:
-                pass
+            except subprocess.TimeoutExpired as reap_exc:
+                # D07/HIGH: without this log and the result flag the zombie
+                # process would be silently left behind.
+                reap_failed = True
+                logger.error(
+                    "[CodeModeSandbox] Reap des Kindprozesses %s fehlgeschlagen: %s",
+                    getattr(process, "pid", "?"), reap_exc,
+                )
 
         stderr_text = _read_capped(stderr_path, output_limit)
         stdout_text = _read_capped(stdout_path, output_limit)
@@ -597,6 +618,7 @@ def execute_code(
                 exit_code=exit_code,
                 timed_out=True,
                 duration_ms=duration_ms,
+                reap_failed=reap_failed,
             )
         if exit_code != 0:
             return _failure(
@@ -615,9 +637,16 @@ def execute_code(
             error="",
             duration_ms=duration_ms,
         )
-    except Exception:
+    except Exception as exc:
+        # D07/HIGH: never discard the exception class. Only the class name is
+        # returned to the caller — exception text could carry secrets.
+        error_class = type(exc).__name__
+        logger.exception(
+            "[CodeModeSandbox] Ausfuehrung fehlgeschlagen (%s)", error_class
+        )
         return _failure(
-            "SANDBOX_EXECUTION_ERROR",
+            "SANDBOX_EXECUTION_ERROR: " + error_class,
+            error_class=error_class,
             duration_ms=int((time.monotonic() - started) * 1000),
         )
     finally:

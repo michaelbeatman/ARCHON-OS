@@ -32,12 +32,64 @@ class AuthGateDeps(NamedTuple):
     auth_protected_prefixes: Tuple[str, ...]
 
 
+_AUDIT_EXPORT_PATHS = frozenset({
+    "/api/operations/gdpr/audit-log",
+    "/api/operations/gdpr/verify",
+})
+
+
+def _guard_audit_export(request: Request, deps: AuthGateDeps) -> Any:
+    """Welle F1c / F04-04: Admin-Zaun + Mandantenbindung am Audit-Export.
+
+    Die Router-Datei und die GDPR-Engine liegen ausserhalb dieses Scopes. Der
+    ingress-seitige Zaun verhindert hier bereits Lesezugriff durch Operatoren
+    und mandantenuebergreifende Abfragen mit fremdem X-Tenant-Id-Header.
+    """
+    if request.url.path not in _AUDIT_EXPORT_PATHS:
+        return None
+    if deps.request_has_service_token(request):
+        return None
+    user = getattr(request.state, "user", None) or {}
+    role = str(user.get("role", "")).strip().lower()
+    if role != "admin":
+        return JSONResponse(
+            status_code=403,
+            content={
+                "error": "audit_export_forbidden",
+                "detail": "Audit-Export ist ausschliesslich Administratoren vorbehalten.",
+            },
+        )
+    headers = {str(k).lower(): v for k, v in (request.headers.items() if hasattr(request.headers, "items") else [])}
+    header_tenant = str(headers.get("x-tenant-id") or headers.get("x-company-id") or "").strip()
+    if not header_tenant:
+        return JSONResponse(
+            status_code=403,
+            content={
+                "error": "audit_export_tenant_required",
+                "detail": "Audit-Export erfordert einen expliziten Mandanten-Header.",
+            },
+        )
+    session_tenant = str(user.get("tenant_id") or user.get("company_id") or "").strip()
+    if session_tenant and session_tenant.lower() != header_tenant.lower():
+        return JSONResponse(
+            status_code=403,
+            content={
+                "error": "audit_export_tenant_mismatch",
+                "detail": "Audit-Export darf nur den aktiven Mandanten betreffen.",
+            },
+        )
+    return None
+
+
 async def run_tenant_context_middleware(
     request: Request,
     call_next: Callable[[Request], Any],
     deps: AuthGateDeps,
 ) -> Any:
     """Bindet optionalen Mandanten-Header (X-Tenant-Id / X-Company-Id) request-lokal via ContextVar."""
+    denied = _guard_audit_export(request, deps)
+    if denied is not None:
+        return denied
     response = None
     hdr_tid = (request.headers.get("X-Tenant-Id") or request.headers.get("X-Company-Id") or "").strip()
     if not hdr_tid:

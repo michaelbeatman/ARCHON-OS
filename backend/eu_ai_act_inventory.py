@@ -169,12 +169,12 @@ _TRANSPARENCY_PURPOSE_RE = re.compile(
 )
 
 
-# D15-H2: EINZIGE Prompt-SSOT ist ``agent_profiles.json.prompt`` (bzw.
-# ``system_prompt``) — genau der Text, den der Dispatch als System-Prompt
-# verwendet. ``souls/<id>/SOUL.md`` ist ein abgeleitetes Artefakt und darf
-# nicht laengst dispatchen Prompt-Bytes pinnen. Beide Seiten (Pin in
-# generate_inventory und Live-Pruefung in compliance_engine) normalisieren
-# den Text identisch, damit der Vergleich bytesicher funktioniert.
+# D15-H2 / User-Entscheidung 2 (28.11.2026): EINZIGE Pin-Quelle ist der Text,
+# der tatsaechlich als System-Prompt injiziert wird (agent_profiles.json.prompt
+# bzw. system_prompt — daraus werden die Runtime-SOULs erzeugt). Das kanonische
+# `souls/<id>/SOUL.md` ist ein ABGELEITETES Artefakt (haeufig die DE-Variante)
+# und darf den Pin NICHT ersetzen. Pin-Erzeugung und Live-Pruefung rufen
+# exakt denselben Resolver auf; fehlt der Prompt, ist der Pin None (fail-closed).
 SOUL_HASH_SOURCE = "profile_prompt_v2"
 
 
@@ -188,20 +188,26 @@ def _hash_soul_text(text: str) -> Optional[str]:
 
 
 def _canonical_soul_file(agent_id: str) -> str:
+    """Nur noch fuer Diagnose/Artefakt-Vergleiche — NIEMALS als Pin-Quelle."""
     return os.path.join(WORKSPACE_DIR, "souls", agent_id, "SOUL.md")
 
 
-def compute_live_soul_sha256(agent_id: str, profiles_file: Optional[str] = None) -> Optional[str]:
-    """Live-Hash der Prompt-SSOT (agent_profiles.json) fuer ``agent_id``.
+def resolve_injected_prompt(
+    agent_id: str,
+    profiles_file: Optional[str] = None,
+    agent: Optional[Dict[str, Any]] = None,
+) -> str:
+    """Der tatsaechlich injizierte Prompt — einzige Hash-Grundlage fuer den Pin.
 
-    Nur wenn die SSOT keinen Prompt enthaelt, wird das kanonische
-    ``souls/<id>/SOUL.md``-Artefakt als Fallback herangezogen. Fehlt beides,
-    wird bewusst ``None`` geliefert (fail-closed). ``profiles_file`` ist
-   override-bar, damit Produktivpfad und Tests dieselbe Quelle verwenden.
+    Reihenfolge: explizit uebergebenes Agent-Dict (Inventarisierung) sonst
+    Eintrag in der Prompt-SSOT. Ein SOUL-Artefakt wird bewusst NICHT gelesen;
+    ohne Prompt folgt ``""`` und damit fail-closed ``None`` beim Hash.
     """
     aid = str(agent_id or "").strip()
+    if isinstance(agent, dict):
+        return _normalize_soul_text(agent.get("prompt") or agent.get("system_prompt") or "")
     if not aid:
-        return None
+        return ""
     source = profiles_file if profiles_file is not None else PROFILES_FILE
     try:
         if os.path.isfile(source):
@@ -210,21 +216,22 @@ def compute_live_soul_sha256(agent_id: str, profiles_file: Optional[str] = None)
             profiles = data if isinstance(data, list) else list(data.values())
             for prof in profiles:
                 if isinstance(prof, dict) and str(prof.get("id") or "").strip() == aid:
-                    prompt = prof.get("prompt") or prof.get("system_prompt") or ""
-                    hashed = _hash_soul_text(prompt)
-                    if hashed:
-                        return hashed
-                    break
+                    return _normalize_soul_text(
+                        prof.get("prompt") or prof.get("system_prompt") or ""
+                    )
     except Exception as exc:
         print(f"[EUAIAct] Prompt-SSOT {source} nicht lesbar: {exc}", file=sys.stderr)
-    try:
-        canon = _canonical_soul_file(aid)
-        if os.path.isfile(canon):
-            with open(canon, "r", encoding="utf-8", newline="") as fh:
-                return _hash_soul_text(fh.read())
-    except Exception as exc:
-        print(f"[EUAIAct] kanonisches SOUL {aid} nicht lesbar: {exc}", file=sys.stderr)
-    return None
+    return ""
+
+
+def compute_live_soul_sha256(agent_id: str, profiles_file: Optional[str] = None) -> Optional[str]:
+    """Live-Hash des injizierten Prompts — identisch zum Inventar-Pin.
+
+    ``profiles_file`` ist override-bar, damit Produktivpfad und Tests dieselbe
+    Quelle verwenden. Ohne injizierten Prompt bewusst ``None`` (fail-closed).
+    """
+    hashed = _hash_soul_text(resolve_injected_prompt(agent_id, profiles_file))
+    return hashed if hashed else None
 
 
 def validate_classification_ids(profiles: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
@@ -267,28 +274,16 @@ def validate_classification_ids(profiles: Optional[List[Dict[str, Any]]] = None)
 
 
 def _compute_soul_sha256(agent: Dict[str, Any]) -> Optional[str]:
-    """Berechnet den Pin aus der EINEN Prompt-SSOT (agent_profiles.json).
+    """Pin = SHA-256 des tatsaechlich injizierten Prompts (User-Entscheidung 2).
 
     Audit D15: frueher wurde bei fehlender Quelle ein Hash aus id/name/
     description erfunden und in der behoerdlichen PDF als "gepinnt" gefuehrt.
-    Jetzt ist der tatsaechlich dispatche Prompt maengeblich; das kanonische
-    SOUL-Artefakt ist nur Fallback. Ohne echte Quelle wird bewusst None
-    geliefert (fail-closed in compliance_engine.check_activation_allowed).
+    Jetzt ist ausschliesslich der injizierte Prompt maengeblich — ein
+    SOUL-Artefakt ist KEIN Ersatz. Ohne Prompt bewusst None (fail-closed).
     """
-    prompt_text = agent.get("prompt") or agent.get("system_prompt") or ""
-    hashed = _hash_soul_text(prompt_text)
-    if hashed:
-        return hashed
     aid = str(agent.get("id") or "").strip()
-    if aid:
-        try:
-            canon = _canonical_soul_file(aid)
-            if os.path.isfile(canon):
-                with open(canon, "r", encoding="utf-8", newline="") as fh:
-                    return _hash_soul_text(fh.read())
-        except Exception as exc:
-            print(f"[EUAIAct] kanonisches SOUL {aid} nicht lesbar: {exc}", file=sys.stderr)
-    return None
+    hashed = _hash_soul_text(resolve_injected_prompt(aid, agent=agent))
+    return hashed if hashed else None
 
 
 def _is_zero_egress_category(category: str, aid: str) -> bool:

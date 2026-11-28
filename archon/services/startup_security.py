@@ -204,6 +204,7 @@ def _verify_all_audit_chains() -> Dict[str, Dict[str, Any]]:
     from backend.approval_policy_engine import approval_engine as _approval_chain
     from backend.audit_log import chained_audit_log as _audit_chain
     from backend.email_draft_engine import verify_email_draft_chain
+    from backend.event_ledger import get_event_ledger
     from backend.execution_receipt_ledger import execution_receipt_ledger
     from backend.gdpr_compliance_engine import verify_gdpr_audit_chain
     from backend.treasury_engine import verify_treasury_chain
@@ -216,6 +217,9 @@ def _verify_all_audit_chains() -> Dict[str, Dict[str, Any]]:
         ("Treasury-Kette", verify_treasury_chain),
         ("Email-Draft-Kette", verify_email_draft_chain),
         ("DSGVO-Audit-Kette", verify_gdpr_audit_chain),
+        # F1b/HIGH: die achte behauptete Kette bekommt erst jetzt einen
+        # Verify-Konsumenten im Startup-/30-s-Pfad (M112 war Lese-Theater).
+        ("Event-Ledger", lambda: get_event_ledger().verify_ledger()),
     )
     results: Dict[str, Dict[str, Any]] = {}
     for label, verify_fn in verifiers:

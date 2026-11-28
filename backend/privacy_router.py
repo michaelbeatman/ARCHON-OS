@@ -312,10 +312,60 @@ def save_privacy_config(cfg: Dict[str, Any], operator: str = "operator") -> Dict
     return current
 
 
+LOCAL_MODEL_UNVERIFIED = "LOCAL_MODEL_UNVERIFIED"
+
+
+def _audit_local_model_unverified(url: str, reason: str) -> None:
+    """Sichtbares Audit-Event bei fehlgeschlagenem Modellnachweis (B4)."""
+    try:
+        from backend.audit_log import chained_audit_log
+
+        chained_audit_log.record_event(
+            category="privacy",
+            action="local_model_unverified",
+            agent_id="privacy_router",
+            payload={"endpoint": url, "reason": reason, "error_code": LOCAL_MODEL_UNVERIFIED},
+        )
+    except Exception as exc:
+        logger.error("[PrivacyRouter] Audit-EventLOCAL_MODEL_UNVERIFIED fehlgeschlagen: %s", exc)
+
+
+def _probe_local_models(models_url: str, timeout: float) -> List[str]:
+    """Einziger gültiger Nachweis: HTTP-200 MIT nichtleerer, gültiger models-Liste.
+
+    B4: Ein TCP-Connect (0,3 s) belegt weder ein Modell noch eine Antwort und
+    darf niemals ``available: True`` erzeugen. Jeder Fehler — HTTP != 200,
+    leerer/ungültiger Body, ``data=[]``, Einträge ohne ID — ist ein harter
+    Verifikationsfehler.
+    """
+    req = urllib.request.Request(models_url, headers={"User-Agent": "Archon-OS/2026"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        if int(getattr(resp, "status", 0) or 0) != 200:
+            raise ValueError(f"LOCAL_MODEL_UNVERIFIED: HTTP {getattr(resp, 'status', '?')}")
+        raw = resp.read().decode("utf-8", errors="ignore")
+        if not raw.strip():
+            raise ValueError("LOCAL_MODEL_UNVERIFIED: leerer Body")
+        data = json.loads(raw)
+        entries = data.get("data") if isinstance(data, dict) else None
+        if not isinstance(entries, list) or not entries:
+            raise ValueError("LOCAL_MODEL_UNVERIFIED: keine Modelle in data[]")
+        models = [
+            str(m.get("id") or m.get("name") or "").strip()
+            for m in entries
+            if isinstance(m, dict)
+        ]
+        models = [m for m in models if m]
+        if not models:
+            raise ValueError("LOCAL_MODEL_UNVERIFIED: Modelleinträge ohne ID")
+        return models[:10]
+
+
 def check_local_llm_status(force: bool = False) -> Dict[str, Any]:
     """
-    Prüft die Erreichbarkeit und Latenz des lokalen LLM-Endpunkts (z. B. Ollama / LM Studio).
-    Cached das Ergebnis für 10 Sekunden.
+    Prüft den lokalen LLM-Endpunkts (z. B. Ollama / LM Studio) mit echtem
+    Modellnachweis (`/v1/models`). Cached das Ergebnis für 10 Sekunden.
+
+    B4: ``available=True`` nur bei HTTP-200 und nichtleerer models-Liste.
     """
     now = time.time()
     if not force and (now - _LOCAL_PING_CACHE.get("ts", 0.0) < 10.0):
@@ -342,38 +392,34 @@ def check_local_llm_status(force: bool = False) -> Dict[str, Any]:
         return _LOCAL_PING_CACHE
 
     try:
-        parsed = urlparse(target_url)
-        host = parsed.hostname or "127.0.0.1"
-        if host.lower() == "localhost":
-            host = "127.0.0.1"
-        port = parsed.port or (11434 if "11434" in target_url else (80 if parsed.scheme == "http" else 443))
-
+        # B4: KEIN TCP-Connect als Verfügbarkeitsbeweis. Nur ein verifizierter
+        # HTTP-200-/v1/models-Call mit nichtleerer Modellliste zählt.
+        raw_url = target_url.replace("localhost", "127.0.0.1").rstrip("/")
+        models_url = f"{raw_url}/models" if "/v1" in raw_url else f"{raw_url}/v1/models"
         start_t = time.time()
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.settimeout(0.3)
-        s.connect((host, port))
-        latency = int((time.time() - start_t) * 1000)
-        s.close()
-
-        models = []
         try:
-            raw_url = target_url.replace("localhost", "127.0.0.1").rstrip("/")
-            models_url = f"{raw_url}/models" if "/v1" in raw_url else f"{raw_url}/v1/models"
-            req = urllib.request.Request(models_url, headers={"User-Agent": "Archon-OS/2026"})
-            with urllib.request.urlopen(req, timeout=0.5) as resp:
-                if resp.status == 200:
-                    raw_data = resp.read().decode("utf-8", errors="ignore")
-                    data = json.loads(raw_data)
-                    models = [m.get("id") or m.get("name") for m in data.get("data", [])] if isinstance(data, dict) else []
+            models = _probe_local_models(models_url, 0.5)
         except Exception as exc:
-            logger.debug(f"[PrivacyRouter] Lokale Modellliste nicht abrufbar ({models_url}): {exc}")
-
+            reason = str(exc) if str(exc).startswith(LOCAL_MODEL_UNVERIFIED) else f"{LOCAL_MODEL_UNVERIFIED}: {exc}"
+            logger.error("[PrivacyRouter] Kein verifiziertes lokales Modell (%s): %s", models_url, reason)
+            _audit_local_model_unverified(models_url, reason)
+            _LOCAL_PING_CACHE.update({
+                "ts": now,
+                "available": False,
+                "latency_ms": 0,
+                "models": [],
+                "error": reason,
+                "error_code": LOCAL_MODEL_UNVERIFIED,
+            })
+            return _LOCAL_PING_CACHE
+        latency = int((time.time() - start_t) * 1000)
         _LOCAL_PING_CACHE.update({
             "ts": now,
             "available": True,
             "latency_ms": max(1, latency),
-            "models": models[:10],
+            "models": models,
             "error": None,
+            "error_code": None,
         })
     except Exception as e:
         _LOCAL_PING_CACHE.update({
@@ -382,6 +428,7 @@ def check_local_llm_status(force: bool = False) -> Dict[str, Any]:
             "latency_ms": 0,
             "models": [],
             "error": str(e),
+            "error_code": LOCAL_MODEL_UNVERIFIED,
         })
 
     return _LOCAL_PING_CACHE
@@ -414,26 +461,23 @@ def test_endpoint_sync(provider: str, url: str, api_key: Optional[str] = None, m
                             "error": "Cloud-Metadata-Adresse blockiert."}
             port = parsed.port or (11434 if "11434" in url else (80 if parsed.scheme == "http" else 443))
 
-            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            s.settimeout(1.0)
-            s.connect((host, port))
-            latency = int((time.time() - start_t) * 1000)
-            s.close()
-
-            models = []
+            # B4: Port-Connect ist kein Modellnachweis — identische Probe wie
+            # im produktiven check_local_llm_status().
+            raw_url = url.replace("localhost", "127.0.0.1").rstrip("/")
+            models_url = f"{raw_url}/models" if "/v1" in raw_url else f"{raw_url}/v1/models"
+            start_t = time.time()
             try:
-                raw_url = url.replace("localhost", "127.0.0.1").rstrip("/")
-                models_url = f"{raw_url}/models" if "/v1" in raw_url else f"{raw_url}/v1/models"
-                req = urllib.request.Request(models_url, headers={"User-Agent": "Archon-OS/2026"})
-                with urllib.request.urlopen(req, timeout=1.0) as resp:
-                    if resp.status == 200:
-                        raw_data = resp.read().decode("utf-8", errors="ignore")
-                        data = json.loads(raw_data)
-                        models = [m.get("id") or m.get("name") for m in data.get("data", [])] if isinstance(data, dict) else []
+                models = _probe_local_models(models_url, 1.0)
             except Exception as exc:
-                logger.debug(f"[PrivacyRouter] Lokale Modellliste (Probe) nicht abrufbar: {exc}")
-
-            return {"available": True, "latency_ms": max(1, latency), "models": models[:10], "error": None}
+                reason = str(exc) if str(exc).startswith(LOCAL_MODEL_UNVERIFIED) else f"{LOCAL_MODEL_UNVERIFIED}: {exc}"
+                logger.error("[PrivacyRouter] Probe ohne Modellnachweis (%s): %s", models_url, reason)
+                _audit_local_model_unverified(models_url, reason)
+                return {
+                    "available": False, "latency_ms": 0, "models": [],
+                    "error": reason, "error_code": LOCAL_MODEL_UNVERIFIED,
+                }
+            latency = int((time.time() - start_t) * 1000)
+            return {"available": True, "latency_ms": max(1, latency), "models": models, "error": None, "error_code": None}
 
         elif provider == "mistral":
             key = api_key or os.environ.get("MISTRAL_API_KEY", "")
@@ -609,19 +653,54 @@ def route_sensitive_payload(
         }
 
     local_stat = check_local_llm_status()
-    if local_stat.get("available"):
-        logger.info(
-            f"[PrivacyRouter] Task ({category}) On-Premise delegiert an Lokales LLM ({cfg.get('local_llm_model')})."
+    # B4: "available" ohne Models ist kein Nachweis — hart fail-closed.
+    verified_models = [
+        str(m).strip() for m in (local_stat.get("models") or []) if str(m).strip()
+    ]
+    # Falls der Operator den Offline-Fallback bewusst erlaubt (hard_block_on_local_offline
+    # = False, kein Zero-Strict), bleibt dieser Pfad erreichbar. Ein "available=True"
+    # ohne Modelle ist dagegen IMMER ein Verifikationsfehler und wird nie zum Fallback.
+    local_offline = not local_stat.get("available")
+    if (local_offline or not verified_models) and (
+        hard_block_offline or zero_strict or (not local_offline and not verified_models)
+    ):
+        logger.error(
+            "[PrivacyRouter] HARD-BLOCK (LOCAL_MODEL_UNVERIFIED): kein verifiziertes lokales Modell "
+            "für Kategorie '%s' — %s",
+            category, local_stat.get("error") or local_stat.get("error_code") or "kein Modellnachweis",
         )
+        _audit_local_model_unverified(local_url, str(local_stat.get("error_code") or LOCAL_MODEL_UNVERIFIED))
         return {
-            "routed": True,
-            "blocked": False,
-            "provider": "local",
-            "model": cfg.get("local_llm_model", "llama3.2"),
-            "base_url": local_url,
-            "privacy_tier": "LOCAL_ZERO_EGRESS",
-            "reason": f"Daten ({category}) On-Premise auf lokalem Modell verarbeitet (Zero Egress).",
+            "routed": False,
+            "blocked": True,
+            "error_code": "LOCAL_LLM_OFFLINE_HARD_BLOCK",
+            "verification_error": local_stat.get("error_code") or LOCAL_MODEL_UNVERIFIED,
+            "provider": None,
+            "model": None,
+            "reason": (
+                f"Privacy-Router Hard-Block: Für Kategorie '{category}' konnte kein lokales On-Premise-Modell "
+                "verifiziert werden (HTTP-200-/v1/models mit Modellliste fehlt). Keine Daten verlassen das Haus."
+            ),
         }
+
+    model = str(cfg.get("local_llm_model") or verified_models[0])
+    logger.info(
+        "[PrivacyRouter] Task (%s) On-Premise delegiert an verifiziertes lokales LLM (%s); "
+        "verfügbare Modelle: %s", category, model, ", ".join(verified_models[:5]),
+    )
+    return {
+        "routed": True,
+        "blocked": False,
+        "provider": "local",
+        "model": model,
+        "base_url": local_url,
+        "privacy_tier": "LOCAL_ZERO_EGRESS",
+        "verified_models": verified_models[:10],
+        "reason": (
+            f"Verifiziertes lokales On-Premise-Modell {model} für Kategorie '{category}' — "
+            "Zero-Egress-Routing freigegeben (kein TCP-Connect-Fallback)."
+        ),
+    }
 
     # Harter Block bei sensiblen Kategorien (Finanzen, Verträge, CRM) oder striktem Zero-Egress,
     # sobald das lokale Modell offline ist!

@@ -914,8 +914,9 @@ def evaluate_plagiarism_risk(asset: Any, corpus: Any = None) -> Dict[str, Any]:
     """Batch C: deterministischer Offline-Aehnlichkeitscheck (Token-Shingles).
 
     `corpus` ist eine Liste von Strings oder Dicts (body/text/content/snippet).
-    Fehlt der Korpus, wird ausdruecklich KEIN Check behauptet (checked=False),
-    aber passes=True zurueckgegeben (Fail-Safe, keine blockierten Assets).
+    Fehlt der Korpus, wird ausdrücklich KEIN Check behauptet (checked=False)
+    und die Freigabe blockiert (passed=False) — ein fehlender Belegkorpus ist
+    kein bestandener Plagiatscheck.
     """
     if isinstance(asset, dict):
         body = str(asset.get("body") or "")
@@ -924,13 +925,16 @@ def evaluate_plagiarism_risk(asset: Any, corpus: Any = None) -> Dict[str, Any]:
         text = str(asset or "")
 
     if corpus is None:
+        # Wie bei corpus=[]: kein Korpus = kein Vergleich = keine Freigabe.
+        # Vorher passed=True/checked=False — ein stiller Freigabe-Pass.
         return {
-            "passed": True,
+            "passed": False,
             "checked": False,
             "max_similarity": 0.0,
-            "issues": [],
+            "issues": ["Kein Plagiats-Korpus bereitgestellt — kein Vergleich durchgefuehrt."],
             "sources_checked": 0,
-            "note": "Kein Korpus bereitgestellt — kein Plagiatsvergleich durchgefuehrt (Fail-Safe).",
+            "matched_source": "",
+            "note": "Kein Belegkorpus — Freigabe blockiert (checked=False).",
         }
 
     if isinstance(corpus, dict):
@@ -1869,6 +1873,29 @@ def _parse_asset_output(channel: str, campaign_title: str, raw_out: Dict[str, An
     }
 
 
+def _pipeline_auto_approval_allowed(
+    gate_approved: Any,
+    quality: Any,
+    plagiarism: Any,
+    fact_check: Any,
+) -> bool:
+    """MED: einzige Erlaubnis für `status=approved` ohne HITL in der Pipeline.
+
+    Spiegelt die harten Gates aus ``_enforce_asset_quality``: ohne bestandenen
+    Editorial-Gate, ohne tatsächlich durchgeführten Plagiatsvergleich
+    (``checked is True``) und ohne bestandenen Fact-Check darf kein Asset
+    automatisch freigegeben und zum Publishing geplant werden.
+    """
+    return bool(
+        gate_approved is True
+        and isinstance(quality, dict) and quality.get("passed") is True
+        and isinstance(plagiarism, dict)
+        and plagiarism.get("checked") is True
+        and plagiarism.get("passed") is True
+        and isinstance(fact_check, dict) and fact_check.get("passed") is True
+    )
+
+
 async def run_content_campaign_pipeline(
     campaign_id: str,
     *,
@@ -1957,9 +1984,29 @@ async def run_content_campaign_pipeline(
             asset_data["sources"] = research_sources
         if not asset_data.get("plagiarism_corpus") and plagiarism_corpus:
             asset_data["plagiarism_corpus"] = plagiarism_corpus
-        # Gate nur dann direkt freigeben, wenn auch die Qualitaet besteht.
+        # Gate nur dann direkt freigeben, wenn ALLE harten Effekt-Gates bestehen:
+        # Editorial-Gate, Qualität, tatsächlich durchgeführter Plagiatsvergleich
+        # und bestandener Fact-Check. `checked=False` ist kein Erfolg (D12/MED).
         _quality = evaluate_asset_quality(asset_data)
-        approved_now = bool(gate_approved and _quality.get("passed", False))
+        _plagiarism = evaluate_plagiarism_risk(asset_data, asset_data.get("plagiarism_corpus"))
+        _facts = asset_data.get("fact_check") or evaluate_fact_check(asset_data)
+        approved_now = _pipeline_auto_approval_allowed(
+            gate_approved, _quality, _plagiarism, _facts
+        )
+        if gate_approved and not approved_now:
+            asset_data["approval_block_reason"] = (
+                "Pipeline-Freigabe verweigert: "
+                + ("kein verifizierter Plagiatsvergleich (checked=False); " if _plagiarism.get("checked") is not True else "")
+                + ("Fact-Check nicht bestanden; " if _facts.get("passed") is not True else "")
+                + ("Qualitäts-Gate nicht bestanden" if _quality.get("passed") is not True else "Editorial-Gate nicht bestanden")
+            )
+            logger.warning(
+                "Content-Pipeline %s: automatische Freigabe blockiert — %s",
+                campaign_id, asset_data["approval_block_reason"],
+            )
+        else:
+            asset_data.pop("approval_block_reason", None)
+        asset_data["plagiarism_report"] = {"plagiarism": _plagiarism, "rights": {}}
         asset_data["status"] = (
             "approved" if approved_now
             else ("review" if require_hitl_gate else "draft")
@@ -1978,19 +2025,26 @@ async def run_content_campaign_pipeline(
     camp_status = "completed" if run_res.get("status") == "completed" else (
         "in_review" if run_res.get("status") == "paused" else "failed"
     )
-    with _conn(db_path) as conn:
-        conn.execute(
-            "UPDATE content_campaigns SET status = ?, workflow_run_id = ?, updated_at = ? WHERE id = ?",
-            (camp_status, run_res["run_id"], now, campaign_id),
-        )
-        conn.execute(
-            """
-            INSERT INTO content_repurpose_runs (id, campaign_id, workflow_run_id, status, node_summary_json, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            """,
-            (run_rec_id, campaign_id, run_res["run_id"], run_res["status"], json.dumps(run_res.get("node_statuses") or {}), now, now),
-        )
-        conn.commit()
+    # D08/HIGH: Connection, BEGIN IMMEDIATE, beide Statements und COMMIT
+    # laufen in EINEM Thread. Der alte Block hielt Connection-Open + Commit
+    # direkt im Event-Loop (aufgerufen aus async Request-Pfaden).
+    def _persist_campaign_result_sync() -> None:
+        with _conn(db_path) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute(
+                "UPDATE content_campaigns SET status = ?, workflow_run_id = ?, updated_at = ? WHERE id = ?",
+                (camp_status, run_res["run_id"], now, campaign_id),
+            )
+            conn.execute(
+                """
+                INSERT INTO content_repurpose_runs (id, campaign_id, workflow_run_id, status, node_summary_json, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (run_rec_id, campaign_id, run_res["run_id"], run_res["status"], json.dumps(run_res.get("node_statuses") or {}), now, now),
+            )
+            conn.commit()
+
+    await asyncio.to_thread(_persist_campaign_result_sync)
 
     return {
         "campaign_id": campaign_id,

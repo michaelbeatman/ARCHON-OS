@@ -494,6 +494,7 @@ class ArchonMcpServer:
         framework = legacy.get(framework, framework)
         res = None
         reason = ""
+        failure_code = ""
         try:
             try:
                 from trigger_boardroom_debate import run_debate
@@ -502,14 +503,22 @@ class ArchonMcpServer:
             res = run_debate(task=topic, framework=framework, budget=budget)
             if isinstance(res, dict) and res.get("status") == "error":
                 reason = str(res.get("message", res))
+                failure_code = "BOARDROOM_DEBATE_FAILED"
         except Exception as exc:
-            # Exceptions müssen denselben Queued-Fallback nehmen wie ein
-            # explizites error-Result (sonst bleibt der HITL-Test rot).
             reason = f"Boardroom-Debatte fehlgeschlagen: {exc}"
-        if not isinstance(res, dict) or res.get("status") == "error":
-            # Kein laufender Archon-/LLM-Server (Offline-/Testumgebung):
-            # ehrlich als "queued" melden statt einen fehlgeschlagenen Call
-            # als success auszugeben. Der Kanban-Task ist die echte Wirkung.
+            failure_code = "BOARDROOM_DEBATE_FAILED"
+        if (
+            failure_code
+            or not isinstance(res, dict)
+            or res.get("status") not in ("ok", "success", "completed", "done")
+        ):
+            if not failure_code:
+                failure_code = "BOARDROOM_DEBATE_FAILED"
+            if not reason:
+                reason = f"Boardroom-Debatte ohne bestätigten Status: {str(res)[:200]}"
+            # Ein fehlgeschlagener Debate-Call ist NIE `success`. Der Task ist
+            # lediglich ein nachgelagerter Nachweis der Nacharbeit — kein
+            # Ersatz für die angeforderte Debatte (B/H, 00_SOLL_SPEC §13).
             task_res = self._create_task({
                 "title": f"AI Boardroom: {topic[:60]}",
                 "body": f"Thema: {topic}\nFramework: {framework}\nBudget: {budget}\n"
@@ -517,12 +526,33 @@ class ArchonMcpServer:
                 "assignee": "executive_decision_architect",
                 "priority": 3,
             })
+            task_ok = isinstance(task_res, dict) and task_res.get("status") not in ("error", "failed", "blocked")
+            task_error = None if task_ok else str((task_res or {}).get("message") or (task_res or {}).get("error") or "task_create_failed")
+            try:
+                from backend.audit_log import chained_audit_log
+                chained_audit_log.record_event(
+                    category="boardroom",
+                    action="boardroom_debate_failed",
+                    agent_id="mcp_client",
+                    payload={
+                        "error_code": failure_code,
+                        "reason": reason,
+                        "topic": topic[:200],
+                        "task_queued": bool(task_ok),
+                        "task_error": task_error,
+                    },
+                )
+            except Exception as _audit_exc:
+                sys.stderr.write(f"[ArchonMCP] Audit-Event fehlgeschlagen: {_audit_exc}\n")
             return {
-                "status": "success",
-                "action": "boardroom_queued",
-                "deferred": True,
+                "status": "error" if not task_ok else "deferred",
+                "action": "boardroom_debate_failed",
+                "deferred": bool(task_ok),
+                "error_code": failure_code,
                 "reason": reason,
-                "task_id": task_res.get("task_id"),
+                "task_queued": bool(task_ok),
+                "task_error": task_error,
+                "task_id": (task_res or {}).get("task_id") if task_ok else None,
                 "topic": topic,
                 "framework": framework,
                 "budget": budget,

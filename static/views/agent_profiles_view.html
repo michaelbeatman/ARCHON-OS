@@ -963,8 +963,8 @@
                         <span id="badge-botscreen-a11y" class="text-[9px] px-1 py-0.2 rounded bg-emerald-500/30 text-emerald-300 font-bold">-85%</span>
                       </button>
 
-                      <span class="text-[10.5px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-500/30 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Display :99 (CDP 9222)
+                      <span id="botscreen-display-status" class="text-[10.5px] font-mono px-2 py-0.5 rounded bg-zinc-500/15 text-zinc-500 dark:text-zinc-300 font-bold border border-zinc-500/30 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-zinc-400"></span> Display: nicht verbunden
                       </span>
                       <button type="button" onclick="refreshCadreBotScreen()" class="p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--background)] text-[var(--foreground)] transition cursor-pointer" title="Bildschirm neu laden" data-i18n-title="view.agent_profiles.title_bildschirm_neu_laden">
                         <i data-lucide="rotate-right" class="w-3.5 h-3.5 text-zinc-400"></i>
@@ -979,17 +979,19 @@
 
                   <!-- 2. MITTE: INTERAKTIVER BOT-SCREEN VIEWPORT -->
                   <div id="cadre-botscreen-viewport-wrap" class="flex-1 min-h-0 bg-black rounded-xl border border-zinc-800 overflow-hidden relative flex flex-col my-2">
-                    <!-- Simulation / Live-Viewer Frame -->
                     <div class="w-full h-full flex flex-col bg-zinc-950 overflow-hidden relative">
+                      <div id="botscreen-simulation-notice" class="px-3 py-1.5 text-[10px] font-mono font-bold bg-amber-100 text-amber-900 border-b border-amber-300">
+                        SIMULIERTE ANSICHT — keine Live-Daten. Status wird erst nach bestätigter API-Antwort angezeigt.
+                      </div>
                       <div class="h-7 bg-zinc-900 border-b border-zinc-800 px-3 flex items-center justify-between text-[10.5px] text-zinc-400 select-none shrink-0 font-mono">
                         <div class="flex items-center gap-1.5">
                           <span class="w-2 h-2 rounded-full bg-rose-500"></span>
                           <span class="w-2 h-2 rounded-full bg-amber-500"></span>
                           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                          <span id="cadre-botscreen-title" class="ml-2 text-zinc-300 truncate">Karriere &amp; Bewerbungs-Portal — Autonome Sitzung</span>
+                          <span id="cadre-botscreen-title" class="ml-2 text-zinc-300 truncate">Kein Live-Zustand bestätigt</span>
                         </div>
                         <div class="flex items-center gap-2">
-                          <span id="cadre-botscreen-mode-pill" class="text-[9.5px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-400 font-bold" data-i18n="view.agent_profiles.manueller_modus_login_aktiv">👤 Manueller Modus (Login aktiv)</span>
+                          <span id="cadre-botscreen-mode-pill" class="text-[9.5px] px-1.5 py-0.2 rounded bg-zinc-700/40 text-zinc-300 font-bold">Modus: nicht verbunden</span>
                         </div>
                       </div>
 
@@ -1021,20 +1023,20 @@
                               </div>
                               <div>
                                 <h4 class="font-bold text-sm text-zinc-900 leading-tight">Bewerbungs- &amp; Karriereportal</h4>
-                                <span class="text-[11px] text-zinc-500">Eingeloggte Sitzung: Michael (Geschäftsleitung)</span>
+                                <span id="botscreen-session-user" class="text-[11px] text-zinc-500">Keine Live-Sitzung bestätigt</span>
                               </div>
                             </div>
-                            <span class="px-2 py-0.5 rounded text-[10px] bg-emerald-100 text-emerald-800 font-bold font-mono">Sitzung Aktiv</span>
+                            <span id="botscreen-session-state" class="px-2 py-0.5 rounded text-[10px] bg-zinc-100 text-zinc-600 font-bold font-mono">Nicht verbunden</span>
                           </div>
 
                           <div class="space-y-2 text-xs">
                             <div class="p-2.5 rounded-lg bg-zinc-50 border border-zinc-200 flex items-center justify-between">
-                              <span class="font-medium text-zinc-700">12 neue Bewerbungen eingegangen</span>
-                              <span class="font-mono font-bold text-sky-600">3 ungeprüft</span>
+                              <span id="botscreen-applications" class="font-medium text-zinc-700">Keine Live-Daten</span>
+                              <span id="botscreen-applications-unchecked" class="font-mono font-bold text-zinc-500">–</span>
                             </div>
                             <div class="p-2.5 rounded-lg bg-zinc-50 border border-zinc-200 flex items-center justify-between">
                               <span class="font-medium text-zinc-700">Initiativ-Bewerbungen &amp; Matchmaking</span>
-                              <span class="font-mono font-bold text-emerald-600">Bereit</span>
+                              <span id="botscreen-matchmaking-state" class="font-mono font-bold text-zinc-500">Keine Daten</span>
                             </div>
                           </div>
 

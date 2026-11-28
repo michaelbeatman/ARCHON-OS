@@ -411,6 +411,56 @@ jobs:
               sys.exit(f"Restore-Gate fehlgeschlagen: {len(passed)}/{len(details)} bestanden")
           PY
 
+      - name: Chaos-SLA-Gate (ausgelöster Compose-Stand, hart)
+        # F1a/MED: vorher gab es nur den 6-h-Cron-Log. Der Gate liest den
+        # AUSGELIEFERTEN Compose-Stand (nicht Modul-Defaults) und bricht bei >= 15 s oder
+        # aktivem Docker-Health-Gate ab. `scripts/chaos_tester.py` bewertet
+        # im selben Vertrag tests_failed == 0 UND tests_skipped == 0.
+        run: |
+          set -e
+          python - <<'PY'
+          import json
+          import subprocess
+          import sys
+
+          rendered = subprocess.check_output(
+              ["docker", "compose", "--env-file", ".env.example", "config", "--format", "json"],
+              text=True,
+          )
+          env = json.loads(rendered)["services"]["archon-autoheal"]["environment"]
+          interval = float(env["AUTOHEAL_INTERVAL_S"])
+          failures = int(env["AUTOHEAL_FAILURES"])
+          timeout = float(env["AUTOHEAL_PROBE_TIMEOUT_S"])
+          gate = str(env["AUTOHEAL_HEALTH_GATE"]).strip().lower() not in ("0", "false", "no")
+          detection = interval * failures + timeout
+          print(
+              f"Ausgelieferter Compose-Stand: {interval:g}s x {failures} + {timeout:g}s "
+              f"= {detection:.1f}s Erkennung; AUTOHEAL_HEALTH_GATE={gate}"
+          )
+          if detection >= 15.0 or gate:
+              sys.exit("Chaos-SLA-Gate rot: Erkennung >= 15 s oder Health-Gate aktiv")
+          PY
+          python -m pytest \
+            tests/test_w5_b_chaos_restore.py::test_d10_h1_dry_run_is_skipped_and_breaks_exit_gate \
+            tests/test_w5_b_chaos_restore.py::test_d10_h1_autoheal_detection_budget_and_fast_stop \
+            -q
+
+      - name: Authelia-Bootstrap-Gate (keine Dummy-Hashes im Repo)
+        # F1a/MED: Hashes sind Secrets und werden beim Deploy aus dem
+        # Secret-Store erzeugt. Im Repo darf NUR der explizite Marker
+        # BOOTSTRAP_REQUIRED stehen — niemals ein $argon2id$-Wert oder
+        # einen Dummy-Hash. Der Ansible-Deploy-Gate prueft denselben Marker.
+        run: |
+          set -e
+          if grep -E -n -i 'dummyhash|\$argon2id\$' config/authelia/; then
+            echo "Authelia: Platzhalter-Hash im Repo — Gate rot"
+            exit 1
+          fi
+          grep -q 'BOOTSTRAP_REQUIRED' config/authelia/users_database.yml || {
+            echo "Authelia: unbekannter User-DB-Stand, BOOTSTRAP_REQUIRED fehlt"
+            exit 1
+          }
+
   frontend-build:
     name: 1b. Next.js Typecheck & Build
     runs-on: ubuntu-latest

@@ -187,6 +187,33 @@ def _row_trace_columns(row: Any) -> Dict[str, Any]:
     return _restored_trace_columns({k: data.get(k) for k in _TRACE_COLS})
 
 
+def _ingest_trace_columns(
+    trace_columns: Optional[Dict[str, Any]], payload: Optional[Dict[str, Any]]
+) -> Dict[str, Any]:
+    """F5c/D16: Trace-Kontext am Inbound-Chokepoint aus Kontext/Header/Payload.
+
+    Der Router liefert die Header-Spalten; fehlt die explizite trace_id, gilt
+    der aktive Request-Kontext (vom Ingress-Middleware gesetzt).
+    """
+    cols = {
+        k: str((trace_columns or {}).get(k) or (payload or {}).get(k) or "")
+        for k in _TRACE_COLS
+    }
+    if not cols["trace_id"]:
+        try:
+            from backend import trace_context as tc
+
+            tid, sid = tc.current_trace_id(), tc.current_span_id()
+            cols["trace_id"] = tid
+            cols["span_id"] = cols["span_id"] or sid
+            if not cols["traceparent"] and tid and sid:
+                cols["traceparent"] = tc.format_traceparent(tid, sid, tc.current_sampled())
+            cols["tracestate"] = cols["tracestate"] or tc.current_tracestate()
+        except Exception as exc:
+            logger.warning("[EventMesh] Trace-Kontext nicht lesbar: %s", exc)
+    return _restored_trace_columns(cols)
+
+
 def _traced_payload_str(payload: Dict[str, Any], trace: Dict[str, Any]) -> str:
     """Payload mit dem persistierten Trace-Kontext non-destruktiv anreichern."""
     try:
@@ -471,6 +498,19 @@ class EventMesh:
                 ):
                     if cols and col not in cols:
                         conn.execute(f"ALTER TABLE event_mesh_outbox ADD COLUMN {col} {decl}")
+                # F5c/D16: dieselben Trace-Spalten wie in der Outbox auch am
+                # inbound Log — sonst ist die Kausalkette nur durch Parsing
+                # von payload_json rekonstruierbar.
+                log_cols = {
+                    r[1] for r in conn.execute("PRAGMA table_info(event_mesh_log)").fetchall()
+                }
+                for col, decl in (
+                    ("trace_id", "TEXT"), ("span_id", "TEXT"),
+                    ("traceparent", "TEXT"), ("tracestate", "TEXT"),
+                    ("correlation_id", "TEXT"),
+                ):
+                    if log_cols and col not in log_cols:
+                        conn.execute(f"ALTER TABLE event_mesh_log ADD COLUMN {col} {decl}")
                 # F014: tenant_id auch in Bestands-DBs nachziehen (ALTER, kein
                 # Datenverlust). Die dedup-Spalte existiert in alten DBs evtl.
                 # noch nicht — CREATE IF NOT EXISTS aendert sie nicht.
@@ -483,6 +523,7 @@ class EventMesh:
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_event_mesh_outbox_pending ON event_mesh_outbox(status, next_try_at)")
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_event_mesh_dedup_tenant ON event_mesh_dedup(tenant_id)")
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_event_mesh_log_tenant ON event_mesh_log(tenant_id)")
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_event_mesh_log_trace ON event_mesh_log(trace_id)")
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_event_mesh_outbox_tenant ON event_mesh_outbox(tenant_id)")
                 # W4-B/Retention: created_at/first_seen-Indizes fuer purge_integration_retention.
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_event_mesh_log_created ON event_mesh_log(created_at)")
@@ -591,6 +632,15 @@ class EventMesh:
         finally:
             dedup_conn.close()
 
+        # F5c/D16: correlation_id gehoert zur Ursprungskette, nicht zum
+        # reinen Body-Hash. Der Router darf weiterhin einen Hash liefern;
+        # die trace_id wird hier davor gehaengt.
+        trace_cols = _ingest_trace_columns(trace_columns, safe_payload)
+        corr_raw = str(correlation_id or "").strip() or f"mesh-{dedup_key}"
+        if trace_cols["trace_id"]:
+            corr_raw = f"{trace_cols['trace_id']}::{corr_raw}"
+        effective_correlation = _tenant_key(tenant_id, corr_raw)
+
         side_effect_errors: List[str] = []
 
         # 1. Protokollieren
@@ -600,9 +650,16 @@ class EventMesh:
                 cur = conn.cursor()
                 cur.execute("""
                     INSERT INTO event_mesh_log
-                    (channel, event_type, direction, payload_json, status, created_at, tenant_id)
-                    VALUES (?, ?, 'inbound', ?, 'processed', CURRENT_TIMESTAMP, ?)
-                """, (channel, event_type, payload_str, tenant_id))
+                    (channel, event_type, direction, payload_json, status, created_at,
+                     tenant_id, trace_id, span_id, traceparent, tracestate, correlation_id)
+                    VALUES (?, ?, 'inbound', ?, 'processed', CURRENT_TIMESTAMP,
+                            ?, ?, ?, ?, ?, ?)
+                """, (
+                    channel, event_type, payload_str, tenant_id,
+                    trace_cols["trace_id"], trace_cols["span_id"],
+                    trace_cols["traceparent"], trace_cols["tracestate"],
+                    effective_correlation,
+                ))
                 conn.commit()
                 evt_id = cur.lastrowid
         finally:
@@ -639,17 +696,11 @@ class EventMesh:
                     payload=safe_payload,
                     # F014/W4-B: correlation_id ist serverseitig abgeleitet und
                     # mandanten-gepräfigt. Der Sender darf sie nicht setzen.
-                    correlation_id=_tenant_key(
-                        tenant_id,
-                        str(correlation_id or "").strip() or f"mesh-{dedup_key}",
-                    ),
+                    correlation_id=effective_correlation,
                     tenant_id=tenant_id,
                     # W4-B/D16: Trace-Spalten statt nur correlation_id weitergeben,
                     # damit die Kausalkette ueber die Systemgrenze erhalten bleibt.
-                    trace_columns=_restored_trace_columns({
-                        k: (trace_columns or {}).get(k, safe_payload.get(k, ""))
-                        for k in _TRACE_COLS
-                    }),
+                    trace_columns=trace_cols,
                 )
             except Exception as exc:
                 side_effect_errors.append(f"event_bus: {exc}")
@@ -692,6 +743,8 @@ class EventMesh:
             "event_type": event_type,
             "kanban_task_id": task_id,
             "event_bus": bus_result,
+            "trace_id": trace_cols["trace_id"],
+            "correlation_id": effective_correlation,
             "message": f"Ereignis aus Kanal '{channel}' erfolgreich im Event-Mesh verarbeitet.",
             **_audit_webhook_event("webhook_received", {
                 "direction": "inbound",

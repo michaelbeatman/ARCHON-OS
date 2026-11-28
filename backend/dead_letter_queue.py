@@ -11,12 +11,45 @@ import inspect
 import json
 import logging
 import os
+import random
 import sqlite3
 import uuid
 from datetime import datetime
 from typing import Any, Callable, Coroutine, Dict, List, Optional, cast
 
 logger = logging.getLogger("archon_os.dead_letter_queue")
+
+
+# D06-04: gemeinsamer Backoff mit Jitter (0,75-1,25), exponentiellem Deckel
+# und harter Obergrenze. Ohne Jitter retryen alle Worker im selben Takt
+# (Thundering Herd); ohne Cap wächst die Wartezeit unbegrenzt.
+_RETRY_JITTER_MIN = 0.75
+_RETRY_JITTER_MAX = 1.25
+_RETRY_BACKOFF_CAP_SECONDS = 3600
+_RETRY_MAX_EXPONENT = 10
+
+
+def retry_delay(base_seconds: Any, attempt: Any, *, rng: Any = None) -> int:
+    """Gedeckelter Exponential-Backoff mit Jitter; immer >= 1 Sekunde."""
+    base = max(1.0, float(base_seconds or 10))
+    exponent = min(max(0, int(attempt or 0)), _RETRY_MAX_EXPONENT)
+    factor = (rng or random).uniform(_RETRY_JITTER_MIN, _RETRY_JITTER_MAX)
+    return max(1, min(_RETRY_BACKOFF_CAP_SECONDS, int(base * (2 ** exponent) * factor)))
+
+
+def retry_after_seconds(result: Any) -> Optional[int]:
+    """`Retry-After` aus einem Executor-Ergebnis übernehmen (gedeckelt)."""
+    if not isinstance(result, dict):
+        return None
+    raw = result.get("retry_after")
+    if raw is None and isinstance(result.get("headers"), dict):
+        raw = result["headers"].get("Retry-After") or result["headers"].get("retry-after")
+    if raw is None:
+        return None
+    try:
+        return max(1, min(_RETRY_BACKOFF_CAP_SECONDS, int(float(raw))))
+    except (TypeError, ValueError):
+        return None
 
 class _ArchonClosingConn(sqlite3.Connection):
     def __enter__(self):
@@ -442,7 +475,11 @@ class DeadLetterQueueManager:
                     # bestätigter Erfolg — sonst meldet die DLQ Erfolg, ohne
                     # dass die Zustellung je stattfand.
                     new_status = "queued"
-                    next_backoff = base_backoff * (2 ** new_retry)
+                    # D06-04: Retry-After des Executors hat Vorrang, sonst
+                    # gedeckelter Exponential-Backoff mit Jitter.
+                    next_backoff = retry_after_seconds(replay_result)
+                    if next_backoff is None:
+                        next_backoff = retry_delay(base_backoff, new_retry)
                     error_text = "replay scheduled; completion not verified"
                 else:
                     new_status = "replayed_success"
@@ -450,7 +487,7 @@ class DeadLetterQueueManager:
             except Exception as exc:
                 error_text = str(exc)[:1000]
                 new_status = "exhausted" if new_retry >= int(row["max_retries"] or 3) else "queued"
-                next_backoff = base_backoff * (2 ** new_retry)
+                next_backoff = retry_delay(base_backoff, new_retry)
 
         next_try_at = (
             datetime.now().timestamp() + max(1, int(next_backoff or 0))
@@ -622,7 +659,8 @@ class DeadLetterQueueManager:
             attempt = int(row["attempt"] or 0) + 1
             retry_count = int(row["retry_count"] or 0) + 1
             dead = retry_count >= int(row["max_retries"] or 3)
-            backoff = max(1, int(row["next_backoff_seconds"] or 10))
+            # D06-04: auch der Fail-Pfad jittert — sonst identische next_try_at.
+            backoff = retry_delay(row["next_backoff_seconds"] or 10, attempt)
             next_try_at = datetime.now().timestamp() + backoff
             conn.execute(
                 "UPDATE dead_letter_queue SET attempt = ?, retry_count = ?, status = ?, "

@@ -78,7 +78,7 @@
       "id": "executive_decision_architect",
       "x": 20,
       "y": 20,
-      "tier": 2,
+      "tier": 1,
       "supervisor_id": "default",
       "team_id": "team_strategy",
       "name": "CEO — Chief Executive Officer",
@@ -893,6 +893,7 @@
       "x": 380,
       "y": 20,
       "tier": 3,
+      "supervisor_id": "default",
       "team_id": "team_growth",
       "name": "Executive Mobile & Telegram Operations Assistant",
       "role": "6. Vertrieb, CRM & Growth",
@@ -1136,7 +1137,7 @@
       "id": "scientific_literature_synthesizer",
       "x": 1100,
       "y": 320,
-      "tier": 2,
+      "tier": 3,
       "supervisor_id": "executive_decision_architect",
       "team_id": "team_science",
       "name": "Scientific Methodology, Biostatistics & PRISMA Peer-Review Lead",
@@ -1417,11 +1418,11 @@
     },
     {
       "from": "default",
-      "to": "executive_decision_architect"
+      "to": "telegram_bot"
     },
     {
       "from": "telegram_bot",
-      "to": "default"
+      "to": "executive_decision_architect"
     },
     {
       "from": "executive_decision_architect",

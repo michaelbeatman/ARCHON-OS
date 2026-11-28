@@ -22,6 +22,21 @@ from typing import Any, Dict, List, Optional, Tuple
 _archon_exc_logger = logging.getLogger("gdpr_compliance_engine")
 
 
+def _pocketbase_trace_headers(base: Optional[Dict[str, str]] = None) -> Dict[str, str]:
+    """F5e/D16: W3C-Kontext über die PocketBase-Grenze des Art.-15-Exports.
+
+    Der Browser-Helper aus ``frontend/src/lib/pocketbase.ts`` greift hier nicht.
+    Ein echter Child-Span wird persistiert, die Hop-ID in traceparent/
+    tracestate/X-Trace-Id injiziert und im Export dokumentiert.
+    """
+    from backend.trace_context import child_span, inject_headers
+
+    with child_span() as (trace_id, span_id, _parent_span_id):
+        headers = inject_headers(base, trace_id=trace_id, span_id=span_id)
+    headers["X-Trace-Id"] = trace_id
+    return headers
+
+
 class _ArchonClosingConn(sqlite3.Connection):
     def __enter__(self):
         super().__enter__()
@@ -75,6 +90,22 @@ def _resolve_db(name: str) -> str:
     """Delegiert an die zentrale, validierende Auflösung (backend/db_paths.py)."""
     from backend.db_paths import resolve_db
     return resolve_db(name)
+
+
+def _scope_tenant_id(tenant_id: Optional[str]) -> Optional[str]:
+    """B1: Mandant aus Ingress-Kontext, niemals aus einem Request-Body.
+
+    Ohne Ingress-Kontext (direkte interne/Backup-Aufrufe) bleibt die
+    historische Gesamtsicht erhalten. Sobald der Ingress den Kontext gesetzt
+    hat, ist ein fehlender Mandant ein harter Fehler.
+    """
+    if tenant_id is not None:
+        from backend.tenant_context import sanitize_tenant_id
+        return sanitize_tenant_id(tenant_id)
+    from backend.tenant_context import has_request_tenant_context, require_active_tenant_id
+    if has_request_tenant_context():
+        return require_active_tenant_id()
+    return None
 
 
 def _resolve_obsidian_dir() -> str:
@@ -168,15 +199,14 @@ def _tenant_roots() -> List[str]:
     return roots
 
 
-def _tenant_db_files() -> List[str]:
-    """D03/M3 (W1-D): gemeinsame SSOT-Liste aller physisch vorhandenen
-    DB-Dateien — inklusive Alt-Kopien und WAL/SHM-Sidecars.
+def _tenant_db_files(tenant_id: Optional[str] = None) -> List[str]:
+    """SSOT-Liste aller physisch vorhandenen DB-Dateien.
 
-    Vorher glomm diese Funktion nur ``root/*/*.db`` und uebersah damit
-    ``*.db.bak``, ``ops.db.before_*`` sowie die Legacy-Wurzeln. Eine Art.17-
-    Quittung konnte Erfolg melden, während vollstaendige Kopien ungeschwaerzt
-    blieben. Alle Konsumenten (Art.15, Art.17, Backup, Restore-Test) muessen
-    sich auf diese Liste stuetzen.
+    F0/BLOCKER B1 (User-Entscheidung 3): wird ein Mandant uebergeben,
+    liefert die Liste AUSSCHLIESSLICH Dateien aus dessen
+    ``data/tenants/<tid>/``-Verzeichnis. Ein Art.15/17-Aufruf im Mandanten A
+    darf die Dateien des Mandanten B weder lesen noch schreiben. Ohne
+    Argument bleibt die historische Gesamtsicht fuer Diagnose/Backup intakt.
     """
     seen: set = set()
     found: List[str] = []
@@ -203,14 +233,30 @@ def _tenant_db_files() -> List[str]:
         for pattern in ("*.db.bak", "*.db.before_*", "*.db-wal", "*.db-shm"):
             for path in sorted(glob.glob(os.path.join(parent, pattern))):
                 _add(path)
+    if tenant_id is not None:
+        # Nur das Verzeichnis des aktiven Mandanten; Root-Legacy-Kopien sind
+        # nicht tenant-zuordenbar und deshalb fuer Art.15/17 gesperrt.
+        from backend.tenant_context import sanitize_tenant_id, tenant_context
+        tid = sanitize_tenant_id(tenant_id)
+        allowed_dirs = {
+            os.path.realpath(os.path.join(root, tid))
+            for root in roots if os.path.basename(root) == "tenants"
+        }
+        allowed_dirs.add(
+            os.path.realpath(tenant_context.get_tenant_dir(tid, create=False))
+        )
+        found = [
+            p for p in found
+            if os.path.realpath(os.path.dirname(p)) in allowed_dirs
+        ]
     return found
 
 
-def _maskable_db_files() -> List[str]:
+def _maskable_db_files(tenant_id: Optional[str] = None) -> List[str]:
     """D03/M3: aus der SSOT-Liste die als SQLite oeffnenden Ziele (ohne
     ``-wal``/``-shm`` — deren Inhalt wird ueber die Basis-DB mitbehandelt)."""
     return [
-        p for p in _tenant_db_files()
+        p for p in _tenant_db_files(tenant_id)
         if _db_copy_kind(os.path.basename(p)) == "db"
     ]
 
@@ -257,6 +303,22 @@ _TENANT_TARGETS: Dict[str, List[str]] = {
     "human_feedback": ["comment", "corrected_text", "task_prompt"],
     "email_drafts": ["subject", "recipient", "body_text"],
 }
+
+# F0/D03-MED: EINZIGe Schutzliste aus der Registry — dieselbe, die auch
+# /api/v2/gdpr/erase verwendet. Kein Ziel darf eine GoBD-Schutztable sein.
+try:
+    from backend.tenant_db_registry import PROTECTED_ART17_TABLES as _ART17_PROTECTED_TABLES
+except Exception:  # pragma: no cover - Standalone-Import
+    _ART17_PROTECTED_TABLES = frozenset({
+        "audit_log", "erp_documents", "erp_document_lines",
+        "gdpr_audit_log", "receipts", "invoices", "treasury_transactions",
+    })
+
+_OVERLAPPING_TARGETS = frozenset(_TENANT_TARGETS) & _ART17_PROTECTED_TABLES
+if _OVERLAPPING_TARGETS:  # pragma: no cover - Konfigurationsfehler
+    raise RuntimeError(
+        f"Art.17-Schutzlisten widersprüchlich: {sorted(_OVERLAPPING_TARGETS)}"
+    )
 
 _DEFAULT_ROPA_ACTIVITIES: List[Dict[str, str]] = [
     {
@@ -378,11 +440,12 @@ class GDPRComplianceEngine:
         conn.execute("PRAGMA foreign_keys = ON;")
         return conn
 
-    def _init_audit_table(self):
-        """Erstellt die manipulationssichere Tabelle für DSGVO-Löschquittungen sowie Art. 30 VVT."""
-        if os.path.exists(self.memory_db):
+    def _init_audit_table(self, db_path: Optional[str] = None):
+        """Erstellt manipulationssichere Quittungs-Tabelle (optional pro Mandant)."""
+        target = db_path or self.memory_db
+        if os.path.exists(target):
             try:
-                with sqlite3.connect(self.memory_db, timeout=5.0, factory=_ArchonClosingConn) as conn:
+                with sqlite3.connect(target, timeout=5.0, factory=_ArchonClosingConn) as conn:
                     conn.execute("""
                         CREATE TABLE IF NOT EXISTS gdpr_audit_log (
                             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -493,8 +556,19 @@ class GDPRComplianceEngine:
             "data_source": "Direkterhebung bei der betroffenen Person, Vertrags-/Rechnungsverkehr sowie interne Projektkommunikation (Art. 15 Abs. 1 lit. g DSGVO).",
         }
 
-    def export_subject_data(self, identifier: str, max_messages: Optional[int] = None) -> Dict[str, Any]:
-        """Art. 15 DSGVO: Erstellt einen vollständigen Datenauszug für eine Person (E-Mail, Name, Telefon)."""
+    def export_subject_data(
+        self,
+        identifier: str,
+        max_messages: Optional[int] = None,
+        tenant_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Art. 15 DSGVO: Auszug im aktiven (oder explizit uebergebenen) Mandanten.
+
+        B1: ohne ``tenant_id`` kommt der Wert aus dem Ingress-Kontext. Ein
+        Body-Wert ist nicht zulaessig; der Router uebergibt ausschliesslich
+        den kontextuellen Mandanten.
+        """
+        scope_tid = _scope_tenant_id(tenant_id)
         term = identifier.strip()
         if not term or len(term) < 3:
             raise ValueError("Suchbegriff muss mindestens 3 Zeichen lang sein.")
@@ -503,6 +577,7 @@ class GDPRComplianceEngine:
         now_iso = datetime.datetime.now().isoformat()
         export: Dict[str, Any] = {
             "requested_identifier": term,
+            "tenant_id": scope_tid,
             "export_timestamp": now_iso,
             "legal_basis": "Art. 15 DSGVO (Auskunftsrecht)",
             "mandatory_art15_disclosures": self._build_art15_disclosures(),
@@ -632,7 +707,7 @@ class GDPRComplianceEngine:
         # 3b. Multi-Tenant-DBs (ERP, Contracts, Deals, CRM crm.db, Banktransaktionen)
         # D03/HIGH: APP_DATA_DIR (ARCHON_DATA_DIR) ist kanonisch, Workspace-Legacy
         # bleibt ergaenzend erhalten — kein stilles Leer-Globbing mehr.
-        tenant_db_files = _tenant_db_files()
+        tenant_db_files = _tenant_db_files(scope_tid)
         export["sources"]["tenant_roots"] = _tenant_roots()
         export["sources"]["tenant_dbs_scanned"] = len(tenant_db_files)
         resolution_errors = _tenant_resolution_errors()
@@ -684,9 +759,14 @@ class GDPRComplianceEngine:
                 try:
                     filter_q = urllib.parse.quote(f'name ~ "{term}" || email ~ "{term}" || firma ~ "{term}"')
                     url = f"{pb.rstrip('/')}/api/collections/kontakte/records?filter={filter_q}"
-                    req = urllib.request.Request(url, headers={"User-Agent": "ArchonGDPR/1.0"})
+                    pb_headers = _pocketbase_trace_headers({"User-Agent": "ArchonGDPR/1.0"})
+                    req = urllib.request.Request(url, headers=pb_headers)
                     with urllib.request.urlopen(req, timeout=1.0) as resp:
                         if resp.status == 200:
+                            export["trace_context"] = {
+                                "trace_id": pb_headers.get("X-Trace-Id", ""),
+                                "span_id": pb_headers.get("traceparent", "")[36:52],
+                            }
                             data = json.loads(resp.read().decode("utf-8"))
                             items = [
                                 it for it in data.get("items", [])
@@ -745,8 +825,19 @@ class GDPRComplianceEngine:
         export["total_records_found"] = total
         return export
 
-    def erase_subject_data(self, identifier: str, dry_run: bool = False, anonymize: bool = True) -> Dict[str, Any]:
-        """Art. 17 DSGVO: Löscht oder anonymisiert alle Daten zu einer Person und erstellt eine Hash-Löschquittung."""
+    def erase_subject_data(
+        self,
+        identifier: str,
+        dry_run: bool = False,
+        anonymize: bool = True,
+        tenant_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Art. 17 DSGVO: Löscht/anonymisiert Daten im aktiven Mandanten.
+
+        B1/BLOCKER: ``tenant_id`` ist NUR fuer den serverseitigen Kontext
+        bestimmt; Router duerfen ausschliesslich den Ingress-Wert uebergeben.
+        """
+        scope_tid = _scope_tenant_id(tenant_id)
         term = identifier.strip()
         if not term or len(term) < 3:
             raise ValueError("Suchbegriff muss mindestens 3 Zeichen lang sein.")
@@ -757,6 +848,7 @@ class GDPRComplianceEngine:
         legal_holds: List[Dict[str, Any]] = []
         results: Dict[str, Any] = {
             "requested_identifier": term,
+            "tenant_id": scope_tid,
             "dry_run": dry_run,
             "mode": "anonymize" if anonymize else "purge",
             "timestamp": datetime.datetime.now().isoformat(),
@@ -938,7 +1030,7 @@ class GDPRComplianceEngine:
 
         # 3b. Multi-Tenant-DBs (ERP, Contracts, Deals, CRM crm.db, Banktransaktionen) mit BEG IV / § 147 AO Sperrprüfung
         # D03/HIGH: gleiche Root-Auflösung wie in Art.15 (APP_DATA_DIR + Legacy).
-        tenant_db_files = _tenant_db_files()
+        tenant_db_files = _tenant_db_files(scope_tid)
         results["tenant_db_files_scanned"] = len(tenant_db_files)
         results["tenant_roots"] = _tenant_roots()
         errors.extend(_tenant_resolution_errors())
@@ -1150,7 +1242,9 @@ class GDPRComplianceEngine:
 
         # 4. Audit-Log Quittung erstellen
         if not dry_run:
-            receipt = self._write_audit_receipt(term, total, results["affected"], results["mode"])
+            receipt = self._write_audit_receipt(
+                term, total, results["affected"], results["mode"], scope_tid
+            )
             results["receipt"] = receipt
 
             # NotificationHub informieren
@@ -1300,9 +1394,27 @@ class GDPRComplianceEngine:
             out["markdown"] = "\n".join(lines)
         return out
 
-    def _write_audit_receipt(self, term: str, count: int, breakdown: Dict[str, int], mode: str) -> Dict[str, Any]:
-        """Schreibt eine kryptografische Löschquittung (ohne das gelöschte PII selbst zu speichern!)."""
+    def _write_audit_receipt(
+        self,
+        term: str,
+        count: int,
+        breakdown: Dict[str, int],
+        mode: str,
+        tenant_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Kryptografische Löschquittung — bei Scope in der Mandanten-DB."""
         import uuid
+        receipt_db = self.memory_db
+        if tenant_id:
+            from backend.tenant_context import sanitize_tenant_id, tenant_context
+            tid = sanitize_tenant_id(tenant_id)
+            tenant_mem = os.path.join(
+                tenant_context.get_tenant_dir(tid, create=False), "memory.db"
+            )
+            if os.path.isfile(tenant_mem):
+                receipt_db = tenant_mem
+                self._init_audit_table(tenant_mem)
+
         receipt_id = f"gdpr-rcpt-{uuid.uuid4().hex[:8]}"
         id_hash = hashlib.sha256(term.lower().encode("utf-8")).hexdigest()
         # GoBD: eindeutige UTC-Zeitreferenz (früher naive Lokalzeit).
@@ -1310,7 +1422,7 @@ class GDPRComplianceEngine:
         details_str = json.dumps({"mode": mode, "breakdown": breakdown})
 
         prev_hash = "GENESIS"
-        with self._get_conn(self.memory_db) as conn:
+        with self._get_conn(receipt_db) as conn:
             cur = conn.cursor()
             cur.execute("SELECT hash FROM gdpr_audit_log ORDER BY id DESC LIMIT 1")
             row = cur.fetchone()

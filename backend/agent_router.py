@@ -23,6 +23,31 @@ def _audit_strict() -> bool:
     }
 
 
+def _resolved_context_window(model: str, policy: Dict[str, Any]) -> int:
+    """D11-06/MED: modell-dynamisches Kontextfenster aus der SSOT.
+
+    ``guardian_limits.json`` liefert nur den Override für unbekannte/lokale
+    Modelle. Bekannte Modellfamilien (128k/200k/1M) werden von
+    ``resolve_model_context_window()`` aus ``backend/context_compactor.py``
+    bestimmt — der 32k-Wert darf sie nicht kappen. Fällt die SSOT aus, bleibt
+    der sichere 32k-Fallback, aber mit sichtbarem Fehler im Log.
+    """
+    try:
+        from backend.context_compactor import resolve_model_context_window
+
+        try:
+            override = int(policy.get("max_context_tokens", 32000))
+        except (TypeError, ValueError):
+            override = 32000
+        return int(resolve_model_context_window(model, configured_override=override))
+    except Exception as exc:
+        logger.error(
+            "[AgentRouter] Kontextfenster-SSOT nicht verfügbar — sicherer 32k-Fallback: %s",
+            exc,
+        )
+        return 32000
+
+
 def _issue_execution_receipt(**kwargs: Any) -> None:
     """D05/M: kein LLM-Erfolg ohne Execution-Receipt-Ketteneintrag.
 
@@ -623,7 +648,10 @@ class AgentRouter:
 
         daily_budget = float(policy.get("daily_budget", 2.0) or 0.0)
         current_spend = float(policy.get("current_spend", 0.0) or 0.0)
-        max_ctx_chars = max(8000, int(policy.get("max_context_tokens", 32000)) * 4)
+        # D11-06/MED: beide Caps (Zeichen-Fenster UND TokenClipper) kommen aus
+        # EINEM modell-dynamisch aufgelösten Fenster — kein pauschales 32k mehr.
+        context_window = _resolved_context_window(model, policy)
+        max_ctx_chars = max(8000, context_window * 4)
 
         # F011/B-11: ECHTER PRODUZENT — jeder echte Session-Turn landet
         # idempotent in der verlustfreien Historie der konsolidierten memory.db.
@@ -672,10 +700,13 @@ class AgentRouter:
             try:
                 from backend.token_clipper import clip_messages_to_limit
                 messages, was_clipped, tok_before, tok_after = clip_messages_to_limit(
-                    messages, max_tokens=max(1000, int(policy.get("max_context_tokens", 32000)))
+                    messages, max_tokens=max(1000, context_window)
                 )
                 if was_clipped:
-                    logger.info(f"[TokenClipper] {tok_before} -> {tok_after} Tokens (Limit {policy.get('max_context_tokens')})")
+                    logger.info(
+                        f"[TokenClipper] {tok_before} -> {tok_after} Tokens "
+                        f"(modell-dynamisches Limit {context_window}, Modell {model})"
+                    )
             except Exception as clip_err:
                 logger.warning(f"[TokenClipper] nicht angewendet: {clip_err}")
 
@@ -888,19 +919,31 @@ class AgentRouter:
             from backend.compliance_engine import compliance_engine
             chk = compliance_engine.check_activation_allowed(agent_id, system_prompt=sys_prompt)
             if not chk.get("allowed", True):
-                raise ZeroEgressBlockedError(
-                    chk.get("reason") or f"EU AI Act Guardrail blockiert '{agent_id}'.",
-                    error_code=chk.get("error_code") or "COMPLIANCE_BLOCKED",
+                error_code = chk.get("error_code") or "COMPLIANCE_BLOCKED"
+                reason = chk.get("reason") or f"EU AI Act Guardrail blockiert '{agent_id}'."
+                # F1b/HIGH: auch der Router-Block hinterlässt einen signierten
+                # llm_dispatch-Proof statt nur status=blocked.
+                proof = compliance_engine.record_blocked_proof(
+                    agent_id=agent_id, reason=reason, error_code=error_code
                 )
+                raise ZeroEgressBlockedError(reason, error_code=error_code, audit_event=proof)
         except ZeroEgressBlockedError:
             raise
         except Exception as exc:
             # F-041: Ein nicht auswertbarer EU-AI-Act-Gate darf NIE fall-through
             # in den LLM-Dispatch erlauben (fail-closed, analog DataClassifier).
             logger.error(f"[AgentRouter] Compliance-Check fuer '{agent_id}' fehlgeschlagen — blockiert: {exc}")
+            if isinstance(exc, RuntimeError) and str(exc) == "audit_write_failed":
+                raise
+            proof = compliance_engine.record_blocked_proof(
+                agent_id=agent_id,
+                reason=f"Compliance-Gate nicht verfuegbar: {exc}",
+                error_code="COMPLIANCE_GATE_UNAVAILABLE",
+            )
             raise ZeroEgressBlockedError(
                 f"Compliance-Gate nicht verfuegbar: {exc}",
                 error_code="COMPLIANCE_GATE_UNAVAILABLE",
+                audit_event=proof,
             ) from exc
 
         # KRITISCH: der Aufrufer darf die Kategorie NIE abschwächen. Vorher
@@ -1285,6 +1328,8 @@ class AgentRouter:
                         explicit_category=category,
                     )
                     eff_provider = "local" if hop_gate.get("routed_to_local") and prov_low not in ("local", "ollama", "lmstudio", "vllm") else provider
+                    # D06-03: allow() und record_*() teilen sich exakt diesen
+                    # kanonischen Key des tatsächlichen Ziel-Hops.
                     eff_model = (hop_gate.get("model") or hop_gate.get("routed_model") or m_try) if hop_gate.get("routed_to_local") else m_try
                     target_url, request_headers, client_payload = self._build_request_payload(
                         messages, eff_provider, eff_model, api_keys, stream=False, max_tokens=max_tokens, reasoning_level=reasoning_level
@@ -1303,12 +1348,15 @@ class AgentRouter:
                         session_id=hop_sid,
                         is_local=is_local_hop,
                     )
-                    from backend.provider_circuit_breaker import provider_breaker
-                    if not provider_breaker.allow(provider):
+                    from backend.provider_circuit_breaker import (
+                        normalize_provider_name, provider_breaker,
+                    )
+                    breaker_key = normalize_provider_name(eff_provider)
+                    if not provider_breaker.allow(breaker_key):
                         # A: auch der Circuit-Breaker-Skip ist ein Fehlerfall —
                         # ohne last_err wuerde die Kette still None zurueckgeben.
-                        last_err = RuntimeError(f"Provider '{provider}' circuit-open")
-                        logger.warning(f"[AgentRouter] Provider '{provider}' circuit-open — Fallback")
+                        last_err = RuntimeError(f"Provider '{breaker_key}' circuit-open")
+                        logger.warning(f"[AgentRouter] Provider '{breaker_key}' circuit-open — Fallback")
                         continue
                     active_trace_id = ""
                     try:
@@ -1334,7 +1382,7 @@ class AgentRouter:
                             timeout=min(90.0, max(1.0, _remaining)),
                         )
                     except Exception:
-                        provider_breaker.record_failure(provider)
+                        provider_breaker.record_failure(breaker_key)
                         await _router_provider_backoff()
                         raise
                     if resp.status_code in (401, 403, 404):
@@ -1345,9 +1393,9 @@ class AgentRouter:
                             provider, resp.status_code,
                         )
                     elif resp.status_code >= 500 or resp.status_code == 429:
-                        provider_breaker.record_failure(eff_provider)
+                        provider_breaker.record_failure(breaker_key)
                     elif 200 <= resp.status_code < 300:
-                        provider_breaker.record_success(eff_provider)
+                        provider_breaker.record_success(breaker_key)
                         # D13/HIGH: Flightlog-Namensraum vereinheitlichen. Der
                         # Dispatcher (A4) liest current_trace_id(); der Router
                         # schreibt unter `flightlog_run_id`. Das Event wird
@@ -1600,6 +1648,8 @@ class AgentRouter:
                     explicit_category=category,
                 )
                 eff_provider = "local" if hop_gate.get("routed_to_local") and prov_low not in ("local", "ollama", "lmstudio", "vllm") else provider
+                # D06-03: allow() und record_*() teilen sich exakt diesen
+                # kanonischen Key des tatsächlichen Ziel-Hops.
                 eff_model = (hop_gate.get("model") or hop_gate.get("routed_model") or m_try) if hop_gate.get("routed_to_local") else m_try
                 target_url, request_headers, client_payload = self._build_request_payload(
                     messages, eff_provider, eff_model, api_keys, stream=True, reasoning_level=reasoning_level
@@ -1628,10 +1678,13 @@ class AgentRouter:
             try:
                 client = self._get_shared_client()
                 if True:
-                    from backend.provider_circuit_breaker import provider_breaker
-                    if not provider_breaker.allow(provider):
-                        last_err = RuntimeError(f"Provider '{provider}' circuit-open")
-                        logger.warning(f"[AgentRouter Stream] Provider '{provider}' circuit-open — Fallback")
+                    from backend.provider_circuit_breaker import (
+                        normalize_provider_name, provider_breaker,
+                    )
+                    breaker_key = normalize_provider_name(eff_provider)
+                    if not provider_breaker.allow(breaker_key):
+                        last_err = RuntimeError(f"Provider '{breaker_key}' circuit-open")
+                        logger.warning(f"[AgentRouter Stream] Provider '{breaker_key}' circuit-open — Fallback")
                         continue
                     _remaining = chain_deadline - time.monotonic()
                     if _remaining <= 0:
@@ -1658,9 +1711,9 @@ class AgentRouter:
                                 provider, response.status_code,
                             )
                         elif response.status_code >= 500 or response.status_code == 429:
-                            provider_breaker.record_failure(provider)
+                            provider_breaker.record_failure(breaker_key)
                         else:
-                            provider_breaker.record_success(provider)
+                            provider_breaker.record_success(breaker_key)
                             # D13/HIGH: Flight-Event zusätzlich unter der
                             # Trace-ID spiegeln (Konsument: core_dispatcher).
                             try:
@@ -1792,8 +1845,14 @@ class AgentRouter:
                 # allow() verweigert den Provider dauerhaft (gleiches Muster wie
                 # im Non-Stream-Pfad bei client.post).
                 try:
-                    from backend.provider_circuit_breaker import provider_breaker as _stream_breaker
-                    _stream_breaker.record_failure(provider)
+                    from backend.provider_circuit_breaker import (
+                        normalize_provider_name, provider_breaker as _stream_breaker,
+                    )
+                    # D06-03: auch der Exception-Pfad zählt auf den
+                    # effektiven Hop, nicht auf den Eingangsprovider.
+                    _stream_breaker.record_failure(
+                        normalize_provider_name(locals().get("eff_provider") or provider)
+                    )
                 except Exception as _pb_err:
                     logger.debug(f"[AgentRouter Stream] Breaker-Failure-Record fehlgeschlagen: {_pb_err}")
                 if idx < len(candidate_models) - 1:

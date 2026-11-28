@@ -5928,34 +5928,44 @@
   },
   "plural": {
     "item_count": {
-      "other": "{count} 项"
+      "other": "{count} 项",
+      "one": "{count} 项"
     },
     "message_count": {
-      "other": "{count} 条消息"
+      "other": "{count} 条消息",
+      "one": "{count} 条消息"
     },
     "task_count": {
-      "other": "{count} 个任务"
+      "other": "{count} 个任务",
+      "one": "{count} 个任务"
     },
     "agent_count": {
-      "other": "{count} 个代理"
+      "other": "{count} 个代理",
+      "one": "{count} 个代理"
     },
     "page_count": {
-      "other": "{count} 页"
+      "other": "{count} 页",
+      "one": "{count} 页"
     },
     "file_count": {
-      "other": "{count} 个文件"
+      "other": "{count} 个文件",
+      "one": "{count} 个文件"
     },
     "error_count": {
-      "other": "{count} 个错误"
+      "other": "{count} 个错误",
+      "one": "{count} 个错误"
     },
     "warning_count": {
-      "other": "{count} 个警告"
+      "other": "{count} 个警告",
+      "one": "{count} 个警告"
     },
     "result_count": {
-      "other": "{count} 个结果"
+      "other": "{count} 个结果",
+      "one": "{count} 个结果"
     },
     "contact_count": {
-      "other": "{count} 个联系人"
+      "other": "{count} 个联系人",
+      "one": "{count} 个联系人"
     }
   }
 }

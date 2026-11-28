@@ -120,27 +120,39 @@ def _get_cfg() -> Dict[str, Any]:
         return cfg  # type: ignore[return-value]
 
 
+_TELEMETRY_DDL = """
+    CREATE TABLE IF NOT EXISTS batched_telemetry_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        event_type TEXT,
+        source_module TEXT,
+        payload_json TEXT,
+        created_at TEXT,
+        flushed_at TEXT,
+        tenant_id TEXT DEFAULT 'default'
+    )
+"""
+
+
+def _ensure_telemetry_table(conn: sqlite3.Connection) -> None:
+    """Idempotent in JEDER Ziel-DB: Tabelle plus tenant_id-Spalte sicherstellen.
+
+    Die Migration darf nicht nur auf DB_PATH laufen: der Flush schreibt in
+    physisch getrennte Mandanten-DBs, in denen die alte Tabelle ohne tenant_id
+    existiert. Sonst wiederholt sich der Drain-Flush-Fehler systemisch.
+    """
+    conn.execute(_TELEMETRY_DDL)
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(batched_telemetry_events)")}
+    if "tenant_id" not in cols:
+        conn.execute(
+            "ALTER TABLE batched_telemetry_events "
+            "ADD COLUMN tenant_id TEXT DEFAULT 'default'"
+        )
+
+
 def _init_db() -> None:
     from backend.db_paths import get_db_connection
     with get_db_connection(DB_PATH) as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS batched_telemetry_events (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                event_type TEXT,
-                source_module TEXT,
-                payload_json TEXT,
-                created_at TEXT,
-                flushed_at TEXT,
-                tenant_id TEXT DEFAULT 'default'
-            )
-        """)
-        # Bestands-DBs: Spalte nachziehen, damit alte Events routbar bleiben.
-        cols = {r[1] for r in conn.execute("PRAGMA table_info(batched_telemetry_events)")}
-        if "tenant_id" not in cols:
-            conn.execute(
-                "ALTER TABLE batched_telemetry_events "
-                "ADD COLUMN tenant_id TEXT DEFAULT 'default'"
-            )
+        _ensure_telemetry_table(conn)
         conn.commit()
 
 
@@ -164,6 +176,7 @@ class AsyncWriteBatcher:
         self._drain_loop: Optional[asyncio.AbstractEventLoop] = None
         self._drain_thread: Optional[threading.Thread] = None
         self._drain_wakeup: Optional[asyncio.Event] = None
+        self._stopped = False
 
     async def _drain_worker(self, wakeup: asyncio.Event) -> None:
         """Eigener Task: wartet auf Signal + Intervall, flusht im Threadpool."""
@@ -188,6 +201,8 @@ class AsyncWriteBatcher:
     def _request_drain(self) -> None:
         """Signal an den dedizierten Drain-Loop (auch aus Sync-Callern)."""
         with self._drain_lock:
+            if self._stopped:
+                return  # nach stop() nie wieder einen Thread starten
             loop = self._drain_loop
             wakeup = self._drain_wakeup
             if loop is None or not loop.is_running() or wakeup is None:
@@ -202,7 +217,11 @@ class AsyncWriteBatcher:
                     holder["wakeup"] = own_wakeup
                     own_loop.create_task(self._drain_worker(own_wakeup))
                     ready.set()
-                    own_loop.run_forever()
+                    try:
+                        own_loop.run_forever()
+                    finally:
+                        asyncio.set_event_loop(None)
+                        own_loop.close()
 
                 thread = threading.Thread(
                     target=_run_loop, name="archon-write-batcher-drain", daemon=True
@@ -219,6 +238,50 @@ class AsyncWriteBatcher:
                 loop.call_soon_threadsafe(wakeup.set)
             except RuntimeError as exc:
                 logger.warning("[AsyncWriteBatcher] Drain-Signal nicht zustellbar: %s", exc)
+
+    def stop(self, timeout: float = 5.0) -> Dict[str, Any]:
+        """Shutdown-Drain: Loop stoppen, Thread joinen, Puffer final schreiben.
+
+        Der Batcher lief vorher als reiner Daemon-Thread ohne Stopp; bei Reload
+        blieb die eigene Event-Loop zurueck und der RAM-Puffer ging verloren.
+        Fehlschlaege werden geloggt und im Rueckgabewert sichtbar gemacht.
+       """
+        with self._drain_lock:
+            self._stopped = True
+            loop = self._drain_loop
+            thread = self._drain_thread
+            wakeup = self._drain_wakeup
+            self._drain_loop = None
+            self._drain_wakeup = None
+            if loop is None or thread is None:
+                final = self.flush()
+                return {
+                    "stopped": True, "thread_was_running": False,
+                    "thread_alive": False, "final_flush": final,
+                }
+            try:
+                if wakeup is not None:
+                    loop.call_soon_threadsafe(wakeup.set)
+                loop.call_soon_threadsafe(loop.stop)
+            except RuntimeError as exc:
+                logger.warning("[AsyncWriteBatcher] Drain-Loop-Stopp nicht zustellbar: %s", exc)
+
+        thread.join(timeout=timeout)
+        still_alive = thread.is_alive()
+        if still_alive:
+            logger.error(
+                "[AsyncWriteBatcher] Drain-Thread %s nach %.1fs nicht gestoppt",
+                thread.name, timeout,
+            )
+        try:
+            final = self.flush()
+        except Exception as exc:
+            logger.error("[AsyncWriteBatcher] Finaler Drain-Flush fehlgeschlagen: %s", exc)
+            final = {"status": "error", "error": str(exc)}
+        return {
+            "stopped": not still_alive, "thread_was_running": True,
+            "thread_alive": still_alive, "final_flush": final,
+        }
 
     def enqueue(self, event_type: str, source_module: str, payload: Dict[str, Any]) -> Dict[str, Any]:
         cfg = _get_cfg()
@@ -291,6 +354,7 @@ class AsyncWriteBatcher:
             db_path = _resolve_batcher_db_path(tenant_id)
             try:
                 with get_db_connection(db_path) as conn:
+                    _ensure_telemetry_table(conn)
                     #Einmalige, auf max_rows begrenzte Baseline (bestehende DBs).
                     baseline = self._persisted_by_db.get(db_path)
                     if baseline is None:

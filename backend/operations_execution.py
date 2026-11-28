@@ -34,7 +34,11 @@ logger = logging.getLogger("archon_os.operations_api")
 # (taint=unknown, soul=compact, leere ACLs) und trace/warrant/budget im Kind
 # verschwinden. Diese Liste ist die verbindliche Minimal-Hydrierung.
 _DELEGATION_CHILD_FIELDS = (
-    "task_id", "ziel_agent", "auftrag", "trace_id", "correlation_id",
+    # D11-02/H3: kompletter signierter W3C-Kontext ueber die Kind-Kante.
+    # Nur Felder aus dem HMAC-verifizierten Payload — nie neu signieren oder
+    # aus dem aktiven Kontext nachtragen, siehe load_verified_delegation_payload.
+    "task_id", "ziel_agent", "auftrag", "trace_id", "span_id", "traceparent",
+    "tracestate", "correlation_id",
     "tenant_id", "project_id", "cancel_scope", "taint_status",
     "budget_remaining_tokens", "soul_mode", "reasoning_level",
     "delegation_chain", "session_id", "origin_session_id", "tgt_session_id",
@@ -900,6 +904,14 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
             reasoning_level=_dispatch_reasoning,
             task_id=task_id,
         )
+        # V04/DAG-Cancel: ein vom DAG/Dispatcher quittierter Cancel ist ein
+        # Terminalzustand — nicht als `error`/`blocked` fehlinterpretieren.
+        if str(res.get("status") or "").lower() == "cancelled" or bool(res.get("cancelled")):
+            await asyncio.to_thread(
+                _persist_kanban_result_sync, task_id, mode="cancelled",
+                reply="Aufgabe durch DAG-/Dispatch-Cancel abgebrochen",
+            )
+            return {"cancelled": True, "task_id": task_id}
         raw_reply = (res.get("content") or "").strip()
         _token_used = int(
             res.get("total_tokens")
@@ -949,6 +961,12 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
                 task_id=task_id,
                 trajectory_reason="retry:verifier",
             )
+            if str(res.get("status") or "").lower() == "cancelled" or bool(res.get("cancelled")):
+                await asyncio.to_thread(
+                    _persist_kanban_result_sync, task_id, mode="cancelled",
+                    reply="Aufgabe durch DAG-/Dispatch-Cancel abgebrochen (Retry)",
+                )
+                return {"cancelled": True, "task_id": task_id}
             raw_reply = (res.get("content") or "").strip()
             _token_used += int(
                 res.get("total_tokens")

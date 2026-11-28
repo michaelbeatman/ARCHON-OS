@@ -21,7 +21,7 @@ import os
 import secrets
 import threading
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
@@ -338,6 +338,142 @@ def _attestation_format(attestation_object_b64: str) -> str:
     return ""
 
 
+def _cbor_loads(raw: bytes) -> Any:
+    """Minimaler, abgesicherter CBOR-Reader fuer attestationObject (ohne cbor2-Pflicht).
+
+    Unterstuetzt Integers, Byte-/Textstrings, Arrays, Maps und die Boolean-
+    Konstanten — genau der Teil, den WebAuthn fuer attStmt benoetigt. Jede
+    ungueltige Laengenangabe oder jeder Rest byte fuehrt zum Abbruch.
+    """
+    pos = 0
+
+    def _take(size: int) -> bytes:
+        nonlocal pos
+        if size < 0 or pos + size > len(raw):
+            raise ValueError("Attestation-CBOR ungueltig (Laenge ausserhalb des Objekts).")
+        chunk = raw[pos:pos + size]
+        pos += size
+        return chunk
+
+    def _head() -> Tuple[int, int]:
+        major, extra = divmod(_take(1)[0], 32)
+        if extra < 24:
+            return major, extra
+        if extra == 24:
+            return major, int.from_bytes(_take(1), "big")
+        if extra == 25:
+            return major, int.from_bytes(_take(2), "big")
+        if extra == 26:
+            return major, int.from_bytes(_take(4), "big")
+        if extra == 27:
+            return major, int.from_bytes(_take(8), "big")
+        raise ValueError("Attestation-CBOR ungueltig (Additional Info).")
+
+    def _value(depth: int = 0) -> Any:
+        if depth > 8:
+            raise ValueError("Attestation-CBOR zu tief verschachtelt.")
+        major, size = _head()
+        if size > len(raw):
+            raise ValueError("Attestation-CBOR ungueltig (Container zu gross).")
+        if major == 0:
+            return size
+        if major == 1:
+            return -1 - size
+        if major == 2:
+            return _take(size)
+        if major == 3:
+            return _take(size).decode("utf-8")
+        if major == 4:
+            return [_value(depth + 1) for _ in range(size)]
+        if major == 5:
+            out: Dict[Any, Any] = {}
+            for _ in range(size):
+                key = _value(depth + 1)
+                out[key if isinstance(key, (str, int, bytes)) else str(key)] = _value(depth + 1)
+            return out
+        if major == 7:
+            if size == 20:
+                return False
+            if size == 21:
+                return True
+            if size == 22:
+                return None
+        raise ValueError("Attestation-CBOR ungueltig (unbekannter Typ).")
+
+    parsed = _value()
+    if pos != len(raw):
+        raise ValueError("Attestation-CBOR ungueltig (nachgelagerte Bytes).")
+    return parsed
+
+
+def _verify_attestation_statement(
+    *,
+    attestation_object_b64: str,
+    client_raw: bytes,
+    auth_data: bytes,
+    spki_bytes: bytes,
+) -> Dict[str, Any]:
+    """Prueft das Attestation-Statement kryptografisch (Welle F1c / F04-06).
+
+    Der fruehere Code verglich nur den ``fmt``-String; ein manipuliertes
+    attestationObject wurde trotzdem als Nachweis gespeichert. Jetzt werden
+    eingebettetes authData, Statement und Signatur gegen Challenge/Client-Data
+    und den registrierten Public Key geprueft. Nicht verifizierbare Formate
+    fuehren zum Abbruch (fail-closed).
+    """
+    raw = _b64u_decode(attestation_object_b64)
+    if not raw:
+        raise ValueError("Attestation-Statement fehlt (attestationObject leer).")
+    obj = _cbor_loads(raw)
+    if not isinstance(obj, dict):
+        raise ValueError("Attestation-Objekt ist kein CBOR-Map.")
+    fmt = str(obj.get("fmt") or "").strip().lower()
+    statement = obj.get("attStmt")
+    embedded = obj.get("authData")
+    if not isinstance(embedded, (bytes, bytearray)) or not hmac.compare_digest(bytes(embedded), auth_data):
+        raise ValueError(
+            "Attestation-authData weicht vom uebermittelten authenticatorData ab."
+        )
+    if not isinstance(statement, dict):
+        raise ValueError("Attestation-Statement fehlt oder ist ungueltig.")
+    signature = statement.get("sig")
+    if not isinstance(signature, (bytes, bytearray)) or not signature:
+        raise ValueError("Attestation-Signatur fehlt.")
+    alg = statement.get("alg")
+    signed_bytes = auth_data + hashlib.sha256(client_raw).digest()
+
+    def _verify_with(public_key: Any) -> None:
+        try:
+            if alg == -7 and isinstance(public_key, ec.EllipticCurvePublicKey):
+                public_key.verify(bytes(signature), signed_bytes, ec.ECDSA(hashes.SHA256()))
+                return
+            if alg in (-257, -65535) and isinstance(public_key, rsa.RSAPublicKey):
+                public_key.verify(
+                    bytes(signature), signed_bytes, padding.PKCS1v15(), hashes.SHA256()
+                )
+                return
+        except Exception as exc:
+            # Ein manipuliertes Statement muss als Registrierungsablehnung
+            # (ValueError) sichtbar werden, nicht als kryptografische 500.
+            raise ValueError("Attestation-Signatur ungueltig (fail-closed).") from exc
+        raise ValueError("Attestation-Algorithmus wird nicht unterstuetzt (fail-closed).")
+
+    if fmt == "packed":
+        chain = statement.get("x5c")
+        if isinstance(chain, list) and chain and isinstance(chain[0], (bytes, bytearray)):
+            from cryptography import x509
+
+            cert = x509.load_der_x509_certificate(bytes(chain[0]))
+            _verify_with(cert.public_key())
+            return {"fmt": fmt, "verified": True, "mode": "attestation_certificate"}
+        _verify_with(serialization.load_der_public_key(spki_bytes))
+        return {"fmt": fmt, "verified": True, "mode": "self_attestation"}
+
+    raise ValueError(
+        f"Attestation-Format '{fmt or 'unbekannt'}' ist nicht kryptografisch verifizierbar."
+    )
+
+
 def verify_and_store_registration(
     *,
     user_id: str,
@@ -416,6 +552,20 @@ def verify_and_store_registration(
     # Validieren, dass es ein gueltiger oeffentlicher Schluessel ist
     serialization.load_der_public_key(spki_bytes)
 
+    # Welle F1c / F04-06: der fmt-String allein ist kein Nachweis. Nur ein
+    # kryptografisch verifiziertes Statement (Signatur ueber authData ||
+    # clientDataHash, gegen Challenge/RpId und den registrierten Key) wird
+    # als Attestation gespeichert. Alles andere bricht fail-closed ab.
+    att_verified = False
+    if att_fmt and att_fmt != "none":
+        proof = _verify_attestation_statement(
+            attestation_object_b64=attestation_object_b64,
+            client_raw=client_raw,
+            auth_data=auth_data,
+            spki_bytes=spki_bytes,
+        )
+        att_verified = bool(proof["verified"])
+
     now_iso = datetime.datetime.now().isoformat()
     with _LOCK:
         store = _load_store()
@@ -429,6 +579,8 @@ def verify_and_store_registration(
             # Audit D04/MED: Attestation-Nachweis mitfuehren.
             "aaguid": aaguid,
             "attestation_fmt": att_fmt or ("none_break_glass" if legacy_none else ""),
+            # F1c/F04-06: Nur verifizierte Statements gelten als Nachweis.
+            "attestation_verified": att_verified,
             "sign_count": 0,
             "created_at": now_iso,
             "last_used_at": None,
@@ -554,9 +706,32 @@ def verify_hitl_assertion(
         else:
             raise ValueError("Nicht unterstuetzter Public-Key-Typ.")
 
-        if cred.get("sign_count", 0) > 0 and sign_count <= cred["sign_count"]:
+        stored_count = int(cred.get("sign_count", 0) or 0)
+        # Welle F1c / F04-05: die alte `> 0`-Vorbedingung machte den Vergleich
+        # bei gespeichertem Zaehler 0 vollstaendig wirkungslos. Ein Klon mit
+        # konstant 0 konnte nach jeder neuen Challenge erneut signieren.
+        if stored_count and sign_count <= stored_count:
             raise ValueError("Moeglicher Replay/Klon-Angriff (signCount).")
-        cred["sign_count"] = max(sign_count, cred.get("sign_count", 0))
+        if sign_count == 0 and stored_count == 0:
+            # Authenticatoren ohne Zaehler: erster Gebrauch nur mit UV und
+            # expliziter AAGUID-Bindung (Step-up). Danach hart gesperrt.
+            allowlist = {
+                s.strip().lower().replace("-", "")
+                for s in os.environ.get("ARCHON_PASSKEY_AAGUID_ALLOWLIST", "").split(",")
+                if s.strip()
+            }
+            cred_aaguid = str(cred.get("aaguid") or "").strip().lower().replace("-", "")
+            if (
+                cred.get("zero_counter_used")
+                or not uv_ok
+                or not allowlist
+                or cred_aaguid not in allowlist
+            ):
+                raise ValueError(
+                    "Moeglicher Replay/Klon-Angriff (signCount=0 ohne gueltiges Step-up)."
+                )
+            cred["zero_counter_used"] = True
+        cred["sign_count"] = max(sign_count, stored_count)
         cred["last_used_at"] = datetime.datetime.now().isoformat()
         _save_store(store)
 

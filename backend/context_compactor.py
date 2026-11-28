@@ -22,7 +22,7 @@ MAX_CONTEXT_TOKENS = 2_000_000
 
 DEFAULT_TRIGGER_TOKEN_THRESHOLD = 6000
 DEFAULT_AUTO_COMPACT_PCT = 85.0
-DEFAULT_KEEP_RECENT_TURNS = 4
+DEFAULT_KEEP_RECENT_TURNS = 20
 DEFAULT_TARGET_COMPRESSION_RATIO = 0.30
 
 # Geordnete Prefix-/Familien-Tabelle (spezifischere Eintraege zuerst)
@@ -346,7 +346,37 @@ def _estimate_tokens(messages: List[Dict[str, Any]]) -> int:
     return max(1, total_chars // 4)
 
 
-def _extract_hard_facts(messages: List[Dict[str, Any]]) -> Dict[str, List[str]]:
+# D11/S-11.5: Caps sind konfigurierbar (statt hart 6/8/6/25). Sie begrenzen
+# nur die *Anzahl* evidenzbasierter Eintraege — es wird nichts erfunden.
+DEFAULT_MAX_GOALS = 6
+DEFAULT_MAX_DECISIONS = 8
+DEFAULT_MAX_ERRORS = 6
+DEFAULT_MAX_FILE_PATHS = 25
+
+_DECISION_KEYWORDS = (
+    "entscheidung", "entschieden", "beschlossen", "gelöst", "behoben",
+    "implementiert", "fixed", "decision",
+)
+_ERROR_KEYWORDS = ("error", "fehler", "traceback", "exception", "bug")
+
+
+def _extract_hard_facts(
+    messages: List[Dict[str, Any]],
+    *,
+    max_goals: int = DEFAULT_MAX_GOALS,
+    max_decisions: int = DEFAULT_MAX_DECISIONS,
+    max_errors: int = DEFAULT_MAX_ERRORS,
+    max_file_paths: int = DEFAULT_MAX_FILE_PATHS,
+) -> Dict[str, List[str]]:
+    """Deterministische Evidenzextraktion — Kopf/Schwanz, keine Erfindung.
+
+    D11/S-11.5 (alt): nur die erste Zeile pro Nachricht landete im
+    Memory-State; eine `if/elif`-Kaskade schloss Fehler bei gemischten
+    Nachrichten aus; fehlende Treffer wurden durch erfundene Platzhalter
+    („Allgemeine Aufgabenbearbeitung“, „Bisherige Schritte erfolgreich
+    ausgeführt“) ersetzt. Jetzt: alle Zeilen, unabhängige Prüfungen, leere
+    Listen wenn keine Evidenz vorliegt.
+    """
     file_paths = set()
     decisions: list[str] = []
     errors_and_fixes: list[str] = []
@@ -369,21 +399,36 @@ def _extract_hard_facts(messages: List[Dict[str, Any]]) -> Dict[str, List[str]]:
             if len(match) > 4:
                 file_paths.add(match.replace("\\", "/"))
 
-        first_line = content.splitlines()[0][:160]
-        if role == "user" and len(goals) < 6:
-            goals.append(first_line)
-        elif any(k in content.lower() for k in ("entscheidung", "beschlossen", "gelöst", "behoben", "implementiert", "fixed")):
-            if len(decisions) < 8:
-                decisions.append(first_line)
-        elif any(k in content.lower() for k in ("error", "fehler", "traceback", "exception", "bug")):
-            if len(errors_and_fixes) < 6:
-                errors_and_fixes.append(first_line)
+        # Alle Zeilen sind Evidenz — nicht nur die erste. Die Kategorie-
+        # pruefungen laufen UNABHAENGIG (kein elif): eine Nachricht kann
+        # sowohl eine Entscheidung als auch einen Fehler/Fix enthalten.
+        lines = [line.strip() for line in content.splitlines() if line.strip()]
+        if not lines:
+            continue
+        if role == "user" and len(goals) < max_goals:
+            if lines[0] not in goals:
+                goals.append(lines[0])
+        for line in lines:
+            lower = line.lower()
+            if (
+                any(keyword in lower for keyword in _DECISION_KEYWORDS)
+                and len(decisions) < max_decisions
+                and line not in decisions
+            ):
+                decisions.append(line)
+            if (
+                any(keyword in lower for keyword in _ERROR_KEYWORDS)
+                and len(errors_and_fixes) < max_errors
+                and line not in errors_and_fixes
+            ):
+                errors_and_fixes.append(line)
 
+    # Keine erfundenen Platzhalter: ohne Evidenz bleibt die Liste leer.
     return {
-        "goals": goals or ["Allgemeine Aufgabenbearbeitung"],
-        "file_paths": sorted(file_paths)[:25],
-        "decisions": decisions or ["Bisherige Schritte erfolgreich ausgeführt"],
-        "errors_and_fixes": errors_and_fixes,
+        "goals": goals[:max_goals],
+        "file_paths": sorted(file_paths)[:max_file_paths],
+        "decisions": decisions[:max_decisions],
+        "errors_and_fixes": errors_and_fixes[:max_errors],
     }
 
 

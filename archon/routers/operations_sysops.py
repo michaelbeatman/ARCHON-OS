@@ -10,6 +10,16 @@ import logging  # noqa: E402
 
 logger = logging.getLogger("archon.routers.operations_sysops")
 
+# D07/HIGH: zentrale Status-Map — Producer und SSE-Consumer nutzen dieselbe
+# Konstante. `queued`/`awaiting_gate` sind gemeldete Zustände, aber keine
+# Stream-Endzustände (ein Gate-Warten darf den Stream nicht beenden).
+TASK_TERMINAL_STATUSES = frozenset({
+    "queued", "awaiting_gate", "cancelled", "paused", "blocked", "done", "failed",
+})
+TASK_STREAM_END_STATUSES = frozenset({
+    "cancelled", "paused", "blocked", "done", "failed",
+})
+
 import asyncio  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
@@ -359,7 +369,10 @@ async def api_stream_task_execution(task_id: str):
                         p_data = p_dict.get("data", {})
                         if p_data.get("task_id") == task_id or p_dict.get("type") in ("ticker_update", "ping"):
                             yield f"data: {payload}\n\n"
-                            if p_dict.get("type") == "task_status" and p_data.get("status") in ("done", "failed"):
+                            if (
+                                p_dict.get("type") == "task_status"
+                                and str(p_data.get("status") or "") in TASK_STREAM_END_STATUSES
+                            ):
                                 break
                     except Exception:
                         yield f"data: {payload}\n\n"
@@ -407,7 +420,7 @@ def api_broadcast_task_chunk(task_id: str, req: TaskChunkBroadcastRequest):
         main = get_provider("app_main")
         if hasattr(main, "broadcast_event"):
             main.broadcast_event("task_chunk", {"task_id": task_id, "agent_id": agent_id, "chunk": chunk, "status": status})
-            if status in ("done", "failed"):
+            if status in TASK_TERMINAL_STATUSES:
                 main.broadcast_event("task_status", {"task_id": task_id, "status": status})
         return {"status": "success", "task_id": task_id}
     except Exception as e:
@@ -448,6 +461,15 @@ def api_trigger_restore_test(request: Request, notify: bool = Query(default=True
 # GDPR / DSGVO COMPLIANCE ENGINE
 # =========================================================================
 
+def _gdpr_active_tenant() -> str:
+    """B1: Tenant ausschliesslich aus dem Ingress-Kontext (ContextVar)."""
+    from backend.tenant_context import require_active_tenant_id
+    try:
+        return require_active_tenant_id()
+    except RuntimeError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
 @router.post("/gdpr/export")
 def api_gdpr_export(request: Request, req: GdprExportRequest):
     """Art. 15 DSGVO: Erstellt einen vollständigen Datenauszug für eine Person über alle Speicherschichten."""
@@ -457,7 +479,7 @@ def api_gdpr_export(request: Request, req: GdprExportRequest):
         raise HTTPException(status_code=400, detail={"code": "sysops_identifier_required", "params": {}})
     try:
         from backend.gdpr_compliance_engine import gdpr_engine
-        res = gdpr_engine.export_subject_data(identifier)
+        res = gdpr_engine.export_subject_data(identifier, tenant_id=_gdpr_active_tenant())
         return {"status": "success", "export": res}
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
@@ -476,7 +498,12 @@ def api_gdpr_erase(request: Request, req: GdprEraseRequest):
         raise HTTPException(status_code=400, detail={"code": "sysops_identifier_required_2", "params": {}})
     try:
         from backend.gdpr_compliance_engine import gdpr_engine
-        res = gdpr_engine.erase_subject_data(identifier, dry_run=dry_run, anonymize=anonymize)
+        res = gdpr_engine.erase_subject_data(
+            identifier,
+            dry_run=dry_run,
+            anonymize=anonymize,
+            tenant_id=_gdpr_active_tenant(),
+        )
         return {"status": "success", "result": res}
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))

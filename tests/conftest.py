@@ -1,25 +1,21 @@
-r"""Test-DB-Isolation (W6) — standardmäßig AN (fail-closed).
+r"""Optionale Test-DB-Isolation (W6).
 
 Problem: pytest (Windows-Host) und der laufende ARCHON-OS-Container (Linux)
 schreiben bei Bind-Mounts gleichzeitig WAL auf dieselben Dateien unter
 ``./data/*.db``. Am 23.11.2026 führte das zu einer korrumpierten
 ``data/memory.db``.
 
-Lösung: ``backend.db_paths.APP_DATA_DIR`` (und damit der gesamte DB-Resolver
-inkl. Tenant-Isolation) zeigt auf ein frisches temporäres Verzeichnis. Der
-Container greift weiterhin auf das echte ``./data`` zu — es gibt keinen
-Konflikt mehr.
-
-Die Isolation ist ABSICHTLICH fail-closed: ein einfaches ``pytest tests/``
-darf niemals still auf der Produktiv-DB landen. Nur Tests, die nachweislich
-Produktivdaten brauchen, dürfen mit ``ARCHON_TEST_DB_ISOLATION=0`` explizit
-opt-outen (siehe Warnung unten).
+Lösung: wenn ``ARCHON_TEST_DB_ISOLATION=1`` gesetzt ist, zeigt
+``backend.db_paths.APP_DATA_DIR`` (und damit der gesamte DB-Resolver inkl.
+Tenant-Isolation) auf ein frisches temporäres Verzeichnis. Der Container
+greift weiterhin auf das echte ``./data`` zu — es gibt keinen Konflikt mehr.
 
 Das muss VOR dem Import von App-Modulen passieren; conftest wird von pytest
-vor der Test-Kollektion geladen.
+vor der Test-Kollektion geladen. Standardmäßig AUS, damit die bestehende
+Testsuite unverändert bleibt.
 
-Aufruf:  python -m pytest tests/ -q          # isoliert (Default)
-         $env:ARCHON_TEST_DB_ISOLATION=0     # nur mit explizitem Opt-out
+Aufruf:  .\scripts\run_tests_isolated.ps1
+    oder: $env:ARCHON_TEST_DB_ISOLATION=1; python -m pytest tests/ -q
 """
 
 import atexit
@@ -143,22 +139,8 @@ def admin_rbac_bypass(monkeypatch: pytest.MonkeyPatch) -> Dict[str, Any]:
 
 
 _FLAG = os.getenv("ARCHON_TEST_DB_ISOLATION", "").strip().lower()
-_OPT_OUT = _FLAG in ("0", "false", "no", "off")
-
-if _OPT_OUT:
-    print(
-        "[conftest] ACHTUNG: Test-DB-Isolation explizit DEAKTIVIERT — "
-        "dieser Testlauf schreibt auf die echte ./data/*.db und kann bei "
-        "laufendem Container WAL-Korruption verursachen.",
-        file=sys.stderr,
-    )
-else:
-    # tenant_context.py liest dieses Flag, um den ~/.hermes-Legacy-Kandidaten
-    # zu ueberspringen. Ohne explizites Setzen wuerde ein isolierter Lauf
-    # trotzdem Produktiv-Dateien aus ~/.hermes in das Temp-Verzeichnis kopieren.
-    os.environ["ARCHON_TEST_DB_ISOLATION"] = "1"
-    if not os.getenv("ARCHON_DATA_DIR"):
-        _test_data_dir = tempfile.mkdtemp(prefix="archon_test_data_")
-        os.environ["ARCHON_DATA_DIR"] = _test_data_dir
-        atexit.register(lambda: shutil.rmtree(_test_data_dir, ignore_errors=True))
-        print(f"[conftest] Test-DB-Isolation aktiv (Default): {_test_data_dir}")
+if _FLAG in ("1", "true", "yes", "on"):
+    _test_data_dir = tempfile.mkdtemp(prefix="archon_test_data_")
+    os.environ["ARCHON_DATA_DIR"] = _test_data_dir
+    atexit.register(lambda: shutil.rmtree(_test_data_dir, ignore_errors=True))
+    print(f"[conftest] Test-DB-Isolation aktiv: {_test_data_dir}")

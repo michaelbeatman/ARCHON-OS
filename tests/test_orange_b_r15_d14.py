@@ -76,8 +76,22 @@ def test_test_connection_requires_admin():
 
 
 def test_test_connection_runs_for_admin():
+    # D-14 + D06/48: der Admin-Pfad nutzt fuer `local` den gepinnten
+    # safe_http_request-Hop (kein privacy_router-Fallback, kein Redirect).
+    observed = {}
+
+    def _models_probe(url, **kwargs):
+        observed["url"] = url
+        observed.update(kwargs)
+        return 200, {}, b'{"data":[{"id":"llama3.2"}]}'
+
     with mock.patch.object(lp, "require_admin_or_503", return_value=None), \
-         mock.patch("backend.privacy_router.test_endpoint_sync", return_value={"available": True}):
+         mock.patch.object(lp, "safe_http_request", _models_probe), \
+         mock.patch("backend.privacy_router.test_endpoint_sync",
+                    side_effect=AssertionError("lokaler Pfad darf nicht umgeleitet werden")):
         res = api_test_provider_connection(mock.Mock(), {"provider": "local", "url": "http://127.0.0.1:11434/v1"})
     assert res["status"] == "ok"
     assert res["result"]["available"] is True
+    assert res["result"]["models"] == ["llama3.2"]
+    assert observed.get("allowed") == ["127.0.0.1:11434"]
+    assert observed["url"].endswith("/models")

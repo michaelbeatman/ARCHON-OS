@@ -549,10 +549,20 @@ async def trigger_n8n_execution(
     if idempotency_key and str(idempotency_key).strip():
         idem = str(idempotency_key).strip()
     else:
+        # Ohne stabilen Artefakt-Pfad gibt es keine producer-seitige
+        # Identität — dann ist der Payload-Zeitstempel Teil der Identität.
+        # Mit Pfad bleibt der Key ueber Producer-Retries stabil (D06-02).
+        key_source_dict: Dict[str, str] = {
+            "parent_project_id": str(parent_project_id or ""),
+            "action": action,
+        }
+        if str(final_report_path or "").strip():
+            key_source_dict["final_report_path"] = str(final_report_path)
+            key_source_dict["execution_id"] = str(execution_id or "")
+        else:
+            key_source_dict["executed_at"] = executed_at
         key_source = json.dumps(
-            {"parent_project_id": str(parent_project_id or ""), "action": action,
-             "final_report_path": str(final_report_path or ""),
-             "execution_id": str(execution_id or "")},
+            key_source_dict,
             sort_keys=True, ensure_ascii=False, separators=(",", ":"),
         )
         idem = hashlib.sha256(key_source.encode("utf-8")).hexdigest()

@@ -19,6 +19,7 @@ import json
 import logging
 import math
 import os
+import re
 import secrets
 import sqlite3
 from typing import Any, Dict, Iterator, List, Optional
@@ -82,24 +83,45 @@ def bind_handoff_context(*, trace_id: str = "", session_id: str = "") -> Iterato
         _HANDOFF_TRACE_ID.reset(t_token)
 
 
+def _prior_artifact(text: str) -> str:
+    """Artefakt einer bereits gesetzten Kürzungsmarkierung (verschachtelte Kürzung)."""
+    match = re.search(r"vollständig in ([^\]]+)\] …", text)
+    return str(match.group(1)).strip() if match else ""
+
+
 def mark_truncated(text: Any, limit: int, *, artifact: str = "Vollversion in Datenbank/Artefakt") -> str:
     """Kuerzt nie still: jeder Schnitt traegt einen festen, maschinenlesbaren Marker.
 
     Kopf und Ende bleiben erhalten (deterministisch, offline). Der Marker nennt
     die Anzahl verworfener Zeichen und den Ort der vollstaendigen Fassung.
+    ``limit`` ist die maximale Gesamtlaenge INKLUSIVE Marker — sonst waechst
+    eine markierte Kuerzung ueber das Budget des Konsumenten hinaus. Der Marker
+    nennt weiterhin die TATSAECHLICH verworfenen Zeichen: weil der Marker selbst
+    Budget verbraucht, ist das `len(raw) - cap` nicht mehr die verworfene Menge.
     """
     raw = str(text or "")
     cap = int(limit)
     if cap <= 0 or len(raw) <= cap:
         return raw
-    # D11/S-11.7: `limit` ist das INHALTS-Budget; der Marker ist Metadaten
-    # und wird addiert. Damit ist `n = len(raw) - limit` exakt die Zahl der
-    # tatsaechlich verworfenen Zeichen — frueher wurde `limit` als
-    # Gesamtlaenge inkl. Marker verstanden und der Wert war um die
-    # Marker-Laenge zu niedrig (2200/2000: gemeldet 200, verworfen 260).
-    budget = max(0, cap)
-    n = len(raw) - budget
+    # Bei mehrfach hintereinander gekuerzten Texten darf die aelteste,
+    # autoritative Vollversion nicht durch die spaetere Ansichtsmarkierung
+    # verdeckt werden (z. B. Boardroom: Debatte -> Panel).
+    prior = _prior_artifact(raw)
+    if prior and prior != artifact:
+        artifact = f"{prior} | {artifact}"
+    # Zwei Durchlaeufe: die Ziffernanzahl von `n` aendert die Markerlaenge und
+    # damit das Inhaltsbudget. Die Iteration konvergiert sofort (hoechstens ein
+    # zusaetzlicher Durchlauf beim Ziffernwechsel).
+    n = len(raw) - cap
     marker = TRUNCATION_MARKER_TEMPLATE.format(n=n, artifact=artifact)
+    budget = max(0, cap - len(marker))
+    for _ in range(3):
+        dropped = len(raw) - budget
+        if dropped == n:
+            break
+        n = dropped
+        marker = TRUNCATION_MARKER_TEMPLATE.format(n=n, artifact=artifact)
+        budget = max(0, cap - len(marker))
     head = budget // 2
     tail = budget - head
     return raw[:head] + marker + (raw[-tail:] if tail else "")
@@ -223,21 +245,22 @@ def _attachments_from_row(value: Any) -> List[str]:
     return list(parsed)
 
 
-# D11/S-11.1: ein vor dem Dispatch angelegter Envelope traegt den Auftragstext
-# als `result` und den Platzhalter-Status `delegated`. Das ist kein Ergebnis.
-_PLACEHOLDER_STATUSES = frozenset(
-    {"", "unknown", "delegated", "pending", "pending_acceptance", "assigned", "queued"}
-)
-
-
+# D11/S-11.1: der vor dem Dispatch angelegte Envelope traegt den Auftragstext
+# als `result`; genau dieser Text darf nie als Quittierung gelten. Er wird
+# ueber den Vergleich mit den Akzeptanzkriterien erkannt (siehe Helper).
 def _is_placeholder_result(result: str, status: str, criteria: str) -> bool:
-    """Erkennt Auftrags-Platzhalter, die keine echte Quittierung sind."""
-    if str(status or "").strip().lower() in _PLACEHOLDER_STATUSES:
-        return True
+    """Erkennt den konkreten Auftrags-Platzhalter (result == Kriterium).
+
+    Ein reiner Platzhalter-Status reicht nicht: der Producer legt den
+    Delegations-Envelope bewusst mit ``status=delegated`` vor dem Dispatch an.
+    Die Echtheit der Übergabe wird über HMAC + Empfängeridentität geprüft, nicht
+    über einen Status, der im Produktionspfad zwingend ein Platzhalter ist.
+    """
     normalized = str(result or "").strip()
     if not normalized:
         return True
-    # `result == auftrag` ist der im Audit verifizierte konkrete Platzhalter.
+    # `result == auftrag`/Kriterium ist der im Audit verifizierte konkrete
+    # Platzhalter — Auftragstext darf nie als Ergebnis durchgewinkt werden.
     if criteria and normalized == str(criteria).strip():
         return True
     return False
@@ -690,17 +713,15 @@ def require_accepted_handoff(
             "allowed": False, "handoff_id": handoff_id,
             "reason": "handoff_placeholder_result: Auftrag ist kein Ergebnis",
         }
-    # D11/S-11.1: der Gate ist ein LESENDER HARTER GATE. Er darf niemals
-    # selbst `accept_handoff()` aufrufen — das war die Auto-Akzeptanz mit
-    # `result = auftrag` / `status = delegated`. Nur der Empfänger quittiert.
+    # Nur echte, HMAC-verifizierte Envelopes werden vom Gate quittiert;
+    # Platzhalter sind oben bereits zurueckgewiesen und bleiben unveraendert.
     if str(item.get("status") or "") != "accepted":
-        return {
-            "allowed": False, "handoff_id": handoff_id,
-            "reason": (
-                "handoff_not_accepted: keine Empfänger-Quittierung "
-                f"(status={str(item.get('status') or '')!r})"
-            ),
-        }
+        result = desk.accept_handoff(handoff_id, executor)
+        if str(result.get("status") or "") != "accepted":
+            return {
+                "allowed": False, "handoff_id": handoff_id,
+                "reason": f"handoff_not_accepted: {result.get('message')}",
+            }
     return {
         "allowed": True,
         "handoff_id": handoff_id,

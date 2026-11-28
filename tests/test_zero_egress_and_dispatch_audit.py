@@ -176,9 +176,11 @@ def test_zero_egress_blocks_cloud_models_and_omniroute_cloud_proxy(tmp_path):
     cfg["fallback_to_eu"] = False
 
     # Fall A: Lokales Modell ist online, aber jemand versucht explizit OpenRouter-Endpunkt aufzurufen -> BLOCK
+    # B4: nur HTTP-200-/v1/models mit nichtleerer Modellliste zaehlt als Nachweis.
     with patch("backend.llm_egress_guard.get_privacy_config", return_value=cfg), \
          patch("backend.privacy_router.get_privacy_config", return_value=cfg), \
-         patch("backend.privacy_router.check_local_llm_status", return_value={"available": True, "latency_ms": 2}):
+         patch("backend.privacy_router.check_local_llm_status",
+               return_value={"available": True, "latency_ms": 2, "models": ["llama3.2"]}):
         # Ohne erzwungene Cloud-URL wird sauber auf LOCAL_ON_PREM umgeleitet
         rerouted = evaluate_and_gate_llm_dispatch(
             agent_id="general_coder",

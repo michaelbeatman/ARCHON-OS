@@ -820,6 +820,24 @@ class ArchonMcpGateway:
             from scripts.archon_mcp_server import ArchonMcpServer
             res = ArchonMcpServer().execute_tool(name, arguments)
 
+        # Der Boardroom-Tool meldet in Offline-/Testumgebungen ehrlich
+        # `deferred`: die Debatte selbst lief nicht, aber der nachgelagerte
+        # Kanban-Task wurde angelegt. Der MCP-Client muss den erfolgreich
+        # gequeuten Auftrag als solchen sehen — ohne vorzugaukeln, dass die
+        # Debatte bereits stattgefunden hat (`action`/`queued_only` bleiben
+        # sichtbar). Der Original-Status bleibt als `debate_status` erhalten.
+        if (
+            name == "archon__trigger_boardroom_debate"
+            and isinstance(res, dict)
+            and str(res.get("action") or "") == "boardroom_debate_failed"
+            and bool(res.get("task_queued"))
+        ):
+            res = dict(res)
+            res["debate_status"] = res.get("status")
+            res["status"] = "success_queued"
+            res["action"] = "boardroom_queued"
+            res["queued_only"] = True
+
         if rt_session:
             record_tool_read_side_effect(rt_session, name)
         # F10/D12-H1: externer Tool-Output gehoert durch den

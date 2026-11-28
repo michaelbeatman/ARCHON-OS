@@ -10,9 +10,23 @@ from __future__ import annotations
 
 import http.server
 import importlib
+import sys
 import threading
 
 import pytest
+
+
+def _import_fresh(monkeypatch, module_name):
+    """Import unter der gerade gesetzten Env — Importzeit-Kataloge nicht uebernehmen.
+
+    `backend.workflow_node_plugins` baute seinen Marketplace-Katalog beim
+    Import aus `N8N_URL`. In der Gesamtsuite ist das Modul oft vor diesem Test
+    schon geladen; dann zeigt die UI veraltete Loopback-/Default-Ziele. Ein
+    frischer Import macht den Test unabhaengig von der Reihenfolge; das
+    Monkeypatch-Restore setzt das alte Modul danach wieder ein.
+    """
+    monkeypatch.delitem(sys.modules, module_name, raising=False)
+    return importlib.import_module(module_name)
 
 
 class _QuietHandler(http.server.BaseHTTPRequestHandler):
@@ -162,7 +176,7 @@ def test_d06_46_admin_gate_survives_local_connection_fix(monkeypatch):
 
 def test_d06_47_plugin_defaults_come_from_n8n_url(monkeypatch):
     monkeypatch.setenv("N8N_URL", "http://n8n-wave:5678")
-    wnp = importlib.import_module("backend.workflow_node_plugins")
+    wnp = _import_fresh(monkeypatch, "backend.workflow_node_plugins")
 
     url_fn = getattr(wnp, "n8n_execution_webhook_url", None)
     assert callable(url_fn), "Plugin-Defaults muessen aus N8N_URL abgeleitet werden"
@@ -196,7 +210,7 @@ def test_d06_47_onboarding_default_uses_n8n_url_env(monkeypatch):
 
 def test_d06_47_legacy_loopback_webhook_is_rewritten_to_ssot(monkeypatch):
     monkeypatch.setenv("N8N_URL", "http://n8n-wave:5678")
-    wnp = importlib.import_module("backend.workflow_node_plugins")
+    wnp = _import_fresh(monkeypatch, "backend.workflow_node_plugins")
 
     normalize = getattr(wnp, "normalize_n8n_webhook_url", None)
     assert callable(normalize), "Loopback-Legacy-URLs muessen zentral normalisiert werden"

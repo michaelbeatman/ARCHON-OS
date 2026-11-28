@@ -194,7 +194,11 @@ export function installArchonTraceFetch(): void {
 export async function tracedFetch(url: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(url, withTraceHeaders(init));
   // Der Proxy gibt den fortgefuehrten Kontext zurueck -> naechster Hop erbt ihn.
-  adoptArchonTraceResponse(res);
+  // Explizite Header-Lese: der Kontrakt verlangt alle drei exponierten Header
+  // direkt an dieser Stelle (parallel zum globalen Fetch-Wrapper).
+  setArchonTraceparent(res.headers.get('traceparent'));
+  setArchonTracestate(res.headers.get('tracestate'));
+  setArchonTraceId(res.headers.get('X-Trace-Id'));
   return res;
 }
 

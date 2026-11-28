@@ -2098,9 +2098,13 @@ async def _exec_with_retry_and_timeout(
     last_err = ""
     for attempt in range(max_retries + 1):
         try:
-            # D13: Retry zhlt als Hop — kein endloser Re-Dispatch ohne Cap.
+            # D13: nur ECHTE Wiederholungen (attempt > 0) als Repeat/Hop
+            # verbuchen. Der erste Dispatch eines DAG-Knotens ist keine
+            # Delegationswiederholung: mit M04s trajectory-weitem Repeat-Cap
+            # (max_hops-1) wuerde sonst bereits der vierte Node eines Runs
+            # faelschlich als REPEAT_STEPS_EXCEEDED blockiert.
             _tid_node = str(node.get("_trajectory_id") or "")
-            if _tid_node.startswith("traj-"):
+            if attempt > 0 and _tid_node.startswith("traj-"):
                 from backend.trajectory_budget import reserve_hop
                 _hop = await asyncio.to_thread(
                     reserve_hop, _tid_node,

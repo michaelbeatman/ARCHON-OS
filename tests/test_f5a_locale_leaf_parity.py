@@ -6,6 +6,12 @@ fehlenden ``plural.*.one``-Formen in ja/ko/zh unsichtbar. Dieser Test vergleicht
 jeden Blatt-Key (inkl. Pluralkategorie) und alle 11 Kataloge.
 
 Rot vor dem Fix (gemessen 2026-11-28): it -5, nl -3, ja/ko/zh je -10, ru +20.
+Zaehlquelle der Referenz: ``static/locales/de.json`` (SSOT der Leaf-Keys).
+Nach dem User-Umbau der Landing Page (hero.buttonDemo entfernt, demoCta auf
+Status-Link reduziert, 'commercial' entschaerft; ``scripts/build_site_i18n.py``
+neu laufen lassen) am 28.11.2026 ERNEUT gemessen: de = 5700 Leaf-Keys,
+ru = 5720 (20 dokumentierte CLDR-Zusatzformen). Der Wert ist nicht der
+alte Ratchet-Wert, sondern der Stand der neu generierten Kataloge.
 """
 
 from __future__ import annotations
@@ -19,7 +25,7 @@ REFERENCE_LANG = "de"
 LANGUAGES = (
     "de", "en", "es", "fr", "it", "ja", "ko", "nl", "pt", "ru", "zh",
 )
-EXPECTED_REFERENCE_KEYS = 5691
+EXPECTED_REFERENCE_KEYS = 5700  # nach Site-Umbau neu gemessen: static/locales/de.json
 
 # Dokumentierte CLDR-Ausnahme: Russisch benötigt zusätzlich ``few``/``many``.
 # Diese 20 Blätter sind abschlossene Positivliste — jede neue Abweichung ist rot.
@@ -57,7 +63,7 @@ def load_flat(lang: str) -> dict[str, object]:
         return flatten(json.load(fh))
 
 
-def test_reference_catalog_has_5691_leaf_keys() -> None:
+def test_reference_catalog_has_5700_leaf_keys() -> None:
     reference = load_flat(REFERENCE_LANG)
     assert len(reference) == EXPECTED_REFERENCE_KEYS, (
         f"Referenzkatalog hat {len(reference)} statt {EXPECTED_REFERENCE_KEYS} Keys"

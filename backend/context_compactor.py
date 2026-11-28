@@ -152,8 +152,11 @@ def resolve_model_context_window(
 
     Prioritaet:
     1. Explizite ``provider_metadata`` (``context_length`` / ``max_context_tokens``)
-    2. In-Memory-Provider-Cache (``backend.llm_prices.get_price_cache()``)
-    3. Eingebaute Modellfamilien-Tabelle (128k / 200k / 1M)
+    2. Eingebaute Modellfamilien-Tabelle (128k / 200k / 1M) — SSOT fuer
+       bekannte Familien; der OpenRouter-Cache liefert dort gerundete Werte
+       (z. B. 1048576 statt 1_000_000) und darf die SSOT nicht ueberschreiben
+    3. In-Memory-Provider-Cache (``backend.llm_prices.get_price_cache()``)
+       fuer unbekannte Modelle/exakte IDs
     4. Optionales ``configured_override`` (fuer unbekannte/lokale Modelle)
     5. Sicherer Fallback ``DEFAULT_MAX_CONTEXT_TOKENS`` (32000)
     """
@@ -167,17 +170,20 @@ def resolve_model_context_window(
             return meta_ctx
 
     model_str = str(model or "").strip()
+    norm = normalize_model_name(model_str) if model_str else ""
+    # SSOT zuerst: eine bekannte Modellfamilie hat ein festes Fenster, das
+    # nicht durch gerundete Provider-Cache-Werte verdrängt werden darf.
+    if norm in _EXACT_MODEL_WINDOWS:
+        return _EXACT_MODEL_WINDOWS[norm]
+    if norm:
+        for prefix, window in MODEL_CONTEXT_WINDOWS:
+            if norm.startswith(prefix):
+                return window
+
     if model_str:
         cached = _lookup_cached_provider_context(model_str)
         if cached is not None:
             return cached
-
-        norm = normalize_model_name(model_str)
-        if norm in _EXACT_MODEL_WINDOWS:
-            return _EXACT_MODEL_WINDOWS[norm]
-        for prefix, window in MODEL_CONTEXT_WINDOWS:
-            if norm.startswith(prefix):
-                return window
 
     override = _clamp_context_window(configured_override)
     if override is not None:

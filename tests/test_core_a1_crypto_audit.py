@@ -26,6 +26,14 @@ def test_sign_block_fail_closed_without_hmac_key(monkeypatch):
 
 
 def test_audit_log_trace_session_columns_and_signed_anchor_tail_detection(tmp_path, monkeypatch):
+    """Fail-closed: nur die primaere Audit-DB verankert; Tail-Loeschung wird erkannt.
+
+    Der globale Anker gehoert ausschliesslich der Zentralkette. Eine isolierte
+    tmp-DB erzeugt deshalb korrekt KEINE Ankerdatei. Um die Tail-Erkennung
+    gegen die echte Logik zu beweisen, wird ``audit_log.DB_PATH`` innerhalb
+    tmp_path auf die Test-DB gebogen (simulierte Primaer-DB); eine zweite DB
+    dient als Negativprobe fuer die Isolation.
+    """
     monkeypatch.setenv("ARCHON_AUDIT_HMAC_KEY", "test-a1-hmac-key-32bytes-minimum-ok")
     monkeypatch.delenv("ARCHON_AUDIT_HMAC_EPOCHS", raising=False)
     monkeypatch.delenv("ARCHON_AUDIT_LEGACY_MAX_BLOCK", raising=False)
@@ -33,15 +41,34 @@ def test_audit_log_trace_session_columns_and_signed_anchor_tail_detection(tmp_pa
     monkeypatch.setenv("ARCHON_AUDIT_ANCHOR_PATH", anchor_file)
     monkeypatch.setenv("ENVIRONMENT", "production")
 
+    import backend.audit_log as audit_log
     from backend.audit_log import ChainedAuditLog
 
     dbp = str(tmp_path / "audit.db")
+    monkeypatch.setattr(audit_log, "DB_PATH", dbp)
+
     log = ChainedAuditLog(db_path=dbp)
     try:
         ev1 = log.record_event("sys", "OP1", "agent_a", {"k": 1}, trace_id="tr-111", session_id="sess-222")
         ev2 = log.record_event("sys", "OP2", "agent_a", {"k": 2}, trace_id="tr-111", session_id="sess-222")
         assert ev1["event_id"] == 1 and ev2["event_id"] == 2
-        log._write_anchor(anchor_file)
+        assert log._write_anchor(anchor_file) is not None
+
+        lines = open(anchor_file, encoding="utf-8").read().splitlines()
+        assert lines and lines[-1].split("\t")[1] == "2"
+
+        # Negativprobe: eine Sekundaer-/Tenant-DB darf die Zentralkette nicht
+        # beschreiben: kein Schreiben und kein Uebernehmen des fremden Ankers.
+        secondary = ChainedAuditLog(db_path=str(tmp_path / "tenant.db"), start_anchor=False)
+        try:
+            secondary.record_event("sys", "OP_TENANT", "agent_b", {"k": 0})
+            assert secondary._write_anchor(anchor_file) is None
+            assert open(anchor_file, encoding="utf-8").read().splitlines() == lines
+            res_secondary = secondary.verify_integrity()
+            assert res_secondary["valid"] is False
+            assert res_secondary["corrupted_id"] == "audit_anchor"
+        finally:
+            secondary.stop_anchor_worker()
 
         # Verify columns persisted
         conn = sqlite3.connect(dbp)

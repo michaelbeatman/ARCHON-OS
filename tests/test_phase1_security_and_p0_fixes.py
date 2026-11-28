@@ -42,9 +42,54 @@ def _registration_auth_data(rp_id: str, *, flags: int = 0x05,
     )
 
 
-# Minimales Attestation-Statement (CBOR 'fmt': 'packed'); verhindert, dass der
-# Registrierungspfad wegen fehlender Attestation fail-closed abbricht.
-_ATTESTATION_OBJECT = _b64u(b"\xa3\x63fmt\x66packed")
+def _cbor_head(major: int, size: int) -> bytes:
+    """Minimaler CBOR-Header (definite length) für das Attestation-Fixture."""
+    if size < 24:
+        return bytes([(major << 5) | size])
+    if size < 256:
+        return bytes([(major << 5) | 24, size])
+    if size < 65536:
+        return bytes([(major << 5) | 25]) + size.to_bytes(2, "big")
+    return bytes([(major << 5) | 26]) + size.to_bytes(4, "big")
+
+
+def _cbor_text(value: str) -> bytes:
+    raw = value.encode("utf-8")
+    return _cbor_head(3, len(raw)) + raw
+
+
+def _cbor_bytes(value: bytes) -> bytes:
+    return _cbor_head(2, len(value)) + value
+
+
+def _packed_attestation(*, auth_data: bytes, client_raw: bytes, private_key) -> str:
+    """Echtes `packed`-Self-Attestation-Statement (3 CBOR-Paare, gueltige Signatur).
+
+    Der strikte Parser verlangt fmt/attStmt/authData und verifiziert die Signatur
+    über authData || SHA-256(clientDataJSON). Ein gekuerztes Fixture (Map fuer
+    3 Paare mit nur einem Paar Inhalt) wird korrekt abgelehnt — deshalb hier
+    ein vollstaendiges, kryptografisch gueltiges Attestation-Objekt.
+    """
+    signature = private_key.sign(
+        auth_data + hashlib.sha256(client_raw).digest(), ec.ECDSA(hashes.SHA256())
+    )
+    statement = (
+        _cbor_head(5, 2)
+        + _cbor_text("alg")
+        + _cbor_head(1, 6)  # -7 (ES256): -1 - 6
+        + _cbor_text("sig")
+        + _cbor_bytes(signature)
+    )
+    attestation = (
+        _cbor_head(5, 3)
+        + _cbor_text("fmt")
+        + _cbor_text("packed")
+        + _cbor_text("attStmt")
+        + statement
+        + _cbor_text("authData")
+        + _cbor_bytes(auth_data)
+    )
+    return _b64u(attestation)
 
 
 # ---------------------------------------------------------------------------
@@ -69,6 +114,7 @@ def test_passkey_hitl_requires_uv_for_payments_and_mints_single_use_token(tmp_pa
         "challenge": reg_opts["challenge"],
         "origin": "http://localhost:8420",
     }).encode("utf-8")
+    reg_auth = _registration_auth_data("localhost")
     pk.verify_and_store_registration(
         user_id="u1",
         credential_id="cred-1",
@@ -77,8 +123,10 @@ def test_passkey_hitl_requires_uv_for_payments_and_mints_single_use_token(tmp_pa
         alg=-7,
         label="TestKey",
         expected_origin="http://localhost:8420",
-        authenticator_data_b64=_b64u(_registration_auth_data("localhost")),
-        attestation_object_b64=_ATTESTATION_OBJECT,
+        authenticator_data_b64=_b64u(reg_auth),
+        attestation_object_b64=_packed_attestation(
+            auth_data=reg_auth, client_raw=reg_client_data, private_key=priv
+        ),
     )
     pk.update_user_passkey_config("u1", enabled=True, scope="all")
 
@@ -434,45 +482,56 @@ def test_passkey_hardening_system_category_uv_and_authdata(tmp_path, monkeypatch
 
     def _client_data():
         opts = pk.create_registration_options("u_hard", "hard", "localhost")
-        return base64.urlsafe_b64encode(json.dumps({
+        raw = json.dumps({
             "type": "webauthn.create",
             "challenge": opts["challenge"],
             "origin": "http://localhost:8501",
-        }).encode()).decode().rstrip("=")
+        }).encode("utf-8")
+        return raw, base64.urlsafe_b64encode(raw).decode().rstrip("=")
 
     # Falscher rpIdHash bei korrekter Laenge (53 Byte inkl. AAGUID) -> ablehnen.
     bad_auth = _registration_auth_data("evil.example.com", flags=0x05)
+    bad_raw, bad_b64 = _client_data()
     assert len(bad_auth) >= 53
     with pytest.raises(ValueError, match="rpIdHash"):
         pk.verify_and_store_registration(
             user_id="u_hard",
             credential_id="cred_1",
-            client_data_b64=_client_data(),
+            client_data_b64=bad_b64,
             public_key_spki_b64=spki_b64,
             authenticator_data_b64=_b64u(bad_auth),
-            attestation_object_b64=_ATTESTATION_OBJECT,
+            attestation_object_b64=_packed_attestation(
+                auth_data=bad_auth, client_raw=bad_raw, private_key=priv
+            ),
         )
 
     # Alte Fixtures OHNE authenticatorData werden heute hart abgelehnt.
+    old_raw, old_b64 = _client_data()
     with pytest.raises(ValueError, match="authenticatorData"):
         pk.verify_and_store_registration(
             user_id="u_hard",
             credential_id="cred_1",
-            client_data_b64=_client_data(),
+            client_data_b64=old_b64,
             public_key_spki_b64=spki_b64,
             authenticator_data_b64="",
-            attestation_object_b64=_ATTESTATION_OBJECT,
+            attestation_object_b64=_packed_attestation(
+                auth_data=_registration_auth_data("localhost"),
+                client_raw=old_raw, private_key=priv
+            ),
         )
 
     # Korrektes rpIdHash + UP|UV (0x05) + AAGUID -> akzeptiert.
     good_auth = _registration_auth_data("localhost", flags=0x05)
+    good_raw, good_b64 = _client_data()
     cfg = pk.verify_and_store_registration(
         user_id="u_hard",
         credential_id="cred_1",
-        client_data_b64=_client_data(),
+        client_data_b64=good_b64,
         public_key_spki_b64=spki_b64,
         authenticator_data_b64=_b64u(good_auth),
-        attestation_object_b64=_ATTESTATION_OBJECT,
+        attestation_object_b64=_packed_attestation(
+            auth_data=good_auth, client_raw=good_raw, private_key=priv
+        ),
     )
     assert len(cfg["credentials"]) == 1
 

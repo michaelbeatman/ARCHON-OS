@@ -10,10 +10,26 @@
   "mistral_model": "mistral-large-latest",
   "worker_isolation_network": "archon-worker-zero-egress_net",
   "sensitive_categories": [
-    "finance", "finanzen", "receipts", "buchhaltung", "erp", "invoices",
-    "contracts", "verträge", "vertraege", "legal",
-    "crm", "kunden", "contacts",
-    "gdpr", "dsgvo", "personalakte", "hr",
-    "confidential", "strictly_confidential", "vertraulich", "geheim"
+    "finance",
+    "finanzen",
+    "receipts",
+    "buchhaltung",
+    "erp",
+    "invoices",
+    "contracts",
+    "verträge",
+    "vertraege",
+    "legal",
+    "crm",
+    "kunden",
+    "contacts",
+    "gdpr",
+    "dsgvo",
+    "personalakte",
+    "hr",
+    "confidential",
+    "strictly_confidential",
+    "vertraulich",
+    "geheim"
   ]
 }

@@ -41,6 +41,12 @@ def _log(tmp_path, name="audit.db"):
 def test_anchor_epoch_marker_survives_audit_key_rotation(audit_env, monkeypatch):
     anchor = str(audit_env / "anchor.log")
     log = _log(audit_env)
+    # Seit dem Tenant-Pollution-Fix schreibt _write_anchor NUR auf der primaeren
+    # Audit-DB. DB_PATH wird dafuer innerhalb tmp_path auf genau diese Test-DB
+    # gebogen — die produktive Zentralkette bleibt unberuehrt.
+    import backend.audit_log as al
+
+    monkeypatch.setattr(al, "DB_PATH", str(audit_env / "audit.db"))
     try:
         log.record_event("sys", "OP1", "agent_a", {"n": 1})
         log._write_anchor(anchor)
@@ -68,6 +74,9 @@ def test_dedicated_anchor_key_is_independent_of_audit_rotation(audit_env, monkey
     anchor = str(audit_env / "anchor2.log")
     monkeypatch.setenv("ARCHON_AUDIT_ANCHOR_PATH", anchor)
     log = _log(audit_env, "audit2.db")
+    import backend.audit_log as al
+
+    monkeypatch.setattr(al, "DB_PATH", str(audit_env / "audit2.db"))
     try:
         log.record_event("sys", "OP1", "agent_a", {"n": 1})
         log._write_anchor(anchor)

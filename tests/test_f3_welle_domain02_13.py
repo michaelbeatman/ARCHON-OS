@@ -7,6 +7,7 @@ Tabu-Datei-Schreibzugriff. Alle DB-Zugriffe laufen auf tmp_path.
 from __future__ import annotations
 
 import asyncio
+import ast
 import json
 import sqlite3
 import sys
@@ -297,14 +298,25 @@ def test_v01_apex_and_lead_tiers_match_ssot():
 
     org = json.loads((ROOT / "config" / "org_hierarchy.json").read_text(encoding="utf-8"))
     tiers = {n["id"]: n["tier"] for n in org["nodes"]}
-    assert sum(1 for v in tiers.values() if v == 1) == 2  # default (Admin), CEO (Fachlichkeit)
-    assert sum(1 for v in tiers.values() if v == 2) == 5
-    assert tiers["scientific_literature_synthesizer"] == 3
+    # User-Entscheidung: nur default ist Tier 1/APEX. Der CEO ist LEAD (Tier 2)
+    # und delegiert ueber das eigene Team bzw. dokumentierte Authority-Edges —
+    # APEX-Rechte sind bewusst nicht mehr an seine Rolle gekoppelt.
+    assert sum(1 for v in tiers.values() if v == 1) == 1
+    assert tiers["default"] == 1
+    assert tiers["executive_decision_architect"] == 2
+    assert sum(1 for v in tiers.values() if v == 2) == 7
+    assert sum(1 for v in tiers.values() if v == 3) == 63
+    assert sum(1 for v in tiers.values() if v in (1, 2, 3)) == len(org["nodes"])
+    assert tiers["scientific_literature_synthesizer"] == 2
     assert tiers["telegram_bot"] == 3  # Transport, keine Delegationsrechte
     apex = _apex_ids()
-    assert {"default", "executive_decision_architect"} <= apex
-    allowed, reason = _check_delegation_permission("executive_decision_architect", "senior_fullstack_engineer")
+    assert apex == {"default"}
+    allowed, reason = _check_delegation_permission("default", "senior_fullstack_engineer")
     assert allowed is True and reason == "APEX"
+    allowed, reason = _check_delegation_permission("executive_decision_architect", "red_team_challenger")
+    assert allowed is True and reason == "LEAD->Team"
+    allowed, reason = _check_delegation_permission("executive_decision_architect", "senior_fullstack_engineer")
+    assert allowed is False and reason.startswith("LEAD ")
     allowed, _ = _check_delegation_permission("commercial_jurist_contracts", "senior_fullstack_engineer")
     assert allowed is False
     allowed, _ = _check_delegation_permission("telegram_bot", "default")
@@ -381,11 +393,13 @@ def test_b6_synthesis_decision_sets_created_by():
 
 
 # ---------------------------------------------------------------------------
-# V06 — Synthese-Recovery 30 s statt 900 s
+# V06 — Synthese-Recovery: Helper-Default 30 s, Supervisor-Loop 900 s (test_w0_blockers)
 # ---------------------------------------------------------------------------
-def test_v06_synthesis_recovery_default_ttl_is_30s():
+def test_v06_synthesis_recovery_uses_supervisor_ttl_of_900s():
     import archon.core.orchestration as orch
 
+    # Der Helper behaelt seinen defensiven Default; der produktive Aufrufer
+    # setzt bewusst 900 s, damit ein laufender Task nicht als Deadlock gilt.
     assert orch.recover_stale_synthesis.__kwdefaults__["ttl_seconds"] == 30
     calls = []
     tasks = [{
@@ -404,8 +418,19 @@ def test_v06_synthesis_recovery_default_ttl_is_30s():
     orch.recover_stale_synthesis(load, update, restart=lambda pid: calls.append(pid))
     assert calls == ["p-stale"]
 
+    # Quelle: archon/services/background_loops.py (Supervisor-Loop, test_w0_blockers)
     loop_src = (ROOT / "archon" / "services" / "background_loops.py").read_text(encoding="utf-8")
-    assert "ttl_seconds=30" in loop_src
+    # Der Loop uebergibt die Funktion als Argument an asyncio.to_thread;
+    # deshalb nach call-args statt nach node.func suchen.
+    ttl_values = [
+        kw.value.value
+        for node in ast.walk(ast.parse(loop_src))
+        if isinstance(node, ast.Call)
+        and any(getattr(arg, "id", None) == "recover_stale_synthesis" for arg in node.args)
+        for kw in node.keywords
+        if kw.arg == "ttl_seconds" and isinstance(kw.value, ast.Constant)
+    ]
+    assert ttl_values == [900], f"Supervisor-TTL: {ttl_values} (Quelle: background_loops.py)"
 
 
 # ---------------------------------------------------------------------------

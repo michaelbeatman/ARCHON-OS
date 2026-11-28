@@ -34,11 +34,11 @@ services:
       context: .
       dockerfile: Dockerfile
     # F5d-PIN (D09): lokales Build-Image, kein Registry-Digest verifizierbar.
-    # `docker image inspect agent-os-container:v0.6.0.2` = No such image;
+    # `docker image inspect agent-os-container:v0.6.2.5` = No such image;
     # Tag deshalb an config/version.json gekoppelt statt @sha256 erfunden.
     # Build-Inputs: Dockerfile@sha256:f6f99202a6a039332bda76d8781999c504b4a5f70d7030d902c6bedb968de1a5
     # requirements.lock.txt@sha256:659d28a3cab5b8367eedae6e39b51404a3d4cb3b74f5a0ae5c60ad708244312a
-    image: agent-os-container:v0.6.0.2
+    image: agent-os-container:v0.6.2.5
     container_name: ${ARCHON_CONTAINER_NAME:-ARCHON-OS}
     init: true
     restart: unless-stopped

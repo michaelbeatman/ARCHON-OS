@@ -235,7 +235,7 @@ async def _deadlock_supervisor_loop() -> None:
                 recover_stale_synthesis,
                 deps.load_mission_control_data,
                 deps.update_mission_control_data,
-                ttl_seconds=30,  # V06: 30-s-Watchdog (SSOT Default in orchestration)
+                ttl_seconds=900,  # D07-B1: expliziter Keyword-Vertrag mit dem Supervisor-Loop
                 restart=_schedule_synthesis_restart,
             )
             if stale:

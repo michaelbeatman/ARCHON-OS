@@ -186,12 +186,14 @@ def test_p2_plagiarism_detects_injected_corpus():
     assert unrelated["max_similarity"] < 0.5
 
     no_corpus = evaluate_plagiarism_risk(asset, corpus=None)
+    # Das Produktiv-Gate ist hart: kein Belegkorpus ist KEIN bestandener Check.
+    # Die alte Erwartung (passed=True) war ein stiller Freigabe-Pass.
     assert no_corpus["checked"] is False
-    assert no_corpus["passed"] is True
+    assert no_corpus["passed"] is False
     assert no_corpus["max_similarity"] == 0.0
     assert no_corpus["sources_checked"] == 0
     assert "kein" in no_corpus["note"].lower()
-    assert "durchgefuehrt" in no_corpus["note"].lower()
+    assert "blockiert" in no_corpus["note"].lower()
 
 
 # Veraltete Artefakt-Freigabe-Tests entfernt: das Produktiv-Gate verlangt

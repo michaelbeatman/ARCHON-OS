@@ -314,7 +314,12 @@ class TestD06M2PocketBaseSSRF(unittest.TestCase):
         self.assertEqual(res["status"], "ok")
         fake.assert_called_once()
         kwargs = fake.call_args.kwargs
-        self.assertTrue(kwargs["public_only"])
+        # Beleg: backend/erp_manager.py:3447-3458 nutzt bewusst public_only=False,
+        # weil die eigene Loopback-PocketBase-URL (127.0.0.1:8090) von
+        # public_only=True dauerhaft verworfen wurde. Der SSRF-Gate bleibt hart:
+        # explizite Loopback-Allowlist + IP-Pinning statt Web-Egress.
+        self.assertFalse(kwargs["public_only"])
+        self.assertEqual(kwargs["allowed"], {"127.0.0.1"})
         self.assertEqual(kwargs["method"], "GET")
         self.assertLessEqual(kwargs["max_bytes"], 2 * 1024 * 1024)
         self.assertIn("/api/collections/kontakte/records", fake.call_args.args[0])

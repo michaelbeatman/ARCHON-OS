@@ -36,7 +36,8 @@ from fastapi import FastAPI
 import main as app_main
 from archon.routers import register_late_routers
 
-# Gemessen per Spy auf FastAPI.include_router VOR ``import main`` (75 Aufrufe).
+# Gemessen per Spy auf FastAPI.include_router VOR ``import main`` (81 Aufrufe;
+# 80 ratchette Aufrufe + user-freigegebener CEO-Inbox-Router).
 # Signatur = (erster Route-Pfad, Typ der ersten Route). Die WebSocket-Route des
 # operations_calendar-Blocks (Fund 4) bleibt enthalten; der letzte Eintrag ist
 # seit W4-C der audited Liability-Ack-Router.
@@ -121,6 +122,7 @@ _EXPECTED_INCLUDE_SEQUENCE = [
     ('/api/v1/compliance/inventory', 'APIRoute'),  # M68
     ('/api/policy-gates/policy', 'APIRoute'),  # M69
     ('', 'APIRoute'),  # M70/M74 (Prefix /api/needs-me wird am Include gesetzt)
+    ('/api/ceo-inbox/submit', 'APIRoute'),  # User-Freigabe: CEO-Inbox
 ]
 
 # Fund 2: Feldname -> main-Symbol. Bindet die an der Aufrufstelle gebauten
@@ -198,8 +200,8 @@ def test_s1_full_include_sequence_is_pinned() -> None:
         "import main",
         f"_expected = {expected!r}",
         "assert _calls == _expected, 'Include-Reihenfolge gekippt'",
-        "assert len(_calls) == 80",
-        "assert _calls[-1] == ['', 'APIRoute']",
+        "assert len(_calls) == 81",
+        "assert _calls[-1] == ['/api/ceo-inbox/submit', 'APIRoute']",
         "assert ['/api/v1/calendar/ws', 'APIWebSocketRoute'] in _calls",
         "assert sum(1 for x in _calls if 'WebSocket' in x[1]) == 1",
         "# Negativprobe gegen eine vertauschte Reihenfolge (echte Mutation).",

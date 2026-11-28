@@ -830,16 +830,17 @@ VIEW_EXCEPTIONS = {
         "anthropic/claude-3.7-sonnet": "Modell-Identifier in der Auswahlliste",
         "deepseek/deepseek-v3": "Modell-Identifier in der Auswahlliste",
         "openai/gpt-4o-mini": "Modell-Identifier in der Auswahlliste",
-        "Display :99 (CDP 9222)": "technischer Display-/CDP-Identifier des Bot-Screens",
         "~/.hermes/profiles/SOUL.md": "Pfad-Identifier prof-soul-path-label",
         "00_HR_Agenten/Personalakten/agent.md": "Pfad-Identifier pa-inline-path",
-        "Karriere & Bewerbungs-Portal — Autonome Sitzung": "Titel cadre-botscreen-title, agent_profiles.js:4126",
+        # D12: Die erfundenen Live-/Demo-Werte des Bot-Screens (Display :99,
+        # "Karriere & Bewerbungs-Portal — Autonome Sitzung", eingeloggte
+        # Sitzung, "Sitzung Aktiv", 12 Bewerbungen / 3 ungeprüft) wurden durch
+        # explizit gekennzeichnete "nicht verbunden"/"Keine Live-Daten"-Texte
+        # ersetzt. Die veralteten Ausnahmen sind daher entfernt.
         # Demo-Inhalt der Login-Kachel des Bot-Screens (Z. 1004-1033)
         "Bewerbungs- & Karriereportal": "Demo-Mock der Login-Kachel (Z. 1011)",
-        "Eingeloggte Sitzung: Michael (Geschäftsleitung)": "Demo-Daten der Login-Kachel (Z. 1012)",
-        "Sitzung Aktiv": "Demo-Status der Login-Kachel (Z. 1015)",
-        "12 neue Bewerbungen eingegangen": "Demo-Zaehler der Login-Kachel (Z. 1020)",
-        "3 ungeprüft": "Demo-Zaehler der Login-Kachel (Z. 1021)",
+        # D12: Demo-Zaehler/Session-Status wurden durch "Keine Live-Daten"
+        # ersetzt (siehe Hinweis oben).
         "Initiativ-Bewerbungen & Matchmaking": "Demo-Zeile der Login-Kachel (Z. 1024)",
         "Logge dich hier ein. Sobald du fertig bist, autorisiere unten den Agenten und gib ihm den Arbeitsauftrag.": "Demo-Hinweis der Login-Kachel (Z. 1031)",
         # Beispiel-Belegung des Formularfelds

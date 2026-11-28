@@ -63,6 +63,14 @@ def test_db_consolidation_aborts_on_divergent_pk_collision_and_allows_idempotent
 
 
 def test_tenant_context_consolidation_works_under_full_tenant_isolation(tmp_path, monkeypatch):
+    """User-Entscheidung 22.11.2026: bei FULL_TENANT_ISOLATION ist die
+    physisch isolierte Datei IMMER Schreibziel — auch fuer den Primaermandanten.
+
+    Die fruehere 28->3-Umleitung auf ``business.db`` ist bewusst entfernt
+    (stale Kopien ohne GoBD-Trigger, Art.17 nicht auf die Buchungs-DB anwendbar).
+    Der Test hält jetzt fest, dass ``deals.db`` im Tenant-Verzeichnis gewinnt,
+    obwohl eine ``business.db`` mit passender Tabelle existiert.
+    """
     from backend import tenant_context as tc_mod
 
     data_root = tmp_path / "data"
@@ -83,7 +91,18 @@ def test_tenant_context_consolidation_works_under_full_tenant_isolation(tmp_path
         con.close()
 
     resolved = mgr.resolve_active_db("deals.db", company_id=tid)
-    assert os.path.abspath(resolved) == os.path.abspath(cons_biz)
+    isolated_deals = os.path.join(tdir, "deals.db")
+    assert os.path.abspath(resolved) == os.path.abspath(isolated_deals)
+    assert os.path.abspath(resolved) != os.path.abspath(cons_biz)
+    # Negativprobe: die isolierte Zieldatei ist nach dem Resolver real nutzbar.
+    con = sqlite3.connect(resolved)
+    try:
+        tables = {r[0] for r in con.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        )}
+    finally:
+        con.close()
+    assert "deals" in tables
 
 
 def test_db_paths_resolve_db_uses_consolidated_memory_db(tmp_path, monkeypatch):

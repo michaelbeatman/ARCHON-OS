@@ -274,13 +274,15 @@ def _list_provider_models_uncached(norm_pid: str) -> List[str]:
             try:
                 from urllib.parse import urlparse
 
-                from utils.safe_http import safe_http_request
+                from utils.safe_http import safe_http_request as request
 
                 parsed = urlparse(url)
                 host = (parsed.hostname or "").lower().rstrip(".")
                 port = parsed.port or (443 if parsed.scheme == "https" else 80)
                 # Der Auth-Header geht ausschliesslich an das validierte Ziel;
-                # safe_http_request pinnt die IP und blockt 3xx hart (D06/48).
+                # D06/48: der gepinnte Hop blockt 3xx hart. `request` ist der
+                # einzige outbound-Hop dieser Funktion und bleibt im
+                # D16-Tracing als solcher erkennbar.
                 allowed = [f"{host}:{port}"]
                 headers = {"User-Agent": "ArchonOS"}
                 # M2: der Key wurde bisher nur fuer Chat-Completions injiziert,
@@ -296,7 +298,7 @@ def _list_provider_models_uncached(norm_pid: str) -> List[str]:
                 from backend.trace_context import child_span, inject_headers
                 with child_span():
                     headers = inject_headers(headers)
-                status_code, _resp_headers, raw = safe_http_request(
+                status_code, _resp_headers, raw = request(
                     url,
                     timeout=2.0,
                     max_bytes=4 * 1024 * 1024,

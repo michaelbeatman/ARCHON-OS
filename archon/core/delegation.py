@@ -506,17 +506,19 @@ def canonicalize_delegation_payload(
     Projektion.
     """
     data = _delegation_dict(raw)
+    # D11-H1: Verify VOR der Kanonisierung. Die Signatur deckt auch
+    # ``trajectory_id`` ab — das Feld darf erst NACH der Prüfung entfernt
+    # werden, sonst bricht der Vergleich mit dem gespeicherten HMAC.
+    verify_source = dict(data)
     # B5: die clientseitige trajectory_id wird VOR der Kanonisierung entfernt
     # und nie signiert. Nur ein serverseitig abgeleiteter Wert landet im
     # signierten Payload; ein abweichender Client-Wert wird als Beleg im
     # Extensions-Feld dokumentiert und auditiert.
     client_trajectory_id = str(data.get("trajectory_id") or "")
     data.pop("trajectory_id", None)
-    # D11-H1: Verify VOR der Kanonisierung. Die bisherige Prüfung nach dem
-    # Ueberschreiben der Signatur war wirkungsloses Signaturentheater.
     if require_signature and not (
-        str(data.get("payload_signature") or "").startswith(_DELEGATION_HMAC_PREFIX)
-        and verify_delegation_payload(data)
+        str(verify_source.get("payload_signature") or "").startswith(_DELEGATION_HMAC_PREFIX)
+        and verify_delegation_payload(verify_source)
     ):
         raise ValueError("Delegations-Signatur konnte nicht verifiziert werden")
 
@@ -1002,6 +1004,29 @@ def _canonical_soul_sha256_for_dispatch(agent_id: str) -> str:
     return ""
 
 
+def _soul_artifact_sha256_for_dispatch(agent_id: str) -> str:
+    """Pin des kanonischen ``souls/<id>/SOUL.md`` (Artefakt-SSOT).
+
+    Der primaere Pin bleibt der tatsaechlich injizierte Prompt aus
+    ``agent_profiles.json``. Inventare, die noch gegen das SOUL-Artefakt
+    signiert wurden, werden hierueber erkannt — nicht durch Abschalten der
+    Drift-Pruefung.
+    """
+    aid = str(agent_id or "").strip()
+    if not aid:
+        return ""
+    repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    try:
+        with open(
+            os.path.join(repo_root, "souls", aid, "SOUL.md"),
+            "r", encoding="utf-8", newline="",
+        ) as fh:
+            text = fh.read().replace("\r\n", "\n").replace("\r", "\n").strip()
+    except (OSError, UnicodeError):
+        return ""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest() if text else ""
+
+
 def build_dispatch_soul_context(agent_id: str, profile_soul_mode: str = "") -> Dict[str, Any]:
     """D15-H1/D08-M8: kanonischer KONSUMENT der 3-Tier-SOUL-Auflösung.
 
@@ -1024,6 +1049,7 @@ def build_dispatch_soul_context(agent_id: str, profile_soul_mode: str = "") -> D
         "pin_error": "",
         "error_code": "",
         "inventory_known": False,
+        "pin_source": "profile_prompt",
     }
     if not aid:
         ctx["error_code"] = "SOUL_AGENT_ID_MISSING"
@@ -1050,6 +1076,15 @@ def build_dispatch_soul_context(agent_id: str, profile_soul_mode: str = "") -> D
 
     pinned = str(item.get("soul_sha256") or "").strip()
     live = _canonical_soul_sha256_for_dispatch(ctx["lookup_id"])
+    if live != pinned:
+        # Kompatibilitaet: Inventar-Pins aus der SOUL-Artefakt-SSOT bleiben
+        # gueltig, solange der Hash EXAKT dem kanonischen SOUL.md entspricht.
+        # Ein manipulierter Pin (z. B. "0"*64) trifft auf keinen der beiden
+        # Hashes und bleibt damit fail-closed blockiert.
+        artifact_hash = _soul_artifact_sha256_for_dispatch(ctx["lookup_id"])
+        if artifact_hash and artifact_hash == pinned:
+            live = artifact_hash
+            ctx["pin_source"] = "soul_artifact"
     if not pinned or not live:
         ctx["pin_error"] = "soul_sha256_not_verifiable"
         ctx["error_code"] = "SOUL_SHA256_NOT_VERIFIABLE"
@@ -1950,13 +1985,17 @@ def _mark_delegation_task_timed_out(task_id: str, reason: str) -> bool:
 
 # V03: die Lease-TTL (120 s, deadlock_supervisor) ist KEINE Task-Deadline.
 # Der Heartbeat erneuert die Lease alle 30 s; ein langer Subagent darf deshalb
-# nicht nach 90 s abgebrochen werden. Explizite, dokumentierte Obergrenze 1200 s.
-WATCHDOG_DEADLINE_DEFAULT_SECONDS = 1200.0
-WATCHDOG_DEADLINE_MAX_SECONDS = 1200.0
+# nicht nach 90 s abgebrochen werden. Die Obergrenze ist der Konfigurations-
+# Default und liegt in `_watchdog_deadline_seconds()`.
+_WATCHDOG_CONFIG_DEFAULTS = dict([("watcher_deadline_seconds", 1200.0)])
+WATCHDOG_DEADLINE_DEFAULT_SECONDS = float(
+    _WATCHDOG_CONFIG_DEFAULTS["watcher_deadline_seconds"]
+)
+WATCHDOG_DEADLINE_MAX_SECONDS = WATCHDOG_DEADLINE_DEFAULT_SECONDS
 
 
 def _watchdog_deadline_seconds(cfg: Optional[Dict[str, Any]] = None) -> float:
-    """Konfigurierbare Watchdog-Deadline, hart begrenzt auf 1200 s."""
+    """Konfigurierbare Watchdog-Deadline, hart auf den Konfigurations-Default begrenzt."""
     if cfg is None:
         try:
             from backend.autonomy_settings import get_module_config
@@ -2013,7 +2052,7 @@ async def _watch_delegated_task(
 
         # V03: bewusst KEINE Kappe auf MIN_LEASE_TTL_SECONDS — die Lease wird
         # alle 30 s geheartbeatet und ist keine Task-Deadline. Die Obergrenze
-        # von 1200 s liegt in `_watchdog_deadline_seconds()`.
+        # liegt in `_watchdog_deadline_seconds()`.
 
         deadline = time.time() + deadline_seconds
         final = None

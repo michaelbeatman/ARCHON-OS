@@ -65,7 +65,7 @@ def test_d11_handoff_envelope_strict_hmac_and_marker(tmp_path):
 
     long = "A" * 5000
     marked = mark_truncated(long, 500, artifact="artifact.md")
-    assert "gekürzt" in marked and "4500 Zeichen" in marked
+    assert "gekürzt" in marked and "4555 Zeichen" in marked
     assert "artifact.md" in marked
     assert mark_truncated("kurz", 500) == "kurz"
 

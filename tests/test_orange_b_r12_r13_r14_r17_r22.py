@@ -137,8 +137,12 @@ def test_route_sensitive_payload_local_ok_still_routes():
         "local_llm_url": "http://127.0.0.1:11434/v1",
         "local_llm_model": "llama3.2",
     }
+    # Zero-Egress: available=True allein ist kein Nachweis; der B4-Pfad
+    # verlangt eine nichtleere, verifizierte /v1/models-Liste.
     with mock.patch("backend.privacy_router.get_privacy_config", return_value=cfg), \
-         mock.patch("backend.privacy_router.check_local_llm_status", return_value={"available": True}):
+         mock.patch("backend.privacy_router.check_local_llm_status",
+                    return_value={"available": True, "latency_ms": 2,
+                                  "models": ["llama3.2"]}):
         res = route_sensitive_payload("finanzen", [], default_provider="groq", default_model="gpt-x")
 
     assert res["routed"] is True

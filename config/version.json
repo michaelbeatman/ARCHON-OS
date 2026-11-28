@@ -1,9 +1,9 @@
 {
-  "version": "v0.6.0.2",
-  "codename": "Audit Remediation W0–W7 & Full-Suite Green",
-  "released_at": "2026-11-27 12:18",
-  "previous_version": "v0.6.0.1",
-  "commit": "v0.6.0.2",
+  "version": "v0.6.2.5",
+  "codename": "Audit Remediation 2026-11-28: 151 Befunde, 8 BLOCKER fail-closed",
+  "released_at": "2026-11-28 15:53",
+  "previous_version": "v0.6.0.2",
+  "commit": "0a46d1b6eae1c5c05f87c8ae68644a0b79ffd308",
   "features": [
     "v0.6.0.1 Audit Remediation (W0–W7): 121/121 gewichtete Audit-Funde behoben (0 offen), alle 21 vorbestehenden Baseline-Testfehler & Windows-Teardown-Flake bereinigt — 2961 passed / 16 skipped / 0 failed, Ruff/MyPy/lint-imports/tsc Exit 0",
     "v0.6.0 Security & Hardening: workspace path-jail with case/symlink/sensitive-file checks, PocketBase filter escaping, atomic cost-guard persistence, and fail-closed HMAC audit startup gate",

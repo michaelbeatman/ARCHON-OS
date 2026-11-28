@@ -1522,3 +1522,20 @@ body { overflow-x: clip; }
   border: 1px solid var(--line-strong) !important;
   box-shadow: none !important;
 }
+
+/* ================================================================
+ * Runde 4: Zwei-Haende-Grafik +20% (Zentrum bleibt), FAQ-Uhr -30%
+ * (Zentrum bleibt auf der rechten Kante des Arbeitsbereichs).
+ * ================================================================ */
+.creation-davinci-stage { width: min(120vw, 1416px); }
+.faq-davinci-stage {
+  --faq-wheel-w: min(840px, 58.8vw);
+  width: var(--faq-wheel-w);
+  right: calc(-0.5 * var(--faq-wheel-w));
+}
+@media (max-width: 960px) {
+  .faq-davinci-stage { --faq-wheel-w: min(630px, 77vw); right: calc(-0.5 * var(--faq-wheel-w)); }
+}
+@media (max-width: 720px) {
+  .faq-davinci-stage { --faq-wheel-w: 91vw; right: calc(-0.5 * var(--faq-wheel-w)); opacity: 0.7; }
+}

@@ -170,6 +170,10 @@ from archon.routers.auth import api_auth_update_user as api_auth_update_user
 from archon.routers.auth import configure as _auth_configure
 from archon.routers.auth import get_current_user_from_request as get_current_user_from_request
 from archon.routers.auth import require_admin
+from archon.bootstrap.core_endpoints import (
+    paperclip_agents_impl as _paperclip_agents_impl,
+    prometheus_metrics_impl as _prometheus_metrics_impl,
+)
 from archon.routers.auth import router as _auth_router
 from archon.routers.autonomy_settings import (
     api_get_autonomy_modules_settings as api_get_autonomy_modules_settings,
@@ -1077,17 +1081,7 @@ async def health_check():
 
 @app.get("/metrics")
 def prometheus_metrics():
-    """Prometheus-konformer Metriken-Endpoint fuer Scraping und Monitoring."""
-    try:
-        from backend.metrics_collector import metrics_collector
-        return Response(
-            content=metrics_collector.generate_prometheus_metrics(),
-            # OpenMetrics erlaubt Exemplare (`# {trace_id=...,span_id=...}`);
-            # Prometheus ist mit exemplar-storage konfiguriert.
-            media_type="application/openmetrics-text; version=1.0.0; charset=utf-8"
-        )
-    except Exception as e:
-        return Response(content=f"# Error collecting metrics: {e}\n", status_code=500, media_type="text/plain")
+    return _prometheus_metrics_impl()
 
 
 _register_router(app, _telemetry_router, '_telemetry_router')
@@ -1515,13 +1509,7 @@ def invalidate_paperclip_agents_cache():
 
 @app.get("/api/paperclip/agents")
 def api_get_paperclip_agents():
-    # C21: bisher `status: success` mit leerer Liste — ein totes Endpoint,
-    # das eine funktionierende Integration vortaeuschte.
-    return {
-        "status": "not_configured",
-        "agents": [],
-        "message": "Paperclip-Integration ist nicht angebunden; es werden keine Agenten gemeldet.",
-    }
+    return _paperclip_agents_impl()
 
 
 # --- TALENT- & SKILL-MARKTPLATZ ENDPOINTS (ausgelagert nach archon.routers.marketplace) ---

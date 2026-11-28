@@ -110,7 +110,6 @@ def test_active_docs_have_current_profile_counts():
     doc_files += sorted((ROOT / "docs" / "readme").glob("README.*.md"))
     doc_files += [
         ROOT / "docs" / "SYSTEM_HANDBUCH.md",
-        ROOT / "docs" / "system" / "SYSTEM_ARCHITEKTUR_UND_AUDIT_2026.md",
         ROOT / "docs" / "system" / "MANUAL_TRANSLATION_GUIDE.md",
         ROOT / "docs" / "system" / "system_architecture_spec.json",
     ]

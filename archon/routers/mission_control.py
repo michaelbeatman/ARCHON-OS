@@ -8,39 +8,39 @@ Mission Control Router — Mission-Control-Endpunkte (State, Capture, Move, Arti
 Extrahiert aus main.py. Nutzt Core-Module für alle Dependencies.
 """
 
-import asyncio
-import datetime
-import hashlib
-import itertools
-import os
-import time
-import uuid
-from typing import Any, Dict, List, Optional
+import asyncio  # noqa: E402
+import datetime  # noqa: E402
+import hashlib  # noqa: E402
+import itertools  # noqa: E402
+import os  # noqa: E402
+import time  # noqa: E402
+import uuid  # noqa: E402
+from typing import Any, Dict, List, Optional  # noqa: E402,F401
 
-from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException, Request  # noqa: E402
+from pydantic import BaseModel  # noqa: E402
 
 # Externe Dependencies (wie in main.py)
-import core_dispatcher
+import core_dispatcher  # noqa: E402
 
 # Core-Module (kein main.py Import!)
-from archon.core.mission_control import (
+from archon.core.mission_control import (  # noqa: E402
     _MC_CACHE_LOCK,
     _MC_STATE_CACHE,
     _load_mission_control_data,
-    _save_mission_control_data,
+    _save_mission_control_data,  # noqa: F401
     invalidate,
     update_mission_control_data,
 )
-from archon.core.profiles import api_get_hermes_profiles
-from archon.core.runtime import (
-    OBSIDIAN_VAULT_DIR,
-    WORKSPACE_DIR,
+from archon.core.profiles import api_get_hermes_profiles  # noqa: E402
+from archon.core.runtime import (  # noqa: E402
+    OBSIDIAN_VAULT_DIR,  # noqa: F401
+    WORKSPACE_DIR,  # noqa: F401
     add_ticker,
     broadcast_event,
     logger,
 )
-from backend.cancellation import cancel_scope, get_child_token, get_token, reset_scope
+from backend.cancellation import cancel_scope, get_child_token, get_token, reset_scope  # noqa: E402
 
 # --------------------------------------------------
 # Dependency-Injektion statt Kopie
@@ -70,6 +70,46 @@ def configure(**deps: Any) -> None:
 
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
+
+
+# --------------------------------------------------
+# P5: kausale Fehlerkette (read-only, keine Kanban-Schreibpfade)
+# --------------------------------------------------
+
+
+def build_trace_error_event(task_id: str, chain: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """SSE-Nutzlast aus einem lokalen Trace-Baum — ohne erfundene Korrelation."""
+    chains = chain.get("chains") or []
+    if not chains:
+        return None
+    return {
+        "type": "trace_error_chain",
+        "data": {
+            "task_id": str(task_id or ""),
+            "trace_id": str(chain.get("trace_id") or ""),
+            "chain": chains[0],
+            "complete": bool(chain.get("complete", False)),
+            "error_count": int(chain.get("error_count") or 0),
+            "notes": list(chain.get("notes") or []),
+        },
+    }
+
+
+@router.get("/api/mission-control/tasks/{task_id}/trace-chain")
+async def get_mission_control_trace_chain(task_id: str):
+    """Liefert die kausale Kette Root → Fehler inkl. Hop-Korrelation."""
+    from backend import trace_bridge
+
+    try:
+        chain = await asyncio.to_thread(trace_bridge.causal_error_chain, task_id)
+    except Exception as exc:
+        logger.warning("[MissionControl] Trace-Kette nicht lesbar: %s", exc)
+        return {
+            "status": "degraded", "task_id": task_id, "trace_id": "",
+            "chains": [], "error_count": 0, "complete": False,
+            "notes": [f"Trace-Kette nicht verfuegbar: {exc}"],
+        }
+    return {"status": "ok", "task_id": task_id, **chain}
 
 
 # --------------------------------------------------
@@ -441,6 +481,31 @@ async def move_mission_control_task(req: TaskMoveRequest):
     # ---------------- Phase 2: Seiteneffekte ohne Lock ----------------
     if plan.get("ticker"):
         add_ticker(*plan["ticker"])
+
+    # P5: Bei Fehlern/unverifizierten Abschlüssen die kausale Kette sichtbar
+    # machen, statt nur im Log zu stehen. Reine Lese-Operation + SSE-Push;
+    # keine Entscheidung, kein Kanban-Schreibpfad, keine Live-Tests.
+    if req.target_status == "failed" or plan.get("unverified_completion"):
+        try:
+            from backend import trace_bridge
+
+            chain = await asyncio.to_thread(trace_bridge.causal_error_chain, req.task_id)
+            event = build_trace_error_event(req.task_id, chain)
+            if event is not None:
+                broadcast_event(event["type"], event["data"])
+                add_ticker(
+                    "Trace-Kette",
+                    f"Task #{req.task_id}: {chain.get('error_count', 0)} Fehler-Span(s), "
+                    f"Korrelation {'vollstaendig' if chain.get('complete') else 'best-effort'}",
+                )
+            else:
+                add_ticker(
+                    "Trace-Kette",
+                    f"Task #{req.task_id}: kein lokaler Trace-Baum — keine Kette erfunden",
+                )
+        except Exception as exc:
+            logger.warning("[MissionControl] Trace-Kette nicht veröffentlicht: %s", exc)
+            add_ticker("Trace-Kette", f"Kette für #{req.task_id} nicht lesbar: {exc}")
 
     if plan.get("needs_sync_obsidian") and "sync_obsidian" in _DEPS:
         try:

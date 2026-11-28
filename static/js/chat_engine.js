@@ -140,6 +140,59 @@
       window.archonSSEBus = { ensure: ensure, url: EVENTS_URL };
     })();
 
+    // ===== P5: kausale Fehlerkette im Chat sichtbar machen ==================
+    // Best-Effort-Kennzeichnung ist Pflicht: externe Dienste liefern oft nur
+    // eine eigene ID (executionId/completionId) oder gar keine Korrelation.
+    // Es wird NIE eine Korrelation erfunden.
+    function traceChainSafe(value) {
+      return String(value == null ? "" : value)
+        .split("|").join(" ").split("]").join(" ")
+        .split(String.fromCharCode(10)).join(" ")
+        .split(String.fromCharCode(13)).join(" ").trim();
+    }
+    function formatTraceChainMarker(data) {
+      const d = data || {};
+      const chains = (Array.isArray(d.chains) && d.chains.length) ? d.chains
+        : (Array.isArray(d.chain) ? [d.chain] : []);
+      const meta = "[TRACE_ERROR_CHAIN | trace_id=" + (traceChainSafe(d.trace_id) || "unbekannt")
+        + " | chains=" + chains.length + " | complete=" + (d.complete === true ? "ja" : "nein") + "]";
+      const lines = [meta];
+      chains.forEach(function (chain) {
+        (chain || []).forEach(function (node, idx) {
+          const corr = node.correlation || {};
+          const status = String(corr.verification || "missing");
+          const kind = status === "verified" ? "verifiziert"
+            : status === "best_effort" ? "best-effort" : "keine Korrelation";
+          const arrow = new Array(Math.min(idx + 1, 6) + 1).join("↳ ");
+          lines.push(arrow + traceChainSafe(node.hop || node.span_type || "archon") + ": "
+            + traceChainSafe(node.name) + " · span=" + traceChainSafe(node.span_id)
+            + " ← parent=" + traceChainSafe(node.parent_span_id || "—")
+            + " · " + traceChainSafe(node.status || "ERROR") + " · Korrelation: " + kind
+            + (corr.correlation_id ? " (" + traceChainSafe(corr.source) + "=" + traceChainSafe(corr.correlation_id) + ")" : ""));
+          if (corr.detail) lines.push("  " + traceChainSafe(corr.detail));
+          if (node.status_message) lines.push("  Fehler: " + traceChainSafe(node.status_message));
+        });
+      });
+      (d.notes || []).forEach(function (note) { lines.push("  Hinweis: " + traceChainSafe(note)); });
+      if (!chains.length) lines.push("  Kein lokaler Trace-Baum gefunden — keine Kette erfunden.");
+      return lines.join(String.fromCharCode(10));
+    }
+    window.formatArchonTraceChain = formatTraceChainMarker;
+    window.showArchonTraceErrorChain = function (data) {
+      try {
+        return appendMasterChatMessageBubble(
+          "system", formatTraceChainMarker(data), Date.now() / 1000, "trace-chain"
+        );
+      } catch (e) {
+        console.warn("[TraceChain] Fehlerkarte nicht darstellbar:", e);
+        return null;
+      }
+    };
+    window.archonTraceErrorChain = {
+      format: formatTraceChainMarker,
+      show: window.showArchonTraceErrorChain
+    };
+
     // 1. Initialisierung
     let masterChatInitPromise = null;
     let masterChatSSEBound = false;
@@ -157,6 +210,12 @@
             // M67 (additiv): kompakter Host-State als System-Karte im Chat.
             if (msg && msg.type === "host_state" && typeof msg.marker === "string" && msg.marker) {
               appendMasterChatMessageBubble("system", msg.marker, Date.now() / 1000, "m67");
+            }
+            // P5: Fehlerkette aus dem Mission-Control-Move als System-Karte.
+            if (msg && msg.type === "trace_error_chain" && msg.data) {
+              if (typeof window.showArchonTraceErrorChain === "function") {
+                window.showArchonTraceErrorChain(msg.data);
+              }
             }
           } catch(err) {}
         });
@@ -1015,7 +1074,40 @@ async function initMasterChat() {
         // M67 (additiv): eigene Karte für Host-State-Marker. Die M99-Compaction-
         // Karte im else-if darunter bleibt unverändert.
         const hostStateMatch = safeContent.match(/^\[HOST_STATE_MARKER\s*\|\s*([^\]]+)\]\s*\n?([\s\S]*)$/);
-        if (hostStateMatch) {
+        const traceChainMatch = safeContent.startsWith("[TRACE_ERROR_CHAIN |")
+          && safeContent.indexOf("]") > 0
+          ? {
+              meta: safeContent.slice("[TRACE_ERROR_CHAIN |".length, safeContent.indexOf("]")),
+              body: safeContent.slice(safeContent.indexOf("]") + 1).trim()
+            }
+          : null;
+        if (traceChainMatch) {
+          const tcMeta = {};
+          traceChainMatch.meta.split("|").forEach(function (pair) {
+            const idx = pair.indexOf("=");
+            if (idx > 0) tcMeta[pair.slice(0, idx).trim()] = pair.slice(idx + 1).trim();
+          });
+          const complete = String(tcMeta.complete || "nein").trim().toLowerCase() === "ja";
+          bubbleWrap.className = "flex justify-center my-2";
+          bubbleWrap.innerHTML = `
+            <div class="w-full max-w-2xl bg-rose-500/10 border border-rose-500/30 rounded-xl px-4 py-2.5 text-xs text-[var(--foreground)] space-y-1 shadow-2xs" data-trace-error-chain="true">
+              <div class="flex flex-wrap items-center gap-1.5 font-mono font-bold text-[11px] text-rose-700 dark:text-rose-300">
+                <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+                <span>Kausale Fehlerkette</span>
+                <span class="px-2 py-0.5 rounded-full ${complete ? "bg-emerald-500/15" : "bg-amber-500/15"} text-[10px]">${complete ? "Korrelation vollständig" : "Best-Effort-Korrelation"}</span>
+              </div>
+              <div class="text-[10px] font-mono text-[var(--muted-foreground)]">trace_id: ${escapeHtml(traceChainSafe(tcMeta.trace_id))}</div>
+              <details class="text-left">
+                <summary class="cursor-pointer text-[10.5px] font-mono text-rose-700 dark:text-rose-300 hover:underline select-none">Kette anzeigen</summary>
+                <div class="mt-1.5 p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] whitespace-pre-wrap font-mono text-[10.5px] text-[var(--foreground)]">${escapeHtml(traceChainMatch.body)}</div>
+              </details>
+              <div class="pt-1 border-t border-rose-500/20 flex items-center justify-between text-[9px] font-mono text-[var(--muted-foreground)]">
+                <span>${dateFormatted}</span>
+                <span>${displayMsgId}</span>
+              </div>
+            </div>
+          `;
+        } else if (hostStateMatch) {
           const hsMeta = {};
           hostStateMatch[1].split("|").forEach(pair => {
             const idx = pair.indexOf("=");

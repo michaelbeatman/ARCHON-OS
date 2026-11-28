@@ -459,3 +459,92 @@ def inject_payload(payload: Optional[Mapping[str, Any]] = None) -> dict[str, Any
     if ts and "tracestate" not in out:
         out["tracestate"] = ts
     return out
+
+
+# ---------------------------------------------------------------------------
+# P5: Hop-Kette mit expliziter parent_span_id (Hermes/OmniRoute/n8n/PocketBase)
+# ---------------------------------------------------------------------------
+
+
+def _record_hop_span(exchange: Any, correlation: Any, failure: str) -> None:
+    """Persistiert EINEN Hop-Span mit der ID aus dem echten traceparent.
+
+    ``child_span(_record_hop=False)`` verhindert den doppelten Standard-Hop;
+    dieser Span traegt zusaetzlich die Korrelationsbewertung der Antwort.
+    """
+    try:
+        from backend.otel_tracer import tracer
+
+        attrs = {
+            "archon.hop": True,
+            "archon.hop_name": exchange.hop,
+            "archon.parent_span_id": exchange.parent_span_id,
+            "archon.sampled": bool(current_sampled()),
+            "archon.correlation_verification": correlation.verification,
+            "archon.correlation_source": correlation.source,
+            "archon.correlation_id": correlation.correlation_id,
+            "archon.correlation_detail": correlation.detail,
+            "tracestate": sanitize_tracestate(current_tracestate()),
+        }
+        tracer.record_span(
+            exchange.trace_id,
+            name=f"hop.{exchange.hop}",
+            span_type="hop",
+            parent_span_id=exchange.parent_span_id or None,
+            status="ERROR" if failure else "OK",
+            status_message=failure or None,
+            attributes=attrs,
+            _span_id=exchange.span_id,
+        )
+    except Exception as exc:
+        # Kein stiller Swallower: zaehlbar in get_tracing_status() und im Log.
+        note_local_trace_error("trace-hop-span", exc)
+
+
+@contextlib.contextmanager
+def trace_hop(
+    hop: str,
+    *,
+    headers: Optional[Mapping[str, str]] = None,
+    payload: Optional[Mapping[str, Any]] = None,
+    tracestate: Optional[str] = None,
+    sampled: Optional[bool] = None,
+    record: bool = True,
+) -> Iterator[Any]:
+    """Child-Span + hop-spezifische Header/Payload + Antwort-Einordnung.
+
+    Verwendung::
+
+        with trace_hop("n8n", payload=body) as exchange:
+            resp = http.post(url, headers=exchange.headers, json=exchange.payload)
+            exchange.response_headers = dict(resp.headers)
+            exchange.response_body = resp.json()
+
+    Die Span-Kette ist explizit: ``exchange.parent_span_id`` ist die ID des
+    Senders, ``exchange.span_id`` die neue Kind-ID aus dem traceparent. Beim
+    Verlassen wird genau diese Kante als Hop-Span persistiert. Ein Fehler
+    wird als ``status='ERROR'`` markiert und weitergeworfen.
+    """
+    from backend import trace_bridge as bridge
+
+    with child_span(tracestate=tracestate, sampled=sampled, _record_hop=False) as (
+        tid, sid, parent_sid
+    ):
+        exchange = bridge.build_outbound(
+            hop, tid, sid, parent_sid or "",
+            headers=headers,
+            payload=payload,
+            tracestate=str(current_tracestate() or ""),
+            sampled=bool(current_sampled()),
+        )
+        failure = ""
+        try:
+            yield exchange
+        except BaseException as exc:
+            failure = f"{type(exc).__name__}: {exc}"
+            raise
+        finally:
+            if record:
+                _record_hop_span(
+                    exchange, bridge.read_inbound(exchange), failure
+                )

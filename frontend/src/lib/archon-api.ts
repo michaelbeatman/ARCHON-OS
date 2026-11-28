@@ -132,6 +132,85 @@ export function getArchonTraceId(): string | null {
   return activeTraceId;
 }
 
+/** P5: Marker + Typen der kausalen Fehlerkette (API ↔ Chat-UI). */
+export const TRACE_ERROR_CHAIN_MARKER = 'TRACE_ERROR_CHAIN';
+
+export interface TraceChainCorrelation {
+  verification: 'verified' | 'best_effort' | 'missing' | string;
+  source: string;
+  correlation_id: string;
+  detail: string;
+}
+
+export interface TraceChainNode {
+  span_id: string;
+  parent_span_id: string;
+  name: string;
+  span_type: string;
+  status: string;
+  status_message: string;
+  hop: string;
+  correlation: TraceChainCorrelation;
+  is_error: boolean;
+  orphan_reason?: string;
+}
+
+export interface TraceErrorChain {
+  trace_id: string;
+  chains: TraceChainNode[][];
+  error_count: number;
+  complete: boolean;
+  notes: string[];
+}
+
+/** Accepts either the full API payload or the SSE `trace_error_chain` data. */
+type TraceChainPayload = Partial<TraceErrorChain> & { chain?: TraceChainNode[] };
+
+const safeMarkerValue = (value: unknown): string =>
+  String(value ?? '')
+    .split('|').join(' ')
+    .split(']').join(' ')
+    .split(String.fromCharCode(10)).join(' ')
+    .split(String.fromCharCode(13)).join(' ')
+    .trim();
+
+/**
+ * P5: rendert die Kette als Chat-System-Marker. `best_effort` wird explizit
+ * gekennzeichnet; eine fehlende Korrelation wird nie zu einer erfundenen ID.
+ */
+export function formatTraceChainForChat(payload: TraceChainPayload): string {
+  const chains = payload.chains?.length ? payload.chains : (payload.chain ? [payload.chain] : []);
+  const traceId = safeMarkerValue(payload.trace_id);
+  const complete = payload.complete === true;
+  const meta = `[${TRACE_ERROR_CHAIN_MARKER} | trace_id=${traceId || 'unbekannt'} | chains=${chains.length} | complete=${complete ? 'ja' : 'nein'}]`;
+  const lines: string[] = [meta];
+  for (const chain of chains) {
+    chain.forEach((node, index) => {
+      const corr = node.correlation || {
+        verification: 'missing', source: 'none', correlation_id: '', detail: '',
+      };
+      const kind = corr.verification === 'verified'
+        ? 'verifiziert'
+        : corr.verification === 'best_effort'
+          ? 'best-effort'
+          : 'keine Korrelation';
+      const parent = node.parent_span_id || '—';
+      const hop = safeMarkerValue(node.hop || node.span_type || 'archon');
+      const label = `${'↳ '.repeat(Math.min(index + 1, 6))}${hop}: ${safeMarkerValue(node.name)}`;
+      const status = safeMarkerValue(node.status || (node.is_error ? 'ERROR' : 'OK'));
+      const external = corr.correlation_id
+        ? ` (${safeMarkerValue(corr.source)}=${safeMarkerValue(corr.correlation_id)})`
+        : '';
+      lines.push(`${label} · span=${safeMarkerValue(node.span_id)} ← parent=${safeMarkerValue(parent)} · ${status} · Korrelation: ${kind}${external}`);
+      if (corr.detail) lines.push(`  ${safeMarkerValue(corr.detail)}`);
+      if (node.status_message) lines.push(`  Fehler: ${safeMarkerValue(node.status_message)}`);
+    });
+  }
+  for (const note of payload.notes || []) lines.push(`  Hinweis: ${safeMarkerValue(note)}`);
+  if (!chains.length) lines.push('  Kein lokaler Trace-Baum gefunden — keine Kette erfunden.');
+  return lines.join('\n');
+}
+
 /**
  * Zentraler Fetch-Wrapper: injiziert traceparent (+ tracestate, falls vorhanden),
  * ohne bereits gesetzte Header zu ueberschreiben. Ein vom Aufrufer mitgegebener
@@ -288,6 +367,13 @@ export const archonApi = {
       method: 'POST',
       body: JSON.stringify({ gate_approvals: gateApprovals }),
     }),
+
+  // P5: kausale Fehlerkette (nur lesend; keine Kanban-/Entscheidungs-Seitenwirkung)
+  getMissionControlTraceChain: (taskId: string, signal?: AbortSignal) =>
+    archonFetch<TraceErrorChain>(
+      `api/mission-control/tasks/${encodeURIComponent(taskId)}/trace-chain`,
+      withSignal(undefined, signal)
+    ),
 
   // DB Consolidation (28 -> 3)
   getDbConsolidationPlan: (signal?: AbortSignal) =>

@@ -106,7 +106,7 @@ _EXPECTED_INCLUDE_SEQUENCE = [
     ('/api/hermes/profiles', 'APIRoute'),
     ('/api/system/health', 'APIRoute'),
     ('/api/hermes/skills', 'APIRoute'),
-    ('/api/mission-control/state', 'APIRoute'),
+    ('/api/mission-control/tasks/{task_id}/trace-chain', 'APIRoute'),
     ('/api/onboarding/status', 'APIRoute'),
     ('/api/demo/status', 'APIRoute'),
     ('/mcp/messages', 'APIRoute'),

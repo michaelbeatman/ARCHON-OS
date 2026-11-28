@@ -22,17 +22,17 @@ _archon_exc_logger = logging.getLogger("otel_tracer")
 # D16/MED: Status der Log-Bruecke (Loki/Promtail) fuer get_tracing_status().
 _TRACE_LOG_FILTER_STATUS = {"installed": False, "error": ""}
 
-import contextvars
-import datetime
-import json
-import os
-import secrets
-import sqlite3
-import sys
-import threading
-import time
-import uuid
-from typing import Any, Dict, List, Optional, Tuple
+import contextvars  # noqa: E402
+import datetime  # noqa: E402
+import json  # noqa: E402
+import os  # noqa: E402
+import secrets  # noqa: E402
+import sqlite3  # noqa: E402
+import sys  # noqa: E402,F401
+import threading  # noqa: E402
+import time  # noqa: E402
+import uuid  # noqa: E402
+from typing import Any, Dict, List, Optional, Tuple  # noqa: E402
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -414,6 +414,17 @@ class OpenTelemetryTracer:
             trace_dict["orphans"] = orphans
             trace_dict["root_span_id"] = root_sid
             return trace_dict
+
+    def get_error_chain(self, trace_or_task_id: str) -> Dict[str, Any]:
+        """P5: kausale Fehlerkette (Root → Fehler) aus dem lokalen Trace-Baum.
+
+        Read-only: es werden keine Spans geschrieben und keine IDs erfunden.
+        Die Einordnung der Hop-Korrelation liegt in ``backend.trace_bridge``.
+        """
+        from backend.trace_bridge import causal_error_chain
+
+        tree = self.get_trace_tree(str(trace_or_task_id or ""))
+        return causal_error_chain(trace_or_task_id, tree=tree, tracer=self)
 
     def list_recent_traces(self, limit: int = 25) -> List[Dict[str, Any]]:
         """Listet die jüngsten Traces mit Zusammenfassungsmetriken auf."""

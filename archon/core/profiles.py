@@ -438,7 +438,7 @@ def _skill_index_snapshot() -> Dict[str, str]:
     if _SKILL_INDEX_SNAPSHOT and (now - _SKILL_INDEX_SNAPSHOT_TIME) < _SKILL_INDEX_SNAPSHOT_TTL:
         return _SKILL_INDEX_SNAPSHOT
     try:
-        from archon.routers.skills import build_skills_file_index
+        from archon.core.skill_index import build_skills_file_index
         _SKILL_INDEX_SNAPSHOT = dict(build_skills_file_index(force=True))
         _SKILL_INDEX_SNAPSHOT_TIME = now
     except Exception as exc:

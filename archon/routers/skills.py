@@ -23,6 +23,11 @@ from pydantic import BaseModel
 
 from archon.core.paths import OPT_DATA_DIR
 from archon.core.runtime import APP_ROOT, DATA_DIR, MEMORY_DIR, WORKSPACE_DIR, add_ticker, logger
+from archon.core.skill_index import (
+    _SKILL_INDEX_DISK_PATH,
+    build_skills_file_index,
+    get_all_skill_search_roots,
+)
 
 # --------------------------------------------------
 # Dependency-Injektion statt Kopie
@@ -42,31 +47,6 @@ import shutil
 
 from archon.routers._validated_body import PassthroughBody, as_payload
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
-
-
-def get_all_skill_search_roots():
-    return [
-        os.path.join(APP_ROOT, "antigravity_complete_skills_package"),
-        os.path.join(APP_ROOT, "templates", "skills"),
-        os.path.join(APP_ROOT, ".agents", "skills"),
-        os.path.join(APP_ROOT, "config", "skills"),
-        os.path.join(APP_ROOT, "paperclip", "skills"),
-        os.path.join(APP_ROOT, "paperclip", ".agents", "skills"),
-        os.path.join(APP_ROOT, "paperclip", "packages", "skills-catalog"),
-        os.path.join(APP_ROOT, "OpenMontage", ".agents", "skills"),
-        os.path.join(APP_ROOT, "OpenMontage", "skills"),
-        os.path.join(APP_ROOT, "agent_workspace", "obsidian_vault", "Skripte"),
-        os.path.join(OPT_DATA_DIR, "skills"),
-        os.path.expanduser("~/.hermes/skills"),
-        os.path.join(WORKSPACE_DIR, "data", "hermes_skills"),
-        os.path.join(WORKSPACE_DIR, "templates", "skills"),
-        os.path.join(WORKSPACE_DIR, ".agents", "skills"),
-        os.path.join(MEMORY_DIR, "hermes_skills"),
-        "/app/skills"
-    ]
-
-
-_SKILL_INDEX_DISK_PATH = os.path.join(DATA_DIR, "hermes_skills_index.json")
 
 
 _HERMES_SKILLS_CACHE_TTL = 300.0
@@ -108,7 +88,6 @@ def _serialized(lock: threading.Lock):
     return deco
 
 
-_SKILL_INDEX_LOCK = threading.Lock()
 _SKILLS_CACHE_LOCK = threading.Lock()
 
 GLOBAL_HERMES_SKILLS = [
@@ -148,69 +127,6 @@ GLOBAL_HERMES_SKILLS = [
     {"id": "skill-iso13485-prep", "name": "ISO 13485 & MDR Audit-Kit", "category": "Quality & Healthcare", "description": "Prüft Design Controls, CAPA und technische Dokumentation.", "tags": ["ISO13485", "MDR", "QMS"]},
     {"id": "skill-pubmed-fetch", "name": "PubMed & Clinical Evidence Fetcher", "category": "Quality & Healthcare", "description": "Extrahiert Evidenz, Studiendaten und Fachliteratur aus NCBI/PubMed.", "tags": ["PubMed", "Medical", "Evidence"]}
 ]
-
-
-_SKILL_FILE_INDEX: Dict[str, str] = {}
-
-
-_SKILL_FILE_INDEX_TIME: float = 0.0
-
-
-@_serialized(_SKILL_INDEX_LOCK)
-def build_skills_file_index(force: bool = False):
-    global _SKILL_FILE_INDEX, _SKILL_FILE_INDEX_TIME
-    now = time.time()
-    if not force and _SKILL_FILE_INDEX and (now - _SKILL_FILE_INDEX_TIME) < 300.0:
-        return _SKILL_FILE_INDEX
-    
-    if not force and not _SKILL_FILE_INDEX and os.path.exists(_SKILL_INDEX_DISK_PATH):
-        try:
-            with open(_SKILL_INDEX_DISK_PATH, "r", encoding="utf-8") as f:
-                _SKILL_FILE_INDEX = json.load(f)
-                _SKILL_FILE_INDEX_TIME = now
-                return _SKILL_FILE_INDEX
-        except (OSError, ValueError) as exc:
-            logger.debug(f"[Skills] Disk-Index Cache nicht lesbar, baue neu: {exc}")
-    
-    index = {}
-    search_dirs = get_all_skill_search_roots()
-    for s_dir in search_dirs:
-        if not os.path.exists(s_dir):
-            continue
-        try:
-            for root, dirs, files in os.walk(s_dir):
-                # PRUNING (10.10.2026): Ausschluesse VOR dem Betreten abschneiden
-                # (top-down-Walk). Vorher wurde z.B. der komplette .git-Baum
-                # traversiert und erst pro Knoten per continue verworfen -
-                # gemessen: 10.2s Walk ueber 1671 Verzeichnisse / 4 .git-Baeume.
-                dirs[:] = [d for d in dirs if d not in
-                           ("node_modules", ".git", "backups", "__pycache__", ".venv", "venv")
-                           and not d.endswith(".bak") and not d.startswith(".")]
-                if "node_modules" in root or ".git" in root or "backups" in root or root.endswith(".bak"):
-                    continue
-                if "SKILL.md" in files:
-                    folder_name = os.path.basename(root)
-                    skill_path = os.path.join(root, "SKILL.md")
-                    if folder_name not in index:
-                        index[folder_name] = skill_path
-                    if folder_name.startswith("skill-"):
-                        stripped = folder_name[6:]
-                        if stripped not in index:
-                            index[stripped] = skill_path
-                    else:
-                        prefixed = f"skill-{folder_name}"
-                        if prefixed not in index:
-                            index[prefixed] = skill_path
-        except Exception as e:
-            print(f"[Skills Indexer] Error walking {s_dir}: {e}")
-            
-    _SKILL_FILE_INDEX = index
-    _SKILL_FILE_INDEX_TIME = now
-    try:
-        _atomic_write_json(_SKILL_INDEX_DISK_PATH, index)
-    except OSError as exc:
-        logger.debug(f"[Skills] Disk-Index Cache konnte nicht geschrieben werden: {exc}")
-    return index
 
 
 def find_skill_file(skill_id: str) -> Optional[str]:

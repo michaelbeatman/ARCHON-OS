@@ -28,11 +28,16 @@ logger = logging.getLogger("archon.workflow_dag")
 
 from backend.dag_observability import _recovery_audit
 from backend.dag_persistence import (
-    _LeaseGuard, _claim_kernel_run, _connect, _kernel_for_run,
-    _ledger_tenant, _lease_heartbeat, recover_orphaned_runs,
+    ExecutorFn,
+    _claim_kernel_run,
+    _connect,
+    _kernel_for_run,
+    _lease_heartbeat,
+    _LeaseGuard,
+    _ledger_tenant,
+    recover_orphaned_runs,
 )
 from backend.dag_run import run_workflow_dag
-from backend.dag_persistence import ExecutorFn
 
 
 def get_workflow_run(

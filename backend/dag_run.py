@@ -26,28 +26,48 @@ from backend.trace_context import note_local_trace_error
 
 logger = logging.getLogger("archon.workflow_dag")
 
-from backend.dag_observability import (
-    _otel_end, _otel_root_span_id, _otel_span, _otel_start, _recovery_audit,
-)
-from backend.dag_persistence import (
-    _LeaseGuard, _claim_kernel_run, _dag_tenant_id, _finalize_run_sync,
-    _kernel_for_run, _lease_heartbeat, _load_run_gate_state_sync,
-    _persist_node_states_cancelled_sync, _persist_node_state_sync,
-    _persist_run_cancelled_sync, _persist_run_status_sync,
-    ExecutorFn, FAILURE_NODE_STATES, SUCCESS_NODE_STATES,
-    TERMINAL_NODE_STATES, _suspend_run_at_gate, recover_orphaned_runs,
-)
-from backend.dag_validation import (
-    MAX_REPLAN_COUNT, _all_dependencies_for_node, _edge_condition_matches,
-    _extract_edge_map, _shape_upstream_output, compute_node_fingerprint,
-    validate_dag_def,
-)
 from backend.dag_execution import (
-    _estimate_dag_node_cost_eur, _exec_with_retry_and_timeout,
-    _register_hitl_gate_decision, _update_kanban_task_status,
+    _estimate_dag_node_cost_eur,
+    _exec_with_retry_and_timeout,
+    _register_hitl_gate_decision,
+    _update_kanban_task_status,
     default_agent_node_executor,
 )
-
+from backend.dag_observability import (
+    _otel_end,
+    _otel_root_span_id,
+    _otel_span,
+    _otel_start,
+    _recovery_audit,
+)
+from backend.dag_persistence import (
+    FAILURE_NODE_STATES,
+    SUCCESS_NODE_STATES,
+    TERMINAL_NODE_STATES,
+    ExecutorFn,
+    _claim_kernel_run,
+    _dag_tenant_id,
+    _finalize_run_sync,
+    _kernel_for_run,
+    _lease_heartbeat,
+    _LeaseGuard,
+    _load_run_gate_state_sync,
+    _persist_node_state_sync,
+    _persist_node_states_cancelled_sync,
+    _persist_run_cancelled_sync,
+    _persist_run_status_sync,
+    _suspend_run_at_gate,
+    recover_orphaned_runs,
+)
+from backend.dag_validation import (
+    MAX_REPLAN_COUNT,
+    _all_dependencies_for_node,
+    _edge_condition_matches,
+    _extract_edge_map,
+    _shape_upstream_output,
+    compute_node_fingerprint,
+    validate_dag_def,
+)
 
 # Per-run_id-Locks: verhindert doppelte/parallele Ausfuehrung desselben Runs.
 # Erzeugung neuer Locks geschuetzt ueber threading.Lock (Sync-Kontext, async-sicher).

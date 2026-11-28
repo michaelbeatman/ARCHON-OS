@@ -28,7 +28,6 @@ logger = logging.getLogger("archon.workflow_dag")
 
 from backend.dag_observability import _recovery_audit
 
-
 # D02/MED (Re-Audit): der Lease-Heartbeat lief alle 60 s, die Spezifikation
 # fordert 30 s. TTL bleibt 300 s (>= 3x Intervall).
 HEARTBEAT_INTERVAL_SEC = 30

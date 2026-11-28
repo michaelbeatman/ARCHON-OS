@@ -28,9 +28,13 @@ logger = logging.getLogger("archon.workflow_dag")
 
 from backend.dag_observability import _recovery_audit
 from backend.dag_persistence import (
-    _connect, _ledger_tenant, _idem_claim_sync, _idem_io, _idem_record_sync,
+    ExecutorFn,
+    _connect,
+    _idem_claim_sync,
+    _idem_io,
+    _idem_record_sync,
+    _ledger_tenant,
 )
-from backend.dag_persistence import ExecutorFn
 
 
 def _update_kanban_task_status(

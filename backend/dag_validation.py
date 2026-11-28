@@ -29,7 +29,6 @@ logger = logging.getLogger("archon.workflow_dag")
 from backend.dag_observability import _recovery_audit
 from backend.dag_persistence import _connect, _ledger_tenant
 
-
 # M110: harter Deckel für Replans — ein Agent darf nicht unbegrenzt neu
 # planen und damit Budget/Deadline endlos umgehen.
 MAX_REPLAN_COUNT = 2

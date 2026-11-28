@@ -942,19 +942,23 @@ def load_persona_sources(lang: str = "de") -> Dict[str, Dict[str, Any]]:
 
 
 def _supervisor_from_org_chart(agent_id: str) -> str:
-    """H-4: Supervisor-ID aus config/org_hierarchy.json (links: from -> to)."""
+    """H-4: Supervisor aus config/org_hierarchy.json; Node ist autoritativ.
+
+    Die Links beschreiben die Delegationsrichtung (default -> telegram_bot ->
+    CEO -> Teams), nicht die Berichterstattung der SOULs. Deshalb zuerst die
+    explizite supervisor_id des Knotens lesen und Links nur als Fallback.
+    """
     fallback = "executive_decision_architect"
     try:
         path = os.path.join(APP_ROOT, "config", "org_hierarchy.json")
         with open(path, "r", encoding="utf-8") as fh:
             data = json.load(fh)
-        for link in data.get("links", []):
-            if str(link.get("to")) == agent_id:
-                return str(link.get("from") or fallback)
-        # Kein Link: Team-Lead aus der eigenen Node, wenn vorhanden.
         for node in data.get("nodes", []):
             if str(node.get("id")) == agent_id and node.get("supervisor_id"):
                 return str(node["supervisor_id"])
+        for link in data.get("links", []):
+            if str(link.get("to")) == agent_id:
+                return str(link.get("from") or fallback)
     except Exception:
         pass
     return fallback

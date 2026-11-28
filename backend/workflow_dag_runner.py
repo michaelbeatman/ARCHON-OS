@@ -121,7 +121,6 @@ from backend.dag_validation import (
     request_dag_replan,
     validate_dag_def,
 )
-from backend.trace_context import note_local_trace_error
 
 __all__ = [
     "_RUN_ROOT_SPANS",

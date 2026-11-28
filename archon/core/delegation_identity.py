@@ -45,7 +45,7 @@ def _load_org_hierarchy_map():
             }
             links = {
                 (str(l.get("from") or ""), str(l.get("to") or ""))
-                for l in (data.get("links") or [])
+                for l in (data.get("links") or [])  # noqa: E741
                 if isinstance(l, dict) and l.get("from") and l.get("to")
             }
             _ORG_HIERARCHY_CACHE.update(

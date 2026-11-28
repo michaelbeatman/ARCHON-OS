@@ -7,13 +7,9 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
-import datetime
-import hashlib
 import json
 import logging
 import os
-import random
-import re
 import secrets
 import sqlite3
 import threading
@@ -22,11 +18,10 @@ from contextlib import contextmanager
 from typing import Any, Awaitable, Callable, Dict, Iterator, List, Optional, Tuple
 
 from backend.db_paths import DB_BUSY_TIMEOUT_MS, DB_BUSY_TIMEOUT_S
-from backend.trace_context import note_local_trace_error
 
 logger = logging.getLogger("archon.workflow_dag")
 
-from backend.dag_observability import _recovery_audit
+from backend.dag_observability import _recovery_audit  # noqa: E402
 
 # D02/MED (Re-Audit): der Lease-Heartbeat lief alle 60 s, die Spezifikation
 # fordert 30 s. TTL bleibt 300 s (>= 3x Intervall).

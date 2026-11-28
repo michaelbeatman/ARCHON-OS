@@ -6,41 +6,32 @@ Exakt aus workflow_dag_runner.py extrahiert; keine Verhaltensaenderung.
 from __future__ import annotations
 
 import asyncio
-import contextvars
-import datetime
 import hashlib
 import json
 import logging
 import os
-import random
-import re
 import secrets
-import sqlite3
 import threading
 import time
-from contextlib import contextmanager
-from typing import Any, Awaitable, Callable, Dict, Iterator, List, Optional, Tuple
-
-from backend.db_paths import DB_BUSY_TIMEOUT_MS, DB_BUSY_TIMEOUT_S
-from backend.trace_context import note_local_trace_error
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger("archon.workflow_dag")
 
-from backend.dag_execution import (
+from backend.dag_execution import (  # noqa: E402
     _estimate_dag_node_cost_eur,
     _exec_with_retry_and_timeout,
     _register_hitl_gate_decision,
     _update_kanban_task_status,
     default_agent_node_executor,
 )
-from backend.dag_observability import (
+from backend.dag_observability import (  # noqa: E402
     _otel_end,
     _otel_root_span_id,
     _otel_span,
     _otel_start,
     _recovery_audit,
 )
-from backend.dag_persistence import (
+from backend.dag_persistence import (  # noqa: E402
     FAILURE_NODE_STATES,
     SUCCESS_NODE_STATES,
     TERMINAL_NODE_STATES,
@@ -57,9 +48,8 @@ from backend.dag_persistence import (
     _persist_run_cancelled_sync,
     _persist_run_status_sync,
     _suspend_run_at_gate,
-    recover_orphaned_runs,
 )
-from backend.dag_validation import (
+from backend.dag_validation import (  # noqa: E402
     MAX_REPLAN_COUNT,
     _all_dependencies_for_node,
     _edge_condition_matches,

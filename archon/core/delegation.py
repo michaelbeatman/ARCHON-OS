@@ -9,10 +9,7 @@ Extrahiert aus main.py zur Modularisierung.
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import datetime
-import hashlib
-import hmac
 import html as _html
 import json
 import os
@@ -21,13 +18,11 @@ import secrets
 import shutil
 import sqlite3
 import sys
-import threading
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from archon.core.constants import DELEGATION_PROTOCOL_PROMPT
 from backend.handoff_desk import mark_truncated
 
 
@@ -1640,7 +1635,7 @@ from archon.core.delegation_lifecycle import (  # noqa: E402
     _poll_kanban_row,
     _write_cancelled_event_sync,
 )
-from archon.core.delegation_lifecycle import (
+from archon.core.delegation_lifecycle import (  # noqa: E402
     resume_pending_delegation_watchers as _resume_pending_delegation_watchers_impl,
 )
 from archon.core.delegation_parsing import (  # noqa: E402
@@ -1673,6 +1668,81 @@ from archon.core.delegation_trajectory import (  # noqa: E402
     delegation_chain_metrics,
     payload_root,
 )
+
+__all__ = [
+    "_resume_trace_context",
+    "_server_budget_allocation",
+    "_server_budget_remaining_tokens",
+    "_server_delegation_trace_context",
+    "_server_delegation_tracestate",
+    "_server_taint_status",
+    "_server_tenant_id",
+    "_server_trajectory_id_from_payload",
+    "canonicalize_delegation_payload",
+    "resolve_server_delegation_context",
+    "_delegation_dict",
+    "_delegation_hmac_key",
+    "_delegation_signed_bytes",
+    "is_signed_delegation_payload",
+    "load_verified_delegation_payload",
+    "sign_delegation_payload",
+    "verify_delegation_payload",
+    "_ORG_HIERARCHY_CACHE",
+    "_SOUL_TIER_FILES",
+    "_SOUL_TIER_MARKER",
+    "_SOUL_TIER_MAX_CHARS",
+    "DELEGATION_ALIAS_MAP",
+    "_apex_ids",
+    "_build_kader_roster_summary",
+    "_canonical_aliases",
+    "_canonical_soul_sha256_for_dispatch",
+    "_check_delegation_permission",
+    "_load_org_hierarchy_map",
+    "_org_authority_edge",
+    "_resolve_target_agent_id",
+    "_soul_artifact_sha256_for_dispatch",
+    "active_soul_tier_text",
+    "build_dispatch_soul_context",
+    "build_isolation_header_with_negative_scope",
+    "canonical_agent_id",
+    "format_soul_tier_block",
+    "resolve_effective_soul_mode",
+    "resolve_isolated_scope_with_role_limits",
+    "soul_tier_already_injected",
+    "soul_tier_max_chars",
+    "_enqueue_delegation_failure",
+    "_mark_delegation_blocked",
+    "_mark_delegation_task_timed_out",
+    "_poll_kanban_row",
+    "_write_cancelled_event_sync",
+    "_resume_pending_delegation_watchers_impl",
+    "DelegationIssueList",
+    "_get_delegation_prompt_for",
+    "_parse_delegation_blocks",
+    "_CHAIN_LOCK",
+    "_CHAIN_TASK_BY_TRAJECTORY",
+    "_DELEGATION_CHAIN_BY_SESSION",
+    "_MAX_DELEGATION_DEPTH",
+    "_MAX_TRACKED_CHAINS",
+    "_SESSION_TRAJECTORY",
+    "_SSOT_MAX_DELEGATION_DEPTH",
+    "_TRAJECTORY_ACTIVE",
+    "MAX_DELEGATIONS_PER_RESPONSE",
+    "DelegationReceipt",
+    "_block_receipt",
+    "_check_delegation_eval_gate",
+    "_delegation_depth_cap",
+    "_delegation_eval_gate_config",
+    "_finalize_trajectory",
+    "_get_chain",
+    "_put_chain",
+    "_resolve_handoff_criteria",
+    "_resolve_trajectory_id",
+    "_trajectory_for_task",
+    "_typed_a2a_feedback",
+    "delegation_chain_metrics",
+    "payload_root",
+]
 
 
 async def resume_pending_delegation_watchers() -> int:  # noqa: E402

@@ -5,29 +5,18 @@ Exakt aus workflow_dag_runner.py extrahiert; keine Verhaltensaenderung.
 
 from __future__ import annotations
 
-import asyncio
-import contextvars
 import datetime
 import hashlib
 import json
 import logging
-import os
-import random
 import re
-import secrets
-import sqlite3
-import threading
 import time
-from contextlib import contextmanager
-from typing import Any, Awaitable, Callable, Dict, Iterator, List, Optional, Tuple
-
-from backend.db_paths import DB_BUSY_TIMEOUT_MS, DB_BUSY_TIMEOUT_S
-from backend.trace_context import note_local_trace_error
+from typing import Any, Awaitable, Callable, Dict, List, Optional
 
 logger = logging.getLogger("archon.workflow_dag")
 
-from backend.dag_observability import _recovery_audit
-from backend.dag_persistence import _connect, _ledger_tenant
+from backend.dag_observability import _recovery_audit  # noqa: E402
+from backend.dag_persistence import _connect, _ledger_tenant  # noqa: E402
 
 # M110: harter Deckel für Replans — ein Agent darf nicht unbegrenzt neu
 # planen und damit Budget/Deadline endlos umgehen.

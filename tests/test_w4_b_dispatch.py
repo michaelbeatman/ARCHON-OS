@@ -246,20 +246,24 @@ def test_d08_m8_dispatch_context_consumes_resolved_tier_exactly_once(
 def test_d08_m8_tier_dependent_chars_and_no_double_injection(
     monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import archon.core.delegation as delegation
+    import archon.core.delegation_identity as delegation_identity
     import core_dispatcher as dispatcher
 
     agent = "legal_counsel"
     _install_inventory(monkeypatch, agent, _soul_pin(agent))
     _install_context_stubs(monkeypatch)
 
+    # P4: resolve_effective_soul_mode wurde in delegation_identity verlagert;
+    # der Patch muss am autoritativen Modul sitzen, nicht an der Fassade.
     monkeypatch.setattr(
-        delegation, "resolve_effective_soul_mode", lambda _aid, _mode="": "compact"
+        delegation_identity, "resolve_effective_soul_mode",
+        lambda _aid, _mode="": "compact",
     )
     compact_ctx = dispatcher._build_dispatch_context_sync("", agent, "t-c", "SYS", "")
 
     monkeypatch.setattr(
-        delegation, "resolve_effective_soul_mode", lambda _aid, _mode="": "full"
+        delegation_identity, "resolve_effective_soul_mode",
+        lambda _aid, _mode="": "full",
     )
     full_ctx = dispatcher._build_dispatch_context_sync("", agent, "t-f", "SYS", "")
 

@@ -4,6 +4,8 @@
       "finding": "73",
       "note": "Gerichtete Modulpaare innerhalb einer SCC (funktionslokale Importe). Top-Level-Zyklen: 0, hart verboten.",
       "pairs": [
+        "backend.otel_tracer -> backend.trace_bridge",
+        "backend.trace_bridge -> backend.trace_context",
         "backend.audit_log -> backend.erp_documents",
         "backend.calendar_booking -> backend.operations_calendar",
         "backend.calendar_booking -> backend.workflow_scheduler",

@@ -281,10 +281,13 @@ def test_trace_error_event_marks_missing_correlation():
             "verification": "missing", "source": "none", "detail": "keine Korrelation",
         }}]],
     })
+    assert event is not None
     assert event["type"] == "trace_error_chain"
-    assert event["data"]["task_id"] == "task-1"
-    assert event["data"]["complete"] is False
-    assert event["data"]["chain"][0]["correlation"]["verification"] == "missing"
+    data = event["data"]
+    assert data is not None
+    assert data["task_id"] == "task-1"
+    assert data["complete"] is False
+    assert data["chain"][0]["correlation"]["verification"] == "missing"
 
 
 def test_frontend_wiring_contract():

@@ -1,3 +1,1863 @@
 {
-  "tasks": {}
+  "tasks": {
+    "t-457686": {
+      "decision": {
+        "typ": "workflow_hitl_gate",
+        "ref_id": "run-1:approval",
+        "titel": "Workflow-Freigabe: approval (run-1)",
+        "kurzfassung": "Workflow 'wf-release' (Run `run-1`) wartet am Knoten `approval` auf Freigabe.\n\nVorlauf-Ergebnisse:\n{\"fan\": {\"status\": \"success\", \"quorum_met\": true, \"ok_count\": 2, \"results\": [{\"status\": \"success\", \"val\": \"ok-a\"}, {\"status\": \"success\", \"val\": \"ok-b\"}]}}",
+        "dossier": "",
+        "status": "freigegeben",
+        "kanal": "telegram+kanban",
+        "erstellt": "2026-11-23T15:25:44.458875",
+        "entschieden_von": "mc-startseite",
+        "entschieden_am": "2026-11-24T06:34:13.419924"
+      }
+    },
+    "t-2dac976e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-c7f667",
+      "workflow_node_id": "n1"
+    },
+    "t-98a51cd6": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-c7f667",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-2dac976e"
+      ]
+    },
+    "t-dc6fdb": {
+      "decision": {
+        "typ": "workflow_hitl_gate",
+        "ref_id": "e2etest:g1",
+        "titel": "Workflow-Freigabe: Freigabe (e2etest)",
+        "kurzfassung": "Workflow 'tpl-e2e' (Run `e2etest`) wartet am Knoten `g1` auf Freigabe.\n\nVorlauf-Ergebnisse:\n{\"n3\": {\"status\": \"success\", \"content\": \"done:n3\"}}",
+        "dossier": "",
+        "status": "freigegeben",
+        "kanal": "telegram+kanban",
+        "erstellt": "2026-11-23T15:26:30.195871",
+        "entschieden_von": "mc-startseite",
+        "entschieden_am": "2026-11-23T18:28:59.175517"
+      }
+    },
+    "t-c7433622": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-b11706",
+      "workflow_node_id": "n1"
+    },
+    "t-53741cc9": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-b11706",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-c7433622"
+      ]
+    },
+    "t-49e98ebe": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-dcfe99",
+      "workflow_node_id": "n1"
+    },
+    "t-e35e446e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-dcfe99",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-49e98ebe"
+      ]
+    },
+    "t-44d2a303": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-73446a",
+      "workflow_node_id": "n1"
+    },
+    "t-3a95c41d": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-73446a",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-44d2a303"
+      ]
+    },
+    "t-994b9748": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-73fa3e",
+      "workflow_node_id": "n1"
+    },
+    "t-c2e89fac": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-73fa3e",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-994b9748"
+      ]
+    },
+    "t-faba90e5": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-294ef0",
+      "workflow_node_id": "n1"
+    },
+    "t-d48f0fb7": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-294ef0",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-faba90e5"
+      ]
+    },
+    "t-3ace7072": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-c7fdaf",
+      "workflow_node_id": "n1"
+    },
+    "t-49e2624c": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-c7fdaf",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-3ace7072"
+      ]
+    },
+    "t-2fc4c9f5": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-9349cd",
+      "workflow_node_id": "n1"
+    },
+    "t-46391700": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-9349cd",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-2fc4c9f5"
+      ]
+    },
+    "t-d8b67ce0": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-8bdfc4",
+      "workflow_node_id": "n1"
+    },
+    "t-ef23ca61": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-8bdfc4",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-d8b67ce0"
+      ]
+    },
+    "t-81be69cd": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-e04fa9",
+      "workflow_node_id": "n1"
+    },
+    "t-72e78020": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-e04fa9",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-81be69cd"
+      ]
+    },
+    "t-9f5572da": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-0a9add",
+      "workflow_node_id": "n1"
+    },
+    "t-38ca82b6": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-0a9add",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-9f5572da"
+      ]
+    },
+    "t-0dc7086e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-fbbf33",
+      "workflow_node_id": "n1"
+    },
+    "t-9fe0c47c": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-fbbf33",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-0dc7086e"
+      ]
+    },
+    "t-984ccbe0": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-db1e34",
+      "workflow_node_id": "n1"
+    },
+    "t-85678c77": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-db1e34",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-984ccbe0"
+      ]
+    },
+    "t-62ff3903": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-64560d",
+      "workflow_node_id": "n1"
+    },
+    "t-92a57210": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-64560d",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-62ff3903"
+      ]
+    },
+    "t-b2f36225": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-e8cd84",
+      "workflow_node_id": "n1"
+    },
+    "t-5cbc469e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-e8cd84",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-b2f36225"
+      ]
+    },
+    "t-971285d5": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-87e0f8",
+      "workflow_node_id": "n1"
+    },
+    "t-650a7c94": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-87e0f8",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-971285d5"
+      ]
+    },
+    "t-15e30546": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-279d1c",
+      "workflow_node_id": "n1"
+    },
+    "t-7bed2b48": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-279d1c",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-15e30546"
+      ]
+    },
+    "t-78d864f5": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-f7d58d",
+      "workflow_node_id": "n1"
+    },
+    "t-4e0887ec": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-f7d58d",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-78d864f5"
+      ]
+    },
+    "t-7e220806": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-b5d52c",
+      "workflow_node_id": "n1"
+    },
+    "t-4473460c": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-b5d52c",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-7e220806"
+      ]
+    },
+    "t-fea4e4e6": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-72b9de",
+      "workflow_node_id": "n1"
+    },
+    "t-c6bbfc80": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-72b9de",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-fea4e4e6"
+      ]
+    },
+    "t-fb5ff384": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-cfdeba",
+      "workflow_node_id": "n1"
+    },
+    "t-64ee123e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-cfdeba",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-fb5ff384"
+      ]
+    },
+    "t-b5d01fee": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-16493b",
+      "workflow_node_id": "n1"
+    },
+    "t-046b0ce4": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-16493b",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-b5d01fee"
+      ]
+    },
+    "t-71ed7339": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-706524",
+      "workflow_node_id": "n1"
+    },
+    "t-98747e90": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-706524",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-71ed7339"
+      ]
+    },
+    "t-4d346093": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-b7df4b",
+      "workflow_node_id": "n1"
+    },
+    "t-b644308b": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-b7df4b",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-4d346093"
+      ]
+    },
+    "t-8342c0a1": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-ad427e",
+      "workflow_node_id": "n1"
+    },
+    "t-36c61f9b": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-ad427e",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-8342c0a1"
+      ]
+    },
+    "t-b0dd0faf": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-665da8",
+      "workflow_node_id": "n1"
+    },
+    "t-3be4c319": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-665da8",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-b0dd0faf"
+      ]
+    },
+    "t-446c2bd3": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-a71314",
+      "workflow_node_id": "n1"
+    },
+    "t-44964a35": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-a71314",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-446c2bd3"
+      ]
+    },
+    "t-248721a2": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-c6af1d",
+      "workflow_node_id": "n1"
+    },
+    "t-1ce0b775": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-c6af1d",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-248721a2"
+      ]
+    },
+    "t-50c8a6f7": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-821a81",
+      "workflow_node_id": "n1"
+    },
+    "t-20e57991": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-821a81",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-50c8a6f7"
+      ]
+    },
+    "t-ef45100c": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-c673a3",
+      "workflow_node_id": "n1"
+    },
+    "t-ff686bd5": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-c673a3",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-ef45100c"
+      ]
+    },
+    "t-5264e6b0": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-ffe2d3",
+      "workflow_node_id": "n1"
+    },
+    "t-3f959b84": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-ffe2d3",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-5264e6b0"
+      ]
+    },
+    "t-24f2ccbe": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-9e87cb",
+      "workflow_node_id": "n1"
+    },
+    "t-5cb5a2e6": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-9e87cb",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-24f2ccbe"
+      ]
+    },
+    "t-c6da2c91": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-57949b",
+      "workflow_node_id": "n1"
+    },
+    "t-db2a5d51": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-57949b",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-c6da2c91"
+      ]
+    },
+    "t-240a65c7": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-d632a2",
+      "workflow_node_id": "n1"
+    },
+    "t-e2182249": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-d632a2",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-240a65c7"
+      ]
+    },
+    "t-6c8a2ccc": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-a33fc0",
+      "workflow_node_id": "n1"
+    },
+    "t-fd9fe027": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-a33fc0",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-6c8a2ccc"
+      ]
+    },
+    "t-ff6b0a8c": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-7bb54a",
+      "workflow_node_id": "n1"
+    },
+    "t-27ca857a": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-7bb54a",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-ff6b0a8c"
+      ]
+    },
+    "t-db1b04e1": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-71633b",
+      "workflow_node_id": "n1"
+    },
+    "t-f7629c1a": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-71633b",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-db1b04e1"
+      ]
+    },
+    "t-628b2994": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-01d33e",
+      "workflow_node_id": "n1"
+    },
+    "t-d57d5109": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-01d33e",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-628b2994"
+      ]
+    },
+    "t-a1026ed2": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-bffc06",
+      "workflow_node_id": "n1"
+    },
+    "t-9d6f2e1e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-bffc06",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-a1026ed2"
+      ]
+    },
+    "t-7bca2f0c": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-12006e",
+      "workflow_node_id": "n1"
+    },
+    "t-946455f7": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-12006e",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-7bca2f0c"
+      ]
+    },
+    "t-4f0ecb7f": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-e6f259",
+      "workflow_node_id": "n1"
+    },
+    "t-5494e58b": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-e6f259",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-4f0ecb7f"
+      ]
+    },
+    "t-50d7f49e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-1d4823",
+      "workflow_node_id": "n1"
+    },
+    "t-da7aff1e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-1d4823",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-50d7f49e"
+      ]
+    },
+    "t-84048894": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-97a87e",
+      "workflow_node_id": "n1"
+    },
+    "t-982e4e86": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-97a87e",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-84048894"
+      ]
+    },
+    "t-65885b3b": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-2183fe",
+      "workflow_node_id": "n1"
+    },
+    "t-d02bf085": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-2183fe",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-65885b3b"
+      ]
+    },
+    "t-9d8aecba": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-8ee446",
+      "workflow_node_id": "n1"
+    },
+    "t-2c0379c0": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-8ee446",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-9d8aecba"
+      ]
+    },
+    "t-598b9d05": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-2c5467",
+      "workflow_node_id": "n1"
+    },
+    "t-4c5108b1": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-2c5467",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-598b9d05"
+      ]
+    },
+    "t-36b7ab27": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-551bf2",
+      "workflow_node_id": "n1"
+    },
+    "t-add465ee": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-551bf2",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-36b7ab27"
+      ]
+    },
+    "t-92ff1475": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-3afe28",
+      "workflow_node_id": "n1"
+    },
+    "t-a9c10d62": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-3afe28",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-92ff1475"
+      ]
+    },
+    "t-472c7cff": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-5801e7",
+      "workflow_node_id": "n1"
+    },
+    "t-3a28531f": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-5801e7",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-472c7cff"
+      ]
+    },
+    "t-6b687428": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-f3e536",
+      "workflow_node_id": "n1"
+    },
+    "t-aa73d7f8": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-f3e536",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-6b687428"
+      ]
+    },
+    "t-809f5e43": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-cf86bb",
+      "workflow_node_id": "n1"
+    },
+    "t-8e0ec344": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-cf86bb",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-809f5e43"
+      ]
+    },
+    "t-6c929f54": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-dd9181",
+      "workflow_node_id": "n1"
+    },
+    "t-74bb77f8": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-dd9181",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-6c929f54"
+      ]
+    },
+    "t-8af89e8a": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-791e56",
+      "workflow_node_id": "n1"
+    },
+    "t-a34a2a9d": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-791e56",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-8af89e8a"
+      ]
+    },
+    "t-bf076b57": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-081bbd",
+      "workflow_node_id": "n1"
+    },
+    "t-1167dc7d": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-081bbd",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-bf076b57"
+      ]
+    },
+    "t-3c8f7a05": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-c2ef87",
+      "workflow_node_id": "n1"
+    },
+    "t-87913360": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-c2ef87",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-3c8f7a05"
+      ]
+    },
+    "t-aad443ad": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-13fb31",
+      "workflow_node_id": "n1"
+    },
+    "t-1a95c579": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-13fb31",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-aad443ad"
+      ]
+    },
+    "t-5f9034b0": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-98fa89",
+      "workflow_node_id": "n1"
+    },
+    "t-9579f039": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-98fa89",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-5f9034b0"
+      ]
+    },
+    "t-5f52faf0": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-3c082c",
+      "workflow_node_id": "n1"
+    },
+    "t-25c6ee3e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-3c082c",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-5f52faf0"
+      ]
+    },
+    "t-6dba57d4": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-34174d",
+      "workflow_node_id": "n1"
+    },
+    "t-6cf46e45": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-34174d",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-6dba57d4"
+      ]
+    },
+    "t-1ca94fc9": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-6bc62d",
+      "workflow_node_id": "n1"
+    },
+    "t-678ed122": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-6bc62d",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-1ca94fc9"
+      ]
+    },
+    "t-51739f0a": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-758b87",
+      "workflow_node_id": "n1"
+    },
+    "t-f7e762b4": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-758b87",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-51739f0a"
+      ]
+    },
+    "t-e06b3c99": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-290e93",
+      "workflow_node_id": "n1"
+    },
+    "t-dcc8ac9e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-290e93",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-e06b3c99"
+      ]
+    },
+    "t-8552c0b0": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-8209cf",
+      "workflow_node_id": "n1"
+    },
+    "t-9637461d": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-8209cf",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-8552c0b0"
+      ]
+    },
+    "t-2bc7327a": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-731870",
+      "workflow_node_id": "n1"
+    },
+    "t-5c837b02": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-731870",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-2bc7327a"
+      ]
+    },
+    "t-f4bf98ee": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-f6c509",
+      "workflow_node_id": "n1"
+    },
+    "t-b3b42120": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-f6c509",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-f4bf98ee"
+      ]
+    },
+    "t-e2866ae3": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-133412",
+      "workflow_node_id": "n1"
+    },
+    "t-b5d32f45": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-133412",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-e2866ae3"
+      ]
+    },
+    "t-7bde33fd": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-9c15c3",
+      "workflow_node_id": "n1"
+    },
+    "t-2a181c04": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-9c15c3",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-7bde33fd"
+      ]
+    },
+    "t-0e7b9e71": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-de6c1a",
+      "workflow_node_id": "n1"
+    },
+    "t-2e424fd6": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-de6c1a",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-0e7b9e71"
+      ]
+    },
+    "t-79ce761f": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-743f0a",
+      "workflow_node_id": "n1"
+    },
+    "t-ca65d258": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-743f0a",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-79ce761f"
+      ]
+    },
+    "t-ce85c622": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-190471",
+      "workflow_node_id": "n1"
+    },
+    "t-c93f60b9": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-190471",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-ce85c622"
+      ]
+    },
+    "t-16fd3c4b": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-b4c3d4",
+      "workflow_node_id": "n1"
+    },
+    "t-269c9776": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-b4c3d4",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-16fd3c4b"
+      ]
+    },
+    "t-4573a4d1": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-b9bb8c",
+      "workflow_node_id": "n1"
+    },
+    "t-252aeb0c": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-b9bb8c",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-4573a4d1"
+      ]
+    },
+    "t-36442590": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-f26822",
+      "workflow_node_id": "n1"
+    },
+    "t-c88822ae": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-f26822",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-36442590"
+      ]
+    },
+    "t-bbb91e82": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-03d8bb",
+      "workflow_node_id": "n1"
+    },
+    "t-6bbfb95a": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-03d8bb",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-bbb91e82"
+      ]
+    },
+    "t-556c807a": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-0d9cb4",
+      "workflow_node_id": "n1"
+    },
+    "t-79e5bda7": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-0d9cb4",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-556c807a"
+      ]
+    },
+    "t-a4a1c329": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-8ba4a6",
+      "workflow_node_id": "n1"
+    },
+    "t-a73fcc72": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-8ba4a6",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-a4a1c329"
+      ]
+    },
+    "t-34e0c6f0": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-c55df7",
+      "workflow_node_id": "n1"
+    },
+    "t-a2eb8a11": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-c55df7",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-34e0c6f0"
+      ]
+    },
+    "t-16e5f2a7": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-010a14",
+      "workflow_node_id": "n1"
+    },
+    "t-b4f91c97": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-010a14",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-16e5f2a7"
+      ]
+    },
+    "t-a7c582b7": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-2dbc71",
+      "workflow_node_id": "n1"
+    },
+    "t-2605e42d": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-2dbc71",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-a7c582b7"
+      ]
+    },
+    "t-36458aa3": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-d3e544",
+      "workflow_node_id": "n1"
+    },
+    "t-a12541f4": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-d3e544",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-36458aa3"
+      ]
+    },
+    "t-fb94e79e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-48940c",
+      "workflow_node_id": "n1"
+    },
+    "t-6f1df95e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-48940c",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-fb94e79e"
+      ]
+    },
+    "t-a98131e7": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-f3ae82",
+      "workflow_node_id": "n1"
+    },
+    "t-5d666bfa": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-f3ae82",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-a98131e7"
+      ]
+    },
+    "t-36819f20": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-e822f7",
+      "workflow_node_id": "n1"
+    },
+    "t-d5db7bc7": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-e822f7",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-36819f20"
+      ]
+    },
+    "t-606c4c84": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-dcc2f6",
+      "workflow_node_id": "n1"
+    },
+    "t-fd445982": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-dcc2f6",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-606c4c84"
+      ]
+    },
+    "t-f2bcfb9c": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-5912d4",
+      "workflow_node_id": "n1"
+    },
+    "t-c8dceea1": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-5912d4",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-f2bcfb9c"
+      ]
+    },
+    "t-12f3e19f": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-a4e3de",
+      "workflow_node_id": "n1"
+    },
+    "t-2faa90a7": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-a4e3de",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-12f3e19f"
+      ]
+    },
+    "t-0074e831": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-faf9e4",
+      "workflow_node_id": "n1"
+    },
+    "t-e764a73e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-faf9e4",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-0074e831"
+      ]
+    },
+    "t-3945f5eb": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-15f5c2",
+      "workflow_node_id": "n1"
+    },
+    "t-5a6dc1f6": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-15f5c2",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-3945f5eb"
+      ]
+    },
+    "t-a79a7faa": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-9ff24f",
+      "workflow_node_id": "n1"
+    },
+    "t-54b7bdf6": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-9ff24f",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-a79a7faa"
+      ]
+    },
+    "t-5d14581c": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-135d93",
+      "workflow_node_id": "n1"
+    },
+    "t-c84e6b9b": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-135d93",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-5d14581c"
+      ]
+    },
+    "t-b8511430": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-46cdea",
+      "workflow_node_id": "n1"
+    },
+    "t-dc02a601": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-46cdea",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-b8511430"
+      ]
+    },
+    "t-a2491a34": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-bec8fe",
+      "workflow_node_id": "n1"
+    },
+    "t-92e0e2db": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-bec8fe",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-a2491a34"
+      ]
+    },
+    "t-4451eb11": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-087e67",
+      "workflow_node_id": "n1"
+    },
+    "t-9f51e420": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-087e67",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-4451eb11"
+      ]
+    },
+    "t-5663e5ac": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-cda706",
+      "workflow_node_id": "n1"
+    },
+    "t-2393349d": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-cda706",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-5663e5ac"
+      ]
+    },
+    "t-42f773ac": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-7613c2",
+      "workflow_node_id": "n1"
+    },
+    "t-8ba6bd64": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-7613c2",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-42f773ac"
+      ]
+    },
+    "t-ede81b2b": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-e298bd",
+      "workflow_node_id": "n1"
+    },
+    "t-54468f36": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-e298bd",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-ede81b2b"
+      ]
+    },
+    "t-fb8fc362": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-3fd524",
+      "workflow_node_id": "n1"
+    },
+    "t-26b912da": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-3fd524",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-fb8fc362"
+      ]
+    },
+    "t-9d318f22": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-2f7cb8",
+      "workflow_node_id": "n1"
+    },
+    "t-0d503d91": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-2f7cb8",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-9d318f22"
+      ]
+    },
+    "t-a4dae130": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-d5db04",
+      "workflow_node_id": "n1"
+    },
+    "t-de0b9456": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-d5db04",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-a4dae130"
+      ]
+    },
+    "t-3a4d9c38": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-eb54ab",
+      "workflow_node_id": "n1"
+    },
+    "t-0bd2e525": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-eb54ab",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-3a4d9c38"
+      ]
+    },
+    "t-d3098b39": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-717ce7",
+      "workflow_node_id": "n1"
+    },
+    "t-1f54869e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-717ce7",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-d3098b39"
+      ]
+    },
+    "t-7206b7bd": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-2306ca",
+      "workflow_node_id": "n1"
+    },
+    "t-1b0d7acb": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-2306ca",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-7206b7bd"
+      ]
+    },
+    "t-3b19e4b2": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-d45082",
+      "workflow_node_id": "n1"
+    },
+    "t-231468cf": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-d45082",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-3b19e4b2"
+      ]
+    },
+    "t-cd24f834": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-20e146",
+      "workflow_node_id": "n1"
+    },
+    "t-17f01039": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-20e146",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-cd24f834"
+      ]
+    },
+    "t-2481a310": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-ddc202",
+      "workflow_node_id": "n1"
+    },
+    "t-37e2f98e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-ddc202",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-2481a310"
+      ]
+    },
+    "t-fb9ed2d0": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-f42152",
+      "workflow_node_id": "n1"
+    },
+    "t-7c9e7a6a": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-f42152",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-fb9ed2d0"
+      ]
+    },
+    "t-e90ff018": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-13e414",
+      "workflow_node_id": "n1"
+    },
+    "t-8a6b667b": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-13e414",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-e90ff018"
+      ]
+    },
+    "t-b33f2c41": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-3db19b",
+      "workflow_node_id": "n1"
+    },
+    "t-3997dd4c": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-3db19b",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-b33f2c41"
+      ]
+    },
+    "t-bf5fc386": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-bc8708",
+      "workflow_node_id": "n1"
+    },
+    "t-f6bb44aa": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-bc8708",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-bf5fc386"
+      ]
+    },
+    "t-e5722f70": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-e27bc4",
+      "workflow_node_id": "n1"
+    },
+    "t-e2b59237": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-e27bc4",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-e5722f70"
+      ]
+    },
+    "t-65ca950f": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-351267",
+      "workflow_node_id": "n1"
+    },
+    "t-1ebb6f48": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-351267",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-65ca950f"
+      ]
+    },
+    "t-7508640e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-938d2a",
+      "workflow_node_id": "n1"
+    },
+    "t-b5ab970c": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-938d2a",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-7508640e"
+      ]
+    },
+    "t-65a6c14a": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-08d7b0",
+      "workflow_node_id": "n1"
+    },
+    "t-08e17e0d": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-08d7b0",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-65a6c14a"
+      ]
+    },
+    "t-8259c16e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-4f1418",
+      "workflow_node_id": "n1"
+    },
+    "t-2f2ca085": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-4f1418",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-8259c16e"
+      ]
+    },
+    "t-e12a927e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-f03b7f",
+      "workflow_node_id": "n1"
+    },
+    "t-97fd1eca": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-f03b7f",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-e12a927e"
+      ]
+    },
+    "t-4c6042f3": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-14b24b",
+      "workflow_node_id": "n1"
+    },
+    "t-e01c1689": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-14b24b",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-4c6042f3"
+      ]
+    },
+    "t-153b163f": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-459577",
+      "workflow_node_id": "n1"
+    },
+    "t-de437a0e": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-459577",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-153b163f"
+      ]
+    },
+    "t-aacd51ef": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-0d713b",
+      "workflow_node_id": "n1"
+    },
+    "t-56dc4968": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-0d713b",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-aacd51ef"
+      ]
+    },
+    "t-27052838": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-f469bf",
+      "workflow_node_id": "n1"
+    },
+    "t-b8a37b62": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-f469bf",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-27052838"
+      ]
+    },
+    "t-d9a1c8cb": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-d4d426",
+      "workflow_node_id": "n1"
+    },
+    "t-8c617a44": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-d4d426",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-d9a1c8cb"
+      ]
+    },
+    "t-1393b039": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-2a507b",
+      "workflow_node_id": "n1"
+    },
+    "t-fed4d428": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-2a507b",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-1393b039"
+      ]
+    },
+    "t-5676fb8b": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-96cf24",
+      "workflow_node_id": "n1"
+    },
+    "t-1f77eec0": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-96cf24",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-5676fb8b"
+      ]
+    },
+    "t-d616516c": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-fdf805",
+      "workflow_node_id": "n1"
+    },
+    "t-7ed47b42": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-fdf805",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-d616516c"
+      ]
+    },
+    "t-3cdec5d5": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-9ad031",
+      "workflow_node_id": "n1"
+    },
+    "t-c066ce24": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-9ad031",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-3cdec5d5"
+      ]
+    },
+    "t-b797c51a": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-d43078",
+      "workflow_node_id": "n1"
+    },
+    "t-a012e15b": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-d43078",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-b797c51a"
+      ]
+    },
+    "t-3858cdfc": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-94bfd6",
+      "workflow_node_id": "n1"
+    },
+    "t-842750da": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-94bfd6",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-3858cdfc"
+      ]
+    },
+    "t-8f64a5fd": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-b5f54b",
+      "workflow_node_id": "n1"
+    },
+    "t-d71d36ee": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-b5f54b",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-8f64a5fd"
+      ]
+    },
+    "t-c105f561": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-cc2ae7",
+      "workflow_node_id": "n1"
+    },
+    "t-b1f5fa62": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-cc2ae7",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-c105f561"
+      ]
+    },
+    "t-721469d8": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-068035",
+      "workflow_node_id": "n1"
+    },
+    "t-d4275e68": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-068035",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-721469d8"
+      ]
+    },
+    "t-f7368525": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-d8280e",
+      "workflow_node_id": "n1"
+    },
+    "t-62c0e17a": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-d8280e",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-f7368525"
+      ]
+    },
+    "t-67cd65da": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-44b024",
+      "workflow_node_id": "n1"
+    },
+    "t-8f1cfa98": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-44b024",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-67cd65da"
+      ]
+    },
+    "t-02dca748": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-15aab6",
+      "workflow_node_id": "n1"
+    },
+    "t-e0463f88": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-15aab6",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-02dca748"
+      ]
+    },
+    "t-298fa628": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-a834e6",
+      "workflow_node_id": "n1"
+    },
+    "t-3ae17374": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-a834e6",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-298fa628"
+      ]
+    },
+    "t-b9731533": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-c12c4d",
+      "workflow_node_id": "n1"
+    },
+    "t-57559611": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-c12c4d",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-b9731533"
+      ]
+    },
+    "t-4a78e485": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-928882",
+      "workflow_node_id": "n1"
+    },
+    "t-f5e9a8ed": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-928882",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-4a78e485"
+      ]
+    },
+    "t-00ab0e52": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-13157a",
+      "workflow_node_id": "n1"
+    },
+    "t-a864ee29": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-13157a",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-00ab0e52"
+      ]
+    },
+    "t-243b6747": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-1d1f06",
+      "workflow_node_id": "n1"
+    },
+    "t-af41a0cf": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-1d1f06",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-243b6747"
+      ]
+    },
+    "t-059729d3": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-bd55b3",
+      "workflow_node_id": "n1"
+    },
+    "t-ace38680": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-bd55b3",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-059729d3"
+      ]
+    },
+    "t-47b0f4d9": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-1bffad",
+      "workflow_node_id": "n1"
+    },
+    "t-88840ecd": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-1bffad",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-47b0f4d9"
+      ]
+    },
+    "t-8d5c1193": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-52a60c",
+      "workflow_node_id": "n1"
+    },
+    "t-53a6ae09": {
+      "workflow_tpl_id": "tpl_unit",
+      "workflow_run_id": "wf-tpl_unit-52a60c",
+      "workflow_node_id": "n2",
+      "depends_on": [
+        "t-8d5c1193"
+      ]
+    }
+  },
+  "wip": {},
+  "budget_caps": {
+    "max_hops": 3,
+    "max_tokens": 200000,
+    "max_replans": 2,
+    "max_delegations_per_response": 5,
+    "reservation_ttl_seconds": 7200,
+    "zombie_reset_max_age_seconds": 21600,
+    "enforced_by": "backend/trajectory_budget.py",
+    "note": "D13: Caps sind hart; Verbrauch wird pro trajectory_id in SQLite (trajectory_budgets) persistiert."
+  }
 }

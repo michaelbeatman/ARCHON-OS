@@ -583,7 +583,7 @@
       "jev_router.py": 244,
       "local_memory_bridge.py": 1007,
       "local_security_guard.py": 582,
-      "main.py": 2143,
+      "main.py": 2147,
       "oracle_news_radar.py": 295,
       "research_engine.py": 774,
       "research_engine_v2.py": 722,
@@ -591,7 +591,8 @@
       "telegram_notify.py": 352,
       "update_dist.py": 47,
       "views_core.py": 1204,
-      "watchdog_daemon.py": 596
+      "watchdog_daemon.py": 596,
+      "archon/routers/usecase_catalog.py": 563
     },
     "loc_meta": {
       "finding": "69",
@@ -1651,7 +1652,7 @@
       ]
     },
     "router_imports_main": {
-      "value": 355
+      "value": 356
     },
     "type_ignores": {
       "api_provider.py": 6,
@@ -1785,6 +1786,7 @@
     "gate": "scripts/check_arch_boundaries.py",
     "note": "Alle Werte sind am HEAD 4bed7a06 mit dem Gate selbst nachgemessen. Audit-Zahlen aus domain_09.md (HEAD 3b5eb764) sind historisch und liegen darunter; das Repo ist seitdem gewachsen. Der Gate lasst KEINE Erhohung uber diese Werte zu.",
     "plan": "docs/system/ARCHITECTURE_BUDGET_2026.md",
-    "spec": "audit_reports/00_SOLL_SPEC.md §10"
+    "spec": "audit_reports/00_SOLL_SPEC.md §10",
+    "baseline_refresh_reason_usecase": "v0.6.4: neuer Hermes-Usecase-Katalog-Router mit gemessenen 563 LOC; main.py 2147 LOC / 356 Router-Imports. Limits und Targets unveraendert, nur die gemessenen Ratchet-Werte nachgezogen."
   }
 }

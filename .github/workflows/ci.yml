@@ -387,10 +387,18 @@ jobs:
             -v "$PWD/dr_replicas:/opt/litestream_replicas" \
             -v /tmp/ci_litestream.yml:/etc/litestream.yml:ro \
             "$LITESTREAM_IMG" replicate -config /etc/litestream.yml
-          sleep 3
+          replica_ok=0
+          for _ in $(seq 1 15); do
+            if [ -n "$(find "$PWD/dr_replicas" -type f -print -quit)" ]; then replica_ok=1; break; fi
+            sleep 1
+          done
+          docker logs ci_litestream_replicate || true
           docker stop ci_litestream_replicate >/dev/null
           docker rm ci_litestream_replicate >/dev/null
-          test -n "$(find "$PWD/dr_replicas" -type f -print -quit)"
+          if [ "$replica_ok" -ne 1 ]; then
+            echo "Restore-Gate: kein Litestream-Replikat nach 15s erzeugt"
+            exit 1
+          fi
           cat > /tmp/ci_litestream.sh <<'SH'
           #!/usr/bin/env bash
           set -euo pipefail

@@ -1,10 +1,11 @@
 {
-  "version": "v0.6.4.3",
-  "codename": "Litestream-Shutdown im Restore-Gate stabilisiert",
+  "version": "v0.6.4.4",
+  "codename": "Restore-Gate: Replikat-Poll statt fester Wartezeit",
   "released_at": "2026-11-29",
-  "previous_version": "v0.6.4.2",
-  "commit": "tag: v0.6.4.3",
+  "previous_version": "v0.6.4.3",
+  "commit": "tag: v0.6.4.4",
   "features": [
+    "v0.6.4.4 Restore-Gate: Litestream-Replikat wird bis zu 15s nach dem Container-Start pollend erwartet; Fehlerfall mit docker-Logs diagnostizierbar",
     "v0.6.4.3 Restore-Gate: Litestream-Replikat via kontrolliertem docker run -d / stop statt -exec; verifiziertes Replikat-Artefakt als Gate-Bedingung",
     "v0.6.4.2 Restore-Gate: CI-Fixture erzeugt jetzt ein echtes tenant_ci_verify__tenant.db Backup-Artefakt; tenant_live ist damit kein Restore-Beweis mehr",
     "v0.6.4.1 CI-Hotfix: Profil-SSOT auf 72 Profile / 504 kanonische SOUL-Artefakte, Generator neu erzeugt, Zaehltests/Badges/Landingpage/Guide synchron; Pre-Flight-Gate und 86 gezielte Tests gruen",

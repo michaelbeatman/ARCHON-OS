@@ -2,6 +2,11 @@
 
 All notable changes to **Archon OS** are documented in this file.
 
+## [v0.6.4.4] — 2026-11-29 (Restore-Gate: Replikat-Poll)
+
+- Der feste 3-Sekunden-Wait war auf dem Runner zu knapp; der Gate prüft jetzt bis zu 15 s pollend, ob Litestream eine echte Replikatdatei geschrieben hat.
+- Im Fehlerfall werden `docker logs` des Replikations-Containers ausgegeben, bevor der Gate abbricht.
+
 ## [v0.6.4.3] — 2026-11-29 (Restore-Gate: Litestream-Shutdown)
 
 - **Ursache:** `litestream replicate -exec "sleep 2"` beendete auf dem Linux-Runner mit Exit 1 (`failed to close database`), obwohl das Replikat geschrieben wurde. Der Restore-Gate brach dadurch vor dem eigentlichen Restore-Test ab.

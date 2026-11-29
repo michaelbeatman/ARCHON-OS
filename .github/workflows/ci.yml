@@ -427,6 +427,14 @@ jobs:
             python scripts/automated_restore_test.py --json > restore_report.json
           python - <<'PY'
           import json
+          report = json.load(open("restore_report.json", "r", encoding="utf-8"))
+          print("RESTORE_REPORT", report.get("overall_status"), "failed:", report.get("databases_failed"))
+          for item in report.get("details", []):
+              if item.get("status") != "PASSED":
+                  print("FAILED_DETAIL", item.get("database"), item.get("error") or item.get("smoke_test"))
+          PY
+          python - <<'PY'
+          import json
           import sys
 
           with open("restore_report.json", "r", encoding="utf-8") as fh:

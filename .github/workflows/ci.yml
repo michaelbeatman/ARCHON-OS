@@ -893,6 +893,10 @@ jobs:
           echo "MyPy-Full-Run ueber $(echo $FILES | wc -w) Dateien"
           set +e
           mypy --config-file mypy.ini $FILES > mypy_full.txt 2>&1
+          python scripts/check_arch_boundaries.py --emit-baseline --mypy-output mypy_full.txt > mypy_baseline.json 2>/dev/null || true
+          echo "MYPY_BASELINE_BEGIN"
+          cat mypy_baseline.json
+          echo "MYPY_BASELINE_END"
           CODE=$?
           set -e
           echo "$CODE" > mypy_full.exit

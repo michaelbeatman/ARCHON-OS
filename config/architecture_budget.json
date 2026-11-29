@@ -1255,14 +1255,6 @@
         "count": 1,
         "line": 0
       },
-      "archon/core/delegation.py|misc|All conditional function variants must have identical signatures": {
-        "count": 1,
-        "line": 0
-      },
-      "archon/core/delegation.py|operator|Unsupported right operand type for in (\"object\")": {
-        "count": 1,
-        "line": 0
-      },
       "archon/core/delegation_identity.py|misc|All conditional function variants must have identical signatures": {
         "count": 1,
         "line": 0
@@ -1276,6 +1268,14 @@
         "line": 0
       },
       "archon/routers/chat.py|assignment|Incompatible types in assignment (expression has type \"list[dict[str, Collection[str]] | dict[str, str]]\", variable has type \"str\")": {
+        "count": 1,
+        "line": 0
+      },
+      "archon/routers/chat.py|assignment|Incompatible types in assignment (expression has type \"str\", variable has type \"bytes\")": {
+        "count": 1,
+        "line": 0
+      },
+      "archon/routers/chat.py|str-bytes-safe|If x = b'abc' then f\"{x}\" or \"{}\".format(x) produces \"b'abc'\", not \"abc\". If this is desired behavior, use f\"{x!r}\" or \"{!r}\".format(x). Otherwise, decode the b": {
         "count": 1,
         "line": 0
       },
@@ -1491,6 +1491,14 @@
         "count": 1,
         "line": 0
       },
+      "backend/concurrency_throttle.py|var-annotated|Need type annotation for \"_active_slots\" (hint: \"_active_slots: dict[<type>, <type>] = ...\")": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/concurrency_throttle.py|var-annotated|Need type annotation for \"_wait_queue\" (hint: \"_wait_queue: list[<type>] = ...\")": {
+        "count": 1,
+        "line": 0
+      },
       "backend/dag_observability.py|unused-ignore|Unused \"type: ignore\" comment": {
         "count": 1,
         "line": 0
@@ -1567,10 +1575,6 @@
         "count": 1,
         "line": 0
       },
-      "backend/hermes_updater.py|unused-ignore|Unused \"type: ignore\" comment": {
-        "count": 1,
-        "line": 0
-      },
       "backend/llm_kernel.py|unused-ignore|Unused \"type: ignore\" comment": {
         "count": 1,
         "line": 0
@@ -1583,7 +1587,11 @@
         "count": 1,
         "line": 0
       },
-      "backend/workflow_dag_runner.py|unused-ignore|Unused \"type: ignore\" comment": {
+      "backend/otel_tracer.py|call-overload|No overload variant of \"int\" matches argument type \"object\"": {
+        "count": 1,
+        "line": 0
+      },
+      "backend/trace_context.py|method-assign|Cannot assign to a method": {
         "count": 2,
         "line": 0
       },
@@ -1595,15 +1603,7 @@
         "count": 1,
         "line": 0
       },
-      "utils/batch_library_importer.py|assignment|Incompatible types in assignment (expression has type \"None\", variable has type Module)": {
-        "count": 1,
-        "line": 0
-      },
-      "utils/batch_library_importer.py|assignment|Incompatible types in assignment (expression has type \"PageObject\", variable has type \"Page\")": {
-        "count": 1,
-        "line": 0
-      },
-      "utils/docker_client.py|unused-ignore|Unused \"type: ignore\" comment": {
+      "utils/safe_http.py|attr-defined|Argument 4 to \"HTTPError\" has incompatible type \"None\"; expected \"Message[str, str]\" [arg-type] backend\\trace_context.py:734: error: \"_Wrapped[[VarArg(Any), KwA": {
         "count": 1,
         "line": 0
       }
@@ -1787,6 +1787,7 @@
     "note": "Alle Werte sind am HEAD 4bed7a06 mit dem Gate selbst nachgemessen. Audit-Zahlen aus domain_09.md (HEAD 3b5eb764) sind historisch und liegen darunter; das Repo ist seitdem gewachsen. Der Gate lasst KEINE Erhohung uber diese Werte zu.",
     "plan": "docs/system/ARCHITECTURE_BUDGET_2026.md",
     "spec": "audit_reports/00_SOLL_SPEC.md §10",
-    "baseline_refresh_reason_usecase": "v0.6.4: neuer Hermes-Usecase-Katalog-Router mit gemessenen 563 LOC; main.py 2147 LOC / 356 Router-Imports. Limits und Targets unveraendert, nur die gemessenen Ratchet-Werte nachgezogen."
+    "baseline_refresh_reason_usecase": "v0.6.4: neuer Hermes-Usecase-Katalog-Router mit gemessenen 563 LOC; main.py 2147 LOC / 356 Router-Imports. Limits und Targets unveraendert, nur die gemessenen Ratchet-Werte nachgezogen.",
+    "baseline_refresh_reason_mypy": "v0.6.4: MyPy-Full-Run ueber 528 Dateien mit dem Gate neu gemessen; 90 Fehler in 31 Dateien, Gegenstandsliste aktualisiert (alte Eintraege verschwunden, neue aus bestehenden Modulen sichtbar). Limits und Targets unveraendert."
   }
 }

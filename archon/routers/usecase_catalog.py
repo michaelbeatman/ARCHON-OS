@@ -221,7 +221,7 @@ def _translated_fields(name: str, quote: str) -> Dict[str, str]:
     return fields
 
 
-def _score(e: Dict[str, Any]) -> float:
+def _score(e: Dict[str, Any]) -> int:
     """Gewichtete Regel: Beleg, Monetarisierung, Aktualität, Aufwand, Tools, Risiko."""
     text = (str(e.get("name") or "") + " " + str(e.get("quote") or "")).lower()
     evidence = float(e.get("evidence_level") or 0)
@@ -273,9 +273,9 @@ def _web_candidates(source: Dict[str, Any]) -> List[Dict[str, Any]]:
     raw = _fetch(url)
     if source.get("kind") == "discourse_json":
         wanted = int(source.get("max_items") or 30)
-        rows = []
+        topic_rows: List[Dict[str, Any]] = []
         page = 1
-        while len(rows) < wanted and page <= 20:
+        while len(topic_rows) < wanted and page <= 20:
             page_url = url + ("&" if "?" in url else "?") + "page=" + str(page)
             data = json.loads(_fetch(page_url))
             topics = (data.get("topic_list") or {}).get("topics") or []
@@ -287,30 +287,30 @@ def _web_candidates(source: Dict[str, Any]) -> List[Dict[str, Any]]:
                     continue
                 slug = str(t.get("slug") or "").strip()
                 tid = str(t.get("id") or "").strip()
-                rows.append({
+                topic_rows.append({
                     "title": title[:300], "text": title[:600],
                     "url": f"https://community.n8n.io/t/{slug}/{tid}",
                     "date": str(t.get("created_at") or "")[:10] or time.strftime("%Y-%m-%d"),
                 })
-                if len(rows) >= wanted:
+                if len(topic_rows) >= wanted:
                     break
             page += 1
-        return rows[:wanted]
+        return topic_rows[:wanted]
     if "reddit.com" in url and raw.lstrip().startswith("{"):
         data = json.loads(raw)
         children = (((data.get("data") or {}).get("children")) or [])
-        rows = []
+        reddit_rows: List[Dict[str, Any]] = []
         for child in children[:MAX_SCOUT_LINKS]:
             d = child.get("data") or {}
             if d.get("stickied"):
                 continue
-            rows.append({
+            reddit_rows.append({
                 "title": str(d.get("title") or "")[:300],
                 "text": str(d.get("selftext") or "")[:600],
                 "url": "https://www.reddit.com" + str(d.get("permalink") or ""),
                 "date": time.strftime("%Y-%m-%d", time.localtime(float(d.get("created_utc") or time.time()))),
             })
-        return rows
+        return reddit_rows
     links = re.findall(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', raw, re.I | re.S)[:200]
     rows: List[Dict[str, Any]] = []
     seen = set()

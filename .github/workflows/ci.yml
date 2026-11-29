@@ -369,6 +369,24 @@ jobs:
           with open(os.path.join(tenant_dir, "tenant.db"), "rb") as src, gzip.open(
                   os.path.join(backup_dir, "tenant_ci_verify__tenant.db_ci.db.gz"), "wb") as dst:
               dst.write(src.read())
+          # tenant_context migriert Root-DBs beim Import in den Primaer-Tenant.
+          # Die Ziele vorab materialisieren, damit der Restore-Test keine
+          # tenant_live-Kopien ohne Backup-Artefakt erzeugt.
+          tenant_primary = os.path.join("data", "tenants", "archon-systems")
+          os.makedirs(tenant_primary, exist_ok=True)
+          for fname in ("ops.db", "business.db", "memory.db", "contracts.db",
+                        "deals.db", "kanban.db", "crm.db", "erp.db",
+                        "taint_guard.db", "precedents.db", "workflow_schedules.db",
+                        "agent_os.db", "agentic_memory.db"):
+              root_path = os.path.join("data", fname)
+              if not os.path.isfile(root_path):
+                  _con = sqlite3.connect(root_path)
+                  _con.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, payload TEXT)")
+                  _con.execute("INSERT INTO t (payload) VALUES (?)", ("ci-fixture",))
+                  _con.commit()
+                  _con.close()
+              with open(root_path, "rb") as _src, open(os.path.join(tenant_primary, fname), "wb") as _dst:
+                  _dst.write(_src.read())
           # Alle im Checkout vorhandenen Tenant-DBs brauchen ein echtes Artefakt;
           # tenant_live ist im Restore-Gate bewusst unzulaessig.
           for _root, _dirs, _files in os.walk(os.path.join("data", "tenants")):

@@ -286,7 +286,7 @@ def test_w4a_m5_counts_derived_from_positive_list_and_pdf_consumes_them(tmp_path
     assert report["profile_count"] > 0
     assert report["high_risk_count"] == EXPECTED_HIGH_RISK_COUNT == len(HIGH_RISK_AGENT_IDS) == 28
     # Drei fruehere Phantomer sind als historische Aliase markiert, greifen
-    # aber in der echten 71-Profil-SSOT nicht mehr als Klassifikationsziel.
+    # aber in der echten 72-Profil-SSOT nicht mehr als Klassifikationsziel.
     assert CREDIT_RISK_AGENT_IDS == eu_mod.HISTORICAL_CREDIT_RISK_ALIASES
     assert report["active_credit_risk_ids"] == []
     assert len(report["historical_credit_aliases_outside_ssot"]) == 3

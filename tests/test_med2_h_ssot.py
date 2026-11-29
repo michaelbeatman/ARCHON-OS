@@ -11,8 +11,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PROFILE_COUNT = 71
-SOUL_ARTIFACT_COUNT = 497
+PROFILE_COUNT = 72
+SOUL_ARTIFACT_COUNT = 504
 CREWAI_GUARDRAIL = "Keine rechtsverbindliche, medizinische, steuerliche oder investitionsrechtliche Empfehlung ohne HITL-Freigabe"
 
 

@@ -692,14 +692,14 @@ def _page_compare(lang: str) -> tuple[str, str, str, str, str, str]:
       <tr><td><strong>Passkey / WebAuthn HITL</strong></td><td class="cmp-yes">Kryptografisch</td><td class="cmp-part">Interrupt-Hooks</td><td class="cmp-part">Human-Input-Flag</td><td class="cmp-part">CLI/Callback</td><td class="cmp-part">Webhook-Formular</td></tr>
       <tr><td><strong>SHA-256 Audit-Chain &amp; GoBD</strong></td><td class="cmp-yes">Integriert</td><td class="cmp-no">LangSmith (Cloud/SaaS)</td><td class="cmp-no">Enterprise-Addon</td><td class="cmp-no">Standard-Logs</td><td class="cmp-no">Execution-History</td></tr>
       <tr><td><strong>Crash-sicherer Effect-Ledger</strong></td><td class="cmp-yes">Outbox + Reconciliation</td><td class="cmp-part">State Checkpoints</td><td class="cmp-no">Kein Ledger</td><td class="cmp-no">Kein Ledger</td><td class="cmp-part">Node Retries</td></tr>
-      <tr><td><strong>Fertige Rollen &amp; Boardroom</strong></td><td class="cmp-yes">71 Profile · 80 Frameworks</td><td class="cmp-no">Leerstart</td><td class="cmp-part">YAML-Templates</td><td class="cmp-no">Leerstart</td><td class="cmp-part">Community-Flows</td></tr>
+      <tr><td><strong>Fertige Rollen &amp; Boardroom</strong></td><td class="cmp-yes">72 Profile · 80 Frameworks</td><td class="cmp-no">Leerstart</td><td class="cmp-part">YAML-Templates</td><td class="cmp-no">Leerstart</td><td class="cmp-part">Community-Flows</td></tr>
     </tbody>
   </table>
 </div>
 
 <h2 class="sec">Ehrliche Entscheidungshilfe: Wann passt was?</h2>
 <div class="feats">
-  <div class="feat"><h3>Wähle Archon OS, wenn ...</h3><p>du eine selbstgehostete Enterprise-Suite mit strenger DSGVO-Datenresidenz, harten Pre-Execution-Budgetgrenzen, kryptografischer Passkey-Freigabe, 71 sofort einsetzbaren Agenten-Profilen und prüfbaren SHA-256-Audit-Logs suchst — ohne Monate in Governance-Klebecode zu investieren.</p></div>
+  <div class="feat"><h3>Wähle Archon OS, wenn ...</h3><p>du eine selbstgehostete Enterprise-Suite mit strenger DSGVO-Datenresidenz, harten Pre-Execution-Budgetgrenzen, kryptografischer Passkey-Freigabe, 72 sofort einsetzbaren Agenten-Profilen und prüfbaren SHA-256-Audit-Logs suchst — ohne Monate in Governance-Klebecode zu investieren.</p></div>
   <div class="feat"><h3>Wähle LangGraph oder CrewAI, wenn ...</h3><p>du ein dediziertes KI-Engineering-Team hast, das eine tief in ein eigenes Produkt eingebettete Custom-Agent-Engine von Grund auf in Python/TypeScript programmiert.</p></div>
   <div class="feat"><h3>Wähle n8n, wenn ...</h3><p>du primär klassische SaaS-zu-SaaS-Webhook-Automationen brauchst — übrigens ist n8n in Archon OS direkt eingebettet nutzbar, kombiniert mit Archons Governance-Schicht.</p></div>
 </div>
@@ -734,14 +734,14 @@ def _page_compare(lang: str) -> tuple[str, str, str, str, str, str]:
       <tr><td><strong>Passkey / WebAuthn HITL</strong></td><td class="cmp-yes">Cryptographic</td><td class="cmp-part">Interrupt hooks</td><td class="cmp-part">Human flag</td><td class="cmp-part">Callback</td><td class="cmp-part">Form button</td></tr>
       <tr><td><strong>SHA-256 Audit Chain &amp; EU AI Act</strong></td><td class="cmp-yes">Built-in export</td><td class="cmp-no">External SaaS</td><td class="cmp-no">Paid add-on</td><td class="cmp-no">Plain logs</td><td class="cmp-no">Run history</td></tr>
       <tr><td><strong>Crash-Safe Effect-Ledger</strong></td><td class="cmp-yes">Outbox + Reconcile</td><td class="cmp-part">State checkpoints</td><td class="cmp-no">None</td><td class="cmp-no">None</td><td class="cmp-part">Node retries</td></tr>
-      <tr><td><strong>Pre-Built Fleet &amp; Boardroom</strong></td><td class="cmp-yes">71 Profiles · 80 Methods</td><td class="cmp-no">Blank slate</td><td class="cmp-part">Templates</td><td class="cmp-no">Blank slate</td><td class="cmp-part">Community flows</td></tr>
+      <tr><td><strong>Pre-Built Fleet &amp; Boardroom</strong></td><td class="cmp-yes">72 Profiles · 80 Methods</td><td class="cmp-no">Blank slate</td><td class="cmp-part">Templates</td><td class="cmp-no">Blank slate</td><td class="cmp-part">Community flows</td></tr>
     </tbody>
   </table>
 </div>
 
 <h2 class="sec">Honest Fit Guide: When to Choose What</h2>
 <div class="feats">
-  <div class="feat"><h3>Choose Archon OS if...</h3><p>you need a self-hosted enterprise suite with strict GDPR data residency, hard pre-dispatch budget enforcement, cryptographic Passkey sign-offs, 71 ready-to-run agent profiles, and verifiable SHA-256 audit logs out of the box.</p></div>
+  <div class="feat"><h3>Choose Archon OS if...</h3><p>you need a self-hosted enterprise suite with strict GDPR data residency, hard pre-dispatch budget enforcement, cryptographic Passkey sign-offs, 72 ready-to-run agent profiles, and verifiable SHA-256 audit logs out of the box.</p></div>
   <div class="feat"><h3>Choose LangGraph or CrewAI if...</h3><p>you have an engineering team building a custom single-purpose agent engine tightly embedded inside your own SaaS application codebase.</p></div>
   <div class="feat"><h3>Choose n8n if...</h3><p>you primarily automate deterministic SaaS-to-SaaS webhook pipelines — and you can run n8n embedded right inside Archon OS when you want both.</p></div>
 </div>
@@ -846,23 +846,23 @@ def _page_specialists(lang: str) -> tuple[str, str, str, str, str, str]:
             )
             flat_cards.append((name, card_html))
 
-    # Sort all 71 specialist profiles alphabetically (A-Z)
+    # Sort all 72 specialist profiles alphabetically (A-Z)
     flat_cards.sort(key=lambda row: _sort_key(row[0]))
     cards = [card_html for _, card_html in flat_cards]
 
     if is_de:
-        title = "71 Agenten-Profile in 8 Domänen — Archon OS Agenten-Flotte"
-        desc = "Alphabetisch sortiertes, durchsuchbares Verzeichnis aller 71 Agenten-Profile in Archon OS über 8 Unternehmens-Domänen inkl. Kostenlimits und Negative-Scope-Guardrails."
+        title = "72 Agenten-Profile in 8 Domänen — Archon OS Agenten-Flotte"
+        desc = "Alphabetisch sortiertes, durchsuchbares Verzeichnis aller 72 Agenten-Profile in Archon OS über 8 Unternehmens-Domänen inkl. Kostenlimits und Negative-Scope-Guardrails."
         eyebrow = "Spezialisten-Flotte"
-        h1 = "Die 71-Profile-Flotte über 8 Unternehmens-Domänen."
+        h1 = "Die 72-Profile-Flotte über 8 Unternehmens-Domänen."
         lead = "Jede Rolle besitzt ein klares Mandat, eigene Token-/Tageslimits in der Atomic BudgetBank sowie explizite Negative-Scope-Verbote für regulierte Bereiche."
         ph = "Spezialist, Rolle oder Domäne suchen (z. B. DSGVO, Tax, DevOps, DCF, MDR)..."
         cnt_lbl = "Angezeigte Profile:"
     else:
-        title = "71 Agent Profiles across 8 Domains — Archon OS Fleet"
-        desc = "Alphabetical, filterable directory of all 71 agent profiles in Archon OS across 8 enterprise domains with daily budget caps and negative-scope guardrails."
+        title = "72 Agent Profiles across 8 Domains — Archon OS Fleet"
+        desc = "Alphabetical, filterable directory of all 72 agent profiles in Archon OS across 8 enterprise domains with daily budget caps and negative-scope guardrails."
         eyebrow = "Specialist Fleet"
-        h1 = "The 71-profile agent fleet across 8 enterprise domains."
+        h1 = "The 72-profile agent fleet across 8 enterprise domains."
         lead = "Every role ships with a defined operational mandate, explicit daily Atomic BudgetBank caps, and negative-scope guardrails for regulated decisions."
         ph = "Search specialist, role, or domain (e.g. GDPR, Tax, DevOps, DCF, MDR)..."
         cnt_lbl = "Visible profiles:"

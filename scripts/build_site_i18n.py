@@ -294,7 +294,7 @@ def build_json_ld(lang: str, cat: dict[str, str], version_bare: str, base_url: s
                 },
                 "featureList": feature_list,
                 "additionalProperty": [
-                    {"@type": "PropertyValue", "name": "Specialist profiles", "value": 71},
+                    {"@type": "PropertyValue", "name": "Specialist profiles", "value": 72},
                     {"@type": "PropertyValue", "name": "Enterprise domains", "value": 8},
                     {"@type": "PropertyValue", "name": "Boardroom frameworks", "value": 80},
                     {"@type": "PropertyValue", "name": "Prompt templates", "value": 832},
@@ -738,14 +738,14 @@ def build_llms_txt(base_url: str, version: str) -> str:
 - [Systemvergleich (DE)]({b}de/vergleich/): Objektiver Enterprise-Vergleich (Archon OS vs. LangGraph, CrewAI, AutoGen, n8n, Dify)
 - [AI Boardroom — 80 Frameworks (EN)]({b}boardroom-frameworks/): Structured multi-perspective debate frameworks catalog — all 80 methodologies sorted A–Z (also localized in DE, ES, FR, IT, JA, KO, NL, PT, RU, ZH at `/<lang>/boardroom-frameworks/`)
 - [AI Boardroom — 80 Frameworks (DE)]({b}de/boardroom-frameworks/): Alle 80 strukturierten Decision-Engine-Methodiken alphabetisch durchsuchbar
-- [71 Agent Profiles (EN)]({b}specialists/): Alphabetical, filterable directory of all 71 agent profiles across 8 domains
-- [71 Agenten-Profile (DE)]({b}de/spezialisten/): Alle 71 Agenten-Profile aus 8 Domänen inkl. Guardrails
+- [72 Agent Profiles (EN)]({b}specialists/): Alphabetical, filterable directory of all 72 agent profiles across 8 domains
+- [72 Agenten-Profile (DE)]({b}de/spezialisten/): Alle 72 Agenten-Profile aus 8 Domänen inkl. Guardrails
 - [2nd Brain, Vector RAG & Self-Improving Agents (EN)]({b}second-brain/): Obsidian Vault, ChromaDB/AnythingLLM local RAG, Corrective RAG, Agent HR files (wins/scorecards) & Skill Synthesis
 - [2nd Brain, Vektor-RAG & Self-Improving Agents (DE)]({b}de/second-brain-gedaechtnis/): Obsidian Vault, ChromaDB/AnythingLLM Wissensdatenbank, Personalakten, Epistemic Hygiene & Skill-Synthese
 
 ## Core Architecture & Differentiators
 
-- **71 Agent Profiles across 8 Domains:** Strategy & Leadership (13), Law/Tax/Finance (11), Sales/CRM/Marketing (11), Creation/Media (8), Tech/Software/QA (8), Commerce/Procurement (7), Real Estate/Construction (7), and Medicine/Chemistry/Engineering (6).
+- **72 Agent Profiles across 8 Domains:** Strategy & Leadership (13), Law/Tax/Finance (11), Sales/CRM/Marketing (11), Creation/Media (8), Tech/Software/QA (9), Commerce/Procurement (7), Real Estate/Construction (7), and Medicine/Chemistry/Engineering (6).
 - **PolicyEngine & Signed Tool Warrants:** Default-deny tool access. Privileged tools require HMAC-SHA256 signed, time-limited warrants with parameter bounds. Delegated sub-agents never inherit privileged tools.
 - **Atomic BudgetBank:** Pre-execution transactional budget reservations (`BEGIN IMMEDIATE`) prevent parallel agents from exceeding daily or per-task cost caps.
 - **Passkey / WebAuthn HITL:** After per-user passkey registration, high-risk approvals (payments, budget overruns, destructive actions) require cryptographic verification via Windows Hello, Touch ID, Face ID, or hardware keys. Without registration the feature is off for that user.

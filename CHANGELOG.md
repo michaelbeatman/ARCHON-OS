@@ -2,12 +2,20 @@
 
 All notable changes to **Archon OS** are documented in this file.
 
+## [v0.6.4.1] — 2026-11-29 (CI-Hotfix: 72 Profile / 504 SOUL-Artefakte)
+
+- **Ursache:** Der D15-Gate `Kanonische souls/ gegen SSOT prüfen` schlug fehl, weil `usecase_workflow_architect` manuell statt aus der SSOT generiert wurde (497 erwartet, 504 erzeugt).
+- **Fix an der Quelle:** `scripts/build_souls_ssot.py` akzeptiert jetzt 504 Artefakte (72 × 7), alle Artefakte und `souls/manifest.json` wurden aus `agent_profiles.json` neu generiert; Runtime-Cache-Sync erzeugt fehlende SSOT-Verzeichnisse in beiden Cache-Bäumen.
+- **Konsistenz:** Zähltests (71→72 / 497→504), README-Badges und -Texte (DE/EN + 8 Übersetzungen), Landingpage-Generatoren, Site-i18n und `USECASE_KATALOG_GUIDE.md` nachgezogen; historischer Audit-Eintrag mit Nachtrag versehen.
+- **Verifikation:** Pre-Flight-Kette (Config, Profil-SSOT, SOUL-SSOT, Runtime-Drift, HMAC, Secrets, Syntax, Semantik, HIGH_RISK) und 86 gezielte Tests grün; `node --check` grün.
+
 ## [v0.6.4] — 2026-11-29 (Hermes Usecase-Katalog)
 
 - **Operations-Tab „Usecases":** Hermes-zentrierter Katalog mit **708 Einträgen** — 395 offizielle `userStories.json` + 313 kuratierte Einträge aus n8n Forum und Indie Hackers. Alle Einträge in **11 Sprachen** übersetzt (`incomplete = 0`), Shortlist **120** / Archiv **588**.
 - **Quellen-Registry & Scout:** Registrieren/Austritten, Quellenfilter in der Ansicht, manueller Scout mit n8n-Pagination (`Built with n8n`, ID 15), Belegstärke 0–3, Verwerfen/Restore und dreistufiges Rating (Quellen-Vorab, Karten-Override, Auto-Score).
 - **Workflow-Entwicklung:** Support-Hilfe-Modal als Workflow-Modal mit Profil `usecase_workflow_architect`, dynamische Grill-Runde bis zur Erfüllbarkeit, Template per `POST /api/v2/workflows/templates`, Merken der letzten Workflow-ID. **Kein Auto-Start** — Start erfolgt ausschließlich über den vorhandenen Workflow-Button.
 - **Audit-Verifier:** Blockierte Dispatches mit dokumentiertem `no_active_prompt_version` werden als Sonderfall akzeptiert; die Fail-closed-Gates bleiben unverändert.
+- **Profil-SSOT:** `usecase_workflow_architect` als 72. Profil aus der SSOT generiert; kanonische SOUL-Artefakte **504** (= 72 × 7), Manifest und alle Zähl-Gates nachgezogen.
 - **Dokumentation:** Neuer Guide `docs/system/USECASE_KATALOG_GUIDE.md`, verlinkt in README.md und README.de.md; Versions-SSOT (`config/version.json`, `pyproject.toml`, Badges) auf **v0.6.4** synchronisiert.
 - **Grenzen:** Skool manuell, Reddit ohne OAuth nicht automatisch, Starter Story JS-only; Bulksprachen-Übersetzung über Subagenten-Batches statt gedrosseltem gtx.
 

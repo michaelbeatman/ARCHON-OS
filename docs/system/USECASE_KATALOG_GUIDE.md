@@ -7,6 +7,7 @@ Der Usecase-Katalog ist ein Hermes-zentrierter Fundus belastbarer Anwendungsfäl
 | Kennzahl | Wert |
 |---|---:|
 | Einträge gesamt | **708** |
+| Agenten-Kader | **72 Profile** in 8 Domänen |
 | Offizieller Hermes-Seed | 395 (`static/data/usecase_catalog.json`) |
 | Kuratierte Einträge | 313 (`config/usecase_catalog_state.json`) |
 | Shortlist | 120 |

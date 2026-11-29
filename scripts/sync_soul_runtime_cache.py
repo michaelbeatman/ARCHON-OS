@@ -44,10 +44,7 @@ def main() -> int:
             # data/hermes_profiles enthaelt bewusst fremde Caches; nur echte
             # SSOT-Profile werden angefasst, fremde Verzeichnisse bleiben.
             if not target_dir.is_dir():
-                if runtime == ROOT / ".hermes" / "profiles":
-                    target_dir.mkdir(parents=True, exist_ok=True)
-                else:
-                    continue
+                target_dir.mkdir(parents=True, exist_ok=True)
             for name, src in sources.items():
                 content = src.read_text(encoding="utf-8")
                 dest = target_dir / name

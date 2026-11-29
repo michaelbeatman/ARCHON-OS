@@ -166,8 +166,8 @@ def test_d06_n8n_driver_uses_redirect_rejecting_opener(monkeypatch):
 
 def test_d15_build_souls_docstring_matches_accepted_count():
     src = (ROOT / "scripts" / "build_souls_ssot.py").read_text(encoding="utf-8")
-    assert "EXPECTED_ARTIFACT_COUNT = 497" in src
-    assert "497 Artefakte = 71 Profile x 7" in src
+    assert "EXPECTED_ARTIFACT_COUNT = 504" in src
+    assert "504 Artefakte = 72 Profile x 7" in src
     assert "511 Artefakte = 73 Profile" not in src
 
 

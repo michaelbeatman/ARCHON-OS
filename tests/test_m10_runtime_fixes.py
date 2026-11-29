@@ -393,7 +393,7 @@ def test_f26_word_manual_uses_profile_count():
     assert "_PROFILE_COUNT" in src, "document generator hardcodes the role count"
     assert "alle 54 Spezialisten-Profile" not in src
     assert "54 Autonome Spezialisten-Rollen" not in src
-    assert len(profiles) == 71
+    assert len(profiles) == 72
 
 
 # ---------------------------------------------------------------- F27 OTel attributes

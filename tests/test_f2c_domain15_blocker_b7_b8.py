@@ -34,7 +34,7 @@ def test_b8_inventory_pin_hashes_canonical_soul_md():
 
     profiles = _profiles()
     inventory = json.loads((ROOT / "data" / "eu_ai_act_inventory.json").read_text(encoding="utf-8"))
-    assert len(inventory) == len(profiles) == 71
+    assert len(inventory) == len(profiles) == 72
     mismatches = [
         item["agent_id"]
         for item in inventory

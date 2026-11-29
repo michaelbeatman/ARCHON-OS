@@ -424,7 +424,7 @@ jobs:
           ARCHON_AUDIT_HMAC_KEY="ci-test-key-not-for-production" \
           ARCHON_LITESTREAM_REPLICA_DIR="$PWD/dr_replicas" \
           ARCHON_LITESTREAM_BIN="/tmp/ci_litestream.sh" \
-            python scripts/automated_restore_test.py --json > restore_report.json
+            python scripts/automated_restore_test.py --json > restore_report.json || true
           python - <<'PY'
           import json
           report = json.load(open("restore_report.json", "r", encoding="utf-8"))

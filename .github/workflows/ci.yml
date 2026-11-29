@@ -364,6 +364,11 @@ jobs:
           con.execute("INSERT INTO t DEFAULT VALUES")
           con.commit()
           con.close()
+          # B11/Audit A: tenant_live ist kein Restore-Beweis. Das Fixture braucht
+          # ein echtes Backup-Artefakt im Namensschema des db_backup_manager.
+          with open(os.path.join(tenant_dir, "tenant.db"), "rb") as src, gzip.open(
+                  os.path.join(backup_dir, "tenant_ci_verify__tenant.db_ci.db.gz"), "wb") as dst:
+              dst.write(src.read())
           PY
           # D10-M2: Echtes Litestream-Replikat + Restore via gepinntem Image erzeugen.
           LITESTREAM_IMG="litestream/litestream:0.5.1@sha256:b6b174e740f00e624fe15053f65348ab7e42daa3cc3ce1fa4cf6b89db5e3788d"

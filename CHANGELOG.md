@@ -2,6 +2,12 @@
 
 All notable changes to **Archon OS** are documented in this file.
 
+## [v0.6.4.2] — 2026-11-29 (Restore-Gate-Fixture)
+
+- **Ursache:** Der Restore-Test verlangt für jede Tenant-DB ein echtes Backup-Artefakt (`tenant_<tid>__<db>_*.db.gz`); das CI-Fixture erzeugte nur `tenant.db` und wurde deshalb als `tenant_live` korrekt abgelehnt.
+- **Fix:** `.github/workflows/ci.yml` schreibt nach dem Tenant-Fixture zusätzlich `tenant_ci_verify__tenant.db_ci.db.gz` in `.hermes/backups/db` — im Namensschema des `db_backup_manager`, ohne Live-DB als Beweis.
+- **Verifikation:** Lokaler Restore-Durchlauf: `tenant:ci_verify/tenant.db` jetzt `PASSED`; Replikat-Restore und TENANT_REPLICATION laufen über das echte Artefakt.
+
 ## [v0.6.4.1] — 2026-11-29 (CI-Hotfix: 72 Profile / 504 SOUL-Artefakte)
 
 - **Ursache:** Der D15-Gate `Kanonische souls/ gegen SSOT prüfen` schlug fehl, weil `usecase_workflow_architect` manuell statt aus der SSOT generiert wurde (497 erwartet, 504 erzeugt).

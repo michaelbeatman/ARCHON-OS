@@ -1,10 +1,11 @@
 {
-  "version": "v0.6.4.1",
-  "codename": "CI-Hotfix: 72 Profile / 504 SOUL-Artefakte, Doku & Landingpage sync",
+  "version": "v0.6.4.2",
+  "codename": "Restore-Gate Fixture: Tenant-Backup-Artefakt im CI-Gate",
   "released_at": "2026-11-29",
-  "previous_version": "v0.6.4",
-  "commit": "tag: v0.6.4.1",
+  "previous_version": "v0.6.4.1",
+  "commit": "tag: v0.6.4.2",
   "features": [
+    "v0.6.4.2 Restore-Gate: CI-Fixture erzeugt jetzt ein echtes tenant_ci_verify__tenant.db Backup-Artefakt; tenant_live ist damit kein Restore-Beweis mehr",
     "v0.6.4.1 CI-Hotfix: Profil-SSOT auf 72 Profile / 504 kanonische SOUL-Artefakte, Generator neu erzeugt, Zaehltests/Badges/Landingpage/Guide synchron; Pre-Flight-Gate und 86 gezielte Tests gruen",
     "v0.6.4 Hermes Usecase-Katalog: Operations-Tab mit 708 Einträgen (395 offiziell + 313 kuratiert), 11 Sprachen, Quellen-Registry mit Scout, Shortlist 120/Archiv 588, manuelle Ratings und Workflow-Template ohne Auto-Start",
     "v0.6.4 Profil-SSOT: 72 Profile / 504 kanonische SOUL-Artefakte inkl. usecase_workflow_architect; D15-Gates und Zaehltests nachgezogen",

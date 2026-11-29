@@ -1853,6 +1853,42 @@
       "received_at": "2026-11-29T08:04:49.924245",
       "zustaendig": "executive_decision_architect",
       "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129133158-4e08f5",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 77.92 GiB frei, 91.8 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T13:31:58.496555"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T13:31:58.497402",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129133310-4ff24c",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 77.93 GiB frei, 91.8 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T13:33:10.261876"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T13:33:10.262064",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
     }
   ]
 }

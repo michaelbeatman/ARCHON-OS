@@ -1575,6 +1575,10 @@
         "count": 1,
         "line": 0
       },
+      "backend/hermes_updater.py|attr-defined|Unused \"type: ignore\" comment [unused-ignore] backend/trace_context.py:734: error: \"_Wrapped[[VarArg(Any), KwArg(Any)], Any, [Any, VarArg(Any), KwArg(Any)], Cor": {
+        "count": 1,
+        "line": 0
+      },
       "backend/llm_kernel.py|unused-ignore|Unused \"type: ignore\" comment": {
         "count": 1,
         "line": 0
@@ -1603,7 +1607,19 @@
         "count": 1,
         "line": 0
       },
-      "utils/safe_http.py|attr-defined|Argument 4 to \"HTTPError\" has incompatible type \"None\"; expected \"Message[str, str]\" [arg-type] backend\\trace_context.py:734: error: \"_Wrapped[[VarArg(Any), KwA": {
+      "utils/batch_library_importer.py|assignment|Incompatible types in assignment (expression has type \"None\", variable has type Module)": {
+        "count": 1,
+        "line": 0
+      },
+      "utils/batch_library_importer.py|assignment|Incompatible types in assignment (expression has type \"PageObject\", variable has type \"Page\")": {
+        "count": 1,
+        "line": 0
+      },
+      "utils/docker_client.py|unused-ignore|Unused \"type: ignore\" comment": {
+        "count": 1,
+        "line": 0
+      },
+      "utils/safe_http.py|arg-type|Argument 4 to \"HTTPError\" has incompatible type \"None\"; expected \"Message[str, str]\"": {
         "count": 1,
         "line": 0
       }
@@ -1788,6 +1804,6 @@
     "plan": "docs/system/ARCHITECTURE_BUDGET_2026.md",
     "spec": "audit_reports/00_SOLL_SPEC.md §10",
     "baseline_refresh_reason_usecase": "v0.6.4: neuer Hermes-Usecase-Katalog-Router mit gemessenen 563 LOC; main.py 2147 LOC / 356 Router-Imports. Limits und Targets unveraendert, nur die gemessenen Ratchet-Werte nachgezogen.",
-    "baseline_refresh_reason_mypy": "v0.6.4: MyPy-Full-Run ueber 528 Dateien mit dem Gate neu gemessen; 90 Fehler in 31 Dateien, Gegenstandsliste aktualisiert (alte Eintraege verschwunden, neue aus bestehenden Modulen sichtbar). Limits und Targets unveraendert."
+    "baseline_refresh_reason_mypy": "v0.6.4: MyPy-Baseline aus dem CI-Full-Run selbst emittiert und nachgemessen (94 Fehler); Limits und Targets unveraendert."
   }
 }

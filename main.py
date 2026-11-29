@@ -503,6 +503,7 @@ from archon.routers.ui import router as _ui_router
 from archon.routers.updater import api_hermes_update_apply as api_hermes_update_apply
 from archon.routers.updater import api_hermes_update_check as api_hermes_update_check
 from archon.routers.updater import router as _updater_router
+from archon.routers.usecase_catalog import router as _usecase_catalog_router
 from archon.routers.v2_capabilities import router as _v2_capabilities_router
 from archon.routers.vault import _VAULT_FILES_CACHE as _VAULT_FILES_CACHE
 from archon.routers.vault import api_delete_vault_file_direct as api_delete_vault_file_direct
@@ -1658,6 +1659,9 @@ _register_router(app, _hermes_config_router, '_hermes_config_router')
 # --- KONTEXT-HILFE (ausgelagert nach archon.routers.context_help) ---
 
 _register_router(app, _context_help_router, '_context_help_router')
+
+# --- USECASE-KATALOG: Quellenverwaltung & Uebersetzung ---
+_register_router(app, _usecase_catalog_router, '_usecase_catalog_router')
 
 # --- MEILENSTEIN 4: MULTI-USER & RBAC ENDPOINTS (ausgelagert nach archon.routers.auth) ---
 

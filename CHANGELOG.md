@@ -2,6 +2,15 @@
 
 All notable changes to **Archon OS** are documented in this file.
 
+## [v0.6.4] — 2026-11-29 (Hermes Usecase-Katalog)
+
+- **Operations-Tab „Usecases":** Hermes-zentrierter Katalog mit **708 Einträgen** — 395 offizielle `userStories.json` + 313 kuratierte Einträge aus n8n Forum und Indie Hackers. Alle Einträge in **11 Sprachen** übersetzt (`incomplete = 0`), Shortlist **120** / Archiv **588**.
+- **Quellen-Registry & Scout:** Registrieren/Austritten, Quellenfilter in der Ansicht, manueller Scout mit n8n-Pagination (`Built with n8n`, ID 15), Belegstärke 0–3, Verwerfen/Restore und dreistufiges Rating (Quellen-Vorab, Karten-Override, Auto-Score).
+- **Workflow-Entwicklung:** Support-Hilfe-Modal als Workflow-Modal mit Profil `usecase_workflow_architect`, dynamische Grill-Runde bis zur Erfüllbarkeit, Template per `POST /api/v2/workflows/templates`, Merken der letzten Workflow-ID. **Kein Auto-Start** — Start erfolgt ausschließlich über den vorhandenen Workflow-Button.
+- **Audit-Verifier:** Blockierte Dispatches mit dokumentiertem `no_active_prompt_version` werden als Sonderfall akzeptiert; die Fail-closed-Gates bleiben unverändert.
+- **Dokumentation:** Neuer Guide `docs/system/USECASE_KATALOG_GUIDE.md`, verlinkt in README.md und README.de.md; Versions-SSOT (`config/version.json`, `pyproject.toml`, Badges) auf **v0.6.4** synchronisiert.
+- **Grenzen:** Skool manuell, Reddit ohne OAuth nicht automatisch, Starter Story JS-only; Bulksprachen-Übersetzung über Subagenten-Batches statt gedrosseltem gtx.
+
 ## [v0.6.3] — 2026-11-29 (Full Audit Remediation & Härtung M1–M11)
 
 - **Frisch-Audit 16 Domänen:** 142 Befunde (11 BLOCKER, 67 HIGH, 64 MED), alle behoben und einzeln verifiziert (`audit_reports/FINAL_VERIFICATION.md`); Reifegrad **7,7 / 10** (Baseline 4,6).

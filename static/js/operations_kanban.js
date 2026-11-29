@@ -103,7 +103,7 @@
         return;
       }
 
-      const tabs = ['projects', 'chat', 'kanban', 'org', 'workflows', 'automation', 'calendar', 'comm'];
+      const tabs = ['projects', 'chat', 'kanban', 'org', 'workflows', 'automation', 'calendar', 'comm', 'usecase'];
       const headerMeta = {
         projects: {
           title: 'Operations',
@@ -128,6 +128,11 @@
         workflows: {
           title: 'Workflows',
           subtitle: '• Visueller Multi-Agent Prozessablaufplan & DAG-Vorlagen',
+          img: '/static/img/cadre_icons/overview.png'
+        },
+        usecase: {
+          title: 'Usecase-Katalog',
+          subtitle: '• Hermes-Belege, deutsch übersetzt, mit Workflow-Starter',
           img: '/static/img/cadre_icons/overview.png'
         },
         automation: {
@@ -204,6 +209,9 @@
         }
       });
 
+      if (subtab === 'usecase') {
+        if (typeof window.initUsecaseCatalogView === 'function') window.initUsecaseCatalogView();
+      }
       if (subtab === 'projects') {
         if (typeof loadOperationsProjects === 'function') loadOperationsProjects();
       } else if (subtab === 'chat') {

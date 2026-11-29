@@ -1,0 +1,15 @@
+{
+  "entries": [],
+  "excluded_types": [
+    "Discord",
+    "Hacker News",
+    "YouTube",
+    "ProductHunt",
+    "Blog",
+    "Reddit",
+    "X",
+    "Gist",
+    "LinkedIn",
+    "Podcast"
+  ]
+}

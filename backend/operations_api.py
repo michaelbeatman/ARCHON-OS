@@ -624,7 +624,6 @@ def _task_creator_actor(request: Request) -> str:
     return ""
 
 
-@router.post("/kanban/tasks")
 def _block_task_budget_allocation_failed_sync(
     task_id: str,
     title: str,
@@ -638,6 +637,7 @@ def _block_task_budget_allocation_failed_sync(
     )
 
 
+@router.post("/kanban/tasks")
 def create_kanban_task(request: Request, req: TaskCreateRequest):
     """Erstellt eine neue Aufgabe im Hermes Kanban über CLI-Execution oder direkten Insert."""
     require_admin_or_503(request)

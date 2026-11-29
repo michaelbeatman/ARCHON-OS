@@ -1123,6 +1123,20 @@
               <span data-i18n="ui.ops.tab_n8n" class="ops-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-[var(--foreground)] font-medium leading-none">n8n-Automation</span>
             </button>
 
+            <!-- 6. Usecase-Katalog (Hermes-Belege) -->
+            <button data-i18n-title="ui.ops.tab_title_usecase"
+              type="button"
+              id="ops-subtab-usecase"
+              onclick="setOperationsTab('usecase')"
+              class="ops-header-tile flex flex-col items-center justify-between min-w-[56px] sm:min-w-[62px] h-[72px] py-1 px-0.5 bg-transparent border-0 shadow-none opacity-80 hover:opacity-100 cursor-pointer select-none transition-transform hover:scale-105 duration-150"
+              title="Usecase-Katalog"
+            >
+              <div class="tile-icon-wrap w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 relative">
+                <i data-lucide="lightbulb" class="w-6 h-6 text-[var(--foreground)] pointer-events-none"></i>
+              </div>
+              <span data-i18n="ui.ops.tab_usecase" class="ops-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-[var(--foreground)] font-medium leading-none">Usecases</span>
+            </button>
+
           </div>
         </div>
 
@@ -1184,6 +1198,9 @@
 
           <!-- SUB-VIEW: WORKFLOWS (VISUELLER DAG-EDITOR) -->
           <div id="ops-view-workflows" class="hidden relative flex-1 flex flex-col min-h-0 w-full h-full overflow-hidden rounded-2xl border-0 bg-[var(--card)] shadow-xs"></div>
+
+          <!-- SUB-VIEW: USECASE-KATALOG (HERMES-BELEGE) -->
+          <div id="ops-view-usecase" class="hidden relative flex-1 flex flex-col min-h-0 w-full h-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]"></div>
 
           <!-- SUB-VIEW: KALENDER (FULLCALENDAR EINGEBETTET) -->
           <div id="ops-view-calendar" class="hidden relative flex-1 flex flex-col min-h-0 w-full h-full overflow-hidden rounded-2xl border-0 bg-[var(--card)] shadow-xs"></div>
@@ -2168,7 +2185,7 @@ print('Ausführung erfolgreich!')</textarea>
   </script>
   <script src="/static/js/mission_control_cockpit.js?v=2026112303"></script>
   <script src="/static/js/research_lab.js?v=2026112201"></script>
-  <script src="/static/js/operations_kanban.js?v=2026112801"></script>
+  <script src="/static/js/operations_kanban.js?v=2026112903"></script>
   <script src="/static/js/kanban_gantt_graph.js?v=2026112032"></script>
   <script src="/static/js/passkey_hitl.js?v=2026112035"></script>
   <script src="/static/js/sidebar_v2.js?v=2026111901"></script>
@@ -2185,6 +2202,7 @@ print('Ausführung erfolgreich!')</textarea>
   <script src="/static/js/prompt_studio.js?v=2026112801"></script>
   <script src="/static/js/wissensbibliothek.js?v=2026112802"></script>
   <script src="/static/js/skill_markt.js?v=2026112201"></script>
+  <script src="/static/js/usecase_catalog.js?v=2026112906"></script>
   <script>
     // =========================================================================
     // 🔔 ARCHON OS GLOBAL NOTIFICATION / TOAST SYSTEM

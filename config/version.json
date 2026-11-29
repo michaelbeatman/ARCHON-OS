@@ -1,10 +1,11 @@
 {
-  "version": "v0.6.3",
-  "codename": "Full Audit Remediation 2026-11-29: 142 Befunde, 11 BLOCKER fail-closed",
+  "version": "v0.6.4",
+  "codename": "Hermes Usecase-Katalog: 708 Belege, 11 Sprachen, kuratierte Shortlist",
   "released_at": "2026-11-29",
-  "previous_version": "v0.6.2.5",
-  "commit": "tag: v0.6.3",
+  "previous_version": "v0.6.3",
+  "commit": "tag: v0.6.4",
   "features": [
+    "v0.6.4 Hermes Usecase-Katalog: Operations-Tab mit 708 Einträgen (395 offiziell + 313 kuratiert), 11 Sprachen, Quellen-Registry mit Scout, Shortlist 120/Archiv 588, manuelle Ratings und Workflow-Template ohne Auto-Start",
     "v0.6.3 Full Audit Remediation (M1–M11): 142/142 Befunde (11 BLOCKER, 67 HIGH, 64 MED) behoben, Full Suite 3735 passed / 16 skipped / 4 xfailed / 0 failed, Reifegrad 7,7/10, Doku-/Image-Pins synchronisiert",
     "v0.6.0.1 Audit Remediation (W0–W7): 121/121 gewichtete Audit-Funde behoben (0 offen), alle 21 vorbestehenden Baseline-Testfehler & Windows-Teardown-Flake bereinigt — 2961 passed / 16 skipped / 0 failed, Ruff/MyPy/lint-imports/tsc Exit 0",
     "v0.6.0 Security & Hardening: workspace path-jail with case/symlink/sensitive-file checks, PocketBase filter escaping, atomic cost-guard persistence, and fail-closed HMAC audit startup gate",

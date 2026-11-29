@@ -27,12 +27,31 @@ class CitationPinner:
     def pin_citations(self, response_text: str, sources: List[Dict[str, Any]]) -> Dict[str, Any]:
         cfg = _get_cfg()
         enabled = bool(cfg.get("enabled", True))
-        if not enabled or not sources:
+        # B7/D12: ein deaktivierter Pinner bewertet keine Policy und darf
+        # niemals "meets_policy: True" behaupten.
+        if not enabled:
             return {
-                "enabled": enabled,
+                "enabled": False,
                 "annotated_response": response_text,
-                "citation_coverage_pct": 100.0 if not sources else 0.0,
-                "meets_policy": True,
+                "citation_coverage_pct": 0.0,
+                "meets_policy": False,
+                "policy_evaluated": False,
+                "error_code": "PINNING_DISABLED",
+                "status": "PINNING_DISABLED",
+                "citations_pinned": 0
+            }
+        # B7/D12: eine Antwort OHNE Quellen ist eine Datenluecke, keine
+        # 100 %-Belegabdeckung. Eigener Branch, damit dieser Fall nie in den
+        # normalen Coverage-Pfad (und dessen meets_policy=True) faellt.
+        if not sources:
+            return {
+                "enabled": True,
+                "annotated_response": response_text,
+                "citation_coverage_pct": 0.0,
+                "meets_policy": False,
+                "policy_evaluated": True,
+                "error_code": "NO_SOURCES",
+                "status": "NO_SOURCES",
                 "citations_pinned": 0
             }
 
@@ -91,6 +110,7 @@ class CitationPinner:
             "citation_coverage_pct": coverage_pct,
             "min_required_coverage_pct": min_cov,
             "meets_policy": coverage_pct >= min_cov,
+            "policy_evaluated": True,
             "used_sources": used_sources,
             "annotated_response": final_text
         }

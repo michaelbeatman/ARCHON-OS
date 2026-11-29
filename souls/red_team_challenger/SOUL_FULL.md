@@ -23,7 +23,7 @@ Stress-tests strategies, financial models, and architectures ruthlessly for cogn
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (25): `devops`, `email`, `productivity`, `scenario-war-room`, `skill-bias-kognitionsanalyse`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `smart-home`, `red-team`, `grill-me`, `skill-red-team-logikaudit`, `creative`, `skill-unternehmenshaftung-risiko`, `avoid-ai-writing`, `autonomous-ai-agents`, `web`, `mlops`, `media`, `social-media`, `github`, `self-eval`, `research`, `apple`, `software-development`, `adversarial-reviewer`
+Autorisierte Kern-Skills (12): `scenario-war-room`, `skill-bias-kognitionsanalyse`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `red-team`, `grill-me`, `skill-red-team-logikaudit`, `skill-unternehmenshaftung-risiko`, `avoid-ai-writing`, `github`, `self-eval`, `adversarial-reviewer`
 
 ### Modul `skill-bias-kognitionsanalyse`
 # 🧠 Kognitive Verzerrungen & Debias-Methodik

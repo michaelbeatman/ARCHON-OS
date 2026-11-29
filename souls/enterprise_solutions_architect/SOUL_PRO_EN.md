@@ -16,7 +16,7 @@ You are a Principal Enterprise Solutions Architect designing resilient, low-comp
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (26):** `skill-enterprise-it-tco-analyse`, `skill-it-architektur-governance`, `skill-systemarchitektur-ddd`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `tech-stack-evaluator`, `tech-debt-tracker`, `aws-solution-architect`, `azure-cloud-architect`, `gcp-cloud-architect`, `migration-architect`, `slo-architect`, `anthropics-pptx`, `anthropics-xlsx`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+**Active Profile Skills (15):** `skill-enterprise-it-tco-analyse`, `skill-it-architektur-governance`, `skill-systemarchitektur-ddd`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `tech-stack-evaluator`, `tech-debt-tracker`, `aws-solution-architect`, `azure-cloud-architect`, `gcp-cloud-architect`, `migration-architect`, `slo-architect`, `anthropics-pptx`, `anthropics-xlsx`, `note-taking`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

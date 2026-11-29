@@ -77,18 +77,41 @@ router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
 # --------------------------------------------------
 
 
+# M9/F9: drei ehrliche Zustände statt bool `complete`. `complete` bleibt als
+# kompatibles Alias für "alle Hops verifiziert", ist aber nicht mehr die
+# einzige Aussage über die Korrelation.
+_TRACE_CORRELATION_LABELS = {
+    "verified": "verifiziert",
+    "best_effort": "Best-Effort",
+    "missing": "nicht belegt",
+}
+
+
+def _correlation_state_of(chain: Dict[str, Any]) -> str:
+    state = str(chain.get("correlation_state") or "").strip()
+    if state in _TRACE_CORRELATION_LABELS:
+        return state
+    # Alte Ketten ohne Dreizustands-Feld dürfen nicht als "verifiziert" gelten.
+    return "missing"
+
+
 def build_trace_error_event(task_id: str, chain: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """SSE-Nutzlast aus einem lokalen Trace-Baum — ohne erfundene Korrelation."""
     chains = chain.get("chains") or []
     if not chains:
         return None
+    state = _correlation_state_of(chain)
     return {
         "type": "trace_error_chain",
         "data": {
             "task_id": str(task_id or ""),
             "trace_id": str(chain.get("trace_id") or ""),
             "chain": chains[0],
-            "complete": bool(chain.get("complete", False)),
+            "complete": state == "verified",
+            "correlation_state": state,
+            "tree_complete": bool(chain.get("tree_complete", False)),
+            "verified_hops": int(chain.get("verified_hops") or 0),
+            "hop_count": int(chain.get("hop_count") or 0),
             "error_count": int(chain.get("error_count") or 0),
             "notes": list(chain.get("notes") or []),
         },
@@ -107,6 +130,8 @@ async def get_mission_control_trace_chain(task_id: str):
         return {
             "status": "degraded", "task_id": task_id, "trace_id": "",
             "chains": [], "error_count": 0, "complete": False,
+            "tree_complete": False, "correlation_state": "missing",
+            "verified_hops": 0, "hop_count": 0,
             "notes": [f"Trace-Kette nicht verfuegbar: {exc}"],
         }
     return {"status": "ok", "task_id": task_id, **chain}
@@ -496,7 +521,9 @@ async def move_mission_control_task(req: TaskMoveRequest):
                 add_ticker(
                     "Trace-Kette",
                     f"Task #{req.task_id}: {chain.get('error_count', 0)} Fehler-Span(s), "
-                    f"Korrelation {'vollstaendig' if chain.get('complete') else 'best-effort'}",
+                    "Korrelation " + _TRACE_CORRELATION_LABELS.get(
+                        _correlation_state_of(chain), "nicht belegt"
+                    ),
                 )
             else:
                 add_ticker(

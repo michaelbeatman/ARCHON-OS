@@ -285,7 +285,20 @@ def api_get_llm_provider_models(provider: str = Query("openrouter")):
         for mid in price_cache.keys():
             if mid not in models:
                 models.append(mid)
-    return {"status": "success", "provider": p, "models": models}
+    # D12/MED: der hartkodierte Katalog ist KEIN Live-Nachweis. Analog zum
+    # dynamischen Fall (Z.203-212) mit 502 und Provenienz ausliefern, statt
+    # `status: success` ohne Beleg.
+    return JSONResponse(status_code=502, content={
+        "status": "degraded",
+        "provider": p,
+        "models": models,
+        "provenance": {
+            "source": "static_fallback",
+            "verified_at": None,
+            "status": "degraded",
+        },
+        "message": "Modellliste nicht live verifiziert (static_fallback).",
+    })
 
 
 @router.get("/api/llm-providers")

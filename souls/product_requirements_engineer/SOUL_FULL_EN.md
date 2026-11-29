@@ -19,7 +19,7 @@ You are a Technical Product Manager & Requirements Engineer writing implementati
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (32): `skill-prd-anforderungsmanagement`, `skill-user-story-akzeptanzkriterien`, `skill-agile-sprint-triage`, `skill-clean-code-api-design`, `skill-entscheidungsmatrix-analyse`, `agile-product-owner`, `cs-agile-product-owner`, `cs-product-manager`, `senior-pm`, `product-analytics`, `product-discovery`, `spec-driven-workflow`, `user-story`, `rice`, `prd`, `roadmap-communicator`, `anthropics-docx`, `devops`, `email`, `productivity`, `note-taking`, `smart-home`, `creative`, `autonomous-ai-agents`, `web`, `mlops`, `media`, `social-media`, `github`, `research`, `apple`, `software-development`
+Assigned Domain Skills (19): `skill-prd-anforderungsmanagement`, `skill-user-story-akzeptanzkriterien`, `skill-agile-sprint-triage`, `skill-clean-code-api-design`, `skill-entscheidungsmatrix-analyse`, `agile-product-owner`, `cs-agile-product-owner`, `cs-product-manager`, `senior-pm`, `product-analytics`, `product-discovery`, `spec-driven-workflow`, `user-story`, `rice`, `prd`, `roadmap-communicator`, `anthropics-docx`, `note-taking`, `github`
 
 ---
 

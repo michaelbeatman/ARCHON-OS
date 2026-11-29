@@ -23,7 +23,7 @@ Designs signal-driven cold email and LinkedIn outbound sequences tailored to buy
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (29): `li-human`, `li-profile`, `li-reply`, `li-comment`, `li-inbox`, `li-dm`, `skill-b2b-cold-outreach-social-selling`, `skill-direct-response-copywriting`, `skill-taktische-empathie-verhandlung`, `skill-lead-scoring-bant-meddic`, `cold-email`, `email-sequence`, `linkedin-reader`, `sales-engineer`, `cs-growth-strategist`, `avoid-ai-writing`, `anthropics-docx`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+Autorisierte Kern-Skills (18): `li-human`, `li-profile`, `li-reply`, `li-comment`, `li-inbox`, `li-dm`, `skill-b2b-cold-outreach-social-selling`, `skill-direct-response-copywriting`, `skill-taktische-empathie-verhandlung`, `skill-lead-scoring-bant-meddic`, `cold-email`, `email-sequence`, `linkedin-reader`, `sales-engineer`, `cs-growth-strategist`, `avoid-ai-writing`, `anthropics-docx`, `note-taking`
 
 ### Modul `li-human`
 # li-human

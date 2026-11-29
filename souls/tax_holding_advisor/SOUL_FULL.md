@@ -22,7 +22,7 @@ Models multi-entity holding structures, dividend participation exemptions, US/EU
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (21): `skill-holding-steuerstrukturierung`, `skill-vvgmbh-immobiliensteuer`, `skill-steuergestaltung-unternehmensnachfolge`, `skill-bgb-hgb-vertragspruefung`, `skill-deckungsbeitrag-kostenrechnung`, `financial-health`, `cs-financial-analyst`, `anthropics-xlsx`, `anthropics-pdf`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+Autorisierte Kern-Skills (10): `skill-holding-steuerstrukturierung`, `skill-vvgmbh-immobiliensteuer`, `skill-steuergestaltung-unternehmensnachfolge`, `skill-bgb-hgb-vertragspruefung`, `skill-deckungsbeitrag-kostenrechnung`, `financial-health`, `cs-financial-analyst`, `anthropics-xlsx`, `anthropics-pdf`, `note-taking`
 
 ### Modul `skill-holding-steuerstrukturierung`
 # 🏢 Steuer- & Holding-Strukturierung (§ 8b KStG)

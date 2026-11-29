@@ -25,17 +25,34 @@ def _no_active_trace(monkeypatch):
 
 
 def test_med1_correlation_comes_from_real_trace_context(desk, monkeypatch):
-    """Kein erfundenes ``task:<id>``, wenn ein echter Trace-Kontext existiert."""
+    """M6: ambient OTel-Trace darf nie in eine signierte Kante sickern.
+
+    Korrelation ist NUR explizit; die echte trace_id steht als eigenes Feld
+    im Envelope und wird nicht zu ``trace:<id>`` synthetisiert.
+    """
     monkeypatch.setattr(tc, "current_trace_id", lambda: TRACE)
 
-    created = desk.create_handoff("task-med1", "agent-a", "agent-b", {"result": "x"}, "K")
+    ambient = desk.create_handoff("task-med1", "agent-a", "agent-b", {"result": "x"}, "K")
 
-    assert created["trace_id"] == TRACE
-    assert created["correlation_id"] == f"trace:{TRACE}"
-    assert created["correlation_id"] != "task:task-med1"
-    row = desk.get_handoff(created["handoff_id"])
+    assert ambient["trace_id"] == ""
+    assert ambient["correlation_id"] == ""
+    assert ambient["correlation_id"] != f"trace:{TRACE}"
+    row = desk.get_handoff(ambient["handoff_id"])
+    assert row["trace_id"] == ""
+    assert row["correlation_id"] == ""
+    assert row["envelope"]["trace_id"] == ""
+
+    explicit = desk.create_handoff(
+        "task-med1-explicit", "agent-a", "agent-b", {"result": "x"}, "K",
+        trace_id=TRACE, correlation_id="corr-explicit", session_id="sess-explicit",
+    )
+    assert explicit["trace_id"] == TRACE
+    assert explicit["correlation_id"] == "corr-explicit"
+    assert explicit["session_id"] == "sess-explicit"
+    row = desk.get_handoff(explicit["handoff_id"])
     assert row["trace_id"] == TRACE
-    assert row["correlation_id"] == f"trace:{TRACE}"
+    assert row["correlation_id"] == "corr-explicit"
+    assert row["envelope"]["correlation_id"] == "corr-explicit"
 
 
 def test_med1_bound_context_carries_session_id(desk, monkeypatch):
@@ -47,10 +64,15 @@ def test_med1_bound_context_carries_session_id(desk, monkeypatch):
 
     assert created["trace_id"] == TRACE
     assert created["session_id"] == "sess-origin"
-    assert created["correlation_id"] == f"trace:{TRACE}"
+    # M6: auch der explizit gebundene Kontext erzeugt keine synthetische
+    # ``trace:<id>``-Korrelation; correlation_id bleibt leer bis sie explizit
+    # an create_handoff() übergeben wird.
+    assert created["correlation_id"] == ""
     row = desk.get_handoff(created["handoff_id"])
     assert row["session_id"] == "sess-origin"
     assert row["envelope"]["session_id"] == "sess-origin"
+    assert row["envelope"]["trace_id"] == TRACE
+    assert row["envelope"]["correlation_id"] == ""
 
 
 def test_med1_context_is_restored_after_exit(desk, monkeypatch):
@@ -63,7 +85,12 @@ def test_med1_context_is_restored_after_exit(desk, monkeypatch):
 
     assert after["trace_id"] == ""
     assert after["session_id"] == ""
-    assert after["correlation_id"] == "task:task-med1c"
+    # M6: kein ``task:``-Default und keine trace-abgeleitete Korrelation.
+    assert after["correlation_id"] == ""
+    row = desk.get_handoff(after["handoff_id"])
+    assert row["envelope"]["trace_id"] == ""
+    assert row["envelope"]["session_id"] == ""
+    assert row["envelope"]["correlation_id"] == ""
 
 
 def test_med1_explicit_arguments_win(desk, monkeypatch):

@@ -235,6 +235,8 @@ def _fake_client(responses):
 def test_n8n_outbox_persists_and_confirms_execution(monkeypatch, tmp_path):
     import core_dispatcher as cd
 
+    # M7b: unsigned Webhooks werden hart abgelehnt — Test muss ein Secret setzen.
+    monkeypatch.setenv("ARCHON_WEBHOOK_HMAC_SECRET", "unit-test-secret")
     db = _isolated_mesh(monkeypatch, tmp_path)
     responses = [
         _FakeResp(500, {"error": "down"}),
@@ -270,6 +272,7 @@ def test_n8n_outbox_persists_and_confirms_execution(monkeypatch, tmp_path):
 def test_n8n_outbox_http200_without_ack_is_unconfirmed(monkeypatch, tmp_path):
     import core_dispatcher as cd
 
+    monkeypatch.setenv("ARCHON_WEBHOOK_HMAC_SECRET", "unit-test-secret")
     _isolated_mesh(monkeypatch, tmp_path)
     monkeypatch.setattr(cd.httpx, "AsyncClient", lambda *a, **kw: _fake_client([_FakeResp(200, {})]))
     res = asyncio.run(cd.trigger_n8n_execution("p", "t", "", "c"))

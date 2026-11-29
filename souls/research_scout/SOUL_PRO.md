@@ -19,7 +19,7 @@ Conducts multi-source market, competitor, and pricing intelligence backed by pri
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (17):** `research`, `firecrawl-firecrawl-deep-research`, `firecrawl-firecrawl-market-research`, `skill-marktluecken-nischenanalyse`, `skill-wettbewerbsanalyse-swot`, `note-taking`, `decision-logger`, `devops`, `email`, `productivity`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `apple`, `software-development`
+**Aktive Profil-Skills (6):** `firecrawl-firecrawl-deep-research`, `firecrawl-firecrawl-market-research`, `skill-marktluecken-nischenanalyse`, `skill-wettbewerbsanalyse-swot`, `note-taking`, `decision-logger`
 
 ### Modul `skill-marktluecken-nischenanalyse`
 # 🎯 Marktlücken- & Nischen-Scouting

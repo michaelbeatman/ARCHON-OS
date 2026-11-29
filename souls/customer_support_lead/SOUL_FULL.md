@@ -19,7 +19,7 @@ Resolves complex customer escalations on first contact, governs S1–S4 SLA tria
 ---
 
 ## Autorisiertes Skill-Arsenal (`Fähigkeiten`)
-Zugewiesene Fach-Skills (15): `skill-kundenbindung-churn-praevention`, `skill-customer-health-scoring`, `email`, `decision-logger`, `productivity`, `devops`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+Zugewiesene Fach-Skills (4): `skill-kundenbindung-churn-praevention`, `skill-customer-health-scoring`, `decision-logger`, `note-taking`
 
 ---
 

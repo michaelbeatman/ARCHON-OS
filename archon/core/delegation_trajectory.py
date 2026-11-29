@@ -133,7 +133,14 @@ def _finalize_trajectory(tid: str, task_id: Optional[str] = None, status: str = 
             _CHAIN_TASK_BY_TRAJECTORY.pop(tid, None)
     try:
         from backend.trajectory_budget import close_trajectory
-        close_trajectory(tid, "completed" if status in ("done", "review") else "failed")
+        # M6b: `cancelled` ist ein eigener terminaler State (Watchdog-Abbruch),
+        # kein `failed`. Alles andere behaelt die historische Abbildung.
+        close_state = (
+            "cancelled" if status == "cancelled"
+            else "completed" if status in ("done", "review", "completed")
+            else "failed"
+        )
+        close_trajectory(tid, close_state)
     except Exception as exc:
         _core().logger.debug("[Delegation] Trajectory-Abschluss nicht persistiert: %s", exc)
 
@@ -222,6 +229,13 @@ def _typed_a2a_feedback(envelope: Dict[str, Any]) -> str:
         "to_agent": typed.to_agent,
         "confidence": typed.confidence,
         "attachments": list(typed.attachments),
+        # M6b/D11: die Akzeptanzkriterien gehoeren zur typisierten Karte.
+        # SSOT ist der HMAC-gesicherte Envelope; ein zusaetzlich gelieferter
+        # Wert aus ``create_handoff()`` darf nur nach dem Hash-Vergleich
+        # uebernommen werden.
+        "acceptance_criteria": str(
+            envelope.get("acceptance_criteria") or typed.acceptance_criteria or ""
+        ),
         "status": str(envelope.get("status") or ""),
         "result_status": str(typed.deliverables.get("status") or ""),
         "payload_hash": payload_hash,

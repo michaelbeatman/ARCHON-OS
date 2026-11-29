@@ -33,6 +33,12 @@ DB_TARGETS = [
     _resolve_target("contracts.db", "~/.hermes/contracts.db"),
     _resolve_target("deals.db", "~/.hermes/deals.db"),
     _resolve_target("corporate.db", "~/.hermes/corporate.db"),
+    # D03/MED: die drei konsolidierten Primaerdatenbanken sind die aktiven
+    # Produktionsziele und muessen zwingend gewartet werden (Duplikate
+    # entfernt Zeile 66 weiterhin).
+    _resolve_target("ops.db", "~/.hermes/ops.db"),
+    _resolve_target("business.db", "~/.hermes/business.db"),
+    _resolve_target("memory.db", "~/.hermes/memory.db"),
 ]
 
 def optimize_all_databases() -> Dict[str, Any]:

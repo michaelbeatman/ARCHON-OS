@@ -105,23 +105,27 @@ def test_d11_13_request_model_rejects_empty_and_shadow_fields() -> None:
     assert valid.deliverables.status == "done"
 
 
-def test_d11_13_create_endpoint_maps_invalid_body_to_http_400() -> None:
+def test_d11_13_create_endpoint_rejects_invalid_body_before_handler() -> None:
+    import inspect
+
+    from backend.handoff_desk import StrictHandoffDeliverables
     from archon.routers import mesh
 
-    with pytest.raises(HTTPException) as caught:
-        mesh.api_create_handoff(
-            {
-                "task_id": "task-d11",
-                "from_agent": "agent-a",
-                "to_agent": "",
-                "deliverables": {},
-                "acceptance_criteria": "",
-            }
+    # M10: FastAPI validiert den Body vor dem Handler (422) — der Handler
+    # selbst nimmt nur noch das strikte Pydantic-Modell an.
+    with pytest.raises(ValidationError):
+        mesh.HandoffCreateRequest(
+            task_id="task-d11", from_agent="agent-a", to_agent="",
+            deliverables=StrictHandoffDeliverables(result="fertig", status="done"),
+            acceptance_criteria="Ergebnis liegt vor",
         )
-    assert caught.value.status_code == 400
+    param = inspect.signature(mesh.api_create_handoff).parameters["payload"]
+    assert param.annotation in ("HandoffCreateRequest", mesh.HandoffCreateRequest)
+    assert "Body" in repr(param.default)
 
 
 def test_d11_13_create_endpoint_passes_validated_payload(monkeypatch) -> None:
+    from backend.handoff_desk import StrictHandoffDeliverables
     from archon.routers import mesh
 
     calls: list[dict] = []
@@ -134,13 +138,13 @@ def test_d11_13_create_endpoint_passes_validated_payload(monkeypatch) -> None:
     monkeypatch.setattr("backend.handoff_desk.handoff_desk", _StubDesk())
 
     result = mesh.api_create_handoff(
-        {
-            "task_id": "task-d11",
-            "from_agent": "agent-a",
-            "to_agent": "agent-b",
-            "deliverables": {"result": "fertig", "status": "done"},
-            "acceptance_criteria": "Ergebnis liegt vor",
-        }
+        mesh.HandoffCreateRequest(
+            task_id="task-d11",
+            from_agent="agent-a",
+            to_agent="agent-b",
+            deliverables=StrictHandoffDeliverables(result="fertig", status="done"),
+            acceptance_criteria="Ergebnis liegt vor",
+        )
     )
 
     assert result["handoff_id"] == "handoff-test"

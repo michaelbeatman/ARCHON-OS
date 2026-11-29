@@ -18,7 +18,7 @@ Calculates safety stock, reorder points (ROP), EOQ lot sizes, and cash-conversio
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (20):** `skill-lagerbestand-working-capital`, `skill-abc-xyz-bestandsanalyse`, `skill-preiselastizitaet-marge`, `skill-deckungsbeitrag-kostenrechnung`, `skill-entscheidungsmatrix-analyse`, `anthropics-xlsx`, `statistical-analyst`, `capacity-planner`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+**Aktive Profil-Skills (9):** `skill-lagerbestand-working-capital`, `skill-abc-xyz-bestandsanalyse`, `skill-preiselastizitaet-marge`, `skill-deckungsbeitrag-kostenrechnung`, `skill-entscheidungsmatrix-analyse`, `anthropics-xlsx`, `statistical-analyst`, `capacity-planner`, `note-taking`
 
 ### Modul `skill-lagerbestand-working-capital`
 # 🏭 Lagerbestands- & Working-Capital-Optimierung

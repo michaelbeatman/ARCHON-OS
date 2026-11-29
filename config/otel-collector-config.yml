@@ -38,6 +38,15 @@ processors:
     traces:
       span:
         - 'attributes["archon.sampled"] == false'
+  # M8b/D16: der zweite llm-Span eines Calls ist am Ursprung markiert
+  # (archon.duplicate_of). Er darf nicht als zweite Token-/Kosten-Zeile im
+  # zentralen Trace-Store landen. n8n injiziert W3C-tracecontext (siehe
+  # docker-compose.yml: N8N_OTEL_TRACES_INJECT_OUTBOUND / OTEL_PROPAGATORS).
+  filter/duplicates:
+    error_mode: ignore
+    traces:
+      span:
+        - 'IsMatch(attributes["archon.duplicate_of"], ".+")'
   batch:
     send_batch_size: 256
     timeout: 5s
@@ -59,12 +68,12 @@ service:
   pipelines:
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, filter/unsampled, batch]
+      processors: [memory_limiter, filter/unsampled, filter/duplicates, batch]
       exporters: [debug, file/traces-local]
     # Eigene Pipeline fuer den zentralen Trace-Store. Der Receiver fan-outet
     # dieselben Spans an beide Pipelines; die Processor-Instanzen sind
     # pipeline-lokal (kein geteilter Zustand).
     traces/downstream:
       receivers: [otlp]
-      processors: [memory_limiter, filter/unsampled, batch]
+      processors: [memory_limiter, filter/unsampled, filter/duplicates, batch]
       exporters: [otlphttp/downstream]

@@ -19,7 +19,7 @@ You are an Intellectual Property & Patent Analyst safeguarding trademarks, paten
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (18): `skill-marken-patentrecherche`, `skill-ip-lizenzierung-schutzrechte`, `skill-bgb-hgb-vertragspruefung`, `patent`, `research`, `agent-browser-core`, `anthropics-pdf`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `apple`, `software-development`
+Assigned Domain Skills (7): `skill-marken-patentrecherche`, `skill-ip-lizenzierung-schutzrechte`, `skill-bgb-hgb-vertragspruefung`, `patent`, `agent-browser-core`, `anthropics-pdf`, `note-taking`
 
 ---
 

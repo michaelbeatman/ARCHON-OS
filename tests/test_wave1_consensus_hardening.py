@@ -115,6 +115,9 @@ def test_container_http200_without_payload_is_error(monkeypatch):
 def test_n8n_http200_without_ack_is_unconfirmed(monkeypatch):
     import core_dispatcher
 
+    # M7b: ohne Env-Secret verweigert der Sender den Webhook (fail-closed).
+    monkeypatch.setenv("ARCHON_WEBHOOK_HMAC_SECRET", "unit-test-secret")
+
     class _Resp:
         status_code = 200
         content = b"{}"

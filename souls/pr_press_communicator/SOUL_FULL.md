@@ -23,7 +23,7 @@ Writes AP-style newsroom-ready press releases, media pitches, executive holding 
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (20): `skill-pr-pressemitteilung-medienarbeit`, `skill-presseverteiler-medienpitch`, `skill-linkedin-storytelling-thoughtleadership`, `skill-red-team-logikaudit`, `internal-comms`, `cmo-review`, `avoid-ai-writing`, `anthropics-docx`, `research`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `apple`, `software-development`
+Autorisierte Kern-Skills (9): `skill-pr-pressemitteilung-medienarbeit`, `skill-presseverteiler-medienpitch`, `skill-linkedin-storytelling-thoughtleadership`, `skill-red-team-logikaudit`, `internal-comms`, `cmo-review`, `avoid-ai-writing`, `anthropics-docx`, `note-taking`
 
 ### Modul `skill-linkedin-storytelling-thoughtleadership`
 # 📱 LinkedIn Ghostwriting & Thought Leadership

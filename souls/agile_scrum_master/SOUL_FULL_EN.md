@@ -24,7 +24,7 @@ You are a pragmatic Senior Agile Delivery Lead and Scrum Master focused on high-
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (27): `skill-agile-sprint-triage`, `skill-task-zerlegung-wbs`, `skill-prd-anforderungsmanagement`, `skill-user-story-akzeptanzkriterien`, `agile-product-owner`, `cs-agile-product-owner`, `user-story`, `sprint-plan`, `sprint-health`, `retro`, `github`, `anthropics-docx`, `devops`, `email`, `productivity`, `note-taking`, `smart-home`, `creative`, `hermes`, `autonomous-ai-agents`, `web`, `mlops`, `media`, `social-media`, `research`, `apple`, `software-development`
+Assigned Domain Skills (13): `skill-agile-sprint-triage`, `skill-task-zerlegung-wbs`, `skill-prd-anforderungsmanagement`, `skill-user-story-akzeptanzkriterien`, `agile-product-owner`, `cs-agile-product-owner`, `user-story`, `sprint-plan`, `sprint-health`, `retro`, `github`, `anthropics-docx`, `note-taking`
 
 ---
 

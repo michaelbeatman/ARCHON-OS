@@ -151,24 +151,33 @@ class OpenTelemetryTracer:
                 conn.commit()
         return resolved_tid
 
+    @staticmethod
+    def _span_duplicate_of(sp: Any) -> str:
+        """M8b: markierte Duplikat-Spaend (zweiter llm-Span desselben Calls)."""
+        attrs = OpenTelemetryTracer._span_attributes(dict(sp))
+        return str(attrs.get("archon.duplicate_of") or "")
+
     def end_trace(self, trace_id: str, status: str = "OK", metadata_update: Optional[Dict[str, Any]] = None):
-        """Schließt einen Root-Trace ab und aggregiert Spans (Wall-Clock-Dauer, F28)."""
+        """Schließt einen Root-Trace ab und aggregiert Spans (Wall-Clock-Dauer, F28).
+
+        M8b/D16: genau ein autoritativer llm-Span pro Call. Zweite Spans mit
+        identischem Token-/Kosten-/Payload-Signal tragen ``archon.duplicate_of``
+        und werden weder in KPIs noch in den Export uebergenommen.
+        """
         now_dt = datetime.datetime.now(datetime.timezone.utc)
         now_iso = now_dt.isoformat()
         with _LOCAL_LOCK:
             with self._get_conn() as conn:
                 cur = conn.cursor()
-                cur.execute("""
-                    SELECT
-                        COALESCE(SUM(total_tokens), 0),
-                        COALESCE(SUM(cost_usd), 0.0),
-                        COALESCE(SUM(duration_ms), 0.0)
-                    FROM otel_spans WHERE trace_id = ?
-                """, (trace_id,))
-                row = cur.fetchone()
-                tot_tok = row[0] if row else 0
-                tot_cost = row[1] if row else 0.0
-                span_sum_ms = float(row[2] if row else 0.0)
+                span_rows = cur.execute(
+                    "SELECT total_tokens, cost_usd, duration_ms, attributes_json "
+                    "FROM otel_spans WHERE trace_id = ?",
+                    (trace_id,),
+                ).fetchall()
+                counted = [row for row in span_rows if not self._span_duplicate_of(row)]
+                tot_tok = sum(int(row[0] or 0) for row in counted)
+                tot_cost = round(sum(float(row[1] or 0.0) for row in counted), 6)
+                span_sum_ms = sum(float(row[2] or 0.0) for row in counted)
 
                 tr_row = cur.execute(
                     "SELECT start_time FROM otel_traces WHERE trace_id = ?",
@@ -297,6 +306,41 @@ class OpenTelemetryTracer:
         try:
             with _LOCAL_LOCK:
                 with self._get_conn() as conn:
+                    # M8b: llm_kernel und Dispatcher schreiben denselben Call
+                    # in denselben Trace. Der zweite Span wird nicht verworfen
+                    # (Beweis bleibt erhalten), aber als Duplikat markiert und
+                    # damit aus KPI/Export ausgeschlossen.
+                    if str(span_type).lower() == "llm" or str(name).lower().startswith("llm."):
+                        signature = (
+                            str(name), str(agent_id or ""), str(model or ""),
+                            int(input_tokens), int(output_tokens), round(float(cost_usd), 6),
+                            inp_str, out_str,
+                        )
+                        candidates = conn.execute(
+                            "SELECT span_id, name, agent_id, model, input_tokens, "
+                            "output_tokens, cost_usd, input_data, output_data, attributes_json "
+                            "FROM otel_spans WHERE trace_id = ? "
+                            "AND (span_type = 'llm' OR name LIKE 'llm.%') "
+                            "ORDER BY start_time ASC",
+                            (trace_id,),
+                        ).fetchall()
+                        for candidate in candidates:
+                            if self._span_duplicate_of(candidate):
+                                continue
+                            candidate_sig = (
+                                str(candidate["name"]), str(candidate["agent_id"] or ""),
+                                str(candidate["model"] or ""), int(candidate["input_tokens"] or 0),
+                                int(candidate["output_tokens"] or 0),
+                                round(float(candidate["cost_usd"] or 0.0), 6),
+                                str(candidate["input_data"] or ""), str(candidate["output_data"] or ""),
+                            )
+                            if candidate_sig == signature:
+                                attrs["archon.duplicate_of"] = str(candidate["span_id"])
+                                attrs["archon.duplicate_reason"] = "second_llm_span_same_call"
+                                self._record_stats["deduplicated_llm_spans"] = (
+                                    int(self._record_stats.get("deduplicated_llm_spans") or 0) + 1
+                                )
+                                break
                     conn.execute("""
                         INSERT INTO otel_spans (
                             span_id, trace_id, parent_span_id, span_type, name, agent_id, model,
@@ -405,11 +449,15 @@ class OpenTelemetryTracer:
                 WHERE trace_id = ?
                 ORDER BY start_time ASC
             """, (actual_trace_id,))
-            span_rows = cur.fetchall()
+            raw_rows = cur.fetchall()
+            # M8b: Duplicate des zweiten llm-Spans erscheinen nicht als zweite
+            # Kante im Trace-Baum (eine Quelle fuer KPIs und UI).
+            span_rows = [row for row in raw_rows if not self._span_duplicate_of(row)]
 
             spans, roots, orphans, root_sid = self._build_span_tree(span_rows)
             trace_dict["spans"] = spans
             trace_dict["span_count"] = len(spans)
+            trace_dict["deduplicated_spans"] = len(raw_rows) - len(span_rows)
             trace_dict["children"] = roots
             trace_dict["orphans"] = orphans
             trace_dict["root_span_id"] = root_sid
@@ -493,6 +541,8 @@ class OpenTelemetryTracer:
         spans_out: List[Dict[str, Any]] = []
         for sp in tree.get("spans") or []:
             span_attrs = self._span_attributes(sp)
+            if span_attrs.get("archon.duplicate_of"):
+                continue
             # Sampling hart auch im Payload: nur das persistierte Flag zaehlt.
             # Ein fehlendes Flag in Altbeständen gilt als gesampelt.
             if not self._span_sampled(span_attrs, default=True):

@@ -33,6 +33,19 @@ from typing import Any, Deque, Dict, List, Optional
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# D08/M10: `max_queue` ist nur ein Flush-Trigger, kein Kapazitätslimit.
+# Der Puffer braucht ein HARTES Limit, sonst wächst er bei dauerhaft
+# schreibgeschützter/voller DB prozessweit bis zum OOM.
+HARD_MAX_BUFFER = 10_000
+MAX_SPOOL_EVENTS = 100_000
+_SPOOL_LOCK = threading.Lock()
+
+
+def _spool_path() -> str:
+    from backend.db_paths import APP_DATA_DIR
+
+    return os.path.join(APP_DATA_DIR, "async_write_batcher_spool.jsonl")
+
 
 def _initial_db_path() -> str:
     """Startpfad NUR als Basis fuer explizite Test-Overrides — kein Datenpfad."""
@@ -97,9 +110,6 @@ def _get_cfg() -> Dict[str, Any]:
     if cfg is not None and (now - cached["ts"]) < _CFG_TTL:  # type: ignore[operator]
         return cfg  # type: ignore[return-value]
 
-    # Double-Check unter Lock: bei einem TTL-Miss baut genau EIN Thread den
-    # Cache neu (Single-Flight), alle anderen warten und lesen danach das
-    # fertige Ergebnis statt den Import/get_module_config parallel auszufuehren.
     with _CFG_CACHE_LOCK:
         cached = _CFG_CACHE
         now = time.monotonic()
@@ -118,8 +128,6 @@ def _get_cfg() -> Dict[str, Any]:
             }
         _CFG_CACHE = MappingProxyType({"ts": now, "cfg": cfg})
         return cfg  # type: ignore[return-value]
-
-
 _TELEMETRY_DDL = """
     CREATE TABLE IF NOT EXISTS batched_telemetry_events (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -131,8 +139,6 @@ _TELEMETRY_DDL = """
         tenant_id TEXT DEFAULT 'default'
     )
 """
-
-
 def _ensure_telemetry_table(conn: sqlite3.Connection) -> None:
     """Idempotent in JEDER Ziel-DB: Tabelle plus tenant_id-Spalte sicherstellen.
 
@@ -147,15 +153,11 @@ def _ensure_telemetry_table(conn: sqlite3.Connection) -> None:
             "ALTER TABLE batched_telemetry_events "
             "ADD COLUMN tenant_id TEXT DEFAULT 'default'"
         )
-
-
 def _init_db() -> None:
     from backend.db_paths import get_db_connection
     with get_db_connection(DB_PATH) as conn:
         _ensure_telemetry_table(conn)
         conn.commit()
-
-
 class AsyncWriteBatcher:
     def __init__(self):
         _init_db()
@@ -165,19 +167,39 @@ class AsyncWriteBatcher:
         self._total_flushed_events = 0
         self._total_batch_commits = 0
         self._last_flush_time = time.time()
-        #Materialisierter, bounded Zaehler statt COUNT(*)-Full-Scan in get_stats().
-        # D03/HIGH: pro Ziel-DB (Mandant), damit die Summe ehrlich bleibt.
         self._persisted_in_db: Optional[int] = None
         self._persisted_by_db: Dict[str, int] = {}
-        # D08/MED: dedizierter Drain-Task. enqueue() darf NIE mehr synchron
-        # flush() aufrufen — der Produzent lief aus einem async Endpoint und
-        # blockierte den Event-Loop mit executemany + Retention-DELETE + commit.
         self._drain_lock = threading.Lock()
         self._drain_loop: Optional[asyncio.AbstractEventLoop] = None
         self._drain_thread: Optional[threading.Thread] = None
         self._drain_wakeup: Optional[asyncio.Event] = None
         self._stopped = False
-
+        self._spooled_events = 0
+        self._failed_events = 0
+        def _spool_inner( items: List[Dict[str, Any]]) -> int:
+            """Persistiert fehlgeschlagene Events in einer bounded JSONL-Spool-Datei.
+    
+            Kein stiller Drop: bei voller Spool-Datei wird hart abgebrochen, der
+            Aufrufer bekommt die Exception und meldet den Schreibfehler sichtbar.
+            """
+            if not items:
+                return 0
+            path = _spool_path()
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with _SPOOL_LOCK:
+                existing = 0
+                if os.path.isfile(path):
+                    with open(path, "r", encoding="utf-8") as fh:
+                        existing = sum(1 for line in fh if line.strip())
+                if existing + len(items) > MAX_SPOOL_EVENTS:
+                    raise RuntimeError("spool_capacity_exceeded")
+                with open(path, "a", encoding="utf-8") as fh:
+                    for item in items:
+                        fh.write(json.dumps(item, ensure_ascii=False, default=str) + "\n")
+                self._spooled_events += len(items)
+                self._failed_events += len(items)
+            return len(items)
+        self._spool_failed_events = _spool_inner
     async def _drain_worker(self, wakeup: asyncio.Event) -> None:
         """Eigener Task: wartet auf Signal + Intervall, flusht im Threadpool."""
         while True:
@@ -194,10 +216,7 @@ class AsyncWriteBatcher:
             try:
                 await asyncio.to_thread(self.flush)
             except Exception as exc:
-                # Fehler-Restore (Puffer wiederherstellen) passiert in flush()
-                # selbst; hier nur sichtbar machen, nie verschlucken.
                 logger.error("[AsyncWriteBatcher] Drain-Flush fehlgeschlagen: %s", exc)
-
     def _request_drain(self) -> None:
         """Signal an den dedizierten Drain-Loop (auch aus Sync-Callern)."""
         with self._drain_lock:
@@ -208,7 +227,6 @@ class AsyncWriteBatcher:
             if loop is None or not loop.is_running() or wakeup is None:
                 ready = threading.Event()
                 holder: dict = {}
-
                 def _run_loop() -> None:
                     own_loop = asyncio.new_event_loop()
                     asyncio.set_event_loop(own_loop)
@@ -222,7 +240,6 @@ class AsyncWriteBatcher:
                     finally:
                         asyncio.set_event_loop(None)
                         own_loop.close()
-
                 thread = threading.Thread(
                     target=_run_loop, name="archon-write-batcher-drain", daemon=True
                 )
@@ -238,7 +255,6 @@ class AsyncWriteBatcher:
                 loop.call_soon_threadsafe(wakeup.set)
             except RuntimeError as exc:
                 logger.warning("[AsyncWriteBatcher] Drain-Signal nicht zustellbar: %s", exc)
-
     def stop(self, timeout: float = 5.0) -> Dict[str, Any]:
         """Shutdown-Drain: Loop stoppen, Thread joinen, Puffer final schreiben.
 
@@ -265,7 +281,6 @@ class AsyncWriteBatcher:
                 loop.call_soon_threadsafe(loop.stop)
             except RuntimeError as exc:
                 logger.warning("[AsyncWriteBatcher] Drain-Loop-Stopp nicht zustellbar: %s", exc)
-
         thread.join(timeout=timeout)
         still_alive = thread.is_alive()
         if still_alive:
@@ -282,43 +297,41 @@ class AsyncWriteBatcher:
             "stopped": not still_alive, "thread_was_running": True,
             "thread_alive": still_alive, "final_flush": final,
         }
-
     def enqueue(self, event_type: str, source_module: str, payload: Dict[str, Any]) -> Dict[str, Any]:
         cfg = _get_cfg()
         enabled = bool(cfg.get("enabled", True))
         batch_size = int(cfg.get("batch_size", 25))
         flush_interval = float(cfg.get("flush_interval_seconds", 2.0))
         max_queue = int(cfg.get("max_queue_size", 1000))
-
         entry = {
             "event_type": event_type,
             "source_module": source_module,
             "payload_json": json.dumps(payload, ensure_ascii=False),
             "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            # D03/HIGH: jedes Event traegt seinen Mandanten; der flush() routet
-            # danach in die physisch isolierte DB. Nie mehr global enqueuen.
             "tenant_id": _active_tenant_id(),
         }
-
         should_flush = False
         with self._lock:
-            # FRUEHER: popleft() —aelteste Events wurden genau bei hoher Last
-            # still verworfen (Audit-/Telemetrie-Luecke). Jetzt Backpressure:
-            # bei vollem Puffer wird sofort der gesamte Puffer geschrieben,
-            # bevor weitergepuffert wird. Kein Event geht verloren.
+            if len(self._buffer) >= HARD_MAX_BUFFER:
+                logger.error(
+                    "[AsyncWriteBatcher] Harter Puffer-Grenzwert %s erreicht — Event abgewiesen (kein stiller Drop)",
+                    HARD_MAX_BUFFER,
+                )
+                return {
+                    "enqueued": False,
+                    "error": "buffer_capacity_exceeded",
+                    "batching_enabled": enabled,
+                    "buffer_size": len(self._buffer),
+                    "auto_flushed": False,
+                }
             queue_full = len(self._buffer) >= max_queue
             self._buffer.append(entry)
             self._total_enqueued += 1
-
             elapsed = time.time() - self._last_flush_time
             if queue_full or not enabled or len(self._buffer) >= batch_size or elapsed >= flush_interval:
                 should_flush = True
-
-        # D08/MED: NUR PufferMutation + Drain-Signal. Die eigentliche SQLite-
-        # Arbeit passiert im dedizierten Task via `await asyncio.to_thread(flush)`.
         if should_flush:
             self._request_drain()
-
         return {
             "enqueued": True,
             "batching_enabled": enabled,
@@ -326,7 +339,6 @@ class AsyncWriteBatcher:
             "auto_flushed": should_flush,
             "flush_result": {"drain_scheduled": bool(should_flush)}
         }
-
     def flush(self) -> Dict[str, Any]:
         t0 = time.perf_counter()
         with self._lock:
@@ -335,19 +347,13 @@ class AsyncWriteBatcher:
             batch = list(self._buffer)
             self._buffer.clear()
             self._last_flush_time = time.time()
-
         now_iso = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         cfg = _get_cfg()
         max_rows = max(1, int(cfg.get("retention_max_rows", _DEFAULT_MAX_ROWS)))
         from backend.db_paths import get_db_connection
-
-        # D03/HIGH: Gruppierung nach Mandant. Jede Gruppe geht in IHRE
-        # physisch isolierte DB; ein Fehler in einer Gruppe lässt genau die
-        # betroffenen Events wieder in den Puffer (kein stiller Verlust).
         groups: Dict[str, List[Dict[str, Any]]] = {}
         for item in batch:
             groups.setdefault(str(item.get("tenant_id") or "default"), []).append(item)
-
         failed: List[Dict[str, Any]] = []
         first_error: Optional[BaseException] = None
         for tenant_id, items in groups.items():
@@ -355,7 +361,6 @@ class AsyncWriteBatcher:
             try:
                 with get_db_connection(db_path) as conn:
                     _ensure_telemetry_table(conn)
-                    #Einmalige, auf max_rows begrenzte Baseline (bestehende DBs).
                     baseline = self._persisted_by_db.get(db_path)
                     if baseline is None:
                         row = conn.execute(
@@ -372,8 +377,6 @@ class AsyncWriteBatcher:
                          item["created_at"], now_iso, tenant_id)
                         for item in items
                     ])
-                    #Retention im selben Batch: aelteste Zeilen fallen unter die
-                    #konfigurierte Hoechstzahl (kein Drainer/Replay noetig).
                     conn.execute(
                         "DELETE FROM batched_telemetry_events WHERE id NOT IN "
                         "(SELECT id FROM batched_telemetry_events ORDER BY id DESC LIMIT ?)",
@@ -385,26 +388,24 @@ class AsyncWriteBatcher:
                 failed.extend(items)
                 if first_error is None:
                     first_error = exc
-
         if failed:
             failed_ids = {id(item) for item in failed}
             restore = [item for item in batch if id(item) in failed_ids]
             with self._lock:
-                self._buffer.extendleft(reversed(restore))
+                space = max(0, HARD_MAX_BUFFER - len(self._buffer))
+                self._buffer.extendleft(reversed(restore[:space]))
+            self._spool_failed_events(restore[space:])
             assert first_error is not None  # failed => ein Fehler wurde gespeichert
             raise first_error
-
         with self._lock:
             self._total_flushed_events += len(batch)
             self._total_batch_commits += 1
             self._persisted_in_db = sum(self._persisted_by_db.values())
-
         return {
             "flushed_count": len(batch),
             "batch_commits_total": self._total_batch_commits,
             "duration_ms": round((time.perf_counter() - t0) * 1000, 2)
         }
-
     def get_stats(self) -> Dict[str, Any]:
         cfg = _get_cfg()
         with self._lock:
@@ -413,7 +414,6 @@ class AsyncWriteBatcher:
             flushed = self._total_flushed_events
             commits = self._total_batch_commits
             persisted = self._persisted_in_db or 0
-
         io_reduction_pct = round((1.0 - (commits / max(1, flushed))) * 100, 1) if flushed > 0 else 0.0
         return {
             "enabled": bool(cfg.get("enabled", True)),
@@ -424,8 +424,8 @@ class AsyncWriteBatcher:
             "total_flushed_events": flushed,
             "total_batch_commits": commits,
             "persisted_in_db": persisted,
-            "estimated_io_reduction_pct": max(0.0, io_reduction_pct)
+            "failed_events": int(getattr(self, "_failed_events", 0) or 0),
+            "spooled": int(getattr(self, "_spooled_events", 0) or 0),
+            "estimated_io_reduction_pct": max(0.0, io_reduction_pct),
         }
-
-
 async_write_batcher = AsyncWriteBatcher()

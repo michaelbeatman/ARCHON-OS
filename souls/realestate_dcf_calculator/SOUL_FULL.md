@@ -27,7 +27,7 @@ Builds institutional pro-forma development budgets (CSI MasterFormat / RICS / DI
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (22): `skill-din276-costing`, `skill-kfw40-qng-esg`, `skill-vvgmbh-immobiliensteuer`, `skill-deckungsbeitrag-kostenrechnung`, `skill-standort-machbarkeitsanalyse`, `skill-entscheidungsmatrix-analyse`, `financial-health`, `cs-financial-analyst`, `anthropics-xlsx`, `anthropics-pdf`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+Autorisierte Kern-Skills (11): `skill-din276-costing`, `skill-kfw40-qng-esg`, `skill-vvgmbh-immobiliensteuer`, `skill-deckungsbeitrag-kostenrechnung`, `skill-standort-machbarkeitsanalyse`, `skill-entscheidungsmatrix-analyse`, `financial-health`, `cs-financial-analyst`, `anthropics-xlsx`, `anthropics-pdf`, `note-taking`
 
 ### Modul `skill-din276-costing`
 # DIN 276 Baukosten-Kalkulator für Modulbau & Projektentwicklung

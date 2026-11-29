@@ -51,9 +51,12 @@ def test_p2_fan_in_uses_typed_debate_statements_and_tie_break_result():
     assert "tie_break_rule" in vetoed
 
 
-def test_p2_fan_in_keeps_marker_contract_and_structure():
+def test_p2_fan_in_drops_legacy_marker_and_keeps_structure():
     src = (REPO_ROOT / "archon" / "core" / "orchestration.py").read_text(encoding="utf-8")
-    assert '_MARKER = "SYNTHESE-BEREIT"' in src
+    # B1/M5: der abgeschaffte SYNTHESE-BEREIT-Marker darf nicht mehr im Code stehen;
+    # die Finalisierung läuft ausschließlich über die Kanban-Decision.
+    assert '_MARKER = "SYNTHESE-BEREIT"' not in src
+    assert "synthesis_freigabe" in src
     assert "## Executive-Kurzfassung" in src
     assert "## Integriertes Ergebnis" in src
     assert "## Widersprueche & offene Punkte" in src

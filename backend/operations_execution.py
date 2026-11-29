@@ -777,12 +777,12 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
             _active_trace = str(current_trace_id() or "")
         except Exception:
             _active_trace = ""
-        structured["trace_id"] = str(
-            structured.get("trace_id") or _active_trace or f"task:{task_id}"
-        )
-        structured.setdefault(
-            "correlation_id", str(structured.get("correlation_id") or f"trace:{structured['trace_id']}")
-        )
+        # M6/D11: keine erfundenen Korrelations-IDs. Ein fehlender Trace
+        # bleibt leer; `task_id` wird als eigenes, klar benanntes Feld
+        # weitergegeben (kein `task:`-Pseudo-Trace, kein `trace:`-Pseudo-Corr).
+        structured.setdefault("trace_id", _active_trace)
+        structured.setdefault("correlation_id", "")
+        structured.setdefault("task_id", task_id)
         _dispatch_reasoning = str(_delegation_model.reasoning_level or "medium")
         system_prompt = (
             f"{system_prompt}\n\n[STRUKTURIERTE_DELEGATION_JSON]\n"

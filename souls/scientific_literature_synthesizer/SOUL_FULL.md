@@ -19,7 +19,7 @@ Conducts PRISMA systematic reviews, meta-analyses, statistical power/DoE calcula
 ---
 
 ## Autorisiertes Skill-Arsenal (`Fähigkeiten`)
-Zugewiesene Fach-Skills (7): `literature-search-arxiv`, `literature-search-europepmc`, `statistical-analyst`, `experiment-designer`, `research`, `red-team`, `avoid-ai-writing`
+Zugewiesene Fach-Skills (4): `statistical-analyst`, `experiment-designer`, `red-team`, `avoid-ai-writing`
 
 ---
 

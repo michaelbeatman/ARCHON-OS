@@ -15,6 +15,7 @@ import os
 import re
 import sqlite3
 import sys
+import tempfile
 import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
@@ -46,6 +47,139 @@ class _ArchonClosingConn(sqlite3.Connection):
             super().__exit__(exc_type, exc_val, exc_tb)
         finally:
             self.close()
+
+# B3/D05: Diese Ketten sind nach Art. 17 Abs. 3 lit. b DSGVO i.V.m. § 257
+# Abs. 4 HGB / § 147 Abs. 3 AO nicht löschbar (GoBD, 8 Jahre). Eine
+# Art.-17-Quittung muss die verbleibenden Ketten samt Rechtsgrundlage offenlegen.
+RETAINED_SIGNED_CHAINS: Tuple[Dict[str, str], ...] = (
+    {
+        "chain": "audit_log",
+        "legal_basis": "§ 257 Abs. 4 HGB / § 147 Abs. 3 AO (8 Jahre)",
+        "reason": "signierte GoBD-Auditkette, append-only (Trigger-Schutz)",
+    },
+    {
+        "chain": "event_ledger",
+        "legal_basis": "§ 257 Abs. 4 HGB / § 147 Abs. 3 AO (8 Jahre)",
+        "reason": "signiertes Ereignisjournal der Vorgangsverfolgung",
+    },
+    {
+        "chain": "execution_receipts_ledger",
+        "legal_basis": "§ 257 Abs. 4 HGB / § 147 Abs. 3 AO (8 Jahre)",
+        "reason": "signierte Ausfuehrungsquittungen mit Eigenschlüssel",
+    },
+    {
+        "chain": "api_key_audit_log",
+        "legal_basis": "§ 257 Abs. 4 HGB / § 147 Abs. 3 AO (8 Jahre)",
+        "reason": "signierte Zugriffs-/Schluessel auditing-Kette",
+    },
+    {
+        "chain": "approval_policy_audit_chain",
+        "legal_basis": "§ 257 Abs. 4 HGB / § 147 Abs. 3 AO (8 Jahre)",
+        "reason": "signierte Freigabekette (Vier-Augen-Nachweis)",
+    },
+)
+
+
+def _sql_quote(identifier: str) -> str:
+    return '"' + str(identifier).replace('"', '""') + '"'
+
+
+def _atomic_vault_write(
+    path: str, content: str, expected_hash: Optional[str] = None
+) -> None:
+    """D03/HIGH: vault_write-Lock + mkstemp/fsync/os.replace + Hash-Konflikt.
+
+    Die Art.-17-Vault-Schreibweise darf weder Obsidian-Puffer verlieren noch
+    eine Aenderung eines parallelen Schreibers ueberschreiben.
+    """
+    from backend.process_lock import try_acquire_loop_lock
+
+    lock = try_acquire_loop_lock("vault_write", timeout=5.0)
+    if lock is None:
+        raise RuntimeError("Vault-Schreiben verweigert: vault_write-Lock gehalten")
+    try:
+        directory = os.path.dirname(os.path.abspath(path)) or "."
+        os.makedirs(directory, exist_ok=True)
+        if expected_hash is not None and os.path.exists(path):
+            with open(path, "rb") as fh:
+                actual = hashlib.sha256(fh.read()).hexdigest()
+            if actual != expected_hash:
+                raise RuntimeError(
+                    f"Vault-Konflikt: {path} wurde zwischen Lesen und Schreiben geaendert"
+                )
+        fd, tmp = tempfile.mkstemp(dir=directory, prefix=".vault_", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(content)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp, path)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
+    finally:
+        lock.release()
+
+
+class _EraseUndoLog:
+    """Kompensierende Rollback-Liste über alle Art.-17-Stores."""
+
+    def __init__(self) -> None:
+        self._sql: List[Tuple[Any, str, str, Any, Dict[str, Any]]] = []
+        self._text: List[Tuple[str, str]] = []
+        self._connections: List[Any] = []
+
+    def track_conn(self, conn: Any) -> Any:
+        if conn is not None and conn not in self._connections:
+            self._connections.append(conn)
+        return conn
+
+    def record_sql(
+        self, conn: Any, table: str, id_col: str, row_id: Any, before: Dict[str, Any]
+    ) -> None:
+        self._sql.append((conn, table, id_col, row_id, dict(before)))
+
+    def record_text(self, path: str, text: str) -> None:
+        self._text.append((str(path), text))
+
+    def rollback(self) -> List[str]:
+        failures: List[str] = []
+        for conn, table, id_col, row_id, before in reversed(self._sql):
+            try:
+                assignments = ", ".join(
+                    f"{_sql_quote(col)} = ?" for col in before
+                )
+                params = list(before.values()) + [row_id]
+                conn.execute(
+                    f"UPDATE {_sql_quote(table)} SET {assignments} "
+                    f"WHERE {_sql_quote(id_col)} = ?",
+                    params,
+                )
+                conn.commit()
+            except Exception as exc:
+                failures.append(f"{table}:{row_id}: {exc}")
+        for path, text in reversed(self._text):
+            try:
+                _atomic_vault_write(path, text)
+            except Exception as exc:
+                failures.append(f"{path}: {exc}")
+        return failures
+
+    def commit(self) -> None:
+        self._sql.clear()
+        self._text.clear()
+
+    def close(self) -> None:
+        for conn in self._connections:
+            try:
+                conn.close()
+            except Exception:
+                pass
+        self._connections.clear()
+
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # D03/HIGH: APP_DATA_DIR aus db_paths ist die kanonische Datenwurzel
@@ -846,6 +980,25 @@ class GDPRComplianceEngine:
         replacement = "[ANONYMISIERT_DSGVO_ART17]" if anonymize else ""
         errors: List[str] = []
         legal_holds: List[Dict[str, Any]] = []
+        # D05/MED: ein Fehler in einem spaeteren Store darf keine bereits
+        # committete Teilloeschung hinterlassen.
+        undo = _EraseUndoLog()
+
+        def _open_store(db_path: str, readonly: bool = False):
+            return undo.track_conn(self._get_conn(db_path, readonly=readonly))
+
+        def _capture(
+            conn, table: str, id_col: str, row_id: Any, cols: List[str]
+        ) -> None:
+            select_sql = ", ".join(_sql_quote(c) for c in cols)
+            row = conn.execute(
+                f"SELECT {select_sql} FROM {_sql_quote(table)} "
+                f"WHERE {_sql_quote(id_col)} = ?",
+                (row_id,),
+            ).fetchone()
+            if row is not None:
+                undo.record_sql(conn, table, id_col, row_id, dict(zip(cols, row)))
+
         results: Dict[str, Any] = {
             "requested_identifier": term,
             "tenant_id": scope_tid,
@@ -874,6 +1027,9 @@ class GDPRComplianceEngine:
                 "obsidian_notes": 0,
             },
             "legal_holds": legal_holds,
+            # B3: keine Erfolgsquittung ohne Offenlegung der nicht loeschbaren
+            # signierten Ketten und ihrer Aufbewahrungsrechtsgrundlage.
+            "retained_chains": [dict(entry) for entry in RETAINED_SIGNED_CHAINS],
             "total_affected": 0,
             "receipt": None,
         }
@@ -888,7 +1044,7 @@ class GDPRComplianceEngine:
         # 1. Kanban Tasks
         if os.path.exists(self.kanban_db):
             try:
-                with self._get_conn(self.kanban_db, readonly=dry_run) as conn:
+                with _open_store(self.kanban_db, readonly=dry_run) as conn:
                     cur = conn.cursor()
                     cur.execute("""
                         SELECT id, title, body, result FROM tasks
@@ -902,6 +1058,7 @@ class GDPRComplianceEngine:
 
                     if not dry_run and rows:
                         for tid, t_title, t_body, t_res in rows:
+                            _capture(conn, "tasks", "id", tid, ["title", "body", "result"])
                             cur.execute("""
                                 UPDATE tasks SET title = ?, body = ?, result = ?
                                 WHERE id = ?
@@ -914,7 +1071,7 @@ class GDPRComplianceEngine:
         # 2. Chat Nachrichten (state.db)
         if os.path.exists(self.state_db):
             try:
-                with self._get_conn(self.state_db, readonly=dry_run) as conn:
+                with _open_store(self.state_db, readonly=dry_run) as conn:
                     cur = conn.cursor()
                     cur.execute("SELECT id, content FROM messages WHERE content LIKE ?", (f"%{term}%",))
                     rows = [r for r in cur.fetchall() if _matches_subject(r[1], term_pat)]
@@ -922,6 +1079,7 @@ class GDPRComplianceEngine:
 
                     if not dry_run and rows:
                         for mid, cont in rows:
+                            _capture(conn, "messages", "id", mid, ["content"])
                             cur.execute("UPDATE messages SET content = ? WHERE id = ?", (_redact_ci(cont), mid))
                         conn.commit()
             except Exception as e:
@@ -931,7 +1089,7 @@ class GDPRComplianceEngine:
         # 3. Langzeitgedächtnis, Belege, E-Signatur & Mahnwesen (agentic_memory.db)
         if os.path.exists(self.memory_db):
             try:
-                with self._get_conn(self.memory_db, readonly=dry_run) as conn:
+                with _open_store(self.memory_db, readonly=dry_run) as conn:
                     cur = conn.cursor()
                     cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='learnings'")
                     if cur.fetchone():
@@ -940,6 +1098,7 @@ class GDPRComplianceEngine:
                         results["affected"]["memory_learnings"] = len(l_rows)
                         if not dry_run and l_rows:
                             for lid, s in l_rows:
+                                _capture(conn, "learnings", "id", lid, ["summary"])
                                 cur.execute("UPDATE learnings SET summary = ? WHERE id = ?",
                                             (_redact_ci(s), lid))
 
@@ -950,6 +1109,7 @@ class GDPRComplianceEngine:
                         results["affected"]["memory_conversations"] = len(c_rows)
                         if not dry_run and c_rows:
                             for cid, cont in c_rows:
+                                _capture(conn, "conversations", "id", cid, ["content"])
                                 cur.execute("UPDATE conversations SET content = ? WHERE id = ?", (_redact_ci(cont), cid))
 
                     cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='human_feedback'")
@@ -959,6 +1119,7 @@ class GDPRComplianceEngine:
                         results["affected"]["feedback_entries"] = len(f_rows)
                         if not dry_run and f_rows:
                             for fid, c, cr in f_rows:
+                                _capture(conn, "human_feedback", "id", fid, ["comment", "corrected_text"])
                                 cur.execute("UPDATE human_feedback SET comment = ?, corrected_text = ? WHERE id = ?",
                                             (_redact_ci(c), _redact_ci(cr), fid))
 
@@ -969,6 +1130,7 @@ class GDPRComplianceEngine:
                         results["affected"]["email_drafts"] = len(ed_rows)
                         if not dry_run and ed_rows:
                             for did, subj, recp, btxt in ed_rows:
+                                _capture(conn, "email_drafts", "draft_id", did, ["subject", "recipient", "body_text"])
                                 cur.execute("UPDATE email_drafts SET subject = ?, recipient = ?, body_text = ? WHERE draft_id = ?",
                                             (_redact_ci(subj), _redact_ci(recp), _redact_ci(btxt), did))
 
@@ -990,6 +1152,7 @@ class GDPRComplianceEngine:
                                 continue
                             results["affected"]["receipts"] += 1
                             if not dry_run:
+                                _capture(conn, "receipts", "id", rid, ["sender", "merchant", "details_json"])
                                 cur.execute("UPDATE receipts SET sender = ?, merchant = ?, details_json = ? WHERE id = ?",
                                             (_redact_ci(snd), _redact_ci(mrc), _redact_ci(det), rid))
 
@@ -1000,6 +1163,7 @@ class GDPRComplianceEngine:
                         results["affected"]["esign_contracts"] = len(es_rows)
                         if not dry_run and es_rows:
                             for eid, etitle, eemail, ename in es_rows:
+                                _capture(conn, "esign_contracts", "id", eid, ["title", "signer_email", "signer_name"])
                                 cur.execute("UPDATE esign_contracts SET title = ?, signer_email = ?, signer_name = ? WHERE id = ?",
                                             (_redact_ci(etitle), _redact_ci(eemail), _redact_ci(ename), eid))
 
@@ -1019,6 +1183,7 @@ class GDPRComplianceEngine:
                                 continue
                             results["affected"]["invoices"] += 1
                             if not dry_run:
+                                _capture(conn, "invoices", "id", iid, ["customer_name", "customer_email", "recipient_address"])
                                 cur.execute("UPDATE invoices SET customer_name = ?, customer_email = ?, recipient_address = ? WHERE id = ?",
                                             (_redact_ci(cname), _redact_ci(cmail), _redact_ci(raddr), iid))
 
@@ -1055,7 +1220,7 @@ class GDPRComplianceEngine:
         like_pat = f"%{term}%"
         for tdb in mask_targets:
             try:
-                with self._get_conn(tdb, readonly=dry_run) as conn:
+                with _open_store(tdb, readonly=dry_run) as conn:
                     cur = conn.cursor()
                     protected_entity_reasons: Dict[str, Tuple[int, str]] = {}
                     cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='erp_documents'")
@@ -1120,6 +1285,7 @@ class GDPRComplianceEngine:
                                     "legal_basis": basis,
                                 })
                                 if not dry_run and "notes" in avail:
+                                    _capture(conn, tbl, id_col, rid, ["notes"])
                                     cur.execute(
                                         "UPDATE crm_entities SET notes = ? WHERE id = ?",
                                         (f"[DSGVO Art. 18 Sperre: Aufbewahrungspflicht gem. {basis}]", rid),
@@ -1138,6 +1304,7 @@ class GDPRComplianceEngine:
                                     continue
                             results["affected"]["tenant_records"] += 1
                             if not dry_run:
+                                _capture(conn, tbl, id_col, rid, use_cols)
                                 set_sql = ", ".join(f"{c} = ?" for c in use_cols)
                                 upd_sql = f"UPDATE {tbl} SET {set_sql} WHERE {id_col} = ?"
                                 vals = [_redact_ci(row[idx + 1]) for idx in range(len(use_cols))]
@@ -1175,6 +1342,28 @@ class GDPRComplianceEngine:
                     and os.path.basename(os.path.dirname(dag_db)) != "data"
                     else None
                 )
+                # D05/MED: die externe DAG schreibt in einer eigenen Connection.
+                # Vorabbilder werden hier festgehalten, damit ein spaeterer
+                # Storefehler auch diese Aenderungen kompensieren kann.
+                if not dry_run and os.path.isfile(dag_db):
+                    snap = _open_store(dag_db)
+                    for table, cols in (
+                        ("lcm_turns", ["content"]),
+                        ("lcm_summaries", ["summary_text", "integrity_hmac"]),
+                    ):
+                        exists = snap.execute(
+                            "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+                            (table,),
+                        ).fetchone()
+                        if not exists:
+                            continue
+                        for row in snap.execute(
+                            f"SELECT id, {', '.join(_sql_quote(c) for c in cols)} "
+                            f"FROM {_sql_quote(table)} WHERE "
+                            f"{' OR '.join(_sql_quote(c) + ' LIKE ?' for c in cols)}",
+                            [like_pat] * len(cols),
+                        ).fetchall():
+                            undo.record_sql(snap, table, "id", row[0], dict(zip(cols, row[1:])))
                 dag_res = anonymize_subject_in_lossless_history(
                     term, tenant_id=tenant_id, dry_run=dry_run, db_path=dag_db
                 )
@@ -1210,14 +1399,25 @@ class GDPRComplianceEngine:
                                 if _matches_subject(content, term_pat):
                                     results["affected"]["obsidian_notes"] += 1
                                     if not dry_run:
-                                        with open(fpath, "w", encoding="utf-8") as fh:
-                                            fh.write(_redact_ci(content))
+                                        expected_hash = hashlib.sha256(
+                                            content.encode("utf-8")
+                                        ).hexdigest()
+                                        undo.record_text(fpath, content)
+                                        _atomic_vault_write(
+                                            fpath,
+                                            _redact_ci(content),
+                                            expected_hash=expected_hash,
+                                        )
                             except Exception as e_obs:
                                 errors.append(f"Obsidian({f}): {e_obs}")
             except Exception as e:
                 errors.append(f"Obsidian: {e}")
 
         if errors:
+            rollback_failures = undo.rollback()
+            if rollback_failures:
+                errors.extend("Rollback: " + f for f in rollback_failures)
+            undo.close()
             results["errors"] = errors
             results["status"] = "failed"
             results["receipt"] = None
@@ -1231,6 +1431,7 @@ class GDPRComplianceEngine:
         # praktisch immer eine falsche Root-Auflösung (z. B. ignoriertes
         # ARCHON_DATA_DIR) — genau der Fall, der vorher still als Erfolg galt.
         if total == 0 and results.get("tenant_db_files_scanned", 0) > 0:
+            undo.close()
             results["status"] = "failed"
             results["receipt"] = None
             raise RuntimeError(
@@ -1240,11 +1441,19 @@ class GDPRComplianceEngine:
                 "(Tenant-Root/Resolver prüfen)."
             )
 
-        # 4. Audit-Log Quittung erstellen
+        # 4. Audit-Log Quittung erstellen — erst nachdem ALLE Stores
+        # erfolgreich sind. Bis dahin bleibt die kompensierende Liste aktiv.
         if not dry_run:
             receipt = self._write_audit_receipt(
-                term, total, results["affected"], results["mode"], scope_tid
+                term,
+                total,
+                results["affected"],
+                results["mode"],
+                scope_tid,
+                retained_chains=results["retained_chains"],
             )
+            undo.commit()
+            undo.close()
             results["receipt"] = receipt
 
             # NotificationHub informieren
@@ -1259,11 +1468,13 @@ class GDPRComplianceEngine:
             except Exception as _exc:
                 _archon_exc_logger.debug("[gdpr_compliance_engine] Ignorierte Ausnahme (Z.857): %s", _exc)
         else:
+            undo.close()
             results["receipt"] = {
                 "receipt_id": "DRY-RUN-PREVIEW",
                 "action": "dry_run_simulation",
                 "identifier_hash": hashlib.sha256(term.encode("utf-8")).hexdigest(),
                 "records_affected": total,
+                "retained_chains": results["retained_chains"],
                 "receipt_hash": "SIMULATION_NO_CHANGES_COMMITTED"
             }
 
@@ -1394,6 +1605,24 @@ class GDPRComplianceEngine:
             out["markdown"] = "\n".join(lines)
         return out
 
+    def write_erase_receipt(
+        self,
+        identifier: str,
+        count: int,
+        breakdown: Dict[str, Any],
+        mode: str = "anonymize",
+        tenant_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """B3: signierte Art.-30-Quittung ohne Klartext-PII und mit Ketten-Offenlegung."""
+        return self._write_audit_receipt(
+            identifier,
+            int(count),
+            dict(breakdown),
+            mode,
+            tenant_id,
+            retained_chains=[dict(entry) for entry in RETAINED_SIGNED_CHAINS],
+        )
+
     def _write_audit_receipt(
         self,
         term: str,
@@ -1401,6 +1630,7 @@ class GDPRComplianceEngine:
         breakdown: Dict[str, int],
         mode: str,
         tenant_id: Optional[str] = None,
+        retained_chains: Optional[List[Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
         """Kryptografische Löschquittung — bei Scope in der Mandanten-DB."""
         import uuid
@@ -1413,13 +1643,31 @@ class GDPRComplianceEngine:
             )
             if os.path.isfile(tenant_mem):
                 receipt_db = tenant_mem
-                self._init_audit_table(tenant_mem)
+        # Die Quittung muss auch bei noch nicht vorhandener Ziel-DB
+        # schreibbar sein (v2-Endpunkt ohne vorherigen Engine-Lauf).
+        os.makedirs(os.path.dirname(os.path.abspath(receipt_db)) or ".", exist_ok=True)
+        if not os.path.exists(receipt_db):
+            with sqlite3.connect(receipt_db):
+                pass
+        self._init_audit_table(receipt_db)
 
         receipt_id = f"gdpr-rcpt-{uuid.uuid4().hex[:8]}"
         id_hash = hashlib.sha256(term.lower().encode("utf-8")).hexdigest()
         # GoBD: eindeutige UTC-Zeitreferenz (früher naive Lokalzeit).
         now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
-        details_str = json.dumps({"mode": mode, "breakdown": breakdown})
+        # B3: die Quittung enthaelt die Aufbewahrungsgruende der nicht
+        # loeschbaren signierten Ketten — kein Scheinerfolg, keine Klartext-PII.
+        disclosed_chains = [
+            dict(entry) for entry in (retained_chains or RETAINED_SIGNED_CHAINS)
+        ]
+        details_str = json.dumps(
+            {
+                "mode": mode,
+                "breakdown": breakdown,
+                "retained_chains": disclosed_chains,
+            },
+            ensure_ascii=False,
+        )
 
         prev_hash = "GENESIS"
         with self._get_conn(receipt_db) as conn:
@@ -1456,7 +1704,8 @@ class GDPRComplianceEngine:
             "identifier_hash": id_hash,
             "records_affected": count,
             "tamper_proof_hash": record_hash,
-            "previous_receipt_hash": prev_hash
+            "previous_receipt_hash": prev_hash,
+            "retained_chains": disclosed_chains,
         }
 
     def verify_audit_chain(self) -> Dict[str, Any]:

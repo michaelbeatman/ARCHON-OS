@@ -11,6 +11,7 @@ import datetime
 import hmac
 import json
 import os
+import secrets
 import uuid
 from typing import Any, Dict, List
 
@@ -30,6 +31,9 @@ class CalendarWebhookMixin:
         prov = str(src.get("provider") or "")
         token = self._ensure_fresh_oauth_token(src)
         watch_id = f"archon_{src_id}_{uuid.uuid4().hex[:8]}"
+        # M8a: clientState ist ein UNABHÄNGIGES Geheimnis, nicht die öffentliche
+        # watch_id. Nur serverseitig in den Sources speichern, nie im Response.
+        client_state = secrets.token_urlsafe(32)
 
         if prov == "google_oauth":
             # clientState ist der gemeinsame Geheimwert für eingehende Pushs.
@@ -39,7 +43,7 @@ class CalendarWebhookMixin:
                 "id": watch_id,
                 "type": "web_hook",
                 "address": webhook_url,
-                "clientState": watch_id,
+                "clientState": client_state,
             }).encode("utf-8")
             req = urllib.request.Request(
                 "https://www.googleapis.com/calendar/v3/calendars/primary/events/watch",
@@ -57,7 +61,7 @@ class CalendarWebhookMixin:
                 "notificationUrl": webhook_url,
                 "resource": "me/events",
                 "expirationDateTime": exp_dt,
-                "clientState": watch_id,
+                "clientState": client_state,
             }).encode("utf-8")
             req = urllib.request.Request(
                 "https://graph.microsoft.com/v1.0/subscriptions",
@@ -77,6 +81,7 @@ class CalendarWebhookMixin:
             for item in all_s:
                 if item.get("id") == src_id:
                     item["watch_id"] = watch_id
+                    item["client_state"] = client_state
                     item["watch_expires_at"] = exp
                     break
             self.save_sources(all_s)
@@ -99,10 +104,20 @@ class CalendarWebhookMixin:
             expected = str(source.get("watch_id") or "")
             return bool(expected) and hmac.compare_digest(expected, str(candidate))
 
-        matched = [
-            s for s in known
-            if _matches(s, channel_id) or _matches(s, client_state)
-        ]
+        # M8a: Kanal-ID UND clientState — niemals ODER. clientState ist ein
+        # unabhängiges Geheimnis aus `register_webhook_watch()`; ohne
+        # gespeicherten Wert gilt die Quelle als Legacy-Watch (nur Kanal-ID),
+        # ein fremder clientState allein genügt nie.
+        matched: List[Dict[str, Any]] = []
+        for source in known:
+            stored_state = str(source.get("client_state") or "").strip()
+            channel_ok = _matches(source, channel_id)
+            state_ok = (
+                bool(stored_state) and bool(client_state)
+                and hmac.compare_digest(stored_state, str(client_state))
+            )
+            if channel_ok and (state_ok if stored_state else True):
+                matched.append(source)
         if not matched:
             logger.info("[Calendar] Push-Webhook ohne gueltigen Kanal verworfen")
             return {"synced": [], "matched": False}

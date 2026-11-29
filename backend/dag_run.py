@@ -308,14 +308,12 @@ async def _run_workflow_dag_locked(
         max_tokens=(int(_node_token_cap) if _node_token_cap > 0 else None),
         max_hops=(_max_hops_cfg or None),
     )
-    # KEIN UPDATE mehr — Caps werden nur verschaeft, nie erweitert.
-    _inherited = inherit_replan_count(_tid, rid, dag_def, db_path=db_path)
-    dag_def["_replan_count"] = max(
-        int(dag_def.get("_replan_count") or 0), int(_inherited.get("replan_count") or 0)
-    )
-    if str(_traj_row.get("state") or "") == "blocked" or dag_def["_replan_count"] > MAX_REPLAN_COUNT:
-        logger.error("[WorkflowDAG] Run '%s' blockiert: Trajectory %s state=%s replan=%s",
-                     rid, _tid, _traj_row.get("state"), dag_def["_replan_count"])
+    # M6/D13: Validierung VOR der Uebernahme des geerbten Zaehlers. Ein
+    # ungueltiger Plan (z. B. _replan_count=999) darf keine CHECK-Verletzung
+    # in trajectory_budgets ausloesen (vorher sqlite3.IntegrityError/HTTP 500).
+    if str(_traj_row.get("state") or "") == "blocked":
+        logger.error("[WorkflowDAG] Run '%s' blockiert: Trajectory %s state=blocked",
+                     rid, _tid)
         await asyncio.to_thread(
             _persist_run_status_sync, db_path, rid, wf_id, "blocked",
             json.dumps(dag_def, ensure_ascii=False), now, tenant_id=tenant_id,
@@ -345,6 +343,31 @@ async def _run_workflow_dag_locked(
             "outputs": {},
             "error": err_msg,
             "validation_errors": validation["errors"],
+        }
+
+    # M6/D13: geerbten Zaehler erst NACH der Validierung uebernehmen; ein
+    # Cap-Ueberschuss wird als sichtbare Blockade quittiert, nicht als 500.
+    _inherited = inherit_replan_count(_tid, rid, dag_def, db_path=db_path)
+    if not _inherited.get("allowed", True):
+        logger.error("[WorkflowDAG] Run '%s' blockiert: %s", rid, _inherited.get("reason"))
+        await asyncio.to_thread(
+            _persist_run_status_sync, db_path, rid, wf_id, "blocked",
+            json.dumps(dag_def, ensure_ascii=False), now, tenant_id=tenant_id,
+        )
+        return {
+            "run_id": rid, "workflow_id": wf_id, "status": "blocked",
+            "needs_human": True, "failure_reason": "TRAJECTORY_BLOCKED",
+            "error": str(_inherited.get("reason") or "replan_cap_reached"),
+            "node_statuses": {}, "outputs": {}, "trajectory_id": _tid,
+        }
+    dag_def["_replan_count"] = max(
+        int(dag_def.get("_replan_count") or 0), int(_inherited.get("replan_count") or 0)
+    )
+    if dag_def["_replan_count"] > MAX_REPLAN_COUNT:
+        return {
+            "run_id": rid, "workflow_id": wf_id, "status": "blocked",
+            "needs_human": True, "failure_reason": "REPLAN_CAP_REACHED",
+            "node_statuses": {}, "outputs": {}, "trajectory_id": _tid,
         }
 
     # Unbekannte depends_on-IDs / Kanten-Quellen: sofort failed mit klarer Diagnose
@@ -631,8 +654,13 @@ async def _run_workflow_dag_locked(
                     out = {"status": "error", "quorum_met": False, "ok_count": len(ok_results), "required": quorum}
                     st = "failed"
             else:
-                out = await _exec_with_retry_and_timeout(eff_executor, node_ctx, upstream)
-                st = "failed" if out.get("status") == "error" else "completed"
+                # M6/D02: `type=fanout` OHNE Branches ist ein Planfehler, kein
+                # stiller Einzelagent-Lauf mit Erfolgsquittung.
+                out = {
+                    "status": "error", "error": "fanout_branches_missing",
+                    "branches": [], "ok_count": 0,
+                }
+                st = "failed"
         else:
             # Stabiler Idempotency-Key: db_scope + run + node + fingerprint.
             # db_scope verhindert Ledger-Kollisionen zwischen isolierten

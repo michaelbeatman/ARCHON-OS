@@ -23,7 +23,7 @@ Engineers high-stakes negotiation playbooks, BATNA/ZOPA models, concession matri
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (22): `skill-batna-verhandlungsanalyse`, `skill-taktische-empathie-verhandlung`, `skill-vertragsverhandlung-leitfaden`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `contract-and-proposal-writer`, `anthropics-docx`, `avoid-ai-writing`, `deal-desk`, `commercial-policy`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+Autorisierte Kern-Skills (11): `skill-batna-verhandlungsanalyse`, `skill-taktische-empathie-verhandlung`, `skill-vertragsverhandlung-leitfaden`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `contract-and-proposal-writer`, `anthropics-docx`, `avoid-ai-writing`, `deal-desk`, `commercial-policy`, `note-taking`
 
 ### Modul `skill-bgb-hgb-vertragspruefung`
 # ⚖️ BGB/HGB Vertragsprüfung & Klausel-Audit

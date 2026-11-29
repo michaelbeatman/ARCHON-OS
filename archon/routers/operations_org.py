@@ -926,12 +926,20 @@ def get_audit_llm_dispatches(
 
 
 @router.get("/governance/zero-egress-audit")
-def get_zero_egress_posture_audit():
-    """Live-Prüfbericht für Zero-Egress-Konfiguration, Privacy-Router Hard-Block, Docker-Worker-Netzwerk (Internal=true) und SHA-256-Hashkette."""
+def get_zero_egress_posture_audit(request: Request):
+    """Live-Prüfbericht für Zero-Egress-Konfiguration, Privacy-Router Hard-Block, Docker-Worker-Netzwerk (Internal=true) und SHA-256-Hashkette.
+
+    M3/HIGH: Admin-RBAC und aktiver Mandant als Filter — sonst gab dieser
+    Endpunkt mandantenübergreifende Dispatch-Beweise an jeden Session-User.
+    """
+    require_admin_or_503(request)
     from backend.llm_egress_guard import audit_zero_egress_posture
+    from backend.tenant_context import tenant_context
+
+    tid = tenant_context.get_active_tenant_id()
     return {
         "status": "success",
-        "posture": audit_zero_egress_posture(),
+        "posture": audit_zero_egress_posture(company_id=tid),
     }
 
 

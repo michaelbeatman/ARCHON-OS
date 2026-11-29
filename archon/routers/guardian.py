@@ -1016,7 +1016,6 @@ def api_get_plugin_config(plugin_id: str):
             data["cpu_threshold_percent"] = int(aut.get("resource_backpressure", {}).get("max_cpu_pct", 85))
     except Exception as exc:
         logger.debug(f"[Guardian] Autonomy-Live-Overlay fuer '{plugin_id}' uebersprungen: {exc}")
-
     for _secret_key in ("github_pat", "api_bearer_token", "api_key", "bot_token"):
         _sv = data.get(_secret_key)
         if isinstance(_sv, str) and _sv.strip() and not _sv.startswith("•"):
@@ -1026,39 +1025,29 @@ def api_get_plugin_config(plugin_id: str):
             except Exception:
                 data[_secret_key] = "••••••••"
             data[f"{_secret_key}_set"] = True
-
     return {"status": "success", "plugin_id": plugin_id, "config": data}
-
 @router.post("/api/guardian/plugins/{plugin_id}/config")
 def api_save_plugin_config(request: Request, plugin_id: str, payload: PluginConfigSave):
     """Speichert Konfigurationsänderungen für ein Plugin und synchronisiert sie mit Systemdateien."""
     require_admin_or_503(request)  # RBAC: Admin-Sache
     _validate_plugin_id(plugin_id)
     import yaml
-    # Direkte Aufrufer senden das Config-Dict oft ohne 'config'-Wrapper.
-    # Pydantic v2 validiert es hier nach (kein 500er mehr).
     if isinstance(payload, dict):
         payload = PluginConfigSave(**({"config": payload} if "config" not in payload else payload))
     cfg = payload.config if payload.config is not None else (payload.model_extra or {})
     if not isinstance(cfg, dict):
         cfg = {}
-
     try:
-        # 1. Immer in plugins_config/{plugin_id}.json persistieren
         generic_dir = os.path.join(MEMORY_DIR, "plugins_config")
         os.makedirs(generic_dir, exist_ok=True)
         gfile = os.path.join(generic_dir, f"{plugin_id}.json")
         with open(gfile, "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2)
-
-        # Auch unter OPT_DATA_DIR spiegeln falls Container-Volume aktiv
         if os.path.exists(OPT_DATA_DIR) and os.path.isdir(OPT_DATA_DIR):
             opt_dir = os.path.join(OPT_DATA_DIR, "plugins_config")
             os.makedirs(opt_dir, exist_ok=True)
             with open(os.path.join(opt_dir, f"{plugin_id}.json"), "w", encoding="utf-8") as f:
                 json.dump(cfg, f, indent=2)
-
-        # 2. Spezifische Live-Systemdateien synchronisieren
         if plugin_id == "evey-cost-guard":
             path = os.path.expanduser("~/.hermes/cost-budget.json")
             if not os.path.exists(path) and os.path.exists(OPT_DATA_DIR):
@@ -1070,7 +1059,6 @@ def api_save_plugin_config(request: Request, plugin_id: str, payload: PluginConf
             }
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(b_data, f, indent=2)
-
         elif plugin_id == "evey-cache":
             limits_file = os.path.join(MEMORY_DIR, "guardian_limits.json")
             os.makedirs(os.path.dirname(os.path.abspath(limits_file)), exist_ok=True)
@@ -1085,7 +1073,6 @@ def api_save_plugin_config(request: Request, plugin_id: str, payload: PluginConf
                 cur["max_cache_entries"] = int(cfg.get("max_cache_entries", 100))
                 with open(limits_file, "w", encoding="utf-8") as f:
                     json.dump(cur, f, indent=2)
-
         elif plugin_id == "evey-autonomy":
             path = os.path.expanduser("~/.hermes/evey-autonomy.json")
             if not os.path.exists(path) and os.path.exists(OPT_DATA_DIR):
@@ -1100,7 +1087,6 @@ def api_save_plugin_config(request: Request, plugin_id: str, payload: PluginConf
             }
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
-
         elif plugin_id == "evey-watchdog":
             path = os.path.expanduser("~/.hermes/workspace/watchdog-state.json")
             if not os.path.exists(path) and os.path.exists(os.path.join(OPT_DATA_DIR, "workspace")):
@@ -1114,7 +1100,6 @@ def api_save_plugin_config(request: Request, plugin_id: str, payload: PluginConf
             }
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
-
         elif plugin_id == "evey-proactive":
             path = os.path.expanduser("~/.hermes/workspace/manager/proactive-state.json")
             if not os.path.exists(path) and os.path.exists(os.path.join(OPT_DATA_DIR, "workspace", "manager")):
@@ -1128,7 +1113,6 @@ def api_save_plugin_config(request: Request, plugin_id: str, payload: PluginConf
             }
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
-
         elif plugin_id == "evey-sandbox":
             path = os.path.expanduser("~/.hermes/config/sandbox.yaml")
             if not os.path.exists(path) and os.path.exists(os.path.join(OPT_DATA_DIR, "config")):
@@ -1142,7 +1126,6 @@ def api_save_plugin_config(request: Request, plugin_id: str, payload: PluginConf
             }
             with open(path, "w", encoding="utf-8") as f:
                 yaml.safe_dump(data, f, default_flow_style=False)
-
         elif plugin_id == "evey-wallet":
             path = os.path.expanduser("~/.hermes/wallet-balances.json")
             if not os.path.exists(path) and os.path.exists(OPT_DATA_DIR):
@@ -1155,7 +1138,6 @@ def api_save_plugin_config(request: Request, plugin_id: str, payload: PluginConf
             }
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
-
         elif plugin_id == "evey-telegram-ux":
             tg_env = os.path.join(HERMES_PROFILES_BASE, "telegram_bot", ".env")
             if os.path.exists(tg_env) and ("bot_token" in cfg or "allowed_chat_ids" in cfg):
@@ -1182,8 +1164,6 @@ def api_save_plugin_config(request: Request, plugin_id: str, payload: PluginConf
                             f.writelines(new_lines)
                 except Exception as ex:
                     print(f"Failed to sync telegram .env: {ex}")
-
-        # 3. Synchronisiere geänderte Schwellenwerte direkt zurück in backend/autonomy_settings.py (settings.json)
         try:
             from backend.autonomy_settings import save_autonomy_settings
             if plugin_id == "evey-rag":
@@ -1232,24 +1212,44 @@ def api_save_plugin_config(request: Request, plugin_id: str, payload: PluginConf
                 })
         except Exception as sync_err:
             print(f"Warnung bei Autonomy-Settings-Sync ({plugin_id}): {sync_err}")
-
         add_ticker("Guardian", f"Einstellungen für Modul '{plugin_id}' gespeichert (settings.json synchronisiert).")
         return {"status": "success", "plugin_id": plugin_id, "message": "Gespeichert", "config": cfg}
     except Exception as e:
         return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
-
 @router.post("/api/guardian/cache/clear", dependencies=[_ArchonDepends(require_admin_or_503)])
 def api_clear_guardian_cache():
     """Leert den Delegation- und Prompt-Cache."""
-    cache_file = os.path.expanduser("~/.hermes/workspace/orchestrator/delegation-cache.json")
-    if not os.path.exists(cache_file):
-        cache_file = os.path.join(OPT_DATA_DIR, "workspace", "orchestrator", "delegation-cache.json")
-    if os.path.exists(cache_file):
+    cache_files = [
+        os.path.expanduser("~/.hermes/workspace/orchestrator/delegation-cache.json"),
+        os.path.join(OPT_DATA_DIR, "workspace", "orchestrator", "delegation-cache.json"),
+    ]
+    cleared: list[str] = []
+    errors: list[str] = []
+    for cache_file in dict.fromkeys(cache_files):
+        if not os.path.exists(cache_file):
+            continue
         try:
             with open(cache_file, "w", encoding="utf-8") as f:
                 json.dump({}, f)
+            cleared.append(cache_file)
         except OSError as exc:
+            errors.append(f"{cache_file}: {exc}")
             logger.warning(f"[Guardian] Cache-Datei {cache_file} konnte nicht geleert werden: {exc}")
+    if not cleared:
+        status = "error" if errors else "not_configured"
+        result = {
+            "status": status,
+            "cleared": False,
+            "files": [],
+            "message": "Kein Cache geleert" if not errors else "Cache konnte nicht geleert werden",
+        }
+        if errors:
+            result["errors"] = errors
+        return result
     add_ticker("Guardian", "Delegations- & Prompt-Cache geleert.")
-    return {"status": "success", "message": "Cache erfolgreich geleert"}
-
+    return {
+        "status": "success",
+        "cleared": True,
+        "files": cleared,
+        "message": "Cache erfolgreich geleert",
+    }

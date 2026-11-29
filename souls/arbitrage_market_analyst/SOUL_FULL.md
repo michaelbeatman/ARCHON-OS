@@ -24,7 +24,7 @@ Identifies cross-market price spreads, distressed inventory opportunities, and n
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (24): `skill-arbitrage-marktpotenzial`, `skill-marktluecken-nischenanalyse`, `skill-preiselastizitaet-marge`, `skill-competitor-teardown-matrix`, `skill-wettbewerbsanalyse-swot`, `research`, `agent-browser-core`, `anthropics-xlsx`, `universal-scraping-architect`, `competitive-intel`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `apple`, `software-development`, `github`, `mlops`, `smart-home`
+Autorisierte Kern-Skills (11): `skill-arbitrage-marktpotenzial`, `skill-marktluecken-nischenanalyse`, `skill-preiselastizitaet-marge`, `skill-competitor-teardown-matrix`, `skill-wettbewerbsanalyse-swot`, `agent-browser-core`, `anthropics-xlsx`, `universal-scraping-architect`, `competitive-intel`, `note-taking`, `github`
 
 ### Modul `skill-arbitrage-marktpotenzial`
 # 🔍 Arbitrage & Marktpotenzial-Analyse

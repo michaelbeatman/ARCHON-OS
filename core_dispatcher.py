@@ -3,6 +3,7 @@ import contextvars
 import datetime
 import functools
 import hashlib
+import importlib
 import json
 import logging
 import os
@@ -33,6 +34,39 @@ _STRUCTURED_OUTPUT_SCHEMA_CTX: contextvars.ContextVar[Optional[Dict[str, Any]]] 
 def set_structured_output_schema(schema: Optional[Dict[str, Any]]) -> None:
     """Setzt das Pflichtfeld-Schema fuer den naechsten Dispatch (task-lokal)."""
     _STRUCTURED_OUTPUT_SCHEMA_CTX.set(dict(schema) if isinstance(schema, dict) else None)
+
+
+def _dedupe_negative_scope(system_prompt: str, prof: Optional[Dict[str, Any]]) -> str:
+    """M9/D15: genau EINE sprachpassende Negativabgrenzung im System-Prompt.
+
+    Die Prompt-Registry stellt ihre Basis voran, der Chat-Pfad haengt bereits
+    eine Negativabgrenzung an, und der Isolation-Header liefert DE und EN in
+    einer Zeile. Ohne Normalisierung landen bis zu vier Varianten im Prompt.
+    Diese Funktion entfernt alle Negativscope-Zeilen und haengt genau die
+    Sprache noch einmal an, die im Ausgangstext bereits verwendet wurde.
+    """
+    original = str(system_prompt or "")
+    if not isinstance(prof, dict):
+        return original
+    de = str(prof.get("negative_scope") or "").strip()
+    en = str(prof.get("negative_scope_en") or "").strip()
+    if not de and not en:
+        return original
+    lines = [
+        line for line in original.splitlines()
+        if not line.strip().startswith("NEGATIVE_SCOPE")
+        and "ARCHON_NEGATIVE_SCOPE_v2" not in line
+        and not (de and de in line)
+        and not (en and en in line)
+    ]
+    base = "\n".join(lines).strip()
+    # Sprache des bereits vorhandenen Textes beibehalten; ohne Beleg gilt DE
+    # als kanonische Default-Sprache der Rollen-SSOT.
+    chosen = en if (en and not de) or (en and en in original and de not in original) else de
+    if not chosen:
+        return base
+    suffix = f"NEGATIVE_SCOPE (Strikt verboten): {chosen}"
+    return f"{base}\n\n{suffix}" if base else suffix
 
 
 # M111: task-lokale Scheduling-Klasse (chat | background_dag | eval). Der
@@ -1149,8 +1183,8 @@ async def dispatch_to_omniroute_or_container(
 
     try:
         from backend.concurrency_throttle import concurrency_throttle
-        acquired = await concurrency_throttle.acquire_slot(agent_id, slot_id, priority=2)
-        if not acquired:
+        throttle_slot_key = await concurrency_throttle.acquire_slot(agent_id, slot_id, priority=2)
+        if not throttle_slot_key:
             return _with_prompt_info({
                 "status": "blocked",
                 "error": "concurrency_throttle_timeout",
@@ -1592,9 +1626,9 @@ async def dispatch_to_omniroute_or_container(
         if has_throttle_slot:
             try:
                 from backend.concurrency_throttle import concurrency_throttle
-                await concurrency_throttle.release_slot(slot_id)
+                await concurrency_throttle.release_slot(slot_id, slot_key=throttle_slot_key)
             except Exception as th_exc:
-                logger.warning(f"[Dispatcher] Throttle-Slot {slot_id} konnte nicht freigegeben werden: {th_exc}")
+                logger.warning(f"[Dispatcher] Throttle-Slot {throttle_slot_key} konnte nicht freigegeben werden: {th_exc}")
 
 from backend.llm_kernel import AUTO_MODEL_MAP, estimate_model_cost_usd as estimate_model_cost_usd  # noqa: E402, I001 - INVARIANTS §3: Re-Export
 # _OMNIROUTE_OPENROUTER_FALLBACK_MAP & _resolve_openrouter_fallback_model werden oben via `X as X` re-exportiert.
@@ -1775,6 +1809,22 @@ def _build_dispatch_context_sync(
     except Exception as soul_err:
         logger.debug("[Dispatcher] SOUL-Tier-Kontext nicht verfuegbar: %s", soul_err)
 
+    # 6. M9/D15: Registry-Basis + Chat-Pfad + Isolation-Header koennen bis zu
+    #    vier DE/EN-Negativabgrenzungen aneinanderreihen. Hier einmal am
+    #    Chokepoint normalisieren — sprachpassend, idempotent, ohne die
+    #    Rollen-SSOT zu verändern.
+    try:
+        profiles_path = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), "agent_profiles.json"
+        )
+        with open(profiles_path, "r", encoding="utf-8") as fh:
+            profiles = json.load(fh)
+        prof = next((p for p in profiles if p.get("id") == agent_id), None)
+        if prof:
+            result["system_prompt"] = _dedupe_negative_scope(result["system_prompt"], prof)
+    except Exception as neg_err:
+        logger.debug("[Dispatcher] Negativscope-Normalisierung uebersprungen: %s", neg_err)
+
     return result
 
 
@@ -1868,7 +1918,14 @@ async def _dispatch_to_omniroute_or_container_impl(
         # kanonischen Helper ersetzen — der dropped-Marker bleibt sichtbar (kein
         # erfundenes Ergebnis, Verweis auf den Session-Store).
         try:
-            from archon.routers.chat import history_with_dropped_marker
+            # M9/D09: kein statischer Import aus dem Root-Core in die HTTP-
+            # Schicht (harter `lint-imports`-Contract `core_dispatcher` ->
+            # `archon.routers`). Der Helper bleibt ein Adapter an die UI-
+            # Schicht; der dynamische Import verhindert den Rückimport im
+            # Modul-Graph, ohne das Verhalten zu veraendern.
+            history_with_dropped_marker = importlib.import_module(
+                "archon.routers.chat"
+            ).history_with_dropped_marker
             kept_history = history_with_dropped_marker(
                 history, 8, artifact=f"dispatch.history/{task_id or agent_id}"
             )

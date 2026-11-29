@@ -19,7 +19,7 @@ You act as General Counsel for Corporate Law, M&A, and Dispute Resolution repres
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (19): `skill-bgb-hgb-vertragspruefung`, `skill-vertragsverhandlung-leitfaden`, `skill-freistellungs-haftungsklauseln`, `skill-unternehmenshaftung-risiko`, `anthropics-docx`, `anthropics-pdf`, `decision-logger`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+Assigned Domain Skills (8): `skill-bgb-hgb-vertragspruefung`, `skill-vertragsverhandlung-leitfaden`, `skill-freistellungs-haftungsklauseln`, `skill-unternehmenshaftung-risiko`, `anthropics-docx`, `anthropics-pdf`, `decision-logger`, `note-taking`
 
 ---
 

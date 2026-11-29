@@ -150,12 +150,40 @@
         .split(String.fromCharCode(10)).join(" ")
         .split(String.fromCharCode(13)).join(" ").trim();
     }
+    function traceCorrelationState(data, chains) {
+      const d = data || {};
+      const explicit = String(d.correlation_state || "").trim().toLowerCase();
+      if (explicit === "verified" || explicit === "best_effort" || explicit === "missing") return explicit;
+      const states = [];
+      chains.forEach(function (chain) {
+        (chain || []).forEach(function (node) {
+          const corr = node && node.correlation;
+          if (!corr) return;
+          states.push(String(corr.verification || "missing"));
+        });
+      });
+      if (states.indexOf("verified") >= 0 && d.complete === true) return "verified";
+      if (states.indexOf("best_effort") >= 0 || states.indexOf("verified") >= 0) return "best_effort";
+      return "missing";
+    }
+    const TRACE_CORRELATION_LABELS = {
+      verified: "Korrelation verifiziert",
+      best_effort: "Best-Effort-Korrelation",
+      missing: "Keine Korrelation"
+    };
+    function traceCorrelationLabel(state) {
+      return TRACE_CORRELATION_LABELS[state] || TRACE_CORRELATION_LABELS.missing;
+    }
     function formatTraceChainMarker(data) {
       const d = data || {};
       const chains = (Array.isArray(d.chains) && d.chains.length) ? d.chains
         : (Array.isArray(d.chain) ? [d.chain] : []);
+      const state = traceCorrelationState(d, chains);
       const meta = "[TRACE_ERROR_CHAIN | trace_id=" + (traceChainSafe(d.trace_id) || "unbekannt")
-        + " | chains=" + chains.length + " | complete=" + (d.complete === true ? "ja" : "nein") + "]";
+        + " | chains=" + chains.length
+        + " | complete=" + (d.complete === true ? "ja" : "nein")
+        + " | tree_complete=" + (d.tree_complete === true ? "ja" : "nein")
+        + " | correlation=" + state + "]";
       const lines = [meta];
       chains.forEach(function (chain) {
         (chain || []).forEach(function (node, idx) {
@@ -1087,14 +1115,19 @@ async function initMasterChat() {
             const idx = pair.indexOf("=");
             if (idx > 0) tcMeta[pair.slice(0, idx).trim()] = pair.slice(idx + 1).trim();
           });
-          const complete = String(tcMeta.complete || "nein").trim().toLowerCase() === "ja";
+          const corrState = traceCorrelationState(
+            { correlation_state: tcMeta.correlation_state, complete: String(tcMeta.complete || "nein").trim().toLowerCase() === "ja" },
+            [[{ correlation: { verification: tcMeta.correlation || "missing" } }]]
+          );
+          const badgeClass = corrState === "verified" ? "bg-emerald-500/15"
+            : corrState === "best_effort" ? "bg-amber-500/15" : "bg-rose-500/15";
           bubbleWrap.className = "flex justify-center my-2";
           bubbleWrap.innerHTML = `
             <div class="w-full max-w-2xl bg-rose-500/10 border border-rose-500/30 rounded-xl px-4 py-2.5 text-xs text-[var(--foreground)] space-y-1 shadow-2xs" data-trace-error-chain="true">
               <div class="flex flex-wrap items-center gap-1.5 font-mono font-bold text-[11px] text-rose-700 dark:text-rose-300">
                 <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
                 <span>Kausale Fehlerkette</span>
-                <span class="px-2 py-0.5 rounded-full ${complete ? "bg-emerald-500/15" : "bg-amber-500/15"} text-[10px]">${complete ? "Korrelation vollständig" : "Best-Effort-Korrelation"}</span>
+                <span class="px-2 py-0.5 rounded-full ${badgeClass} text-[10px]" data-trace-correlation="${corrState}">${escapeHtml(traceCorrelationLabel(corrState))}</span>
               </div>
               <div class="text-[10px] font-mono text-[var(--muted-foreground)]">trace_id: ${escapeHtml(traceChainSafe(tcMeta.trace_id))}</div>
               <details class="text-left">

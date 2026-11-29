@@ -792,24 +792,31 @@ class TenantContextManager:
             legacy_migrated = False
             ranges: Dict[str, Any] = {}
             if os.path.exists(legacy):
+                # D03/HIGH (GoBD): eine unlesbare Legacy-Quelle darf NIEMALS
+                # zu Default-Zaehlern ab 0001 fuehren. Der Fehler wird vor dem
+                # Commit hart, die Zaehlerdatei bleibt erhalten.
                 try:
                     with open(legacy, "r", encoding="utf-8") as fh:
                         ranges = json.load(fh)
-                    if isinstance(ranges, dict):
-                        for doc_type, entry in ranges.items():
-                            if not isinstance(entry, dict):
-                                continue
-                            prefix = str(entry.get("prefix") or "")
-                            year_match = re.search(r"(20\d{2})", prefix)
-                            year = int(year_match.group(1)) if year_match else datetime.datetime.now().year
-                            _upsert_number_sequence(
-                                conn, company_id, doc_type, year, prefix,
-                                int(entry.get("next_seq") or 1),
-                                int(entry.get("padding") or 4),
-                            )
+                    if not isinstance(ranges, dict):
+                        raise ValueError("Nummernkreis-Root muss ein JSON-Objekt sein")
+                    for doc_type, entry in ranges.items():
+                        if not isinstance(entry, dict):
+                            continue
+                        prefix = str(entry.get("prefix") or "")
+                        year_match = re.search(r"(20\d{2})", prefix)
+                        year = int(year_match.group(1)) if year_match else datetime.datetime.now().year
+                        _upsert_number_sequence(
+                            conn, company_id, doc_type, year, prefix,
+                            int(entry.get("next_seq") or 1),
+                            int(entry.get("padding") or 4),
+                        )
                     legacy_migrated = True
                 except Exception as exc:
-                    logger.warning("[TenantContext] Nummernkreis-Migration %s: %s", legacy, exc)
+                    raise RuntimeError(
+                        f"[TenantContext] Nummernkreis-Datei {legacy} nicht lesbar: {exc} "
+                        "— keine Default-Zaehler (GoBD fail-closed)."
+                    ) from exc
             conn.commit()
             # Zaehlerstand ZUERST verifizieren: nichts darf still auf 1 zurueckfallen.
             expected = sum(

@@ -11,9 +11,12 @@ Reine Extraktion nach dem S3-Muster (Call-Time-Dependency-Injection):
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import hmac
+import inspect
 import logging
 import re
-from typing import Any, Callable, NamedTuple, Set, Tuple
+from typing import Any, Callable, Dict, NamedTuple, Set, Tuple
 
 from fastapi import Request
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -24,7 +27,9 @@ logger = logging.getLogger("archon_os")
 class AuthGateDeps(NamedTuple):
     """Zur Aufrufzeit injizierte Auth-/Policy-Abhaengigkeiten aus main.py."""
 
-    request_has_service_token: Callable[[Request], bool]
+    # M8a liefert einen scope-faehigen Checker; der D2-Ein-Argument-Contract
+    # bleibt zur Laufzeit kompatibel (siehe _checker_accepts_scope).
+    request_has_service_token: Callable[..., bool]
     auth_unavailable_response: Callable[[], JSONResponse]
     auth_public_exact: Set[str]
     auth_public_prefixes: Tuple[str, ...]
@@ -36,30 +41,101 @@ _AUDIT_EXPORT_PATHS = frozenset({
     "/api/operations/gdpr/audit-log",
     "/api/operations/gdpr/verify",
 })
+_AUDIT_EXPORT_SCOPE = "audit_export:read"
+# M8b/M8a: der Ingress-Zaun verlangt den signierten Scope aus dem
+# Service-Token-Issuer (main.py). "audit_export:read" ist dort kein Scope —
+# der geprüfte Mindestscope für Audit-Exporte ist "admin_full".
+_AUDIT_EXPORT_REQUIRED_SCOPE = "admin_full"
+
+
+def _checker_accepts_scope(checker: Callable[..., bool]) -> bool:
+    """D2-Contract (`Callable[[Request], bool]`) vs. M8a-Scope-Vertrag."""
+    try:
+        params = list(inspect.signature(checker).parameters.values())
+    except (TypeError, ValueError):
+        return False
+    return any(
+        p.name == "required_scope" or p.kind == inspect.Parameter.VAR_KEYWORD
+        for p in params
+    )
+
+
+def _has_scoped_service_audit_export(headers: Dict[str, str]) -> bool:
+    """Explizit scopes Service-Token-Quittung (HMAC über den Token selbst).
+
+    Der globale Service-Token trägt keine Rollen/Scopes. Ein Audit-Export
+    darf deshalb nur mit einer bewusst gesetzten, an diesen Token gebundenen
+    Scope-Quittung erfolgen — nicht mit dem nackten Token. Andere
+    Service-Token-Pfade bleiben unberührt, da dieser Zaun nur auf
+    ``_AUDIT_EXPORT_PATHS`` greift.
+    """
+    token = str(headers.get("x-archon-service-token") or "").strip()
+    scope = str(headers.get("x-archon-service-scope") or "").strip().lower()
+    proof = str(headers.get("x-archon-service-scope-proof") or "").strip().lower()
+    if not token or scope != _AUDIT_EXPORT_SCOPE or not proof:
+        return False
+    expected = hmac.new(
+        token.encode("utf-8"), scope.encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+    return hmac.compare_digest(proof, expected)
 
 
 def _guard_audit_export(request: Request, deps: AuthGateDeps) -> Any:
-    """Welle F1c / F04-04: Admin-Zaun + Mandantenbindung am Audit-Export.
+    """Welle F1c / F04-04 / M4b: Admin-Zaun + Mandantenbindung am Audit-Export.
 
-    Die Router-Datei und die GDPR-Engine liegen ausserhalb dieses Scopes. Der
-    ingress-seitige Zaun verhindert hier bereits Lesezugriff durch Operatoren
-    und mandantenuebergreifende Abfragen mit fremdem X-Tenant-Id-Header.
+    Ein Service-Token allein ist keine Autorisierung. Der Export ist nur
+    erlaubt mit (a) verifiziertem Admin-Actor/Rolle aus dem Auth-Kontext oder
+    (b) explizit scopes Service-Token mit HMAC-Quittung. Alles andere ist
+    fail-closed 403. Die Router-Datei und die GDPR-Engine liegen ausserhalb
+    dieses Scopes; der ingress-seitige Zaun verhindert hier bereits
+    Lesezugriff durch Operatoren und mandantenuebergreifende Abfragen.
     """
     if request.url.path not in _AUDIT_EXPORT_PATHS:
         return None
-    if deps.request_has_service_token(request):
-        return None
+    headers = {str(k).lower(): v for k, v in (request.headers.items() if hasattr(request.headers, "items") else [])}
+    checker = deps.request_has_service_token
+    scope_aware = _checker_accepts_scope(checker)
+    # M8b: der Bypass ist weg. Wo der injizierte Checker Scopes unterstützt
+    # (Produktionspfad aus main.py), wird NUR noch der geprüfte Scope aus den
+    # signierten Claims verlangt — kein ungescopter Aufruf mehr. Die
+    # HMAC-Quittung allein ist vom Tokeninhaber erzeugbar und zählt dort nicht.
+    # Der Ein-Argument-Contract bleibt als Kompatibilitätspfad für alte
+    # Injektionen erhalten.
+    is_service_scoped = (
+        bool(checker(request, required_scope=_AUDIT_EXPORT_REQUIRED_SCOPE))
+        if scope_aware else False
+    )
+    is_service = is_service_scoped if scope_aware else bool(checker(request))
+    service_header_present = bool(headers.get("x-archon-service-token"))
     user = getattr(request.state, "user", None) or {}
     role = str(user.get("role", "")).strip().lower()
-    if role != "admin":
-        return JSONResponse(
-            status_code=403,
-            content={
-                "error": "audit_export_forbidden",
-                "detail": "Audit-Export ist ausschliesslich Administratoren vorbehalten.",
-            },
+    actor = str(
+        user.get("username") or user.get("user_id") or user.get("actor") or ""
+    ).strip()
+    verified_admin = bool(actor and role == "admin")
+    scoped_service = (
+        is_service and _has_scoped_service_audit_export(headers)
+    ) if not scope_aware else False
+
+    service_allowed = is_service_scoped if scope_aware else (
+        is_service and (verified_admin or scoped_service)
+    )
+    session_allowed = verified_admin if scope_aware else (
+        role == "admin" and not is_service
+    )
+    if not service_allowed and not session_allowed:
+        untrusted_token = is_service or service_header_present
+        error = (
+            "audit_export_service_token_forbidden" if untrusted_token
+            else "audit_export_forbidden"
         )
-    headers = {str(k).lower(): v for k, v in (request.headers.items() if hasattr(request.headers, "items") else [])}
+        detail = (
+            "Audit-Export erfordert ein verifiziertes Service-Token mit dem Scope "
+            "admin_full oder einen verifizierten Admin-Actor."
+            if untrusted_token else
+            "Audit-Export ist ausschliesslich Administratoren vorbehalten."
+        )
+        return JSONResponse(status_code=403, content={"error": error, "detail": detail})
     header_tenant = str(headers.get("x-tenant-id") or headers.get("x-company-id") or "").strip()
     if not header_tenant:
         return JSONResponse(

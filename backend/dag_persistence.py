@@ -404,7 +404,13 @@ async def _lease_heartbeat(run_id: str, kernel: Any, token: str, guard: _LeaseGu
         if guard.suspended.is_set():
             return
         try:
-            if not kernel.renew(run_id, token, ttl_seconds=LEASE_TTL_SEC):
+            # D08/M10: SQLite-Schreibzugriff NIE im Event-Loop. Der Modul-
+            # Kommentar verpflichtet den DAG-Hotpath auf asyncio.to_thread;
+            # sonst blockiert busy_timeout=5000 den Heartbeat und /livez.
+            renewed = await asyncio.to_thread(
+                kernel.renew, run_id, token, ttl_seconds=LEASE_TTL_SEC
+            )
+            if not renewed:
                 logger.warning("[WorkflowDAG] Lease '%s' nicht mehr gueltig — Run abbrechen.", run_id)
                 guard.lost.set()
                 return
@@ -831,16 +837,10 @@ async def _idem_io(func: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
         return await asyncio.shield(task)
     finally:
         if not task.done():
-            # Ein weiterer Cancel darf den Ledger-Write nicht erneut
-            # unterbrechen — der Claim darf nicht halb geschrieben bleiben.
             while not task.done():
                 try:
                     await asyncio.shield(task)
                 except asyncio.CancelledError:
                     continue
             if not task.cancelled():
-                # Ergebnis/Exception konsumieren (kein "Task exception was
-                # never retrieved"); der Normalpfad lasst die Task bereits
-                # erfolgreich abschliessen.
                 task.exception()
-

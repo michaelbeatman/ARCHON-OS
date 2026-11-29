@@ -324,12 +324,16 @@ def test_v01_apex_and_lead_tiers_match_ssot():
 
 
 def test_v01_canonical_chain_is_ssot():
-    """User-Bestaetigung: default -> telegram_bot -> CEO -> Teams."""
+    """M4/M9: default -> executive_decision_architect -> telegram_bot (kein Tier-1 unter Tier-3)."""
     org = json.loads((ROOT / "config" / "org_hierarchy.json").read_text(encoding="utf-8"))
     edges = {(l["from"], l["to"]) for l in org["links"]}
-    assert ("default", "telegram_bot") in edges
-    assert ("telegram_bot", "executive_decision_architect") in edges
-    assert ("default", "executive_decision_architect") not in edges  # keine Abkuerzung
+    nodes = {n["id"]: n for n in org["nodes"]}
+    assert ("default", "executive_decision_architect") in edges
+    assert ("executive_decision_architect", "telegram_bot") in edges
+    assert ("default", "telegram_bot") not in edges  # keine Abkuerzung ueber Tier 3
+    assert nodes["default"]["supervisor_id"] == "executive_decision_architect"
+    # M9: CEO ist die APEX-Wurzel — kein Supervisor zurueck auf `default`.
+    assert not str(nodes["executive_decision_architect"].get("supervisor_id") or "").strip()
     assert any(a == "executive_decision_architect" for a, _ in edges)  # CEO -> Teams
 
 
@@ -393,13 +397,13 @@ def test_b6_synthesis_decision_sets_created_by():
 
 
 # ---------------------------------------------------------------------------
-# V06 — Synthese-Recovery: Helper-Default 30 s, Supervisor-Loop 900 s (test_w0_blockers)
+# V06 — Synthese-Recovery: Helper-Default und Supervisor-Loop beide 30 s (Soll 13.6 / MASTER M1)
 # ---------------------------------------------------------------------------
-def test_v06_synthesis_recovery_uses_supervisor_ttl_of_900s():
+def test_v06_synthesis_recovery_uses_supervisor_ttl_of_30s():
     import archon.core.orchestration as orch
 
     # Der Helper behaelt seinen defensiven Default; der produktive Aufrufer
-    # setzt bewusst 900 s, damit ein laufender Task nicht als Deadlock gilt.
+    # setzt jetzt ebenfalls 30 s (frueher 900 s = 30x Soll).
     assert orch.recover_stale_synthesis.__kwdefaults__["ttl_seconds"] == 30
     calls = []
     tasks = [{
@@ -430,7 +434,7 @@ def test_v06_synthesis_recovery_uses_supervisor_ttl_of_900s():
         for kw in node.keywords
         if kw.arg == "ttl_seconds" and isinstance(kw.value, ast.Constant)
     ]
-    assert ttl_values == [900], f"Supervisor-TTL: {ttl_values} (Quelle: background_loops.py)"
+    assert ttl_values == [30], f"Supervisor-TTL: {ttl_values} (Quelle: background_loops.py)"
 
 
 # ---------------------------------------------------------------------------

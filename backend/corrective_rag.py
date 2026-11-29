@@ -98,7 +98,9 @@ class CorrectiveRAGEngine:
                 rel_score = self._grade_document_relevance(query, current_query, c)
                 c_copy = dict(c)
                 c_copy["crag_relevance_score"] = rel_score
-                c_copy["crag_passed"] = (rel_score >= threshold) if enabled else True
+                # D12/M7: ohne aktivierte Relevanzprüfung darf kein Dokument
+                # `crag_passed=True` erhalten — das wäre ein erfundener Beweis.
+                c_copy["crag_passed"] = (rel_score >= threshold) if enabled else False
                 graded.append(c_copy)
 
             passed = [g for g in graded if g["crag_passed"]]
@@ -121,13 +123,18 @@ class CorrectiveRAGEngine:
             if sub.get("edges"):
                 kg_edges.extend(sub["edges"][:3])
 
-        status = "verified_hit" if verified_docs else "insufficient_evidence_fallback"
+        status = (
+            "verification_disabled" if not enabled
+            else "verified_hit" if verified_docs
+            else "insufficient_evidence_fallback"
+        )
         return {
             "original_query": query,
             "final_query": current_query,
             "crag_enabled": enabled,
             "relevance_threshold": threshold,
             "status": status,
+            "meets_evidence_policy": bool(enabled and verified_docs),
             "rewrite_attempts_used": max(0, len(attempts_log) - 1),
             "attempts_log": attempts_log,
             "verified_documents": verified_docs,

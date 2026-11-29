@@ -285,6 +285,20 @@ def api_call_mcp_tool(request: Request, req: McpToolCallRequest):
         actor = get_session_actor(request)
         session_id = f"user:{actor}"
         agent_id = session_id
+        # M8a: verifizierte Identität/Mandant an den Tool-Chokepoint reichen.
+        try:
+            from archon.routers.auth import get_current_user_from_request
+
+            _user = get_current_user_from_request(request)
+            verified_role = str(_user.get("role") or "").strip().lower() if isinstance(_user, dict) else ""
+        except Exception:
+            verified_role = ""
+        try:
+            from backend.tenant_context import get_request_tenant_id
+
+            verified_tenant = str(get_request_tenant_id() or "").strip()
+        except Exception:
+            verified_tenant = ""
         from backend.tool_warrants import get_warrant_for_session
         warrant = get_warrant_for_session(session_id, str(tool_name))
         gate = enforce_tool_execution(
@@ -295,6 +309,8 @@ def api_call_mcp_tool(request: Request, req: McpToolCallRequest):
             approval_id=req.approval_id,
             warrant=warrant,
             requested_by=actor,
+            role=verified_role,
+            tenant_id=verified_tenant,
         )
         if not gate.get("allowed"):
             raise HTTPException(status_code=403, detail=gate)
@@ -511,13 +527,44 @@ def api_gdpr_erase(request: Request, req: GdprEraseRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+def _receipt_tenant_id(receipt: Any) -> str:
+    """D04/M4: Mandant einer Quittung aus `details`/`details_json` (SSOT).
+
+    `gdpr_audit_log` hat keine eigene Mandantenspalte; der Wert liegt in
+    `details_json`. Fehlt er, wird die Quittung nicht freigegeben (fail-closed).
+    """
+    if not isinstance(receipt, dict):
+        return ""
+    details = receipt.get("details")
+    if not isinstance(details, dict):
+        raw = receipt.get("details_json")
+        try:
+            details = json.loads(raw) if isinstance(raw, str) else {}
+        except Exception:
+            details = {}
+    if not isinstance(details, dict):
+        return ""
+    return str(details.get("tenant_id") or details.get("company_id") or "").strip().lower()
+
+
 @router.get("/gdpr/audit-log")
-def api_gdpr_audit_log(limit: int = Query(default=50)):
-    """Art. 30 DSGVO: Gibt manipulationssichere Löschquittungen aus dem Audit-Log zurück."""
+def api_gdpr_audit_log(request: Request, limit: int = Query(default=50)):
+    """Art. 30 DSGVO: Admin-Zaun + Mandantenfilter bis zum Konsumenten.
+
+    Der Header wird ueber den verifizierten Request-Kontext
+    (``_gdpr_active_tenant``) gelesen; Service-Tokens ohne Mandant erhalten
+    403. Die Engine liefert alle Quittungen — der Filter hier im Konsumenten
+    ist verbindlich, weil die Tabelle keine Mandantenspalte besitzt.
+    """
+    require_admin_or_503(request)  # RBAC: Admin-Sache
+    tenant_id = _gdpr_active_tenant().strip().lower()
     try:
         from backend.gdpr_compliance_engine import gdpr_engine
         receipts = gdpr_engine.list_audit_receipts(limit=limit)
-        return {"status": "success", "count": len(receipts), "receipts": receipts}
+        visible = [r for r in receipts if _receipt_tenant_id(r) == tenant_id]
+        return {"status": "success", "count": len(visible), "receipts": visible}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

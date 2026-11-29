@@ -290,6 +290,37 @@ def enforce_runtime_tool_gate(
     return {"allowed": True, "blocked": False, "agent_id": agent_id, "tool": tool_name}
 
 
+def _resolve_tool_principal(
+    role: Optional[str], tenant_id: Optional[str], requested_by: str
+) -> tuple[str, str]:
+    """M6/D04: Rolle/Mandant serverseitig aus verifiziertem Kontext ableiten.
+
+    `requested_by` kommt im Produktivpfad aus `require_session_actor` (nie
+    aus dem Body). Ohne verifizierte Rolle bleibt das Feld leer — es wird
+    keine privilegierte Default-Rolle erfunden.
+    """
+    clean_role = str(role or "").strip().lower()
+    clean_tenant = str(tenant_id or "").strip()
+    actor = str(requested_by or "").strip()
+    if not clean_role and actor:
+        try:
+            from backend.auth_service import auth_service
+
+            user = auth_service.get_user_by_identifier(actor)
+            if isinstance(user, dict):
+                clean_role = str(user.get("role") or "").strip().lower()
+        except Exception as exc:
+            logger.debug("[PolicyEngine] Rolle des Aktors nicht verifizierbar: %s", exc)
+    if not clean_tenant:
+        try:
+            from backend.tenant_context import get_request_tenant_id
+
+            clean_tenant = str(get_request_tenant_id() or "").strip()
+        except Exception as exc:
+            logger.debug("[PolicyEngine] Mandantenkontext nicht lesbar: %s", exc)
+    return clean_role, clean_tenant
+
+
 class PolicyEngine:
     """Zentrale Entscheidungsstelle für Tool-Ausführungen.
 
@@ -325,6 +356,12 @@ class PolicyEngine:
 
         if not clean_tool:
             return self._deny("validation", "tool_name darf nicht leer sein.", base)
+
+        # M6/D04: Viewer/Anonymous-Sperre VOR Warrant/Audit — auch wenn der
+        # Aufrufer (z. B. tool_runtime) role/tenant_id nicht explizit reicht.
+        role, tenant_id = _resolve_tool_principal(role, tenant_id, str(requested_by or ""))
+        if role in ("viewer", "anonymous"):
+            return self._deny("rbac", "Viewer/anonymous dürfen keine Tools ausführen.", base)
 
         privileged = base["privileged"]
         verified_warrant: Optional[Dict[str, Any]] = None
@@ -402,9 +439,7 @@ class PolicyEngine:
         # Tenant-/Rollen-Obligationen (nur wenn vom Aufrufer geliefert)
         obligations: List[str] = []
         if tenant_id:
-            obligations.append(f"tenant:{str(tenant_id).strip()}")
-        if str(role or "").strip().lower() in ("viewer", "anonymous"):
-            return self._deny("rbac", "Viewer/anonymous dürfen keine Tools ausführen.", base)
+            obligations.append(f"tenant:{tenant_id}")
 
         result = {
             "allowed": True,
@@ -412,6 +447,9 @@ class PolicyEngine:
             "agent_id": clean_agent,
             "session_id": clean_session,
             "tool": clean_tool,
+            "role": role,
+            "tenant_id": tenant_id,
+            "normalized_args": self._normalize_warrant_args(call_args),
             "privileged": base["privileged"],
             "warrant_id": str((verified_warrant or {}).get("warrant_id") or ""),
             "obligations": obligations,
@@ -421,13 +459,22 @@ class PolicyEngine:
 
     @staticmethod
     def _normalize_warrant_args(args: Dict[str, Any]) -> Dict[str, Any]:
-        """Betragsfelder alias-normalisieren: ein signiertes max_amount darf
-        nicht durch `value`/`total`/`price` umgangen werden."""
+        """Betragsfelder alias-normalisieren (M6/D04).
+
+        Nur wenn ALLE gesetzten Aliase denselben Wert tragen, werden sie auf
+        einen geprüften Wert normalisiert. Bei Divergenz bleiben die Rohwerte
+        erhalten, damit ``verify_warrant_for_call()`` den Call hart ablehnt.
+        """
         normalized = dict(args or {})
-        for key in AMOUNT_ARG_KEYS:
-            if normalized.get(key) is not None:
-                normalized["amount"] = normalized[key]
-                break
+        values = [
+            normalized[key]
+            for key in AMOUNT_ARG_KEYS
+            if key in normalized and normalized[key] is not None
+        ]
+        if values and all(value == values[0] for value in values):
+            for key in AMOUNT_ARG_KEYS:
+                if key in normalized or key == "amount":
+                    normalized[key] = values[0]
         return normalized
 
     # F-025 (S-4.5): alle in `tool_warrants.verify_warrant_for_call()` und im

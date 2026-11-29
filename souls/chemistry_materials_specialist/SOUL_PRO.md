@@ -16,7 +16,7 @@ Analyzes chemical formulations, polymers, corrosion, construction materials, 16-
 ---
 
 ## 3. Zugewiesene Fach-Skills (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (6):** `pubchem-database`, `chembl-database`, `literature-search-arxiv`, `literature-search-europepmc`, `research`, `avoid-ai-writing`
+**Aktive Profil-Skills (1):** `avoid-ai-writing`
 Nutze das Tool `skills`, um bei Spezialaufgaben die vollständige `SKILL.md`-Spezifikation deiner zugewiesenen Fähigkeiten in den Kontext zu laden.
 
 ---

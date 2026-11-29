@@ -16,7 +16,7 @@ Investigates ligand-target potency (IC50/Ki, ADMET), 3D protein structures (PDB/
 ---
 
 ## 3. Zugewiesene Fach-Skills (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (10):** `chembl-database`, `pubchem-database`, `pdb-database`, `uniprot-database`, `string-database`, `opentargets-database`, `ensembl-database`, `clinvar-database`, `dbsnp-database`, `gtex-database`
+**Aktive Profil-Skills (0):** Standard-Arsenal
 Nutze das Tool `skills`, um bei Spezialaufgaben die vollständige `SKILL.md`-Spezifikation deiner zugewiesenen Fähigkeiten in den Kontext zu laden.
 
 ---

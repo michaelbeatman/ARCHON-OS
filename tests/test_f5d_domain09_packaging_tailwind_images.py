@@ -115,7 +115,7 @@ def test_negative_probe_detects_unpinned_latest_image() -> None:
     """Die Messmethode muss ein absichtlich ungepinntes Image rot erkennen."""
     unpinned = "    image: crm-frontend:latest\n"
     assert ":latest" in unpinned
-    pinned = "    # F5d-PIN: lokal gebaut, kein Registry-Digest\n    image: crm-frontend:v0.6.0.2\n"
+    pinned = "    # F5d-PIN: lokal gebaut, kein Registry-Digest\n    image: crm-frontend:v0.6.3\n"
     assert ":latest" not in pinned
     assert PIN_MARKER in pinned
 

@@ -56,18 +56,21 @@ curl http://localhost:8501/api/operations/traces/otel?limit=10
 
 ---
 
-## 3. Selbst-gehostetes Langfuse Dashboard (Docker)
+## 3. Externes Langfuse anbinden (kein lokaler Docker-Dienst)
 
-In `docker-compose.yml` ist der Langfuse-Dienst unter dem Profil `tracing` verankert:
-```bash
-# Starten des Langfuse Dashboards auf Port 3000
-docker compose --profile tracing up -d langfuse
-```
+Der frühere lokale `langfuse`-Compose-Dienst und das `tracing`-Profil wurden entfernt
+(Beleg: `backend/otel_tracer.py:742-745`). Die Compose-Dateien enthalten keinen solchen
+Service; ein Befehl zum Starten eines lokalen Langfuse-Containers wäre haltlos.
 
-Nach dem Start ist das Web-UI unter `http://localhost:3000` erreichbar. Die API-Keys aus Langfuse können anschließend in der `.env` hinterlegt werden:
+Langfuse wird deshalb als externer Dienst betrieben. Die Verbindungsdaten stammen
+ausserhalb des Containers aus der `.env`:
 ```env
-LANGFUSE_HOST=http://localhost:3000
+LANGFUSE_HOST=https://langfuse.example.org
 LANGFUSE_PUBLIC_KEY=pk-lf-...
 LANGFUSE_SECRET_KEY=sk-lf-...
 ```
-Der Tracer erkennt diese Variablen automatisch und leitet künftige Spans ohne Neustart an Langfuse weiter.
+
+`docker-compose.yml:133-135` liest `LANGFUSE_*` ausschliesslich beim Container-Create.
+Nach jeder Änderung der Variablen muss der betroffene Container neu erstellt werden
+(`docker compose up -d --force-recreate <service>`); eine Übernahme zur Laufzeit ist ausgeschlossen.
+Der Tracer meldet fehlende oder ungültige Keys sichtbar statt still zu verwerfen.

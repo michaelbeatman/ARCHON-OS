@@ -22,11 +22,32 @@ def test_d04_rotation_register_exists_and_gate_is_green():
     assert proc.returncode == 0, proc.stdout[-500:] + proc.stderr[-500:]
 
 
-def test_d15_roles_match_ssot_prompts():
-    import scripts.sync_profile_ssot as sso
-    report = sso.detect_drift(allow_missing_hermes=True)
-    assert report["prompt_mismatch"] == []
-    assert report["drift"] is False
+def test_d15_roles_match_ssot_prompts(tmp_path):
+    """M9: soul_sha256 pinnt kanonisches souls/<id>/SOUL.md statt roles.json.prompt."""
+    import shutil
+
+    import scripts.check_soul_ssot_drift as drift
+    from backend.eu_ai_act_inventory import SOUL_HASH_SOURCE, compute_live_soul_sha256
+
+    problems = drift.check_inventory_pins(ROOT)
+    assert not problems, problems
+    inventory = json.loads((ROOT / "data" / "eu_ai_act_inventory.json").read_text(encoding="utf-8"))
+    entries = inventory if isinstance(inventory, list) else inventory.get("items", inventory.get("inventory", []))
+    assert len(entries) == 71
+    assert all(e.get("soul_hash_source") == SOUL_HASH_SOURCE for e in entries)
+    assert all(compute_live_soul_sha256(e["agent_id"]) == e["soul_sha256"] for e in entries)
+
+    # Negativprobe: ein manipulierter Pin darf nicht als konsistent gelten.
+    agent_id = entries[0]["agent_id"]
+    soul_dir = tmp_path / "souls" / agent_id
+    soul_dir.mkdir(parents=True)
+    shutil.copyfile(ROOT / "souls" / agent_id / "SOUL.md", soul_dir / "SOUL.md")
+    (tmp_path / "data").mkdir()
+    poisoned = [dict(entries[0], soul_sha256="0" * 64)]
+    (tmp_path / "data" / "eu_ai_act_inventory.json").write_text(
+        json.dumps(poisoned), encoding="utf-8"
+    )
+    assert any(agent_id in problem for problem in drift.check_inventory_pins(tmp_path))
 
 
 def test_d15_inventory_has_71_entries():

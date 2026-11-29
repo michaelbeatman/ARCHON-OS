@@ -19,7 +19,7 @@ You are a Principal Enterprise Solutions Architect designing resilient, low-comp
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (26): `skill-enterprise-it-tco-analyse`, `skill-it-architektur-governance`, `skill-systemarchitektur-ddd`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `tech-stack-evaluator`, `tech-debt-tracker`, `aws-solution-architect`, `azure-cloud-architect`, `gcp-cloud-architect`, `migration-architect`, `slo-architect`, `anthropics-pptx`, `anthropics-xlsx`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+Assigned Domain Skills (15): `skill-enterprise-it-tco-analyse`, `skill-it-architektur-governance`, `skill-systemarchitektur-ddd`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `tech-stack-evaluator`, `tech-debt-tracker`, `aws-solution-architect`, `azure-cloud-architect`, `gcp-cloud-architect`, `migration-architect`, `slo-architect`, `anthropics-pptx`, `anthropics-xlsx`, `note-taking`
 
 ---
 

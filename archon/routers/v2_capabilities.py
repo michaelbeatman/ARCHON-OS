@@ -957,6 +957,58 @@ def api_v2_lossless_search(request: Request, session_id: str, q: str = "", tenan
     }
 
 
+@router.get("/api/v2/sessions/{session_id}/lossless/expand")
+def api_v2_lossless_expand(
+    request: Request,
+    session_id: str,
+    summary_id: str = "",
+    tenant_id: str = "",
+):
+    """D11/M11: verdichtete Turns tenant-scoped und integritaetsgeprueft expandieren."""
+    require_admin_or_503(request)
+    if not str(summary_id).strip():
+        raise HTTPException(status_code=400, detail="summary_id is required")
+
+    from backend.tenant_context import (
+        get_request_tenant_id,
+        has_request_tenant_context,
+        require_active_tenant_id,
+        tenant_context,
+    )
+
+    # Wie bei /api/v2/gdpr/erase: Mandant NUR aus dem Request-Kontext.
+    # Ein expliziter Query-Tenant darf den Kontext nicht ueberschreiben.
+    try:
+        tid = (
+            require_active_tenant_id()
+            if has_request_tenant_context() or get_request_tenant_id()
+            else tenant_context.get_active_tenant_id()
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    if tenant_id and str(tenant_id).strip() != tid:
+        raise HTTPException(status_code=403, detail="tenant scope mismatch")
+
+    from backend.lossless_session_dag import expand_summary_for_api
+
+    result = expand_summary_for_api(summary_id, session_id=session_id, tenant_id=tid)
+    # Fail-closed: manipulierte oder nicht verifizierte Summaries werden nie
+    # als leerer Erfolg zurueckgegeben.
+    if (
+        not isinstance(result, dict)
+        or result.get("status") != "ok"
+        or result.get("integrity_ok") is not True
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "summary_integrity_failed",
+                "message": "Summary-Expansion nicht integritaetsgesichert — keine Turn-Ausgabe.",
+            },
+        )
+    return result
+
+
 # --- M45 & M50: Deep Research & Eval Arena ---
 @router.post("/api/v2/research/triangulate")
 def api_v2_research_triangulate(req: ResearchTriangulateRequest):
@@ -1142,15 +1194,17 @@ def api_v2_gdpr_erase(request: Request, req: GdprEraseRequest):
         )
     except RuntimeError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
+    # D03/HIGH + B3: die Registry fuehrt die v2-DB-Loeschung atomar aus;
+    # die kanonische Engine stellt die signierte, PII-freie Quittung aus.
+    # Beide Wege laufen ueber den serverseitigen Mandanten (kein Body-Tenant).
     from backend.tenant_db_registry import gdpr_erase_subject_data
+    from backend.gdpr_compliance_engine import gdpr_engine
+
     try:
-        return {
-            "status": "success",
-            **gdpr_erase_subject_data(
-                subject_identifier=req.subject,
-                tenant_id=tid,
-            ),
-        }
+        result = gdpr_erase_subject_data(
+            subject_identifier=req.subject,
+            tenant_id=tid,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except RuntimeError as exc:
@@ -1158,6 +1212,33 @@ def api_v2_gdpr_erase(request: Request, req: GdprEraseRequest):
             status_code=500,
             detail={"code": "gdpr_erasure_failed", "message": str(exc)},
         )
+
+    try:
+        receipt = gdpr_engine.write_erase_receipt(
+            identifier=req.subject,
+            count=int(result.get("total_deleted_rows") or 0),
+            breakdown=result.get("deleted_by_db") or {},
+            mode="anonymize",
+            tenant_id=tid,
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail={"code": "gdpr_receipt_failed", "message": str(exc)},
+        )
+    return {
+        "status": "success",
+        "tenant_id": result.get("tenant_id"),
+        "receipt": {
+            "receipt_id": receipt.get("receipt_id"),
+            "identifier_hash": receipt.get("identifier_hash"),
+            "records_affected": receipt.get("records_affected"),
+            "retained_chains": receipt.get("retained_chains") or [],
+        },
+        "retained_chains": receipt.get("retained_chains") or [],
+        "deleted_by_db": result.get("deleted_by_db") or {},
+        "total_deleted_rows": int(result.get("total_deleted_rows") or 0),
+    }
 
 
 @router.post("/api/v2/telegram/route")

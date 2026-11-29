@@ -21,7 +21,7 @@ Models multi-tier contribution margins, price elasticity, Good-Better-Best packa
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (24):** `devops`, `saas-health`, `pricing-strategy`, `skill-arbitrage-marktpotenzial`, `channel-economics`, `skill-value-stack-pricing`, `email`, `productivity`, `pricing-strategist`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `skill-preiselastizitaet-marge`, `anthropics-xlsx`, `skill-red-team-logikaudit`, `creative`, `autonomous-ai-agents`, `web`, `media`, `skill-deckungsbeitrag-kostenrechnung`, `social-media`, `commercial-forecaster`, `research`, `apple`, `software-development`
+**Aktive Profil-Skills (13):** `saas-health`, `pricing-strategy`, `skill-arbitrage-marktpotenzial`, `channel-economics`, `skill-value-stack-pricing`, `pricing-strategist`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `skill-preiselastizitaet-marge`, `anthropics-xlsx`, `skill-red-team-logikaudit`, `skill-deckungsbeitrag-kostenrechnung`, `commercial-forecaster`
 
 ### Modul `skill-arbitrage-marktpotenzial`
 # 🔍 Arbitrage & Marktpotenzial-Analyse

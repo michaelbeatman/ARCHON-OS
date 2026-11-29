@@ -19,6 +19,7 @@ from __future__ import annotations
 import logging
 import os
 import sqlite3
+import threading
 from typing import Optional
 
 logger = logging.getLogger("archon.db_paths")
@@ -165,6 +166,11 @@ def db_candidates(filename: str) -> list[str]:
 
 _RESOLVED_DB_CACHE: dict[str, str] = {}
 _DB_PRAGMA_INITIALIZED: set[str] = set()
+# D08/MED: Prüfung, PRAGMA und Cache-Mutation müssen atomar sein. Ohne Lock
+# führen zwei parallele First-Connections denselben `journal_mode = WAL`
+# aus; der zweite erhält SQLITE_BUSY und die "einmalige" Initialisierung
+# ist faktisch mehrfach (und die Warnung irreführend).
+_DB_PRAGMA_LOCK = threading.Lock()
 
 
 def resolve_db(filename: str) -> str:
@@ -282,12 +288,17 @@ def get_db_connection(db_name_or_path: str, timeout: Optional[float] = None) -> 
     conn.execute("PRAGMA temp_store = MEMORY;")
     wal_enabled = os.environ.get("ARCHON_DISABLE_WAL", "").strip().lower() not in ("1", "true", "yes")
     if db_path not in _DB_PRAGMA_INITIALIZED:
-        try:
-            if wal_enabled:
-                conn.execute("PRAGMA journal_mode = WAL;")
-            _DB_PRAGMA_INITIALIZED.add(db_path)
-        except sqlite3.Error as exc:
-            logger.warning(f"[db_paths] WAL-PRAGMA fuer {db_path} fehlgeschlagen: {exc}")
+        # Der Lock schuetzt die gesamte Einmal-Initialisierung. `add()` darf
+        # erst nach erfolgreichem PRAGMA erfolgen, damit ein Fehler beim
+        # naechsten Verbindungsversuch erneut versucht wird.
+        with _DB_PRAGMA_LOCK:
+            if db_path not in _DB_PRAGMA_INITIALIZED:
+                try:
+                    if wal_enabled:
+                        conn.execute("PRAGMA journal_mode = WAL;")
+                    _DB_PRAGMA_INITIALIZED.add(db_path)
+                except sqlite3.Error as exc:
+                    logger.warning(f"[db_paths] WAL-PRAGMA fuer {db_path} fehlgeschlagen: {exc}")
     # D03/MED: `synchronous` ist verbindungsbezogen und GEHOERT AN JEDE
     # Connection — der Pfad-Cache darf ihn nicht ueberspringen (Folge-
     # Connections liefen sonst mit SQLite-Default FULL, erst recht nach einem

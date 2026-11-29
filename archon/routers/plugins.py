@@ -154,6 +154,21 @@ async def api_execute_plugin_tool(request: Request, payload: PluginToolExecuteRe
     actor = get_session_actor(request)
     session_id = f"user:{actor}"
     agent_id = session_id
+    # M8a: Rolle aus der verifizierten Session, Mandant aus dem request-lokalen,
+    # von der Middleware geprüften Kontext — nie aus dem Body.
+    try:
+        from archon.routers.auth import get_current_user_from_request
+
+        _user = get_current_user_from_request(request)
+        verified_role = str(_user.get("role") or "").strip().lower() if isinstance(_user, dict) else ""
+    except Exception:
+        verified_role = ""
+    try:
+        from backend.tenant_context import get_request_tenant_id
+
+        verified_tenant = str(get_request_tenant_id() or "").strip()
+    except Exception:
+        verified_tenant = ""
     approval_id = data.get("approval_id")
     # Warrant ausschließlich aus dem serverseitigen Registry, nie aus dem Body.
     from backend.tool_warrants import get_warrant_for_session
@@ -168,6 +183,8 @@ async def api_execute_plugin_tool(request: Request, payload: PluginToolExecuteRe
         approval_id=approval_id,
         warrant=warrant,
         requested_by=actor,
+        role=verified_role,
+        tenant_id=verified_tenant,
     )
     if not gate.get("allowed"):
         raise HTTPException(status_code=403, detail=gate)

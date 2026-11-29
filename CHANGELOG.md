@@ -2,6 +2,14 @@
 
 All notable changes to **Archon OS** are documented in this file.
 
+## [v0.6.3] — 2026-11-29 (Full Audit Remediation & Härtung M1–M11)
+
+- **Frisch-Audit 16 Domänen:** 142 Befunde (11 BLOCKER, 67 HIGH, 64 MED), alle behoben und einzeln verifiziert (`audit_reports/FINAL_VERIFICATION.md`); Reifegrad **7,7 / 10** (Baseline 4,6).
+- **Härtung:** Backup/Restore, Audit-Kette/-Anker, HITL-/RBAC-Kaskette, Trajectory-/Budget-Gates, Silent-Failure-Eskalation, Trace-Propagation und Soul-/Prompt-/Rollen-SSOT.
+- **Verifikation:** Full Suite **3735 passed / 16 skipped / 4 xfailed / 0 failed**; Architektur-Budget, Import-Verträge, Soul-/Rollen-SSOT und `node --check` grün.
+- **Version & Doku:** Alle Release-Referenzen, Image-Pins und Landing Pages auf **v0.6.3** synchronisiert; `config/version.json` und `pyproject.toml` als SSOT.
+- **Betriebshinweis:** `audit_anchor/` und `data/*.db` sind gitignorierte Laufzeitdaten und nicht Teil der Distribution; vor dem nächsten Start den externen Anker an der Quelle an den Ketten-Head angleichen.
+
 ## [v0.6.2.5] — 2026-11-28 (Audit Remediation & CI Green)
 
 - **151 Audit-Befunde** behoben, davon 8 BLOCKER; 0 offen. Gesamtsuite **3472 passed / 16 skipped / 4 xfailed**, CI-Lauf grün.

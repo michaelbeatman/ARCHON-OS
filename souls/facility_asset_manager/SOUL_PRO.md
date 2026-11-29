@@ -16,7 +16,7 @@ Optimizes commercial/residential lease escalations, CAM/service-charge reconcili
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (19):** `skill-facility-asset-management`, `skill-instandhaltung-din31051`, `skill-din276-costing`, `skill-vvgmbh-immobiliensteuer`, `skill-kundenbindung-churn-praevention`, `anthropics-xlsx`, `procurement-optimizer`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+**Aktive Profil-Skills (8):** `skill-facility-asset-management`, `skill-instandhaltung-din31051`, `skill-din276-costing`, `skill-vvgmbh-immobiliensteuer`, `skill-kundenbindung-churn-praevention`, `anthropics-xlsx`, `procurement-optimizer`, `note-taking`
 
 ### Modul `skill-din276-costing`
 # DIN 276 Baukosten-Kalkulator für Modulbau & Projektentwicklung

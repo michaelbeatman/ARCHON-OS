@@ -314,12 +314,39 @@ def api_reject_request(request: Request, request_id: str, req: ApprovalRejectReq
 
 
 @router.get("/approvals/delegation")
-def api_get_delegation(user_id: str = "admin"):
-    """Ruft den Urlaubs- und Vertretungsmodus ab."""
+def api_get_delegation(request: Request, user_id: Optional[str] = None):
+    """Ruft den Urlaubs- und Vertretungsmodus ab — mit Actor-/Rollenzaun.
+
+    Default ist der verifizierte Session-Actor, nie der Body-Wert 'admin'.
+    Fremde User duerfen nur von einer verifizierten Admin-Rolle gelesen werden.
+    """
+    require_admin_or_503(request)  # Freigabepolicies sind administrativ
+    actor = require_session_actor(request)
+    target = str(user_id or "").strip() or actor
+    if target != actor:
+        try:
+            from archon.routers.auth import get_current_user_from_request
+
+            session_user = get_current_user_from_request(request) or {}
+            role = str(session_user.get("role") or "").strip().lower()
+        except Exception as exc:
+            logger.error("[Approvals] Actor-Rolle nicht verifizierbar (fail-closed): %s", exc)
+            role = ""
+        if role != "admin":
+            logger.warning(
+                "[Approvals] '%s' (role=%s) wollte Vertretung von '%s' lesen.", actor, role, target
+            )
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "code": "approvals_delegation_forbidden",
+                    "message": "Nur die eigene Vertretung oder als verifizierter Admin fremde Vertretungen lesen.",
+                },
+            )
     try:
         from backend.approval_policy_engine import approval_engine
-        res = approval_engine.get_delegation(user_id=user_id)
-        return {"status": "success", "delegation": res}
+        res = approval_engine.get_delegation(user_id=target)
+        return {"status": "success", "actor": actor, "delegation": res}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

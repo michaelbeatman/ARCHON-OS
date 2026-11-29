@@ -34,11 +34,11 @@ services:
       context: .
       dockerfile: Dockerfile
     # F5d-PIN (D09): lokales Build-Image, kein Registry-Digest verifizierbar.
-    # `docker image inspect agent-os-container:v0.6.2.5` = No such image;
+    # `docker image inspect agent-os-container:v0.6.3` = No such image;
     # Tag deshalb an config/version.json gekoppelt statt @sha256 erfunden.
     # Build-Inputs: Dockerfile@sha256:f6f99202a6a039332bda76d8781999c504b4a5f70d7030d902c6bedb968de1a5
     # requirements.lock.txt@sha256:659d28a3cab5b8367eedae6e39b51404a3d4cb3b74f5a0ae5c60ad708244312a
-    image: agent-os-container:v0.6.2.5
+    image: agent-os-container:v0.6.3
     container_name: ${ARCHON_CONTAINER_NAME:-ARCHON-OS}
     init: true
     restart: unless-stopped
@@ -293,6 +293,10 @@ services:
       - "${ARCHON_BIND_IP:-127.0.0.1}:${N8N_HOST_PORT:-5678}:5678"
     environment:
       - N8N_PORT=5678
+      # M8b/D16: n8n muss den W3C-Trace-Kontext auch an seine eigenen
+      # Outbound-Webhooks weitergeben; sonst endet die Kausalität im Knoten.
+      - N8N_OTEL_TRACES_INJECT_OUTBOUND=on
+      - OTEL_PROPAGATORS=tracecontext
       - N8N_PROTOCOL=http
       - N8N_HOST=localhost
       - N8N_EDITOR_BASE_URL=http://localhost:5678/
@@ -1080,6 +1084,10 @@ services:
       - AUTOHEAL_FAILURES=${AUTOHEAL_FAILURES:-2}
       - AUTOHEAL_COOLDOWN_S=${AUTOHEAL_COOLDOWN_S:-900}
       - AUTOHEAL_PROBE_TIMEOUT_S=${AUTOHEAL_PROBE_TIMEOUT_S:-2}
+      # M8b/D10: die Shutdown-Kette braucht 5 s Drain + 5 s Checkpoint +
+      # 5 s WAL-Flush (+ uvicorn-Drain). Ein kuerzeres SIGTERM-Fenster
+      # killt den Prozess vor dem Checkpoint — mind. 20 s erzwingen.
+      - AUTOHEAL_STOP_GRACE_S=${AUTOHEAL_STOP_GRACE_S:-20}
       # 0 = /livez-503 (inkl. watchdog_stale) greift sofort; das Docker-
       # Health-Gate braucht ~90 s und wuerde die SLA brechen.
       - AUTOHEAL_HEALTH_GATE=${AUTOHEAL_HEALTH_GATE:-0}

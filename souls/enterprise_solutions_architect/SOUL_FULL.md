@@ -19,7 +19,7 @@ Evaluates build-vs-buy 5-year TCO, microservices vs. modular monoliths, event-dr
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (26): `skill-enterprise-it-tco-analyse`, `skill-it-architektur-governance`, `skill-systemarchitektur-ddd`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `tech-stack-evaluator`, `tech-debt-tracker`, `aws-solution-architect`, `azure-cloud-architect`, `gcp-cloud-architect`, `migration-architect`, `slo-architect`, `anthropics-pptx`, `anthropics-xlsx`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+Autorisierte Kern-Skills (15): `skill-enterprise-it-tco-analyse`, `skill-it-architektur-governance`, `skill-systemarchitektur-ddd`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `tech-stack-evaluator`, `tech-debt-tracker`, `aws-solution-architect`, `azure-cloud-architect`, `gcp-cloud-architect`, `migration-architect`, `slo-architect`, `anthropics-pptx`, `anthropics-xlsx`, `note-taking`
 
 ### Modul `skill-it-architektur-governance`
 # 🏛️ IT-Architektur-Governance & Tech-Debt Management

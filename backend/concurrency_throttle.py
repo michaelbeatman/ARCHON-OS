@@ -82,17 +82,9 @@ def save_concurrency_config(new_cfg: Dict[str, Any]) -> bool:
     except Exception as e:
         print(f"[ConcurrencyThrottle] Config save error: {e}", file=sys.stderr)
         return False
-
-# W5: psutil.cpu_percent/virtual_memory/disk_usage wurde pro wartendem
-# Agenten jede Sekunde neu gemessen (12+ Messungen/s bei 6 Wartenden).
-# F-059: gleicher Single-Flight-Double-Check wie beim Config-Cache: genau ein
-# Thread misst die Host-Metriken, alle anderen lesen danach den fertigen Wert.
 _BP_CACHE_LOCK = threading.Lock()
-# Analog zum Config-Cache: ts ist float, data ein Dict — gemischte Wertetypen.
 _BP_CACHE: Mapping[str, Any] = MappingProxyType({"ts": 0.0, "data": {}})
 _BP_TTL = 2.0
-
-
 def _cached_backpressure() -> Dict[str, Any]:
     global _BP_CACHE
     now = time.time()
@@ -100,7 +92,6 @@ def _cached_backpressure() -> Dict[str, Any]:
     data = cached["data"]
     if data and (now - cached["ts"]) < _BP_TTL:
         return data
-
     with _BP_CACHE_LOCK:
         cached = _BP_CACHE
         now = time.time()
@@ -111,11 +102,8 @@ def _cached_backpressure() -> Dict[str, Any]:
         data = resource_backpressure_protector.check_health_and_backpressure()
         if not isinstance(data, dict):
             data = {}
-        # Atomare Zuweisung des kompletten (ts, data)-Paares als Immutable-Dict.
         _BP_CACHE = MappingProxyType({"ts": now, "data": dict(data)})
         return _BP_CACHE["data"]
-
-
 class PriorityConcurrencyThrottle:
     def __init__(self):
         self._active_slots = {}
@@ -123,43 +111,67 @@ class PriorityConcurrencyThrottle:
         self._seq = 0
         self._lock = asyncio.Lock()
         self._cond = asyncio.Condition(self._lock)
-
-    async def acquire_slot(self, agent_id: str, task_id: str, priority: int = 2) -> bool:
+        self._snapshot_lock = threading.RLock()
+        self._slot_keys_by_task: Dict[str, List[str]] = {}
+        def _snapshot_inner() -> Dict[str, Any]:
+            cfg = get_concurrency_config()
+            max_slots = max(1, int(cfg.get("max_concurrent_agents", 4)))
+            active_keys = list(self._active_slots.keys())
+            active_count = len(active_keys)
+            queued_count = len(self._wait_queue)
+            queue_preview = []
+            for neg_p, _seq, _slot_key, t_id, a_id in sorted(self._wait_queue):
+                queue_preview.append({"task_id": t_id, "agent_id": a_id, "priority": -neg_p})
+            return {
+                "active_agents": active_count,
+                "max_concurrent_agents": max_slots,
+                "available_slots": max(0, max_slots - active_count),
+                "queued_tasks_count": queued_count,
+                "queued_tasks": queue_preview[:5],
+                "running_tasks": active_keys,
+                "utilization_percent": round((active_count / max_slots) * 100, 1),
+            }
+        def _forget_inner( slot_key: str) -> None:
+            info = self._active_slots.pop(slot_key, None)
+            if isinstance(info, dict):
+                keys = self._slot_keys_by_task.get(str(info.get("task_id") or ""), [])
+                if slot_key in keys:
+                    keys.remove(slot_key)
+                if not keys:
+                    self._slot_keys_by_task.pop(str(info.get("task_id") or ""), None)
+        async def _status_async_inner() -> Dict[str, Any]:
+            """Konsistenter Snapshot unter dem Producer/Consumer-Condition-Lock."""
+            async with self._cond:
+                with self._snapshot_lock:
+                    return self._status_snapshot()
+        self._status_snapshot = _snapshot_inner
+        self._forget_slot = _forget_inner
+        self.get_status_async = _status_async_inner
+    async def acquire_slot(self, agent_id: str, task_id: str, priority: int = 2) -> str:
         """
-        Versucht einen Ausführungs-Slot zu belegen.
-        Tasks mit höherer Priorität (z. B. P3) überholen Tasks mit P1/P2 in der Schlange.
+        Versucht einen Ausführungs-Slot zu belegen. Rückgabe ist der echte
+        Slot-Key (truthy) oder "" bei Timeout — bei doppelter task_id иначе
+        nicht mehr unterscheidbar.
+        Tasks mit höherer Priorität überholen in der Schlange.
         """
         cfg = await asyncio.to_thread(get_concurrency_config)
         max_slots = max(1, int(cfg.get("max_concurrent_agents", 4)))
         timeout = float(cfg.get("queue_timeout_seconds", 60))
-        # Backpressure ist jetzt ein Consumer, kein Dashboard: bei
-        # CPU/RAM/Disk-Ueberlast werden die verfuegbaren Slots reduziert,
-        # statt weiterhin alle Agenten laufen zu lassen.
-        # KRITISCH: _read_host_metrics() enthaelt psutil.cpu_percent(0.05) und
-        # shutil.disk_usage() — synchron im Event-Loop wuerden N Waiter den
-        # Loop mit N x 50 ms blockieren. Deshalb immer in den Threadpool.
         try:
             bp = await asyncio.to_thread(_cached_backpressure)
             if bp.get("backpressure_active"):
                 max_slots = max(1, max_slots // 2)
         except Exception as bp_init_exc:
-            # W3: auch beim Initial-Check fail-safe (konservativ drosseln).
             _archon_exc_logger.warning(
                 "[ConcurrencyThrottle] Initialer Backpressure-Check fehlgeschlagen: %s", bp_init_exc
             )
             max_slots = 1
-
         loop = asyncio.get_running_loop()
         start_time = loop.time()
-        # B) Der globale Scheduling-Lock darf KEINE await-Hops (Threadpool-
-        # Roundtrips) umspannen: sonst blockiert jeder Waiter release_slot().
-        # Config/Backpressure werden VOR dem Lock gelesen; im Lock stehen nur
-        # noch Heap-/Registry-Mutationen und cond.wait().
         registered = False
         slot_key = f"{task_id}#pending"
         try:
             while True:
-                # Prune ggf. verwaiste Slots bei Laufzeit-Konfig-Aenderung
                 cfg_now = await asyncio.to_thread(get_concurrency_config)
                 max_slots = max(1, int(cfg_now.get("max_concurrent_agents", max_slots)))
                 try:
@@ -167,38 +179,35 @@ class PriorityConcurrencyThrottle:
                     if bp_now.get("backpressure_active"):
                         max_slots = max(1, max_slots // 2)
                 except Exception as bp_exc:
-                    # W3: „Schutz schützt sich nicht selbst" — wenn die
-                    # Backpressure-Erkennung ausfällt, konservativ
-                    # drosseln statt ungebremst weiterzulaufen (OOM-Risiko).
                     _archon_exc_logger.warning(
                         "[ConcurrencyThrottle] Backpressure-Check fehlgeschlagen "
                         "— konservativ auf 1 Slot drosseln: %s", bp_exc
                     )
                     max_slots = 1
-
                 async with self._cond:
-                    if not registered:
-                        self._seq += 1
-                        seq = self._seq
-                        slot_key = task_id if (task_id not in self._active_slots and all(x[2] != task_id for x in self._wait_queue)) else f"{task_id}#{seq}"
-                        heapq.heappush(self._wait_queue, (-int(priority), seq, slot_key, task_id, agent_id))
-                        registered = True
-
-                    if len(self._active_slots) < max_slots and self._wait_queue and self._wait_queue[0][2] == slot_key:
-                        heapq.heappop(self._wait_queue)
-                        self._active_slots[slot_key] = {
-                            "task_id": task_id,
-                            "agent_id": agent_id,
-                            "priority": priority,
-                            "started_at": loop.time(),
-                        }
-                        return True
-
-                    remaining = timeout - (loop.time() - start_time)
-                    if remaining <= 0:
-                        self._wait_queue = [item for item in self._wait_queue if item[2] != slot_key]
-                        heapq.heapify(self._wait_queue)
-                        return False
+                    with self._snapshot_lock:
+                        if not registered:
+                            self._seq += 1
+                            seq = self._seq
+                            slot_key = task_id if (task_id not in self._active_slots and all(x[2] != task_id for x in self._wait_queue)) else f"{task_id}#{seq}"
+                            heapq.heappush(self._wait_queue, (-int(priority), seq, slot_key, task_id, agent_id))
+                            registered = True
+                        if len(self._active_slots) < max_slots and self._wait_queue and self._wait_queue[0][2] == slot_key:
+                            heapq.heappop(self._wait_queue)
+                            self._active_slots[slot_key] = {
+                                "task_id": task_id,
+                                "agent_id": agent_id,
+                                "priority": priority,
+                                "started_at": loop.time(),
+                                "slot_key": slot_key,
+                            }
+                            self._slot_keys_by_task.setdefault(task_id, []).append(slot_key)
+                            return slot_key
+                        remaining = timeout - (loop.time() - start_time)
+                        if remaining <= 0:
+                            self._wait_queue = [item for item in self._wait_queue if item[2] != slot_key]
+                            heapq.heapify(self._wait_queue)
+                            return ""
                     try:
                         await asyncio.wait_for(self._cond.wait(), timeout=min(remaining, 1.0))
                     except asyncio.TimeoutError:
@@ -206,40 +215,31 @@ class PriorityConcurrencyThrottle:
         except asyncio.CancelledError:
             if registered:
                 async with self._cond:
-                    self._wait_queue = [item for item in self._wait_queue if item[2] != slot_key]
-                    heapq.heapify(self._wait_queue)
+                    with self._snapshot_lock:
+                        self._wait_queue = [item for item in self._wait_queue if item[2] != slot_key]
+                        heapq.heapify(self._wait_queue)
             raise
-
-    async def release_slot(self, task_id: str):
-        """Gibt den Slot nach Ausführung frei und weckt wartende Tasks sofort."""
+    async def release_slot(self, task_id: str, slot_key: Optional[str] = None):
+        """Gibt genau den Slot frei. Ohne expliziten Key gilt der älteste
+        noch aktive Slot dieser task_id (FIFO) — nie ein fremder Slot."""
         async with self._cond:
-            if task_id in self._active_slots:
-                del self._active_slots[task_id]
-            else:
-                for key, info in list(self._active_slots.items()):
-                    if info.get("task_id") == task_id:
-                        del self._active_slots[key]
-                        break
+            with self._snapshot_lock:
+                target = str(slot_key or "").strip()
+                if not target:
+                    keys = self._slot_keys_by_task.get(str(task_id or "")) or []
+                    target = keys[0] if keys else ""
+                if target and target in self._active_slots:
+                    self._forget_slot(target)
+                elif task_id in self._active_slots:
+                    self._forget_slot(task_id)
+                else:
+                    for key, info in list(self._active_slots.items()):
+                        if info.get("task_id") == task_id:
+                            self._forget_slot(key)
+                            break
             self._cond.notify_all()
-
     def get_status(self) -> Dict[str, Any]:
-        cfg = get_concurrency_config()
-        max_slots = int(cfg.get("max_concurrent_agents", 4))
-        active_count = len(self._active_slots)
-        queued_count = len(self._wait_queue)
-        
-        queue_preview = []
-        for neg_p, _seq, _slot_key, t_id, a_id in sorted(self._wait_queue):
-            queue_preview.append({"task_id": t_id, "agent_id": a_id, "priority": -neg_p})
-
-        return {
-            "active_agents": active_count,
-            "max_concurrent_agents": max_slots,
-            "available_slots": max(0, max_slots - active_count),
-            "queued_tasks_count": queued_count,
-            "queued_tasks": queue_preview[:5],
-            "running_tasks": list(self._active_slots.keys()),
-            "utilization_percent": round((active_count / max_slots) * 100, 1) if max_slots > 0 else 0
-        }
-
+        """Sync-Kompatibilität: konsistenter Snapshot für Threadpool-Consumer."""
+        with self._snapshot_lock:
+            return self._status_snapshot()
 concurrency_throttle = PriorityConcurrencyThrottle()

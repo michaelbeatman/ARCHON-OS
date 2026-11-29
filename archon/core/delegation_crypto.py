@@ -32,18 +32,18 @@ def _delegation_hmac_key() -> bytes:
         "ARCHON_AUDIT_HMAC_KEY muss gesetzt sein — Übergaben werden verweigert."
     )
 
-
 def _delegation_signed_bytes(payload: Dict[str, Any]) -> bytes:
-    # D16/M2: Bestandskompatibilität für Delegationen, die vor diesem Fix
-    # signiert wurden (ohne span_id/traceparent). Sind beide Felder leer,
-    # wird der alte, unveränderte Feldumfang signiert. Ein Entfernen eines
-    # zuvor gesetzten Wertes bleibt dagegen erkennbar (Signatur bricht).
+    fields: Tuple[str, ...] = _core()._SIGNED_DELEGATION_FIELDS
+    canonical = {k: payload.get(k) for k in fields}
+    return json.dumps(
+        canonical, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
+        default=str,
+    ).encode("utf-8")
+def _legacy_signed_bytes(payload: Dict[str, Any]) -> bytes:
+    """Nur für die Verifikation in-flight signierter Legacy-Payloads."""
     fields: Tuple[str, ...] = _core()._SIGNED_DELEGATION_FIELDS
     if not payload.get("span_id") and not payload.get("traceparent"):
         fields = tuple(f for f in fields if f not in ("span_id", "traceparent"))
-    # H3: Legacy-Payloads haben das Feld gar nicht (nicht: leer). Nur dann
-    # auslassen, damit alt signierte Events weiter verifizieren; ein neu
-    # gesetztes — auch leeres — tracestate bleibt dagegen signiert.
     if "tracestate" not in payload:
         fields = tuple(f for f in fields if f != "tracestate")
     canonical = {k: payload.get(k) for k in fields}
@@ -51,16 +51,12 @@ def _delegation_signed_bytes(payload: Dict[str, Any]) -> bytes:
         canonical, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
         default=str,
     ).encode("utf-8")
-
-
 def sign_delegation_payload(payload: Dict[str, Any]) -> str:
     """Signiert die serverseitig aufgelösten Kontextfelder einer Übergabe."""
     digest = hmac.new(
         _delegation_hmac_key(), _delegation_signed_bytes(payload), hashlib.sha256
     ).hexdigest()
     return f"{_core()._DELEGATION_HMAC_PREFIX}{digest}"
-
-
 def verify_delegation_payload(payload: Dict[str, Any]) -> bool:
     """Constant-time-Prüfung der Signatur gegen den ENV-Key (fail-closed)."""
     signature = str(payload.get("payload_signature") or "")
@@ -68,11 +64,20 @@ def verify_delegation_payload(payload: Dict[str, Any]) -> bool:
         return False
     try:
         expected = sign_delegation_payload(payload)
+        if hmac.compare_digest(expected, signature):
+            return True
+        if not any(payload.get(k) for k in ("span_id", "traceparent", "tracestate")):
+            normalized = {k: v for k, v in payload.items()
+                          if k not in ("span_id", "traceparent", "tracestate")}
+            for raw in (_delegation_signed_bytes(normalized), _legacy_signed_bytes(payload)):
+                candidate = _core()._DELEGATION_HMAC_PREFIX + hmac.new(
+                    _delegation_hmac_key(), raw, hashlib.sha256
+                ).hexdigest()
+                if hmac.compare_digest(candidate, signature):
+                    return True
+        return False
     except RuntimeError:
         return False
-    return hmac.compare_digest(expected, signature)
-
-
 def is_signed_delegation_payload(raw: Any) -> bool:
     """Erkennt die vom Produzenten signierte Übergabe (SSOT im created-Event).
 
@@ -90,8 +95,6 @@ def is_signed_delegation_payload(raw: Any) -> bool:
         isinstance(raw, dict)
         and str(raw.get("payload_signature") or "").startswith(_core()._DELEGATION_HMAC_PREFIX)
     )
-
-
 def _delegation_dict(raw: Any) -> Dict[str, Any]:
     """Einzige Dict-Konvertierung an der Übergabekante (kein zweites Schema)."""
     if raw is None:
@@ -107,8 +110,6 @@ def _delegation_dict(raw: Any) -> Dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError("Delegations-Payload muss ein JSON-Objekt sein")
     return data
-
-
 def load_verified_delegation_payload(
     raw: Any,
     *,
@@ -130,6 +131,5 @@ def load_verified_delegation_payload(
     if signed and not verify_delegation_payload(data):
         raise ValueError("Delegations-Signatur ungueltig (Manipulation oder falscher ENV-Key)")
     if signed:
-        # SSOT: das gespeicherte, signierte Objekt unverändert konsumieren.
         return _core().HandoffDelegationPayload.model_validate(data).model_dump()
     return _core().canonicalize_delegation_payload(data, task_id=task_id)

@@ -60,24 +60,47 @@ class _CapturingAuditLog:
         return {"status": "recorded"}
 
 
+def _write_soul(monkeypatch, tmp_path, agent_id, text):
+    """M9: der Pin hasht ausschliesslich souls/<id>/SOUL.md."""
+    monkeypatch.setattr(eu_mod, "WORKSPACE_DIR", str(tmp_path))
+    path = tmp_path / "souls" / agent_id / "SOUL.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _soul_markdown(body, scope):
+    """Negativblock-Pflicht (M4/M9): Marker UND Rollenzeile muessen im Eingang stehen."""
+    return (
+        f"{body}\n\n{ssm.ARCHON_NEGATIVE_SCOPE_MARKER}\n"
+        f"## Explizit nicht erlaubt / Rollen-spezifische Abgrenzung\n- {scope}\n"
+    )
+
+
 def _prepare_soul_edit_env(monkeypatch, tmp_path):
-    """Echter HR-Save-Pfad mit tmp-SSOT: app_main, Profile-Cache und Inventar."""
+    """Echter HR-Save-Pfad mit tmp-SSOT: kanonisches SOUL, Profile und Inventar."""
     agent_id = "w4a_soul_agent"
+    scope = "Keine externen Freigaben ohne HITL erteilen"
+    old_markdown = _soul_markdown("OLD W4A PROMPT", scope)
     profiles_path = _write_profiles(tmp_path, [{
         "id": agent_id,
         "name": "W4A Soul Agent",
         "category": "General",
         "prompt": "OLD W4A PROMPT",
         "system_prompt": "OLD W4A PROMPT",
+        "negative_scope": scope,
     }])
     _patch_profile_source(monkeypatch, profiles_path)
     inv_file = tmp_path / "eu_ai_act_inventory.json"
     monkeypatch.setattr(eu_mod.eu_ai_act_inventory_manager, "profiles_file", profiles_path)
     monkeypatch.setattr(eu_mod.eu_ai_act_inventory_manager, "inventory_file", str(inv_file))
 
+    soul_path = _write_soul(monkeypatch, tmp_path, agent_id, old_markdown)
+
     class _AppMain:
         def profile_dir(self, _agent_id):
-            return str(tmp_path / "hermes" / _agent_id)
+            # Der HR-Endpoint schreibt direkt in die kanonische Soul-SSOT.
+            return str(soul_path.parent)
 
     monkeypatch.setattr("archon.core.provider_registry.get_provider", lambda _name: _AppMain())
     from pathlib import Path
@@ -93,20 +116,22 @@ def _prepare_soul_edit_env(monkeypatch, tmp_path):
     monkeypatch.setattr(profiles_mod, "invalidate_hermes_profiles_cache", lambda: None)
     monkeypatch.setattr(profiles_mod, "get_hermes_profiles_base_dirs", lambda: [])
     monkeypatch.setattr(hr_router, "_require_admin", lambda _req: None)
-    return agent_id, profiles_path, inv_file
+    return agent_id, profiles_path, inv_file, soul_path, scope
 
 
 def test_w4a_h2_soul_edit_refreshes_pin_and_activation_stays_allowed(monkeypatch, tmp_path):
-    """D15-H2: SOUL-Edit ueber den echten Endpoint liefert neuen Pin; Aktivierung bleibt erlaubt."""
-    agent_id, profiles_path, inv_file = _prepare_soul_edit_env(monkeypatch, tmp_path)
+    """D15-H2/M9: SOUL-Edit pinnt das kanonische SOUL.md; Aktivierung bleibt erlaubt."""
+    agent_id, profiles_path, inv_file, soul_path, scope = _prepare_soul_edit_env(monkeypatch, tmp_path)
+    new_markdown = _soul_markdown("NEW W4A PROMPT", scope)
 
     res = hr_router.api_save_hermes_soul(
-        cast(Any, SimpleNamespace()), agent_id, hr_router.SaveSoulReq(markdown="NEW W4A PROMPT")
+        cast(Any, SimpleNamespace()), agent_id, hr_router.SaveSoulReq(markdown=new_markdown)
     )
-    expected_pin = hashlib.sha256(b"NEW W4A PROMPT").hexdigest()
+    expected_pin = eu_mod._hash_soul_text(new_markdown)
     assert res["status"] == "success"
     assert res["pin_refreshed"] is True
     assert res["soul_sha256"] == expected_pin
+    assert soul_path.read_text(encoding="utf-8") == new_markdown
 
     saved = json.loads(inv_file.read_text(encoding="utf-8"))
     item = next(entry for entry in saved if entry["agent_id"] == agent_id)
@@ -126,8 +151,10 @@ def test_w4a_h2_soul_edit_refreshes_pin_and_activation_stays_allowed(monkeypatch
 
 
 def test_w4a_h2_pin_refresh_failure_is_hard_rejected_and_rolled_back(monkeypatch, tmp_path):
-    """D15-H2: schlagender Pin-Refresh darf keinen Erfolg melden (fail-closed)."""
-    agent_id, profiles_path, _inv_file = _prepare_soul_edit_env(monkeypatch, tmp_path)
+    """D15-H2/M9: schlagender Pin-Refresh darf keinen Erfolg melden (fail-closed)."""
+    agent_id, profiles_path, _inv_file, soul_path, scope = _prepare_soul_edit_env(monkeypatch, tmp_path)
+    old_soul = soul_path.read_text(encoding="utf-8")
+    broken_markdown = _soul_markdown("BROKEN W4A PROMPT", scope)
 
     def _fail_refresh(target_agent_id=None):
         raise OSError("simulated pin refresh failure")
@@ -135,13 +162,14 @@ def test_w4a_h2_pin_refresh_failure_is_hard_rejected_and_rolled_back(monkeypatch
     monkeypatch.setattr(ssm, "refresh_soul_pin_for_agents", _fail_refresh)
     with pytest.raises(HTTPException) as exc_info:
         hr_router.api_save_hermes_soul(
-            cast(Any, SimpleNamespace()), agent_id, hr_router.SaveSoulReq(markdown="BROKEN W4A PROMPT")
+            cast(Any, SimpleNamespace()), agent_id, hr_router.SaveSoulReq(markdown=broken_markdown)
         )
     assert exc_info.value.status_code == 500
     assert cast(dict, exc_info.value.detail)["code"] == "SOUL_PIN_REFRESH_FAILED"
-    # Rollback: die Prompt-SSOT darf nicht auf dem manipulierten Text stehen bleiben.
+    # Rollback: weder Prompt-SSOT noch kanonisches SOUL bleiben manipuliert.
     persisted = json.loads(open(profiles_path, encoding="utf-8").read())
     assert persisted[0]["prompt"] == "OLD W4A PROMPT"
+    assert soul_path.read_text(encoding="utf-8") == old_soul
 
 
 def test_w4a_h4_null_certificate_hash_blocks_high_risk_activation(monkeypatch, tmp_path):
@@ -222,21 +250,31 @@ def test_w4a_m1_transparency_hash_drift_blocks_and_emits_audit(monkeypatch, tmp_
 
 
 def test_w4a_m1_guardrails_verified_comes_from_real_comparison(monkeypatch, tmp_path):
-    """D15-M1: guardrails_verified ist Ergebnisse des Pin-Vergleichs, nicht bool(pin)."""
+    """D15-M1/M9: guardrails_verified kommt vom kanonischen SOUL.md, nicht bool(prompt)."""
     agent_id = "w4a_guard_agent"
     profiles_path = _write_profiles(tmp_path, [{
         "id": agent_id, "name": "W4A Guard Agent", "prompt": "CURRENT W4A PROMPT"
     }])
     monkeypatch.setattr(eu_mod, "PROFILES_FILE", profiles_path)
+    soul_path = _write_soul(monkeypatch, tmp_path, agent_id, "CURRENT W4A PROMPT")
     mgr = EUAIActInventoryManager(
         profiles_file=profiles_path, inventory_file=str(tmp_path / "inv.json")
     )
 
+    # Ein veralteter Prompt im uebergebenen Agenten darf den Pin nicht
+    # verfaelschen: masgeblich ist allein die kanonische Datei.
     stale = mgr.classify_agent({"id": agent_id, "name": "W4A Guard Agent", "prompt": "STALE W4A PROMPT"})
-    assert stale["soul_sha256"] != compute_live_soul_sha256(agent_id, profiles_path)
-    assert stale["guardrails_verified"] is False
+    assert stale["soul_sha256"] == compute_live_soul_sha256(agent_id, profiles_path)
+    assert stale["guardrails_verified"] is True
 
+    soul_path.unlink()
+    missing = mgr.classify_agent({"id": agent_id, "name": "W4A Guard Agent", "prompt": "CURRENT W4A PROMPT"})
+    assert missing["soul_sha256"] is None
+    assert missing["guardrails_verified"] is False
+
+    soul_path.write_text("CURRENT W4A PROMPT", encoding="utf-8")
     current = mgr.classify_agent({"id": agent_id, "name": "W4A Guard Agent", "prompt": "CURRENT W4A PROMPT"})
+    assert current["soul_sha256"] == compute_live_soul_sha256(agent_id, profiles_path)
     assert current["guardrails_verified"] is True
 
 

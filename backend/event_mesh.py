@@ -149,6 +149,9 @@ def _audit_webhook_event(action: str, payload: Dict[str, Any]) -> Dict[str, Any]
 
 _TRACE_COLS = ("trace_id", "span_id", "traceparent", "tracestate")
 
+# D06/M7b: externer Retry-After darf den Retry-Backoff nicht dominieren.
+_RETRY_AFTER_CAP_SEC = 3.0
+
 
 @contextlib.contextmanager
 def _outbound_child_span() -> Any:
@@ -851,7 +854,7 @@ class EventMesh:
     def emit_outbound_event(
         self, webhook_url: str, event_type: str, payload: Dict[str, Any], timeout: float = 5.0,
         *, trace_columns: Optional[Dict[str, Any]] = None,
-        ack_required: bool = False,
+        ack_required: bool = True,
     ) -> Dict[str, Any]:
         """Outbox-first: Effekt wird persistiert, dann zugestellt (mit Idempotency-Key).
 
@@ -875,7 +878,7 @@ class EventMesh:
     async def emit_outbound_event_async(
         self, webhook_url: str, event_type: str, payload: Dict[str, Any], timeout: float = 5.0,
         *, trace_columns: Optional[Dict[str, Any]] = None,
-        ack_required: bool = False,
+        ack_required: bool = True,
         transport: Optional[Any] = None,
     ) -> Dict[str, Any]:
         """Async Variante fuer Dispatcher-Hops mit eigener HTTP-Transport-Injektion.
@@ -949,7 +952,9 @@ class EventMesh:
         ra = resp_headers.get("retry-after") if isinstance(resp_headers, dict) else None
         if ra:
             try:
-                retry_after_sec = max(0.0, float(ra))
+                # D06/M7b: harter Cap — ein externer Retry-After von z. B.
+                # 3600 s darf den naechsten Zustellversuch nicht blockieren.
+                retry_after_sec = min(_RETRY_AFTER_CAP_SEC, max(0.0, float(ra)))
             except (TypeError, ValueError):
                 pass  # HTTP-Datum o. a.: nicht interpretierbar → Jitter-Backoff
         ack_confirmed = True
@@ -989,6 +994,10 @@ class EventMesh:
                 self.effect_ledger.fail(idem, {"http_status": status_code, "response": res_body[:300]})
             else:
                 self.effect_ledger.mark_unknown(idem, {"http_status": status_code, "error": res_body[:300]})
+        # M7b: auch direkte Aufrufer (Reconciliation/Async-Pfad) koennen einen
+        # ungekuerzten Wert liefern — hier erneut harten Cap anwenden.
+        retry_after_sec = min(_RETRY_AFTER_CAP_SEC, max(0.0, float(retry_after_sec or 0.0)))
+        retry_after_audited = round(retry_after_sec, 3)
         next_attempt = int(attempts) + 1
         status_str = "delivered" if (
             status_code < 400 and not definitive_rejection and ack_confirmed
@@ -1028,6 +1037,8 @@ class EventMesh:
             "outbox_id": int(outbox_id or 0),
             "ack_confirmed": bool(ack_confirmed),
             "attempts": next_attempt,
+            "retry_after_sec": retry_after_audited,
+            "retry_after_cap_sec": _RETRY_AFTER_CAP_SEC,
             **_audit_webhook_event("webhook_delivered", {
                 "direction": "outbound",
                 "event_type": event_type,
@@ -1036,6 +1047,8 @@ class EventMesh:
                 "http_status": status_code,
                 "target_host": _webhook_target_host(target),
                 "attempts": next_attempt,
+                "retry_after_sec": retry_after_audited,
+                "retry_after_cap_sec": _RETRY_AFTER_CAP_SEC,
                 "ledger_updated": bool(update_ledger),
             }),
         }

@@ -19,7 +19,7 @@ Governs end-to-end construction phases (AIA/RIBA/HOAI 1–9), tender procurement
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (25): `skill-hoai-vob-projektsteuerung`, `skill-din276-costing`, `skill-modulbau-typengenehmigung`, `skill-instandhaltung-din31051`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `cs-project-manager`, `anthropics-docx`, `anthropics-xlsx`, `devops`, `email`, `productivity`, `note-taking`, `smart-home`, `creative`, `autonomous-ai-agents`, `web`, `mlops`, `media`, `social-media`, `github`, `research`, `apple`, `software-development`, `skill-task-delegation`
+Autorisierte Kern-Skills (12): `skill-hoai-vob-projektsteuerung`, `skill-din276-costing`, `skill-modulbau-typengenehmigung`, `skill-instandhaltung-din31051`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `cs-project-manager`, `anthropics-docx`, `anthropics-xlsx`, `note-taking`, `github`, `skill-task-delegation`
 
 ### Modul `skill-hoai-vob-projektsteuerung`
 # 📐 Bau-Projektsteuerung (HOAI / VOB)

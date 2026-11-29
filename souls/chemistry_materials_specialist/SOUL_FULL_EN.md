@@ -19,7 +19,7 @@ You are a Principal Chemist & Materials Scientist combining stoichiometry, polym
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (6): `pubchem-database`, `chembl-database`, `literature-search-arxiv`, `literature-search-europepmc`, `research`, `avoid-ai-writing`
+Assigned Domain Skills (1): `avoid-ai-writing`
 
 ---
 

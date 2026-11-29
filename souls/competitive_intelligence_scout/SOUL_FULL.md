@@ -19,7 +19,7 @@ Deconstructs competitor pricing, product moats, feature gaps, and customer churn
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (27): `skill-wettbewerbsanalyse-swot`, `skill-competitor-teardown-matrix`, `skill-arbitrage-marktpotenzial`, `competitive-matrix`, `competitive-intel`, `competitive-teardown`, `competitor-alternatives`, `firecrawl-firecrawl-market-research`, `universal-scraping-architect`, `agent-browser-core`, `research`, `anthropics-xlsx`, `anthropics-docx`, `devops`, `email`, `productivity`, `note-taking`, `smart-home`, `creative`, `autonomous-ai-agents`, `web`, `mlops`, `media`, `social-media`, `github`, `apple`, `software-development`
+Autorisierte Kern-Skills (14): `skill-wettbewerbsanalyse-swot`, `skill-competitor-teardown-matrix`, `skill-arbitrage-marktpotenzial`, `competitive-matrix`, `competitive-intel`, `competitive-teardown`, `competitor-alternatives`, `firecrawl-firecrawl-market-research`, `universal-scraping-architect`, `agent-browser-core`, `anthropics-xlsx`, `anthropics-docx`, `note-taking`, `github`
 
 ### Modul `skill-competitor-teardown-matrix`
 # 🔬 Competitor Teardown & Funnel-Reverse-Engineering

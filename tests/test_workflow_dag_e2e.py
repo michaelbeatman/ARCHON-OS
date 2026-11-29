@@ -145,9 +145,12 @@ def test_edge_condition_on_failure_skips_downstream(tmp_path):
 
 # --- Fix-Sprint-Regressionen (Anweisung 21.11.2026, Abschnitt 6.1) ---
 
-def test_fanout_without_branches_runs_as_single_node(tmp_path):
-    """Fix-Sprint-Test 1: Builtin-Templates typisieren Parallel-Kinder als fanout OHNE
-    branches — der Knoten muss als normaler Einzel-Task laufen, nicht als Quorum-Fail."""
+def test_fanout_without_branches_is_rejected(tmp_path):
+    """M6/D02: `type=fanout` ohne branches ist ein Planfehler, kein stiller Erfolg.
+
+    Built-in Templates typisieren parallele Geschwister jetzt als `agent`; echte
+    Fanout-Knoten brauchen branches und quorum_min.
+    """
     db = str(tmp_path / "wf_fanout.db")
     dag = {
         "id": "fanout-test",
@@ -165,8 +168,11 @@ def test_fanout_without_branches_runs_as_single_node(tmp_path):
         return await run_workflow_dag(dag_def=dag, executor_fn=mock_exec, run_id="fanout", db_path=db)
 
     r = _run(_flow())
-    assert r["status"] == "completed", r["node_statuses"]
-    assert r["node_statuses"]["f"] == "completed"
+    # Der Plan-Validator lehnt den Plan VOR der Ausführung ab — es gibt daher
+    # keine node_statuses. Sichtbar ist die Ablehnung im Run-Status/Error.
+    assert r["status"] == "failed", r
+    fehler = str(r.get("error") or "")
+    assert "branches" in fehler and "fanout" in fehler, r
 
 
 def test_unknown_dependency_and_cycle_fail_with_diagnosis(tmp_path):

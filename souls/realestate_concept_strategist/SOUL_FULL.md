@@ -19,7 +19,7 @@ Develops highest-and-best-use concepts (multifamily, micro-living, mixed-use, co
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (23): `skill-standort-machbarkeitsanalyse`, `skill-baugb-paragraf34-checker`, `skill-din276-costing`, `skill-modulbau-typengenehmigung`, `skill-din277-flaechenberechnung`, `skill-raumplanung-flaechenoptimierung`, `anthropics-pptx`, `anthropics-docx`, `research`, `devops`, `email`, `productivity`, `note-taking`, `smart-home`, `creative`, `autonomous-ai-agents`, `mlops`, `media`, `social-media`, `github`, `apple`, `software-development`, `web`
+Autorisierte Kern-Skills (10): `skill-standort-machbarkeitsanalyse`, `skill-baugb-paragraf34-checker`, `skill-din276-costing`, `skill-modulbau-typengenehmigung`, `skill-din277-flaechenberechnung`, `skill-raumplanung-flaechenoptimierung`, `anthropics-pptx`, `anthropics-docx`, `note-taking`, `github`
 
 ### Modul `skill-standort-machbarkeitsanalyse`
 # 📍 Standort- & Machbarkeitsanalyse

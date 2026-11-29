@@ -888,8 +888,8 @@ def _merge_synthesis_audit_delta(fresh: dict, parent_id: str, time_str: str, rob
     """Fügt nur den audit_log Eintrag für die Synthese-Entscheidung hinzu (atomar via update_mc)."""
     fresh.setdefault("audit_logs", []).insert(0, {
         "time": time_str, "source": "Synthese-Loop",
-        "msg": (f"Lisa-Entwurf für #{parent_id} braucht Freigabe "
-                f"(Robert: {mark_truncated(robert_reply, 60, artifact=draft_name) or 'ohne Antwort'}) — "
+        "msg": (f"Synthese-Entwurf für #{parent_id} braucht HITL-Freigabe "
+                f"({mark_truncated(robert_reply, 60, artifact=draft_name) or 'ohne Decision'}) — "
                 f"Kanban-Entscheidung {deci.get('task_id') if deci else 'NICHT angelegt'}")})
 
 
@@ -1600,9 +1600,11 @@ async def _run_synthesis_cascade(
     2. `deterministic_fan_in` fuegt sie regelbasiert zusammen (KEIN LLM-Dispatch
        und keine ausfuehrende Rolle 'aggregation_lisa' mehr).
     3. `red_team_challenger` prueft den Entwurf (fail-closed, kein stilles
-       Ueberspringen); ROBERT (executive_decision_architect) gibt frei.
-    4a. FREIGABE  -> finaler Bericht in 01_PROJEKTE + n8n-Bridge.
-    4b. ABLEHNUNG -> Entwurf bleibt als Approval-Task im Board liegen.
+       Ueberspringen). Es gibt KEINEN LLM-Freigabemarker mehr: die Kette
+       erzeugt ausschliesslich die Kanban-Decision `synthesis_freigabe`.
+    4a. Nur `POST /api/decisions/decide` (verifizierte decision_id, Vier-Augen,
+       Passkey-Proof, signiertes Audit) finalisiert ueber den Decide-Followup.
+    4b. Ohne diese Decision bleibt der Entwurf als Approval-Task im Board.
     """
     if dispatcher is None:
         import core_dispatcher as dispatcher
@@ -1713,9 +1715,9 @@ async def _run_synthesis_cascade(
     # Jetzt: votes-/evidence-basierte Auswertung + deterministische Struktur.
     # Kein neues LLM, keine erfundenen Fakten, Widersprüche bleiben sichtbar.
     from backend.consensus_gate import resolve_debate_consensus, validate_debate_statements
+    from backend.consensus_gate import _detect_debate_negation
 
     profiles = get_profiles() if get_profiles else []
-    _MARKER = "SYNTHESE-BEREIT"
     ticker(
         "Fan-In",
         f"Fuegt {len(reports)} Teilergebnisse deterministisch zu '{parent_title[:30]}...' zusammen",
@@ -1729,13 +1731,11 @@ async def _run_synthesis_cascade(
     _fan_verdict = str((fan_consensus or {}).get("verdict") or "").strip().upper()
     _fan_final_ok = _fan_verdict.startswith("CONSENSUS_REACHED")
     _fan_policy_veto = _fan_verdict == "NO_CONSENSUS_POLICY_VIOLATION"
-    _negative_markers = {
-        "KEIN KONSENS", "KEIN CONSENSUS", "NICHT ERREICHT", "NO CONSENSUS",
-        "WIDERSPRUCH", "DISAGREE", "DEBATTE_FORTSETZEN",
-    }
+    # M5/D14: dieselbe Negations-SSOT wie im Konsens-Gate — natürliche
+    # Verneinungen ('NICHT EINVERSTANDEN') muessen als Widerspruch sichtbar sein.
     _negative_evidence = [
         e for e in (fan_consensus.get("evidence") or [])
-        if _evidence_marker(e).upper() in _negative_markers
+        if _detect_debate_negation(_evidence_marker(e)) is not None
     ]
     # D11/S-11.4: Herkunft der Kind-Ergebnisse am Parent wiederauffindbar.
     parent_task["fan_in_child_ids"] = [s["agent_id"] for s in fan_statements]
@@ -1770,15 +1770,8 @@ async def _run_synthesis_cascade(
             "Kein Konsens / Policy-Veto: KEINE Freigabe und keine finale Entscheidung. "
             "Konflikte und Guardrail-Befunde gehen an HITL zur Klaerung."
         ),
-        _MARKER,
     ])
     synthesis_reply = "\n\n".join(_parts)
-
-    # MARKER-KONTRAKT: letzte Zeile ist Protokoll, kein Inhalt — wird vor
-    # Draft/Dossier/Robert entfernt (wie zuvor).
-    _syn_lines = synthesis_reply.splitlines()
-    if _syn_lines and _syn_lines[-1].strip().upper() == _MARKER:
-        synthesis_reply = "\n".join(_syn_lines[:-1]).strip()
 
     # --- SCHRITT 1.5: KRITISCHER REVIEWER prüft die Fan-in-Synthese vor Roberts Entscheidung ---
     # H-15-5/F023: `gpts_critical_reviewer` existiert nicht unter den 71 Profilen.
@@ -1838,64 +1831,19 @@ AUFGABE:
             reviewer_failed_closed = True
             logger.error(f"[Cascade-Loop] Reviewer-Pruefung fehlgeschlagen (fail-closed): {rev_err}")
 
-    # --- SCHRITT 2: ROBERT gibt frei ---
-    robert_prompt = f"""Die deterministische Fan-in-Synthese hat die Teilergebnisse folgenden Projekts zusammengefuegt:
-
-PROJEKT: {parent_title}
-ANFORDERUNG: {parent_task.get('capture_input', parent_title)}
-
-DETERMINISTISCHE FAN-IN-SYNTHESE:
-{synthesis_reply}
-
-""" + (f"""UNABHAENGIGE QUALITAETSPRUEFUNG (Kritischer Reviewer):
-{reviewer_critique}
-
-""" if reviewer_critique else "") + """Pruefe Vollstaendigkeit und Plausibilitaet. Antworte MIT GENAU EINEM DER ZWEI
-WOERTER ALS ALLERERSTER ZEILE: FREIGABE oder ABLEHNUNG - danach hoechstens
-ein Satz Begruendung. Keine weiteren Absaetze, keine Begruessung."""
-    r_prof = next((p for p in profiles if p.get("id") in ("executive_decision_architect", "robert")), None)
-    r_system = ((r_prof or {}).get("system_prompt") or (r_prof or {}).get("prompt")
-                or "Du bist Robert, Executive Decision Architect und leitender Chefstratege von Archon OS. Antworte mit FREIGABE oder ABLEHNUNG als erste Zeile.")
-    r_model = (r_prof or {}).get("model") or "deepseek/deepseek-v4-flash-0731"
-    robert_reply = ""
+    # B1/M5: der abgeschaffte FREIGABE-Marker ist ENTFERNT. Diese Kaskade erzeugt
+    # ausschliesslich die Kanban-Decision; finalize_approval laeuft NUR im
+    # Decide-Followup (POST /api/decisions/decide) mit verifizierter decision_id.
     if _fan_policy_veto or reviewer_failed_closed:
-        # B7/HIGH + H-15-5: Policy-Veto oder fehlgeschlagener Pflicht-Reviewer
-        # ist eine HARTE Ablehnung. Kein Freigabe-Prompt, keine Finalisierung —
-        # nur HITL mit Belegen.
-        ticker("Robert", "Policy-Veto/Reviewer-Fehler im Fan-in — Freigabe gesperrt, HITL erforderlich")
+        ticker("HITL", "Policy-Veto/Reviewer-Fehler im Fan-in — Freigabe gesperrt, Decision erforderlich")
         logger.warning(
             "[Cascade-Loop] Fan-in gesperrt (verdict=%s, reviewer_failed_closed=%s): "
-            "Robert-Freigabe wird nicht angefragt.", _fan_verdict, reviewer_failed_closed,
+            "nur HITL-Decision darf finalisieren.", _fan_verdict, reviewer_failed_closed,
         )
     else:
-        ticker("Robert", f"Prueft Fan-in-Synthese fuer '{parent_title[:30]}...'")
-        try:
-            rres = await dispatcher.dispatch_to_omniroute_or_container(
-                agent_id="executive_decision_architect",
-                agent_name="Robert (Chefstratege)",
-                prompt=robert_prompt,
-                role="Executive Decision Architect",
-                system_prompt=r_system,
-                model=r_model,
-            )
-            robert_reply = (rres.get("content", "") or "").strip()
-        except Exception as r_err:
-            logger.warning(f"[Cascade-Loop] Freigabe-Dispatch an Robert fehlgeschlagen: {r_err}")
+        ticker("HITL", f"Freigabe-Entscheidung fuer '{parent_title[:30]}...' im Kanban erforderlich")
 
-    # ROBUSTE FREIGABE-ERKENNUNG (Struktur-Thema 4/1, User-Entscheidung): NUR die
-    # exakte erste Zeile zaehlt. Alles andere (Floskeln, "KEINE FREIGABE", leer)
-    # geht an den Owner via Kanban-Entscheidung (4b-Pfad) - nie still, nie geraten.
-    _erste_zeile = ((robert_reply or "").splitlines() or [""])[0].strip().upper()
-    if _erste_zeile == "FREIGABE":
-        freigegeben = True
-    elif _erste_zeile == "ABLEHNUNG":
-        freigegeben = False
-    else:
-        logger.warning(f"[Cascade-Loop] Roberts Antwort unklar (erste Zeile: '{_erste_zeile[:60]}') - Owner entscheidet")
-        ticker("Robert", "Antwort unklar - Freigabe liegt beim Owner im Kanban")
-        freigegeben = False
-
-    # Entwurf ablegen (Basis der Robert-Freigabe)
+    # Entwurf ablegen (Basis der Kanban-Freigabe)
     safe_pid = re.sub(r'[^a-zA-Z0-9_\-]+', '-', parent_project_id).strip('-') or "projekt"
     draft_name = f"{safe_pid}_synthese_lisa_entwurf.md"
     target_dirs = [
@@ -1953,19 +1901,14 @@ ein Satz Begruendung. Keine weiteren Absaetze, keine Begruessung."""
             )
     _commit_draft()
 
-    # B7: harter Gate — kein NO_CONSENSUS*-Verdict (inkl. Policy-Veto) darf
-    # unabhängig von Roberts Antwort eine finale Beschlussvorlage erzeugen.
-    if freigegeben and _fan_final_ok and not reviewer_failed_closed:
-        await finalize_approval(
-            parent_project_id, draft_path, synthesis_reply,
-            "Robert: " + mark_truncated(robert_reply, 200, artifact=draft_path),
-        )
-        # 2a: Owner informieren - kein Handlungsbedarf, aber Bericht mitliefern.
-        tg_ping(parent_title, parent_project_id, synthesis_reply, draft_path, app_id=None, dossier_dir=_tg_doss_dir)
-        return
+    # B1/M5: Finalisierung NUR ueber POST /api/decisions/decide. Diese Kaskade
+    # darf kein finales Artefakt erzeugen — auch nicht bei Konsens und
+    # erfolgreichem Reviewer. Der Decide-Followup finalisiert mit verifizierter
+    # decision_id, Vier-Augen-Prinzip und signiertem Audit-Eintrag.
+    # Jeder Pfad mündet deshalb in der echten Kanban-Decision.
 
-    # 4b: Ablehnung/unklar -> echte Entscheidung im KANBAN (2c). kanban.db ist
-    # die Wahrheit; der frühere parallele Mission-Control-Task (mcapp-*) entfällt.
+    # Echte Entscheidung im KANBAN (2c). kanban.db ist die Wahrheit; der
+    # frühere parallele Mission-Control-Task (mcapp-*) entfällt.
     _deci_dossier = None
     if _tg_doss_dir and build_dossier:
         try:
@@ -2013,7 +1956,15 @@ ein Satz Begruendung. Keine weiteren Absaetze, keine Begruessung."""
     # --- ATOMARER COMMIT: audit_logs Eintrag hinzufügen ---
     def _commit_audit():
         if update_mc is not None:
-            update_mc(lambda fresh: _merge_synthesis_audit_delta(fresh, parent_project_id, now_t, robert_reply, _deci, draft_name))
+            # B1/M5: keine LLM-Antwort als Freigabebeleg — nur die persistierte
+            # decision_id ist nachweisbar.
+            _hitl_notiz = (
+                f"HITL-Decision {_deci.get('task_id')}" if isinstance(_deci, dict) and _deci.get("task_id")
+                else "KEINE HITL-Decision angelegt"
+            )
+            update_mc(lambda fresh: _merge_synthesis_audit_delta(
+                fresh, parent_project_id, now_t, _hitl_notiz, _deci, draft_name,
+            ))
         else:
             raise RuntimeError(
                 "_run_synthesis_cascade: Parameter 'update_mc' fehlt. "

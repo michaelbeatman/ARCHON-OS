@@ -19,7 +19,7 @@ Qualifies global suppliers, benchmarks RFQ price tiers, audits ISO 9001/AQL qual
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (22): `skill-lieferanten-sourcing-audit`, `skill-logistik-fracht-zoll`, `skill-vertragsverhandlung-leitfaden`, `skill-arbitrage-marktpotenzial`, `skill-abc-xyz-bestandsanalyse`, `agent-browser-core`, `research`, `anthropics-xlsx`, `vendor-management`, `procurement-optimizer`, `rfp-responder`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `apple`, `software-development`
+Autorisierte Kern-Skills (11): `skill-lieferanten-sourcing-audit`, `skill-logistik-fracht-zoll`, `skill-vertragsverhandlung-leitfaden`, `skill-arbitrage-marktpotenzial`, `skill-abc-xyz-bestandsanalyse`, `agent-browser-core`, `anthropics-xlsx`, `vendor-management`, `procurement-optimizer`, `rfp-responder`, `note-taking`
 
 ### Modul `skill-lieferanten-sourcing-audit`
 # 🚢 Lieferanten-Audit & Incoterms 2020

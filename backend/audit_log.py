@@ -68,13 +68,64 @@ ANCHOR_INTERVAL_SEC = 300
 # Dispatch-Proof mit "unknown" war bisher als vollstaendiger Nachweis
 # akzeptiert — in Produktion ist das fail-closed zu behandeln.
 _PLACEHOLDER_VERSIONS = frozenset(
-    {"unknown", "none", "null", "n/a", "na", "-", "unspecified"}
+    {
+        "unknown", "none", "null", "n/a", "na", "-", "unspecified",
+        # M3/D05-H: ein nicht verifizierter Egress-Beweis darf niemals als
+        # vollständiger Nachweis signiert oder akzeptiert werden.
+        "unverified", "no_active_prompt_version",
+    }
 )
+
+# M3/D05-H: ein gemeinsamer Prozess-Lock für ALLE Anker-Schreiber. Der
+# 300-s-Daemon, der Shutdown-Anker und der Anker nach jedem record_event()
+# dürfen sich nicht gegenseitig überholen (früher: Head-Lesen ohne Lock →
+# bid N nach N+1 → verify_integrity() valid:false).
+_ANCHOR_WRITE_LOCK = threading.RLock()
 
 
 def _is_placeholder_version(value: Any) -> bool:
     text = str(value or "").strip().lower()
     return not text or text in _PLACEHOLDER_VERSIONS
+
+
+def _is_failed_dispatch_action(value: Any) -> bool:
+    """Nur wirklich fehlgeschlagene/blockierte Dispatches dürfen den Sonderfall nutzen."""
+    text = str(value or "").strip().lower()
+    return text.startswith(("llm_dispatch_blocked", "llm_dispatch_failed"))
+
+
+def _has_documented_missing_prompt_version(payload: Any) -> bool:
+    """Ehrlicher Nachweis für einen Dispatch, der vor der Prompt-Wahl blockiert wurde.
+
+    Ein ``unverified``-Platzhalter ist sonst kein Beweis (siehe M3). Hier ist er
+    zulässig, wenn der signierte Payload ausdrücklich ``prompt_provenance_verified: false``
+    und ``effective_prompt_info.error: no_active_prompt_version`` trägt — also
+    dokumentiert, warum es keine Prompt-Version geben kann. Ohne beide Felder
+    bleibt der Platzhalter fail-closed ungültig.
+    """
+    if not isinstance(payload, dict):
+        return False
+    if str(payload.get("prompt_provenance_verified", "")).strip().lower() != "false":
+        return False
+    info = payload.get("effective_prompt_info")
+    if not isinstance(info, dict):
+        return False
+    return str(info.get("error", "") or "").strip() in {
+        "no_active_prompt_version", "no_prompt_version"
+    }
+
+
+def _is_synthetic_egress_endpoint(value: Any) -> bool:
+    """Erkennt markerhafte Endpunkte, die keinem realen Ziel entsprechen."""
+    text = str(value or "").strip().lower()
+    if not text:
+        return True
+    return (
+        text.startswith("egress-firewall://")
+        or text in {"unknown", "(outbound-payload)", "no-target", "proof.local"}
+        or "no-target" in text
+        or "proof.local" in text
+    )
 
 
 def _hmac_epochs() -> list:
@@ -584,40 +635,68 @@ class ChainedAuditLog:
         # sonst die Monotonie der Zentralkette zerstören (bid 1 nach bid 20).
         if os.path.abspath(self.db_path) != os.path.abspath(DB_PATH):
             return None
-        conn = self._get_conn()
-        try:
-            row = conn.execute("SELECT id, current_hash FROM audit_log ORDER BY id DESC LIMIT 1").fetchone()
-        finally:
-            conn.close()
-        if not row:
-            return None
-        block_id = int(row["id"])
-        latest = str(row["current_hash"] or "")
-        ts = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
-        # H-05-1: Anker mit dem Key der passenden Epoche signieren und den
-        # Epochen-Marker als 5. Spalte mitschreiben. Alte Anker bleiben nach
-        # einer Rotation verifizierbar (analog _key_for_block).
-        akey, epoch_from = _anchor_signing_key(block_id)
-        sig = (
-            hmac.new(akey, f"{ts}|{block_id}|{latest}".encode("utf-8"), hashlib.sha256).hexdigest()
-            if akey
-            else ""
-        )
-        line = f"{ts}\t{block_id}\t{latest}\t{sig}\t{epoch_from}\n"
-        os.makedirs(os.path.dirname(os.path.abspath(anchor)), exist_ok=True)
-        try:
-            # H-05-2: 0600 statt umask-abhängiger Default-Rechte. DACL-Härtung
-            # auf Windows erfolgt im Installer (utils/secret_files.py).
-            fd = os.open(anchor, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
-        except OSError:
-            with open(anchor, "a", encoding="utf-8") as fh:
-                fh.write(line)
-        else:
-            with os.fdopen(fd, "a", encoding="utf-8") as fh:
-                fh.write(line)
-        with contextlib.suppress(OSError):
-            os.chmod(anchor, 0o600)
-        return latest
+        # M3/HIGH: Head-Lesen, Monotonie-Prüfung und Append MÜSSEN unter
+        # demselben Lock liegen. Sonst kann ein verzögerter Daemon den Head
+        # vor dem Append eines anderen Schreibers lesen und bid N nach N+1
+        # anhängen (verify_integrity -> valid:false, Dauer-Compromised).
+        with _ANCHOR_WRITE_LOCK:
+            os.makedirs(os.path.dirname(os.path.abspath(anchor)), exist_ok=True)
+            last_anchor_bid = -1
+            if os.path.isfile(anchor):
+                try:
+                    with open(anchor, "r", encoding="utf-8") as fh:
+                        for ln in fh:
+                            parts = ln.strip().split("\t")
+                            if len(parts) >= 2:
+                                try:
+                                    last_anchor_bid = max(last_anchor_bid, int(parts[1]))
+                                except ValueError:
+                                    continue
+                except OSError as exc:
+                    logger.error("[Audit] Anker-Head nicht lesbar: %s", exc)
+                    return None
+            conn = self._get_conn()
+            try:
+                row = conn.execute(
+                    "SELECT id, current_hash FROM audit_log ORDER BY id DESC LIMIT 1"
+                ).fetchone()
+            finally:
+                conn.close()
+            if not row:
+                return None
+            block_id = int(row["id"])
+            # Strikt monotone bids: KEIN Duplicate und KEIN Rollback-Anhang.
+            if block_id <= last_anchor_bid:
+                logger.debug(
+                    "[Audit] Anker übersprungen: Block %s <= letztem Anker %s",
+                    block_id, last_anchor_bid,
+                )
+                return None
+            latest = str(row["current_hash"] or "")
+            ts = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+            # H-05-1: Anker mit dem Key der passenden Epoche signieren und den
+            # Epochen-Marker als 5. Spalte mitschreiben. Alte Anker bleiben nach
+            # einer Rotation verifizierbar (analog _key_for_block).
+            akey, epoch_from = _anchor_signing_key(block_id)
+            sig = (
+                hmac.new(akey, f"{ts}|{block_id}|{latest}".encode("utf-8"), hashlib.sha256).hexdigest()
+                if akey
+                else ""
+            )
+            line = f"{ts}\t{block_id}\t{latest}\t{sig}\t{epoch_from}\n"
+            try:
+                # H-05-2: 0600 statt umask-abhängiger Default-Rechte. DACL-Härtung
+                # auf Windows erfolgt im Installer (utils/secret_files.py).
+                fd = os.open(anchor, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+            except OSError:
+                with open(anchor, "a", encoding="utf-8") as fh:
+                    fh.write(line)
+            else:
+                with os.fdopen(fd, "a", encoding="utf-8") as fh:
+                    fh.write(line)
+            with contextlib.suppress(OSError):
+                os.chmod(anchor, 0o600)
+            return latest
 
     def _get_conn(self):
         conn = sqlite3.connect(self.db_path, timeout=30.0)
@@ -994,6 +1073,8 @@ class ChainedAuditLog:
         cost_usd: Optional[float] = None,
         prompt_tokens: Optional[int] = None,
         completion_tokens: Optional[int] = None,
+        blocked_proof: bool = False,
+        intended_url: str = "",
         trace_id: str = "",
         span_id: str = "",
         session_id: str = "",
@@ -1003,7 +1084,21 @@ class ChainedAuditLog:
         Protokolliert einen einzelnen LLM-Dispatch (oder geblockten Versuch) revisionssicher
         in der SHA-256-Hashkette mit realem Ziel-Endpunkt, Provider, Modell und Ziel-Host.
         """
-        clean_ep, target_host, egress_zone = sanitize_llm_endpoint(target_endpoint)
+        # M3/HIGH: synthetische Endpunkte (egress-firewall://…) und Platzhalter-
+        # versionen sind nur im expliziten Block-Proof mit dem echten Ziel
+        # zulaessig. Ohne echtes Ziel fail-closed — kein signierter Scheinnachweis.
+        requested_ep = str(target_endpoint or "").strip()
+        real_url = str(intended_url or "").strip()
+        if _is_synthetic_egress_endpoint(requested_ep):
+            if not blocked_proof or _is_synthetic_egress_endpoint(real_url):
+                raise RuntimeError(
+                    "[Audit] Synthetischer Egress-Endpunkt ohne echten intendierten "
+                    "Ziel-URL ist kein Nachweis (M3)."
+                )
+            requested_ep = real_url
+        elif blocked_proof and real_url and not _is_synthetic_egress_endpoint(real_url):
+            requested_ep = real_url
+        clean_ep, target_host, egress_zone = sanitize_llm_endpoint(requested_ep)
         norm_provider = (str(provider or "").strip() or "unknown").lower()
         norm_model = str(model or "").strip() or "unknown"
 
@@ -1048,6 +1143,44 @@ class ChainedAuditLog:
             pv_raw = "v1-static"
         if not cv_raw:
             cv_raw = "stable"
+        # M3/HIGH: ein geblockter Egress-Proof darf niemals "unverified" oder
+        # "no_active_prompt_version" signieren. Die echte Registry-Version
+        # (agent-spezifisch, sonst "default") wird nachgezogen; die fehlende
+        # Provenienz bleibt im signierten extra sichtbar.
+        if blocked_proof and (_is_placeholder_version(pv_raw) or _is_placeholder_version(cv_raw)):
+            try:
+                from backend.prompt_registry import prompt_registry
+                if isinstance(extra, dict):
+                    extra = dict(extra)
+                for scope in (str(agent_id or "default"), "default"):
+                    for v in prompt_registry.list_versions(scope):
+                        if not v.get("is_active"):
+                            continue
+                        if _is_placeholder_version(pv_raw):
+                            cand = str(v.get("version") or v.get("version_num") or "").strip()
+                            if cand and not _is_placeholder_version(cand):
+                                pv_raw = cand
+                        if _is_placeholder_version(cv_raw):
+                            c_raw = v.get("canary")
+                            if c_raw is None:
+                                c_raw = v.get("canary_version")
+                            if c_raw is None:
+                                c_raw = v.get("canary_percentage")
+                            cand = "stable" if c_raw is None or str(c_raw).strip() in ("", "0") else str(c_raw).strip()
+                            if cand and not _is_placeholder_version(cand):
+                                cv_raw = cand
+                        break
+                    if not _is_placeholder_version(pv_raw) and not _is_placeholder_version(cv_raw):
+                        break
+            except Exception as exc:
+                logger.warning("[Audit] Registry-Fallback fuer Block-Proof nicht lesbar: %s", exc)
+            if _is_placeholder_version(pv_raw) or _is_placeholder_version(cv_raw):
+                raise RuntimeError(
+                    "[Audit] Unverifizierte Prompt-/Canary-Version ist kein Egress-Nachweis (M3)."
+                )
+            if isinstance(extra, dict):
+                extra["prompt_provenance_verified"] = False
+                extra["prompt_provenance_source"] = "registry_default_fallback"
         pv = pv_raw
         cv = cv_raw
         if _is_placeholder_version(pv) or _is_placeholder_version(cv):
@@ -1077,6 +1210,11 @@ class ChainedAuditLog:
             "prompt_version": pv,
             "canary_version": cv,
         }
+        if blocked_proof:
+            # M3: der Nachweis kennzeichnet sich selbst als Block-Proof und
+            # nennt das echte Ziel (niemals den synthetischen Marker).
+            payload["blocked_proof"] = True
+            payload["intended_url"] = clean_ep
         # H (Audit): Kosten und Token-Verbrauch sind revisionsrelevant und
         # gehoeren in den signierten Payload, sofern der Aufrufer sie liefert.
         # Optionale Parameter -> bestehende Aufrufer bleiben kompatibel.
@@ -1288,10 +1426,21 @@ class ChainedAuditLog:
                         # d05 F-04: Prompt-/Canary-Version sind seit diesem Fix
                         # Pflichtfelder. Alt-Bloecke bis legacy_max bleiben
                         # verifizierbar (default 0 = alle neuen Bloecke streng).
+                        # Ein blockierter Dispatch, der vor der Prompt-Wahl
+                        # gestoppt wurde, trägt stattdessen einen signierten
+                        # Grund (prompt_provenance_verified=false +
+                        # effective_prompt_info.error=no_active_prompt_version).
+                        # Das ist ein echter Nachweis, kein Platzhalter-Betrug.
+                        documented_missing = (
+                            _is_failed_dispatch_action(r["action"])
+                            and _has_documented_missing_prompt_version(parsed_payload)
+                        )
                         for req_key in ("prompt_version", "canary_version"):
                             req_value = str(parsed_payload.get(req_key, "") or "").strip()
                             placeholder = _is_placeholder_version(req_value)
                             if int(r["id"]) > legacy_max and (not req_value or placeholder):
+                                if documented_missing and placeholder:
+                                    continue
                                 if placeholder:
                                     unverified_version_blocks.append(int(r["id"]))
                                 # D05/H: Platzhalter sind IMMER ungueltig — nicht nur
@@ -1448,7 +1597,7 @@ class ChainedAuditLog:
                                         anchor_ok = False
                                         break
                                     # Monotonie (kein Rollback-Anhang) & Tail-Loeschung (bid > max_id)
-                                    if bid < prev_anchor_id or bid > max_id:
+                                    if bid <= prev_anchor_id or bid > max_id:
                                         anchor_ok = False
                                         break
                                     if id_to_hash.get(bid) != a_hash:
@@ -1728,11 +1877,40 @@ class ChainedAuditLog:
         finally:
             conn.close()
 
+        # M3/MED: ein mandantenfilterter Export ist KEIN Nachweis der
+        # Gesamtkette. Scope explizit ausweisen, fehlende Prev-Hashes als
+        # Lücken listen und den Gesamt-Status nie auf den Teil-Export stempeln.
+        filtered = bool(
+            company_id and str(company_id).strip() and "company_id" in getattr(self, "cols", set())
+        )
+        included_ids = {int(r["id"]) for r in rows}
+        missing_prev = sorted({
+            str(r["prev_hash"] or "")
+            for r in rows
+            if str(r["prev_hash"] or "") and int(r["id"]) > 1 and int(r["id"]) - 1 not in included_ids
+        })
+        scope = "tenant_filtered" if filtered else "full_chain"
         meta = {
             "standard": "GoBD & ISO/IEC 27001 Revisionssicherheits-Nachweis",
             "system": "Archon OS - Zero-Trust Cryptographic Ledger",
             "exported_at": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
-            "verification_status": "VALID_INTACT" if verification["valid"] else "COMPROMISED",
+            "scope": scope,
+            "company_id": str(company_id).strip() if filtered else "",
+            "verification_status": (
+                ("VALID_INTACT" if verification["valid"] else "COMPROMISED")
+                if not filtered else "SCOPE_INCOMPLETE"
+            ),
+            "scope_note": (
+                "Export enthaelt nur Bloecke des angegebenen Mandanten; die "
+                "Prev-Hash-Verkettung ueber ausgelassene Bloecke ist nicht "
+                "rekonstruierbar."
+                if filtered else "Export enthaelt die vollstaendige Zentralkette."
+            ),
+            "missing_predecessor_hashes": missing_prev,
+            "full_chain_verification": {
+                "valid": bool(verification.get("valid")),
+                "corrupted_id": verification.get("corrupted_id"),
+            },
             "total_blocks": len(rows),
             "llm_dispatch_blocks": verification.get("llm_dispatch_records", 0),
             "genesis_hash": GENESIS_HASH,
@@ -1776,7 +1954,16 @@ class ChainedAuditLog:
         else:
             export_doc = {
                 "audit_meta": meta,
-                "verification_proof": verification,
+                "verification_proof": (
+                    verification if not filtered else {
+                        "scope": "tenant_filtered",
+                        "valid": None,
+                        "status": "SCOPE_INCOMPLETE",
+                        "reason": meta["scope_note"],
+                        "missing_predecessor_hashes": missing_prev,
+                    }
+                ),
+                "full_chain_verification": verification,
                 "blocks": rows,
             }
             return {

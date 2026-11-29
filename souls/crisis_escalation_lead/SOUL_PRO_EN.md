@@ -21,7 +21,7 @@ You are an Incident Commander and Crisis Management Lead trained in rapid triage
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (21):** `devops`, `email`, `productivity`, `note-taking`, `skill-incident-postmortem-5whys`, `incident-commander`, `skill-krisen-eskalationsmanagement`, `skill-red-team-logikaudit`, `creative`, `skill-unternehmenshaftung-risiko`, `autonomous-ai-agents`, `web`, `postmortem`, `media`, `social-media`, `skill-pr-pressemitteilung-medienarbeit`, `chaos-engineering`, `research`, `apple`, `incident-response`, `software-development`
+**Active Profile Skills (10):** `note-taking`, `skill-incident-postmortem-5whys`, `incident-commander`, `skill-krisen-eskalationsmanagement`, `skill-red-team-logikaudit`, `skill-unternehmenshaftung-risiko`, `postmortem`, `skill-pr-pressemitteilung-medienarbeit`, `chaos-engineering`, `incident-response`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

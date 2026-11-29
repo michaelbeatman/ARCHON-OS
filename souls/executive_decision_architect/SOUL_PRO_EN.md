@@ -16,7 +16,7 @@ You act as Chief Executive Officer (CEO) and chief executive decision architect.
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (30):** `devops`, `email`, `productivity`, `skill-bias-kognitionsanalyse`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `smart-home`, `boardroom`, `stress-test`, `post-mortem`, `skill-red-team-logikaudit`, `creative`, `skill-unternehmenshaftung-risiko`, `autonomous-ai-agents`, `web`, `freeze`, `mlops`, `media`, `decide`, `social-media`, `github`, `executive-mentor`, `anthropics-docx`, `hard-call`, `research`, `apple`, `skill-batna-verhandlungsanalyse`, `software-development`, `anthropics-pptx`, `skill-task-delegation`
+**Active Profile Skills (17):** `skill-bias-kognitionsanalyse`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `boardroom`, `stress-test`, `post-mortem`, `skill-red-team-logikaudit`, `skill-unternehmenshaftung-risiko`, `freeze`, `decide`, `github`, `executive-mentor`, `anthropics-docx`, `hard-call`, `skill-batna-verhandlungsanalyse`, `anthropics-pptx`, `skill-task-delegation`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

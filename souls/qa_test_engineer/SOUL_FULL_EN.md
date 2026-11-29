@@ -19,7 +19,7 @@ You are a Principal QA & Release Reliability Engineer enforcing deterministic au
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (8): `playwright-pro`, `api-test-suite-builder`, `tdd`, `coverage`, `fix`, `review`, `security-pen-testing`, `skill-clean-code-api-design`
+Assigned Domain Skills (7): `api-test-suite-builder`, `tdd`, `coverage`, `fix`, `review`, `security-pen-testing`, `skill-clean-code-api-design`
 
 ---
 

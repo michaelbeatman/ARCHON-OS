@@ -152,6 +152,7 @@ def _record_blocked_proof(
     reason: str,
     extra: Optional[Dict[str, Any]] = None,
     data_category: str = "egress_firewall",
+    intended_url: str = "",
 ) -> Dict[str, Any]:
     """Schreibt einen lueckenlosen, signierten Proof fuer einen geblockten Dispatch.
 
@@ -159,6 +160,38 @@ def _record_blocked_proof(
     Beweis. d05 F-05: ein Schreibfehler wird nie verschluckt (ERROR + Eskalation).
     F10a: keine erfundene `v1-static`-Provenienz im signierten Payload.
     """
+    # M3/HIGH: mehrere Bestandsaufrufer (tabu in dieser Welle) liefern
+    # markerhafte Endpunkte wie "(outbound-payload)" oder
+    # "egress-firewall://proof.local". Der signierte Proof darf das NICHT
+    # übernehmen: echtes Ziel aus extra, Aufrufer-Parameter oder der
+    # konfigurierten lokalen Route. Ohne jedes reale Ziel -> harter Fehler.
+    from backend.audit_log import _is_synthetic_egress_endpoint
+
+    real_intended = str(intended_url or "").strip()
+    if _is_synthetic_egress_endpoint(target_endpoint) or (
+        real_intended and _is_synthetic_egress_endpoint(real_intended)
+    ):
+        for key in ("intended_url", "target_url", "url", "endpoint"):
+            candidate = str((extra or {}).get(key) or "").strip()
+            if candidate and not _is_synthetic_egress_endpoint(candidate):
+                real_intended = candidate
+                break
+        if not real_intended or _is_synthetic_egress_endpoint(real_intended):
+            try:
+                base = str(get_privacy_config().get("local_llm_url") or "").rstrip("/")
+                if base and not _is_synthetic_egress_endpoint(base):
+                    real_intended = (
+                        base if base.endswith("/chat/completions") else f"{base}/chat/completions"
+                    )
+            except Exception as exc:
+                logger.error("[EgressGuard] Echtes Ziel nicht bestimmbar: %s", exc)
+        if not real_intended or _is_synthetic_egress_endpoint(real_intended):
+            raise RuntimeError(
+                "audit_write_failed: kein realer Ziel-Endpunkt für Block-Proof "
+                f"({action}) — synthetische Marker sind kein Nachweis."
+            )
+        target_endpoint = real_intended
+
     prov = _proof_prompt_versions(agent_id)
     effective_prompt_info: Dict[str, Any] = {
         "version": prov.version,
@@ -178,12 +211,10 @@ def _record_blocked_proof(
         proof_extra.update(extra)
     pv_arg = prov.version if prov.verified and prov.version else "unverified"
     cv_arg = prov.canary if prov.verified and prov.canary else "unverified"
-    # Ein signierter Proof braucht eine der drei definierten Egress-Zonen;
-    # markerhafte Endpunkte wie "(outbound-payload)" liefern sonst "UNKNOWN"
-    # und wuerden verify_integrity() fail-closed rot faerben.
-    clean_ep, _, zone = sanitize_llm_endpoint(target_endpoint)
-    if zone == "UNKNOWN":
-        clean_ep = "egress-firewall://proof.local"
+    # M3/HIGH: kein synthetischer Endpunkt im signierten Nachweis. Der echte
+    # Ziel-Endpunkt kommt aus dem Aufrufer; audit_log.record_llm_dispatch()
+    # lehnt Marker wie "egress-firewall://*" ohne echte URL hart ab.
+    clean_ep = str(target_endpoint or "").strip()
     try:
         return alog.record_llm_dispatch(
             agent_id=agent_id or "system",
@@ -197,6 +228,8 @@ def _record_blocked_proof(
             prompt_version=pv_arg,
             canary_version=cv_arg,
             extra=proof_extra,
+            blocked_proof=True,
+            intended_url=str(intended_url or target_endpoint or ""),
         )
     except Exception as exc:
         logger.error("[EgressGuard] Audit-Proof %s nicht schreibbar: %s", action, exc)
@@ -613,7 +646,9 @@ def ensure_worker_zero_egress_network(network_name: str = ZERO_EGRESS_WORKER_NET
     return status
 
 
-def audit_zero_egress_posture(audit_logger: Any = None) -> Dict[str, Any]:
+def audit_zero_egress_posture(
+    audit_logger: Any = None, company_id: Optional[str] = None
+) -> Dict[str, Any]:
     """
     Gesamt-Prüfbericht der Zero-Egress-Konfiguration (für Governance-API, UI & Prüfer):
     1. Privacy-Router-Konfiguration (`zero_egress_strict`, `sensitive_local_routing`, `hard_block_on_local_offline`, `fallback_to_eu=False`)
@@ -627,7 +662,10 @@ def audit_zero_egress_posture(audit_logger: Any = None) -> Dict[str, Any]:
     worker_net = inspect_worker_network_isolation(cfg.get("worker_isolation_network", ZERO_EGRESS_WORKER_NET))
     sandbox_net = inspect_worker_network_isolation("archon-sandbox_net")
     chain = alog.verify_integrity()
-    recent_dispatches = alog.list_llm_dispatches(limit=20)
+    # M3/HIGH: der Governance-Audit darf niemals mandantenübergreifende
+    # Dispatches ausgeben. company_id kommt aus dem aktiven Request-Kontext.
+    active_tenant = str(company_id or "").strip() or None
+    recent_dispatches = alog.list_llm_dispatches(limit=20, company_id=active_tenant)
 
     zone_counts = {"LOCAL_ON_PREM": 0, "INTERNAL_GATEWAY": 0, "EXTERNAL_CLOUD": 0, "BLOCKED": 0}
     for d in recent_dispatches:
@@ -665,6 +703,7 @@ def audit_zero_egress_posture(audit_logger: Any = None) -> Dict[str, Any]:
             "llm_dispatch_records": chain.get("llm_dispatch_records", 0),
             "latest_hash": chain.get("latest_hash", ""),
         },
+        "scope": {"company_id": active_tenant or "", "filtered": bool(active_tenant)},
         "recent_dispatch_zone_summary": zone_counts,
         "recent_dispatches": recent_dispatches[:10],
         "fail_closed_verified": no_cloud_leak_ready and bool(cfg_check.get("zero_egress_verified", False)),

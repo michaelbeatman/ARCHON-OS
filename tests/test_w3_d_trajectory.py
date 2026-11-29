@@ -59,9 +59,19 @@ def test_dispatch_without_root_is_counted(tmp_path, monkeypatch) -> None:
     with use_trace_context(trace_id="c" * 32, span_id="d" * 16):
         result = dbc._reserve_trajectory_budget_sync("", "agent-a", 100)
     assert result["allowed"] is True
-    assert result["root_present"] is False
+    # M6: der Root wird serverseitig pro Dispatch erzeugt; die alte Annahme
+    # ``root_present is False`` ist superseded. Die Trace-ID ist nur noch
+    # Negativsignal, keine ID-Quelle.
+    assert result["root_present"] is True
+    assert result["trajectory_id"].startswith("traj-")
     metrics = dbc.get_dispatch_without_root_metrics()
-    assert metrics.get("trace", 0) >= 1
+    assert sum(metrics.values()) >= 1
+    assert metrics.get("unrooted", 0) + metrics.get("trace", 0) >= 1
+    trace_derived = tb.normalize_trajectory_id(None, root_ticket_id="trace:" + "c" * 32)
+    assert result["trajectory_id"] != trace_derived
+    with use_trace_context(trace_id="c" * 32, span_id="d" * 16):
+        second = dbc._reserve_trajectory_budget_sync("", "agent-a", 100)
+    assert second["trajectory_id"] != result["trajectory_id"]
 
 
 # ---------------------------------------------------------------------------
@@ -110,6 +120,18 @@ def test_budget_bank_settle_reconciles_estimate_to_actual(tmp_path, monkeypatch)
     rbe._INITIALIZED_BUDGET_DBS.discard(budget_db)
     monkeypatch.setattr(rbe.budget_bank, "db_path", budget_db)
 
+    # M6: die Trajectory-ID entsteht aus dem verifizierten Root (Session),
+    # nicht aus dem W3C-Trace. Beide Reservierungen teilen denselben Root.
+    root = tb.trajectory_root("session", "w3-settle-1")
+    rbe.init_budget_tables(budget_db)
+    with sqlite3.connect(budget_db) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO task_budget_allocations "
+            "(task_id, agent_id, token_budget, tokens_used, cost_limit_eur, "
+            " cost_used_eur, created_at, updated_at) VALUES (?, ?, ?, 0, 0, 0, ?, ?)",
+            (root, "agent-a", 100_000, "2026-11-29T00:00:00", "2026-11-29T00:00:00"),
+        )
+
     audit_events = []
 
     class _FakeAudit:
@@ -122,11 +144,12 @@ def test_budget_bank_settle_reconciles_estimate_to_actual(tmp_path, monkeypatch)
 
     # Beide Reservierungen laufen im selben Request-Kontext wie im Chokepoint.
     with use_trace_context(trace_id="e" * 32, span_id="f" * 16):
-        gate = dbc._reserve_trajectory_budget_sync("", "agent-a", 10_000, "llm_call:agent-a")
+        gate = dbc._reserve_trajectory_budget_sync(root, "agent-a", 10_000, "llm_call:agent-a")
         assert gate["allowed"] is True
+        assert gate["root_present"] is True
         tid = gate["trajectory_id"]
         bank = rbe.budget_bank.reserve(
-            agent_id="agent-a", task_id=None, estimated_tokens=10_000, estimated_cost_eur=0.0
+            agent_id="agent-a", task_id=root, estimated_tokens=10_000, estimated_cost_eur=0.0
         )
     assert tb.get_trajectory(tid, db_path=traj_db)["tokens_used"] == 10_000  # type: ignore[index]
     assert bank["allowed"] is True
@@ -152,13 +175,27 @@ def test_budget_bank_release_clears_reservation(tmp_path, monkeypatch) -> None:
     rbe._INITIALIZED_BUDGET_DBS.discard(budget_db)
     monkeypatch.setattr(rbe.budget_bank, "db_path", budget_db)
 
-    for i in range(3):
-        with use_trace_context(trace_id=str(i + 1) * 32, span_id=str(i + 2) * 16):
-            gate = dbc._reserve_trajectory_budget_sync("", "agent-b", 1_000)
-            assert gate["allowed"] is True
-            bank = rbe.budget_bank.reserve(
-                agent_id="agent-b", task_id=None, estimated_tokens=1_000
+    # M6: pro Session ein serverseitiger Root; beide Reservierungen teilen ihn.
+    rbe.init_budget_tables(budget_db)
+    roots = [tb.trajectory_root("session", f"w3-release-{i}") for i in range(3)]
+    with sqlite3.connect(budget_db) as conn:
+        for root in roots:
+            conn.execute(
+                "INSERT OR REPLACE INTO task_budget_allocations "
+                "(task_id, agent_id, token_budget, tokens_used, cost_limit_eur, "
+                " cost_used_eur, created_at, updated_at) VALUES (?, ?, ?, 0, 0, 0, ?, ?)",
+                (root, "agent-b", 100_000, "2026-11-29T00:00:00", "2026-11-29T00:00:00"),
             )
+
+    for i, root in enumerate(roots):
+        with use_trace_context(trace_id=str(i + 1) * 32, span_id=str(i + 2) * 16):
+            gate = dbc._reserve_trajectory_budget_sync(root, "agent-b", 1_000)
+            assert gate["allowed"] is True
+            assert gate["root_present"] is True
+            bank = rbe.budget_bank.reserve(
+                agent_id="agent-b", task_id=root, estimated_tokens=1_000
+            )
+            assert bank["trajectory_id"] == gate["trajectory_id"]
             assert rbe.budget_bank.release(bank["reservation_id"], "blocked")["status"] == "released"
         assert tb.get_trajectory(gate["trajectory_id"], db_path=traj_db)["tokens_used"] == 0  # type: ignore[index]
 

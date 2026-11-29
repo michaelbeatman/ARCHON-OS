@@ -16,7 +16,7 @@ Fast mobile executive assistant for rapid voice/text capture, task dispatch in O
 ---
 
 ## 3. Zugewiesene Fach-Skills (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (32):** `obsidian-bases`, `obsidian-cli`, `obsidian-markdown`, `paperclip`, `paperclip-converting-plans-to-tasks`, `paperclip-ai-orchestration`, `file-operations`, `task-management`, `web-search`, `web-search-tavily`, `avoid-ai-writing`, `devops`, `email`, `productivity`, `archon-os-betrieb`, `note-taking`, `smart-home`, `creative`, `autonomous-ai-agents`, `web`, `mlops`, `media`, `social-media`, `github`, `research`, `apple`, `software-development`, `operations-task-orchestration`, `agentic-operations-kanban`, `operations-mesh`, `converting-plans-to-tasks`, `archon-remote-control`
+**Aktive Profil-Skills (3):** `avoid-ai-writing`, `note-taking`, `github`
 Nutze das Tool `skills`, um bei Spezialaufgaben die vollständige `SKILL.md`-Spezifikation deiner zugewiesenen Fähigkeiten in den Kontext zu laden.
 
 ---

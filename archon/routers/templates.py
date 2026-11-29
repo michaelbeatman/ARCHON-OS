@@ -179,12 +179,17 @@ def get_fabric_pattern_detail(pattern_id: str):
     raw_path = pat.get("raw_path") or f"data/patterns/{pattern_id}/system.md"
     raw_url = f"https://raw.githubusercontent.com/danielmiessler/Fabric/main/{raw_path}"
     system_text = ""
+    fallback_used = False
     try:
         import urllib.request
         req = urllib.request.Request(raw_url, headers={"User-Agent": "Mozilla/5.0"})
         res = urllib.request.urlopen(req, timeout=4.0)
         system_text = res.read().decode("utf-8", errors="ignore")
-    except Exception:
+    except Exception as exc:
+        # D07/M10: synthetisierte Inhalte nie als echten Fabric-Rohtext
+        # ausgeben — Fallback sichtbar quittieren und loggen.
+        fallback_used = True
+        logger.warning("[Templates] Fabric-Rohdatei nicht erreichbar, synthetisiere Fallback: %s", exc)
         system_text = f"# IDENTITÄT & ROLLE:\n{pat.get('purpose', '')}\n\n# ZIEL:\nFühre eine strukturierte Auswertung für '{pat.get('name_de', pattern_id)}' durch."
 
     # Erstelle deutschen Template-Bauplan
@@ -206,6 +211,7 @@ def get_fabric_pattern_detail(pattern_id: str):
         "status": "ok",
         "pattern": pat,
         "system_raw": system_text,
+        "fallback_used": fallback_used,
         "template_de": german_template,
         "default_fields": [
             {
@@ -515,10 +521,6 @@ async def save_prompt_template(request: Request, req: TemplateSaveRequest):
             f"# RESTRIKTIONEN (PHRASENVERBOT):\n{req.fields.get('restriktionen', '')}\n\n"
             f"# AUSGABE-ARTEFAKT:\n{req.fields.get('ausgabe_artefakt', '')}"
         )
-    
-    # Z-02: die ID darf nicht kollidieren — der alte Modulo (time.time()*1000
-    # % 100000) wiederholte den Wertebereich alle 100 s; /schema und /render
-    # nahmen dann per next(...) die falsche Vorlage.
     tpl_id_base = f"tpl-custom-{int(time.time() * 1000)}"
     existing_ids = {t.get("id") for t in data.get("templates", [])}
     tpl_id = tpl_id_base
@@ -526,7 +528,6 @@ async def save_prompt_template(request: Request, req: TemplateSaveRequest):
     while tpl_id in existing_ids:
         tpl_id = f"{tpl_id_base}-{_suffix}"
         _suffix += 1
-
     new_tpl = {
         "id": tpl_id,
         "category": req.category,
@@ -539,7 +540,6 @@ async def save_prompt_template(request: Request, req: TemplateSaveRequest):
     try:
         saved_to = await asyncio.to_thread(_save_prompt_templates, data)
     except Exception as serr:
-        # Z-03: Schreibfehler ehrlich melden statt {"status": "ok"}.
         logger.error(f"[Templates] Speichern fehlgeschlagen: {serr}")
         raise HTTPException(status_code=503, detail={"code": "templates_save_failed", "params": {"error": str(serr)}})
     return {"status": "ok", "template": new_tpl, "saved_to": saved_to}

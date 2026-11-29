@@ -19,7 +19,7 @@ You are a Senior Computational Pharmacologist & Biotech Scientist integrating me
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (10): `chembl-database`, `pubchem-database`, `pdb-database`, `uniprot-database`, `string-database`, `opentargets-database`, `ensembl-database`, `clinvar-database`, `dbsnp-database`, `gtex-database`
+Assigned Domain Skills (0): All System Skills
 
 ---
 

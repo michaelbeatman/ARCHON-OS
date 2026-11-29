@@ -15,6 +15,8 @@ def _audit_strict() -> bool:
     raw = str(os.environ.get("ARCHON_AUDIT_STRICT", "1") or "1").strip().lower()
     return raw not in {"0", "false", "no", "off", "none"}
 
+import hashlib  # noqa: E402
+import hmac  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
 import re  # noqa: E402
@@ -94,6 +96,114 @@ def check_regex_patterns(text: str) -> List[str]:
         if re.search(pattern, text):
             matches.append(label)
     return matches
+
+
+# D04/M4b (Soll 05.11): jeder erkannte Injection-Versuch hinterlässt einen
+# signierten P1-GoBD-Event SECURITY/PROMPT_INJECTION_BLOCKED mit Actor-/IP-Hash
+# und Quarantäne-Referenz auf den Rohtext. Die Helfer liegen im selben Modul
+# wie der primäre Scanner, damit auch der direkte Konsument
+# ``archon/routers/security_scanner.py`` (tabu) ohne Signature-Änderung
+# lückenlos auditiert.
+_INJECTION_AUDIT_ACTION = "PROMPT_INJECTION_BLOCKED"
+
+
+def _injection_digest(value: str) -> str:
+    """HMAC-hashter Identifikator — kein Klartext in signierten Payloads."""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    salt = str(os.environ.get("ARCHON_AUDIT_HMAC_KEY", "") or "").strip()
+    if salt:
+        return hmac.new(salt.encode("utf-8"), text.encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:32]
+
+
+def _quarantine_injection_text(raw_text: str, source_id: str, digest: str) -> str:
+    """Schreibt den Rohtext atomar in den Quarantänespeicher (siehe M3)."""
+    import datetime
+    import tempfile
+
+    root = str(os.environ.get("ARCHON_DATA_DIR", "") or "").strip() or os.path.dirname(
+        os.path.dirname(os.path.abspath(__file__))
+    )
+    rel = os.path.join("quarantine", "prompt_injection", digest + ".json")
+    target = os.path.join(root, rel)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    if not os.path.isfile(target):
+        document = {
+            "sha256": digest,
+            "source_id": source_id,
+            "raw_text": raw_text,
+            "quarantined_at": datetime.datetime.now(
+                datetime.timezone.utc
+            ).isoformat().replace("+00:00", "Z"),
+        }
+        fd, tmp_path = tempfile.mkstemp(prefix=".q_", suffix=".tmp", dir=os.path.dirname(target))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                json.dump(document, fh, ensure_ascii=False, sort_keys=True)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp_path, target)
+        except Exception:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+            raise
+    return rel.replace("\\", "/")
+
+
+def _record_injection_audit(
+    *,
+    text: str,
+    subject: str,
+    sender: str,
+    pattern_matches: List[str],
+    verdict: str,
+    sensitivity: str,
+    client_ip: str,
+    actor: str,
+    llm_verdict: Any,
+) -> None:
+    """Pflicht-Event + Quarantäne; Auditfehler eskalieren immer fail-closed."""
+    raw_text = str(text or "")
+    raw_digest = hashlib.sha256(raw_text.encode("utf-8")).hexdigest()
+    source_id = str(actor or sender or "unknown").strip()
+    try:
+        quarantine_ref = _quarantine_injection_text(raw_text, source_id, raw_digest)
+    except Exception as exc:
+        _archon_exc_logger.error("[local_security_guard] Quarantäne nicht schreibbar: %s", exc)
+        raise RuntimeError("audit_write_failed") from exc
+
+    try:
+        from backend.audit_log import _require_audit_event, audit_actor_context
+
+        payload: Dict[str, Any] = {
+            "severity": "P1",
+            "source": "local_security_guard.scan_prompt_injection",
+            "verdict": verdict,
+            "sensitivity": sensitivity,
+            "llm_verdict": llm_verdict or "",
+            "pattern_matches": list(pattern_matches),
+            "match_count": len(pattern_matches),
+            "actor": source_id,
+            "actor_kind": "verified" if actor else "sender_claim",
+            "actor_hash": _injection_digest(source_id),
+            "sender_hash": _injection_digest(sender),
+            "subject_hash": _injection_digest(subject),
+            "raw_text_sha256": raw_digest,
+            "quarantine_ref": quarantine_ref,
+        }
+        payload.update(audit_actor_context(ip_address=client_ip))
+        _require_audit_event(
+            "security", _INJECTION_AUDIT_ACTION, "local_security_guard", payload
+        )
+    except RuntimeError:
+        raise
+    except Exception as exc:
+        _archon_exc_logger.error("[local_security_guard] Injection-Audit fehlgeschlagen: %s", exc)
+        raise RuntimeError("audit_write_failed") from exc
 
 
 def _enforce_egress_or_block(target_url: str, agent_id: str = "security_guard") -> Dict[str, Any]:
@@ -217,11 +327,15 @@ def scan_prompt_injection(
     sensitivity: str = "moderate",
     use_llm: bool = False,
     omniroute_url: str = "http://omniroute:20128/v1",
-    model: str = "omniroute/free-forever"
+    model: str = "omniroute/free-forever",
+    client_ip: str = "",
+    actor: str = "",
 ) -> Dict[str, Any]:
     """
     Analysiert Text auf Injektionsversuche.
     sensitivity: 'audit' (nur protokollieren), 'moderate' (warnen/filtern), 'strict' (sofort blockieren).
+    client_ip/actor kommen — wenn vorhanden — aus dem verifizierten Request-Kontext,
+    niemals aus dem geprüften Body. Fehlende Werte bleiben leer (kein erfundener Actor).
     """
     full_text = f"Subject: {subject}\nSender: {sender}\n\n{text}".strip()
     pattern_matches = check_regex_patterns(full_text)
@@ -314,6 +428,22 @@ def scan_prompt_injection(
             _archon_exc_logger.error("[local_security_guard] LLM-Klassifikator fehlgeschlagen (fail-closed): %s", _exc)
             llm_verdict = "error"
             verdict = "blocked"
+
+    # D04/M4b (Soll 05.11): Jeder erkannte Versuch — auch "suspicious" im
+    # audit-Modus und LLM-blockierte Harmlos-Texte — erzeugt EINEN signierten
+    # P1-GoBD-Event. Auditfehler eskalieren (kein stiller Erfolg).
+    if verdict != "safe":
+        _record_injection_audit(
+            text=text,
+            subject=subject,
+            sender=sender,
+            pattern_matches=pattern_matches,
+            verdict=verdict,
+            sensitivity=sensitivity,
+            client_ip=client_ip,
+            actor=actor,
+            llm_verdict=llm_verdict,
+        )
 
     return {
         "verdict": verdict,

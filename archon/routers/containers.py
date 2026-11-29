@@ -57,24 +57,49 @@ from archon.routers._validated_body import PassthroughBody, as_payload
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["containers"])
 
 
+def _vault_config_path() -> str:
+    """D03/HIGH: Config-Sidecar im Mandanten-Vault, nie in der globalen Wurzel."""
+    from backend.tenant_context import resolve_vault_dir, tenant_context
+
+    tid = tenant_context.get_active_tenant_id()
+    return os.path.join(resolve_vault_dir(tid), "agent_configs.json")
+
+
+def _write_config_locked(path: str, data: Dict[str, Any]) -> None:
+    """Cross-Prozess-Lock + Temp/fsync/os.replace — kein halber JSON-Sidecar."""
+    from backend.process_lock import try_acquire_loop_lock
+    from archon.core.runtime import atomic_write_json
+
+    lock = try_acquire_loop_lock("vault_write", timeout=5.0)
+    if lock is None:
+        raise RuntimeError("Vault-Write verweigert: vault_write-Lock gehalten")
+    try:
+        atomic_write_json(path, data)
+    finally:
+        lock.release()
+
+
 def load_agent_configs() -> Dict[str, Any]:
-    if os.path.exists(CONFIG_FILE):
+    try:
+        config_path = _vault_config_path()
+    except Exception as exc:
+        logger.warning("[Containers] Kein Mandanten-Vault fuer Config: %s", exc)
+        return {}
+    if os.path.exists(config_path):
         try:
-            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            return {}
+            with open(config_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            return data if isinstance(data, dict) else {}
+        except Exception as exc:
+            logger.warning("[Containers] Config nicht lesbar (%s): %s", config_path, exc)
     return {}
 
 
 def save_agent_config(container_name: str, config: Dict[str, Any]) -> None:
+    target = _vault_config_path()
     configs = load_agent_configs()
     configs[container_name] = config
-    try:
-        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump(configs, f, indent=2, ensure_ascii=False)
-    except Exception as e:
-        print(f"Error saving config: {e}")
+    _write_config_locked(target, configs)
 
 
 def docker_socket_request(method: str, path: str, payload: dict = None, timeout: float = 1.0) -> bytes:  # type: ignore[assignment]
@@ -129,7 +154,14 @@ def get_container_settings(container_name: str):
 def save_container_settings(request: Request, container_name: str, config: PassthroughBody = Body(...)):
     require_admin_or_503(request)  # RBAC: Admin-Sache
     config = as_payload(config)  # type: ignore[assignment]
-    save_agent_config(container_name, config)  # type: ignore[arg-type]
+    try:
+        save_agent_config(container_name, config)  # type: ignore[arg-type]
+    except Exception as exc:
+        # D03/HIGH: Schreibfehler nie als success quittieren.
+        raise HTTPException(
+            status_code=500,
+            detail={"code": "vault_write_failed", "message": str(exc)},
+        ) from exc
     return {"status": "success"}
 
 

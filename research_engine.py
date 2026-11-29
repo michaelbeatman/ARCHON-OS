@@ -308,25 +308,39 @@ def search_duckduckgo(query: str, max_results: int = 5) -> List[Dict[str, Any]]:
 
 
 def search_searxng(query: str, searxng_url: str = "http://localhost:8888", max_results: int = 5) -> List[Dict[str, Any]]:
-    """Fragt eine SearXNG Instanz nach aggregierten Ergebnissen ab."""
-    results = []
+    """Fragt eine SearXNG Instanz SSRF-geschützt über den zentralen Client ab."""
+    results: List[Dict[str, Any]] = []
+    # D06/M10: die konfigurierbare URL ist die explizite Allowlist — kein
+    # rohes urlopen, keine Redirect-Folge, keine Credentials in der URL.
+    allowed = [str(searxng_url or "").rstrip("/")]
     try:
+        from utils.egress_guard import check_target_url
+        from utils.safe_http import safe_http_request
+
+        check_target_url(str(searxng_url or ""), allowed=allowed)
         encoded = urllib.parse.quote(query)
-        url = f"{searxng_url.rstrip('/')}/search?q={encoded}&format=json&language=de"
-        req = urllib.request.Request(url, headers={"User-Agent": "ArchonOS-ResearchLab/1.0"})
-        with urllib.request.urlopen(req, timeout=6) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            for r in data.get("results", [])[:max_results]:
-                url_str = r.get("url", "")
-                if url_str:
-                    results.append({
-                        "title": r.get("title", ""),
-                        "snippet": sanitize_injection_text(r.get("content", "")),
-                        "url": url_str,
-                        "source": f"SearXNG ({r.get('engine', 'meta')})",
-                        "domain": urlparse(url_str).netloc,
-                        "type": "meta"
-                    })
+        url = f"{str(searxng_url or '').rstrip('/')}/search?q={encoded}&format=json&language=de"
+        status, _headers, body = safe_http_request(
+            url,
+            timeout=10.0,
+            max_bytes=4 * 1024 * 1024,
+            allowed=allowed,
+            headers={"User-Agent": "ArchonOS-ResearchLab/1.0"},
+        )
+        if status < 200 or status >= 300:
+            raise RuntimeError(f"SearXNG HTTP {status}")
+        data = json.loads(body.decode("utf-8", errors="replace"))
+        for r in data.get("results", [])[:max_results]:
+            url_str = r.get("url", "")
+            if url_str:
+                results.append({
+                    "title": r.get("title", ""),
+                    "snippet": sanitize_injection_text(r.get("content", "")),
+                    "url": url_str,
+                    "source": f"SearXNG ({r.get('engine', 'meta')})",
+                    "domain": urlparse(url_str).netloc,
+                    "type": "meta"
+                })
     except Exception as e:
         print(f"[ResearchEngine] SearXNG Suche nicht erreichbar ({searxng_url}): {e}")
     return results
@@ -686,11 +700,7 @@ def build_and_save_dossier(
 ---
 
 {synthesis_markdown}
-
 ---
-
-### Quellenverzeichnis & Triangulationsmatrix
-
 | # | Quelle / Provider | Vertrauensstufe | Domain | Titel | URL |
 |---|-------------------|-----------------|--------|-------|-----|
 """
@@ -698,19 +708,14 @@ def build_and_save_dossier(
         rep = get_domain_reputation(s.get('domain', ''))
         tier_label = f"{rep.get('name', 'Web')} (Lvl {rep.get('level', 2)})"
         dossier_content += f"| {i+1} | {s.get('source', '-')} | {tier_label} | `{s.get('domain', '-')}` | {s.get('title', '-')} | [{s.get('domain', 'Link')}]({s.get('url', '#')}) |\n"
-
     dossier_content += "\n\n*Erstellt durch Archon OS Research Lab (Säule 2: Kognition & Wissen)*\n"
-
-    # 6. Lokale Speicherung in Workspace
     research_dir = os.path.join(workspace_dir, "research")
     os.makedirs(research_dir, exist_ok=True)
     local_path = os.path.join(research_dir, filename)
     with open(local_path, "w", encoding="utf-8") as f:
         f.write(dossier_content)
-
     obsidian_saved = False
     obsidian_target_path = ""
-    # 7. Speicherung in Obsidian Vault falls gewünscht
     if export_obsidian and vault_path and os.path.exists(vault_path):
         obsidian_research_dir = os.path.join(vault_path, "memories", "research")
         try:
@@ -721,7 +726,6 @@ def build_and_save_dossier(
             obsidian_saved = True
         except Exception as e:
             print(f"[ResearchEngine] Konnte nicht in Obsidian Vault schreiben: {e}")
-
     return {
         "status": "success",
         "query": query,
@@ -742,14 +746,11 @@ def build_and_save_dossier(
         "dossier_markdown": dossier_content,
         "sources": cleaned_sources
     }
-
-
 def list_research_history(workspace_dir: str = "/app/agent_workspace") -> List[Dict[str, Any]]:
     """Gibt eine Liste aller im Workspace archivierten Research Dossiers zurück."""
     research_dir = os.path.join(workspace_dir, "research")
     if not os.path.exists(research_dir):
         return []
-    
     history = []
     for fname in sorted(os.listdir(research_dir), reverse=True):
         if not fname.endswith(".md"):
@@ -757,7 +758,6 @@ def list_research_history(workspace_dir: str = "/app/agent_workspace") -> List[D
         fpath = os.path.join(research_dir, fname)
         try:
             stat = os.stat(fpath)
-            # Erste Zeile auslesen für Titel
             title = fname
             with open(fpath, "r", encoding="utf-8") as f:
                 first_line = f.readline().strip()

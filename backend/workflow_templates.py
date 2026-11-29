@@ -122,7 +122,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                 {
                     "id": "n2a_tech",
                     "title": "Technik- & Architektur-Deep-Dive",
-                    "type": "fanout",
+                    "type": "agent",
                     "agent_id": "engineer",
                     "tool_preset": "coding",
                     "soul_mode": "analytical",
@@ -133,7 +133,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                 {
                     "id": "n2b_market",
                     "title": "Kosten-, Markt- & Risiko-Analyse",
-                    "type": "fanout",
+                    "type": "agent",
                     "agent_id": "analyst",
                     "tool_preset": "research",
                     "soul_mode": "strict",
@@ -250,7 +250,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                 {
                     "id": "n2a_sec",
                     "title": "Security- & Auth-Pruefung",
-                    "type": "fanout",
+                    "type": "agent",
                     "agent_id": "security",
                     "tool_preset": "coding",
                     "soul_mode": "strict",
@@ -261,7 +261,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                 {
                     "id": "n2b_test",
                     "title": "Test-Coverage & Regression-Check",
-                    "type": "fanout",
+                    "type": "agent",
                     "agent_id": "qa",
                     "tool_preset": "coding",
                     "soul_mode": "strict",
@@ -338,8 +338,8 @@ def _builtin_templates() -> List[Dict[str, Any]]:
             "builtin": True,
             "nodes": [
                 {"id": "esc_facts", "title": "Sachverhalt & Chronologie sichern: {{topic}}", "type": "agent", "agent_id": "research", "tool_preset": "research", "soul_mode": "strict", "prompt": "Sammle alle Fakten, Logs und Zusagen zu '{{topic}}'.", "depends_on": [], "require_hitl": False},
-                {"id": "esc_tech", "title": "Technische Ursache pruefen", "type": "fanout", "agent_id": "engineer", "tool_preset": "coding", "soul_mode": "analytical", "prompt": "Finde die technische Root-Cause fuer '{{topic}}'.", "depends_on": ["esc_facts"], "require_hitl": False},
-                {"id": "esc_comm", "title": "Kulanz- & Kommunikationsoptionen", "type": "fanout", "agent_id": "writer", "tool_preset": "minimal", "soul_mode": "creative", "prompt": "Formuliere 2 sachliche Loesungs- und Kulanzoptionen fuer '{{topic}}'.", "depends_on": ["esc_facts"], "require_hitl": False},
+                {"id": "esc_tech", "title": "Technische Ursache pruefen", "type": "agent", "agent_id": "engineer", "tool_preset": "coding", "soul_mode": "analytical", "prompt": "Finde die technische Root-Cause fuer '{{topic}}'.", "depends_on": ["esc_facts"], "require_hitl": False},
+                {"id": "esc_comm", "title": "Kulanz- & Kommunikationsoptionen", "type": "agent", "agent_id": "writer", "tool_preset": "minimal", "soul_mode": "creative", "prompt": "Formuliere 2 sachliche Loesungs- und Kulanzoptionen fuer '{{topic}}'.", "depends_on": ["esc_facts"], "require_hitl": False},
                 {"id": "esc_board", "title": "AI Boardroom Krisen-Entscheidung", "type": "agent", "agent_id": "executive_decision_architect", "tool_preset": "minimal", "soul_mode": "strict", "prompt": "Entscheide im Boardroom ueber Massnahmen und Kulanz zu '{{topic}}'.", "depends_on": ["esc_tech", "esc_comm"], "require_hitl": True},
             ],
         },
@@ -369,9 +369,9 @@ def _builtin_templates() -> List[Dict[str, Any]]:
             "builtin": True,
             "nodes": [
                 {"id": "vid_core", "title": "Kernaussagen & Zitate extrahieren: {{topic}}", "type": "agent", "agent_id": "research", "tool_preset": "minimal", "soul_mode": "analytical", "prompt": "Extrahiere die 7 staerksten Aussagen und Praxisbeispiele aus '{{topic}}'.", "depends_on": [], "require_hitl": False},
-                {"id": "vid_blog", "title": "SEO-Fachartikel schreiben", "type": "fanout", "agent_id": "writer", "channel": "linkedin", "save_to_showroom": True, "tool_preset": "minimal", "soul_mode": "creative", "prompt": "Schreibe einen strukturierten Fachartikel aus '{{topic}}'.", "depends_on": ["vid_core"], "require_hitl": False},
-                {"id": "vid_li", "title": "LinkedIn-Carousel & Post", "type": "fanout", "agent_id": "writer", "channel": "linkedin", "save_to_showroom": True, "tool_preset": "minimal", "soul_mode": "creative", "prompt": "Erstelle einen praegnanten LinkedIn-Post zu '{{topic}}'.", "depends_on": ["vid_core"], "require_hitl": False},
-                {"id": "vid_nl", "title": "Newsletter-Ausgabe", "type": "fanout", "agent_id": "writer", "channel": "linkedin", "save_to_showroom": True, "tool_preset": "minimal", "soul_mode": "creative", "prompt": "Formuliere einen kompakten Newsletter-Abschnitt zu '{{topic}}'.", "depends_on": ["vid_core"], "require_hitl": False},
+                {"id": "vid_blog", "title": "SEO-Fachartikel schreiben", "type": "agent", "agent_id": "writer", "channel": "linkedin", "save_to_showroom": True, "tool_preset": "minimal", "soul_mode": "creative", "prompt": "Schreibe einen strukturierten Fachartikel aus '{{topic}}'.", "depends_on": ["vid_core"], "require_hitl": False},
+                {"id": "vid_li", "title": "LinkedIn-Carousel & Post", "type": "agent", "agent_id": "writer", "channel": "linkedin", "save_to_showroom": True, "tool_preset": "minimal", "soul_mode": "creative", "prompt": "Erstelle einen praegnanten LinkedIn-Post zu '{{topic}}'.", "depends_on": ["vid_core"], "require_hitl": False},
+                {"id": "vid_nl", "title": "Newsletter-Ausgabe", "type": "agent", "agent_id": "writer", "channel": "linkedin", "save_to_showroom": True, "tool_preset": "minimal", "soul_mode": "creative", "prompt": "Formuliere einen kompakten Newsletter-Abschnitt zu '{{topic}}'.", "depends_on": ["vid_core"], "require_hitl": False},
                 {"id": "vid_qa", "title": "Anti-Slop QA & Freigabe", "type": "gate", "agent_id": "qa", "tool_preset": "minimal", "soul_mode": "strict", "prompt": "Pruefe alle 3 Formate zu '{{topic}}' auf Ton, Fakten und Konsistenz.", "depends_on": ["vid_blog", "vid_li", "vid_nl"], "require_hitl": True},
             ],
         },
@@ -390,10 +390,10 @@ def _builtin_templates() -> List[Dict[str, Any]]:
             "nodes": [
                 {"id": "cm_research", "title": "Trend-, Fakten- & Hook-Recherche: {{topic}}", "type": "research", "agent_id": "research", "tool_preset": "research", "soul_mode": "analytical", "prompt": "Recherchiere belastbare Zahlen, Praxisbeispiele und 5 starke Kontrast-Hooks zu '{{topic}}' fuer {{audience}}.", "depends_on": [], "require_hitl": False},
                 {"id": "cm_brief", "title": "Master-Storyline & Kernbotschaft", "type": "agent", "agent_id": "analyst", "tool_preset": "minimal", "soul_mode": "analytical", "prompt": "Verdichte die Recherche zu '{{topic}}' in ein Master-Briefing mit 1 Kernthese, 3 konkreten Belegen/Zahlen und klarem Call-to-Action.", "depends_on": ["cm_research"], "require_hitl": False},
-                {"id": "cm_linkedin", "title": "LinkedIn Thought-Leadership & Carousel", "type": "fanout", "agent_id": "writer", "channel": "linkedin", "save_to_showroom": True, "max_revisions": 1, "tool_preset": "minimal", "soul_mode": "creative", "prompt": "Erstelle einen LinkedIn-Post (Hook <= 180 Zeichen, konkrete Zahlen, 0 KI-Floskeln, starker CTA) plus 6-Slide-Carousel-Gliederung zu '{{topic}}'.", "depends_on": ["cm_brief"], "require_hitl": False},
-                {"id": "cm_yt_long", "title": "YouTube Longform Skript & Kapitel (8-12 Min.)", "type": "fanout", "agent_id": "writer", "channel": "youtube_longform", "save_to_showroom": True, "max_revisions": 1, "tool_preset": "minimal", "soul_mode": "creative", "prompt": "Schreibe ein YouTube-Longform-Skript zu '{{topic}}' inkl. 30-Sekunden-Retention-Hook, Kapitel-Timecodes, B-Roll-Hinweisen und 3 Thumbnail-Text-Ideen.", "depends_on": ["cm_brief"], "require_hitl": False},
-                {"id": "cm_shorts_916", "title": "YouTube Shorts & TikTok 9:16 Clip-Matrix (3 Clips)", "type": "fanout", "agent_id": "writer", "channel": "youtube_shorts", "save_to_showroom": True, "max_revisions": 1, "tool_preset": "minimal", "soul_mode": "creative", "prompt": "Zerlege '{{topic}}' in 3 eigenstaendige 9:16 Kurzvideo-Clips (30-45s fuer YouTube Shorts & TikTok) mit 2s-Visual-Hook, Timecodes, On-Screen-Captions und Loop-Ende.", "depends_on": ["cm_brief"], "require_hitl": False},
-                {"id": "cm_x_thread", "title": "X / Threads 6-Teiler", "type": "fanout", "agent_id": "writer", "channel": "x_threads", "save_to_showroom": True, "max_revisions": 1, "tool_preset": "minimal", "soul_mode": "creative", "prompt": "Formuliere einen dichten 6-teiligen X-/Threads-Thread zu '{{topic}}' mit klarem Zahlen-Hook in Post 1 und CTA in Post 6.", "depends_on": ["cm_brief"], "require_hitl": False},
+                {"id": "cm_linkedin", "title": "LinkedIn Thought-Leadership & Carousel", "type": "agent", "agent_id": "writer", "channel": "linkedin", "save_to_showroom": True, "max_revisions": 1, "tool_preset": "minimal", "soul_mode": "creative", "prompt": "Erstelle einen LinkedIn-Post (Hook <= 180 Zeichen, konkrete Zahlen, 0 KI-Floskeln, starker CTA) plus 6-Slide-Carousel-Gliederung zu '{{topic}}'.", "depends_on": ["cm_brief"], "require_hitl": False},
+                {"id": "cm_yt_long", "title": "YouTube Longform Skript & Kapitel (8-12 Min.)", "type": "agent", "agent_id": "writer", "channel": "youtube_longform", "save_to_showroom": True, "max_revisions": 1, "tool_preset": "minimal", "soul_mode": "creative", "prompt": "Schreibe ein YouTube-Longform-Skript zu '{{topic}}' inkl. 30-Sekunden-Retention-Hook, Kapitel-Timecodes, B-Roll-Hinweisen und 3 Thumbnail-Text-Ideen.", "depends_on": ["cm_brief"], "require_hitl": False},
+                {"id": "cm_shorts_916", "title": "YouTube Shorts & TikTok 9:16 Clip-Matrix (3 Clips)", "type": "agent", "agent_id": "writer", "channel": "youtube_shorts", "save_to_showroom": True, "max_revisions": 1, "tool_preset": "minimal", "soul_mode": "creative", "prompt": "Zerlege '{{topic}}' in 3 eigenstaendige 9:16 Kurzvideo-Clips (30-45s fuer YouTube Shorts & TikTok) mit 2s-Visual-Hook, Timecodes, On-Screen-Captions und Loop-Ende.", "depends_on": ["cm_brief"], "require_hitl": False},
+                {"id": "cm_x_thread", "title": "X / Threads 6-Teiler", "type": "agent", "agent_id": "writer", "channel": "x_threads", "save_to_showroom": True, "max_revisions": 1, "tool_preset": "minimal", "soul_mode": "creative", "prompt": "Formuliere einen dichten 6-teiligen X-/Threads-Thread zu '{{topic}}' mit klarem Zahlen-Hook in Post 1 und CTA in Post 6.", "depends_on": ["cm_brief"], "require_hitl": False},
                 {"id": "cm_slop_gate", "title": "Deterministisches Anti-AI-Slop Quality Gate", "type": "quality_gate", "agent_id": "qa", "channel": "linkedin", "min_quality_score": 70, "tool_preset": "minimal", "soul_mode": "strict", "prompt": "Automatische Anti-Slop- & Hook-Pruefung ueber alle erzeugten Kanal-Assets.", "depends_on": ["cm_linkedin", "cm_yt_long", "cm_shorts_916", "cm_x_thread"], "require_hitl": False},
                 {"id": "cm_hitl_release", "title": "Redaktions- & Publishing-Freigabe (HITL)", "type": "gate", "agent_id": "executive_decision_architect", "tool_preset": "minimal", "soul_mode": "strict", "prompt": "Finale Redaktionsfreigabe fuer alle Kanal-Deliverables zu '{{topic}}' vor Einplanung im Kalender / Publishing.", "depends_on": ["cm_slop_gate"], "require_hitl": True},
             ],
@@ -409,8 +409,8 @@ def _builtin_templates() -> List[Dict[str, Any]]:
             "builtin": True,
             "nodes": [
                 {"id": "rfp_parse", "title": "Muss-Kriterien & Fristen extrahieren: {{topic}}", "type": "agent", "agent_id": "analyst", "tool_preset": "research", "soul_mode": "strict", "prompt": "Liste alle K.O.-Kriterien, Liefergegenstaende und Fristen aus '{{topic}}'.", "depends_on": [], "require_hitl": False},
-                {"id": "rfp_tech", "title": "Technisches Loesungskonzept", "type": "fanout", "agent_id": "engineer", "tool_preset": "coding", "soul_mode": "analytical", "prompt": "Entwirf die passende Architektur fuer '{{topic}}'.", "depends_on": ["rfp_parse"], "require_hitl": False},
-                {"id": "rfp_price", "title": "Aufwands- & Risiko-Kalkulation", "type": "fanout", "agent_id": "analyst", "tool_preset": "minimal", "soul_mode": "strict", "prompt": "Kalkuliere Personentage, Puffer und Risiken fuer '{{topic}}'.", "depends_on": ["rfp_parse"], "require_hitl": False},
+                {"id": "rfp_tech", "title": "Technisches Loesungskonzept", "type": "agent", "agent_id": "engineer", "tool_preset": "coding", "soul_mode": "analytical", "prompt": "Entwirf die passende Architektur fuer '{{topic}}'.", "depends_on": ["rfp_parse"], "require_hitl": False},
+                {"id": "rfp_price", "title": "Aufwands- & Risiko-Kalkulation", "type": "agent", "agent_id": "analyst", "tool_preset": "minimal", "soul_mode": "strict", "prompt": "Kalkuliere Personentage, Puffer und Risiken fuer '{{topic}}'.", "depends_on": ["rfp_parse"], "require_hitl": False},
                 {"id": "rfp_doc", "title": "Angebots-Dossier zusammenstellen", "type": "agent", "agent_id": "writer", "tool_preset": "minimal", "soul_mode": "analytical", "prompt": "Erstelle das vollstaendige Angebotsdokument zu '{{topic}}'.", "depends_on": ["rfp_tech", "rfp_price"], "require_hitl": False},
                 {"id": "rfp_gate", "title": "Abgabe-Freigabe (HITL)", "type": "gate", "agent_id": "executive_decision_architect", "tool_preset": "minimal", "soul_mode": "strict", "prompt": "Finale kaufmaennische Freigabe fuer '{{topic}}'.", "depends_on": ["rfp_doc"], "require_hitl": True},
             ],
@@ -457,7 +457,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
             "builtin": True,
             "nodes": [
                 {"id": "comp_map", "title": "Zweck & Datenfluesse erfassen: {{topic}}", "type": "agent", "agent_id": "analyst", "tool_preset": "research", "soul_mode": "strict", "prompt": "Dokumentiere Datenquellen, personenbezogene Daten und Autonomiegrad von '{{topic}}'.", "depends_on": [], "require_hitl": False},
-                {"id": "comp_sec", "title": "Risikoklasse & Security-Audit", "type": "fanout", "agent_id": "security", "tool_preset": "coding", "soul_mode": "strict", "prompt": "Bewerte '{{topic}}' nach EU AI Act Risikoklassen, DSGVO Art. 6/22 und Prompt-Injection-Schutz.", "depends_on": ["comp_map"], "require_hitl": False},
+                {"id": "comp_sec", "title": "Risikoklasse & Security-Audit", "type": "agent", "agent_id": "security", "tool_preset": "coding", "soul_mode": "strict", "prompt": "Bewerte '{{topic}}' nach EU AI Act Risikoklassen, DSGVO Art. 6/22 und Prompt-Injection-Schutz.", "depends_on": ["comp_map"], "require_hitl": False},
                 {"id": "comp_doc", "title": "Compliance-Nachweis & Massnahmen", "type": "agent", "agent_id": "qa", "tool_preset": "minimal", "soul_mode": "strict", "prompt": "Erstelle eine pruefbare Checkliste mit offenen Auflagen fuer '{{topic}}'.", "depends_on": ["comp_sec"], "require_hitl": False},
                 {"id": "comp_gate", "title": "Datenschutz- / Compliance-Freigabe", "type": "gate", "agent_id": "executive_decision_architect", "tool_preset": "minimal", "soul_mode": "strict", "prompt": "Freigabe des Compliance-Berichts fuer '{{topic}}'.", "depends_on": ["comp_doc"], "require_hitl": True},
             ],
@@ -509,7 +509,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                 {
                     "id": "ds_listing",
                     "title": "Shop-Platzierung & Produktseite ({{shop_platform}})",
-                    "type": "fanout",
+                    "type": "agent",
                     "agent_id": "writer",
                     "tool_preset": "minimal",
                     "allowed_tools": ["file_read", "file_write", "n8n_webhook"],
@@ -523,7 +523,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                 {
                     "id": "ds_social",
                     "title": "Social-Media-Content & Ad-Creatives (Reels/TikTok)",
-                    "type": "fanout",
+                    "type": "agent",
                     "agent_id": "writer",
                     "tool_preset": "minimal",
                     "allowed_tools": ["file_read", "file_write", "n8n_webhook"],
@@ -958,7 +958,11 @@ def _trigger_n8n_webhook(url: str, payload: Dict[str, Any]) -> Dict[str, Any]:
 
         safe_payload = dict(payload or {})
         safe_payload["idempotency_key"] = f"workflow-started:{safe_payload.get('run_id') or ''}"
-        result = event_mesh.emit_outbound_event(url, "workflow_started", safe_payload, timeout=5.0)
+        # M8a: explizites Ack — HTTP 200 ohne bestätigte executionId darf
+        # nicht als `delivered`/`triggered` quittiert werden (D12/HIGH).
+        result = event_mesh.emit_outbound_event(
+            url, "workflow_started", safe_payload, timeout=5.0, ack_required=True
+        )
     except Exception as exc:
         logger.error("n8n-Webhook ueber Outbox fehlgeschlagen: %s", exc)
         return {"triggered": False, "error": str(exc)}

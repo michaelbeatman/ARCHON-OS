@@ -120,6 +120,43 @@ def _cyclic_pairs(edges: Iterable[tuple[str, str]]) -> list[tuple[str, str]]:
     return sorted(pairs)
 
 
+ROOT_CORE_MODULES = ("core_dispatcher.py",)
+
+
+def check_root_core_router_imports(root: Path | str = ROOT) -> list[str]:
+    """M9/D09: Root-Core-Module duerfen die HTTP-Schicht nicht statisch importieren.
+
+    `.importlinter` kann nur Pakete als `root_packages` aufnehmen; die
+    Root-`.py`-Module liegen ausserhalb dieses Graphen. Dieser AST-Gate
+    schliesst die Luecke mit 0 Ausnahmen (Contract `root-core-no-router-imports`).
+    """
+    base = Path(root)
+    violations: list[str] = []
+    for rel in ROOT_CORE_MODULES:
+        path = base / rel
+        if not path.is_file():
+            continue
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"), filename=rel)
+        except SyntaxError as exc:
+            violations.append(f"root-core syntax error: {rel}: {exc}")
+            continue
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.Import, ast.ImportFrom)):
+                continue
+            targets: list[str] = []
+            if isinstance(node, ast.Import):
+                targets = [a.name for a in node.names]
+            elif node.level == 0 and node.module:
+                targets = [node.module]
+            for target in targets:
+                if target == "archon.routers" or target.startswith("archon.routers."):
+                    violations.append(
+                        f"root-core import cycle: {rel}:{node.lineno} -> {target}"
+                    )
+    return violations
+
+
 def scan_repository(root: Path | str = ROOT) -> dict[str, Any]:
     root = Path(root)
     prod_files = _tracked_py_files(root, PROD_PREFIXES)
@@ -191,6 +228,7 @@ def scan_repository(root: Path | str = ROOT) -> dict[str, Any]:
         "module_level_cycles": [" -> ".join(p) for p in _cyclic_pairs(module_edges)],
         "router_imports_main": router_imports,
         "type_ignores": ignores,
+        "root_core_router_imports": check_root_core_router_imports(root),
         "mypy_files": len(mypy_files),
     }
 
@@ -232,8 +270,15 @@ def evaluate_passthrough(sites: Iterable[str], budget: dict[str, Any]) -> list[s
 
 
 def _pair_key(pair: Iterable[str]) -> tuple[str, str]:
+    """M9/D09: gerichtetes Paar — die Allowlist ist explizit gerichtet.
+
+    Vorher sortierte diese Funktion beide Enden und machte damit die
+    Allowlist faktisch ungerichtet: eine neu hinzugekommene Import-Richtung
+    (b -> a) wurde durch den ratchetierten Input (a -> b) still gedeckt.
+    Hier wird NUR die Reihenfolge normalisiert (Dedup), nie die Richtung.
+    """
     a, b = pair
-    return (a, b) if a <= b else (b, a)
+    return (a, b)
 
 
 def evaluate_cycles(
@@ -337,6 +382,7 @@ def evaluate_all(
             f"main.py router imports grew: {scan['router_imports_main']} > {router_rule['value']}"
         )
     out += evaluate_type_ignores(scan["type_ignores"], budget)
+    out += list(scan.get("root_core_router_imports") or [])
     if mypy_text is not None:
         out += evaluate_mypy_output(mypy_text, budget, mypy_exit)
     return out

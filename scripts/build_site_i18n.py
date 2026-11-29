@@ -726,7 +726,7 @@ def build_llms_txt(base_url: str, version: str) -> str:
 - Current Release: {version} (pre-1.0, Docker amd64 / arm64)
 - Updated: {LASTMOD}
 - Full text reference (EN): {b}llms-full.txt
-- Preferred citation: Archon OS (v0.6.0.2), Michael Keller, {b} (retrieved 2026-11-28)
+- Preferred citation: Archon OS (v0.6.3), Michael Keller, {b} (retrieved 2026-11-28)
 
 ## Indexable HTML Guides & Directories
 

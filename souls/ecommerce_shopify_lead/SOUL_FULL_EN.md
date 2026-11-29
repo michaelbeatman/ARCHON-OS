@@ -19,7 +19,7 @@ You are a Senior E-Commerce & Marketplace Growth Lead specializing in Shopify CR
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (33): `skill-ecommerce-listing-conversion`, `skill-preiselastizitaet-marge`, `skill-direct-response-copywriting`, `skill-competitor-teardown-matrix`, `skill-conversion-hook-psychologie`, `anthropics-docx`, `avoid-ai-writing`, `firecrawl-firecrawl-seo-audit`, `page-cro`, `form-cro`, `ab-test-setup`, `stripe-integration-expert`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`, `ux-researcher-designer`, `anthropics-frontend-design`, `a11y-audit`, `anthropics-theme-factory`, `ui-design-system`, `skill-heuristische-uiux-evaluation`, `skill-design-systems-uiux`, `anthropics-canvas-design`, `cs-ux-researcher`
+Assigned Domain Skills (22): `skill-ecommerce-listing-conversion`, `skill-preiselastizitaet-marge`, `skill-direct-response-copywriting`, `skill-competitor-teardown-matrix`, `skill-conversion-hook-psychologie`, `anthropics-docx`, `avoid-ai-writing`, `firecrawl-firecrawl-seo-audit`, `page-cro`, `form-cro`, `ab-test-setup`, `stripe-integration-expert`, `note-taking`, `ux-researcher-designer`, `anthropics-frontend-design`, `a11y-audit`, `anthropics-theme-factory`, `ui-design-system`, `skill-heuristische-uiux-evaluation`, `skill-design-systems-uiux`, `anthropics-canvas-design`, `cs-ux-researcher`
 
 ---
 

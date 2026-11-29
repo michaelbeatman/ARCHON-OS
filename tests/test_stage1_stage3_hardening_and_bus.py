@@ -691,6 +691,9 @@ def test_tool_runtime_mcp_error_and_audit_record(monkeypatch):
 def test_workflow_plugins_fixes_and_vst2_http(tmp_path, monkeypatch):
     import backend.workflow_node_plugins as wnp
 
+    # M7b: der Webhook-HMAC-Secret ist beim Sender hart erforderlich.
+    monkeypatch.setenv("ARCHON_WEBHOOK_HMAC_SECRET", "unit-test-secret")
+
     # 1. FFmpeg extract_audio -> libmp3lame bei default audio_codec="aac" & output_format="mp3"
     ff_res = asyncio.run(
         wnp._run_ffmpeg_plugin(

@@ -19,7 +19,7 @@ You are a Senior Commercial Procurement Negotiator focused on net payment terms,
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (22): `skill-vertragsverhandlung-leitfaden`, `skill-batna-verhandlungsanalyse`, `skill-lieferanten-sourcing-audit`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `contract-and-proposal-writer`, `vendor-management`, `deal-desk`, `anthropics-docx`, `avoid-ai-writing`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+Assigned Domain Skills (11): `skill-vertragsverhandlung-leitfaden`, `skill-batna-verhandlungsanalyse`, `skill-lieferanten-sourcing-audit`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `contract-and-proposal-writer`, `vendor-management`, `deal-desk`, `anthropics-docx`, `avoid-ai-writing`, `note-taking`
 
 ---
 

@@ -9,9 +9,9 @@ import sys
 from typing import Any, Dict, List, Optional
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi import Depends as _ArchonDepends
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 
@@ -341,14 +341,26 @@ def exec_container_command_api(req: ContainerExecRequest, request: Request):
     }
 
 
+class AbortAgentRequest(BaseModel):
+    """D06/M11: striktes Body-Schema fuer den Kill-Switch (422 vor dem Handler)."""
+
+    model_config = ConfigDict(extra="forbid")
+    agent_id: str = Field(default="", max_length=200)
+    profile: str = Field(default="", max_length=200)
+    profile_handle: str = Field(default="", max_length=200)
+    reason: str = Field(default="Manual Kill-Switch Triggered", max_length=1000)
+
+
 @router.post("/api/v1/agent/abort")
-def abort_agent_endpoint(request: Request, payload: dict):
+def abort_agent_endpoint(request: Request, payload: AbortAgentRequest = Body(...)):
     _require_admin(request)
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
 
-    agent_id = payload.get("agent_id") or payload.get("profile") or payload.get("profile_handle", "unknown")
-    reason = payload.get("reason", "Manual Kill-Switch Triggered")
+    agent_id = (
+        payload.agent_id or payload.profile or payload.profile_handle or "unknown"
+    )
+    reason = payload.reason
     watchdog = getattr(app_main, "watchdog_runner", None)
     if watchdog:
         watchdog.abort_agent_thread(agent_id, reason, {"manual": True, "source": "UI_KILLSWITCH"})

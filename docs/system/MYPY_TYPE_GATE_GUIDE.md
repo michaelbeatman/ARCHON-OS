@@ -28,7 +28,7 @@ Bestandteil der laufenden Archon-OS-Anwendung.
 
 | Einstellung | Wert | Bedeutung |
 |---|---|---|
-| `python_version` | `3.11` | Referenz-Interpreter der lokalen Toolchain (`.ci_venv`); konservativere Zielversion für Typ-Pragmas. Die CI läuft auf 3.13. |
+| `python_version` | `3.13` | Referenz-Interpreter der ausgelieferten Runtime und aller CI-Jobs (`mypy.ini:9`); kein Flag in `ci.yml` überschreibt diese SSOT. |
 | `warn_unused_ignores` | `True` | Ein `# type: ignore` ohne passenden Fehler wird selbst zum Fehler. |
 | `check_untyped_defs` | `True` | Auch Funktionen ohne Annotationen werden im Body geprüft. |
 | `ignore_missing_imports` | `True` | Optionale Integrationen (n8n, Hermes, Langfuse, PocketBase, Browser-Treiber) ohne Typstubs sollen das Gate nicht an fehlenden `.pyi`-Dateien scheitern lassen. Ausnahmen: `requests`, `pydantic`, `fastapi` werden echt geprüft. |
@@ -58,18 +58,21 @@ der Kernbefund aus `audit_reports/fix_d2_mypy.md` (Punkt 3a aus
 
 | Metrik | Vorher | Nachher |
 |---|---:|---:|
-| `# mypy: ignore-errors` gesamt im Repo | 43 | 3 |
+| `# mypy: ignore-errors` gesamt im Repo | 43 | 0 (nur noch 2 Treffer in Test-Docstrings) |
 | `# mypy: ignore-errors` im Ownership-Scope (D2) | 40 | 0 |
+| Gezielte `# type: ignore`-Marker | 274 | 432 in 79 Dateien (Gate-Scan 29.11.2026) |
 | MyPy-Fehler in bearbeiteten Dateien | 414 | 0 |
 
 - **40 Dateien** wurden im Rahmen von Fix D2 (25.11.2026) von Pauschal-Pragmas
   befreit. Jeder der 414 Fehler wurde durch einen **gezielten** Code-Ignore
   ersetzt (z. B. `# type: ignore[assignment]`, `[arg-type]`, `[union-attr]`)
   oder — wo ohne Verhaltensänderung möglich — durch eine echte Typ-Annotation.
-- **3 Reste** stehen bewusst noch in Dateien ausserhalb des damaligen
-  Ownership-Scope: `core_skills_engine.py`, `local_memory_bridge.py`,
-  `research_engine_v2.py` (jeweils Zeile 1). Für einen vollständigen Abschluss
-  müssen diese drei Dateien separat freigegeben werden.
+- **0 Pauschal-Pragmas** im Produktivcode: `git grep -n '# mypy: ignore-errors' -- '*.py'`
+  findet nur noch zwei Erwähnungen in Test-Docstrings (`tests/test_fix_d2_mypy.py:1`,
+  `tests/test_fix_d3_last_pragmas.py:1`). Die ursprünglich genannten drei Reste
+  (vormals `core_skills_engine.py`, `local_memory_bridge.py` und ein weiteres Modul) sind behoben.
+- Der Full-Run ist in `ci.yml:830` verdrahtet; `mypy.ini:30` bleibt die SSOT für
+  `disallow_untyped_defs`.
 - `mypy.ini` musste dafür **nicht** geändert werden — die bestehende
   W0-Konfiguration erfüllt ihren Zweck.
 
@@ -93,9 +96,9 @@ Beispiel für geänderte Dateien:
 .venv\Scripts\mypy.exe --config-file mypy.ini main.py core_dispatcher.py backend/operations_api.py
 ```
 
-**Python-Hinweis:** `mypy.ini` fixiert `python_version = 3.11`. Prüfe lokal
-nach Möglichkeit mit einem Python-3.11- oder 3.12-Interpreter; das ist die
-konservativste Basis für Typ-Pragmas. Die CI läuft auf Python 3.13. Wichtig ist,
+**Python-Hinweis:** `mypy.ini` fixiert `python_version = 3.13`. Prüfe lokal
+mit einem Python-3.13-Interpreter, damit die Standardbibliothek der ausgelieferten
+Runtime geprüft wird. Wichtig ist,
 dass die Konfiguration aus `mypy.ini` gilt und **nicht** durch zusätzliche Flags
 überschrieben wird — der CI-Gate verwendet bewusst nur
 `--config-file mypy.ini`.

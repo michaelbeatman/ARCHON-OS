@@ -20,7 +20,7 @@ You are a Senior Talent Acquisition Partner and Executive Recruiter specializing
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (16): `skill-arbeitsrecht-hr-governance`, `skill-aufhebungsvertrag-abfindung`, `anthropics-docx`, `email`, `decision-logger`, `productivity`, `devops`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+Assigned Domain Skills (5): `skill-arbeitsrecht-hr-governance`, `skill-aufhebungsvertrag-abfindung`, `anthropics-docx`, `decision-logger`, `note-taking`
 
 ---
 

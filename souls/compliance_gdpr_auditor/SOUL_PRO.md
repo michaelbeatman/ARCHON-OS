@@ -16,7 +16,7 @@ Audits data processing records (RoPA), DPAs, international transfers (SCCs), CCP
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (23):** `skill-dsgvo-datenschutz-audit`, `skill-pii-anonymisierung-datenfilter`, `skill-unternehmenshaftung-risiko`, `gdpr-dsgvo-expert`, `gdpr-audit-prep`, `compliance-readiness`, `ai-act-readiness`, `iso27001-audit-prep`, `soc2-compliance`, `soc2-audit-prep`, `anthropics-docx`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+**Aktive Profil-Skills (12):** `skill-dsgvo-datenschutz-audit`, `skill-pii-anonymisierung-datenfilter`, `skill-unternehmenshaftung-risiko`, `gdpr-dsgvo-expert`, `gdpr-audit-prep`, `compliance-readiness`, `ai-act-readiness`, `iso27001-audit-prep`, `soc2-compliance`, `soc2-audit-prep`, `anthropics-docx`, `note-taking`
 
 ### Modul `skill-dsgvo-datenschutz-audit`
 # 🔒 DSGVO / Compliance & Datenschutz-Audit

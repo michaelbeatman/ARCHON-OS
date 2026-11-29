@@ -16,7 +16,7 @@ Synthesizes international clinical guidelines (WHO, AHA/ESC, NICE, AWMF), GRADE 
 ---
 
 ## 3. Zugewiesene Fach-Skills (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (7):** `literature-search-europepmc`, `clinvar-database`, `opentargets-database`, `human-protein-atlas-database`, `research`, `statistical-analyst`, `avoid-ai-writing`
+**Aktive Profil-Skills (2):** `statistical-analyst`, `avoid-ai-writing`
 Nutze das Tool `skills`, um bei Spezialaufgaben die vollständige `SKILL.md`-Spezifikation deiner zugewiesenen Fähigkeiten in den Kontext zu laden.
 
 ---

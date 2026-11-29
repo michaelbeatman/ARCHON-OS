@@ -1218,9 +1218,35 @@ class AgentRouter:
         role: str = "",
         category: str = "",
         task_id: str = "",
+        verifier_fn: Optional[Any] = None,
     ) -> str:
-        """D13: Budget-Gate + Flightlog-Guard + finally-release."""
+        """D13: Budget-Gate + Flightlog-Guard + finally-release.
+
+        M8a: mit ``verifier_fn`` ist dies der Produktiv-Einstieg für
+        ``chat_with_verification_escalation``; ohne Verifier greifen die
+        eingebauten Quota-/Silent-Failure-Eskalationen direkt.
+        """
         tid = str(task_id or f"agent-router:{agent_id}")
+        if verifier_fn is not None:
+            verdict = await chat_with_verification_escalation(
+                router_instance=self,
+                messages=messages,
+                provider=provider,
+                primary_model=model,
+                api_keys=api_keys,
+                verifier_fn=verifier_fn,
+                max_tokens=max_tokens,
+                reasoning_level=reasoning_level,
+                agent_id=agent_id,
+                role=role,
+                category=category,
+                task_id=tid,
+            )
+            if str(verdict.get("status") or "") != "success":
+                raise SilentFailureBlockedError(
+                    tid, [str(verdict.get("verification") or "verification_failed")]
+                )
+            return str(verdict.get("content") or "")
         try:
             _det = await self._check_deterministic_execution_layer(messages, agent_id, tid)
         except Exception as _route_exc:
@@ -1234,6 +1260,29 @@ class AgentRouter:
                 code = str(_det.get("error_code") or "DETERMINISTIC_HITL_REQUIRED")
                 raise SilentFailureBlockedError(tid, [code])
             return str(_det.get("text") or "")
+        # M8a/02.11: die zuvor tote Quota-Eskalation wird im Produktivpfad
+        # konsumiert. Rest-Quota aus dem echten Guardian-Budget (nicht geraten).
+        try:
+            _policy = self._get_guardian_policy()
+            _daily = float(_policy.get("daily_budget") or 0.0)
+            if _daily > 0 and not self._budget_override():
+                _remaining = max(
+                    0.0, 100.0 * (1.0 - float(_policy.get("current_spend") or 0.0) / _daily)
+                )
+                _pick = select_quota_and_escalation_route(
+                    primary_model=model,
+                    remaining_quota_pct=_remaining,
+                    verification_passed=True,
+                )
+                if str(_pick.get("model") or "") and _pick["model"] != model:
+                    logger.info(
+                        "[AgentRouter] Quota-Route (%s, %.1f%% Rest) → '%s'",
+                        _pick.get("reason"), _remaining, _pick["model"],
+                    )
+                    model = str(_pick["model"])
+        except Exception as _quota_exc:
+            logger.error("[AgentRouter] Quota-Route nicht pruefbar: %s", _quota_exc)
+
         reservation, tokens, eur, hop_tid = await self._reserve_task_budget(
             agent_id, tid, messages, model, provider, max_tokens
         )
@@ -1245,6 +1294,27 @@ class AgentRouter:
                 flightlog_run_id=tid,
             )
             flags = _detect_chat_silent_failure(tid, text)
+            if flags:
+                # M8a/02.11: ein fehlgeschlagener Verifikationslauf eskaliert
+                # einmal auf frontier_model, statt sofort HITL zu erzwingen.
+                _esc = select_quota_and_escalation_route(
+                    primary_model=model,
+                    remaining_quota_pct=100.0,
+                    verification_passed=False,
+                )
+                _esc_model = str(_esc.get("model") or "")
+                if _esc_model and _esc_model != model:
+                    logger.warning(
+                        "[AgentRouter] Verifikation fehlgeschlagen (%s) — Eskalation auf '%s'",
+                        ",".join(str(f) for f in flags), _esc_model,
+                    )
+                    text = await self._chat_completion_unreserved(
+                        messages, provider, _esc_model, api_keys,
+                        max_tokens=max_tokens, reasoning_level=reasoning_level,
+                        agent_id=agent_id, role=role, category=category,
+                        flightlog_run_id=tid,
+                    )
+                    flags = _detect_chat_silent_failure(tid, text)
             if flags:
                 raise SilentFailureBlockedError(tid, flags)
             await self._settle_task_budget(reservation, tokens, eur, hop_tid)

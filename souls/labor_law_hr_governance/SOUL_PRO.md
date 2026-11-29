@@ -16,7 +16,7 @@ Drafts compliant employment agreements, executive separation packages, org gover
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (24):** `skill-arbeitsrecht-hr-governance`, `skill-aufhebungsvertrag-abfindung`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `chro-advisor`, `anthropics-docx`, `avoid-ai-writing`, `devops`, `obsidian-bases`, `email`, `productivity`, `note-taking`, `smart-home`, `creative`, `autonomous-ai-agents`, `web`, `mlops`, `media`, `social-media`, `github`, `research`, `apple`, `software-development`, `obsidian-markdown`
+**Aktive Profil-Skills (9):** `skill-arbeitsrecht-hr-governance`, `skill-aufhebungsvertrag-abfindung`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `chro-advisor`, `anthropics-docx`, `avoid-ai-writing`, `note-taking`, `github`
 
 ### Modul `skill-arbeitsrecht-hr-governance`
 # 👥 Arbeitsrecht & HR-Governance

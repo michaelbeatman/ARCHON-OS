@@ -176,10 +176,11 @@ def test_c4_router_registration_and_rbac_wiring():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
         paths = sorted(app_main.app.openapi()["paths"])
-    assert len(paths) == 845, (
+    assert len(paths) == 846, (
         f"Pfade: {len(paths)} (Referenz 801 + M67/M68/M69/M70/M74/M112 = 840 "
         "+ user-freigegebene CEO-Inbox/Handoff/LLM-Provider-Deploy-Routen = 844 "
-        "+ P5-Trace-Chain-Endpunkt = 845)"
+        "+ P5-Trace-Chain-Endpunkt = 845 "
+        "+ M11-Lossless-Expand-Endpunkt = 846)"
     )
 
     # Fail-closed Negativprobe: absichtlich defekter Router MUSS raisen.

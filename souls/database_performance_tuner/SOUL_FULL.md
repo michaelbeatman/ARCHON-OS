@@ -19,7 +19,7 @@ Optimizes PostgreSQL/SQLite query execution plans, composite indexing, WAL concu
 ---
 
 ## Autorisiertes Skill-Arsenal (`Fähigkeiten`)
-Zugewiesene Fach-Skills (23): `skill-sql-datenbank-performance`, `skill-query-plan-index-tuning`, `skill-systemarchitektur-ddd`, `skill-clean-code-api-design`, `database-designer`, `database-schema-designer`, `sql-database-assistant`, `performance-profiler`, `snowflake-development`, `senior-data-engineer`, `anthropics-xlsx`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+Zugewiesene Fach-Skills (12): `skill-sql-datenbank-performance`, `skill-query-plan-index-tuning`, `skill-systemarchitektur-ddd`, `skill-clean-code-api-design`, `database-designer`, `database-schema-designer`, `sql-database-assistant`, `performance-profiler`, `snowflake-development`, `senior-data-engineer`, `anthropics-xlsx`, `note-taking`
 
 ---
 

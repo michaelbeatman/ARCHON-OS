@@ -6,6 +6,7 @@ from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi import Depends as _ArchonDepends
+from pydantic import model_validator
 
 from archon.core.paths import ROLES_FILE, SETTINGS_FILE
 from archon.core.profiles import materialize_role_avatars
@@ -20,9 +21,30 @@ from backend.platform_paths import OBSIDIAN_VAULT
 
 logger = logging.getLogger("archon.routers.core_settings")
 
-from archon.routers._validated_body import PassthroughBody, as_payload
+from archon.routers._validated_body import (
+    PassthroughBody,
+    StrictSettingsBody,
+    as_payload,
+)
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["core_settings"])
+
+
+class TopLevelSettingsBody(StrictSettingsBody):
+    """D09/M11: StrictSettingsBody mit kompatibler Legacy-Eingabe.
+
+    Bestehende Clients schicken die Settings zuoberst im JSON-Objekt. Der
+    Vor-Validator fasst diese Form in das kanonische ``settings``-Feld;
+    ``extra="forbid"`` bleibt dabei aktiv und weist fremde Steuerungsfelder
+    ausserhalb von ``settings`` mit 422 zurueck.
+    """
+
+    @model_validator(mode="before")
+    @classmethod
+    def _wrap_legacy_settings(cls, value):
+        if isinstance(value, dict) and "settings" not in value:
+            return {"settings": value}
+        return value
 
 
 def _require_admin(request: Request):
@@ -86,9 +108,9 @@ async def get_settings(request: Request):
 
 
 @router.post("/api/settings")
-async def api_save_settings(request: Request, settings: PassthroughBody = Body(None)):
+async def api_save_settings(request: Request, settings: TopLevelSettingsBody = Body(...)):
     _require_admin(request)
-    settings_data = as_payload(settings)
+    settings_data = as_payload(settings).get("settings", {})
     if "x-hermes-session-token" in request.headers or "x-hermes-csrf-token" in request.headers:
         from archon.core.provider_registry import get_provider
         app_main = get_provider("app_main")
@@ -102,7 +124,7 @@ async def api_save_settings(request: Request, settings: PassthroughBody = Body(N
         _save_json(SETTINGS_FILE, settings_data)
     try:
         from backend.audit_log import chained_audit_log
-        keys_changed = list(settings.keys()) if isinstance(settings, dict) else ["all"]
+        keys_changed = list(settings_data.keys()) if isinstance(settings_data, dict) else ["all"]
         chained_audit_log.record_event(
             category="config",
             action="settings_saved",

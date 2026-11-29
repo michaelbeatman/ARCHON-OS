@@ -9,6 +9,7 @@ import hashlib
 import hmac
 import json
 import logging
+import math
 import os
 import secrets
 import sqlite3
@@ -44,6 +45,30 @@ def _raise_if_audit_failed(audit_result: Dict[str, Any], operation: str) -> None
         raise AuditWriteFailedError(
             operation, str(audit_result.get("audit_error") or "")
         )
+
+
+class RateLimitError(str):
+    """D04/M4b: str-kompatibler Drosselungsfehler mit Retry-After-Signal.
+
+    Die Klasse erbt von ``str``, damit bestehende Konsumenten (insbesondere
+    ``backend/mcp_gateway.py``, M4/tabu) unveraendert ``detail=err`` nutzen
+    koennen. Nur der Router im Produktivpfad liest ``error``/``retry_after``
+    und mappt gezielt auf HTTP 429 statt 401.
+    """
+
+    error = "rate_limited"
+    retry_after: int = 1
+
+    def __new__(cls, message: str, retry_after: int) -> "RateLimitError":
+        instance = super().__new__(cls, message)
+        instance.retry_after = max(1, int(retry_after))
+        return instance
+
+
+def _retry_after_seconds(now: float, oldest: float, window: float) -> int:
+    """Sekunden bis der aelteste Eintrag aus dem Sliding Window faellt."""
+    remaining = window - max(0.0, now - oldest)
+    return max(1, min(int(window), math.ceil(remaining)))
 
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -576,16 +601,20 @@ class ApiKeyManager:
     def delete_key(self, key_id: str, deleted_by: str = "admin") -> bool:
         """Loescht einen Key vollstaendig aus der aktiven Tabelle (Audit-Log bleibt unveraendert erhalten)."""
         with self._get_conn() as conn:
+            # D04/M4b: Mandant VOR dem DELETE lesen. Die alte Reihenfolge
+            # lieferte nach dem Loeschen immer None und damit "default".
+            tenant_row = conn.execute(
+                "SELECT tenant_id FROM api_keys WHERE key_id = ?", (key_id,)
+            ).fetchone()
+            if tenant_row is None:
+                return False
             cur = conn.execute("DELETE FROM api_keys WHERE key_id = ?", (key_id,))
             if cur.rowcount == 0:
                 return False
 
-            tenant_row = conn.execute(
-                "SELECT tenant_id FROM api_keys WHERE key_id = ?", (key_id,)
-            ).fetchone()
             del_details = {
                 "deleted_by": deleted_by,
-                "tenant_id": str((tenant_row["tenant_id"] if tenant_row else "") or "default"),
+                "tenant_id": str(tenant_row["tenant_id"] or "default"),
             }
             self._log_audit(key_id, "KEY_DELETED", del_details, created_by=deleted_by, conn=conn, emit_global=False)
             conn.commit()
@@ -659,15 +688,21 @@ class ApiKeyManager:
                 # 1. RPM Check (letzte 60 Sekunden)
                 if rpm > 0:
                     cutoff_min = now - 60.0
-                    rpm_count = sum(1 for t in hist if t >= cutoff_min)
-                    if rpm_count >= rpm:
+                    rpm_window = [t for t in hist if t >= cutoff_min]
+                    if len(rpm_window) >= rpm:
                         self._request_history[key_id] = hist
-                        return False, None, f"Rate-Limit überschritten: Maximal {rpm} Anfragen pro Minute erlaubt."
+                        return False, None, RateLimitError(
+                            f"Rate-Limit überschritten: Maximal {rpm} Anfragen pro Minute erlaubt.",
+                            _retry_after_seconds(now, min(rpm_window), 60.0),
+                        )
 
                 # 2. RPD Check (letzte 24 Stunden)
                 if rpd > 0 and len(hist) >= rpd:
                     self._request_history[key_id] = hist
-                    return False, None, f"Tageslimit überschritten: Maximal {rpd} Anfragen pro Tag erlaubt."
+                    return False, None, RateLimitError(
+                        f"Tageslimit überschritten: Maximal {rpd} Anfragen pro Tag erlaubt.",
+                        _retry_after_seconds(now, min(hist), 86400.0),
+                    )
 
                 hist.append(now)
                 self._request_history[key_id] = hist

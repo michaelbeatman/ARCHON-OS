@@ -27,16 +27,21 @@ from typing import Any, Dict, Iterable, Optional, Tuple
 
 
 def webhook_signature_headers(body: bytes, secret_env: str = "ARCHON_WEBHOOK_HMAC_SECRET") -> Dict[str, str]:
-    """H5: HMAC-SHA256-Signatur fuer ausgehende Webhooks.
+    """H5/D06-M7b: HMAC-SHA256-Signatur fuer ausgehende Webhooks.
 
     Der Secret kommt ausschliesslich aus der Umwelt (kein Default, kein Repo).
-    Ist keiner konfiguriert, wird nicht signiert — Empfaenger mit
-    Signaturpruefung lehnen den Request dann ab (fail-closed beim Empfaenger).
+    Fehlt er, wird HART eskaliert (RuntimeError): ein unsignierter Webhook
+    darf niemals still versendet werden (fail-closed beim Sender, nicht erst
+    beim Empfaenger). Auch ein leerer Body wird signiert — niemals mit
+    leeren Headern quittiert.
     """
     secret = (os.environ.get(secret_env) or "").strip()
-    if not secret or not body:
-        return {}
-    digest = hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
+    if not secret:
+        raise RuntimeError(
+            f"{secret_env} fehlt — Webhook-Signatur nicht verfügbar, "
+            "unsignierter Versand blockiert (fail-closed)."
+        )
+    digest = hmac.new(secret.encode("utf-8"), body or b"", hashlib.sha256).hexdigest()
     return {
         "X-Archon-Webhook-Signature": f"sha256={digest}",
         "X-Archon-Webhook-Algorithm": "HMAC-SHA256",
@@ -230,7 +235,7 @@ def safe_http_json(
     if payload is not None:
         hdrs.setdefault("Content-Type", "application/json")
         body = payload if isinstance(payload, bytes) else json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    _, _, raw = safe_http_request(
+    status, resp_headers, raw = safe_http_request(
         url,
         method=method,
         headers=hdrs,
@@ -240,4 +245,8 @@ def safe_http_json(
         public_only=public_only,
         allowed=allowed,
     )
+    # D06/M7: der HTTP-Status ist Teil des Ergebnisses. Ein parsebares JSON-
+    # Fehlerobjekt mit 4xx/5xx darf hier nicht als Erfolg durchgereicht werden.
+    if status < 200 or status >= 300:
+        raise urllib.error.HTTPError(url, int(status), "HTTP-Fehler in safe_http_json", None, None)
     return json.loads(raw.decode("utf-8"))

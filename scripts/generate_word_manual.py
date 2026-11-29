@@ -17,6 +17,10 @@ DOCX_PATH = os.path.join(OUTPUT_DIR, "ARCHON_OS_SYSTEM_HANDBUCH_2026.docx")
 
 os.makedirs(IMG_DIR, exist_ok=True)
 
+# D15/M10: Rollenanzahl aus der Profil-SSOT, nie hart codiert.
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "agent_profiles.json"), encoding="utf-8") as _profiles_fh:
+    _PROFILE_COUNT = len(json.load(_profiles_fh))
+
 # -------------------------------------------------------------
 # DETAILLIERTE DATENSTRUKTUR FÜR ALLE 16 SYSTEM-ANSICHTEN & STUDIOS
 # -------------------------------------------------------------
@@ -33,7 +37,7 @@ VIEWS: list[dict[str, Any]] = [
         ),
         "elements": [
             ("5 vitale KPI-Kacheln (Kopfzeile)", 
-             "• Flottenlast: Zeigt die Anzahl gleichzeitig arbeitender Agenten im Verhältnis zum Gesamt-Kader (z. B. 0 / 54 aktiv).\n"
+             f"• Flottenlast: Zeigt die Anzahl gleichzeitig arbeitender Agenten im Verhältnis zum Gesamt-Kader (z. B. 0 / {_PROFILE_COUNT} aktiv).\n"
              "• Durchsatz (TPM): Überwacht die erzeugten Tokens pro Minute gegenüber dem definierten Schwellenwert (z. B. 2M TPM Limit).\n"
              "• Kostenwächter: Kumulierte Tageskosten in USD mit farblicher Warnanzeige bei Annäherung an das Tageslimit ($5.00).\n"
              "• Stabilität: Erfolgsquote aller Tool- und Modellausführungen (100% nominal bedeutet fehlerfreie Ausführung).\n"
@@ -226,7 +230,7 @@ VIEWS: list[dict[str, Any]] = [
         "subtitle": "Katalog-Filterung, KI-Routenwahl & die 7 Fach-Reiter im Agenten-Cockpit",
         "concept": (
             "Der Agenten-Kader ist die Personalabteilung und das operative Einstellungszentrum deines Systems. "
-            "Hier verwaltest du alle 54 Spezialisten-Profile, weist Sprachmodelle dynamisch zu, bearbeitest Verhaltensrichtlinien "
+            f"Hier verwaltest du alle {_PROFILE_COUNT} Spezialisten-Profile, weist Sprachmodelle dynamisch zu, bearbeitest Verhaltensrichtlinien "
             "in der SOUL.md und konfigurierst persönliche Rufnamen für den direkten Messenger-Zugriff via Telegram."
         ),
         "elements": [
@@ -246,7 +250,7 @@ VIEWS: list[dict[str, Any]] = [
                 "elements": [
                     ("Tab 'Aktiv'", "Filtert auf alle Agenten, die derzeit im Systemspeicher initialisiert oder mit offenen Tasks belegt sind."),
                     ("Tab 'Favoriten'", "Persönliche Auswahlliste deiner meistgenutzten Agenten (z. B. Robert, Michael Keller, Wirtschaftsjurist)."),
-                    ("Tab 'Alle'", "Vollständiger Zugriff auf alle 54 Profile quer durch alle 7 Domänen."),
+                    ("Tab 'Alle'", f"Vollständiger Zugriff auf alle {_PROFILE_COUNT} Profile quer durch alle 7 Domänen."),
                     ("Domänen-Dropdown", "Filtert gezielt nach Strategie, Handel, Recht, Immobilien, Medien, Vertrieb oder Tech.")
                 ],
                 "workflow": [
@@ -441,7 +445,7 @@ VIEWS: list[dict[str, Any]] = [
         "concept": (
             "Die Zentralbibliothek ist das kollektive Gedächtnis deiner Organisation. Sie vereint semantische Vektorsuche (RAG), "
             "automatisierte Dokumenten-Ingestion mit OCR und die Verwaltung deines lokalen Obsidian-Vaults unter einer konsistenten Oberfläche. "
-            "Hier abgelegtes Wissen steht allen 54 Agenten sofort für fundierte Antworten zur Verfügung."
+            f"Hier abgelegtes Wissen steht allen {_PROFILE_COUNT} Agenten sofort für fundierte Antworten zur Verfügung."
         ),
         "elements": [
             ("Drei integrierte Sub-Tabs (Header)", "RAG Index, Dokumenten-Erfasser und Obsidian Vault."),
@@ -858,7 +862,7 @@ run_sub.font.color.rgb = COLOR_ACCENT
 
 meta_p = doc.add_paragraph()
 meta_p.paragraph_format.space_after = Pt(20)
-run_meta = meta_p.add_run("Stand: 14. Oktober 2026 | Release: 2.0 Enterprise | 54 Autonome Spezialisten-Rollen | 15 Fachmodule")
+run_meta = meta_p.add_run(f"Stand: 14. Oktober 2026 | Release: 2.0 Enterprise | {_PROFILE_COUNT} Autonome Spezialisten-Rollen | 15 Fachmodule")
 run_meta.font.name = "Calibri"
 run_meta.font.size = Pt(9.5)
 run_meta.font.color.rgb = COLOR_MUTED
@@ -947,7 +951,7 @@ p_vw1_body1.paragraph_format.space_after = Pt(10)
 p_vw1_body1.paragraph_format.line_spacing = 1.15
 r_vw1_b1 = p_vw1_body1.add_run(
     "Wer sich mit Archon OS beschäftigt, blickt nicht auf eine simple Chat-Oberfläche oder ein isoliertes Programmier-Tool. "
-    "Archon OS ist ein vollwertiges kognitives Betriebssystem für das moderne Unternehmen. Es verbindet 54 spezialisierte "
+    f"Archon OS ist ein vollwertiges kognitives Betriebssystem für das moderne Unternehmen. Es verbindet {_PROFILE_COUNT} spezialisierte "
     "Fachagenten, autonome Hintergrunddienste (Daemons), deterministische Workflow-Pipelines und strenge Sicherheits-Gatekeeper "
     "zu einer integrierten Arbeitsumgebung. Das erklärte Ziel: Wiederkehrende Grundaufgaben des operativen Alltags vollkommen "
     "selbstständig abzuwickeln, während strategische Großaufträge transparent gesteuert, aufgeteilt und überwacht werden."
@@ -981,7 +985,7 @@ pillars = [
      "Alle Arbeitsergebnisse, Notizen, Gutachten und Protokolle werden nicht in proprietären Cloud-Silos weggesperrt, sondern "
      "als offene, zukunftssichere Markdown-Dateien direkt auf deiner lokalen Festplatte abgelegt. Du kannst jede Notiz jederzeit "
      "parallel in der nativen Obsidian-Desktop-App bearbeiten. Ein 80-seitiges PDF-Gutachten wird per Auto-OCR in Sekunden erfasst "
-     "und steht sofort allen 54 Agenten als Vektor-Wissen zur Verfügung."),
+     f"und steht sofort allen {_PROFILE_COUNT} Agenten als Vektor-Wissen zur Verfügung."),
     
     ("4. Der Maschinenraum (Docker & Daemon-Architektur)", 
      "Unter der Haube arbeiten elf robuste Container im Verbund: Der Asyncio-Kernel (Port 8420) koordiniert die Prozesse, der Watchdog "
@@ -1409,7 +1413,7 @@ USE_CASES: list[dict[str, Any]] = [
         "level": "Komplexitätsstufe 3: Gehoben (Wissens-Ingestion & OCR)",
         "title": "Wissensaufbau: 80-seitiges PDF-Gutachten per Auto-OCR in Zentralbibliothek & Obsidian-Vault",
         "scenario": (
-            "Du erhältst ein neues technisches Gutachten oder einen Bebauungsplan als 80-seitiges PDF. Du möchtest, dass alle 54 Agenten "
+            f"Du erhältst ein neues technisches Gutachten oder einen Bebauungsplan als 80-seitiges PDF. Du möchtest, dass alle {_PROFILE_COUNT} Agenten "
             "dieses Spezialwissen sofort beherrschen, ohne dass du ihnen die Fakten jedes Mal manuell in den Prompt kopieren musst."
         ),
         "steps": [

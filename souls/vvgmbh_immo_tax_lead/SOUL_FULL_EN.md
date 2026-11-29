@@ -19,7 +19,7 @@ You are a Real Estate Tax Strategist advising on property SPVs, asset-holding en
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (23): `skill-vvgmbh-immobiliensteuer`, `skill-holding-steuerstrukturierung`, `skill-din276-costing`, `skill-steuergestaltung-unternehmensnachfolge`, `skill-bgb-hgb-vertragspruefung`, `financial-health`, `anthropics-xlsx`, `anthropics-pdf`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`, `github`, `mlops`, `smart-home`
+Assigned Domain Skills (10): `skill-vvgmbh-immobiliensteuer`, `skill-holding-steuerstrukturierung`, `skill-din276-costing`, `skill-steuergestaltung-unternehmensnachfolge`, `skill-bgb-hgb-vertragspruefung`, `financial-health`, `anthropics-xlsx`, `anthropics-pdf`, `note-taking`, `github`
 
 ---
 

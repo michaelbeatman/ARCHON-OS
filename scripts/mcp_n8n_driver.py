@@ -19,6 +19,7 @@ import sys
 import json
 import time
 import re
+import random
 import hashlib
 import socket
 import logging
@@ -412,11 +413,13 @@ class N8nMcpDriver:
                 return {"status": "success", "status_code": status_code, "data": data}
         except urllib.error.HTTPError as e:
             err_body = e.read().decode("utf-8", errors="replace")
+            retry_after = e.headers.get("Retry-After") if e.headers else None
             return {
                 "status": "error",
                 "status_code": e.code,
                 "error": f"HTTP {e.code}: {e.reason}",
-                "detail": err_body
+                "detail": err_body,
+                "retry_after": retry_after,
             }
         except Exception as exc:
             return {"status": "failed", "error": str(exc)}
@@ -491,7 +494,17 @@ class N8nMcpDriver:
                 return res
 
             last_error = res.get("error") or res.get("detail")
-            time.sleep((2 ** (attempt - 1)) * 0.4)
+            # D06/M10: Jitter (0.75–1.25) verhindert, dass parallele Worker
+            # nach demselben Backoff erneut gleichzeitig im Ziel landen.
+            # Ein vom Server gesetztes Retry-After hat Vorrang (hart begrenzt).
+            backoff = (2 ** (attempt - 1)) * 0.4
+            retry_after = res.get("retry_after")
+            if retry_after is not None:
+                try:
+                    backoff = min(30.0, max(backoff, float(retry_after)))
+                except (TypeError, ValueError):
+                    pass
+            time.sleep(min(backoff, 30.0) * random.uniform(0.75, 1.25))
 
         return {
             "status": "failed",

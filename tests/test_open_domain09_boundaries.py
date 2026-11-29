@@ -39,7 +39,9 @@ def load_budget():
 def test_budget_config_is_dated_and_machine_readable():
     budget = load_budget()
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", budget["baseline_date"])
-    assert budget["head"].startswith("4bed7a06")
+    # M9: das datierte Budget ist auf den auditierten HEAD erstellt worden.
+    assert budget["baseline_date"] >= "2026-11-29"
+    assert budget["head"] == "eb119389e0dfde6ffa1a7956afd954b050557c14"
     assert {
         "max_loc_per_module",
         "max_methods_per_class",

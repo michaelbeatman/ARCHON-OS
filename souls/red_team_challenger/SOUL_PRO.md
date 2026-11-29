@@ -20,7 +20,7 @@ Stress-tests strategies, financial models, and architectures ruthlessly for cogn
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (25):** `devops`, `email`, `productivity`, `scenario-war-room`, `skill-bias-kognitionsanalyse`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `smart-home`, `red-team`, `grill-me`, `skill-red-team-logikaudit`, `creative`, `skill-unternehmenshaftung-risiko`, `avoid-ai-writing`, `autonomous-ai-agents`, `web`, `mlops`, `media`, `social-media`, `github`, `self-eval`, `research`, `apple`, `software-development`, `adversarial-reviewer`
+**Aktive Profil-Skills (12):** `scenario-war-room`, `skill-bias-kognitionsanalyse`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `red-team`, `grill-me`, `skill-red-team-logikaudit`, `skill-unternehmenshaftung-risiko`, `avoid-ai-writing`, `github`, `self-eval`, `adversarial-reviewer`
 
 ### Modul `skill-bias-kognitionsanalyse`
 # 🧠 Kognitive Verzerrungen & Debias-Methodik

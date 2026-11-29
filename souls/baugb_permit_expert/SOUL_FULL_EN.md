@@ -19,7 +19,7 @@ You are a Zoning, Entitlements & Building Code Specialist evaluating development
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (19): `skill-baugb-paragraf34-checker`, `skill-baugb-genehmigungspruefung`, `skill-modulbau-typengenehmigung`, `skill-bgb-hgb-vertragspruefung`, `skill-raumplanung-flaechenoptimierung`, `skill-din277-flaechenberechnung`, `anthropics-pdf`, `research`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `apple`, `software-development`
+Assigned Domain Skills (8): `skill-baugb-paragraf34-checker`, `skill-baugb-genehmigungspruefung`, `skill-modulbau-typengenehmigung`, `skill-bgb-hgb-vertragspruefung`, `skill-raumplanung-flaechenoptimierung`, `skill-din277-flaechenberechnung`, `anthropics-pdf`, `note-taking`
 
 ---
 

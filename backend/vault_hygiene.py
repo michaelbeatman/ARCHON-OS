@@ -10,6 +10,7 @@ _archon_exc_logger = logging.getLogger("vault_hygiene")
 import os
 import sys
 import re
+import tempfile
 import datetime
 from pathlib import Path
 from typing import Dict, Any, List
@@ -19,10 +20,39 @@ def get_vault_path() -> str:
     bridge = LocalMemoryBridge()
     return bridge.vault_path
 
+def _atomic_write_locked(path: str, content: str) -> None:
+    """D03/MED: vault_write-Lock + mkstemp/fsync/os.replace fuer Vault-Notizen."""
+    from backend.process_lock import try_acquire_loop_lock
+
+    lock = try_acquire_loop_lock("vault_write", timeout=5.0)
+    if lock is None:
+        raise RuntimeError("Vault-Write verweigert: vault_write-Lock gehalten")
+    try:
+        directory = os.path.dirname(os.path.abspath(path)) or "."
+        os.makedirs(directory, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=directory, prefix=".vault_", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(content)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp, path)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
+    finally:
+        lock.release()
+
+
 def generate_vault_index_and_hygiene() -> Dict[str, Any]:
-    vpath = get_vault_path()
-    if not os.path.exists(vpath):
-        return {"status": "error", "message": f"Obsidian Vault unter {vpath} nicht erreichbar."}
+    try:
+        from backend.tenant_context import resolve_vault_dir
+        vpath = resolve_vault_dir()
+    except Exception as exc:
+        return {"status": "error", "message": f"Mandanten-Vault nicht erreichbar: {exc}"}
 
     projects_dir = os.path.join(vpath, "01_PROJEKTE")
     indexed_reports = []
@@ -74,9 +104,7 @@ def generate_vault_index_and_hygiene() -> Dict[str, Any]:
     moc_content = "\n".join(moc_lines)
     moc_file = os.path.join(projects_dir, "_MOC_Projekt_Index.md")
     try:
-        os.makedirs(projects_dir, exist_ok=True)
-        with open(moc_file, "w", encoding="utf-8") as fh:
-            fh.write(moc_content)
+        _atomic_write_locked(moc_file, moc_content)
     except Exception as e:
         return {"status": "error", "message": f"Konnte Index nicht schreiben: {e}"}
 

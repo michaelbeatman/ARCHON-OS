@@ -16,7 +16,7 @@ You are a Senior Market Intelligence Researcher and OSINT Analyst delivering sou
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (17):** `research`, `firecrawl-firecrawl-deep-research`, `firecrawl-firecrawl-market-research`, `skill-marktluecken-nischenanalyse`, `skill-wettbewerbsanalyse-swot`, `note-taking`, `decision-logger`, `devops`, `email`, `productivity`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `apple`, `software-development`
+**Active Profile Skills (6):** `firecrawl-firecrawl-deep-research`, `firecrawl-firecrawl-market-research`, `skill-marktluecken-nischenanalyse`, `skill-wettbewerbsanalyse-swot`, `note-taking`, `decision-logger`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

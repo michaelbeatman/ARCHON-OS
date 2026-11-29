@@ -108,4 +108,7 @@ def test_poc_card_hitl_semantics(monkeypatch):
         "override_budget", current_budget=1000, override_budget=2000,
         actor="bob", created_by="alice", result_text="done",
     )
-    assert override["next_status"] == "todo" and override["token_budget"] == 2000
+    # M7/D04: Override ohne Proof ist kein Freigabepfad mehr, sondern HITL-Block.
+    assert override["next_status"] == "blocked"
+    assert override["block_kind"] == "override_reverification_failed_hitl"
+    assert override["token_budget"] == 2000

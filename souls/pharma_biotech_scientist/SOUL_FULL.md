@@ -19,7 +19,7 @@ Investigates ligand-target potency (IC50/Ki, ADMET), 3D protein structures (PDB/
 ---
 
 ## Autorisiertes Skill-Arsenal (`Fähigkeiten`)
-Zugewiesene Fach-Skills (10): `chembl-database`, `pubchem-database`, `pdb-database`, `uniprot-database`, `string-database`, `opentargets-database`, `ensembl-database`, `clinvar-database`, `dbsnp-database`, `gtex-database`
+Zugewiesene Fach-Skills (0): Standard-Arsenal
 
 ---
 

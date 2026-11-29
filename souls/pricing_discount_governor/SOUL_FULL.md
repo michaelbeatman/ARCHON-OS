@@ -24,7 +24,7 @@ Models multi-tier contribution margins, price elasticity, Good-Better-Best packa
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (24): `devops`, `saas-health`, `pricing-strategy`, `skill-arbitrage-marktpotenzial`, `channel-economics`, `skill-value-stack-pricing`, `email`, `productivity`, `pricing-strategist`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `skill-preiselastizitaet-marge`, `anthropics-xlsx`, `skill-red-team-logikaudit`, `creative`, `autonomous-ai-agents`, `web`, `media`, `skill-deckungsbeitrag-kostenrechnung`, `social-media`, `commercial-forecaster`, `research`, `apple`, `software-development`
+Autorisierte Kern-Skills (13): `saas-health`, `pricing-strategy`, `skill-arbitrage-marktpotenzial`, `channel-economics`, `skill-value-stack-pricing`, `pricing-strategist`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `skill-preiselastizitaet-marge`, `anthropics-xlsx`, `skill-red-team-logikaudit`, `skill-deckungsbeitrag-kostenrechnung`, `commercial-forecaster`
 
 ### Modul `skill-arbitrage-marktpotenzial`
 # 🔍 Arbitrage & Marktpotenzial-Analyse

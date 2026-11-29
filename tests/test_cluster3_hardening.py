@@ -184,7 +184,12 @@ class TestFleetSelfHealing:
             requests.append((method, path))
             return raw
 
-        self._client(monkeypatch, request=fake_request)
+        def fake_checked(method, path, **kwargs):
+            requests.append((method, path))
+            return [{"Names": ["/omniroute"], "Status": "Up 2 minutes (healthy)"}]
+
+        self._client(monkeypatch, request=fake_request,
+                     request_json_checked=fake_checked)
         monkeypatch.setattr(fsh, "restart_service_container",
                             lambda name: {"status": "stub", "service": name})
         result = fsh.check_fleet_and_heal.__wrapped__()

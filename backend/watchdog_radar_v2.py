@@ -52,17 +52,19 @@ def _connect(db_path: Optional[str] = None) -> Iterator[sqlite3.Connection]:
     finally:
         conn.close()
 
-
 def score_signal_relevance(title: str, body: str, keywords: List[str], threshold: float = 0.35) -> Dict[str, Any]:
     text = f"{title} {body}".lower()
     kws = [k.lower().strip() for k in keywords if k.strip()]
     if not kws:
-        return {"score": 0.5, "is_signal": True}
+        return {
+            "score": None,
+            "is_signal": False,
+            "matched_keywords": 0,
+            "reason": "no_keywords_no_evidence",
+        }
     hits = sum(1 for k in kws if re.search(rf"\b{re.escape(k)}\b", text) or k in text)
     score = round(min(1.0, hits / max(1, min(len(kws), 4))), 3)
     return {"score": score, "is_signal": score >= threshold, "matched_keywords": hits}
-
-
 def register_signal_if_new(url: str, title: str, score: float, db_path: Optional[str] = None) -> bool:
     sig_hash = hashlib.sha256(f"{url.strip()}|{title.strip()}".encode("utf-8")).hexdigest()
     with _connect(db_path) as conn:
@@ -75,8 +77,6 @@ def register_signal_if_new(url: str, title: str, score: float, db_path: Optional
         )
         conn.commit()
     return True
-
-
 def record_source_health(
     source_id: str,
     primary_url: str,

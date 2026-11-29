@@ -12,6 +12,7 @@ Reine Extraktion nach dem S3-Muster (Call-Time-Dependency-Injection):
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import time
@@ -64,11 +65,34 @@ def _readiness_probe_targets() -> List[Tuple[str, str]]:
 
 
 def _probe_external_dependency(name: str, url: str) -> str:
-    """Synchrone URL-Probe — ausschliesslich aus asyncio.to_thread gerufen."""
+    """Synchrone URL-Probe — ausschliesslich aus asyncio.to_thread gerufen.
+
+    M8a/D12: HTTP 200 ohne Nutzlast, unparsebares JSON und eine leere
+    ``data``-Liste auf ``/models`` sind KEIN Live-Nachweis. Die Probe liefert
+    dann einen sichtbaren Problem-String, den ``run_readiness_check()`` zu
+    HTTP 503 macht.
+    """
     try:
         with urllib.request.urlopen(url, timeout=1.5) as resp:
-            if resp.status >= 400:
-                return f"{name}: HTTP {resp.status}"
+            status = int(getattr(resp, "status", 0) or 0)
+            if status < 200 or status >= 300:
+                return f"{name}: HTTP {status}"
+            raw = resp.read()
+            if not raw or not raw.strip():
+                return f"{name}: HTTP {status} ohne Nutzlast"
+            try:
+                payload = json.loads(raw.decode("utf-8"))
+            except Exception as exc:
+                return f"{name}: HTTP {status} ungueltiges JSON ({exc.__class__.__name__})"
+            if isinstance(payload, dict):
+                if str(payload.get("status") or "").lower() in ("error", "degraded", "failed"):
+                    return f"{name}: HTTP {status} status={payload.get('status')}"
+                if payload.get("error"):
+                    return f"{name}: HTTP {status} error payload"
+                if url.rstrip("/").endswith(("/models", "/v1/models")):
+                    data = payload.get("data")
+                    if not isinstance(data, list) or not data:
+                        return f"{name}: HTTP {status} ohne Modelle"
     except Exception as exc:
         return f"{name}: {exc}"
     return ""

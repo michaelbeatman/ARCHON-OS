@@ -85,7 +85,13 @@ def _parse_delegation_blocks(text: str, fanout_cap: Optional[int] = None):
                 valid.append(payload)
                 seen_hashes.add(h)
         except Exception as exc:
-            _core().logger.warning("[Delegation] Schema-ungueltiger Legacy-Payload verworfen: %s", exc)
+            # M6/D11: schema-ungueltige Legacy-Bloecke duerfen nicht nur im
+            # Serverlog verschwinden — der Orchestrator bekommt eine sichtbare
+            # Quittung im selben `invalid`-Kanal wie die gefencten Bloecke.
+            invalid.append({"raw": raw[:200], "error": f"DelegationPayload: {exc}"})
+            _core().logger.error(
+                "[Delegation] Schema-ungueltiger Legacy-Payload verworfen: %s", exc
+            )
 
     invalid.fanout_cap = cap
     invalid.fanout_blocked = len(valid) > cap

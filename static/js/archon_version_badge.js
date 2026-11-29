@@ -8,6 +8,7 @@
   "use strict";
 
   const ROW_ID = "sidebar-archon-version-row";
+  const FETCH_TIMEOUT_MS = 10000; // D08/M10: hängende Requests dürfen den In-Flight-Guard nicht blockieren
   let isCheckingArchon = false;
 
   const ARCHON_ICON_SVG =
@@ -118,7 +119,9 @@
     try {
       // Phase 1: Sofort lokale Version anzeigen (<10ms)
       try {
-        const localRes = await fetch("/api/v1/system/update/check?local_only=true");
+        const localRes = await fetch("/api/v1/system/update/check?local_only=true", {
+          signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        });
         if (localRes.ok) {
           const localData = await localRes.json();
           applyBadgeState(localData, true);
@@ -127,12 +130,22 @@
 
       // Phase 2: GitHub Remote-Stand prüfen
       const url = force ? "/api/v1/system/update/check?force=true" : "/api/v1/system/update/check";
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
       if (res.ok) {
         const fullData = await res.json();
         applyBadgeState(fullData, false);
       }
-    } catch (_) {
+    } catch (err) {
+      // D08/M10: Timeout sichtbar quittieren; der Guard wird im finally
+      // immer freigegeben, damit der 5-Minuten-Interval weiterläuft.
+      const timedOut = !!err && err.name === "TimeoutError";
+      const row = document.getElementById(ROW_ID);
+      if (row) {
+        row.title = timedOut
+          ? `Archon OS: Update-Prüfung nach ${FETCH_TIMEOUT_MS / 1000}s abgebrochen — nächster Versuch in 5 Min.`
+          : "Archon OS: Update-Prüfung nicht erreichbar";
+      }
+      console.warn("[ArchonVersionBadge] Update-Prüfung fehlgeschlagen:", err);
     } finally {
       isCheckingArchon = false;
     }

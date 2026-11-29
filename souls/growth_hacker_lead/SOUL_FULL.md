@@ -19,7 +19,7 @@ Scales acquisition loops, AARRR funnel conversion rates, ICE-scored growth exper
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (19): `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`, `skill-go-to-market-launch-strategie`, `skill-lead-scoring-bant-meddic`, `skill-conversion-hook-psychologie`, `skill-b2b-cold-outreach-social-selling`, `skill-marktluecken-nischenanalyse`, `skill-wettbewerbsanalyse-swot`, `decision-logger`
+Autorisierte Kern-Skills (8): `note-taking`, `skill-go-to-market-launch-strategie`, `skill-lead-scoring-bant-meddic`, `skill-conversion-hook-psychologie`, `skill-b2b-cold-outreach-social-selling`, `skill-marktluecken-nischenanalyse`, `skill-wettbewerbsanalyse-swot`, `decision-logger`
 
 ### Modul `skill-lead-scoring-bant-meddic`
 # 🏷️ Lead-Scoring (BANT & MEDDIC)

@@ -16,7 +16,7 @@ Conducts PRISMA systematic reviews, meta-analyses, statistical power/DoE calcula
 ---
 
 ## 3. Zugewiesene Fach-Skills (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (7):** `literature-search-arxiv`, `literature-search-europepmc`, `statistical-analyst`, `experiment-designer`, `research`, `red-team`, `avoid-ai-writing`
+**Aktive Profil-Skills (4):** `statistical-analyst`, `experiment-designer`, `red-team`, `avoid-ai-writing`
 Nutze das Tool `skills`, um bei Spezialaufgaben die vollständige `SKILL.md`-Spezifikation deiner zugewiesenen Fähigkeiten in den Kontext zu laden.
 
 ---

@@ -19,7 +19,7 @@ You are a Senior Clinical Medicine & Evidence-Based Diagnostics Advisor evaluati
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (7): `literature-search-europepmc`, `clinvar-database`, `opentargets-database`, `human-protein-atlas-database`, `research`, `statistical-analyst`, `avoid-ai-writing`
+Assigned Domain Skills (2): `statistical-analyst`, `avoid-ai-writing`
 
 ---
 

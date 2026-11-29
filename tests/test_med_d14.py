@@ -153,8 +153,15 @@ def _run_boardroom(monkeypatch, tmp_path, result):
     res = asyncio.run(boardroom.api_run_boardroom(
         boardroom.BoardroomRequest(task="Konfliktfall"), _Req()  # type: ignore[arg-type]
     ))
-    notes = glob.glob(os.path.join(str(tmp_path / "vault"), "*.md"))
+    # M5: der Vault-Schreiber nutzt resolve_vault_dir() und landet im
+    # Mandanten-Verzeichnis — nicht mehr in der Vault-Wurzel.
+    from backend.tenant_context import sanitize_tenant_id, tenant_context
+
+    tenant = sanitize_tenant_id(tenant_context.get_active_tenant_id())
+    notes = glob.glob(os.path.join(str(tmp_path / "vault"), "**", "*.md"), recursive=True)
     assert notes, "Vault-Notiz wurde nicht geschrieben"
+    assert len(notes) == 1, notes
+    assert os.path.basename(os.path.dirname(notes[0])) == tenant, notes
     return res, captured["entry"], open(notes[0], encoding="utf-8").read()
 
 

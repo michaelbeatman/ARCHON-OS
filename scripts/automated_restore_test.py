@@ -73,7 +73,8 @@ LITESTREAM_RESTORE_TIMEOUT_S = max(
 _LITESTREAM_SOURCE_PATHS = {
     "ops.db": "/app/data/ops.db",
     "business.db": "/app/data/business.db",
-    "memory.db": "/app/data/memory.db",
+    # D03-B2: /app/data/memory.db hat 0 Tabellen und ist aus der Config
+    # entfernt; echte Memory-Replikate liegen unter /app/data/tenants/<tid>/.
     "kanban.db": "/opt/data/kanban.db",
     "state.db": "/opt/data/state.db",
 }
@@ -254,6 +255,15 @@ def _verify_sqlite_snapshot(path: str, req_table: Any, db_report: Dict[str, Any]
         cur.execute("SELECT name FROM sqlite_master WHERE type='table';")
         tables = [r[0] for r in cur.fetchall()]
         db_report["tables_found"] = len(tables)
+        if not tables:
+            # D03-B2: die leere Root-memory.db wurde als Replikationsziel
+            # quittiert. Ein Snapshot ohne eine einzige Tabelle ist kein
+            # Restore-Beweis — unabhängig von integrity_check=ok.
+            db_report["error"] = (
+                f"Replikat hat 0 Tabellen ({path}) — leere DB ist kein "
+                "gueltiges Restore-/Replikationsziel."
+            )
+            return False
 
         candidates = req_table if isinstance(req_table, (tuple, list)) else (req_table,)
         candidates = [c for c in candidates if c]
@@ -345,7 +355,7 @@ class AutomatedRestoreTester:
                 "name": f"tenant:{_tid}/{_db_file}",
                 "source": _artifact or _path,
                 "required_table": (),  # kein festes Schema — erste Tabelle als Smoke
-                "optional": not bool(_artifact),
+                "optional": False,  # B11: ohne Backup-Artefakt FAILED, nie SKIPPED
                 "source_kind": "backup" if _artifact else "tenant_live",
                 "tenant_tid": _tid,
             })
@@ -407,18 +417,18 @@ class AutomatedRestoreTester:
                 else:
                     source_kind = "backup" if find_latest_backup(db_name) else "live"
                     db_report["source_kind"] = source_kind
-                    if source_kind != "backup":
-                        # Pflichtbedingung (Audit A): der Test darf NIEMALS mit
-                        # einer Kopie der Live-DB erfolgreich sein — das war der
-                        # Grund, warum ein kaputter Backup-Job wochenlang grün war.
-                        db_report["status"] = "FAILED"
-                        db_report["error"] = (
-                            f"Kein echtes Backup-Artefakt für {db_name} gefunden "
-                            f"({BACKUP_DIR}); Live-DB als Quelle ist nicht zulässig."
-                        )
-                        results["databases_failed"] += 1  # type: ignore[operator]
-                        results["details"].append(db_report)  # type: ignore[attr-defined]
-                        continue
+                # Pflichtbedingung (Audit A / B11): tenant_live ist exakt so
+                # unzulaessig wie live. Eine Kopie der Live-Mandanten-DB
+                # darf niemals als Restore-Beweis (PASSED) durchgehen.
+                if source_kind != "backup":
+                    db_report["status"] = "FAILED"
+                    db_report["error"] = (
+                        f"Kein echtes Backup-Artefakt für {db_name} gefunden "
+                        f"({BACKUP_DIR}); {source_kind} als Quelle ist nicht zulässig."
+                    )
+                    results["databases_failed"] += 1  # type: ignore[operator]
+                    results["details"].append(db_report)  # type: ignore[attr-defined]
+                    continue
                 if src_path.endswith(".gz"):
                     # Reales Backup-Artefakt: erst in der Sandbox dekomprimieren.
                     raw_path = os.path.join(sandbox_dir, f"source_{safe_dest_name}")
@@ -455,6 +465,15 @@ class AutomatedRestoreTester:
                     cur.execute("SELECT name FROM sqlite_master WHERE type='table';")
                     tables = [r[0] for r in cur.fetchall()]
                     db_report["tables_found"] = len(tables)
+                    if not tables:
+                        db_report["status"] = "FAILED"
+                        db_report["error"] = (
+                            f"Snapshot hat 0 Tabellen ({src_path}) — kein Restore-Beweis."
+                        )
+                        results["databases_failed"] += 1  # type: ignore[operator]
+                        results["details"].append(db_report)  # type: ignore[attr-defined]
+                        dest_conn.close()
+                        continue
 
                     candidates = req_table if isinstance(req_table, (tuple, list)) else (req_table,)
                     candidates = [c for c in candidates if c]

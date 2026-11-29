@@ -1112,8 +1112,11 @@ class TestRunSynthesisCascade:
             update_mc=make_update_mc(mock_load_mc, mock_update_mc),
         )
 
-        # finalize_approval aufgerufen
-        mock_finalize_approval.assert_called_once()
+        # B1/M5: ohne verifizierte decision_id darf NICHTS finalisiert werden.
+        # Die Kaskade erzeugt ausschließlich die Kanban-Decision.
+        mock_finalize_approval.assert_not_called()
+        mock_create_decision.assert_called_once()
+        assert mock_create_decision.call_args.args[0] == "synthesis_freigabe"
         # Draft angelegt
         saved = mock_update_mc.captured['data']
         parent = next(t for t in saved["tasks"] if t["id"] == parent_pid)
@@ -1170,7 +1173,9 @@ class TestRunSynthesisCascade:
             update_mc=make_update_mc(mock_load_mc, mock_update_mc),
         )
 
-        mock_finalize_approval.assert_called_once()
+        # B1/M5: nur Kanban-Decision, keine direkte Finalisierung.
+        mock_finalize_approval.assert_not_called()
+        mock_create_decision.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_failure_robert_unclear_creates_kanban_decision(

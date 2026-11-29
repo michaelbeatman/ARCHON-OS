@@ -236,7 +236,8 @@ def test_d10_h1_autoheal_detection_budget_and_fast_stop(monkeypatch):
     assert actual["failures"] == failures
     assert actual["probe_timeout"] == probe_timeout
     assert actual["health_gate"] is False
-    assert actual["stop_grace"] <= 2, "SIGTERM-Fenster frisst sonst das SLA-Budget"
+    # M8b/D10: das SIGTERM-Fenster muss das WAL-Checkpoint abdecken (≥ 20 s).
+    assert 20 <= actual["stop_grace"] <= 45, "WAL-Checkpoint braucht ein ausreichendes SIGTERM-Fenster"
 
     calls: list[tuple[str, str]] = []
 

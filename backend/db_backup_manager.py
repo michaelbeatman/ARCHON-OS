@@ -393,7 +393,9 @@ class DBBackupManager:
                 keep_days = 7
 
         now_str = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        backed_up = []
+        backed_up: List[Dict[str, Any]] = []
+        errors: List[str] = []
+        failed_targets: List[str] = []
 
         # D03/HIGH: verwaiste, nachweislich defekte PocketBase-Kopien entfernen.
         pb_cleanup = cleanup_orphaned_pocketbase_dbs()
@@ -473,6 +475,9 @@ class DBBackupManager:
                     "integrity": "ok",
                 })
             except Exception as e:
+                message = f"{db_name}: {e}"
+                errors.append(message)
+                failed_targets.append(db_name)
                 print(f"[DBBackupManager] Backup error for {db_name}: {e}", file=sys.stderr)
             finally:
                 if tmp_snapshot and os.path.exists(tmp_snapshot):
@@ -481,26 +486,43 @@ class DBBackupManager:
                     except OSError as rm_exc:
                         logger.debug(f"[DBBackupManager] Temp-Snapshot {tmp_snapshot} nicht entfernt: {rm_exc}")
 
+        expected_targets = len(all_targets)
+        db_backed_up_count = len(backed_up)
+        if expected_targets == 0:
+            errors.append("Keine Sicherungsziele gefunden — Backup nicht quittierbar.")
+        elif db_backed_up_count < expected_targets:
+            errors.append(
+                f"Nur {db_backed_up_count}/{expected_targets} Datenbanken gesichert: "
+                f"{', '.join(failed_targets) or 'unbekannt'}"
+            )
+
         # PocketBase storage/** (PDF-/Bild-Anhaenge) liegt ausserhalb der DBs
         # und war bisher gar nicht im Backup. Eigenes, eindeutiges Artefakt.
-        backed_up.extend(self._backup_pocketbase_storage(now_str))
+        backed_up.extend(self._backup_pocketbase_storage(now_str, errors=errors))
 
         # Secret-Dateien gehoeren zum Wiederherstellungs-Umfang: ohne sie
         # hilft das beste DB-Backup nichts (settings/HITL/Token weg).
-        backed_up.extend(self._backup_secret_files(now_str))
+        backed_up.extend(self._backup_secret_files(now_str, errors=errors))
 
-        self._rotate_backups(keep_days=keep_days)
+        self._rotate_backups(keep_days=keep_days, errors=errors)
 
         return {
-            "status": "success",
+            "status": "error" if errors else "success",
             "timestamp": now_str,
             "keep_days": keep_days,
             "backup_dir": self.backup_dir,
             "backed_up_count": len(backed_up),
+            "db_backed_up_count": db_backed_up_count,
+            "expected_targets": expected_targets,
+            "failed_targets": failed_targets,
+            "errors": errors,
+            "error": errors[0] if errors else None,
             "backups": backed_up
         }
 
-    def _backup_pocketbase_storage(self, now_str: str) -> List[Dict[str, Any]]:
+    def _backup_pocketbase_storage(
+        self, now_str: str, errors: Optional[List[str]] = None
+    ) -> List[Dict[str, Any]]:
         """Sichert pocketbase/pb_data/storage/** als eigenes tar.gz-Artefakt.
 
         Der Name `pb_storage_<stamp>.tar.gz` greift nicht in die bestehenden
@@ -532,7 +554,10 @@ class DBBackupManager:
                 "integrity": "ok",
             })
         except Exception as exc:
-            print(f"[DBBackupManager] PocketBase-Storage-Backup fehlgeschlagen: {exc}", file=sys.stderr)
+            message = f"PocketBase-Storage-Backup fehlgeschlagen: {exc}"
+            print(f"[DBBackupManager] {message}", file=sys.stderr)
+            if errors is not None:
+                errors.append(message)
             for stale in (tmp_archive, backup_file):
                 if stale and os.path.exists(stale):
                     try:
@@ -541,7 +566,9 @@ class DBBackupManager:
                         pass
         return secured
 
-    def _backup_secret_files(self, now_str: str) -> List[Dict[str, Any]]:
+    def _backup_secret_files(
+        self, now_str: str, errors: Optional[List[str]] = None
+    ) -> List[Dict[str, Any]]:
         """Sichert settings.json, compartment.key, warrant_hmac.key,
         passkey_hitl.json und .archon_service_token komprimiert im Ringpuffer.
         """
@@ -562,7 +589,10 @@ class DBBackupManager:
                     "integrity": "ok",
                 })
             except Exception as exc:
-                print(f"[DBBackupManager] Secret-Backup {logical_name} fehlgeschlagen: {exc}", file=sys.stderr)
+                message = f"Secret-Backup {logical_name} fehlgeschlagen: {exc}"
+                print(f"[DBBackupManager] {message}", file=sys.stderr)
+                if errors is not None:
+                    errors.append(message)
                 try:
                     if os.path.exists(backup_file):
                         os.unlink(backup_file)
@@ -570,7 +600,7 @@ class DBBackupManager:
                     pass
         return secured
 
-    def _rotate_backups(self, keep_days: int = 7):
+    def _rotate_backups(self, keep_days: int = 7, errors: Optional[List[str]] = None):
         cutoff = datetime.datetime.now() - datetime.timedelta(days=keep_days)
         try:
             for f in os.listdir(self.backup_dir):
@@ -580,7 +610,10 @@ class DBBackupManager:
                     if mtime < cutoff:
                         os.remove(f_path)
         except OSError as exc:
-            logger.warning(f"[DBBackupManager] Backup-Rotation fehlgeschlagen: {exc}")
+            message = f"[DBBackupManager] Backup-Rotation fehlgeschlagen: {exc}"
+            logger.warning(message)
+            if errors is not None:
+                errors.append(message)
 
     def list_backups(self) -> List[Dict[str, Any]]:
         res = []

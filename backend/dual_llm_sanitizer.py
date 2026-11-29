@@ -7,6 +7,7 @@ an Stufe 2 Werkzeug-Agenten (Robert / Executive).
 Inklusive Trusted-Source-Whitelisting (klickbares [T]-Badge).
 """
 
+import hashlib
 import json
 import logging
 import os
@@ -34,6 +35,47 @@ def _record_audit_error(action: str, exc: BaseException) -> None:
         "[dual_llm_sanitizer] Audit-Event '%s' fehlgeschlagen (count=%d): %s",
         action, _AUDIT_ERROR_COUNTS[action], exc,
     )
+
+
+def _quarantine_raw_text(raw_text: str, source_id: str, source_type: str, digest: str) -> str:
+    """M3/MED: Rohtext in den Quarantänespeicher schreiben und die Referenz
+    signieren. Kein Klartext im Audit-Payload — nur die Referenz + der Hash.
+
+    Rückgabe ist ein relativer Pfad (gegenüber ``ARCHON_DATA_DIR`` bzw.
+    ``WORKSPACE_DIR``), damit der GoBD-Block portabel und nachprüfbar bleibt.
+    """
+    root = str(os.environ.get("ARCHON_DATA_DIR", "") or "").strip() or WORKSPACE_DIR
+    rel = os.path.join("quarantine", "prompt_injection", f"{digest}.json")
+    target = os.path.join(root, rel)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    if not os.path.isfile(target):
+        document = {
+            "sha256": digest,
+            "source_id": source_id,
+            "source_type": source_type,
+            "raw_text": raw_text,
+            "quarantined_at": datetime_utc_now(),
+        }
+        fd, tmp_path = tempfile.mkstemp(prefix=".q_", suffix=".tmp", dir=os.path.dirname(target))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                json.dump(document, fh, ensure_ascii=False, sort_keys=True)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp_path, target)
+        except Exception:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+            raise
+    return rel.replace("\\", "/")
+
+
+def datetime_utc_now() -> str:
+    import datetime
+
+    return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 class TrustedSources(list):
@@ -211,7 +253,12 @@ def scan_heuristic_threats(text: str) -> List[str]:
     return found
 
 
-def sanitize_external_input(raw_text: str, source_id: str = "unknown", source_type: str = "email") -> Dict[str, Any]:
+def sanitize_external_input(
+    raw_text: str,
+    source_id: str = "unknown",
+    source_type: str = "email",
+    ip_address: str = "",
+) -> Dict[str, Any]:
     """
     Stufe 1 Quarantäne-Filterung:
     1. Trusted-Source-Status prüfen (kein blinder Quarantäne-Bypass bei erkannten Injection-Mustern!).
@@ -292,23 +339,39 @@ def sanitize_external_input(raw_text: str, source_id: str = "unknown", source_ty
     # 4. Wenn Bedrohung erkannt: Im Audit-Log protokollieren
     if not is_safe:
         logger.error(f"[DualLLMSanitizer] PROMPT INJECTION BLOCKIERT von {sid} ({threat_level}): {threats}")
+        # M3/MED + D04/HIGH: P1, IP-Hash, Quarantäne-Referenz und harter
+        # Fehler bei jedem Audit-Schreibfehler (auch ohne Strict-Flag).
+        raw_digest = hashlib.sha256((raw_text or "").encode("utf-8")).hexdigest()
         try:
-            from backend.audit_log import chained_audit_log
+            quarantine_ref = _quarantine_raw_text(
+                raw_text or "", sid, source_type, raw_digest
+            )
+        except Exception as q_exc:
+            _record_audit_error("prompt_injection_quarantine", q_exc)
+            raise RuntimeError("audit_write_failed") from q_exc
+        try:
+            from backend.audit_log import audit_actor_context, chained_audit_log
+
+            payload = {
+                "severity": "P1",
+                "source_id": sid,
+                "source_type": source_type,
+                "threat_level": threat_level,
+                "detected_patterns": threats,
+                "neutralized_snippets": stripped_instructions[:3],
+                "raw_text_sha256": raw_digest,
+                "quarantine_ref": quarantine_ref,
+            }
+            payload.update(audit_actor_context(ip_address=ip_address))
             chained_audit_log.record_event(
                 category="security",
-                action="prompt_injection_blocked",
+                action="PROMPT_INJECTION_BLOCKED",
                 agent_id="dual_llm_sanitizer",
-                payload={
-                    "source_id": sid,
-                    "source_type": source_type,
-                    "threat_level": threat_level,
-                    "detected_patterns": threats,
-                    "neutralized_snippets": stripped_instructions[:3]
-                }
+                payload=payload,
             )
         except Exception as e:
-            # §0/§2.5: verschlucktes Audit-Event mindestens sichtbar machen.
-            _record_audit_error("prompt_injection_blocked", e)
+            _record_audit_error("PROMPT_INJECTION_BLOCKED", e)
+            raise RuntimeError("audit_write_failed") from e
 
     return {
         "is_safe": is_safe,

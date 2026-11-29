@@ -287,7 +287,7 @@ def canonicalize_delegation_payload(
         if target in _core().HandoffDelegationPayload.model_fields:
             # Serverseitig gesetzte Felder unten überschreiben, nie hier vertrauen.
             normalized[target] = value
-        elif key in _core()._DELEGATION_EXTENSION_KEYS or isinstance(value, (dict, list)):
+        elif key in _core()._DELEGATION_EXTENSION_KEYS:
             extensions[key] = value
         else:
             _core().logger.warning(

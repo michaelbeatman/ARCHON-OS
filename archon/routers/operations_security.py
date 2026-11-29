@@ -124,9 +124,17 @@ def api_get_break_glass_status():
 def api_create_break_glass_vault(request: Request):
     """Generiert ein neues verschlüsseltes Notfall-Backup und einen einmaligen Recovery-Key."""
     require_admin_or_503(request)  # RBAC: Admin-Sache
+    # D04/M4: der Actor kommt aus der verifizierten Session, nie aus dem Body
+    # und nie aus einem hartkodierten "admin". Die GoBD-Kette signiert genau
+    # diesen Wert; ein erfundener Actor macht die forensische Zuordnung
+    # wertlos. Import im Funktionskoerper haelt den RBAC-Injektionspunkt
+    # testbar (Monkeypatch auf _rbac.require_session_actor).
+    from archon.routers._rbac import require_session_actor
+
+    operator = require_session_actor(request)
     try:
         from scripts.break_glass_recovery import create_break_glass_vault
-        res = create_break_glass_vault(operator="admin")
+        res = create_break_glass_vault(operator=operator)
         return {"status": "success", **res}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

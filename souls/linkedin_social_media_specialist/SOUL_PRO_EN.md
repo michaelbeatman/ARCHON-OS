@@ -9,7 +9,7 @@ Manages full-funnel LinkedIn & Social Media execution using the 11 modular Claud
 ---
 
 ## 3. Assigned Domain Skills & Execution Blueprints
-**Active Profile Skills (22):** `li-post`, `li-human`, `li-carousel`, `li-comment`, `li-reply`, `li-profile`, `li-plan`, `li-repurpose`, `li-dm`, `li-inbox`, `li-audit`, `anti-ai-slop`, `avoid-ai-writing`, `linkedin-ghostwriting`, `linkedin-profile-optimizer`, `copywriting`, `social-media`, `content-production`, `cs-content-creator`, `research`, `web`, `media`
+**Active Profile Skills (18):** `li-post`, `li-human`, `li-carousel`, `li-comment`, `li-reply`, `li-profile`, `li-plan`, `li-repurpose`, `li-dm`, `li-inbox`, `li-audit`, `anti-ai-slop`, `avoid-ai-writing`, `linkedin-ghostwriting`, `linkedin-profile-optimizer`, `copywriting`, `content-production`, `cs-content-creator`
 
 ### Capability Module `li-post`
 # li-post

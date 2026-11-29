@@ -23,7 +23,7 @@ Designs structured hiring scorecards, STAR behavioral interviews, and bias-free 
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (16): `skill-arbeitsrecht-hr-governance`, `skill-aufhebungsvertrag-abfindung`, `anthropics-docx`, `email`, `decision-logger`, `productivity`, `devops`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+Autorisierte Kern-Skills (5): `skill-arbeitsrecht-hr-governance`, `skill-aufhebungsvertrag-abfindung`, `anthropics-docx`, `decision-logger`, `note-taking`
 
 ### Modul `skill-arbeitsrecht-hr-governance`
 # 👥 Arbeitsrecht & HR-Governance

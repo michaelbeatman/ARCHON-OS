@@ -264,38 +264,76 @@ async def api_trigger_watchdog_run(request: Request):
     return await asyncio.to_thread(run_watchdog_scan, True)
 
 
+def _test_alarms_file() -> str:
+    """Getrennter Speicher für manuell simulierte Alarme (nie Produktivdaten)."""
+    from watchdog_daemon import ALARMS_FILE
+
+    return str(ALARMS_FILE) + ".test.json"
+
+
+def _load_test_alarms() -> list:
+    path = _test_alarms_file()
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, list) else []
+    except (OSError, ValueError):
+        return []
+
+
 @router.get("/alarms")
 def get_watchdog_alarms_endpoint():
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
 
     runner = getattr(app_main, "watchdog_runner", None)
-    if runner:
-        return {"alarms": runner.load_alarms()}
-    return {"alarms": []}
+    alarms = runner.load_alarms() if runner else []
+    return {"alarms": alarms, "simulated_alarms": _load_test_alarms()}
 
 
 @router.post("/test-alarm")
 def trigger_test_watchdog_alarm_endpoint(request: Request):
     _require_admin(request)
-    from archon.core.provider_registry import get_provider
-    app_main = get_provider("app_main")
+    # D01/HIGH: der UI-Trigger "Test-Alarm" schreibt ausschließlich einen
+    # deutlich gekennzeichneten simulierten Datensatz in einen getrennten
+    # Speicher. Erfinderische Betriebsmesswerte und echte Abbruch-Quittungen
+    # gehören nicht in den Alarm-Store des Watchdog-Daemons.
+    simulated = {
+        "id": f"sim_{int(datetime.now().timestamp() * 1000)}",
+        "timestamp": datetime.now().isoformat(),
+        "agent": "telegram_bot",
+        "profile_handle": "telegram_bot",
+        "reason": "[SIMULATION] Manueller Test-Alarm — kein realer Vorfall, kein Abbruch ausgeführt.",
+        "details": {
+            "source": "manual_test",
+            "note": "Simulierter Testeintrag ohne echte Messwerte oder Log-Auszüge.",
+        },
+        "simulated": True,
+        "is_test": True,
+        "source": "manual_test",
+        "status": "simulated",
+    }
+    path = _test_alarms_file()
+    records = _load_test_alarms()
+    records.insert(0, simulated)
+    records = records[:50]
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    import tempfile
 
-    runner = getattr(app_main, "watchdog_runner", None)
-    if runner:
-        runner.save_alarm(
-            "telegram_bot",
-            "Token Usage Limit Exceeded (14.200 > 10.000 tok/min) - Der Watchdog hat den Thread per SIGTERM isoliert, um weitere API-Kosten und Systemblockaden zu unterbinden.",
-            {
-                "container": "hermes",
-                "task": "tk_test_sandbox",
-                "measured_rate": "12.500 tok/min",
-                "status": "Gestoppt (0 Tok/s)",
-                "log_excerpt": "> 2026-08-27 19:41:17.185563315 | Messaging platforms + cron scheduler |\n> 2026-08-27 19:41:17.185564107 | Press Ctrl+C to stop |\n> 2026-08-27 19:41:17.185565209 |\n> 2026-08-27 19:41:17.185565590",
-            },
-        )
-        return {"status": "ok", "alarms": runner.load_alarms()}
-    return JSONResponse(status_code=503, content={"status": "error", "message": "Watchdog not running"})
+    fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(path)), suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(records, fh, indent=2, ensure_ascii=False)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp_path, path)
+    except BaseException:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        raise
+    return {"status": "ok", "simulated": True, "alarm": simulated, "alarms": _load_test_alarms()}
 
 
 @router.post("/acknowledge")

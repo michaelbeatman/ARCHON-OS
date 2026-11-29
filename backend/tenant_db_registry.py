@@ -8,10 +8,11 @@ inkl. DSGVO Art. 17 Loeschroutine ueber alle registrierten Tabellen.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("archon_os.tenant_db_registry")
 
@@ -110,11 +111,34 @@ def gdpr_erase_subject_data(
     ]
     scan_dbs = list(dict.fromkeys(v2_dbs + core_dbs))
     resolver_errors: List[str] = []
+    # D03/HIGH: ALLE Connections bleiben bis zum gemeinsamen Commit offen.
+    # Ein Fehler in einer spaeteren DB rollt damit auch alle frueheren
+    # (noch nicht committeten) Aenderungen zurueck — keine Teilloeschung.
+    opened: List[Tuple[str, Any]] = []
 
+    def _rollback_all() -> None:
+        for db_name, connection in reversed(opened):
+            try:
+                connection.rollback()
+            except Exception as exc:
+                logger.warning("[TenantDB] Rollback %s fehlgeschlagen: %s", db_name, exc)
+
+    def _abort() -> None:
+        _rollback_all()
+        for _, connection in opened:
+            try:
+                connection.close()
+            except Exception as exc:
+                logger.debug("[TenantDB] Close nach Abbruch: %s", exc)
+        opened.clear()
+
+    # D03/HIGH: der explizite base_dir (Tests/Isolation) hat Vorrang vor der
+    # globalen Datenwurzel — sonst laeuft Art.17 gegen die falschen Dateien.
+    effective_base = base_dir or APP_DATA_DIR
     for db_name in scan_dbs:
         try:
             if db_name in v2_dbs:
-                db_path = resolve_tenant_db_path(db_name, tenant_id, base_dir=APP_DATA_DIR)
+                db_path = resolve_tenant_db_path(db_name, tenant_id, base_dir=effective_base)
             else:
                 # Kern-/konsolidierte DBs: autoritativer Resolver (mit
                 # Legacy-Migrationslogik). Kein Fallback auf eine falsche Datei.
@@ -124,7 +148,7 @@ def gdpr_erase_subject_data(
                     # tenant_context registriert — frueher endete Art.17 hier
                     # in einem Resolverfehler und die Quittung wurde verweigert.
                     # Physisches Ziel ist die tenant-eigene memory.db.
-                    db_path = resolve_tenant_db_path("memory.db", tenant_id, base_dir=APP_DATA_DIR)
+                    db_path = resolve_tenant_db_path("memory.db", tenant_id, base_dir=effective_base)
                 else:
                     resolved_name = db_name
                     try:
@@ -155,7 +179,17 @@ def gdpr_erase_subject_data(
             continue
         # D03/HIGH: zentrale Verbindung — setzt busy_timeout=5000 (SSOT) und
         # PRAGMA foreign_keys=ON (kein stiller Bruch von ON DELETE CASCADE).
-        conn = get_db_connection(db_path)
+        try:
+            conn = get_db_connection(db_path)
+        except Exception as exc:
+            _abort()
+            raise RuntimeError(
+                f"DSGVO Art.17: DB {db_name} nicht erreichbar: {exc}"
+            ) from exc
+        opened.append((db_name, conn))
+        # Schreibsperre erst bei der ersten echten Mutation: DBs ohne Treffer
+        # duerfen den Lauf nicht durch eine fremde Writer-Sperre blockieren.
+        write_locked = False
         try:
             tables = [
                 r[0]
@@ -193,25 +227,57 @@ def gdpr_erase_subject_data(
                 for _c in safe_cols:
                     params.extend([like_val, anonymized])
                 params.extend([like_val] * len(safe_cols))
+                if not write_locked:
+                    try:
+                        conn.execute("BEGIN IMMEDIATE")
+                    except Exception as exc:
+                        raise RuntimeError(
+                            f"DSGVO Art.17: {db_name} nicht schreibbar: {exc}"
+                        ) from exc
+                    write_locked = True
                 cur = conn.execute(
                     f'UPDATE "{safe_tbl}" SET {set_clause} WHERE {where_clause}',
                     params,
                 )
                 total_del += cur.rowcount
-            conn.commit()
+            # D03/HIGH: KEIN commit an dieser Stelle. Erst nachdem alle
+            # Ziele erfolgreich vorbereitet wurden, committed der Koordinator.
             if total_del > 0:
                 deleted_summary[db_name] = total_del
+        except Exception as exc:
+            _abort()
+            raise RuntimeError(
+                f"DSGVO Art.17: Loeschung in {db_name} fehlgeschlagen: {exc}"
+            ) from exc
         finally:
-            conn.close()
+            # Connections bleiben bis zum gemeinsamen Commit geoffnet.
+            pass
 
     if resolver_errors:
+        _abort()
         raise RuntimeError(
             "DSGVO Art.17 unvollständig — Resolverfehler: " + "; ".join(resolver_errors)
         )
 
+    try:
+        for db_name, conn in opened:
+            try:
+                conn.commit()
+            except Exception as exc:
+                _abort()
+                raise RuntimeError(
+                    f"DSGVO Art.17: Commit von {db_name} fehlgeschlagen: {exc}"
+                ) from exc
+    finally:
+        for _, conn in opened:
+            try:
+                conn.close()
+            except Exception as exc:
+                logger.debug("[TenantDB] Close fehlgeschlagen: %s", exc)
+
     return {
         "tenant_id": sanitize_tenant_id(tenant_id),
-        "subject": needle,
+        "subject_hash": hashlib.sha256(needle.encode("utf-8")).hexdigest(),
         "deleted_by_db": deleted_summary,
         "total_deleted_rows": sum(deleted_summary.values()),
     }

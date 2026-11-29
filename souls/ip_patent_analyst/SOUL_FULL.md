@@ -19,7 +19,7 @@ Conducts Freedom-to-Operate (FTO) analyses, trademark clearance (USPTO/EUIPO/WIP
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (18): `skill-marken-patentrecherche`, `skill-ip-lizenzierung-schutzrechte`, `skill-bgb-hgb-vertragspruefung`, `patent`, `research`, `agent-browser-core`, `anthropics-pdf`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `apple`, `software-development`
+Autorisierte Kern-Skills (7): `skill-marken-patentrecherche`, `skill-ip-lizenzierung-schutzrechte`, `skill-bgb-hgb-vertragspruefung`, `patent`, `agent-browser-core`, `anthropics-pdf`, `note-taking`
 
 ### Modul `skill-marken-patentrecherche`
 # 💡 Marken- & Patentrecherche (DPMA / EUIPO)

@@ -347,6 +347,40 @@ def _register_decision(
 
 
 
+def _inherit_parent_taint(parent_session_id: str, child_session_id: str, taint_status: str) -> Optional[str]:
+    """M6/D02: Taint der Parent-Session in die Kind-Session übernehmen.
+
+    Der signierte Feldwert allein wirkt nicht: der zentrale Tool-Gate fragt
+    ``session_taint_guard`` nach der *Kind*-Session. Ein Markierungsfehler
+    (fail-closed) wird als Grundzeugnis zurückgegeben, damit der Dispatcher
+    den Task blockieren kann.
+    """
+    if str(taint_status or "").strip().lower() != "tainted":
+        return None
+    from backend.session_taint_guard import mark_session_tainted
+
+    reason = (
+        f"Delegations-Taint von Session {str(parent_session_id or '')[:120]} "
+        "(signierter Kontext der Parent-Kante)"
+    )
+    mark_session_tainted(
+        str(child_session_id), source="delegation", reason=reason
+    )
+    return reason
+
+
+def _project_report_counts(rows: Any) -> Dict[str, int]:
+    """M6/D02: echte Erfolgs-/Fehlzählung für den Projektabschlussbericht."""
+    success = failed = 0
+    for row in rows or []:
+        status = str(row[4] if isinstance(row, (tuple, list)) and len(row) > 4 else "").strip().lower()
+        if status in ("done", "review"):
+            success += 1
+        else:
+            failed += 1
+    return {"success_count": success, "failure_count": failed, "total": success + failed}
+
+
 def _project_approval_evidence(parent_project_id: str) -> Dict[str, str]:
     """H-15-6/F023: echten Freigabe-Nachweis aus der SSOT lesen.
 
@@ -421,8 +455,11 @@ async def _trigger_autonomous_orchestrator_followup(delegator_id, session_id, ta
             if not _fan_pid:
                 return
 
+            # M6/D02: failed/blocked/cancelled sind KEINE offenen Aufgaben, aber
+            # auch keine erfolgreich abgeschlossenen. Sie landen in `rows` und
+            # werden unten als Fehlschläge sichtbar gemacht.
             pending = kc.execute(
-                "SELECT COUNT(*) FROM tasks WHERE project_id = ? AND status NOT IN ('done', 'review', 'failed', 'blocked')",
+                "SELECT COUNT(*) FROM tasks WHERE project_id = ? AND status NOT IN ('done', 'review')",
                 (_fan_pid,)
             ).fetchone()[0]
 
@@ -440,15 +477,28 @@ async def _trigger_autonomous_orchestrator_followup(delegator_id, session_id, ta
         if not rows:
             return
 
+        # M6/D02: echte Zählung vor jeder Erfolgsbehauptung.
+        _counts = _project_report_counts(rows)
+        _success_count = int(_counts["success_count"])
+        _failure_count = int(_counts["failure_count"])
+        _all_ok = _failure_count == 0
+
         # H-15-6/F023: Freigabe NIE erfinden — nur mit echtem approval_id.
         _approval = _project_approval_evidence(_fan_pid)
-        _is_approved = bool(_approval["approval_id"])
+        _is_approved = bool(_approval["approval_id"]) and _all_ok
         if _is_approved:
             _approval_line = (
                 f"Freigegeben durch <strong>{_html.escape(_approval['approver'] or 'verifizierter Approver')}</strong> "
                 f"(approval_id: <code>{_html.escape(_approval['approval_id'])}</code>)"
             )
             _status_badge = "● Projekt freigegeben"
+        elif not _all_ok:
+            _approval_line = (
+                "<strong>UNVOLLSTÄNDIG — nicht abschließbar</strong> "
+                f"({_failure_count} von {len(rows)} Arbeitspaketen failed/blocked/cancelled; "
+                f"approval_id: <code>{_html.escape(_approval['approval_id'] or 'keine')}</code>)"
+            )
+            _status_badge = f"⛔ {_failure_count} fehlgeschlagene Arbeitspakete"
         else:
             _approval_line = "<strong>ENTWURF — nicht freigegeben</strong> (kein approval_id im Task-Kontext)"
             _status_badge = "◐ ENTWURF — keine Freigabe"
@@ -530,7 +580,7 @@ async def _trigger_autonomous_orchestrator_followup(delegator_id, session_id, ta
     
     <div class="summary">
       <strong>Management Summary:</strong><br>
-      Alle {len(rows)} Arbeitspakete des Projekts wurden von den spezialisierten Fachagenten erfolgreich ausgearbeitet, verifiziert und zusammengeführt. Das Vorhaben steht für die weitere Umsetzung bereit.
+      {'Alle ' + str(_success_count) + ' erfolgreich abgeschlossenen Arbeitspakete des Projekts wurden verifiziert und zusammengeführt. Das Vorhaben steht für die weitere Umsetzung bereit.' if _all_ok else ('Nur ' + str(_success_count) + ' von ' + str(len(rows)) + ' Arbeitspaketen wurden erfolgreich abgeschlossen; ' + str(_failure_count) + ' sind failed/blocked/cancelled. Das Vorhaben ist NICHT abschlussreif — HITL-Prüfung erforderlich.')}
     </div>
 
     <h2>Abgeschlossene Teilaufgaben & Ergebnisse</h2>
@@ -551,17 +601,25 @@ async def _trigger_autonomous_orchestrator_followup(delegator_id, session_id, ta
             _lead = (
                 f"🎉 **Projekt '{_fan_pid}' ist vollständig abgeschlossen!**"
                 if _is_approved else
-                f"◐ **Projekt '{_fan_pid}': ENTWURF — keine Freigabe vorhanden.**\n\n"
-                "Finalisierung blockiert: es existiert kein verifizierter `approval_id`-Nachweis. "
-                "Bitte Freigabe über das HITL-Gate einholen."
+                (f"⛔ **Projekt '{_fan_pid}': {_failure_count} Arbeitspakete fehlgeschlossen/blockiert/cancelled.**\n\n"
+                 "Kein erfolgreicher Projektabschluss — HITL-Prüfung erforderlich."
+                 if not _all_ok else
+                 f"◐ **Projekt '{_fan_pid}': ENTWURF — keine Freigabe vorhanden.**\n\n"
+                 "Finalisierung blockiert: es existiert kein verifizierter `approval_id`-Nachweis. "
+                 "Bitte Freigabe über das HITL-Gate einholen.")
             )
             summary_msg = (
                 f"{_lead}\n\n"
-                f"Alle {len(rows)} Teilaufgaben wurden von den Fachagenten erfolgreich abgearbeitet und von mir zusammengeführt.\n\n"
-                f"📄 **{'Finaler Abschlussbericht' if _is_approved else 'Entwurfsbericht'}:**\n"
-                f"- Gespeichert in: `01_PROJEKTE/{os.path.basename(proj_folder) if proj_folder else _fan_pid}/{_final_dir}/`\n"
-                f"- Direkter Link im Showroom & Operations-Dashboard verfügbar.\n\n"
-                f"Die Fachagenten wurden nach erfolgreichem Projektabschluss wieder in den Standby versetzt."
+                + (
+                    f"Alle {_success_count} Teilaufgaben wurden von den Fachagenten erfolgreich abgearbeitet und von mir zusammengeführt.\n\n"
+                    if _all_ok else
+                    f"Nur {_success_count} von {len(rows)} Teilaufgaben waren erfolgreich; {_failure_count} sind fehlgeschlagen/blockiert/cancelled.\n\n"
+                )
+                + f"📄 **{'Finaler Abschlussbericht' if _is_approved else 'Entwurfsbericht'}:**\n"
+                + f"- Gespeichert in: `01_PROJEKTE/{os.path.basename(proj_folder) if proj_folder else _fan_pid}/{_final_dir}/`\n"
+                + f"- Direkter Link im Showroom & Operations-Dashboard verfügbar.\n\n"
+                + ("Die Fachagenten wurden nach erfolgreichem Projektabschluss wieder in den Standby versetzt."
+                   if _all_ok else "HITL-Prüfung der fehlgeschlagenen Pakete erforderlich.")
             )
             _save_message_to_db(session_id, "assistant", summary_msg)
             broadcast_event("chat_message_received", {
@@ -570,7 +628,10 @@ async def _trigger_autonomous_orchestrator_followup(delegator_id, session_id, ta
                 "content": summary_msg,
                 "project_completed": _fan_pid
             })
-            logger.info(f"[AutoOrchestrator] Projekt {_fan_pid} erfolgreich autonom abgeschlossen!")
+            logger.info(
+                "[AutoOrchestrator] Projekt %s %s", _fan_pid,
+                "erfolgreich autonom abgeschlossen" if _all_ok else "mit Fehlschlägen nicht abgeschlossen",
+            )
 
     try:
         await asyncio.to_thread(_fan_in_context_sync)
@@ -916,7 +977,15 @@ async def _watch_delegated_task(
                 or _trajectory_for_task(str(task_id))
                 or normalize_trajectory_id(None, origin_sess_id or task_id)
             )
-            _finalize_trajectory(_w_tid, task_id, status)
+            if str(status).strip().lower() == "cancelled":
+                # M6/D02: Abbruch ist terminal, KEIN Fehlschlag. Die tabu-Komponente
+                # delegation_trajectory.py bildet cancelled noch auf failed ab;
+                # der produktive Abschluss geht daher direkt an die SSOT.
+                from backend.trajectory_budget import close_trajectory
+
+                close_trajectory(_w_tid, "cancelled")
+            else:
+                _finalize_trajectory(_w_tid, task_id, status)
             # D13/HIGH (A5-Nachlauf): derselbe Namensraum wie der Detektor in
             # core_dispatcher._guard_silent_failures() (flightlog_run_id).
             # Vorher `run_id=str(task_id)` — ein dritter, unlesbarer Raum.
@@ -958,11 +1027,10 @@ async def _watch_delegated_task(
                             str(proj_folder or ""),
                         ) if p
                     ]
-                    # D11/MED: Korrelation aus dem echten Trace-Kontext. Der
-                    # Legacy-Fallback bleibt `correlation_id=f"task:{task_id}"`,
-                    # greift aber nur ohne verfuegbaren Trace. Die reply_to-Kette
-                    # kommt aus SQLite statt aus einem RAM-Dict.
-                    correlation_id = f"task:{task_id}"  # noqa: F841
+                    # M6/D11: keine erfundenen Korrelationsfelder. Ohne aktiven
+                    # Trace bleibt correlation_id leer; task_id ist eigenes Feld.
+                    # Die reply_to-Kette kommt aus SQLite statt aus einem RAM-Dict.
+                    # M6/B5: der Ruecklauf ist ein echtes Ergebnis (signiert).
                     envelope = handoff_desk.create_handoff(
                         task_id=str(task_id),
                         from_agent=str(prof_id or "unknown"),
@@ -978,12 +1046,13 @@ async def _watch_delegated_task(
                             acceptance_criteria, prof_id, task_id
                         ),
                         message_id=f"msg-{secrets.token_hex(6)}",
-                        correlation_id=(f"trace:{_handoff_trace}" if _handoff_trace else f"task:{task_id}"),
+                        correlation_id=(f"trace:{_handoff_trace}" if _handoff_trace else ""),
                         reply_to=str(reply_to or handoff_desk.latest_handoff_id_for_task(parent_pid)),
                         confidence=_confidence,
                         attachments=_attachments,
                         trace_id=_handoff_trace,
                         session_id=str(origin_sess_id or s_id or ""),
+                        phase="result",
                     )
                     handoff_id = str(envelope.get("handoff_id") or "")
                     # D11: HMAC wird nicht nur erzeugt, sondern im automatischen
@@ -1103,12 +1172,23 @@ async def _watch_delegated_task(
                             "[Delegation] cancelled-Event für %s nicht geschrieben: %s",
                             task_id, _cancelled_ev_exc,
                         )
+                # M6/D11: jede Kürzung trägt den festen Marker samt
+                # Vollversion-Ort; der Handoff liegt in SQLite (SSOT).
+                _handoff_ref = ""
+                try:
+                    from backend.handoff_desk import handoff_desk as _desk
+                    _handoff_ref = _desk.latest_handoff_id_for_task(task_id, to_agent=prof_id)
+                except Exception:
+                    _handoff_ref = ""
                 await asyncio.to_thread(
                     mc_update_task_sqlite,
                     task_id,
                     {
                         "status": mc_status,
-                        "result_summary": (result or "")[:800],
+                        "result_summary": mark_truncated(
+                            result or "", 800,
+                            artifact=f"handoff:{_handoff_ref}" if _handoff_ref else f"handoff:task:{task_id}",
+                        ),
                         "completed_at": time.time(),
                     },
                 )
@@ -1197,6 +1277,15 @@ def _execute_delegation(delegator_id, payload, provider, all_keys, origin_sessio
     t_prof = next((p for p in profiles if p["id"] == ziel), None)
     if not t_prof:
         return f"❌ DELEGATION ABGELEHNT — Ziel-Agent '{ziel}' existiert nicht im Agenten-Kader."
+    # M6/D02: deprecated Profile (z. B. aggregation_lisa / lisa) sind trotz
+    # Alias-Auflösung und leerer Tools hart gesperrt — vor jedem Hop, Task oder
+    # Warrant. Kein Eval-Gate oder Tool-Fallback darf diesen Zustand umgehen.
+    if str(t_prof.get("status") or "active").strip().lower() != "active":
+        return _block_receipt(
+            _tid, ziel, list(_chain), "DEPRECATED_TARGET",
+            f"Zielprofil '{ziel}' hat status='{t_prof.get('status')}' "
+            "(inaktiv, kein LLM-Dispatch erlaubt).",
+        )
     d_prof = next((p for p in profiles if p["id"] == delegator_id), None)
     t_name = (t_prof.get("person_name") or t_prof.get("name") or ziel)
     d_name = (d_prof.get("person_name") or d_prof.get("name") or delegator_id) if d_prof else delegator_id
@@ -1344,6 +1433,17 @@ def _execute_delegation(delegator_id, payload, provider, all_keys, origin_sessio
     )
     with _get_state_db() as conn:
         _ensure_session_exists(conn, tgt_sess, ziel, t_model, auftrag[:50])
+    # M6/D02: der Taint der Parent-Session muss im Kind wirksam sein, nicht nur
+    # als signierter Text im Prompt. Ohne Markierung liesse der Tool-Gate der
+    # Kind-Session kritische Egress-Tools zu.
+    try:
+        _parent_taint = _server_taint_status(str(origin_session_id or ""))
+        _inherit_parent_taint(str(origin_session_id or ""), tgt_sess, _parent_taint)
+    except Exception as _taint_exc:
+        logger.error("[Delegation] Kind-Taint nicht markierbar — fail-closed: %s", _taint_exc)
+        return _block_receipt(
+            _tid, ziel, list(_persisted_chain), "CHILD_TAINT_UNAVAILABLE", str(_taint_exc)
+        )
     # H-15-1/F023: der Isolations-Header ist eine SYSTEM-Vorgabe, keine
     # praependierte User-Nachricht — sonst kann der Subagent sie als Inhalt
     # der Aufgabe interpretieren und die Negativ-Grenze verwaessern.
@@ -1443,8 +1543,11 @@ def _execute_delegation(delegator_id, payload, provider, all_keys, origin_sessio
                 session_id=tgt_sess,
                 correlation_id=(
                     f"trace:{_handoff_payload.get('trace_id')}"
-                    if _handoff_payload.get("trace_id") else f"task:{new_task_id}"
+                    if _handoff_payload.get("trace_id") else ""
                 ),
+                # M6/B5: vor dem Dispatch ist dieses Envelope zwingend ein
+                # Auftrag; accept_handoff() lehnt phase=dispatched immer ab.
+                phase="dispatched",
             )
             _envelope_id = str(_envelope.get("handoff_id") or "")
             if not _envelope_id or not handoff_desk.verify_payload_hash(_envelope_id):

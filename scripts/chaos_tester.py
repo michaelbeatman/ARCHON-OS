@@ -30,7 +30,39 @@ LIVEZ_POLL_INTERVAL_S = max(0.05, float(os.getenv("CHAOS_LIVEZ_POLL_INTERVAL_S",
 LIVEZ_WAIT_TIMEOUT_S = max(RESTART_SLA_S, float(os.getenv("CHAOS_LIVEZ_WAIT_TIMEOUT_S", str(RESTART_SLA_S))))
 # Kurzes SIGTERM-Fenster fuer stop+start — sonst kostet der Docker-Default
 # (~10 s) allein fast das gesamte SLA-Budget. Der Proxy erlaubt `?t=<n>`.
-RESTART_STOP_GRACE_S = max(1, int(os.getenv("CHAOS_RESTART_STOP_GRACE_S", "2")))
+RESTART_STOP_GRACE_S = max(20, int(os.getenv("CHAOS_RESTART_STOP_GRACE_S", "20")))
+# M8b/D10: bevor die SLA startet, muss der Ausfall des BETROFFENEN Dienstes
+# nachgewiesen sein. Sonst misst die Suite die /livez eines anderen Containers
+# und meldet gruen, obwohl das Ziel nie ausgefallen ist.
+OUTAGE_OBSERVATION_TIMEOUT_S = max(
+    0.0, float(os.getenv("CHAOS_OUTAGE_OBSERVATION_TIMEOUT_S", "2"))
+)
+# Nur fuer real existierende, verwaltete Ziele kann der Ausfall ueber deren
+# eigenen Health-Endpoint bewiesen werden. Synthetische Injektionsziele
+# (z. B. "test-proxy" mit probe=lambda) bleiben als Legacy-Contract nutzbar.
+_CHAOS_MANAGED_TARGETS = frozenset({
+    "archon-os", "hermes-dashboard-proxy", "hermes", "n8n",
+})
+
+
+def livez_url_for_container(container_name: str) -> str:
+    """Health-URL aus dem Container-Namen ableiten (nie archon-os-Default)."""
+    name = str(container_name or "").strip().lower()
+    if name in ("archon-os", "archon_os"):
+        return LIVEZ_URL
+    overrides = {
+        "hermes-dashboard-proxy": "CHAOS_HERMES_LIVEZ_URL",
+        "hermes": "CHAOS_HERMES_LIVEZ_URL",
+        "n8n": "CHAOS_N8N_LIVEZ_URL",
+    }
+    env_key = overrides.get(name)
+    if env_key and os.getenv(env_key):
+        return os.getenv(env_key, "").strip()
+    if name == "hermes-dashboard-proxy" or name == "hermes":
+        return "http://hermes:9119/livez"
+    if name == "n8n":
+        return "http://n8n:5678/healthz"
+    return f"http://{name}:8501/livez"
 
 # D10-M1: der Watchdog schreibt keine Logdatei, sondern die atomare
 # Liveness-Datei (watchdog_daemon.py:76-110,459-511). Evidenz ist ausschliesslich
@@ -348,6 +380,9 @@ class ArchonChaosTester:
         container_name: str = "hermes-dashboard-proxy",
         clock: Optional[Callable[[], float]] = None,
         probe: Optional[Callable[[], bool]] = None,
+        probe_url: Optional[str] = None,
+        outage_wait_s: Optional[float] = None,
+        require_outage_proof: Optional[bool] = None,
     ) -> Dict[str, Any]:
         """Misst die echte Restart-Recovery-SLA vom Ausfall bis `/livez` 200.
 
@@ -378,15 +413,51 @@ class ArchonChaosTester:
             }
 
         now = clock or time.time
-        check = probe or (lambda: livez_ok(LIVEZ_URL))
+        target_url = str(probe_url or livez_url_for_container(container_name))
+        check = probe or (lambda: livez_ok(target_url))
+        outage_wait = (
+            OUTAGE_OBSERVATION_TIMEOUT_S
+            if outage_wait_s is None else max(0.0, float(outage_wait_s))
+        )
+        managed_target = str(container_name or "").strip().lower() in _CHAOS_MANAGED_TARGETS
+        proof_required = managed_target if require_outage_proof is None else bool(require_outage_proof)
         try:
             from utils.docker_client import DockerAdminClient
             client = DockerAdminClient()
 
-            # t_fail ist der Ausfall — nicht der Beginn der Docker-Antwortzeit.
-            t_fail = now()
+            # M8b/D10: t_fail ist der BESTAETIGTE Ausfall des betroffenen
+            # Dienstes — nicht der Beginn eines Docker-API-Calls und nicht
+            # die /livez eines anderen Containers.
+            t_trigger = now()
             trigger_restart(client, container_name)
-
+            outage_seen = False
+            if proof_required:
+                deadline = t_trigger + outage_wait
+                while True:
+                    if not check():
+                        outage_seen = True
+                        break
+                    if now() >= deadline:
+                        break
+                    time.sleep(min(LIVEZ_POLL_INTERVAL_S, max(0.01, deadline - now())))
+                if not outage_seen:
+                    return {
+                        "status": "failed",
+                        "container": container_name,
+                        "reason": "target_outage_not_observed",
+                        "detail": (
+                            f"Ziel {target_url} blieb waehrend des Restarts erreichbar; "
+                            "die SLA wuerde einen fremden Dienst messen."
+                        ),
+                        "restart_sla_s": RESTART_SLA_S,
+                        "livez_url": target_url,
+                        "measured_from": "confirmed_target_outage_to_target_livez_200",
+                    }
+                t_fail = now()
+            else:
+                # Injektionspfad: der übergebene probe ist die autoritative
+                # Uhr; kein zusaetzlicher clock()-Aufruf (stabiler Contract).
+                t_fail = t_trigger
             info = json.loads(client.container_json(container_name).decode("utf-8"))
             current_status = str((info.get("State") or {}).get("Status") or "")
 
@@ -403,8 +474,12 @@ class ArchonChaosTester:
                 "restart_sla_s": RESTART_SLA_S,
                 "sla_violation": bool(sla_violation),
                 "current_status": current_status,
-                "livez_url": LIVEZ_URL,
-                "measured_from": "simulated_failure_to_livez_200",
+                "livez_url": target_url,
+                "measured_from": (
+                    "confirmed_target_outage_to_target_livez_200" if proof_required
+                    else "simulated_failure_to_livez_200"
+                ),
+                "target_outage_observed": outage_seen if proof_required else None,
             }
             if t_recovered is None:
                 result["reason"] = (

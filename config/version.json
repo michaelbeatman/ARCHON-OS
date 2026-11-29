@@ -1,10 +1,11 @@
 {
-  "version": "v0.6.2.5",
-  "codename": "Audit Remediation 2026-11-28: 151 Befunde, 8 BLOCKER fail-closed",
-  "released_at": "2026-11-28 15:53",
-  "previous_version": "v0.6.0.2",
-  "commit": "0a46d1b6eae1c5c05f87c8ae68644a0b79ffd308",
+  "version": "v0.6.3",
+  "codename": "Full Audit Remediation 2026-11-29: 142 Befunde, 11 BLOCKER fail-closed",
+  "released_at": "2026-11-29",
+  "previous_version": "v0.6.2.5",
+  "commit": "tag: v0.6.3",
   "features": [
+    "v0.6.3 Full Audit Remediation (M1–M11): 142/142 Befunde (11 BLOCKER, 67 HIGH, 64 MED) behoben, Full Suite 3735 passed / 16 skipped / 4 xfailed / 0 failed, Reifegrad 7,7/10, Doku-/Image-Pins synchronisiert",
     "v0.6.0.1 Audit Remediation (W0–W7): 121/121 gewichtete Audit-Funde behoben (0 offen), alle 21 vorbestehenden Baseline-Testfehler & Windows-Teardown-Flake bereinigt — 2961 passed / 16 skipped / 0 failed, Ruff/MyPy/lint-imports/tsc Exit 0",
     "v0.6.0 Security & Hardening: workspace path-jail with case/symlink/sensitive-file checks, PocketBase filter escaping, atomic cost-guard persistence, and fail-closed HMAC audit startup gate",
     "Runtime & Type Safety: async background-loop timeout/cancel-drain escalation, MyPy clean across 439 files (0 errors), 13/13 machine gates & 2538+ tests",

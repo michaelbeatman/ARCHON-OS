@@ -21,7 +21,7 @@ Structures tax-efficient real estate SPVs, REIT/propco-opco separations, depreci
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (23): `skill-vvgmbh-immobiliensteuer`, `skill-holding-steuerstrukturierung`, `skill-din276-costing`, `skill-steuergestaltung-unternehmensnachfolge`, `skill-bgb-hgb-vertragspruefung`, `financial-health`, `anthropics-xlsx`, `anthropics-pdf`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`, `github`, `mlops`, `smart-home`
+Autorisierte Kern-Skills (10): `skill-vvgmbh-immobiliensteuer`, `skill-holding-steuerstrukturierung`, `skill-din276-costing`, `skill-steuergestaltung-unternehmensnachfolge`, `skill-bgb-hgb-vertragspruefung`, `financial-health`, `anthropics-xlsx`, `anthropics-pdf`, `note-taking`, `github`
 
 ### Modul `skill-vvgmbh-immobiliensteuer`
 # 🏠 Immobiliensteuer & Vermögensverwaltende GmbH

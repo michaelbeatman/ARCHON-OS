@@ -174,7 +174,13 @@ class WatchdogDaemon:
         return []
 
     def save_alarm(self, profile_handle: str, reason: str, details: dict,
-                   aborted_successfully: bool = True):
+                   aborted_successfully: bool = True, simulated: bool = False):
+        """Alarm persistieren — simulierte Alarme bleiben explizit markiert.
+
+        M8a: ein Test-/Simulationsalarm darf im selben Store liegen, muss aber
+        ``simulated:true`` und ``is_test:true`` tragen, damit UI/Konsumenten
+        ihn nie als echten Incidents zählen.
+        """
         alarms = self.load_alarms()
         new_alarm = {
             "id": f"alarm_{int(time.time())}_{profile_handle}",
@@ -183,9 +189,14 @@ class WatchdogDaemon:
             "profile_handle": profile_handle,
             "reason": reason,
             "details": details,
+            "simulated": bool(simulated),
+            "is_test": bool(simulated),
+            "source": "manual_test" if simulated else "watchdog",
             # A: Nie "aborted" melden, wenn kein Abort-Endpunkt den Abbruch
             # bestaetigt hat — sonst luegt der Kill-Switch im Alarm-File.
-            "status": "triggered_and_aborted" if aborted_successfully else "abort_failed"
+            "status": "simulated" if simulated else (
+                "triggered_and_aborted" if aborted_successfully else "abort_failed"
+            )
         }
         alarms.insert(0, new_alarm)
         alarms = alarms[:50]  # Keep last 50 alarms

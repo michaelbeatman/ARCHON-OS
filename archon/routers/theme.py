@@ -330,7 +330,15 @@ def api_bake_theme_into_main_design(payload: PassthroughBody = Body(None)):
                 os.unlink(tmp_path)
             raise
     except Exception as e:
-        print(f"[ThemeBake] Fehler beim Schreiben in custom_studio.css: {e}")
+        # D01/HIGH: kein Erfolg ohne Schreibvorgang. Die Live-Overrides
+        # dürfen erst nach erfolgreichem os.replace gelöscht werden.
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "code": "theme_bake_write_failed",
+                "message": f"CSS konnte nicht geschrieben werden: {e}",
+            },
+        )
 
     reset_data = {
         "rules": {},

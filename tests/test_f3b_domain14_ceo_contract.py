@@ -335,6 +335,10 @@ def test_folgefehler_erzeugt_keine_erfolgsquittung(admin_rbac_bypass, selbst_api
         return "Folgeaktion nicht ausgeführt: Synthese p1 — Finalisierung fehlgeschlagen"
 
     monkeypatch.setattr(main, "_decision_followup", kaputt)
+    # M5/D14: Freigabeautorität kommt aus der Organigramm-SSOT, nicht aus RBAC-admin.
+    monkeypatch.setattr("archon.routers._rbac.require_session_actor", lambda request: CEO)
+    monkeypatch.setattr(dec, "_decision_hitl_proof",
+                        lambda request, body, typ, ref: ("proof-synth", "usr_test_admin"))
     client = TestClient(main.app)
     resp = client.post("/api/decisions/decide", json={
         "task_id": "t-fehler", "decision": "approve", "von": CEO})
@@ -358,6 +362,10 @@ def test_auditfehler_sperrt_quittung(admin_rbac_bypass, selbst_api, monkeypatch,
         raise RuntimeError("audit_write_failed")
 
     monkeypatch.setattr("backend.audit_log._require_audit_event", kaputt, raising=False)
+    # M5/D14: autorisierter CEO aus der SSOT + gültiger HITL-Proof.
+    monkeypatch.setattr("archon.routers._rbac.require_session_actor", lambda request: CEO)
+    monkeypatch.setattr(dec, "_decision_hitl_proof",
+                        lambda request, body, typ, ref: ("proof-audit", "usr_test_admin"))
     client = TestClient(main.app)
     resp = client.post("/api/decisions/decide", json={
         "task_id": "t-audit", "decision": "approve", "von": CEO})

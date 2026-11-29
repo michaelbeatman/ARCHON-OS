@@ -99,6 +99,30 @@ def _connect(db_path: Optional[str] = None) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+def _m6_state_migration(conn: sqlite3.Connection) -> None:
+    """Erweitert den State-CHECK um 'cancelled' — ohne Datenverlust."""
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='trajectory_budgets'"
+    ).fetchone()
+    sql = str(row[0] or "") if row else ""
+    if not sql or "'cancelled'" in sql:
+        return
+    new_sql = sql.replace("'released')", "'released','cancelled')")
+    if new_sql == sql:
+        logger.warning("[TrajectoryBudget] State-CHECK ohne 'released' — Migration uebersprungen")
+        return
+    conn.execute("ALTER TABLE trajectory_budgets RENAME TO trajectory_budgets_m6_old")
+    conn.execute(new_sql)
+    old_cols = [str(r[1]) for r in conn.execute("PRAGMA table_info(trajectory_budgets_m6_old)").fetchall()]
+    new_cols = {str(r[1]) for r in conn.execute("PRAGMA table_info(trajectory_budgets)").fetchall()}
+    shared = [c for c in old_cols if c in new_cols]
+    joined = ", ".join(shared)
+    conn.execute(
+        f"INSERT INTO trajectory_budgets ({joined}) SELECT {joined} FROM trajectory_budgets_m6_old"
+    )
+    conn.execute("DROP TABLE trajectory_budgets_m6_old")
+
+
 def init_trajectory_tables(conn: sqlite3.Connection) -> None:
     """Idempotentes SQLite-Schema — CHECK-Constraints verhindern Cap-Unterlauf."""
     conn.execute(f"""
@@ -120,9 +144,13 @@ def init_trajectory_tables(conn: sqlite3.Connection) -> None:
             CHECK (hops_used >= 0 AND hops_used <= max_hops),
             CHECK (replans_used >= 0 AND replans_used <= max_replans),
             CHECK (tokens_used >= 0 AND tokens_used <= max_tokens),
-            CHECK (state IN ('active','blocked','completed','failed','released'))
+            CHECK (state IN ('active','blocked','completed','failed','released','cancelled'))
         )
     """)
+    # M6/D02: Bestands-DBs haben den CHECK ohne 'cancelled'. SQLite kann
+    # CHECK-Constraints nicht alterieren -> Tabelle unter Lock neu anlegen und
+    # alle bekannten Spalten verlustfrei uebernehmen (kein Drop von Daten).
+    _m6_state_migration(conn)
     cols = {r[1] for r in conn.execute("PRAGMA table_info(trajectory_budgets)").fetchall()}
     if "replans_used" not in cols:
         conn.execute("ALTER TABLE trajectory_budgets ADD COLUMN replans_used INTEGER NOT NULL DEFAULT 0")
@@ -136,6 +164,9 @@ def init_trajectory_tables(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE trajectory_budgets ADD COLUMN reserved_tokens INTEGER NOT NULL DEFAULT 0")
     if "actual_tokens" not in cols:
         conn.execute("ALTER TABLE trajectory_budgets ADD COLUMN actual_tokens INTEGER NOT NULL DEFAULT 0")
+    # M6/D13: verifizierte Herkunft der Trajectory (Session-Aktor/Service-Principal).
+    if "created_by" not in cols:
+        conn.execute("ALTER TABLE trajectory_budgets ADD COLUMN created_by TEXT NOT NULL DEFAULT ''")
     # D13/MED: gezaehltes Repeat-Budget pro (trajectory_id, agent_id, reason_key).
     # Ersatz fuer die alte Präfix-Whitelist, die tool:/retry:/replan:/repair:
     # pauschal von der Zyklus-Erkennung ausgenommen hat.
@@ -439,6 +470,7 @@ def ensure_trajectory(
     max_tokens: Optional[int] = None,
     max_replans: Optional[int] = None,
     db_path: Optional[str] = None,
+    created_by: str = "",
 ) -> Dict[str, Any]:
     """Einmalige Wurzel-Reservierung. Caps werden nur verschärft, nie erweitert."""
     tid = normalize_trajectory_id(trajectory_id, root_ticket_id)
@@ -451,21 +483,23 @@ def ensure_trajectory(
         conn.execute("BEGIN IMMEDIATE")
         conn.execute(
             "INSERT OR IGNORE INTO trajectory_budgets "
-            "(trajectory_id, root_ticket_id, max_hops, hops_used, max_tokens, tokens_used, "
-            " max_replans, replans_used, visited_agents, state, last_reason, created_at, updated_at) "
-            "VALUES (?, ?, ?, 0, ?, 0, ?, 0, '[]', 'active', '', ?, ?)",
+            " (trajectory_id, root_ticket_id, max_hops, hops_used, max_tokens, tokens_used, "
+            " max_replans, replans_used, visited_agents, state, last_reason, created_at, updated_at, created_by) "
+            "VALUES (?, ?, ?, 0, ?, 0, ?, 0, '[]', 'active', '', ?, ?, ?)",
             (
                 tid, root,
                 requested_hops or MAX_DELEGATION_DEPTH,
                 max(1, int(max_tokens if max_tokens is not None else DEFAULT_MAX_TOKENS)),
                 max(0, int(max_replans if max_replans is not None else DEFAULT_MAX_REPLANS)),
-                now, now,
+                now, now, str(created_by or "")[:200],
             ),
         )
         row = conn.execute(
             "SELECT * FROM trajectory_budgets WHERE trajectory_id = ?", (tid,)
         ).fetchone()
         updates: Dict[str, Any] = {}
+        if created_by and not str(row["created_by"] or "").strip():
+            updates["created_by"] = str(created_by)[:200]
         if requested_hops:
             updates["max_hops"] = min(int(row["max_hops"]), requested_hops)
         if max_tokens is not None:
@@ -510,6 +544,7 @@ def reserve_hop(
     root_ticket_id: Optional[str] = None,
     db_path: Optional[str] = None,
     allow_repeat: bool = False,
+    strict_reason: bool = False,
 ) -> Dict[str, Any]:
     """Vor JEDEM Agentwechsel/Tool-Call/Retry/Replan atomar aufrufen.
 
@@ -581,7 +616,10 @@ def reserve_hop(
                 blocked = _block(conn, tid, f"CYCLE_DETECTED:{aid}:repeat_budget_exhausted")
                 _audit(tid, f"CYCLE_DETECTED repeat_budget ({used}/{cap}) via {aid} ({reason_text})",
                        str(root_ticket_id or ""))
-                return {"allowed": False, "reason": "CYCLE_DETECTED", "detail": "REPEAT_BUDGET_EXCEEDED",
+                return {"allowed": False,
+                        "reason": "REPEAT_BUDGET_EXCEEDED" if strict_reason else "CYCLE_DETECTED",
+                        "detail": "REPEAT_BUDGET_EXCEEDED",
+                        "error_code": "REPEAT_BUDGET_EXCEEDED",
                         "agent_id": aid, "reason_key": rkey, "repeat_used": used, "repeat_limit": cap,
                         "trajectory_id": tid, "hops_used": int(blocked.get("hops_used", 0)),
                         "max_hops": int(blocked.get("max_hops", MAX_DELEGATION_DEPTH))}
@@ -623,6 +661,7 @@ def reserve_hop(
         conn.commit()
         return {"allowed": True, "reason": "ok", "trajectory_id": tid,
                 "hops_used": new_hops, "max_hops": max_hops,
+                "repeat_steps": repeat_steps,
                 "counted_repeat": counted_repeat, "visited_agents": visited}
 
 
@@ -716,7 +755,7 @@ def inherit_replan_count(
     tid = normalize_trajectory_id(trajectory_id, run_id)
     with _WRITE_LOCK, _connect(db_path) as conn:
         row = conn.execute(
-            "SELECT replans_used, state FROM trajectory_budgets WHERE trajectory_id = ?", (tid,)
+            "SELECT replans_used, max_replans, state FROM trajectory_budgets WHERE trajectory_id = ?", (tid,)
         ).fetchone()
         used = int(row["replans_used"] or 0) if row else 0
         inherited = 0
@@ -726,13 +765,29 @@ def inherit_replan_count(
             except (TypeError, ValueError):
                 inherited = 0
         used = max(used, inherited)
+        cap = max(0, int(row["max_replans"])) if row else DEFAULT_MAX_REPLANS
+        if inherited > cap:
+            # M6/D13: ein ungeklemmter geerbter Zaehler darf nicht die
+            # CHECK-Constraint verletzen (vorher sqlite3.IntegrityError/HTTP 500).
+            try:
+                _audit(tid, f"replan_cap_reached: inherited={inherited} cap={cap}", run_id)
+            except Exception as exc:
+                logger.error("[TrajectoryBudget] Replan-Cap-Audit fehlgeschlagen: %s", exc)
+            return {
+                "allowed": False,
+                "reason": "replan_cap_reached",
+                "trajectory_id": tid,
+                "replan_count": cap,
+                "state": str(row["state"]) if row else "active",
+            }
+        used = max(0, min(used, cap))
         if row:
             conn.execute(
                 "UPDATE trajectory_budgets SET replans_used = ?, updated_at = ? WHERE trajectory_id = ?",
                 (used, time.time(), tid),
             )
             conn.commit()
-    return {"trajectory_id": tid, "replan_count": used,
+    return {"allowed": True, "trajectory_id": tid, "replan_count": used,
             "state": str(row["state"]) if row else "active"}
 
 
@@ -1088,6 +1143,7 @@ def task_budget_meta_projection(
         "replans_used": replans,
         "replan_count": replans,
         "trajectory_state": str(row.get("state") or "active"),
+        "created_by": str(row.get("created_by") or ""),
     }
 
 
@@ -1115,7 +1171,7 @@ def close_trajectory(
     *,
     db_path: Optional[str] = None,
 ) -> Dict[str, Any]:
-    final = state if state in ("completed", "failed", "released", "blocked") else "completed"
+    final = state if state in ("completed", "failed", "released", "blocked", "cancelled") else "completed"
     tid = normalize_trajectory_id(trajectory_id)
     with _WRITE_LOCK, _connect(db_path) as conn:
         # R-B3 (Re-Audit D13): Ein bereits geblocktes Trajectory darf beim

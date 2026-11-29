@@ -46,7 +46,8 @@ def test_d1_handoff_schema_has_typed_a2a_columns_and_migration():
 def test_d1_delegation_passes_full_envelope_and_keeps_assistant_role():
     src = DELEGATION_SRC.read_text(encoding="utf-8")
     assert 'message_id=f"msg-{secrets.token_hex(6)}"' in src
-    assert 'correlation_id=f"task:{task_id}"' in src
+    assert "correlation_id=(" in src  # M6: keine erfundenen task:-Korrelationen
+    assert 'if _handoff_trace else ""' in src
     assert "reply_to=str(reply_to or" in src
     assert "confidence=_confidence" in src
     assert "attachments=_attachments" in src
@@ -85,7 +86,8 @@ def test_d1_handoff_roundtrip_and_backward_compatible_defaults(tmp_path):
     # Ohne explizite Argumente: gueltige Defaults, keine Exception.
     plain = desk.create_handoff("task-d1b", "a", "b", {"result": "x"}, "K")
     assert plain["message_id"].startswith("msg-")
-    assert plain["correlation_id"] == "task:task-d1b"
+    # M6/D11: ohne echten Trace keine erfundene Korrelation.
+    assert plain["correlation_id"] == ""
     assert plain["reply_to"] == ""
     assert plain["confidence"] == 1.0
     plain_row = desk.get_handoff(plain["handoff_id"])

@@ -15,7 +15,7 @@ import sqlite3
 import sys
 import threading
 import time
-from typing import Any, Callable, Dict, NamedTuple, Optional
+from typing import Any, Callable, Dict, List, NamedTuple, Optional
 
 logger = logging.getLogger("archon_os")
 
@@ -79,6 +79,52 @@ def _mark_audit_compromised(label: str, result: Dict[str, Any]) -> None:
             chains.append(label)
         _AUDIT_COMPROMISED["chains"] = chains
         _AUDIT_COMPROMISED["ts"] = time.time()
+
+
+def _clear_audit_compromised(label: str, result: Optional[Dict[str, Any]] = None) -> None:
+    """M3/HIGH: ein erfolgreicher Re-Verify hebt den Vorfall wieder auf.
+
+    Ohne diesen Pfad blieb ``compromised`` nach einem behobenen Anker-Race
+    dauerhaft True und ``/readyz`` lieferte ewig 503 (D05/HIGH).
+    """
+    if isinstance(result, dict) and result.get("valid") is not True:
+        return
+    with _AUDIT_COMPROMISED_LOCK:
+        chains = list(_AUDIT_COMPROMISED.get("chains") or [])
+        if label not in chains:
+            return
+        chains = [c for c in chains if c != label]
+        _AUDIT_COMPROMISED["chains"] = chains
+        if chains:
+            _AUDIT_COMPROMISED["reason"] = "; ".join(chains)
+        else:
+            _AUDIT_COMPROMISED["compromised"] = False
+            _AUDIT_COMPROMISED["reason"] = ""
+            _AUDIT_COMPROMISED["ts"] = 0.0
+    logger.info("[Audit][Integritaet] %s wieder verifiziert — Vorfall geschlossen.", label)
+
+
+def _tenant_memory_db_paths() -> List[tuple]:
+    """M3/HIGH: alle physisch isolierten Mandanten-``memory.db`` (SSOT-Pfad)."""
+    try:
+        from backend.db_paths import APP_DATA_DIR
+
+        root = os.path.join(str(APP_DATA_DIR), "tenants")
+        entries = sorted(os.listdir(root))
+    except FileNotFoundError:
+        return []
+    except Exception as exc:
+        logger.error("[Integritaet] Mandanten-Verzeichnis nicht lesbar: %s", exc)
+        return []
+    paths: List[tuple] = []
+    for tid in entries:
+        tdir = os.path.join(root, tid)
+        if tid.startswith(".") or not os.path.isdir(tdir):
+            continue
+        db_path = os.path.join(tdir, "memory.db")
+        if os.path.isfile(db_path):
+            paths.append((tid, db_path))
+    return paths
 
 
 def _nonloopback_bind_detected() -> bool:
@@ -239,6 +285,48 @@ def _verify_all_audit_chains() -> Dict[str, Dict[str, Any]]:
                 "corrupted_id": label,
                 "reason": f"Verifikation nicht ausfuehrbar: {type(exc).__name__}: {exc}",
             }
+
+    # M3/HIGH: die Art.17-Quittungskette liegt bei aktivem Mandanten in
+    # dessen eigener memory.db. Startup UND 30-s-Loop rufen diese Funktion
+    # auf — beide verifizieren und verankern jetzt pro Mandant.
+    from backend.audit_log import (
+        _ANCHOR_WRITE_LOCK,
+        get_secondary_chain_head,
+        record_chain_anchor,
+    )
+
+    for tid, tenant_db in _tenant_memory_db_paths():
+        label = f"DSGVO-Audit-Kette[{tid}]"
+        try:
+            res = verify_gdpr_audit_chain(db_path=tenant_db)
+            if isinstance(res, dict):
+                if "valid" not in res and "chain_valid" in res:
+                    res = dict(res)
+                    res["valid"] = res["chain_valid"]
+            else:
+                res = {"valid": False, "reason": "Kein Verify-Result."}
+            results[label] = res
+            if res.get("valid") is True:
+                # Nur intakte Ketten duerfen neu verankert werden; eine
+                # Tail-Loeschung bleibt als AUDIT_COMPROMISED sichtbar.
+                with _ANCHOR_WRITE_LOCK:
+                    head = get_secondary_chain_head("gdpr_audit_log", db_path=tenant_db)
+                    record_chain_anchor(
+                        "gdpr_audit_log", head["head"], head["count"], db_path=tenant_db
+                    )
+        except Exception as exc:
+            logger.error("[Integritaet] %s nicht pruefbar (fail-closed): %s", label, exc)
+            results[label] = {
+                "valid": False,
+                "corrupted_id": label,
+                "reason": f"Verifikation nicht ausfuehrbar: {type(exc).__name__}: {exc}",
+            }
+
+    # Erfolgreich reverifizierte Ketten schliessen ihren Vorfall (kein
+    # dauerhaftes compromised-Flag nach behobenem Anker-Race).
+    for label, res in results.items():
+        if isinstance(res, dict) and res.get("valid") is True:
+            _clear_audit_compromised(label, res)
     return results
 
 

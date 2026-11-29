@@ -19,7 +19,7 @@ from fastapi import APIRouter, BackgroundTasks, Body, File, HTTPException, Query
 from archon.routers._rbac import require_admin_or_503
 from utils.path_jail import safe_filename, PathJailError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from archon.core.paths import OPT_DATA_DIR
 from archon.core.runtime import APP_ROOT, DATA_DIR, MEMORY_DIR, WORKSPACE_DIR, add_ticker, logger
@@ -45,7 +45,11 @@ def configure(**deps: Any) -> None:
 
 import shutil
 
-from archon.routers._validated_body import PassthroughBody, as_payload
+from archon.routers._validated_body import (
+    PassthroughBody,
+    StrictMcpExecuteBody,
+    as_payload,
+)
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
 
 
@@ -92,40 +96,20 @@ _SKILLS_CACHE_LOCK = threading.Lock()
 
 GLOBAL_HERMES_SKILLS = [
     # 1. Immobilien & Bau
-    {"id": "skill-baugb-checker", "name": "BauGB & B-Plan Prüfer", "category": "Immobilien & Bau", "description": "Prüft Zulässigkeit nach § 30, § 34, § 35 BauGB, GRZ/GFZ und Nachverdichtung.", "tags": ["BauGB", "B-Plan", "§34"]},
-    {"id": "skill-lbo-standards", "name": "LBO Abstandsflächen-Rechner", "category": "Immobilien & Bau", "description": "Berechnet Abstandsflächen, Stellplatzschlüssel und Brandschutz nach LBO.", "tags": ["LBO", "Abstandsflächen", "Stellplätze"]},
-    {"id": "skill-realestate-dcf", "name": "Immobilien-DCF & Rendite-Modell", "category": "Immobilien & Bau", "description": "Erstellt Cashflow-Projektionen, Vervielfältiger, IRR, ROI und Zins-Stresstests.", "tags": ["DCF", "Rendite", "IRR", "Cashflow"]},
-    {"id": "skill-bki-cost-estimator", "name": "Baukosten-Kalkulator (DIN 276)", "category": "Immobilien & Bau", "description": "Schätzt Baukosten nach Kostengruppen 100-700 und BKI-Kennwerten.", "tags": ["DIN276", "BKI", "Baukosten"]},
-    {"id": "skill-hoai-workflow", "name": "HOAI & VOB Bauleiter-Toolkit", "category": "Immobilien & Bau", "description": "Prüft HOAI Leistungsphasen 1-9 und VOB/B-konforme Nachträge.", "tags": ["HOAI", "VOB", "Bauleitung"]},
-    {"id": "skill-esg-realestate", "name": "ESG & KfW-Effizienz-Check", "category": "Immobilien & Bau", "description": "Prüft ESG-Kriterien, GEG und KfW-Förderstufen für Gebäude.", "tags": ["ESG", "KfW", "GEG", "Nachhaltigkeit"]},
 
     # 2. Recht & Steuern
-    {"id": "skill-contract-redline", "name": "Vertrags-Redlining & Klausel-Prüfer", "category": "Recht & Steuern", "description": "Analysiert BGB-Kaufverträge, NDAs, Dienstbarkeiten und AGB auf Fallstricke.", "tags": ["BGB", "Verträge", "Redline"]},
-    {"id": "skill-tax-structure-optimizer", "name": "Holding- & Steuer-Strukturierer", "category": "Recht & Steuern", "description": "Modelliert § 8b KStG, vermögensverwaltende GmbH und Grunderwerbsteuer.", "tags": ["Steuern", "Holding", "GmbH", "KStG"]},
-    {"id": "skill-gdpr-audit", "name": "DSGVO / GDPR Compliance Auditor", "category": "Recht & Steuern", "description": "Artikel-genaue DSGVO-Prüfung, AVV-Erstellung und PII-Schutz.", "tags": ["DSGVO", "GDPR", "Datenschutz", "AVV"]},
-    {"id": "skill-liability-scanner", "name": "Haftungs- & Risiko-Scanner", "category": "Recht & Steuern", "description": "Erkennt Freistellungs- und Haftungsrisiken in Geschäftsverträgen.", "tags": ["Haftung", "Compliance", "Risiko"]},
 
     # 3. Finanzen & M&A
-    {"id": "skill-dcf-valuation", "name": "Unternehmensbewertung (DCF/WACC)", "category": "Finanzen & M&A", "description": "Berechnet Multiples, Discounted Cash Flow und Enterprise Value.", "tags": ["DCF", "WACC", "Valuation"]},
     {"id": "skill-ma-playbook", "name": "M&A Due Diligence Playbook", "category": "Finanzen & M&A", "description": "Strukturierte Due-Diligence-Listen für Finance, Legal, Tech & HR.", "tags": ["M&A", "Due Diligence", "Transaktionen"]},
-    {"id": "skill-saas-metrics", "name": "SaaS Health & Unit Economics", "category": "Finanzen & M&A", "description": "Kalkuliert ARR, MRR, CAC, LTV, Magic Number und Rule of 40.", "tags": ["SaaS", "ARR", "CAC", "LTV"]},
-    {"id": "skill-grant-matcher", "name": "Fördermittel- & Grant-Scout", "category": "Finanzen & M&A", "description": "Sucht nach ZIM-, BAFA-, KfW- und Horizon-Europe-Förderungen.", "tags": ["Grants", "Förderung", "KfW", "BAFA"]},
 
     # 4. Vertrieb & Marketing
-    {"id": "skill-cold-outreach", "name": "B2B Cold Outreach & LinkedIn Sequencer", "category": "Vertrieb & Marketing", "description": "Erstellt konversionsstarke Anspracheskripte und E-Mail-Sequenzen.", "tags": ["B2B", "Outreach", "LinkedIn", "Sales"]},
-    {"id": "skill-pricing-calculator", "name": "Pricing & Packaging Strategist", "category": "Vertrieb & Marketing", "description": "Führt Van-Westendorp-Preissensitivitäts- & Feature-Tier-Analysen durch.", "tags": ["Pricing", "Packaging", "Funnels"]},
     {"id": "skill-competitive-matrix", "name": "Competitor Intelligence & Feature Matrix", "category": "Vertrieb & Marketing", "description": "Erstellt radar-basierte Wettbewerbsmatrizen und Gap-Analysen.", "tags": ["Competitor", "Matrix", "Research"]},
     {"id": "skill-seo-audit", "name": "High-Intent SEO & Content Pipeline", "category": "Vertrieb & Marketing", "description": "Analysiert SERP-Intents, Keyword-Cluster und Content-Architektur.", "tags": ["SEO", "Content", "SERP"]},
 
     # 5. Software, KI & Tech
     {"id": "skill-karpathy-coder", "name": "Karpathy Clean Coder (Minimal Complexity)", "category": "Software & Tech", "description": "Schreibt sauberen, modularen Code ohne Over-Engineering.", "tags": ["CleanCode", "Python", "TypeScript"]},
-    {"id": "skill-docker-generator", "name": "Docker & Container Hardening", "category": "Software & Tech", "description": "Generiert gehärtete Multi-Stage Dockerfiles und Compose-Setups.", "tags": ["Docker", "Containers", "DevOps"]},
     {"id": "skill-database-designer", "name": "Database Schema & Migration Architect", "category": "Software & Tech", "description": "Designt SQL/NoSQL Schemas, Indizes und optimierte Queries.", "tags": ["SQL", "Postgres", "Database"]},
     {"id": "skill-cloud-security", "name": "Cloud Security & IAM Privilege Auditor", "category": "Software & Tech", "description": "Scannt AWS/GCP/Azure-Setups auf Schwachstellen und Least-Privilege.", "tags": ["Cloud", "Security", "AWS", "GCP"]},
-
-    # 6. Quality & Healthcare
-    {"id": "skill-iso13485-prep", "name": "ISO 13485 & MDR Audit-Kit", "category": "Quality & Healthcare", "description": "Prüft Design Controls, CAPA und technische Dokumentation.", "tags": ["ISO13485", "MDR", "QMS"]},
-    {"id": "skill-pubmed-fetch", "name": "PubMed & Clinical Evidence Fetcher", "category": "Quality & Healthcare", "description": "Extrahiert Evidenz, Studiendaten und Fachliteratur aus NCBI/PubMed.", "tags": ["PubMed", "Medical", "Evidence"]}
 ]
 
 
@@ -262,18 +246,7 @@ _SKILLS_CACHE_DISK_PATH = os.path.join(DATA_DIR, "hermes_skills_cache.json")
 
 
 _DOMAIN_COMPETENCIES: Dict[str, tuple] = {
-    "devops": ("DevOps & CI/CD", "Technik & Infrastruktur", "Orchestriert Container, Builds, Bereitstellungen und Infrastruktur-Automatisierungen."),
-    "productivity": ("Produktivität & Workflows", "Organisation & Führung", "Strukturiert Arbeitsabläufe, Task-Priorisierungen und Zeiterfassung."),
     "note-taking": ("Notizen & Wissensmanagement", "Wissen & Dokumentation", "Dokumentiert Erkenntnisse, strukturierte Memos und Obsidian-Notizen."),
-    "smart-home": ("Smart Home & IoT", "Automation", "Steuert Sensoren, Aktoren und Hausautomatisierungen via Home Assistant."),
-    "creative": ("Kreation & Design", "Design & Medien", "Erstellt Medien-Konzepte, visuelle Layouts und Prompt-Architekturen."),
-    "web": ("Web & Recherche", "Web & Recherche", "Entwickelt Webanwendungen und führt strukturierte Online-Recherchen durch."),
-    "mlops": ("MLOps & KI-Betrieb", "KI & Data", "Trainiert, evaluiert und betreibt Modelle und Inferenz-Pipelines."),
-    "media": ("Medien-Produktion", "Design & Medien", "Verarbeitet, transformiert und konvertiert Audio-, Video- und Bildinhalte."),
-    "social-media": ("Social Media Management", "Marketing & Growth", "Konzipiert und plant Beiträge für Twitter/X, LinkedIn und Communitys."),
-    "apple": ("Apple Ecosystem", "Betriebssysteme", "Nutzt macOS- und iOS-Schnittstellen für systemnahe Aufgaben."),
-    "software-development": ("Software-Entwicklung", "Software", "Konzipiert, implementiert und testet modulare Softwarekomponenten."),
-    "email": ("E-Mail & Kommunikation", "Kommunikation", "Verwaltet Postfächer, filtert relevante E-Mails und verfasst Entwürfe.")
 }
 
 
@@ -577,9 +550,32 @@ async def api_skills_mcp_connect(request: Request, server_script_or_url: str = B
 
 
 @router.post("/api/v1/skills/mcp/execute")
-async def api_skills_mcp_execute(request: Request, tool_name: str = Body(...), arguments: PassthroughBody = Body(...), agent_id: str = Body(None)):
+async def api_skills_mcp_execute(
+    request: Request,
+    body: StrictMcpExecuteBody = Body(None),
+    tool_name: str = "",
+    arguments: Optional[Dict[str, Any]] = None,
+    agent_id: Optional[str] = None,
+):
     require_admin_or_503(request)  # RBAC: Admin-Sache
-    arguments_payload = as_payload(arguments)
+    if not isinstance(body, StrictMcpExecuteBody):
+        # Kompatibilitaet mit direkten Python-Aufrufern (der Default ist dann
+        # der FastAPI-Body-Marker). Ueber HTTP darf der strikte Body nicht
+        # durch Query-Felder ersetzt werden — sonst waere extra="forbid"
+        # wirkungslos.
+        if isinstance(request, Request) and request.query_params:
+            raise HTTPException(
+                status_code=422, detail={"code": "skills_mcp_body_required"}
+            )
+        try:
+            body = StrictMcpExecuteBody(
+                tool_name=tool_name or "", arguments=arguments or {}, agent_id=agent_id
+            )
+        except ValidationError as exc:
+            raise HTTPException(status_code=422, detail=exc.errors()) from exc
+    tool_name = body.tool_name
+    arguments_payload = as_payload(body.arguments)
+    agent_id = body.agent_id
     if not _DEPS.get("skills_engine"):
          raise HTTPException(status_code=500, detail="Skills engine not initialized")
     if not agent_id:

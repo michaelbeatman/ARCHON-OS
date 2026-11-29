@@ -20,7 +20,7 @@ Optimizes executive energy management, deep-work calendars, cognitive load, habi
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (18):** `devops`, `email`, `self-improving-agent`, `skill-gewohnheits-routine-architektur`, `productivity`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `skill-task-zerlegung-wbs`, `creative`, `avoid-ai-writing`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `skill-zeitmanagement-produktivitaet`, `research`, `apple`, `software-development`
+**Aktive Profil-Skills (7):** `self-improving-agent`, `skill-gewohnheits-routine-architektur`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `skill-task-zerlegung-wbs`, `avoid-ai-writing`, `skill-zeitmanagement-produktivitaet`
 
 ### Modul `skill-gewohnheits-routine-architektur`
 # 🔄 Gewohnheits- & Routine-Architektur

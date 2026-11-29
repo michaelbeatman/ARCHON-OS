@@ -122,13 +122,20 @@ def test_h1_2_cas_self_calls_are_bounded_and_do_not_hold_global_lock(monkeypatch
         pr, "get_provider",
         lambda name: SimpleNamespace(_decision_self_api=fake_api),
     )
-    monkeypatch.setattr(rbac, "require_session_actor", lambda request: "approver-h1")
+    monkeypatch.setattr(rbac, "require_session_actor", lambda request: "executive_decision_architect")
+    # M5: der Organigram-Approver braucht zusaetzlich einen verifizierten
+    # HITL-Proof; der CAS-Pfad darf nicht vor der Passkey-Pruefung greifen.
+    monkeypatch.setattr(
+        decisions, "_decision_hitl_proof",
+        lambda request, body, typ, ref: ("proof-h1", "executive_decision_architect"),
+    )
 
     with pytest.raises(HTTPException) as exc:
         asyncio.run(decisions.api_decide_decision(
             _Req(), {"task_id": tid, "decision": "approve"}
         ))
     assert exc.value.status_code == 502
+    assert "decisions_cas_write_failed" in json.dumps(exc.value.detail)
 
     meta_calls = [c for c in calls if c["path"] == meta_path]
     assert len(meta_calls) >= 2, f"CAS-Selbstaufrufe fehlen: {calls!r}"

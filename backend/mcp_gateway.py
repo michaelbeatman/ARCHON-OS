@@ -35,6 +35,10 @@ class HITLVerificationUnavailable(RuntimeError):
     """D04/H-04-5: HITL-Verbrauchsstatus nicht verifizierbar -> hart deny."""
 
 
+class HITLReplayRejected(HITLVerificationUnavailable):
+    """D04/M4: der CAS hat einen bereits verbrauchten Token erkannt."""
+
+
 def _mcp_requester_identity(key_info: Dict[str, Any]) -> str:
     """D14/M4: verifizierter Principal des aufrufenden API-Keys.
 
@@ -192,6 +196,29 @@ class ArchonMcpGateway:
         except Exception:
             return os.path.join(WORKSPACE_DIR, "data", "agentic_memory.db")
 
+    @staticmethod
+    def _ensure_hitl_consumption_table(conn: sqlite3.Connection) -> None:
+        """D04/M4: CAS-Spalte anlegen; Legacy-Zeilen zaehlen als verbraucht.
+
+        Alte Tabellen hatten nur ``consumed_at``. Jede dort vorhandene Zeile
+        war bereits ein Verbrauchsmarker — ein DEFAULT von 1 verhindert, dass
+        ein solcher Eintrag nach der Migration erneut replaybar wird.
+        """
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS mcp_consumed_hitl_ids ("
+            "approval_id TEXT PRIMARY KEY, consumed_at TEXT NOT NULL, "
+            "consumed INTEGER NOT NULL DEFAULT 0)"
+        )
+        columns = {
+            str(row[1])
+            for row in conn.execute("PRAGMA table_info(mcp_consumed_hitl_ids)").fetchall()
+        }
+        if "consumed" not in columns:
+            conn.execute(
+                "ALTER TABLE mcp_consumed_hitl_ids "
+                "ADD COLUMN consumed INTEGER NOT NULL DEFAULT 1"
+            )
+
     def _is_hitl_consumed(self, approval_id: str, approval_engine: Any = None) -> bool:
         """D04/H-04-5: bei DB-Fehler Exception statt `return False`.
 
@@ -209,15 +236,13 @@ class ArchonMcpGateway:
                 return False
             conn = None
             try:
-                conn = sqlite3.connect(dbp, timeout=10.0)
-                conn.execute(
-                    "CREATE TABLE IF NOT EXISTS mcp_consumed_hitl_ids (approval_id TEXT PRIMARY KEY, consumed_at TEXT NOT NULL)"
-                )
+                conn = sqlite3.connect(dbp, timeout=30.0)
+                self._ensure_hitl_consumption_table(conn)
                 row = conn.execute(
-                    "SELECT 1 FROM mcp_consumed_hitl_ids WHERE approval_id = ?",
+                    "SELECT consumed FROM mcp_consumed_hitl_ids WHERE approval_id = ?",
                     (approval_id,),
                 ).fetchone()
-                if row:
+                if row and int(row[0]) == 1:
                     self._consumed_hitl_ids.add(approval_id)
                     return True
                 return False
@@ -234,36 +259,67 @@ class ArchonMcpGateway:
                         pass
 
     def _mark_hitl_consumed(self, approval_id: str, approval_engine: Any = None) -> None:
-        """D04/H-04-5: Persistenzfehler eskalieren + Lese-Back-Verifikation.
+        """D04/M4: atomarer CAS-Verbrauch — genau ein Aufrufer darf gewinnen.
 
-        Nur im Speicher markierte Tokens überleben keinen Prozessneustart.
-        Vor der Tool-Ausführung muss der Eintrag lesbar nachgewiesen werden.
+        ``INSERT OR IGNORE`` plus Lese-Back war replaybar: zwei Threads konnten
+        dieselbe Zeile sehen und beide ``allowed=True`` erhalten. Der Verbrauch
+        ist jetzt eine einzige ``BEGIN IMMEDIATE``-Transaktion; nur
+        ``UPDATE ... WHERE consumed=0`` mit ``rowcount == 1`` gewaehrt Zugriff.
         """
+        if not str(approval_id or "").strip():
+            raise HITLVerificationUnavailable("HITL-Verbrauch ohne approval_id verweigert.")
         with self._hitl_lock:
             dbp = self._hitl_db_path(approval_engine)
             conn = None
+            changed = 0
             try:
                 os.makedirs(os.path.dirname(os.path.abspath(dbp)), exist_ok=True)
-                conn = sqlite3.connect(dbp, timeout=10.0)
-                conn.execute(
-                    "CREATE TABLE IF NOT EXISTS mcp_consumed_hitl_ids (approval_id TEXT PRIMARY KEY, consumed_at TEXT NOT NULL)"
-                )
-                conn.execute(
-                    "INSERT OR IGNORE INTO mcp_consumed_hitl_ids (approval_id, consumed_at) VALUES (?, ?)",
-                    (approval_id, datetime.datetime.now(datetime.timezone.utc).isoformat()),
-                )
-                conn.commit()
-                # Lese-Back: der Verbrauch MUSS aus der DB lesbar sein, bevor
-                # die Freigabe als verbraucht gilt.
+                conn = sqlite3.connect(dbp, timeout=30.0, isolation_level=None)
+                self._ensure_hitl_consumption_table(conn)
+                now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+                conn.execute("BEGIN IMMEDIATE")
+                try:
+                    conn.execute(
+                        "INSERT OR IGNORE INTO mcp_consumed_hitl_ids "
+                        "(approval_id, consumed_at, consumed) VALUES (?, ?, 0)",
+                        (approval_id, now),
+                    )
+                    cur = conn.execute(
+                        "UPDATE mcp_consumed_hitl_ids SET consumed = 1, consumed_at = ? "
+                        "WHERE approval_id = ? AND consumed = 0",
+                        (now, approval_id),
+                    )
+                    changed = int(cur.rowcount or 0)
+                    conn.execute("COMMIT")
+                except Exception:
+                    try:
+                        conn.execute("ROLLBACK")
+                    except Exception:
+                        pass
+                    raise
+                if changed != 1:
+                    row = conn.execute(
+                        "SELECT consumed FROM mcp_consumed_hitl_ids WHERE approval_id = ?",
+                        (approval_id,),
+                    ).fetchone()
+                    if row and int(row[0]) == 1:
+                        raise HITLReplayRejected(
+                            f"HITL-Freigabe '{approval_id}' ist bereits verbraucht (CAS)."
+                        )
+                    raise HITLVerificationUnavailable(
+                        f"HITL-Verbrauch für '{approval_id}' nicht CAS-abgesichert."
+                    )
+                # Lese-Back nach dem Commit: der Verbrauch MUSS aus der DB
+                # lesbar sein, bevor die Freigabe als ausgefuehrt gilt.
                 row = conn.execute(
-                    "SELECT 1 FROM mcp_consumed_hitl_ids WHERE approval_id = ?",
+                    "SELECT consumed FROM mcp_consumed_hitl_ids WHERE approval_id = ?",
                     (approval_id,),
                 ).fetchone()
-                if not row:
+                if not row or int(row[0]) != 1:
                     raise HITLVerificationUnavailable(
-                        f"HITL-Verbrauchseintrag '{approval_id}' nicht lesbar nach INSERT."
+                        f"HITL-Verbrauchseintrag '{approval_id}' nicht lesbar nach CAS."
                     )
-            except HITLVerificationUnavailable:
+            except (HITLReplayRejected, HITLVerificationUnavailable):
                 raise
             except Exception as exc:
                 logger.error("HITL-Verbrauchseintrag für '%s' nicht persistierbar (fail-closed): %s", approval_id, exc)
@@ -276,7 +332,7 @@ class ArchonMcpGateway:
                         conn.close()
                     except Exception:
                         pass
-            # Erst nach erfolgreicher Lese-Back-Prüfung in den Speicher-Cache.
+            # Erst nach erfolgreichem CAS in den Speicher-Cache.
             self._consumed_hitl_ids.add(approval_id)
 
     # ------------------------------------------------------------------
@@ -532,6 +588,10 @@ class ArchonMcpGateway:
         approval_id = str(arguments.get("hitl_approval_id") or "").strip()
         if approval_id:
             try:
+                # Nicht-autoritativer Vorab-Check (u. a. fail-closed bei
+                # unlesbarer DB). Die autoritaete Entscheidung faellt erst der
+                # CAS in `_mark_hitl_consumed` — damit ist die TOCTOU-Luecke
+                # zwischen Lesen und Markieren geschlossen.
                 consumed = self._is_hitl_consumed(approval_id, approval_engine)
             except HITLVerificationUnavailable as exc:
                 # D04/H-04-5: Verifikationsfehler NIE als "nicht verbraucht"
@@ -567,6 +627,13 @@ class ArchonMcpGateway:
                             }
                         try:
                             self._mark_hitl_consumed(approval_id, approval_engine)
+                        except HITLReplayRejected as exc:
+                            # D04/M4: der CAS hat den Replay erkannt — hart deny.
+                            return False, {
+                                "status": "pending_hitl_approval",
+                                "request_id": approval_id,
+                                "message": f"HITL-Freigabe '{approval_id}' wurde bereits verwendet (Replay blockiert): {exc}",
+                            }
                         except HITLVerificationUnavailable as exc:
                             # D04/H-04-5: ohne nachweisbar persistierten
                             # Verbrauch darf das Tool nicht ausgeführt werden.
@@ -791,6 +858,10 @@ class ArchonMcpGateway:
         rt_actor = str(
             key_info.get("actor") or key_info.get("name") or key_info.get("key_id") or rt_agent
         ).strip()
+        # M8a: Rolle/Mandant kommen aus dem verifizierten API-Key-Kontext,
+        # nicht aus Tool-Argumenten. Der Chokepoint muss sie explizit sehen.
+        rt_role = str(key_info.get("role") or key_info.get("user_role") or "").strip().lower()
+        rt_tenant = str(key_info.get("tenant_id") or key_info.get("company_id") or "").strip()
         try:
             from backend.tool_warrants import get_warrant_for_session
             rt_warrant = get_warrant_for_session(rt_session, name)
@@ -801,6 +872,8 @@ class ArchonMcpGateway:
                 args=arguments if isinstance(arguments, dict) else {},
                 warrant=rt_warrant,
                 requested_by=rt_actor,
+                role=rt_role,
+                tenant_id=rt_tenant,
             )
         except Exception as exc:
             logger.error("MCPGateway: ToolRuntime-Prüfung fehlgeschlagen — Zugriff verweigert: %s", exc)

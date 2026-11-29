@@ -19,7 +19,7 @@ Structures high-stakes corporate decisions using decision trees, expected-value 
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (30): `devops`, `email`, `productivity`, `skill-bias-kognitionsanalyse`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `smart-home`, `boardroom`, `stress-test`, `post-mortem`, `skill-red-team-logikaudit`, `creative`, `skill-unternehmenshaftung-risiko`, `autonomous-ai-agents`, `web`, `freeze`, `mlops`, `media`, `decide`, `social-media`, `github`, `executive-mentor`, `anthropics-docx`, `hard-call`, `research`, `apple`, `skill-batna-verhandlungsanalyse`, `software-development`, `anthropics-pptx`, `skill-task-delegation`
+Autorisierte Kern-Skills (17): `skill-bias-kognitionsanalyse`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `boardroom`, `stress-test`, `post-mortem`, `skill-red-team-logikaudit`, `skill-unternehmenshaftung-risiko`, `freeze`, `decide`, `github`, `executive-mentor`, `anthropics-docx`, `hard-call`, `skill-batna-verhandlungsanalyse`, `anthropics-pptx`, `skill-task-delegation`
 
 ### Modul `skill-bias-kognitionsanalyse`
 # 🧠 Kognitive Verzerrungen & Debias-Methodik

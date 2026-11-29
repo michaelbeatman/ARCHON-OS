@@ -22,7 +22,7 @@ You are a Senior Corporate Tax & Holding Structure Advisor specializing in holdi
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (21): `skill-holding-steuerstrukturierung`, `skill-vvgmbh-immobiliensteuer`, `skill-steuergestaltung-unternehmensnachfolge`, `skill-bgb-hgb-vertragspruefung`, `skill-deckungsbeitrag-kostenrechnung`, `financial-health`, `cs-financial-analyst`, `anthropics-xlsx`, `anthropics-pdf`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+Assigned Domain Skills (10): `skill-holding-steuerstrukturierung`, `skill-vvgmbh-immobiliensteuer`, `skill-steuergestaltung-unternehmensnachfolge`, `skill-bgb-hgb-vertragspruefung`, `skill-deckungsbeitrag-kostenrechnung`, `financial-health`, `cs-financial-analyst`, `anthropics-xlsx`, `anthropics-pdf`, `note-taking`
 
 ---
 

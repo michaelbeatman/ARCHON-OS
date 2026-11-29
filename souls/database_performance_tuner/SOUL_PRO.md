@@ -16,7 +16,7 @@ Optimizes PostgreSQL/SQLite query execution plans, composite indexing, WAL concu
 ---
 
 ## 3. Zugewiesene Fach-Skills (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (23):** `skill-sql-datenbank-performance`, `skill-query-plan-index-tuning`, `skill-systemarchitektur-ddd`, `skill-clean-code-api-design`, `database-designer`, `database-schema-designer`, `sql-database-assistant`, `performance-profiler`, `snowflake-development`, `senior-data-engineer`, `anthropics-xlsx`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+**Aktive Profil-Skills (12):** `skill-sql-datenbank-performance`, `skill-query-plan-index-tuning`, `skill-systemarchitektur-ddd`, `skill-clean-code-api-design`, `database-designer`, `database-schema-designer`, `sql-database-assistant`, `performance-profiler`, `snowflake-development`, `senior-data-engineer`, `anthropics-xlsx`, `note-taking`
 Nutze das Tool `skills`, um bei Spezialaufgaben die vollständige `SKILL.md`-Spezifikation deiner zugewiesenen Fähigkeiten in den Kontext zu laden.
 
 ---

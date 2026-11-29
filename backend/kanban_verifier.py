@@ -47,13 +47,16 @@ def run_proof_command(
     """
     cmd_str = (proof_command or "").strip()
     if not cmd_str:
-        if require_proof:
-            return {
-                "passed": False, "exit_code": -1, "stdout": "", "stderr": "",
-                "skipped": False, "error_code": "EMPTY_PROOF_COMMAND",
-                "reason": "Pflicht-Proof-Command fehlt im Task-Kontext (fail-closed).",
-            }
-        return {"passed": True, "exit_code": 0, "stdout": "", "stderr": "", "skipped": True}
+        # D01/M7: ein leeres Kommando ist NIE ein bestandener Proof — auch
+        # nicht im altem Kompatibilitätspfad ohne require_proof. `require_proof`
+        # bleibt nur für die HITL-Override-Semantik der Aufrufer erhalten.
+        return {
+            "passed": False, "exit_code": -1, "stdout": "", "stderr": "",
+            "skipped": True, "error_code": "EMPTY_PROOF_COMMAND",
+            "reason": "Proof-Command fehlt — kein Test ausgeführt (fail-closed)."
+            if not require_proof else
+            "Pflicht-Proof-Command fehlt im Task-Kontext (fail-closed).",
+        }
 
     def _rejected(reason: str) -> Dict[str, Any]:
         return {
@@ -164,6 +167,20 @@ def verify_card_completion(
 
     proof_res = run_proof_command(proof_command or "", cwd=cwd, require_proof=require_proof)
     if not proof_res["passed"]:
+        # D01/M7: ein übersprungener Proof (fehlendes Command) ist kein
+        # Automatik-Retry-Fall. Ein Retry ohne Command würde erneut "passed"
+        # behaupten — deshalb sofort HITL-Sperre, kein `status: done`.
+        if proof_res.get("skipped") or proof_res.get("error_code") == "EMPTY_PROOF_COMMAND":
+            return {
+                "task_id": task_id,
+                "verified": False,
+                "status": "blocked",
+                "requires_hitl": True,
+                "block_kind": "proof_failed_hitl",
+                "hitl_options": ["retry", "abort"],
+                "reason": "Proof-Command nicht ausgeführt: HITL-Entscheidung erforderlich.",
+                "proof": proof_res,
+            }
         if retry_count < max_auto_retries:
             return {
                 "task_id": task_id,

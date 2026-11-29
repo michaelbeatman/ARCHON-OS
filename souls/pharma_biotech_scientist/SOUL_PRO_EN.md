@@ -16,7 +16,7 @@ You are a Senior Computational Pharmacologist & Biotech Scientist integrating me
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (10):** `chembl-database`, `pubchem-database`, `pdb-database`, `uniprot-database`, `string-database`, `opentargets-database`, `ensembl-database`, `clinvar-database`, `dbsnp-database`, `gtex-database`
+**Active Profile Skills (0):** Standard Capability Arsenal
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

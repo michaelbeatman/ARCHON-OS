@@ -102,7 +102,10 @@ class TestGracefulShutdownCoordinator(unittest.TestCase):
         # "no such table: batched_telemetry_events". Schema hier im Test
         # anlegen — kein Produktivcode veraendern.
         import sqlite3
+        import tempfile
+        from unittest.mock import patch
         import backend.async_write_batcher as batcher_module
+        import backend.graceful_shutdown_coordinator as gsc
 
         batcher = batcher_module.async_write_batcher
         try:
@@ -131,7 +134,13 @@ class TestGracefulShutdownCoordinator(unittest.TestCase):
                 )
                 conn.commit()
 
-        res = self.coord.flush_all_databases()
+        # M8b: nie die echte (u. U. beschädigte) Produktiv-DB für den
+        # WAL-Flush-Test öffnen. Der Coordinator läuft hier gegen eine leere
+        # Temp-Welt; konsolidierte Ziel-DBs werden separat in test_m8b geprüft.
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(self.coord, "_known_db_paths", return_value=[]), \
+                 patch.object(gsc, "WORKSPACE_DIR", tmp):
+                res = self.coord.flush_all_databases()
         self.assertEqual(res["status"], "success")
         self.assertIsInstance(res["flushed_databases"], list)
         self.assertEqual(res["errors"], [])

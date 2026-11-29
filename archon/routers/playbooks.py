@@ -12,6 +12,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from archon.routers._rbac import forbid_viewer_writes, require_admin_or_503
+from archon.core.task_registry import spawn
 from backend.playbooks_engine import playbooks_engine
 
 
@@ -116,8 +117,6 @@ def toggle_playbook(request: Request, playbook_id: str, payload: PlaybookToggleR
         return {"status": "success", "playbook": pb}
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
-
-
 @router.delete("/{playbook_id}")
 def delete_playbook(request: Request, playbook_id: str):
     require_admin_or_503(request)
@@ -128,8 +127,6 @@ def delete_playbook(request: Request, playbook_id: str):
         return {"status": "success", "deleted_id": playbook_id}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-
-
 @router.post("/{playbook_id}/run")
 async def run_playbook(request: Request, playbook_id: str, payload: PlaybookRunRequest = Body(default=PlaybookRunRequest())):
     require_admin_or_503(request)
@@ -138,8 +135,11 @@ async def run_playbook(request: Request, playbook_id: str, payload: PlaybookRunR
     try:
         run_res = playbooks_engine.run_playbook(playbook_id, variables=variables)
         if execute_now:
-            import asyncio
-            asyncio.create_task(playbooks_engine.execute_run_async(run_res))
+            run_key = str((run_res or {}).get("id") or (run_res or {}).get("run_id") or "")
+            spawn(
+                playbooks_engine.execute_run_async(run_res),
+                name=f"playbook:{playbook_id}:{run_key}",
+            )
         return {"status": "success", "run": run_res}
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc))

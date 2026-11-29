@@ -26,6 +26,24 @@ GOOGLE_API_KEY = os.environ.get("GOOGLE_API_KEY", "").strip()
 
 DEFAULT_VOICE = "de-DE-ConradNeural"
 
+# M8a/D12: Der Router erkennt diesen Prefix als service-unverfügbar. Ein
+# Fehlschlag darf nie als fertiges Transkript („success“) durchgereicht werden.
+_VOICE_FAILURE_PREFIX = "[Sprachnachricht empfangen, aber kein Whisper-"
+
+
+def _voice_failure_text(error_codes: list[str]) -> str:
+    """Ehrliche Datenlücke mit den echten Fehlercodes der Versuche."""
+    codes = []
+    for code in error_codes or []:
+        cleaned = str(code or "").strip()
+        if cleaned and cleaned not in codes:
+            codes.append(cleaned)
+    detail = ";".join(codes) if codes else "UNKNOWN"
+    return (
+        _VOICE_FAILURE_PREFIX + "/Gemini-Transkript — TRANSCRIPTION_UNAVAILABLE: "
+        + detail + "; kein Text — Datenlücke]"
+    )
+
 
 async def transcribe_audio_file(file_path: str, language: str = "de") -> str:
     """
@@ -121,9 +139,10 @@ async def transcribe_audio_bytes(data: bytes, filename: str = "audio.ogg", langu
     from backend.llm_egress_guard import ZeroEgressBlockedError
     from backend.privacy_router import get_privacy_config
 
+    attempt_errors: list[str] = []
     if bool(get_privacy_config().get("zero_egress_strict")):
         logger.warning("[Voice] Zero-Egress aktiv — Cloud-Transkription (Groq/OpenAI/Gemini) blockiert.")
-        return "[Zero-Egress aktiv: Cloud-Audio-Transkription blockiert]"
+        return _voice_failure_text(["ZERO_EGRESS_BLOCKED"])
 
     # 1. Groq Whisper (extrem schnell & präzise)
     if GROQ_API_KEY:
@@ -151,6 +170,9 @@ async def transcribe_audio_bytes(data: bytes, filename: str = "audio.ogg", langu
                 if txt:
                     logger.info(f"[Voice] Transkription via Groq Whisper erfolgreich: {len(txt)} Zeichen")
                     return txt
+                attempt_errors.append(
+                    "LLM_HTTP_" + str(resp.status_code) if resp.status_code != 200 else "LLM_EMPTY_RESPONSE"
+                )
         except ZeroEgressBlockedError:
             # D04/MED: der Block-Proof wurde bereits im Gate signiert
             # (chained_audit_log.record_llm_dispatch). Ein blockierter Dispatch
@@ -166,6 +188,7 @@ async def transcribe_audio_bytes(data: bytes, filename: str = "audio.ogg", langu
                 http_status=0, error=str(e), error_code="LLM_TRANSPORT_ERROR",
             )
             logger.warning(f"[Voice] Groq Whisper fehlgeschlagen: {e}")
+            attempt_errors.append("LLM_TRANSPORT_ERROR")
 
     # 2. OpenAI Whisper
     if OPENAI_API_KEY:
@@ -192,6 +215,9 @@ async def transcribe_audio_bytes(data: bytes, filename: str = "audio.ogg", langu
                 if txt:
                     logger.info(f"[Voice] Transkription via OpenAI Whisper erfolgreich: {len(txt)} Zeichen")
                     return txt
+                attempt_errors.append(
+                    "LLM_HTTP_" + str(resp.status_code) if resp.status_code != 200 else "LLM_EMPTY_RESPONSE"
+                )
         except ZeroEgressBlockedError:
             logger.error("[Voice] OpenAI-Dispatch durch Egress-Gate blockiert — kein Fallback.")
             raise
@@ -204,6 +230,7 @@ async def transcribe_audio_bytes(data: bytes, filename: str = "audio.ogg", langu
                 http_status=0, error=str(e), error_code="LLM_TRANSPORT_ERROR",
             )
             logger.warning(f"[Voice] OpenAI Whisper fehlgeschlagen: {e}")
+            attempt_errors.append("LLM_TRANSPORT_ERROR")
 
     # 3. Google Gemini Audio-Inferenz — nur wenn ausdrücklich freigeschaltet.
     # Standard aus, weil jeder Aufruf das Google-Kontingent des Eigentümers belastet.
@@ -246,6 +273,9 @@ async def transcribe_audio_bytes(data: bytes, filename: str = "audio.ogg", langu
                 if txt:
                     logger.info(f"[Voice] Transkription via Gemini Flash erfolgreich: {len(txt)} Zeichen")
                     return txt
+                attempt_errors.append(
+                    "LLM_HTTP_" + str(resp.status_code) if resp.status_code != 200 else "LLM_EMPTY_RESPONSE"
+                )
         except ZeroEgressBlockedError:
             logger.error("[Voice] Gemini-Dispatch durch Egress-Gate blockiert — kein Fallback.")
             raise
@@ -259,7 +289,10 @@ async def transcribe_audio_bytes(data: bytes, filename: str = "audio.ogg", langu
             )
             logger.warning(f"[Voice] Gemini Transkription fehlgeschlagen: {e}")
 
-    # 4. Fallback-Meldung, wenn kein Transkriptionsdienst konfiguriert ist
+    # 4. Fallback: echte Datenlücke mit den tatsächlichen Fehlercodes.
+    if attempt_errors:
+        logger.warning("[Voice] Keine verwertbare Transkription: %s", ";".join(attempt_errors))
+        return _voice_failure_text(attempt_errors)
     logger.info("[Voice] Kein API-Schlüssel für Whisper/Gemini hinterlegt.")
     return "[Sprachnachricht empfangen, aber kein Whisper- oder Gemini-API-Key konfiguriert]"
 

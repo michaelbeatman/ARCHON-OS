@@ -16,7 +16,7 @@ Engineers high-retention YouTube scripts, Shorts/Reels storyboards, 3-second vis
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (20):** `skill-video-script-hook-architektur`, `skill-watchtime-pacing-optimierung`, `skill-direct-response-copywriting`, `skill-snippet-extraktion-social`, `video-content-strategist`, `demo-video`, `avoid-ai-writing`, `anthropics-docx`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+**Aktive Profil-Skills (9):** `skill-video-script-hook-architektur`, `skill-watchtime-pacing-optimierung`, `skill-direct-response-copywriting`, `skill-snippet-extraktion-social`, `video-content-strategist`, `demo-video`, `avoid-ai-writing`, `anthropics-docx`, `note-taking`
 
 ### Modul `skill-watchtime-pacing-optimierung`
 # ⏱️ Video-Pacing & Watchtime-Optimierung

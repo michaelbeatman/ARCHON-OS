@@ -16,7 +16,7 @@ Scales acquisition loops, AARRR funnel conversion rates, ICE-scored growth exper
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (19):** `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`, `skill-go-to-market-launch-strategie`, `skill-lead-scoring-bant-meddic`, `skill-conversion-hook-psychologie`, `skill-b2b-cold-outreach-social-selling`, `skill-marktluecken-nischenanalyse`, `skill-wettbewerbsanalyse-swot`, `decision-logger`
+**Aktive Profil-Skills (8):** `note-taking`, `skill-go-to-market-launch-strategie`, `skill-lead-scoring-bant-meddic`, `skill-conversion-hook-psychologie`, `skill-b2b-cold-outreach-social-selling`, `skill-marktluecken-nischenanalyse`, `skill-wettbewerbsanalyse-swot`, `decision-logger`
 
 ### Modul `skill-lead-scoring-bant-meddic`
 # 🏷️ Lead-Scoring (BANT & MEDDIC)

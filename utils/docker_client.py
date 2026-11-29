@@ -26,7 +26,7 @@ import os
 import re
 import socket
 import struct
-from typing import Optional
+from typing import Any, Optional
 
 from archon.core.config import config
 
@@ -275,6 +275,27 @@ class DockerClient:
         unterscheiden: der Body allein ist in beiden Faellen JSON.
         """
         return self._request_raw(method, path, payload, timeout)
+
+    def request_json_checked(
+        self, method: str, path: str, payload: Optional[dict] = None,
+        timeout: float = _DEFAULT_TIMEOUT,
+    ) -> Any:
+        """JSON-Body NUR bei 2xx mit nicht-leerem, parsebarem Body.
+
+        D12/M7: `request()` verwirft den HTTP-Status. Wer diesen Client für
+        Inventar-/Gesundheitsentscheidungen nutzt, muss zwingend fail-closed
+        über request_status() laufen: 200 mit leerem Body ist genauso ein
+        Fehler wie 4xx/5xx oder ungültiges JSON.
+        """
+        status, raw = self.request_status(method, path, payload, timeout)
+        if status < 200 or status >= 300:
+            raise DockerError(f"Docker-HTTP-{status} bei {method} {path}")
+        if not raw or not raw.strip():
+            raise DockerError(f"Docker-Antwort leer bei {method} {path}")
+        try:
+            return json.loads(raw.decode("utf-8", errors="replace"))
+        except (ValueError, TypeError) as exc:
+            raise DockerError(f"Docker-Antwort kein JSON bei {method} {path}: {exc}") from exc
 
     def _request_raw(self, method: str, path: str, payload: Optional[dict] = None,
                      timeout: float = _DEFAULT_TIMEOUT) -> tuple[int, bytes]:

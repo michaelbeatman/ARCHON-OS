@@ -634,27 +634,53 @@ a {{
                 except Exception as exc:
                     logger.warning(f"custom.scss konnte nicht nach {sc} geschrieben werden: {exc}")
 
-        # Write inside archon-quartz container if active
+        restart_verified = False
+        restart_error = ""
         try:
             b64_yaml = base64.b64encode(yaml_content.encode('utf-8')).decode('ascii')
             b64_scss = base64.b64encode(custom_scss_content.encode('utf-8')).decode('ascii')
-            
+
             cmd = f"echo '{b64_yaml}' | base64 -d > /usr/src/app/quartz.config.default.yaml && echo '{b64_scss}' | base64 -d > /usr/src/app/quartz/styles/custom.scss"
             exec_payload = {"AttachStdout": True, "AttachStderr": True, "Tty": False, "Cmd": ["sh", "-c", cmd]}
             # Docker-Zugriffe sind blockierend -> aus dem Event-Loop auslagern
             res_exec = await asyncio.to_thread(
                 _delegate_docker_socket_request, "POST", "/containers/archon-quartz/exec", exec_payload)
+            exec_id = ""
             if res_exec:
-                exec_id = json.loads(res_exec.decode('utf-8', errors='ignore')).get("Id")
-                if exec_id:
-                    await asyncio.to_thread(
-                        _delegate_docker_socket_request, "POST", f"/exec/{exec_id}/start",
-                        {"Detach": False, "Tty": False})
-
-            await asyncio.to_thread(_delegate_post_docker_container_action, "archon-quartz", "restart")
+                exec_id = str(json.loads(res_exec.decode('utf-8', errors='ignore')).get("Id") or "")
+            if not exec_id:
+                restart_error = "docker_exec_unavailable"
+            else:
+                await asyncio.to_thread(
+                    _delegate_docker_socket_request, "POST", f"/exec/{exec_id}/start",
+                    {"Detach": False, "Tty": False})
+                action_res = await asyncio.to_thread(
+                    _delegate_post_docker_container_action, "archon-quartz", "restart")
+                if isinstance(action_res, dict) and action_res.get("error"):
+                    restart_error = str(action_res.get("error"))
+                else:
+                    restart_verified = True
         except Exception as e:
+            restart_error = f"{type(e).__name__}: {e}"
             logger.warning(f"Error updating archon-quartz via docker: {e}")
 
-        return {"status": "success", "message": "Quartz Konfiguration gespeichert und Service neu gestartet."}
+        # D01/HIGH: die UI-Meldung "Konfiguration gespeichert und Service
+        # neu gestartet" setzt einen verifizierten Restart voraus.
+        if not restart_verified:
+            raise HTTPException(status_code=502, detail={
+                "code": "brain_quartz_restart_failed",
+                "error_code": "quartz_restart_failed",
+                "restart_verified": False,
+                "message": "Config geschrieben, Service nicht neu gestartet.",
+                "error": restart_error,
+            })
+
+        return {
+            "status": "success",
+            "restart_verified": True,
+            "message": "Quartz Konfiguration gespeichert und Service neu gestartet.",
+        }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

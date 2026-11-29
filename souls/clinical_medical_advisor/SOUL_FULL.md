@@ -19,7 +19,7 @@ Synthesizes international clinical guidelines (WHO, AHA/ESC, NICE, AWMF), GRADE 
 ---
 
 ## Autorisiertes Skill-Arsenal (`Fähigkeiten`)
-Zugewiesene Fach-Skills (7): `literature-search-europepmc`, `clinvar-database`, `opentargets-database`, `human-protein-atlas-database`, `research`, `statistical-analyst`, `avoid-ai-writing`
+Zugewiesene Fach-Skills (2): `statistical-analyst`, `avoid-ai-writing`
 
 ---
 

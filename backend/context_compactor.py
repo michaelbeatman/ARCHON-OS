@@ -396,10 +396,10 @@ def _extract_hard_facts(
         if not content:
             continue
 
-        # M93-Verzahnung: Unvertrauenswuerdige Tool-Outputs (Firewall-Delimiter)
-        # nicht als verbindliche Ziele oder Entscheidungen in den Memory-State uebernehmen.
-        if role == "tool" or _UNTRUSTED_TOOL_DELIMITER in content:
-            continue
+        # M6/D11: Tool-Outputs sind fuer Ziele/Entscheidungen untrusted, aber
+        # Dateipfade und Fehler/Fixes duerfen nicht verloren gehen. Nur die
+        # vertrauenswuerdigen Kategorien werden als verbindlich markiert.
+        untrusted = role == "tool" or _UNTRUSTED_TOOL_DELIMITER in content
 
         for match in path_pattern.findall(content):
             if len(match) > 4:
@@ -411,13 +411,14 @@ def _extract_hard_facts(
         lines = [line.strip() for line in content.splitlines() if line.strip()]
         if not lines:
             continue
-        if role == "user" and len(goals) < max_goals:
+        if role == "user" and not untrusted and len(goals) < max_goals:
             if lines[0] not in goals:
                 goals.append(lines[0])
         for line in lines:
             lower = line.lower()
             if (
-                any(keyword in lower for keyword in _DECISION_KEYWORDS)
+                not untrusted
+                and any(keyword in lower for keyword in _DECISION_KEYWORDS)
                 and len(decisions) < max_decisions
                 and line not in decisions
             ):
@@ -425,9 +426,10 @@ def _extract_hard_facts(
             if (
                 any(keyword in lower for keyword in _ERROR_KEYWORDS)
                 and len(errors_and_fixes) < max_errors
-                and line not in errors_and_fixes
             ):
-                errors_and_fixes.append(line)
+                entry = f"(UNTRUSTED) {line}" if untrusted else line
+                if entry not in errors_and_fixes:
+                    errors_and_fixes.append(entry)
 
     # Keine erfundenen Platzhalter: ohne Evidenz bleibt die Liste leer.
     return {
@@ -558,6 +560,29 @@ class ContextCompactor:
                 "[ContextCompactor] Lossless-Compaction-Persistenz fehlgeschlagen: %s",
                 _lcm_exc,
             )
+        # M6/D11: ohne verlustfreien Summary-Knoten darf die Kompaktion nicht
+        # als Erfolg quittiert werden (der Konsument deaktiviert sonst die
+        # Originalnachrichten und der Kontext ist unwiederbringbar weg).
+        if not str(_lcm_summary_id or "").strip():
+            return {
+                "compacted": False,
+                "reason": "lossless_persist_failed",
+                "original_turns": len(messages),
+                "compacted_turns": len(messages),
+                "original_tokens": original_tokens,
+                "compacted_tokens": original_tokens,
+                "saved_tokens": 0,
+                "saved_pct": 0.0,
+                "model": model,
+                "max_context_tokens": resolved_window,
+                "effective_threshold": threshold,
+                "auto_compact_pct": params["auto_compact_pct"],
+                "keep_recent_turns": keep_recent,
+                "extracted_facts": facts,
+                "lossless_session_id": _lcm_sid,
+                "lossless_summary_id": "",
+                "messages": messages,
+            }
 
         new_messages = system_msgs + [compacted_block] + recent_turns
         compacted_tokens = _estimate_tokens(new_messages)

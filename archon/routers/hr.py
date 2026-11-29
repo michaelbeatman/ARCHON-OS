@@ -286,6 +286,45 @@ def api_save_hermes_soul(request: Request, agent_id: str, req: SaveSoulReq):
     """
     _require_admin(request)
     _validate_agent_id(agent_id)
+
+    # D15/B9 + M4: der Negativblock ist Pflichtteil des ausgefuehrten Prompts.
+    # Er wird aus der Rollen-SSOT abgeleitet und darf nicht still aus dem
+    # UI-Markdown entfernt werden. Die Pruefung steht VOR JEDEM Schreibvorgang
+    # (SOUL.md, Spiegel, agent_profiles.json, Pin-Refresh).
+    from archon.core.profiles import api_get_hermes_profiles
+    from scripts.sync_soul_modes import (
+        ARCHON_NEGATIVE_SCOPE_MARKER,
+        append_role_negative_scope,
+    )
+
+    guard_profiles = api_get_hermes_profiles()
+    target_profile = next(
+        (p for p in guard_profiles if isinstance(p, dict) and p.get("id") == agent_id),
+        None,
+    )
+    if not isinstance(target_profile, dict):
+        raise HTTPException(
+            status_code=404,
+            detail={"error": "soul_pin_refresh_failed", "code": "PROFILE_NOT_FOUND", "agent_id": agent_id},
+        )
+    enforced_markdown = append_role_negative_scope(req.markdown, target_profile, "de")
+    expected_scope = str(target_profile.get("negative_scope") or "").strip()
+    # Strikt: der Marker muss im EINGANGSTEXT stehen. append_role_negative_scope
+    # wuerde ihn sonst still ergaenzen — genau das waere die umgangene Sperre.
+    if (
+        ARCHON_NEGATIVE_SCOPE_MARKER not in req.markdown
+        or not expected_scope
+        or f"- {expected_scope}" not in req.markdown
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "error": "soul_negative_scope_required",
+                "code": "negative_scope_required",
+                "agent_id": agent_id,
+            },
+        )
+
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
     from archon.core.profiles import (
@@ -307,7 +346,8 @@ def api_save_hermes_soul(request: Request, agent_id: str, req: SaveSoulReq):
         except Exception as exc:
             logger.warning("[HR SOUL] Rollback-Snapshot SOUL.md nicht lesbar: %s", exc)
     try:
-        profiles = api_get_hermes_profiles()
+        # Dieselbe SSOT, die auch der Negativblock-Pruefung zugrunde lag.
+        profiles = guard_profiles
         old_profiles = json.loads(json.dumps(profiles))
     except Exception as exc:
         raise HTTPException(
@@ -329,7 +369,7 @@ def api_save_hermes_soul(request: Request, agent_id: str, req: SaveSoulReq):
 
     try:
         with open(target_path, "w", encoding="utf-8") as f:
-            f.write(req.markdown)
+            f.write(enforced_markdown)
         from archon.core.profiles import get_hermes_profiles_base_dirs
         for mirror_root in get_hermes_profiles_base_dirs():
             if os.path.exists(mirror_root):
@@ -339,7 +379,7 @@ def api_save_hermes_soul(request: Request, agent_id: str, req: SaveSoulReq):
                 if os.path.realpath(m_path) != os.path.realpath(target_path):
                     try:
                         with open(m_path, "w", encoding="utf-8") as fm:
-                            fm.write(req.markdown)
+                            fm.write(enforced_markdown)
                     except OSError as exc:
                         logger.warning(f"[HR] HR-Spiegeldatei {m_path} konnte nicht geschrieben werden: {exc}")
 
@@ -348,8 +388,8 @@ def api_save_hermes_soul(request: Request, agent_id: str, req: SaveSoulReq):
         changed = False
         for p in profiles:
             if isinstance(p, dict) and p.get("id") == agent_id:
-                p["prompt"] = req.markdown
-                p["system_prompt"] = req.markdown
+                p["prompt"] = enforced_markdown
+                p["system_prompt"] = enforced_markdown
                 changed = True
         if changed:
             save_all_agent_profiles(profiles)

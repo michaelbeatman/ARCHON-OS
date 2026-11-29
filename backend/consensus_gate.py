@@ -12,6 +12,7 @@ import asyncio  # noqa: E402
 import json  # noqa: E402
 import math  # noqa: E402
 import os  # noqa: E402
+import re  # noqa: E402
 import sqlite3  # noqa: E402
 from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple, Union  # noqa: E402
 
@@ -101,6 +102,11 @@ _POSITIVE_DEBATE_MARKERS = (
     "KONSENS_ERREICHT", "CONSENSUS_REACHED", "ZUSTIMME", "AGREE", "EINVERSTANDEN",
 )
 _NEGATIVE_DEBATE_MARKERS = (
+    # D14/M5: natuerliche Verneinungen duerfen nicht ueber die Substring-Suche
+    # als Zustimmung gelesen werden. Spezifische Phrasen zuerst, damit sie als
+    # Belegmarker in der evidence stehen und nicht das enthaltene Positivwort.
+    "NICHT EINVERSTANDEN", "NICHT EINSTIMMEN", "NICHT ZUSTIMME", "NICHT ZUSTIMMEN",
+    "KEIN EINVERSTANDEN", "DO NOT AGREE", "CANNOT AGREE", "I DISAGREE",
     "KEIN KONSENS", "KEIN CONSENSUS", "NICHT ERREICHT", "NO CONSENSUS",
     "WIDERSPRUCH", "DISAGREE", "DEBATTE_FORTSETZEN",
 )
@@ -108,6 +114,44 @@ _NEGATIVE_DEBATE_MARKERS = (
 _POLICY_VETO_MARKERS = (
     "POLICY_VIOLATION", "GUARDRAIL_BLOCKED", "POLICY_VERSTOSS", "REGELVERSTOSS",
 )
+
+
+def _match_debate_marker(text: Any, markers: Sequence[str]) -> Optional[str]:
+    """Erkennt Marker auf Wortgrenzen (kein Substring-False-Positive)."""
+    upper = str(text or "").upper()
+    for marker in markers:
+        pattern = r"(?<![A-Z0-9_ÄÖÜß])" + re.escape(str(marker).upper()) + r"(?![A-Z0-9_ÄÖÜß])"
+        if re.search(pattern, upper):
+            return str(marker)
+    return None
+
+
+def _detect_debate_negation(text: Any) -> Optional[str]:
+    """Negation gewinnt vor Zustimmung — auch ohne feste Phrasenliste.
+
+    Zwei Kanaele: (1) explizite Negativmarker inkl. 'NICHT EINVERSTANDEN' und
+    'DO NOT AGREE'; (2) satzlokale Negation vor einem Positivmarker
+    ('Ich stimme nicht zu'), damit umformulierte Verneinungen nicht als Ja
+    durchgehen. Die Rueckgabe ist immer ein Nein-Belegmarker.
+    """
+    explizit = _match_debate_marker(text, _NEGATIVE_DEBATE_MARKERS)
+    if explizit is not None:
+        return explizit
+    upper = str(text or "").upper()
+    for satz in re.split(r"[.;!?\n]+", upper):
+        neg = re.search(r"(?<![A-Z0-9_ÄÖÜß])(NICHT|KEIN|KEINE|NOT|NO|NEVER)(?![A-Z0-9_ÄÖÜß])", satz)
+        if neg is None:
+            continue
+        for marker in _POSITIVE_DEBATE_MARKERS:
+            pos = re.search(
+                r"(?<![A-Z0-9_ÄÖÜß])" + re.escape(marker) + r"(?![A-Z0-9_ÄÖÜß])",
+                satz,
+            )
+            if pos is not None and pos.start() > neg.end():
+                return "NEGATION:" + marker
+    return None
+
+
 _DEFAULT_TIE_BREAK_RULE = "executive>lead>specialist>no_consensus"
 _TIER_WEIGHTS: Dict[str, int] = {"executive": 3, "lead": 2, "specialist": 1}
 
@@ -253,7 +297,7 @@ def resolve_debate_consensus(
         # D14: hartes Veto — vor jeder Marker-/Mehrheitszaehlung.
         # Der strukturierte Kanal (policy_violation/guardrail_violation aus dem
         # echten Guardrail-Result) hat Vorrang; Marker bleiben nur Rueckfall.
-        veto_marker = next((m for m in _POLICY_VETO_MARKERS if m in text), None)
+        veto_marker = _match_debate_marker(text, _POLICY_VETO_MARKERS)
         if (
             statement.policy_violation
             or statement.guardrail_violation
@@ -273,8 +317,10 @@ def resolve_debate_consensus(
                 "severity": statement.severity or "high",
             }
 
-        neg = next((m for m in _NEGATIVE_DEBATE_MARKERS if m in text), None)
-        pos = next((m for m in _POSITIVE_DEBATE_MARKERS if m in text), None)
+        # M5/D14: Negation auf Wortgrenzen + satzlokaler Negationscheck; die
+        # Negation gewinnt weiterhin vor einem positiven Marker im selben Text.
+        neg = _detect_debate_negation(text)
+        pos = None if neg is not None else _match_debate_marker(text, _POSITIVE_DEBATE_MARKERS)
 
         if neg is not None:
             # Negation gewinnt, auch wenn zusaetzlich ein Ja-Marker steht.
@@ -344,10 +390,7 @@ def resolve_debate_consensus(
                     str(s.agent_id)
                     for s in parsed
                     if _infer_tier(str(s.agent_id), authority, s.tier) == tier
-                    and any(
-                        marker in str(s.content or "").upper()
-                        for marker in _NEGATIVE_DEBATE_MARKERS
-                    )
+                    and _detect_debate_negation(str(s.content or "")) is not None
                 ),
                 None,
             )

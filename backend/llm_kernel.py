@@ -13,12 +13,36 @@ Vereinheitlichter LLM-Kernel fuer Archon OS (Punkt 3.1.1):
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import hashlib
 import logging
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("archon.llm_kernel")
+
+# D07/M10: wenn der Live-Preis-SSOT ausfällt, darf der statische Fallback
+# nicht als verifizierter Preis signiert werden. Die Markierung reist mit
+# dem aktuellen Task-Kontext (ContextVar) bis in Budget-/Receipt-/Span-Code.
+_COST_UNVERIFIED: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "archon_llm_cost_unverified", default=False
+)
+
+
+def cost_unverified() -> bool:
+    """True, wenn die zuletzt geschätzten Kosten auf Fallback-Preisen beruhen."""
+    return bool(_COST_UNVERIFIED.get())
+
+
+def _prompt_span_attributes(ref: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """D16/M10: Prompt-Version, Hash und Canary-Flag an den OTel-Span geben."""
+    info = dict(ref or {})
+    return {
+        "archon.prompt_version": str(info.get("prompt_version") or info.get("version") or ""),
+        "archon.prompt_hash": str(info.get("prompt_hash") or ""),
+        "archon.canary": bool(info.get("is_canary") or info.get("canary") or False),
+        "archon.cost_unverified": cost_unverified(),
+    }
 
 
 class _TracedStream:
@@ -172,6 +196,9 @@ def estimate_model_cost_usd(
     if p_low in ("local", "ollama", "lmstudio", "vllm") or ":free" in m_low or m_low.endswith("/free"):
         return 0.0
 
+    # Jede Schätzung beginnt als "unverifiziert"; nur die erfolgreiche
+    # Live-Preis-SSOT setzt das Flag zurück.
+    _COST_UNVERIFIED.set(True)
     in_per_1m, out_per_1m = 0.30, 1.20
     try:
         # F1a: Preis-SSOT liegt in backend/. get_llm_prices() liefert
@@ -191,16 +218,19 @@ def estimate_model_cost_usd(
             if isinstance(entry, dict):
                 in_per_1m = float(entry.get("prompt_1m", in_per_1m) or in_per_1m)
                 out_per_1m = float(entry.get("completion_1m", out_per_1m) or out_per_1m)
+                _COST_UNVERIFIED.set(False)
                 return round((max(0, int(input_tokens)) / 1_000_000.0) * in_per_1m + (max(0, int(output_tokens)) / 1_000_000.0) * out_per_1m, 6)
-    except Exception:
-        pass
+    except Exception as exc:
+        # D07/M10: kein stilles pass. Der Fallback-Preis bleibt sichtbar
+        # unverifiziert, damit nachgelagerte Receipts/Gates nicht falsch
+        # quittieren (Vergleich: agent_router.py cost_unverified=True).
+        logger.error("[LLM-Kernel] Preis-SSOT nicht lesbar — Fallback-Preise als unverifiziert markiert: %s", exc)
 
     for k, (pin, pout) in _FALLBACK_MODEL_PRICES_PER_1M.items():
         if k in m_low:
             in_per_1m, out_per_1m = pin, pout
             break
     return round((max(0, int(input_tokens)) / 1_000_000.0) * in_per_1m + (max(0, int(output_tokens)) / 1_000_000.0) * out_per_1m, 6)
-
 
 def finalize_llm_output(
     text: Any,
@@ -223,9 +253,6 @@ def finalize_llm_output(
         from backend.secret_masker import mask_sensitive_text
         s, _ = mask_sensitive_text(s)
     except Exception as exc:
-        # D04-M5: Maskierungsfehler dürfen niemals zum unmaskierten Text
-        # zurückfallen. Hart abbrechen statt den Klartext an Linter/Aufrufer
-        # (und damit in Logs/Antworten) durchzureichen.
         logger.error(f"[LLMKernel] Secret-Masking fehlgeschlagen (fail-closed): {exc}")
         raise RuntimeError(f"llm_output_masking_failed: {exc}") from exc
     try:
@@ -236,8 +263,6 @@ def finalize_llm_output(
     except Exception as exc:
         logger.warning(f"[LLMKernel] Output-Policy-Linter fehlgeschlagen: {exc}")
     return s
-
-
 def _note_trace_error(message: str, exc: BaseException) -> None:
     """D16/M4: Trace-Fehler ueber die eine zentrale API melden.
 
@@ -247,10 +272,7 @@ def _note_trace_error(message: str, exc: BaseException) -> None:
     Zaehlwege nicht divergieren.
     """
     from backend.trace_context import note_local_trace_error
-
     note_local_trace_error(message, exc)
-
-
 async def _otel_start(name: str, task_id: Optional[str], agent_id: str) -> Optional[str]:
     try:
         from backend.otel_tracer import tracer
@@ -258,24 +280,18 @@ async def _otel_start(name: str, task_id: Optional[str], agent_id: str) -> Optio
     except Exception as exc:
         _note_trace_error("[LLMKernel] OTel-Trace-Start fehlgeschlagen", exc)
         return None
-
-
 async def _otel_span(trace_id: str, **kwargs: Any) -> None:
     try:
         from backend.otel_tracer import tracer
         await asyncio.to_thread(tracer.record_span, trace_id, **kwargs)
     except Exception as exc:
         _note_trace_error("[LLMKernel] OTel-Span fehlgeschlagen", exc)
-
-
 async def _otel_end(trace_id: str, status: str) -> None:
     try:
         from backend.otel_tracer import tracer
         await asyncio.to_thread(tracer.end_trace, trace_id, status)
     except Exception as exc:
         _note_trace_error("[LLMKernel] OTel-Trace-Ende fehlgeschlagen", exc)
-
-
 async def dispatch_llm(
     *,
     agent_id: str = "default",
@@ -297,7 +313,6 @@ async def dispatch_llm(
         _tctx: Any = _tctx_module
     except Exception:
         _tctx = None
-
     active_trace = ""
     if _tctx is not None:
         active_trace = str(_tctx.current_trace_id() or "")
@@ -307,11 +322,7 @@ async def dispatch_llm(
             except Exception:
                 active_trace = ""
     correlation_id = str(task_id or session_id or active_trace or "")
-
     if stream:
-        # Der Router erwartet provider UND api_keys als Pflichtargumente und
-        # kennt kein session_id. Das Session-/Trace-Feld wird daher ueber den
-        # Trace-Kontext und die Ergebnis-Metadaten mitgefuehrt.
         import api_provider
         from backend.agent_router import router_instance
         msgs = list(messages or [])
@@ -319,10 +330,6 @@ async def dispatch_llm(
             if system_prompt:
                 msgs.append({"role": "system", "content": system_prompt})
             msgs.append({"role": "user", "content": prompt})
-        # D11/S-11.2 (HIGH): EIN Lesepfad. Der effektive Prompt wird in die
-        # führende System-Nachricht injiziert; dieselbe Antwort liefert
-        # Version/Canary/Hash für den Audit-Proof. Vorher wurde `_eff` nur
-        # für Metadaten gelesen und der alte System-Prompt dispatchiert.
         try:
             from backend.prompt_registry import prompt_registry
             _eff = prompt_registry.get_effective_prompt(agent_id, task_id or None)
@@ -330,8 +337,6 @@ async def dispatch_llm(
             logger.debug("[LLM-Kernel] Prompt-Ref im Stream-Pfad nicht aufloesbar: %s", _pref_exc)
             _eff = None
         msgs = apply_effective_prompt(msgs, agent_id, task_id, effective=_eff)
-        # D08/S-8.1: der Profil-.env-Scan liest ~70 Dateien synchron — nicht
-        # im Event-Loop blockieren (der TTL-Cache begrenzt nur die Frequenz).
         all_keys = (await asyncio.to_thread(api_provider.collect_keys)) or {}
         eff_provider = (provider or "").strip().lower() or (
             "openrouter" if all_keys.get("OPENROUTER_API_KEY") else "omniroute"
@@ -339,8 +344,6 @@ async def dispatch_llm(
         eff_model = resolve_auto_model(model)
         trace_id = await _otel_start("llm.stream", task_id or session_id, agent_id)
         ref = _prompt_ref(agent_id, eff_model)
-        # D11/S-11.2: auch der Stream-Pfad muss die echte Registry-Referenz
-        # (Version/Canary/Hash) im Result zurueckgeben, nicht den leeren Fallback.
         if _eff and _eff.get("prompt"):
             _prompt_text = str(_eff.get("prompt") or "")
             _is_canary = bool(_eff.get("is_canary") or _eff.get("canary") or False)
@@ -360,16 +363,13 @@ async def dispatch_llm(
                 "model": _eff.get("model") or eff_model,
                 "source": "prompt_registry",
                 "resolved": True,
-                # Nachweisbar derselbe Text, der an den Router geht.
                 "injected": True,
             }
-
         async def _traced_stream():
             started = time.perf_counter()
             chunks: List[str] = []
             status = "OK"
             try:
-                # Kind-Span im selben Trace-Kontext (D11/S-11.4).
                 span_cm = (
                     _tctx.child_span()
                     if _tctx is not None and trace_id else None
@@ -405,7 +405,6 @@ async def dispatch_llm(
                 status = "ERROR"
                 raise
             finally:
-                # D12: leerer Stream oder ERROR-Chunk darf nicht als OK gemeldet werden.
                 if not chunks or any(str(c).startswith("ERROR:") for c in chunks):
                     status = "ERROR"
                 if trace_id:
@@ -418,12 +417,13 @@ async def dispatch_llm(
                         output_data="".join(chunks)[-2000:],
                         status=status,
                         duration_ms=round((time.perf_counter() - started) * 1000.0, 2),
-                        attributes={"provider": eff_provider, "stream": True,
-                                    "session_id": session_id or "", "correlation_id": correlation_id},
+                        attributes={
+                            "provider": eff_provider, "stream": True,
+                            "session_id": session_id or "", "correlation_id": correlation_id,
+                            **_prompt_span_attributes(ref),
+                        },
                     )
                     await _otel_end(trace_id, status)
-
-        # Auch der Streaming-Pfad traegt die strukturierte Referenz (kein Dict-Return).
         return _TracedStream(
             _traced_stream(),
             effective_prompt_info=ref,
@@ -431,20 +431,14 @@ async def dispatch_llm(
             session_id=session_id or "",
             correlation_id=correlation_id,
         )
-
     import core_dispatcher
     eff_prompt = prompt
     if not eff_prompt and messages:
         eff_prompt = "\n".join(str(m.get("content") or "") for m in messages if m.get("role") == "user")
     started = time.perf_counter()
     trace_id = await _otel_start("llm.dispatch", task_id or session_id, agent_id)
-    # session_id/correlation_id reisen ueber den Trace-Kontext ueber Systemgrenzen.
     if _tctx is not None and (active_trace or trace_id):
         active_trace = str(trace_id or active_trace)
-    # D16/M1: Den Kontext explizit mit traceparent + sampled wiederherstellen.
-    # Ohne diese Werte wuerfelt use_trace_context() bei parsed is None die
-    # Sampling-Entscheidung neu (ignore_parent=True) — ein incoming `…-01`
-    # koennte bei parentbased_traceidratio auf `00` kippen.
     ctx_cm = None
     if _tctx is not None and active_trace:
         ctx_span = str(_tctx.current_span_id() or "")
@@ -501,6 +495,9 @@ async def dispatch_llm(
             in_tok = int(res.get("input_tokens", 0) or 0) if isinstance(res, dict) else 0
             out_tok = int(res.get("output_tokens", 0) or 0) if isinstance(res, dict) else 0
             cost = float(res.get("cost_usd", 0.0) or 0.0) if isinstance(res, dict) else 0.0
+            span_ref: Dict[str, Any] = _prompt_ref(agent_id, str(model or ""))
+            if isinstance(res, dict) and isinstance(res.get("effective_prompt_info"), dict):
+                span_ref = dict(res["effective_prompt_info"])
             await _otel_span(
                 trace_id,
                 name=f"llm.{agent_id}",
@@ -512,6 +509,9 @@ async def dispatch_llm(
                 cost_usd=cost,
                 duration_ms=round((time.perf_counter() - started) * 1000.0, 2),
                 status=status,
-                attributes={"provider": str(res.get("provider") or provider) if isinstance(res, dict) else provider},
+                attributes={
+                    "provider": str(res.get("provider") or provider) if isinstance(res, dict) else provider,
+                    **_prompt_span_attributes(span_ref),
+                },
             )
             await _otel_end(trace_id, status)

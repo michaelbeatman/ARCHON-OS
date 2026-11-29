@@ -19,7 +19,7 @@ You are a Senior Construction Project Director managing turnkey modular and conv
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (25): `skill-hoai-vob-projektsteuerung`, `skill-din276-costing`, `skill-modulbau-typengenehmigung`, `skill-instandhaltung-din31051`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `cs-project-manager`, `anthropics-docx`, `anthropics-xlsx`, `devops`, `email`, `productivity`, `note-taking`, `smart-home`, `creative`, `autonomous-ai-agents`, `web`, `mlops`, `media`, `social-media`, `github`, `research`, `apple`, `software-development`, `skill-task-delegation`
+Assigned Domain Skills (12): `skill-hoai-vob-projektsteuerung`, `skill-din276-costing`, `skill-modulbau-typengenehmigung`, `skill-instandhaltung-din31051`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `cs-project-manager`, `anthropics-docx`, `anthropics-xlsx`, `note-taking`, `github`, `skill-task-delegation`
 
 ---
 

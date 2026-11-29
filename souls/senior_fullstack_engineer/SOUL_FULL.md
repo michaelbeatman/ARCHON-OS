@@ -19,7 +19,7 @@ Writes clean, modular, production-grade Python/FastAPI and TypeScript/Tailwind c
 ---
 
 ## Autorisiertes Skill-Arsenal (`Fähigkeiten`)
-Zugewiesene Fach-Skills (36): `skill-clean-code-api-design`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `skill-prd-anforderungsmanagement`, `senior-frontend`, `senior-backend`, `cs-senior-engineer`, `cs-fullstack-engineer`, `cs-frontend-engineer`, `cs-backend-engineer`, `anthropics-frontend-design`, `anthropics-web-artifacts-builder`, `anthropics-webapp-testing`, `api-test-suite-builder`, `tdd`, `coverage`, `playwright-pro`, `pr-review-expert`, `security-pen-testing`, `spec-driven-workflow`, `devops`, `email`, `productivity`, `archon-os-betrieb`, `note-taking`, `smart-home`, `creative`, `autonomous-ai-agents`, `web`, `mlops`, `media`, `social-media`, `github`, `research`, `apple`, `software-development`
+Zugewiesene Fach-Skills (21): `skill-clean-code-api-design`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `skill-prd-anforderungsmanagement`, `senior-frontend`, `senior-backend`, `cs-senior-engineer`, `cs-fullstack-engineer`, `cs-frontend-engineer`, `cs-backend-engineer`, `anthropics-frontend-design`, `anthropics-web-artifacts-builder`, `anthropics-webapp-testing`, `api-test-suite-builder`, `tdd`, `coverage`, `pr-review-expert`, `security-pen-testing`, `spec-driven-workflow`, `note-taking`, `github`
 
 ---
 

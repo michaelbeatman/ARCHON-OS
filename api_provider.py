@@ -675,15 +675,23 @@ def set_provider_model(provider: str, model: Optional[str] = None) -> Dict[str, 
         # Modell nicht geändert → nur provider im model-block setzen
         cfg = read_active_config()
         model = cfg.get("model") or find_default_model_for_provider(provider)
+    if not model:
+        # M8a/D12: kein Default aus einer statischen/unverifizierten Liste.
+        raise RuntimeError("model_list_unverified: kein verifiziertes Default-Modell")
     base_url = provider_api_url(provider)
     ok = _set_model_block(model or "", provider, base_url)
     return {"provider": provider, "model": model, "base_url": base_url, "ok": ok, "path": CONFIG_PATH}
 
 
 def find_default_model_for_provider(pid: str) -> Optional[str]:
-    """Wählt ein sinnvolles Standard-Modell für einen Provider (erstes aus Katalog/Livemodelle)."""
-    live = list_provider_models(pid)
-    return live[0] if live else None
+    """Nur eine LIVE-verifizierte Modellliste darf ein Default-Modell liefern."""
+    candidates = list_provider_models(pid)
+    provenance = model_list_provenance(candidates)
+    if provenance.get("source") != "live" or provenance.get("status") != "ok":
+        raise RuntimeError(
+            "model_list_unverified: " + str(provenance.get("source"))
+        )
+    return str(candidates[0]) if candidates else None
 
 
 # ---------------------------------------------------------------------------

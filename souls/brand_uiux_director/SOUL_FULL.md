@@ -19,7 +19,7 @@ Defines design token systems, WCAG 2.2 AA accessible interfaces, typographic sca
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (26): `skill-design-systems-uiux`, `skill-heuristische-uiux-evaluation`, `skill-direct-response-copywriting`, `skill-conversion-hook-psychologie`, `ui-design-system`, `ux-researcher-designer`, `cs-ux-researcher`, `anthropics-frontend-design`, `anthropics-theme-factory`, `anthropics-canvas-design`, `a11y-audit`, `devops`, `email`, `productivity`, `note-taking`, `smart-home`, `creative`, `autonomous-ai-agents`, `web`, `mlops`, `media`, `social-media`, `github`, `research`, `apple`, `software-development`
+Autorisierte Kern-Skills (13): `skill-design-systems-uiux`, `skill-heuristische-uiux-evaluation`, `skill-direct-response-copywriting`, `skill-conversion-hook-psychologie`, `ui-design-system`, `ux-researcher-designer`, `cs-ux-researcher`, `anthropics-frontend-design`, `anthropics-theme-factory`, `anthropics-canvas-design`, `a11y-audit`, `note-taking`, `github`
 
 ### Modul `skill-direct-response-copywriting`
 # ✍️ Direct-Response & Conversion-Copywriting

@@ -7,11 +7,34 @@ import logging
 import os
 from typing import Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Body, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
 
 logger = logging.getLogger("archon.routers.research")
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], prefix="/api/v1/research", tags=["research"])
+
+
+class ResearchMissionRequest(BaseModel):
+    """D06/M11: striktes Body-Schema; Typfehler enden als 422 statt 500."""
+
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(default="", max_length=4000)
+    profile: str = Field(default="deep", max_length=100)
+    engines: List[str] = Field(
+        default_factory=lambda: ["duckduckgo", "grokipedia", "wikipedia", "arxiv"],
+        max_length=32,
+    )
+    depth: int = Field(default=3, ge=1, le=10)
+    adversarial: bool = True
+    export_obsidian: bool = True
+    model: str = Field(default="omniroute/free-forever", max_length=200)
+    agent_role: str = Field(default="Lead Research Analyst", max_length=200)
+    mode: str = Field(default="", max_length=32)
+    reflect: bool = False
+    fast_model: Optional[str] = Field(default=None, max_length=200)
+    max_rounds: int = Field(default=3, ge=1, le=20)
+    max_pages: int = Field(default=4, ge=1, le=100)
 
 
 @router.get("/providers")
@@ -28,25 +51,27 @@ def api_get_research_providers():
 
 
 @router.post("/run")
-def api_run_research_mission(payload: dict):
+def api_run_research_mission(payload: ResearchMissionRequest = Body(...)):
+    # D06/M11: validiertes Modell als Dict an die bestehende Service-Signatur.
+    data = payload.model_dump()
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
     import research_engine
 
-    query = payload.get("query", "").strip()
+    query = data.get("query", "").strip()
     if not query:
         raise HTTPException(
             status_code=400, detail={"code": "research_query_empty", "params": {}}
         )
-    profile = payload.get("profile", "deep")
-    engines = payload.get(
+    profile = data.get("profile", "deep")
+    engines = data.get(
         "engines", ["duckduckgo", "grokipedia", "wikipedia", "arxiv"]
     )
-    depth = int(payload.get("depth", 3))
-    adversarial = bool(payload.get("adversarial", True))
-    export_obsidian = bool(payload.get("export_obsidian", True))
-    model = payload.get("model", "omniroute/free-forever")
-    agent_role = payload.get("agent_role", "Lead Research Analyst")
+    depth = int(data.get("depth", 3))
+    adversarial = bool(data.get("adversarial", True))
+    export_obsidian = bool(data.get("export_obsidian", True))
+    model = data.get("model", "omniroute/free-forever")
+    agent_role = data.get("agent_role", "Lead Research Analyst")
     settings = app_main._load_json(app_main.SETTINGS_FILE, {})
     vault_path = settings.get("memory", {}).get(
         "vault_path", app_main.OBSIDIAN_VAULT
@@ -54,7 +79,7 @@ def api_run_research_mission(payload: dict):
     workspace_dir = settings.get("workspace_dir", "/app/agent_workspace")
 
     use_reflect = (
-        bool(payload.get("reflect")) or payload.get("mode") == "reflect"
+        bool(data.get("reflect")) or data.get("mode") == "reflect"
     )
     if use_reflect:
         import research_engine_v2
@@ -71,9 +96,9 @@ def api_run_research_mission(payload: dict):
             settings=settings,
             model=model,
             agent_role=agent_role,
-            fast_model=payload.get("fast_model") or None,
-            max_rounds=int(payload.get("max_rounds", 3)),
-            max_pages=int(payload.get("max_pages", 4)),
+            fast_model=data.get("fast_model") or None,
+            max_rounds=int(data.get("max_rounds", 3)),
+            max_pages=int(data.get("max_pages", 4)),
         )
     res = research_engine.run_research_mission(
         query=query,

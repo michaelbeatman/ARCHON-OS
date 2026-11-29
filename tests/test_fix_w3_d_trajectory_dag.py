@@ -147,9 +147,30 @@ def test_cancelled_error_persists_status_through_threadpool(tmp_path, monkeypatc
 
 
 def test_flightlog_audit_failure_is_escalated(tmp_path, monkeypatch):
-    import backend.flightlog_backtester as fb
-    import backend.workflow_dag_runner as dag
-    from backend import trajectory_budget as tb
+    import importlib
+    import sys
+    import types
+
+    import backend as backend_pkg
+
+    # W3-C setzt ``sys.modules["backend.trajectory_budget"]`` auf None und
+    # entfernt den Eintrag danach; im ``backend``-Paket bleibt ein veralteter
+    # Attribut-Cache stehen. ``from backend import trajectory_budget`` liefert
+    # dann ein ANDERES Modul als der Produktiv-Chokepoint
+    # (``from backend.trajectory_budget import _audit``) — das monkeypatchte
+    # Audit-Boom blieb dadurch unwirksam. Kanonisch ueber sys.modules holen
+    # und das Paket-Attribut fuer die Testdauer angleichen; monkeypatch stellt
+    # beides sauber wieder her. Assertion bleibt unveraendert.
+    tb = sys.modules.get("backend.trajectory_budget")
+    if not isinstance(tb, types.ModuleType):
+        sys.modules.pop("backend.trajectory_budget", None)
+        tb = importlib.import_module("backend.trajectory_budget")
+    monkeypatch.setitem(sys.modules, "backend.trajectory_budget", tb)
+    monkeypatch.setattr(backend_pkg, "trajectory_budget", tb, raising=False)
+
+    fb = importlib.import_module("backend.flightlog_backtester")
+    dag = importlib.import_module("backend.workflow_dag_runner")
+    dp = importlib.import_module("backend.dag_persistence")
 
     monkeypatch.setattr(fb, "record_flight_event", lambda **kwargs: None)
     monkeypatch.setattr(fb, "mirror_flight_event_to_trace", lambda **kwargs: None)
@@ -162,7 +183,9 @@ def test_flightlog_audit_failure_is_escalated(tmp_path, monkeypatch):
 
     monkeypatch.setattr(tb, "_audit", _audit_boom)
     escalations = []
-    monkeypatch.setattr(dag, "_recovery_audit", lambda action, payload: escalations.append(action))
+    escalation = lambda action, payload: escalations.append(action)
+    monkeypatch.setattr(dp, "_recovery_audit", escalation)
+    monkeypatch.setattr(dag, "_recovery_audit", escalation)
 
     db = str(tmp_path / "dag.db")
     out = dag._finalize_run_sync(db, "run-flight", "wf", "completed", None, "traj-x", {})

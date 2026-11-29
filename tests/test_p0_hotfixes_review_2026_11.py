@@ -122,9 +122,11 @@ def test_p09_budget_is_enforced_when_spend_is_unverified():
 
 
 # ---------------------------------------------------------------- P0-7
-def test_p07_outbox_retries_delivery_failed_and_reconciles(tmp_path):
+def test_p07_outbox_retries_delivery_failed_and_reconciles(tmp_path, monkeypatch):
     from backend.event_mesh import EventMesh
 
+    # M7b: der Sender signiert ausgehende Webhooks nur mit hartem Env-Secret.
+    monkeypatch.setenv("ARCHON_WEBHOOK_HMAC_SECRET", "unit-test-secret")
     db = tmp_path / "mesh.db"
     mesh = EventMesh(db_path=str(db))
 

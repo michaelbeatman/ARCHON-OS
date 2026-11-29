@@ -2363,7 +2363,11 @@ def dispatch_asset_to_webhook(
     idem = f"content-publish:{asset_id}"
     payload["idempotency_key"] = idem
     delivery = event_mesh.emit_outbound_event(
-        safe_url, "content_asset_publish", payload, timeout=8.0
+        safe_url, "content_asset_publish", payload, timeout=8.0,
+        # D12/HIGH: HTTP 200 ohne n8n-Ack ist KEIN Publish-Nachweis.
+        # Explizit am Aufruf, damit ein Default-Wechsel im Mesh unsichtbar
+        # verloren gehen kann.
+        ack_required=True,
     )
     if delivery.get("status") == "duplicate":
         return {
@@ -2373,6 +2377,8 @@ def dispatch_asset_to_webhook(
         }
     if delivery.get("status") != "delivered":
         raise RuntimeError(f"Publish-Webhook fehlgeschlagen: {delivery.get('response')}")
+    if delivery.get("ack_confirmed") is not True:
+        raise RuntimeError("Publish-Webhook ohne bestaetigten n8n-Ack — kein Publish nachgewiesen.")
     # Die Plattform-Antwort enthaelt haeufig den echten Permalink. Ohne diese
     # URL waren geo_jsonld und llms.txt unbrauchbar ("- [Titel](): ...").
     external_url = ""
@@ -2518,13 +2524,20 @@ def check_geo_citations(
                             valid.add(_norm_citation(src.get(key)))
                 elif src:
                     valid.add(_norm_citation(src))
-            missing = [
+            # D12/HIGH: ohne Zitat ODER ohne Belegquellen gibt es nichts zu
+            # prüfen — `passed=True` wäre eine haltlose Behauptung.
+            real_missing = [
                 str(c) for c in citations
                 if c and _norm_citation(c) not in valid
             ]
+            missing = list(real_missing)
+            if not citations:
+                missing.append("<kein Zitat vorhanden>")
+            if not sources:
+                missing.append("<keine Belegquelle vorhanden>")
             citations_checked += len(citations)
             citations_missing += len(missing)
-            passed = not missing
+            passed = bool(citations and sources) and not real_missing
             if not passed:
                 assets_with_missing += 1
             report = {

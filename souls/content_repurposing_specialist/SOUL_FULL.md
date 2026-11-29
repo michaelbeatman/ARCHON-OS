@@ -19,7 +19,7 @@ Transforms long-form podcasts, whitepapers, keynotes, and research reports into 
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (26): `anti-ai-slop`, `li-plan`, `li-human`, `li-post`, `li-carousel`, `li-repurpose`, `skill-content-repurposing-multiplattform`, `skill-snippet-extraktion-social`, `skill-linkedin-storytelling-thoughtleadership`, `linkedin-posts`, `content-strategy`, `social-content`, `avoid-ai-writing`, `skill-video-script-hook-architektur`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+Autorisierte Kern-Skills (15): `anti-ai-slop`, `li-plan`, `li-human`, `li-post`, `li-carousel`, `li-repurpose`, `skill-content-repurposing-multiplattform`, `skill-snippet-extraktion-social`, `skill-linkedin-storytelling-thoughtleadership`, `linkedin-posts`, `content-strategy`, `social-content`, `avoid-ai-writing`, `skill-video-script-hook-architektur`, `note-taking`
 
 ### Modul `anti-ai-slop`
 # 🧹 Anti-AI-Slop & Tone Optimizer (SlopMonster Engine)

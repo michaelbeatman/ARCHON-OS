@@ -16,7 +16,7 @@ Builds deterministic Playwright E2E suites, Pytest API contract tests, concurren
 ---
 
 ## 3. Zugewiesene Fach-Skills (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (8):** `playwright-pro`, `api-test-suite-builder`, `tdd`, `coverage`, `fix`, `review`, `security-pen-testing`, `skill-clean-code-api-design`
+**Aktive Profil-Skills (7):** `api-test-suite-builder`, `tdd`, `coverage`, `fix`, `review`, `security-pen-testing`, `skill-clean-code-api-design`
 Nutze das Tool `skills`, um bei Spezialaufgaben die vollständige `SKILL.md`-Spezifikation deiner zugewiesenen Fähigkeiten in den Kontext zu laden.
 
 ---

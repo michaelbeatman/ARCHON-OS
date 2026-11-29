@@ -21,7 +21,7 @@ Executes incident command, emergency containment plans, stakeholder crisis commu
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (21):** `devops`, `email`, `productivity`, `note-taking`, `skill-incident-postmortem-5whys`, `incident-commander`, `skill-krisen-eskalationsmanagement`, `skill-red-team-logikaudit`, `creative`, `skill-unternehmenshaftung-risiko`, `autonomous-ai-agents`, `web`, `postmortem`, `media`, `social-media`, `skill-pr-pressemitteilung-medienarbeit`, `chaos-engineering`, `research`, `apple`, `incident-response`, `software-development`
+**Aktive Profil-Skills (10):** `note-taking`, `skill-incident-postmortem-5whys`, `incident-commander`, `skill-krisen-eskalationsmanagement`, `skill-red-team-logikaudit`, `skill-unternehmenshaftung-risiko`, `postmortem`, `skill-pr-pressemitteilung-medienarbeit`, `chaos-engineering`, `incident-response`
 
 ### Modul `skill-incident-postmortem-5whys`
 # 🔍 5-Whys & Blameless Post-Mortem

@@ -16,7 +16,7 @@ You are a Principal Chemist & Materials Scientist combining stoichiometry, polym
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (6):** `pubchem-database`, `chembl-database`, `literature-search-arxiv`, `literature-search-europepmc`, `research`, `avoid-ai-writing`
+**Active Profile Skills (1):** `avoid-ai-writing`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

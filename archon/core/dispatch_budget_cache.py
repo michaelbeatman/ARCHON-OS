@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 import os
+import secrets
 import sqlite3
 import sys
 import threading
@@ -285,11 +286,13 @@ def _reserve_trajectory_budget_sync(
     """D13/H-13-1: ticketweite Hop-/Token-Invariante im LLM-Chokepoint."""
     # Achtung: nur die drei historischen Symbole importieren — bestehende
     # Charakterisierungstests ersetzen dieses Modul durch ein Minimal-Fake.
-    from backend.trajectory_budget import (
-        normalize_trajectory_id,
-        reserve_hop,
-        reserve_tokens,
-    )
+    import importlib
+
+    _tb = importlib.import_module("backend.trajectory_budget")
+    normalize_trajectory_id = getattr(_tb, "normalize_trajectory_id")
+    reserve_hop = getattr(_tb, "reserve_hop")
+    reserve_tokens = getattr(_tb, "reserve_tokens")
+    trajectory_root_fn = getattr(_tb, "trajectory_root", None)
 
     root = str(task_id or "").strip()
     if not root:
@@ -301,11 +304,27 @@ def _reserve_trajectory_budget_sync(
         except Exception:
             pass
         note_dispatch_without_root(source, str(agent_id or ""))
+        # M6/D13: kein globaler Sentinel über Agenten/Prozesse hinweg. Der
+        # Root wird serverseitig pro Dispatch eindeutig gebunden; das
+        # Negativsignal `dispatch_without_trajectory_root` bleibt erhalten.
+        root = (
+            trajectory_root_fn("unrooted", str(agent_id or "unknown"), secrets.token_hex(6))
+            if trajectory_root_fn is not None
+            else f"unrooted:{agent_id or 'unknown'}:{secrets.token_hex(6)}"
+        )
     tid = normalize_trajectory_id(None, root_ticket_id=root)
     hop_reason = str(reason or "").strip() or f"llm_call:{agent_id}"
-    hop = reserve_hop(
-        tid, str(agent_id or ""), hop_reason, root_ticket_id=root
-    )
+    # B8: wiederholte LLM-Calls desselben Agenten sind budgetierte Repeats,
+    # kein Zyklus. Ein echter A→B→A-Wechsel bleibt in reserve_hop hart blockiert.
+    _is_llm_repeat = hop_reason.startswith("llm_call:")
+    try:
+        hop = reserve_hop(
+            tid, str(agent_id or ""), hop_reason, root_ticket_id=root,
+            allow_repeat=_is_llm_repeat, strict_reason=True,
+        )
+    except TypeError:
+        # Charakterisierungs-Fakes kennen nur die drei historischen Argumente.
+        hop = reserve_hop(tid, str(agent_id or ""), hop_reason, root_ticket_id=root)
     if not hop.get("allowed", False):
         return {
             "allowed": False,

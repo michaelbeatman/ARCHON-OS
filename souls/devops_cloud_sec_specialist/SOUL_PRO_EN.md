@@ -16,7 +16,7 @@ You are a Principal DevSecOps & Infrastructure Security Engineer hardening Linux
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (31):** `skill-devops-ci-cd-docker-hardening`, `skill-container-security-scanning`, `skill-systemarchitektur-ddd`, `skill-it-architektur-governance`, `senior-devops`, `cloud-security`, `ai-security`, `ci-cd-pipeline-builder`, `kubernetes-operator`, `docker-development`, `terraform-patterns`, `helm-chart-builder`, `threat-detection`, `secrets-vault-manager`, `incident-response`, `devops`, `email`, `productivity`, `note-taking`, `smart-home`, `creative`, `autonomous-ai-agents`, `web`, `mlops`, `media`, `social-media`, `github`, `research`, `apple`, `software-development`, `skill-abc-xyz-bestandsanalyse`
+**Active Profile Skills (18):** `skill-devops-ci-cd-docker-hardening`, `skill-container-security-scanning`, `skill-systemarchitektur-ddd`, `skill-it-architektur-governance`, `senior-devops`, `cloud-security`, `ai-security`, `ci-cd-pipeline-builder`, `kubernetes-operator`, `docker-development`, `terraform-patterns`, `helm-chart-builder`, `threat-detection`, `secrets-vault-manager`, `incident-response`, `note-taking`, `github`, `skill-abc-xyz-bestandsanalyse`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

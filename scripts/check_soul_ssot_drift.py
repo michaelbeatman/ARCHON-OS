@@ -46,20 +46,19 @@ def _sha(text: str) -> str:
 
 
 def check_inventory_pins(root: Path) -> list[str]:
-    """D15/B8 (User-Entscheidung 2): 0 Pin-Mismatches gegen den injizierten Prompt.
+    """M9/D15: 0 Pin-Mismatches gegen das kanonische souls/<id>/SOUL.md.
 
-    Der Pin darf NICHT gegen souls/<id>/SOUL.md verglichen werden — er hasht
-    exakt den Text, der als System-Prompt injiziert wird. Derselbe Resolver
-    wie in der Inventar-Erzeugung verhindert zwei Hash-Quellen.
+    Der Pin hasht seit M9 ausschliesslich das versionierte SOUL-Artefakt —
+    nicht den rohen Prompt aus agent_profiles.json. Erzeugung (EU-AI-Act-
+    Inventar) und Live-Pruefung nutzen dieselbe normalisierte Datei.
     """
     inv_path = root / "data" / "eu_ai_act_inventory.json"
-    profiles_path = root / "agent_profiles.json"
-    if not inv_path.is_file() or not profiles_path.is_file():
+    if not inv_path.is_file():
         return []
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
     try:
-        from backend.eu_ai_act_inventory import _hash_soul_text, resolve_injected_prompt
+        from backend.eu_ai_act_inventory import _hash_soul_text
 
         inventory = json.loads(inv_path.read_text(encoding="utf-8"))
     except Exception as exc:
@@ -68,13 +67,15 @@ def check_inventory_pins(root: Path) -> list[str]:
     for item in inventory:
         aid = str(item.get("agent_id") or "")
         pin = str(item.get("soul_sha256") or "")
-        expected = _hash_soul_text(resolve_injected_prompt(aid, profiles_file=str(profiles_path)))
+        soul_path = root / "souls" / aid / "SOUL.md"
+        if not soul_path.is_file():
+            problems.append(f"{aid}: kanonisches SOUL.md fehlt fuer den Pin")
+            continue
+        expected = _hash_soul_text(soul_path.read_text(encoding="utf-8"))
         if not pin:
             problems.append(f"{aid}: soul_sha256-Pin fehlt")
-        elif not expected:
-            problems.append(f"{aid}: kein injizierter Prompt fuer den Pin vorhanden")
         elif pin != expected:
-            problems.append(f"{aid}: soul_sha256-Pin != injizierter Prompt")
+            problems.append(f"{aid}: soul_sha256-Pin != kanonisches SOUL.md")
     return problems
 
 

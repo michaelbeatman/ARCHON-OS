@@ -19,7 +19,7 @@ Builds time-to-first-value onboarding flows, predictive customer health scores, 
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (21): `skill-kundenbindung-churn-praevention`, `skill-customer-health-scoring`, `skill-lead-scoring-bant-meddic`, `skill-crm-datenbereinigung-enrichment`, `churn-prevention`, `customer-success-manager`, `onboarding-cro`, `avoid-ai-writing`, `anthropics-xlsx`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+Autorisierte Kern-Skills (10): `skill-kundenbindung-churn-praevention`, `skill-customer-health-scoring`, `skill-lead-scoring-bant-meddic`, `skill-crm-datenbereinigung-enrichment`, `churn-prevention`, `customer-success-manager`, `onboarding-cro`, `avoid-ai-writing`, `anthropics-xlsx`, `note-taking`
 
 ### Modul `skill-lead-scoring-bant-meddic`
 # 🏷️ Lead-Scoring (BANT & MEDDIC)

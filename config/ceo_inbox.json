@@ -1,3 +1,1858 @@
 {
-  "messages": []
+  "messages": [
+    {
+      "id": "ceo-20261128222931-6d2bac",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.83 GiB frei, 91.2 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-28T22:29:31.580127"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-28T22:29:31.580267",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261128233031-e01f4c",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.62 GiB frei, 91.2 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-28T23:30:31.498131"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-28T23:30:31.499091",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261128233136-f877e1",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.63 GiB frei, 91.2 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-28T23:31:36.323380"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-28T23:31:36.323617",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261128233241-3c4040",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.63 GiB frei, 91.2 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-28T23:32:41.070757"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-28T23:32:41.070964",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261128233345-a506da",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.63 GiB frei, 91.2 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-28T23:33:45.707750"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-28T23:33:45.708023",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261128233450-a8d718",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.63 GiB frei, 91.2 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-28T23:34:50.942042"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-28T23:34:50.942086",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129052801-113cf7",
+      "source": "permission_gate",
+      "priority": "P1",
+      "payload": {
+        "text": "🔐 RECHTE-FREIGABE NÖTIG\n\n🧰 Neue Tools vergeben\nDetails: Detail\nAngefordert von: agent-1\nGate-ID: gate-20261129052801-63b8\nText-Fallback: \"Erlauben gate-20261129052801-63b8\" oder \"Verbieten gate-20261129052801-63b8\"",
+        "gate_id": "gate-20261129052801-63b8",
+        "kind": "tools_erweiterung",
+        "reply_markup": null
+      },
+      "trace_id": "gate-20261129052801-63b8",
+      "received_at": "2026-11-29T05:28:01.230768",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129052926-96d882",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.21 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:29:26.016501"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:29:26.016501",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129055945-4a1681",
+      "source": "permission_gate",
+      "priority": "P1",
+      "payload": {
+        "text": "🔐 RECHTE-FREIGABE NÖTIG\n\n🧰 Neue Tools vergeben\nDetails: Detail\nAngefordert von: agent-1\nGate-ID: gate-20261129055945-14ae\nText-Fallback: \"Erlauben gate-20261129055945-14ae\" oder \"Verbieten gate-20261129055945-14ae\"",
+        "gate_id": "gate-20261129055945-14ae",
+        "kind": "tools_erweiterung",
+        "reply_markup": null
+      },
+      "trace_id": "gate-20261129055945-14ae",
+      "received_at": "2026-11-29T05:59:45.581877",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129060146-eb10ee",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.1 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:01:46.686418"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:01:46.686418",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129060935-6f88e2",
+      "source": "permission_gate",
+      "priority": "P1",
+      "payload": {
+        "text": "🔐 RECHTE-FREIGABE NÖTIG\n\n🧰 Neue Tools vergeben\nDetails: Detail\nAngefordert von: agent-1\nGate-ID: gate-20261129060935-e29e\nText-Fallback: \"Erlauben gate-20261129060935-e29e\" oder \"Verbieten gate-20261129060935-e29e\"",
+        "gate_id": "gate-20261129060935-e29e",
+        "kind": "tools_erweiterung",
+        "reply_markup": null
+      },
+      "trace_id": "gate-20261129060935-e29e",
+      "received_at": "2026-11-29T06:09:35.146471",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129061051-2dd873",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 82.99 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:10:51.570809"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:10:51.570809",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129053517-4e43a2",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 82.96 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:35:17.766735"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:35:17.767490",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129053624-305410",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.07 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:36:24.158667"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:36:24.158745",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129053730-c884bf",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:37:30.480855"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:37:30.481013",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129053836-337144",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:38:36.596427"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:38:36.596484",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129053942-c15d59",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:39:42.657634"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:39:42.657682",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129054049-e011f4",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:40:49.315078"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:40:49.315138",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129054155-050fa9",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:41:55.336606"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:41:55.336670",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129054301-42a44e",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:43:01.760184"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:43:01.760254",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129054408-4e8d5c",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:44:08.007915"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:44:08.007968",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129054514-09c782",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:45:14.394661"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:45:14.394707",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129054620-2713ea",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:46:20.153671"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:46:20.153738",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129054726-7491e9",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:47:26.178754"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:47:26.178869",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129054832-89d04a",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.17 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:48:32.470180"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:48:32.470323",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129054938-715881",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.17 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:49:38.040650"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:49:38.040692",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129055043-0f3f15",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.17 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:50:43.871817"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:50:43.871881",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129055149-038770",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.17 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:51:49.917375"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:51:49.917425",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129055256-642d1c",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:52:56.539983"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:52:56.540043",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129055402-d5b030",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:54:02.833351"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:54:02.833408",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129055509-db58a7",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:55:09.338809"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:55:09.339004",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129055615-b902ed",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:56:15.900177"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:56:15.900231",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129055722-00d011",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.17 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:57:22.198959"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:57:22.199018",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129055829-89c9de",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:58:29.127164"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:58:29.127231",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129055935-9e60b3",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.19 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T05:59:35.761543"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T05:59:35.761631",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129060042-10e210",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:00:42.140457"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:00:42.140525",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129060148-9b6c13",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:01:48.368657"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:01:48.368723",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129060255-b45a6a",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:02:55.610782"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:02:55.610838",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129070332-f02dec",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 251 Datensätze bereinigt. Quittung: gdpr-rcpt-5e761baf",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:03:32.416935"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:03:32.416935",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129060401-332827",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:04:01.806915"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:04:01.806968",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129070420-0a88b9",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 251 Datensätze bereinigt. Quittung: gdpr-rcpt-56dd2e96",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:04:20.444569"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:04:20.444569",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129060508-f79402",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:05:08.097917"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:05:08.097976",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129060614-691f15",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:06:14.327355"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:06:14.327411",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129060720-1f1b4b",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:07:20.760162"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:07:20.760218",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129060826-46e2ad",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:08:26.480099"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:08:26.480162",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129060932-ee235c",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.18 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:09:32.461344"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:09:32.461419",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129070940-75634f",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'ff53f9ca5e96...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-93799622",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:09:40.274936"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:09:40.274936",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129070942-88803f",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-ce22260c",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:09:42.917157"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:09:42.917157",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129070944-c0e1f3",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-29T07:09:44.820967"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:09:44.820967",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129071010-4299c0",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 5 Datensätze bereinigt. Quittung: gdpr-rcpt-678e3d2a",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:10:10.990651"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:10:10.990651",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129071011-2dc0cb",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-RE-2026-611099-CA47-2' für Rechnung RE-2026-611099-CA47 über 1283.13 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 2 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T07:10:11.521340"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:10:11.521340",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129061038-942f46",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.1 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:10:38.702674"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:10:38.702733",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129071050-9e0a90",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'bd756b619912...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-69ae5ace",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:10:50.597026"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:10:50.597026",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129061147-9d9926",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.09 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:11:47.762362"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:11:47.762423",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129071233-5ac19c",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-e79ba874",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:12:33.585550"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:12:33.585550",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129071234-7bc15a",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 6 Datensätze bereinigt. Quittung: gdpr-rcpt-27d1da80",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:12:34.337290"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:12:34.337290",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129061254-581547",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.09 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:12:54.146381"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:12:54.146437",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129071310-a272f8",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-3feba003",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:13:10.291884"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:13:10.291884",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129061400-c4f022",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.09 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:14:00.079525"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:14:00.079591",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129061506-daa066",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.08 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:15:06.048273"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:15:06.048327",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129071511-a0f904",
+      "source": "permission_gate",
+      "priority": "P1",
+      "payload": {
+        "text": "🔐 RECHTE-FREIGABE NÖTIG\n\n🧰 Neue Tools vergeben\nDetails: Detail\nAngefordert von: agent-1\nGate-ID: gate-20261129071511-6b0e\nText-Fallback: \"Erlauben gate-20261129071511-6b0e\" oder \"Verbieten gate-20261129071511-6b0e\"",
+        "gate_id": "gate-20261129071511-6b0e",
+        "kind": "tools_erweiterung",
+        "reply_markup": null
+      },
+      "trace_id": "gate-20261129071511-6b0e",
+      "received_at": "2026-11-29T07:15:11.449119",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129071519-869c8b",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-1' für Rechnung RE-2026-0001 über 119.00 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 3 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T07:15:19.619335"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:15:19.619335",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129061612-8ebb4c",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.08 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:16:12.199236"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:16:12.199324",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129071623-a65237",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 251 Datensätze bereinigt. Quittung: gdpr-rcpt-51efea88",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:16:23.843524"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:16:23.843524",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129071635-8bbf89",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.09 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T07:16:35.135670"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:16:35.135670",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129071643-8bc169",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'efcf3e350bf2...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-68382b8e",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:16:43.528381"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:16:43.528381",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129061718-2a7652",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.03 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:17:18.336993"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:17:18.337045",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129061824-66fa15",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.03 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:18:24.359333"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:18:24.359398",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129061930-efb98c",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.03 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:19:30.139640"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:19:30.139687",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129062036-01898e",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.03 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:20:36.306078"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:20:36.306205",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129062142-1c2bea",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.03 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:21:42.619327"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:21:42.619403",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129062250-9f507e",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.02 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:22:50.048826"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:22:50.048885",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129062357-e9a806",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.01 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:23:57.818889"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:23:57.818933",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129062504-20bf91",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.01 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:25:04.238822"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:25:04.238884",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129072609-d40a47",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'ff53f9ca5e96...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-bb4f2129",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:26:09.909891"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:26:09.911416",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129062611-79f42d",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 83.03 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:26:11.062337"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:26:11.062408",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129072612-16d18d",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-1317da8b",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:26:12.172766"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:26:12.172766",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129072614-327db4",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-29T07:26:14.018089"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:26:14.018089",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129072640-2995a6",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 5 Datensätze bereinigt. Quittung: gdpr-rcpt-9d6894ff",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:26:40.798794"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:26:40.798794",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129072641-a41188",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-RE-2026-600900-4F0C-2' für Rechnung RE-2026-600900-4F0C über 1283.13 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 2 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T07:26:41.320295"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:26:41.320295",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129062717-e93e58",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 82.94 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "[WIEDERHOLUNG] Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T06:27:17.875933"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T06:27:17.876009",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129072727-21cfb9",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'bd756b619912...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-fa7c1477",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:27:27.109886"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:27:27.109886",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129072907-af47f2",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-740ceef8",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:29:07.965059"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:29:07.965059",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129072908-960348",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 6 Datensätze bereinigt. Quittung: gdpr-rcpt-369dbad6",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:29:08.768488"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:29:08.768488",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129072948-924fb7",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-4859d5b2",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:29:48.534458"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:29:48.534458",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129073202-6e8768",
+      "source": "permission_gate",
+      "priority": "P1",
+      "payload": {
+        "text": "🔐 RECHTE-FREIGABE NÖTIG\n\n🧰 Neue Tools vergeben\nDetails: Detail\nAngefordert von: agent-1\nGate-ID: gate-20261129073202-4f1f\nText-Fallback: \"Erlauben gate-20261129073202-4f1f\" oder \"Verbieten gate-20261129073202-4f1f\"",
+        "gate_id": "gate-20261129073202-4f1f",
+        "kind": "tools_erweiterung",
+        "reply_markup": null
+      },
+      "trace_id": "gate-20261129073202-4f1f",
+      "received_at": "2026-11-29T07:32:02.499609",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129073211-1fc92b",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-1' für Rechnung RE-2026-0001 über 119.00 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 3 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T07:32:11.239485"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:32:11.239485",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129073311-3881b9",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 251 Datensätze bereinigt. Quittung: gdpr-rcpt-2b1cf582",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:33:11.284595"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:33:11.285595",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129073323-ac6666",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 82.93 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T07:33:23.556536"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:33:23.556536",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129073334-9e1b8f",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'efcf3e350bf2...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-7b31918a",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:33:34.025979"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:33:34.025979",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129075635-cb0064",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'ff53f9ca5e96...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-53d62707",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:56:35.441393"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:56:35.441393",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129075637-a02f6a",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-ff036c70",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:56:37.431669"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:56:37.431669",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129075639-c3aa8c",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-29T07:56:39.332563"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:56:39.332563",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129075705-3e8ccd",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 5 Datensätze bereinigt. Quittung: gdpr-rcpt-cc7eeb34",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:57:05.632022"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:57:05.632022",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129075706-8b0861",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-RE-2026-425745-E3A2-2' für Rechnung RE-2026-425745-E3A2 über 1283.13 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 2 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T07:57:06.169488"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:57:06.169488",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129075748-d494a4",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'bd756b619912...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-1eb50599",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:57:48.953556"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:57:48.955231",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129075931-b21106",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-39383dbf",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:59:31.921043"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:59:31.921043",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129075932-c2b62f",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 6 Datensätze bereinigt. Quittung: gdpr-rcpt-04fe7f9c",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T07:59:32.641921"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T07:59:32.641921",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129080010-a61cf5",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-bcdd452e",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T08:00:10.198406"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T08:00:10.198406",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129080225-ecfea4",
+      "source": "permission_gate",
+      "priority": "P1",
+      "payload": {
+        "text": "🔐 RECHTE-FREIGABE NÖTIG\n\n🧰 Neue Tools vergeben\nDetails: Detail\nAngefordert von: agent-1\nGate-ID: gate-20261129080225-a4ad\nText-Fallback: \"Erlauben gate-20261129080225-a4ad\" oder \"Verbieten gate-20261129080225-a4ad\"",
+        "gate_id": "gate-20261129080225-a4ad",
+        "kind": "tools_erweiterung",
+        "reply_markup": null
+      },
+      "trace_id": "gate-20261129080225-a4ad",
+      "received_at": "2026-11-29T08:02:25.939736",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129080234-4a51d1",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-1' für Rechnung RE-2026-0001 über 119.00 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 3 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T08:02:34.573585"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T08:02:34.573585",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129080427-8c4fd0",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 251 Datensätze bereinigt. Quittung: gdpr-rcpt-c6e482ed",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T08:04:27.660908"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T08:04:27.660908",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129080440-aea61e",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 82.58 GiB frei, 91.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T08:04:40.452010"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T08:04:40.452010",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129080449-96dbce",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'efcf3e350bf2...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-c9b5a100",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T08:04:49.924245"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T08:04:49.924245",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    }
+  ]
 }

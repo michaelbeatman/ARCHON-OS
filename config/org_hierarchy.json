@@ -79,7 +79,7 @@
       "x": 20,
       "y": 20,
       "tier": 2,
-      "supervisor_id": "default",
+      "supervisor_id": "",
       "team_id": "team_strategy",
       "name": "CEO — Chief Executive Officer",
       "role": "CEO — Chief Executive Officer",
@@ -860,7 +860,7 @@
       "x": 200,
       "y": 20,
       "tier": 1,
-      "supervisor_id": "telegram_bot",
+      "supervisor_id": "executive_decision_architect",
       "team_id": "team_strategy",
       "name": "Hermes Orchestrator (Root)",
       "role": "1. Strategie, Führung & Lebensplanung",
@@ -1419,11 +1419,11 @@
     },
     {
       "from": "default",
-      "to": "telegram_bot"
+      "to": "executive_decision_architect"
     },
     {
-      "from": "telegram_bot",
-      "to": "executive_decision_architect"
+      "from": "executive_decision_architect",
+      "to": "telegram_bot"
     },
     {
       "from": "executive_decision_architect",

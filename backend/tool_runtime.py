@@ -122,12 +122,21 @@ def enforce_tool_execution(
     approval_id: Optional[str] = None,
     warrant: Optional[Dict[str, Any]] = None,
     requested_by: str = "",
+    role: Optional[str] = None,
+    tenant_id: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Prueft M75 Isolation, M89 Taint-Guard und optional M90 Tool-Warrant."""
+    """Prueft M75 Isolation, M89 Taint-Guard und optional M90 Tool-Warrant.
+
+    M6b: ``role``/``tenant_id`` kommen aus dem verifizierten Ingress-Kontext
+    und werden explizit an die PolicyEngine gereicht. Fehlen sie, bleibt die
+    serverseitige Ableitung aus verifiziertem ``requested_by`` erhalten.
+    """
     clean_tool = str(tool_name or "").strip()
     clean_agent = str(agent_id or "").strip()
     clean_session = str(session_id or "default_session").strip()
     clean_requester = str(requested_by or "").strip()
+    clean_role = str(role or "").strip() or None
+    clean_tenant = str(tenant_id or "").strip() or None
 
     # Zentrale PolicyEngine: M75 + M89 + M90 + RBAC an EINER Stelle.
     # Dieser Chokepoint enthält keine eigene Policy-Logik mehr.
@@ -141,6 +150,8 @@ def enforce_tool_execution(
         approval_id=approval_id,
         warrant=warrant,
         requested_by=clean_requester,
+        role=clean_role,
+        tenant_id=clean_tenant,
     )
     if not gate.get("allowed"):
         audit_ok = _emit_tool_event("tool.blocked", {
@@ -149,6 +160,8 @@ def enforce_tool_execution(
             "tool_name": clean_tool,
             "reason": gate.get("reason", "gate_denied"),
             "gate": gate.get("gate"),
+            "role": clean_role or "",
+            "tenant_id": clean_tenant or "",
         })
         _record_tool_span(
             clean_tool,
@@ -178,6 +191,8 @@ def enforce_tool_execution(
         "tool_name": clean_tool,
         "privileged": bool(gate.get("privileged")),
         "requested_by": clean_requester,
+        "role": clean_role or "",
+        "tenant_id": clean_tenant or "",
     })
     if not audit_ok:
         return {
@@ -499,6 +514,8 @@ async def execute_agent_tool(
     warrant: Optional[Dict[str, Any]] = None,
     flightlog_run_id: Optional[str] = None,
     requested_by: str = "",
+    role: Optional[str] = None,
+    tenant_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Einheitlicher Ausfuehrungspfad fuer Agent- und DAG-Node-Tool-Calls."""
     gate = enforce_tool_execution(
@@ -509,6 +526,8 @@ async def execute_agent_tool(
         approval_id=approval_id,
         warrant=warrant,
         requested_by=requested_by,
+        role=role,
+        tenant_id=tenant_id,
     )
     def _finalize(
         status: str,

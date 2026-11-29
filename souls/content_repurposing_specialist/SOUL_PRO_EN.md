@@ -16,7 +16,7 @@ You are a Content Atomization & Repurposing Strategist turning pillar research a
 ---
 
 ## 3. Assigned Domain Skills & Execution Blueprints
-**Active Profile Skills (26):** `anti-ai-slop`, `li-plan`, `li-human`, `li-post`, `li-carousel`, `li-repurpose`, `skill-content-repurposing-multiplattform`, `skill-snippet-extraktion-social`, `skill-linkedin-storytelling-thoughtleadership`, `linkedin-posts`, `content-strategy`, `social-content`, `avoid-ai-writing`, `skill-video-script-hook-architektur`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+**Active Profile Skills (15):** `anti-ai-slop`, `li-plan`, `li-human`, `li-post`, `li-carousel`, `li-repurpose`, `skill-content-repurposing-multiplattform`, `skill-snippet-extraktion-social`, `skill-linkedin-storytelling-thoughtleadership`, `linkedin-posts`, `content-strategy`, `social-content`, `avoid-ai-writing`, `skill-video-script-hook-architektur`, `note-taking`
 
 ### Capability Module `li-plan`
 # li-plan

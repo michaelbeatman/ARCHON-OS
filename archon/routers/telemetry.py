@@ -853,23 +853,29 @@ async def get_hud_telemetry():
 
 import time
 
-_TELEMETRY_CACHE = {"ts": 0.0, "containers": 0}
+_TELEMETRY_CACHE = {"ts": 0.0, "containers": None}
 
 
-def _count_running_containers() -> int:
-    """Echte Zahl laufender Container (60 s gecacht, damit der Endpunkt billig bleibt)."""
+def _count_running_containers() -> Optional[int]:
+    """Echte Zahl laufender Container (60 s gecacht); `None` = unbekannt.
+
+    Ein ausgefallener Docker-Daemon darf nicht als "0 Container" quittiert
+    werden — das war eine haltlose Behauptung im Monitoring-Pfad.
+    """
     now = time.time()
-    if now - _TELEMETRY_CACHE["ts"] < 60 and _TELEMETRY_CACHE["ts"]:
-        return _TELEMETRY_CACHE["containers"]  # type: ignore[return-value]
-    count = 0
+    cached = _TELEMETRY_CACHE.get("containers")
+    if cached is not None and _TELEMETRY_CACHE["ts"] and now - _TELEMETRY_CACHE["ts"] < 60:
+        return cached  # type: ignore[return-value]
+    count: Optional[int] = None
     try:
         import subprocess
 
         out = subprocess.run(["docker", "ps", "-q"], capture_output=True, text=True, timeout=3)
-        count = len([x for x in out.stdout.splitlines() if x.strip()]) if out.returncode == 0 else 0
-    except Exception:
-        count = 0
-    if count == 0:
+        if out.returncode == 0:
+            count = len([x for x in out.stdout.splitlines() if x.strip()])
+    except Exception as exc:
+        logger.debug("[Telemetry] Docker-CLI nicht verfuegbar: %s", exc)
+    if count is None:
         # Fallback: docker-socket-proxy im Docker-Netz
         try:
             import json as _json
@@ -884,34 +890,29 @@ def _count_running_containers() -> int:
                     continue
         except Exception as dk_exc:
             logger.debug(f"[Telemetry] Docker-Container-Zaehlung fehlgeschlagen: {dk_exc}")
-    _TELEMETRY_CACHE.update({"ts": now, "containers": count})
+    if count is not None:
+        _TELEMETRY_CACHE.update({"ts": now, "containers": count})
     return count
 
 
 def _get_running_tasks_count() -> int:
     try:
         import sqlite3 as _sql
-
         with _sql.connect(f"file:{KANBAN_DB_PATH}?mode=ro", uri=True, timeout=2) as _conn:
             return _conn.execute("SELECT count(*) FROM tasks WHERE status = 'in_progress'").fetchone()[0]
     except Exception:
         return 0
-
-
 @router.get("/api/v1/telemetry/dashboard")
 def api_telemetry_dashboard():
     """Live-Kennzahlen. Keine festen Werte — alles wird zur Laufzeit ermittelt."""
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
-
     tasks_running = _get_running_tasks_count()
     app_start_ts = getattr(app_main, "_APP_START_TS", time.time())
     uptime_seconds = max(0, int(time.time() - app_start_ts))
     hours, rest = divmod(uptime_seconds, 3600)
     minutes = rest // 60
-
     load_agents_fn = getattr(app_main, "load_agents", lambda: [])  # type: ignore[var-annotated]
-
     return {
         "active_agents": len(load_agents_fn()),
         "tasks_running": tasks_running,
@@ -919,4 +920,3 @@ def api_telemetry_dashboard():
         "avg_uptime": f"{hours}h {minutes}m",
         "uptime_seconds": uptime_seconds,
     }
-

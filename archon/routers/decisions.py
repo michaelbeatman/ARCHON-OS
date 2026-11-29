@@ -8,6 +8,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import tempfile
 import threading
 from typing import Any, Dict, List, Optional
@@ -566,7 +567,51 @@ def _pruefe_gate_antwort(antwort: Any, ref: str) -> str:
 
 # A (Audit 23.11.2026): Decision-Freigaben dieser Typen duerfen niemals ohne
 # verifizierten, an die ref_id gebundenen Passkey-Proof ausgefuehrt werden.
-_DECISION_HITL_TYPEN = {"permission_gate", "mission_freigabe"}
+_DECISION_HITL_TYPEN = {
+    "permission_gate", "mission_freigabe", "boardroom_no_consensus", "synthesis_freigabe",
+}
+
+
+def _decision_authority_check(actor: str) -> tuple[bool, str]:
+    """M5/D14: Organigramm-SSOT + menschlicher Stellvertreter als einzige Instanz.
+
+    RBAC-admin allein ist KEINE Freigabeautoritaet. Ein Stellvertreter zaehlt
+    nur mit aktiver, in der Policy-Engine persistierter Delegation einer
+    zuständigen Instanz und einem verifizierten menschlichen Principal.
+    """
+    from archon.core.profiles import get_approval_authority_ids
+
+    autoritaeten = {str(x).strip() for x in (get_approval_authority_ids() or ()) if str(x).strip()}
+    if not autoritaeten:
+        logger.error("[Decision] Keine Freigabeinstanz im Organigramm — fail-closed.")
+        return False, "no_authority_configured"
+    principal = str(actor or "").strip()
+    if principal in autoritaeten:
+        return True, "org_authority"
+
+    def _tokens(value: str) -> frozenset:
+        return frozenset(t for t in re.split(r"[^a-z0-9]+", str(value or "").lower()) if t)
+
+    token = _tokens(principal)
+    try:
+        from backend.approval_policy_engine import approval_engine
+
+        for authority_id in sorted(autoritaeten):
+            delegation = approval_engine.get_delegation(user_id=authority_id) or {}
+            if not bool(delegation.get("is_active")):
+                continue
+            substitute = str(delegation.get("substitute_id") or "").strip()
+            if not substitute or not (_tokens(substitute) & token) or not (token & _tokens(substitute)):
+                continue
+            verified = approval_engine.validate_human_deputy(
+                substitute, delegating_user_id=authority_id, domain="governance"
+            )
+            if verified:
+                return True, "verified_deputy_of:" + authority_id
+    except Exception as exc:
+        logger.error("[Decision] Stellvertreter-Pruefung fehlgeschlagen (fail-closed): %s", exc)
+        return False, "deputy_check_failed"
+    return False, "not_approval_authority"
 
 
 def _decision_session_actor_uid(request: Request) -> str:
@@ -623,10 +668,15 @@ def _decision_hitl_proof(request: Request, body: dict, typ: str, ref: str) -> tu
             gates = {}  # Kategorie bleibt 'system' (Hochrisiko) -> fail-closed
         gate = next((g for g in gates.get("gates", []) if str(g.get("id")) == str(ref)), None)
         category = "destructive_actions" if gate and gate.get("kind") == "profil_loeschen" else "system"
-        action = f"Gate-Freigabe {ref}"
+    elif typ in ("boardroom_no_consensus", "synthesis_freigabe"):
+        # M5/D14: HITL-Eskalationen sind Governance-/System-Gates. Der Proof
+        # wird an den Entscheidungstyp UND die ref_id gebunden.
+        category = "governance"
     else:
         category = "system"
-        action = f"Mission-Freigabe {ref}"
+    # M5: `action` ist der verifizierte Entscheidungstyp, nie Freitext aus dem
+    # Body; `resource` bleibt die ref_id (Zielbindung des Einmal-Tokens).
+    action = str(typ)
 
     # Fail-closed (D04): is_passkey_required() ist fuer system /
     # destructive_actions auch OHNE Credentials True. Der fruehere
@@ -872,7 +922,7 @@ async def _decision_followup(typ: str, dec: dict, decision: str, proof_token: st
                 payload={
                     "original_verdict": verdict,
                     "consensus_verdict": verdict,
-                    "archived_decision_id": archived.get("id"),
+                    "archived_decision_id": archived.get("task_id") or archived.get("id"),
                     "ref_id": str(ref or ""),
                     "veto_by": str(extra.get("veto_by") or "")[:200],
                     "critique": str(extra.get("critique") or "")[:2000],
@@ -991,6 +1041,37 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
                     "und soll von derselben Person freigegeben werden.", task_id, von
                 )
                 return {"_error": "four_eyes_violation", "detail": "Ersteller darf nicht selbst freigeben (Vier-Augen-Prinzip)."}
+            # M5/D14: RBAC-admin allein ist keine Freigabeinstanz. Die SSOT
+            # liegt im Organigramm; Vertretung nur als verifizierter Mensch mit
+            # aktiver Delegation (kein Agent-Fallback).
+            if decision == "approve":
+                autorisiert, grund = _decision_authority_check(von)
+                if not autorisiert:
+                    try:
+                        from backend.audit_log import chained_audit_log
+
+                        chained_audit_log.record_event(
+                            category="governance",
+                            action="decision_authority_violation",
+                            agent_id=str(von or "unknown"),
+                            payload={
+                                "task_id": task_id,
+                                "actor": str(von or ""),
+                                "typ": str(dec_local.get("typ") or ""),
+                                "grund": grund,
+                            },
+                        )
+                    except Exception as audit_exc:
+                        logger.error("[Decision] Authority-Audit fehlgeschlagen: %s", audit_exc)
+                    return {
+                        "_error": "authority_violation",
+                        "status": 403,
+                        "detail": {
+                            "code": "authority_violation",
+                            "message": "Keine Freigabeautoritaet im Organigramm und keine verifizierte Vertretung.",
+                            "grund": grund,
+                        },
+                    }
             if decision == "approve" and str(dec_local.get("typ") or "") in _DECISION_HITL_TYPEN:
                 try:
                     proof_token, proof_uid = _decision_hitl_proof(
@@ -1034,6 +1115,8 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
         raise HTTPException(status_code=int(claim.get("status") or 403), detail=(claim.get("detail") or "Passkey-Verifizierung erforderlich.") + _PK_REG_HINT)
     if claim.get("_error") == "four_eyes_violation":
         raise HTTPException(status_code=403, detail=claim.get("detail") or "Vier-Augen-Prinzip verletzt.")
+    if claim.get("_error") == "authority_violation":
+        raise HTTPException(status_code=int(claim.get("status") or 403), detail=claim.get("detail"))
     if claim.get("_error") == "already_decided":
         dec = claim.get("dec") or {}
         return {
@@ -1187,6 +1270,7 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
             agent_id=von,
             payload={
                 "task_id": task_id,
+                "decision_id": task_id,
                 "typ": typ,
                 "decision": decision,
                 "creator": str(dec.get("created_by") or ""),
@@ -1222,6 +1306,7 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
                 "task_id": task_id,
                 "decision": {
                     "status": "freigegeben" if decision == "approve" else "abgelehnt",
+                    "decision_id": task_id,
                     "entschieden_von": von,
                     "entschieden_am": datetime.datetime.now().isoformat(),
                     "ergebnis_status": "ausgeführt" if folge["ok"] else "fehlgeschlagen",

@@ -216,11 +216,24 @@ def load_or_create_vault_key(
         return hmac.new(master, tid.encode("utf-8"), hashlib.sha256).digest()
     path = key_path or DEFAULT_KEY_PATH
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    # D03/MED (0600): ein bereits vorhandener Key darf niemals mit weiter
+    # gefassten Rechten weiterverwendet werden. Die Korrektur gilt fuer beide
+    # Lese-Pfade (Existenz-Check und O_EXCL-Verlierer).
+    def _use_existing(existing_path: str, raw: bytes) -> bytes:
+        if len(raw) < 32:
+            raise RuntimeError(f"Vault-Key ungueltig: {existing_path}")
+        try:
+            if (os.stat(existing_path).st_mode & 0o777) != 0o600:
+                os.chmod(existing_path, 0o600)
+        except OSError as exc:
+            raise RuntimeError(
+                f"Vault-Key-Rechte nicht auf 0600 erzwingbar: {existing_path}: {exc}"
+            ) from exc
+        return raw[:32]
+
     if os.path.exists(path):
         with open(path, "rb") as f:
-            raw = f.read().strip()
-            if len(raw) >= 32:
-                return raw[:32]
+            return _use_existing(path, f.read().strip())
     # KRITISCH: zwei parallel startende Prozesse lesen beide "kein Key" und
     # ueberschreiben sich gegenseitig -> kreuzweise verschluesselter Vault,
     # dauerhaft unlesbar. O_EXCL macht die Erzeugung atomar; der Verlierer
@@ -236,9 +249,7 @@ def load_or_create_vault_key(
     except FileExistsError:
         with open(path, "rb") as f:
             existing = f.read().strip()
-        if len(existing) < 32:
-            raise RuntimeError(f"Vault-Key ungueltig: {path}")
-        return existing[:32]
+        return _use_existing(path, existing)
     try:
         os.chmod(path, 0o600)
     except OSError as _exc:

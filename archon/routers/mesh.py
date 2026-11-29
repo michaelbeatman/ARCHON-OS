@@ -323,10 +323,10 @@ def api_scan_inbox_directory(request: Request, payload: InboxScanRequest = Body(
 
 
 @router.get("/api/concurrency/status")
-def api_get_concurrency_status():
+async def api_get_concurrency_status():
     from backend.concurrency_throttle import concurrency_throttle
 
-    return {"status": "success", "concurrency": concurrency_throttle.get_status()}
+    return {"status": "success", "concurrency": await concurrency_throttle.get_status_async()}
 
 
 @router.post("/api/concurrency/config")
@@ -369,22 +369,17 @@ def _handoff_schema_400(exc: ValidationError) -> HTTPException:
 
 
 @router.post("/api/handoff/create")
-def api_create_handoff(payload: Dict[str, Any] = Body(...)):
-    """D11-13/MED: strikte Request-Validierung vor dem Handoff-Desk."""
-    try:
-        req = HandoffCreateRequest.model_validate(payload)
-    except ValidationError as exc:
-        raise _handoff_schema_400(exc) from exc
-
+def api_create_handoff(payload: HandoffCreateRequest = Body(...)):
+    """D06/M10: striktes Pydantic-v2-Body-Schema (422 vor dem Handler)."""
     from backend.handoff_desk import handoff_desk
 
     try:
         return handoff_desk.create_handoff(
-            task_id=req.task_id,
-            from_agent=req.from_agent,
-            to_agent=req.to_agent,
-            deliverables=req.deliverables.model_dump(),
-            acceptance_criteria=req.acceptance_criteria,
+            task_id=payload.task_id,
+            from_agent=payload.from_agent,
+            to_agent=payload.to_agent,
+            deliverables=payload.deliverables.model_dump(),
+            acceptance_criteria=payload.acceptance_criteria,
         )
     except ValidationError as exc:
         raise _handoff_schema_400(exc) from exc

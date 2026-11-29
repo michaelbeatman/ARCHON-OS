@@ -56,6 +56,28 @@ def validate_dag_def(
             errors.append(f"Doppelte Node-ID: {nid}")
         node_map[nid] = n
 
+    # M6/D02: `fanout` ist ein Quorum-Knoten. Ohne echte Branches gibt es
+    # kein Fan-out; ein einzelner „Erfolg“ darf nicht als completed gelten.
+    for nid, node in node_map.items():
+        if str(node.get("type") or "").strip().lower() != "fanout":
+            continue
+        branches = node.get("branches")
+        if not isinstance(branches, (list, tuple)) or not branches:
+            errors.append(
+                f"fanout-Node '{nid}' hat keine nichtleere branches-Liste "
+                "(type=fanout erfordert echte Parallel-Branches)."
+            )
+            continue
+        try:
+            quorum = int(node.get("quorum_min") or len(branches))
+        except (TypeError, ValueError):
+            errors.append(f"fanout-Node '{nid}' hat ungueltiges quorum_min.")
+            continue
+        if quorum < 1 or quorum > len(branches):
+            errors.append(
+                f"fanout-Node '{nid}': quorum_min {quorum} ausserhalb 1..{len(branches)}."
+            )
+
     # A4/DAG-Edge-Map: `_extract_edge_map()` keyt nach ZIEL-Knoten (dst),
     # nicht nach Quelle. Die alte Schleife `for src, targets in edge_map.items()`
     # pruefte daher das Ziel als „Quelle" und liess echte unbekannte Quellen

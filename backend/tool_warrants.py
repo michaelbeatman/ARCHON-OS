@@ -250,11 +250,15 @@ def verify_warrant_for_call(
         # gegen das signierte Limit geprüft werden. Bei einem betragspflichtigen
         # Tool ist ein fehlender Betrag hart abzulehnen; ein reiner Pfad-Call
         # (z. B. read_file) benötigt keinen Betrag.
-        amount_key = next(
-            (k for k in AMOUNT_ARG_KEYS if k in call_args and call_args[k] is not None),
-            None,
-        )
-        if amount_key is None:
+        # M6/D04: ALLE gesetzten Betrags-Aliase gegen das signed Limit pruefen.
+        # Ein weiterer Betrag (`value`/`total`/...) darf nicht durchgewinkt werden,
+        # weil zufaellig nur `amount` zuerst gefunden wurde.
+        amount_values = {
+            key: call_args[key]
+            for key in AMOUNT_ARG_KEYS
+            if key in call_args and call_args[key] is not None
+        }
+        if not amount_values:
             has_path_arg = any(
                 k in call_args and call_args[k] not in (None, "") for k in PATH_ARG_KEYS
             )
@@ -269,14 +273,27 @@ def verify_warrant_for_call(
                 }
         else:
             try:
-                amt = float(call_args[amount_key])
                 max_amt = float(constraints["max_amount"])
             except (TypeError, ValueError):
-                return {"allowed": False, "reason": "Ungueltiger Betrag im Tool-Aufruf."}
-            if not math.isfinite(amt) or not math.isfinite(max_amt) or amt < 0:
-                return {"allowed": False, "reason": "Nicht-finiter oder negativer Betrag im Warrant-Aufruf abgelehnt."}
-            if amt > max_amt:
-                return {"allowed": False, "reason": f"Betrag {amt} ueberschreitet Warrant-Limit {max_amt}."}
+                return {"allowed": False, "reason": "Ungueltiges Warrant-Limit max_amount."}
+            if not math.isfinite(max_amt) or max_amt < 0:
+                return {"allowed": False, "reason": "Ungueltiges Warrant-Limit max_amount."}
+            parsed = {}
+            for key, value in amount_values.items():
+                try:
+                    amt = float(value)
+                except (TypeError, ValueError):
+                    return {"allowed": False, "reason": f"Ungueltiger Betrag im Feld {key}."}
+                if not math.isfinite(amt) or amt < 0:
+                    return {"allowed": False, "reason": "Nicht-finiter oder negativer Betrag im Warrant-Aufruf abgelehnt."}
+                if amt > max_amt:
+                    return {"allowed": False, "reason": f"Betrag {amt} aus Feld {key} ueberschreitet Warrant-Limit {max_amt}."}
+                parsed[key] = amt
+            if len(set(parsed.values())) > 1:
+                return {
+                    "allowed": False,
+                    "reason": "Widersprüchliche Betrags-Aliase im selben Tool-Call (amount_alias_divergence).",
+                }
 
     if "allowed_path_prefixes" in constraints:
         # KRITISCH: vorher wurde nur der exakte Key "path" geprueft. Ein Call

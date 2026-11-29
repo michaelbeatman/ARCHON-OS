@@ -17,12 +17,13 @@ from __future__ import annotations
 
 import contextlib
 import contextvars
+import functools
 import logging
 import os
 import random
 import re
 import secrets
-from typing import Any, Iterator, Mapping, Optional
+from typing import Any, Dict, Iterator, Mapping, Optional
 
 _TRACEPARENT_RE = re.compile(
     r"^(00)-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$", re.IGNORECASE
@@ -48,6 +49,13 @@ _current_sampled: contextvars.ContextVar[Optional[bool]] = contextvars.ContextVa
 # eingehendem `...-00` nicht von der normalen Sampling-Politik ueberstimmt wird.
 _audit_forced: contextvars.ContextVar[bool] = contextvars.ContextVar(
     "archon_audit_forced", default=False
+)
+# M8b: inject_headers() ist der gemeinsame Chokepoint aller Produktions-Hops.
+# Dort merken wir uns die echte Parent-Kante des injizierten traceparent,
+# damit die Antwortkorrelation ohne Aenderung der (tabu) Call-Sites
+# zugeordnet werden kann.
+_outbound_hop_parents: contextvars.ContextVar[Dict[str, str]] = contextvars.ContextVar(
+    "archon_outbound_hop_parents", default={}
 )
 
 
@@ -260,6 +268,14 @@ def inject_headers(
         )
     if ts:
         out["tracestate"] = ts
+    # M8b: Parent-Kante des echten outbound Child-Spans merken. Die Antwort
+    # kommt erst beim HTTP-Client zurueck und wird dort zugeordnet.
+    parsed_out = parse_traceparent(out.get("traceparent"))
+    if parsed_out and parsed_out[1] != current_span_id():
+        known = dict(_outbound_hop_parents.get())
+        known[parsed_out[1]] = current_span_id()
+        _outbound_hop_parents.set(known)
+    _maybe_install_production_hop_probe()
     return out
 
 
@@ -393,6 +409,13 @@ def child_span(
     tok_s = _current_span.set(new_sid)
     tok_ts = _current_tracestate.set(sanitize_tracestate(next_ts))
     tok_sampled = _current_sampled.set(sampled_decision)
+    if parent_sid:
+        # M8b: echte Parent-Kante des Child-Spans registrieren, bevor der
+        # Produktionspfad via inject_headers() den traceparent nach aussen
+        # schreibt. Die Antwort wird damit diesem Hop zugeordnet.
+        known = dict(_outbound_hop_parents.get())
+        known[new_sid] = parent_sid
+        _outbound_hop_parents.set(known)
     try:
         yield parent_tid, new_sid, parent_sid
     finally:
@@ -548,3 +571,192 @@ def trace_hop(
                 _record_hop_span(
                     exchange, bridge.read_inbound(exchange), failure
                 )
+
+
+# ---------------------------------------------------------------------------
+# M8b: Produktivverdrahtung der Hop-Korrelation (trace_hop/read_inbound)
+# ---------------------------------------------------------------------------
+
+_HOP_PROBE_INSTALLED = False
+
+
+def _infer_hop_from_url(url: Any, headers: Optional[Mapping[str, str]] = None) -> str:
+    """Hop aus der echten Ziel-URL ableiten — nie aus einem Client-Claim."""
+    from backend.trace_bridge import SUPPORTED_HOPS
+
+    text = str(url or "").lower()
+    for hop in SUPPORTED_HOPS:
+        if hop in text:
+            return hop
+    lowered = {str(k).lower(): str(v).lower() for k, v in (headers or {}).items()}
+    agent = lowered.get("user-agent", "")
+    if "n8n" in agent:
+        return "n8n"
+    if "pocketbase" in agent:
+        return "pocketbase"
+    if "hermes" in agent or "hermes" in text:
+        return "hermes"
+    if "omniroute" in agent or "omniroute" in text or "openrouter" in text:
+        return "omniroute"
+    # Unbekannte Ziele: "hermes" als generischen Gateway-Hop markieren, aber
+    # niemals eine Korrelation erfinden — read_inbound entscheidet ehrlich.
+    return "hermes"
+
+
+def _record_hop_correlation(exchange: Any, correlation: Any, failure: str) -> None:
+    """Persistiert die Antwortbewertung als echtes Kind des outbound Hop-Spans."""
+    try:
+        from backend.otel_tracer import tracer
+
+        tracer.start_trace(name="trace.hops", trace_id=exchange.trace_id)
+        attrs = {
+            "archon.hop": True,
+            "archon.hop_name": exchange.hop,
+            "archon.parent_span_id": exchange.parent_span_id,
+            "archon.correlation_verification": correlation.verification,
+            "archon.correlation_source": correlation.source,
+            "archon.correlation_id": correlation.correlation_id,
+            "archon.correlation_detail": correlation.detail,
+            "archon.outbound_span_id": exchange.span_id,
+            "archon.sampled": bool(current_sampled()),
+        }
+        tracer.record_span(
+            exchange.trace_id,
+            name=f"hop.{exchange.hop}.correlation",
+            span_type="hop_correlation",
+            parent_span_id=exchange.span_id,
+            status="ERROR" if failure else "OK",
+            status_message=failure or None,
+            attributes=attrs,
+        )
+    except Exception as exc:
+        note_local_trace_error("production-hop-correlation", exc)
+
+
+def observe_outbound_response(
+    url: Any,
+    sent_headers: Optional[Mapping[str, str]],
+    response_headers: Optional[Mapping[str, str]] = None,
+    response_body: Any = None,
+    error: str = "",
+) -> Any:
+    """Wertet die Antwort eines echten Produktiv-Hops mit ``read_inbound`` aus.
+
+    Die Parent-Kante stammt aus der``inject_headers()``-Registrierung des
+    Child-Spans; es wird keine ID erfunden. Ohne geprüfte Kante bleibt der
+    Hop-Span bei ``verification='missing'``.
+    """
+    from backend import trace_bridge as bridge
+
+    lowered = {str(k).lower(): str(v) for k, v in (sent_headers or {}).items()}
+    parsed = parse_traceparent(lowered.get("traceparent"))
+    if not parsed:
+        return None
+    trace_id, span_id = parsed
+    parent = str(_outbound_hop_parents.get().get(span_id) or "")
+    if not parent:
+        # Outbox/DLQ: der Vendor-Eintrag trägt die echte Parent-Kante.
+        for part in str(lowered.get("tracestate") or "").split(","):
+            if part.strip().startswith("archon="):
+                parent = part.strip().split("=", 1)[1]
+                break
+    if not parent or parent == span_id:
+        return None
+    hop = _infer_hop_from_url(url, lowered)
+    exchange = bridge.build_outbound(
+        hop, trace_id, span_id, parent, headers=lowered
+    )
+    correlation = bridge.read_inbound(
+        exchange, response_headers=response_headers, response_body=response_body
+    )
+    _record_hop_correlation(exchange, correlation, str(error or ""))
+    return correlation
+
+
+def _probe_http_response(sent_headers: Any, url: Any, response: Any) -> None:
+    try:
+        headers = dict(response.headers)
+    except Exception:
+        headers = {}
+    try:
+        observe_outbound_response(url, sent_headers, headers)
+    except Exception as exc:
+        note_local_trace_error("httpx-hop-response", exc)
+
+
+def _probe_http_error(sent_headers: Any, url: Any, exc: BaseException) -> None:
+    try:
+        observe_outbound_response(url, sent_headers, {}, error=f"{type(exc).__name__}: {exc}")
+    except Exception as inner:
+        note_local_trace_error("httpx-hop-error", inner)
+
+
+def install_production_hop_probe() -> bool:
+    """Instrumentiert den gemeinsamen HTTP-Client, damit read_inbound() läuft.
+
+    Alle Produktions-Call-Sites injizieren ihren traceparent ueber
+    ``inject_headers()`` und benutzen httpx. Der Probe ist idempotent,
+    transparent (gibt Response/Exception unveraendert zurueck) und kann mit
+    ``ARCHON_TRACE_HOP_PROBE=0`` hart abgeschaltet werden.
+    """
+    global _HOP_PROBE_INSTALLED
+    if os.getenv("ARCHON_TRACE_HOP_PROBE", "1").strip().lower() in ("0", "false", "no"):
+        return False
+    try:
+        import httpx
+    except ImportError:
+        return False
+
+    async_method = getattr(httpx.AsyncClient, "request", None)
+    sync_method = getattr(httpx.Client, "request", None)
+    if async_method is None or sync_method is None:
+        return False
+    if (
+        getattr(async_method, "__archon_hop_probe__", False)
+        and getattr(sync_method, "__archon_hop_probe__", False)
+    ):
+        _HOP_PROBE_INSTALLED = True
+        return True
+
+    def _wrap_async(original):
+        @functools.wraps(original)
+        async def _request(self, *args, **kwargs):
+            url = args[1] if len(args) > 1 else kwargs.get("url", "")
+            headers = kwargs.get("headers")
+            try:
+                response = await original(self, *args, **kwargs)
+            except Exception as exc:
+                _probe_http_error(headers, url, exc)
+                raise
+            _probe_http_response(headers, url, response)
+            return response
+
+        _request.__archon_hop_probe__ = True
+        return _request
+
+    def _wrap_sync(original):
+        @functools.wraps(original)
+        def _request(self, *args, **kwargs):
+            url = args[1] if len(args) > 1 else kwargs.get("url", "")
+            headers = kwargs.get("headers")
+            try:
+                response = original(self, *args, **kwargs)
+            except Exception as exc:
+                _probe_http_error(headers, url, exc)
+                raise
+            _probe_http_response(headers, url, response)
+            return response
+
+        _request.__archon_hop_probe__ = True
+        return _request
+
+    httpx.AsyncClient.request = _wrap_async(async_method)
+    httpx.Client.request = _wrap_sync(sync_method)
+    _HOP_PROBE_INSTALLED = True
+    return True
+
+
+def _maybe_install_production_hop_probe() -> bool:
+    if _HOP_PROBE_INSTALLED:
+        return True
+    return install_production_hop_probe()

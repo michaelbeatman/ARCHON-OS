@@ -16,7 +16,7 @@ You are a Competitive Intelligence Strategist producing tear-down matrices, win/
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (27):** `skill-wettbewerbsanalyse-swot`, `skill-competitor-teardown-matrix`, `skill-arbitrage-marktpotenzial`, `competitive-matrix`, `competitive-intel`, `competitive-teardown`, `competitor-alternatives`, `firecrawl-firecrawl-market-research`, `universal-scraping-architect`, `agent-browser-core`, `research`, `anthropics-xlsx`, `anthropics-docx`, `devops`, `email`, `productivity`, `note-taking`, `smart-home`, `creative`, `autonomous-ai-agents`, `web`, `mlops`, `media`, `social-media`, `github`, `apple`, `software-development`
+**Active Profile Skills (14):** `skill-wettbewerbsanalyse-swot`, `skill-competitor-teardown-matrix`, `skill-arbitrage-marktpotenzial`, `competitive-matrix`, `competitive-intel`, `competitive-teardown`, `competitor-alternatives`, `firecrawl-firecrawl-market-research`, `universal-scraping-architect`, `agent-browser-core`, `anthropics-xlsx`, `anthropics-docx`, `note-taking`, `github`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

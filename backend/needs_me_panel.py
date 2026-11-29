@@ -706,6 +706,44 @@ def _normalize_escalation(
     )
 
 
+def _domain_timeouts_from_policies(
+    provider: Callable[[], Sequence[Mapping[str, Any]]] | None = None,
+) -> dict[str, int]:
+    """Liefert `<domain>: <stunden>` aus der Approval-Policy-SSOT.
+
+    Fehlt die Engine oder ein Wert, wird nichts überschrieben (der globale
+    Fallback bleibt aktiv). Ungueltige Werte werden nie als 0 oder 24 geraten.
+    """
+    rows: Sequence[Mapping[str, Any]] = ()
+    if provider is not None:
+        try:
+            rows = tuple(provider() or ())
+        except Exception as exc:
+            logger.warning("[needs_me] Policy-Timeout-Provider nicht lesbar: %s", exc)
+    else:
+        try:
+            from backend.approval_policy_engine import approval_engine
+
+            rows = tuple(approval_engine.get_policies() or ())
+        except Exception as exc:
+            logger.warning("[needs_me] Approval-Policies fuer Timeouts nicht lesbar: %s", exc)
+    result: dict[str, int] = {}
+    for row in rows:
+        if not isinstance(row, Mapping):
+            continue
+        domain = str(row.get("domain") or "").strip().lower()
+        key = str(row.get("policy_key") or "").strip().lower()
+        if not domain or key != domain + "_timeout_hours":
+            continue
+        try:
+            hours = int(str(row.get("policy_value") or "").strip())
+        except (TypeError, ValueError):
+            continue
+        if 1 <= hours <= 24 * 30:
+            result[domain] = hours
+    return result
+
+
 def _build_item(
     *,
     kind: str,
@@ -717,6 +755,7 @@ def _build_item(
     evidence_provider: EvidenceProvider | None,
     policy_evaluator: PolicyEvaluator | None,
     escalation_resolver: EscalationResolver,
+    domain_timeouts: Mapping[str, int] | None = None,
 ) -> NeedsMeItem | None:
     """Eine Quelle in das einheitliche Item-Format überführen."""
     reference_id = _text(raw.get("reference_id") or raw.get("id"), 160)
@@ -742,10 +781,14 @@ def _build_item(
         assigned_to = "admin"
     status = _text(raw.get("status") or "open", 60)
     created = _parse_dt(raw.get("created_at")) or now
+    # M5/D14: Policy-Domain schlägt den pauschalen 24-h-Default. Ein explizit
+    # vom Aufrufer gesetzter timeout_hours bleibt hiervon unberührt (siehe
+    # collect_needs_me), damit bestehende API-Verträge nicht brechen.
+    item_timeout_hours = int((domain_timeouts or {}).get(domain.lower(), timeout_hours))
     expires = (
         _parse_dt(raw.get("expires_at"))
         or _parse_dt(raw.get("timeout_at"))
-        or (created + dt.timedelta(hours=timeout_hours))
+        or (created + dt.timedelta(hours=item_timeout_hours))
     )
     title = _text(raw.get("title") or raw.get("question") or reference_id, 200)
     if not title:
@@ -898,6 +941,7 @@ def collect_needs_me(
     policy_evaluator: PolicyEvaluator | None = None,
     escalation_resolver: EscalationResolver | None = None,
     timeout_hours: int = DEFAULT_TIMEOUT_HOURS,
+    policy_timeout_provider: Callable[[], Sequence[Mapping[str, Any]]] | None = None,
     now: dt.datetime | None = None,
 ) -> NeedsMeBundle:
     """Bündelt alle offenen Gates read-only; es wird NIE freigegeben.
@@ -912,6 +956,12 @@ def collect_needs_me(
     clean_actor = _text(actor, 120)
     clean_tenant = _text(tenant, 64) or "default"
     resolve = escalation_resolver or default_escalation_resolver
+    # Nur der globale Default wird von der Policy-SSOT ersetzt; ein expliziter
+    # Override des Aufrufers bleibt massgeblich.
+    domain_timeouts = (
+        _domain_timeouts_from_policies(policy_timeout_provider)
+        if timeout_hours == DEFAULT_TIMEOUT_HOURS else {}
+    )
     approvals = (approval_provider or default_approval_provider)(clean_tenant)
     missions = (mission_provider or default_mission_provider)(clean_tenant)
     questions = (question_provider or default_question_provider)(clean_tenant)
@@ -942,6 +992,7 @@ def collect_needs_me(
                 tenant=clean_tenant,
                 now=current,
                 timeout_hours=timeout_hours,
+                domain_timeouts=domain_timeouts,
                 evidence_provider=evidence_provider,
                 policy_evaluator=policy_evaluator,
                 escalation_resolver=resolve,

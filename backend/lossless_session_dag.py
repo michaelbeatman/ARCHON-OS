@@ -459,11 +459,6 @@ def compact_conversation_turns(
         return ""
     return compact_range_to_summary(session_id, ids, summary_text, db_path=db_path, tenant_id=tenant)
 
-
-# ---------------------------------------------------------------------------
-# Konsument: verlustfreie Expansion & UNION-Suche
-# ---------------------------------------------------------------------------
-
 def expand_summary_node(
     summary_id: str, db_path: Optional[str] = None, tenant_id: Optional[str] = None
 ) -> List[Dict[str, Any]]:
@@ -476,7 +471,6 @@ def expand_summary_node(
     tenant = _effective_tenant(tenant_id)
     out: List[Dict[str, Any]] = []
     visited: set[str] = set()
-
     with _connect(db_path) as conn:
         root = conn.execute(
             "SELECT id, session_id, summary_text, child_turn_ids_json, integrity_hmac, tenant_id "
@@ -487,7 +481,6 @@ def expand_summary_node(
             return []
         _verify_summary(root)
         root_session = str(root["session_id"])
-
         def _walk(children: List[str], depth: int) -> None:
             if depth > MAX_EXPANSION_DEPTH:
                 raise RuntimeError(
@@ -535,11 +528,32 @@ def expand_summary_node(
                     f"[LosslessSessionDAG] Child {cid} nicht gefunden "
                     f"(tenant={tenant}, session={root_session})"
                 )
-
         _walk(json.loads(str(root["child_turn_ids_json"] or "[]")), 0)
     return out
+def expand_summary_for_api(
+    summary_id: str,
+    *,
+    session_id: str = "",
+    db_path: Optional[str] = None,
+    tenant_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """API-fähige, tenant-scoped Expansion (D11/M10).
 
-
+    Liefert nur verifizierte Knoten; ein manipulierter Summary-Knoten wird
+    als ``integrity_ok=False`` quittiert, nie als leerer Erfolg. Die HTTP-
+    Verdrahtung (RBAC/Admin, Session-Scope) gehört dem Router-Owner.
+    """
+    if not verify_summary_integrity(summary_id, db_path=db_path, tenant_id=tenant_id):
+        return {"status": "error", "code": "summary_integrity_failed", "nodes": []}
+    nodes = expand_summary_node(summary_id, db_path=db_path, tenant_id=tenant_id)
+    return {
+        "status": "ok",
+        "summary_id": summary_id,
+        "session_id": session_id,
+        "integrity_ok": True,
+        "count": len(nodes),
+        "nodes": nodes,
+    }
 def search_lossless_history(
     session_id: str, query: str, db_path: Optional[str] = None, tenant_id: Optional[str] = None
 ) -> List[Dict[str, Any]]:
@@ -579,12 +593,6 @@ def search_lossless_history(
                 _verify_summary(row)
             out.append(item)
     return out
-
-
-# ---------------------------------------------------------------------------
-# Art. 17 DSGVO: Löschung / Anonymisierung (kein stiller Fallback)
-# ---------------------------------------------------------------------------
-
 def delete_tenant_lossless_data(
     tenant_id: str, session_id: Optional[str] = None, db_path: Optional[str] = None
 ) -> Dict[str, int]:
@@ -605,8 +613,6 @@ def delete_tenant_lossless_data(
             summaries = conn.execute("DELETE FROM lcm_summaries WHERE tenant_id = ?", (tenant,)).rowcount
         conn.commit()
     return {"turns": int(turns), "summaries": int(summaries)}
-
-
 def anonymize_subject_in_lossless_history(
     identifier: str,
     tenant_id: Optional[str] = None,
@@ -661,12 +667,6 @@ def anonymize_subject_in_lossless_history(
                 )
             conn.commit()
     return result
-
-
-# ---------------------------------------------------------------------------
-# Multi-Perspektiven-Research (unverändert)
-# ---------------------------------------------------------------------------
-
 async def run_storm_panel(
     question: str,
     seats: List[str],

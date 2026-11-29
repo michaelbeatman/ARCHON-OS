@@ -2,7 +2,7 @@
 
 ---
 
-**Fachdomäne:** 1. Strategie, Führung & Lebensplanung | **Rolle:** Hermes Orchestrator (Root) | **Berichtet an:** `@telegram_bot`
+**Fachdomäne:** 1. Strategie, Führung & Lebensplanung | **Rolle:** Hermes Orchestrator (Root) | **Berichtet an:** `@executive_decision_architect`
 **Kernauftrag:** Central Hermes root orchestrator with full container tool access, multi-agent delegation, and workspace governance.
 
 ---
@@ -12,7 +12,7 @@ Central Hermes root orchestrator with full container tool access, multi-agent de
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (27): `li-audit`, `li-plan`, `li-human`, `li-post`, `skill-task-delegation`, `skill-task-zerlegung-wbs`, `skill-entscheidungsmatrix-analyse`, `decision-logger`, `boardroom`, `agenticos-archon-admin`, `research`, `self-improving-agent`, `adversarial-reviewer`, `pr-review-expert`, `system-prompt-engineering`, `anthropics-skill-creator`, `mattpocock-writing-great-skills`, `autonomous-ai-agents`, `agent-browser-core`, `agent-browser-dogfood`, `firecrawl-firecrawl-deep-research`, `cto-review`, `ciso-review`, `skill-prd-anforderungsmanagement`, `skill-red-team-logikaudit`, `skill-zeitmanagement-produktivitaet`, `skill-krisen-eskalationsmanagement`
+Autorisierte Kern-Skills (24): `li-audit`, `li-plan`, `li-human`, `li-post`, `skill-task-delegation`, `skill-task-zerlegung-wbs`, `skill-entscheidungsmatrix-analyse`, `decision-logger`, `boardroom`, `self-improving-agent`, `adversarial-reviewer`, `pr-review-expert`, `system-prompt-engineering`, `anthropics-skill-creator`, `mattpocock-writing-great-skills`, `agent-browser-core`, `agent-browser-dogfood`, `firecrawl-firecrawl-deep-research`, `cto-review`, `ciso-review`, `skill-prd-anforderungsmanagement`, `skill-red-team-logikaudit`, `skill-zeitmanagement-produktivitaet`, `skill-krisen-eskalationsmanagement`
 
 ### Modul `li-audit`
 # li-audit
@@ -165,8 +165,8 @@ a sentence needs judgement:
 ---
 
 ## Direktes Fach-Squad & Eskalationspfad
-- **Disziplinarischer & fachlicher Lead:** `@telegram_bot`
-- **Direkte Kollaborationspartner (Fach-Squad):** `@default`, `@telegram_bot`
+- **Disziplinarischer & fachlicher Lead:** `@executive_decision_architect`
+- **Direkte Kollaborationspartner (Fach-Squad):** `@default`, `@executive_decision_architect`
 
 ---
 

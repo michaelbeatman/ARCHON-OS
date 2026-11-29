@@ -235,7 +235,7 @@ async def _deadlock_supervisor_loop() -> None:
                 recover_stale_synthesis,
                 deps.load_mission_control_data,
                 deps.update_mission_control_data,
-                ttl_seconds=900,  # D07-B1: expliziter Keyword-Vertrag mit dem Supervisor-Loop
+                ttl_seconds=30,  # D13/Soll 13.6: 30-s-Watchdog im 30-s-Deadlock-Loop
                 restart=_schedule_synthesis_restart,
             )
             if stale:
@@ -316,26 +316,74 @@ async def _deadlock_supervisor_loop() -> None:
         await asyncio.sleep(15)
 
 
+def _alert_db_backup_failure(reason: str) -> None:
+    """D10-B4: Backup-Fehler in die gemeinsame CRITICAL-Dedup-Kette geben."""
+    try:
+        from backend.metrics_collector import report_external_alert
+
+        report_external_alert(
+            "db_backup_failed", "CRITICAL", "archon-os", str(reason)
+        )
+    except Exception as alarm_exc:
+        logger.error("[DBMaintenance] CRITICAL-Alarm fehlgeschlagen: %s", alarm_exc)
+
+
 @_exclusive_loop("db_maintenance")
 async def _db_maintenance_loop() -> None:
     """Periodische DB-Sicherung & Optimierung (WAL-Truncate, Backup, VACUUM alle 6h)."""
     await asyncio.sleep(120)
     while True:
+        backup_error = ""
+        opt_error = ""
         try:
             from backend.db_backup_manager import db_backup_manager
             from backend.db_optimizer import optimize_all_databases
 
-            await asyncio.to_thread(db_backup_manager.checkpoint_and_backup)
-            result = await asyncio.to_thread(optimize_all_databases)
-            _DB_MAINTENANCE_STATUS.update(
-                status="error" if isinstance(result, dict) and result.get("status") == "error" else "ok",
-                error=(result or {}).get("error") if isinstance(result, dict) else None,
-                ts=time.time(),
-            )
-            if _DB_MAINTENANCE_STATUS["status"] == "error":
-                logger.error("[DBMaintenance] Optimierung fehlgeschlagen: %s", _DB_MAINTENANCE_STATUS["error"])
+            try:
+                # D10-B4: vorher wurde das Result komplett verworfen — ein
+                # Totalausfall der Sicherung blieb unsichtbar und /readyz gruen.
+                backup_result = await asyncio.to_thread(
+                    db_backup_manager.checkpoint_and_backup
+                )
+                if not isinstance(backup_result, dict):
+                    backup_error = "Backup-Ergebnis nicht auswertbar"
+                elif backup_result.get("status") == "error":
+                    backup_error = str(backup_result.get("error") or "Backup-Fehler")
+                elif int(backup_result.get("expected_targets") or 0) > int(
+                    backup_result.get("db_backed_up_count") or 0
+                ):
+                    backup_error = "Nicht alle Backup-Ziele gesichert"
+            except Exception as e:
+                backup_error = f"{type(e).__name__}: {e}"
+
+            if backup_error:
+                _DB_MAINTENANCE_STATUS.update(
+                    status="error", error=f"db_backup_failed: {backup_error}",
+                    ts=time.time(),
+                )
+                logger.error("[DBMaintenance] Backup fehlgeschlagen: %s", backup_error)
+                _alert_db_backup_failure(backup_error)
+
+            try:
+                result = await asyncio.to_thread(optimize_all_databases)
+                if isinstance(result, dict) and result.get("status") == "error":
+                    opt_error = str(result.get("error") or "Optimierung fehlgeschlagen")
+            except Exception as e:
+                opt_error = f"{type(e).__name__}: {e}"
+
+            if opt_error:
+                if not backup_error:
+                    _DB_MAINTENANCE_STATUS.update(
+                        status="error", error=opt_error, ts=time.time()
+                    )
+                logger.error("[DBMaintenance] Optimierung fehlgeschlagen: %s", opt_error)
+            elif not backup_error:
+                _DB_MAINTENANCE_STATUS.update(
+                    status="ok", error=None, ts=time.time()
+                )
         except Exception as e:
             _DB_MAINTENANCE_STATUS.update(status="error", error=str(e), ts=time.time())
+            _alert_db_backup_failure(str(e))
             logger.error("[DBMaintenance] Loop fehlgeschlagen: %s", e)
         await asyncio.sleep(21600)
 

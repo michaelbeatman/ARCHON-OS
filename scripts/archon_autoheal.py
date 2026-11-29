@@ -41,9 +41,15 @@ PROBE_TIMEOUT = max(1.0, float(os.environ.get("AUTOHEAL_PROBE_TIMEOUT_S", "2")))
 # die eine langsamere, aber konservativere Erkennung wollen.
 HEALTH_GATE = os.environ.get("AUTOHEAL_HEALTH_GATE", "0").strip() not in ("0", "false", "no")
 WATCHDOG_MAX_AGE = max(30.0, float(os.environ.get("AUTOHEAL_WATCHDOG_MAX_AGE_S", "60")))
-# Kurzes SIGTERM-Fenster: Docker wartet ohne ?t bis zu 10 s, das allein wuerde
-# das SLA-Budget aufbrauchen. Der Socket-Proxy erlaubt stop mit Query-String.
-STOP_GRACE_S = max(1, int(os.environ.get("AUTOHEAL_STOP_GRACE_S", "2")))
+# M8b/D10: die verdrahtete Shutdown-Kette braucht 5 s Drain + 5 s Checkpoint
+# + 5 s WAL-Flush + 5 s uvicorn-Drain. Ein 2-s-SIGTERM-Fenster killt den
+# Prozess vor dem Checkpoint. Der Wert ist eine HARTE UNTERGRENZE; eine zu
+# kleine .env-Zeile wird nach oben korrigiert, nie nach unten zugelassen.
+CHECKPOINT_WINDOW_S = 20
+STOP_GRACE_S = max(
+    CHECKPOINT_WINDOW_S,
+    int(os.environ.get("AUTOHEAL_STOP_GRACE_S", str(CHECKPOINT_WINDOW_S))),
+)
 
 _DOCKER_HOST = os.environ.get("DOCKER_HOST", "tcp://docker-socket-proxy:2375")
 _DOCKER_BASE = "http://" + _DOCKER_HOST.replace("tcp://", "").replace("http://", "").rstrip("/")

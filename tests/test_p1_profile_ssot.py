@@ -39,16 +39,23 @@ def test_p1_profile_ssot_is_consistent():
 
 
 def test_p1_validator_reports_ssot_drift(tmp_path):
-    """Der Pre-Flight-Validator muss Drift als Fehler melden."""
+    """Der Pre-Flight-Validator muss Drift als Fehler melden (M9: Soul-SSOT)."""
     from backend.config_validator import ConfigValidator
+    from scripts import sync_profile_ssot as sso
 
     work = tmp_path / "workspace"
     work.mkdir()
-    # Minimale, aber vollstaendige SSOT-Struktur kopieren + Hermes-Ordner synthetisieren.
+    # Minimale, aber vollstaendige SSOT-Struktur: agent_profiles.json ist die
+    # Quelle, roles.json die Projektion; die Prompts selbst liegen seit M9 in
+    # souls/<id>/SOUL.md. Die Projektion wird daher aus der SSOT erzeugt.
     shutil.copy(REPO_ROOT / "agent_profiles.json", work / "agent_profiles.json")
-    shutil.copy(REPO_ROOT / "roles.json", work / "roles.json")
-    ssot_profiles = json.loads((work / "agent_profiles.json").read_text(encoding="utf-8"))
-    ssot_ids = {str(p["id"]) for p in ssot_profiles if isinstance(p, dict) and p.get("id")}
+    profiles = json.loads((work / "agent_profiles.json").read_text(encoding="utf-8"))
+    roles = [
+        {field: p.get(field, [] if field in ("skills", "tools") else "") for field in sso.ROLE_FIELDS}
+        for p in profiles
+    ]
+    (work / "roles.json").write_text(json.dumps(roles, ensure_ascii=False), encoding="utf-8")
+    ssot_ids = {str(p["id"]) for p in profiles if isinstance(p, dict) and p.get("id")}
     (work / ".hermes" / "profiles").mkdir(parents=True)
     for pid in ssot_ids:
         (work / ".hermes" / "profiles" / pid).mkdir()
@@ -67,19 +74,46 @@ def test_p1_validator_reports_ssot_drift(tmp_path):
     assert any("fehlen" in e for e in errors)
 
 
-def test_p1_sync_script_check_detects_and_syncs(tmp_path):
-    """--check meldet Drift, ein Sync behebt ihn."""
-    import subprocess
+def test_p1_sync_script_check_detects_and_syncs(tmp_path, monkeypatch):
+    """--check meldet Drift, ein Sync behebt ihn (M9: Soul-/Profil-SSOT)."""
+    import scripts.sync_profile_ssot as sso
 
-    if not (REPO_ROOT / ".hermes" / "profiles").is_dir():
-        pytest.skip(".hermes/profiles ist gitignored und im CI-Checkout nicht vorhanden")
-
-    py = sys.executable
-    script = REPO_ROOT / "scripts" / "sync_profile_ssot.py"
-    result = subprocess.run(
-        [py, str(script), "--check", "--json"],
-        cwd=str(REPO_ROOT), capture_output=True, text=True,
+    work = tmp_path / "workspace"
+    work.mkdir()
+    profiles = json.loads((REPO_ROOT / "agent_profiles.json").read_text(encoding="utf-8"))
+    roles = [
+        {field: p.get(field, [] if field in ("skills", "tools") else "") for field in sso.ROLE_FIELDS}
+        for p in profiles
+    ]
+    (work / "agent_profiles.json").write_text(
+        json.dumps(profiles, ensure_ascii=False), encoding="utf-8"
     )
-    report = json.loads(result.stdout)
+    (work / "roles.json").write_text(json.dumps(roles, ensure_ascii=False), encoding="utf-8")
+    hermes = work / ".hermes" / "profiles"
+    hermes.mkdir(parents=True)
+    for p in profiles:
+        (hermes / str(p["id"])).mkdir()
+
+    monkeypatch.setattr(sso, "PROFILES_JSON", str(work / "agent_profiles.json"))
+    monkeypatch.setattr(sso, "ROLES_JSON", str(work / "roles.json"))
+    monkeypatch.setattr(sso, "HERMES_PROFILES", str(hermes))
+
+    report = sso.detect_drift(allow_missing_hermes=True)
     assert report["drift"] is False
-    assert result.returncode == 0
+    assert report["prompt_mismatch"] == []
+
+    # Drift: eine Rolle fehlt in der abgeleiteten Projektion.
+    victim_id = roles[0]["id"]
+    (work / "roles.json").write_text(
+        json.dumps([r for r in roles if r["id"] != victim_id], ensure_ascii=False),
+        encoding="utf-8",
+    )
+    drifted = sso.detect_drift(allow_missing_hermes=True)
+    assert drifted["drift"] is True
+    assert victim_id in drifted["missing_roles"]
+
+    # Der Sync muss die Projektion aus der SSOT wiederherstellen.
+    result = sso.sync()
+    assert result["after"]["drift"] is False
+    restored = json.loads((work / "roles.json").read_text(encoding="utf-8"))
+    assert {r["id"] for r in restored} == {str(p["id"]) for p in profiles}

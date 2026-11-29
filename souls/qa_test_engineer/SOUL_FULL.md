@@ -19,7 +19,7 @@ Builds deterministic Playwright E2E suites, Pytest API contract tests, concurren
 ---
 
 ## Autorisiertes Skill-Arsenal (`Fähigkeiten`)
-Zugewiesene Fach-Skills (8): `playwright-pro`, `api-test-suite-builder`, `tdd`, `coverage`, `fix`, `review`, `security-pen-testing`, `skill-clean-code-api-design`
+Zugewiesene Fach-Skills (7): `api-test-suite-builder`, `tdd`, `coverage`, `fix`, `review`, `security-pen-testing`, `skill-clean-code-api-design`
 
 ---
 

@@ -119,7 +119,8 @@ async def test_d07_b1_deadlock_supervisor_calls_recover_stale_synthesis_with_kwa
     with pytest.raises(asyncio.CancelledError):
         await bg._deadlock_supervisor_loop.__wrapped__()
 
-    assert captured["ttl_seconds"] == 900
+    # Soll 13.6 / MASTER M1: 30 s statt 900 s (sonst bleibt eine verwaiste Kaskade 15 min stumm).
+    assert captured["ttl_seconds"] == 30
     assert callable(captured["restart"])
     await orig_sleep(0)
     assert spawned == ["synthesis_restart:proj-stale-1"]

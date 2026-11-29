@@ -11,6 +11,7 @@ Sauberes Herunterfahren mit Task-Draining & Durable Checkpointing (t-12113b, Pil
 
 import asyncio
 import datetime
+import glob
 import logging
 import os
 import sqlite3
@@ -373,6 +374,7 @@ class GracefulShutdownCoordinator:
         """
         flushed_dbs = []
         errors = []
+        batcher_failed = False
 
         # 1. Async Write Batcher leeren
         # N-03: das Modul exportiert die Singleton-INSTANZ (async_write_batcher),
@@ -383,32 +385,76 @@ class GracefulShutdownCoordinator:
             from backend.async_write_batcher import async_write_batcher as write_batcher
             flush_info = write_batcher.flush()
             if isinstance(flush_info, dict) and flush_info.get("status") == "error":
+                batcher_failed = True
                 msg = f"Batcher-Flush meldet Fehler: {flush_info}"
                 errors.append(msg)
                 print(f"[GracefulShutdown] {msg}", file=sys.stderr)
             else:
                 flushed_dbs.append("async_write_batcher_ram_queue")
         except Exception as e:
+            batcher_failed = True
             errors.append(f"Batcher-Flush fehlgeschlagen: {e}")
             print(f"[GracefulShutdown] Batcher-Flush fehlgeschlagen: {e}", file=sys.stderr)
 
-        # 2. Alle SQLite-Datenbanken über zentrale DB-SSOT einsammeln
-        candidate_paths = self._known_db_paths([
+        # 2. Alle SQLite-Datenbanken über zentrale DB-SSOT einsammeln.
+        # M8b/D10: die konsolidierten Produktiv-DBs und die isolierten
+        # Mandanten-DBs gehoeren zwingend dazu — beim Recreate blieben ihre
+        # WALs sonst unkonsolidiert (Datenverlust).
+        legacy_files = [
             "agent_os.db",
             "agentic_memory.db",
             "contracts.db",
             "kanban.db",
             "state.db",
             "hybrid_search.db",
-        ])
+        ]
+        try:
+            from backend.db_paths import CONSOLIDATED_DB_FILENAMES
 
+            filenames = legacy_files + [
+                name for name in CONSOLIDATED_DB_FILENAMES if name not in legacy_files
+            ]
+        except Exception as exc:
+            errors.append(f"DB-SSOT nicht verfuegbar: {exc}")
+            filenames = legacy_files + ["ops.db", "business.db", "memory.db"]
+        candidate_paths = self._known_db_paths(filenames)
+
+        try:
+            from backend.tenant_context import (
+                CONSOLIDATED_TENANT_DBS,
+                ISOLATED_TENANT_DBS,
+            )
+            tenant_files = set(ISOLATED_TENANT_DBS) | set(CONSOLIDATED_TENANT_DBS)
+        except Exception:
+            tenant_files = {
+                "erp.db", "kanban.db", "crm.db", "contracts.db", "deals.db",
+                "ops.db", "business.db", "memory.db",
+            }
+        tenant_root = os.path.join(WORKSPACE_DIR, "data", "tenants")
+        for tenant_dir in sorted(glob.glob(os.path.join(tenant_root, "*"))):
+            if not os.path.isdir(tenant_dir):
+                continue
+            for name in sorted(tenant_files):
+                candidate_paths.append(os.path.join(tenant_dir, name))
+
+        seen_paths = set()
         for db_file in candidate_paths:
+            normalized = os.path.abspath(db_file)
+            if normalized in seen_paths:
+                continue
+            seen_paths.add(normalized)
             if os.path.isfile(db_file):
                 try:
                     with sqlite3.connect(db_file, timeout=2.0, factory=_ArchonClosingConn) as conn:
                         cur = conn.cursor()
                         # PASSIVE checkpoint: schreibt unblockiert alle ungelockten Pages
                         cur.execute("PRAGMA wal_checkpoint(PASSIVE);")
+                        result = cur.fetchone()
+                        if result and int(result[0] or 0) != 0:
+                            errors.append(
+                                f"WAL-Flush {db_file} nicht abgeschlossen: {tuple(result)}"
+                            )
+                            continue
                         flushed_dbs.append(os.path.basename(db_file))
                 except Exception as e:
                     errors.append(f"WAL-Flush {db_file} fehlgeschlagen: {e}")
@@ -417,12 +463,12 @@ class GracefulShutdownCoordinator:
         # Audit 23.11.2026: frueher wurde unbedingt 'success' zurueckgegeben,
         # auch wenn ALLE Flushes fehlgeschlagen sind (stiller Datenverlust +
         # falsche Shutdown-Bestaetigung). Jetzt statusgenau melden.
-        if not errors:
-            status = "success"
-        elif flushed_dbs:
+        if batcher_failed or not flushed_dbs:
+            status = "error"
+        elif errors:
             status = "partial"
         else:
-            status = "error"
+            status = "success"
         print(
             f"[GracefulShutdown] WAL-Flush {status} "
             f"({len(flushed_dbs)} Speicherpunkte konsolidiert, {len(errors)} Fehler)."

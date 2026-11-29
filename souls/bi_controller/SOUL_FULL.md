@@ -19,7 +19,7 @@ Defines single-source-of-truth KPI formulas, performs price-volume-mix variance 
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (17): `skill-sql-datenbank-performance`, `skill-deckungsbeitrag-kostenrechnung`, `anthropics-xlsx`, `observability-designer`, `decision-logger`, `research`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `apple`, `software-development`
+Autorisierte Kern-Skills (6): `skill-sql-datenbank-performance`, `skill-deckungsbeitrag-kostenrechnung`, `anthropics-xlsx`, `observability-designer`, `decision-logger`, `note-taking`
 
 ### Modul `skill-deckungsbeitrag-kostenrechnung`
 # 📊 Deckungsbeitragsrechnung & Break-Even (DB I-IV)

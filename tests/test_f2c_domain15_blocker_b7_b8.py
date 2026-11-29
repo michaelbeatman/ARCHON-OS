@@ -29,46 +29,43 @@ def test_b7_souls_directory_is_mounted_readonly_into_archon_container():
     assert (ROOT / "souls" / "hr_recruiter" / "SOUL.md").is_file()
 
 
-def test_b8_inventory_pin_hashes_the_injected_prompt_not_a_soul_file():
+def test_b8_inventory_pin_hashes_canonical_soul_md():
     from backend import eu_ai_act_inventory as eu
 
     profiles = _profiles()
     inventory = json.loads((ROOT / "data" / "eu_ai_act_inventory.json").read_text(encoding="utf-8"))
-    prompts = {str(p.get("id")): p.get("prompt") or p.get("system_prompt") or "" for p in profiles}
     assert len(inventory) == len(profiles) == 71
     mismatches = [
         item["agent_id"]
         for item in inventory
-        if item.get("soul_sha256") != eu._hash_soul_text(prompts.get(item.get("agent_id"), ""))
+        if item.get("soul_sha256") != eu.compute_live_soul_sha256(item.get("agent_id"))
     ]
-    assert mismatches == [], f"Pin != injizierter Prompt: {mismatches}"
-    assert eu.SOUL_HASH_SOURCE == "profile_prompt_v2"
-    # Beweis, dass NICHT die Datei souls/<id>/SOUL.md gepinnt wird (User-Entscheidung 2).
+    assert mismatches == [], f"Pin != kanonisches SOUL.md: {mismatches}"
+    assert eu.SOUL_HASH_SOURCE == "canonical_soul_md_v3"
+    # Der Prompt ist nur Eingabe der SOUL-Generierung, nicht mehr Pin-Quelle.
     canon = (ROOT / "souls" / "hr_recruiter" / "SOUL.md").read_text(encoding="utf-8")
-    assert eu._hash_soul_text(prompts["hr_recruiter"]) != eu._hash_soul_text(canon)
+    prompt = next(p for p in profiles if p.get("id") == "hr_recruiter").get("prompt") or ""
+    assert eu._hash_soul_text(prompt) != eu._hash_soul_text(canon)
 
 
 def test_b8_pin_and_live_hash_use_one_injected_prompt_resolver(monkeypatch):
     """Pin-Erzeugung und Dispatch-Live-Hash MÜSSEN denselben Text hashen."""
     from backend import eu_ai_act_inventory as eu
 
-    sentinel = "exakt injizierter prompt — keine Datei\n"
+    sentinel = "kanonisches SOUL.md — keine Profil-Datei\n"
     expected = eu._hash_soul_text(sentinel)  # identische Normalisierung wie im Pin
-    monkeypatch.setattr(eu, "resolve_injected_prompt", lambda *args, **kwargs: sentinel)
+    monkeypatch.setattr(eu, "_read_canonical_soul_text", lambda *args, **kwargs: sentinel)
     assert eu.compute_live_soul_sha256("hr_recruiter") == expected
     assert eu._compute_soul_sha256({"id": "hr_recruiter"}) == expected
 
 
-def test_b8_pin_fails_closed_when_no_injected_prompt_exists(tmp_path):
-    """Fehlt der Prompt, darf kein SOUL-Artefakt als Pin-Ersatz herhalten."""
+def test_b8_pin_fails_closed_when_no_canonical_soul_exists(tmp_path, monkeypatch):
+    """Fehlt das kanonische SOUL, darf kein Prompt-Artefakt als Pin-Ersatz herhalten."""
     from backend import eu_ai_act_inventory as eu
 
-    fake = tmp_path / "profiles.json"
-    fake.write_text(
-        json.dumps([{"id": "hr_recruiter", "name": "ohne Prompt"}]), encoding="utf-8"
-    )
-    assert (ROOT / "souls" / "hr_recruiter" / "SOUL.md").is_file()
-    assert eu.compute_live_soul_sha256("hr_recruiter", profiles_file=str(fake)) is None
+    monkeypatch.setattr(eu, "_read_canonical_soul_text", lambda *args, **kwargs: "")
+    assert eu.compute_live_soul_sha256("hr_recruiter") is None
+    assert eu._compute_soul_sha256({"id": "hr_recruiter"}) is None
 
 
 @pytest.mark.xfail(reason="HANDOFF: anderer Agent korrigiert Dispatch-Hash in archon/core/delegation.py (tabu)")

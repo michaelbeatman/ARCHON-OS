@@ -37,25 +37,35 @@ def test_audit_log_trace_session_columns_and_signed_anchor_tail_detection(tmp_pa
     monkeypatch.setenv("ARCHON_AUDIT_HMAC_KEY", "test-a1-hmac-key-32bytes-minimum-ok")
     monkeypatch.delenv("ARCHON_AUDIT_HMAC_EPOCHS", raising=False)
     monkeypatch.delenv("ARCHON_AUDIT_LEGACY_MAX_BLOCK", raising=False)
-    anchor_file = str(tmp_path / "anchor.log")
-    monkeypatch.setenv("ARCHON_AUDIT_ANCHOR_PATH", anchor_file)
-    monkeypatch.setenv("ENVIRONMENT", "production")
-
+    # Der globale Anker-Worker muss mit einem DECOY-Pfad starten (oder gar
+    # nicht), damit er nicht mit der Head-ID der echten Zentralkette in die
+    # Test-Ankerdatei schreibt. Danach wird er fuer die Testdauer neutralisiert.
+    monkeypatch.setenv("ARCHON_AUDIT_ANCHOR_PATH", str(tmp_path / "global_decoy.log"))
     import backend.audit_log as audit_log
     from backend.audit_log import ChainedAuditLog
 
+    monkeypatch.setattr(audit_log.chained_audit_log, "_write_anchor", lambda *_a, **_k: None)
+
+    anchor_file = str(tmp_path / "anchor.log")
+    monkeypatch.setenv("ARCHON_AUDIT_ANCHOR_PATH", anchor_file)
+    monkeypatch.setenv("ENVIRONMENT", "production")
     dbp = str(tmp_path / "audit.db")
     monkeypatch.setattr(audit_log, "DB_PATH", dbp)
 
-    log = ChainedAuditLog(db_path=dbp)
+    # M3: der Hintergrund-Anker darf den manuellen Anker nicht vorwegnehmen.
+    # Explizit deaktivieren, damit der Test die Primaer-DB-Schreiberlaubnis
+    # deterministisch gegen _write_anchor() selbst beweist.
+    log = ChainedAuditLog(db_path=dbp, start_anchor=False)
     try:
         ev1 = log.record_event("sys", "OP1", "agent_a", {"k": 1}, trace_id="tr-111", session_id="sess-222")
         ev2 = log.record_event("sys", "OP2", "agent_a", {"k": 2}, trace_id="tr-111", session_id="sess-222")
         assert ev1["event_id"] == 1 and ev2["event_id"] == 2
-        assert log._write_anchor(anchor_file) is not None
-
+        # M3: record_event() verankert die primaere Kette selbst; der
+        # manuelle Rufer darf weder duplizieren noch zurueckrollen.
         lines = open(anchor_file, encoding="utf-8").read().splitlines()
         assert lines and lines[-1].split("\t")[1] == "2"
+        assert log._write_anchor(anchor_file) is None
+        assert open(anchor_file, encoding="utf-8").read().splitlines() == lines
 
         # Negativprobe: eine Sekundaer-/Tenant-DB darf die Zentralkette nicht
         # beschreiben: kein Schreiben und kein Uebernehmen des fremden Ankers.

@@ -19,7 +19,7 @@ Drafts compliant employment agreements, executive separation packages, org gover
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (24): `skill-arbeitsrecht-hr-governance`, `skill-aufhebungsvertrag-abfindung`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `chro-advisor`, `anthropics-docx`, `avoid-ai-writing`, `devops`, `obsidian-bases`, `email`, `productivity`, `note-taking`, `smart-home`, `creative`, `autonomous-ai-agents`, `web`, `mlops`, `media`, `social-media`, `github`, `research`, `apple`, `software-development`, `obsidian-markdown`
+Autorisierte Kern-Skills (9): `skill-arbeitsrecht-hr-governance`, `skill-aufhebungsvertrag-abfindung`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `chro-advisor`, `anthropics-docx`, `avoid-ai-writing`, `note-taking`, `github`
 
 ### Modul `skill-arbeitsrecht-hr-governance`
 # 👥 Arbeitsrecht & HR-Governance

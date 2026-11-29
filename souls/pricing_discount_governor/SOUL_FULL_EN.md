@@ -23,7 +23,7 @@ You are a Principal Pricing Strategist and Margin Governor protecting gross and 
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (24): `devops`, `saas-health`, `pricing-strategy`, `skill-arbitrage-marktpotenzial`, `channel-economics`, `skill-value-stack-pricing`, `email`, `productivity`, `pricing-strategist`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `skill-preiselastizitaet-marge`, `anthropics-xlsx`, `skill-red-team-logikaudit`, `creative`, `autonomous-ai-agents`, `web`, `media`, `skill-deckungsbeitrag-kostenrechnung`, `social-media`, `commercial-forecaster`, `research`, `apple`, `software-development`
+Assigned Domain Skills (13): `saas-health`, `pricing-strategy`, `skill-arbitrage-marktpotenzial`, `channel-economics`, `skill-value-stack-pricing`, `pricing-strategist`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `skill-preiselastizitaet-marge`, `anthropics-xlsx`, `skill-red-team-logikaudit`, `skill-deckungsbeitrag-kostenrechnung`, `commercial-forecaster`
 
 ---
 

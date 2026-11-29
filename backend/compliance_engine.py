@@ -226,13 +226,18 @@ class ComplianceEngine:
             self._save_literacy_entries(entries)
 
         try:
+            # B3/D05: die signierte Kette ist append-only und darf keine
+            # Klartext-PII enthalten. Nur der pseudonyme SHA-256-Identifikator
+            # wird protokolliert; der Name bleibt im fachlichen Register.
             self._get_audit_log().record_event(
                 category="governance",
                 action="ai_act_literacy_recorded",
                 agent_id=actor,
                 payload={
                     "entry_id": entry_id,
-                    "person_name": person_name,
+                    "person_name_sha256": hashlib.sha256(
+                        person_name.encode("utf-8")
+                    ).hexdigest(),
                     "role": role,
                     "certificate_sha256": cert_hash,
                 },

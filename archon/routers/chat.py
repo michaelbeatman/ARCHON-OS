@@ -240,6 +240,28 @@ def _ensure_session_exists(conn: sqlite3.Connection, session_id: str, profile_id
                 conn.commit()
 
 
+# D08/M10: harte Bytes-/Zeichen-Caps für Anhänge im Chat-Stream. Dateilesen
+# und Base64 laufen ausschließlich im Threadpool (asyncio.to_thread).
+MAX_ATTACHMENT_BYTES = 5_000_000
+MAX_ATTACHMENT_TEXT_CHARS = 4_000
+TRUNCATION_MARKER = "\n… [gekürzt: Dateianhang über dem Budget]"
+
+
+def _read_attachment_capped(path: str, max_bytes: int = MAX_ATTACHMENT_BYTES) -> tuple[bytes, bool]:
+    """Liest höchstens ``max_bytes`` + 1 Byte; Rückgabe (bytes, truncated)."""
+    with open(path, "rb") as fh:
+        raw = fh.read(max(0, int(max_bytes)) + 1)
+    return (raw[:max(0, int(max_bytes))], len(raw) > max(0, int(max_bytes)))
+
+
+def _read_text_attachment_capped(
+    path: str, max_chars: int = MAX_ATTACHMENT_TEXT_CHARS
+) -> tuple[str, bool]:
+    with open(path, "r", encoding="utf-8", errors="ignore") as fh:
+        text = fh.read(max(0, int(max_chars)) + 1)
+    return (text[:max(0, int(max_chars))], len(text) > max(0, int(max_chars)))
+
+
 def _save_message_to_db(session_id: str, role: str, content: str, token_count: Optional[int] = None):
     try:
         with _get_state_db() as conn:
@@ -1259,8 +1281,20 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
                             lower_p = f_path.lower()
                             if lower_p.endswith(('.png', '.jpg', '.jpeg', '.webp', '.gif')):
                                 try:
-                                    with open(f_path, "rb") as img_f:
-                                        img_b64 = base64.b64encode(img_f.read()).decode("utf-8")
+                                    raw_img, img_truncated = await asyncio.to_thread(
+                                        _read_attachment_capped, f_path, MAX_ATTACHMENT_BYTES
+                                    )
+                                    img_b64 = await asyncio.to_thread(base64.b64encode, raw_img)
+                                    img_b64 = img_b64.decode("utf-8")
+                                    if img_truncated:
+                                        logger.warning(
+                                            "[Chat Stream] Bild %s auf %s Bytes gekappt",
+                                            os.path.basename(f_path), MAX_ATTACHMENT_BYTES,
+                                        )
+                                        text_attachments.append(
+                                            f"\n--- DATEI-INHALT ({os.path.basename(f_path)}) ---"
+                                            f"{TRUNCATION_MARKER}\n--- ENDE DATEI-INHALT ---"
+                                        )
                                     mime = "image/png"
                                     if lower_p.endswith(('.jpg', '.jpeg')):
                                         mime = "image/jpeg"
@@ -1276,10 +1310,19 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
                                     logger.warning(f"[Chat Stream] Konnte Bild nicht einbetten: {img_err}")
                             elif lower_p.endswith(('.txt', '.md', '.json', '.csv', '.py', '.js', '.ts', '.html', '.css', '.yaml', '.yml', '.log')):
                                 try:
-                                    with open(f_path, "r", encoding="utf-8", errors="ignore") as tf:
-                                        snippet = tf.read(15000)
-                                        b_name = os.path.basename(f_path)
-                                        text_attachments.append(f"\n--- DATEI-INHALT ({b_name}) ---\n{snippet}\n--- ENDE DATEI-INHALT ---")
+                                    snippet, text_truncated = await asyncio.to_thread(
+                                        _read_text_attachment_capped, f_path, MAX_ATTACHMENT_TEXT_CHARS
+                                    )
+                                    b_name = os.path.basename(f_path)
+                                    suffix = TRUNCATION_MARKER if text_truncated else ""
+                                    text_attachments.append(
+                                        f"\n--- DATEI-INHALT ({b_name}) ---\n{snippet}{suffix}\n--- ENDE DATEI-INHALT ---"
+                                    )
+                                    if text_truncated:
+                                        logger.warning(
+                                            "[Chat Stream] Textdatei %s auf %s Zeichen gekappt",
+                                            b_name, MAX_ATTACHMENT_TEXT_CHARS,
+                                        )
                                 except Exception as tf_err:
                                     logger.warning(f"[Chat Stream] Konnte Textdatei nicht lesen: {tf_err}")
 
@@ -1461,15 +1504,11 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
             # Antwort zu delegieren, zu speichern, zu bezahlen oder zu
             # quittieren — insbesondere kein `done`-Event.
             return
-
-        # Kosten-Berechnung und Transparenz-Anzeige (Pillar 3/6)
         cost_str = "unverifiziert"
         cost_unverified = True
         try:
             prices = None
             try:
-                # A) Kein blockierender HTTP-Call im SSE-Event-Loop: nach
-                # TTL-Ablauf wartet urlopen(timeout=5) im Thread, nicht im Loop.
                 p_res = await asyncio.to_thread(get_llm_prices)
                 if isinstance(p_res, dict) and "prices" in p_res:
                     prices = p_res["prices"]
@@ -1499,26 +1538,16 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
                     cost_unverified = False
         except Exception as e:
             logger.error(f"Cost calculation error: {e}")
-
         tier = "High" if provider == "openrouter" else "Low"
         cost_display = "unverifiziert" if cost_unverified else f"{cost_str}$"
         transparency_tag = f"\n\n*- 🧠 Antwort generiert von `@{agent_id}` via `{model}` | Tier: `{tier}` | Est. Cost: `{cost_display}`*"
-
-        # Delegation Engine v2: strukturierte ```delegation```-Blöcke + Legacy-CLI-Interception.
-        # Quittungen werden in die Delegator-Session geschrieben -> der Agent "erinnert" sich.
         delegation_receipts: list[str] = []
         try:
-            # D13: zentraler Fan-out-Cap im Produktivpfad (vorher nur Default
-            # im Modul, chat.py rief ohne Cap -> beliebig viele Delegationen).
             from backend.trajectory_budget import (
                 DEFAULT_MAX_DELEGATIONS_PER_RESPONSE,
                 normalize_trajectory_id,
             )
             cap = DEFAULT_MAX_DELEGATIONS_PER_RESPONSE
-            # D13/HIGH: erst ALLE Payloads (strukturiert + Legacy-Regex) in
-            # dieselbe Menge/dedup, dann den Cap EINMAL anwenden. Der Parser
-            # bekommt bewusst einen weiten Cap, damit er nicht vorzeitig
-            # kürzt und der Überschuss hier einheitlich quittiert wird.
             payloads, invalid_blocks = _parse_delegation_blocks(
                 full_assistant_text, fanout_cap=max(cap, len(full_assistant_text) // 8 + 1)
             )
@@ -1526,7 +1555,6 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
                 f"{str(p.get('ziel_agent') or '')}:{str(p.get('auftrag') or '')[:40]}"
                 for p in payloads
             }
-            # Legacy-Fallback: alte `hermes -p ...`-CLI-Befehle weiterhin abfangen
             for m in re.finditer(r'hermes\s+-p\s+([a-zA-Z0-9_-]+)\s+chat\s+.*?-q\s+["\'](.*?)["\']', full_assistant_text, re.DOTALL):
                 mm = re.search(r'-m\s+([a-zA-Z0-9_/.:-]+)', m.group(0))
                 legacy = {
@@ -1540,7 +1568,6 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
                     continue
                 seen_hashes.add(h)
                 payloads.append(legacy)
-
             if len(payloads) > cap:
                 from archon.core.delegation import DelegationReceipt
                 from backend.trajectory_budget import _audit
@@ -1564,10 +1591,6 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
                     try:
                         _audit(_fanout_tid, f"FANOUT_CAP: {_ziel} blockiert (cap={cap})", mission_task_id or session_id)
                     except Exception as _audit_exc:
-                        # D07/MED: Audit-Fehler nie verschlucken. Die Cap-
-                        # Blockade bleibt auch ohne Audit wirksam, wird aber
-                        # als `audit_failed` markiert und in Produktion
-                        # (ARCHON_AUDIT_STRICT=1) hart abgebrochen.
                         logger.error(
                             "[Chat] FANOUT_CAP-Audit nicht geschrieben (Ziel=%s): %s",
                             _ziel, _audit_exc,
@@ -1591,7 +1614,6 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
                     invalid_blocks.omitted_count = len(omitted)
                 except Exception:
                     pass
-
             for payload in payloads:
                 try:
                     delegation_receipts.append(_execute_delegation(agent_id, payload, provider, all_keys, origin_session_id=session_id))
@@ -1599,7 +1621,6 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
                     delegation_receipts.append(f"⚠️ DELEGATION-FEHLER — Intern: {de}")
             for bad in invalid_blocks:
                 if str(bad.get("error") or "") == "FANOUT_CAP":
-                    # Bereits oben als `blocked`/FANOUT_CAP-Quittung ausgegeben.
                     continue
                 delegation_receipts.append(
                     f"⚠️ DELEGATION-FEHLER — Ungültiger Delegations-Block ({bad['error']}). "
@@ -1608,38 +1629,25 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
         except Exception as e:
             logger.error(f"Delegation Engine Fehler: {e}")
             delegation_receipts.append(f"⚠️ DELEGATION-FEHLER — Engine: {e}")
-
         if mission_task_id:
             synced_subagents = await asyncio.to_thread(_sync_subagents_count_from_store, mission_task_id)
-
         if delegation_receipts:
             receipt_text = "\n\n" + "\n".join(delegation_receipts)
             payload = json.dumps({"type": "delta", "delta": receipt_text}, ensure_ascii=False)
             yield f"data: {payload}\n\n"
             full_assistant_text += receipt_text
-
-        # Antwort & Metriken in SQLite verbuchen
-        # Transparenz-Tag nach Delegationsquittungen nur bei realer KI-Antwort ausgeben (Art. 50)
         if not provider_failed:
             payload_trans = json.dumps({"type": "delta", "delta": transparency_tag}, ensure_ascii=False)
             yield f"data: {payload_trans}\n\n"
             full_assistant_text += transparency_tag
-
-        # F-05: Bei Provider-Fehler wird die Fehlermeldung NICHT als
-        # Assistenten-Antwort gespeichert und es wird keine Nutzung gebucht.
         if not provider_failed:
-            # Audit D08: SQLite-Writes im async SSE-Generator blockieren den
-            # Event-Loop bei jedem Chatabschluss -> in den Thread-Pool.
             await asyncio.to_thread(
                 _save_message_to_db, session_id, "assistant", full_assistant_text, completion_tokens
             )
-
-        # Parse total_cost if possible
         try:
             total_cost_val = float(cost_str)
         except (ValueError, TypeError):
             total_cost_val = 0.0
-
         if not provider_failed:
             await asyncio.to_thread(
                 _record_session_model_usage, session_id, model, prompt_tokens, completion_tokens, total_cost_val
@@ -1649,13 +1657,5 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
             done_payload["subagents_count"] = synced_subagents
         payload_done = json.dumps(done_payload, ensure_ascii=False)
         yield f"data: {payload_done}\n\n"
-
     return StreamingResponse(chat_event_stream(), media_type="text/event-stream")
-
-
-# F2: ImageGenerateToolRequest + api_tool_image_generate liegen in
-# backend/image_generate.py (backend/** darf archon.routers nicht importieren).
-# Der Re-Export oben haelt chat.* und main.py unveraendert. Die Route wird
-# hier auf demselben chat.router re-registriert: gleicher Pfad, gleiche
-# Reihenfolge, tags/dependencies bleiben erhalten.
 router.post("/api/v1/tools/image_generate")(api_tool_image_generate)

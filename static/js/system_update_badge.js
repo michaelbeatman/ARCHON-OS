@@ -42,7 +42,7 @@
 
     try {
       const url = force ? '/api/v1/hermes/update/check?force=true' : '/api/v1/hermes/update/check';
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       lastUpdateData = data;
@@ -78,11 +78,19 @@
       }
       return data;
     } catch (err) {
+      // D08/M11: Timeout sichtbar quittieren; der Guard wird im finally
+      // immer freigegeben, damit der Intervall-Check nicht haengen bleibt.
+      const timedOut = !!err && err.name === 'TimeoutError';
       if (dot) {
         dot.className = 'w-1.5 h-1.5 rounded-full bg-zinc-400 shrink-0 transition-colors';
         if (badgeBtn) {
-          badgeBtn.title = updT('ui.system_update_badge.badge_title_offline', 'Hermes Core Status: Offline oder nicht erreichbar');
+          badgeBtn.title = timedOut
+            ? updT('ui.system_update_badge.badge_title_timeout', 'Hermes Core Status: Update-Pruefung nach 10s abgebrochen (Timeout)')
+            : updT('ui.system_update_badge.badge_title_offline', 'Hermes Core Status: Offline oder nicht erreichbar');
         }
+      }
+      if (timedOut) {
+        console.warn('[SystemUpdateBadge] Update-Pruefung nach 10000ms abgebrochen (timeout):', err);
       }
       return null;
     } finally {

@@ -63,15 +63,22 @@ def test_all_profiles_have_role_specific_negative_scope():
 
 
 def test_roles_prompts_match_ssot_byte_for_byte():
+    """M9: soul_sha256 pinnt das kanonische souls/<id>/SOUL.md, nicht roles.json.prompt."""
     profiles = _profiles()
-    roles = {r["id"]: r for r in _json("roles.json")}
-    drifted = [
-        pid
-        for pid in profiles
-        if profiles[pid].get("prompt") != roles[pid].get("prompt")
-        or profiles[pid].get("person_name") != roles[pid].get("person_name")
-    ]
-    assert not drifted, f"Prompt-/Persona-Drift in roles.json: {drifted}"
+    inventory = _json("data/eu_ai_act_inventory.json")
+    items = inventory if isinstance(inventory, list) else inventory.get("agents", inventory.get("inventory", []))
+
+    def _soul_hash(agent_id: str) -> str:
+        text = (ROOT / "souls" / agent_id / "SOUL.md").read_text(encoding="utf-8")
+        normalized = "\n".join(text.splitlines()).strip()
+        return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+    missing = [pid for pid in profiles if not (ROOT / "souls" / pid / "SOUL.md").is_file()]
+    assert not missing, f"kanonisches SOUL.md fehlt: {missing}"
+    drifted = [item.get("agent_id") for item in items if item.get("soul_sha256") != _soul_hash(item["agent_id"])]
+    assert not drifted, f"Pin-/SOUL-Drift im kanonischen souls/: {drifted}"
+    assert all(item.get("soul_hash_source") == "canonical_soul_md_v3" for item in items)
+    assert len(items) == len(profiles) == PROFILE_COUNT
 
 
 def test_souls_manifest_complete_and_hashes_valid():

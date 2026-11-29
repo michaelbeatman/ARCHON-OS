@@ -220,11 +220,17 @@ def _docker_client() -> DockerClient:
 
 
 def _list_containers() -> Dict[str, str]:
-    """Liefert ``{name: status}`` ueber den Proxy (GET /containers/json?all=1)."""
-    raw = _docker_client().request("GET", "/containers/json?all=1", timeout=10.0)
-    items = json.loads(raw.decode("utf-8", errors="replace") or "[]")
+    """Liefert ``{name: status}`` ueber den Proxy (GET /containers/json?all=1).
+
+    D12/B6: 200 mit leerem Body, 4xx/5xx und ungültiges JSON sind ein
+    Inventar-Ausfall — keine leere Flotte. `request_json_checked()` ist
+    fail-closed und wirft `DockerError`.
+    """
+    items = _docker_client().request_json_checked("GET", "/containers/json?all=1", timeout=10.0)
+    if not isinstance(items, list):
+        raise DockerError("Docker-Inventar ist keine Liste")
     result: Dict[str, str] = {}
-    for item in items if isinstance(items, list) else []:
+    for item in items:
         names = item.get("Names") or []
         name = str(names[0]).lstrip("/") if names else str(item.get("Id") or "")
         status = str(item.get("Status") or item.get("State") or "")
@@ -318,6 +324,21 @@ def check_fleet_and_heal(services: Optional[List[str]] = None) -> Dict[str, Any]
     try:
         containers = _list_containers()
         aliases = [a for a in KNOWN_SERVICES if services is None or a in services]
+        if not containers:
+            # D12/B6: eine leere Inventar-Map ist KEIN gesunder Nullbefund.
+            # Vor dem Alias-Loop abbrechen — sonst würde jede Core-Dienst als
+            # "skipped_not_deployed" und das ok-Heartbeat als Erfolg gemeldet.
+            return {
+                "status": "error",
+                "error": "docker_inventory_unavailable",
+                "auto_restart_enabled": auto_restart,
+                "checked_services_count": 0,
+                "skipped_not_deployed": [],
+                "missing_services": [],
+                "healed_count": 0,
+                "healed_services": [],
+                "heartbeat_webhook_sent": False,
+            }
         healed = []
         missing = []
         skipped_not_deployed = []

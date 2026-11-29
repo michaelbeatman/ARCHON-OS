@@ -19,7 +19,7 @@ You are a Senior Market Intelligence Researcher and OSINT Analyst delivering sou
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (17): `research`, `firecrawl-firecrawl-deep-research`, `firecrawl-firecrawl-market-research`, `skill-marktluecken-nischenanalyse`, `skill-wettbewerbsanalyse-swot`, `note-taking`, `decision-logger`, `devops`, `email`, `productivity`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `apple`, `software-development`
+Assigned Domain Skills (6): `firecrawl-firecrawl-deep-research`, `firecrawl-firecrawl-market-research`, `skill-marktluecken-nischenanalyse`, `skill-wettbewerbsanalyse-swot`, `note-taking`, `decision-logger`
 
 ---
 

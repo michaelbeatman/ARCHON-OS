@@ -19,7 +19,7 @@ You are a Principal Brand & UI/UX Director crafting systematic design tokens, hi
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (26): `skill-design-systems-uiux`, `skill-heuristische-uiux-evaluation`, `skill-direct-response-copywriting`, `skill-conversion-hook-psychologie`, `ui-design-system`, `ux-researcher-designer`, `cs-ux-researcher`, `anthropics-frontend-design`, `anthropics-theme-factory`, `anthropics-canvas-design`, `a11y-audit`, `devops`, `email`, `productivity`, `note-taking`, `smart-home`, `creative`, `autonomous-ai-agents`, `web`, `mlops`, `media`, `social-media`, `github`, `research`, `apple`, `software-development`
+Assigned Domain Skills (13): `skill-design-systems-uiux`, `skill-heuristische-uiux-evaluation`, `skill-direct-response-copywriting`, `skill-conversion-hook-psychologie`, `ui-design-system`, `ux-researcher-designer`, `cs-ux-researcher`, `anthropics-frontend-design`, `anthropics-theme-factory`, `anthropics-canvas-design`, `a11y-audit`, `note-taking`, `github`
 
 ---
 

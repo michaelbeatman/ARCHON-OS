@@ -169,13 +169,14 @@ _TRANSPARENCY_PURPOSE_RE = re.compile(
 )
 
 
-# D15-H2 / User-Entscheidung 2 (28.11.2026): EINZIGE Pin-Quelle ist der Text,
-# der tatsaechlich als System-Prompt injiziert wird (agent_profiles.json.prompt
-# bzw. system_prompt — daraus werden die Runtime-SOULs erzeugt). Das kanonische
-# `souls/<id>/SOUL.md` ist ein ABGELEITETES Artefakt (haeufig die DE-Variante)
-# und darf den Pin NICHT ersetzen. Pin-Erzeugung und Live-Pruefung rufen
-# exakt denselben Resolver auf; fehlt der Prompt, ist der Pin None (fail-closed).
-SOUL_HASH_SOURCE = "profile_prompt_v2"
+# M9/D15 (Auftrag Phase 3): EINZIGE Pin-Quelle ist das kanonische, versionierte
+# SOUL-Artefakt `souls/<id>/SOUL.md`. Das rohe `agent_profiles.json.prompt` ist
+# eine Eingabe der SOUL-Generierung, aber nicht das ausgelieferte Artefakt:
+# Negativblock, Tier-Kuersungen und Nachkorrekturen landen nur im SOUL. Ein Pin
+# auf den Prompt konnte daher driftfrei "verifiziert" sein, obwohl das
+# tatsaechlich ausgelieferte SOUL abwich. Erzeugung und Live-Pruefung rufen
+# exakt denselben Resolver auf; fehlt die Datei, ist der Pin None (fail-closed).
+SOUL_HASH_SOURCE = "canonical_soul_md_v3"
 
 
 def _normalize_soul_text(text: str) -> str:
@@ -188,8 +189,19 @@ def _hash_soul_text(text: str) -> Optional[str]:
 
 
 def _canonical_soul_file(agent_id: str) -> str:
-    """Nur noch fuer Diagnose/Artefakt-Vergleiche — NIEMALS als Pin-Quelle."""
-    return os.path.join(WORKSPACE_DIR, "souls", agent_id, "SOUL.md")
+    """Kanonische, gepruefte Pin-Quelle (M9): souls/<id>/SOUL.md."""
+    return os.path.join(WORKSPACE_DIR, "souls", str(agent_id or "").strip(), "SOUL.md")
+
+
+def _read_canonical_soul_text(agent_id: str) -> str:
+    """Liest das kanonische SOUL.md normalisiert; bei Fehler fail-closed leer."""
+    path = _canonical_soul_file(agent_id)
+    try:
+        with open(path, "r", encoding="utf-8", newline="") as fh:
+            return _normalize_soul_text(fh.read())
+    except (OSError, UnicodeError) as exc:
+        print(f"[EUAIAct] Kanonisches SOUL nicht lesbar ({path}): {exc}", file=sys.stderr)
+        return ""
 
 
 def resolve_injected_prompt(
@@ -197,11 +209,11 @@ def resolve_injected_prompt(
     profiles_file: Optional[str] = None,
     agent: Optional[Dict[str, Any]] = None,
 ) -> str:
-    """Der tatsaechlich injizierte Prompt — einzige Hash-Grundlage fuer den Pin.
+    """Prompt-SSOT (nur noch Diagnose/Vergleich, NICHT Pin-Quelle seit M9).
 
     Reihenfolge: explizit uebergebenes Agent-Dict (Inventarisierung) sonst
-    Eintrag in der Prompt-SSOT. Ein SOUL-Artefakt wird bewusst NICHT gelesen;
-    ohne Prompt folgt ``""`` und damit fail-closed ``None`` beim Hash.
+    Eintrag in der Prompt-SSOT. Der Pin wird seit M9 ausschliesslich aus
+    `souls/<id>/SOUL.md` berechnet (siehe `_read_canonical_soul_text`).
     """
     aid = str(agent_id or "").strip()
     if isinstance(agent, dict):
@@ -225,12 +237,13 @@ def resolve_injected_prompt(
 
 
 def compute_live_soul_sha256(agent_id: str, profiles_file: Optional[str] = None) -> Optional[str]:
-    """Live-Hash des injizierten Prompts — identisch zum Inventar-Pin.
+    """Live-Hash des kanonischen SOUL.md — identisch zum Inventar-Pin.
 
-    ``profiles_file`` ist override-bar, damit Produktivpfad und Tests dieselbe
-    Quelle verwenden. Ohne injizierten Prompt bewusst ``None`` (fail-closed).
+    ``profiles_file`` bleibt als kompatibles, aber wirkungsloses Argument
+    erhalten (alte Aufrufer); die Datei `souls/<id>/SOUL.md` ist seit M9 die
+    einzige Hash-Quelle. Ohne lesbares SOUL bewusst None (fail-closed).
     """
-    hashed = _hash_soul_text(resolve_injected_prompt(agent_id, profiles_file))
+    hashed = _hash_soul_text(_read_canonical_soul_text(agent_id))
     return hashed if hashed else None
 
 
@@ -274,15 +287,15 @@ def validate_classification_ids(profiles: Optional[List[Dict[str, Any]]] = None)
 
 
 def _compute_soul_sha256(agent: Dict[str, Any]) -> Optional[str]:
-    """Pin = SHA-256 des tatsaechlich injizierten Prompts (User-Entscheidung 2).
+    """M9: Pin = SHA-256 des kanonischen souls/<id>/SOUL.md.
 
     Audit D15: frueher wurde bei fehlender Quelle ein Hash aus id/name/
     description erfunden und in der behoerdlichen PDF als "gepinnt" gefuehrt.
-    Jetzt ist ausschliesslich der injizierte Prompt maengeblich — ein
-    SOUL-Artefakt ist KEIN Ersatz. Ohne Prompt bewusst None (fail-closed).
+    Seit M9 ist ausschliesslich das versionierte SOUL-Artefakt maengeblich;
+    ohne lesbare Datei bewusst None (fail-closed).
     """
     aid = str(agent.get("id") or "").strip()
-    hashed = _hash_soul_text(resolve_injected_prompt(aid, agent=agent))
+    hashed = _hash_soul_text(_read_canonical_soul_text(aid))
     return hashed if hashed else None
 
 
@@ -532,9 +545,10 @@ class EUAIActInventoryManager:
                     if (
                         loaded and isinstance(loaded, list)
                         and "soul_sha256" in loaded[0]
-                        # D15-H2: ein mit alter Hash-Quelle (souls/<id>/SOUL.md)
-                        # geschriebenes Inventar darf nicht als "aktuell" gelten,
-                        # sonst wuerde der geprinnte Prompt dauerhaft driftieren.
+                        # M9: ein mit der alten Prompt-Quelle
+                        # (`profile_prompt_v2`) geschriebenes Inventar darf
+                        # nicht als "aktuell" gelten, sonst wuerde der Pin
+                        # dauerhaft gegen das kanonische SOUL driftieren.
                         and loaded[0].get("soul_hash_source") == SOUL_HASH_SOURCE
                         and len(loaded) == len(profiles)
                     ):

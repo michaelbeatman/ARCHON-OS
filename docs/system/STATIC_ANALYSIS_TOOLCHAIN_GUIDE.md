@@ -77,7 +77,7 @@ powershell -File scripts\run_static_toolchain.ps1
 | **ruff** | Syntaxfehler, undefinierte Namen/Imports, ungenutzte Imports/Variablen, Import-Sortierung | `.venv\Scripts\ruff.exe check . --statistics --output-format concise` | `ruff.txt` | **Hartes Gate**: E9/F63/F7/F82 (`ci.yml:496`) + Changed-Files-Ratchet E,F,I ohne E501 (`ci.yml:514`) | voll (CI rot möglich) |
 | **vulture** | toter Code / unerreichbare Symbole → Hinweis auf „verdrahteten Schein" | `.venv\Scripts\vulture.exe . --min-confidence 80` | `vulture.txt` | **Kein CI-Gate** — nur lokaler Read-only-Scan | unvollständig (K/E/V fehlen) |
 | **radon** | Cyclomatic Complexity / God-Objects (`cc -a -s`) | `.venv\Scripts\radon.exe cc -a -s archon backend scripts utils` | `radon.txt` | **Kein CI-Gate** — nur lokaler Read-only-Scan | unvollständig (K/E/V fehlen) |
-| **import-linter** | Verletzung von Layergrenzen; SSOT `.importlinter` mit Contract `backend-no-router-imports` (zwei `ignore_imports`) | `.venv\Scripts\lint-imports.exe` | `import-linter.txt` | **Kein CI-Gate** — nur lokaler Read-only-Scan | unvollständig (K/E/V fehlen) |
+| **import-linter** | Verletzung von Layergrenzen; SSOT `.importlinter` mit zwei Contracts (`backend-no-router-imports`, `archon.core-no-router-imports`), 0 Ausnahmen | `.venv\Scripts\lint-imports.exe` | `import-linter.txt` | **Hartes CI-Gate**: `lint-imports --no-logo .importlinter` (`ci.yml:180`), kein `continue-on-error` | voll (CI rot möglich) |
 | **detect-secrets** | versehentlich committete Secrets/Credentials | `.venv\Scripts\detect-secrets.exe scan --all-files` | `detect-secrets.txt` | **Kein CI-Gate** — nur lokaler Read-only-Scan | unvollständig (K/E/V fehlen) |
 | **bandit** | Security-Anti-Patterns; `-lll` = nur HIGH-Severity | `.venv\Scripts\bandit.exe -q -lll -r archon backend scripts utils` | `bandit.txt` | **Hartes Gate**: `bandit -q -lll -r main.py core_dispatcher.py backend archon -x tests,scripts` (`ci.yml:448`) | voll (CI rot möglich) |
 | **pip-audit** | bekannte CVEs in den hash-geprüften Lockdateien | `.venv\Scripts\pip-audit.exe -r requirements.lock.txt` | `pip-audit.txt` | **Hartes Gate**: `pip-audit -r requirements.lock.txt` (`ci.yml:444`) | voll (CI rot möglich) |
@@ -131,14 +131,16 @@ powershell -File scripts\run_static_toolchain.ps1
 ### 4.4 import-linter — Layergrenzen
 
 - **Findet:** verbotene Imports zwischen Paketen. SSOT ist `.importlinter`:
-  `root_package = archon`, `include_external_packages = False`, Contract
-  `backend-no-router-imports` (forbidden: `archon.routers`), mit zwei
-  `ignore_imports` (`backend.operations_api -> archon.routers._rbac` und
-  `backend.operations_api -> archon.core.provider_registry`).
+  `root_packages = archon, backend`, `include_external_packages = False`, zwei
+  Contracts: `backend-no-router-imports` und `archon.core-no-router-imports`
+  (forbidden: `archon.routers`), `allow_indirect_imports = false`, 0 `ignore_imports`.
 - **Befehl:** `.venv\Scripts\lint-imports.exe`
 - **Log:** `audit_reports/tool_scans/import-linter.txt`
-- **CI:** **nein** — kein Gate; die Config existiert, wird aber nur lokal ausgewertet.
-- **Verifikation:** fehlt; Negativtest wäre ein neuer `backend -> archon.routers`-Import.
+- **CI:** **ja, hartes Gate** — `lint-imports --no-logo .importlinter` in `ci.yml:180`
+  ohne `continue-on-error`; zusätzlich enforcet `tests/test_import_layer_contracts.py`
+  dieselben Contracts per AST.
+- **Verifikation:** Negativtest mit einem neuen `backend -> archon.routers`-Import
+  macht das Gate rot; mit `allow_indirect_imports = false` zählt auch der transitive Pfad.
 - **Lizenz/Version:** MIT; kein Hash-Pin im CI-Lock, Version aus dem Scan-Log.
   Dev-only.
 

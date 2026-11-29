@@ -626,18 +626,41 @@ async def _run_suno_plugin(params: Dict[str, Any], node: Dict[str, Any], upstrea
         "make_instrumental": bool(params.get("instrumental", True)),
         "model": params.get("model_version", "v4"),
     }
-    data = await asyncio.to_thread(
-        safe_http_json,
-        endpoint,
-        method="POST",
-        headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
-        payload=payload_obj,
-        timeout=30.0,
-    )
+    try:
+        data = await asyncio.to_thread(
+            safe_http_json,
+            endpoint,
+            method="POST",
+            headers={"Content-Type": "application/json", "Authorization": "Bearer " + api_key},
+            payload=payload_obj,
+            timeout=30.0,
+        )
+    except Exception as exc:
+        # M8a: HTTP-Fehler/Transportfehler nie als Erfolg quittieren.
+        return {
+            "status": "error",
+            "error_code": "SUNO_HTTP_ERROR",
+            "error": str(exc),
+            "track_url": "",
+            "title": str(params.get("title") or ""),
+            "content": "",
+        }
     data_dict = data if isinstance(data, dict) else {"raw": data}
+    track_url = str(data_dict.get("audio_url") or data_dict.get("url") or "").strip()
+    external_status = str(data_dict.get("status") or "").strip().lower()
+    if not track_url or external_status in ("error", "failed", "rate_limited"):
+        return {
+            "status": "error",
+            "error_code": str(
+                data_dict.get("error_code") or data_dict.get("error") or "SUNO_TRACK_URL_MISSING"
+            ),
+            "track_url": "",
+            "title": str(params.get("title") or ""),
+            "content": json.dumps(data_dict, ensure_ascii=False),
+        }
     return {
         "status": "success",
-        "track_url": data_dict.get("audio_url") or data_dict.get("url") or "",
+        "track_url": track_url,
         "title": str(params.get("title") or ""),
         "content": json.dumps(data_dict, ensure_ascii=False),
     }
@@ -744,6 +767,10 @@ async def execute_workflow_node_plugin(
         tool_name=f"node_plugin:{spec['plugin_id']}",
         args=dict(node.get("plugin_params") or {}),
         requested_by=str(node.get("requested_by") or node.get("created_by") or "workflow_engine"),
+        # M8a: explizite Principal-Dimensionen aus dem Engine-Kontext, nicht
+        # aus Plugin-Parametern (dort kann der Client sie beliebig setzen).
+        role=str(node.get("role") or node.get("agent_role") or "").strip().lower(),
+        tenant_id=str(node.get("tenant_id") or node.get("company_id") or "").strip(),
     )
     if not gate.get("allowed"):
         return {"status": "error", "error": gate.get("reason", "Node-Plugin durch ToolRuntime blockiert"), "content": ""}

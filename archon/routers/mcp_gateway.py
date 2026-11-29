@@ -25,6 +25,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from backend.api_key_manager import RateLimitError
 from backend.mcp_gateway import mcp_gateway
 
 router = APIRouter(tags=["MCP Gateway"])
@@ -75,6 +76,15 @@ def _authenticate_mcp_request(request: Request) -> Dict[str, Any]:
         service_token_valid=_has_valid_service_token(request),
     )
     if not ok or key_info is None:
+        # D04/M4b: Drosselung ist KEIN Authentifizierungsfehler. Der
+        # str-kompatible RateLimitError bleibt fuer alle alten Konsumenten
+        # ein normaler Fehlertext, wird hier aber gezielt auf 429 gemappt.
+        if isinstance(err, RateLimitError):
+            raise HTTPException(
+                status_code=429,
+                detail=str(err),
+                headers={"Retry-After": str(err.retry_after)},
+            )
         raise HTTPException(status_code=401, detail=err)
     return key_info
 

@@ -178,6 +178,15 @@ def resolve_effective_soul_mode(agent_id: str, profile_soul_mode: str = "") -> s
     return "compact"
 
 
+def _soul_negative_scope_block(text: str) -> str:
+    """Der SOUL-interne Negativblock darf beim Kürzen nie verloren gehen."""
+    marker = "ARCHON_NEGATIVE_SCOPE"
+    pos = text.find(marker)
+    if pos < 0:
+        return ""
+    return text[pos:].strip()
+
+
 def active_soul_tier_text(agent_id: str, soul_mode: str, max_chars: int = 6000) -> str:
     """D15/MED: `soul_mode` wird im Dispatch tatsaechlich konsumiert.
 
@@ -205,7 +214,16 @@ def active_soul_tier_text(agent_id: str, soul_mode: str, max_chars: int = 6000) 
     try:
         with open(path, "r", encoding="utf-8", newline="") as fh:
             text = fh.read().replace("\r\n", "\n").replace("\r", "\n").strip()
-        return text[:max_chars] if text else ""
+        if not text:
+            return ""
+        if len(text) <= max_chars:
+            return text
+        # D15/M10: caps dürfen die Rollen-Abgrenzung nicht abschneiden.
+        # Der Block wird markiert angehängt; der Dispatcher normalisiert
+        # Doppelungen zentral (core_dispatcher._dedupe_negative_scope).
+        negative = _soul_negative_scope_block(text)
+        head = text[:max_chars].rstrip()
+        return f"{head}\n\n{negative}" if negative else head
     except Exception as exc:
         _core().logger.warning("[Delegation] SOUL-Tier %s fuer %s nicht lesbar: %s", tier, agent_id, exc)
         return ""
@@ -461,18 +479,13 @@ def _resolve_target_agent_id(ziel_raw: str, profiles: list):
     if not raw:
         return None, ""
 
-    # 1. Exakter ID-Match
     for p in profiles:
         if p.get("id", "").lower() == raw:
             return p["id"], ""
-
-    # 2. Normalisierter ID-Match (_ vs -)
     raw_norm = raw.replace("-", "_")
     for p in profiles:
         if p.get("id", "").lower().replace("-", "_") == raw_norm:
             return p["id"], f"ID normalisiert von '{ziel_raw}'"
-
-    # 3. Kanonischer Alias-Lookup (SSOT: config/org_hierarchy.json)
     aliases = _canonical_aliases()
     if raw in aliases:
         mapped = aliases[raw]
@@ -480,8 +493,6 @@ def _resolve_target_agent_id(ziel_raw: str, profiles: list):
     if raw_norm in aliases:
         mapped = aliases[raw_norm]
         return mapped, f"Alias '{ziel_raw}' -> '{mapped}'"
-
-    # 4. Personenname / Rufname Match (z.B. 'Robert', 'Tobias', 'Sarah')
     for p in profiles:
         pname = (p.get("person_name") or "").strip().lower()
         if pname:
@@ -489,17 +500,7 @@ def _resolve_target_agent_id(ziel_raw: str, profiles: list):
             if raw == pname or raw == first_name:
                 pid = p["id"]
                 return pid, f"Personenname '{pname}' -> '{pid}'"
-
-    # H-02-1/F031: frueher griff hier eine Substring-Suche auf `role`/`name`.
-    # Ein halluziniertes "orchestrator" landete damit auf `@default` (APEX,
-    # terminal+filesystem) und eskalierte die Tool-Privilegien des Subagenten.
-    # Entfernt — unbekannte Ziele werden NUR ueber explizite Whitelist
-    # (Alias-SSOT, Schritt 3) oder exakte ID (Schritt 1/2) aufgeloest.
-    # Alles andere wird vom Aufrufer fail-closed mit UNKNOWN_AGENT blockiert.
-
     return None, ""
-
-
 def _build_kader_roster_summary():
     """Erstellt eine lesbare, gegliederte Liste aller real existierenden Agenten für das Delegations-Prompt."""
     try:
@@ -507,7 +508,6 @@ def _build_kader_roster_summary():
         lines = []
         for p in profiles:
             pid = p.get("id")
-            # D02/MED: 'micha' ist aus der SSOT entfernt — nie wieder Sonderfall.
             if not pid or pid in ("founder", "telegram_bot"):
                 continue
             pname = p.get("person_name") or p.get("name") or pid

@@ -290,6 +290,13 @@ def _span_node(span: Mapping[str, Any]) -> Dict[str, Any]:
             "correlation_id": str(attr("archon.correlation_id") or ""),
             "detail": str(attr("archon.correlation_detail") or ""),
         },
+        # M8b: nur Spans mit expliziter Korrelationsbewertung bzw. benanntem
+        # Hop dürfen in die Verifikationsaussage eingehen. Ein generischer
+        # "hop"-Span ohne Antwortbewertung ist kein Beleg.
+        "correlation_reported": (
+            "archon.correlation_verification" in attrs
+            or "archon.correlation_source" in attrs
+        ),
         "is_error": status not in ("OK", "") or bool(orphan),
         "orphan_reason": orphan,
     }
@@ -300,6 +307,8 @@ def build_error_chain(tree: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
     if not tree:
         return {
             "trace_id": "", "chains": [], "error_count": 0, "complete": False,
+            "tree_complete": False, "correlation_state": "missing",
+            "verified_hops": 0, "hop_count": 0,
             "notes": ["Kein lokaler Trace-Baum gefunden — keine Kette erfunden."],
         }
     spans = [_span_node(s) for s in (tree.get("spans") or []) if isinstance(s, Mapping)]
@@ -334,10 +343,35 @@ def build_error_chain(tree: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
             chains.append(path)
         if len(chains) >= _MAX_CHAINS:
             break
-    complete = not any(n["orphan_reason"] for n in spans)
+    # M8b/B10: "complete" ist eine AUSSAGE UEBER VERIFIZIERTE HOP-KORRELATIONEN,
+    # nicht ueber Orphan-Freiheit. Ein Baum ohne Orphans, aber ohne einen
+    # einzigen verifizierten Hop darf nie "Korrelation vollständig" behaupten.
+    tree_complete = not any(n["orphan_reason"] for n in spans)
+    hop_nodes = [
+        n for n in spans
+        if n["hop"] in SUPPORTED_HOPS or n["correlation_reported"]
+    ]
+    verified_hops = [
+        n for n in hop_nodes
+        if n["correlation"]["verification"] == "verified"
+    ]
+    complete = bool(hop_nodes) and len(verified_hops) == len(hop_nodes)
+    if complete:
+        correlation_state = "verified"
+    elif verified_hops:
+        # Teilweise belegt: mindestens ein Hop echt verifiziert, ein anderer
+        # nur best effort / ohne Antwortkorrelation.
+        correlation_state = "best_effort"
+    else:
+        correlation_state = "missing"
     notes: List[str] = []
-    if not complete:
+    if not tree_complete:
         notes.append("Kette unvollstaendig: orphaned Spans ohne auffindbaren Parent.")
+    if not complete:
+        notes.append(
+            f"Korrelation nicht vollständig verifiziert: "
+            f"{len(verified_hops)}/{len(hop_nodes)} Hops mit geprüfter Korrelation."
+        )
     if len(chains) == _MAX_CHAINS:
         notes.append(f"Nur die ersten {_MAX_CHAINS} Ketten werden angezeigt.")
     return {
@@ -345,6 +379,10 @@ def build_error_chain(tree: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
         "chains": [c[:_MAX_NODES] for c in chains],
         "error_count": len(errors),
         "complete": complete,
+        "tree_complete": tree_complete,
+        "correlation_state": correlation_state,
+        "verified_hops": len(verified_hops),
+        "hop_count": len(hop_nodes),
         "notes": notes,
     }
 

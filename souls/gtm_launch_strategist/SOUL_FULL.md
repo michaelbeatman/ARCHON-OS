@@ -19,7 +19,7 @@ Architects ICP segmentation, buying-committee positioning, channel unit economic
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (26): `skill-go-to-market-launch-strategie`, `skill-pitch-deck-wertangebot`, `skill-direct-response-copywriting`, `skill-wettbewerbsanalyse-swot`, `skill-lead-scoring-bant-meddic`, `launch-strategy`, `cs-growth-strategist`, `cmo-advisor`, `anthropics-pptx`, `anthropics-docx`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`, `github`, `mlops`, `smart-home`, `skill-task-delegation`
+Autorisierte Kern-Skills (13): `skill-go-to-market-launch-strategie`, `skill-pitch-deck-wertangebot`, `skill-direct-response-copywriting`, `skill-wettbewerbsanalyse-swot`, `skill-lead-scoring-bant-meddic`, `launch-strategy`, `cs-growth-strategist`, `cmo-advisor`, `anthropics-pptx`, `anthropics-docx`, `note-taking`, `github`, `skill-task-delegation`
 
 ### Modul `skill-direct-response-copywriting`
 # ✍️ Direct-Response & Conversion-Copywriting

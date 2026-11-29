@@ -19,7 +19,7 @@ Writes high-converting landing pages, sales letters, VSLs, and email conversion 
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (25):** `anti-ai-slop`, `li-carousel`, `li-human`, `li-post`, `skill-direct-response-copywriting`, `skill-conversion-hook-psychologie`, `skill-video-script-hook-architektur`, `skill-b2b-cold-outreach-social-selling`, `skill-value-stack-pricing`, `copywriting`, `copy-editing`, `avoid-ai-writing`, `anthropics-docx`, `devops`, `email`, `productivity`, `note-taking`, `creative`, `autonomous-ai-agents`, `web`, `media`, `social-media`, `research`, `apple`, `software-development`
+**Aktive Profil-Skills (14):** `anti-ai-slop`, `li-carousel`, `li-human`, `li-post`, `skill-direct-response-copywriting`, `skill-conversion-hook-psychologie`, `skill-video-script-hook-architektur`, `skill-b2b-cold-outreach-social-selling`, `skill-value-stack-pricing`, `copywriting`, `copy-editing`, `avoid-ai-writing`, `anthropics-docx`, `note-taking`
 
 ### Modul `anti-ai-slop`
 # 🧹 Anti-AI-Slop & Tone Optimizer (SlopMonster Engine)

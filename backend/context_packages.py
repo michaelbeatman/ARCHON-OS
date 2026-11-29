@@ -87,6 +87,30 @@ def _is_expired(meta: Dict[str, Any]) -> bool:
     return (datetime.datetime.now(datetime.timezone.utc).timestamp() - ts) > float(ttl)
 
 
+def _authorized(meta: Dict[str, Any], agent_id: str = "", scope: Optional[str] = None) -> bool:
+    """M6/D11: ACL- und Scope-Gate vor jeder Herausgabe einer ctx_ref.
+
+    `private`/`shared` verlangen immer eine verifizierte Identitaet. Bei
+    `project`/`global` bleibt der historische anonyme Lesepfad (Router reicht
+    noch keine Identitaet durch); sobald eine Identitaet geliefert wird, gilt
+    auch hier die ACL. Ein expliziter Scope-Filter wirkt als hierarcische
+    Sichtbarkeitsgrenze (genaue Uebereinstimmung).
+    """
+    if scope and str(scope).strip().lower() not in VALID_SCOPES:
+        return False
+    if scope and str(meta.get("scope") or "").strip().lower() != str(scope).strip().lower():
+        return False
+    clean_agent = str(agent_id or "").strip()
+    acl = {str(a).strip() for a in (meta.get("acl") or []) if str(a).strip()}
+    owner = str(meta.get("owner") or "").strip()
+    pkg_scope = str(meta.get("scope") or "project").strip().lower()
+    if pkg_scope in ("private", "shared"):
+        return bool(clean_agent) and (clean_agent in acl or clean_agent == owner)
+    if acl and clean_agent:
+        return clean_agent in acl or clean_agent == owner
+    return True
+
+
 def create_package(
     raw: bytes,
     original_name: str,
@@ -95,6 +119,7 @@ def create_package(
     acl: Optional[List[str]] = None,
     ttl_seconds: Optional[int] = None,
     description: str = "",
+    agent_id: str = "",
 ) -> Dict[str, Any]:
     """Legt ein Kontext-Paket an und gibt seine Metadaten (inkl. Referenz-ID) zurueck."""
     if not isinstance(raw, (bytes, bytearray)) or not raw:
@@ -123,6 +148,7 @@ def create_package(
             "tokens_est": _estimate_tokens(raw),
             "scope": scope,
             "acl": [str(a) for a in (acl or [])],
+            "owner": str(agent_id or (acl[0] if acl else "") or ""),
             "ttl_seconds": int(ttl_seconds or 0),
             "description": str(description or "")[:500],
             "created_at": now,
@@ -133,20 +159,24 @@ def create_package(
         return dict(meta)
 
 
-def get_package(ctx_id: str) -> Optional[Dict[str, Any]]:
+def get_package(
+    ctx_id: str, *, agent_id: str = "", scope: Optional[str] = None
+) -> Optional[Dict[str, Any]]:
     manifest = _load_manifest()
     meta = manifest["packages"].get(str(ctx_id))
     if not meta:
         return None
-    if _is_expired(meta):
+    if _is_expired(meta) or not _authorized(meta, agent_id, scope):
         return None
     if not os.path.isfile(str(meta.get("path") or "")):
         return None
     return dict(meta)
 
 
-def resolve_path(ctx_id: str) -> str:
-    meta = get_package(ctx_id)
+def resolve_path(
+    ctx_id: str, *, agent_id: str = "", scope: Optional[str] = None
+) -> str:
+    meta = get_package(ctx_id, agent_id=agent_id, scope=scope)
     return str(meta.get("path") or "") if meta else ""
 
 
@@ -155,6 +185,8 @@ def list_packages(*, agent_id: str = "", scope: Optional[str] = None) -> List[Di
     out: List[Dict[str, Any]] = []
     for meta in manifest["packages"].values():
         if _is_expired(meta) or not os.path.isfile(str(meta.get("path") or "")):
+            continue
+        if not _authorized(meta, agent_id, scope):
             continue
         row = dict(meta)
         row.pop("path", None)  # interner Pfad bleibt serverseitig
@@ -181,17 +213,22 @@ def delete_package(ctx_id: str) -> bool:
 _CTX_RE = re.compile(r"\bctx_[a-f0-9]{12}\b")
 
 
-def resolve_context_refs(value: Any) -> Any:
-    """Ersetzt `ctx_<id>` in Strings durch den abgelegten Dateipfad (rekursiv)."""
+def resolve_context_refs(value: Any, *, agent_id: str = "", scope: Optional[str] = None) -> Any:
+    """Ersetzt `ctx_<id>` in Strings durch den abgelegten Dateipfad (rekursiv).
+
+    M6/D11: bei fehlender Berechtigung wird die Referenz samt sichtbarem
+    `ctx_ref_denied`-Marker zurueckgegeben — nie der interne Dateipfad.
+    """
     if isinstance(value, str):
         def _sub(match: Any) -> str:
-            path = resolve_path(match.group(0))
-            return path or match.group(0)  # fehlende Referenz bleibt sichtbar
+            ref = match.group(0)
+            path = resolve_path(ref, agent_id=agent_id, scope=scope)
+            return path or (f"ctx_ref_denied:{ref}" if _CTX_RE.fullmatch(ref) else ref)
         return _CTX_RE.sub(_sub, value)
     if isinstance(value, list):
-        return [resolve_context_refs(item) for item in value]
+        return [resolve_context_refs(item, agent_id=agent_id, scope=scope) for item in value]
     if isinstance(value, dict):
-        return {k: resolve_context_refs(v) for k, v in value.items()}
+        return {k: resolve_context_refs(v, agent_id=agent_id, scope=scope) for k, v in value.items()}
     return value
 
 

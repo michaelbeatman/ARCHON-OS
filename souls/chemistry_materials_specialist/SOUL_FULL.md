@@ -19,7 +19,7 @@ Analyzes chemical formulations, polymers, corrosion, construction materials, 16-
 ---
 
 ## Autorisiertes Skill-Arsenal (`Fähigkeiten`)
-Zugewiesene Fach-Skills (6): `pubchem-database`, `chembl-database`, `literature-search-arxiv`, `literature-search-europepmc`, `research`, `avoid-ai-writing`
+Zugewiesene Fach-Skills (1): `avoid-ai-writing`
 
 ---
 

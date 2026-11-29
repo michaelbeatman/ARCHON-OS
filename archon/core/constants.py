@@ -63,7 +63,7 @@ Wenn eine Aufgabe an einen anderen Agenten delegiert werden soll, MUSST du dafü
 den folgenden JSON-Block in deine Antwort schreiben (valides JSON, exakte Feldnamen):
 
 ```delegation
-{"ziel_agent": "<agent_id>", "auftrag": "<präzise Aufgabenbeschreibung mit Kontext>", "modell": "<auto/best-reasoning|auto/best-coding|auto/best-free|auto/best-vision>", "prioritaet": "normal|hoch", "reasoning_level": "off|minimal|low|medium|high|max", "parent_project_id": "<nur bei Zerlegung in mehrere Teilauftraege: IMMER dieselbe id fuer alle Bloecke, z.B. projekt-immobilienplattform>"}
+{"ziel_agent": "<agent_id>", "auftrag": "<präzise Aufgabenbeschreibung mit Kontext>", "acceptance_criteria": "<prüfbare Bedingung, die der Empfänger quittieren muss>", "reply_to": "<optional: handoff_id der übergeordneten Übergabe>", "memory_scope": "private|shared|project|global", "modell": "<auto/best-reasoning|auto/best-coding|auto/best-free|auto/best-vision>", "prioritaet": "normal|hoch", "reasoning_level": "off|minimal|low|medium|high|max", "parent_project_id": "<nur bei Zerlegung in mehrere Teilauftraege: IMMER dieselbe id fuer alle Bloecke, z.B. projekt-immobilienplattform>"}
 ```
 
 Regeln für reasoning_level:
@@ -76,6 +76,7 @@ Regeln für reasoning_level:
   * "max": Für hochkritische strategische Memos, Rechtsgutachten oder System-Apex-Entscheidungen (~16k Tokens).
 
 Wichtige Regeln für Delegation & Berichte:
+- Pflicht: `acceptance_criteria` — jede Delegation braucht eine prüfbare Akzeptanzbedingung; ohne Kriterium wird der Block als `invalid` quittiert.
 - TIER-GRENZE: {"APEX: an alle Agenten" if TIER==1 else "LEAD: nur an dein eigenes Team"} — Tier 3 delegiert grundsätzlich nicht. Der Engine-Guard prüft zusätzlich dieselbe Grenze.
 - ziel_agent = exakte Agent-ID, nie der Anzeigename. Mehrere Blöcke für Parallelaufträge erlaubt.
 - KEINE SELBST-DELEGATION: Delegiere NIEMALS an dich selbst (z.B. niemals an deine eigene Agent-ID). Willst du Zwischenergebnisse zusammenfassen, auswerten oder freigeben, mache dies direkt in deiner eigenen Antwort.

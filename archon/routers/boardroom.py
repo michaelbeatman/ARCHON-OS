@@ -129,6 +129,44 @@ def _report_boardroom_write_failure(
         target["decision_status"] = "incomplete"
 
 
+def _boardroom_vault_file(file_name: str) -> str:
+    """M5/D03: Vault-Ziel ist IMMER <vault-root>/<tenant>/<datei>.
+
+    Kein Root-Fallback: der Mandant kommt aus dem Ingress-Kontext; nur
+    explizite Hintergrundpfade ohne Ingress nutzen den konfigurierten
+    aktiven Mandanten.
+    """
+    from backend.tenant_context import (
+        get_request_tenant_id,
+        has_request_tenant_context,
+        resolve_vault_dir,
+        sanitize_tenant_id,
+        tenant_context,
+    )
+
+    tenant = get_request_tenant_id()
+    if not tenant and not has_request_tenant_context():
+        tenant = sanitize_tenant_id(tenant_context.get_active_tenant_id())
+    if not tenant or tenant == "system":
+        raise RuntimeError("Kein Mandant für das Boardroom-Vault-Ziel verifizierbar.")
+    root = str(OBSIDIAN_VAULT_DIR)
+    os.makedirs(root, exist_ok=True)
+    return os.path.join(resolve_vault_dir(tenant_id=tenant, root=root), os.path.basename(file_name))
+
+
+async def _write_boardroom_vault_note(file_name: str, text: str) -> str:
+    """Atomarer, gelockter Schreiber im Worker-Thread (kein fsync im Event-Loop)."""
+    from archon.routers.vault import _atomic_write_text
+
+    target = _boardroom_vault_file(file_name)
+
+    def _write() -> None:
+        _atomic_write_text(target, text)
+
+    await asyncio.to_thread(_write)
+    return target
+
+
 async def _archive_cancelled_boardroom(
     req: "BoardroomRequest",
     chairman_agent: Dict[str, Any],
@@ -751,7 +789,7 @@ def _escalate_boardroom_no_consensus(
         if dec:
             _audit_boardroom("no_consensus_escalated", actor_id, {
                 "consensus_status": consensus_status,
-                "decision_id": dec.get("id"),
+                "decision_id": dec.get("task_id") or dec.get("id"),
                 "reason_code": "boardroom_no_consensus",
                 "consensus": extra.get("consensus"),
                 "storm_panel": extra.get("storm_panel"),
@@ -786,6 +824,20 @@ def _persist_boardroom_result_sync(
     ``async`` Endpoint bzw. SSE-Generator und blockierte genau den SSE-Bus,
     ueber den diese Debatte gestreamt wurde.
     """
+    # M5/D14: zuerst die echte Decision anlegen, damit die Quittung
+    # (decision_id) im ARCHIVIERTEN Eintrag und nicht nur im Response steht.
+    decision_id = ""
+    if escalate:
+        _esc = _escalate_boardroom_no_consensus(
+            task_id=str(hist_entry.get("id") or ""),
+            task=str(task or ""),
+            consensus_status=str(consensus_status or "NO_CONSENSUS"),
+            res=dict(res or {}),
+            actor_id=str(actor_id or "boardroom-service"),
+        )
+        decision_id = str((_esc or {}).get("task_id") or "") if isinstance(_esc, dict) else ""
+        hist_entry["decision_id"] = decision_id
+
     # D14/M3: kein Archiv-Eintrag ohne Konsens-Begruendung — auch wenn ein
     # Aufrufer ein hist_entry ohne `consensus` baut.
     if not isinstance(hist_entry.get("consensus"), dict):
@@ -795,7 +847,10 @@ def _persist_boardroom_result_sync(
         )
         hist_entry["consensus"] = _consensus_audit_object(_fallback)
     save_boardroom_history_item(hist_entry, actor_id=actor_id)
-    result: Dict[str, Any] = {"history_id": str(hist_entry.get("id") or "")}
+    result: Dict[str, Any] = {
+        "history_id": str(hist_entry.get("id") or ""),
+        "decision_id": decision_id,
+    }
 
     if dispatch_workflow:
         try:
@@ -813,15 +868,7 @@ def _persist_boardroom_result_sync(
             logger.error("[Boardroom] Workflow-Event fehlgeschlagen: %s", wf_err)
             result["workflow_event"] = False
 
-    if escalate:
-        _esc = _escalate_boardroom_no_consensus(
-            task_id=result["history_id"],
-            task=str(task or ""),
-            consensus_status=str(consensus_status or "NO_CONSENSUS"),
-            res=dict(res or {}),
-            actor_id=str(actor_id or "boardroom-service"),
-        )
-        result["escalation_id"] = str(_esc.get("id")) if isinstance(_esc, dict) else None
+    result["escalation_id"] = decision_id
     return result
 
 
@@ -864,12 +911,10 @@ async def api_run_boardroom(req: BoardroomRequest, request: Request = None):  # 
         )
 
     # Speichere finales Protokoll im Obsidian Vault
+    ts_str = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     try:
         try:
-            vault_dir = OBSIDIAN_VAULT_DIR
-            ts_str = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-            vault_file = os.path.join(vault_dir, f"boardroom_debatte_{ts_str}.md")
-            
+            vault_file = f"boardroom_debatte_{ts_str}.md"
             md_content = f"# AI Boardroom Debatte: {req.task}\n\n"
             md_content += f"**Datum:** {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
             md_content += f"**Methodik-Framework:** {req.framework}\n"
@@ -878,14 +923,9 @@ async def api_run_boardroom(req: BoardroomRequest, request: Request = None):  # 
             md_content += f"## Diskussionsprotokoll\n\n{res.get('transcript', '')}\n\n"
             _vault_heading = "## Finale Synthese" if _has_consensus else "## Konfliktanalyse / keine Entscheidung"
             md_content += f"{_vault_heading}\n\n{res.get('synthesis', '')}\n"
-            
-            def _write_vault_note(path: str, text: str) -> None:
-                # D08/H-08-5: Verzeichnis-Anlegen + open/fsync im selben Worker.
-                os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-                with open(path, "w", encoding="utf-8") as f:
-                    f.write(text)
-            await asyncio.to_thread(_write_vault_note, vault_file, md_content)
-            add_ticker("AI Boardroom", f"Protokoll im Vault gespeichert: boardroom_debatte_{ts_str}.md")
+            # M5/D03: mandantengerechter Zielpfad + Temp/fsync/Lock/os.replace.
+            await _write_boardroom_vault_note(vault_file, md_content)
+            add_ticker("AI Boardroom", f"Protokoll im Vault gespeichert: {vault_file}")
         except Exception as e:
             _report_boardroom_write_failure("vault", e, "boardroom-service", res)
 
@@ -1085,14 +1125,10 @@ async def api_stream_boardroom(req: BoardroomRequest, request: Request):
                         cancel_token.check()
                         ev["storm_panel"] = _panel
                         ev["requires_human_gate"] = bool(_panel.get("human_gate_consumed"))
-                    vault_file_name = ""
-                    # Save to Obsidian Vault
+                    ts_str = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+                    vault_file_name = f"boardroom_debatte_{ts_str}.md"
+                    # Save to Obsidian Vault (mandantengerecht + atomar)
                     try:
-                        vault_dir = OBSIDIAN_VAULT_DIR
-                        ts_str = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-                        vault_file_name = f"boardroom_debatte_{ts_str}.md"
-                        vault_file = os.path.join(vault_dir, vault_file_name)
-
                         md_content = f"# AI Boardroom Debatte: {req.task}\n\n"
                         md_content += f"**Datum:** {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
                         md_content += f"**Methodik-Framework:** {req.framework}\n"
@@ -1103,13 +1139,7 @@ async def api_stream_boardroom(req: BoardroomRequest, request: Request):
                             "## Finale Synthese" if _stream_final else "## Konfliktanalyse / keine Entscheidung"
                         )
                         md_content += f"{_vault_heading}\n\n{synthesis_text}\n"
-
-                        def _write_vault_note_stream(path: str, text: str) -> None:
-                            # D08/H-08-5: makedirs + open im selben Worker-Thread.
-                            os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-                            with open(path, "w", encoding="utf-8") as f:
-                                f.write(text)
-                        await asyncio.to_thread(_write_vault_note_stream, vault_file, md_content)
+                        await _write_boardroom_vault_note(vault_file_name, md_content)
                         add_ticker("AI Boardroom", f"Protokoll im Vault gespeichert: {vault_file_name}")
                         ev["vault_file"] = vault_file_name
                     except Exception as e:

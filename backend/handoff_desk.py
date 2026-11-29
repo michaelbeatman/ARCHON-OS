@@ -22,7 +22,7 @@ import os
 import re
 import secrets
 import sqlite3
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any, Dict, Iterator, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -45,6 +45,9 @@ _A2A_COLUMNS = (
     ("attachments_json", "TEXT DEFAULT '[]'"),
     ("trace_id", "TEXT DEFAULT ''"),
     ("session_id", "TEXT DEFAULT ''"),
+    # M6/B5: Legacy-Zeilen waren immer Ergebnis-Envelopes. Der Produzent setzt
+    # ab jetzt explizit `dispatched`; Bestandszeilen bleiben damit quittierbar.
+    ("phase", "TEXT DEFAULT 'result'"),
 )
 
 # D11/S-11.3: ein einziger, fester Marker fuer alle Kuerzungen in der Handoff-Kette.
@@ -141,9 +144,13 @@ class HandoffEnvelope(BaseModel):
     # befuellt sie aus Trace-Kontext bzw. task_id, falls nicht uebergeben).
     message_id: str = Field(..., min_length=1)
     reply_to: str
-    correlation_id: str = Field(..., min_length=1)
+    # M6/D11-B5: kein erfundenes Korrelationsfeld. Ohne echten Trace bleibt
+    # die Korrelation leer; `task_id` ist ein eigenes Feld der Envelope.
+    correlation_id: str = ""
     trace_id: str
     session_id: str
+    # Signierte Phasen-Kennung: der Auftrag vor dem Dispatch ist kein Ergebnis.
+    phase: Literal["dispatched", "result"] = "result"
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
     attachments: List[str] = Field(default_factory=list)
 
@@ -338,6 +345,7 @@ class HandoffDesk:
         attachments: Optional[List[str]] = None,
         trace_id: Optional[str] = None,
         session_id: Optional[str] = None,
+        phase: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Erzeugt ein manipulationssicheres, Pydantic-validiertes A2A-Dokument."""
         # Sekunden-Stempel allein kollidiert bei mehreren Übergaben pro Sekunde.
@@ -354,30 +362,25 @@ class HandoffDesk:
             session_id = session_id or source.get("session_id")
             confidence = source.get("confidence", confidence)
             attachments = attachments if attachments is not None else source.get("attachments")
+            phase = phase or source.get("phase") or "result"
         else:
             deliv = dict(deliverables or {})
+        resolved_phase = "dispatched" if str(phase or "result").strip().lower() == "dispatched" else "result"
         # Kopie statt Mutation des Aufrufers; altes Format hatte kein 'status'.
         deliv.setdefault("status", "unknown")
         deliv["result"] = str(deliv.get("result") or "")
         result_text = deliv["result"]
 
-        active_trace = ""
-        try:
-            from backend.trace_context import current_trace_id
-            active_trace = str(current_trace_id() or "")
-        except Exception:
-            pass
-        # D11/S-11.4 (MED): echte Korrelation vor erfundenen Defaults.
-        # Reihenfolge: explizites Argument > gebundener Kontext > aktiver Trace.
-        resolved_trace = str(trace_id or active_trace or _HANDOFF_TRACE_ID.get() or "")
+        # D11/S-11.4 (MED): Korrelation NUR aus der signierten Kante. Der ambient
+        # OTel-Trace-Kontext darf nicht in einen Handoff sickern — in kombinierten
+        # Läufen stammt er sonst von einem fremden Test/Request.
+        resolved_trace = str(trace_id or _HANDOFF_TRACE_ID.get() or "")
         resolved_session = str(session_id or _HANDOFF_SESSION_ID.get() or "")
-        # `task:<id>` bleibt nur als Legacy-Fallback, wenn *kein* Trace-Kontext
-        # existiert. Mit Trace-Kontext kommt die Korrelation aus diesem — nicht
-        # aus der Task-ID (S-11.4).
-        resolved_correlation = str(
-            correlation_id
-            or (f"trace:{resolved_trace}" if resolved_trace else f"task:{task_id}")
-        )
+        # M6/B5: NUR eine explizit übergebene Korrelation. Ein aus der Trace-ID
+        # abgeleitetes "trace:<id>" ist ein synthetisches Format und würde in
+        # kombinierten Läufen aus einem fremden aktiven Trace-Kontext entstehen.
+        # Die echte trace_id steht separat im signierten Envelope.
+        resolved_correlation = str(correlation_id or "")
         envelope = HandoffEnvelope.model_validate({
             "task_id": str(task_id or ""),
             "from_agent": str(from_agent or ""),
@@ -389,6 +392,7 @@ class HandoffDesk:
             "correlation_id": resolved_correlation,
             "trace_id": resolved_trace,
             "session_id": resolved_session,
+            "phase": resolved_phase,
             "confidence": _coerce_confidence(confidence),
             "attachments": [str(x) for x in (attachments or [])],
         })
@@ -403,13 +407,13 @@ class HandoffDesk:
                     id, task_id, from_agent, to_agent, deliverables_json,
                     acceptance_criteria, payload_hash, status, created_at,
                     message_id, reply_to, correlation_id, confidence, attachments_json,
-                    trace_id, session_id
+                    trace_id, session_id, phase
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'pending_acceptance', CURRENT_TIMESTAMP, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'pending_acceptance', CURRENT_TIMESTAMP, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (h_id, envelope.task_id, envelope.from_agent, envelope.to_agent,
                   deliv_str, envelope.acceptance_criteria, p_hash, envelope.message_id,
                   envelope.reply_to, envelope.correlation_id, envelope.confidence,
-                  att_json, envelope.trace_id, envelope.session_id))
+                  att_json, envelope.trace_id, envelope.session_id, envelope.phase))
             conn.commit()
 
         return {
@@ -424,6 +428,7 @@ class HandoffDesk:
             "correlation_id": envelope.correlation_id,
             "trace_id": envelope.trace_id,
             "session_id": envelope.session_id,
+            "phase": envelope.phase,
             "confidence": envelope.confidence,
             "attachments": envelope.attachments,
             "envelope": env_data,
@@ -455,6 +460,7 @@ class HandoffDesk:
             "correlation_id": str(item.get("correlation_id") or ""),
             "trace_id": str(item.get("trace_id") or ""),
             "session_id": str(item.get("session_id") or ""),
+            "phase": str(item.get("phase") or "result"),
             "confidence": _confidence_from_row(item.get("confidence")),
             "attachments": [str(x) for x in attachments],
         })
@@ -521,6 +527,17 @@ class HandoffDesk:
             criteria = str(item.get("acceptance_criteria") or "").strip()
             if not criteria:
                 return {"status": "error", "message": f"Übergabe {handoff_id} hat keine Akzeptanzkriterien."}
+            # M6/B5: ein signierter Auftrag (phase=dispatched) ist kein Ergebnis —
+            # auch dann nicht, wenn Text und Status inhaltlich plausible Werte haben.
+            phase = str(item.get("phase") or envelope.phase or "result").strip().lower()
+            if phase != "result":
+                return {
+                    "status": "error",
+                    "message": (
+                        f"Übergabe {handoff_id}: phase='{phase}' ist kein Ergebnis "
+                        "(dispatched — echte Empfänger-Quittierung erforderlich)."
+                    ),
+                }
             # D11/S-11.1: Nicht-Leerheit ist keine Erfuellung. Der vor dem
             # Dispatch angelegte Envelope traegt den Auftrag als `result`
             # und `status=delegated` — das darf nie als Annahme gelten.
@@ -619,6 +636,7 @@ class HandoffDesk:
             d["correlation_id"] = str(d.get("correlation_id") or "")
             d["trace_id"] = str(d.get("trace_id") or "")
             d["session_id"] = str(d.get("session_id") or "")
+            d["phase"] = str(d.get("phase") or "result")
             try:
                 d["envelope"] = self._envelope_from_row(d).model_dump()
             except (ValidationError, ValueError):
@@ -696,6 +714,13 @@ def require_accepted_handoff(
             return {"allowed": False, "handoff_id": handoff_id, "reason": "handoff_hmac_invalid"}
     except Exception as exc:
         return {"allowed": False, "handoff_id": handoff_id, "reason": f"handoff_schema_invalid: {exc}"}
+    # M6/B5: Phase ist Teil der signierten Kante. Ein `dispatched`-Envelope
+    # bleibt vor dem Dispatch ein Auftrag — niemals eine Quittierung.
+    if str(item.get("phase") or envelope.phase or "result").strip().lower() != "result":
+        return {
+            "allowed": False, "handoff_id": handoff_id,
+            "reason": "handoff_phase_dispatched: Auftrag ist kein Ergebnis",
+        }
     # Auch ein noch nicht quittierter Envelope wird nach Inhalt geprüft:
     # der Auftragstext darf nicht als Ergebnis durchgewinkt werden.
     try:

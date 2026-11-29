@@ -129,7 +129,13 @@ def api_set_prompt_canary(request: Request, agent_id: str, req: PromptCanaryRequ
         res = prompt_registry.set_canary(agent_id, int(version), int(pct))
         return res
     except ValueError as ve:
-        raise HTTPException(status_code=400, detail=str(ve))
+        reason = str(ve)
+        if "eval_gate" in reason:
+            raise HTTPException(
+                status_code=400,
+                detail={"code": "eval_gate_failed", "reason": reason},
+            ) from ve
+        raise HTTPException(status_code=400, detail=reason) from ve
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

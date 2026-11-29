@@ -445,7 +445,9 @@ def test_canary_routing_with_task_id_is_repeatable(tmp_path: Path) -> None:
 
     registry = pr.PromptRegistry(db_path=str(tmp_path / "prompts.db"))
     registry.save_version("agent-f2b", "PROMPT-STABLE", make_active=True)
-    registry.set_canary("agent-f2b", 1, 100)
+    # M9/F7: 100 % ist eine Promotion und braucht ein Eval-Gate; eine echte
+    # Canary-Route nutzt eine legale Percentage < 100 (task-hash 72 < 99).
+    registry.set_canary("agent-f2b", 1, 99)
     first = registry.get_effective_prompt("agent-f2b", "task-identisch")
     second = registry.get_effective_prompt("agent-f2b", "task-identisch")
     assert first["version"] == second["version"]

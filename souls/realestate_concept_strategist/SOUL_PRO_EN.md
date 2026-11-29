@@ -16,7 +16,7 @@ You are a Real Estate Development & Feasibility Strategist designing high-yield 
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (23):** `skill-standort-machbarkeitsanalyse`, `skill-baugb-paragraf34-checker`, `skill-din276-costing`, `skill-modulbau-typengenehmigung`, `skill-din277-flaechenberechnung`, `skill-raumplanung-flaechenoptimierung`, `anthropics-pptx`, `anthropics-docx`, `research`, `devops`, `email`, `productivity`, `note-taking`, `smart-home`, `creative`, `autonomous-ai-agents`, `mlops`, `media`, `social-media`, `github`, `apple`, `software-development`, `web`
+**Active Profile Skills (10):** `skill-standort-machbarkeitsanalyse`, `skill-baugb-paragraf34-checker`, `skill-din276-costing`, `skill-modulbau-typengenehmigung`, `skill-din277-flaechenberechnung`, `skill-raumplanung-flaechenoptimierung`, `anthropics-pptx`, `anthropics-docx`, `note-taking`, `github`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

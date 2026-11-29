@@ -1,6 +1,7 @@
 """Regressionstests fuer Outbox-CAS-Claim und DB-Konsolidierung."""
 from __future__ import annotations
 
+import re
 import sqlite3
 import sys
 import time
@@ -82,7 +83,12 @@ def test_p2_litestream_has_no_nonexistent_dbs():
     txt = (REPO_ROOT / "config/litestream.yml").read_text(encoding="utf-8")
     active_paths = [ln.strip().split("path:", 1)[1].strip() for ln in txt.splitlines()
                     if ln.strip().startswith("- path:")]
-    # Konsolidierung ist AKTIV: die 3 Domaenen-DBs werden repliziert.
+    # M1: die 0-Tabellen-Root-DB ist ausdruecklich KEIN Replikationsziel.
     assert "/app/data/ops.db" in active_paths
-    assert "/app/data/memory.db" in active_paths
     assert "/app/data/business.db" in active_paths
+    assert "/app/data/memory.db" not in active_paths
+    assert not any(p.endswith("/data/memory.db") for p in active_paths)
+    # Die echten Memory-Daten liegen in tenant-DBs und werden rekursiv repliziert.
+    assert re.search(r"^\s*- dir: /app/data/tenants\s*$", txt, re.MULTILINE)
+    assert re.search(r"^\s*pattern: \"\*\.db\"\s*$", txt, re.MULTILINE)
+    assert re.search(r"^\s*recursive: true\s*$", txt, re.MULTILINE)

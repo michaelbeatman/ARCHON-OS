@@ -85,6 +85,8 @@ def test_otel_tracer_uses_w3c_ids_and_builds_otlp_payload(tmp_path, monkeypatch)
 
 
 def test_n8n_execution_injects_trace_id_and_traceparent(monkeypatch):
+    # M7b: unsignierte Webhooks werden hart abgelehnt — Test mit Secret ausführen.
+    monkeypatch.setenv("ARCHON_WEBHOOK_HMAC_SECRET", "unit-test-secret")
     import core_dispatcher as cd
     from backend import trace_context as tc
 

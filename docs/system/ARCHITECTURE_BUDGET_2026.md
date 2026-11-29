@@ -1,6 +1,8 @@
 # Architektur-Budget 2026 — hartes Gate und Migrationsplan (D09 / W09)
 
-> Stand: 2026-11-28, HEAD `4bed7a068a4cae06663233e57176eaff2b4ae8b0`, Version v0.6.2.5.
+> Stand der Nachmessung: 29.11.2026, HEAD `eb119389e0dfde6ffa1a7956afd954b050557c14`, Version v0.6.2.5.
+> Grund: die ursprüngliche Tabelle beschrieb Monolithen, die am geprüften HEAD nicht mehr in dieser Größe existieren.
+> Messung: `python scripts/check_arch_boundaries.py --root . --budget config/architecture_budget.json --report`.
 > SSOT der Ratchets: `config/architecture_budget.json` (datiert, am HEAD nachgemessen).
 > Gate: `scripts/check_arch_boundaries.py`. Negativtests: `tests/test_open_domain09_boundaries.py`.
 > Soll: `audit_reports/00_SOLL_SPEC.md` §10; Befunde: `audit_reports/domain_09.md`
@@ -8,12 +10,12 @@
 
 ## 1. Warum Budget statt Schein-Splitting
 
-Die fünf Monolithen aus Fund 69 sind kein Abendprojekt: `backend/erp_manager.py` (3.650 LOC,
-`ERPManager` 44 Methoden), `backend/workflow_dag_runner.py` (3.425), `archon/core/delegation.py`
-(3.006), `backend/content_machine.py` (2.702), `backend/operations_calendar.py` (1.995,
-`OperationsCalendarManager` 59 Methoden); zusätzlich `core_dispatcher.py` (3.589) und
-`main.py` (1.979 LOC, 355 `from archon.routers ...`-Importzeilen). Der Audit zählte an
-HEAD `3b5eb764` noch 3.424/3.302/2.820/1.956 LOC — das Repo ist seither gewachsen.
+Am geprüften HEAD `eb119389` messen die ehemaligen Monolithen: `backend/erp_manager.py`
+(309 LOC), `backend/workflow_dag_runner.py` (307), `backend/operations_calendar.py` (80),
+`archon/core/delegation.py` (1859), `backend/content_machine.py` (2715), `backend/audit_log.py`
+(2333), `archon/core/orchestration.py` (2101); dazu `core_dispatcher.py` (3744) und `main.py`
+(2143 LOC, 355 `from archon.routers ...`-Importzeilen). Die historischen Audit-Werte vom HEAD `3b5eb764` sind ausdrücklich nicht als
+Ist-Werte zu lesen.
 Ein „Split“ durch Re-Exports würde die Grenze nur verdecken. Deshalb gilt: **keine
 Monolithen in dieser Welle anfassen**, stattdessen ein Gate, das sofort rot wird, sobald
 ein Modul wächst, eine Klasse mehr Methoden bekommt, ein neuer Passthrough-Handler,
@@ -23,13 +25,13 @@ ein neues `# type: ignore`, ein neuer MyPy-Fehler oder eine neue Importkante ent
 
 | Ratchet | Audit (3b5eb764) | Jetzt | Hartes Limit / Ziel |
 |---|---:|---:|---|
-| Module > 400 LOC | 5 Monolithen | 135 Module | 400 LOC/Modul; Bestand nur bis ratchetierter Zeilenzahl |
+| Module > 400 LOC | 5 Monolithen | 144 Module | 400 LOC/Modul; Bestand nur bis ratchetierter Zeilenzahl |
 | Methoden > 30 pro Klasse | 42 / 59 | 2 Klassen | 30; Bestand nur bis ratchetierter Zahl |
 | `main.py` Router-Imports | 355 | 355 | 40 neu / Ziel 0; kein Wachstum |
 | `PassthroughBody`-Handler | 32 | 31 (nach F70) | 0 neu / Ziel 0 |
 | Zyklische Modulpaare | 49 | 156 | 0 neu; 0 auf Modulebene (hart) |
-| `# type: ignore` (TYPE_IGNORE-Ratchet, MyPy-Scope) | 274 | 427 Zeilen in 74 Dateien | 0 neu / Ziel 0 |
-| MyPy-Full-Run-Fehler | nicht gemessen | 21 Fehler / 18 Keys / 490 Dateien | 0 neu; Abnahme erst bei 0 |
+| `# type: ignore` (TYPE_IGNORE-Ratchet, MyPy-Scope) | 274 | 432 Marker in 79 Dateien | 0 neu / Ziel 0 |
+| MyPy-Full-Run-Fehler | nicht gemessen | 21 Fehler / 18 Keys / 527 Dateien | 0 neu; Abnahme erst bei 0 |
 
 Die Zahlen sind mit demselben Gate neu erzeugt worden, der sie prüft
 (`python scripts/check_arch_boundaries.py --report` bzw. `--emit-baseline`).
@@ -83,23 +85,24 @@ weitere Änderung an diesen Dateien ist ab jetzt rot.
   ein Negativtest (422 bei fehlendem Pflichtfeld, 200 bei unbekanntem Feld).
   Exit-Kriterium: `passthrough.count` sinkt monoton bis 0.
 
-### Phase 3 — God Objects zerlegen (Ziel: 2 Monate, größter Blast Radius)
-Reihenfolge nach Abwärtsabhängigkeit, **nie** zwei Monolithen gleichzeitig:
-1. `backend/operations_calendar.py` (1.995 LOC, 59 Methoden) → `archon/services/calendar_*`.
-2. `backend/erp_manager.py` (3.650 LOC, 42 Methoden) → Domänenservices nach `crm`, `docs`, `booking`, `treasury`.
-3. `backend/content_machine.py` (2.702 LOC) → `Task → Workflow → Agent → Gate → Artefakt`; keine eigene Content-Domäne.
-4. `backend/workflow_dag_runner.py` (3.425 LOC) → Runner + Node-Executoren + Persistenz trennen;
-   Tabu in dieser Welle, Handoff an den Owner.
-5. `archon/core/delegation.py` (3.006 LOC) → Envelope/Validation/Fan-in in getrennte Module; Tabu.
+### Phase 3 — verbliebene God Objects (Stand 29.11.2026, HEAD `eb119389`)
+Die drei ehemaligen ERP-/Kalender-/Runner-Monolithen sind zerlegt und keine Phase-3-Schritte mehr.
+
+Verbleibender Handoff nach Abwärtsabhängigkeit, **nie** zwei Monolithen gleichzeitig:
+1. `core_dispatcher.py` (3744 LOC) → Router-/Dispatch-Schichten trennen; Tabu in dieser Welle.
+2. `backend/content_machine.py` (2715 LOC) → `Task → Workflow → Agent → Gate → Artefakt`; keine eigene Content-Domäne.
+3. `backend/audit_log.py` (2333 LOC) → Audit-Sinks/Schema getrennt; Tabu.
+4. `archon/core/orchestration.py` (2101 LOC) → Orchestrierungsfassaden; Tabu.
+5. `archon/core/delegation.py` (1859 LOC) → Envelope/Validation/Fan-in in getrennte Module; Tabu.
 Jede Etappe: LOC-Wert im Budget sinkt, `compileall`, `ruff`, gezielte Tests und Full-Run
 müssen grün bleiben. Ein „Umzug“ nur per Re-Export zählt nicht.
 
 ### Phase 4 — Typ- und Zyklusschuld abbauen (laufend)
 - 21 MyPy-Fehler einzeln beheben (Datei:Code-Liste liegt in `mypy_errors`); danach
   `mypy.ini:30` `disallow_untyped_defs` schrittweise für Produktiv-Namespaces auf True.
-- 427 Ignore-Zeilen: pro Datei eine Zeile weniger, nie neue. 11 `= None # type: ignore[assignment]`
+- 432 Ignore-Zeilen: pro Datei eine Zeile weniger, nie neue. 11 `= None # type: ignore[assignment]`
   auf `Optional[...]` umstellen (Belege `main.py:1153`, `backend/execution_receipt_ledger.py:204,289`).
-- 156 Zyklen: funktionslokale Rückimporte in `if TYPE_CHECKING:`-Blöcke bzw. über
+- 196 Zyklen: funktionslokale Rückimporte in `if TYPE_CHECKING:`-Blöcke bzw. über
   `archon/core/provider_registry.py` auflösen; Belegkette `backend/audit_log.py:29` →
   `backend/db_paths.py:144` → `backend/db_consolidation.py:831` (tabu).
 - Exit-Kriterium Phase 4: 0 neue Zyklen, 0 neue Ignores, 0 MyPy-Fehler.
@@ -108,9 +111,9 @@ müssen grün bleiben. Ein „Umzug“ nur per Re-Export zählt nicht.
 
 - `main.py:148,1047,1759` — 355 Router-Imports und 9 eigene Endpunkte; echter Split
   durch Owner der Kompositionswurzel. `main.py` ist in dieser Welle tabu.
-- `backend/erp_manager.py:102`, `backend/operations_calendar.py:21`,
-  `backend/workflow_dag_runner.py:1`, `archon/core/delegation.py:1` — Monolithen;
-  tabu, nur Budget-Ratchet gesetzt.
+- `backend/content_machine.py:1`, `backend/audit_log.py:29`, `archon/core/delegation.py:1`,
+  `archon/core/orchestration.py:1`, `core_dispatcher.py:1` — verbliebene God Objects;
+  tabu, nur Budget-Ratchet gesetzt. ERP/Kalender/Runner sind bereits zerlegt.
 - `backend/audit_log.py:29`, `backend/db_paths.py:144`, `backend/db_consolidation.py:831`,
   `backend/trace_context.py:150`, `backend/otel_tracer.py:134` — Zykluskanten;
   `audit_log.py` und `db_paths.py` tabu. Entflechtung über Provider-Registry.

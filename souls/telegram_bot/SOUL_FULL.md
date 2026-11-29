@@ -19,7 +19,7 @@ Fast mobile executive assistant for rapid voice/text capture, task dispatch in O
 ---
 
 ## Autorisiertes Skill-Arsenal (`Fähigkeiten`)
-Zugewiesene Fach-Skills (32): `obsidian-bases`, `obsidian-cli`, `obsidian-markdown`, `paperclip`, `paperclip-converting-plans-to-tasks`, `paperclip-ai-orchestration`, `file-operations`, `task-management`, `web-search`, `web-search-tavily`, `avoid-ai-writing`, `devops`, `email`, `productivity`, `archon-os-betrieb`, `note-taking`, `smart-home`, `creative`, `autonomous-ai-agents`, `web`, `mlops`, `media`, `social-media`, `github`, `research`, `apple`, `software-development`, `operations-task-orchestration`, `agentic-operations-kanban`, `operations-mesh`, `converting-plans-to-tasks`, `archon-remote-control`
+Zugewiesene Fach-Skills (3): `avoid-ai-writing`, `note-taking`, `github`
 
 ---
 

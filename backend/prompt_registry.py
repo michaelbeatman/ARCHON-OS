@@ -245,14 +245,65 @@ class PromptRegistry:
         )
         return "".join(diff)
 
+    def _eval_gate(
+        self,
+        agent_id: str,
+        version_num: int,
+        ver: Any,
+        min_eval_score: Optional[float] = None,
+    ) -> float:
+        """M9: einzige Gate-SSOT für Canary-Beförderung und 100 %-Routing.
+
+        Ein verifizierter Score im Intervall (0, 1] muss vorliegen; ein
+        selbst gesetzter Default (0.0) ist niemals ein Beweis. Bei Verstoß
+        wird ``ValueError('eval_gate_failed: ...')`` geworfen.
+        """
+        raw_threshold = (
+            min_eval_score
+            if min_eval_score is not None
+            else os.environ.get(MIN_EVAL_SCORE_ENV, str(DEFAULT_MIN_EVAL_SCORE))
+        )
+        try:
+            threshold = float(raw_threshold)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"eval_gate_failed: ungueltige Schwelle {raw_threshold!r}") from exc
+        data = dict(ver) if ver is not None else {}
+        try:
+            score = float(data.get("performance_score") or 0.0)
+        except (TypeError, ValueError):
+            score = 0.0
+        if (
+            not math.isfinite(score)
+            or not math.isfinite(threshold)
+            or score <= 0.0
+            or score < threshold
+            or score > 1.0
+        ):
+            raise ValueError(
+                f"eval_gate_failed: Version {version_num} von {agent_id} hat keinen "
+                f"verifizierten Eval-Score (score={score}, minimum={threshold})"
+            )
+        return score
+
     def set_canary(self, agent_id: str, version_num: int, percentage: int) -> Dict[str, Any]:
-        """Definiert eine Version als Canary mit konfigurierter Verkehrsweiterleitung (1–99%)."""
+        """Definiert eine Version als Canary mit konfigurierter Verkehrsweiterleitung (1–99%).
+
+        M9/F7: 100 % ist keine Canary-Konfiguration, sondern eine Beförderung.
+        Sie darf nicht per UPDATE am Eval-Gate vorbei gesetzt werden — der
+        Aufrufer muss ``promote_canary()`` verwenden.
+        """
         if not (0 <= percentage <= 100):
             raise ValueError("Canary-Prozentsatz muss zwischen 0 und 100 liegen.")
 
         ver = self.get_version(agent_id, version_num)
         if not ver:
             raise ValueError(f"Version {version_num} nicht gefunden.")
+        if percentage >= 100:
+            self._eval_gate(agent_id, version_num, ver)
+            raise ValueError(
+                "eval_gate_failed: 100% ist keine Canary-Konfiguration — "
+                "bitte promote_canary() nach bestandenem Eval-Gate aufrufen."
+            )
 
         with self._get_conn() as conn:
             cur = conn.cursor()
@@ -291,30 +342,20 @@ class PromptRegistry:
         if not ver:
             raise ValueError(f"Version {version_num} nicht gefunden.")
 
-        raw_threshold = (
+        try:
+            score = self._eval_gate(agent_id, version_num, ver, min_eval_score)
+        except ValueError as exc:
+            reason = str(exc)
+            if "eval_gate_failed" not in reason:
+                reason = f"eval_gate_failed: {reason}"
+            raise ValueError(reason) from exc
+
+        threshold_raw = (
             min_eval_score
             if min_eval_score is not None
             else os.environ.get(MIN_EVAL_SCORE_ENV, str(DEFAULT_MIN_EVAL_SCORE))
         )
-        try:
-            threshold = float(raw_threshold)
-        except (TypeError, ValueError) as exc:
-            raise ValueError(f"eval_gate_failed: ungueltige Schwelle {raw_threshold!r}") from exc
-        try:
-            score = float(ver.get("performance_score") or 0.0)
-        except (TypeError, ValueError):
-            score = 0.0
-        if (
-            not math.isfinite(score)
-            or not math.isfinite(threshold)
-            or score <= 0.0
-            or score < threshold
-            or score > 1.0
-        ):
-            raise ValueError(
-                f"eval_gate_failed: Version {version_num} hat keinen verifizierten "
-                f"Eval-Score (score={score}, minimum={threshold})"
-            )
+        threshold = float(threshold_raw)
 
         with self._get_conn() as conn:
             cur = conn.cursor()
@@ -394,7 +435,17 @@ class PromptRegistry:
             canary = cur.fetchone()
 
             if canary:
-                canary_pct = canary["canary_percentage"]
+                canary_pct = int(canary["canary_percentage"] or 0)
+                # M9/F7: eine 100%-Zeile ist eine Befoerderung. Ohne
+                # Eval-Gate (z. B. aus einer alten Datenbank) darf sie
+                # nicht ausgeliefert werden - fail-closed auf die stabile
+                # Version, kein stilles "Promoted by accident".
+                if canary_pct >= 100:
+                    try:
+                        self._eval_gate(agent_id, int(canary["version_num"]), canary)
+                    except ValueError:
+                        canary = None
+                        canary_pct = 0
                 # D11/S-11.10: deterministisches MD5(task_id) mod 100. Ohne
                 # task_id gab es frueher `os.urandom(8)` als Routing-Key —
                 # wiederholte Calls desselben Agenten wechselten zwischen

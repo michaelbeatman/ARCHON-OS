@@ -191,7 +191,8 @@ def test_core_dispatcher_releases_throttle_slot_on_cancel_during_cache_lookup(mo
     async def _fake_acquire(agent_id, slot_id, priority=2):
         return True
 
-    async def _fake_release(slot_id):
+    async def _fake_release(slot_id, slot_key=None):
+        # M11: der echte Aufrufer reicht den von acquire_slot gelieferten Key weiter.
         released.append(slot_id)
 
     def _raise_cancelled(*args, **kwargs):

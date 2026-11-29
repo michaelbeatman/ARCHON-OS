@@ -381,11 +381,16 @@ jobs:
                 path: /opt/litestream_replicas/tenants/ci_verify/tenant.db
                 sync-interval: 1s
           YAML
-          docker run --rm -u "$(id -u):$(id -g)" \
+          docker rm -f ci_litestream_replicate >/dev/null 2>&1 || true
+          docker run -d --name ci_litestream_replicate -u "$(id -u):$(id -g)" \
             -v "$PWD/data:/app/data" \
             -v "$PWD/dr_replicas:/opt/litestream_replicas" \
             -v /tmp/ci_litestream.yml:/etc/litestream.yml:ro \
-            "$LITESTREAM_IMG" replicate -exec "sleep 2" -config /etc/litestream.yml
+            "$LITESTREAM_IMG" replicate -config /etc/litestream.yml
+          sleep 3
+          docker stop ci_litestream_replicate >/dev/null
+          docker rm ci_litestream_replicate >/dev/null
+          test -n "$(find "$PWD/dr_replicas" -type f -print -quit)"
           cat > /tmp/ci_litestream.sh <<'SH'
           #!/usr/bin/env bash
           set -euo pipefail

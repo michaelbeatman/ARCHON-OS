@@ -2,6 +2,12 @@
 
 All notable changes to **Archon OS** are documented in this file.
 
+## [v0.6.4.3] — 2026-11-29 (Restore-Gate: Litestream-Shutdown)
+
+- **Ursache:** `litestream replicate -exec "sleep 2"` beendete auf dem Linux-Runner mit Exit 1 (`failed to close database`), obwohl das Replikat geschrieben wurde. Der Restore-Gate brach dadurch vor dem eigentlichen Restore-Test ab.
+- **Fix:** Der Workflow startet den Replikations-Container jetzt kontrolliert mit `docker run -d`, wartet 3 s, stoppt ihn sauber und verlangt explizit mindestens eine Replikatdatei unter `dr_replicas`.
+- **Zusätzlich:** Laufzeit-Notifications aus `config/ceo_inbox.json` wieder aus der Distribution entfernt.
+
 ## [v0.6.4.2] — 2026-11-29 (Restore-Gate-Fixture)
 
 - **Ursache:** Der Restore-Test verlangt für jede Tenant-DB ein echtes Backup-Artefakt (`tenant_<tid>__<db>_*.db.gz`); das CI-Fixture erzeugte nur `tenant.db` und wurde deshalb als `tenant_live` korrekt abgelehnt.

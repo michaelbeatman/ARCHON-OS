@@ -348,21 +348,16 @@ async def api_v2_workflow_dag_resume(request: Request, run_id: str, payload: Wor
         return {"status": "already_terminal", "run": existing}
     # Resume laeuft als Hintergrund-Task: Agenten-Knoten brauchen Minuten, die Route blockiert nicht.
     # Vorgabe 3: schedule_workflow_resume (sync, legt nur einen Task an — nicht blockierend).
+    # schedule_workflow_resume ist der produktive, nicht-blockierende Pfad
+    # (backend/dag_resume.py, re-exportiert aus workflow_dag_runner). Der
+    # fruehere ImportError-Fallback rief ein nicht importiertes Symbol auf und
+    # war toter Code — entfernt statt ihn weiter zu schleppen.
     try:
-        # DEFERRED-Import: Helper wird parallel in Paket B (backend/workflow_dag_runner.py) gebaut.
         from backend.workflow_dag_runner import schedule_workflow_resume
         schedule_workflow_resume(run_id=run_id)
-    except ImportError:
-        # FALLBACK (Helper noch nicht gemerged): direkter Hintergrund-Task via resume_workflow_run.
-        try:
-            from archon.core.task_registry import spawn
-            spawn(
-                resume_workflow_run(run_id=run_id),
-                name=f"v2_workflow_resume:{run_id}",
-            )
-        except Exception as e:
-            logger.error(f"[v2 dag resume] Fallback-Resume fuer {run_id} fehlgeschlagen: {e}")
-            raise HTTPException(status_code=500, detail=f"resume scheduling failed: {e}")
+    except Exception as e:
+        logger.error(f"[v2 dag resume] Resume fuer {run_id} fehlgeschlagen: {e}")
+        raise HTTPException(status_code=500, detail=f"resume scheduling failed: {e}") from e
     return {"status": "resume_scheduled", "run_id": run_id, "prior_status": existing.get("status")}
 
 
@@ -1216,8 +1211,8 @@ def api_v2_gdpr_erase(request: Request, req: GdprEraseRequest):
     # D03/HIGH + B3: die Registry fuehrt die v2-DB-Loeschung atomar aus;
     # die kanonische Engine stellt die signierte, PII-freie Quittung aus.
     # Beide Wege laufen ueber den serverseitigen Mandanten (kein Body-Tenant).
-    from backend.tenant_db_registry import gdpr_erase_subject_data
     from backend.gdpr_compliance_engine import gdpr_engine
+    from backend.tenant_db_registry import gdpr_erase_subject_data
 
     try:
         result = gdpr_erase_subject_data(

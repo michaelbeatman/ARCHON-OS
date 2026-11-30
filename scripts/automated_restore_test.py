@@ -382,7 +382,7 @@ def finalize_restore_gate(results: Dict[str, Any]) -> Dict[str, Any]:
         reasons.append(f"{failed} fehlgeschlagene Pruefung(en)")
     if skipped:
         reasons.append(f"{skipped} übersprungene Pflichtquellen")
-    results["details"].append({  # type: ignore[attr-defined]
+    results["details"].append({
         "database": "RESTORE_GATE_VERDICT",
         "source_path": LITESTREAM_REPLICA_DIR,
         "source_exists": bool(verified),
@@ -496,7 +496,7 @@ class AutomatedRestoreTester:
     def __init__(self):
         # Konsolidierte Domänen-DBs (Audit 23.11.2026: die alten Namen
         # kanban.db/state.db/agentic_memory.db sind nur noch Legacy-Aliase).
-        self.dbs_to_test = [
+        self.dbs_to_test: List[Dict[str, Any]] = [
             {"name": "ops.db", "source": resolve_db_path("ops.db"),
              "required_table": ("tasks", "task_events", "checkpoints")},
             {"name": "business.db", "source": resolve_db_path("business.db"),
@@ -531,7 +531,7 @@ class AutomatedRestoreTester:
         """Führt den vollständigen Testlauf durch."""
         t_start = time.time()
         now_iso = datetime.datetime.now().isoformat()
-        results = {
+        results: Dict[str, Any] = {
             "timestamp": now_iso,
             "overall_status": "FAILED",  # B4: fail-closed bis zur Artefakt-Verifikation
             "databases_checked": 0,
@@ -545,7 +545,7 @@ class AutomatedRestoreTester:
         # immer FAILED, auch wenn subprocess.run keine Exception liefert.
         preflight = preflight_restore_environment()
         results["litestream_preflight"] = preflight
-        results["details"].append({  # type: ignore[attr-defined]
+        results["details"].append({
             "database": "LITESTREAM_PREFLIGHT",
             "source_path": LITESTREAM_REPLICA_DIR,
             "source_exists": preflight["replica_dir_available"],
@@ -561,13 +561,13 @@ class AutomatedRestoreTester:
             "error": None if preflight["ready"] else "; ".join(preflight["errors"]),
         })
         if not preflight["ready"]:
-            results["databases_failed"] += 1  # type: ignore[operator]
+            results["databases_failed"] += 1
 
         with tempfile.TemporaryDirectory() as sandbox_dir:
             for item in self.dbs_to_test:
-                db_name = item["name"]  # type: ignore[index]
-                src_path = item["source"]  # type: ignore[index]
-                req_table = item["required_table"]  # type: ignore[index]
+                db_name = item["name"]
+                src_path = item["source"]
+                req_table = item["required_table"]
 
                 db_report = {
                     "database": db_name,
@@ -583,25 +583,25 @@ class AutomatedRestoreTester:
                 }
 
                 if not os.path.exists(src_path):
-                    if item.get("optional"):  # type: ignore[attr-defined]
+                    if item.get("optional"):
                         db_report["status"] = "SKIPPED"
                         db_report["skip_reason"] = (
                             "PocketBase nicht lokal verfügbar — ARCHON_POCKETBASE_DB setzen "
                             "oder Backup-Artefakt pb_data.db bereitstellen."
                         )
-                        results["databases_skipped"] += 1  # type: ignore[operator]
+                        results["databases_skipped"] += 1
                     else:
                         db_report["status"] = "FAILED"
                         db_report["error"] = f"Quelldatenbank nicht gefunden: {src_path}"
-                        results["databases_failed"] += 1  # type: ignore[operator]
-                    results["details"].append(db_report)  # type: ignore[attr-defined]
+                        results["databases_failed"] += 1
+                    results["details"].append(db_report)
                     continue
 
                 safe_dest_name = db_name.replace(":", "_").replace("/", "_").replace("\\", "_")
                 dest_path = os.path.join(sandbox_dir, f"restored_{safe_dest_name}")
                 if db_name.startswith("tenant:"):
                     # echtes Backup-Artefakt hat Vorrang vor der Live-Kopie
-                    source_kind = item.get("source_kind") or "tenant_live"  # type: ignore[attr-defined]
+                    source_kind = item.get("source_kind") or "tenant_live"
                     db_report["source_kind"] = source_kind
                 else:
                     source_kind = "backup" if find_latest_backup(db_name) else "live"
@@ -615,8 +615,8 @@ class AutomatedRestoreTester:
                         f"Kein echtes Backup-Artefakt für {db_name} gefunden "
                         f"({BACKUP_DIR}); {source_kind} als Quelle ist nicht zulässig."
                     )
-                    results["databases_failed"] += 1  # type: ignore[operator]
-                    results["details"].append(db_report)  # type: ignore[attr-defined]
+                    results["databases_failed"] += 1
+                    results["details"].append(db_report)
                     continue
                 if src_path.endswith(".gz"):
                     # Reales Backup-Artefakt: erst in der Sandbox dekomprimieren.
@@ -659,8 +659,8 @@ class AutomatedRestoreTester:
                         db_report["error"] = (
                             f"Snapshot hat 0 Tabellen ({src_path}) — kein Restore-Beweis."
                         )
-                        results["databases_failed"] += 1  # type: ignore[operator]
-                        results["details"].append(db_report)  # type: ignore[attr-defined]
+                        results["databases_failed"] += 1
+                        results["details"].append(db_report)
                         dest_conn.close()
                         continue
 
@@ -690,27 +690,27 @@ class AutomatedRestoreTester:
                         db_report["error"] = (
                             f"Foreign-Key-Check fehlgeschlagen: {len(fk_res)} Verletzung(en)."
                         )
-                        results["databases_failed"] += 1  # type: ignore[operator]
+                        results["databases_failed"] += 1
                     elif candidates and (smoke_table is None or not db_report.get("record_count")):
                         db_report["status"] = "FAILED"
                         db_report["error"] = (
                             f"Smoke-Test fehlgeschlagen: keine Pflichttabelle {candidates} "
                             "vorhanden oder leer."
                         )
-                        results["databases_failed"] += 1  # type: ignore[operator]
+                        results["databases_failed"] += 1
                     elif int_res.lower() != "ok":
                         db_report["status"] = "FAILED"
                         db_report["error"] = f"Integritätsprüfung fehlgeschlagen: {int_res}"
-                        results["databases_failed"] += 1  # type: ignore[operator]
+                        results["databases_failed"] += 1
                     else:
-                        results["databases_checked"] += 1  # type: ignore[operator]
+                        results["databases_checked"] += 1
 
                 except Exception as e:
                     db_report["status"] = "FAILED"
                     db_report["error"] = str(e)
-                    results["databases_failed"] += 1  # type: ignore[operator]
+                    results["databases_failed"] += 1
 
-                results["details"].append(db_report)  # type: ignore[attr-defined]
+                results["details"].append(db_report)
 
             # ------------------------------------------------------------------
             # D10-M2: echter Litestream-Replikat-Restore in derselben Sandbox.
@@ -775,15 +775,15 @@ class AutomatedRestoreTester:
                             str(rreport.get("error") or "Sandbox-Verifikation fehlgeschlagen")
                         )
                     rreport["status"] = "PASSED"
-                    results["databases_checked"] += 1  # type: ignore[operator]
+                    results["databases_checked"] += 1
                 except Exception as exc:
                     rreport["status"] = "FAILED"
                     rreport["error"] = str(exc)
-                    results["databases_failed"] += 1  # type: ignore[operator]
-                results["details"].append(rreport)  # type: ignore[attr-defined]
+                    results["databases_failed"] += 1
+                results["details"].append(rreport)
 
             if not replicas:
-                results["details"].append({  # type: ignore[attr-defined]
+                results["details"].append({
                     "database": "LITESTREAM_REPLICA_SOURCE",
                     "source_path": LITESTREAM_REPLICA_DIR,
                     "source_exists": False,
@@ -801,7 +801,7 @@ class AutomatedRestoreTester:
                         "Konfigurationspraesenz allein ist kein Restore-Beweis."
                     ),
                 })
-                results["databases_failed"] += 1  # type: ignore[operator]
+                results["databases_failed"] += 1
 
         # Audit D / v0.5-Härtung + D10-M2: Tenant-DBs liegen bei
         # FULL_TENANT_ISOLATION=1 unter data/tenants/<tid>/*.db. DieConfig-
@@ -819,10 +819,10 @@ class AutomatedRestoreTester:
                 str(d.get("database", "")).startswith("LITESTREAM_RESTORE:")
                 and d.get("status") == "PASSED"
                 and "/tenants/" in str(d.get("source_path", "")).replace("\\", "/")
-                for d in results["details"]  # type: ignore[attr-defined]
+                for d in results["details"]
             )
             tenant_ok = tenant_covered and tenant_restored
-            results["details"].append({  # type: ignore[attr-defined]
+            results["details"].append({
                 "database": "TENANT_REPLICATION",
                 "source_path": os.path.join(WORKSPACE_DIR, "data", "tenants"),
                 "source_exists": True,
@@ -846,7 +846,7 @@ class AutomatedRestoreTester:
                 ),
             })
             if not tenant_ok:
-                results["databases_failed"] += 1  # type: ignore[operator]
+                results["databases_failed"] += 1
 
         # D03/MED: Secret-Restores waren bisher gar nicht getestet. Dry-run gegen ein
         # vorhandenes .secret.gz-Artefakt (kein Schreiben, kein Confirm).
@@ -858,7 +858,7 @@ class AutomatedRestoreTester:
                 secret_res = db_backup_manager.restore_secret_files(
                     secret_name, dry_run=True, confirm=False
                 )
-                results["details"].append({  # type: ignore[attr-defined]
+                results["details"].append({
                     "database": "SECRET_RESTORE_DRY_RUN",
                     "source_path": secret_artifacts[-1],
                     "source_exists": True,
@@ -871,7 +871,7 @@ class AutomatedRestoreTester:
                     "error": None,
                 })
             except Exception as exc:
-                results["details"].append({  # type: ignore[attr-defined]
+                results["details"].append({
                     "database": "SECRET_RESTORE_DRY_RUN",
                     "source_path": secret_artifacts[-1],
                     "source_exists": True,
@@ -882,7 +882,7 @@ class AutomatedRestoreTester:
                     "status": "FAILED",
                     "error": str(exc),
                 })
-                results["databases_failed"] += 1  # type: ignore[operator]
+                results["databases_failed"] += 1
 
         results["duration_seconds"] = round(time.time() - t_start, 2)
         # B4: einzige Status-Autoritaet — PASSED nur mit verifiziertem Artefakt.

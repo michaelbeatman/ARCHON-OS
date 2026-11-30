@@ -476,6 +476,7 @@ def audit_dispatch_sync(
     reason: str = "",
     task_id: str = "",
     trace_id: str = "",
+    span_id: str = "",
     extra: Optional[Dict[str, Any]] = None,
     audit_logger: Any = None,
 ) -> Dict[str, Any]:
@@ -506,6 +507,12 @@ def audit_dispatch_sync(
     }
     if extra:
         proof_extra.update(extra)
+    # D16/B3+C1: der echt gesendete Dispatch-Span traegt eine eigene Kind-ID.
+    # Ohne expliziten `span_id` wuerde der Audit faelschlich den Eltern-Span
+    # (current_span_id()) statt der im traceparent gesendeten Kind-ID signieren.
+    resolved_span_id = str(span_id or "").strip()
+    if resolved_span_id:
+        proof_extra.setdefault("span_id", resolved_span_id)
     status = int(http_status or 0)
     try:
         if completed and 200 <= status < 400:
@@ -519,6 +526,7 @@ def audit_dispatch_sync(
                 zero_egress_active=zero_egress_active,
                 task_id=task_id,
                 trace_id=trace_id,
+                span_id=resolved_span_id,
                 extra=proof_extra,
                 audit_logger=alog,
             )

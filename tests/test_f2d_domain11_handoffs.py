@@ -108,8 +108,8 @@ def test_d11_13_request_model_rejects_empty_and_shadow_fields() -> None:
 def test_d11_13_create_endpoint_rejects_invalid_body_before_handler() -> None:
     import inspect
 
-    from backend.handoff_desk import StrictHandoffDeliverables
     from archon.routers import mesh
+    from backend.handoff_desk import StrictHandoffDeliverables
 
     # M10: FastAPI validiert den Body vor dem Handler (422) — der Handler
     # selbst nimmt nur noch das strikte Pydantic-Modell an.
@@ -125,8 +125,9 @@ def test_d11_13_create_endpoint_rejects_invalid_body_before_handler() -> None:
 
 
 def test_d11_13_create_endpoint_passes_validated_payload(monkeypatch) -> None:
-    from backend.handoff_desk import StrictHandoffDeliverables
+    import archon.routers._rbac as _rbac
     from archon.routers import mesh
+    from backend.handoff_desk import StrictHandoffDeliverables
 
     calls: list[dict] = []
 
@@ -135,9 +136,17 @@ def test_d11_13_create_endpoint_passes_validated_payload(monkeypatch) -> None:
             calls.append(kwargs)
             return {"status": "success", "handoff_id": "handoff-test"}
 
+    class _Req:
+        pass
+
     monkeypatch.setattr("backend.handoff_desk.handoff_desk", _StubDesk())
+    # A7/11-07: der Create-Endpoint bindet die Urheberschaft an den verifizierten
+    # Session-Actor. Der Test stubbt den Request; Actor == from_agent, damit die
+    # Payload-Weitergabe (Testintention) unveraendert geprueft wird.
+    monkeypatch.setattr(_rbac, "require_session_actor", lambda request: "agent-a")
 
     result = mesh.api_create_handoff(
+        _Req(),
         mesh.HandoffCreateRequest(
             task_id="task-d11",
             from_agent="agent-a",

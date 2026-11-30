@@ -322,3 +322,11 @@ Finaler Mess-HEAD `dc226a2635f2362dc37ca09a4f0014d5378443f9` (der vor diesem Com
 liest bewusst `git rev-parse HEAD^`). Mit dem Abschluss der MED-Wellen A–D sind
 alle 29 MED-Befunde aus `MASTER_PLAN.md` geschlossen; die LOC-Ratchets sind in
 §10.1 vollstaendig nachgezogen.
+
+### 11.1 Zweiter Re-Anchor nach der Meldungs-Korrektur
+
+Finaler Mess-HEAD `1bb96b008146b4cff02848fc9f10ec01dd66c460` (HEAD^ des Re-Anchor-Commits). Aenderung: die
+Marker-Meldung des Router-Import-Gates nennt weiterhin die etablierte
+Formulierung "router imports grew" (Rueckwaertskompatibilitaet zum
+Negativtest `test_m9_new_violations_stay_red_after_remessure`), und die
+Doku-Zahl der Module > 400 LOC ist von 153 auf 154 nachgezogen.

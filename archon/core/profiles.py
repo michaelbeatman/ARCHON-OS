@@ -734,7 +734,7 @@ def api_get_hermes_profiles(lang: Optional[str] = None):
         def _en_only(*candidates):
             for _c in candidates:
                 _s = str(_c or "").strip()
-                if _s and _s != _de_text:
+                if _s and _s != _de_text and _is_english_text(_s):
                     return _c
             return ""
 
@@ -966,6 +966,18 @@ def _sync_hermes_profile_files(profiles_list: List[Dict[str, Any]]) -> None:
         except Exception as exc:
             logger.warning(f"[Profiles-SSOT] Rueckschreiben fuer '{pid}' fehlgeschlagen: {exc}")
 
+
+def _is_english_text(text: str) -> bool:
+    """D15/LANG: True, wenn ein Prompt-Feld wie die ENGLISCHE Fassung aussieht.
+
+    Belegt 30.11.2026: der Disk-Spiegel trug eine aeltere DEUTSCHE Fassung in
+    `prompt_en`; sie unterschied sich vom deutschen `prompt` und rutschte daher
+    durch die reine "!= prompt"-Pruefung. Marker/Umlaute sind das verlaessliche
+    Unterscheidungsmerkmal.
+    """
+    markers = ("\u00e4", "\u00f6", "\u00fc", "\u00c4", "\u00d6", "\u00dc", "\u00df", "Dom\u00e4ne", "Rolle:", "F\u00fchrung")
+    s = str(text or "")
+    return bool(s.strip()) and not any(m in s for m in markers)
 
 def save_all_agent_profiles(profiles_list: List[Dict[str, Any]]):
     import tempfile

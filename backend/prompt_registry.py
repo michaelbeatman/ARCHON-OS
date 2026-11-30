@@ -103,6 +103,14 @@ def _refresh_pin_for_registry_prompt(agent_id: str, prompt: str) -> Dict[str, An
     }
 
 
+_GERMAN_MARKERS = ("\u00e4", "\u00f6", "\u00fc", "\u00c4", "\u00d6", "\u00dc", "\u00df", "Dom\u00e4ne", "Rolle:", "F\u00fchrung")
+
+
+def _looks_english(text: str) -> bool:
+    """True, wenn der Text wie eine englische Fassung aussieht (keine DE-Marker)."""
+    s = str(text or "")
+    return bool(s.strip()) and not any(m in s for m in _GERMAN_MARKERS)
+
 class PromptRegistry:
     """Verwaltet Prompt-Versionen, Rollbacks und Canary-Verteilungen."""
 
@@ -162,8 +170,15 @@ class PromptRegistry:
                     # zurueckbleiben. Alles in EINEM atomaren Schreibvorgang.
                     p["prompt"] = new_prompt
                     p["system_prompt"] = new_prompt
-                    p["prompt_en"] = new_prompt
-                    p["system_prompt_en"] = new_prompt
+                    # D15/LANG-GUARD: Die _en-Felder duerfen NICHT mit einem
+                    # deutschen Registry-Text ueberschrieben werden. Belegt
+                    # 30.11.2026: dieser Pfad setzte `default.prompt_en` auf
+                    # Deutsch (Senior-Fassung), wodurch test_fix_all_m8_roles /
+                    # test_p1_profile_ssot_is_consistent / test_r3_f6 nach jedem
+                    # Lauf rot wurden und die SSOT schmutzig blieb.
+                    if _looks_english(new_prompt):
+                        p["prompt_en"] = new_prompt
+                        p["system_prompt_en"] = new_prompt
                     if model:
                         p["model"] = model
                     updated = True

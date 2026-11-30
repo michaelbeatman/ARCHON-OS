@@ -2066,7 +2066,9 @@
       ]
     },
     "router_imports_main": {
-      "value": 356
+      "value": 356,
+      "marker": "sha256:a6c4c1987e3000bd8f19b8d8e0095a844406c89957631dc11e8aa6f55081ad4d",
+      "marker_note": "A1/09-01: exakte, genehmigte Router-Importmenge in main.py (356 Zeilen). Austausch oder Zuwachs ist rot."
     },
     "type_ignores": {
       "api_provider.py": 6,

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import json
 import re
 import subprocess
@@ -375,6 +376,21 @@ def evaluate_router_imports(scan: dict[str, Any], budget: dict[str, Any]) -> lis
     lines = scan.get("router_import_lines_main")
     if lines is None:
         lines = [""] * int(scan.get("router_imports_main", 0))
+    # A1/09-01: der Haerte-Fix. Ohne Marker zaehlte das Gate nur die Zeilen und
+    # ein *Austausch* gegen einen anderen Router blieb gruen. Der Marker friert
+    # die exakte, genehmigte Importmenge ein (Hash ueber die sortierten Zeilen);
+    # jede neue/geaenderte Zeile ist sofort rot.
+    expected_marker = str(rule.get("marker") or "")
+    if expected_marker.startswith("sha256:"):
+        digest = hashlib.sha256(
+            "\n".join(sorted(line.strip() for line in lines)).encode("utf-8")
+        ).hexdigest()
+        if expected_marker != f"sha256:{digest}":
+            return [
+                "main.py router imports diverge from the frozen approved set "
+                f"({len(lines)} Zeilen statt Marker {expected_marker[:19]}…): "
+                "neue oder geaenderte Importzeilen brauchen einen Marker im Budget"
+            ]
     approved = set(rule.get("approved", []))
     if approved or rule.get("marker"):
         relevant = [line for line in lines if line.strip() not in approved]

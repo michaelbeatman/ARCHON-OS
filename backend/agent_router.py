@@ -675,6 +675,28 @@ class AgentRouter:
         max_identical_turns = int(policy.get("max_identical_turns", max_identical_turns))
         jaccard_thresh = float(policy.get("jaccard_similarity_threshold", 0.90))
 
+        # 2. Schrittgrenzen-Prüfung (max_steps_per_task) laeuft VOR dem
+        # Identitaets-Fenster: Boardroom-/Subagenten-Ketten bestehen aus
+        # `role="agent"`-Aussagen. Vorher zaehlten nur `assistant`/`tool`,
+        # deshalb ergaben >15 verschiedene Agent-Statements
+        # `trailing_agent_steps=0` und der Loop-Breaker loeste nie aus
+        # (C9: 13-02 Boardroom-Schrittgrenze).
+        max_steps = int(policy.get("max_steps_per_task", 15))
+        trailing_agent_steps = 0
+        for m in reversed(messages):
+            role = (m.get("role") or "").lower()
+            if role in ("assistant", "tool", "agent"):
+                trailing_agent_steps += 1
+            elif role == "user":
+                break
+        if trailing_agent_steps > max_steps:
+            logger.error(f"[CircuitBreaker] Maximale autonome Schrittanzahl ({max_steps}) überschritten ({trailing_agent_steps}).")
+            return {
+                "loop_detected": True,
+                "tripped": True,
+                "reason": f"Task-Limit erreicht: {trailing_agent_steps} autonome Folgeschritte überschreiten max_steps ({max_steps})."
+            }
+
         if len(messages) < max_identical_turns * 2:
             return {"loop_detected": False, "tripped": False}
 
@@ -718,25 +740,6 @@ class AgentRouter:
                                 "tripped": True,
                                 "reason": f"Zirkuläre Konversation erkannt (Ähnlichkeit > 90% über {max_identical_turns} Runden)."
                             }
-
-        # 2. Schrittgrenzen-Prüfung (max_steps_per_task):
-        # Nur bei autonomen Agenten-Ketten (viele aufeinanderfolgende Assistant-/Tool-Schritte ohne neue User-Nachricht)
-        # oder extrem langen Runs ausloesen — normale interaktive Nutzer-Chats duerfen > 15 Runden haben.
-        max_steps = int(policy.get("max_steps_per_task", 15))
-        trailing_agent_steps = 0
-        for m in reversed(messages):
-            role = (m.get("role") or "").lower()
-            if role in ("assistant", "tool"):
-                trailing_agent_steps += 1
-            elif role == "user":
-                break
-        if trailing_agent_steps > max_steps:
-            logger.error(f"[CircuitBreaker] Maximale autonome Schrittanzahl ({max_steps}) überschritten ({trailing_agent_steps}).")
-            return {
-                "loop_detected": True,
-                "tripped": True,
-                "reason": f"Task-Limit erreicht: {trailing_agent_steps} autonome Folgeschritte überschreiten max_steps ({max_steps})."
-            }
 
         return {"loop_detected": False, "tripped": False}
 
@@ -1182,9 +1185,16 @@ class AgentRouter:
         if _hop_tid:
             try:
                 from backend.trajectory_budget import reserve_tokens
+                # D13-01/C2: der Source-Key wird aus der eindeutigen
+                # BudgetBank-Reservierungs-ID abgeleitet und in
+                # `_settle_task_budget` reproduziert. So bucht der Abschluss
+                # exakt die eigene Reservierung ab, nie die eines Parallel-Calls.
+                _bank_rid = str(check.get("reservation_id") or "").strip()
                 token_res = await asyncio.to_thread(
                     reserve_tokens, _hop_tid, est_in + est_out,
                     reason=f"llm_call:{agent_id or 'default'}",
+                    source_key=(f"router:{_bank_rid}" if _bank_rid else ""),
+                    agent_id=agent_id or "default",
                 )
                 if not token_res.get("allowed", False):
                     await asyncio.to_thread(
@@ -1223,10 +1233,16 @@ class AgentRouter:
         if trajectory_id:
             try:
                 from backend.trajectory_budget import record_tokens
+                # D13-01/C2: denselben Source-Key wie in `_reserve_task_budget`
+                # verwenden — der Abschluss trifft damit exakt die eigene
+                # Reservierung (kein `ORDER BY created_at DESC LIMIT 1`-Zugriff
+                # auf eine fremde Parallel-Reservierung).
+                _bank_rid = str(reservation_id or "").strip()
                 booked = await asyncio.to_thread(
                     record_tokens, trajectory_id, int(tokens or 0),
                     reason="llm_call_settle",
                     set_total=True,
+                    source_key=(f"router:{_bank_rid}" if _bank_rid else ""),
                 )
                 if not booked.get("allowed", False):
                     raise BudgetExceededError(
@@ -1539,18 +1555,24 @@ class AgentRouter:
                         logger.warning(f"[AgentRouter] Provider '{breaker_key}' circuit-open — Fallback")
                         continue
                     active_trace_id = ""
+                    active_span_id = ""
                     try:
                         from backend.trace_context import (
                             child_span,
                             current_trace_id,
                             inject_headers,
                         )
-                        with child_span():
+                        with child_span() as (_hop_ctid, _hop_csid, _hop_parent):
                             # D16/H2: NEUE Span-ID im traceparent — kein
                             # Self-Parenting. active_trace_id bleibt dieselbe
                             # Trace-ID (child_span() aendert nur die Span-ID).
                             request_headers = inject_headers(request_headers)
                             active_trace_id = current_trace_id()
+                            # C1: die Kind-ID des tatsaechlich gesendeten
+                            # Dispatch-Spans festhalten. Der with-Block stellt
+                            # danach den Eltern-Span wieder her — ohne dieses
+                            # Festhalten signierte der Audit den Eltern-Span.
+                            active_span_id = str(_hop_csid or "")
                     except Exception as tr_exc:
                         logger.warning("[AgentRouter] Trace-Injektion am Provider-Hop fehlgeschlagen: %s", tr_exc)
                     _remaining = chain_deadline - time.monotonic()
@@ -1610,6 +1632,7 @@ class AgentRouter:
                         data_category=hop_gate["data_category"],
                         zero_egress_active=hop_gate["zero_egress_active"],
                         trace_id=active_trace_id,
+                        span_id=active_span_id,
                     )
                     if resp.status_code in (429, 500, 502, 503, 504, 404) and idx < len(candidate_models) - 1:
                         logger.warning(f"[AgentRouter] Model '{m_try}' returned {resp.status_code}, falling back to '{candidate_models[idx+1]}'...")
@@ -1884,15 +1907,26 @@ class AgentRouter:
                     # Kind-Kante wie der Nicht-Stream-Pfad. Ohne Injektion
                     # fehlt am Provider-Hop der W3C-traceparent (verification
                     # =missing) und der Chat-Span bleibt ohne Kind-Kante.
+                    _stream_span_id = ""
+                    _stream_trace_id = ""
                     try:
                         from backend.trace_context import (
                             child_span as _stream_child_span,
                         )
                         from backend.trace_context import (
+                            current_trace_id as _stream_current_trace_id,
+                        )
+                        from backend.trace_context import (
                             inject_headers as _stream_inject_headers,
                         )
-                        with _stream_child_span():
+                        with _stream_child_span() as (_sctid, _scsid, _scparent):
                             request_headers = _stream_inject_headers(request_headers)
+                            # C1: die gesendete Kind-Span-ID festhalten, damit
+                            # Audit-Eintrag und otel-Span denselben Dispatch
+                            # korrelieren (der with-Block restauriert danach
+                            # den Eltern-Span).
+                            _stream_span_id = str(_scsid or "")
+                            _stream_trace_id = _stream_current_trace_id()
                     except Exception as tr_exc:
                         logger.warning(
                             "[AgentRouter Stream] Trace-Injektion am Provider-Hop fehlgeschlagen: %s",
@@ -1910,6 +1944,8 @@ class AgentRouter:
                             http_status=response.status_code,
                             data_category=hop_gate["data_category"],
                             zero_egress_active=hop_gate["zero_egress_active"],
+                            trace_id=_stream_trace_id,
+                            span_id=_stream_span_id,
                         )
                         if response.status_code in (401, 403, 404):
                             # C: Auth-/Routing-Fehler zaehlen weder als Success

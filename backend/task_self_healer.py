@@ -128,6 +128,35 @@ def _escalate_self_heal_block_failure(task_id: str, exc: Exception) -> None:
         )
 
 
+# C11 (13-04): Self-Healing darf die Trajectory-Invariante nicht umgehen.
+# Der Repair-Dispatch muss auf der TASK-Trajectory buchen (nicht auf einem
+# frischen `unrooted:<agent>:<random>`-Root) und ein bereits blockierter Task
+# darf gar keinen weiteren LLM-Repair ausloesen.
+_HEALING_MAX_ATTEMPTS_CAP = 5
+
+
+def _task_trajectory_id(task_id: str) -> str:
+    """Stabile Trajectory-ID, die der Dispatch-Chokepoint fuer ``task_id`` nutzt."""
+    try:
+        from backend.trajectory_budget import normalize_trajectory_id
+        return normalize_trajectory_id(None, root_ticket_id=str(task_id or ""))
+    except Exception:
+        return ""
+
+
+def _task_trajectory_blocked(task_id: str) -> bool:
+    """True, wenn die Trajectory des Tasks bereits hart blockiert ist."""
+    tid = _task_trajectory_id(task_id)
+    if not tid:
+        return False
+    try:
+        from backend.trajectory_budget import get_trajectory
+        row = get_trajectory(tid)
+        return bool(row) and str(row.get("state") or "") == "blocked"
+    except Exception:
+        return False
+
+
 class TaskSelfHealer:
     def __init__(self, db_path: str = DB_PATH):
         self.db_path = db_path
@@ -222,6 +251,26 @@ class TaskSelfHealer:
             if not model:
                 model = "deepseek/deepseek-chat"
 
+        # C11 (13-04): Repair-Versuche sind budgetiert — harte Obergrenze
+        # UND fail-closed fuer bereits blockierte Trajectories. Sonst erzeugte
+        # jeder Versuch einen frischen ``unrooted``-Root mit vollen Caps.
+        max_attempts = max(1, min(int(max_attempts or 3), _HEALING_MAX_ATTEMPTS_CAP))
+        if _task_trajectory_blocked(task_id):
+            await asyncio.to_thread(
+                _log_healing_sync, self._get_conn, task_id, attempt,
+                error_output[:1000], "Trajectory bereits blockiert — kein Dispatch",
+                False, False,
+            )
+            return {
+                "status": "blocked",
+                "task_id": task_id,
+                "attempt": attempt,
+                "max_attempts": max_attempts,
+                "reason": "TRAJECTORY_BLOCKED",
+                "blocked_persisted": True,
+                "next_action": "Auf Blockiert gesetzt (HITL)",
+            }
+
         # 1. Rollback
         if auto_rollback:
             rollback_res = self.rollback_git_changes(affected_file)
@@ -257,8 +306,29 @@ Antworte strukturiert mit der korrigierten Fassung."""
                 prompt=healing_prompt,
                 role="Senior Auto-Repair Engineer",
                 system_prompt="Du bist ein hochpräziser Reparatur-Ingenieur. Behebe den Fehler vollständig.",
-                model=model
+                model=model,
+                # C11 (13-04): Buchung auf der TASK-Trajectory, kein neuer
+                # unrooted-Root pro Versuch.
+                task_id=task_id,
+                trajectory_reason="self_healing",
             )
+            if str(res.get("status") or "") == "blocked":
+                # Trajectory-Cap im Chokepoint: sofortiger Abbruch statt
+                # weiterer ungebuchter Repairs.
+                await asyncio.to_thread(
+                    _log_healing_sync, self._get_conn, task_id, attempt,
+                    error_output[:1000], "Trajectory-Cap im Chokepoint — Abbruch",
+                    True, False,
+                )
+                return {
+                    "status": "blocked",
+                    "task_id": task_id,
+                    "attempt": attempt,
+                    "max_attempts": max_attempts,
+                    "reason": str(res.get("error_code") or "TRAJECTORY_CAP_BLOCKED"),
+                    "blocked_persisted": True,
+                    "next_action": "Auf Blockiert gesetzt (HITL)",
+                }
             repaired_code = res.get("content", "")
             repaired_ok = (res.get("status") == "success") and bool(repaired_code and len(repaired_code.strip()) > 10)
         except Exception as err:

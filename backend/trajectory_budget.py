@@ -991,6 +991,46 @@ def _finalize_reservation_row(
             "tokens_used": new_used, "max_tokens": cap}
 
 
+def _select_pending_reservation(
+    conn: sqlite3.Connection,
+    tid: str,
+    *,
+    reservation_id: str = "",
+    source_key: str = "",
+) -> Optional[sqlite3.Row]:
+    """D13-01/C2: genau die zu DIESEM Aufruf gehoerende pending-Reservierung.
+
+    Prioritaet: explizite ``reservation_id`` > passender ``source_key`` >
+    Legacy-Fallback (juengste pending-Zeile). Der Legacy-Fallback bleibt nur
+    fuer Aufrufer ohne Identitaet erhalten; sobald eine Identitaet uebergeben
+    wird, faellt der Code nie auf eine fremde Reservierung zurueck.
+    """
+    rid = str(reservation_id or "").strip()
+    if rid:
+        return conn.execute(
+            "SELECT * FROM trajectory_token_reservations "
+            "WHERE reservation_id = ? AND status = 'pending'",
+            (rid,),
+        ).fetchone()
+    skey = str(source_key or "").strip()
+    if skey:
+        if not tid:
+            return None
+        return conn.execute(
+            "SELECT * FROM trajectory_token_reservations "
+            "WHERE trajectory_id = ? AND source_key = ? AND status = 'pending' "
+            "ORDER BY created_at ASC LIMIT 1",
+            (tid, skey),
+        ).fetchone()
+    if not tid:
+        return None
+    return conn.execute(
+        "SELECT * FROM trajectory_token_reservations "
+        "WHERE trajectory_id = ? AND status = 'pending' ORDER BY created_at DESC LIMIT 1",
+        (tid,),
+    ).fetchone()
+
+
 def record_tokens(
     trajectory_id: str,
     tokens: int,
@@ -998,12 +1038,19 @@ def record_tokens(
     db_path: Optional[str] = None,
     reason: str = "usage",
     set_total: bool = False,
+    reservation_id: str = "",
+    source_key: str = "",
 ) -> Dict[str, Any]:
     """Bucht Token-Verbrauch. Additiv oder als Abschluss-Total.
 
     `set_total=True` verhindert die Doppelbuchung: eine noch offene
     Reservierung derselben Trajectory wird zuerst gegen den echten Wert
     abgerechnet; der groessere Wert gewinnt, nie die Summe.
+
+    D13-01/C2: ``reservation_id``/``source_key`` identifizieren die
+    Abschlussbuchung exakt. Ohne diese Angaben blieb nur der
+    ``ORDER BY created_at DESC LIMIT 1``-Fallback — zwei parallele Calls
+    konnten so die Reservierung des jeweils anderen abrechnen.
     """
     tid = normalize_trajectory_id(trajectory_id)
     delta = max(0, int(tokens or 0))
@@ -1011,11 +1058,9 @@ def record_tokens(
     with _WRITE_LOCK, _connect(db_path) as conn:
         conn.execute("BEGIN IMMEDIATE")
         if set_total:
-            pending = conn.execute(
-                "SELECT * FROM trajectory_token_reservations "
-                "WHERE trajectory_id = ? AND status = 'pending' ORDER BY created_at DESC LIMIT 1",
-                (tid,),
-            ).fetchone()
+            pending = _select_pending_reservation(
+                conn, tid, reservation_id=reservation_id, source_key=source_key
+            )
             if pending:
                 reconciled = _finalize_reservation_row(
                     conn, pending, delta, "settled", f"{reason}:set_total"
@@ -1086,7 +1131,12 @@ def reserve_tokens(
     if not skip_expiry:
         expire_stale_reservations(db_path=db_path)
     rid = str(reservation_id or f"trajres-{uuid.uuid4().hex[:12]}")
-    key = str(source_key or "").strip() or token_reservation_source_key(agent_id, delta)
+    # D13-01/C2: bei parallelen Calls ohne source_key kollidierte der
+    # gemeinsame Schluessel `":<est>"`. Zwei Reservierungen teilten sich dann
+    # einen Key und `record_tokens(set_total=True)` buchte per
+    # `ORDER BY created_at DESC LIMIT 1` die fremde Zeile ab. Die
+    # Reservierungs-ID macht den Default-Key pro Aufruf eindeutig.
+    key = str(source_key or "").strip() or f"{token_reservation_source_key(agent_id, delta)}#{rid}"
     with _WRITE_LOCK, _connect(db_path) as conn:
         conn.execute("BEGIN IMMEDIATE")
         existing = conn.execute(

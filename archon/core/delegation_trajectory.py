@@ -179,8 +179,29 @@ def _block_receipt(tid: str, ziel: str, chain: list, reason: str, detail: str) -
                 "status": "blocked", "block_kind": reason.lower(),
                 "failure_reason": reason, "mc_status": "blocked",
             })
-    except Exception:
-        pass
+    except Exception as mc_exc:
+        # C10 (13-03): ein Kanban-Update-Fehler darf nicht im stillen pass
+        # versanden — sonst behauptet die Quittung `blocked`, waehrend der
+        # Kanban-SSOT `in_progress`/`done` bleibt. Ledger hart blockieren +
+        # Audit-Eintrag schreiben.
+        _core().logger.error(
+            "[Delegation] D13-Block: mc_update_task_sqlite fehlgeschlagen (%s) — "
+            "Ledger-Fallback aktiv.", mc_exc,
+        )
+        try:
+            from backend.trajectory_budget import close_trajectory
+            close_trajectory(tid, "blocked")
+        except Exception as block_exc:
+            _core().logger.error(
+                "[Delegation] D13-Block: Ledger-Fallback (blocked) fehlgeschlagen: %s", block_exc,
+            )
+        try:
+            from backend.trajectory_budget import _audit as _tb_audit
+            _tb_audit(tid, f"{reason}: {detail} (mc_update_task_sqlite failed: {mc_exc})")
+        except Exception as audit_exc:
+            _core().logger.error(
+                "[Delegation] D13-Block: Audit-Fallback fehlgeschlagen: %s", audit_exc,
+            )
     return DelegationReceipt(text, status="blocked", reason=reason,
                              block_kind=reason.lower(), failure_reason=reason,
                              trajectory_id=tid)

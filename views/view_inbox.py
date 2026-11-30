@@ -33,14 +33,13 @@ views/view_inbox.py - Operatives Modul "Eingang (Triage & Streams)" für Archon 
      `render_inbox_streamlit()` (st.dialog/st.session_state für Streamlit-Umgebungen).
 """
 
+import datetime
 import html
+import json
 import os
 import sys
-import json
-import datetime
 from pathlib import Path
-from typing import Dict, Any, List, Optional
-
+from typing import Any, Dict, List
 
 # =============================================================================
 # DEFENSIVE PFADAUFLÖSUNG & DIRECTORY-INITIALISIERUNG
@@ -117,6 +116,17 @@ def get_telegram_inbox_dir() -> Path:
 # =============================================================================
 # DATENABRUF & PARSING FÜR DIE 3 SPALTEN
 # =============================================================================
+
+def _empty_inbox_events() -> List[Dict[str, Any]]:
+    """Ehrlicher Leerzustand der Inbox (FINAL-HIGH-01-01).
+
+    Frueher erzeugte diese Stelle zwei synthetische Kernel-/IMAP-Events mit
+    echt wirkendem Zeitstempel und erfundenen Verbindungsbehauptungen
+    (Port 8501 betriebsbereit, IMAP/SMTP bereit). Das war Schein-Evidenz und
+    wurde entfernt; die UI zeigt jetzt einen leeren, ehrlichen Zustand.
+    """
+    return []
+
 
 def load_internal_events() -> List[Dict[str, Any]]:
     """
@@ -240,36 +250,7 @@ def load_internal_events() -> List[Dict[str, Any]]:
                 print(f"[Inbox] Paperclip-Tasks-Abfrage fehlgeschlagen: {exc}", file=sys.stderr)
 
     if not events:
-        events = [
-            {
-                "id": "sys_status_01",
-                "badge": "SYSTEM",
-                "badge_color": "#3B82F6",
-                "badge_bg": "#DBEAFE",
-                "title": "Archon OS Kernel: Online",
-                "preview": "Port 8501 betriebsbereit. Tickless Kernel Sleep aktiv.",
-                "content": "Archon OS Kernel läuft stabil auf Port 8501.\nAsyncio Event Loop initialisiert.\nKeine kritischen Systemereignisse anhängig.",
-                "sender": "System / Kernel Daemon",
-                "timestamp": now.strftime("%Y-%m-%d %H:%M"),
-                "mtime": now.timestamp(),
-                "source": "internal",
-                "path": "system://kernel/status"
-            },
-            {
-                "id": "sys_status_02",
-                "badge": "SYSTEM",
-                "badge_color": "#10B981",
-                "badge_bg": "#D1FAE5",
-                "title": "E-Mail IMAP/SMTP Dienst: Bereit",
-                "preview": "Verbunden mit archon.os.system@gmail.com (180s Sync-Taktung).",
-                "content": "IMAP: imap.gmail.com:993 (SSL)\nSMTP: smtp.gmail.com:587 (STARTTLS)\nEmpfänger: michaelbeatman82+archon@gmail.com\nAuto-Send für Berichte und Gates ist aktiv.",
-                "sender": "E-Mail / IMAP Daemon",
-                "timestamp": now.strftime("%Y-%m-%d %H:%M"),
-                "mtime": now.timestamp() - 60,
-                "source": "internal",
-                "path": "system://email/status"
-            }
-        ]
+        events = _empty_inbox_events()
 
     events.sort(key=lambda x: x.get("mtime", 0), reverse=True)
     return events

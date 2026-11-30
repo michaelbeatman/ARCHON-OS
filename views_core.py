@@ -9,7 +9,6 @@ Stellt Backend-Endpunkte und Datenstrukturen für:
 
 import asyncio
 import datetime
-import glob
 import html
 import json
 import logging
@@ -21,17 +20,15 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
-from backend.platform_paths import OBSIDIAN_VAULT, OBSIDIAN_VAULT_ALT
-
 logger = logging.getLogger("archon.views_core")
 
-from pydantic import BaseModel
+from pydantic import BaseModel  # noqa: E402
 
-from archon.routers._rbac import require_admin_or_503
+from archon.routers._rbac import require_admin_or_503  # noqa: E402
 
 try:
     from utils.path_jail import PathJailError, safe_filename, safe_path_within
@@ -42,7 +39,7 @@ except ImportError:  # pragma: no cover - direkter Aufruf ausserhalb des Repo-Ro
 router = APIRouter(prefix="/api/views", tags=["views_core"])
 
 # Pfad-SSOT: archon.core.runtime ist die einzige Wahrheit für Host/Docker-Pfade.
-from archon.core import runtime as _runtime
+from archon.core import runtime as _runtime  # noqa: E402
 
 WORKSPACE_DIR = _runtime.WORKSPACE_DIR
 MEMORY_DIR = _runtime.MEMORY_DIR
@@ -135,26 +132,11 @@ async def get_inbox_items():
             "telegram": tg,
             "messenger": tg
         }
-    except Exception as e:
-        # Defensiver Fallback falls Import scheitert
-        email_dir = get_inbox_email_dir()
-        telegram_dir = get_inbox_telegram_dir()
+    except Exception:
+        # Defensiver Fallback falls Import scheitert: ehrlicher Leerzustand
+        # (FINAL-HIGH-01-01: keine erfundenen System-Events mehr).
         return {
-            "internal": [
-                {
-                    "id": "sys_fallback",
-                    "badge": "SYSTEM",
-                    "badge_color": "#3B82F6",
-                    "badge_bg": "#DBEAFE",
-                    "title": "System Status: Online",
-                    "preview": "Archon OS Inbox Kernel initialisiert.",
-                    "content": "Archon OS Inbox Kernel aktiv.",
-                    "sender": "System Daemon",
-                    "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
-                    "mtime": datetime.datetime.now().timestamp(),
-                    "source": "internal"
-                }
-            ],
+            "internal": [],
             "emails": [],
             "telegram": []
         }
@@ -1051,9 +1033,6 @@ async def run_showroom_code(request: Request, payload: CodeRunPayload):
     Gibt stdout, stderr, Exit-Code und Laufzeit zurueck.
     """
     require_admin_or_503(request)  # RBAC: Admin-Sache
-    import subprocess
-    import sys
-    import tempfile
     import time
 
     code_to_run = payload.code or ""

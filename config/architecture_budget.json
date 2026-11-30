@@ -725,7 +725,7 @@
       "backend/approval_engine.py": 64,
       "backend/approval_policy_engine.py": 2265,
       "backend/async_write_batcher.py": 431,
-      "backend/audit_log.py": 2515,
+      "backend/audit_log.py": 2528,
       "backend/auth_service.py": 916,
       "backend/auto_review.py": 318,
       "backend/autonomous_standup.py": 149,
@@ -2174,7 +2174,7 @@
     }
   },
   "baseline_date": "2026-11-30",
-  "head": "d23c1e3cd92d2fd0c49f35aa3233bc36f825bca1",
+  "head": "dfd931658026de160437cf6bc3dd28c0590ce1fa",
   "limits": {
     "max_loc_per_module": 400,
     "max_methods_per_class": 30,

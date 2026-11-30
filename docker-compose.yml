@@ -682,7 +682,13 @@ services:
       - ./config/litestream.yml:/etc/litestream.yml:ro
       - ${ARCHON_HERMES_DIR:-./.hermes}:/opt/data
       # P0-11: nur der Datenordner statt ./:/app (keine .env im Container).
-      - ./data:/app/data
+      # WELLE-06 (2026-12-01): Quellpfad = DASSELBE Volume wie ARCHON-OS.
+      # Vorher ./data:/app/data (Host-Bind). Nach dem SQLite-I/O-Fix
+      # (2026-11-30, Zeile ~213) schreibt der Dienst in das Volume
+      # archon_data; der Bind zeigte seither auf eine veraltete Kopie
+      # (ops.db-Digest abweichend, agentic_memory.db 22 Tabellen Diff) —
+      # eine Replikation von dort haette Müll gesichert.
+      - archon_data:/app/data
       # Audit D10: Replikat liegt bewusst NICHT mehr unter ./data — ein
       # Volume-Verlust der Primaer-DB darf das Replikat nicht mitnehmen.
       # Produktion: ARCHON_LITESTREAM_REPLICA_DIR auf ein gemountetes

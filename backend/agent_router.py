@@ -37,7 +37,7 @@ def _provider_payload_has_content(body_text: Any) -> bool:
     choices = data.get("choices")
     if isinstance(choices, list) and choices:
         first = choices[0] if isinstance(choices[0], dict) else {}
-        msg = first.get("message") if isinstance(first.get("message"), dict) else {}
+        msg = m if isinstance(m := first.get("message"), dict) else {}
         if msg.get("content") or first.get("text") or first.get("content"):
             return True
     blocks = data.get("content")

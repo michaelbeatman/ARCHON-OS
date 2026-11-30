@@ -409,7 +409,7 @@ jobs:
           # D10-M2: Echtes Litestream-Replikat + Restore via gepinntem Image erzeugen.
           # N03-F01: die PRODUKTIONS-Config ist SSOT — keine separate Fixture,
           # damit ein mutierter Replication-Pfad den Gate wirklich rot werden laesst.
-          LITESTREAM_IMG="litestream/litestream:0.5.1@sha256:b6b174e740f00e624fe15053f65348ab7e42daa3cc3ce1fa4cf6b89db5e3788d"
+          LITESTREAM_IMG="litestream/litestream:0.5.13@sha256:63134c853e43c12bf5b08aa93f0fae4dd63c7034b0972d626817ad562e6a8609"
           mkdir -p "$PWD/dr_replicas/tenants/ci_verify"
           docker rm -f ci_litestream_replicate >/dev/null 2>&1 || true
           docker run -d --name ci_litestream_replicate -u "$(id -u):$(id -g)" \
@@ -442,7 +442,7 @@ jobs:
             -v "$PWD/dr_replicas:/opt/litestream_replicas:ro" \
             -v /tmp:/tmp \
             -v "$5:/etc/litestream.yml:ro" \
-            litestream/litestream:0.5.1@sha256:b6b174e740f00e624fe15053f65348ab7e42daa3cc3ce1fa4cf6b89db5e3788d \
+            litestream/litestream:0.5.13@sha256:63134c853e43c12bf5b08aa93f0fae4dd63c7034b0972d626817ad562e6a8609 \
             restore -o "$3" -config /etc/litestream.yml "$6"
           SH
           chmod +x /tmp/ci_litestream.sh

@@ -2935,7 +2935,7 @@ Sollte eine Datenbank korrumpieren oder gelöscht werden, Beispiel für `ops.db`
 docker run --rm \
   -v ./data:/app/data \
   -v ./data/litestream_replicas:/opt/litestream_replicas \
-  litestream/litestream:0.5.1 restore \
+  litestream/litestream:0.5.13 restore \
   -replica /opt/litestream_replicas/ops.db \
   /app/data/ops.db
 ```

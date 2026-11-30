@@ -28,7 +28,7 @@ Während traditionelle Dump-Backups (`backup_to_nas.py`) einmal täglich laufen 
 
 ## 2. Architektur & Konfiguration (Litestream v0.5.1)
 
-Die Konfiguration liegt unter [`config/litestream.yml`](../../config/litestream.yml); der Replikations-Container nutzt `litestream/litestream:0.5.1` (siehe `docker-compose.yml`). Die folgende Beispielkonfiguration entspricht der realen Datei:
+Die Konfiguration liegt unter [`config/litestream.yml`](../../config/litestream.yml); der Replikations-Container nutzt `litestream/litestream:0.5.13` (siehe `docker-compose.yml`). Die folgende Beispielkonfiguration entspricht der realen Datei:
 
 ```yaml
 # Litestream Continuous SQLite Replication Configuration for Archon OS
@@ -149,7 +149,7 @@ Sollte eine Datenbank korrumpieren oder gelöscht werden, Beispiel für die kons
 docker run --rm \
   -v ./data:/app/data \
   -v ./data/litestream_replicas:/opt/litestream_replicas \
-  litestream/litestream:0.5.1 restore \
+  litestream/litestream:0.5.13 restore \
   -replica /opt/litestream_replicas/ops.db \
   /app/data/ops.db
 ```

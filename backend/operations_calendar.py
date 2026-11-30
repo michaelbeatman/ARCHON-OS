@@ -75,6 +75,10 @@ class OperationsCalendarManager(
     """Aggregiert Fristen, Zahlungsziele, Cronjobs und eigene Termine in einer Timeline."""
 
     _maint_started: bool = False
+    # C6 (07-04): stoppbarer Wartungs-Thread statt eines unsterblichen
+    # ``while True``-Threads ohne Stop-Event.
+    _maint_stop: threading.Event = threading.Event()
+    _maint_thread: Optional[threading.Thread] = None
 
 
 operations_calendar = OperationsCalendarManager()

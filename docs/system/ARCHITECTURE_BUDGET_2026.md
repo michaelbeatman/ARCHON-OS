@@ -279,3 +279,39 @@ LOC hinzugefuegt hat.
 |---|---|---:|---:|---|
 | `11-07` | `archon/routers/mesh.py` | 595 | 616 | Handoff-Urheberschaft an den verifizierten Session-Actor gebunden |
 | `14-01` | `backend/consensus_gate.py` | 874 | 899 | strukturiertes Policy-Veto zaehlt nie als Zustimmung |
+
+### 10.1 Vollstaendiger LOC-Nachzug der MED-Welle (27 Module)
+
+Alle 27 Module, deren LOC durch die MED-Fixes gewachsen sind, mit dem neuen
+Ratchetwert (= gemessener Ist-Stand; Aufruf: `check_arch_boundaries.py`):
+
+| Modul | neuer Ratchet |
+|---|---:|
+| `archon/core/delegation_trajectory.py` | 337 |
+| `archon/routers/boardroom.py` | 1362 |
+| `archon/routers/brain.py` | 707 |
+| `archon/routers/mesh.py` | 621 |
+| `archon/routers/research.py` | 164 |
+| `archon/routers/routergate.py` | 195 |
+| `archon/routers/v2_capabilities.py` | 1419 |
+| `backend/agent_router.py` | 2282 |
+| `backend/approval_policy_engine.py` | 2265 |
+| `backend/auto_review.py` | 318 |
+| `backend/bandit_model_router.py` | 167 |
+| `backend/calendar_maintenance.py` | 100 |
+| `backend/eval_gates.py` | 796 |
+| `backend/handoff_desk.py` | 819 |
+| `backend/human_feedback_engine.py` | 250 |
+| `backend/llm_egress_guard.py` | 1079 |
+| `backend/mcts_engine.py` | 173 |
+| `backend/needs_me_panel.py` | 1022 |
+| `backend/operations_calendar.py` | 84 |
+| `backend/task_self_healer.py` | 420 |
+| `backend/trajectory_budget.py` | 1443 |
+| `backend/workflow_nodes/quality.py` | 142 |
+| `backend/workflow_nodes/schema_contract.py` | 173 |
+| `core_dispatcher.py` | 4164 |
+| `core_skills_engine.py` | 609 |
+| `main.py` | 2249 |
+| `research_engine.py` | 882 |
+| `backend/calendar_maintenance.py:CalendarMaintenanceMixin` | 3 Methoden (stoppbarer Thread + Stop-API) |

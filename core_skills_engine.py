@@ -378,6 +378,9 @@ class GitTestingSkill:
     # die Commit-Pfade unerreichbar gemacht. Der Timeout ist jetzt
     # konfigurierbar und liegt deutlich ueber der gemessenen Laufzeit.
     DEFAULT_PYTEST_TIMEOUT = int(os.getenv("SKILL_PYTEST_TIMEOUT", "600"))
+    # C4 (07-02): git add/commit liefen ohne ``timeout=`` — ein haengender Hook
+    # bzw. ein stale ``.git/index.lock`` blockierte den Request-Thread unbegrenzt.
+    DEFAULT_GIT_TIMEOUT = int(os.getenv("SKILL_GIT_TIMEOUT", "30"))
 
     def run_pytest(self, test_path: str = "tests/") -> Dict:
         """Runs unit test suites using pytest."""
@@ -422,20 +425,27 @@ class GitTestingSkill:
             }
 
         try:
+            git_timeout = self.DEFAULT_GIT_TIMEOUT
             if paths:
                 safe_paths = [str(p) for p in paths if str(p).strip()]
                 if not safe_paths:
                     return {"status": "error", "message": "Keine gueltigen Pfade zum Stagen."}
-                subprocess.run(["git", "add", "--", *safe_paths], check=True)
+                subprocess.run(["git", "add", "--", *safe_paths], check=True,
+                               timeout=git_timeout)
                 commit_cmd = ["git", "commit", "-m", message, "--", *safe_paths]
             else:
                 # Nur versionierte Dateien — keine untracked Secrets/Backups.
-                subprocess.run(["git", "add", "-u"], check=True)
+                subprocess.run(["git", "add", "-u"], check=True, timeout=git_timeout)
                 commit_cmd = ["git", "commit", "-m", message]
-            res = subprocess.run(commit_cmd, capture_output=True, text=True)
+            res = subprocess.run(commit_cmd, capture_output=True, text=True,
+                                 timeout=git_timeout)
             if res.returncode == 0:
                 return {"status": "success", "message": res.stdout.strip()}
             return {"status": "error", "message": res.stderr.strip()}
+        except subprocess.TimeoutExpired:
+            # C4 (07-02): index.lock/Hook-Hang strukturiert melden statt den
+            # Request-Thread unbegrenzt zu blockieren.
+            return {"status": "error", "message": "git_timeout"}
         except Exception as e:
             return {"status": "error", "message": str(e)}
 
@@ -443,7 +453,7 @@ class GitTestingSkill:
 # =====================================================================
 # MODULE 5: MCP (MODEL CONTEXT PROTOCOL) ADAPTER
 # =====================================================================
-import asyncio
+import asyncio  # noqa: E402  (C4-Bereich: Modul 5 bewusst nach den Skill-Klassen)
 
 
 class MCPAdapterSkill:
@@ -485,7 +495,7 @@ class MCPAdapterSkill:
             return {"status": "error", "error": "Invalid MCP tool name format. Expected mcp__{server}__{tool}"}
             
         server_name = parts[1]
-        action_name = parts[2]
+        action_name = parts[2]  # noqa: F841  (haelt die Laengenpruefung von parts aufrecht)
         
         lock = self._get_lock(server_name)
         async with lock:

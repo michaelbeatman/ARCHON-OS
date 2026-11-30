@@ -927,10 +927,23 @@ async def _dispatch_to_container_endpoint(
         # D16/H3: Trace-Kontext ueber die Grenze Dispatcher -> Provider/n8n.
         # Alle drei Wrapper (Hermes :9119, Odysseus :7000, OpenClaw) rufen
         # diese Funktion; ein Child-Span hier deckt alle drei Hops ab.
+        _container_span_id = ""
+        _container_trace_id = ""
         try:
-            from backend.trace_context import child_span, inject_headers
-            with child_span():
+            from backend.trace_context import (
+                child_span,
+                inject_headers,
+            )
+            from backend.trace_context import (
+                current_trace_id as _container_current_trace_id,
+            )
+            with child_span() as (_cc_tid, _cc_sid, _cc_parent):
                 headers = inject_headers(headers)
+                # C1: die gesendete Kind-Span-ID festhalten, damit der
+                # Audit-Eintrag denselben Dispatch-Span korreliert wie der
+                # otel/hop-Span (der with-Block restauriert danach den Parent).
+                _container_span_id = str(_cc_sid or "")
+                _container_trace_id = _container_current_trace_id()
         except Exception as tr_exc:
             logger.warning("[Dispatcher] Trace-Injektion am Container-Hop (%s) fehlgeschlagen: %s", provider, tr_exc)
         async with httpx.AsyncClient(timeout=timeout) as client:
@@ -944,6 +957,8 @@ async def _dispatch_to_container_endpoint(
                 data_category=gate["data_category"],
                 zero_egress_active=gate["zero_egress_active"],
                 task_id=task_id,
+                trace_id=_container_trace_id,
+                span_id=_container_span_id,
                 extra={
                     "effective_prompt_info": _PROMPT_VERSION_CTX.get(),
                     "secret_mask_applied": secret_mask_applied,
@@ -2052,6 +2067,66 @@ def _record_provider_hop(breaker: Any, provider_id: str, status_code: Any, body_
     return outcome, reason
 
 
+def _chat_history_with_marker(history: Any, limit: int, *, artifact: str) -> list:
+    """C12 (11-03): History-Kuerzung traegt IMMER einen sichtbaren dropped-Marker.
+
+    Kanonischer Pfad ist ``archon.routers.chat.history_with_dropped_marker``
+    (dynamischer Import wegen des harten ``core_dispatcher`` -> ``archon.routers``
+    Import-Contracts). Faellt Import/Funktion aus (z. B. ImportError), wird
+    derselbe ``[CHAT-HISTORY GEKÜRZT: …]``-Marker inline erzeugt — sonst landen
+    aeltere Turns unmarkiert im Prompt und die Kuerzung bleibt unsichtbar.
+    """
+    cap = max(1, int(limit))
+    try:
+        # M9/D09: kein statischer Import aus dem Root-Core in die HTTP-Schicht.
+        helper = importlib.import_module("archon.routers.chat").history_with_dropped_marker
+        return helper(history, cap, artifact=artifact)
+    except Exception as hist_exc:
+        logger.warning(
+            "[Dispatcher] History-Dropped-Marker nicht verfuegbar (%s) — inline-Marker wird gesetzt",
+            hist_exc,
+        )
+        regular = [m for m in (history or []) if isinstance(m, dict)]
+        dropped = max(0, len(regular) - cap)
+        kept = [
+            {
+                "role": str(m.get("role") or ""),
+                "content": _mark_truncated(m.get("content", ""), 8000, artifact=artifact),
+            }
+            for m in regular[-cap:]
+        ]
+        if dropped:
+            kept.insert(0, {
+                "role": "system",
+                "content": (
+                    f"[CHAT-HISTORY GEKÜRZT: {dropped} ältere Turns entfernt — "
+                    f"Vollversion im Session-Store ({artifact})]"
+                ),
+            })
+        return kept
+
+
+def _build_chat_history_turns(history: Any, limit: int, *, artifact: str) -> List[Dict[str, str]]:
+    """C12 (11-03): gekuerzte History → Chat-Turns MIT sichtbarem dropped-Marker.
+
+    Kanonische Summary-Marker (``COMPACTION_MARKER``, ``HIERARCHICAL_MEMORY_STATE``,
+    ``[KONTEXT GEKÜRZT``, ``mark_truncated``) duerfen nicht verworfen werden —
+    sonst ist die Kompression im Produktivpfad wirkungslos. Fremde System-Turns
+    bleiben deny (Prompt-Injection).
+    """
+    turns: List[Dict[str, str]] = []
+    for h in _chat_history_with_marker(history, limit, artifact=artifact):
+        if not isinstance(h, dict):
+            continue
+        r = str(h.get("role", "")).strip().lower()
+        c = str(h.get("content", "") or "").strip()
+        if r == "system" and (_is_compaction_summary_turn(h) or "GEKÜRZT" in c):
+            turns.append({"role": "system", "content": c})
+        elif r in ("user", "assistant") and c:
+            turns.append({"role": r, "content": c})
+    return turns
+
+
 def _is_compaction_summary_turn(msg: Any) -> bool:
     """N11-F04: kanonische Kompressions-Summaries im Dispatcher behalten.
 
@@ -2152,38 +2227,12 @@ async def _dispatch_to_omniroute_or_container_impl(
 
     chat_history_turns: List[Dict[str, str]] = []
     if history:
-        # F030/W3-A: stumme Kuerzung auf die letzten 8 Turns durch den
-        # kanonischen Helper ersetzen — der dropped-Marker bleibt sichtbar (kein
-        # erfundenes Ergebnis, Verweis auf den Session-Store).
-        try:
-            # M9/D09: kein statischer Import aus dem Root-Core in die HTTP-
-            # Schicht (harter `lint-imports`-Contract `core_dispatcher` ->
-            # `archon.routers`). Der Helper bleibt ein Adapter an die UI-
-            # Schicht; der dynamische Import verhindert den Rückimport im
-            # Modul-Graph, ohne das Verhalten zu veraendern.
-            history_with_dropped_marker = importlib.import_module(
-                "archon.routers.chat"
-            ).history_with_dropped_marker
-            kept_history = history_with_dropped_marker(
-                history, 8, artifact=f"dispatch.history/{task_id or agent_id}"
-            )
-        except Exception as hist_exc:
-            logger.debug("[Dispatcher] History-Dropped-Marker nicht verfuegbar: %s", hist_exc)
-            kept_history = list(history)[-8:]
-        for h in kept_history:
-            if isinstance(h, dict):
-                r = str(h.get("role", "")).strip().lower()
-                c = str(h.get("content", "") or "").strip()
-                # N11-F04: kanonische Summary-Marker (COMPACTION_MARKER,
-                # HIERARCHICAL_MEMORY_STATE, "[KONTEXT GEKÜRZT", mark_truncated)
-                # dürfen NICHT verworfen werden — sonst ist die Kompression im
-                # Produktivpfad wirkungslos. Fremde System-Turns bleiben deny.
-                if r == "system" and (
-                    _is_compaction_summary_turn(h) or "GEKÜRZT" in c
-                ):
-                    chat_history_turns.append({"role": "system", "content": c})
-                elif r in ("user", "assistant") and c:
-                    chat_history_turns.append({"role": r, "content": c})
+        # F030/W3-A + C12 (11-03): der dropped-Marker bleibt auch dann
+        # sichtbar, wenn der kanonische Helper ausfaellt (siehe
+        # `_chat_history_with_marker` / `_build_chat_history_turns`).
+        chat_history_turns = _build_chat_history_turns(
+            history, 8, artifact=f"dispatch.history/{task_id or agent_id}"
+        )
 
     messages = [{"role": "system", "content": full_system_prompt}] + chat_history_turns + [
         {"role": "user", "content": prompt}
@@ -3143,6 +3192,32 @@ def _boardroom_guardrail_result(res: dict) -> Dict[str, Any]:
     return out
 
 
+async def _gather_with_cancellation(tasks, token=None):
+    """Fan-out mit garantiertem Abbruch ALLER Geschwister (C3 / 07-01).
+
+    ``asyncio.gather`` propagiert beim ersten Fehler bzw. ``CancelledError``
+    die Ausnahme, laesst die uebrigen Tasks aber weiterlaufen (verwaiste
+    Provider-Calls). Hier werden die Tasks zusaetzlich am Cancel-Token
+    registriert; im Fehlerfall werden alle offenen Tasks abgebrochen und
+    abgewartet, erst danach wird die Ausnahme neu geworfen.
+    """
+    task_list = list(tasks)
+    if token is not None:
+        for task in task_list:
+            try:
+                token.register_task(task)
+            except Exception:
+                pass
+    try:
+        return await asyncio.gather(*task_list)
+    except BaseException:
+        for task in task_list:
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(*task_list, return_exceptions=True)
+        raise
+
+
 def _boardroom_cancel_token(task_id: Optional[str] = None, fallback: Optional[str] = None):
     """B3: Boardroom-Token IMMER als Kind des globalen 'boardroom'-Scopes.
 
@@ -3706,7 +3781,13 @@ async def _stream_boardroom_debate_inner(
         "### 3. Final Actionable Decision (Finale Entscheidung & konkreter Aktionsplan)"
     )
     if critique_text:
-        synthesis_directive += f"\n\nADVERSARIAL CRITIQUE (zwingend zu beruecksichtigen):\n{critique_text[:2000]}"
+        # C14 (11-05): die adversarische Kritik nie still auf 2000 Zeichen
+        # kuerzen. `_mark_truncated` benennt die verworfenen Zeichen und den
+        # Volltextort — der Marker steht sonst nirgends im Prompt.
+        synthesis_directive += (
+            "\n\nADVERSARIAL CRITIQUE (zwingend zu beruecksichtigen):\n"
+            + _mark_truncated(critique_text, 2000, artifact="boardroom critique")
+        )
     synthesis_text = ""
     if use_moa:
         # Default Referenz-Modelle falls keine übergeben wurden
@@ -3757,7 +3838,11 @@ async def _stream_boardroom_debate_inner(
                 return {"model": m_id, "provider": m_prov, "name": m_name, "content": f"Fehler bei {m_name}: {e}", "status": "error"}
 
         moa_tasks = [asyncio.create_task(_run_moa_ref(m)) for m in ref_models]
-        moa_results = await asyncio.gather(*moa_tasks)
+        # C3 (07-01): Fan-out mit garantiertem Abbruch ALLER Geschwister. Ein
+        # nacktes ``asyncio.gather`` propagiert beim ersten Fehler/CancelledError
+        # die Ausnahme, laesst die uebrigen MoA-Calls aber als verwaiste
+        # Provider-Calls weiterlaufen.
+        moa_results = await _gather_with_cancellation(moa_tasks, token)
 
         running_transcript += "\n--- MIXTURE OF AGENTS (MoA) LAYER-1 REFERENZEN ---\n"
         for r in moa_results:

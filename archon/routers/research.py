@@ -1,14 +1,15 @@
 """Router fuer Research Lab (Deep Research, Quellen, Dossiers)."""
 from __future__ import annotations
-from fastapi import Depends as _ArchonDepends
-from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 
 import logging
 import os
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 from fastapi import APIRouter, Body, HTTPException
+from fastapi import Depends as _ArchonDepends
 from pydantic import BaseModel, ConfigDict, Field
+
+from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 
 logger = logging.getLogger("archon.routers.research")
 
@@ -124,8 +125,16 @@ def api_get_research_history():
 
     settings = app_main._load_json(app_main.SETTINGS_FILE, {})
     workspace_dir = settings.get("workspace_dir", "/app/agent_workspace")
-    items = research_engine.list_research_history(workspace_dir)
-    return {"status": "success", "dossiers": items}
+    # C7 (07-05): beschaedigte Dossiers sichtbar machen — statt sie still zu
+    # verschlucken, meldet der Endpoint sie als ``skipped`` und degradiert den
+    # Status, damit eine unvollstaendige Liste nie als ``success`` durchgeht.
+    report = research_engine.list_research_history_report(workspace_dir)
+    skipped = report["skipped"]
+    return {
+        "status": "degraded" if skipped else "success",
+        "dossiers": report["dossiers"],
+        "skipped": skipped,
+    }
 
 
 @router.get("/dossier/{filename}")

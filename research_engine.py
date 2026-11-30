@@ -833,12 +833,19 @@ def build_and_save_dossier(
         "dossier_markdown": dossier_content,
         "sources": cleaned_sources
     }
-def list_research_history(workspace_dir: str = "/app/agent_workspace") -> List[Dict[str, Any]]:
-    """Gibt eine Liste aller im Workspace archivierten Research Dossiers zurück."""
+def list_research_history_report(workspace_dir: str = "/app/agent_workspace") -> Dict[str, Any]:
+    """C7 (07-05): Dossiers PLUS uebersprungene/beschaedigte Dateien.
+
+    Frueher verschluckte ``list_research_history`` jeden Lesefehler mit
+    ``except Exception: continue`` — der Aufrufer sah eine unvollstaendige
+    Liste als ``status=success``. Jetzt werden Fehler gesammelt und mit Grund
+    zurueckgegeben, damit der Router ``status=degraded`` melden kann.
+    """
     research_dir = os.path.join(workspace_dir, "research")
     if not os.path.exists(research_dir):
-        return []
-    history = []
+        return {"dossiers": [], "skipped": []}
+    dossiers: List[Dict[str, Any]] = []
+    skipped: List[Dict[str, str]] = []
     for fname in sorted(os.listdir(research_dir), reverse=True):
         if not fname.endswith(".md"):
             continue
@@ -850,12 +857,26 @@ def list_research_history(workspace_dir: str = "/app/agent_workspace") -> List[D
                 first_line = f.readline().strip()
                 if first_line.startswith("# Research Dossier:"):
                     title = first_line.replace("# Research Dossier:", "").strip()
-            history.append({
+            dossiers.append({
                 "filename": fname,
                 "title": title,
                 "size_bytes": stat.st_size,
                 "modified": datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M")
             })
-        except Exception:
-            continue
-    return history
+        except Exception as exc:
+            reason = f"{type(exc).__name__}: {exc}"
+            skipped.append({"file": fname, "reason": reason})
+            _archon_exc_logger.warning(
+                "[Research] Dossier '%s' nicht lesbar — uebersprungen: %s", fname, reason
+            )
+    return {"dossiers": dossiers, "skipped": skipped}
+
+
+def list_research_history(workspace_dir: str = "/app/agent_workspace") -> List[Dict[str, Any]]:
+    """Gibt eine Liste aller im Workspace archivierten Research Dossiers zurück.
+
+    Rueckwaertskompatibel zur alten Signatur (reine Liste). Wer die
+    uebersprungenen/beschaedigten Dateien sehen muss, nutzt
+    :func:`list_research_history_report`.
+    """
+    return list_research_history_report(workspace_dir)["dossiers"]

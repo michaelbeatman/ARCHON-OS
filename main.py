@@ -929,7 +929,7 @@ except Exception as _err_dm:
 # D07/H1: kein weiches try/except mehr. Ein fehlgeschlagener Handler-Eintrag
 # bedeutet eine unvollstaendige zentrale Fehlerbehandlung; die strikte Variante
 # loggt auf ERROR und re-raist — der Modulimport bricht den Start hart ab.
-from archon.core.exceptions import register_exception_handlers_strict
+from archon.core.exceptions import register_exception_handlers_strict  # noqa: E402
 
 register_exception_handlers_strict(app)
 
@@ -1115,6 +1115,33 @@ def _service_token_claims(token: Optional[str] = None) -> Dict[str, Any]:
     return _verify_service_token_claims(token if token is not None else _get_service_token())
 
 
+def _read_service_token_file(path: str) -> str:
+    """Liest den Service-Token aus einer Datei (ausgelagert fuer Tests/Audit)."""
+    with open(path, "r", encoding="utf-8") as f:
+        return f.read().strip()
+
+
+def _record_service_token_read_error(path: str, exc: BaseException) -> None:
+    """C8 (07-06): Lesefehler des Service-Tokens NIE stumm verschlucken.
+
+    Ein unlesbares Token (z. B. defekte Rechte) darf nicht unbemerkt zu
+    ``tok=""`` fuehren — sonst sieht der Auth-Check "kein Token" ohne jedes
+    Negativsignal. Deshalb: ERROR-Log + Pflicht-Audit-Event mit Pfad.
+    """
+    logger.error(f"[ServiceToken] Token-Datei nicht lesbar ({path}): {type(exc).__name__}: {exc}")
+    try:
+        from backend.audit_log import _require_audit_event
+
+        _require_audit_event(
+            category="auth",
+            action="service_token_read_error",
+            agent_id="system",
+            payload={"path": str(path), "error": f"{type(exc).__name__}: {exc}"},
+        )
+    except Exception as audit_exc:
+        logger.error(f"[ServiceToken] Audit service_token_read_error fehlgeschlagen: {audit_exc}")
+
+
 def _get_service_token() -> str:
     """Service-Token für interne Automaten (n8n, Adapter). Env hat Vorrang, sonst Datei."""
     now = time.time()
@@ -1128,13 +1155,21 @@ def _get_service_token() -> str:
         _repo_root = os.path.dirname(os.path.abspath(__file__))
         for path in ("/app/data/.archon_service_token", os.path.join(_repo_root, "data", ".archon_service_token")):
             try:
-                with open(path, "r", encoding="utf-8") as f:
-                    tok = f.read().strip()
+                tok = _read_service_token_file(path)
                 if tok:
                     break
-            except Exception:
+            except FileNotFoundError:
+                # Fehlende Datei ist der Normalfall (Env-Token/Adapter).
                 continue
-    _SERVICE_TOKEN_CACHE.update({"ts": now, "token": tok})
+            except Exception as exc:
+                # C8 (07-06): Lesefehler mit Pfad alarmieren, nicht stumm.
+                _record_service_token_read_error(path, exc)
+                continue
+    if tok:
+        # C8 (07-06): NUR ein echtes Token darf als Erfolg gecacht werden —
+        # ein leeres Ergebnis (Lesefehler/fehlende Datei) wird nie 30 s
+        # lang als "Erfolg" serviert.
+        _SERVICE_TOKEN_CACHE.update({"ts": now, "token": tok})
     return tok
 
 
@@ -1535,6 +1570,41 @@ def _is_rag_sync_running() -> bool:
     """Prueft, ob aktuell ein RAG-Sync-Prozess aktiv ist (Re-06)."""
     global _RAG_SYNC_PROCESS
     return _RAG_SYNC_PROCESS is not None and _RAG_SYNC_PROCESS.poll() is None
+
+
+def _await_rag_sync_process(proc: Any) -> None:
+    """C5 (07-03): Exit-Code des RAG-Syncs sichtbar machen.
+
+    Der Sync-Prozess wurde frueher nur als Modul-Attribut abgelegt; ``poll()``
+    lief erst beim naechsten Upload — der Exit-Code wurde NIE geloggt. Hier
+    blockiert ein Waiter-Thread auf ``wait()`` und meldet das Ergebnis; bei
+    ``!= 0`` entsteht ein CRITICAL-Alarm.
+    """
+    try:
+        code = proc.wait()
+    except Exception as exc:
+        logger.error(f"[RAG-Sync] Warten auf Sync-Prozess fehlgeschlagen: {exc}")
+        return
+    if code == 0:
+        logger.info("[RAG-Sync] Vollsync abgeschlossen (exit=0).")
+        return
+    logger.critical(f"[RAG-Sync] Vollsync FEHLGESCHLAGEN (exit={code}).")
+    try:
+        broadcast_event("rag_sync_failed", {"exit_code": code})
+    except Exception as exc:
+        logger.error(f"[RAG-Sync] Alarm-Event rag_sync_failed fehlgeschlagen: {exc}")
+
+
+def register_rag_sync_process(proc: Any) -> None:
+    """C5 (07-03): Prozess merken UND Exit-Code in einem Waiter-Thread beobachten."""
+    import threading
+
+    global _RAG_SYNC_PROCESS
+    _RAG_SYNC_PROCESS = proc
+    threading.Thread(
+        target=_await_rag_sync_process, args=(proc,),
+        name="rag-sync-wait", daemon=True,
+    ).start()
 
 
 def _set_rag_sync_process(proc: Any) -> None:
@@ -1998,6 +2068,22 @@ def _stop_watchdog_daemon():
 # M4: _cancel_tracked_tasks liegt in archon/services/runtime_endpoints.py.
 
 
+def _stop_calendar_maintenance() -> None:
+    """C6 (07-04): Kalender-Wartungs-Thread im Lifespan-Shutdown stoppen.
+
+    Setzt das Stop-Event, joint den Thread (timeout=10s) und setzt
+    ``_maint_started`` zurueck — vorher lief der Thread als unsterblicher
+    ``while True``-Daemon ohne jede Stop-Moeglichkeit weiter.
+    """
+    try:
+        from backend.operations_calendar import operations_calendar
+        stopped = operations_calendar.stop_background_maintenance(timeout=10)
+        if stopped is False:
+            logger.error("[Shutdown] Kalender-Wartung konnte nicht verifiziert gestoppt werden.")
+    except Exception as exc:
+        logger.error(f"[Shutdown] Kalender-Wartung-Stop fehlgeschlagen: {type(exc).__name__}: {exc}")
+
+
 # Lifespan fuehrt Shutdown-Hooks in REVERSED order aus. Reihenfolge hier:
 # zuerst Clients schliessen, Tasks canceln, Loops stoppen — und ON_SHUTDOWN_GRACEFUL
 # als LETZTES Element, damit es in reversed() ZUERST laeuft: Drain/Checkpoint
@@ -2011,6 +2097,7 @@ _SHUTDOWN_HOOKS.extend([
     _close_all_http_clients,     # reversed: frueh — alle HTTP-Pools vor Cancel schliessen
     _m112_stop_anchor_worker,    # reversed: nach Drain — Anker-Thread stoppen
     on_shutdown_graceful,        # reversed: ZUERST — Drain & Checkpoint vor Cancel
+    _stop_calendar_maintenance,  # C6 (07-04): Kalender-Wartungs-Thread (Event + Join)
 ])
 
 

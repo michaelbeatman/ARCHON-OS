@@ -8,15 +8,13 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
-import logging
 import os
 import sys
-from typing import Any, Callable, Dict, List, Optional, Set
+from typing import Any, Callable, Dict, Optional
 
 import yaml
-from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi import Depends as _ArchonDepends
-from fastapi.responses import HTMLResponse, Response
 
 from archon.core.cache import ttl_cache
 from archon.core.config import config
@@ -31,6 +29,7 @@ from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
 from backend.platform_paths import OBSIDIAN_VAULT, OBSIDIAN_VAULT_ALT
 from utils.path_jail import PathJailError, safe_path
+
 
 async def read_upload_capped(file: Any, limit: Optional[int] = None) -> bytes:
     """D08-MED: Upload-Groesse vor dem Speichern pruefen (HTTP 413)."""
@@ -301,7 +300,7 @@ def api_brain_galaxy_data(vault_limit: int = Query(600, description="Max. Vault-
 
     if _drop:
         nodes = [n for n in nodes if n["id"] not in _drop]
-        links = [l for l in links if l.get("source") not in _drop and l.get("target") not in _drop]
+        links = [l for l in links if l.get("source") not in _drop and l.get("target") not in _drop]  # noqa: E741
 
     return {
         "nodes": nodes,
@@ -466,7 +465,13 @@ async def api_library_upload(request: Request):
                             proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=proc_env)
                             main_mod = sys.modules.get("main")
                             if main_mod:
-                                setattr(main_mod, "_RAG_SYNC_PROCESS", proc)
+                                register = getattr(main_mod, "register_rag_sync_process", None)
+                                if callable(register):
+                                    # C5 (07-03): Waiter-Thread loggt den Exit-Code
+                                    # (CRITICAL bei != 0) statt ihn nie zu sehen.
+                                    register(proc)
+                                else:
+                                    setattr(main_mod, "_RAG_SYNC_PROCESS", proc)
                     except Exception as ex:
                         logger.error(f"[RAG-Sync-Trigger] Fehler: {ex}")
             _delegate_spawn_background(trigger_background_rag_sync(), name="rag_sync_trigger")

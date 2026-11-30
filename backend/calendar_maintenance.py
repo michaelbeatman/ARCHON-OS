@@ -53,24 +53,48 @@ class CalendarMaintenanceMixin:
                     renewed.append({"source_id": src["id"], "error": str(exc)})
         return {"imap": imap_res, "webhooks_renewed": renewed}
 
-    def start_background_maintenance(self, interval_sec: int = 900) -> None:
-        import time as _t
-
-        # Fassade bleibt autoritativ für den Prozess-Schalter (exakt wie vor P3-B).
+    def start_background_maintenance(self, interval_sec: int = 900, initial_delay_sec: int = 45) -> None:
+        # Fassade bleibt autoritativ fuer den Prozess-Schalter (exakt wie vor P3-B).
         from backend.operations_calendar import OperationsCalendarManager
 
         if OperationsCalendarManager._maint_started:
             return
         OperationsCalendarManager._maint_started = True
+        OperationsCalendarManager._maint_stop.clear()
 
         def _loop():
-            _t.sleep(45)
-            while True:
+            # C6 (07-04): Event-basiertes Warten — ein Stop setzt sofort frei
+            # (auch waehrend der Anlaufverzoegerung), kein ``time.sleep``-Block.
+            if OperationsCalendarManager._maint_stop.wait(timeout=max(0, initial_delay_sec)):
+                return
+            while not OperationsCalendarManager._maint_stop.is_set():
                 try:
                     self.run_maintenance_cycle()
                 except Exception as exc:
                     logger.warning(f"[Calendar] Wartungszyklus fehlgeschlagen: {exc}")
-                _t.sleep(max(60, interval_sec))
+                if OperationsCalendarManager._maint_stop.wait(timeout=max(60, interval_sec)):
+                    break
 
         t = threading.Thread(target=_loop, name="calendar-maintenance", daemon=True)
+        OperationsCalendarManager._maint_thread = t
         t.start()
+
+    def stop_background_maintenance(self, timeout: float = 10.0) -> bool:
+        """C6 (07-04): Wartungs-Thread kontrolliert stoppen (Event + Join).
+
+        Setzt das Stop-Event, joint den Thread mit ``timeout`` und setzt
+        ``_maint_started`` zurueck, damit ein spaeterer Neustart moeglich ist.
+        """
+        from backend.operations_calendar import OperationsCalendarManager
+
+        OperationsCalendarManager._maint_stop.set()
+        thread = OperationsCalendarManager._maint_thread
+        stopped = True
+        if thread is not None and thread.is_alive():
+            thread.join(timeout=timeout)
+            stopped = not thread.is_alive()
+            if not stopped:
+                logger.error("[Calendar] Wartungs-Thread stoppte nicht innerhalb %ss.", timeout)
+        OperationsCalendarManager._maint_thread = None
+        OperationsCalendarManager._maint_started = False
+        return stopped

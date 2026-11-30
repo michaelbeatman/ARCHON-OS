@@ -2967,10 +2967,10 @@ Archon OS implementiert mit [`scripts/automated_restore_test.py`](../../scripts/
 | `ops.db` | Operative Steuerung, Kanban-Tasks, Workflows & Security | Tabelle `tasks` (alternativ `task_events`, `checkpoints`) vorhanden, Datensatzanzahl > 0 |
 | `business.db` | ERP, CRM, Deals, Verträge & Treasury | Tabelle `deals` (alternativ `contracts`, `invoices`) vorhanden, Datensatzanzahl > 0 |
 | `memory.db` | Langzeitgedächtnis, Learnings & Prompt-Registry | Tabelle `learnings` (alternativ `prompt_versions`) vorhanden, Datensatzanzahl > 0 |
-| `pb_data.db` | PocketBase-CRM (optional) | Tabelle `kontakte` vorhanden; `SKIPPED`, wenn PocketBase lokal nicht verfügbar ist |
+| ~~`pb_data.db`~~ | **nicht mehr Teil des Archon-Restores** (Grenze 2026-11-30: PocketBase ist ein fremdes Tool und sichert sich selbst) | — |
 | `TENANT_REPLICATION` | Mandanten-DBs `data/tenants/<id>/*.db` | `config/litestream.yml` enthält `dir: /app/data/tenants` oder explizite Tenant-Pfade |
 
-Der Test prüft damit **5 Ziele (`PASSED 5/5`)**. Die alten Dateinamen `kanban.db`, `state.db` und `agentic_memory.db` bleiben als Legacy-Aliase erhalten; `backend/db_paths.py` routet sie bei aktiver Konsolidierung transparent auf `ops.db` bzw. `memory.db`.
+Der Test prüft damit **4 Ziele (`PASSED 4/4`)** — PocketBase gehört nicht dazu (Grenze 2026-11-30). Die alten Dateinamen `kanban.db`, `state.db` und `agentic_memory.db` bleiben als Legacy-Aliase erhalten; `backend/db_paths.py` routet sie bei aktiver Konsolidierung transparent auf `ops.db` bzw. `memory.db`.
 
 ---
 
@@ -2998,7 +2998,6 @@ Dauer:       0.24s
   [OK] ops.db             : Integrität=ok | Smoke=OK (189 Einträge in tasks)
   [OK] business.db        : Integrität=ok | Smoke=OK (1 Einträge in deals)
   [OK] memory.db          : Integrität=ok | Smoke=OK (152 Einträge in learnings)
-  [OK] pb_data.db         : Integrität=ok | Smoke=OK (2332 Einträge in kontakte)
   [OK] TENANT_REPLICATION : Integrität=N/A | Smoke=OK (20 Tenant-DBs via Litestream abgedeckt)
 =================================================================
 [ERFOLG] Alle SQLite-Datenbanken wurden fehlerfrei in der Sandbox wiederhergestellt.

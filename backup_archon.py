@@ -52,11 +52,9 @@ DATABASES = [
     ("contracts.db", os.path.join(APP_DATA_DIR, "contracts.db"), False),
     ("deals.db", os.path.join(APP_DATA_DIR, "deals.db"), False),
     ("workflow_schedules.db", os.path.join(PROJECT, "data", "workflow_schedules.db"), False),
-    # KRITISCH (Audit 23.11.2026, K2): die CRM-Hauptdatenbank war in KEINEM
-    # wiederkehrenden Backup enthalten. Kontakte, nachrichtenverlauf und
-    # DSGVO-Felder wären bei Datenverlust dauerhaft weg. Online-Backup über
-    # die SQLite Backup-API (siehe backup_sqlite_safe) ist WAL-sicher.
-    ("pb_data.db", os.path.join(PROJECT, "pocketbase", "pb_data", "data.db"), True),
+    # GRENZE (2026-11-30): PocketBase (LinkedIn-CRM) ist ein fremdes Tool und
+    # kein Archon-Backup-Ziel. PocketBase sichert sich selbst; die Infrastruktur
+    # repliziert pb_data. Archon verwahrt/restauriert es nicht mehr.
 ]
 
 # Audit D03/D10: bei FULL_TENANT_ISOLATION liegen die echten Mandanten-DBs

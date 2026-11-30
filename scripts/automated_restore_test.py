@@ -3,7 +3,6 @@ scripts/automated_restore_test.py
 Automatisierter Restore- & Integritätstest für SQLite-Backups und Litestream-Replikate.
 Führt einen wöchentlichen oder On-Demand Prüflauf in einer isolierten Wegwerf-Sandbox aus:
 1. Restore echter Backup-Artefakte der konsolidierten DBs (ops/business/memory.db)
-   sowie der PocketBase-CRM-DB (pb_data.db → pocketbase/pb_data/data.db)
 2. PRAGMA integrity_check & foreign_key_check
 3. Smoke-Tests auf Kern-Tabellen & Datensätze
 4. Alarmierung via NotificationHub (Telegram-Push bei Fehlern)
@@ -364,7 +363,7 @@ def finalize_restore_gate(results: Dict[str, Any]) -> Dict[str, Any]:
     failed = int(results.get("databases_failed") or 0)
     skipped = int(results.get("databases_skipped") or 0)
     # D10/MED: uebersprungene Pflichtquellen duerfen den Gate nicht gruen
-    # machen. pb_data.db ist nicht mehr optional; ein SKIPPED ist ein Fehler.
+    # machen — ein SKIPPED ist ein Fehler.
     gate_ok = preflight_ok and bool(verified) and failed == 0 and skipped == 0
     results["overall_status"] = "PASSED" if gate_ok else "FAILED"
 
@@ -469,15 +468,8 @@ def resolve_db_path(name: str) -> str:
     backup = find_latest_backup(name)
     if backup:
         return backup
-    # K2-Fix (Rückmeldung nach Welle 0): die CRM-DB heisst auf Platte
-    # `data.db`, im Backup-Artefakt aber `pb_data.db`. Der alte Kandidat
-    # `/opt/data/pb_data.db` existiert ausserhalb des PocketBase-Containers
-    # nicht und liess den Test auf Windows/CI rot werden.
-    if name == "pb_data.db":
-        env_path = os.getenv("ARCHON_POCKETBASE_DB", "").strip()
-        if env_path:
-            return os.path.abspath(os.path.expanduser(env_path))
-        return os.path.join(WORKSPACE_DIR, "pocketbase", "pb_data", "data.db")
+    # GRENZE (2026-11-30): PocketBase ist kein Archon-Backup-Ziel mehr —
+    # der Restore-Tester prueft nur noch Archons eigene DBs.
     candidates = [
         f"/opt/data/{name}",
         os.path.expanduser(f"~/.hermes/{name}"),
@@ -503,11 +495,6 @@ class AutomatedRestoreTester:
              "required_table": ("deals", "contracts", "invoices")},
             {"name": "memory.db", "source": resolve_db_path("memory.db"),
              "required_table": ("learnings", "prompt_versions")},
-            # D10/MED: pb_data.db ist die produktive PocketBase-CRM-DB.
-            # Ein fehlendes Artefakt ist FAILED — kein SKIPPED, das der Gate
-            # still ignoren koennte.
-            {"name": "pb_data.db", "source": resolve_db_path("pb_data.db"),
-             "required_table": ("kontakte",)},
         ]
         # D03/HIGH: echte Mandanten-DBs nicht nur konfigurationsseitig
         # prüfen, sondern im Sandbox-Restore mit integrity/FK/Smoke testen.
@@ -586,8 +573,8 @@ class AutomatedRestoreTester:
                     if item.get("optional"):
                         db_report["status"] = "SKIPPED"
                         db_report["skip_reason"] = (
-                            "PocketBase nicht lokal verfügbar — ARCHON_POCKETBASE_DB setzen "
-                            "oder Backup-Artefakt pb_data.db bereitstellen."
+                            "Optionale Quelle nicht lokal verfuegbar — Quelle oder "
+                            "Backup-Artefakt bereitstellen."
                         )
                         results["databases_skipped"] += 1
                     else:

@@ -346,5 +346,7 @@ def test_pocketbase_restore_source_is_required(monkeypatch):
     monkeypatch.setattr(art, "_tenant_dbs_present", lambda: [])
     monkeypatch.setattr(art, "resolve_db_path", lambda name: os.path.join("/nonexistent", name))
     tester = art.AutomatedRestoreTester()
-    pb = [d for d in tester.dbs_to_test if d["name"] == "pb_data.db"][0]
-    assert not pb.get("optional"), "pb_data.db ist Produktivquelle und darf nicht SKIPPED werden"
+    # GRENZE (2026-11-30): PocketBase (LinkedIn-CRM) ist kein Archon-Restore-Ziel
+    # mehr. PocketBase verwahrt/restauriert seine Daten selbst.
+    pb = [d for d in tester.dbs_to_test if str(d["name"]).startswith("pb_")]
+    assert pb == [], f"PocketBase ist noch Restore-Ziel: {pb}"

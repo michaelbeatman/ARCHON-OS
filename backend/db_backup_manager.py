@@ -29,12 +29,10 @@ try:
 except Exception:
     _APP_DATA_DIR = os.path.join(WORKSPACE_DIR, "data")
 # D03/MED: der Sidecar-Scan bleibt auf produktive Datenverzeichnisse begrenzt.
-# D03/HIGH: pb_data/.wal|.shm verwaister Snapshots (data_corrupted/data_temp)
-# liegen ausserhalb von APP_DATA_DIR und muessen ebenfalls erfasst werden.
+# GRENZE (2026-11-30): PocketBase-Daten liegen nicht mehr im Archon-Scope.
 _CLEANUP_ROOTS = (
     _APP_DATA_DIR,
     os.path.join(WORKSPACE_DIR, ".hermes", "backups"),
-    os.path.join(WORKSPACE_DIR, "pocketbase", "pb_data"),
 )
 BACKUP_DIR = os.path.join(WORKSPACE_DIR, ".hermes", "backups", "db")
 # D03/HIGH: Tenant-DBs liegen unter APP_DATA_DIR (ARCHON_DATA_DIR), nicht
@@ -50,14 +48,11 @@ def _tenant_roots() -> list:
     if os.path.abspath(legacy) != os.path.abspath(TENANTS_DIR):
         roots.append(legacy)
     return roots
-# K2 (Audit 23.11.2026): PocketBase-CRM war in keinem wiederkehrenden Backup.
-# Fester Pfad statt resolve_db("data.db") — letzteres würde eine leere DB
-# neu anlegen, weil "data.db" nicht in der db_paths-Registry steht.
-POCKETBASE_DATA_DIR = os.path.join(WORKSPACE_DIR, "pocketbase", "pb_data")
-POCKETBASE_DB_PATH = os.path.join(POCKETBASE_DATA_DIR, "data.db")
-# K (dieses Audits): PocketBase legt zusätzliche Daten ab — auxiliary.db und
-# storage/**. Ohne diese Artefakte ist ein pb_data-Restore unvollständig.
-POCKETBASE_AUX_DB_PATH = os.path.join(POCKETBASE_DATA_DIR, "auxiliary.db")
+# GRENZE (2026-11-30): PocketBase ist ein fremdes Tool (LinkedIn-CRM) und KEIN
+# Archon-Backup-Ziel. PocketBase sichert sich selbst (pb_data/backups bzw.
+# Superuser-API), die Infrastruktur repliziert pb_data. Archon verwahrt und
+# restauriert es nicht mehr: die frueher Kopplung erzeugte wiederkehrende
+# Stoermeldungen im CEO-Inbox ueber eine fremde, defekte Datei.
 
 # SSOT für das Artefakt-Namensmuster. Früher hatte der Restore-Test sein eigenes
 # (falsches) Muster und suchte dadurch nie echte Backups. Beide Seiten nutzen
@@ -113,46 +108,6 @@ def _verify_snapshot(conn: sqlite3.Connection, label: str) -> None:
         raise RuntimeError(
             f"{label}: {len(fk_violations)} FK-Verletzung(en) — Restore abgelehnt."
         )
-
-
-def cleanup_orphaned_pocketbase_dbs() -> Dict[str, Any]:
-    """D03/HIGH: Forensik-basierte Bereinigung verwaister PocketBase-DBs.
-
-    Nur namentlich bekannte, nachweislich MALFORMED Kopien (``data_corrupted``,
-    ``data_temp``) werden entfernt — die produktiven ``data.db``/``auxiliary.db``
-    werden nie angefasst, und eine gueltige DB wird nie geloescht (kein stiller
-    Datenverlust). Vor dem Entfernen werden Hash und Groesse protokolliert.
-    """
-    removed: list[str] = []
-    kept: list[str] = []
-    pb_dir = POCKETBASE_DATA_DIR
-    for name in ("data_corrupted.db", "data_temp.db"):
-        path = os.path.join(pb_dir, name)
-        if not os.path.isfile(path):
-            continue
-        try:
-            with open(path, "rb") as fh:
-                digest = hashlib.sha256(fh.read()).hexdigest()
-            probe = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=1.0)
-            try:
-                integrity = str(probe.execute("PRAGMA integrity_check").fetchone()[0]).lower()
-            finally:
-                probe.close()
-        except Exception as exc:
-            integrity, digest = f"error:{exc}", "unknown"
-        if integrity != "ok":
-            for victim in [path] + [path + s for s in ("-wal", "-shm", "-journal")]:
-                if os.path.isfile(victim):
-                    try:
-                        os.unlink(victim)
-                        removed.append(os.path.basename(victim))
-                    except OSError:
-                        pass
-            logger.info("[DBBackup] Verwaiste PB-Kopie %s entfernt (sha256=%s, integrity=%s)",
-                        name, digest[:16], integrity)
-        else:
-            kept.append(name)
-    return {"removed": removed, "kept_valid": kept}
 
 
 def _gzip_atomic(src_path: str, dst_path: str) -> None:
@@ -364,12 +319,6 @@ def _collect_db_targets() -> List[str]:
         _resolve_target("deals.db", "~/.hermes/deals.db"),
         _resolve_target("corporate.db", "~/.hermes/corporate.db"),
     ]
-    if os.path.isfile(POCKETBASE_DB_PATH):
-        targets.append(POCKETBASE_DB_PATH)
-    # PocketBase-owned Zusatz-DB (Auth/Records-Metadaten) gehoert zum
-    # Wiederherstellungsumfang. Read-only gesichert (siehe checkpoint_and_backup).
-    if os.path.isfile(POCKETBASE_AUX_DB_PATH):
-        targets.append(POCKETBASE_AUX_DB_PATH)
     return targets
 
 
@@ -397,10 +346,6 @@ class DBBackupManager:
         errors: List[str] = []
         failed_targets: List[str] = []
 
-        # D03/HIGH: verwaiste, nachweislich defekte PocketBase-Kopien entfernen.
-        pb_cleanup = cleanup_orphaned_pocketbase_dbs()
-        if pb_cleanup["removed"]:
-            logger.info("[DBBackup] PB-Orphans entfernt: %s", pb_cleanup["removed"])
         # D03/MED: verwaisste Restore-/Lock-Sidecars vor jedem Backup-Sweep
         # aufräumen (auch aus anderen Schreibpfaden stammende Artefakte).
         sweep = cleanup_orphaned_sidecars()
@@ -424,12 +369,7 @@ class DBBackupManager:
 
         tenant_prefixes = [os.path.abspath(root) + os.sep for root in _tenant_roots()]
         for db_path in all_targets:
-            if db_path == POCKETBASE_DB_PATH:
-                # Eindeutiger Backup-Name, sonst kollidiert er mit anderen data.db.
-                db_name = "pb_data.db"
-            elif db_path == POCKETBASE_AUX_DB_PATH:
-                db_name = "pb_auxiliary.db"
-            elif any(db_path.startswith(pref) for pref in tenant_prefixes):
+            if any(db_path.startswith(pref) for pref in tenant_prefixes):
                 _pref = next(pref for pref in tenant_prefixes if db_path.startswith(pref))
                 rel = db_path[len(_pref):].replace(os.sep, "__")
                 db_name = f"tenant_{rel}"
@@ -442,13 +382,7 @@ class DBBackupManager:
             )
             tmp_snapshot = None
             try:
-                if db_path in (POCKETBASE_DB_PATH, POCKETBASE_AUX_DB_PATH):
-                    # PocketBase owns schema and WAL of these DBs. Never issue a
-                    # write PRAGMA against the live file (D3-H7). A read-only
-                    # connection + backup API still sees a consistent snapshot.
-                    src_conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=10.0)
-                else:
-                    src_conn = sqlite3.connect(db_path, timeout=10.0)
+                src_conn = sqlite3.connect(db_path, timeout=10.0)
                 try:
                     # W2: kein wal_checkpoint(TRUNCATE) mehr auf der Live-DB.
                     # Die SQLite-Backup-API unten erzeugt einen konsistenten
@@ -498,7 +432,6 @@ class DBBackupManager:
 
         # PocketBase storage/** (PDF-/Bild-Anhaenge) liegt ausserhalb der DBs
         # und war bisher gar nicht im Backup. Eigenes, eindeutiges Artefakt.
-        backed_up.extend(self._backup_pocketbase_storage(now_str, errors=errors))
 
         # Secret-Dateien gehoeren zum Wiederherstellungs-Umfang: ohne sie
         # hilft das beste DB-Backup nichts (settings/HITL/Token weg).
@@ -520,51 +453,6 @@ class DBBackupManager:
             "backups": backed_up
         }
 
-    def _backup_pocketbase_storage(
-        self, now_str: str, errors: Optional[List[str]] = None
-    ) -> List[Dict[str, Any]]:
-        """Sichert pocketbase/pb_data/storage/** als eigenes tar.gz-Artefakt.
-
-        Der Name `pb_storage_<stamp>.tar.gz` greift nicht in die bestehenden
-        `<db_name>_<stamp>.db.gz`-Namen ein. Fehlt das Verzeichnis (z.B. in
-        Tests), wird nichts angelegt.
-        """
-        secured: List[Dict[str, Any]] = []
-        # Pfad zur Laufzeit aus WORKSPACE_DIR ableiten (Tests monkeypatchen
-        # diese Konstante auf ein tmp_path).
-        storage_dir = os.path.join(WORKSPACE_DIR, "pocketbase", "pb_data", "storage")
-        if not os.path.isdir(storage_dir):
-            return secured
-        backup_file = os.path.join(self.backup_dir, f"pb_storage_{now_str}.tar.gz")
-        tmp_archive = None
-        try:
-            fd, tmp_archive = tempfile.mkstemp(
-                prefix="archon_pb_storage_", suffix=".tar.gz", dir=self.backup_dir
-            )
-            os.close(fd)
-            with tarfile.open(tmp_archive, "w:gz") as tar:
-                tar.add(storage_dir, arcname="storage")
-            os.replace(tmp_archive, backup_file)
-            secured.append({
-                "db_name": "pb_storage",
-                "kind": "pocketbase_storage",
-                "source_path": storage_dir,
-                "backup_file": backup_file,
-                "size_bytes": os.path.getsize(backup_file),
-                "integrity": "ok",
-            })
-        except Exception as exc:
-            message = f"PocketBase-Storage-Backup fehlgeschlagen: {exc}"
-            print(f"[DBBackupManager] {message}", file=sys.stderr)
-            if errors is not None:
-                errors.append(message)
-            for stale in (tmp_archive, backup_file):
-                if stale and os.path.exists(stale):
-                    try:
-                        os.unlink(stale)
-                    except OSError:
-                        pass
-        return secured
 
     def _backup_secret_files(
         self, now_str: str, errors: Optional[List[str]] = None
@@ -659,10 +547,6 @@ class DBBackupManager:
             tenant_target = _tenant_restore_target(db_name)
             if tenant_target is not None:
                 target_path = tenant_target
-            elif db_name == "pb_data.db":
-                target_path = POCKETBASE_DB_PATH
-            elif db_name == "pb_auxiliary.db":
-                target_path = POCKETBASE_AUX_DB_PATH
             else:
                 candidates = {os.path.abspath(p): p for p in DB_TARGETS}
                 target_path = next((p for candidate, p in candidates.items()

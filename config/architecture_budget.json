@@ -780,7 +780,7 @@
       "backend/dag_run.py": 1012,
       "backend/dag_validation.py": 421,
       "backend/data_classifier.py": 218,
-      "backend/db_backup_manager.py": 1055,
+      "backend/db_backup_manager.py": 939,
       "backend/db_consolidation.py": 927,
       "backend/db_optimizer.py": 151,
       "backend/db_paths.py": 434,
@@ -2174,7 +2174,7 @@
     }
   },
   "baseline_date": "2026-11-30",
-  "head": "b36c6581cd92b278974d84b9b61497eddc4fce5d",
+  "head": "8175d895d322e836dfed0bff3ff3bb588c6e12a9",
   "limits": {
     "max_loc_per_module": 400,
     "max_methods_per_class": 30,

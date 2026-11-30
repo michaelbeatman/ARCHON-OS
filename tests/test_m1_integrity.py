@@ -173,7 +173,6 @@ def test_b4_checkpoint_backup_reports_error_on_total_failure(
     tmp_ws = tmp_path / "ws"
     tmp_ws.mkdir()
     monkeypatch.setattr(bm, "WORKSPACE_DIR", str(tmp_ws))
-    monkeypatch.setattr(bm, "POCKETBASE_DATA_DIR", str(tmp_path / "pb"))
     monkeypatch.setattr(bm, "TENANTS_DIR", str(tmp_path / "tenants"))
     monkeypatch.setattr(bm, "_tenant_roots", lambda: [str(tmp_path / "tenants")])
     monkeypatch.setattr(bm, "_CLEANUP_ROOTS", (str(tmp_path),))

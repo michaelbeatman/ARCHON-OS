@@ -39,11 +39,11 @@ def load_budget():
 def test_budget_config_is_dated_and_machine_readable():
     budget = load_budget()
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", budget["baseline_date"])
-    # Final High-Fix: Quellbeleg ist der vorherige Wellen-HEAD 630cbf12...
-    # (git rev-parse HEAD^ nach diesem Commit). Ratchets sind nur dort
-    # minimal nachgezogen, wo die Bugfixes LOC hinzugefuegt haben.
+    # Zweite Final-High-Fix-Welle (D01/D15/D16): Quellbeleg ist der vorherige
+    # Wellen-HEAD (git rev-parse HEAD^ nach dem Re-Anchor-Commit). Die Ratchets
+    # sind nur dort minimal nachgezogen, wo die Fixes LOC hinzugefuegt haben.
     assert budget["baseline_date"] >= "2026-11-29"
-    assert budget["head"].startswith("630cbf12e4f81991c589f976a570b071456df098")
+    assert budget["head"].startswith("1e3c58b79fabd06d47598bd121608ba41881ff55")
     assert {
         "max_loc_per_module",
         "max_methods_per_class",

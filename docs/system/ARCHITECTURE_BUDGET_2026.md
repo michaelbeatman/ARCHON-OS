@@ -218,7 +218,7 @@ Diese Werte ersetzen die Zwischenstände 569 Zyklen, 437 Ignore-Marker, 113 MyPy
 sowie die alten LOC-Angaben in §1–§4. Limits, Targets, der eingefrorene Router-Wert 355,
 die harte Null für Modul-Ebenen-Zyklen und alle Test-Assertions blieben unverändert.
 
-## 8. Final-High-Fix-Nachtrag 30.11.2026 — LOC-Nachzug nach drei HIGH-Fixes
+## 8. Erste Final-High-Fix-Welle 30.11.2026 — LOC-Nachzug nach drei HIGH-Fixes
 
 Finaler Mess-HEAD `630cbf12e4f81991c589f976a570b071456df098` (der vor diesem Commit
 liegende HEAD; der Pin-Test liest bewusst `git rev-parse HEAD^`, weil ein Commit seinen
@@ -243,3 +243,28 @@ alle Limits bleiben unverändert. `baseline_date` wurde nur auf das vom harten
 Format-Gate geforderte `YYYY-MM-DD` normalisiert (vorbestehender Rotlauf, keine
 inhaltliche Änderung des Messdatums). Die 9 neuen Regressionstests liegen unter
 `tests/runtime_suite/`; die konsolidierte Suite lief mit Exit 0 (237 passed, 1 skipped).
+
+## 9. Zweite Final-High-Fix-Welle 30.11.2026 (D01/D15/D16)
+
+Finaler Mess-HEAD `1e3c58b79fabd06d47598bd121608ba41881ff55` (der vor diesem Commit
+liegende HEAD; der Pin-Test liest bewusst `git rev-parse HEAD^`, weil ein Commit seinen
+eigenen Hash nicht enthalten kann).
+
+Gefixt wurden die verbliebenen HIGH-Befunde aus `MASTER_PLAN.md` (D01-01, D01-02,
+D01-03, D15-01, D16-01); die ersten drei HIGH-Fixes dieser Reihe liegen in der
+ersten Welle (§8).
+
+| Fix | Modul | vorher | jetzt | Grund |
+|---|---|---:|---:|---|
+| D16-01 | `backend/image_generate.py` | 183 | 211 | W3C-`traceparent` + Child-Span im Bild-Hop |
+| D01-03 | `archon/routers/preflight_shadow.py` | 94 | 102 | Client-`match_score` nur noch Anzeige |
+| D01-03 | `backend/shadow_mode.py` | 151 | 190 | serverseitiges `compute_match_score` als Urteilsquelle |
+| D01-01 | `views_core.py` | 1217 | 1203 | Fallback liefert leere Listen statt erfundener System-Events |
+| D01-01 | `views/view_inbox.py` | nicht ratchet-geführt | — | synthetische Kernel-/IMAP-Events entfernt |
+| D01-02 | `frontend/src/components/EditCollectionModal.tsx` | nicht ratchet-geführt | — | PocketBase-Fehler nicht mehr als Erfolg, Dialog bleibt offen |
+| D15-01 | `scripts/sync_soul_modes.py` | unverändert | — | founder-Rolle binaer beratend (DE/EN); 7 SOUL-Artefakte + `roles.json` neu erzeugt |
+
+Nachweis dieser Welle: Runtime-Suite `245 passed, 1 skipped` (Exit 0), Architektur-Gate
+Exit 0, ESLint 0 Fehler / `tsc --noEmit` Exit 0 / `next build` Exit 0 (Frontend),
+SOUL-SSOT-Drift `0 Abweichungen`. Der Laufzeit-Nachweis des Frontend-Fixes setzt einen
+Rebuild des CRM-Images voraus (Deployment-Schritt, nicht Teil dieses Commits).

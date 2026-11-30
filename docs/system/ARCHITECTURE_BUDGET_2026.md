@@ -27,7 +27,7 @@ ein neues `# type: ignore`, ein neuer MyPy-Fehler oder eine neue Importkante ent
 
 | Ratchet | Audit (3b5eb764) | Jetzt | Hartes Limit / Ziel |
 |---|---:|---:|---|
-| Module > 400 LOC | 5 Monolithen | 153 Module (392 ratchetiert) | 400 LOC/Modul; Bestand nur bis ratchetierter Zeilenzahl |
+| Module > 400 LOC | 5 Monolithen | 154 Module (392 ratchetiert) | 400 LOC/Modul; Bestand nur bis ratchetierter Zeilenzahl |
 | Methoden > 30 pro Klasse | 42 / 59 | 0 Klassen (653 Legacy-Ratchets) | 30; Bestand nur bis ratchetierter Zahl |
 | `main.py` Router-Imports | 355 | 355 + 1 markiert (356 Zeilen) | 40 neu / Ziel 0; kein Wachstum |
 | `PassthroughBody`-Handler | 32 | 29 | 0 neu / Ziel 0 |
@@ -45,7 +45,7 @@ Wellen `backend/onboarding_wizard.py`, `backend/workflow_node_plugins.py` und
 `core_dispatcher.py` verändert; die Baseline wurde danach erneut gemessen. Erst NACH
 Abschluss aller Wellen wurde sie mit dem Gate selbst final neu emittiert; die F9c-Nachmessung
 gegen denselben Gate-Scan korrigiert die Zwischenstände auf 568 gerichtete Paare, 400 Ignore-Marker,
-153 Module über 400 LOC und 158 MyPy-Fehler aus dem echten Full-Run (95 Keys);
+154 Module über 400 LOC und 158 MyPy-Fehler aus dem echten Full-Run (95 Keys);
 Limits, Targets, der Router-Wert 355 und die harte 0 für Modul-Ebenen-Zyklen blieben
 unverändert. Jede weitere Änderung an diesen Dateien ist ab jetzt rot.
 

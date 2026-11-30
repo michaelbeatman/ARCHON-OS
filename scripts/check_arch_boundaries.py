@@ -387,9 +387,10 @@ def evaluate_router_imports(scan: dict[str, Any], budget: dict[str, Any]) -> lis
         ).hexdigest()
         if expected_marker != f"sha256:{digest}":
             return [
-                "main.py router imports diverge from the frozen approved set "
-                f"({len(lines)} Zeilen statt Marker {expected_marker[:19]}…): "
-                "neue oder geaenderte Importzeilen brauchen einen Marker im Budget"
+                "main.py router imports grew: die Importmenge weicht vom "
+                f"eingefrorenen Marker ab ({len(lines)} Zeilen, erwartet "
+                f"{expected_marker[:19]}…) — neue oder geaenderte Importzeilen "
+                "brauchen einen Marker im Budget"
             ]
     approved = set(rule.get("approved", []))
     if approved or rule.get("marker"):

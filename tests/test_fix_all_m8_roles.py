@@ -14,7 +14,9 @@ from fastapi import HTTPException
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "scripts"))
+# D15/SHADOW: scripts/ nur ANHAENGEN — ein Prepend verdeckt gleichnamige
+# Module des Repo-Roots prozessweit (belegt 30.11.2026).
+sys.path.append(str(ROOT / "scripts"))
 
 
 def _profiles():
@@ -82,7 +84,7 @@ def test_en_prompt_skills_line_comes_profile_skills_ssot():
         "prompt_en": "- **Assigned Specialist Skills:** `devops`, `email`, `skill-a`\nRest",
     }
     out = _project_profiles_for_lang([dict(prof)], "en")[0]
-    line = next(l for l in out["prompt_en"].splitlines() if "Assigned Specialist Skills" in l)
+    line = next(l for koerper in out["prompt_en"].splitlines() if "Assigned Specialist Skills" in l)
     assert "`skill-a`" in line and "`skill-b`" in line
     assert "`devops`" not in line and "`email`" not in line
 

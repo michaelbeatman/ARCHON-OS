@@ -924,9 +924,22 @@ class ChainedAuditLog:
             try:
                 conn.execute("BEGIN IMMEDIATE")
                 cur = conn.cursor()
-                cur.execute("SELECT id, current_hash FROM audit_log ORDER BY id DESC LIMIT 1")
+                # Fremdzeilen-Schutz (Incident 2026-11-30, Block 2882): der Head
+                # wird NUR aus einem gueltigen Kettenblock gelesen. Eine Zeile ohne
+                # HMAC-Suffix (Datenmigration, Fremdimport, korrupte Seite) darf den
+                # prev_hash des naechsten Blocks nicht vergiften — sonst bricht die
+                # Kette beim naechsten Start fail-closed ab (Kettenbruch #2882).
+                cur.execute(
+                    "SELECT id, current_hash FROM audit_log "
+                    "WHERE current_hash LIKE ? ORDER BY id DESC LIMIT 1",
+                    (f"{HMAC_PREFIX}%",),
+                )
                 last_row = cur.fetchone()
-                prev_hash = last_row["current_hash"] if last_row and last_row["current_hash"] else GENESIS_HASH
+                prev_hash = (
+                    last_row["current_hash"]
+                    if last_row and last_row["current_hash"]
+                    else GENESIS_HASH
+                )
                 # E (Audit): Schreib- und Lesepfad muessen dieselbe Block-ID
                 # verwenden. verify_integrity() uebergibt r["id"] an
                 # _verify_hash(); ohne ID naehme _chain_hash() immer den

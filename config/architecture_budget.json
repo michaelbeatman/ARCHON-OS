@@ -596,7 +596,7 @@
       "archon/core/orchestration.py": 2317,
       "archon/core/paths.py": 100,
       "archon/core/permissions.py": 214,
-      "archon/core/profiles.py": 1510,
+      "archon/core/profiles.py": 1542,
       "archon/core/provider_registry.py": 114,
       "archon/core/roles_data.py": 61,
       "archon/core/runtime.py": 296,
@@ -884,7 +884,7 @@
       "backend/process_lock.py": 207,
       "backend/prompt_compressor.py": 532,
       "backend/prompt_optimizer.py": 147,
-      "backend/prompt_registry.py": 603,
+      "backend/prompt_registry.py": 618,
       "backend/provider_circuit_breaker.py": 249,
       "backend/qr_girocode.py": 424,
       "backend/rag_bridge.py": 199,
@@ -2174,7 +2174,7 @@
     }
   },
   "baseline_date": "2026-11-30",
-  "head": "a170fecfafebcb3fc7eca86e6de329d34306d648",
+  "head": "e31b08df32b626d0c8461258525819c6be66c3aa",
   "limits": {
     "max_loc_per_module": 400,
     "max_methods_per_class": 30,

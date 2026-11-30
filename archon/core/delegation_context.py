@@ -130,9 +130,11 @@ def _server_delegation_trace_context(payload: Dict[str, Any]) -> Dict[str, str]:
         if not traceparent:
             traceparent = client_tp
     else:
-        if not tid and re.fullmatch(r"[0-9a-f]{32}", client_tid):
+        # BUG-01-TRACE-ZERO: W3C verbietet All-Null-IDs (trace_context.py:74).
+        # Die reine Regex-Pruefung liess Zero-IDs als signierten Fake-Root zu.
+        if not tid and re.fullmatch(r"[0-9a-f]{32}", client_tid) and client_tid.strip("0"):
             tid = client_tid
-        if not sid and re.fullmatch(r"[0-9a-f]{16}", client_sid):
+        if not sid and re.fullmatch(r"[0-9a-f]{16}", client_sid) and client_sid.strip("0"):
             sid = client_sid
         if not traceparent and tid and sid and _format_tp:
             traceparent = _format_tp(tid, sid, should_sample())

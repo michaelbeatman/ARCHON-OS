@@ -27,7 +27,8 @@ logger = logging.getLogger("archon.durable_execution")
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 try:
-    from backend.db_paths import DB_BUSY_TIMEOUT_MS, resolve_db as _resolve_db
+    from backend.db_paths import DB_BUSY_TIMEOUT_MS
+    from backend.db_paths import resolve_db as _resolve_db
     DB_PATH = _resolve_db("agentic_memory.db")
 except Exception:
     DB_BUSY_TIMEOUT_MS = 5000
@@ -145,7 +146,11 @@ class DurableExecutionKernel:
         with _connect(self.db_path) as conn:
             conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
-                "SELECT state, fencing_token, claim_expires FROM durable_executions WHERE run_id = ?",
+                # BUG-04-01: dag_fingerprint wird in Zeile 169 gelesen und muss
+                # im CAS-SELECT selektiert werden, sonst scheitert die
+                # Uebernahme eines abgelaufenen Leases mit IndexError.
+                "SELECT state, fencing_token, claim_expires, dag_fingerprint "
+                "FROM durable_executions WHERE run_id = ?",
                 (run_id,),
             ).fetchone()
             if row is None:

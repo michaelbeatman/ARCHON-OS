@@ -58,6 +58,16 @@ und der neuen Suite `tests/runtime_suite/` (366 Tests). Ratchetiert wurden u. a.
 `HandoffDelegationPayload` auf 1 Methode mehr; MyPy-Keys sanken von 111 auf 95
 (158 Fehler, 0 neue Keys), TYPE_IGNORE-Marker von 436 auf 400.
 
+**Neudurchlauf der Deep-Runtime-Suite (30.11.2026, 7 Laufzeit-Bugfixes):** Bewusste,
+ausschließlich auf LOC beschränkte Ratchet-Anpassung ohne MyPy-/TYPE_IGNORE-Änderungen:
+`archon/core/delegation_context.py` 341 → 343, `backend/audit_log.py` 2503 → 2515,
+`backend/durable_execution_kernel.py` 486 → 491, `backend/role_budget_engine.py`
+2024 → 2076, `backend/tool_warrants.py` 342 → 345 und `core_dispatcher.py` 4077 → 4079
+LOC (Summe +76). Methodenzahlen unverändert; 95 MyPy-Keys, `mypy_meta` und die 78
+TYPE_IGNORE-Ratchets bleiben exakt wie im Phase-2-Remeasure. Head-Spiegel und
+historische Mess-HEADs werden in dieser Welle NICHT re-ankert (Freeze-Pins bleiben
+bewusst unverändert).
+
 ## 3. Was das Gate konkret erzwingt
 
 1. **LOC/Methoden:** Dateien über 400 LOC bzw. Klassen über 30 Methoden brauchen einen

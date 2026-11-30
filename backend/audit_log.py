@@ -1599,6 +1599,7 @@ class ChainedAuditLog:
                 live_head_hash = str(rows[-1]["current_hash"] or "") if rows else ""
                 last_anchor_hash = ""
                 if anchor_path and os.path.isfile(anchor_path):
+                    lines: list[str] = []
                     with _ANCHOR_WRITE_LOCK:
                         try:
                             live_conn = self._get_conn()
@@ -1702,6 +1703,11 @@ class ChainedAuditLog:
                         except Exception as exc:
                             logger.error("Audit-Log: Anker nicht lesbar: %s", exc)
                             anchor_ok = False
+                        if not lines:
+                            # BUG-07-01: eine konfigurierte, aber LEERE Ankerdatei
+                            # ist kein Nachweis — anchor_ok darf nicht None
+                            # bleiben und damit als "nicht schlecht" gelten.
+                            anchor_ok = False
                 # F1b/MED: der letzte Anker muss dem Ketten-Head entsprechen.
                 # Vorher genuegte bid <= max_id; ein Anker auf Block N-1 bei
                 # vorhandenem Block N liess Tail-Loeschung unentdeckt.
@@ -1787,7 +1793,13 @@ class ChainedAuditLog:
                 if (
                     anchor_ok is not True
                     and not _allow_insecure_audit_dev()
-                    and (os.path.abspath(self.db_path) == os.path.abspath(DB_PATH))
+                    and (
+                        os.path.abspath(self.db_path) == os.path.abspath(DB_PATH)
+                        # BUG-07-01: auch sekundaere GoBD-Ketten duerfen in
+                        # Produktion nicht ohne verifizierbaren Anker als
+                        # gueltig gelten (z. B. compliance_inventory.py:518).
+                        or (_is_production() and bool(anchor_path))
+                    )
                 ):
                     return {
                         "valid": False,

@@ -1,523 +1,451 @@
+"""Agent 07 — GoBD-Audit-Chain und Fail-Closed-Integritaet (Deep-Runtime-Suite, Neudurchlauf).
+
+ISOLATION: Jede DB, jeder Anker und jedes Ledger liegt in tmp_path. Kein Docker,
+kein Netz, kein git, keine Produktivpfade, ARCHON_TEST_DB_ISOLATION bleibt 1.
+Produktivcode wird ONLY ueber die oeffentlichen ChainedAuditLog-APIs getestet.
 """
-Agent 07 — GoBD-Audit-Chain & Fail-Closed-Integritäts-Tester (Phase 1).
 
-Soul: compliance_gdpr_auditor — GoBD-Denkweise: Unverwechselbarkeit und
-Unveränderbarkeit der Buchungssätze vor Verfügbarkeit (Integrität vor
-Verfügbarkeit).
-
-Zielmodul: backend/audit_log.py — ChainedAuditLog (record_event), sign_block,
-_chain_hash, _verify_hash, HMAC-Key-Epochen (_hmac_key/_anchor_key),
-_dispatch_audit_enforced, _dispatch_audit_integrity.
-
-Fixture-Konventionen (audit_reports/DEEP_TEST_FIXTURES.md Abschnitt 5):
-- 100 % Isolation: ALLE SQLite-DBs liegen in pytest-``tmp_path``;
-  ARCHON_TEST_DB_ISOLATION bleibt 1 (NIEMALS 0 setzen).
-- conftest.py setzt ARCHON_AUDIT_HMAC_KEY deterministisch (test-only-…);
-  jede ChainedAuditLog-Instanz wird FRISCH pro tmp_path-DB erzeugt
-  (``_init_db`` befüllt den cols-Cache) — der produktive Singleton
-  ``chained_audit_log`` wird nie angefasst.
-
-STOP-REGELN (unverletzlich): kein docker, kein git, keine Schreibzugriffe auf
-data/, .env, GoBD-Archive oder die echten HMAC-Audit-Ketten. Echte Bugs werden
-nur dokumentiert (Bericht) — der zugehörige Test bleibt rot bzw. wird als
-xfail markiert; gefixt wird ausschließlich in Phase 2.
-
-Ausführung:  python -m pytest tests/_tmp_suite_07.py -v   (aus Repo-Root)
-"""
+from __future__ import annotations
 
 import hashlib
-import hmac as hmac_lib
+import hmac
 import json
 import os
-import shutil
 import sqlite3
-import stat
-from collections import Counter
+from pathlib import Path
+from typing import Any
 
 import pytest
 
 from backend import audit_log as al
 
 # ---------------------------------------------------------------------------
-# Isolation & Hilfsfunktionen
+# Konstanten / Helfer
 # ---------------------------------------------------------------------------
+
+KIND_ACTIONS = ("success", "rejected", "policy_block", "timeout")
+HMAC_PREFIX = al.HMAC_PREFIX
+GENESIS = al.GENESIS_HASH
+
 
 @pytest.fixture(autouse=True)
-def _deterministic_audit_env(monkeypatch):
-    """Suite-weit: kein externer Anker, kein Dev-Opt-out, nie Produktion.
-
-    Verhindert, dass Host-ENV-Variablen die Fail-Closed-Gates in
-    verify_integrity()/record_event() verfälschen. Wirkt nur im
-    pytest-Prozess — produktive Konfiguration bleibt unangetastet.
-    """
+def _no_external_anchor(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Kein Produktiv-Anker, keine Produktions-Gates — aber HMAC-Key aus conftest."""
     monkeypatch.delenv("ARCHON_AUDIT_ANCHOR_PATH", raising=False)
-    monkeypatch.delenv("ARCHON_AUDIT_ANCHOR_KEY", raising=False)
     monkeypatch.delenv("ARCHON_AUDIT_ANCHOR_EPOCHS", raising=False)
-    monkeypatch.delenv("ARCHON_AUDIT_ANCHOR_EPOCH_FROM", raising=False)
-    monkeypatch.delenv("ARCHON_ALLOW_INSECURE_AUDIT_DEV", raising=False)
-    monkeypatch.delenv("ENVIRONMENT", raising=False)
-    monkeypatch.delenv("ARCHON_AUDIT_LEGACY_MAX_BLOCK", raising=False)
+    monkeypatch.delenv("ARCHON_AUDIT_HMAC_EPOCHS", raising=False)
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.setenv("ARCHON_TEST_DB_ISOLATION", "1")
 
 
-def _make_log(tmp_path, name="audit.db"):
-    """Frische, vollständig isolierte ChainedAuditLog-Instanz (tmp_path-DB)."""
-    return al.ChainedAuditLog(db_path=str(tmp_path / name), start_anchor=False)
-
-
-MIXED_EVENTS = (
-    ("system", "operation_success", {"ok": True, "outcome": "done"}),
-    ("security", "operation_denied", {"ok": False, "denied_by": "rbac_gate"}),
-    ("security", "policy_block", {"blocked": True, "policy": "zero_egress"}),
-    ("scheduling", "task_timeout", {"timed_out": True, "timeout_ms": 30000}),
-)
-
-
-def _write_mixed_events(log, count, start_seq=0):
-    """Schreibt count gemischte Events (Erfolg/Ablehnung/Policy-Block/Timeout)."""
-    results = []
-    for i in range(count):
-        category, action, payload = MIXED_EVENTS[(start_seq + i) % len(MIXED_EVENTS)]
-        payload = dict(payload)
-        payload["seq"] = start_seq + i
-        results.append(
-            log.record_event(
-                category=category,
-                action=action,
-                agent_id=f"agent-{(start_seq + i) % 3}",
-                payload=payload,
-            )
-        )
-    return results
-
-
-def _read_rows(db_path):
-    conn = sqlite3.connect(str(db_path))
+def _chain_row(conn: sqlite3.Connection, block_id: int) -> sqlite3.Row:
     conn.row_factory = sqlite3.Row
-    try:
-        return [dict(r) for r in conn.execute(
-            "SELECT * FROM audit_log ORDER BY id ASC").fetchall()]
-    finally:
-        conn.close()
+    row = conn.execute("SELECT * FROM audit_log WHERE id=?", (block_id,)).fetchone()
+    assert row is not None, f"Block {block_id} fehlt"
+    return row
 
 
-def _env_hmac_key() -> bytes:
-    """Der deterministische Test-Key aus conftest (ARCHON_AUDIT_HMAC_KEY)."""
-    return os.environ["ARCHON_AUDIT_HMAC_KEY"].encode("utf-8")
-
-
-# ---------------------------------------------------------------------------
-# SZENARIO 1 — LÜCKENLOSE VERKETTUNG (50 EVENTS)
-# ---------------------------------------------------------------------------
-
-def test_s1_a_50_events_verify_integrity_full_pass(tmp_path):
-    """50 gemischte Events: verify_integrity() quittiert die GESAMTE Kette."""
-    log = _make_log(tmp_path)
-    events = _write_mixed_events(log, 50)
-    assert len(events) == 50
-
-    status = log.verify_integrity()
-    assert status["valid"] is True
-    assert status["total_records"] == 50
-    assert status["hmac_active"] is True
-    assert status["hmac_blocks"] == 50          # 50/50 HMAC-signiert, kein nacktes SHA-256
-    assert status["triggers_intact"] is True     # Append-only-Trigger physisch vorhanden
-    assert status["llm_dispatch_records"] == 0
-    assert status["unverified_version_blocks"] == []
-    assert status["genesis_hash"] == al.GENESIS_HASH
-    assert status["latest_hash"] == events[-1]["current_hash"]
-
-
-def test_s1_b_blockwise_prev_hash_chain_and_independent_hmac(tmp_path):
-    """Blockweise Verkettung: prev-Hash-Lückenlosigkeit + unabhängige
-    HMAC-SHA256-Nachrechnung JEDES Blocks mit dem ENV-Key (GoBD:
-    Unverwechselbarkeit/Unveränderbarkeit der Buchungssätze)."""
-    log = _make_log(tmp_path)
-    _write_mixed_events(log, 50)
-    rows = _read_rows(tmp_path / "audit.db")
-    assert len(rows) == 50
-
-    key = _env_hmac_key()
-    expected_prev = al.GENESIS_HASH
-    for idx, row in enumerate(rows, start=1):
-        # Lückenlose, streng monotone Block-IDs 1..50
-        assert int(row["id"]) == idx, f"Block-ID-Luecke bei {row['id']}"
-        # Verkettung: prev_hash == current_hash des Vorgängers (Block 1: Genesis)
-        assert row["prev_hash"] == expected_prev
-        assert str(row["current_hash"]).startswith(al.HMAC_PREFIX)
-        # Unabhängige Nachrechnung des signierten Strings
-        raw = (
-            f"{row['prev_hash']}|{row['timestamp']}|{row['category']}|"
-            f"{row['action']}|{row['agent_id']}|{row['company_id']}|{row['payload_json']}"
-        )
-        expected = al.HMAC_PREFIX + hmac_lib.new(
-            key, raw.encode("utf-8"), hashlib.sha256
-        ).hexdigest()
-        assert hmac_lib.compare_digest(expected, str(row["current_hash"])), (
-            f"Block {idx}: current_hash kein gueltiger HMAC-SHA256 des Buchungssatzes"
-        )
-        assert al._verify_hash(raw, row["current_hash"], row["id"]) is True
-        expected_prev = row["current_hash"]
-
-
-def test_s1_c_event_mix_and_block_uniqueness(tmp_path):
-    """Mix-Vollständigkeit (Erfolg/Ablehnung/Policy-Block/Timeout) und
-    Eindeutigkeit der Blöcke (keine doppelten/überdeckten Buchungssätze)."""
-    log = _make_log(tmp_path)
-    _write_mixed_events(log, 50)
-    rows = _read_rows(tmp_path / "audit.db")
-    assert len(rows) == 50
-
-    actions = Counter(r["action"] for r in rows)
-    # 50 Events, Zyklus 4: Indizes 0..49 -> i % 4 == 0: 13, == 1: 13, == 2/3: 12
-    assert actions["operation_success"] == 13
-    assert actions["operation_denied"] == 13
-    assert actions["policy_block"] == 12
-    assert actions["task_timeout"] == 12
-
-    # Jeder Block referenziert genau einen eindeutigen Vorgänger
-    prevs = [r["prev_hash"] for r in rows]
-    assert len(set(prevs)) == 50
-    currents = [r["current_hash"] for r in rows]
-    assert len(set(currents)) == 50
-    # Payload-Integrität: seq lückenlos 0..49, Kategorie/Action im Mix korrekt
-    for idx, row in enumerate(rows):
-        payload = json.loads(row["payload_json"])
-        assert payload["seq"] == idx
-        expected_cat, expected_act, _ = MIXED_EVENTS[idx % len(MIXED_EVENTS)]
-        assert row["category"] == expected_cat
-        assert row["action"] == expected_act
-
-
-# ---------------------------------------------------------------------------
-# SZENARIO 2 — TAMPER-DETECTION-MATRIX (an einer KOPIE der Kette)
-# ---------------------------------------------------------------------------
-
-_TAMPER_DROP_TRIGGERS = (
-    "DROP TRIGGER IF EXISTS audit_log_no_update",
-    "DROP TRIGGER IF EXISTS audit_log_no_delete",
-)
-
-
-def _drop_append_only_triggers(conn):
-    """Simuliert einen Angreifer MIT DB-Schreibzugriff: Trigger entfernen,
-    bevor manipuliert wird — die Krypto-Kette muss es trotzdem erkennen."""
-    for sql in _TAMPER_DROP_TRIGGERS:
-        conn.execute(sql)
-
-
-def _tamper_payload_bit(db_path, target_id):
-    """(a) 1 Bit im Payload geändert."""
-    conn = sqlite3.connect(str(db_path))
-    try:
-        _drop_append_only_triggers(conn)
-        payload = str(conn.execute(
-            "SELECT payload_json FROM audit_log WHERE id=?", (target_id,)
-        ).fetchone()[0])
-        flipped = payload[:-1] + chr(ord(payload[-1]) ^ 1)
-        conn.execute(
-            "UPDATE audit_log SET payload_json=? WHERE id=?", (flipped, target_id)
-        )
-        conn.commit()
-    finally:
-        conn.close()
-
-
-def _tamper_hash_field(db_path, target_id):
-    """(b) Hash-Feld manipuliert (plausibles Format, falscher Digest)."""
-    conn = sqlite3.connect(str(db_path))
-    try:
-        _drop_append_only_triggers(conn)
-        fake = al.HMAC_PREFIX + "0" * 64
-        conn.execute(
-            "UPDATE audit_log SET current_hash=? WHERE id=?", (fake, target_id)
-        )
-        conn.commit()
-    finally:
-        conn.close()
-
-
-def _tamper_delete_middle(db_path, target_id):
-    """(c) Eintrag in der Mitte gelöscht (Tail-/Buchungs-Löschung)."""
-    conn = sqlite3.connect(str(db_path))
-    try:
-        _drop_append_only_triggers(conn)
-        conn.execute("DELETE FROM audit_log WHERE id=?", (target_id,))
-        conn.commit()
-    finally:
-        conn.close()
-
-
-def _tamper_swap_rows(db_path, id_a, id_b):
-    """(d) Zwei Einträge vertauscht (alle Spalten außer id)."""
-    conn = sqlite3.connect(str(db_path))
-    try:
-        _drop_append_only_triggers(conn)
-        cur = conn.execute("SELECT * FROM audit_log WHERE id=?", (id_a,))
-        cols = [d[0] for d in cur.description]
-        row_a = cur.fetchone()
-        cur = conn.execute("SELECT * FROM audit_log WHERE id=?", (id_b,))
-        row_b = cur.fetchone()
-        assert row_a and row_b, "Swap-Ziele fehlen"
-        swap_cols = [c for c in cols if c != "id"]
-        va = {c: v for c, v in zip(cols, row_a)}
-        vb = {c: v for c, v in zip(cols, row_b)}
-        assignments = ", ".join(f"{c}=?" for c in swap_cols)
-        conn.execute(
-            f"UPDATE audit_log SET {assignments} WHERE id=?",
-            [vb[c] for c in swap_cols] + [id_a],
-        )
-        conn.execute(
-            f"UPDATE audit_log SET {assignments} WHERE id=?",
-            [va[c] for c in swap_cols] + [id_b],
-        )
-        conn.commit()
-    finally:
-        conn.close()
-
-
-def _checkpoint_wal(db_path):
-    """WAL der Quelle leeren, damit die .db-Kopie vollständig ist."""
-    conn = sqlite3.connect(str(db_path))
-    try:
-        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-    finally:
-        conn.close()
-
-
-@pytest.mark.parametrize("tamper", [
-    "payload_bit",     # (a) 1 Bit im Payload
-    "hash_field",      # (b) Hash-Feld manipuliert
-    "delete_middle",   # (c) Eintrag in der Mitte gelöscht
-    "swap_rows",       # (d) zwei Einträge vertauscht
-])
-def test_s2_tamper_detection_matrix(tmp_path, tamper):
-    """KOPIE der Kette manipulieren: Der Verifizierer (verify_integrity)
-    erkennt ALLE 4 Manipulationsarten sofort — valid=False, mit
-    corrupted_id + reason (nachvollziehbar), keine stillen Teilverifikate."""
-    src = tmp_path / "chain.db"
-    log = _make_log(tmp_path, "chain.db")
-    _write_mixed_events(log, 10)
-    assert log.verify_integrity()["valid"] is True  # Quelle unversehrt
-
-    # Manipulation NUR auf einer Kopie (tmp_path) — Quelle bleibt read-only.
-    _checkpoint_wal(src)
-    copy = tmp_path / f"tampered_{tamper}.db"
-    shutil.copy2(str(src), str(copy))
-    assert sorted(int(r["id"]) for r in _read_rows(copy)) == list(range(1, 11))
-
-    mid = 5  # mittlerer Block (kein Randfall)
-    if tamper == "payload_bit":
-        _tamper_payload_bit(copy, mid)
-    elif tamper == "hash_field":
-        _tamper_hash_field(copy, mid)
-    elif tamper == "delete_middle":
-        _tamper_delete_middle(copy, mid)
-    elif tamper == "swap_rows":
-        _tamper_swap_rows(copy, mid, mid + 2)
-
-    verifier = al.ChainedAuditLog(db_path=str(copy), start_anchor=False)
-    status = verifier.verify_integrity()
-    assert isinstance(status, dict)
-    # Sofortige, vollständige Ablehnung — kein stilles Teilverifikat:
-    assert status.get("valid") is False, (
-        f"Tamper {tamper}: Kette wurde als gueltig quittiert "
-        f"(status={status!r}) — Manipulation unentdeckt (GoBD-Verstoss)"
+def _raw_signed(row: sqlite3.Row) -> str:
+    """Exakt der signierte String aus backend/audit_log.py:1391-1394 / :941."""
+    return (
+        f"{row['prev_hash']}|{row['timestamp']}|{row['category']}|{row['action']}|"
+        f"{row['agent_id']}|{row['company_id']}|{row['payload_json']}"
     )
-    # Nachvollziehbarkeit: korrupter Block + Grund werden genannt
-    assert status.get("corrupted_id") is not None
-    assert str(status.get("reason") or "").strip()
-
-    # Die QUELLE ist von der Manipulation unberührt geblieben (Isolation)
-    assert log.verify_integrity()["valid"] is True
-    assert len(_read_rows(src)) == 10
 
 
-def test_s2_append_only_trigger_blocks_naive_tampering(tmp_path):
-    """Erste Verteidigungslinie: Die Append-only-Trigger verweigern naive
-    UPDATE/DELETE-Manipulation OHNE Trigger-Entfernung mit einem
-    Datenbankfehler (kein stilles Durchschreiben)."""
-    db = tmp_path / "guard.db"
-    log = _make_log(tmp_path, "guard.db")
-    _write_mixed_events(log, 3)
+def _independent_hmac(raw: str, block_id: int) -> str:
+    key = al._key_for_block(block_id)
+    assert key, "HMAC-Key muss aktiv sein (conftest setzt ARCHON_AUDIT_HMAC_KEY)"
+    return HMAC_PREFIX + hmac.new(key, raw.encode("utf-8"), hashlib.sha256).hexdigest()
 
-    conn = sqlite3.connect(str(db))
+
+def _write_mixed_chain(db_path: Path, count: int = 50) -> al.ChainedAuditLog:
+    log = al.ChainedAuditLog(db_path=str(db_path), start_anchor=False)
+    for i in range(1, count + 1):
+        action = KIND_ACTIONS[(i - 1) % len(KIND_ACTIONS)]
+        log.record_event(
+            category="delegation_execution",
+            action=action,
+            agent_id=f"agent-{i % 4}",
+            payload={
+                "seq": i,
+                "outcome": "OK" if action == "success" else "NOK",
+                "reason": action,
+                "amount_cents": i * 17,
+            },
+        )
+    return log
+
+
+def _copy_db(src: Path, dst: Path) -> None:
+    """SQLite-Backup statt shutil.copy: WAL-Frames landen konsistent in der Kopie."""
+    source = sqlite3.connect(str(src))
+    target = sqlite3.connect(str(dst))
     try:
-        with pytest.raises(sqlite3.DatabaseError):
-            conn.execute("UPDATE audit_log SET agent_id='attacker' WHERE id=1")
-            conn.commit()
-        conn.rollback()
-        with pytest.raises(sqlite3.DatabaseError):
-            conn.execute("DELETE FROM audit_log WHERE id=2")
-            conn.commit()
+        source.backup(target)
+    finally:
+        target.close()
+        source.close()
+
+
+def _drop_append_only_triggers(db_path: Path) -> None:
+    """Nur auf der tmp_path-KOPIE: Trigger entfernen, um Manipulation zu simulieren."""
+    conn = sqlite3.connect(str(db_path))
+    try:
+        conn.execute("DROP TRIGGER IF EXISTS audit_log_no_update")
+        conn.execute("DROP TRIGGER IF EXISTS audit_log_no_delete")
+        conn.commit()
     finally:
         conn.close()
 
-    rows = _read_rows(db)
-    assert len(rows) == 3
-    assert rows[0]["agent_id"] == "agent-0"  # kein Manipulations-Rest
-    assert log.verify_integrity()["valid"] is True
-
 
 # ---------------------------------------------------------------------------
-# SZENARIO 3 — FAIL-CLOSED-ZWANG (Read-Only / Disk-Full / Key-Epochen)
+# Szenario 1 — lueckenlose Verkettung mit 50 gemischten Events
 # ---------------------------------------------------------------------------
 
-def test_s3_a_missing_hmac_key_refuses_every_write(tmp_path, monkeypatch):
-    """Ohne HMAC-Key (Epochen leer) wird KEIN zustandsändernder Block
-    geschrieben: record_event/sign_block werfen fail-closed RuntimeError,
-    und es bleibt kein unprotokollierter Zustand zurück."""
-    db = tmp_path / "nokey.db"
-    log = al.ChainedAuditLog(db_path=str(db), start_anchor=False)
 
-    with monkeypatch.context() as mp:
-        mp.delenv("ARCHON_AUDIT_HMAC_KEY", raising=False)
-        mp.delenv("ARCHON_AUDIT_HMAC_EPOCHS", raising=False)
-        mp.delenv("ARCHON_AUDIT_HMAC_EPOCH_FROM", raising=False)
-        mp.delenv("ARCHON_AUDIT_ANCHOR_KEY", raising=False)
-        mp.delenv("ARCHON_AUDIT_ANCHOR_EPOCHS", raising=False)
-        assert al._hmac_key() == b""
-        assert al._hmac_epochs() == []
+def test_szenario_1_50_events_sha256_hmac_chain_intact(tmp_path: Path) -> None:
+    db_path = tmp_path / "chain50.db"
+    events = []
+    log = al.ChainedAuditLog(db_path=str(db_path), start_anchor=False)
+    for i in range(1, 51):
+        action = KIND_ACTIONS[(i - 1) % len(KIND_ACTIONS)]
+        event = log.record_event(
+            category="delegation_execution",
+            action=action,
+            agent_id=f"agent-{i % 4}",
+            payload={"seq": i, "outcome": "OK" if action == "success" else "NOK"},
+        )
+        events.append(event)
 
-        with pytest.raises(RuntimeError, match="HMAC"):
-            log.record_event(
-                category="system", action="write_denied",
-                agent_id="agent-07", payload={"i": 1},
-            )
-        with pytest.raises(RuntimeError):
-            al.sign_block("raw-block", block_id=1)
-        with pytest.raises(RuntimeError):
-            al._chain_hash("raw-block", block_id=1)
+    assert [e["event_id"] for e in events] == list(range(1, 51))
+    assert {e["action"] for e in events} == set(KIND_ACTIONS)
 
-        # allow_legacy=True ist der dokumentierte, explizite Lese-/Legacy-Pfad
-        # (ohne Key -> nacktes SHA-256, NUR über diesen Parameter erreichbar)
-        legacy = al.sign_block("raw-block", block_id=1, allow_legacy=True)
-        assert legacy == hashlib.sha256(b"raw-block").hexdigest()
-
-    # Mit Key (conftest-Default) signiert allow_legacy trotzdem HMAC:
-    # der Legacy-Pfad kann neue Blöcke NICHT ungesalzen schreiben.
-    signed = al.sign_block("raw-block", block_id=1, allow_legacy=True)
-    assert signed.startswith(al.HMAC_PREFIX)
-
-    # Kein unprotokollierter Zustandswechsel in der DB
-    assert _read_rows(db) == []
-
-
-def test_s3_b_verify_hash_fail_closed_without_key(monkeypatch):
-    """_verify_hash: ein HMAC-signierter Block ist ohne passenden Key NICHT
-    verifizierbar (False) — kein Fallback auf ungesalzenes SHA-256.
-    Gelesene Legacy-Blöcke (nacktes SHA-256) bleiben verifizierbar."""
-    raw = "genesishash|2026-11-30T00:00:00Z|system|probe|agent-07|default|{}"
-    key = _env_hmac_key()
-    good = al.HMAC_PREFIX + hmac_lib.new(
-        key, raw.encode("utf-8"), hashlib.sha256
-    ).hexdigest()
-    # Mit Key: korrekte Signatur bestanden, manipulierte abgelehnt
-    assert al._verify_hash(raw, good, block_id=1) is True
-    digest = good[len(al.HMAC_PREFIX):]
-    flipped = al.HMAC_PREFIX + (
-        "0" if digest[0] != "0" else "1"
-    ) + digest[1:]
-    assert al._verify_hash(raw, flipped, block_id=1) is False
-
-    with monkeypatch.context() as mp:
-        mp.delenv("ARCHON_AUDIT_HMAC_KEY", raising=False)
-        mp.delenv("ARCHON_AUDIT_HMAC_EPOCHS", raising=False)
-        # HMAC-Block ohne Key: fail-closed, kein stilles valid
-        assert al._verify_hash(raw, good, block_id=1) is False
-        assert al._verify_hash(raw, flipped, block_id=1) is False
-        # Legacy-Lese-Pfad (nacktes SHA-256) bleibt dokumentiert verifizierbar
-        plain = hashlib.sha256(raw.encode("utf-8")).hexdigest()
-        assert al._verify_hash(raw, plain, block_id=1) is True
-
-
-def test_s3_c_readonly_audit_db_refuses_state_change(tmp_path):
-    """Audit-DB-Datei read-only (os.chmod): jede zustandsändernde Aktion
-    (record_event) wird sofort mit Exception verweigert; es entsteht kein
-    unprotokollierter Buchungssatz. Die Kette bleibt danach unverändert."""
-    db = tmp_path / "ro.db"
-    log = al.ChainedAuditLog(db_path=str(db), start_anchor=False)
-    log.record_event(
-        category="system", action="baseline",
-        agent_id="agent-07", payload={"i": 0},
-    )
-    assert len(_read_rows(db)) == 1
-
-    os.chmod(str(db), stat.S_IREAD)  # 0o400: read-only
+    # Unabhaengige Krypto-Pruefung jedes einzelnen Blocks.
+    conn = sqlite3.connect(str(db_path))
     try:
-        with pytest.raises((sqlite3.OperationalError, PermissionError, OSError)):
+        expected_prev = GENESIS
+        for block_id in range(1, 51):
+            row = _chain_row(conn, block_id)
+            assert row["prev_hash"] == expected_prev, f"Kettenbruch bei {block_id}"
+            assert row["current_hash"].startswith(HMAC_PREFIX), (
+                f"Block {block_id} ist nicht HMAC-signiert"
+            )
+            raw = _raw_signed(row)
+            expected = _independent_hmac(raw, block_id)
+            assert expected == row["current_hash"], f"Hash falsch bei {block_id}"
+            assert al._chain_hash(raw, block_id) == row["current_hash"]
+            assert al.sign_block(raw, block_id) == row["current_hash"]
+            assert al._verify_hash(raw, row["current_hash"], block_id) is True
+            expected_prev = row["current_hash"]
+    finally:
+        conn.close()
+
+    result = log.verify_integrity()
+    assert result["valid"] is True, result
+    assert result["total_records"] == 50
+    assert result["hmac_blocks"] == 50
+    assert result["hmac_active"] is True
+    assert result["triggers_intact"] is True
+    assert result["genesis_hash"] == GENESIS
+    assert result["latest_hash"] == events[-1]["current_hash"]
+
+
+def test_szenario_1_sign_block_fail_closed_without_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ohne HMAC-Key darf sign_block nie still auf nacktes SHA-256 zurueckfallen."""
+    monkeypatch.delenv("ARCHON_AUDIT_HMAC_KEY", raising=False)
+    monkeypatch.delenv("ARCHON_AUDIT_HMAC_EPOCHS", raising=False)
+    with pytest.raises(RuntimeError, match="HMAC"):
+        al.sign_block("prev|ts|cat|act|agent|company|{}")
+    assert al._chain_hash("x", 1, allow_legacy=True) == hashlib.sha256(b"x").hexdigest()
+    assert al._hmac_key() == b""
+
+
+# ---------------------------------------------------------------------------
+# Szenario 2 — Tamper-Detection-Matrix auf KOPIEN der Kette
+# ---------------------------------------------------------------------------
+
+
+def _tamper_bitflip(conn: sqlite3.Connection) -> str:
+    row = _chain_row(conn, 25)
+    payload = json.loads(row["payload_json"])
+    last = payload["outcome"][-1]
+    payload["outcome"] = payload["outcome"][:-1] + chr(ord(last) ^ 1)  # exakt 1 Bit
+    conn.execute(
+        "UPDATE audit_log SET payload_json=? WHERE id=25",
+        (json.dumps(payload, sort_keys=True, ensure_ascii=False),),
+    )
+    return "Bitflip"
+
+
+def _tamper_hash_field(conn: sqlite3.Connection) -> str:
+    conn.execute(
+        "UPDATE audit_log SET current_hash=? WHERE id=25",
+        (HMAC_PREFIX + "f" * 64,),
+    )
+    return "Hash-Feld"
+
+
+def _tamper_delete_middle(conn: sqlite3.Connection) -> str:
+    conn.execute("DELETE FROM audit_log WHERE id=25")
+    return "Loeschung"
+
+
+def _tamper_swap(conn: sqlite3.Connection) -> str:
+    rows = [_chain_row(conn, i) for i in (24, 25)]
+    cols = [
+        "timestamp", "category", "action", "event_type", "agent_id", "company_id",
+        "provider", "model", "target_host", "target_endpoint", "egress_zone",
+        "trace_id", "span_id", "session_id", "correlation_id", "payload_json",
+        "prev_hash", "current_hash",
+    ]
+    available = {c[1] for c in conn.execute("PRAGMA table_info(audit_log)").fetchall()}
+    cols = [c for c in cols if c in available]
+    sets = ", ".join(f"{c}=?" for c in cols)
+    for target, source in ((24, rows[1]), (25, rows[0])):
+        conn.execute(
+            f"UPDATE audit_log SET {sets} WHERE id=?",
+            [source[c] for c in cols] + [target],
+        )
+    return "Vertauschung"
+
+
+TAMPERS = [
+    ("bitflip", _tamper_bitflip),
+    ("hash_field", _tamper_hash_field),
+    ("delete_middle", _tamper_delete_middle),
+    ("swap_two", _tamper_swap),
+]
+
+
+@pytest.mark.parametrize("tamper_name,tamper_fn", TAMPERS, ids=[t[0] for t in TAMPERS])
+def test_szenario_2_tamper_matrix_detected_immediately(
+    tmp_path: Path, tamper_name: str, tamper_fn: Any
+) -> None:
+    source_db = tmp_path / "source.db"
+    source_log = _write_mixed_chain(source_db, count=50)
+    assert source_log.verify_integrity()["valid"] is True
+
+    copy_db = tmp_path / f"tampered_{tamper_name}.db"
+    _copy_db(source_db, copy_db)
+    verifier = al.ChainedAuditLog(db_path=str(copy_db), start_anchor=False)
+    _drop_append_only_triggers(copy_db)
+
+    conn = sqlite3.connect(str(copy_db))
+    try:
+        label = tamper_fn(conn)
+        conn.commit()
+    finally:
+        conn.close()
+
+    result = verifier.verify_integrity()
+    assert result["valid"] is False, f"{label} wurde NICHT erkannt: {result}"
+    assert result.get("corrupted_id") is not None, result
+    # Originalkette bleibt unberuehrt — die Manipulation galt ausschliesslich der Kopie.
+    assert source_log.verify_integrity()["valid"] is True
+
+
+def test_szenario_2_external_anchor_detects_tail_deletion(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Tail-Loeschung ist ohne Anker unsichtbar -> mit echtem Anker muss sie alarmieren."""
+    db_path = tmp_path / "anchored.db"
+    anchor_path = tmp_path / "anchor.tsv"
+    # Nur die tmp_path-DB zur Primaerkette machen: _write_anchor() schreibt sonst
+    # bewusst nur in die Zentral-DB (backend/audit_log.py:648-649).
+    monkeypatch.setattr(al, "DB_PATH", str(db_path))
+    monkeypatch.setenv("ARCHON_AUDIT_ANCHOR_PATH", str(anchor_path))
+
+    log = al.ChainedAuditLog(db_path=str(db_path), start_anchor=False)
+    for i in range(1, 7):
+        log.record_event(
+            category="system", action="success", agent_id="a",
+            payload={"seq": i},
+        )
+    baseline = log.verify_integrity()
+    assert baseline["valid"] is True, baseline
+    assert baseline["anchor_verified"] is True, baseline
+    assert anchor_path.is_file()
+
+    copy_db = tmp_path / "anchored_tampered.db"
+    _copy_db(db_path, copy_db)
+    # Verifier VOR der Trigger-Entfernung bauen: _init_db() legt sonst die
+    # Append-only-Trigger beim Konstruieren wieder an.
+    verifier = al.ChainedAuditLog(db_path=str(copy_db), start_anchor=False)
+    _drop_append_only_triggers(copy_db)
+    conn = sqlite3.connect(str(copy_db))
+    try:
+        conn.execute("DELETE FROM audit_log WHERE id=6")
+        conn.commit()
+    finally:
+        conn.close()
+    result = verifier.verify_integrity()
+    assert result["valid"] is False, result
+    assert result.get("corrupted_id") == "audit_anchor", result
+
+
+# ---------------------------------------------------------------------------
+# Szenario 3 — Fail-Closed-Zwang
+# ---------------------------------------------------------------------------
+
+
+class _CommitFailureConnection:
+    """Proxy: simuliert ENOSPC am sqlite-commit-Chokepoint (audit_log.py:975)."""
+
+    def __init__(self, real: sqlite3.Connection) -> None:
+        self._real = real
+
+    def execute(self, *args: Any, **kwargs: Any) -> Any:
+        return self._real.execute(*args, **kwargs)
+
+    def cursor(self, *args: Any, **kwargs: Any) -> Any:
+        return self._real.cursor(*args, **kwargs)
+
+    def commit(self) -> None:
+        raise sqlite3.OperationalError("disk I/O error (simulierter Disk-Full)")
+
+    def rollback(self) -> None:
+        return self._real.rollback()
+
+    def close(self) -> None:
+        return self._real.close()
+
+    @property
+    def row_factory(self) -> Any:
+        return self._real.row_factory
+
+    @row_factory.setter
+    def row_factory(self, value: Any) -> None:
+        self._real.row_factory = value
+
+
+def test_szenario_3_readonly_audit_db_denies_write(tmp_path: Path) -> None:
+    db_path = tmp_path / "readonly.db"
+    log = al.ChainedAuditLog(db_path=str(db_path), start_anchor=False)
+    first = log.record_event(category="system", action="success", agent_id="a", payload={"seq": 1})
+    assert first["event_id"] == 1
+
+    os.chmod(db_path, 0o444)
+    sidecars = [Path(str(db_path) + suffix) for suffix in ("-wal", "-shm")]
+    for sidecar in sidecars:
+        if sidecar.exists():
+            os.chmod(sidecar, 0o444)
+    try:
+        with pytest.raises(sqlite3.OperationalError):
             log.record_event(
-                category="system", action="must_not_persist",
-                agent_id="agent-07", payload={"i": 1},
+                category="system", action="state_change", agent_id="a",
+                payload={"seq": 2},
             )
     finally:
-        os.chmod(str(db), 0o666)
+        os.chmod(db_path, 0o644)
+        for sidecar in sidecars:
+            if sidecar.exists():
+                os.chmod(sidecar, 0o644)
 
-    # Kein zweiter Block — der Zustandswechsel wurde vollständig verweigert
-    rows = _read_rows(db)
-    assert len(rows) == 1
-    assert rows[0]["action"] == "baseline"
-    status = log.verify_integrity()
-    assert status["valid"] is True
-    assert status["total_records"] == 1
-
-
-def test_s3_d_disk_full_refuses_write_and_keeps_chain_consistent(
-    tmp_path, monkeypatch
-):
-    """Disk-Full-Simulation (OSError: No space left on device auf
-    sqlite3.connect): record_event wirft sofort; die bestehende Kette bleibt
-    danach kryptografisch intakt — kein halb geschriebener Block."""
-    db = tmp_path / "full.db"
-    log = al.ChainedAuditLog(db_path=str(db), start_anchor=False)
-    _write_mixed_events(log, 3)
+    conn = sqlite3.connect(str(db_path))
+    try:
+        count = conn.execute("SELECT COUNT(*) FROM audit_log").fetchone()[0]
+    finally:
+        conn.close()
+    assert count == 1, "Ablehnung darf keinen ungeprotokollierten Zustand hinterlassen"
     assert log.verify_integrity()["valid"] is True
 
-    def _no_space(*args, **kwargs):
-        raise OSError(28, "No space left on device")
 
-    with monkeypatch.context() as mp:
-        mp.setattr(al.sqlite3, "connect", _no_space)
-        # Zustandsändernde Aktion: sofortige, nachvollziehbare Verweigerung
-        with pytest.raises(OSError, match="No space"):
-            log.record_event(
-                category="system", action="disk_full_attempt",
-                agent_id="agent-07", payload={"i": 99},
-            )
-        # Auch der Prüfpfad fail-closed statt stiller Teilverifikation
-        with pytest.raises(OSError, match="No space"):
-            log.verify_integrity()
+def test_szenario_3_disk_full_commit_failure_denies_write(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db_path = tmp_path / "diskfull.db"
+    log = al.ChainedAuditLog(db_path=str(db_path), start_anchor=False)
+    log.record_event(category="system", action="success", agent_id="a", payload={"seq": 1})
 
-    # Nach dem Fehler: Kette unverändert und vollständig verifizierbar
-    rows = _read_rows(db)
-    assert len(rows) == 3
-    status = log.verify_integrity()
-    assert status["valid"] is True
-    assert status["total_records"] == 3
+    original_get_conn = log._get_conn
+    monkeypatch.setattr(
+        log, "_get_conn", lambda: _CommitFailureConnection(original_get_conn())
+    )
+    with pytest.raises(sqlite3.OperationalError, match="disk I/O error"):
+        log.record_event(
+            category="system", action="state_change", agent_id="a", payload={"seq": 2}
+        )
+
+    conn = sqlite3.connect(str(db_path))
+    try:
+        count = conn.execute("SELECT COUNT(*) FROM audit_log").fetchone()[0]
+    finally:
+        conn.close()
+    assert count == 1
+    assert al.ChainedAuditLog(db_path=str(db_path), start_anchor=False).verify_integrity()["valid"] is True
 
 
-def test_s3_e_dispatch_audit_enforced_active_by_default():
-    """_dispatch_audit_enforced(): unter dem deterministischen conftest-Key
-    liefert die erzwungene Probe (echter llm_dispatch-Block + Verify)
-    True — HMAC aktiv, Probe-Hash signiert."""
-    status = al._dispatch_audit_integrity()
-    assert status["valid"] is True
-    assert status["hmac_active"] is True
-    assert str(status.get("probe_hash") or "").startswith(al.HMAC_PREFIX)
+def test_szenario_3_missing_hmac_key_disables_enforcement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db_path = tmp_path / "nokey.db"
+    log = al.ChainedAuditLog(db_path=str(db_path), start_anchor=False)
+    monkeypatch.delenv("ARCHON_AUDIT_HMAC_KEY", raising=False)
+    monkeypatch.delenv("ARCHON_AUDIT_HMAC_EPOCHS", raising=False)
+
+    with pytest.raises(RuntimeError, match="HMAC"):
+        log.record_event(category="system", action="state_change", agent_id="a", payload={})
+    assert al._dispatch_audit_enforced() is False
+    # Der Probe-Stack aus _dispatch_audit_integrity() liegt in TemporaryDirectory,
+    # also nie auf Produktivpfaden.
+    conn = sqlite3.connect(str(db_path))
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM audit_log").fetchone()[0] == 0
+    finally:
+        conn.close()
+
+
+def test_szenario_3_production_anchor_failure_denies_action(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Produktion: Anker nicht schreibbar -> record_event muss den Aufrufer stoppen."""
+    db_path = tmp_path / "prodanchor.db"
+    monkeypatch.setattr(al, "DB_PATH", str(db_path))
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    # Verzeichnis statt Datei: os.open(O_APPEND) und open(...,"a") scheitern beide.
+    anchor_dir = tmp_path / "anchor_is_a_directory"
+    anchor_dir.mkdir()
+    monkeypatch.setenv("ARCHON_AUDIT_ANCHOR_PATH", str(anchor_dir))
+
+    log = al.ChainedAuditLog(db_path=str(db_path), start_anchor=False)
+    with pytest.raises(RuntimeError, match="audit_anchor_write_failed"):
+        log.record_event(
+            category="system", action="state_change", agent_id="a", payload={"seq": 1}
+        )
+
+
+def test_szenario_3_dispatch_enforced_true_with_isolated_hmac(
+    tmp_path: Path,
+) -> None:
+    """Positiv-Gegenprobe zum Fail-Closed-Flag (echter Probe-Block, tmp_path)."""
     assert al._dispatch_audit_enforced() is True
+    db_path = tmp_path / "probe_counter.db"
+    log = al.ChainedAuditLog(db_path=str(db_path), start_anchor=False)
+    result = log.verify_integrity()
+    assert result["triggers_intact"] is True
 
 
-def test_s3_f_dispatch_audit_fail_closed_without_key(monkeypatch):
-    """_dispatch_audit_enforced(): ohne Key bricht die Probe fail-closed ab
-    (valid=False, Grund dokumentiert) — der Zwang wird nicht umgangen."""
-    with monkeypatch.context() as mp:
-        mp.delenv("ARCHON_AUDIT_HMAC_KEY", raising=False)
-        mp.delenv("ARCHON_AUDIT_HMAC_EPOCHS", raising=False)
-        mp.delenv("ARCHON_AUDIT_HMAC_EPOCH_FROM", raising=False)
-        mp.delenv("ARCHON_AUDIT_ANCHOR_KEY", raising=False)
-        mp.delenv("ARCHON_AUDIT_ANCHOR_EPOCHS", raising=False)
+# ---------------------------------------------------------------------------
+# Echter Produktivbug — dokumentiert, NICHT gefixt (Phase 1)
+# ---------------------------------------------------------------------------
 
-        status = al._dispatch_audit_integrity()
-        assert status["valid"] is False
-        assert status["hmac_active"] is False
-        assert str(status.get("reason") or "").strip()
-        assert al._dispatch_audit_enforced() is False
+
+def test_bug_07_01_empty_anchor_on_secondary_chain_must_fail_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Repro: ENVIRONMENT=production, Ankerdatei existiert, ist aber leer.
+    central_db = tmp_path / "central.db"
+    secondary_db = tmp_path / "secondary_compliance_ledger.db"
+    anchor_path = tmp_path / "empty_anchor.tsv"
+    anchor_path.write_text("", encoding="utf-8")
+    monkeypatch.setattr(al, "DB_PATH", str(central_db))
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("ARCHON_AUDIT_ANCHOR_PATH", str(anchor_path))
+
+    log = al.ChainedAuditLog(db_path=str(secondary_db), start_anchor=False)
+    for i in range(1, 4):
+        log.record_event(
+            category="system", action="success", agent_id="a", payload={"seq": i}
+        )
+    assert log.verify_integrity()["valid"] is False

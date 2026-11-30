@@ -327,6 +327,9 @@ def verify_warrant_for_call(
             # B-06-1 (Suite 06): Traversal-Check strikt VOR dem lstrip("./") —
             # posixpath.normpath('../docs/evil.md') laesst sich durch lstrip
             # als 'docs/evil.md' tarnen und fiel unter das signierte Prefix.
+            # BUG-06-01: NUL-Byte darf die Prefix-Pruefung nicht passieren.
+            if chr(0) in raw_p:
+                return {"allowed": False, "reason": "NUL-Byte im Pfad im Warrant abgelehnt."}
             norm_raw = posixpath.normpath(raw_p)
             if (
                 norm_raw == ".."

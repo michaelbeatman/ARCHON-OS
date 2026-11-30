@@ -513,7 +513,9 @@ async def _provider_backoff(response=None, *, provider: str = "") -> None:
     retry_after = None
     if response is not None:
         try:
-            if int(getattr(response, "status_code", 0)) == 429:
+            # BUG-05-01: Retry-After gilt laut Docstring fuer 429 UND 5xx;
+            # die 503-Bedingung wurde vorher uebersprungen (nur ~0,2 s statt 6 s).
+            if int(getattr(response, "status_code", 0)) in (429, 503):
                 raw = (getattr(response, "headers", None) or {}).get("Retry-After", "")
                 if raw not in (None, ""):
                     retry_after = min(60.0, max(0.0, float(raw)))

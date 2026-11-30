@@ -1,32 +1,37 @@
-"""Konsolidierte Runtime-/Chaos-/Contract-Suite (Phase 2, 20261130).
+"""Isolations-Fixture für die konsolidierte Deep-Runtime-Suite.
 
-Zusaetzliche Isolations-Hygiene: die Chain-/Trajectory-Registries in
-``archon.core.delegation_trajectory`` sind Modul-Globalen und werden von
-Tests verschiedener Suite-Dateien gefuellt (z. B. Watcher-/Recovery-Tests
-in Suite 04). Ohne Restore brach Suite 01 (Multi-Hop) nach Vorlauf einer
-anderen Datei reproducierbar (einzeln gruen, kombiniert rot). Wir
-snapshotten die Globalen vor JEDEM Test und stellen sie danach wieder her.
+Die Trajectory-Registries in archon/core/delegation_trajectory.py sind
+Modul-Globalen. Ohne Restore bricht Testdatei A nach Vorlauf von Testdatei B
+(einzeln gruen, kombiniert rot = Integrationsfehler, kein Flake).
+
+Der Restoring passiert autouse pro Test und kopiert die Container-Werte,
+damit In-Place-Mutationen der Tests den Schnappschuss nicht verfaelschen.
 """
+
+from __future__ import annotations
+
+from copy import deepcopy
 
 import pytest
 
-from archon.core import delegation_trajectory as _dtraj
+from archon.core import delegation_trajectory as traj
+
+_STATE_FIELDS = (
+    "_DELEGATION_CHAIN_BY_SESSION",
+    "_SESSION_TRAJECTORY",
+    "_CHAIN_TASK_BY_TRAJECTORY",
+    "_TRAJECTORY_ACTIVE",
+)
 
 
 @pytest.fixture(autouse=True)
-def _restore_trajectory_registries():
-    registries = {
-        "_DELEGATION_CHAIN_BY_SESSION": dict(_dtraj._DELEGATION_CHAIN_BY_SESSION),
-        "_SESSION_TRAJECTORY": dict(_dtraj._SESSION_TRAJECTORY),
-        "_CHAIN_TASK_BY_TRAJECTORY": dict(_dtraj._CHAIN_TASK_BY_TRAJECTORY),
-        "_TRAJECTORY_ACTIVE": set(_dtraj._TRAJECTORY_ACTIVE),
-    }
-    yield
-    _dtraj._DELEGATION_CHAIN_BY_SESSION.clear()
-    _dtraj._DELEGATION_CHAIN_BY_SESSION.update(registries["_DELEGATION_CHAIN_BY_SESSION"])
-    _dtraj._SESSION_TRAJECTORY.clear()
-    _dtraj._SESSION_TRAJECTORY.update(registries["_SESSION_TRAJECTORY"])
-    _dtraj._CHAIN_TASK_BY_TRAJECTORY.clear()
-    _dtraj._CHAIN_TASK_BY_TRAJECTORY.update(registries["_CHAIN_TASK_BY_TRAJECTORY"])
-    _dtraj._TRAJECTORY_ACTIVE.clear()
-    _dtraj._TRAJECTORY_ACTIVE.update(registries["_TRAJECTORY_ACTIVE"])
+def restore_trajectory_registries():
+    """Trajectory-Registries vor und nach jedem Test auf den Eingangszustand bringen."""
+    snapshot = {name: deepcopy(getattr(traj, name)) for name in _STATE_FIELDS}
+    try:
+        yield
+    finally:
+        for name, original in snapshot.items():
+            current = getattr(traj, name)
+            current.clear()
+            current.update(original)

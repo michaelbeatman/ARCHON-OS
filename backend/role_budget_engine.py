@@ -1554,6 +1554,12 @@ class BudgetBank:
             # Tasks desselben Agenten reservierten sich gegenseitig nicht
             # und das harte Tages-Cap war wirkungslos.
             res_tok, res_eur = self._reserved(conn, aid, None, now)
+            # BUG-08-01: das Ticket-Cap zaehlt NUR Reservierungen desselben
+            # Tasks (so wie reserve()) — die agent-weite Summe oben gehoert
+            # ausschliesslich zum Rollen-Cap.
+            t_res_tok, t_res_eur = 0, 0
+            if task_id:
+                t_res_tok, t_res_eur = self._reserved(conn, aid, task_id, now)
 
             if _hard_caps_enforced(policy):
                 if used_tok + res_tok + est_tok > policy["daily_token_budget"]:
@@ -1576,13 +1582,15 @@ class BudgetBank:
                     (task_id,),
                 ).fetchone()
                 if t:
-                    if int(t["token_budget"] or 0) > 0 and int(t["tokens_used"] or 0) + res_tok + est_tok > int(t["token_budget"]):
+                    # BUG-08-01: task-lokale Reservierungen statt der
+                    # agent-weiten Summe (align mit reserve()).
+                    if int(t["token_budget"] or 0) > 0 and int(t["tokens_used"] or 0) + t_res_tok + est_tok > int(t["token_budget"]):
                         return {
                             "allowed": False, "agent_id": aid, "task_id": task_id,
                             "error_code": "TASK_TOKEN_BUDGET_EXCEEDED", "usage": usage,
                             "reason": f"Aufgaben-Tokenlimit für Task '{task_id}' überschritten.",
                         }
-                    if float(t["cost_limit_eur"] or 0) > 0.0 and float(t["cost_used_eur"] or 0.0) + res_eur + est_eur > float(t["cost_limit_eur"]):
+                    if float(t["cost_limit_eur"] or 0) > 0.0 and float(t["cost_used_eur"] or 0.0) + t_res_eur + est_eur > float(t["cost_limit_eur"]):
                         return {
                             "allowed": False, "agent_id": aid, "task_id": task_id,
                             "error_code": "TASK_EUR_BUDGET_EXCEEDED", "usage": usage,
@@ -1834,6 +1842,36 @@ class BudgetBank:
                 # tatsaechlich angefallener Verbrauch MUSS gebucht werden.
                 aid = (agent_id or "default").strip()
                 tid = task_id or None
+            policy = self._policy(conn, aid)
+            if late_settlement and bool(policy.get("hard_cap_enabled")):
+                # BUG-03-001: TTL-Expiry gab die Reservierung frei; ein
+                # spaetes settle() darf das harte Tages-Cap nicht erneut
+                # ueberschreiben. Real angefallener Verbrauch wird bis zum
+                # Cap gebucht, der gekappte Rest explizit protokolliert.
+                used_tok, used_eur = self._usage(conn, aid)
+                # Neben laufenden Reservierungen zaehlen: frische Tickets koennen
+                # parallel genau das Budget reservieren, das der Expiry-Sweep
+                # freigegeben hat (TOCTOU). Sonst uebersteigt die Summe aus
+                # Late-Settlements und spaeteren Settles das harte Cap erneut.
+                res_tok, res_eur = self._reserved(
+                    conn, aid, None, datetime.datetime.now().isoformat()
+                )
+                allowed_tok = max(
+                    0, int(policy.get("daily_token_budget") or 0) - used_tok - res_tok
+                )
+                allowed_eur = max(
+                    0.0,
+                    float(policy.get("daily_cost_limit_eur") or 0.0) - used_eur - res_eur,
+                )
+                if tok > allowed_tok or eur > allowed_eur:
+                    logger.warning(
+                        "[BudgetBank] late_settlement %s am harten Cap gekappt: "
+                        "tokens %s->%s, eur %.4f->%.4f (agent=%s task=%s)",
+                        reservation_id, tok, min(tok, allowed_tok), eur,
+                        min(eur, allowed_eur), aid, tid,
+                    )
+                    tok = min(tok, allowed_tok)
+                    eur = min(eur, allowed_eur)
             conn.execute(
                 "INSERT INTO role_daily_budget_ledger "
                 "(agent_id, usage_date, tokens_used, cost_eur, cost_usd, dispatch_count, updated_at) "
@@ -1846,7 +1884,6 @@ class BudgetBank:
                 "updated_at = excluded.updated_at",
                 (aid, _today_str(), tok, eur, usd, now),
             )
-            policy = self._policy(conn, aid)
             if policy["hard_cap_enabled"] and policy["auto_pause_on_exceed"]:
                 led = conn.execute(
                     "SELECT tokens_used, cost_eur, paused_at FROM role_daily_budget_ledger "
@@ -1904,6 +1941,21 @@ class BudgetBank:
                 conn.rollback()
             except Exception:
                 pass
+            if reservation_id:
+                # BUG-04-02: nach einem Abrechnungsfehler darf keine
+                # Geister-Reservierung bis 7200-s-TTL blockieren.
+                try:
+                    conn.execute(
+                        "UPDATE budget_reservations SET status = 'released', settled_at = ? "
+                        "WHERE reservation_id = ? AND status IN ('reserved', 'expired')",
+                        (now, reservation_id),
+                    )
+                    conn.commit()
+                except Exception:
+                    try:
+                        conn.rollback()
+                    except Exception:
+                        pass
             return {"status": "error", "reservation_id": reservation_id, "reason": str(exc)}
         finally:
             conn.close()

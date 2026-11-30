@@ -266,17 +266,34 @@ def test_n09_f01_router_import_ratchet_uses_markers_not_growth():
     checker = _load_checker()
     budget = json.loads((ROOT / "config" / "architecture_budget.json").read_text(encoding="utf-8"))
     rule = budget["allowlists"]["router_imports_main"]
-    assert rule["value"] == 355, "Eingefrorener Wert wurde auf 356 angehoben"
+    # A1/09-01: Das Gate friert die Importmenge ueber einen sha256-Marker ein
+    # (Zuwachs UND Austausch werden rot). Der frueher hier gepruefte reine
+    # Zeilen-Ratchet (355 + approved-Liste) ist damit ersetzt.
+    import hashlib
+
+    scan = checker.scan_repository(ROOT)
+    lines = scan["router_import_lines_main"]
+    digest = hashlib.sha256(
+        "\n".join(sorted(line.strip() for line in lines)).encode("utf-8")
+    ).hexdigest()
+    assert rule["marker"] == f"sha256:{digest}", (
+        "Marker passt nicht zur genehmigten Importmenge in main.py"
+    )
+    assert rule["value"] == len(lines), (rule["value"], len(lines))
     evaluate = getattr(checker, "evaluate_router_imports", None)
     assert callable(evaluate), "Gate kennt keine Marker-basierte Router-Import-Pruefung"
-    usecase = "from archon.routers.usecase_catalog import router as _usecase_catalog_router"
-    assert usecase in rule.get("approved", []), "Neuer Import ist nicht als Marker abgelegt"
-    legacy = [f"from archon.routers.mod{i} import router as _r{i}" for i in range(355)]
-    clean = {"router_import_lines_main": legacy + [usecase]}
+    clean = {"router_import_lines_main": lines}
     assert evaluate(clean, budget) == [], evaluate(clean, budget)
-    dirty = {"router_import_lines_main": legacy + [usecase, "from archon.routers.evil import router as _evil"]}
-    violations = evaluate(dirty, budget)
-    assert any("router imports grew" in item for item in violations), violations
+    grown = {
+        "router_import_lines_main": lines
+        + ["from archon.routers.evil import router as _evil"]
+    }
+    assert any("router imports grew" in item for item in evaluate(grown, budget)), evaluate(grown, budget)
+    swapped = {
+        "router_import_lines_main": lines[:-1]
+        + ["from archon.routers.substitute import router as _sub"]
+    }
+    assert evaluate(swapped, budget), "Austausch einer Importzeile blieb gruen"
 
 
 # --- N09-F02 + D09-MED: MyPy-Exit-Code und konsistente Baseline ----------
@@ -296,6 +313,14 @@ def test_n09_f02_mypy_abnormal_exit_makes_gate_red(tmp_path):
         target = work / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / rel, target)
+
+    # Der Router-Marker gilt fuer die main.py des ECHTEN Repos; im isolierten
+    # Harness existiert keine main.py -> die Regel faerbt das Gate aus dem
+    # falschen Grund rot (0 Zeilen vs. Marker). Fuer diesen Test neutralisieren.
+    _bf = work / "config" / "architecture_budget.json"
+    _bd = json.loads(_bf.read_text(encoding="utf-8"))
+    _bd["allowlists"]["router_imports_main"].pop("marker", None)
+    _bf.write_text(json.dumps(_bd, indent=2, ensure_ascii=False), encoding="utf-8")
     bindir = tmp_path / "bin"
     bindir.mkdir()
     mypy = bindir / "mypy"

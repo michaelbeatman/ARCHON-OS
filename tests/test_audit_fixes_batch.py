@@ -311,6 +311,15 @@ def test_db_backup_and_gdpr_erasure_include_tenant_dbs(tmp_path, monkeypatch):
         conn.commit()
 
     monkeypatch.setattr(backup_mod, "WORKSPACE_DIR", str(tmp_ws))
+    # Isolations-Fix: POCKETBASE_*_DB_PATH sind Modulkonstanten (zur Importzeit
+    # aus WORKSPACE_DIR berechnet). Ohne dieses Patch zeigt der Backup-Lauf auf
+    # das ECHTE pocketbase/pb_data und der Test haengt am Live-Zustand des
+    # PocketBase (belegt: korrupte auxiliary.db liess den Backup-Status auf
+    # 'error' fallen, statt die isolierte Mandanten-DB zu pruefen).
+    pb_dir = tmp_ws / "pocketbase" / "pb_data"
+    monkeypatch.setattr(backup_mod, "POCKETBASE_DATA_DIR", str(pb_dir))
+    monkeypatch.setattr(backup_mod, "POCKETBASE_DB_PATH", str(pb_dir / "data.db"))
+    monkeypatch.setattr(backup_mod, "POCKETBASE_AUX_DB_PATH", str(pb_dir / "auxiliary.db"))
     backup_dir = tmp_path / "backups"
     bm = backup_mod.DBBackupManager(backup_dir=str(backup_dir))
     res_bk = bm.checkpoint_and_backup()
@@ -1126,7 +1135,11 @@ def test_receipt_ledger_and_shutdown_orphan_heal_and_healer_blocked(tmp_path, mo
 
     monkeypatch.setattr("core_dispatcher.dispatch_to_omniroute_or_container", _fake_blocked)
     heal_res = asyncio.run(healer.attempt_self_healing("t-blk", "Block Test", "x = (", "SyntaxError", attempt=1))
-    assert heal_res["status"] == "failed"
+    # Vertrag nachgezogen (C11/13-04 + D13): ein Chokepoint-/Zero-Egress-Block
+    # ist kein Reparatur-Fehlschlag, sondern wird als 'blocked' persistiert
+    # (HITL). Frueher erwartete der Test hier 'failed'.
+    assert heal_res["status"] == "blocked", heal_res
+    assert heal_res.get("blocked_persisted") is True, heal_res
 
 
 def test_eu_ai_act_prohibited_credit_risk_and_expired_literacy(tmp_path):

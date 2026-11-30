@@ -44,6 +44,32 @@ HITL_REQUIRED_DOMAINS = frozenset({
     "context_hygiene", "system", "governance",
 })
 
+# 14-03/C18: Jede Domain hat ihre eigene Eskalationsfrist in der Policy-SSOT.
+# Vorher las `evaluate_and_enqueue` immer `finance_timeout_hours` — System- und
+# E-Mail-Antraege eskalierten dadurch 18 h bzw. 12 h zu spaet.
+DOMAIN_TIMEOUT_POLICY_KEY = {
+    "finance": "finance_timeout_hours",
+    "email": "email_timeout_hours",
+    "system": "system_timeout_hours",
+}
+# Fail-safe, wenn eine Domain keinen Seed-Eintrag besitzt.
+DEFAULT_TIMEOUT_HOURS = 24
+
+
+def resolve_domain_timeout_hours(policies: Dict[str, str], domain: str) -> int:
+    """14-03/C18: Frist aus der Domain-Policy der SSOT; fail-safe Default.
+
+    ``policies`` ist die bereits auf die Domain gefilterte Key/Value-Sicht
+    (``ApprovalPolicyEngine.get_policies(domain)``).
+    """
+    key = DOMAIN_TIMEOUT_POLICY_KEY.get(str(domain or "").strip().lower())
+    raw = policies.get(key) if key else None
+    try:
+        hours = int(str(raw).strip())
+    except (TypeError, ValueError):
+        return DEFAULT_TIMEOUT_HOURS
+    return hours if hours > 0 else DEFAULT_TIMEOUT_HOURS
+
 # D04/HIGH (A4-Handoff): harter Mindestabstand zwischen der Auto-Freigabe- und
 # der Vier-Augen-Schwelle. Die blosse Ungleichung `auto_max < four_eyes_min`
 # liess Werte wie 499.99 / 500.00 zu und machte die 50-EUR-Regel wirkungslos.
@@ -1755,7 +1781,9 @@ class ApprovalPolicyEngine:
         req_id = f"REQ-{now.strftime('%Y%m%d')}-{os.urandom(3).hex().upper()}"
         auto_max = float(policies.get("finance_auto_approval_max", "50.00"))
         four_eyes_min = float(policies.get("finance_four_eyes_min", "500.00"))
-        timeout_hours = int(policies.get("finance_timeout_hours", "24"))
+        # 14-03/C18: Frist je Domain aus der Policy-SSOT (system 6 h, email
+        # 12 h, finance 24 h) statt pauschal finance_timeout_hours.
+        timeout_hours = resolve_domain_timeout_hours(policies, domain)
 
         owner_approver = str(assigned_approver or "admin").strip() or "admin"
         deleg = self.get_delegation(owner_approver)

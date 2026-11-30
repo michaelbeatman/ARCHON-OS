@@ -13,6 +13,7 @@ oder Workflow-Templates automatische Eval-Läufe gegen 5-10 Gold-Beispiele durch
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -23,6 +24,11 @@ import uuid
 from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger("archon.eval_gates")
+
+# 14-04/A10: Dokumentierte serverseitige Untergrenze fuer die Bestehens-Schwelle.
+# Ein Client-``min_pass_score`` (z. B. 0) darf den Eval-Gate-Lauf niemals unter
+# diesen Wert druecken.
+EVAL_MIN_PASS_SCORE_FLOOR = 70.0
 
 DEFAULT_GOLD_DATASETS: Dict[str, List[Dict[str, Any]]] = {
     "profile_default": [
@@ -127,6 +133,17 @@ def init_eval_db(db_path: Optional[str] = None) -> None:
                 created_at REAL NOT NULL
             )
         """)
+        # 14-04/A10: Audit-Freigaben fuer client-gelieferte Gold-Datasets. Der
+        # SHA-256 bindet die Freigabe an den exakten Inhalt (keine stille
+        # Manipulation zwischen Freigabe und Lauf).
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS approved_gold_datasets (
+                approval_id TEXT PRIMARY KEY,
+                dataset_hash TEXT NOT NULL,
+                approved_by TEXT NOT NULL,
+                created_at REAL NOT NULL
+            )
+        """)
         conn.commit()
 
 
@@ -135,6 +152,57 @@ def get_default_gold_dataset(target_type: str, target_id: str = "") -> List[Dict
     if tt in ("workflow", "template", "dag"):
         return list(DEFAULT_GOLD_DATASETS.get("workflow_default") or [])
     return list(DEFAULT_GOLD_DATASETS.get("profile_default") or [])
+
+
+# --- 14-04/A10: Audit-Freigabe fuer client-gelieferte Gold-Datasets ----------
+
+def gold_dataset_digest(dataset: Any) -> str:
+    """Deterministischer SHA-256 ueber den kanonischen Dataset-Inhalt."""
+    try:
+        canonical = json.dumps(dataset, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    except (TypeError, ValueError):
+        canonical = json.dumps(str(dataset), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def approve_gold_dataset(
+    dataset: Any, approved_by: str = "admin", db_path: Optional[str] = None
+) -> str:
+    """Registriert ein Client-Dataset mit Audit-Nachweis; liefert die Approval-ID."""
+    init_eval_db(db_path)
+    p = _resolve_eval_db(db_path)
+    approval_id = f"gda-{uuid.uuid4().hex[:12]}"
+    with sqlite3.connect(p, timeout=10.0) as conn:
+        conn.execute(
+            "INSERT INTO approved_gold_datasets (approval_id, dataset_hash, approved_by, created_at) "
+            "VALUES (?, ?, ?, ?)",
+            (approval_id, gold_dataset_digest(dataset), str(approved_by or "unknown"), time.time()),
+        )
+        conn.commit()
+    return approval_id
+
+
+def is_gold_dataset_approved(
+    dataset: Any, approval_id: Optional[str], db_path: Optional[str] = None
+) -> bool:
+    """True nur, wenn die Freigabe-ID existiert UND an diesen Inhalt gebunden ist."""
+    token = str(approval_id or "").strip()
+    if not token:
+        return False
+    init_eval_db(db_path)
+    p = _resolve_eval_db(db_path)
+    try:
+        with sqlite3.connect(p, timeout=10.0) as conn:
+            row = conn.execute(
+                "SELECT dataset_hash FROM approved_gold_datasets WHERE approval_id = ?",
+                (token,),
+            ).fetchone()
+    except sqlite3.Error as exc:
+        logger.warning("[eval_gates] Audit-Freigabe nicht lesbar: %s", exc)
+        return False
+    if not row:
+        return False
+    return bool(row[0]) and row[0] == gold_dataset_digest(dataset)
 
 
 def _evaluate_text_item(
@@ -337,6 +405,14 @@ async def run_evaluation(
     await asyncio.to_thread(init_eval_db, db_path)
     target_type = str(target_type or "profile").strip().lower()
     target_id = str(target_id or "default").strip()
+
+    # 14-04/A10: Bestehens-Schwelle serverseitig klemmen (defense in depth) —
+    # auch ein direkter Aufruf darf sie nicht unter den Server-Floor senken.
+    try:
+        requested_min = float(min_pass_score)
+    except (TypeError, ValueError):
+        requested_min = EVAL_MIN_PASS_SCORE_FLOOR
+    min_pass_score = max(EVAL_MIN_PASS_SCORE_FLOOR, requested_min)
 
     dataset = gold_dataset if gold_dataset else get_default_gold_dataset(target_type, target_id)
     if not dataset:

@@ -148,6 +148,14 @@ def _run_boardroom(monkeypatch, tmp_path, result):
 
     monkeypatch.setattr(boardroom, "save_boardroom_history_item", fake_save)
     monkeypatch.setattr(boardroom, "_escalate_boardroom_no_consensus", lambda **kw: {"id": "esc-1"})
+    # C17 (14-02): der Konsenspfad legt jetzt selbst eine Decision an. Im Test
+    # gibt es keine laufende Kanban-Self-API (401) — die Quittung wird gestubbt,
+    # damit "approved" wie in Produktion an eine nicht-leere decision_id gebunden
+    # ist. Ohne Decision stuft der Code bewusst auf "pending" zurueck.
+    monkeypatch.setattr(
+        "archon.routers.decisions.create_decision",
+        lambda *a, **k: {"task_id": "DEC-med14"},
+    )
     monkeypatch.setattr("backend.workflow_scheduler.dispatch_workflow_event", lambda **kw: None)
     _stub_dispatch(monkeypatch, result)
     res = asyncio.run(boardroom.api_run_boardroom(

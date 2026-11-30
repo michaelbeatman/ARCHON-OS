@@ -824,6 +824,43 @@ def _escalate_boardroom_no_consensus(
         return None
 
 
+def _create_boardroom_final_decision(
+    *,
+    task_id: str,
+    task: str,
+    res: Dict[str, Any],
+    actor_id: str,
+) -> str:
+    """C17/D14: ein als ``approved`` archivierter Boardroom-Konsens MUSS eine
+    echte Kanban-Decision mit nicht-leerer ID quittieren. Gibt es keine
+    Quittung, stuft der Aufrufer auf ``pending`` zurueck (keine stille Freigabe).
+    """
+    try:
+        from archon.routers.decisions import create_decision
+        extra = {
+            "reason_code": "boardroom_consensus",
+            "consensus_status": str(
+                res.get("consensus_verdict") or res.get("consensus_status") or "CONSENSUS"
+            ),
+            "consensus": res.get("consensus") or _consensus_audit_object(res),
+            "requires_human_gate": bool(res.get("requires_human_gate")),
+        }
+        dec = create_decision(
+            "mission_freigabe",
+            titel=f"[Boardroom] Konsens: {task[:110]}",
+            kurzfassung=str(res.get("synthesis") or "")[:1500],
+            ref_id=str(task_id or ""),
+            extra=extra,
+            created_by=actor_id or "boardroom-service",
+        )
+        if not isinstance(dec, dict):
+            return ""
+        return str(dec.get("task_id") or dec.get("id") or "")
+    except Exception as exc:
+        logger.error("[Boardroom] Finale Decision konnte nicht angelegt werden: %s", exc)
+        return ""
+
+
 def _persist_boardroom_result_sync(
     hist_entry: Dict[str, Any],
     *,
@@ -858,6 +895,22 @@ def _persist_boardroom_result_sync(
         )
         decision_id = str((_esc or {}).get("task_id") or "") if isinstance(_esc, dict) else ""
         hist_entry["decision_id"] = decision_id
+    elif str(hist_entry.get("decision_status") or "") == "approved":
+        # C17: der Konsenspfad legt ebenfalls eine echte Decision an — ein
+        # "approved" traegt damit immer eine nicht-leere decision_id.
+        decision_id = _create_boardroom_final_decision(
+            task_id=str(hist_entry.get("id") or ""),
+            task=str(task or ""),
+            res=dict(res or {}),
+            actor_id=str(actor_id or "boardroom-service"),
+        )
+        hist_entry["decision_id"] = decision_id
+        if not decision_id:
+            # Kriterium: approved ⇒ decision_id nicht leer, sonst Status pending.
+            hist_entry["decision_status"] = "pending"
+            dispatch_workflow = False
+    else:
+        hist_entry["decision_id"] = ""
 
     # D14/M3: kein Archiv-Eintrag ohne Konsens-Begruendung — auch wenn ein
     # Aufrufer ein hist_entry ohne `consensus` baut.
@@ -881,7 +934,11 @@ def _persist_boardroom_result_sync(
                 event_type="decision",
                 title=str(task or "")[:140],
                 summary=str(workflow_summary or "")[:600],
-                payload={"framework": framework, "history_id": result["history_id"]},
+                payload={
+                    "framework": framework,
+                    "history_id": result["history_id"],
+                    "decision_id": decision_id,
+                },
                 correlation_id=result["history_id"],
             )
             result["workflow_event"] = True

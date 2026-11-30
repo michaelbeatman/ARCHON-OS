@@ -804,7 +804,12 @@ def _build_item(
     }
     policy = evaluate_policy_gate(subject, evaluator=policy_evaluator)
     risk_raw = _text(policy.get("risk") or policy.get("risk_level"), 20).lower()
-    amount = payload.get("amount", 0.0)
+    # 14-05/A11: Der Betrag kann auch top-level stehen. Das Risiko wird daraus
+    # serverseitig abgeleitet; ein Client-``risk=low`` bleibt nur Untergrenze
+    # und kann einen hohen Betrag nie herunterstufen.
+    amount = payload.get("amount")
+    if amount is None:
+        amount = raw.get("amount", 0.0)
     try:
         high_amount = float(amount) >= 500.0
     except (TypeError, ValueError):

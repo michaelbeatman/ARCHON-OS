@@ -764,6 +764,9 @@ class EvalRunRequest(BaseModel):
     gold_dataset: Optional[Any] = None
     judge_model: str = Field(default="auto", max_length=120)
     min_pass_score: float = Field(default=70.0, ge=0, le=100)
+    # 14-04/A10: serverseitige Audit-Freigabe-ID, die ein client-geliefertes
+    # Gold-Dataset an den exakten Inhalt bindet.
+    gold_dataset_approval_id: Optional[str] = Field(default=None, max_length=120)
 
 
 class EvalReplayRequest(BaseModel):
@@ -1266,12 +1269,24 @@ def api_v2_telegram_route(req: TelegramRouteRequest):
 @router.post("/api/v2/eval/run")
 async def api_v2_eval_run(request: Request, req: EvalRunRequest):
     require_admin_or_503(request)
-    from backend.eval_gates import run_evaluation
+    from backend.eval_gates import (
+        EVAL_MIN_PASS_SCORE_FLOOR,
+        is_gold_dataset_approved,
+        run_evaluation,
+    )
     target_type = req.target_type.strip()
     target_id = req.target_id.strip()
-    gold_dataset = req.gold_dataset
     judge_model = req.judge_model.strip()
-    min_pass_score = req.min_pass_score
+    # 14-04/A10: Schwelle ist serverseitige SSOT — ein Client-Wert (z. B. 0)
+    # darf den dokumentierten Mindestwert nie unterschreiten.
+    min_pass_score = max(EVAL_MIN_PASS_SCORE_FLOOR, float(req.min_pass_score or 0.0))
+    gold_dataset = req.gold_dataset
+    # 14-04/A10: ein Fremd-Dataset ist nur mit Audit-Freigabe zulaessig; ohne
+    # sie wuerde ein kriterienloses Dataset einen 100-Score-Pass ohne SSOT bauen.
+    if gold_dataset is not None and not is_gold_dataset_approved(
+        gold_dataset, req.gold_dataset_approval_id
+    ):
+        raise HTTPException(status_code=403, detail="gold_dataset_not_audit_approved")
 
     res = await run_evaluation(
         target_type=target_type,

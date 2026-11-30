@@ -102,13 +102,31 @@ def _coerce_request(request: Any) -> AutoReviewRequest:
     raise TypeError("run_auto_review erwartet einen Request (Mapping oder Pydantic-Modell).")
 
 
+# 14-05/A11: Betragsschwelle, ab der ein Antrag serverseitig als Hochrisiko
+# gilt. Sie entspricht der Vier-Augen-/Belegschwelle des Panels. Ein Betrag
+# darueber darf nie allein durch einen Client-Wert "low" heruntergestuft werden.
+HIGH_AMOUNT_EUR = 500.0
+_RISK_ORDER = {"low": 0, "medium": 1, "high": 2}
+
+
 def _risk_of(req: AutoReviewRequest, policy: Mapping[str, Any]) -> str:
-    candidate = str(req.risk or policy.get("risk") or policy.get("risk_level") or "").lower()
-    if candidate in ("high", "critical", "hoch"):
-        return "high"
-    if candidate in ("low", "niedrig"):
-        return "low"
-    return "medium"
+    """Risiko serverseitig aus dem Betrag ableiten; der Client-Wert ist nur
+    eine UNTERGRENZE (er kann erhoehen, nie senken)."""
+    client_raw = str(req.risk or policy.get("risk") or policy.get("risk_level") or "").lower()
+    if client_raw in ("high", "critical", "hoch"):
+        client_risk = "high"
+    elif client_raw in ("low", "niedrig"):
+        client_risk = "low"
+    else:
+        client_risk = "medium"
+    try:
+        amount = float(req.amount or 0.0)
+    except (TypeError, ValueError):
+        amount = 0.0
+    derived_risk = "high" if amount >= HIGH_AMOUNT_EUR else "medium"
+    if _RISK_ORDER[derived_risk] >= _RISK_ORDER[client_risk]:
+        return derived_risk
+    return client_risk
 
 
 def _default_validators() -> list[Validator]:

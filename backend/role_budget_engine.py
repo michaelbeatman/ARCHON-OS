@@ -276,6 +276,15 @@ def init_budget_tables(db_path: Optional[str] = None) -> None:
                 CREATE INDEX IF NOT EXISTS idx_budget_res_agent ON budget_reservations(agent_id, status);
                 CREATE INDEX IF NOT EXISTS idx_budget_res_expiry ON budget_reservations(expires_at);
 
+                -- B3 (Suite 02): Replay-/Dedup-Schutz fuer Direktbuchungen
+                -- (record_budget_usage) — der Key ist caller-seitig stabil
+                -- zu liefern (z. B. request_id des Webhooks).
+                CREATE TABLE IF NOT EXISTS budget_idempotency (
+                    idempotency_key TEXT PRIMARY KEY,
+                    result_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+
                 CREATE TABLE IF NOT EXISTS autonomous_hired_agents (
                     agent_id TEXT PRIMARY KEY,
                     parent_task_id TEXT NOT NULL,
@@ -586,6 +595,7 @@ def record_budget_usage(
     cost_eur: Optional[float] = None,
     task_id: Optional[str] = None,
     db_path: Optional[str] = None,
+    idempotency_key: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Duenner Alias auf ``BudgetBank.settle()``.
 
@@ -602,6 +612,7 @@ def record_budget_usage(
         cost_eur=eur,
         agent_id=agent_id,
         task_id=task_id,
+        idempotency_key=idempotency_key,
     )
 
 
@@ -1469,10 +1480,18 @@ class BudgetBank:
             **defaults,
             "daily_token_budget": int(row["daily_token_budget"]),
             "daily_cost_limit_eur": float(row["daily_cost_limit_eur"]),
+            # F-03-2 (Suite 03): das persistierte Monatslimit muss in den
+            # atomaren Reserve-Pfad einfliessen — vorher fiel _policy auf den
+            # Tier-Default zurueck und der F-010-Monats-Cap war unwirksam.
+            "monthly_cost_limit_eur": (
+                float(row["monthly_cost_limit_eur"])
+                if "monthly_cost_limit_eur" in row.keys()
+                else float(defaults.get("monthly_cost_limit_eur") or 0.0)
+            ),
             "hard_cap_enabled": bool(row["hard_cap_enabled"]),
             "auto_pause_on_exceed": bool(row["auto_pause_on_exceed"]),
             "status": str(row["status"] or "active"),
-            }
+        }
 
     @staticmethod
     def _usage(conn: sqlite3.Connection, aid: str) -> Tuple[int, float]:
@@ -1588,7 +1607,9 @@ class BudgetBank:
         now_dt = datetime.datetime.now()
         now = now_dt.isoformat()
         expires = (
-            now_dt + datetime.timedelta(seconds=int(ttl_seconds or self.RESERVATION_TTL_SECONDS))
+            now_dt + datetime.timedelta(seconds=int(
+                self.RESERVATION_TTL_SECONDS if ttl_seconds is None else ttl_seconds
+            ))
         ).isoformat()
 
         conn = _get_conn(self.db_path)
@@ -1625,18 +1646,22 @@ class BudgetBank:
             # nur das Rollen-Cap -> parallele Reservierungen konnten das
             # Task-Budget umgehen. Gleiche Pruefung atomar in der Reserve.
             if task_id:
+                # F-03-1 (Suite 03): das Ticket-Cap zaehlt NUR Live-Reservierungen
+                # DESSELBEN Task — agent-weite Reservierungen anderer Tickets
+                # (Rollen-Cap oben) durften das Ticket-Cap nicht ueberblocken.
+                t_res_tok, t_res_eur = self._reserved(conn, aid, task_id, now)
                 t = conn.execute(
                     "SELECT token_budget, cost_limit_eur, tokens_used, cost_used_eur "
                     "FROM task_budget_allocations WHERE task_id = ?",
                     (task_id,),
                 ).fetchone()
                 if t:
-                    if int(t["token_budget"] or 0) > 0 and int(t["tokens_used"] or 0) + res_tok + est_tok > int(t["token_budget"]):
+                    if int(t["token_budget"] or 0) > 0 and int(t["tokens_used"] or 0) + t_res_tok + est_tok > int(t["token_budget"]):
                         conn.rollback()
                         return {"allowed": False, "agent_id": aid, "task_id": task_id,
                                 "error_code": "TASK_TOKEN_BUDGET_EXCEEDED",
                                 "reason": f"Aufgaben-Tokenlimit für Task '{task_id}' überschritten."}
-                    if float(t["cost_limit_eur"] or 0) > 0.0 and float(t["cost_used_eur"] or 0) + res_eur + est_eur > float(t["cost_limit_eur"]):
+                    if float(t["cost_limit_eur"] or 0) > 0.0 and float(t["cost_used_eur"] or 0) + t_res_eur + est_eur > float(t["cost_limit_eur"]):
                         conn.rollback()
                         return {"allowed": False, "agent_id": aid, "task_id": task_id,
                                 "error_code": "TASK_EUR_BUDGET_EXCEEDED",
@@ -1752,6 +1777,7 @@ class BudgetBank:
         *,
         agent_id: Optional[str] = None,
         task_id: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Bucht Verbrauch als echte Ledger-Zeile — alles in EINER Transaktion.
 
@@ -1768,6 +1794,25 @@ class BudgetBank:
         conn = _get_conn(self.db_path)
         try:
             conn.execute("BEGIN IMMEDIATE")
+            # B3 (Suite 02): Replay-Schutz für Direktbuchungen — mit
+            # idempotency_key wird ein wiederholter Webhook/Request
+            # deterministisch das CACHED-Ergebnis geliefert statt erneut
+            # Budget abzubuchen (Key-lose Buchung bleibt bewusst erlaubt:
+            # echter Verbrauch MUSS gebucht werden).
+            idem = str(idempotency_key or "").strip()
+            if idem:
+                prior = conn.execute(
+                    "SELECT result_json FROM budget_idempotency WHERE idempotency_key = ?",
+                    (idem,),
+                ).fetchone()
+                if prior:
+                    conn.rollback()
+                    try:
+                        cached = json.loads(prior["result_json"])
+                        cached["idempotent_replay"] = True
+                        return cached
+                    except Exception:
+                        return {"status": "duplicate_rejected", "idempotency_key": idem}
             # D13/MED: Direktbuchungen haben keine Reservierung; ohne
             # Initialisierung schlaegt `if late_settlement:` mit
             # UnboundLocalError fehl (record_budget_usage war damit tot).
@@ -1828,6 +1873,16 @@ class BudgetBank:
                 conn.execute(
                     "UPDATE budget_reservations SET status = 'settled', settled_at = ? WHERE reservation_id = ?",
                     (now, reservation_id),
+                )
+            if idem:
+                conn.execute(
+                    "INSERT OR IGNORE INTO budget_idempotency "
+                    "(idempotency_key, result_json, created_at) VALUES (?, ?, ?)",
+                    (idem, json.dumps({
+                        "status": "settled", "reservation_id": reservation_id,
+                        "agent_id": aid, "task_id": tid, "tokens_used": tok,
+                        "cost_eur": eur, "late_settlement": late_settlement,
+                    }), now),
                 )
             conn.commit()
             # D13-M3: Actual-Token-Abschluss auf der Trajectory. Der

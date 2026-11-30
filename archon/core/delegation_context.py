@@ -242,6 +242,7 @@ def canonicalize_delegation_payload(
     task_id: str = "",
     session_id: str = "",
     require_signature: bool = False,
+    legacy_alias_fallback: bool = False,
 ) -> Dict[str, Any]:
     """Einmalige, strikte Validierung an der Übergabekante.
 
@@ -296,8 +297,29 @@ def canonicalize_delegation_payload(
             )
             extensions[key] = value
     # Pflichtfelder fehlen? Nicht erfinden — harter Schemafehler.
-    normalized.setdefault("ziel_agent", str(normalized.get("assignee") or ""))
-    normalized.setdefault("auftrag", str(normalized.get("title") or ""))
+    # BUG-05-01 (Suite 05): der fruehere setdefault-Fallback erfand
+    # ziel_agent/auftrag aus assignee/title und signierte den Mangel per HMAC —
+    # der Required-Field-Contract der Uebergabekante war damit umgehbar.
+    # Ausnahme: legacy_alias_fallback=True ist NUR dem dokumentierten
+    # Legacy-Created-Event-Pfad (operations_api) erlaubt (D11-Invariante:
+    # alte created-Events speichern assignee/title statt ziel_agent/auftrag).
+    # Whitespace-only-Values laeuft bewusst weiter zu Pydantic (ValidationError).
+    _missing_ziel = "ziel_agent" not in normalized or str(normalized.get("ziel_agent") or "") == ""
+    _missing_auftrag = "auftrag" not in normalized or str(normalized.get("auftrag") or "") == ""
+    if _missing_ziel or _missing_auftrag:
+        if not legacy_alias_fallback:
+            raise ValueError(
+                "Pflichtfeld(er) fehlen (kein stiller Fallback aus assignee/title; "
+                "Legacy-Pfad benoetigt legacy_alias_fallback=True)."
+            )
+        _core().logger.info(
+            "[Delegation] Legacy-Created-Event: ziel_agent/auftrag werden aus "
+            "assignee/title abgeleitet (dokumentierter D11-Kompatibilitaetspfad)."
+        )
+        if _missing_ziel:
+            normalized["ziel_agent"] = str(normalized.get("assignee") or "")
+        if _missing_auftrag:
+            normalized["auftrag"] = str(normalized.get("title") or "")
     normalized["extensions"] = {**extensions, **dict(data.get("extensions") or {})}
 
     validated = _core().HandoffDelegationPayload.model_validate(normalized).model_dump()

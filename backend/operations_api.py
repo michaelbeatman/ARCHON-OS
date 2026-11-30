@@ -300,7 +300,13 @@ def _load_kanban_delegation_payload(
             return None
         else:
             # Unsignierte Legacy-Created-Events: dokumentierter Kanonisierungspfad.
-            data = canonicalize_delegation_payload(raw_payload, task_id=str(task_id or ""))
+            # legacy_alias_fallback=True: alte created-Events speichern
+            # assignee/title statt ziel_agent/auftrag (D11-Invariante) — NUR
+            # dieser explizite Pfad darf die Aliase ableiten, alle anderen
+            # Caller bleiben strikt (BUG-05-01).
+            data = canonicalize_delegation_payload(
+                raw_payload, task_id=str(task_id or ""), legacy_alias_fallback=True,
+            )
         return HandoffDelegationPayload.model_validate(data)
     except (ValidationError, TypeError, ValueError) as exc:
         logger.error("[KanbanWorker] Delegations-Payload/HMAC ungueltig: %s", exc)

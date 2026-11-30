@@ -580,11 +580,11 @@
       "archon/core/cache.py": 119,
       "archon/core/config.py": 143,
       "archon/core/constants.py": 100,
-      "archon/core/delegation.py": 2112,
-      "archon/core/delegation_context.py": 319,
+      "archon/core/delegation.py": 2147,
+      "archon/core/delegation_context.py": 341,
       "archon/core/delegation_crypto.py": 158,
       "archon/core/delegation_identity.py": 514,
-      "archon/core/delegation_lifecycle.py": 300,
+      "archon/core/delegation_lifecycle.py": 308,
       "archon/core/delegation_parsing.py": 110,
       "archon/core/delegation_trajectory.py": 316,
       "archon/core/dispatch_budget_cache.py": 489,
@@ -859,13 +859,13 @@
       "backend/notification_hub.py": 331,
       "backend/offline_memory_vault.py": 506,
       "backend/onboarding_wizard.py": 1686,
-      "backend/operations_api.py": 1120,
+      "backend/operations_api.py": 1126,
       "backend/operations_bulk.py": 445,
       "backend/operations_calendar.py": 80,
       "backend/operations_constants.py": 155,
       "backend/operations_enrichment.py": 416,
       "backend/operations_execution.py": 1420,
-      "backend/operations_kanban_crud.py": 872,
+      "backend/operations_kanban_crud.py": 892,
       "backend/operations_kanban_meta.py": 460,
       "backend/operations_projects.py": 1004,
       "backend/operations_review.py": 531,
@@ -892,7 +892,7 @@
       "backend/receipt_ocr_engine.py": 431,
       "backend/research_sources.py": 531,
       "backend/resource_backpressure.py": 179,
-      "backend/role_budget_engine.py": 1969,
+      "backend/role_budget_engine.py": 2024,
       "backend/scheduling_bulkheads.py": 405,
       "backend/secret_masker.py": 111,
       "backend/self_evolving_tooling.py": 486,
@@ -923,7 +923,7 @@
       "backend/tool_output_firewall.py": 420,
       "backend/tool_permission_manager.py": 161,
       "backend/tool_runtime.py": 686,
-      "backend/tool_warrants.py": 333,
+      "backend/tool_warrants.py": 342,
       "backend/trace_bridge.py": 415,
       "backend/trace_context.py": 966,
       "backend/trace_log_filter.py": 86,
@@ -950,7 +950,7 @@
       "backend/workflow_scheduler.py": 2047,
       "backend/workflow_templates.py": 1333,
       "backup_archon.py": 273,
-      "core_dispatcher.py": 4063,
+      "core_dispatcher.py": 4077,
       "core_skills_engine.py": 599,
       "create_lang_pages.py": 30,
       "dossier_builder.py": 305,
@@ -977,7 +977,7 @@
       "api_provider.py:ProviderModelList": 1,
       "apollo_voice_engine.py:ApolloVoiceEngine": 3,
       "archon/core/config.py:ArchonConfig": 20,
-      "archon/core/delegation.py:HandoffDelegationPayload": 0,
+      "archon/core/delegation.py:HandoffDelegationPayload": 1,
       "archon/core/delegation_parsing.py:DelegationIssueList": 0,
       "archon/core/delegation_trajectory.py:DelegationReceipt": 1,
       "archon/core/dispatch_budget_cache.py:_DispClosingConn": 2,
@@ -1638,18 +1638,6 @@
       "final_note": "M9 Final 2026-11-29: Methodenwerte aus dem Gate-Scan nach allen Wellen (2 erhoeht: memory.py:MemoryPinCitationsRequest 0->1, otel_tracer.py:OpenTelemetryTracer 22->23). Limit 30 unveraendert."
     },
     "mypy_errors": {
-      "archon/core/delegation.py|name-defined|Name \"_persisted_chain\" is not defined": {
-        "count": 1,
-        "line": 0
-      },
-      "archon/core/delegation.py|name-defined|Name \"_tid\" is not defined": {
-        "count": 1,
-        "line": 0
-      },
-      "archon/core/delegation.py|name-defined|Name \"ziel\" is not defined": {
-        "count": 1,
-        "line": 0
-      },
       "archon/core/delegation.py|return-value|Incompatible return value type (got \"int | dict[str, Any]\", expected \"int\")": {
         "count": 1,
         "line": 0
@@ -1699,10 +1687,6 @@
         "line": 0
       },
       "archon_crm_mcp.py|arg-type|Argument 5 to \"request\" has incompatible type \"**dict[str, Any | dict[Any, Any]]\"; expected \"tuple[str, str] | AuthBase | Callable[[PreparedRequest], PreparedRe": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/agent_router.py|union-attr|Item \"None\" of \"Any | dict[Any, Any] | None\" has no attribute \"get\"": {
         "count": 1,
         "line": 0
       },
@@ -2010,10 +1994,6 @@
         "count": 1,
         "line": 0
       },
-      "backend/trace_context.py|method-assign|Cannot assign to a method": {
-        "count": 2,
-        "line": 0
-      },
       "core_dispatcher.py|union-attr|Item \"None\" of \"Any | dict[Any, Any] | None\" has no attribute \"get\"": {
         "count": 1,
         "line": 0
@@ -2030,55 +2010,11 @@
         "count": 4,
         "line": 0
       },
-      "scripts/automated_restore_test.py|arg-type|Argument 1 to \"exists\" has incompatible type \"Sequence[str]\"; expected \"int | str | bytes | PathLike[str] | PathLike[bytes]\"": {
-        "count": 3,
-        "line": 0
-      },
-      "scripts/automated_restore_test.py|arg-type|Argument 1 to \"find_latest_backup\" has incompatible type \"Sequence[str]\"; expected \"str\"": {
-        "count": 1,
-        "line": 0
-      },
-      "scripts/automated_restore_test.py|arg-type|Argument 1 to \"getsize\" has incompatible type \"Sequence[str]\"; expected \"int | str | bytes | PathLike[str] | PathLike[bytes]\"": {
-        "count": 1,
-        "line": 0
-      },
-      "scripts/automated_restore_test.py|attr-defined|\"Sequence[str]\" has no attribute \"endswith\"": {
-        "count": 1,
-        "line": 0
-      },
-      "scripts/automated_restore_test.py|attr-defined|\"Sequence[str]\" has no attribute \"replace\"": {
-        "count": 1,
-        "line": 0
-      },
-      "scripts/automated_restore_test.py|attr-defined|\"Sequence[str]\" has no attribute \"startswith\"": {
-        "count": 1,
-        "line": 0
-      },
-      "scripts/automated_restore_test.py|call-overload|No overload variant of \"connect\" matches argument types \"Sequence[str]\", \"float\"": {
-        "count": 1,
-        "line": 0
-      },
-      "scripts/automated_restore_test.py|call-overload|No overload variant of \"open\" matches argument types \"Sequence[str]\", \"str\"": {
-        "count": 1,
-        "line": 0
-      },
-      "scripts/automated_restore_test.py|dict-item|Dict entry 3 has incompatible type \"str\": \"bool\"; expected \"str\": \"Sequence[str]\"": {
-        "count": 1,
-        "line": 0
-      },
-      "scripts/automated_restore_test.py|unused-ignore|Unused \"type: ignore\" comment": {
-        "count": 6,
-        "line": 0
-      },
       "scripts/chaos_tester.py|arg-type|Argument 1 to \"_record_result\" of \"ArchonChaosTester\" has incompatible type \"float | str | None\"; expected \"str\"": {
         "count": 1,
         "line": 0
       },
       "tools/sync_vault_to_rag.py|assignment|Incompatible types in assignment (expression has type \"None\", variable has type Module)": {
-        "count": 1,
-        "line": 0
-      },
-      "utils/safe_http.py|attr-defined|Argument 4 to \"HTTPError\" has incompatible type \"None\"; expected \"Message[str, str]\" [arg-type] backend\\trace_context.py:763: error: \"_Wrapped[[VarArg(Any), KwA": {
         "count": 1,
         "line": 0
       }
@@ -2087,12 +2023,13 @@
       "finding": "71",
       "head": "4bed7a068a4cae06663233e57176eaff2b4ae8b0",
       "key": "file|error-code|message-prefix (zeilenunabhangig, Zaehlung als Ratchet)",
-      "scope_files": 528,
+      "scope_files": 529,
       "since": "2026-11-28",
-      "total_errors": 182,
+      "total_errors": 158,
       "h3_note": "D09/MED: scope_files ist die echte --mypy-files-Zaehlung (528); total_errors ist die Summe der 94 ratchetierten Fehler-Keys (146). Endgueltige Baseline-Emission nach allen Fix-Wellen ist Handoff an den Koordinator.",
       "final_note": "M9 Final 2026-11-29: MyPy-Full-Run ueber 528 Dateien nach allen Wellen emittiert; Ziel 0 Fehler und harter Abnormal-Exit bleiben unveraendert.",
-      "f9c_note": "F9c 30.11.2026 real gemessen: mypy 2.4.1, 528 Dateien, Found 184 errors in 42 files (Exit 1); --emit-baseline liefert 112 Keys / 184 Fehler. Im Budget sind 111 Keys / 182 Fehler ratchetiert; 2 Fehler bleiben nicht ratchetiert (Handoff, keine Allowlist-Erweiterung). total_errors bleibt 182 = Summe der ratchetierten Keys; keine Assertion gelockert."
+      "f9c_note": "F9c 30.11.2026 real gemessen: mypy 2.4.1, 528 Dateien, Found 184 errors in 42 files (Exit 1); --emit-baseline liefert 112 Keys / 184 Fehler. Im Budget sind 111 Keys / 182 Fehler ratchetiert; 2 Fehler bleiben nicht ratchetiert (Handoff, keine Allowlist-Erweiterung). total_errors bleibt 182 = Summe der ratchetierten Keys; keine Assertion gelockert.",
+      "phase2_note": "PHASE2 30.11.2026: bewusst neu gemessen mit --mypy-files (529 Dateien); mypy 2.4.1 Exit 1, 158 Fehler / 95 Keys, 0 neue Keys gegenueber alter Baseline; alte h3_note/f9c_note sind historische Messwerte und bleiben unveraendert."
     },
     "passthrough": {
       "count": 29,
@@ -2215,9 +2152,10 @@
       "finding": "71",
       "scope": "git ls-files *.py: root + backend/ + archon/ + scripts/ + tools/ + utils/",
       "since": "2026-11-28",
-      "total": 436,
+      "total": 400,
       "i1_note": "I1 nach den HIGH-Wellen neu gemessen: echte Markerzaehlung 436 in 79 Dateien (vorher 432). Ratchet pro Datei exakt, neue Marker bleiben rot.",
-      "final_note": "F9c 30.11.2026 gegen den echten Gate-Scan nachgemessen: 436 Marker in 79 Dateien; die M9-Notiz nannte 437 (Zwischenstand nach einem rueckgaengig gemachten Marker). Pro-Datei-Ratchets und Limits bleiben unveraendert, neue Marker weiter rot."
+      "final_note": "F9c 30.11.2026 gegen den echten Gate-Scan nachgemessen: 436 Marker in 79 Dateien; die M9-Notiz nannte 437 (Zwischenstand nach einem rueckgaengig gemachten Marker). Pro-Datei-Ratchets und Limits bleiben unveraendert, neue Marker weiter rot.",
+      "phase2_note": "PHASE2 30.11.2026: total auf die tatsaechliche Summe der pro-Datei-Ratchets korrigiert (400); historische 436-Zaehlung in i1_note/final_note bleibt als Messhistorie."
     }
   },
   "audit_context": {

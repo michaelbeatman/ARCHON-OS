@@ -514,7 +514,7 @@ async def _provider_backoff(response=None, *, provider: str = "") -> None:
     if response is not None:
         try:
             if int(getattr(response, "status_code", 0)) == 429:
-                raw = getattr(response, "headers", {}).get("Retry-After", "")
+                raw = (getattr(response, "headers", None) or {}).get("Retry-After", "")
                 if raw not in (None, ""):
                     retry_after = min(60.0, max(0.0, float(raw)))
                     delay = max(delay, retry_after)
@@ -1980,11 +1980,24 @@ def _provider_payload_has_content(body: Any) -> bool:
             data = json.loads(body)
         except Exception:
             text = body.decode("utf-8", "replace") if isinstance(body, (bytes, bytearray)) else body
-            return any(
-                line.strip().startswith("data:")
-                and ('"content"' in line or '"text"' in line)
-                for line in str(text).splitlines()
-            )
+            # BUG-05-02 (Suite 05): ein abgebrochener/truncated SSE-Frame
+            # ist KEIN Provider-Erfolg — jeder data:-Frame muss als
+            # vollstaendiges JSON parsebar sein, sonst Fail-Return statt
+            # substring-Heuristik (Breaker wurde sonst falsch gesund gepusht).
+            for line in str(text).splitlines():
+                s = line.strip()
+                if not s.startswith("data:"):
+                    continue
+                frame = s.split(":", 1)[1].strip()
+                if not frame or frame == "[DONE]":
+                    continue
+                try:
+                    obj = json.loads(frame)
+                except Exception:
+                    return False
+                if _provider_payload_has_content(obj):
+                    return True
+            return False
     if isinstance(data, list):
         data = {"content": data}
     if not isinstance(data, dict):
@@ -1993,7 +2006,8 @@ def _provider_payload_has_content(body: Any) -> bool:
     if isinstance(choices, list) and choices:
         first = choices[0] if isinstance(choices[0], dict) else {}
         msg = first.get("message") if isinstance(first.get("message"), dict) else {}
-        if msg.get("content") or first.get("text") or first.get("content"):
+        delta = first.get("delta") if isinstance(first.get("delta"), dict) else {}
+        if msg.get("content") or first.get("text") or first.get("content") or delta.get("content"):
             return True
     blocks = data.get("content")
     if isinstance(blocks, list):

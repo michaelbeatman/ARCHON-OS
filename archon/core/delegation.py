@@ -18,10 +18,11 @@ import secrets
 import shutil
 import sqlite3
 import sys
+import tempfile
 import time
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from archon.core.constants import DELEGATION_PROTOCOL_PROMPT  # noqa: F401
 from backend.handoff_desk import mark_truncated
@@ -45,9 +46,19 @@ class HandoffDelegationPayload(BaseModel):
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
+    # BUG-05-03/04 (Suite 05): Steuerzeichen und Massen-Fuzzing strikt
+    # abweisen — NUL/\x1f und 100-kB-Identifier haben auf der Uebergabekante
+    # nichts verloren (vorher: validiert + HMAC-signiert + persistiert).
+    @field_validator("ziel_agent", "auftrag")
+    @classmethod
+    def _reject_control_chars(cls, v: str) -> str:
+        if any(ord(ch) < 32 or ord(ch) == 127 for ch in v):
+            raise ValueError("Steuerzeichen im Delegations-Payload nicht erlaubt.")
+        return v
+
     # Pflichtfelder des Delegationsprotokolls
-    ziel_agent: str = Field(min_length=1)
-    auftrag: str = Field(min_length=1)
+    ziel_agent: str = Field(min_length=1, max_length=200)
+    auftrag: str = Field(min_length=1, max_length=200_000)
 
     # Protokoll-/Modellfelder (altes DelegationPayload)
     modell: str = ""
@@ -185,6 +196,30 @@ def _read_fallback_event_sync(task_id: str) -> str:
         return mark_truncated(ev[0], 500, artifact="task_events.summary")
 
 
+def _atomic_write_text(path: str, text: str) -> None:
+    """A04-B1/B2 (Suite 04): crash-sicherer Artefakt-Write.
+
+    Tempfile im Zielverzeichnis + fsync + os.replace — ein Crash mitten im
+    Write truncatiert NIE ein vorheriges Artefakt und hinterlaesst kein
+    halbes Markdown (gleiche Invariante wie local_memory_bridge).
+    """
+    d = os.path.dirname(os.path.abspath(path)) or "."
+    os.makedirs(d, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=".archon_tmp_", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
 def _copy_delegation_attachments_sync(src_dir: str, medien_dir: str) -> None:
     """Anhangsverzeichnis lesen/kopieren — nur im Worker-Thread aufrufen."""
     from utils.path_jail import safe_filename, safe_path_within
@@ -215,12 +250,12 @@ def _write_capped_result_file(
 ) -> str:
     """Sync-Schreiber; ausschliesslich im Worker-Thread aufrufen."""
     text = _capped_delegation_result(result, limit)
-    with open(result_path, "w", encoding="utf-8") as fh:
-        fh.write(
-            f"# {str(title or 'Delegation')[:80]}\n\n"
-            f"**Task:** `{task_id}` | **Ziel-Agent:** `@{prof_id}` "
-            f"| **Status:** {str(status).upper()}\n\n{text}\n"
-        )
+    _atomic_write_text(
+        result_path,
+        f"# {str(title or 'Delegation')[:80]}\n\n"
+        f"**Task:** `{task_id}` | **Ziel-Agent:** `@{prof_id}` "
+        f"| **Status:** {str(status).upper()}\n\n{text}\n",
+    )
     return text
 
 
@@ -742,8 +777,7 @@ async def _trigger_autonomous_orchestrator_followup(delegator_id, session_id, ta
   </div>
 </body>
 </html>"""
-            with open(html_full_path, "w", encoding="utf-8") as f:
-                f.write(html_doc)
+            _atomic_write_text(html_full_path, html_doc)
 
         if session_id:
             _final_dir = "03_Endprodukte" if _is_approved else "01_Zwischenberichte"
@@ -766,7 +800,7 @@ async def _trigger_autonomous_orchestrator_followup(delegator_id, session_id, ta
                 )
                 + f"📄 **{'Finaler Abschlussbericht' if _is_approved else 'Entwurfsbericht'}:**\n"
                 + f"- Gespeichert in: `01_PROJEKTE/{os.path.basename(proj_folder) if proj_folder else _fan_pid}/{_final_dir}/`\n"
-                + f"- Direkter Link im Showroom & Operations-Dashboard verfügbar.\n\n"
+                + "- Direkter Link im Showroom & Operations-Dashboard verfügbar.\n\n"
                 + ("Die Fachagenten wurden nach erfolgreichem Projektabschluss wieder in den Standby versetzt."
                    if _all_ok else "HITL-Prüfung der fehlgeschlagenen Pakete erforderlich.")
             )
@@ -1071,7 +1105,8 @@ async def _watch_delegated_task(
         try:
             title = (final_title or "Delegation")[:80]
             slug = re.sub(r"[^a-zA-Z0-9]+", "-", title.lower()).strip("-")[:50] or "auftrag"
-            for cand in (PROJEKTE_DIR,
+            for cand in (os.path.join(_get_obsidian_vault_dir(), "01_PROJEKTE"),
+                          PROJEKTE_DIR,
                           os.path.join(WORKSPACE_DIR, "obsidian_vault", "01_PROJEKTE")):
                 try:
                     os.makedirs(cand, exist_ok=True)

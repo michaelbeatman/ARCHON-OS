@@ -571,6 +571,26 @@ def _update_task_status_db(
 
         old_status = existing["status"]
 
+        # F-KAS (Suite 01/02, BUG-01): terminale Status duerfen NIE zurueck in
+        # RUNNING-States oder andere Arbeits-/Terminalzustaende springen —
+        # verspaetete Subagenten-Callbacks nach Timeout-Abbruch durften zuvor
+        # done/failed wieder auf in_progress setzen (inkl. Re-Spawn =
+        # doppelte Seiteneffekte) und cancelled nachtraeglich auf done
+        # umschreiben (B1/A02). Bewusst erlaubt bleiben NUR: -> archived
+        # (Archivierung) und -> todo (dokumentierter R24-Reopen, der
+        # completed_at/started_at loescht und die Wiederausführung anstoesst).
+        if (
+            old_status in ("done", "failed", "archived", "cancelled")
+            and new_status not in ("archived", "todo")
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    f"Terminaler Status '{old_status}' kann nicht nach '{new_status}' "
+                    "wechseln (Terminal-State-Guard, fail-closed; Reopen nur via 'todo')."
+                ),
+            )
+
         if new_status == "done" and not force:
             meta = d.load_kanban_meta()
             t_meta = (meta.get("tasks") or {}).get(task_id, {})

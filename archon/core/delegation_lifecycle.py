@@ -74,12 +74,20 @@ def _mark_delegation_blocked(task_id: str, reason: str) -> None:
         try:
             cols = {r[1] for r in kconn.execute("PRAGMA table_info(tasks)").fetchall()}
             if "block_kind" in cols:
+                # F-039+B2 (Suite 02): Status-Guard — ein bereits terminaler
+                # Task (cancelled/done/failed/archived) wird durch einen
+                # verspaeteten Spawn-Failure-Callback NICHT mehr ueberschrieben.
                 kconn.execute(
-                    "UPDATE tasks SET status='blocked', block_kind='worker_spawn_failed' WHERE id=?",
+                    "UPDATE tasks SET status='blocked', block_kind='worker_spawn_failed' "
+                    "WHERE id=? AND status NOT IN ('done', 'failed', 'archived', 'cancelled')",
                     (task_id,),
                 )
             else:
-                kconn.execute("UPDATE tasks SET status='blocked' WHERE id=?", (task_id,))
+                kconn.execute(
+                    "UPDATE tasks SET status='blocked' "
+                    "WHERE id=? AND status NOT IN ('done', 'failed', 'archived', 'cancelled')",
+                    (task_id,),
+                )
             kconn.commit()
         finally:
             kconn.close()

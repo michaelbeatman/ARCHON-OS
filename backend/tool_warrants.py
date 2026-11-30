@@ -324,9 +324,18 @@ def verify_warrant_for_call(
 
         for raw_p in path_values:
             raw_p = raw_p.replace("\\", "/").strip()
-            norm_p = posixpath.normpath(raw_p).lstrip("./")
-            if norm_p == ".." or norm_p.startswith("../") or "/../" in f"/{norm_p}/" or raw_p.startswith("/"):
+            # B-06-1 (Suite 06): Traversal-Check strikt VOR dem lstrip("./") —
+            # posixpath.normpath('../docs/evil.md') laesst sich durch lstrip
+            # als 'docs/evil.md' tarnen und fiel unter das signierte Prefix.
+            norm_raw = posixpath.normpath(raw_p)
+            if (
+                norm_raw == ".."
+                or norm_raw.startswith("../")
+                or "/../" in f"/{norm_raw}/"
+                or raw_p.startswith("/")
+            ):
                 return {"allowed": False, "reason": f"Pfad-Traversal '{raw_p}' im Warrant abgelehnt."}
+            norm_p = norm_raw.lstrip("./")
             if not any(_path_in_prefix(norm_p, pr) for pr in prefs if pr):
                 return {"allowed": False, "reason": f"Pfad '{norm_p}' ausserhalb der Warrant-Prefixes."}
 

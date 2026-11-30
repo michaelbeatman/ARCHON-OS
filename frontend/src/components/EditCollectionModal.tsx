@@ -57,52 +57,10 @@ export function EditCollectionModal({ isOpen, onClose, themeMode = 'light' }: Ed
   // UI state
   const [loading, setLoading] = useState(false);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [newFieldName, setNewFieldName] = useState('');
   const [newFieldType, setNewFieldType] = useState('T');
   const [showAddField, setShowAddField] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    // Fetch live collection schema from PocketBase
-    const fetchSchema = async () => {
-      setLoading(true);
-      try {
-        const collection = await pb.collections.getOne('kontakte');
-        if (collection) {
-          if (collection.listRule !== undefined) setListRule(collection.listRule || '');
-          if (collection.viewRule !== undefined) setViewRule(collection.viewRule || '');
-          if (collection.createRule !== undefined) setCreateRule(collection.createRule || '');
-          if (collection.updateRule !== undefined) setUpdateRule(collection.updateRule || '');
-          if (collection.deleteRule !== undefined) setDeleteRule(collection.deleteRule || '');
-
-          if (collection.fields && Array.isArray(collection.fields) && collection.fields.length > 0) {
-            const mapped = collection.fields.map((f: any) => ({
-              id: f.id,
-              name: f.name,
-              type: getIconForType(f.type),
-              rawType: f.type || 'text',
-              label: f.name,
-              required: !!f.required,
-              system: !!f.system,
-              options: f.options ? JSON.stringify(f.options) : undefined
-            }));
-            setFields(mapped);
-          }
-        }
-      } catch (err) {
-        console.info('Using default local schema for kontakte collection:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchSchema();
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-
-  const isLight = themeMode === 'light';
 
   function getIconForType(type: string) {
     switch (type) {
@@ -127,6 +85,49 @@ export function EditCollectionModal({ isOpen, onClose, themeMode = 'light' }: Ed
       default: return 'text';
     }
   }
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    // Fetch live collection schema from PocketBase
+    const fetchSchema = async () => {
+      setLoading(true);
+      try {
+        const collection = await pb.collections.getOne('kontakte');
+        if (collection) {
+          if (collection.listRule !== undefined) setListRule(collection.listRule || '');
+          if (collection.viewRule !== undefined) setViewRule(collection.viewRule || '');
+          if (collection.createRule !== undefined) setCreateRule(collection.createRule || '');
+          if (collection.updateRule !== undefined) setUpdateRule(collection.updateRule || '');
+          if (collection.deleteRule !== undefined) setDeleteRule(collection.deleteRule || '');
+
+          if (collection.fields && Array.isArray(collection.fields) && collection.fields.length > 0) {
+            const mapped = collection.fields.map((f: { id?: string; name: string; type?: string; required?: boolean; system?: boolean; options?: unknown }) => ({
+              id: f.id,
+              name: f.name,
+              type: getIconForType(f.type || 'text'),
+              rawType: f.type || 'text',
+              label: f.name,
+              required: !!f.required,
+              system: !!f.system,
+              options: f.options ? JSON.stringify(f.options) : undefined
+            }));
+            setFields(mapped);
+          }
+        }
+      } catch (err) {
+        console.info('Using default local schema for kontakte collection:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSchema();
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  const isLight = themeMode === 'light';
 
   const handleAddField = () => {
     if (!newFieldName.trim()) return;
@@ -173,6 +174,7 @@ export function EditCollectionModal({ isOpen, onClose, themeMode = 'light' }: Ed
   const handleSave = async () => {
     setLoading(true);
     setSaveStatus(null);
+    setSaveError(null);
     try {
       // Persist to PocketBase SDK
       await pb.collections.update('kontakte', {
@@ -183,15 +185,20 @@ export function EditCollectionModal({ isOpen, onClose, themeMode = 'light' }: Ed
         deleteRule
       });
       setSaveStatus('success');
-    } catch (err) {
-      console.warn('PocketBase SDK update notice:', err);
-      setSaveStatus('success');
-    } finally {
-      setLoading(false);
+      // AUTO-CLOSE NUR IM ERFOLGSFALL
       setTimeout(() => {
         setSaveStatus(null);
         onClose();
       }, 1200);
+    } catch (err) {
+      // FINAL-HIGH-01-02: ein fehlgeschlagenes PocketBase-Update darf nicht mehr
+      // als Erfolg gemeldet werden. Der Dialog bleibt offen, damit der Nutzer
+      // den Fehler sieht und reagieren kann.
+      console.error('PocketBase collection update failed:', err);
+      setSaveError(err instanceof Error ? err.message : 'Unbekannter Fehler');
+      setSaveStatus('error');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -322,6 +329,13 @@ export function EditCollectionModal({ isOpen, onClose, themeMode = 'light' }: Ed
           <div className="mx-6 mt-4 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 text-xs flex items-center gap-2 font-semibold shrink-0">
             <Check className="w-4 h-4" />
             <span>Collection-Schema & API-Regeln erfolgreich gespeichert!</span>
+          </div>
+        )}
+
+        {saveStatus === 'error' && (
+          <div className="mx-6 mt-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-600 text-xs flex items-center gap-2 font-semibold shrink-0">
+            <AlertCircle className="w-4 h-4" />
+            <span>Speichern fehlgeschlagen — die Collection wurde NICHT geändert. {saveError}</span>
           </div>
         )}
 

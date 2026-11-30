@@ -268,3 +268,14 @@ Nachweis dieser Welle: Runtime-Suite `245 passed, 1 skipped` (Exit 0), Architekt
 Exit 0, ESLint 0 Fehler / `tsc --noEmit` Exit 0 / `next build` Exit 0 (Frontend),
 SOUL-SSOT-Drift `0 Abweichungen`. Der Laufzeit-Nachweis des Frontend-Fixes setzt einen
 Rebuild des CRM-Images voraus (Deployment-Schritt, nicht Teil dieses Commits).
+
+## 10. MED-Wellen A–D 30.11.2026 — LOC-Nachzug
+
+Diese Welle schliesst die verbliebenen 29 MED-Befunde aus `MASTER_PLAN.md`.
+Die Ratchets werden ausschliesslich dort minimal nachgezogen, wo ein Fix
+LOC hinzugefuegt hat.
+
+| Fix | Modul | vorher | jetzt | Grund |
+|---|---|---:|---:|---|
+| `11-07` | `archon/routers/mesh.py` | 595 | 616 | Handoff-Urheberschaft an den verifizierten Session-Actor gebunden |
+| `14-01` | `backend/consensus_gate.py` | 874 | 899 | strukturiertes Policy-Veto zaehlt nie als Zustimmung |

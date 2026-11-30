@@ -95,6 +95,11 @@ class HandoffCreateRequest(StrictHandoffRequest):
     ValidationError (HTTP 500) auffallen.
     """
 
+    # A7/11-07: optionale Korrelation aus dem Aufrufer. ``from_agent`` wird
+    # dennoch IMMER vom verifizierten Session-Actor ueberschrieben.
+    session_id: Optional[str] = None
+    correlation_id: Optional[str] = None
+
 
 class HandoffAcceptRequest(_MeshRequest):
     receiving_agent: str = ""
@@ -379,17 +384,33 @@ def _handoff_schema_400(exc: ValidationError) -> HTTPException:
 
 
 @router.post("/api/handoff/create")
-def api_create_handoff(payload: HandoffCreateRequest = Body(...)):
-    """D06/M10: striktes Pydantic-v2-Body-Schema (422 vor dem Handler)."""
+def api_create_handoff(request: Request, payload: HandoffCreateRequest = Body(...)):
+    """D06/M10: striktes Pydantic-v2-Body-Schema (422 vor dem Handler).
+
+    A7/11-07: die Urheberschaft war self-attestierend — ein frei gewaehltes
+    ``from_agent`` erzeugte einen HMAC-signierten, aber nicht an eine Session
+    gebundenen Envelope. Der Actor kommt jetzt aus der verifizierten Session;
+    ein abweichender Body-Wert ist ein 403.
+    """
+    from archon.routers._rbac import require_session_actor
     from backend.handoff_desk import handoff_desk
 
+    actor = require_session_actor(request)
+    claimed = str(payload.from_agent or "").strip()
+    if claimed and claimed != actor:
+        raise HTTPException(
+            status_code=403,
+            detail="from_agent is not the verified session actor",
+        )
     try:
         return handoff_desk.create_handoff(
             task_id=payload.task_id,
-            from_agent=payload.from_agent,
+            from_agent=actor,
             to_agent=payload.to_agent,
             deliverables=payload.deliverables.model_dump(),
             acceptance_criteria=payload.acceptance_criteria,
+            session_id=str(payload.session_id or actor),
+            correlation_id=str(payload.correlation_id or payload.task_id),
         )
     except ValidationError as exc:
         raise _handoff_schema_400(exc) from exc

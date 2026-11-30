@@ -418,15 +418,19 @@ jobs:
             -v "$PWD/config/litestream.yml:/etc/litestream.yml:ro" \
             "$LITESTREAM_IMG" replicate -config /etc/litestream.yml
           replica_ok=0
-          for _ in $(seq 1 15); do
-            if [ -n "$(find "$PWD/dr_replicas" -type f -print -quit)" ]; then replica_ok=1; break; fi
+          tenant_replica_ok=0
+          for _ in $(seq 1 30); do
+            if [ -n "$(find "$PWD/dr_replicas" -type f -print -quit)" ]; then replica_ok=1; fi
+            if [ -n "$(find "$PWD/dr_replicas/tenants" -type f -print -quit 2>/dev/null)" ]; then tenant_replica_ok=1; fi
+            if [ "$replica_ok" -eq 1 ] && [ "$tenant_replica_ok" -eq 1 ]; then break; fi
             sleep 1
           done
           docker logs ci_litestream_replicate || true
           docker stop ci_litestream_replicate >/dev/null
           docker rm ci_litestream_replicate >/dev/null
-          if [ "$replica_ok" -ne 1 ]; then
-            echo "Restore-Gate: kein Litestream-Replikat nach 15s erzeugt"
+          if [ "$replica_ok" -ne 1 ] || [ "$tenant_replica_ok" -ne 1 ]; then
+            echo "Restore-Gate: kein Litestream-Replikat (inkl. Tenants) nach 30s erzeugt"
+            echo "  main=$replica_ok tenants=$tenant_replica_ok"
             exit 1
           fi
           cat > /tmp/ci_litestream.sh <<'SH'

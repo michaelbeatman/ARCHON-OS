@@ -12,8 +12,8 @@ import time
 
 import pytest
 
-from backend.graceful_shutdown_coordinator import GracefulShutdownCoordinator
 from backend.deadlock_supervisor import DeadlockSupervisor
+from backend.graceful_shutdown_coordinator import GracefulShutdownCoordinator
 
 ORPHAN_AGE = 6 * 60 * 60
 NOW = time.time()
@@ -113,8 +113,15 @@ def _task(dbp: str, task_id: str):
 # --- ROT: die drei Schutzbedingungen ---------------------------------------
 
 def test_frische_lease_bleibt_in_progress(make_db):
+    # D15: Die Ablaufzeit MUSS im Test gemessen werden. `_row()` setzt die Zeile
+    # absichtlich 7 h alt (created_at = NOW - ORPHAN_AGE - 3600); die ALTE Lease
+    # ist damit das einzige, was den Task schuetzt. Das modulweite NOW ist die
+    # Einsammel-Zeit des Laufs — im Voll-Lauf liegen zwischen Einsammeln und
+    # Ausfuehren mehr als 120 s, dann ist die Lease abgelaufen und der
+    # Koordinator heilt den Task (Test war reihenfolge-abhaengig rot).
+    now = time.time()
     dbp = make_db([
-        _row("fresh", claim_lock="alive:token", claim_expires=NOW + 120),
+        _row("fresh", claim_lock="alive:token", claim_expires=now + 120),
     ])
     healed = GracefulShutdownCoordinator()._heal_orphan_tasks(dbp)
     assert healed == 0

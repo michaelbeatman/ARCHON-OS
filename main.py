@@ -2096,8 +2096,8 @@ _SHUTDOWN_HOOKS.extend([
     _cancel_background_tasks,    # Hintergrund-Loops stoppen
     _close_all_http_clients,     # reversed: frueh — alle HTTP-Pools vor Cancel schliessen
     _m112_stop_anchor_worker,    # reversed: nach Drain — Anker-Thread stoppen
-    on_shutdown_graceful,        # reversed: ZUERST — Drain & Checkpoint vor Cancel
     _stop_calendar_maintenance,  # C6 (07-04): Kalender-Wartungs-Thread (Event + Join)
+    on_shutdown_graceful,        # reversed: ZUERST — Drain & Checkpoint vor Cancel
 ])
 
 

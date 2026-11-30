@@ -119,9 +119,20 @@ def test_c2_shutdown_hooks_run_in_reversed_order():
     """
     hooks = list(app_main._SHUTDOWN_HOOKS)
     rev = list(reversed(hooks))
-    assert len(hooks) == 8, f"Shutdown-Hooks: {len(hooks)} (Referenz = 8, inkl. M112-Anker-Stopp)"
+    # Referenz = 9: 8 aus dem Hardening-Stand (inkl. M112-Anker-Stopp, a07c9419)
+    # plus der C6-Kalender-Wartungs-Stop (65c4f49e). Der C6-Hook wurde beim
+    # Einbau ANGEHAENGT und lief dadurch in reversed() VOR on_shutdown_graceful —
+    # damit begann der Shutdown mit dem Kalender-Thread-Stop statt mit Drain/
+    # Checkpoint. Er steht jetzt unmittelbar hinter _m112_stop_anchor_worker,
+    # on_shutdown_graceful bleibt das letzte Element.
+    assert len(hooks) == 9, f"Shutdown-Hooks: {len(hooks)} (Referenz = 9, inkl. M112-Anker-Stopp + C6-Kalender-Wartung)"
     assert hooks[-1] is app_main.on_shutdown_graceful
     assert rev[0] is app_main.on_shutdown_graceful
+    # D10-M7: der Lifespan ordnet am Injektionspunkt nach (_order_shutdown_hooks).
+    # Geprueft wird die WIRKSAME Reihenfolge, nicht nur die rohe Liste.
+    from archon.services.lifecycle import _order_shutdown_hooks
+
+    assert _order_shutdown_hooks(list(reversed(hooks)))[0] is app_main.on_shutdown_graceful
     assert rev.index(app_main._close_all_http_clients) < rev.index(app_main._cancel_tracked_tasks)
     assert rev.index(app_main._close_all_http_clients) < rev.index(app_main._close_dispatcher_clients)
 

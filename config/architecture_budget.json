@@ -818,7 +818,7 @@
       "backend/erp_zugferd_pdf.py": 769,
       "backend/eu_ai_act_inventory.py": 741,
       "backend/eval_attestation.py": 424,
-      "backend/eval_gates.py": 796,
+      "backend/eval_gates.py": 798,
       "backend/eval_regression_runner.py": 198,
       "backend/event_ledger.py": 1362,
       "backend/event_mesh.py": 1507,
@@ -2174,7 +2174,7 @@
     }
   },
   "baseline_date": "2026-11-30",
-  "head": "50a1bb32fc2daf2acc29f76b22ecf06809b49638",
+  "head": "3137637ce8428810b5539a4a7b0bd5b2bf051e9d",
   "limits": {
     "max_loc_per_module": 400,
     "max_methods_per_class": 30,

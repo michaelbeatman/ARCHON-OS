@@ -24,7 +24,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS_DIR))
+    # D15/SHADOW: nur ANHAENGEN — ein Prepend verdeckt gleichnamige Module
+    # des Repo-Roots prozessweit (belegt 30.11.2026: danach importierte
+    # `archon_crm_mcp` die ungetracte Legacy-Kopie aus scripts/).
+    if str(SCRIPTS_DIR) not in sys.path:
+        sys.path.append(str(SCRIPTS_DIR))
 
 from site_svg_assets import (  # noqa: E402
     build_davinci_creation_overlay_svg,

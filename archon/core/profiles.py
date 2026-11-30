@@ -402,7 +402,7 @@ def _project_profiles_for_lang(profiles: List[Dict[str, Any]], lang: str) -> Lis
         cat_de = item.get("category") or ""
         cat_en = item.get("category_en") or _CATEGORY_DE_TO_EN.get(cat_de) or cat_de or "1. Strategy, Leadership & Life Architecture"
         desc_en = item.get("description_en") or item.get("description") or ""
-        prompt_en = item.get("prompt_en") or item.get("system_prompt_en") or item.get("prompt") or ""
+        prompt_en = item.get("prompt_en") or item.get("system_prompt_en") or ""  # D15/LANG: nie der deutsche Prompt
         sys_prompt_en = item.get("system_prompt_en") or prompt_en
         item["name"] = name_en
         item["name_en"] = name_en
@@ -724,8 +724,28 @@ def api_get_hermes_profiles(lang: Optional[str] = None):
         name_en = ydata.get("name_en") or fallback.get("name_en") or name
         category_en = ydata.get("category_en") or fallback.get("category_en") or _CATEGORY_DE_TO_EN.get(category, category)
         description_en = ydata.get("description_en") or fallback.get("description_en") or description
-        prompt_en = ydata.get("prompt_en") or fallback.get("prompt_en") or fallback.get("system_prompt_en") or prompt
-        system_prompt_en = ydata.get("system_prompt_en") or fallback.get("system_prompt_en") or prompt_en
+        # D15/LANG-GUARD: englische Felder NIE aus dem DEUTSCHEN `prompt` ableiten
+        # und den abgeleiteten Disk-Spiegel NICHT vor der SSOT-JSON bevorzugen.
+        # Belegt 30.11.2026: der Spiegel trug deutsches `prompt_en`, wurde bevorzugt
+        # und ueberschrieb beim Rueckschreiben (scripts/sync_soul_modes.py:1939) die
+        # SSOT -> test_fix_all_m8_roles/test_p1_profile_ssot/test_r3_f6 wurden rot.
+        _de_text = str(prompt or "").strip()
+
+        def _en_only(*candidates):
+            for _c in candidates:
+                _s = str(_c or "").strip()
+                if _s and _s != _de_text:
+                    return _c
+            return ""
+
+        prompt_en = _en_only(
+            fallback.get("prompt_en"), fallback.get("system_prompt_en"),
+            ydata.get("prompt_en"), ydata.get("system_prompt_en"),
+        )
+        system_prompt_en = _en_only(
+            fallback.get("system_prompt_en"), fallback.get("prompt_en"),
+            ydata.get("system_prompt_en"), ydata.get("prompt_en"),
+        ) or prompt_en
 
         # Dateisystem auf Disk synchron halten
         if not os.path.exists(soul_path):

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import re
 from typing import Any, Dict, List
@@ -1933,6 +1934,28 @@ def apply_soul_mode(
                 fa.write(disk_active)
             write_hermes_profile_yaml(pdir, prof, lang=resolved_lang)
 
+    # D15/LANG-GUARD: Dieser Sync besitzt Souls/Skills/Capabilities — NICHT die
+    # Prompt-Texte. Die Prompt-Felder werden deshalb aus der SSOT auf der Platte
+    # bewahrt. Belegt 30.11.2026: der Disk-Spiegel trug deutsches `prompt_en`;
+    # ungeschuetzt ueberschrieb dieser Rueckweg den englischen SSOT-Prompt (u. a.
+    # `default`) und machte test_fix_all_m8_roles/test_p1_profile_ssot_is_consistent/
+    # test_r3_f6::test_r3_15_01 nach jedem Lauf rot.
+    _prompt_fields = ("prompt", "prompt_en", "system_prompt", "system_prompt_en")
+    try:
+        with open(PROFILES_JSON_PATH, "r", encoding="utf-8") as _fh_guard:
+            _disk_guard = {str(_d.get("id")): _d for _d in (json.load(_fh_guard) or [])
+                          if isinstance(_d, dict) and _d.get("id")}
+        for _gp in profiles or []:
+            _old = _disk_guard.get(str(_gp.get("id")))
+            if not isinstance(_old, dict):
+                continue
+            for _fld in _prompt_fields:
+                if _fld in _old:
+                    _gp[_fld] = _old[_fld]
+    except Exception as _guard_exc:
+        logging.getLogger("archon.soul_sync").debug(
+            "[SoulSync] Prompt-Guard beim SSOT-Schreiben uebersprungen: %s", _guard_exc
+        )
     tmp_fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(PROFILES_JSON_PATH), suffix=".tmp")
     try:
         with os.fdopen(tmp_fd, "w", encoding="utf-8") as f:

@@ -190,7 +190,6 @@ def test_f5_11_02_replay_requires_stored_decision_id(hitl_event_db, monkeypatch)
 
 _SPAWN_TARGETS = (
     ("archon/routers/decisions.py", "api_decide_decision", "resume_workflow_run"),
-    ("archon/routers/v2_capabilities.py", "api_v2_workflow_dag_resume", "resume_workflow_run"),
     ("backend/dag_resume.py", "schedule_workflow_resume", "_resume_runner"),
     ("archon/routers/operations_calendar.py", "broadcast_calendar_update", "_send_all"),
     ("backend/plugin_manager.py", "reload_plugin", "on_unload"),
@@ -204,6 +203,22 @@ def test_f5_r3_07_02_spawn_replaces_naked_create_task(rel, fn_name, coroutine):
     assert "spawn(" in body, f"task_registry.spawn fehlt in {rel}:{fn_name}"
     assert "name=" in body, f"Task-Name fehlt in {rel}:{fn_name}"
     assert coroutine in body
+
+
+def test_f5_r3_07_02_dag_resume_route_delegates_to_guarded_helper():
+    """Der Resume-Router legt keinen eigenen Hintergrund-Task an, sondern
+    delegiert an backend/dag_resume.schedule_workflow_resume — genau den Pfad,
+    der spawn() und den Failure-Callback (_on_resume_done) traegt.
+
+    Historie: der direkte spawn(resume_workflow_run(...))-Fallback wurde in
+    Commit 654d8dec entfernt, weil er ein nicht importiertes Symbol aufrief.
+    Ein neuer, zweiter Task-Pfad im Router wuerde die Callback-Garantie
+    (Run faellt bei Fehlern auf 'failed' statt ewig 'running') umgehen.
+    """
+    body = _fn_source("archon/routers/v2_capabilities.py", "api_v2_workflow_dag_resume")
+    assert "create_task" not in body, "nackter Task im Resume-Router"
+    assert "spawn(" not in body, "kein zweiter, ungesicherter Task-Pfad im Router"
+    assert "schedule_workflow_resume(" in body, "Router muss an den gesicherten Helper delegieren"
 
 
 def test_f5_r3_07_02_dag_resume_keeps_done_callback():

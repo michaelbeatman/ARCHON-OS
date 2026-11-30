@@ -150,8 +150,15 @@ jobs:
           echo "Negativprobe bestanden: Gate lehnt ungepinnten Env-Override ab"
 
       - name: Audit-HMAC-Key vorhanden (GoBD-Startup-Gate)
+        # R3/F3: der gehaertete Check verlangt sechs GETRENNTE Keys. CI nutzt
+        # bewusst nur Testwerte via ENV — nie echte Secrets im Repo/.env.
         env:
           ARCHON_AUDIT_HMAC_KEY: ci-test-key-not-for-production
+          ARCHON_RECEIPT_HMAC_KEY: ci-test-receipt-key-not-for-production
+          ARCHON_AUDIT_ANCHOR_KEY: ci-test-anchor-key-not-for-production
+          ARCHON_DELEGATION_HMAC_KEY: ci-test-delegation-key-not-for-production
+          ARCHON_EMAIL_DRAFT_AUDIT_KEY: ci-test-email-key-not-for-production
+          ARCHON_GDPR_IDENTIFIER_KEY: ci-test-gdpr-key-not-for-production
         run: python scripts/ensure_audit_hmac_key.py --check
 
       - name: Secrets- & Credential-Audit (Zero-Leak Gate)

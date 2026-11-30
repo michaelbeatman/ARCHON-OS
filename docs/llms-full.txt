@@ -57,7 +57,7 @@
 
 ### hero.headline
 
-A GDPR-compliant, Zero-Egress multi-agent OS built for business - and you.
+A GDPR-compliant multi-agent operating system with Zero-Egress capability, built for business - and for you.
 
 ### hero.subline
 

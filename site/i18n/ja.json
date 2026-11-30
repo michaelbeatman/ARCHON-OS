@@ -8,7 +8,7 @@
   "nav.install": "<a href=\"#install\">インストール</a>",
   "nav.changelog": "<a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/CHANGELOG.md\">変更履歴</a>",
   "nav.security": "<a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/SECURITY.md\">セキュリティ</a>",
-  "hero.headline": "企業とあなたのための GDPR対応・Zero-Egress マルチエージェント OS。",
+  "hero.headline": "GDPR対応のZero-Egress機能を備えたマルチエージェントOS。企業とあなたのために開発。",
   "hero.subline": "Archon OS は Hermes Agent を GDPR準拠のエージェントOSへと拡張します：8ドメイン・71の専門家プロファイル、フェイルクローズ型ローカル Zero-Egress ルーティング、Atomic BudgetBank によるコスト上限、WebAuthn パスキー承認、構造化された AI Boardroom ディベート、GoBD 対応の SHA-256 監査ログ。あなたの文書、あなたの Obsidian Vault、あなたのモデル。 Zero-Egress は実装済みです。",
   "hero.buttonGithub": "GitHub で見る",
   "hero.buttonDocs": "README (JA)",

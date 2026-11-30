@@ -235,6 +235,8 @@ verifizierten HIGH-Funde minimal beziehungsweise fail-closed gefixt wurden:
 | `archon/routers/container_ops.py` | 367 | 385 | signierter Fehlproof bei Transportfehler |
 | `backend/receipt_ocr_engine.py` | 431 | 447 | signierter Fehlproof bei Vision-Transportfehler |
 | `backend/image_generate.py` | 183 | 211 | asynchroner Fehlproof + W3C-traceparent/Child-Span im Bild-Hop (importlib wegen Arch-Gate) |
+| `backend/shadow_mode.py` | 151 | 190 | serverseitiges Match-Urteil `compute_match_score` (Client-Score nur Anzeige) |
+| `archon/routers/preflight_shadow.py` | 94 | 102 | Client-Score als reine Anzeige durchgereicht, Quelle im Response |
 
 MyPy-Allowlists, `type_ignores`, Router-Import-Wert, Zyklus-/Passthrough-Ratchets und
 alle Limits bleiben unverändert. `baseline_date` wurde nur auf das vom harten

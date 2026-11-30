@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import List
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from archon.routers._rbac import forbid_viewer_writes, require_admin_or_503
@@ -45,6 +45,8 @@ class ShadowEvaluateRequest(BaseModel):
     """Validierter Payload für POST /api/v1/shadow-mode/{id}/evaluate (Etappe 7)."""
     model_config = ConfigDict(extra="ignore")
     human_decision: str = Field(default="", max_length=20_000)
+    # FINAL-HIGH-01-03: reine Anzeige. Der massgebliche Score wird serverseitig
+    # aus shadow_decision vs. human_decision berechnet (compute_match_score).
     match_score: float = Field(default=0.0, ge=0.0, le=1.0)
 
 
@@ -81,12 +83,18 @@ def record_shadow_prediction(request: Request, payload: ShadowRecordRequest):
 def evaluate_shadow_prediction(request: Request, shadow_id: str, payload: ShadowEvaluateRequest):
     require_admin_or_503(request)
     human_decision = payload.human_decision
-    match_score = payload.match_score
     try:
-        updated = shadow_mode_manager.evaluate_shadow_run(shadow_id, human_decision, match_score)
+        updated = shadow_mode_manager.evaluate_shadow_run(
+            shadow_id, human_decision, client_match_score=payload.match_score
+        )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
-    return {"status": "success", "shadow_run": updated}
+    return {
+        "status": "success",
+        "match_score_source": "server",
+        "client_match_score": updated.get("client_match_score"),
+        "shadow_run": updated,
+    }
 
 
 @router.get("/api/v1/shadow-mode/agents/{agent_id}")

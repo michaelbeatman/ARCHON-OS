@@ -7,6 +7,7 @@ M52 — Pre-Flight Cost-Estimator (Ketten/Boardroom) & „Shadow-Mode“ Tracker
 from __future__ import annotations
 
 import datetime
+import difflib
 import json
 import os
 import threading
@@ -65,6 +66,28 @@ def estimate_chain_cost(
     }
 
 
+_MATCH_SCORE_TEXT_CAP = 4000
+
+
+def compute_match_score(shadow_decision: str, human_decision: str) -> float:
+    """Deterministisches SERVERSETIGES Match zwischen Shadow- und Human-Urteil.
+
+    FINAL-HIGH-01-03: Frueher uebernahm das Gate den vom Client gelieferten
+    ``match_score`` als Bewertungsergebnis und leitete daraus
+    ``ready_for_autopilot`` ab — ein Client konnte sich selbst zum Erfolg
+    erklaeren. Der Score wird jetzt ausschliesslich hier aus den beiden
+    Urteilstexten berechnet; ein Client-Wert ist nur noch Anzeige.
+    """
+    def _normalize(value: Any) -> str:
+        return " ".join(str(value or "").lower().split())[:_MATCH_SCORE_TEXT_CAP]
+
+    left = _normalize(shadow_decision)
+    right = _normalize(human_decision)
+    if not left or not right:
+        return 0.0
+    return round(difflib.SequenceMatcher(None, left, right).ratio(), 4)
+
+
 class ShadowModeManager:
     """Passiver Parallel-Trockenlauf neuer Agenten bis > 90 % Trefferquote."""
 
@@ -116,15 +139,31 @@ class ShadowModeManager:
         self,
         shadow_id: str,
         human_decision: str,
-        match_score: float,
+        client_match_score: Optional[float] = None,
     ) -> Dict[str, Any]:
-        score = max(0.0, min(1.0, float(match_score)))
+        """Bewertet einen Lauf SERVERSETIG.
+
+        ``client_match_score`` ist ausschliesslich Anzeige und beeinflusst
+        weder ``match_score`` noch ``ready_for_autopilot`` (FINAL-HIGH-01-03).
+        """
         with self._lock:
             rows = self._load()
             for r in rows:
                 if r.get("shadow_id") == shadow_id:
+                    server_score = compute_match_score(
+                        str(r.get("shadow_decision") or ""), human_decision
+                    )
                     r["human_decision"] = human_decision
-                    r["match_score"] = round(score, 4)
+                    r["match_score"] = server_score
+                    r["match_score_source"] = "server"
+                    if client_match_score is not None:
+                        try:
+                            r["client_match_score"] = round(
+                                max(0.0, min(1.0, float(client_match_score))), 4
+                            )
+                        except (TypeError, ValueError):
+                            r["client_match_score"] = None
+                        r["client_match_score_note"] = "display-only, not authoritative"
                     r["status"] = "evaluated"
                     r["evaluated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
                     self._save(rows)

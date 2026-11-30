@@ -49,7 +49,7 @@ gegen denselben Gate-Scan korrigiert die Zwischenstände auf 568 gerichtete Paar
 Limits, Targets, der Router-Wert 355 und die harte 0 für Modul-Ebenen-Zyklen blieben
 unverändert. Jede weitere Änderung an diesen Dateien ist ab jetzt rot.
 
-**Phase-2-Remeasure (Deep-Runtime-Suite-Welle, 30.11.2026, Commit `1de75937`):**
+**Phase-2-Remeasure (Deep-Runtime-Suite-Welle, 30.11.2026, Commit `1de75937`, Spiegel-Abschluss `af4eb8f1`):**
 Bewusste, mit demselben Gate emittierte Baseline-Neuemessung nach 13 Laufzeit-Fixes
 und der neuen Suite `tests/runtime_suite/` (366 Tests). Ratchetiert wurden u. a.
 `archon/core/delegation.py` auf 2147 LOC (Atomic-Writer + Pydantic-Härtung),

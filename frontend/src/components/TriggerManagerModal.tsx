@@ -47,13 +47,17 @@ interface TriggerManagerModalProps {
   onClose: () => void;
   triggers: TriggerItem[];
   onSaveTriggers: (triggers: TriggerItem[]) => void;
+  // 01-04/D3: true nur, wenn die Trigger aus einer echten Backend-Registry
+  // stammen. Ohne Registry sind Änderungen lokal und "nicht verdrahtet".
+  wired?: boolean;
 }
 
 export const TriggerManagerModal: React.FC<TriggerManagerModalProps> = ({
   isOpen,
   onClose,
   triggers,
-  onSaveTriggers
+  onSaveTriggers,
+  wired = false
 }) => {
   const [triggerList, setTriggerList] = useState<TriggerItem[]>(triggers);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -160,6 +164,19 @@ export const TriggerManagerModal: React.FC<TriggerManagerModalProps> = ({
             </button>
           </div>
 
+          {/* 01-04/D3: ohne Backend-Registry sind die Trigger nicht verdrahtet. */}
+          <div
+            className={`text-[11px] font-mono px-3 py-2 rounded-lg border ${
+              wired
+                ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
+                : "bg-slate-800/60 text-slate-400 border-slate-700"
+            }`}
+          >
+            {wired
+              ? "Registry verbunden — Trigger sind verdrahtet und werden ausgelöst."
+              : "Keine Backend-Registry verbunden — Trigger sind nicht verdrahtet (nur lokale Konfiguration)."}
+          </div>
+
           {/* Trigger List */}
           <div className="space-y-2">
             {triggerList.map((trig) => (
@@ -243,7 +260,7 @@ export const TriggerManagerModal: React.FC<TriggerManagerModalProps> = ({
                   <label className="block text-[11px] text-slate-400 mb-1 font-semibold">Typ</label>
                   <select
                     value={type}
-                    onChange={(e) => setType(e.target.value as any)}
+                    onChange={(e) => setType(e.target.value as TriggerItem["type"])}
                     className="w-full px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-100 outline-none focus:border-indigo-500"
                   >
                     <option value="obsidian">📝 Obsidian Notiz</option>

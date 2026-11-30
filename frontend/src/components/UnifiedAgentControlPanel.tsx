@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { tracedFetch } from "@/lib/archon-api";
+import { archonApi, tracedFetch } from "@/lib/archon-api";
 import {
   Bot,
   MessageSquare,
@@ -69,10 +69,32 @@ interface UnifiedAgentControlPanelProps {
   initialAgentId?: string;
 }
 
+// 01-05/D4: Der Anzeigestatus wird aus der echten Health-Antwort abgeleitet.
+// Fehlt ein Eintrag (oder die Antwort), ist der Zustand "unknown".
+function resolveAgentStatus(
+  agentId: string,
+  services: Record<string, { status: string; latency_ms?: number }> | undefined
+): string {
+  if (!services) return "unknown";
+  const entry = Object.entries(services).find(([key]) =>
+    key.toLowerCase().includes(agentId.toLowerCase())
+  );
+  if (!entry) return "unknown";
+  const status = String(entry[1]?.status || "").toLowerCase();
+  if (["ok", "up", "online", "healthy", "ready"].includes(status)) return "online";
+  if (["down", "offline", "error", "failed", "unhealthy"].includes(status)) return "offline";
+  return "unknown";
+}
+
 export const UnifiedAgentControlPanel: React.FC<UnifiedAgentControlPanelProps> = ({
   initialAgentId = "hermes"
 }) => {
   const [selectedAgentId, setSelectedAgentId] = useState(initialAgentId);
+  // 01-05/D4: Status kommt aus einem Health-Call, nie aus einer Statik. Ohne
+  // Health-Antwort bleibt er "unknown" (kein ONLINE, kein Puls).
+  const [agents, setAgents] = useState<AgentItem[]>(() =>
+    REGISTERED_AGENTS.map((agent) => ({ ...agent, status: "unknown" }))
+  );
   const [activeTab, setActiveTab] = useState<"chat" | "skills" | "memory" | "logs">("chat");
 
   // Browser darf niemals localhost treffen: immer über den Next.js-Proxy.
@@ -84,7 +106,7 @@ const API_BASE = "/api/archon";
   const [isLoading, setIsLoading] = useState(false);
   const [sessionLoaded, setSessionLoaded] = useState(false);
 
-  const activeAgent = REGISTERED_AGENTS.find((a) => a.id === selectedAgentId) || REGISTERED_AGENTS[0];
+  const activeAgent = agents.find((a) => a.id === selectedAgentId) || agents[0];
 
   // D08/S-8.5: Request an den Lifecycle des Profiles binden.
   const sendAbortRef = React.useRef<AbortController | null>(null);
@@ -96,7 +118,7 @@ const API_BASE = "/api/archon";
       const res = await tracedFetch(`${API_BASE}/api/v1/quickchat/session/${profileId}`, { signal });
       if (res.ok) {
         const data = await res.json();
-        const history = (data.messages || []).map((m: any) => ({
+        const history = (data.messages || []).map((m: { role: string; text: string }) => ({
           role: m.role as "user" | "agent",
           text: m.text,
         }));
@@ -109,8 +131,8 @@ const API_BASE = "/api/archon";
           setMessages(history);
         }
       }
-    } catch (err: any) {
-      if (err?.name === "AbortError") return;
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === "AbortError") return;
       setMessages([{ role: "agent", text: "Hallo! Wie kann ich dir helfen?" }]);
     } finally {
       setSessionLoaded(true);
@@ -126,6 +148,26 @@ const API_BASE = "/api/archon";
   }, [selectedAgentId]);
 
   React.useEffect(() => () => sendAbortRef.current?.abort(), []);
+
+  // 01-05/D4: Health-basierter Status. Kein Erfolg => "unknown".
+  React.useEffect(() => {
+    let cancelled = false;
+    archonApi
+      .getSystemHealth()
+      .then((res) => {
+        if (cancelled) return;
+        const services = res?.services || {};
+        setAgents((prev) =>
+          prev.map((a) => ({ ...a, status: resolveAgentStatus(a.id, services) }))
+        );
+      })
+      .catch(() => {
+        // Keine Health-Antwort: Status bleibt "unknown".
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -148,11 +190,11 @@ const API_BASE = "/api/archon";
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setMessages((prev) => [...prev, { role: "agent", text: data.reply }]);
-    } catch (err: any) {
-      if (err?.name === "AbortError") return;
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === "AbortError") return;
       setMessages((prev) => [
         ...prev,
-        { role: "agent", text: `⚠ Verbindungsfehler: ${err.message}` },
+        { role: "agent", text: `⚠ Verbindungsfehler: ${err instanceof Error ? err.message : String(err)}` },
       ]);
     } finally {
       setIsLoading(false);
@@ -167,7 +209,7 @@ const API_BASE = "/api/archon";
           <span className="text-xs font-bold text-slate-500 font-mono uppercase mr-2">
             AGENTEN-AUSWAHL:
           </span>
-          {REGISTERED_AGENTS.map((agent) => (
+          {agents.map((agent) => (
             <button
               key={agent.id}
               onClick={() => setSelectedAgentId(agent.id)}
@@ -181,7 +223,11 @@ const API_BASE = "/api/archon";
               <span>{agent.name}</span>
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
-                  agent.status === "online" ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
+                  agent.status === "online"
+                    ? "bg-emerald-400 animate-pulse"
+                    : agent.status === "offline"
+                      ? "bg-rose-400"
+                      : "bg-slate-500"
                 }`}
               />
             </button>
@@ -336,11 +382,30 @@ const API_BASE = "/api/archon";
                     </div>
                     <div>
                       <span className="text-xs font-bold text-slate-200">{sk}</span>
-                      <p className="text-[10px] text-slate-400 font-mono">Status: Aktiv (Model-Connected)</p>
+                      <p className="text-[10px] text-slate-400 font-mono">
+                        Status:{" "}
+                        {activeAgent.status === "online"
+                          ? "Aktiv (Model-Connected)"
+                          : activeAgent.status === "offline"
+                            ? "Offline"
+                            : "Unbekannt (kein Health-Signal)"}
+                      </p>
                     </div>
                   </div>
-                  <span className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded font-mono">
-                    ONLINE
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded font-mono border ${
+                      activeAgent.status === "online"
+                        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                        : activeAgent.status === "offline"
+                          ? "bg-rose-500/20 text-rose-300 border-rose-500/30"
+                          : "bg-slate-700/40 text-slate-400 border-slate-600"
+                    }`}
+                  >
+                    {activeAgent.status === "online"
+                      ? "ONLINE"
+                      : activeAgent.status === "offline"
+                        ? "OFFLINE"
+                        : "UNKNOWN"}
                   </span>
                 </div>
               ))}

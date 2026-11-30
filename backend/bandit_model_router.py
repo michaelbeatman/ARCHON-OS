@@ -8,6 +8,9 @@ reward = success_weight * success_rate + latency_weight * (1 / (1 + avg_latency_
 
 import os
 import sqlite3
+from datetime import datetime
+from typing import Any, Dict, List
+
 
 class _ArchonClosingConn(sqlite3.Connection):
     def __enter__(self):
@@ -18,8 +21,7 @@ class _ArchonClosingConn(sqlite3.Connection):
             super().__exit__(exc_type, exc_val, exc_tb)
         finally:
             self.close()
-from datetime import datetime
-from typing import Dict, Any, List
+
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -73,8 +75,13 @@ class BanditModelRouter:
     def __init__(self):
         _init_db()
 
-    def record_outcome(self, model_id: str, success: bool, latency_ms: float) -> Dict[str, Any]:
+    def record_outcome(self, model_id: str, success: bool, latency_ms: float,
+                       call_id: str = "") -> Dict[str, Any]:
         """D08/MED: SELECT + UPSERT + Leaderboard in EINER Connection.
+
+        01-07/A9: ``call_id`` bindet das Outcome an einen echten Aufruf. Der
+        HTTP-Waechter (routergate) lehnt Bodies ohne call_id ab; der Kern bleibt
+        aus Rueckwaertskompatibilitaet (interne Aufrufer) ohne Pflicht.
 
         Vorher oeffnete diese Methode eine Connection fuer den Write und rief
         am Ende `select_best_model()` mit einer zweiten Connection (jeweils

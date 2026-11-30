@@ -8,6 +8,8 @@ import {
   MiniMap,
   BackgroundVariant,
   NodeProps,
+  Node,
+  Edge,
   Handle,
   Position
 } from "@xyflow/react";
@@ -19,15 +21,18 @@ import { archonApi, archonFetch, WorkflowTemplate } from "@/lib/archon-api";
 
 // --- CUSTOM REACT FLOW NODE 0: TRIGGER NODE ---
 const TriggerNode: React.FC<NodeProps> = ({ data }) => {
+  // 01-04/D3: Ein Trigger gilt nur dann als lauschend, wenn er aus einer echten
+  // Backend-Registry stammt. Ohne Registry ist er "nicht verdrahtet".
+  const wired = Boolean(data.wired);
   return (
-    <div className="bg-slate-900 border-2 border-amber-500/80 rounded-xl p-4 w-72 shadow-xl shadow-amber-500/10 font-sans">
-      <Handle type="source" position={Position.Right} className="w-3 h-3 bg-amber-500 border-2 border-slate-950" />
+    <div className={`bg-slate-900 border-2 ${wired ? "border-amber-500/80 shadow-amber-500/10" : "border-slate-700 shadow-slate-900/10"} rounded-xl p-4 w-72 shadow-xl font-sans`}>
+      <Handle type="source" position={Position.Right} className={`w-3 h-3 ${wired ? "bg-amber-500" : "bg-slate-600"} border-2 border-slate-950`} />
       <div className="flex items-center justify-between border-b border-slate-800 pb-2 mb-2">
         <div className="flex items-center gap-2">
           <span className="text-base">⚡</span>
           <span className="text-sm font-bold text-slate-100">{String(data.label || "Trigger")}</span>
         </div>
-        <span className="text-[10px] bg-amber-600/80 text-white px-2 py-0.5 rounded font-mono uppercase">
+        <span className={`text-[10px] ${wired ? "bg-amber-600/80" : "bg-slate-700"} text-white px-2 py-0.5 rounded font-mono uppercase`}>
           TRIGGER
         </span>
       </div>
@@ -35,8 +40,8 @@ const TriggerNode: React.FC<NodeProps> = ({ data }) => {
       <p className="text-[11px] text-slate-400 mb-2">
         <b>Auslöser:</b> {String(data.condition || "Event Listener")}
       </p>
-      <div className="text-[10px] text-amber-400 bg-slate-950/80 p-2 rounded border border-slate-800 font-mono">
-        Status: Aktiv & Lauscht
+      <div className={`text-[10px] ${wired ? "text-amber-400" : "text-slate-400"} bg-slate-950/80 p-2 rounded border border-slate-800 font-mono`}>
+        Status: {wired ? "Aktiv & Lauscht" : "Nicht verdrahtet"}
       </div>
     </div>
   );
@@ -81,8 +86,10 @@ const AgentNode: React.FC<NodeProps> = ({ data }) => {
   return (
     <div
       onClick={() => {
-        const fn = (data as any).onSelectAgent;
-        if (typeof fn === "function") fn((data as any).agentId);
+        const nodeData = data as { onSelectAgent?: (agentId: string) => void; agentId?: string };
+        if (typeof nodeData.onSelectAgent === "function" && nodeData.agentId) {
+          nodeData.onSelectAgent(nodeData.agentId);
+        }
       }}
       className="bg-slate-900 border-2 border-emerald-500/80 hover:border-emerald-400 cursor-pointer transition rounded-xl p-4 w-72 shadow-xl shadow-emerald-500/10 font-sans group"
     >
@@ -152,6 +159,7 @@ export const TeambildungFlowCanvas: React.FC<TeambildungFlowCanvasProps> = ({
 
   // Trigger State & Modal
   const [triggers, setTriggers] = useState<TriggerItem[]>(PREDEFINED_TRIGGERS);
+  const [triggersWired, setTriggersWired] = useState(false);
   const [isTriggerModalOpen, setIsTriggerModalOpen] = useState(false);
 
   // Selected state
@@ -175,6 +183,27 @@ export const TeambildungFlowCanvas: React.FC<TeambildungFlowCanvasProps> = ({
       .then((res) => setGallery(res.templates || []))
       .catch((err: unknown) => setGalleryError(err instanceof Error ? err.message : "Vorlagen nicht ladbar"));
   }, [activeTab]);
+
+  // 01-04/D3: Trigger nur aus der echten Backend-Registry als "verdrahtet"
+  // führen. Ohne Registry (kein Endpunkt / Fetch-Fehler) bleiben sie
+  // "nicht verdrahtet" und erzeugen keine aktive Kante.
+  useEffect(() => {
+    let cancelled = false;
+    archonFetch<{ status?: string; triggers?: TriggerItem[] }>("api/v2/workflows/triggers")
+      .then((res) => {
+        if (cancelled) return;
+        setTriggers(Array.isArray(res?.triggers) ? res.triggers : []);
+        setTriggersWired(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setTriggers(PREDEFINED_TRIGGERS);
+        setTriggersWired(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const runPlayground = async () => {
     if (!playgroundPrompt.trim()) return;
@@ -242,9 +271,7 @@ export const TeambildungFlowCanvas: React.FC<TeambildungFlowCanvasProps> = ({
     );
   }, [agents, searchFilter]);
 
-  const selectedAgentsList = useMemo(() => {
-    return agents.filter((a) => selectedAgentIds.includes(a.id));
-  }, [agents, selectedAgentIds]);
+  const selectedAgentsList = agents.filter((a) => selectedAgentIds.includes(a.id));
 
   const toggleAgentSelect = (id: string) => {
     setSelectedAgentIds((prev) =>
@@ -254,7 +281,7 @@ export const TeambildungFlowCanvas: React.FC<TeambildungFlowCanvasProps> = ({
 
   // Dynamically compute React Flow Nodes & Edges
   const initialNodes = useMemo(() => {
-    const nodes: any[] = [];
+    const nodes: Node[] = [];
 
     // 1. Trigger Nodes on Left
     triggers.slice(0, 3).forEach((trig, idx) => {
@@ -264,7 +291,8 @@ export const TeambildungFlowCanvas: React.FC<TeambildungFlowCanvasProps> = ({
         position: { x: 30, y: 50 + idx * 150 },
         data: {
           label: trig.name,
-          condition: trig.condition
+          condition: trig.condition,
+          wired: triggersWired
         }
       });
     });
@@ -300,21 +328,23 @@ export const TeambildungFlowCanvas: React.FC<TeambildungFlowCanvasProps> = ({
     });
 
     return nodes;
-  }, [teamName, selectedAgentsList, selectedModel, triggers, onSelectAgentView]);
+  }, [teamName, selectedAgentsList, selectedModel, triggers, onSelectAgentView, triggersWired]);
 
   const initialEdges = useMemo(() => {
-    const edges: any[] = [];
+    const edges: Edge[] = [];
 
-    // Connect Triggers to Team Node
-    triggers.slice(0, 3).forEach((trig) => {
-      edges.push({
-        id: `edge-trig-${trig.id}-to-team`,
-        source: `trig-${trig.id}`,
-        target: "team-1",
-        animated: true,
-        style: { stroke: "#f59e0b", strokeWidth: 2 }
+    // 01-04/D3: nur verdrahtete Trigger erzeugen eine aktive Kante.
+    if (triggersWired) {
+      triggers.slice(0, 3).forEach((trig) => {
+        edges.push({
+          id: `edge-trig-${trig.id}-to-team`,
+          source: `trig-${trig.id}`,
+          target: "team-1",
+          animated: true,
+          style: { stroke: "#f59e0b", strokeWidth: 2 }
+        });
       });
-    });
+    }
 
     // Connect Team Node to Agents
     selectedAgentsList.forEach((ag) => {
@@ -328,7 +358,7 @@ export const TeambildungFlowCanvas: React.FC<TeambildungFlowCanvasProps> = ({
     });
 
     return edges;
-  }, [triggers, selectedAgentsList]);
+  }, [triggers, selectedAgentsList, triggersWired]);
 
 
   // AutoGen Studio 1:1 JSON Schema
@@ -551,7 +581,7 @@ export const TeambildungFlowCanvas: React.FC<TeambildungFlowCanvasProps> = ({
               <div className="space-y-1 text-xs text-slate-300">
                 <label className="flex items-center gap-2">
                   <input type="checkbox" defaultChecked className="accent-indigo-500" />
-                  <span>TextMention ('TERMINATE')</span>
+                  <span>TextMention (&apos;TERMINATE&apos;)</span>
                 </label>
                 <label className="flex items-center gap-2">
                   <input type="checkbox" defaultChecked className="accent-indigo-500" />
@@ -690,6 +720,7 @@ export const TeambildungFlowCanvas: React.FC<TeambildungFlowCanvasProps> = ({
         isOpen={isTriggerModalOpen}
         onClose={() => setIsTriggerModalOpen(false)}
         triggers={triggers}
+        wired={triggersWired}
         onSaveTriggers={(updated) => setTriggers(updated)}
       />
     </div>

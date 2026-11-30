@@ -9,10 +9,10 @@ vor der ersten Ausführung im Voraus gedanklich zu simulieren, Pfadrisiken
 abzuwägen und den optimalen Aktionspfad (höchstes Q-Value) auszuwählen.
 """
 
+import datetime
 import math
 import random
-import datetime
-from typing import Dict, Any, List, Optional, Tuple, cast
+from typing import Any, Dict, List, Optional, Tuple, cast
 
 
 class MCTSNode:
@@ -121,7 +121,16 @@ class MCTSEngine:
             })
 
         return {
-            "status": "success",
+            # 01-06/D5: die Q-Werte entstehen aus einem Heuristik-Modell plus
+            # Monte-Carlo-Noise. Das Ergebnis ist eine Simulation, kein Vollzug —
+            # es darf nie als "success"/echte Ausfuehrung erscheinen.
+            "status": "simulation",
+            "simulated": True,
+            "verification": {
+                "status": "simulated",
+                "method": "monte_carlo_tree_search",
+                "note": "Heuristische MCTS-Rollouts (kein LLM- oder Tool-Vollzug).",
+            },
             "task_goal": task_goal,
             "best_action": best_child.action,
             "best_action_description": best_child.description,

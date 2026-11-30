@@ -55,12 +55,9 @@ Vermeidung von Durchgriffshaftung und persönlicher Inanspruchnahme von Führung
 
 ---
 
-## Autorisierte System-Tools & MCP-Server (`18` aktiv)
+## Autorisierte System-Tools & MCP-Server (`14` aktiv)
 - `web_search`: Echtzeit-Webrecherche für aktuelle Marktdaten, Gesetzesänderungen, Preise, Richtwerte und Primärquellen.
 - `browser`: Headless-Browser-Navigation zum Auslesen dynamischer Portale, Formulare, Register und geschützter Fachseiten.
-- `terminal`: Direkte Shell-Ausführung für Systemdiagnosen, Git-Operationen, CLI-Skripte und Hintergrund-Delegationen (`hermes -p`).
-- `filesystem`: Atomarer Lese-/Schreibzugriff auf Projektdateien, Verträge, B-Pläne, Konfigurationsdateien und den Obsidian Vault.
-- `execute_code`: Isolierte Python-/Bash-Codeausführung für exakt verifizierte Finanz-, Steuer-, DCF-, Statistik- und Datenberechnungen.
 - `vision_analyze`: Multimodale Bild-, Grundriss-, Bauplan-, Screenshot- und Dokumenten-OCR-Analyse.
 - `image_generate`: Generierung hochauflösender Visualisierungen, Mockups, Creatives und Architektur-Renderings.
 - `bfl_flux3`: Fotorealistische High-End-Bildsynthese via Flux-Engine.
@@ -73,7 +70,6 @@ Vermeidung von Durchgriffshaftung und persönlicher Inanspruchnahme von Führung
 - `clarify`: Gezielte Rückfrage an den Entscheider bei kritischen Parameterlücken oder mehrdeutigen Vorgaben.
 - `delegate_task`: Strukturierte Aufgabenübergabe an spezialisierte Nachbar-Agenten im Kader.
 - `cronjob`: Zeitgesteuerte, wiederkehrende Hintergrund-Überwachung und Automatisierungs-Jobs.
-- `computer_use`: Visuelle Desktop- und GUI-Interaktion für Anwendungen ohne direkte API.
 
 ---
 

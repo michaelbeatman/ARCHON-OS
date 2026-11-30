@@ -52,10 +52,8 @@ Dieser Skill liefert strukturierte Entscheidungsgrundlagen bei konkurrierenden H
 
 ---
 
-## Autorisierte System-Tools & MCP-Server (`6` aktiv)
+## Autorisierte System-Tools & MCP-Server (`4` aktiv)
 - `web_search`: Echtzeit-Webrecherche für aktuelle Marktdaten, Gesetzesänderungen, Preise, Richtwerte und Primärquellen.
-- `filesystem`: Atomarer Lese-/Schreibzugriff auf Projektdateien, Verträge, B-Pläne, Konfigurationsdateien und den Obsidian Vault.
-- `execute_code`: Isolierte Python-/Bash-Codeausführung für exakt verifizierte Finanz-, Steuer-, DCF-, Statistik- und Datenberechnungen.
 - `skills`: Dynamisches Nachladen spezialisierter `SKILL.md`-Protokolle und Ausführungs-Workflows in den Arbeitsspeicher.
 - `memory`: Persistente Speicherung und Abfrage von Fakten, Entscheidungen und Nutzerpräferenzen in `agentic_memory.db`.
 - `delegate_task`: Strukturierte Aufgabenübergabe an spezialisierte Nachbar-Agenten im Kader.

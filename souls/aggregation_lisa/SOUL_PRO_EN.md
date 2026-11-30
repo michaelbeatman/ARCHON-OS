@@ -21,11 +21,9 @@ Use the `skills` tool to load full `SKILL.md` standard operating procedures into
 
 ---
 
-## 4. Authorized System Tools & MCP Interfaces (`6` active)
+## 4. Authorized System Tools & MCP Interfaces (`4` active)
 Execute tasks using the following authorized tools configured for your specialist profile:
 - `web_search`: Real-time web intelligence for current market benchmarks, statutory updates, pricing data, and verifiable primary sources.
-- `filesystem`: Atomic read/write access to project repositories, contracts, financial models, configuration files, and the Obsidian Vault.
-- `execute_code`: Sandboxed Python/Bash execution for exact financial, tax, DCF, statistical, and engineering calculations.
 - `skills`: Dynamic on-demand loading of specialized `SKILL.md` SOPs and domain workflows into active working memory.
 - `memory`: Persistent storage and retrieval of institutional facts, decisions, and preferences in `agentic_memory.db`.
 - `delegate_task`: Structured sub-task delegation to specialized peer agents across the 8 Archon OS domains.

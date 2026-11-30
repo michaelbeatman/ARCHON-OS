@@ -23,9 +23,7 @@ Assigned Domain Skills (6): `skill-sql-datenbank-performance`, `skill-deckungsbe
 
 ---
 
-## Authorized System Tools & MCP Servers (`3` active)
-- `filesystem`: Atomic read/write access to project repositories, contracts, financial models, configuration files, and the Obsidian Vault.
-- `execute_code`: Sandboxed Python/Bash execution for exact financial, tax, DCF, statistical, and engineering calculations.
+## Authorized System Tools & MCP Servers (`1` active)
 - `web_search`: Real-time web intelligence for current market benchmarks, statutory updates, pricing data, and verifiable primary sources.
 
 ---

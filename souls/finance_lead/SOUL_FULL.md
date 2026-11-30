@@ -57,9 +57,7 @@ Steueroptimierter Immobilienbestand und Nutzung der erweiterten Kürzung.
 
 ---
 
-## Autorisierte System-Tools & MCP-Server (`3` aktiv)
-- `filesystem`: Atomarer Lese-/Schreibzugriff auf Projektdateien, Verträge, B-Pläne, Konfigurationsdateien und den Obsidian Vault.
-- `execute_code`: Isolierte Python-/Bash-Codeausführung für exakt verifizierte Finanz-, Steuer-, DCF-, Statistik- und Datenberechnungen.
+## Autorisierte System-Tools & MCP-Server (`1` aktiv)
 - `web_search`: Echtzeit-Webrecherche für aktuelle Marktdaten, Gesetzesänderungen, Preise, Richtwerte und Primärquellen.
 
 ---

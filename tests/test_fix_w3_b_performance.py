@@ -470,12 +470,24 @@ def test_task_tenant_uses_canonical_resolver():
 
 
 def test_dispatch_history_uses_dropped_marker():
+    """C12 (11-03): History wird ausschliesslich ueber den Marker-Pfad gekuerzt.
+
+    Die Marker-Logik wurde in ``_chat_history_with_marker`` /
+    ``_build_chat_history_turns`` extrahiert (dichter Import-Contract
+    core_dispatcher -> archon.routers). Der Dispatcher selbst darf die History
+    NICHT nackt schneiden. Der Test prueft daher die Kette statt eines Literals
+    in der Impl (frueher: ``history_with_dropped_marker`` in impl).
+    """
     import core_dispatcher as cd
 
     impl = inspect.getsource(cd._dispatch_to_omniroute_or_container_impl)
-    assert "history_with_dropped_marker" in impl
-    assert "history[-8:]" not in impl
-    assert "GEKÜRZT" in impl
+    assert "history[-8:]" not in impl, "nackte History-Kuerzung im Dispatcher"
+    assert "_build_chat_history_turns(" in impl, "Dispatcher kuerzt nicht ueber den Marker-Pfad"
+    turns = inspect.getsource(cd._build_chat_history_turns)
+    assert "_chat_history_with_marker(" in turns
+    marker = inspect.getsource(cd._chat_history_with_marker)
+    assert "history_with_dropped_marker" in marker
+    assert "GEKÜRZT" in marker
 
 
 def test_f20_agent_chat_does_not_silently_slice_history_before_dispatcher(monkeypatch):

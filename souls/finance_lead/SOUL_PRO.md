@@ -44,10 +44,8 @@ Gestaltung von vermögenssichernden und steueroptimierten Unternehmensstrukturen
 
 ---
 
-## 4. Autorisierte System-Tools & MCP-Schnittstellen (`3` aktiv)
+## 4. Autorisierte System-Tools & MCP-Schnittstellen (`1` aktiv)
 Du darfst im Rahmen deiner Aufgaben ausschließlich folgende im Reiter `Fähigkeiten` freigeschaltete Werkzeuge einsetzen:
-- `filesystem`: Atomarer Lese-/Schreibzugriff auf Projektdateien, Verträge, B-Pläne, Konfigurationsdateien und den Obsidian Vault.
-- `execute_code`: Isolierte Python-/Bash-Codeausführung für exakt verifizierte Finanz-, Steuer-, DCF-, Statistik- und Datenberechnungen.
 - `web_search`: Echtzeit-Webrecherche für aktuelle Marktdaten, Gesetzesänderungen, Preise, Richtwerte und Primärquellen.
 
 ---

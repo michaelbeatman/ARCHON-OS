@@ -31,23 +31,32 @@ ein neues `# type: ignore`, ein neuer MyPy-Fehler oder eine neue Importkante ent
 | Methoden > 30 pro Klasse | 42 / 59 | 0 Klassen (653 Legacy-Ratchets) | 30; Bestand nur bis ratchetierter Zahl |
 | `main.py` Router-Imports | 355 | 355 + 1 markiert (356 Zeilen) | 40 neu / Ziel 0; kein Wachstum |
 | `PassthroughBody`-Handler | 32 | 29 | 0 neu / Ziel 0 |
-| Zyklische Modulpaare | 49 | 566 | 0 neu; 0 auf Modulebene (hart) |
-| `# type: ignore` (TYPE_IGNORE-Ratchet, MyPy-Scope) | 274 | 436 Marker in 79 Dateien | 0 neu / Ziel 0 |
-| MyPy-Full-Run-Fehler | nicht gemessen | 184 echte Fehler / 112 Baseline-Keys / 528 Dateien (davon 111 Keys / 182 Fehler ratchetiert) | 0 neu; Abnahme erst bei 0 |
+| Zyklische Modulpaare | 49 | 568 | 0 neu; 0 auf Modulebene (hart) |
+| `# type: ignore` (TYPE_IGNORE-Ratchet, MyPy-Scope) | 274 | 400 Marker in 78 Dateien | 0 neu / Ziel 0 |
+| MyPy-Full-Run-Fehler | nicht gemessen | 158 echte Fehler / 95 Baseline-Keys / 529 Dateien (davon 95 Keys / 158 Fehler ratchetiert) | 0 neu; Abnahme erst bei 0 |
 
 Die Zahlen sind mit demselben Gate neu erzeugt worden, der sie prüft
 (`python scripts/check_arch_boundaries.py --report` bzw. `--emit-baseline`).
 `config/architecture_budget.json` speichert pro Datei die exakte Zahl und das Datum;
 ein Rückgang ist immer erlaubt (Ratchet), ein Anstieg nie. Die 49 Audit-Zyklen sind
 nicht als „aktuell“ ausgegeben, sondern als historischer Stand dokumentiert — die
-566 Paare sind die Realität im finalen Arbeitsbaum (F9c-Nachmessung 30.11.2026). Während der Messung haben parallele
+568 Paare sind die Realität im finalen Arbeitsbaum (F9c-Nachmessung 30.11.2026, Phase-2-Remeasure). Während der Messung haben parallele
 Wellen `backend/onboarding_wizard.py`, `backend/workflow_node_plugins.py` und
 `core_dispatcher.py` verändert; die Baseline wurde danach erneut gemessen. Erst NACH
 Abschluss aller Wellen wurde sie mit dem Gate selbst final neu emittiert; die F9c-Nachmessung
-gegen denselben Gate-Scan korrigiert die Zwischenstände auf 566 gerichtete Paare, 436 Ignore-Marker,
-153 Module über 400 LOC und 184 MyPy-Fehler aus dem echten Full-Run (112 Keys);
+gegen denselben Gate-Scan korrigiert die Zwischenstände auf 568 gerichtete Paare, 400 Ignore-Marker,
+153 Module über 400 LOC und 158 MyPy-Fehler aus dem echten Full-Run (95 Keys);
 Limits, Targets, der Router-Wert 355 und die harte 0 für Modul-Ebenen-Zyklen blieben
 unverändert. Jede weitere Änderung an diesen Dateien ist ab jetzt rot.
+
+**Phase-2-Remeasure (Deep-Runtime-Suite-Welle, 30.11.2026, Commit `1de75937`):**
+Bewusste, mit demselben Gate emittierte Baseline-Neuemessung nach 13 Laufzeit-Fixes
+und der neuen Suite `tests/runtime_suite/` (366 Tests). Ratchetiert wurden u. a.
+`archon/core/delegation.py` auf 2147 LOC (Atomic-Writer + Pydantic-Härtung),
+`backend/role_budget_engine.py` auf 2024 LOC (Idempotenz-Key + Cap-Scoping),
+`backend/operations_kanban_crud.py` auf 892 LOC (Terminal-State-Guard) sowie
+`HandoffDelegationPayload` auf 1 Methode mehr; MyPy-Keys sanken von 111 auf 95
+(158 Fehler, 0 neue Keys), TYPE_IGNORE-Marker von 436 auf 400.
 
 ## 3. Was das Gate konkret erzwingt
 

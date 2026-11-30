@@ -1,10 +1,9 @@
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
-import urllib.error
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -230,6 +229,18 @@ def _prepare_routine_template() -> list:
     return _inject_service_token(json.loads(json.dumps(_load_routine_workflows())), TOKEN_PLACEHOLDER)
 
 
+def _write_secret_file(path: Path, text: str) -> None:
+    """A4/06-01: schreibt Secrets mit 0600 ab dem ERSTEN Byte.
+
+    Vorher erzeugte ``write_text`` die Datei mit umask (typisch 0644) und
+    setzte ``chmod 0600`` erst danach — in diesem Fenster lag das Token
+    world-readable auf der Platte.
+    """
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(text)
+
+
 def run():
     print("=" * 60)
     print("DEPLOYMENT ALLER N8N WORKFLOWS (3 Routinen + 6 On-Demand/Receiver)")
@@ -251,69 +262,72 @@ def run():
 
     # 1. Alles NUR im temporaeren Verzeichnis: der gehaertete Container hat
     # ein read-only /app und darf keine Repo-Dateien beschreiben.
-    runtime_dir = Path(tempfile.mkdtemp(prefix="archon_n8n_deploy_"))
-    template_path = runtime_dir / "n8n_routine_workflows.template.json"
-    template_path.write_text(json.dumps(template, indent=2, ensure_ascii=False), encoding="utf-8")
-    runtime_path = runtime_dir / "n8n_routine_workflows.json"
-    runtime_path.write_text(json.dumps(workflows, indent=2, ensure_ascii=False), encoding="utf-8")
-    os.chmod(runtime_path, 0o600)
-    print(f"[OK] Template + Laufzeitdatei (0600) in {runtime_dir}")
-
-    # 2. Kopiere in n8n-Container
-    copy_cmd = ["docker", "cp", str(runtime_path), "n8n:/home/node/n8n_routine_workflows.json"]
-    res = subprocess.run(copy_cmd, capture_output=True, text=True)
-    if res.returncode == 0:
-        print("[OK] Datei in Container n8n kopiert.")
-    else:
-        print(f"[FEHLER] docker cp: {res.stderr}")
-        return
-
-    # 3. Importiere in n8n
-    import_cmd = [
-        "docker", "exec", "n8n", "n8n", "import:workflow",
-        "--input=/home/node/n8n_routine_workflows.json"
-    ]
-    res = subprocess.run(import_cmd, capture_output=True, text=True)
-    print("[n8n Import Output]:")
-    print(res.stdout or res.stderr)
-
-    # 4. Synchronisiere activeVersionId & Webhooks
-    subprocess.run(["docker", "cp", "scripts/activate_n8n_workflows.js", "n8n:/home/node/activate_workflows.js"])
-    act_res = subprocess.run(["docker", "exec", "n8n", "node", "/home/node/activate_workflows.js"], capture_output=True, text=True)
-    print("[Activation Output]:")
-    print(act_res.stdout)
-
-    # 5. n8n neu starten
-    print("[INFO] Starte n8n neu zur Aktivierung...")
-    subprocess.run(["docker", "restart", "n8n"], check=True)
-
-    # 6. Verifiziere Workflows
-    list_cmd = ["docker", "exec", "n8n", "n8n", "list:workflow"]
-    res = subprocess.run(list_cmd, capture_output=True, text=True)
-    print("\n[Aktuelle n8n Workflows]:")
-    print(res.stdout)
-
-    # 7. Bundle aktualisieren (nur wenn beschreibbar — im Container read-only)
-    # F-037: das Bundle ist ein GENERIERTES Artefakt. Die Routine-Sektion wird
-    # bei jedem Lauf komplett aus der SSOT (template) ersetzt — nie mehr
-    # haendisch gepflegt, daher kein Drift mehr bei Host/Token-Platzhalter.
-    bundle_path = ROOT / "scripts" / "n8n_workflows_bundle.json"
     try:
-        current_bundle = []
-        if bundle_path.exists():
-            try:
-                current_bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
-            except Exception:
-                current_bundle = []
-        routine_ids = {rw["id"] for rw in template if "id" in rw}
-        current_bundle = [w for w in current_bundle if w.get("id") not in routine_ids]
-        current_bundle.extend(template)
-        # B/H5: kein unauthentifizierter Execution-Bridge-Empfaenger im Bundle.
-        current_bundle = _ensure_bridge_hmac_receiver(current_bundle)
-        bundle_path.write_text(json.dumps(current_bundle, indent=2, ensure_ascii=False), encoding="utf-8")
-        print(f"[OK] n8n_workflows_bundle.json aktualisiert ({len(current_bundle)} Workflows).")
-    except OSError as exc:
-        print(f"[INFO] Bundle nicht aktualisiert (read-only filesystem): {exc}")
+        runtime_dir = Path(tempfile.mkdtemp(prefix="archon_n8n_deploy_"))
+        template_path = runtime_dir / "n8n_routine_workflows.template.json"
+        template_path.write_text(json.dumps(template, indent=2, ensure_ascii=False), encoding="utf-8")
+        runtime_path = runtime_dir / "n8n_routine_workflows.json"
+        _write_secret_file(runtime_path, json.dumps(workflows, indent=2, ensure_ascii=False))
+        print(f"[OK] Template + Laufzeitdatei (0600) in {runtime_dir}")
 
+        # 2. Kopiere in n8n-Container
+        copy_cmd = ["docker", "cp", str(runtime_path), "n8n:/home/node/n8n_routine_workflows.json"]
+        res = subprocess.run(copy_cmd, capture_output=True, text=True)
+        if res.returncode == 0:
+            print("[OK] Datei in Container n8n kopiert.")
+        else:
+            print(f"[FEHLER] docker cp: {res.stderr}")
+            return
+
+        # 3. Importiere in n8n
+        import_cmd = [
+            "docker", "exec", "n8n", "n8n", "import:workflow",
+            "--input=/home/node/n8n_routine_workflows.json"
+        ]
+        res = subprocess.run(import_cmd, capture_output=True, text=True)
+        print("[n8n Import Output]:")
+        print(res.stdout or res.stderr)
+
+        # 4. Synchronisiere activeVersionId & Webhooks
+        subprocess.run(["docker", "cp", "scripts/activate_n8n_workflows.js", "n8n:/home/node/activate_workflows.js"])
+        act_res = subprocess.run(["docker", "exec", "n8n", "node", "/home/node/activate_workflows.js"], capture_output=True, text=True)
+        print("[Activation Output]:")
+        print(act_res.stdout)
+
+        # 5. n8n neu starten
+        print("[INFO] Starte n8n neu zur Aktivierung...")
+        subprocess.run(["docker", "restart", "n8n"], check=True)
+
+        # 6. Verifiziere Workflows
+        list_cmd = ["docker", "exec", "n8n", "n8n", "list:workflow"]
+        res = subprocess.run(list_cmd, capture_output=True, text=True)
+        print("\n[Aktuelle n8n Workflows]:")
+        print(res.stdout)
+
+        # 7. Bundle aktualisieren (nur wenn beschreibbar — im Container read-only)
+        # F-037: das Bundle ist ein GENERIERTES Artefakt. Die Routine-Sektion wird
+        # bei jedem Lauf komplett aus der SSOT (template) ersetzt — nie mehr
+        # haendisch gepflegt, daher kein Drift mehr bei Host/Token-Platzhalter.
+        bundle_path = ROOT / "scripts" / "n8n_workflows_bundle.json"
+        try:
+            current_bundle = []
+            if bundle_path.exists():
+                try:
+                    current_bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+                except Exception:
+                    current_bundle = []
+            routine_ids = {rw["id"] for rw in template if "id" in rw}
+            current_bundle = [w for w in current_bundle if w.get("id") not in routine_ids]
+            current_bundle.extend(template)
+            # B/H5: kein unauthentifizierter Execution-Bridge-Empfaenger im Bundle.
+            current_bundle = _ensure_bridge_hmac_receiver(current_bundle)
+            bundle_path.write_text(json.dumps(current_bundle, indent=2, ensure_ascii=False), encoding="utf-8")
+            print(f"[OK] n8n_workflows_bundle.json aktualisiert ({len(current_bundle)} Workflows).")
+        except OSError as exc:
+            print(f"[INFO] Bundle nicht aktualisiert (read-only filesystem): {exc}")
+    finally:
+        # A4/06-01: die Token-Datei existiert nur im Temp-Verzeichnis und wird
+        # hier garantiert entfernt — auch bei Fehlern und fruehen Returns.
+        shutil.rmtree(runtime_dir, ignore_errors=True)
 if __name__ == "__main__":
     sys.exit(run() or 0)

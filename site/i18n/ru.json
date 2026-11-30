@@ -8,7 +8,7 @@
   "nav.install": "<a href=\"#install\">Установка</a>",
   "nav.changelog": "<a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/CHANGELOG.md\">Изменения</a>",
   "nav.security": "<a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/SECURITY.md\">Безопасность</a>",
-  "hero.headline": "Мультиагентная ОС с самохостингом: соответствие GDPR зависит от конфигурации.",
+  "hero.headline": "Соответствующая GDPR мультиагентная операционная система с функцией Zero-Egress, разработанная для бизнеса - и для вас.",
   "hero.subline": "Archon OS превращает Hermes Agent в агентную операционную систему, соответствующую GDPR: 71 профилей специалистов в 8 доменах, отказоустойчивая локальная маршрутизация Zero-Egress, лимиты затрат Atomic BudgetBank, подтверждения через Passkey WebAuthn, структурированные дебаты AI Boardroom и журнал аудита SHA-256, готовый к GoBD. Ваши документы, ваш хранилище Obsidian, ваши модели. Zero-Egress реализован.",
   "hero.buttonGithub": "Смотреть на GitHub",
   "hero.buttonDocs": "README (RU)",

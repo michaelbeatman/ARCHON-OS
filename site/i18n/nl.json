@@ -8,7 +8,7 @@
   "nav.install": "<a href=\"#install\">Installatie</a>",
   "nav.changelog": "<a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/CHANGELOG.md\">Wijzigingen</a>",
   "nav.security": "<a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/SECURITY.md\">Beveiliging</a>",
-  "hero.headline": "Een self-hosted multi-agentbesturingssysteem: AVG-conformiteit afhankelijk van configuratie.",
+  "hero.headline": "Een AVG-conform multi-agent besturingssysteem met Zero-Egress-functie, ontwikkeld voor bedrijven - en voor jou.",
   "hero.subline": "Archon OS breidt Hermes Agent uit tot een waarvan de naleving afhankelijk is van configuratie Agentic Operating System: 71 specialistprofielen in 8 domeinen, fail-closed lokale Zero-Egress-routing, Atomic BudgetBank kostenplafonds, WebAuthn-Passkey-goedkeuringen, gestructureerde AI Boardroom-debatten en een GoBD-klaar SHA-256-auditlog. Jouw documenten, jouw Obsidian-vault, jouw modellen. Zero-Egress is geïmplementeerd.",
   "hero.buttonGithub": "Bekijk op GitHub",
   "hero.buttonDocs": "README (NL)",

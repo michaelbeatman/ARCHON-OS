@@ -1,7 +1,7 @@
 # Architektur-Budget 2026 — hartes Gate und Migrationsplan (D09 / W09)
 
 > Stand der Nachmessung: 29.11.2026, Arbeitsbaum nach Abschluss ALLER Fix-Wellen (M1–M8, IA/IB/IC, M9 zuletzt).
-> Finaler Mess-HEAD `809368b756d5e164bfdff2823f3771bdd8466a16` (unverändert, kein Commit); Version laut `config/version.json` v0.6.4.4.
+> Finaler Mess-HEAD `809368b756d5e164bfdff2823f3771bdd8466a16` (unverändert, kein Commit); Version laut `config/version.json` v0.6.5.
 > Vorheriger Mess-HEAD: `eb119389e0dfde6ffa1a7956afd954b050557c14`; der Arbeitsbaum ist weiterhin nicht committet.
 > Grund: die ursprüngliche Tabelle beschrieb Monolithen, die am geprüften HEAD nicht mehr in dieser Größe existieren.
 > Messung: `python scripts/check_arch_boundaries.py --root . --budget config/architecture_budget.json --report`.
@@ -330,3 +330,9 @@ Marker-Meldung des Router-Import-Gates nennt weiterhin die etablierte
 Formulierung "router imports grew" (Rueckwaertskompatibilitaet zum
 Negativtest `test_m9_new_violations_stay_red_after_remessure`), und die
 Doku-Zahl der Module > 400 LOC ist von 153 auf 154 nachgezogen.
+
+## 12. Head-Pin nach dem v0.6.5-Release (30.11.2026)
+
+Finaler Mess-HEAD `f4823ed588722736404453352b27f85b95a8ba57` (HEAD^ des Re-Anchor-Commits). Mit dem
+Audit-Abschluss sind alle belegten Befunde geschlossen (0 BLOCKER / 0 HIGH /
+0 MED); das Image `agent-os-container:v0.6.5` enthaelt diesen Stand.

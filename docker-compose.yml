@@ -201,7 +201,15 @@ services:
       # Prinzipal mit DB-Schreibzugriff soll nicht zugleich den Anker löschen
       # können. Ziel wird mit 0600 angelegt; WORM-Mount empfohlen.
       - ${ARCHON_AUDIT_ANCHOR_DIR:-./audit_anchor}:/app/audit_anchor
-      - ./data:/app/data
+      # SQLite-I/O-Fix (2026-11-30): `./data` lag als Windows-Bind-Mount
+      # (virtiofs) im Container und lief im WAL-Modus. Ueber die Host/Container-
+      # Grenze sind Datei-Locks und Shared-Memory nicht verlaesslich, Folge waren
+      # `sqlite3.OperationalError: disk I/O error`, `database is locked` und
+      # wiederkehrende Seitenkorruption (`2nd reference to page 546`) in
+      # agentic_memory.db. Alle SQLite-Dateien liegen daher jetzt in einem
+      # Docker-Volume (ext4, echtes POSIX-Locking). Host-Kopien bleiben als
+      # Archiv unter ./data erhalten, werden aber nicht mehr einghaengt.
+      - archon_data:/app/data
       - ./agent_workspace:/app/agent_workspace
       - ./obsidian_vault:/app/obsidian_vault
       - ./plugins:/app/plugins
@@ -1153,6 +1161,9 @@ services:
     command: ["python", "-u", "/app/archon_autoheal.py"]
 
 volumes:
+  # SQLite-I/O-Fix (2026-11-30): eigenes Volume fuer /app/data (siehe
+  # archon-os -> volumes). Ext4/POSIX-Locking statt virtiofs-Bind-Mount.
+  archon_data:
   omniroute_data:
   n8n_data:
   paperclip_volume:

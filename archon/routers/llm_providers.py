@@ -366,12 +366,19 @@ def get_llm_providers():
                 else:
                     masked = "••••••••"
             
+            # N06-F05: kein Sonderfall, der einen fehlenden Key als
+            # vorhanden ausgibt. Ohne Key -> configured=false, checked=true.
+            has_key = bool(found_val)
+            key_env = found_key_name or (envs[0] if envs else f"{pid.upper()}_API_KEY")
             result_providers.append({
                 "id": pid,
                 "name": p_data.get("name", pid),
                 "is_active": is_active,
-                "has_key": bool(found_val) or (pid == "omniroute"),
-                "key_env": found_key_name or (envs[0] if envs else f"{pid.upper()}_API_KEY"),
+                "has_key": has_key,
+                "configured": has_key,
+                "checked": True,
+                "reason": None if has_key else f"{key_env}_MISSING",
+                "key_env": key_env,
                 "key_masked": masked,
                 "model_count": p_data.get("model_count", 0),
                 "api": p_data.get("api"),

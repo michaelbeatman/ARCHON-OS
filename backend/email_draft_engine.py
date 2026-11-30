@@ -26,6 +26,7 @@ class _ArchonClosingConn(sqlite3.Connection):
             self.close()
 import datetime
 import hashlib
+import hmac
 import json
 import secrets
 from typing import Any, Dict, List, Optional
@@ -37,6 +38,53 @@ try:
 except Exception:
     DB_FILE = os.path.join(WORKSPACE_DIR, "data", "agentic_memory.db")
     DB_BUSY_TIMEOUT_MS = 5000  # Fallback: SSOT (backend.db_paths) nicht importierbar
+# N05-F01/N05-F03: nur pseudonymisierte PII in die signierte Kette; ein
+# fehlgeschlagener Zentral-Audit darf niemals verschluckt werden.
+_DRAFT_PII_FIELDS = frozenset({
+    "subject", "old_subject", "new_subject",
+    "recipient", "old_recipient", "new_recipient",
+    "sender", "from", "to", "to_email", "email",
+})
+
+
+# R3/F3 05-05: eigener Key-Namespace mit Domain-Separation. Ohne Key wird
+# NIE auf nacktes SHA-256 zurueckgefallen (woerterbuchbare PII-Hashes).
+_EMAIL_AUDIT_KEY_ENV = "ARCHON_EMAIL_DRAFT_AUDIT_KEY"
+_EMAIL_AUDIT_DOMAIN = b"archon-email-draft:v1:"
+
+
+def _draft_audit_digest(value: Any) -> str:
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    key = str(os.environ.get(_EMAIL_AUDIT_KEY_ENV, "") or "").strip()
+    if not key:
+        # Bestandsinstallationen ohne dedizierten Key: Domain-präfixierter
+        # HMAC mit dem Zentral-Key — niemals nacktes SHA-256. Ohne jeden Key
+        # bleibt die Pseudonymisierung fail-closed.
+        key = str(os.environ.get("ARCHON_AUDIT_HMAC_KEY", "") or "").strip()
+    if not key:
+        raise RuntimeError(
+            "[email_draft_engine] ARCHON_EMAIL_DRAFT_AUDIT_KEY fehlt — "
+            "Pseudonymisierung fail-closed, kein ungesalztes SHA-256."
+        )
+    return hmac.new(
+        key.encode("utf-8"),
+        _EMAIL_AUDIT_DOMAIN + text.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+
+
+def _sanitize_draft_details(details: Dict[str, Any]) -> Dict[str, Any]:
+    safe: Dict[str, Any] = {}
+    for key, value in details.items():
+        if str(key).lower() in _DRAFT_PII_FIELDS:
+            safe[f"{key}_hash"] = _draft_audit_digest(value)
+        else:
+            safe[key] = value
+    return safe
+
+
 GENESIS_HASH = "0000000000000000000000000000000000000000000000000000000000000000"
 
 # Epochen-Migration (block_id): neue Bloecke werden mit
@@ -139,10 +187,15 @@ class EmailDraftEngine:
             """)
             conn.commit()
 
-    def _log_audit(self, draft_id: str, action: str, details: Dict[str, Any], created_by: str = "admin", conn: Optional[sqlite3.Connection] = None):
-        """Revisionssichere SHA-256 Hash-Kette fuer saemtliche Entwurfs-Aktionen."""
+    def _log_audit(self, draft_id: str, action: str, details: Dict[str, Any], created_by: str = "admin", conn: Optional[sqlite3.Connection] = None) -> Dict[str, Any]:
+        """Revisionssichere SHA-256 Hash-Kette fuer saemtliche Entwurfs-Aktionen.
+
+        N05-F01: PII wird vor dem Signieren beider Ketten pseudonymisiert.
+        N05-F03: ein fehlgeschlagener Zentral-Audit ist ein harter Fehler.
+        """
         now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
-        details_json = json.dumps(details, sort_keys=True, ensure_ascii=False)
+        safe_details = _sanitize_draft_details(details)
+        details_json = json.dumps(safe_details, sort_keys=True, ensure_ascii=False)
 
         def _do_log(active_conn: sqlite3.Connection):
             row = active_conn.execute("SELECT block_hash FROM email_draft_audit_log ORDER BY id DESC LIMIT 1").fetchone()
@@ -169,10 +222,14 @@ class EmailDraftEngine:
                     category="email",
                     action=f"email_{action.lower()}",
                     agent_id=created_by,
-                    payload={"draft_id": draft_id, **details}
+                    payload={"draft_id": draft_id, **safe_details},
                 )
             except Exception as _exc:
-                _archon_exc_logger.debug("[email_draft_engine] Ignorierte Ausnahme (Z.114): %s", _exc)
+                _archon_exc_logger.error(
+                    "[email_draft_engine] Zentrales Audit-Event %s fehlgeschlagen: %s",
+                    action, _exc,
+                )
+                raise RuntimeError("audit_write_failed") from _exc
 
         if conn is not None:
             _do_log(conn)
@@ -180,6 +237,7 @@ class EmailDraftEngine:
             with self._get_conn() as local_conn:
                 _do_log(local_conn)
                 local_conn.commit()
+        return {"audit_status": "recorded"}
 
     def _seed_sample_drafts_if_empty(self):
         """Erzeugt Muster-Entwuerfe NUR im expliziten Demo-Modus (C21).
@@ -364,6 +422,7 @@ class EmailDraftEngine:
                 "delivery_status": delivery_status,
                 "smtp_reason": send_result.get("reason"),
             }, created_by=approver_id, conn=conn)
+            audit_status = "recorded"
 
             # Kanban-Task erst abschliessen, wenn die Mail wirklich raus ist.
             if delivery_status == "sent" and draft["source_task_id"]:
@@ -384,6 +443,7 @@ class EmailDraftEngine:
 
         result = self.get_draft(draft_id) or {}
         result["delivery_status"] = delivery_status
+        result["audit_status"] = audit_status
         result["message"] = (
             "E-Mail freigegeben und versendet." if delivery_status == "sent"
             else "E-Mail freigegeben, aber NICHT versendet (SMTP nicht konfiguriert)."

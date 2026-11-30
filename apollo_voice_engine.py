@@ -102,23 +102,15 @@ class ApolloVoiceEngine:
                 spoken_reply = f"E-Mail-Sync nicht verfügbar: {str(e)[:60]}"
         elif action == "create_task":
             try:
-                from archon.core.mission_control import save_mission_control_data, load_mission_control_data
+                from archon.core.mission_control import update_mission_control_data as _update
                 import uuid as _uuid
                 task_id = f"voice_{_uuid.uuid4().hex[:8]}"
                 title = clean_prompt[:120]
-                data = load_mission_control_data()
-                tasks = data.setdefault("tasks", [])
-                tasks.insert(0, {
-                    "id": task_id,
-                    "title": title,
-                    "body": clean_prompt,
-                    "status": "todo",
-                    "assignee": "executive_decision_architect",
-                    "created_via": "voice",
-                })
-                save_mission_control_data(data)
+                def _insert(d):
+                    d.setdefault("tasks", []).insert(0, {"id": task_id, "title": title, "body": clean_prompt, "status": "todo", "assignee": "executive_decision_architect", "created_via": "voice"})
+                    return task_id
+                result_details = {"task_id": _update(_insert), "title": title}
                 spoken_reply = f"Aufgabe '{title[:50]}' wurde im Mission Control angelegt."
-                result_details = {"task_id": task_id, "title": title}
             except Exception as e:
                 spoken_reply = f"Aufgabe konnte nicht gespeichert werden: {str(e)[:60]}"
         else:

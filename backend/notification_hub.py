@@ -4,7 +4,7 @@ Zentraler Multi-Channel Notification Hub für Archon OS (Pillar 3 & 6).
 Routet Systemereignisse nach Schweregrad und Ruhezeit-Richtlinien:
 - INFO: Nur UI-Toast / Dashboard-Feed
 - WARNING: Dashboard-Feed + Audit-Log (+ Telegram tagsüber)
-- CRITICAL: P0-Briefing sofort in den CEO-Posteingang (durchbricht Ruhezeiten)
+- CRITICAL: P0-Briefing in den CEO-Posteingang + Telegram-Push (durchbricht Ruhezeiten)
 - RUHEZEITEN: Nachts (z. B. 22:00–07:00 Uhr) werden nicht-kritische CEO-Pings stummgeschaltet
   und für das Morgen-Standup gepuffert.
 """
@@ -26,6 +26,33 @@ except Exception:
 def _ceo_inbox_priority(severity: str) -> str:
     """CRITICAL → P0, WARNING → P1, INFO → P2 (CEO-Posteingang zuerst)."""
     return {"CRITICAL": "P0", "WARNING": "P1"}.get(str(severity or "").upper(), "P2")
+
+
+def _telegram_delivery_from_ceo_chain(briefing: Dict[str, Any]) -> bool:
+    """N10-F04/N06-F02: Telegram-Nachweis NUR aus der kanonischen Kette.
+
+    `default -> telegram_bot -> executive_decision_architect -> Teams`.
+    Die blosse Persistenzquittung des CEO-Posteingangs ist KEIN Zustellnachweis.
+    Dieses Modul sendet nicht direkt; es liest ausschliesslich einen bereits
+    signierten Kettenerfolg aus der Quittung.
+    """
+    if not isinstance(briefing, dict) or briefing.get("submitted") is False:
+        return False
+    result = briefing.get("result")
+    result = result if isinstance(result, dict) else {}
+    state = str(result.get("delivery_state") or briefing.get("delivery_state") or "").strip().lower()
+    if state not in ("delivered", "forwarded_acknowledged", "telegram_delivered"):
+        return False
+    chain = result.get("canonical_chain") or result.get("chain") or []
+    chain_text = " -> ".join(str(x) for x in chain) if isinstance(chain, (list, tuple)) else str(chain)
+    chain_text = chain_text.lower()
+    if not all(token in chain_text for token in ("telegram_bot", "executive_decision_architect")):
+        return False
+    ack = result.get("telegram_ack") or result.get("delivery_ack") or {}
+    if not isinstance(ack, dict):
+        return False
+    return bool(any(str(ack.get(key) or "").strip() for key in
+                    ("execution_id", "message_id", "ack_id")))
 
 
 def _submit_ceo_briefing(text: str, severity: str, title: str, category: str) -> Dict[str, Any]:
@@ -183,10 +210,13 @@ class NotificationHub:
     ) -> Dict[str, Any]:
         """Verteilt eine Benachrichtigung basierend auf Dringlichkeit und Ruhezeiten."""
         sev = severity.upper().strip()
+        is_critical = sev == "CRITICAL"
         policy = self._get_policy()
         in_quiet = self.is_in_quiet_hours()
         dispatched_channels = ["ui_feed"]
         was_suppressed = False
+        # N10-F04: CRITICAL ohne Zustellnachweis ist KEIN Erfolg.
+        telegram_delivered: Optional[bool] = None
 
         # Maskiere sensible Daten in der Nachricht
         try:
@@ -211,22 +241,38 @@ class NotificationHub:
                     was_suppressed = True
                     dispatched_channels.append("ceo_inbox_quiet_suppressed")
                 else:
+                    # N10-F04: CRITICAL durchbricht die Ruhezeit. Der Push
+                    # läuft AUSSCHLIESSLICH über die kanonische Kette
+                    # default -> telegram_bot -> executive_decision_architect
+                    # -> Teams. Dieses Modul sendet NICHT direkt an Telegram.
+                    # Der CEO-Posteingang ist der Zustellnachweis; eine
+                    # Nichtzustellung wird unten als ceo_inbox_unavailable
+                    # sichtbar und nie als Erfolg quittiert.
                     try:
                         briefing = _submit_ceo_briefing(
                             clean_msg, sev, title, category,
                         )
+                        # Soll (kanonische Kette): Zustellnachweis NUR aus
+                        # einem echten Bot-Ack der CEO-Kette. `delivered` der
+                        # Inbox ist eine Persistenzquittung und zaehlt nicht.
+                        telegram_delivered = _telegram_delivery_from_ceo_chain(briefing)
                         dispatched_channels.append(
-                            "ceo_inbox" if briefing.get("delivered")
-                            else "ceo_inbox_unavailable",
+                            "ceo_inbox" if briefing.get("submitted") else "ceo_inbox_unavailable"
                         )
-                        if not briefing.get("delivered"):
+                        dispatched_channels.append(
+                            "telegram" if telegram_delivered else "telegram_failed"
+                        )
+                        if not telegram_delivered:
                             print(
-                                f"[NotificationHub] CEO nicht erreichbar: {briefing.get('fallback')}",
+                                f"[NotificationHub] Telegram-Ack der kanonischen Kette fehlt: "
+                                f"{briefing.get('fallback') or 'no_chain_ack'}",
                                 file=sys.stderr,
                             )
                     except Exception as e:
                         print(f"[NotificationHub] CEO-Briefing fehlgeschlagen: {e}", file=sys.stderr)
+                        telegram_delivered = False
                         dispatched_channels.append("ceo_inbox_unavailable")
+                        dispatched_channels.append("telegram_failed")
 
         # In SQLite protokollieren
         with self._get_conn() as conn:
@@ -241,12 +287,13 @@ class NotificationHub:
             notif_id = cur.lastrowid
 
         return {
-            "status": "success",
+            "status": "error" if (is_critical and telegram_delivered is False) else "success",
             "notification_id": notif_id,
             "severity": sev,
             "channels": dispatched_channels,
             "in_quiet_hours": in_quiet,
             "suppressed_by_quiet_hours": was_suppressed,
+            "telegram_delivered": telegram_delivered,
             "title": title
         }
 

@@ -155,6 +155,12 @@ class HandoffEnvelope(BaseModel):
     attachments: List[str] = Field(default_factory=list)
 
 
+# D11-HIGH + 11-03/MED: blocked/failed/error/cancelled sind harte Ablehnungen.
+# `delegated` ist der Platzhalter-Status des vor dem Dispatch angelegten
+# Auftrags (archon/core/delegation.py) und daher KEIN Ergebnis.
+_ACCEPTABLE_RESULT_STATUSES = frozenset({"done", "completed", "review", "ok"})
+
+
 class HandoffDeliverables(BaseModel):
     """Minimal-Schema der Ergebnisdaten, die eine Annahme erlauben."""
 
@@ -365,7 +371,10 @@ class HandoffDesk:
             phase = phase or source.get("phase") or "result"
         else:
             deliv = dict(deliverables or {})
-        resolved_phase = "dispatched" if str(phase or "result").strip().lower() == "dispatched" else "result"
+        raw_phase = str(phase or "").strip().lower()
+        if raw_phase and raw_phase not in ("dispatched", "result"):
+            raise ValueError(f"handoff_phase_unknown: {phase!r}")
+        resolved_phase = "dispatched" if raw_phase == "dispatched" else "result"
         # Kopie statt Mutation des Aufrufers; altes Format hatte kein 'status'.
         deliv.setdefault("status", "unknown")
         deliv["result"] = str(deliv.get("result") or "")
@@ -381,6 +390,14 @@ class HandoffDesk:
         # kombinierten Läufen aus einem fremden aktiven Trace-Kontext entstehen.
         # Die echte trace_id steht separat im signierten Envelope.
         resolved_correlation = str(correlation_id or "")
+        # H4a/I3: synthetische Korrelationen der Form "trace:<id>" / "task:<id>"
+        # duerfen nie in die signierte Kante — sie entstehen aus fremdem
+        # ambienten Trace-Kontext und sind keine echte A2A-Korrelation.
+        if any(
+            re.match(r"^(trace|task):", value.strip(), re.IGNORECASE)
+            for value in (resolved_correlation, resolved_trace)
+        ):
+            raise ValueError("synthetic_correlation_id_rejected")
         envelope = HandoffEnvelope.model_validate({
             "task_id": str(task_id or ""),
             "from_agent": str(from_agent or ""),
@@ -538,6 +555,14 @@ class HandoffDesk:
                         "(dispatched — echte Empfänger-Quittierung erforderlich)."
                     ),
                 }
+            if status.lower() not in _ACCEPTABLE_RESULT_STATUSES:
+                return {
+                    "status": "error",
+                    "message": (
+                        f"Übergabe {handoff_id}: Status '{status}' ist kein "
+                        "erfolgreiches Ergebnis (handoff_status_not_acceptable)."
+                    ),
+                }
             # D11/S-11.1: Nicht-Leerheit ist keine Erfuellung. Der vor dem
             # Dispatch angelegte Envelope traegt den Auftrag als `result`
             # und `status=delegated` — das darf nie als Annahme gelten.
@@ -657,8 +682,9 @@ def require_accepted_handoff(
     *,
     desk: Optional[HandoffDesk] = None,
     require_envelope: bool = False,
+    allow_dispatched_order: bool = False,
 ) -> Dict[str, Any]:
-    """D11/MED: HARD GATE vor jedem kostenpflichtigen Dispatch.
+    """D11/MED + P0/B1/B9: HARD GATE vor jedem kostenpflichtigen Dispatch.
 
     Der bisherige Konsument `accept_handoff` schrieb nur ein Event und liess
     die Ausführung unabhängig davon weiterlaufen (§0: Produzent + Konsument,
@@ -670,7 +696,12 @@ def require_accepted_handoff(
     * ohne gültige, akzeptierte Übergabe → ``allowed=False`` (Task muss
       `blocked` + HITL/DLQ werden, kein LLM-Call);
     * ``require_envelope=True`` (Delegations-Kinder): fehlender Envelope ist
-      ein harter Block, kein ``no_handoff_for_task``-Freischein.
+      ein harter Block, kein ``no_handoff_for_task``-Freischein;
+    * ``allow_dispatched_order=True`` (P0/B1/B9, nur zusammen mit
+      ``require_envelope``): der signierte Auftrag ``phase="dispatched"``
+      passiert den Vor-Dispatch-Gate als ``active_order``. Er wird dadurch
+      **nicht** quittiert — ``accept_handoff()`` bleibt auf ``phase="result"``
+      beschraenkt. Ohne dieses Flag bleibt dispatched eine harte Ablehnung.
 
     Für `backend/operations_api.py` (W3-B) bereitgestellt: direkt vor
     `dispatch_to_omniroute_or_container()` aufrufen und bei ``allowed=False``
@@ -714,9 +745,17 @@ def require_accepted_handoff(
             return {"allowed": False, "handoff_id": handoff_id, "reason": "handoff_hmac_invalid"}
     except Exception as exc:
         return {"allowed": False, "handoff_id": handoff_id, "reason": f"handoff_schema_invalid: {exc}"}
-    # M6/B5: Phase ist Teil der signierten Kante. Ein `dispatched`-Envelope
-    # bleibt vor dem Dispatch ein Auftrag — niemals eine Quittierung.
-    if str(item.get("phase") or envelope.phase or "result").strip().lower() != "result":
+    # P0/B1/B9: Phase ist Teil der signierten Kante. `dispatched` ist ein
+    # Auftrag VOR dem Dispatch — am expliziten Vor-Dispatch-Gate zulaessig,
+    # aber niemals eine Quittierung. Der Regel-Gate (ohne Flag) lehnt ihn
+    # weiterhin ab; `accept_handoff()` akzeptiert nur `phase="result"`.
+    phase = str(item.get("phase") or envelope.phase or "result").strip().lower()
+    order_allowed = (
+        phase == "dispatched"
+        and bool(require_envelope)
+        and bool(allow_dispatched_order)
+    )
+    if phase != "result" and not order_allowed:
         return {
             "allowed": False, "handoff_id": handoff_id,
             "reason": "handoff_phase_dispatched: Auftrag ist kein Ergebnis",
@@ -737,6 +776,26 @@ def require_accepted_handoff(
         return {
             "allowed": False, "handoff_id": handoff_id,
             "reason": "handoff_placeholder_result: Auftrag ist kein Ergebnis",
+        }
+    if order_allowed and not criteria_text:
+        # D11-MED: der Vor-Dispatch-Zweig darf niemals ohne echte
+        # Akzeptanzkriterien passieren — sonst wird ein signierter Auftrag
+        # ohne geprüfte Kriterien zum kostenpflichtigen Dispatch freigegeben.
+        return {
+            "allowed": False, "handoff_id": handoff_id,
+            "reason": "handoff_criteria_missing",
+        }
+    if order_allowed:
+        # HMAC, Empfängeridentität und Schema sind oben verified. Der Auftrag
+        # bleibt pending_acceptance: keine Quittierung, kein SQL-Phasen-Toggle.
+        return {
+            "allowed": True,
+            "handoff_id": handoff_id,
+            "reason": "active_order",
+            "phase": "dispatched",
+            "trace_id": str(item.get("trace_id") or ""),
+            "session_id": str(item.get("session_id") or ""),
+            "correlation_id": str(item.get("correlation_id") or ""),
         }
     # Nur echte, HMAC-verifizierte Envelopes werden vom Gate quittiert;
     # Platzhalter sind oben bereits zurueckgewiesen und bleiben unveraendert.

@@ -272,6 +272,20 @@ def _span_node(span: Mapping[str, Any]) -> Dict[str, Any]:
 
     status = str(span.get("status") or "OK").upper()
     orphan = str(span.get("orphan_reason") or attr("orphan_reason") or "")
+    hop_name = str(
+        attr("archon.hop_name") or attr("hop")
+        or (span.get("name") if str(span.get("name") or "").lower() in SUPPORTED_HOPS else "")
+        or ""
+    )
+    # R3-16-03: auch Spans aus dem zentralen child_span()-Pfad sind Hops —
+    # sie tragen span_type='hop' bzw. archon.hop=True, aber keinen
+    # benannten Hop. Ohne Klassifikation fallen sie aus der Kausalkette.
+    is_hop_span = (
+        str(span.get("span_type") or "").strip().lower() == "hop"
+        or bool(attr("archon.hop"))
+    )
+    if not hop_name and is_hop_span:
+        hop_name = "hop"
     return {
         "span_id": str(span.get("span_id") or ""),
         "parent_span_id": str(span.get("parent_span_id") or ""),
@@ -279,11 +293,7 @@ def _span_node(span: Mapping[str, Any]) -> Dict[str, Any]:
         "span_type": str(span.get("span_type") or ""),
         "status": status,
         "status_message": str(span.get("status_message") or ""),
-        "hop": str(
-            attr("archon.hop_name") or attr("hop")
-            or (span.get("name") if str(span.get("name") or "").lower() in SUPPORTED_HOPS else "")
-            or ""
-        ),
+        "hop": hop_name,
         "correlation": {
             "verification": str(attr("archon.correlation_verification") or "missing"),
             "source": str(attr("archon.correlation_source") or "none"),
@@ -349,7 +359,9 @@ def build_error_chain(tree: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
     tree_complete = not any(n["orphan_reason"] for n in spans)
     hop_nodes = [
         n for n in spans
-        if n["hop"] in SUPPORTED_HOPS or n["correlation_reported"]
+        if n["hop"] in SUPPORTED_HOPS
+        or n["span_type"].strip().lower() == "hop"
+        or n["correlation_reported"]
     ]
     verified_hops = [
         n for n in hop_nodes

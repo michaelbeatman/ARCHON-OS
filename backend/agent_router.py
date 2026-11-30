@@ -1,4 +1,5 @@
 import asyncio
+import inspect
 import json
 import logging
 import os
@@ -21,6 +22,70 @@ def _audit_strict() -> bool:
     return str(os.environ.get("ARCHON_AUDIT_STRICT", "1") or "1").strip().lower() not in {
         "0", "false", "no", "off",
     }
+
+
+def _provider_payload_has_content(body_text: Any) -> bool:
+    """I3/H4a: echte LLM-Nutzlast — kein HTTP-200-Erfolg ohne Inhalt."""
+    if not isinstance(body_text, str) or not body_text.strip():
+        return False
+    try:
+        data = json.loads(body_text)
+    except (TypeError, ValueError):
+        return False
+    if not isinstance(data, dict):
+        return False
+    choices = data.get("choices")
+    if isinstance(choices, list) and choices:
+        first = choices[0] if isinstance(choices[0], dict) else {}
+        msg = first.get("message") if isinstance(first.get("message"), dict) else {}
+        if msg.get("content") or first.get("text") or first.get("content"):
+            return True
+    blocks = data.get("content")
+    if isinstance(blocks, list):
+        if any(isinstance(b, dict) and b.get("text") for b in blocks):
+            return True
+    elif isinstance(blocks, str) and blocks.strip():
+        return True
+    for key in ("output", "result"):
+        if isinstance(data.get(key), str) and data[key].strip():
+            return True
+    return False
+
+
+def _classify_router_provider_hop(status_code: Any, body_text: Any) -> tuple[str, str]:
+    """I3/H4a: Breaker-Klasse + sichtbarer Grund, ohne Seiteneffekt."""
+    try:
+        code = int(status_code)
+    except (TypeError, ValueError):
+        code = 0
+    if code in (401, 403, 404):
+        return "neutral", ""
+    if 200 <= code < 300:
+        if _provider_payload_has_content(body_text):
+            return "success", ""
+        return "failure", "EMPTY_LLM_RESPONSE"
+    if code >= 500 or code == 429:
+        return "failure", "PROVIDER_UNAVAILABLE"
+    return "failure", "PROVIDER_HTTP_ERROR"
+
+
+def _record_router_provider_hop(
+    breaker: Any, provider_id: str, status_code: Any, body_text: Any = ""
+) -> tuple[str, str]:
+    """I3/H4a: einziger Chokepoint fuer Router-Breaker-Updates.
+
+    Vorher wurde bei jeder 2xx sofort ``record_success`` gerufen — noch bevor
+    ``resp.json()`` und der Antworttext geprueft wurden. Ein leerer Provider-
+    Hop machte den Breaker damit kuenstlich gesund. Jetzt gilt dieselbe
+    Reihenfolge wie in ``core_dispatcher._record_provider_hop``: Klassifikation
+    anhand der validierten Nutzlast, dann Breaker-Event.
+    """
+    outcome, reason = _classify_router_provider_hop(status_code, body_text)
+    if outcome == "failure":
+        breaker.record_failure(provider_id)
+    elif outcome == "success":
+        breaker.record_success(provider_id)
+    return outcome, reason
 
 
 def _resolved_context_window(model: str, policy: Dict[str, Any]) -> int:
@@ -115,19 +180,28 @@ class SilentFailureBlockedError(BudgetExceededError):
 def _audit_silent_failure(run_id: str, flags: List[str]) -> None:
     msg = f"SILENT_FAILURE im Agent-Router: run={run_id} flags={','.join(flags)}"
     logger.error("[AgentRouter] %s", msg)
+    errors: List[str] = []
     try:
         from archon.core.mission_control import mc_append_audit_sqlite
         mc_append_audit_sqlite("agent_router", msg, run_id or "_system")
     except Exception as exc:
-        logger.debug("[AgentRouter] Silent-Failure-Audit fehlgeschlagen: %s", exc)
+        errors.append(f"audit: {exc}")
+        logger.error("[AgentRouter] Silent-Failure-Audit fehlgeschlagen: %s", exc)
     try:
         from archon.core.runtime import broadcast_event
         broadcast_event("hitl_required", {
             "run_id": run_id, "status": "blocked",
             "failure_reason": "SILENT_FAILURE", "flags": list(flags or []),
         })
-    except Exception:
-        pass
+    except Exception as exc:
+        errors.append(f"broadcast: {exc}")
+        logger.error("[AgentRouter] Silent-Failure-HITL-Broadcast fehlgeschlagen: %s", exc)
+    # D07/MED: ein als HITL markierter Fehler darf nicht revisionslos oder
+    # unsichtbar versanden — kein DEBUG, kein pass.
+    if errors:
+        raise RuntimeError(
+            "SILENT_FAILURE-Eskalation unvollstaendig: " + "; ".join(errors)
+        )
 
 
 def _detect_chat_silent_failure(run_id: str, final_output: str) -> List[str]:
@@ -235,7 +309,11 @@ class AgentRouter:
                 db_errors += 1
                 break
             try:
-                con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=0.4)
+                from backend.db_paths import DB_BUSY_TIMEOUT_S
+
+                con = sqlite3.connect(
+                    f"file:{db}?mode=ro", uri=True, timeout=DB_BUSY_TIMEOUT_S
+                )
                 try:
                     row = con.execute(
                         "SELECT COALESCE(SUM(estimated_cost_usd), 0) FROM session_model_usage "
@@ -483,13 +561,26 @@ class AgentRouter:
 
         # Kopf (Aufgabenstellung, frühe Regeln) + Schwanz (letzte Entscheidungen)
         if len(summary_lines) > 18:
-            omitted = len(summary_lines) - 15
-            kept_lines = summary_lines[:3] + [f"- [... {omitted} weitere Einträge ausgelassen ...]"] + summary_lines[-12:]
+            head = "\n".join(summary_lines[:3])
+            tail = "\n".join(summary_lines[-12:])
+            if mark_truncated is not None:
+                middle = mark_truncated(
+                    "\n".join(summary_lines[3:-12]), 160,
+                    artifact=f"lossless-session:{_lcm_sid}",
+                )
+            else:
+                middle = (
+                    f"… [gekürzt: {len(summary_lines) - 15} Zeilen; "
+                    f"vollständig in lossless-session:{_lcm_sid}] …"
+                )
+            kept_lines = head + "\n" + middle + "\n" + tail
         else:
-            kept_lines = summary_lines
+            kept_lines = "\n".join(summary_lines)
+        # D11/MED: EIN kanonischer, maschinenlesbarer Marker mit Vollversion-Ort
+        # — identisch mit dem Konsumenten-Prädikat in archon/routers/chat.py.
         compact_text = (
-            "### [KONSOLIDIERTER GESPRÄCHS- & ENTSCHEIDUNGSKONTEXT (AUTOMATISCH KOMPRIMIERT)]:\n"
-            + "\n".join(kept_lines)
+            "[kontext gekürzt: Konsolidierter Gesprächs- & Entscheidungskontext; "
+            f"vollständig in lossless-session:{_lcm_sid}]\n" + kept_lines
         )
 
         # F011/B-11: ECHTER PRODUZENT — die komprimierten Turns werden mitsamt
@@ -515,9 +606,20 @@ class AgentRouter:
         for m in older_msgs:
             if m.get("role") == "user":
                 original = str(m.get("content", ""))
-                anchor_text = original[:1500]
                 if len(original) > 1500:
-                    anchor_text += f"\n[GEKÜRZT: {len(original) - 1500} Zeichen des ursprünglichen Aufgabenankers]"
+                    if mark_truncated is not None:
+                        anchor_text = mark_truncated(
+                            original, 1500, artifact=f"lossless-session:{_lcm_sid}"
+                        )
+                    else:
+                        anchor_text = (
+                            original[:750]
+                            + f"… [gekürzt: {len(original) - 1500} Zeichen; "
+                            f"vollständig in lossless-session:{_lcm_sid}] …"
+                            + original[-750:]
+                        )
+                else:
+                    anchor_text = original
                 anchor = {"role": "user", "content": anchor_text}
                 break
         if anchor and recent_msgs and recent_msgs[0].get("role") == "user":
@@ -1172,14 +1274,21 @@ class AgentRouter:
         if _erg.get("layer") == "deterministic_n8n":
             from core_dispatcher import trigger_n8n_execution
 
-            _res = await asyncio.to_thread(
-                trigger_n8n_execution,
+            # 06-01 (D06/HIGH): trigger_n8n_execution ist async. Der frühere
+            # asyncio.to_thread-Aufruf lieferte eine Coroutine, die nie
+            # awaited wurde — kein Outbox-Dispatch, danach AttributeError und
+            # EXECUTION_ROUTING_GUARD_UNAVAILABLE. Direkt awaiten.
+            _dispatch = trigger_n8n_execution(
                 parent_project_id=tid or f"det-{agent_id}",
                 title=_prompt_text[:120],
                 final_report_path="",
                 content=_prompt_text[:2000],
                 target_action=str(_erg.get("webhook_action") or "none"),
             )
+            # Produktion liefert eine Coroutine — sie MUSS awaited werden.
+            # Synchrone Test-Doubles bleiben kompatibel, ohne den echten
+            # Outbox-Aufruf zu simulieren.
+            _res = await _dispatch if inspect.isawaitable(_dispatch) else _dispatch
             # D02/H1: identisch zum kanonischen Dispatch-Pfad
             # (core_dispatcher.py:1640-1654). `unconfirmed`/`blocked` ist
             # kein Erfolg — nie `blocked=False` und nie "ausgeführt".
@@ -1455,17 +1564,27 @@ class AgentRouter:
                         provider_breaker.record_failure(breaker_key)
                         await _router_provider_backoff()
                         raise
-                    if resp.status_code in (401, 403, 404):
-                        # C: Auth-/Routing-Fehler sind kein Provider-Ausfall und
-                        # kein Provider-Erfolg — den Breaker-Zustand nicht antasten.
+                    # I3/H4a: Breaker-Event NUR mit validierter Nutzlast —
+                    # analog core_dispatcher._record_provider_hop. HTTP 200
+                    # ohne choices/content ist ein Failure, kein Success.
+                    _hop_body = ""
+                    try:
+                        _hop_body = str(resp.text or "")
+                    except Exception:
+                        _hop_body = ""
+                    if not _hop_body:
+                        try:
+                            _hop_body = json.dumps(resp.json())
+                        except Exception:
+                            _hop_body = ""
+                    _hop_outcome, _hop_reason = _record_router_provider_hop(
+                        provider_breaker, breaker_key, resp.status_code, _hop_body
+                    )
+                    if _hop_outcome == "neutral":
                         logger.debug(
                             "[AgentRouter] Provider '%s' antwortete %s (kein Breaker-Event)",
                             provider, resp.status_code,
                         )
-                    elif resp.status_code >= 500 or resp.status_code == 429:
-                        provider_breaker.record_failure(breaker_key)
-                    elif 200 <= resp.status_code < 300:
-                        provider_breaker.record_success(breaker_key)
                         # D13/HIGH: Flightlog-Namensraum vereinheitlichen. Der
                         # Dispatcher (A4) liest current_trace_id(); der Router
                         # schreibt unter `flightlog_run_id`. Das Event wird
@@ -1759,6 +1878,22 @@ class AgentRouter:
                     _remaining = chain_deadline - time.monotonic()
                     if _remaining <= 0:
                         raise TimeoutError("FALLBACK_CHAIN_DEADLINE: 90 s der Provider-Kette überschritten")
+                    # D16/HIGH: der Produktiv-Stream braucht dieselbe echte
+                    # Kind-Kante wie der Nicht-Stream-Pfad. Ohne Injektion
+                    # fehlt am Provider-Hop der W3C-traceparent (verification
+                    # =missing) und der Chat-Span bleibt ohne Kind-Kante.
+                    try:
+                        from backend.trace_context import (
+                            child_span as _stream_child_span,
+                            inject_headers as _stream_inject_headers,
+                        )
+                        with _stream_child_span():
+                            request_headers = _stream_inject_headers(request_headers)
+                    except Exception as tr_exc:
+                        logger.warning(
+                            "[AgentRouter Stream] Trace-Injektion am Provider-Hop fehlgeschlagen: %s",
+                            tr_exc,
+                        )
                     async with client.stream(
                         "POST", target_url, headers=request_headers, json=safe_payload,
                         timeout=min(90.0, max(1.0, _remaining)),
@@ -1783,7 +1918,8 @@ class AgentRouter:
                         elif response.status_code >= 500 or response.status_code == 429:
                             provider_breaker.record_failure(breaker_key)
                         else:
-                            provider_breaker.record_success(breaker_key)
+                            # I3/H4a: Breaker-Success erst NACH der
+                            # Payload-Validierung (siehe Ende des Stream-Blocks).
                             # D13/HIGH: Flight-Event zusätzlich unter der
                             # Trace-ID spiegeln (Konsument: core_dispatcher).
                             try:
@@ -1864,6 +2000,7 @@ class AgentRouter:
                                         logger.debug(f"[AgentRouter] Ungueltiger SSE-Chunk uebersprungen: {dec_err}")
                             # D12: HTTP 200 ohne Nutzlast ist ein Fehler, kein Erfolg.
                             if received_payload_chunks == 0 and not stream_buf.strip():
+                                provider_breaker.record_failure(breaker_key)
                                 logger.error("[AgentRouter] Leere LLM-Antwort (HTTP 200 ohne Nutzlast)")
                                 yield "ERROR: Leere LLM-Antwort (HTTP 200 ohne Nutzlast)"
                                 return
@@ -1900,6 +2037,7 @@ class AgentRouter:
                                     ["cost_unverified"] if _stream_cost_unverified else []
                                 ),
                             )
+                            provider_breaker.record_success(breaker_key)
                             return
             except TimeoutError as timeout_err:
                 # D07: Ketten-Deadline ist erreichte Obergrenze, kein Provider-

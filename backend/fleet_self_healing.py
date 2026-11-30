@@ -52,8 +52,22 @@ KNOWN_SERVICES = {
     "anything-llm": "anything-llm",
     "n8n": "n8n",
     "crm": "ef47f1b25a78_CRM",
-    "freellmapi": "freellmapi"
+    "freellmapi": "freellmapi",
+    # R3-10-06: Infrastruktur, von der die Selbstheilung selbst abhängt.
+    # Ohne diese Container bleibt die Watchdog-/Killswitch-Kette blind.
+    "docker-socket-proxy": "docker-socket-proxy",
+    "archon-autoheal": "archon-autoheal",
+    "litestream": "litestream",
+    "chroma": "chroma",
+    "promtail": "promtail",
+    "hermes": "hermes",
 }
+
+# R3-10-06: der Socket-Proxy erlaubt stop?t=<grace>, aber kein restart.
+FLEET_STOP_GRACE_S = max(20, int(os.environ.get("ARCHON_FLEET_STOP_GRACE_S", "20") or 20))
+_FLEET_GRACEFUL_RESTART = os.environ.get(
+    "ARCHON_FLEET_GRACEFUL_RESTART", ""
+).strip().lower() not in ("", "0", "false", "no", "off")
 
 # F26/R-05: Der Container-Name kam ungefiltert aus dem URL-Pfad in einen
 # Shell-String. Erlaubt sind jetzt nur noch die Aliasse/Targets aus
@@ -64,6 +78,27 @@ _EXTRA_ALLOWLIST_ENV = "ARCHON_FLEET_EXTRA_CONTAINERS"
 # --- E/F: Dead-Man-Switch + Selbst-Check des Hauptprozesses ---------------
 _HEARTBEAT_WEBHOOK_LAST_TS = 0.0
 _HEARTBEAT_WEBHOOK_MIN_INTERVAL = 120.0
+# N10-F03: ein fehlgeschlagener POST darf den Dead-Man-Status nicht klebrig
+# machen. Zähler + Timestamp werden bei Fehlern zurückgesetzt.
+_HEARTBEAT_WEBHOOK_FAILURES = 0
+
+
+def get_heartbeat_webhook_failure_count() -> int:
+    """Lesender Zugriff auf die Webhook-Fehlerzahl (Status/Testzwecke)."""
+    return _HEARTBEAT_WEBHOOK_FAILURES
+
+
+def _report_webhook_alert(active: bool, failures: int) -> None:
+    try:
+        from backend.metrics_collector import report_external_alert
+        report_external_alert(
+            "heartbeat_webhook_unreachable", "CRITICAL", "archon-os",
+            f"Dead-Man-Webhook nach {failures} Versuch(en) nicht erreichbar." if active else "",
+            active=active, title="Dead-Man-Heartbeat-Webhook nicht erreichbar",
+        )
+    except Exception as exc:
+        logger.error("[DeadManSwitch] CRITICAL-Webhook-Alarm fehlgeschlagen: %s", exc)
+
 _SELF_HEARTBEAT_MAX_AGE = 300.0
 
 
@@ -110,7 +145,7 @@ def _post_heartbeat_webhook(status: str, *, force: bool = False, **extra: Any) -
     url = _get_heartbeat_webhook_url()
     if not url:
         return False
-    global _HEARTBEAT_WEBHOOK_LAST_TS
+    global _HEARTBEAT_WEBHOOK_LAST_TS, _HEARTBEAT_WEBHOOK_FAILURES
     now = time.time()
     if not force and (now - _HEARTBEAT_WEBHOOK_LAST_TS) < _HEARTBEAT_WEBHOOK_MIN_INTERVAL:
         return False
@@ -125,19 +160,44 @@ def _post_heartbeat_webhook(status: str, *, force: bool = False, **extra: Any) -
     body = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), default=str).encode("utf-8")
     headers = {"Content-Type": "application/json"}
     try:
+        ack_body = b""
         try:
             from utils.safe_http import safe_http_request, webhook_signature_headers
             headers.update(webhook_signature_headers(body))
-            safe_http_request(url, method="POST", headers=headers, data=body, timeout=5.0)
+            status_code, _resp_headers, ack_body = safe_http_request(
+                url, method="POST", headers=headers, data=body, timeout=5.0
+            )
+            if int(status_code) < 200 or int(status_code) >= 300:
+                raise RuntimeError(f"HTTP {status_code}")
         except ImportError:
             req = urllib.request.Request(url, data=body, headers=headers, method="POST")
             with urllib.request.urlopen(req, timeout=5.0) as resp:
-                resp.read(1024)
+                ack_body = resp.read(1024)
+                if int(getattr(resp, "status", 200)) >= 300:
+                    raise RuntimeError(f"HTTP {resp.status}")
+        # D12/HIGH + D06/MED: HTTP 200 OHNE Nutzlast ist kein Dead-Man-Ack.
+        ack_text = (ack_body or b"").decode("utf-8", errors="ignore").strip()
+        if not ack_text:
+            raise ValueError("EMPTY_WEBHOOK_ACK")
+        try:
+            ack = json.loads(ack_text)
+        except (ValueError, TypeError):
+            ack = None
+        if isinstance(ack, dict):
+            ack_status = str(ack.get("status") or "").strip().lower()
+            if ack_status in ("error", "failed", "blocked", "rejected", "denied", "invalid_signature"):
+                raise ValueError(f"WEBHOOK_ACK_REJECTED: {ack_status}")
+        logger.debug("[DeadManSwitch] Heartbeat-Ack: %s", ack_text[:120])
     except Exception as exc:
-        # URL/key nie loggen — nur den Fehlertyp.
+        # URL/key nie loggen — nur den Fehlertyp. N10-F03: der letzte
+        # Erfolg darf nach einem Fehlschlag nicht als Beweis weiter gelten.
         logger.warning("[DeadManSwitch] Heartbeat-Webhook nicht erreichbar: %s", type(exc).__name__)
+        _HEARTBEAT_WEBHOOK_LAST_TS = 0.0
+        _HEARTBEAT_WEBHOOK_FAILURES += 1
         return False
+
     _HEARTBEAT_WEBHOOK_LAST_TS = now
+    _HEARTBEAT_WEBHOOK_FAILURES = 0
     return True
 
 
@@ -249,9 +309,24 @@ def restart_service_container(service_name: str) -> Dict[str, Any]:
                 "container": None, "error": str(exc)}
 
     try:
-        _docker_client().restart_container(container_target)
-        success = True
-        output = "stop+start via docker-socket-proxy"
+        client = _docker_client()
+        if _FLEET_GRACEFUL_RESTART:
+            # Der Proxy sperrt `restart`; stop?t=<grace> + start sind die
+            # einzigen erlaubten Lifecycle-Aktionen und lassen den
+            # Checkpoint-/WAL-Flush des Zielcontainers laufen.
+            client.request_json_checked(
+                "POST", f"/containers/{container_target}/stop?t={FLEET_STOP_GRACE_S}",
+                timeout=30.0,
+            )
+            client.request_json_checked(
+                "POST", f"/containers/{container_target}/start", timeout=30.0
+            )
+            success = True
+            output = f"stop?t={FLEET_STOP_GRACE_S}+start via docker-socket-proxy"
+        else:
+            client.restart_container(container_target)
+            success = True
+            output = "stop+start via docker-socket-proxy"
     except Exception as exc:
         success = False
         output = f"{type(exc).__name__}: {exc}"
@@ -351,7 +426,15 @@ def check_fleet_and_heal(services: Optional[List[str]] = None) -> Dict[str, Any]
             if status is None:
                 skipped_not_deployed.append(s_alias)
                 continue
-            is_healthy = status.startswith("Up") and "unhealthy" not in status.lower()
+            # R3-10-06: Docker-Health ist ein eigenes Eingriffskriterium —
+            # "Up ... (unhealthy)" und "Up ... (starting)" sind KEIN
+            # nachgewiesener Betriebszustand. Ohne Health-Angabe bleibt der
+            # frühere Up-Check gelten (Container ohne Healthcheck).
+            lowered = status.lower()
+            considered_unhealthy = (
+                "unhealthy" in lowered or "starting" in lowered or "health: starting" in lowered
+            )
+            is_healthy = status.startswith("Up") and not considered_unhealthy
             if not is_healthy:
                 missing.append(s_alias)
                 if auto_restart:
@@ -379,9 +462,16 @@ def check_fleet_and_heal(services: Optional[List[str]] = None) -> Dict[str, Any]
         # `archon_heartbeat_timestamp_seconds` (Alert: > 300 s bzw. absent()).
         # Weitere historische Alertmanager-URL-Variablen gibt es nicht mehr;
         # sie zaehlen nicht als konfigurierter Empfaenger.
+        webhook_failures = get_heartbeat_webhook_failure_count()
         dead_man_configured = bool(_get_heartbeat_webhook_url()) and (
             bool(webhook_sent) or _HEARTBEAT_WEBHOOK_LAST_TS > 0
         )
+        if webhook_failures > 0:
+            # N10-F03: ausgefallener externer Alarm ist CRITICAL und im
+            # Status sichtbar — kein weiteres ok mit klebrigem configured-Flag.
+            _report_webhook_alert(True, webhook_failures)
+        elif dead_man_configured:
+            _report_webhook_alert(False, 0)
         if not dead_man_configured:
             logger.warning(
                 "[DeadManSwitch] Kein erreichbarer externer Empfaenger konfiguriert "
@@ -389,8 +479,9 @@ def check_fleet_and_heal(services: Optional[List[str]] = None) -> Dict[str, Any]
                 "Prometheus-Heartbeat läuft weiter, aber ohne Alert-Route."
             )
         return {
-            "status": "ok",
+            "status": "degraded" if webhook_failures else "ok",
             "dead_man_switch_configured": dead_man_configured,
+            "webhook_failures": webhook_failures,
             "auto_restart_enabled": auto_restart,
             "checked_services_count": len(aliases),
             "skipped_not_deployed": skipped_not_deployed,

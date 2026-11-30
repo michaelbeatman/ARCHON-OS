@@ -355,10 +355,11 @@ async def api_v2_workflow_dag_resume(request: Request, run_id: str, payload: Wor
     except ImportError:
         # FALLBACK (Helper noch nicht gemerged): direkter Hintergrund-Task via resume_workflow_run.
         try:
-            import asyncio as _asyncio
-
-            from backend.workflow_dag_runner import resume_workflow_run
-            _asyncio.create_task(resume_workflow_run(run_id=run_id))
+            from archon.core.task_registry import spawn
+            spawn(
+                resume_workflow_run(run_id=run_id),
+                name=f"v2_workflow_resume:{run_id}",
+            )
         except Exception as e:
             logger.error(f"[v2 dag resume] Fallback-Resume fuer {run_id} fehlgeschlagen: {e}")
             raise HTTPException(status_code=500, detail=f"resume scheduling failed: {e}")
@@ -923,13 +924,31 @@ async def api_v2_treasury_payment_reject(
 #  Agenten — Nachfolger ist die zentrale DAG-Engine /api/v2/workflows/dag/run.)
 
 
+def _verified_guard_identity(request: Any) -> tuple[str, str]:
+    """H07: verifizierter Actor + Peer-IP aus dem Request (nie aus dem Body)."""
+    from backend.dual_llm_sanitizer import _resolve_verified_actor
+
+    try:
+        return _resolve_verified_actor(actor="", request=request, client_ip="")
+    except Exception:
+        # Kein Nachweis: leere Werte. Der Guard lehnt Injektionen dann
+        # deny-closed ab (VERIFIED_ACTOR_REQUIRED).
+        return "", ""
+
+
 @router.post("/api/v2/tools/firewall/guard")
-def api_v2_tool_output_guard(req: ToolOutputGuardRequest):
+def api_v2_tool_output_guard(req: ToolOutputGuardRequest, request: Request):
     from backend.tool_output_firewall import guard_tool_output
+
+    # H07: der Guard braucht die verifizierte Identitaet des Aufrufers und
+    # dessen Socket-Peer-IP. Beides kommt aus dem Request, nie aus dem Body.
+    actor, client_ip = _verified_guard_identity(request)
     return guard_tool_output(
         tool_name=req.tool_name,
         raw_output=req.output,
         max_chars=req.max_chars,
+        actor=actor,
+        client_ip=client_ip,
     )
 
 
@@ -1269,6 +1288,38 @@ async def api_v2_eval_run(request: Request, req: EvalRunRequest):
     return res
 
 
+async def _replay_dispatch_step(step: Dict[str, Any], trace_id: str) -> Dict[str, Any]:
+    """D13: Replay-Hops sind budgetierte Repeats, keine echten A->B->A-Zyklen.
+
+    Der `retry:`-Prefix ist in `trajectory_budget.REPEAT_REASON_PREFIXES`
+    enthalten und damit als Repeat-Klasse mit hartem, persistiertem Budget
+    klassifiziert. Ein echter Agentwechsel-Zyklus bleibt CYCLE_DETECTED.
+    """
+    import core_dispatcher
+
+    agent_id = str(step.get("agent_id") or "default").strip() or "default"
+    model = str(step.get("model") or "").strip() or "deepseek/deepseek-chat"
+    res = await core_dispatcher.dispatch_to_omniroute_or_container(
+        agent_id=agent_id,
+        agent_name=agent_id,
+        prompt=str(step.get("input") or ""),
+        model=model,
+        task_id=f"replay-{trace_id}",
+        trajectory_reason=f"retry:replay:{trace_id}",
+    )
+    if not isinstance(res, dict):
+        raise RuntimeError("REPLAY_DISPATCH_INVALID_RESULT")
+    status = str(res.get("status") or "").lower()
+    if status in ("blocked", "error"):
+        raise RuntimeError(
+            f"REPLAY_DISPATCH_{status.upper()}: {res.get('error_code') or res.get('error') or ''}"
+        )
+    return {
+        "output": str(res.get("content") or ""),
+        "cost_usd": float(res.get("cost_usd") or 0.0),
+    }
+
+
 @router.post("/api/v2/eval/traces/{trace_id}/replay")
 async def api_v2_eval_trace_replay(
     request: Request,
@@ -1306,32 +1357,8 @@ async def api_v2_eval_trace_replay(
         raise HTTPException(status_code=403, detail="passkey_verification_required")
 
     def _replay_executor(step: Dict[str, Any]) -> Dict[str, Any]:
-        """Echter Dispatcher-Hop — kein Mock, kein simulierte Erfolgsmeldung."""
-        import core_dispatcher
-
-        agent_id = str(step.get("agent_id") or "default").strip() or "default"
-        model = str(step.get("model") or "").strip() or "deepseek/deepseek-chat"
-        res = asyncio.run(
-            core_dispatcher.dispatch_to_omniroute_or_container(
-                agent_id=agent_id,
-                agent_name=agent_id,
-                prompt=str(step.get("input") or ""),
-                model=model,
-                task_id=f"replay-{clean_trace}",
-                trajectory_reason="eval_trace_replay",
-            )
-        )
-        if not isinstance(res, dict):
-            raise RuntimeError("REPLAY_DISPATCH_INVALID_RESULT")
-        status = str(res.get("status") or "").lower()
-        if status in ("blocked", "error"):
-            raise RuntimeError(
-                f"REPLAY_DISPATCH_{status.upper()}: {res.get('error_code') or res.get('error') or ''}"
-            )
-        return {
-            "output": str(res.get("content") or ""),
-            "cost_usd": float(res.get("cost_usd") or 0.0),
-        }
+        """Echter Dispatcher-Hop — kein Mock, keine simulierte Erfolgsmeldung."""
+        return asyncio.run(_replay_dispatch_step(step, clean_trace))
 
     from backend.eval_gates import replay_and_evaluate
 

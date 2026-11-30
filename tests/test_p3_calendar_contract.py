@@ -140,7 +140,11 @@ def test_c4_webhook_error_is_not_broadcast_even_after_split(monkeypatch: Any) ->
     monkeypatch.setattr(
         rc.operations_calendar, "handle_webhook_push",
         lambda **_kw: {
-            "matched": True, "status": "error", "failed_count": 1,
+            "matched": True,
+            # Soll: backend/calendar_http_integrations.py:137-141 verlangt einen HMAC-Beweis.
+            "authenticated": True,
+            "status": "error",
+            "failed_count": 1,
             "imported_count": 0,
         },
     )

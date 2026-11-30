@@ -66,20 +66,20 @@ def test_d1_handoff_roundtrip_and_backward_compatible_defaults(tmp_path):
         {"result": "ok", "status": "done"}, "Kriterium",
         message_id="msg-abc123",
         reply_to="handoff-parent",
-        correlation_id="task:task-d1",
+        correlation_id="corr-task-d1",
         confidence=0.6,
         attachments=["01_PROJEKTE/x", "projektordner"],
     )
     assert created["message_id"] == "msg-abc123"
     assert created["reply_to"] == "handoff-parent"
-    assert created["correlation_id"] == "task:task-d1"
+    assert created["correlation_id"] == "corr-task-d1"
     assert created["confidence"] == 0.6
 
     row = desk.get_handoff(created["handoff_id"])
     assert row is not None
     assert row["message_id"] == "msg-abc123"
     assert row["reply_to"] == "handoff-parent"
-    assert row["correlation_id"] == "task:task-d1"
+    assert row["correlation_id"] == "corr-task-d1"
     assert row["confidence"] == 0.6
     assert row["attachments"] == ["01_PROJEKTE/x", "projektordner"]
 
@@ -100,9 +100,15 @@ def test_d1_handoff_roundtrip_and_backward_compatible_defaults(tmp_path):
 # ---------------------------------------------------------------------------
 def test_d2_criteria_derivation_and_acceptance_validation_is_wired():
     src = DELEGATION_SRC.read_text(encoding="utf-8")
-    assert 'payload.get("acceptance_criteria")' in src
-    assert "def _resolve_handoff_criteria" in src
-    assert "acceptance_criteria=_resolve_handoff_criteria(" in src
+    # N11-F06: der Helper wurde in delegation_trajectory.py ausgelagert und
+    # wird in delegation.py importiert; der Aufruf dort heißt jetzt
+    # _require_handoff_criteria (fail-closed bei fehlenden Kriterien).
+    traj_src = (REPO_ROOT / "archon" / "core" / "delegation_trajectory.py").read_text(encoding="utf-8")
+    assert 'payload.get("acceptance_criteria")' in traj_src
+    assert "def _resolve_handoff_criteria" in traj_src
+    assert "ACCEPTANCE_CRITERIA_MISSING" in traj_src
+    assert "_resolve_handoff_criteria," in src
+    assert "acceptance_criteria=_require_handoff_criteria(" in src
 
     desk_src = HANDOFF_SRC.read_text(encoding="utf-8")
     assert "if not result:" in desk_src

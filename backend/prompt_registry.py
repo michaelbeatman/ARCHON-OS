@@ -32,6 +32,77 @@ def _resolve_db_path() -> str:
     return resolve_db("agentic_memory.db")
 
 
+def _profile_snapshot() -> Optional[bytes]:
+    """Byte-Snapshot der Prompt-SSOT fuer den Fail-Closed-Rollback."""
+    try:
+        with open(PROFILES_FILE, "rb") as fh:
+            return fh.read()
+    except OSError:
+        return None
+
+
+def _restore_profile_snapshot(snapshot: Optional[bytes]) -> None:
+    if snapshot is None:
+        return
+    tmp = f"{PROFILES_FILE}.rollback.{os.getpid()}"
+    try:
+        with open(tmp, "wb") as fh:
+            fh.write(snapshot)
+        os.replace(tmp, PROFILES_FILE)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
+def _refresh_pin_for_registry_prompt(agent_id: str, prompt: str) -> Dict[str, Any]:
+    """M8: Pin-Refresh ausschliesslich ueber die SOUL-Generatoren.
+
+    Die Registry schreibt nie direkt in ``souls/**``: erst wird die
+    Prompt-SSOT aktualisiert, dann bauen ``build_souls_ssot`` und
+    ``refresh_soul_pin_for_agents`` Artefakte + Inventar-Pin neu auf.
+    Alternative Profil-Dateien (Tests) und unbekannte Agenten haben keinen
+    kanonischen Pin und werden deshalb nicht in das Workspace-Inventar
+    geschrieben.
+    """
+    workspace_profiles = os.path.abspath(os.path.join(WORKSPACE_DIR, "agent_profiles.json"))
+    if os.path.abspath(PROFILES_FILE) != workspace_profiles:
+        return {"pin_refreshed": False, "reason": "alternate_profiles_file"}
+    try:
+        with open(PROFILES_FILE, "r", encoding="utf-8") as fh:
+            profiles = json.load(fh)
+    except (OSError, ValueError):
+        return {"pin_refreshed": False, "reason": "profiles_unreadable"}
+    if not any(isinstance(p, dict) and p.get("id") == agent_id for p in profiles):
+        return {"pin_refreshed": False, "reason": "unknown_agent"}
+
+    import scripts.build_souls_ssot as generator
+
+    old_argv = list(sys.argv)
+    try:
+        sys.argv = ["build_souls_ssot.py"]
+        rc = generator.main()
+    finally:
+        sys.argv = old_argv
+    if rc != 0:
+        raise RuntimeError(f"SOUL_SSOT_BUILD_FAILED: {agent_id}")
+
+    from scripts.sync_soul_modes import refresh_soul_pin_for_agents
+    from backend.eu_ai_act_inventory import compute_live_soul_sha256
+
+    info = refresh_soul_pin_for_agents(target_agent_id=agent_id)
+    live = compute_live_soul_sha256(agent_id)
+    if not live:
+        raise RuntimeError(f"SOUL_PIN_MISSING: {agent_id}")
+    _archon_exc_logger.info(
+        "[prompt_registry] Soul-Pin nach Registry-Schreibpfad erneuert: %s (%s)", agent_id, live[:12]
+    )
+    return {
+        "pin_refreshed": bool(info.get("pin_refreshed")),
+        "soul_sha256": live,
+        "registry_prompt_sha256": hashlib.sha256(str(prompt or "").encode("utf-8")).hexdigest(),
+    }
+
+
 class PromptRegistry:
     """Verwaltet Prompt-Versionen, Rollbacks und Canary-Verteilungen."""
 
@@ -84,14 +155,46 @@ class PromptRegistry:
             updated = False
             for p in profiles:
                 if p.get("id") == agent_id:
+                    # N15-F03: chat.py liest `prompt` zuerst, agent_chat.py
+                    # `system_prompt` — beide Dispatch-Pfade MUESSEN denselben
+                    # Registry-Text bekommen. Die _en-Varianten sind der
+                    # zweite Pavillon und duerfen nicht auf einem alten Stand
+                    # zurueckbleiben. Alles in EINEM atomaren Schreibvorgang.
                     p["prompt"] = new_prompt
+                    p["system_prompt"] = new_prompt
+                    p["prompt_en"] = new_prompt
+                    p["system_prompt_en"] = new_prompt
                     if model:
                         p["model"] = model
                     updated = True
                     break
             if updated:
-                with open(PROFILES_FILE, "w", encoding="utf-8") as f:
-                    json.dump(profiles, f, indent=2, ensure_ascii=False)
+                import tempfile
+                target_dir = os.path.dirname(os.path.abspath(PROFILES_FILE))
+                fd, tmp_path = tempfile.mkstemp(
+                    prefix=".agent_profiles.", suffix=".tmp", dir=target_dir
+                )
+                try:
+                    with os.fdopen(fd, "w", encoding="utf-8") as f:
+                        json.dump(profiles, f, indent=2, ensure_ascii=False)
+                        f.flush()
+                        os.fsync(f.fileno())
+                    os.replace(tmp_path, PROFILES_FILE)
+                except Exception:
+                    try:
+                        os.remove(tmp_path)
+                    except OSError:
+                        pass
+                    raise
+                # Der Import-Prewarm-Cache der Profile sonst haelt den alten
+                # Prompttext noch bis zum naechsten Reload vor.
+                try:
+                    from archon.core.profiles import invalidate_hermes_profiles_cache
+                    invalidate_hermes_profiles_cache()
+                except Exception as exc:
+                    _archon_exc_logger.warning(
+                        "[prompt_registry] Profil-Cache nicht invalidiert: %s", exc
+                    )
         except Exception as e:
             print(f"[PromptRegistry] Fehler beim Abgleich mit agent_profiles.json: {e}", file=sys.stderr)
 
@@ -136,6 +239,7 @@ class PromptRegistry:
         canary_percentage: int = 0
     ) -> Dict[str, Any]:
         """Speichert eine neue Prompt-Version und schaltet diese optional als aktiv."""
+        snapshot = _profile_snapshot()
         with self._get_conn() as conn:
             cur = conn.cursor()
             cur.execute("SELECT COALESCE(MAX(version_num), 0) FROM prompt_versions WHERE agent_id = ?", (agent_id,))
@@ -156,10 +260,14 @@ class PromptRegistry:
                 1 if make_active else 0,
                 canary_percentage
             ))
+            if make_active:
+                try:
+                    self._sync_profiles_json(agent_id, prompt, model)
+                    _refresh_pin_for_registry_prompt(agent_id, prompt)
+                except Exception:
+                    _restore_profile_snapshot(snapshot)
+                    raise
             conn.commit()
-
-        if make_active:
-            self._sync_profiles_json(agent_id, prompt, model)
 
         return {
             "status": "success",
@@ -316,10 +424,16 @@ class PromptRegistry:
             """, (percentage, agent_id, version_num))
             conn.commit()
 
+        # H25: ein Canary ist nur ueber Version + Hash des tatsaechlich
+        # ausgelieferten Textes nachweisbar — nicht ueber den Prozentwert
+        # allein (derselbe Beleg wie in `_effective_ref`/llm-Span).
         return {
             "status": "success",
             "agent_id": agent_id,
             "canary_version": version_num,
+            "version": str(version_num),
+            "is_canary": True,
+            "prompt_hash": hashlib.sha256(str(ver.get("prompt") or "").encode("utf-8")).hexdigest(),
             "canary_percentage": percentage
         }
 
@@ -357,6 +471,7 @@ class PromptRegistry:
         )
         threshold = float(threshold_raw)
 
+        snapshot = _profile_snapshot()
         with self._get_conn() as conn:
             cur = conn.cursor()
             cur.execute("UPDATE prompt_versions SET is_active = 0, canary_percentage = 0 WHERE agent_id = ?", (agent_id,))
@@ -369,13 +484,18 @@ class PromptRegistry:
                 f" [PROMOTED TO STABLE; eval_score={score:.3f}; minimum={threshold:.3f}]",
                 agent_id, version_num,
             ))
+            try:
+                self._sync_profiles_json(agent_id, ver["prompt"], ver.get("model"))
+                _refresh_pin_for_registry_prompt(agent_id, ver["prompt"])
+            except Exception:
+                _restore_profile_snapshot(snapshot)
+                raise
             conn.commit()
 
         _archon_exc_logger.info(
-            "[prompt_registry] Promotion %s v%s nach Eval-Gate (score=%s, minimum=%s)",
+            "[prompt_registry] Promotion %s v%s nach Eval-Gate (score=%s, minimum=%s) mit Pin-Refresh",
             agent_id, version_num, score, threshold,
         )
-        self._sync_profiles_json(agent_id, ver["prompt"], ver.get("model"))
 
         return {
             "status": "success",

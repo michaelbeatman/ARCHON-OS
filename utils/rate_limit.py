@@ -24,6 +24,10 @@ Konfiguration über Umgebung:
   ARCHON_RATE_LIMIT_DEFAULT=600      Requests/Minute pro Client (Standard)
   ARCHON_RATE_LIMIT_STRICT=20        Requests/Minute für STRICT_PREFIXES
   ARCHON_RATE_LIMIT_TRUST_FORWARDED=1  X-Forwarded-For auswerten (nur hinter Proxy)
+  ARCHON_RATE_LIMIT_TRUSTED_PROXIES=10.0.0.0/8,192.0.2.7
+                                   explizite SSOT vertrauenswuerdiger Proxys.
+                                   Ohne Wert wird XFF IMMER ignoriert — eine
+                                   private IP des Peer allein ist kein Vertrauensbeweis.
 """
 
 from __future__ import annotations
@@ -100,17 +104,49 @@ EXEMPT_READ_ASSET_PREFIXES: Tuple[str, ...] = (
     "/anythingllm-proxy/assets/",
 )
 
+_TRUSTED_PROXY_ENV = "ARCHON_RATE_LIMIT_TRUSTED_PROXIES"
+
+
+def _trusted_proxy_entries() -> List[str]:
+    """Explizit konfigurierte Proxy-IPs/CIDRs — keine Heuristik ueber Privatnetze."""
+    raw = str(os.environ.get(_TRUSTED_PROXY_ENV, "") or "").strip()
+    return [item.strip().lower() for item in raw.split(",") if item.strip()]
+
+
 def _is_trusted_proxy_ip(client: str) -> bool:
-    if not client:
+    """Nur explizit konfigurierte Proxys duerfen X-Forwarded-For liefern.
+
+    N04-F02: frueher genuegte ``ip.is_private`` — jeder Client im selben
+    Docker-Netz war damit „vertrauenswuerdig“ und konnte sich mit wechselndem
+    XFF einen neuen Strict-Bucket erzeugen (Brute-Force auf /api/auth/login).
+    """
+    low = str(client or "").strip().lower()
+    if not low:
         return False
-    low = client.strip().lower()
+    entries = _trusted_proxy_entries()
+    if not entries:
+        return False
     if low == "localhost":
-        return True
+        return "localhost" in entries
     try:
-        ip = ipaddress.ip_address(low)
-        return bool(ip.is_loopback or ip.is_private or ip.is_link_local)
+        peer = ipaddress.ip_address(low)
     except ValueError:
         return False
+    for entry in entries:
+        # CIDR ZUERST: ip_address() wirft bei "172.16.0.0/12" ValueError und
+        # wuerde die dokumentierte SSOT-Netzangabe sonst verwerfen.
+        try:
+            if peer in ipaddress.ip_network(entry, strict=False):
+                return True
+        except ValueError:
+            pass
+        try:
+            if peer == ipaddress.ip_address(entry):
+                return True
+        except ValueError:
+            # Ungueltige Konfiguration darf nie zu Vertrauen fuehren.
+            continue
+    return False
 
 
 def _env_int(name: str, default: int) -> int:
@@ -204,10 +240,20 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     @staticmethod
     def _client_key(request: Request) -> str:
         client = request.client.host if request.client else "unknown"
-        if _trust_forwarded():
+        if _trust_forwarded() and _is_trusted_proxy_ip(client):
             forwarded = request.headers.get("x-forwarded-for", "")
-            if forwarded and _is_trusted_proxy_ip(client):
-                return forwarded.split(",")[0].strip()
+            hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
+            if hops:
+                # N04-F02: der LETZTE Hop stammt vom vertrauenswuerdigen Proxy
+                # und ist damit nicht clientgesteuert. Der erste Hop ist frei
+                # waehlbar und darf niemals den Bucket bestimmen.
+                candidate = hops[-1]
+                try:
+                    ipaddress.ip_address(candidate)
+                except ValueError:
+                    # Kein IP-Literal (Hostname/Spoof) -> Peer-IP als Key.
+                    return client
+                return candidate
         return client
 
     def _prune(self) -> None:

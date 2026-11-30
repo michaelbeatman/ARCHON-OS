@@ -9,9 +9,27 @@ direkt in den Obsidian-Vault.
 import os
 import sys
 import datetime
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _count_backend_routes() -> Optional[int]:
+    """N01-F02: echte Routenzahl aus der laufenden FastAPI-App, nie ein Literal."""
+    try:
+        from main import app
+        routes = getattr(app, "routes", None)
+        if routes is None:
+            return None
+        return sum(1 for route in routes if getattr(route, "path", None))
+    except Exception:
+        return None
+
+
+def _count_frontend_calls() -> Optional[int]:
+    """Kein Frontend-Call-Inventar vorhanden -> bewusst `None` (nicht geprüft)."""
+    return None
+
 
 def generate_system_dossier() -> Dict[str, Any]:
     from local_memory_bridge import LocalMemoryBridge
@@ -31,6 +49,14 @@ def generate_system_dossier() -> Dict[str, Any]:
     from backend.system_diagnostics import get_system_health_score
     diag = get_system_health_score()
 
+    # N01-F02: Zahlen NUR aus echten Zählern. Ohne Zähler -> "nicht geprüft"
+    # und kein `verifiziert`/`success` im Result.
+    route_count = _count_backend_routes()
+    frontend_count = _count_frontend_calls()
+    route_text = f"{route_count} Backend-Routen" if route_count is not None else "Backend-Routenzahl nicht geprüft"
+    frontend_text = f"{frontend_count} Frontend-Calls" if frontend_count is not None else "Frontend-Call-Zahl nicht geprüft"
+    verified = route_count is not None and frontend_count is not None
+
     # 4. Dossier zusammenstellen
     lines = [
         f"# 🏛️ ARCHON OS — SYSTEM-ARCHITEKTUR MASTER-DOSSIER",
@@ -39,9 +65,9 @@ def generate_system_dossier() -> Dict[str, Any]:
         "## 1. 🧭 System-Identität, Topologie & Laufzeitumgebung",
         f"- **Aktives Projekt:** `{profile.get('active_project', 'Archon OS 2026 Enterprise Edition')}`",
         f"- **Betriebssystem & Host:** `{profile.get('os_environment', 'Windows 11 (Archon OS Runtime)')}`",
-        f"- **FastAPI Steuerzentrale:** `Port 8501` (368 Backend-Routen, 238 Frontend-Calls verifiziert)",
+        f"- **FastAPI Steuerzentrale:** `Port 8501` ({route_text}, {frontend_text}; aus app.routes bzw. Inventar abgeleitet)",
         f"- **Primäres Modell:** `{profile.get('preferred_model', 'claude-3-5-sonnet')}`",
-        f"- **System Health Score:** `{diag.get('health_score', 100)}% ({diag.get('status_label', 'Optimal')})`",
+        f"- **System Health Score:** `{diag.get('health_score') if diag.get('health_score') is not None else 'nicht geprüft'}% ({diag.get('status_label', 'nicht geprüft')})`",
         f"- **Kommunikationsstil:** *{profile.get('communication_style', 'Präzise, faktenbasiert, keine Floskeln')}*",
         "",
         "### 1.1 Docker-Landschaft (Core- & optionale Dienste)",
@@ -55,7 +81,7 @@ def generate_system_dossier() -> Dict[str, Any]:
         "| `CRM` *(optional, deaktiviert)* | `:3005` | Externes Legacy-CRM-Frontend (abgelöst durch natives ERP/CRM-Studio) |",
         "| `n8n` | `:5678` | Event-Trigger & Low-Code Workflow-Automatisierung |",
         "| `docker-socket-proxy` | `:2375` (intern) | Zero-Trust Proxy für geschützte Docker-Befehle |",
-        "| `anything-llm` | `:3001` | RAG-Vektorspeicher (Workspace ARCHON: 6.478 Docs) |",
+        "| `anything-llm` | `:3001` | RAG-Vektorspeicher (Workspace ARCHON; Docs nicht geprüft) |",
         "| `freellmapi` | `:3002` | Fallback-Proxy für kostenfreie LLM-Endpunkte |",
         "| `hermes-dashboard` | `:9119` | Visualisierungs-Dashboard für Agenten-Sitzungen |",
         "",
@@ -71,7 +97,7 @@ def generate_system_dossier() -> Dict[str, Any]:
         "## 3. 🧠 2nd Brain & Speicher-Hierarchie (Pillar 4)",
         f"- **Obsidian Vault:** `{vault_path}`",
         f"- **RAG-Vektor-Engine:** `AnythingLLM (Port 3001, Workspace ARCHON)`",
-        f"- **Indexierte Dokumente:** `6.478 Dokumente im Vektorspeicher`",
+        "- **Indexierte Dokumente:** `Dokumentenzahl nicht geprüft (kein RAG-Inventar-Zaehler)`",
         f"- **Dokumenten-Erfasser:** *Auto-OCR (Docling) für PDFs und Fachbücher in 02_Wissensbibliothek/*",
         f"- **Transaktionale Persistenz:** *SQLite WAL-Modus auf allen Datenbanken (Memory, Kanban, State)*",
         f"- **Undo-Puffer:** *Atomare Pre-Write-Snapshots in `.hermes/snapshots/` mit 1-Klick-Rollback*",
@@ -116,7 +142,7 @@ def generate_system_dossier() -> Dict[str, Any]:
         "14. **Erweiterungen:** Modul-Zentrale für 34 steuerbare Evey-Plugins in 8 Fachkategorien",
         "15. **Research Lab:** Mehrstufige Webrecherche, Evidenz-Score, Triangulation & Synthese",
         "16. **Telemetrie & Logs:** 3-Quellen-Stream (Container-Logs, Agenten-Logs, Audit-Trail)",
-        "17. **Prompt Studio:** 1.079 Enterprise-Vorlagen, 255+ Fabric SOPs, 5-Felder-Struktur",
+        "17. **Prompt Studio:** Vorlagenanzahl nicht geprüft, 255+ Fabric SOPs, 5-Felder-Struktur",
         "18. **Visual CSS Live Studio:** In-Place DOM-Inspektor, Transform-Gizmo (Alt + S), CSS-Export",
         "19. **Design System Lab:** AppShell-Architekt (56px Header-Flucht) & 15-Komponenten-Studio",
         "20. **System Control Center & Omnibox:** 7 Einstellungs-Tabs mit Live-Dock und Strg+K Omnibox",
@@ -148,10 +174,16 @@ def generate_system_dossier() -> Dict[str, Any]:
         f.write(dossier_content)
 
     return {
-        "status": "success",
+        "status": "success" if verified else "unverified",
+        "verified": verified,
+        "checked": True,
+        "data_sufficient": verified,
+        "backend_routes": route_count,
+        "frontend_calls": frontend_count,
         "dossier_file_obsidian": dossier_file,
         "dossier_file_local": local_file,
         "sections_count": 7,
         "total_lines": len(lines),
-        "message": "System-Architektur Master-Dossier erfolgreich im Obsidian-Vault generiert."
+        "message": ("System-Architektur Master-Dossier erfolgreich im Obsidian-Vault generiert."
+                    if verified else "Dossier generiert, aber ohne geprüfte Zaehler — nicht verifiziert."),
     }

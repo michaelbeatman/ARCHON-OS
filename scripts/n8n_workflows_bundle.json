@@ -8,7 +8,7 @@
         "parameters": {
           "httpMethod": "POST",
           "path": "archon-extract-article",
-          "responseMode": "lastNode",
+          "responseMode": "responseNode",
           "options": {}
         },
         "id": "wh-archon-extract-article",
@@ -34,13 +34,16 @@
           0
         ],
         "notesInFlow": true,
-        "notes": "D06/HIGH: HMAC-SHA256 (crypto.timingSafeEqual, Fallback Constant-Time-XOR) ueber den exakten kompakten Body; nur signierte Webhook-Trigger erreichen den Archon-API-Node."
+        "notes": "D06/HIGH: HMAC-SHA256 (crypto.timingSafeEqual, Fallback Constant-Time-XOR) ueber den exakten kompakten Body; nur signierte Webhook-Trigger erreichen den Archon-API-Node.",
+        "onError": "continueErrorOutput"
       },
       {
         "parameters": {
           "method": "POST",
           "url": "http://archon-os:8501/api/v2/research/triangulate",
-          "options": {},
+          "options": {
+            "timeout": 10000
+          },
           "sendHeaders": true,
           "headerParameters": {
             "parameters": [
@@ -61,7 +64,8 @@
         "position": [
           480,
           0
-        ]
+        ],
+        "onError": "continueErrorOutput"
       },
       {
         "parameters": {
@@ -70,7 +74,7 @@
               {
                 "id": "e1",
                 "name": "status",
-                "value": "{{ $json.status || 'success' }}",
+                "value": "{{ $json.status || 'unverified' }}",
                 "type": "string"
               },
               {
@@ -109,6 +113,43 @@
           720,
           0
         ]
+      },
+      {
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "{\"status\":\"error\",\"error\":\"upstream_unavailable\"}",
+          "responseCode": 401,
+          "options": {
+            "responseCode": 401
+          }
+        },
+        "id": "respond-error-401-http-extract",
+        "name": "Respond Error (401)",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1.1,
+        "position": [
+          720,
+          260
+        ],
+        "onError": "stopWorkflow"
+      },
+      {
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "={{ JSON.stringify($json) }}",
+          "responseCode": 200,
+          "options": {
+            "responseCode": 200
+          }
+        },
+        "id": "respond-ok-200-http-extract",
+        "name": "Respond OK (200)",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1.1,
+        "position": [
+          720,
+          0
+        ]
       }
     ],
     "connections": {
@@ -131,6 +172,13 @@
               "type": "main",
               "index": 0
             }
+          ],
+          [
+            {
+              "node": "Respond Error (401)",
+              "type": "main",
+              "index": 0
+            }
           ]
         ]
       },
@@ -139,6 +187,24 @@
           [
             {
               "node": "Format Extract Response",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Respond Error (401)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Format Extract Response": {
+        "main": [
+          [
+            {
+              "node": "Respond OK (200)",
               "type": "main",
               "index": 0
             }
@@ -159,7 +225,7 @@
         "parameters": {
           "httpMethod": "POST",
           "path": "archon-dispatch-message",
-          "responseMode": "lastNode",
+          "responseMode": "responseNode",
           "options": {}
         },
         "id": "wh-archon-dispatch-message",
@@ -185,13 +251,16 @@
           0
         ],
         "notesInFlow": true,
-        "notes": "D06/HIGH: HMAC-SHA256 (crypto.timingSafeEqual, Fallback Constant-Time-XOR) ueber den exakten kompakten Body; nur signierte Webhook-Trigger erreichen den Archon-API-Node."
+        "notes": "D06/HIGH: HMAC-SHA256 (crypto.timingSafeEqual, Fallback Constant-Time-XOR) ueber den exakten kompakten Body; nur signierte Webhook-Trigger erreichen den Archon-API-Node.",
+        "onError": "continueErrorOutput"
       },
       {
         "parameters": {
           "method": "POST",
           "url": "http://archon-os:8501/api/telegram/send",
-          "options": {},
+          "options": {
+            "timeout": 10000
+          },
           "sendHeaders": true,
           "headerParameters": {
             "parameters": [
@@ -212,7 +281,8 @@
         "position": [
           480,
           0
-        ]
+        ],
+        "onError": "continueErrorOutput"
       },
       {
         "parameters": {
@@ -221,7 +291,7 @@
               {
                 "id": "d1",
                 "name": "status",
-                "value": "{{ $json.status || 'success' }}",
+                "value": "{{ $json.status || 'unverified' }}",
                 "type": "string"
               },
               {
@@ -239,13 +309,19 @@
               {
                 "id": "d4",
                 "name": "dispatched",
-                "value": true,
-                "type": "boolean"
+                "value": "{{ $json.sent === true && $json.status !== 'error' }}",
+                "type": "string"
               },
               {
                 "id": "d5",
                 "name": "verified",
                 "value": "hmac_sha256",
+                "type": "string"
+              },
+              {
+                "id": "ack-set-dispatch",
+                "name": "executionId",
+                "value": "{{ $json.executionId || '' }}",
                 "type": "string"
               }
             ]
@@ -256,6 +332,43 @@
         "name": "Format Dispatch Response",
         "type": "n8n-nodes-base.set",
         "typeVersion": 3.4,
+        "position": [
+          720,
+          0
+        ]
+      },
+      {
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "{\"status\":\"error\",\"error\":\"upstream_unavailable\"}",
+          "responseCode": 401,
+          "options": {
+            "responseCode": 401
+          }
+        },
+        "id": "respond-error-401-http-dispatch",
+        "name": "Respond Error (401)",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1.1,
+        "position": [
+          720,
+          260
+        ],
+        "onError": "stopWorkflow"
+      },
+      {
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "={{ JSON.stringify($json) }}",
+          "responseCode": 200,
+          "options": {
+            "responseCode": 200
+          }
+        },
+        "id": "respond-ok-200-http-dispatch",
+        "name": "Respond OK (200)",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1.1,
         "position": [
           720,
           0
@@ -282,6 +395,13 @@
               "type": "main",
               "index": 0
             }
+          ],
+          [
+            {
+              "node": "Respond Error (401)",
+              "type": "main",
+              "index": 0
+            }
           ]
         ]
       },
@@ -290,6 +410,24 @@
           [
             {
               "node": "Format Dispatch Response",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Respond Error (401)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Format Dispatch Response": {
+        "main": [
+          [
+            {
+              "node": "Respond OK (200)",
               "type": "main",
               "index": 0
             }
@@ -310,7 +448,7 @@
         "parameters": {
           "httpMethod": "POST",
           "path": "archon-render-document",
-          "responseMode": "lastNode",
+          "responseMode": "responseNode",
           "options": {}
         },
         "id": "wh-archon-render-document",
@@ -336,13 +474,16 @@
           0
         ],
         "notesInFlow": true,
-        "notes": "D06/HIGH: HMAC-SHA256 (crypto.timingSafeEqual, Fallback Constant-Time-XOR) ueber den exakten kompakten Body; nur signierte Webhook-Trigger erreichen den Archon-API-Node."
+        "notes": "D06/HIGH: HMAC-SHA256 (crypto.timingSafeEqual, Fallback Constant-Time-XOR) ueber den exakten kompakten Body; nur signierte Webhook-Trigger erreichen den Archon-API-Node.",
+        "onError": "continueErrorOutput"
       },
       {
         "parameters": {
           "method": "POST",
           "url": "http://archon-os:8501/api/corporate/render-template",
-          "options": {},
+          "options": {
+            "timeout": 10000
+          },
           "sendHeaders": true,
           "headerParameters": {
             "parameters": [
@@ -363,7 +504,8 @@
         "position": [
           480,
           0
-        ]
+        ],
+        "onError": "continueErrorOutput"
       },
       {
         "parameters": {
@@ -372,7 +514,7 @@
               {
                 "id": "r1",
                 "name": "status",
-                "value": "{{ $json.status || 'success' }}",
+                "value": "{{ $json.status || 'unverified' }}",
                 "type": "string"
               },
               {
@@ -390,13 +532,19 @@
               {
                 "id": "r4",
                 "name": "rendered",
-                "value": true,
-                "type": "boolean"
+                "value": "{{ $json.rendered === true && $json.status !== 'error' }}",
+                "type": "string"
               },
               {
                 "id": "r5",
                 "name": "verified",
                 "value": "hmac_sha256",
+                "type": "string"
+              },
+              {
+                "id": "ack-set-render",
+                "name": "executionId",
+                "value": "{{ $json.executionId || '' }}",
                 "type": "string"
               }
             ]
@@ -407,6 +555,43 @@
         "name": "Format Render Response",
         "type": "n8n-nodes-base.set",
         "typeVersion": 3.4,
+        "position": [
+          720,
+          0
+        ]
+      },
+      {
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "{\"status\":\"error\",\"error\":\"upstream_unavailable\"}",
+          "responseCode": 401,
+          "options": {
+            "responseCode": 401
+          }
+        },
+        "id": "respond-error-401-http-render",
+        "name": "Respond Error (401)",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1.1,
+        "position": [
+          720,
+          260
+        ],
+        "onError": "stopWorkflow"
+      },
+      {
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "={{ JSON.stringify($json) }}",
+          "responseCode": 200,
+          "options": {
+            "responseCode": 200
+          }
+        },
+        "id": "respond-ok-200-http-render",
+        "name": "Respond OK (200)",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1.1,
         "position": [
           720,
           0
@@ -433,6 +618,13 @@
               "type": "main",
               "index": 0
             }
+          ],
+          [
+            {
+              "node": "Respond Error (401)",
+              "type": "main",
+              "index": 0
+            }
           ]
         ]
       },
@@ -441,6 +633,24 @@
           [
             {
               "node": "Format Render Response",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Respond Error (401)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Format Render Response": {
+        "main": [
+          [
+            {
+              "node": "Respond OK (200)",
               "type": "main",
               "index": 0
             }
@@ -461,7 +671,7 @@
         "parameters": {
           "httpMethod": "POST",
           "path": "archon-search-feed",
-          "responseMode": "lastNode",
+          "responseMode": "responseNode",
           "options": {}
         },
         "id": "wh-archon-search-feed",
@@ -487,13 +697,16 @@
           0
         ],
         "notesInFlow": true,
-        "notes": "D06/HIGH: HMAC-SHA256 (crypto.timingSafeEqual, Fallback Constant-Time-XOR) ueber den exakten kompakten Body; nur signierte Webhook-Trigger erreichen den Archon-API-Node."
+        "notes": "D06/HIGH: HMAC-SHA256 (crypto.timingSafeEqual, Fallback Constant-Time-XOR) ueber den exakten kompakten Body; nur signierte Webhook-Trigger erreichen den Archon-API-Node.",
+        "onError": "continueErrorOutput"
       },
       {
         "parameters": {
           "method": "GET",
           "url": "http://archon-os:8501/api/inbox-watcher/scan-now",
-          "options": {},
+          "options": {
+            "timeout": 10000
+          },
           "sendHeaders": true,
           "headerParameters": {
             "parameters": [
@@ -512,7 +725,8 @@
         "position": [
           480,
           0
-        ]
+        ],
+        "onError": "continueErrorOutput"
       },
       {
         "parameters": {
@@ -521,7 +735,7 @@
               {
                 "id": "f1",
                 "name": "status",
-                "value": "{{ $json.status || 'success' }}",
+                "value": "{{ $json.status || 'unverified' }}",
                 "type": "string"
               },
               {
@@ -560,6 +774,43 @@
           720,
           0
         ]
+      },
+      {
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "{\"status\":\"error\",\"error\":\"upstream_unavailable\"}",
+          "responseCode": 401,
+          "options": {
+            "responseCode": 401
+          }
+        },
+        "id": "respond-error-401-http-feed",
+        "name": "Respond Error (401)",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1.1,
+        "position": [
+          720,
+          260
+        ],
+        "onError": "stopWorkflow"
+      },
+      {
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "={{ JSON.stringify($json) }}",
+          "responseCode": 200,
+          "options": {
+            "responseCode": 200
+          }
+        },
+        "id": "respond-ok-200-http-feed",
+        "name": "Respond OK (200)",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1.1,
+        "position": [
+          720,
+          0
+        ]
       }
     ],
     "connections": {
@@ -582,6 +833,13 @@
               "type": "main",
               "index": 0
             }
+          ],
+          [
+            {
+              "node": "Respond Error (401)",
+              "type": "main",
+              "index": 0
+            }
           ]
         ]
       },
@@ -590,6 +848,24 @@
           [
             {
               "node": "Format Feed Response",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Respond Error (401)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Format Feed Response": {
+        "main": [
+          [
+            {
+              "node": "Respond OK (200)",
               "type": "main",
               "index": 0
             }
@@ -610,7 +886,7 @@
         "parameters": {
           "httpMethod": "POST",
           "path": "archon-sync-crm",
-          "responseMode": "lastNode",
+          "responseMode": "responseNode",
           "options": {}
         },
         "id": "wh-archon-sync-crm",
@@ -636,13 +912,16 @@
           0
         ],
         "notesInFlow": true,
-        "notes": "D06/HIGH: HMAC-SHA256 (crypto.timingSafeEqual, Fallback Constant-Time-XOR) ueber den exakten kompakten Body; nur signierte Webhook-Trigger erreichen den Archon-API-Node."
+        "notes": "D06/HIGH: HMAC-SHA256 (crypto.timingSafeEqual, Fallback Constant-Time-XOR) ueber den exakten kompakten Body; nur signierte Webhook-Trigger erreichen den Archon-API-Node.",
+        "onError": "continueErrorOutput"
       },
       {
         "parameters": {
           "method": "GET",
           "url": "http://archon-os:8501/api/crm/contacts",
-          "options": {},
+          "options": {
+            "timeout": 10000
+          },
           "sendHeaders": true,
           "headerParameters": {
             "parameters": [
@@ -661,7 +940,8 @@
         "position": [
           480,
           0
-        ]
+        ],
+        "onError": "continueErrorOutput"
       },
       {
         "parameters": {
@@ -670,7 +950,7 @@
               {
                 "id": "c1",
                 "name": "status",
-                "value": "{{ $json.status || 'success' }}",
+                "value": "{{ $json.status || 'unverified' }}",
                 "type": "string"
               },
               {
@@ -688,8 +968,8 @@
               {
                 "id": "c4",
                 "name": "synced",
-                "value": true,
-                "type": "boolean"
+                "value": "{{ $json.synced === true && $json.status !== 'error' }}",
+                "type": "string"
               },
               {
                 "id": "c5",
@@ -702,6 +982,12 @@
                 "name": "verified",
                 "value": "hmac_sha256",
                 "type": "string"
+              },
+              {
+                "id": "ack-set-crm",
+                "name": "executionId",
+                "value": "{{ $json.executionId || '' }}",
+                "type": "string"
               }
             ]
           },
@@ -711,6 +997,43 @@
         "name": "Format CRM Response",
         "type": "n8n-nodes-base.set",
         "typeVersion": 3.4,
+        "position": [
+          720,
+          0
+        ]
+      },
+      {
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "{\"status\":\"error\",\"error\":\"upstream_unavailable\"}",
+          "responseCode": 401,
+          "options": {
+            "responseCode": 401
+          }
+        },
+        "id": "respond-error-401-http-crm",
+        "name": "Respond Error (401)",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1.1,
+        "position": [
+          720,
+          260
+        ],
+        "onError": "stopWorkflow"
+      },
+      {
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "={{ JSON.stringify($json) }}",
+          "responseCode": 200,
+          "options": {
+            "responseCode": 200
+          }
+        },
+        "id": "respond-ok-200-http-crm",
+        "name": "Respond OK (200)",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1.1,
         "position": [
           720,
           0
@@ -737,6 +1060,13 @@
               "type": "main",
               "index": 0
             }
+          ],
+          [
+            {
+              "node": "Respond Error (401)",
+              "type": "main",
+              "index": 0
+            }
           ]
         ]
       },
@@ -745,6 +1075,24 @@
           [
             {
               "node": "Format CRM Response",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Respond Error (401)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Format CRM Response": {
+        "main": [
+          [
+            {
+              "node": "Respond OK (200)",
               "type": "main",
               "index": 0
             }
@@ -858,6 +1206,163 @@
           }
         },
         "id": "respond-401",
+        "name": "Respond HMAC Error (401)",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1.1,
+        "position": [
+          480,
+          220
+        ]
+      }
+    ],
+    "connections": {
+      "Webhook Ingest": {
+        "main": [
+          [
+            {
+              "node": "Archon HMAC Verify",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Archon HMAC Verify": {
+        "main": [
+          [
+            {
+              "node": "Format Ack",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Respond HMAC Error (401)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Format Ack": {
+        "main": [
+          [
+            {
+              "node": "Respond OK (200)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1"
+    }
+  },
+  {
+    "id": "a7c3f1e9b2d84f6b",
+    "name": "Archon Watchdog Alarm Receiver (HMAC receiver)",
+    "active": true,
+    "notes": "M5: registrierter HMAC-Empfaenger fuer /webhook/archon-alarm; getrennt vom Killswitch archon-watchdog-abort. 200 nur mit executionId-Ack.",
+    "nodes": [
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "archon-alarm",
+          "responseMode": "response",
+          "options": {}
+        },
+        "id": "wh-archon-alarm",
+        "name": "Webhook Ingest",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "position": [
+          0,
+          0
+        ],
+        "webhookId": "archon-alarm"
+      },
+      {
+        "parameters": {
+          "jsCode": "// A/H5 + D06/HIGH: HMAC-SHA256 ueber den EXAKTEN kompakten Body.\n// Bevorzugt: crypto.createHmac + crypto.timingSafeEqual (constant time).\n// Fallback, falls der n8n-Task-Runner Built-ins blockt: reines JS-HMAC mit\n// constant-time XOR-Vergleich. Beide Pfade sind fail-closed.\nlet _crypto = null;\ntry { _crypto = require('crypto'); } catch (_e) { _crypto = null; }\nconst K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];\nconst RR=(x,n)=>(x>>>n)|(x<<(32-n));\nfunction sha(b){const n=b.length,L=n*8,t=Math.ceil((n+9)/64)*64,m=new Uint8Array(t);m.set(b);m[n]=0x80;const v=new DataView(m.buffer);v.setUint32(t-8,Math.floor(L/4294967296),false);v.setUint32(t-4,L>>>0,false);let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];const w=new Uint32Array(64);for(let i=0;i<t;i+=64){for(let j=0;j<16;j++)w[j]=v.getUint32(i+j*4,false);for(let j=16;j<64;j++){const x=w[j-15],y=w[j-2];w[j]=(w[j-16]+(RR(x,7)^RR(x,18)^(x>>>3))+w[j-7]+(RR(y,17)^RR(y,19)^(y>>>10)))>>>0;}let[a,b,c,d,e,f,g,h]=H;for(let j=0;j<64;j++){const S1=RR(e,6)^RR(e,11)^RR(e,25),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[j]+w[j])>>>0,S0=RR(a,2)^RR(a,13)^RR(a,22),maj=(a&b)^(a&c)^(b&c),t2=(S0+maj)>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}H=[(H[0]+a)>>>0,(H[1]+b)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,(H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];}const o=new Uint8Array(32),ov=new DataView(o.buffer);for(let i=0;i<8;i++)ov.setUint32(i*4,H[i],false);return o;}\nfunction hmacJs(key,msg){let k=key;if(k.length>64)k=sha(k);const kp=new Uint8Array(64);kp.set(k);const ip=new Uint8Array(64),op=new Uint8Array(64);for(let i=0;i<64;i++){ip[i]=kp[i]^0x36;op[i]=kp[i]^0x5c;}const inner=new Uint8Array(64+msg.length);inner.set(ip);inner.set(msg,64);const ih=sha(inner);const outer=new Uint8Array(96);outer.set(op);outer.set(ih,64);return sha(outer);}\nconst secret=String(($env&&$env.ARCHON_WEBHOOK_HMAC_SECRET)||'').trim();\nif(!secret){throw new Error('ARCHON_WEBHOOK_HMAC_SECRET fehlt - Trigger abgelehnt (fail-closed).');}\nconst item=$input.first().json||{};\nconst hdrs={};for(const[k,v]of Object.entries(item.headers||{}))hdrs[k.toLowerCase()]=String(v);\nconst body=Object.prototype.hasOwnProperty.call(item,'body')?item.body:item;\nconst sig=String(hdrs['x-archon-webhook-signature']||'');\nconst alg=String(hdrs['x-archon-webhook-algorithm']||'');\nif(alg&&alg!=='HMAC-SHA256'){throw new Error('Falscher HMAC-Algorithmus - Trigger abgelehnt.');}\nif(!sig.startsWith('sha256=')||!/^[0-9a-fA-F]{64}$/.test(sig.slice(7))){throw new Error('Fehlende/ungueltige Webhook-Signatur - Trigger abgelehnt.');}\nconst enc=new TextEncoder();\n// Exakt dieselbe kompakte Serialisierung wie der Sender:\n// Python json.dumps(..., ensure_ascii=False, separators=(',',':')) == JSON.stringify(body).\nconst bodyBytes=(item.rawBody && item.rawBody.length)\n  ? (item.rawBody instanceof Uint8Array ? item.rawBody : enc.encode(String(item.rawBody)))\n  : enc.encode(JSON.stringify(body));\nconst got=Uint8Array.from(sig.slice(7).match(/../g).map(x=>parseInt(x,16)));\nconst want=(_crypto && typeof _crypto.createHmac==='function')\n  ? new Uint8Array(_crypto.createHmac('sha256',secret).update(Buffer.from(bodyBytes)).digest())\n  : hmacJs(enc.encode(secret),bodyBytes);\nif(got.length!==want.length){throw new Error('Ungueltige Webhook-Signatur - Trigger abgelehnt.');}\nlet valid;\nif(_crypto && typeof _crypto.timingSafeEqual==='function'){\n  valid=_crypto.timingSafeEqual(Buffer.from(got),Buffer.from(want));\n}else{\n  let diff=0;for(let i=0;i<want.length;i++){diff|=got[i]^want[i];}\n  valid=(diff===0);\n}\nif(!valid){throw new Error('Ungueltige Webhook-Signatur - Trigger abgelehnt.');}\nreturn $input.all();",
+          "onError": "continueErrorOutput"
+        },
+        "id": "hmac-verify-alarm",
+        "name": "Archon HMAC Verify",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          240,
+          0
+        ],
+        "notesInFlow": true,
+        "notes": "D06/HIGH: HMAC-SHA256 (crypto.timingSafeEqual, Fallback Constant-Time-XOR) ueber den exakten kompakten Body; nur signierte Webhook-Trigger erreichen den Archon-API-Node."
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "x1",
+                "name": "status",
+                "value": "accepted",
+                "type": "string"
+              },
+              {
+                "id": "x2",
+                "name": "verified",
+                "value": "hmac_sha256",
+                "type": "string"
+              },
+              {
+                "id": "x3",
+                "name": "executionId",
+                "value": "{{ $execution.id }}",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "set-alarm-ack",
+        "name": "Format Ack",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          480,
+          0
+        ]
+      },
+      {
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "={{ JSON.stringify($json) }}",
+          "responseCode": 200,
+          "options": {
+            "responseCode": 200
+          }
+        },
+        "id": "respond-alarm-ok",
+        "name": "Respond OK (200)",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1.1,
+        "position": [
+          720,
+          0
+        ]
+      },
+      {
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "{\"status\":\"error\",\"error\":\"invalid_signature\"}",
+          "responseCode": 401,
+          "options": {
+            "responseCode": 401
+          }
+        },
+        "id": "respond-alarm-401",
         "name": "Respond HMAC Error (401)",
         "type": "n8n-nodes-base.respondToWebhook",
         "typeVersion": 1.1,

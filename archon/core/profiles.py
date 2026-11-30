@@ -411,9 +411,13 @@ def _project_profiles_for_lang(profiles: List[Dict[str, Any]], lang: str) -> Lis
         item["description"] = desc_en
         item["description_en"] = desc_en
         if prompt_en:
+            # M8/D15-F07: historische Kategorie-Metadaten duerfen keine nicht
+            # autorisierten Skill-IDs in den dispatchten Pavillon schreiben.
+            prompt_en = _rewrite_prompt_skills_line(prompt_en, item.get("skills"))
             item["prompt"] = prompt_en
             item["prompt_en"] = prompt_en
         if sys_prompt_en:
+            sys_prompt_en = _rewrite_prompt_skills_line(sys_prompt_en, item.get("skills"))
             item["system_prompt"] = sys_prompt_en
             item["system_prompt_en"] = sys_prompt_en
         localized.append(item)
@@ -1223,9 +1227,30 @@ def liability_notice_block(
     return "\n".join(lines)
 
 
+# M8/D15-H5: der Gate-Konsument liest den englischen Kanonik-Marker; die
+# DE-SOUL-Templates fuehren ihn bilingual, damit Sprache und Tool-SSOT nicht
+# auseinanderlaufen. Beide Formen muessen normalisiert werden koennen.
 _PROMPT_TOOLS_LINE_RE = re.compile(
-    r"^- \*\*Authorized System Tools & MCP Servers:\*\*.*$", re.MULTILINE
+    r"^- \*\*[^\n]*(?:Authorized System Tools & MCP Servers|Autorisierte System-Tools & MCP-Server)[^\n]*$",
+    re.MULTILINE,
 )
+
+_SKILLS_LINE_RE = re.compile(
+    r"^- \*\*(?:Assigned Specialist Skills|Zugewiesene Fach-Skills[^\n]*):\*\*.*$",
+    re.MULTILINE,
+)
+
+
+def _canonical_skills_line(skills: Any) -> str:
+    """Einzige Quelle der Skill-Bewerbung ist das `skills`-Array des Profils."""
+    values = [str(s).strip() for s in (skills or []) if str(s).strip()] if isinstance(skills, (list, tuple, set)) else []
+    rendered = ", ".join(f"`{s}`" for s in values) if values else "Standard Capability Arsenal"
+    return f"- **Assigned Specialist Skills:** {rendered}"
+
+
+def _rewrite_prompt_skills_line(prompt: str, skills: Any) -> str:
+    text = str(prompt or "")
+    return _SKILLS_LINE_RE.sub(_canonical_skills_line(skills), text, count=1) if _SKILLS_LINE_RE.search(text) else text
 
 
 def sanitize_prompt_tool_declaration(system_prompt: str, prof: Optional[Dict[str, Any]]) -> str:
@@ -1239,9 +1264,13 @@ def sanitize_prompt_tool_declaration(system_prompt: str, prof: Optional[Dict[str
         actual = effective_profile_tools(prof)
         if declared_tools_from_prompt(base) == actual:
             return base
-        line = "- **Authorized System Tools & MCP Servers:** " + ", ".join(
-            f"`{t}`" for t in actual
+        matched = _PROMPT_TOOLS_LINE_RE.search(base)
+        label = (
+            "Autorisierte System-Tools & MCP-Server / Authorized System Tools & MCP Servers"
+            if matched and "Autorisierte" in matched.group(0)
+            else "Authorized System Tools & MCP Servers"
         )
+        line = f"- **{label}:** " + ", ".join(f"`{t}`" for t in actual)
         if _PROMPT_TOOLS_LINE_RE.search(base):
             return _PROMPT_TOOLS_LINE_RE.sub(line, base, count=1)
     except Exception as exc:
@@ -1364,17 +1393,42 @@ def validate_status_budget_ssot(
 
 
 def get_approval_authority_ids() -> frozenset:
-    """D15-H6: einzige Freigabeinstanz ist die im Organigramm markierte Rolle."""
+    """B6: nur verifizierte menschliche Principals als Freigabeinstanz.
+
+    Der Autoritätsknoten im Organigramm bleibt die Rolle (HITL-Klassifikation),
+    aber die tatsächlich freigabeberechtigten Principal-IDs stehen in
+    ``approval_principal_ids``. Agentenprofil-IDs werden nie zurueckgegeben.
+    Zusaetzlich zaehlen nur aktiv *und* verifiziert delegierte menschliche
+    Stellvertreter (SSOT: backend.approval_engine / Policy-Engine).
+    """
     path = os.path.join(APP_ROOT, "config", "org_hierarchy.json")
     try:
+        from backend.approval_policy_engine import is_agent_or_system_identity
+
         with open(path, "r", encoding="utf-8") as fh:
             org = json.load(fh)
-        return frozenset(
-            str(n.get("id")) for n in org.get("nodes", [])
-            if isinstance(n, dict)
-            and n.get("is_approval_authority") is True
-            and str(n.get("status") or "") == "active"
-        )
+        principals: set[str] = set()
+        for node in org.get("nodes", []):
+            if not isinstance(node, dict):
+                continue
+            if node.get("is_approval_authority") is not True:
+                continue
+            if str(node.get("status") or "") != "active":
+                continue
+            for raw in node.get("approval_principal_ids") or []:
+                principal = str(raw or "").strip()
+                if principal and not is_agent_or_system_identity(principal):
+                    principals.add(principal)
+        if not principals:
+            logger.error("[Profiles] Kein menschlicher Principal als Freigabeinstanz — fail-closed.")
+            return frozenset()
+        try:
+            from backend.approval_engine import active_delegated_principals
+
+            principals.update(active_delegated_principals(principals))
+        except Exception as exc:
+            logger.warning("[Profiles] Delegation nicht aufloesbar (fail-closed): %s", exc)
+        return frozenset(principals)
     except Exception as exc:
         logger.error("[Profiles] Organigramm fuer Freigabeinstanz nicht lesbar: %s", exc)
         return frozenset()

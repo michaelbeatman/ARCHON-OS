@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Stellt die drei getrennten Audit-HMAC-Secrets in .env sicher.
+"""Stellt die getrennten Audit-/Krypto-HMAC-Secrets in .env sicher.
 
 Audit 23.11.2026: der Startup-Check bricht seit der Sanierung bei nicht-
 lokaler Bindung/Auth-Zwang ohne HMAC-Key hart ab. D05 (H-05-1/MED): die
 Execution-Receipt-Kette und der externe Anker brauchen EIGENE Keys — ein
 kompromittierter Audit-Key darf nicht beide anderen Ketten mitkompromittieren.
-Dieses Skript erzeugt alle fehlenden Keys einmalig und idempotent
-(ein vorhandener Key wird niemals überschrieben).
+R3/F3 05-05..05-07: Delegation, E-Mail-Pseudonymisierung und DSGVO-
+Identifikatoren erhalten ebenfalls eigene Namespaces. Dieses Skript erzeugt
+alle fehlenden Keys einmalig und idempotent (ein vorhandener Key wird niemals
+überschrieben).
 
 Usage:
     python scripts/ensure_audit_hmac_key.py            # erzeugt falls nötig
@@ -25,11 +27,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ENV_FILE = ROOT / ".env"
 
-# (Env-Name, Zweck) — drei getrennte Secrets, kein Geteilter Key.
+# (Env-Name, Zweck) — getrennte Secrets, kein geteilter Key.
 KEY_SPECS = (
     ("ARCHON_AUDIT_HMAC_KEY", "zentrale Audit-Kette"),
     ("ARCHON_RECEIPT_HMAC_KEY", "Execution-Receipt-Kette"),
     ("ARCHON_AUDIT_ANCHOR_KEY", "externer Audit-Anker"),
+    ("ARCHON_DELEGATION_HMAC_KEY", "Delegations-Übergabe-Signatur"),
+    ("ARCHON_EMAIL_DRAFT_AUDIT_KEY", "E-Mail-Pseudonymisierung"),
+    ("ARCHON_GDPR_IDENTIFIER_KEY", "DSGVO-Identifikator-Hash"),
 )
 # Rückwärtskompatible Konstante für alte Aufrufer.
 KEY_NAME = KEY_SPECS[0][0]

@@ -73,7 +73,9 @@ def _kwargs(store, dispatcher, **extra):
         load_mc=mc._load_mission_control_data,
         save_mc=mc._save_mission_control_data,
         ticker=lambda *a, **k: None,
-        get_profiles=lambda: [],
+        # archon/core/orchestration.py:505-531 — eine explizite agent_id muss
+        # in der injizierten Profil-SSOT stehen, sonst blockt F4 vor dem Dispatch.
+        get_profiles=lambda: [{"id": "micha", "prompt": "BASIS", "name": "Micha"}],
         sync_obsidian=lambda task: "/tmp/obs/bericht.md",
         trigger_sandy=_noop,
         fan_in=_noop,

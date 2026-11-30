@@ -8,6 +8,7 @@ Inklusive Trusted-Source-Whitelisting (klickbares [T]-Badge).
 """
 
 import hashlib
+import hmac
 import json
 import logging
 import os
@@ -27,6 +28,54 @@ _AUDIT_ERROR_COUNTS: Dict[str, int] = {}
 def _audit_strict() -> bool:
     raw = str(os.environ.get("ARCHON_AUDIT_STRICT", "1") or "1").strip().lower()
     return raw not in {"0", "false", "no", "off", "none"}
+
+
+# N05-F02: P1-Injection-Events brauchen einen verifizierten Actor und eine
+# gepruefte Client-IP. Hartcodierte Modulnamen oder Absender-Claims genuegen
+# nicht — sonst ist der Event nicht individualspezifisch zuordenbar.
+_FORBIDDEN_ACTOR_LABELS = frozenset({
+    "", "unknown", "anonymous", "anon", "admin", "system", "service",
+    "sender_claim", "dual_llm_sanitizer", "local_security_guard",
+})
+
+
+def _audit_digest(value: str) -> str:
+    """HMAC-SHA256 (64 Hex) mit dem Audit-Key, sonst SHA-256."""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    key = str(os.environ.get("ARCHON_AUDIT_HMAC_KEY", "") or "").strip().encode("utf-8")
+    if key:
+        return hmac.new(key, text.encode("utf-8"), hashlib.sha256).hexdigest()
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _resolve_verified_actor(
+    *, actor: str, request: Any, client_ip: str
+) -> tuple[str, str]:
+    """Nur verifizierte Session-Actors oder explizite Service-Identitaeten.
+
+    Bei vorhandenem Request wird der Actor IMMER serverseitig verifiziert.
+    Ohne Request muss der Aufrufer eine gepruefte Identitaet uebergeben; leere,
+    hartcodierte oder absenderaehnliche Werte werden deny-closed abgelehnt.
+    """
+    resolved = str(actor or "").strip()
+    ip = str(client_ip or "").strip()
+    if request is not None:
+        # D09/H-09-2: backend darf archon.routers NICHT importieren — auch
+        # nicht funktionslokal. `backend.rbac_guards` ist die neutrale
+        # Registry, die main.py einmalig mit dem ORIGINAL-_rbac-Guard
+        # verdrahtet. Ohne Verdrahtung wirft der Guard HTTPException 503
+        # (fail-closed): kein P1-Event ohne verifizierten Actor.
+        from backend.rbac_guards import require_session_actor
+
+        resolved = str(require_session_actor(request) or "").strip()
+        peer = getattr(request, "client", None)
+        if not ip and peer is not None:
+            ip = str(getattr(peer, "host", "") or "").strip()
+    if resolved.lower() in _FORBIDDEN_ACTOR_LABELS or "@" in resolved:
+        raise PermissionError("verified_actor_required")
+    return resolved, ip
 
 
 def _record_audit_error(action: str, exc: BaseException) -> None:
@@ -258,9 +307,14 @@ def sanitize_external_input(
     source_id: str = "unknown",
     source_type: str = "email",
     ip_address: str = "",
+    *,
+    actor: str = "",
+    request: Any = None,
+    client_ip: str = "",
 ) -> Dict[str, Any]:
-    """
-    Stufe 1 Quarantäne-Filterung:
+    """Stufe 1 Quarantäne-Filterung:
+
+    0. Verifizierten Actor auflösen (N05-F02); fehlt er, deny.
     1. Trusted-Source-Status prüfen (kein blinder Quarantäne-Bypass bei erkannten Injection-Mustern!).
     2. NFKC-Normalisierung + heuristische Signaturprüfung auf Prompt Injection & Delimiter-Spoofing.
     3. Strukturierte Extraktion von reinem Sachinhalt ohne ausführende Instruktionen.
@@ -278,10 +332,33 @@ def sanitize_external_input(
     trusted = registry_verified and is_trusted_source(sid)
     normalized_raw = unicodedata.normalize("NFKC", raw_text or "")
 
+    # N04/MED + D05/HIGH: den verifizierten Actor AUFLÖSEN, BEVOR die
+    # zwingende Dual-LLM-Quarantäne einen ersten P1-Event mit actor_kind
+    # "sender_claim" signieren kann. Ein vorläufiger Actor aus dem Body wird
+    # verworfen; ohne verifizierte Identität wird bei erkannter Injection
+    # deny-closed abortiert, bevor die Quarantäne läuft.
+    actor = str(actor or "").strip()
+    try:
+        actor, verified_ip = _resolve_verified_actor(
+            actor=actor, request=request, client_ip=client_ip or ip_address
+        )
+        actor_verified = True
+        actor_error: Optional[BaseException] = None
+    except Exception as exc:
+        actor_verified = False
+        actor_error = exc
+        actor = ""
+        verified_ip = ""
+
     # Audit D04/HIGH: zwingende Dual-LLM-Quarantine. Die bisherige Stufe-1-
     # Heuristik allein hat den zweiten Klassifikator nie aufgerufen.
+    if not actor_verified and scan_heuristic_threats(normalized_raw):
+        raise PermissionError("verified_actor_required") from actor_error
     from local_security_guard import quarantine_external_text
-    q = quarantine_external_text(raw_text or "", source_id=sid or "unknown", source_type=source_type)
+    q = quarantine_external_text(
+        raw_text or "", source_id=sid or "unknown", source_type=source_type,
+        actor=actor, client_ip=verified_ip,
+    )
     q_blocked = str(q.get("verdict") or "").lower() == "blocked"
 
     # 1. Heuristische Analyse (auch fuer Trusted Sources gegen Header-Spoofing / Weiterleitungen)
@@ -338,6 +415,10 @@ def sanitize_external_input(
 
     # 4. Wenn Bedrohung erkannt: Im Audit-Log protokollieren
     if not is_safe:
+        # N05-F02: der Actor wurde VOR der Quarantäne verifiziert; ein
+        # nachträglicher Claim darf den P1-Event nicht mehr beeinflussen.
+        if not actor_verified:
+            raise PermissionError("verified_actor_required") from actor_error
         logger.error(f"[DualLLMSanitizer] PROMPT INJECTION BLOCKIERT von {sid} ({threat_level}): {threats}")
         # M3/MED + D04/HIGH: P1, IP-Hash, Quarantäne-Referenz und harter
         # Fehler bei jedem Audit-Schreibfehler (auch ohne Strict-Flag).
@@ -354,19 +435,23 @@ def sanitize_external_input(
 
             payload = {
                 "severity": "P1",
-                "source_id": sid,
+                "source": "dual_llm_sanitizer.sanitize_external_input",
+                "sender_hash": _audit_digest(sid),
                 "source_type": source_type,
                 "threat_level": threat_level,
                 "detected_patterns": threats,
-                "neutralized_snippets": stripped_instructions[:3],
+                "neutralized_snippet_hashes": [_audit_digest(s) for s in stripped_instructions[:3]],
                 "raw_text_sha256": raw_digest,
                 "quarantine_ref": quarantine_ref,
+                "actor": actor,
+                "actor_hash": _audit_digest(actor),
+                "actor_kind": "verified",
             }
-            payload.update(audit_actor_context(ip_address=ip_address))
+            payload.update(audit_actor_context(ip_address=verified_ip))
             chained_audit_log.record_event(
                 category="security",
                 action="PROMPT_INJECTION_BLOCKED",
-                agent_id="dual_llm_sanitizer",
+                agent_id=actor,
                 payload=payload,
             )
         except Exception as e:

@@ -147,6 +147,27 @@ def _default_tenant_id() -> str:
         return "default"
 
 
+def _management_tenant_id(tenant_id: Optional[str] = None) -> str:
+    """D04/HIGH: Jede Key-Verwaltungsoperation ist mandantengebunden.
+
+    Ohne expliziten, verifizierten Parameter gilt der serverseitig aus dem
+    Request-Kontext (tenant_context) stammende Mandant — niemals ein
+    clientgesteuerter Header.
+    """
+    return _normalize_tenant_id(
+        tenant_id if tenant_id is not None else _default_tenant_id()
+    )
+
+
+def _audit_detail_tenant(details: Any) -> str:
+    """Mandant aus einem historischen Audit-Details-Feld (Default = legacy)."""
+    try:
+        parsed = json.loads(str(details or "{}"))
+    except Exception:
+        parsed = {}
+    return str((parsed or {}).get("tenant_id") or "default").strip().lower()
+
+
 class ApiKeyManager:
     def __init__(self, db_path: str = DB_FILE):
         self.db_path = db_path
@@ -462,7 +483,9 @@ class ApiKeyManager:
             **global_audit,
         }
 
-    def rotate_key(self, key_id: str, rotated_by: str = "admin") -> Optional[Dict[str, Any]]:
+    def rotate_key(
+        self, key_id: str, rotated_by: str = "admin", *, tenant_id: Optional[str] = None
+    ) -> Optional[Dict[str, Any]]:
         """Rotiert einen aktiven Key unter Beibehaltung seiner Metadaten.
 
         Name, Scopes und Rate-Limits bleiben unveraendert; der alte Hash wird
@@ -474,6 +497,7 @@ class ApiKeyManager:
         """
         if not key_id or not key_id.strip():
             raise ValueError("key_id darf nicht leer sein.")
+        want_tenant = _management_tenant_id(tenant_id)
 
         now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
         raw_token = f"archon_live_{secrets.token_hex(24)}"
@@ -483,14 +507,14 @@ class ApiKeyManager:
         with self._get_conn() as conn:
             row = conn.execute("""
                 SELECT key_id, name, scopes, rate_limit_rpm, rate_limit_rpd, created_at, is_active, tenant_id
-                FROM api_keys WHERE key_id = ?
-            """, (key_id,)).fetchone()
+                FROM api_keys WHERE key_id = ? AND tenant_id = ?
+            """, (key_id, want_tenant)).fetchone()
             if row is None or not row["is_active"]:
                 return None
 
             conn.execute("""
-                UPDATE api_keys SET key_hash = ?, key_prefix = ? WHERE key_id = ?
-            """, (key_hash, key_prefix, key_id))
+                UPDATE api_keys SET key_hash = ?, key_prefix = ? WHERE key_id = ? AND tenant_id = ?
+            """, (key_hash, key_prefix, key_id, want_tenant))
 
             try:
                 scopes_list = json.loads(row["scopes"])
@@ -536,15 +560,17 @@ class ApiKeyManager:
             **global_audit,
         }
 
-    def list_keys(self) -> List[Dict[str, Any]]:
-        """Gibt alle API-Keys zurueck (ohne Hash oder Klartext-Token)."""
+    def list_keys(self, *, tenant_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Gibt die API-Keys des verifizierten Mandanten zurück (ohne Klardaten)."""
+        want_tenant = _management_tenant_id(tenant_id)
         with self._get_conn() as conn:
             rows = conn.execute("""
                 SELECT key_id, name, key_prefix, scopes, rate_limit_rpm, rate_limit_rpd,
                        created_at, created_by, last_used_at, is_active, revoked_at, revoked_by, tenant_id
                 FROM api_keys
+                WHERE tenant_id = ?
                 ORDER BY created_at DESC
-            """).fetchall()
+            """, (want_tenant,)).fetchall()
 
             result = []
             for r in rows:
@@ -571,25 +597,29 @@ class ApiKeyManager:
                 })
             return result
 
-    def revoke_key(self, key_id: str, revoked_by: str = "admin") -> bool:
-        """Deaktiviert einen API-Key dauerhaft und revisionssicher."""
+    def revoke_key(
+        self, key_id: str, revoked_by: str = "admin", *, tenant_id: Optional[str] = None
+    ) -> bool:
+        """Deaktiviert einen API-Key des verifizierten Mandanten revisionssicher."""
         now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        want_tenant = _management_tenant_id(tenant_id)
         with self._get_conn() as conn:
             cur = conn.execute("""
                 UPDATE api_keys
                 SET is_active = 0, revoked_at = ?, revoked_by = ?
-                WHERE key_id = ? AND is_active = 1
-            """, (now_iso, revoked_by, key_id))
+                WHERE key_id = ? AND is_active = 1 AND tenant_id = ?
+            """, (now_iso, revoked_by, key_id, want_tenant))
 
             if cur.rowcount == 0:
                 return False
 
             tenant_row = conn.execute(
-                "SELECT tenant_id FROM api_keys WHERE key_id = ?", (key_id,)
+                "SELECT tenant_id FROM api_keys WHERE key_id = ? AND tenant_id = ?",
+                (key_id, want_tenant),
             ).fetchone()
             rev_details = {
                 "revoked_at": now_iso, "revoked_by": revoked_by,
-                "tenant_id": str((tenant_row["tenant_id"] if tenant_row else "") or "default"),
+                "tenant_id": want_tenant,
             }
             self._log_audit(key_id, "KEY_REVOKED", rev_details, created_by=revoked_by, conn=conn, emit_global=False)
             conn.commit()
@@ -598,23 +628,29 @@ class ApiKeyManager:
         _raise_if_audit_failed(global_audit, "api_key_revoke")
         return True
 
-    def delete_key(self, key_id: str, deleted_by: str = "admin") -> bool:
-        """Loescht einen Key vollstaendig aus der aktiven Tabelle (Audit-Log bleibt unveraendert erhalten)."""
+    def delete_key(
+        self, key_id: str, deleted_by: str = "admin", *, tenant_id: Optional[str] = None
+    ) -> bool:
+        """Loescht einen Key des verifizierten Mandanten (Audit bleibt erhalten)."""
+        want_tenant = _management_tenant_id(tenant_id)
         with self._get_conn() as conn:
-            # D04/M4b: Mandant VOR dem DELETE lesen. Die alte Reihenfolge
-            # lieferte nach dem Loeschen immer None und damit "default".
+            # D04/HIGH: Mandant ist Autorisierungsprädikat, nicht nur Audit-Detail.
             tenant_row = conn.execute(
-                "SELECT tenant_id FROM api_keys WHERE key_id = ?", (key_id,)
+                "SELECT tenant_id FROM api_keys WHERE key_id = ? AND tenant_id = ?",
+                (key_id, want_tenant),
             ).fetchone()
             if tenant_row is None:
                 return False
-            cur = conn.execute("DELETE FROM api_keys WHERE key_id = ?", (key_id,))
-            if cur.rowcount == 0:
+            cur = conn.execute(
+                "DELETE FROM api_keys WHERE key_id = ? AND tenant_id = ?",
+                (key_id, want_tenant),
+            )
+            if cur.rowcount != 1:
                 return False
 
             del_details = {
                 "deleted_by": deleted_by,
-                "tenant_id": str(tenant_row["tenant_id"] or "default"),
+                "tenant_id": want_tenant,
             }
             self._log_audit(key_id, "KEY_DELETED", del_details, created_by=deleted_by, conn=conn, emit_global=False)
             conn.commit()
@@ -721,8 +757,11 @@ class ApiKeyManager:
                 "tenant_id": str(row["tenant_id"] or "default"),
             }, "OK"
 
-    def get_audit_trail(self, limit: int = 50) -> List[Dict[str, Any]]:
-        """Liefert die kryptografische Hash-Kette der Key-Verwaltung zurueck."""
+    def get_audit_trail(
+        self, limit: int = 50, *, tenant_id: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        """Liefert die Hash-Kette der Key-Verwaltung des verifizierten Mandanten."""
+        want_tenant = _management_tenant_id(tenant_id)
         with self._get_conn() as conn:
             rows = conn.execute("""
                 SELECT id, key_id, action, details, prev_hash, block_hash, created_at, created_by
@@ -730,7 +769,10 @@ class ApiKeyManager:
                 ORDER BY id DESC LIMIT ?
             """, (limit,)).fetchall()
 
-            return [dict(r) for r in rows]
+            return [
+                dict(r) for r in rows
+                if _audit_detail_tenant(r["details"]) == want_tenant.lower()
+            ]
 
 # Globale Instanz
 api_key_manager = ApiKeyManager()

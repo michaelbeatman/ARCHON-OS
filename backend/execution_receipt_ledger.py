@@ -45,6 +45,54 @@ _RECEIPT_EPOCHS_ENV = "ARCHON_RECEIPT_HMAC_EPOCHS"
 _LEGACY_EPOCHS_ENV = "ARCHON_AUDIT_HMAC_EPOCHS"
 _RECEIPT_EPOCH_FROM_ENV = "ARCHON_RECEIPT_HMAC_EPOCH_FROM"
 _LEGACY_EPOCH_FROM_ENV = "ARCHON_AUDIT_HMAC_EPOCH_FROM"
+# R3/F3 05-04: Legacy-CUTOFF für die Trace-Felder in der kanonischen Zeile.
+# Default 0 = alle Quittungen streng signiert. Bestandsketten können über
+# ARCHON_RECEIPT_LEGACY_MAX_BLOCK=<letzte alte id> verifizierbar bleiben; das
+# Gate selbst wird dadurch nicht abgeschaltet, sondern nur zeitlich begrenzt.
+_RECEIPT_TRACE_LEGACY_ENV = "ARCHON_RECEIPT_LEGACY_MAX_BLOCK"
+
+
+def _receipt_trace_legacy_max() -> int:
+    raw = str(os.environ.get(_RECEIPT_TRACE_LEGACY_ENV, "") or "").strip()
+    if not raw:
+        return 0
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        logger.error("[Receipt] Ungueltiger %s — fail-closed (0)", _RECEIPT_TRACE_LEGACY_ENV)
+        return 0
+
+
+def _receipt_canonical(
+    *,
+    receipt_id: Any,
+    task_id: Any,
+    agent_role: Any,
+    model_used: Any,
+    prompt_tokens: Any,
+    completion_tokens: Any,
+    cost_usd: Any,
+    tools_json: Any,
+    prev_hash: Any,
+    created_at: Any,
+    trace_id: str = "",
+    span_id: str = "",
+    traceparent: str = "",
+    block_id: Any = None,
+) -> str:
+    """Einzige kanonische Form für Schreiben UND Verifizieren.
+
+    R3/F3 05-04: trace_id/span_id/traceparent sind Bestandteil der Signatur.
+    Bloecke bis zum Legacy-CUTOFF behalten ihre alte Form (Epochen-Marker).
+    """
+    canonical = (
+        f"{receipt_id}|{task_id}|{agent_role}|{model_used}|"
+        f"{int(prompt_tokens)}|{int(completion_tokens)}|{float(cost_usd):.6f}|"
+        f"{tools_json}|{prev_hash}|{created_at}"
+    )
+    if block_id is None or int(block_id) > _receipt_trace_legacy_max():
+        canonical += f"|{trace_id}|{span_id}|{traceparent}"
+    return canonical
 
 
 def _receipt_epochs() -> list:
@@ -383,9 +431,23 @@ class ExecutionReceiptLedger:
                     "SELECT COALESCE(MAX(id), 0) + 1 FROM execution_receipts_ledger"
                 ).fetchone()[0])
 
-                canonical_str = (
-                    f"{receipt_id}|{task_id}|{agent_role}|{model_used}|"
-                    f"{prompt_tokens}|{completion_tokens}|{rounded_cost:.6f}|{tools_json}|{prev_hash}|{now_iso}"
+                # R3/F3 05-04: Trace-Kontext ist signiert (Legacy-CUTOFF
+                # in _receipt_canonical), nicht nur denormalisierte Spalte.
+                canonical_str = _receipt_canonical(
+                    receipt_id=receipt_id,
+                    task_id=task_id,
+                    agent_role=agent_role,
+                    model_used=model_used,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    cost_usd=rounded_cost,
+                    tools_json=tools_json,
+                    prev_hash=prev_hash,
+                    created_at=now_iso,
+                    trace_id=trace_id,
+                    span_id=span_id,
+                    traceparent=traceparent,
+                    block_id=next_id,
                 )
                 receipt_hash = _receipt_digest(canonical_str, next_id)
 
@@ -473,10 +535,23 @@ class ExecutionReceiptLedger:
             rid = r["receipt_id"]
             if r["prev_hash"] != expected_prev:
                 broken_links.append(rid)
-            canonical_str = (
-                f"{rid}|{r['task_id']}|{r['agent_role']}|{r['model_used']}|"
-                f"{int(r['prompt_tokens'])}|{int(r['completion_tokens'])}|{float(r['cost_usd']):.6f}|"
-                f"{r['tools_invoked_json']}|{r['prev_hash']}|{r['created_at']}"
+            # R3/F3 05-04: exakt dieselbe kanonische Form wie im Schreibpfad;
+            # eine manipulierte Trace-Spalte muss den Hash-Bruch ausloesen.
+            canonical_str = _receipt_canonical(
+                receipt_id=rid,
+                task_id=r["task_id"],
+                agent_role=r["agent_role"],
+                model_used=r["model_used"],
+                prompt_tokens=r["prompt_tokens"],
+                completion_tokens=r["completion_tokens"],
+                cost_usd=r["cost_usd"],
+                tools_json=r["tools_invoked_json"],
+                prev_hash=r["prev_hash"],
+                created_at=r["created_at"],
+                trace_id=str(r["trace_id"] or "") if "trace_id" in r.keys() else "",
+                span_id=str(r["span_id"] or "") if "span_id" in r.keys() else "",
+                traceparent=str(r["traceparent"] or "") if "traceparent" in r.keys() else "",
+                block_id=int(r["id"]),
             )
             stored = str(r["receipt_hash"] or "")
             if stored.startswith(RECEIPT_HMAC_PREFIX):

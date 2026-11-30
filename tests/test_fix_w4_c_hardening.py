@@ -389,7 +389,14 @@ def test_chaos_restart_sla_is_enforced():
         def container_json(self, name):
             return json.dumps({"State": {"Status": "running"}}).encode("utf-8")
 
+    # scripts/chaos_tester.py:461-478 — vor dem Restart muss der Ziel-Endpoint
+    # erreichbar sein (N10-F02); die injizierte Sonde ist laut Docstring die
+    # autoritative Uhr fuer Regressionstests. clock() liefert danach eine
+    # messbar ueberschrittene SLA, ohne echte 15 s zu warten.
     fake = FakeClient()
+    probe = lambda: fake.restarted == 0
+    ticks = iter([0.0, 100.0, 200.0, 300.0])
+    clock = lambda: next(ticks, 300.0)
     monkeypatch = pytest.MonkeyPatch()
     try:
         fake_mod = types.ModuleType("utils.docker_client")
@@ -398,7 +405,10 @@ def test_chaos_restart_sla_is_enforced():
         # SLA auf 1 ms senken: der 20-ms-Restart muss als Verletzung gelten.
         monkeypatch.setattr(ct, "RESTART_SLA_S", 0.001)
         tester = ct.ArchonChaosTester(dry_run=False)
-        res = tester.test_simulated_container_restart("test-proxy")
+        res = tester.test_simulated_container_restart(
+            "test-proxy", clock=clock, probe=probe,
+            probe_url="http://test-proxy:8501/livez",
+        )
         assert res["status"] == "failed"
         assert res["sla_violation"] is True
         assert res["restart_sla_s"] == 0.001

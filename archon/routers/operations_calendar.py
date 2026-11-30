@@ -149,8 +149,10 @@ def broadcast_calendar_update(action: str, detail: Optional[Dict[str, Any]] = No
         for ws in dead:
             _ws_clients.discard(ws)
     try:
+        from archon.core.task_registry import spawn
+
         loop = asyncio.get_running_loop()
-        loop.create_task(_send_all())
+        spawn(_send_all(), name="calendar_ws_broadcast")
     except RuntimeError:
         if _ws_loop and _ws_loop.is_running():
             asyncio.run_coroutine_threadsafe(_send_all(), _ws_loop)

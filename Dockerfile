@@ -17,6 +17,25 @@ RUN apt-get update && apt-get install -y --no-install-recommends git curl ca-cer
     chmod +x /usr/local/bin/docker && \
     rm -rf /var/lib/apt/lists/*
 
+# B4: der 6-h-Restore-Gate laeuft im App-Container und braucht ein echtes
+# `litestream restore`-Binary. Release-Tarball hash-gepinnt (offizielle
+# checksums.txt v0.5.1), kein ungeprueftes curl|tar und kein pip-Install.
+ARG LITESTREAM_VERSION=0.5.1
+ARG LITESTREAM_SHA256_AMD64=a9584520f49ef3cfec3cb79fa8144ec5abc88e966b143e24e3a3dc87afdc9881
+ARG LITESTREAM_SHA256_ARM64=6c60eea90c8ff1dfc526780951a6470d6754fa1ba040f8ed29b40d21048887c9
+RUN set -eu; \
+    case "${TARGETARCH:-amd64}" in \
+      amd64|x86_64) LS_ARCH="x86_64"; LS_SHA="${LITESTREAM_SHA256_AMD64}" ;; \
+      arm64|aarch64) LS_ARCH="arm64"; LS_SHA="${LITESTREAM_SHA256_ARM64}" ;; \
+      *) echo "B4: unsupported TARGETARCH ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL "https://github.com/benbjohnson/litestream/releases/download/v${LITESTREAM_VERSION}/litestream-${LITESTREAM_VERSION}-linux-${LS_ARCH}.tar.gz" -o /tmp/litestream.tar.gz; \
+    echo "${LS_SHA}  /tmp/litestream.tar.gz" | sha256sum -c -; \
+    tar -xz -C /tmp -f /tmp/litestream.tar.gz litestream; \
+    install -m 0755 /tmp/litestream /usr/local/bin/litestream; \
+    rm -f /tmp/litestream /tmp/litestream.tar.gz; \
+    /usr/local/bin/litestream version
+
 # Non-root runtime user & group
 RUN groupadd -g 1000 streamlitgroup && \
     useradd -u 1000 -g streamlitgroup -m -s /bin/bash streamlituser

@@ -98,6 +98,36 @@ def _log_healing_sync(
         conn.close()
 
 
+def _escalate_self_heal_block_failure(task_id: str, exc: Exception) -> None:
+    """D07/MED: fehlgeschlagene Blockierung darf nicht auf DEBUG versanden."""
+    detail = f"Task {task_id} konnte nach Retry-Cap nicht auf 'blocked' gesetzt werden: {exc}"
+    _archon_exc_logger.error("[task_self_healer] %s", detail)
+    try:
+        from backend.audit_log import _require_audit_event
+
+        _require_audit_event(
+            category="recovery",
+            action="self_heal_block_failed",
+            agent_id="system",
+            payload={"task_id": task_id, "error": str(exc)},
+        )
+    except Exception as audit_exc:
+        _archon_exc_logger.error(
+            "[task_self_healer] Pflicht-Audit self_heal_block_failed fehlgeschlagen: %s", audit_exc
+        )
+    try:
+        from backend.metrics_collector import report_external_alert
+
+        report_external_alert(
+            "self_heal_block_failed", "CRITICAL", "archon-os", detail,
+            active=True, title="Self-Heal Blockierung fehlgeschlagen",
+        )
+    except Exception as alert_exc:
+        _archon_exc_logger.error(
+            "[task_self_healer] CRITICAL-Alarm self_heal_block_failed fehlgeschlagen: %s", alert_exc
+        )
+
+
 class TaskSelfHealer:
     def __init__(self, db_path: str = DB_PATH):
         self.db_path = db_path
@@ -271,6 +301,7 @@ Antworte strukturiert mit der korrigierten Fassung."""
         )
 
         # 4. Wenn max_attempts erreicht und nicht repariert -> Task auf 'blocked' setzen
+        blocked_persisted = False
         if attempt >= max_attempts and not repaired_ok:
             try:
                 from local_memory_bridge import LocalMemoryBridge
@@ -281,8 +312,9 @@ Antworte strukturiert mit der korrigierten Fassung."""
                     role=worker_agent,
                     status="blocked"
                 )
+                blocked_persisted = True
             except Exception as _exc:
-                _archon_exc_logger.debug("[task_self_healer] Ignorierte Ausnahme (Z.220): %s", _exc)
+                _escalate_self_heal_block_failure(task_id, _exc)
 
         status = "repaired" if patch_applied else ("proposed" if repaired_ok else "failed")
         return {
@@ -290,6 +322,7 @@ Antworte strukturiert mit der korrigierten Fassung."""
             "task_id": task_id,
             "attempt": attempt,
             "max_attempts": max_attempts,
+            "blocked_persisted": blocked_persisted,
             "rollback_applied": rollback_applied,
             "patch_applied": patch_applied,
             "repaired_code_preview": repaired_code[:300] + ("..." if len(repaired_code) > 300 else ""),

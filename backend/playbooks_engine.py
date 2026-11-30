@@ -18,6 +18,7 @@ import uuid
 from typing import Any, Dict, List, Optional
 
 from archon.core.runtime import WORKSPACE_DIR
+from backend.handoff_desk import mark_truncated
 
 BUILTIN_PLAYBOOKS: List[Dict[str, Any]] = [
     # --- 10 aktivierte Starter-Playbooks ---
@@ -361,6 +362,9 @@ class PlaybooksEngine:
         for idx, step in enumerate(run_record.get("steps", [])):
             agent_id = str(step.get("agent_id") or "executive_decision_architect")
             prompt = str(step.get("rendered_prompt") or "")
+            # D11/HIGH-01: jede Kürzung traegt den kanonischen Marker und den
+            # Ort der unbeschraenkten Fassung. Der Volltext liegt im Run-Record.
+            artifact = f"playbook:{run_id}/step{idx + 1}"
             if prior_outputs:
                 prompt = f"Vorherige Playbook-Ergebnisse:\n{chr(10).join(prior_outputs[-2:])}\n\nAktueller Schritt:\n{prompt}"
 
@@ -379,7 +383,11 @@ class PlaybooksEngine:
                 ok = res.get("status") == "success"
                 out_text = str(res.get("content") or res.get("error") or "")
                 if ok:
-                    prior_outputs.append(f"[{step.get('title')}]: {out_text[:800]}")
+                    prior_outputs.append(
+                        mark_truncated(
+                            f"[{step.get('title')}]: {out_text}", 800, artifact=artifact
+                        )
+                    )
                 else:
                     any_failed = True
                 step_status = "completed" if ok else "failed"
@@ -388,9 +396,14 @@ class PlaybooksEngine:
                 step_status = "failed"
                 out_text = str(exc)
 
-            def _mark_done(r, i=idx, st=step_status, out=out_text[:1500]):
+            def _mark_done(
+                r, i=idx, st=step_status, out=out_text, ref=artifact
+            ):
                 r["steps"][i]["status"] = st
-                r["steps"][i]["output"] = out
+                r["steps"][i]["output"] = mark_truncated(out, 1500, artifact=ref)
+                # D11/HIGH-01: die gekürzte Ansicht ist nur die Anzeige; die
+                # vollstaendige Fassung bleibt im Run-Record nachweisbar.
+                r["steps"][i]["output_full"] = out
 
             self._update_run_record(run_id, _mark_done)
 

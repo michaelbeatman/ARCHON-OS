@@ -291,13 +291,17 @@ def test_admin_session_passes(monkeypatch):
 
 
 def test_service_token_passes(monkeypatch):
-    """X-Archon-Service-Token (interne Automaten) passiert den echten Zaun."""
+    """Signierter admin_full-Service-Token passiert den echten Zaun."""
     main = _app()
     monkeypatch.setattr(main.auth_service, "is_auth_enabled", lambda: True)
-    monkeypatch.setattr(main, "_get_service_token", lambda: "tok-service-test")
+    monkeypatch.setenv("ARCHON_SERVICE_TOKEN_SCOPE_KEY", "r3-f1-tests-scope-key")
+    token = main._issue_service_token(
+        "tok-service-test", ["admin_full"], signing_key="r3-f1-tests-scope-key"
+    )
+    monkeypatch.setattr(main, "_get_service_token", lambda: token)
 
     request = _fake_request("POST", "/api/roles",
-                            headers=[("x-archon-service-token", "tok-service-test")])
+                            headers=[("x-archon-service-token", token)])
     result = main.require_admin(request)
 
     assert result["role"] == "admin"

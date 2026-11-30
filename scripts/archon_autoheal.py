@@ -40,7 +40,9 @@ PROBE_TIMEOUT = max(1.0, float(os.environ.get("AUTOHEAL_PROBE_TIMEOUT_S", "2")))
 # autoritative Gesundheitsbeweis; der Gate ist bewusst Opt-in fuer Betreiber,
 # die eine langsamere, aber konservativere Erkennung wollen.
 HEALTH_GATE = os.environ.get("AUTOHEAL_HEALTH_GATE", "0").strip() not in ("0", "false", "no")
-WATCHDOG_MAX_AGE = max(30.0, float(os.environ.get("AUTOHEAL_WATCHDOG_MAX_AGE_S", "60")))
+# R3-10-02: die Schwelle liegt unter 15 s; ein .env-Wert von 120 s wird
+# hart begrenzt. Der Tod wird zusätzlich über alive=false sofort gemeldet.
+WATCHDOG_MAX_AGE = min(14.0, max(2.0, float(os.environ.get("AUTOHEAL_WATCHDOG_MAX_AGE_S", "10"))))
 # M8b/D10: die verdrahtete Shutdown-Kette braucht 5 s Drain + 5 s Checkpoint
 # + 5 s WAL-Flush + 5 s uvicorn-Drain. Ein 2-s-SIGTERM-Fenster killt den
 # Prozess vor dem Checkpoint. Der Wert ist eine HARTE UNTERGRENZE; eine zu
@@ -50,6 +52,40 @@ STOP_GRACE_S = max(
     CHECKPOINT_WINDOW_S,
     int(os.environ.get("AUTOHEAL_STOP_GRACE_S", str(CHECKPOINT_WINDOW_S))),
 )
+
+# R3-10-05: ZWEI messbare Garantien statt eines unerfüllbaren 15-s-Vertrags.
+# (1) Erkennung: INTERVAL × FAILURES + PROBE_TIMEOUT < 15 s.
+# (2) Recovery ab dem bestätigten t_fail: Erkennung + SIGTERM-Fenster +
+#     kontrollierter Start < 35 s. Ein 20-s-Checkpoint-Fenster kann nicht in
+#     15 s Recovery passen — das wird nicht behauptet.
+DETECTION_SLA_S = 14.9
+RECOVERY_SLA_S = 35.0
+START_OVERHEAD_S = 2.0  # verify + start + erster /livez-Poll
+
+
+def sla_contract() -> dict:
+    """Maschinell prüfbarer Vertrag beider Garantien (SSOT für den Gate)."""
+    detection_budget = INTERVAL * FAILURES + PROBE_TIMEOUT
+    recovery_budget = detection_budget + STOP_GRACE_S + START_OVERHEAD_S
+    return {
+        "detection_sla_s": DETECTION_SLA_S,
+        "detection_budget_s": round(detection_budget, 3),
+        "recovery_sla_s": RECOVERY_SLA_S,
+        "recovery_budget_s": round(recovery_budget, 3),
+        "stop_grace_s": STOP_GRACE_S,
+        "health_gate": HEALTH_GATE,
+        "contract_valid": bool(
+            detection_budget < DETECTION_SLA_S
+            and recovery_budget <= RECOVERY_SLA_S
+            and STOP_GRACE_S >= CHECKPOINT_WINDOW_S
+            and not HEALTH_GATE
+        ),
+    }
+
+# R3-10-11: "kein Eingriff bei laufendem Draining" ist eine echte Prüfung,
+# keine Dokumentation. Ohne konfigurierte URL (z. B. in Unit-Tests) ist der
+# Status "nicht konfiguriert" und es wird nicht ins Netz gegangen.
+DRAIN_STATUS_URL = os.environ.get("AUTOHEAL_DRAIN_STATUS_URL", "").strip()
 
 _DOCKER_HOST = os.environ.get("DOCKER_HOST", "tcp://docker-socket-proxy:2375")
 _DOCKER_BASE = "http://" + _DOCKER_HOST.replace("tcp://", "").replace("http://", "").rstrip("/")
@@ -118,6 +154,32 @@ def probe() -> dict:
     }
 
 
+def drain_status() -> dict:
+    """Fragt den echten Drain-Status ab (kein Eingriff während laufendem Draining)."""
+    if not DRAIN_STATUS_URL:
+        return {"is_draining": False, "detail": "drain_status_not_configured"}
+    try:
+        with urllib.request.urlopen(DRAIN_STATUS_URL, timeout=PROBE_TIMEOUT) as response:
+            raw = response.read(64 * 1024)
+        payload = json.loads(raw.decode("utf-8", errors="ignore") or "{}")
+        if not isinstance(payload, dict):
+            payload = {}
+        draining = bool(
+            payload.get("is_draining")
+            or payload.get("draining")
+            or str(payload.get("status") or "").strip().lower() == "draining"
+        )
+        return {"is_draining": draining, "detail": str(payload.get("reason") or "")}
+    except Exception as exc:
+        # Kein Statusbeweis: konservativ KEIN Eingriff, aber sichtbar alarmiert.
+        log(f"Drain-Status nicht lesbar: {type(exc).__name__}")
+        return {"is_draining": True, "detail": f"drain_status_unavailable: {type(exc).__name__}"}
+
+
+def is_draining() -> bool:
+    return bool(drain_status().get("is_draining"))
+
+
 def docker_request(method: str, path: str, payload: dict | None = None) -> dict:
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     request = urllib.request.Request(
@@ -140,8 +202,10 @@ def container_state() -> dict:
             "health": str((state.get("Health", {}) or {}).get("Status", "")),
         }
     except Exception as exc:
+        # D07/MED: ein Inspect-Fehler ist KEIN legitimer Nicht-Eingriff.
+        # "unknown" wird in main() vor dem running-Zweig eskaliert.
         log(f"docker inspect fehlgeschlagen: {type(exc).__name__}")
-        return {}
+        return {"status": "unknown", "error": type(exc).__name__}
 
 
 def _do_restart() -> bool:
@@ -162,6 +226,52 @@ def _do_restart() -> bool:
         return False
 
 
+def _report_critical(alert_type: str, message: str, *, active: bool = True) -> None:
+    """N07-F04: Fehlschläge in die gemeinsame Dedup-Kette (CRITICAL)."""
+    try:
+        from backend.metrics_collector import report_external_alert
+
+        report_external_alert(
+            alert_type, "CRITICAL", "archon-os", message,
+            active=active, title=alert_type.replace("_", " ").title(),
+        )
+    except Exception as exc:
+        # Der Alarm darf nicht erneut still verschwinden.
+        log(f"CRITICAL-Alarm {alert_type} nicht einspeisbar: {type(exc).__name__}")
+
+
+def _verify_running() -> bool:
+    try:
+        return container_state().get("status") == "running"
+    except Exception as exc:
+        log(f"Container-Status nach Start nicht lesbar: {type(exc).__name__}")
+        return False
+
+
+def _retry_start() -> bool:
+    """N07-F04: begrenzter Start-Retry nach halb gelungenem Restart."""
+    for attempt in (1, 2):
+        try:
+            docker_request("POST", f"/containers/{CONTAINER}/start")
+        except Exception as exc:
+            log(f"Start-Retry {attempt}/2 fehlgeschlagen: {type(exc).__name__}")
+            continue
+        if _verify_running():
+            log(f"Container nach Start-Retry {attempt}/2 wieder running")
+            return True
+        log(f"Start-Retry {attempt}/2: Container noch nicht running")
+    return False
+
+
+def _recover_after_failed_restart(trigger: str) -> bool:
+    log(f"Neustart fehlgeschlagen ({trigger}); CRITICAL-Alarm + begrenzter Start-Retry")
+    _report_critical(
+        "autoheal_restart_failed",
+        f"Restart von {CONTAINER} fehlgeschlagen ({trigger}); Container gestoppt.",
+    )
+    return _retry_start()
+
+
 def main() -> None:
     log(f"gestartet: target={TARGET} container={CONTAINER} "
         f"failures={FAILURES} interval={INTERVAL}s cooldown={COOLDOWN}s health_gate={HEALTH_GATE} "
@@ -176,6 +286,7 @@ def main() -> None:
             if consecutive:
                 log("wieder gesund — Fehlerzaehler zurueckgesetzt")
             consecutive = 0
+            _report_critical("autoheal_restart_failed", "", active=False)
             time.sleep(INTERVAL)
             continue
 
@@ -187,8 +298,23 @@ def main() -> None:
             continue
 
         state = container_state()
+        if state.get("status") == "unknown":
+            # D07/MED: Erkennungsausfall darf nicht als "kein Eingriff" durchgehen.
+            _report_critical(
+                "autoheal_inspect_failed",
+                f"Container-{CONTAINER}-Status nicht lesbar: {state.get('error')}",
+            )
+            log("kein Eingriff: Container-Status=unknown (Inspect-Fehler als CRITICAL alarmiert)")
+            time.sleep(INTERVAL)
+            continue
         if state.get("status") != "running":
             log(f"kein Eingriff: Container-Status={state.get('status')!r}")
+        elif is_draining():
+            # R3-10-11: kein Restart, während die Anwendung kontrolliert
+            # herunterfährt — sonst wird ein laufendes Draining abgebrochen.
+            log("kein Eingriff: Drain-Status aktiv (Restart zurückgestellt)")
+            time.sleep(INTERVAL)
+            continue
         elif result.get("watchdog_stale"):
             # D10/MED: eigener Eingriffspfad — der Watchdog ist tot, auch wenn
             # Docker den Container noch als healthy markiert (Healthcheck
@@ -197,6 +323,12 @@ def main() -> None:
             if _do_restart():
                 last_action = time.time()
                 consecutive = 0
+            elif _recover_after_failed_restart("watchdog_stale"):
+                last_action = time.time()
+                consecutive = 0
+            else:
+                # Alarm bleibt aktiv; Cooldown verhindert einen Restart-Storm.
+                last_action = time.time()
         elif HEALTH_GATE and state.get("health") != "unhealthy" and not result.get("watchdog_stale"):
             log(f"kein Eingriff: Docker-Health={state.get('health')!r} (noch nicht unhealthy)")
         else:
@@ -204,6 +336,12 @@ def main() -> None:
             if _do_restart():
                 last_action = time.time()
                 consecutive = 0
+            elif _recover_after_failed_restart("healthcheck"):
+                last_action = time.time()
+                consecutive = 0
+            else:
+                # Alarm bleibt aktiv; Cooldown verhindert einen Restart-Storm.
+                last_action = time.time()
         time.sleep(INTERVAL)
 
 

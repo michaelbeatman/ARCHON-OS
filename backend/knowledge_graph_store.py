@@ -74,11 +74,20 @@ class KnowledgeGraphStore:
         predicate: str,
         obj: str,
         confidence: float = 0.90,
-        source: str = "agent_memory"
+        source: str = "agent_memory",
+        verified: bool = True,
     ) -> Dict[str, Any]:
         cfg = _get_cfg()
         if not bool(cfg.get("enabled", True)):
             return {"stored": False, "bypassed": True}
+        # Q12.7/Q12.10: Regex-Extrakte sind KEINE Evidenz. Ohne verifizierte
+        # Quelle darf kein Tripel den Konfidenz-Gate passieren.
+        if not verified:
+            return {
+                "stored": False,
+                "reason": "unverified_source",
+                "confidence": None,
+            }
         min_conf = float(cfg.get("min_confidence", 0.70))
         if confidence < min_conf:
             return {"stored": False, "reason": f"Confidence {confidence} < min_confidence {min_conf}"}
@@ -126,7 +135,10 @@ class KnowledgeGraphStore:
             for pat, pred in patterns:
                 for m in re.finditer(pat, sent):
                     subj, obj = m.group(1).strip(), m.group(2).strip()
-                    res = self.add_triple(subj, pred, obj, confidence=0.85, source=source)
+                    # Q12.10: keine erfundene Konfidenz aus Regex-Treffern.
+                    res = self.add_triple(
+                        subj, pred, obj, confidence=0.0, source=source, verified=False
+                    )
                     if res.get("stored"):
                         stored_triples.append(res["triple"])
 

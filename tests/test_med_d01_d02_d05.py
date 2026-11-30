@@ -150,10 +150,21 @@ def test_d01_d02_capture_uses_honest_subagents_and_registered_agent(monkeypatch)
     assert task["agent_id"] in registered
     assert "micha" not in registered
 
+    # Quelle: archon/routers/mission_control.py:296-327 — _CHRO_TERMS ist eine
+    # Positivliste arbeitsrechtlicher Fachbegriffe; "Audit" steht nur in
+    # _AMBIGUOUS_TERMS und landet therefore beim Root mit HITL-Triage, nicht bei
+    # der CHRO-Rolle (R3-15-03). Positivfall als Kontrast:
     audit = asyncio.run(
         mc.capture_mission_control_task(mc.NewTaskCaptureRequest(title="Audit durchführen"))
     )
-    assert audit["task"]["agent_id"] == "labor_law_hr_governance"
+    assert audit["task"]["agent_id"] == "default"
+    assert audit["task"]["triage_required"] is True
+    chro = asyncio.run(
+        mc.capture_mission_control_task(
+            mc.NewTaskCaptureRequest(title="Aufhebungsvertrag und Abfindung prüfen")
+        )
+    )
+    assert chro["task"]["agent_id"] == "labor_law_hr_governance"
 
 
 def test_d02_no_hardcoded_removed_profile_id_in_owned_files():

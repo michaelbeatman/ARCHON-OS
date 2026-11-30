@@ -41,8 +41,16 @@ VOICE_PATH = "/api/telegram/voice-relay"
 
 
 def _app():
-    import main  # noqa: PLC0415  (spaeter Import: ~1 s Modulaufbau)
+    import main  # noqa: PLC0415  (später Import: ~1 s Modulaufbau)
     return main
+
+
+def _r3_admin_token(mod, monkeypatch):
+    """R3/F1: nur ein signierter admin_full-Token darf admin-Routen oeffnen."""
+    monkeypatch.setenv("ARCHON_SERVICE_TOKEN_SCOPE_KEY", "r3-f1-tests-scope-key")
+    return mod._issue_service_token(
+        "tok-service-test", ["admin_full"], signing_key="r3-f1-tests-scope-key"
+    )
 
 
 @pytest.fixture()
@@ -141,10 +149,11 @@ def test_upload_traversal_lands_as_basename_inside_raw_dir(client, upload_env):
     assert not (raw_dir.parent.parent / "evil.py").exists()
 
 
-def test_upload_service_token_passes(client, upload_env):
+def test_upload_service_token_passes(client, upload_env, monkeypatch):
     m = _app()
-    with patch.object(m, "_get_service_token", return_value="tok-service-test"):
-        r = _call(client, "POST", UPLOAD_PATH, service_token="tok-service-test",
+    token = _r3_admin_token(m, monkeypatch)
+    with patch.object(m, "_get_service_token", return_value=token):
+        r = _call(client, "POST", UPLOAD_PATH, service_token=token,
                   files={"files": ("dienst.txt", b"x")},
                   data={"auto_ingest": "false"})
 
@@ -205,10 +214,11 @@ def test_vault_delete_admin_removes_vault_file(client, vault_env):
     assert not vault_env["note"].exists()
 
 
-def test_vault_delete_service_token_passes(client, vault_env):
+def test_vault_delete_service_token_passes(client, vault_env, monkeypatch):
     m = _app()
-    with patch.object(m, "_get_service_token", return_value="tok-service-test"):
-        r = _call(client, "DELETE", VAULT_PATH, service_token="tok-service-test",
+    token = _r3_admin_token(m, monkeypatch)
+    with patch.object(m, "_get_service_token", return_value=token):
+        r = _call(client, "DELETE", VAULT_PATH, service_token=token,
                   params={"path": str(vault_env["note"])})
 
     assert r.status_code == 200, f"{r.status_code}: {r.text}"
@@ -300,10 +310,11 @@ def test_voice_relay_admin_sends_to_given_chat(client, voice_spies, relay_stub):
     assert relay_stub and relay_stub[0][0] == "robert"
 
 
-def test_voice_relay_service_token_passes(client, voice_spies, relay_stub):
+def test_voice_relay_service_token_passes(client, voice_spies, relay_stub, monkeypatch):
     m = _app()
-    with patch.object(m, "_get_service_token", return_value="tok-service-test"):
-        r = _call(client, "POST", VOICE_PATH, service_token="tok-service-test",
+    token = _r3_admin_token(m, monkeypatch)
+    with patch.object(m, "_get_service_token", return_value=token):
+        r = _call(client, "POST", VOICE_PATH, service_token=token,
                   files={"file": ("voice.ogg", b"OggS")},
                   data={"chat_id": "123456789", "reply_voice": "true"})
 

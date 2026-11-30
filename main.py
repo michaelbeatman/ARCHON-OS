@@ -962,24 +962,32 @@ _SERVICE_TOKEN_CACHE: Dict[str, Any] = {"ts": 0.0, "token": ""}
 # die Claims werden mit domain-separatem HMAC gegen
 # ``ARCHON_SERVICE_TOKEN_SCOPE_KEY`` verifiziert. Fehlt der Key, wird ein
 # Claim-Token abgelehnt (fail-closed). Der alte, reine Bearer bleibt als
-# Legacy-Form mit dem historischen Vollzugriff kompatibel — er trägt aber
-# bewusst ``claims_verified=False`` und darf nie als geprüfter Scope gelten.
+# Legacy-Form lesend kompatibel — er trägt bewusst ``claims_verified=False``
+# und NUR den geringsten Scope ``read_only``. Niemals darf ein ungeprüfter
+# Legacy-Token admin_full oder einen anderen privilegierten Scope erhalten
+# (R3-04-02/HIGH).
 _SERVICE_TOKEN_SCOPE_KEY_ENV = "ARCHON_SERVICE_TOKEN_SCOPE_KEY"
 _SERVICE_TOKEN_CLAIM_ISSUER = "archon-service-token"
 _SERVICE_TOKEN_SCOPES = ("read_only", "kanban_rw", "agent_execute", "admin_full")
 _SERVICE_TOKEN_SCOPE_RANK = {scope: idx + 1 for idx, scope in enumerate(_SERVICE_TOKEN_SCOPES)}
-_SERVICE_TOKEN_LEGACY_SCOPES = list(_SERVICE_TOKEN_SCOPES)
+_SERVICE_TOKEN_LEGACY_SCOPES = ["read_only"]
 _SERVICE_TOKEN_SCOPE_DOMAIN = b"archon.service_token.scope.v1"
 
 
 def _service_token_scope_allows(granted_scopes: List[str], required_scope: str) -> bool:
-    """Scope-Hierarchie analog zum MCP-Gateway (admin_full > agent_execute > ...)."""
-    if not required_scope:
-        return True
+    """Scope-Hierarchie analog zum MCP-Gateway (admin_full > agent_execute > ...).
+
+    H02: ein leerer ``required_scope`` ist KEIN Freibrief. Ohne explizite
+    Anforderung gilt der geringste Scope ``read_only``; ein Token ohne
+    verliehene Scopes wird deny-closed abgelehnt.
+    """
+    required = str(required_scope or "").strip().lower() or "read_only"
     clean = [str(s).strip().lower() for s in (granted_scopes or [])]
-    if "admin_full" in clean or required_scope in clean:
+    if not clean:
+        return False
+    if "admin_full" in clean or required in clean:
         return True
-    required_rank = _SERVICE_TOKEN_SCOPE_RANK.get(str(required_scope).strip().lower(), 99)
+    required_rank = _SERVICE_TOKEN_SCOPE_RANK.get(required, 99)
     granted_rank = max((_SERVICE_TOKEN_SCOPE_RANK.get(s, 0) for s in clean), default=0)
     return granted_rank >= required_rank
 
@@ -1148,10 +1156,17 @@ def _request_has_service_token(request: Request, required_scope: str = "") -> bo
     claims = _service_token_claims(provided)
     if not claims.get("verified"):
         return False
+    required = str(required_scope or "").strip().lower()
+    if not claims.get("claims_verified"):
+        # R3-04-02/HIGH: ein reiner Legacy-Bearer hat keine signierten Claims.
+        # Er darf ausschliesslich lesend wirken — niemals einen privilegierten
+        # Scope (kanban_rw/agent_execute/admin_full) freischalten.
+        if required and required != "read_only":
+            return False
     granted = list(claims.get("scopes") or [])
     if not granted:
         return False
-    return _service_token_scope_allows(granted, str(required_scope or "").strip().lower())
+    return _service_token_scope_allows(granted, required)
 
 
 def _build_auth_gate_deps() -> _AuthGateDeps:

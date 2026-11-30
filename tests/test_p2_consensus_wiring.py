@@ -126,9 +126,15 @@ def test_core_dispatcher_consensus_block_is_offline():
 def test_core_dispatcher_cancel_token_wiring_in_source():
     src = (REPO_ROOT / "core_dispatcher.py").read_text(encoding="utf-8")
 
+    # B3 (core_dispatcher.py:3076-3095): der Boardroom-Token ist ein KIND des
+    # globalen 'boardroom'-Scopes (get_child_token/task_scope). Der alte
+    # isolierte get_token()-Root darf nicht mehr pinisiert werden.
     assert "cancel_token: Optional[Any] = None" in src
-    assert "from backend.cancellation import get_token" in src
-    assert 'f"boardroom:{task_id or chairman_id}"' in src
+    assert "def _boardroom_cancel_token(" in src
+    assert "from backend.cancellation import get_child_token, task_scope" in src
+    assert "from backend.cancellation import get_token" not in src
+    assert "f\"boardroom:{raw}\"" in src
+    assert "_boardroom_cancel_token(task_id=task_id, fallback=chairman_id)" in src
     assert "token.check()" in src
     assert "Debatte abgebrochen" in src
     assert "asyncio.CancelledError" in src

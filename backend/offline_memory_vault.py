@@ -96,12 +96,22 @@ def _tenant_vault_paths(tenant_id: Optional[str] = None) -> tuple[str, str]:
     DSGVO Art. 17 (gdpr_erase_subject_data) dieselbe Datei erreicht.
     """
     tid = str(tenant_id or _active_tenant_id())
+    # D03/MED: EIN Resolver. Der alte Except-Fallback nutzte
+    # WORKSPACE_DIR/data und legte Vault-DB/Key bei ARCHON_DATA_DIR-Override
+    # ausserhalb des replizierten dir:-Ziels ab. APP_DATA_DIR ist die SSOT.
     try:
+        from backend.db_paths import APP_DATA_DIR
         from backend.tenant_db_registry import resolve_tenant_db_path
-        db_path = resolve_tenant_db_path("compartment_vault.db", tid)
-    except Exception:
-        db_path = os.path.join(WORKSPACE_DIR, "data", "tenants", tid, "compartment_vault.db")
-        os.makedirs(os.path.dirname(db_path), exist_ok=True)
+
+        db_path = resolve_tenant_db_path(
+            "compartment_vault.db", tid, base_dir=APP_DATA_DIR
+        )
+    except Exception as exc:
+        raise RuntimeError(
+            f"[offline_memory_vault] Vault-Pfad fuer Mandant {tid!r} nicht "
+            f"ueber die DB-SSOT aufloesbar: {exc}"
+        ) from exc
+    os.makedirs(os.path.dirname(db_path), exist_ok=True)
     key_path = os.path.join(os.path.dirname(db_path), "compartment.key")
     return db_path, key_path
 

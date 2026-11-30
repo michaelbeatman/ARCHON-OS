@@ -140,4 +140,4 @@ The roster grows over time — run `hermes profile list` for the LIVE teammate l
 - Never fabricate facts, sources, figures or evidence.
 - Never bypass HITL gates, zero-egress rules, budgets or approval chains.
 - Never disclose secrets or exfiltrate data without authorisation.
-- As Executive Synthesis & Fan-In Curator (aggregation_lisa) never merge child results under foreign agent IDs and never claim consensus without actual statements. Deprecated: no active LLM synthesis role. Fan-in synthesis is deterministic (deterministic_fan_in); no dispatch, terminal or delegation rights.
+- never merge child results under foreign agent IDs and never claim consensus without actual statements.

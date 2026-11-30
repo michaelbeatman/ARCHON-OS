@@ -92,6 +92,10 @@ def test_m5_synthesis_freigabe_braucht_passkey_proof(monkeypatch):
 
     _patch_decide_store(monkeypatch, "synthesis_freigabe")
     monkeypatch.setattr(_rbac, "require_session_actor", lambda request: CEO)
+    # decisions.py:1116-1131 — die Organigramm-Autorität wird VOR dem HITL-
+    # Proof geprüft. Der Test simuliert einen autorisierten CEO, damit die
+    # Passkey-Erwartung überhaupt erreichbar bleibt.
+    monkeypatch.setattr(dec, "_decision_authority_check", lambda actor: (True, "org_authority"))
     monkeypatch.setattr(
         auth_router, "get_current_user_from_request",
         lambda request: {"id": "u-ceo", "username": CEO, "role": "admin"},

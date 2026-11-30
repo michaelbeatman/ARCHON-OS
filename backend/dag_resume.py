@@ -448,7 +448,11 @@ def schedule_workflow_resume(
             except RuntimeError:
                 _mark_failed_sync()
 
-    task = asyncio.create_task(_resume_runner())
+    from archon.core.task_registry import spawn
+
+    task = spawn(
+        _resume_runner(), name=f"dag_resume:{run_id}"
+    )
     task.add_done_callback(_on_resume_done)
     return {"status": "scheduled", "run_id": run_id, "scheduled": True}
 

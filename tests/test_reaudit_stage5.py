@@ -121,7 +121,12 @@ def test_d06_webhook_is_signed_over_compact_body(monkeypatch):
 
     driver._http_post_json("http://archon-os:5678/webhook/test", {"b": 2, "a": 1})
 
-    assert captured["data"] == b'{"b":2,"a":1}'
+    sent = json.loads(captured["data"].decode("utf-8"))
+    assert sent["b"] == 2 and sent["a"] == 1
+    assert {"trace_id", "span_id", "traceparent"} <= set(sent)
+    assert captured["data"] == json.dumps(
+        sent, ensure_ascii=False, separators=(",", ":"), default=str
+    ).encode("utf-8")
     headers = {k.lower(): v for k, v in captured["headers"].items()}
     assert headers["x-archon-webhook-signature"].startswith("sha256=")
     assert headers["x-archon-webhook-algorithm"] == "HMAC-SHA256"
@@ -153,4 +158,6 @@ def test_d06_sender_and_receiver_agree_on_compact_json():
     receiver = (ROOT / "scripts" / "deploy_n8n_routines.py").read_text(encoding="utf-8")
     assert 'separators=(",", ":")' in sender
     assert "JSON.stringify(body)" in receiver
-    assert "webhook_signature_headers(body_bytes)" in sender
+    # mcp_n8n_driver.py:394-398 signiert den finalen, nach der Hop-Injektion
+    # kompakt serialisierten Body (Variable heisst jetzt final_body).
+    assert "webhook_signature_headers(final_body)" in sender

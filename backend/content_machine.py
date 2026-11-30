@@ -146,6 +146,18 @@ def _conn(db_path: Optional[str] = None):
     return conn
 
 
+def _load_content_asset_sync(asset_id: str, db_path: Optional[str] = None) -> Optional[Any]:
+    # D08/HIGH-01: read-only + kurzer Timeout + close() im finally; nur via to_thread.
+    import sqlite3
+    from backend.db_paths import DB_BUSY_TIMEOUT_S, resolve_db
+    path = str(db_path or "business.db"); path = path if os.path.isabs(path) else resolve_db(path)
+    conn = sqlite3.connect(f"file:{path.replace(os.sep, '/')}?mode=ro", uri=True, timeout=DB_BUSY_TIMEOUT_S)
+    try:
+        conn.row_factory = sqlite3.Row
+        return conn.execute("SELECT * FROM content_assets WHERE id = ?", (asset_id,)).fetchone()
+    finally:
+        conn.close()
+
 def init_content_machine_db(db_path: Optional[str] = None) -> None:
     """Initialisiert die Content-Maschine-Tabellen in business.db (WAL-Modus)."""
     with _conn(db_path) as conn:
@@ -326,7 +338,6 @@ def init_content_machine_db(db_path: Optional[str] = None) -> None:
             conn.execute("ALTER TABLE content_metrics ADD COLUMN variant_id TEXT DEFAULT ''")
         conn.commit()
 
-
 def _row_to_campaign(row) -> Dict[str, Any]:
     d = dict(row)
     try:
@@ -334,7 +345,6 @@ def _row_to_campaign(row) -> Dict[str, Any]:
     except (ValueError, TypeError):
         d["channels"] = list(DEFAULT_CHANNELS)
     return d
-
 
 def _row_to_asset(row) -> Dict[str, Any]:
     d = dict(row)
@@ -449,7 +459,6 @@ def evaluate_asset_quality(asset: Dict[str, Any]) -> Dict[str, Any]:
 def list_channel_specs() -> List[Dict[str, Any]]:
     return list(CHANNEL_SPECS.values())
 
-
 def create_campaign(payload: Dict[str, Any], db_path: Optional[str] = None) -> Dict[str, Any]:
     init_content_machine_db(db_path)
     title = str(payload.get("title") or "").strip()
@@ -500,7 +509,6 @@ def create_campaign(payload: Dict[str, Any], db_path: Optional[str] = None) -> D
         row = conn.execute("SELECT * FROM content_campaigns WHERE id = ?", (cid,)).fetchone()
     return _row_to_campaign(row)
 
-
 def list_campaigns(limit: int = 50, db_path: Optional[str] = None) -> List[Dict[str, Any]]:
     init_content_machine_db(db_path)
     with _conn(db_path) as conn:
@@ -509,7 +517,6 @@ def list_campaigns(limit: int = 50, db_path: Optional[str] = None) -> List[Dict[
             (max(1, min(200, int(limit))),),
         ).fetchall()
     return [_row_to_campaign(r) for r in rows]
-
 
 def get_campaign(campaign_id: str, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
     init_content_machine_db(db_path)
@@ -529,7 +536,6 @@ def get_campaign(campaign_id: str, db_path: Optional[str] = None) -> Optional[Di
     camp["assets"] = [_row_to_asset(a) for a in assets]
     camp["repurpose_runs"] = [dict(r) for r in runs]
     return camp
-
 
 def delete_campaign(campaign_id: str, db_path: Optional[str] = None) -> bool:
     init_content_machine_db(db_path)
@@ -671,7 +677,6 @@ def create_asset(payload: Dict[str, Any], db_path: Optional[str] = None) -> Dict
         row = conn.execute("SELECT * FROM content_assets WHERE id = ?", (aid,)).fetchone()
     return _row_to_asset(row)
 
-
 def list_assets(
     *,
     campaign_id: Optional[str] = None,
@@ -700,7 +705,6 @@ def list_assets(
             params,
         ).fetchall()
     return [_row_to_asset(r) for r in rows]
-
 
 def update_asset(asset_id: str, patch: Dict[str, Any], db_path: Optional[str] = None) -> Dict[str, Any]:
     init_content_machine_db(db_path)
@@ -753,7 +757,6 @@ def update_asset(asset_id: str, patch: Dict[str, Any], db_path: Optional[str] = 
         conn.commit()
         row = conn.execute("SELECT * FROM content_assets WHERE id = ?", (asset_id,)).fetchone()
     return _row_to_asset(row)
-
 
 def validate_channel_constraints(asset: Dict[str, Any]) -> Dict[str, Any]:
     """CM 2.0: Harte Kanalvalidierung gegen CHANNEL_SPECS.
@@ -838,7 +841,6 @@ def _text_shingles(text: str, k: int = _PLAGIARISM_SHINGLE_SIZE) -> set:
     if len(words) < k:
         return {tuple(words)}
     return {tuple(words[i:i + k]) for i in range(len(words) - k + 1)}
-
 
 def evaluate_source_rights(sources: Any) -> Dict[str, Any]:
     """Batch C: konservative Rechte-Pruefung der Belegquellen.
@@ -1006,7 +1008,6 @@ def evaluate_plagiarism_risk(asset: Any, corpus: Any = None) -> Dict[str, Any]:
         )
     return base
 
-
 def create_variant(asset_id: str, variant_label: str, hook: str,
                    title: str = "", body: str = "", db_path=None) -> Dict[str, Any]:
     """CM 2.0: A/B-Variante zu einem Asset anlegen."""
@@ -1019,7 +1020,6 @@ def create_variant(asset_id: str, variant_label: str, hook: str,
         )
         conn.commit()
     return {"id": vid, "asset_id": asset_id, "variant_label": variant_label, "hook": hook}
-
 
 def list_variants(asset_id: str, db_path=None) -> List[Dict[str, Any]]:
     with _conn(db_path) as conn:
@@ -2213,8 +2213,8 @@ async def generate_video_clip_matrix(
 
     base_text = (script_text or "").strip()
     if source_asset_id and not base_text:
-        with _conn(db_path) as conn:
-            arow = conn.execute("SELECT * FROM content_assets WHERE id = ?", (source_asset_id,)).fetchone()
+        # D08/HIGH-01: SELECT + read-only Connection im Worker-Thread.
+        arow = await asyncio.to_thread(_load_content_asset_sync, source_asset_id, db_path)
         if not arow:
             raise KeyError(f"Quell-Asset '{source_asset_id}' nicht gefunden.")
         base_text = str(arow["body"] or arow["hook"] or _source_notes_text(camp.get("source_notes")) or camp.get("topic") or "")
@@ -2370,11 +2370,19 @@ def dispatch_asset_to_webhook(
         ack_required=True,
     )
     if delivery.get("status") == "duplicate":
-        return {
-            "status": "already_dispatched",
-            "idempotency_key": idem,
-            "outbox_status": delivery.get("outbox_status"),
-        }
+        # N12-F08: ein failed/dead-Duplicate wurde NIE zugestellt.
+        outbox_status = str(delivery.get("outbox_status") or "")
+        if outbox_status == "delivered":
+            return {
+                "status": "already_dispatched",
+                "idempotency_key": idem,
+                "outbox_status": outbox_status,
+            }
+        if outbox_status in ("pending", "queued", "retrying"):
+            raise RuntimeError(
+                f"PUBLISH_RECONCILIATION_REQUIRED: Outbox-Status {outbox_status}")
+        raise RuntimeError(
+            f"PUBLISH_UNCONFIRMED: Duplicate mit Outbox-Status {outbox_status!r}")
     if delivery.get("status") != "delivered":
         raise RuntimeError(f"Publish-Webhook fehlgeschlagen: {delivery.get('response')}")
     if delivery.get("ack_confirmed") is not True:

@@ -205,17 +205,6 @@ async def proxy_web_ui(url: str):
     app_main = get_provider("app_main")
     from utils.egress_guard import EgressBlocked, check_target_url
 
-    try:
-        check_target_url(url)
-    except EgressBlocked as blocked:
-        logger.warning(
-            f"[Proxy] SSRF-Ziel blockiert: {blocked.reason} ({url[:120]})"
-        )
-        return JSONResponse(
-            status_code=403,
-            content={"error": "Ziel nicht erlaubt", "detail": blocked.reason},
-        )
-
     parsed = urllib.parse.urlparse(url)
     req_headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
@@ -228,19 +217,55 @@ async def proxy_web_ui(url: str):
     elif "127.0.0.1:" in target_url:
         target_url = target_url.replace("127.0.0.1:", "host.docker.internal:")
 
+    # N04-F01: der vom Egress-Guard gepruefte IP-Pin ist verbindlich. Die
+    # Pruefung gilt fuer die URL, zu der auch verbunden wird — ein zweites
+    # DNS-Lookup auf den Hostnamen wuerde DNS-Rebinding ermoeglichen.
+    try:
+        validated = check_target_url(target_url)
+    except EgressBlocked as blocked:
+        logger.warning(
+            f"[Proxy] SSRF-Ziel blockiert: {blocked.reason} ({target_url[:120]})"
+        )
+        return JSONResponse(
+            status_code=403,
+            content={"error": "Ziel nicht erlaubt", "detail": blocked.reason},
+        )
+    pinned_ip = str(getattr(validated, "pinned_ip", "") or "").strip()
+    if not pinned_ip:
+        logger.warning("[Proxy] Kein verifizierter IP-Pin fuer %s — abgewiesen.", target_url[:120])
+        return JSONResponse(
+            status_code=403,
+            content={"error": "Ziel nicht erlaubt", "detail": "Ziel-IP konnte nicht verifiziert werden"},
+        )
+
+    from utils.safe_http import _pinned_url
+
+    tparts = urllib.parse.urlsplit(target_url)
+    t_host = (tparts.hostname or "").lower().rstrip(".")
+    t_port = tparts.port or (443 if tparts.scheme == "https" else 80)
+    # Host-Header bleibt die vom Browser erwartete Original-URL; der TCP-
+    # Connect geht ausschliesslich an die gepruefte IP (kein DNS-Re-Resolve).
+    pinned_url = _pinned_url(target_url, pinned_ip, t_host, t_port)
+    get_kwargs: Dict[str, Any] = {
+        "headers": req_headers,
+        "timeout": 10.0,
+        "follow_redirects": False,
+    }
+    if tparts.scheme == "https":
+        get_kwargs["extensions"] = {"sni_hostname": t_host}
+
     client = app_main._get_shared_proxy_client()
     try:
-        resp = await client.get(
-            target_url, headers=req_headers, timeout=10.0, follow_redirects=False
-        )
-    except Exception:
+        resp = await client.get(pinned_url, **get_kwargs)
+    except Exception as first_err:
+        # Der Retry darf NIE auf die ungepruefte Ursprungs-URL zurueckfallen.
+        logger.debug("[Proxy] Erster Pin-Connect fehlgeschlagen: %s", first_err)
+        retry_kwargs = dict(get_kwargs)
+        retry_headers = dict(req_headers)
+        retry_headers["User-Agent"] = "Mozilla/5.0"
+        retry_kwargs["headers"] = retry_headers
         try:
-            resp = await client.get(
-                url,
-                headers={"User-Agent": "Mozilla/5.0"},
-                timeout=10.0,
-                follow_redirects=False,
-            )
+            resp = await client.get(pinned_url, **retry_kwargs)
         except Exception as e:
             import html as _html
             err_html = f"<div style='font-family:sans-serif; padding:20px; color:#ef4444;'><h3>Web UI Proxy Status</h3><p>Konnte <code>{_html.escape(url, quote=True)}</code> nicht laden: {_html.escape(str(e), quote=True)}</p></div>"

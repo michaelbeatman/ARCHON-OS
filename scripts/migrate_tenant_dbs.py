@@ -38,6 +38,22 @@ def _has_tables(path: str) -> bool:
         return False
 
 
+def _db_verified(path: str) -> bool:
+    """R3-03-01: Tabellen + PRAGMA integrity_check — Existenz allein genuegt nicht."""
+    if not _has_tables(path):
+        return False
+    try:
+        con = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5.0)
+        try:
+            row = con.execute("PRAGMA integrity_check").fetchone()
+            return bool(row) and str(row[0]).lower() == "ok"
+        finally:
+            con.close()
+    except Exception as exc:
+        print(f"  ! Integritaetspruefung von {path} fehlgeschlagen: {exc}")
+        return False
+
+
 def _copy_db(src: str, dst: str) -> bool:
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     if os.path.exists(dst):
@@ -91,11 +107,13 @@ def main() -> int:
                 continue
             dst = os.path.join(tenant_dir, name)
             if os.path.exists(dst):
+                if args.execute and not _db_verified(dst):
+                    actions.append(f"SKIP data/{name} — vorhandenes Ziel nicht verifiziert")
                 continue
             if _has_tables(src):
                 actions.append(f"COPY data/{name} -> data/tenants/{tenant}/{name}")
-                if args.execute:
-                    _copy_db(src, dst)
+                if args.execute and not _copy_db_verified(src, dst):
+                    actions.append(f"SKIP data/{name} — Kopie nicht verifiziert")
 
     # 1b) Alten Workspace-Tenant-Pfad (agent_workspace/data/tenants) konsolidieren.
     # archon.core.runtime lieferte frueher "./agent_workspace" als WORKSPACE_DIR,
@@ -113,7 +131,16 @@ def main() -> int:
                     continue
                 src = os.path.join(src_dir, name)
                 dst = os.path.join(TENANTS_DIR, tid, name)
-                if os.path.exists(dst) or not _has_tables(src):
+                if os.path.exists(dst):
+                    # R3-03-01: eine bereits vorhandene, aber leere/korruptierte
+                    # Zieldatei darf die Archivierung niemals freigeben.
+                    if args.execute and not _db_verified(dst):
+                        copies_ok = False
+                        actions.append(
+                            f"SKIP agent_workspace/data/tenants/{tid}/{name} — Ziel nicht verifiziert"
+                        )
+                    continue
+                if not _has_tables(src):
                     continue
                 actions.append(f"COPY agent_workspace/data/tenants/{tid}/{name} -> data/tenants/{tid}/{name}")
                 if args.execute and not _copy_db_verified(src, dst):
@@ -137,17 +164,18 @@ def main() -> int:
             if not os.path.isfile(src):
                 continue
             dst_tenant = os.path.join(tenant_dir, name)
-            copy_ok = False
-            if _has_tables(src) and not os.path.exists(dst_tenant):
+            # R3-03-01: ein vorhandenes Ziel zaehlt NUR, wenn es nachweislich
+            # eine intakte SQLite-DB mit Tabellen ist. Existenz (oder eine
+            # leere/korruptierte Datei) darf nie zur Archivierung der einzigen
+            # echten Quelle fuehren.
+            copy_ok = _db_verified(dst_tenant) if os.path.exists(dst_tenant) else False
+            if not copy_ok and not os.path.exists(dst_tenant) and _has_tables(src):
                 actions.append(f"COPY {name} -> data/tenants/{tenant}/{name}")
                 if args.execute:
                     copy_ok = _copy_db_verified(src, dst_tenant)
                 else:
                     copy_ok = True  # Dry-Run: Verify erst im Execute-Modus.
-            # K3: die ARCHIVE-Aktion war früher nicht vom COPY-Erfolg abhängig.
-            # `_copy_db` gab bei vorhandenem Ziel still False zurück, der
-            # Returnwert wurde ignoriert → Root-DB ohne gültige Kopie entfernt.
-            if copy_ok or os.path.exists(dst_tenant):
+            if copy_ok and (not args.execute or _db_verified(dst_tenant)):
                 actions.append(f"ARCHIVE ./{name} -> data/{os.path.basename(archive_dir)}/{name}")
                 if args.execute:
                     os.makedirs(archive_dir, exist_ok=True)

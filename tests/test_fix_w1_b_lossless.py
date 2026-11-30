@@ -71,7 +71,9 @@ def test_producer_wired_in_agent_router_chokpoints(monkeypatch):
     # Echtes Context-Compacting erzeugt einen Summary-Knoten.
     router._compress_conversation_window(_messages(8), 1000)
     assert calls["compactions"], "compact_conversation_turns wurde beim Compacting nie gerufen"
-    assert "KONSOLIDIERTER GESPRÄCHS" in calls["compactions"][0][2]
+    # backend/agent_router.py:581 — kanonischer Marker (D11) statt alter
+    # Grossbuchstaben-Variante.
+    assert "Konsolidierter Gesprächs- & Entscheidungskontext" in calls["compactions"][0][2]
     assert calls["compactions"][0][1] == "acme"
 
 

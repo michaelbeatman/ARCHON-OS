@@ -17,9 +17,9 @@
     "hermes-orchestrator": "default",
     "hermes_orchestrator": "default",
     "lisa": "aggregation_lisa",
-    "synthese": "aggregation_lisa",
-    "aggregation": "aggregation_lisa",
-    "aggregator": "aggregation_lisa",
+    "synthese": "!UNKNOWN_AGENT!",
+    "aggregation": "!UNKNOWN_AGENT!",
+    "aggregator": "!UNKNOWN_AGENT!",
     "cs-product-manager": "product_requirements_engineer",
     "product-manager": "product_requirements_engineer",
     "product_manager": "product_requirements_engineer",
@@ -91,7 +91,8 @@
       "person_name": "Jenson",
       "provider": "omniroute",
       "reasoning_level": "high",
-      "is_approval_authority": true
+      "is_approval_authority": true,
+      "approval_principal_ids": ["admin"]
     },
     {
       "id": "system_architect_orchestrator",
@@ -863,7 +864,7 @@
       "supervisor_id": "executive_decision_architect",
       "team_id": "team_strategy",
       "name": "Hermes Orchestrator (Root)",
-      "role": "1. Strategie, Führung & Lebensplanung",
+      "role": "Hermes Orchestrator (Root)",
       "category": "1. Strategie, Führung & Lebensplanung",
       "avatar": "/static/avatars/hermes_default_avatar.png",
       "model": "strict-free-tier-combo-Reasoning",

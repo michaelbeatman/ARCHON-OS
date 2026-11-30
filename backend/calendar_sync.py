@@ -173,6 +173,20 @@ class CalendarSyncMixin:
                 headers["Authorization"] = f"Basic {tok}"
             _status_ics, _headers_ics, body_ics = safe_http_request(src["url"], method="GET", headers=headers, timeout=15.0, max_bytes=8 * 1024 * 1024)
             ics_text = (body_ics or b"").decode("utf-8", errors="ignore")
+            # D12/MED: HTTP 200 ohne ICS-Nutzlast ist KEIN leerer Kalender.
+            # Cache und last_sync duerfen nicht mit 0 Terminen ueberschrieben
+            # werden — sonst verschwinden Bestandsdaten still.
+            if "BEGIN:VCALENDAR" not in ics_text.upper():
+                logger.error("[Calendar] ICS_EMPTY_OR_INVALID fuer Quelle %s", src_id)
+                with self._lock:
+                    src["last_status"] = "Fehler: ICS_EMPTY_OR_INVALID"
+                    self.save_sources(sources)
+                return {
+                    "source_id": src_id,
+                    "imported": None,
+                    "status": "error",
+                    "error": "ICS_EMPTY_OR_INVALID",
+                }
             parsed = parse_ics_events(ics_text)
             for idx, pe in enumerate(parsed):
                 st = str(pe.get("start") or "")

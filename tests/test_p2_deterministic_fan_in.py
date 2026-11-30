@@ -12,10 +12,13 @@ if str(REPO_ROOT) not in sys.path:
 def test_p2_fan_in_no_longer_dispatches_aggregation_lisa():
     src = (REPO_ROOT / "archon" / "core" / "orchestration.py").read_text(encoding="utf-8")
     assert 'agent_id="aggregation_lisa"' not in src
-    assert (
-        "from backend.consensus_gate import resolve_debate_consensus, validate_debate_statements"
-        in src
-    )
+    # archon/core/orchestration.py:1781-1784 — der Konsens-Import ist in die
+    # Fan-in-Funktion gewandert (multiline) und enthält zusätzlich
+    # _detect_debate_negation; die alte Ein-Zeilen-Pin war nur ein Pfad-Artefakt.
+    assert "from backend.consensus_gate import (" in src
+    assert "_detect_debate_negation," in src
+    assert "resolve_debate_consensus," in src
+    assert "validate_debate_statements," in src
     assert "fan_consensus = resolve_debate_consensus(validate_debate_statements(fan_statements))" in src
     # Kein Reparatur-Retry mehr über ein LLM.
     assert "Marker-Repair an Lisa" not in src

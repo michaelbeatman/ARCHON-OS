@@ -23,7 +23,7 @@ import os
 import random
 import re
 import secrets
-from typing import Any, Dict, Iterator, Mapping, Optional
+from typing import Any, Callable, Dict, Iterator, Mapping, Optional
 
 _TRACEPARENT_RE = re.compile(
     r"^(00)-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$", re.IGNORECASE
@@ -573,6 +573,57 @@ def trace_hop(
                 )
 
 
+def _apply_call_result_to_exchange(exchange: Any, result: Any) -> None:
+    """Wertet echte Antworten aus, ohne eine Korrelation zu erfinden.
+
+    Unterstützt ``safe_http_request``-Tupel ``(status, headers, body)`` sowie
+    httpx/urllib-Response-Objekte (``.headers`` + ``.content``/``.body``).
+    """
+    if isinstance(result, (tuple, list)) and result:
+        if len(result) > 1:
+            try:
+                exchange.response_headers = dict(result[1] or {})
+            except Exception:
+                exchange.response_headers = {}
+        if len(result) > 2:
+            exchange.response_body = result[2]
+        return
+    try:
+        headers = getattr(result, "headers")
+        exchange.response_headers = dict(headers or {})
+    except Exception:
+        return
+    body = _response_body_bytes(result)
+    if body:
+        exchange.response_body = body
+
+
+def trace_outbound_request(
+    hop: str,
+    url: Any,
+    call: Callable[[Dict[str, str], Dict[str, Any]], Any],
+    *,
+    headers: Optional[Mapping[str, str]] = None,
+    payload: Optional[Mapping[str, Any]] = None,
+) -> tuple[Any, Any]:
+    """Öffentliche trace_hop()-API für urllib-/safe_http-Call-Sites (D16-02).
+
+    ``call`` erhält die injizierten Header/Payload und führt den echten
+    Request aus. Die Antwort wird nach Empfang ausgewertet und als
+    ``archon.correlation_*`` am Hop-Span persistiert. Call-Sites in
+    ``scripts/mcp_n8n_driver.py``, ``scripts/sync_inbox_to_pocketbase.py``
+    und ``api_provider.py`` dürfen nicht verändert werden; sie rufen diese
+    Funktion auf. Bei leerer Antwort bleibt ``verification='missing'``.
+    """
+    from backend import trace_bridge as bridge
+
+    with trace_hop(hop, headers=headers, payload=payload) as exchange:
+        result = call(dict(exchange.headers), dict(exchange.payload))
+        _apply_call_result_to_exchange(exchange, result)
+        correlation = bridge.read_inbound(exchange)
+    return result, correlation
+
+
 # ---------------------------------------------------------------------------
 # M8b: Produktivverdrahtung der Hop-Korrelation (trace_hop/read_inbound)
 # ---------------------------------------------------------------------------
@@ -673,13 +724,42 @@ def observe_outbound_response(
     return correlation
 
 
+# M8b: Antwort-Body ist der einzige Beleg fuer n8n executionId / PocketBase
+# record.id / OmniRoute completion id. Ohne ihn bleibt read_inbound() bei
+# `missing` — eine harte 64-kB-Grenze verhindert, dass der Probe still den
+# Speicher frisst.
+_HOP_RESPONSE_BODY_LIMIT = 64 * 1024
+
+
+def _response_body_bytes(response: Any) -> bytes:
+    """Liest den echten Response-Body (hart auf 64 kB begrenzt).
+
+    Streaming-Responses sind noch nicht gelesen: dann bleibt der Body leer
+    und die Korrelation ehrlich `missing` statt erfunden. Es wird nie ein
+    Body aus Headern oder Client-Claims nachgebaut.
+    """
+    for attr in ("content", "body"):
+        try:
+            raw = getattr(response, attr)
+        except Exception:
+            continue
+        if isinstance(raw, (bytes, bytearray)):
+            return bytes(raw)[:_HOP_RESPONSE_BODY_LIMIT]
+        if isinstance(raw, str):
+            return raw.encode("utf-8", "replace")[:_HOP_RESPONSE_BODY_LIMIT]
+    return b""
+
+
 def _probe_http_response(sent_headers: Any, url: Any, response: Any) -> None:
     try:
         headers = dict(response.headers)
     except Exception:
         headers = {}
     try:
-        observe_outbound_response(url, sent_headers, headers)
+        observe_outbound_response(
+            url, sent_headers, headers,
+            response_body=_response_body_bytes(response),
+        )
     except Exception as exc:
         note_local_trace_error("httpx-hop-response", exc)
 
@@ -689,6 +769,97 @@ def _probe_http_error(sent_headers: Any, url: Any, exc: BaseException) -> None:
         observe_outbound_response(url, sent_headers, {}, error=f"{type(exc).__name__}: {exc}")
     except Exception as inner:
         note_local_trace_error("httpx-hop-error", inner)
+
+
+class _AsyncStreamProxy:
+    """Erwartungs- und Kontext-Manager-Proxy für httpx.AsyncClient.stream().
+
+    Die Antwortkorrelation wird sofort nach Empfang der Response
+    bewertet — nicht erst nach dem Body, der bei einem Fehler nie gelesen
+    wird.
+    """
+
+    def __init__(self, awaited: Any, headers: Any, url: Any):
+        self._awaited = awaited
+        self._headers = headers
+        self._url = url
+        self._response: Any = None
+        self._observed = False
+
+    async def _resolve(self) -> Any:
+        if self._response is None:
+            # httpx.stream() liefert einen async Context Manager, manche
+            # Clients liefern ein awaitable Objekt. Beide Formen werden
+            # akzeptiert — bewertet wird die echte Response nach Empfang.
+            if hasattr(self._awaited, "__await__"):
+                self._response = await self._awaited
+            elif hasattr(self._awaited, "__aenter__"):
+                self._response = await self._awaited.__aenter__()
+            else:
+                raise TypeError("stream() liefert weder Awaitable noch AsyncContextManager")
+        if not self._observed:
+            self._observed = True
+            _probe_http_response(self._headers, self._url, self._response)
+        return self._response
+
+    def __await__(self):
+        return self._resolve().__await__()
+
+    async def __aenter__(self) -> Any:
+        return await self._resolve()
+
+    async def __aexit__(self, *exc_info: Any) -> Any:
+        aexit = getattr(self._awaited, "__aexit__", None)
+        if aexit is not None:
+            return await aexit(*exc_info)
+        close = getattr(self._response, "aclose", None)
+        if close is not None:
+            await close()
+        return False
+
+
+class _SyncStreamProxy:
+    """Kontext-Manager-Proxy für httpx.Client.stream()."""
+
+    def __init__(self, context: Any, headers: Any, url: Any):
+        self._context = context
+        self._headers = headers
+        self._url = url
+        self._response: Any = None
+        self._observed = False
+
+    def _resolve(self) -> Any:
+        if self._response is None:
+            if hasattr(self._context, "__enter__"):
+                self._response = self._context.__enter__()
+            else:
+                self._response = self._context
+        if not self._observed:
+            self._observed = True
+            _probe_http_response(self._headers, self._url, self._response)
+        return self._response
+
+    def __enter__(self) -> Any:
+        return self._resolve()
+
+    def __exit__(self, *exc_info: Any) -> Any:
+        context = self._context
+        if hasattr(context, "__exit__"):
+            return context.__exit__(*exc_info)
+        return False
+
+
+def _probe_call_headers(kwargs: dict, request: Any = None) -> Any:
+    headers = kwargs.get("headers")
+    if headers is None and request is not None:
+        headers = getattr(request, "headers", None)
+    return headers
+
+
+def _probe_call_url(args: tuple, kwargs: dict, request: Any = None) -> Any:
+    if request is not None:
+        return getattr(request, "url", "") or kwargs.get("url", "")
+    return args[1] if len(args) > 1 else kwargs.get("url", "")
 
 
 def install_production_hop_probe() -> bool:
@@ -707,22 +878,26 @@ def install_production_hop_probe() -> bool:
     except ImportError:
         return False
 
-    async_method = getattr(httpx.AsyncClient, "request", None)
-    sync_method = getattr(httpx.Client, "request", None)
-    if async_method is None or sync_method is None:
+    async_cls = getattr(httpx, "AsyncClient", None)
+    sync_cls = getattr(httpx, "Client", None)
+    methods = ("request", "stream", "send")
+    if async_cls is None or sync_cls is None:
         return False
-    if (
-        getattr(async_method, "__archon_hop_probe__", False)
-        and getattr(sync_method, "__archon_hop_probe__", False)
-    ):
+    existing = [
+        getattr(cls, name, None)
+        for cls in (async_cls, sync_cls) for name in methods
+    ]
+    if all(getattr(m, "__archon_hop_probe__", False) for m in existing if m is not None) \
+            and all(m is not None for m in existing):
         _HOP_PROBE_INSTALLED = True
         return True
 
-    def _wrap_async(original):
+    def _wrap_async(original, method_name):
         @functools.wraps(original)
-        async def _request(self, *args, **kwargs):
-            url = args[1] if len(args) > 1 else kwargs.get("url", "")
-            headers = kwargs.get("headers")
+        async def _async_call(self, *args, **kwargs):
+            request = args[0] if method_name == "send" and args else None
+            url = _probe_call_url(args, kwargs, request)
+            headers = _probe_call_headers(kwargs, request)
             try:
                 response = await original(self, *args, **kwargs)
             except Exception as exc:
@@ -731,14 +906,27 @@ def install_production_hop_probe() -> bool:
             _probe_http_response(headers, url, response)
             return response
 
-        _request.__archon_hop_probe__ = True
-        return _request
-
-    def _wrap_sync(original):
         @functools.wraps(original)
-        def _request(self, *args, **kwargs):
-            url = args[1] if len(args) > 1 else kwargs.get("url", "")
-            headers = kwargs.get("headers")
+        def _async_stream(self, *args, **kwargs):
+            url = _probe_call_url(args, kwargs)
+            headers = _probe_call_headers(kwargs)
+            try:
+                awaited = original(self, *args, **kwargs)
+            except Exception as exc:
+                _probe_http_error(headers, url, exc)
+                raise
+            return _AsyncStreamProxy(awaited, headers, url)
+
+        _fn = _async_stream if method_name == "stream" else _async_call
+        setattr(_fn, "__archon_hop_probe__", True)
+        return _fn
+
+    def _wrap_sync(original, method_name):
+        @functools.wraps(original)
+        def _sync_call(self, *args, **kwargs):
+            request = args[0] if method_name == "send" and args else None
+            url = _probe_call_url(args, kwargs, request)
+            headers = _probe_call_headers(kwargs, request)
             try:
                 response = original(self, *args, **kwargs)
             except Exception as exc:
@@ -747,11 +935,27 @@ def install_production_hop_probe() -> bool:
             _probe_http_response(headers, url, response)
             return response
 
-        _request.__archon_hop_probe__ = True
-        return _request
+        @functools.wraps(original)
+        def _sync_stream(self, *args, **kwargs):
+            url = _probe_call_url(args, kwargs)
+            headers = _probe_call_headers(kwargs)
+            try:
+                context = original(self, *args, **kwargs)
+            except Exception as exc:
+                _probe_http_error(headers, url, exc)
+                raise
+            return _SyncStreamProxy(context, headers, url)
 
-    httpx.AsyncClient.request = _wrap_async(async_method)
-    httpx.Client.request = _wrap_sync(sync_method)
+        _fn = _sync_stream if method_name == "stream" else _sync_call
+        setattr(_fn, "__archon_hop_probe__", True)
+        return _fn
+
+    for cls, wrap in ((async_cls, _wrap_async), (sync_cls, _wrap_sync)):
+        for name in methods:
+            original = getattr(cls, name, None)
+            if original is None or getattr(original, "__archon_hop_probe__", False):
+                continue
+            setattr(cls, name, wrap(original, name))
     _HOP_PROBE_INSTALLED = True
     return True
 

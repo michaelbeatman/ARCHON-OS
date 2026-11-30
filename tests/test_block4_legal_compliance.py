@@ -244,6 +244,14 @@ def test_gdpr_word_boundary_beg_iv_vvt_and_legal_endpoints(tmp_path, monkeypatch
         conn.execute("INSERT INTO kontakte VALUES ('k1', 'Anna Schmidt', 'tim@a.de', '', '', 'Firma', '', '', '', '', '')")
         conn.commit()
 
+    from backend.tenant_context import resolve_vault_dir
+
+    # gdpr_compliance_engine.py:1384-1387 — Art.17 arbeitet im mandanten-
+    # bewussten Vault (resolve_vault_dir), nicht in der Vault-Root.
+    tenant_vault = Path(resolve_vault_dir("t1", root=str(ws / "obsidian_vault")))
+    tenant_notes = tenant_vault / "Kontakte"
+    tenant_notes.mkdir(parents=True, exist_ok=True)
+    (tenant_notes / "anna.md").write_text("Notiz über Anna in Berlin", encoding="utf-8")
     (obs_dir / "anna.md").write_text("Notiz über Anna in Berlin", encoding="utf-8")
 
     monkeypatch.setattr(gdpr_mod, "__file__", str(ws / "backend" / "gdpr_compliance_engine.py"))
@@ -267,7 +275,9 @@ def test_gdpr_word_boundary_beg_iv_vvt_and_legal_endpoints(tmp_path, monkeypatch
     assert len(exp_mail["sources"]["chat_messages"]) == 1
 
     # BEG IV: rc-new (2026 -> 8J bis 2034) wird gesperrt, rc-old (2015 -> bis 2023 abgelaufen) gelöscht
-    erased = eng.erase_subject_data("Anna", dry_run=False, anonymize=True)
+    erased = eng.erase_subject_data(
+        "Anna", dry_run=False, anonymize=True, tenant_id="t1"
+    )
     assert erased["affected"]["legal_hold_restricted"] == 1
     assert erased["affected"]["receipts"] == 1
     assert erased["affected"]["obsidian_notes"] == 1

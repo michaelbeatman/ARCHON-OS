@@ -883,13 +883,58 @@ def allocate_task_budget_to_subagents(
             )
 
     weight_sum = sum(weights) or 1.0
+    n_sub = len(subtasks)
+    # N02-F04: das 2000er-Minimum darf nie groesser sein als der anteilige
+    # verfuegbare Pool. Bei vielen Kindern sonst mintet die Splittung Budget.
+    floor_tokens = min(2000, pool_tokens // n_sub) if n_sub else 0
+    floor_eur = min(0.01, round(pool_eur / n_sub, 4)) if n_sub else 0.0
     now_iso = datetime.datetime.now().isoformat()
     allocations: List[Dict[str, Any]] = []
+    planned: List[Dict[str, Any]] = []
+    used_tokens = 0
+    used_eur = 0.0
+
+    for idx, (sub, w) in enumerate(zip(subtasks, weights)):
+        share = w / weight_sum
+        # Der letzte Slot bekommt den Rundungsrest; keiner darf den
+        # verbleibenden Pool (inkl. aller nachfolgenden Minima) uebersteigen.
+        remaining_children = n_sub - idx - 1
+        tok_ceiling = pool_tokens - used_tokens - remaining_children * floor_tokens
+        eur_ceiling = round(pool_eur - used_eur - remaining_children * floor_eur, 4)
+        sub_tok = max(0, min(max(floor_tokens, int(round(pool_tokens * share))), tok_ceiling))
+        sub_eur = max(0.0, min(max(floor_eur, round(pool_eur * share, 4)), eur_ceiling))
+        used_tokens += sub_tok
+        used_eur = round(used_eur + sub_eur, 4)
+        share_pct = round(share * (1.0 - reserve_pct) * 100.0, 1)
+        sub_id = str(sub.get("id") or sub.get("task_id") or f"{parent_task_id}-sub{idx+1}")
+        sub_agent = str(sub.get("agent_id") or sub.get("assignee") or "default")
+        planned.append({
+            "sub": sub, "sub_id": sub_id, "sub_agent": sub_agent,
+            "sub_tok": sub_tok, "sub_eur": sub_eur, "share_pct": share_pct, "w": w,
+        })
+        allocations.append({
+            "subtask_id": sub_id,
+            "agent_id": sub_agent,
+            "role": sub.get("role") or sub_agent,
+            "complexity_weight": w,
+            "budget_share_pct": share_pct,
+            "token_budget": sub_tok,
+            "cost_limit_eur": round(sub_eur, 2),
+        })
+
+    # Harte Invariante: Orchestrator-Reserve + alle Kindbudgets duerfen das
+    # Elternbudget NIE ueberschreiten — auch nicht durch Rundung/Pool-Minima.
+    child_tokens = sum(int(row["sub_tok"]) for row in planned)
+    child_eur = round(sum(float(row["sub_eur"]) for row in planned), 4)
+    if (
+        child_tokens + orch_tokens > tot_tokens
+        or child_eur + orch_eur > tot_eur + 1e-4
+    ):
+        return _budget_ceiling_block(parent_task_id, "ALLOCATION_POOL_OVERFLOW")
 
     # D08-M9: alle Buchungen laufen in EINER Transaktion; das globale Lock
     # wurde auf die Schema-Init reduziert (siehe init_budget_tables).
     with _get_conn(db_path) as conn:
-        # Record parent task allocation
         conn.execute(
             """
             INSERT INTO task_budget_allocations (
@@ -904,23 +949,15 @@ def allocate_task_budget_to_subagents(
             """,
             (parent_task_id, tot_tokens, tot_eur, round(reserve_pct * 100.0, 1), now_iso, now_iso),
         )
-
-        for idx, (sub, w) in enumerate(zip(subtasks, weights)):
-            share = w / weight_sum
-            sub_tok = max(2000, int(round(pool_tokens * share)))
-            sub_eur = max(0.01, round(pool_eur * share, 4))
-            share_pct = round(share * (1.0 - reserve_pct) * 100.0, 1)
-            sub_id = str(sub.get("id") or sub.get("task_id") or f"{parent_task_id}-sub{idx+1}")
-            sub_agent = str(sub.get("agent_id") or sub.get("assignee") or "default")
-
+        for row in planned:
+            sub, sub_tok, sub_eur = row["sub"], row["sub_tok"], row["sub_eur"]
             sub["token_budget"] = sub_tok
             sub["estimated_tokens"] = sub_tok
             sub["cost_limit_eur"] = round(sub_eur, 2)
             sub["estimated_cost_eur"] = round(sub_eur, 2)
             sub["cost_limit_usd"] = round(sub_eur / USD_TO_EUR_RATE, 2)
-            sub["complexity_weight"] = w
-            sub["budget_share_pct"] = share_pct
-
+            sub["complexity_weight"] = row["w"]
+            sub["budget_share_pct"] = row["share_pct"]
             conn.execute(
                 """
                 INSERT INTO task_budget_allocations (
@@ -937,18 +974,9 @@ def allocate_task_budget_to_subagents(
                     budget_share_pct = excluded.budget_share_pct,
                     updated_at = excluded.updated_at
                 """,
-                (sub_id, parent_task_id, sub_agent, sub_tok, sub_eur, w, share_pct, now_iso, now_iso),
+                (row["sub_id"], parent_task_id, row["sub_agent"], sub_tok, sub_eur,
+                 row["w"], row["share_pct"], now_iso, now_iso),
             )
-
-            allocations.append({
-                "subtask_id": sub_id,
-                "agent_id": sub_agent,
-                "role": sub.get("role") or sub_agent,
-                "complexity_weight": w,
-                "budget_share_pct": share_pct,
-                "token_budget": sub_tok,
-                "cost_limit_eur": round(sub_eur, 2),
-            })
         conn.commit()
 
     return {

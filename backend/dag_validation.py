@@ -26,6 +26,47 @@ _PRIVILEGED_NODE_TOOLS = frozenset({
     "pay", "terminal", "execute_code", "filesystem", "computer_use", "mcp", "pay-cli",
 })
 
+
+def is_hitl_gate_node(node: Dict[str, Any]) -> bool:
+    """Ein Knoten ist genau dann ein HITL-Gate, wenn er selbst freigabepflichtig ist."""
+    if not isinstance(node, dict):
+        return False
+    ntype = str(node.get("type") or "").strip().lower()
+    return ntype in ("gate", "require_hitl") or bool(node.get("require_hitl"))
+
+
+def gate_ancestors_for_node(dag_def: Dict[str, Any], node_id: str) -> List[str]:
+    """Transitive Gate-Vorfahren eines Knotens (depends_on + eingehende Kanten).
+
+    N02-F03: ein Gate „irgendwo“ im Plan schuetzt keinen privilegierten Knoten.
+    Entscheidend ist allein, ob ein HITL-Gate auf dem Pfad VOR dem Knoten liegt
+    und dessen Freigabe im Run geprueft wird. Zyklen werden hier bereits
+    ueber `seen` abgeschnitten, bevor die Validator-Kahn-Pruefung greift.
+    """
+    nid = str(node_id)
+    node_map: Dict[str, Dict[str, Any]] = {
+        str(n["id"]): n for n in (dag_def.get("nodes") or [])
+        if isinstance(n, dict) and n.get("id")
+    }
+    if nid not in node_map:
+        return []
+    edge_map = _extract_edge_map(dag_def)
+    seen: set = set()
+    queue = list(_all_dependencies_for_node(node_map[nid], edge_map.get(nid, [])))
+    while queue:
+        cur = str(queue.pop())
+        if cur in seen:
+            continue
+        seen.add(cur)
+        for dep in _all_dependencies_for_node(node_map.get(cur, {}), edge_map.get(cur, [])):
+            if str(dep) not in seen:
+                queue.append(str(dep))
+    return sorted(
+        ancestor for ancestor in seen
+        if ancestor in node_map and is_hitl_gate_node(node_map[ancestor])
+    )
+
+
 def validate_dag_def(
     dag_def: Dict[str, Any],
     *,
@@ -153,16 +194,18 @@ def validate_dag_def(
         except (TypeError, ValueError):
             errors.append("Ungültige Deadline.")
 
-    # RBAC/HITL: privilegierte Tools brauchen ein Gate.
-    has_gate = any(
-        str(n.get("type") or "").lower() in ("gate", "require_hitl") or n.get("require_hitl")
-        for n in node_map.values()
-    )
+    # RBAC/HITL: privilegierte Tools brauchen ein Gate AUF IHREM PFAD, nicht
+    # bloss irgendeinen Gate-Knoten im Plan (N02-F03). Ein Knoten mit eigenem
+    # require_hitl steuert seine Freigabe selbst und bleibt zulaessig.
     for nid, node in node_map.items():
         tool = str(node.get("tool") or node.get("plugin_id") or "")
         if any(tool.lower().startswith(p) for p in _PRIVILEGED_NODE_TOOLS):
-            if not has_gate and not node.get("require_hitl"):
-                errors.append(f"Node '{nid}' nutzt privilegiertes Tool '{tool}' ohne HITL-Gate.")
+            if is_hitl_gate_node(node):
+                continue
+            if not gate_ancestors_for_node(dag_def, nid):
+                errors.append(
+                    f"Node '{nid}' nutzt privilegiertes Tool '{tool}' ohne vorgeschaltetes HITL-Gate."
+                )
 
     # Replan-Cap
     replan_count = int(dag_def.get("_replan_count") or 0)

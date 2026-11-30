@@ -291,11 +291,17 @@ def _finalize_run_sync(
                     final_status = "blocked"
                     cycle_error = cycle_error or f"TRAJECTORY_TOKEN_CAP: {token_res.get('reason')}"
                     logger.error("[WorkflowDAG] '%s' blockiert durch Trajectory-Token-Cap", rid)
-            close_trajectory(
-                tid,
-                "blocked" if final_status == "blocked"
-                else ("completed" if final_status == "completed" else "failed"),
-            )
+            # N13-F01: cancelled ist ein eigener Terminalzustand, paused
+            # bleibt `active` (resume-faehig) und wird bewusst NICHT geschlossen.
+            _traj_state = {
+                "blocked": "blocked",
+                "completed": "completed",
+                "cancelled": "cancelled",
+                "failed": "failed",
+                "error": "failed",
+            }.get(final_status)
+            if _traj_state is not None:
+                close_trajectory(tid, _traj_state)
         except Exception as traj_exc:
             logger.error("[WorkflowDAG] Trajectory-Abschluss nicht persistiert: %s", traj_exc)
         conn.execute(
@@ -823,24 +829,43 @@ def _idem_record_sync(key: str, result: Dict[str, Any]) -> bool:
     return idempotency_guard.record_execution_result(key, result)
 
 
+_IDEM_CANCEL_TIMEOUT = 10.0
+
+
+def _audit_cancel_persist_failed(detail: str) -> None:
+    """N07-F04: hängender Cancel-Pfad ist ein sichtbarer Fehler, kein DEBUG."""
+    logger.error("[WorkflowDAG] cancel_persist_failed: %s", detail)
+    try:
+        _recovery_audit("cancel_persist_failed", {"detail": str(detail)[:400]})
+    except Exception:
+        pass
+
+
 async def _idem_io(func: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
     """Blocking Idempotency-IO im Worker-Thread, Cancel-sicher abgeschlossen.
 
-    Der Ledger-Schreibvorgang laeuft in einer eigenen Task; ``asyncio.shield``
-    schuetzt sie vor dem Cancel des DAG-Runs. Im ``finally`` wird ihr Abschluss
-    abgewartet, damit ein Cancel-/Timeout-Pfad den Claim bzw. Record nicht
-    mitten in der SQLite-Transaktion verliert. Eine aufgetretene
-    CancelledError wird danach unveraendert weitergegeben.
+    N07-F04: die fruehere ``while not task.done()``-Schleife verschluckte
+    wiederholte CancelledErrors und lief bei einem blockierenden SQLite-Write
+    unbegrenzt weiter. Jetzt gilt eine harte Restfrist; bei Ueberschreitung
+    wird ``cancel_persist_failed`` auditiert und der Cancel-Pfad beendet.
     """
     task = asyncio.ensure_future(asyncio.to_thread(func, *args, **kwargs))
     try:
         return await asyncio.shield(task)
     finally:
         if not task.done():
-            while not task.done():
-                try:
-                    await asyncio.shield(task)
-                except asyncio.CancelledError:
-                    continue
-            if not task.cancelled():
-                task.exception()
+            try:
+                await asyncio.wait_for(
+                    asyncio.shield(task), timeout=float(_IDEM_CANCEL_TIMEOUT)
+                )
+            except asyncio.TimeoutError as exc:
+                _audit_cancel_persist_failed(
+                    f"cancel_persist_failed: timeout={_IDEM_CANCEL_TIMEOUT}s ({exc})"
+                )
+                task.cancel()
+            except asyncio.CancelledError:
+                _audit_cancel_persist_failed("cancel_persist_failed: cancelled")
+                task.cancel()
+            else:
+                if not task.cancelled():
+                    task.exception()

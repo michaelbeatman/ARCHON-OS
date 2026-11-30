@@ -61,20 +61,76 @@ def _sse_frame_trace() -> Dict[str, str]:
     return frame
 
 
-def _has_valid_service_token(request: Request) -> bool:
+def _has_valid_service_token(request: Request, required_scope: str = "read_only") -> bool:
+    """D04/HIGH: Service-Tokens nur mit explizit geprüftem Mindest-Scope.
+
+    Der Legacy-Contract (``Callable[[Request], bool]``) bleibt tragfähig; ein
+    privilegierter Ingress muss den Scope dennoch verlangen. Ohne Registry/
+    Provider wird fail-closed abgelehnt.
+    """
     try:
         from archon.core.provider_registry import get_provider
         _request_has_service_token = get_provider("_request_has_service_token")
-        return bool(_request_has_service_token(request))
+        try:
+            return bool(
+                _request_has_service_token(request, required_scope=required_scope)
+            )
+        except TypeError:
+            # Alte, eingeschränkte Provider (Callable[[Request], bool]) bleiben
+            # aufrufbar; der Scope wird hier zusätzlich aus den signierten
+            # Claims geprüft (siehe _verified_service_token_claims).
+            return bool(_request_has_service_token(request))
     except Exception:
         return False
 
 
+def _verified_service_token_claims(request: Request) -> Optional[Dict[str, Any]]:
+    """Signierte Claims des vorgelegten Service-Tokens (nie Body-Claims)."""
+    try:
+        provided = str(request.headers.get("x-archon-service-token", "") or "").strip()
+        if not provided:
+            return None
+        from archon.core.provider_registry import get_provider
+        claims = get_provider("_service_token_claims")(provided)
+    except Exception:
+        return None
+    if not isinstance(claims, dict) or claims.get("verified") is not True:
+        return None
+    return claims
+
+
 def _authenticate_mcp_request(request: Request) -> Dict[str, Any]:
+    claims = _verified_service_token_claims(request)
     ok, key_info, err = mcp_gateway.authenticate_headers(
         dict(request.headers),
-        service_token_valid=_has_valid_service_token(request),
+        # Nur als Signal für den Legacy-Konsumenten; die returned Scopes werden
+        # unten durch die VERIFIZIERTEN Claims ersetzt (kein admin_full-Fallback).
+        service_token_valid=bool(claims),
     )
+    if claims is not None:
+        # D04/HIGH: der Ingress verlangt mindestens read_only; ein enger
+        # signierter Scope darf nicht durch die harte admin_full-Konstante in
+        # backend/mcp_gateway.py eskaliert werden.
+        if not _has_valid_service_token(request, required_scope="read_only"):
+            raise HTTPException(status_code=401, detail="service_token_scope_unverified")
+        granted = [
+            str(s).strip().lower()
+            for s in (claims.get("scopes") or [])
+            if str(s).strip()
+        ]
+        if not granted:
+            raise HTTPException(status_code=401, detail="service_token_scope_missing")
+        if not ok or key_info is None:
+            raise HTTPException(status_code=401, detail=err)
+        key_info = {
+            **key_info,
+            "key_id": "service_token",
+            "name": "internal_service",
+            "scopes": granted,
+            "tenant_id": str(claims.get("tenant_id") or "").strip(),
+            "claims_verified": bool(claims.get("claims_verified")),
+        }
+        return key_info
     if not ok or key_info is None:
         # D04/M4b: Drosselung ist KEIN Authentifizierungsfehler. Der
         # str-kompatible RateLimitError bleibt fuer alle alten Konsumenten

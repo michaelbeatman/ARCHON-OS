@@ -277,7 +277,8 @@ def test_producer_writes_single_signed_payload_and_envelope_before_dispatch():
     src = inspect.getsource(delegation._execute_delegation)
     created = src.split('INSERT INTO task_events (task_id, kind, payload, created_at)', 1)[1]
     assert '"created", _handoff_json' in created
-    assert src.index("create_handoff(") < src.index("_execute_kanban_task_async")
+    # Soll (archon/core/delegation.py:1585): signierter Kind-Envelope vor dem Worker-Spawn
+    assert src.index("_create_child_handoff_envelope(") < src.index("_execute_kanban_task_async")
     assert "verify_payload_hash" in src
 
 
@@ -309,14 +310,16 @@ def test_worker_reads_full_signed_payload_unchanged(
 # D11-H3 — Envelope Pflicht vor Dispatch, 0 LLM-Calls
 # ---------------------------------------------------------------------------
 
-def test_handoff_gate_requires_envelope(tmp_path, monkeypatch):
+def test_handoff_gate_requires_envelope(tmp_path, monkeypatch, hmac_env):
     from backend.handoff_desk import HandoffDesk, require_accepted_handoff
 
     desk = HandoffDesk(db_path=str(tmp_path / "gate.db"))
     monkeypatch.setattr("backend.handoff_desk.handoff_desk", desk)
     assert require_accepted_handoff("t-w3c", "worker", require_envelope=True)["allowed"] is False
+    # backend/handoff_desk.py:159-161 — akzeptiert sind done/completed/review/ok;
+    # 'delegated'/'accepted' sind Auftrags- bzw. Annahmestatus, kein Ergebnis.
     created = desk.create_handoff(
-        "t-w3c", "delegator", "worker", {"result": "ready", "status": "delegated"}, "Kriterium"
+        "t-w3c", "delegator", "worker", {"result": "ready", "status": "completed"}, "Kriterium"
     )
     assert require_accepted_handoff("t-w3c", "worker", require_envelope=True)["allowed"] is True
     with desk._get_conn() as conn:
@@ -338,9 +341,11 @@ def _worker_setup(tmp_path, monkeypatch, worker_deps, *, assignee="worker", enve
     desk = HandoffDesk(db_path=str(tmp_path / "handoffs.db"))
     monkeypatch.setattr("backend.handoff_desk.handoff_desk", desk)
     if envelope:
+        # handoff_desk.py:159-161: akzeptierte Ergebnisstati sind
+        # done/completed/review/ok — 'delegated' ist ein Auftrag.
         desk.create_handoff(
             "t-w3c", "delegator", assignee,
-            {"result": payload["auftrag"], "status": "delegated"}, "Kriterium",
+            {"result": payload["auftrag"], "status": "completed"}, "Kriterium",
             trace_id="trace-w3c", session_id="sess-w3c",
         )
     worker_deps(_deps(

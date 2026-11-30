@@ -17,7 +17,8 @@ import logging
 import os
 import time
 import urllib.request
-from typing import Any, Callable, Dict, List, NamedTuple, Tuple
+from urllib.parse import urlsplit
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 from fastapi.responses import JSONResponse
 
@@ -26,6 +27,40 @@ logger = logging.getLogger("archon_os")
 _DEPENDENCY_PROBE_CACHE: Dict[str, Any] = {"ts": 0.0, "problems": []}
 _DEPENDENCY_PROBE_TTL: float = 10.0
 _READINESS_PROBE_READY: Dict[str, bool] = {"ok": False}
+# R3-10-12: die gebündelten blockierenden Checks dürfen /readyz selbst nicht
+# hängen lassen. 5 s ist die harte Obergrenze (Soll-Spezifikation D10/MED).
+READINESS_SYNC_TIMEOUT_S = 5.0
+
+
+def alertmanager_noop_status(
+    bot_token: Optional[str] = None,
+    chat_id: Optional[str] = None,
+    *,
+    require_delivery: Optional[bool] = None,
+) -> Dict[str, Any]:
+    """Macht den stillen no-op-Alertmanager sichtbar statt grün zu melden.
+
+    Der Entrypoint in docker-compose.yml erzeugt bei fehlenden Telegram-
+    Secrets bewusst eine no-op-Config (kein Crashloop). Solange
+    ``ARCHON_ALERTMANAGER_REQUIRE_DELIVERY=1`` gilt, ist dieser Zustand
+    ``degraded`` und erscheint in /readyz — ohne Secret-Werte zu verraten.
+    """
+    if require_delivery is None:
+        require_delivery = os.getenv(
+            "ARCHON_ALERTMANAGER_REQUIRE_DELIVERY", ""
+        ).strip().lower() not in ("", "0", "false", "no", "off")
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "") if bot_token is None else bot_token
+    chat = os.getenv("TELEGRAM_CHAT_ID", "") if chat_id is None else chat_id
+    noop = not bool(str(token or "").strip()) or not bool(str(chat or "").strip())
+    return {
+        "noop": noop,
+        "degraded": bool(noop and require_delivery),
+        "delivery_required": bool(require_delivery),
+        "detail": (
+            "alertmanager_noop_receiver: Telegram-Secrets fehlen — Alarme werden nicht zugestellt"
+            if noop else "alertmanager_delivery_configured"
+        ),
+    }
 
 
 class HealthProbeDeps(NamedTuple):
@@ -64,35 +99,52 @@ def _readiness_probe_targets() -> List[Tuple[str, str]]:
     return targets
 
 
+def _validate_probe_target_url(url: str) -> None:
+    """D06/MED: nur http(s) ohne Credentials/Steuerzeichen und SSOT-zugelassene Ziele."""
+    parts = urlsplit(url)
+    if any(ord(ch) < 32 for ch in url):
+        raise ValueError("Steuerzeichen in Probe-URL")
+    if parts.username or parts.password:
+        raise ValueError("Zugangsdaten in Probe-URL")
+    from utils.egress_guard import check_target_url
+
+    check_target_url(url)
+
+
 def _probe_external_dependency(name: str, url: str) -> str:
     """Synchrone URL-Probe — ausschliesslich aus asyncio.to_thread gerufen.
 
     M8a/D12: HTTP 200 ohne Nutzlast, unparsebares JSON und eine leere
     ``data``-Liste auf ``/models`` sind KEIN Live-Nachweis. Die Probe liefert
     dann einen sichtbaren Problem-String, den ``run_readiness_check()`` zu
-    HTTP 503 macht.
+    HTTP 503 macht. D06/MED: die URL wird vor jedem Call gegen den
+    Egress-Guard geprueft; der Transport folgt KEENEN Redirects.
     """
     try:
-        with urllib.request.urlopen(url, timeout=1.5) as resp:
-            status = int(getattr(resp, "status", 0) or 0)
-            if status < 200 or status >= 300:
-                return f"{name}: HTTP {status}"
-            raw = resp.read()
-            if not raw or not raw.strip():
-                return f"{name}: HTTP {status} ohne Nutzlast"
-            try:
-                payload = json.loads(raw.decode("utf-8"))
-            except Exception as exc:
-                return f"{name}: HTTP {status} ungueltiges JSON ({exc.__class__.__name__})"
-            if isinstance(payload, dict):
-                if str(payload.get("status") or "").lower() in ("error", "degraded", "failed"):
-                    return f"{name}: HTTP {status} status={payload.get('status')}"
-                if payload.get("error"):
-                    return f"{name}: HTTP {status} error payload"
-                if url.rstrip("/").endswith(("/models", "/v1/models")):
-                    data = payload.get("data")
-                    if not isinstance(data, list) or not data:
-                        return f"{name}: HTTP {status} ohne Modelle"
+        _validate_probe_target_url(url)
+    except Exception as exc:
+        return f"{name}: probe_blocked: {type(exc).__name__}: {exc}"
+    try:
+        from utils.safe_http import safe_http_request
+
+        status, _, raw = safe_http_request(url, timeout=1.5, max_bytes=1024 * 1024)
+        if status < 200 or status >= 300:
+            return f"{name}: HTTP {status}"
+        if not raw or not raw.strip():
+            return f"{name}: HTTP {status} ohne Nutzlast"
+        try:
+            payload = json.loads(raw.decode("utf-8"))
+        except Exception as exc:
+            return f"{name}: HTTP {status} ungueltiges JSON ({exc.__class__.__name__})"
+        if isinstance(payload, dict):
+            if str(payload.get("status") or "").lower() in ("error", "degraded", "failed"):
+                return f"{name}: HTTP {status} status={payload.get('status')}"
+            if payload.get("error"):
+                return f"{name}: HTTP {status} error payload"
+            if url.rstrip("/").endswith(("/models", "/v1/models")):
+                data = payload.get("data")
+                if not isinstance(data, list) or not data:
+                    return f"{name}: HTTP {status} ohne Modelle"
     except Exception as exc:
         return f"{name}: {exc}"
     return ""
@@ -146,6 +198,50 @@ def run_readiness_sync_checks(get_state_db: Callable[[], Any]) -> List[str]:
             )
     except Exception as exc:
         problems.append(f"zero_egress_net_check: {exc}")
+    try:
+        # I3: H5 meldet einen ausgefallenen Heartbeat-Webhook als
+        # fleet_self_healing=degraded. Das darf nicht still als ready durchgehen.
+        from backend.fleet_self_healing import get_heartbeat_webhook_failure_count
+
+        _webhook_failures = int(get_heartbeat_webhook_failure_count() or 0)
+        if _webhook_failures > 0:
+            problems.append(
+                f"fleet_self_healing: degraded (webhook_failures={_webhook_failures})"
+            )
+    except Exception as exc:
+        problems.append(f"fleet_self_healing_check: {exc}")
+    try:
+        # H21: der 120-s-Flottenloop schreibt seinen echten Zustand in
+        # `_FLEET_STATUS`. `status=error` (z. B. docker_inventory_unavailable)
+        # war bisher nur logger.debug — /readyz blieb gruen. Spiegelung
+        # analog zu `_DB_MAINTENANCE_STATUS`.
+        from archon.services.background_loops import _FLEET_STATUS
+
+        fleet = dict(_FLEET_STATUS or {})
+        fleet_status = str(fleet.get("status") or "").strip().lower()
+        fleet_error = str(fleet.get("error") or "").strip()
+        if fleet_status in ("error", "degraded", "failed") or fleet_error:
+            problems.append(f"fleet_healing: {fleet_error or fleet_status or 'unknown'}")
+    except Exception as exc:
+        problems.append(f"fleet_healing_check: {exc}")
+    try:
+        # R3-10-04: ein gestorbener Dauer-Loop darf /readyz nicht grün lassen.
+        from archon.services.background_loops import failed_loops_snapshot
+
+        for loop_name, entry in failed_loops_snapshot().items():
+            problems.append(
+                f"failed_loop: {loop_name}: {entry.get('error') or 'unknown'}"
+            )
+    except Exception as exc:
+        problems.append(f"failed_loops_check: {exc}")
+    try:
+        # R3-10-08: der no-op-Alertmanager ist nur mit explizitem Opt-out
+        # zulässig; otherwise degraded statt still grün.
+        noop = alertmanager_noop_status()
+        if noop["degraded"]:
+            problems.append(f"alertmanager: {noop['detail']}")
+    except Exception as exc:
+        problems.append(f"alertmanager_check: {exc}")
     return problems
 
 
@@ -178,8 +274,20 @@ async def run_readiness_check(
     probe_targets: List[Tuple[str, str]],
 ) -> Any:
     """Readiness: echte Dependency-Pruefung. Liefert 503, solange nicht bereit."""
+    async def _sync_checks() -> List[str]:
+        return await asyncio.to_thread(deps.readiness_sync_checks)
+
     problems: List[str] = []
-    problems.extend(await asyncio.to_thread(deps.readiness_sync_checks))
+    try:
+        problems.extend(await asyncio.wait_for(
+            _sync_checks(), timeout=READINESS_SYNC_TIMEOUT_S
+        ))
+    except asyncio.TimeoutError:
+        problems.append(
+            f"readiness_checks_timeout: blockierende Checks > {READINESS_SYNC_TIMEOUT_S:g}s"
+        )
+        logger.error("[ReadyZ] Readiness-Sync-Checks nach %.1fs abgebrochen",
+                     READINESS_SYNC_TIMEOUT_S)
     if deps.router_load_errors:
         problems.append(f"router_imports: {len(deps.router_load_errors)}")
     if deps.audit_compromised.get("compromised"):

@@ -430,10 +430,30 @@ class DeadLetterQueueManager:
         error_text = ""
         claim_worker: Optional[str] = None
         if simulate_success:
-            # Demo: bewusst KEIN Seiteneffekt, aber explizit gekennzeichnet.
-            new_status = "replayed_success"
-            next_backoff = 0
-            replay_result = {"demo_only": True}
+            # N06-F03/D06-MED: Simulation ist KEIN Produktiv-Erfolg. Die echte
+            # DLQ-Zeile bleibt unberuehrt (Status, retry_count, next_try_at, Claim).
+            # Nur die Antwort traegt den Demo-Status.
+            if str(row["status"] or "").strip().lower() in ("replayed_success", "completed"):
+                return {
+                    "replayed": False,
+                    "error": "Simulation fuer bereits abgeschlossenen DLQ-Job verweigert.",
+                    "dlq_id": dlq_id,
+                    "job_type": row["job_type"],
+                    "status": row["status"],
+                }
+            return {
+                "replayed": False,
+                "demo_only": True,
+                "simulation_only": True,
+                "status": "replayed_simulated",
+                "dlq_id": dlq_id,
+                "job_type": row["job_type"],
+                "retry_count": int(row["retry_count"] or 0),
+                "next_backoff_seconds": int(row["next_backoff_seconds"] or 0),
+                "last_replay_at": row["last_replay_at"],
+                "result": {"demo_only": True},
+                "error": None,
+            }
         else:
             executor = _JOB_EXECUTORS.get(str(row["job_type"])) or _builtin_executor(str(row["job_type"]))
             if executor is None:
@@ -481,9 +501,19 @@ class DeadLetterQueueManager:
                     if next_backoff is None:
                         next_backoff = retry_delay(base_backoff, new_retry)
                     error_text = "replay scheduled; completion not verified"
-                else:
+                elif isinstance(replay_result, dict) and str(replay_result.get("status") or "").strip().lower() in (
+                    "delivered", "replayed_success", "success", "completed",
+                ):
+                    # N06-F01/HIGH: nur eine BESTAETIGTE Zustellung ist Erfolg.
                     new_status = "replayed_success"
                     next_backoff = 0
+                else:
+                    # delivery_failed/dead/unbekannte Result-Formen: kein Erfolg.
+                    new_status = "queued"
+                    next_backoff = retry_after_seconds(replay_result)
+                    if next_backoff is None:
+                        next_backoff = retry_delay(base_backoff, new_retry)
+                    error_text = str(replay_result)[:1000] if replay_result else "unconfirmed replay result"
             except Exception as exc:
                 error_text = str(exc)[:1000]
                 new_status = "exhausted" if new_retry >= int(row["max_retries"] or 3) else "queued"

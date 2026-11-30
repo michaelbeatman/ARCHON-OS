@@ -21,15 +21,38 @@ def _core():
     return mod
 
 
+def _delegation_is_production() -> bool:
+    return str(os.environ.get("ENVIRONMENT", "") or "").strip().lower() in {
+        "production", "prod", "live"
+    }
+
+
 def _delegation_hmac_key() -> bytes:
-    """HMAC-Key ausschließlich aus ENV, nie aus dem Payload (Zero-Trust)."""
-    for env in (_core()._DELEGATION_HMAC_ENV, "ARCHON_AUDIT_HMAC_KEY"):
-        key = os.environ.get(env, "").strip().encode("utf-8")
-        if key:
-            return key
+    """HMAC-Key ausschließlich aus ENV, nie aus dem Payload (Zero-Trust).
+
+    R3/F3 05-07: der zentrale Audit-Key ist KEIN Delegations-Key. Ein
+    Legacy-Fallback ist nur außerhalb der Produktion mit explizitem Opt-in
+    erlaubt; in Produktion fehlt der Key => hart verweigert.
+    """
+    env_name = str(_core()._DELEGATION_HMAC_ENV or "ARCHON_DELEGATION_HMAC_KEY")
+    key = os.environ.get(env_name, "").strip().encode("utf-8")
+    if key:
+        return key
+    if _delegation_is_production():
+        raise RuntimeError(
+            f"[Delegation] {env_name} fehlt in Produktion — kein Fallback auf "
+            "ARCHON_AUDIT_HMAC_KEY (getrennte Key-Namespaces)."
+        )
+    legacy_allowed = str(
+        os.environ.get("ARCHON_ALLOW_LEGACY_DELEGATION_KEY", "") or ""
+    ).strip().lower() in {"1", "true", "yes", "on"}
+    if legacy_allowed:
+        legacy = os.environ.get("ARCHON_AUDIT_HMAC_KEY", "").strip().encode("utf-8")
+        if legacy:
+            return legacy
     raise RuntimeError(
-        "[Delegation] Kein HMAC-Key: ARCHON_DELEGATION_HMAC_KEY bzw. "
-        "ARCHON_AUDIT_HMAC_KEY muss gesetzt sein — Übergaben werden verweigert."
+        f"[Delegation] Kein HMAC-Key: {env_name} muss gesetzt sein — "
+        "Übergaben werden verweigert."
     )
 
 def _delegation_signed_bytes(payload: Dict[str, Any]) -> bytes:

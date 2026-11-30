@@ -214,12 +214,14 @@ def scan_repository(root: Path | str = ROOT) -> dict[str, Any]:
 
         walk(tree)
     main_path = root / "main.py"
-    router_imports = 0
+    router_import_lines: list[str] = []
     if main_path.exists():
-        router_imports = sum(
-            1 for line in main_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        router_import_lines = [
+            line.strip()
+            for line in main_path.read_text(encoding="utf-8", errors="replace").splitlines()
             if line.startswith("from archon.routers")
-        )
+        ]
+    router_imports = len(router_import_lines)
     return {
         "loc": loc,
         "methods": methods,
@@ -227,6 +229,7 @@ def scan_repository(root: Path | str = ROOT) -> dict[str, Any]:
         "cycles": [" -> ".join(p) for p in _cyclic_pairs(edges)],
         "module_level_cycles": [" -> ".join(p) for p in _cyclic_pairs(module_edges)],
         "router_imports_main": router_imports,
+        "router_import_lines_main": router_import_lines,
         "type_ignores": ignores,
         "root_core_router_imports": check_root_core_router_imports(root),
         "mypy_files": len(mypy_files),
@@ -361,6 +364,30 @@ def evaluate_mypy_output(text: str, budget: dict[str, Any], mypy_exit: int | Non
     return out
 
 
+def evaluate_router_imports(scan: dict[str, Any], budget: dict[str, Any]) -> list[str]:
+    """N09-F01: Eingefroren zaehlen nur MARKIERTE Importe, nicht LOC-Wachstum.
+
+    Jede bewusst genehmigte Importzeile steht als Marker (exakter Quelltext)
+    im Budget. Neue, nicht markierte Importe zaehlen gegen den eingefrorenen
+    Wert — ein Anheben des Ratchets allein macht den Gate nicht mehr gruen.
+    """
+    rule = budget["allowlists"]["router_imports_main"]
+    lines = scan.get("router_import_lines_main")
+    if lines is None:
+        lines = [""] * int(scan.get("router_imports_main", 0))
+    approved = set(rule.get("approved", []))
+    if approved or rule.get("marker"):
+        relevant = [line for line in lines if line.strip() not in approved]
+    else:
+        relevant = list(lines)
+    if len(relevant) > int(rule["value"]):
+        return [
+            f"main.py router imports grew: {len(relevant)} > {rule['value']} "
+            "(neue Importe brauchen einen Marker im Budget)"
+        ]
+    return []
+
+
 def evaluate_all(
     scan: dict[str, Any],
     budget: dict[str, Any],
@@ -376,11 +403,7 @@ def evaluate_all(
         budget,
         module_level={tuple(x.split(" -> ")) for x in scan["module_level_cycles"]},
     )
-    router_rule = budget["allowlists"]["router_imports_main"]
-    if scan["router_imports_main"] > router_rule["value"]:
-        out.append(
-            f"main.py router imports grew: {scan['router_imports_main']} > {router_rule['value']}"
-        )
+    out += evaluate_router_imports(scan, budget)
     out += evaluate_type_ignores(scan["type_ignores"], budget)
     out += list(scan.get("root_core_router_imports") or [])
     if mypy_text is not None:

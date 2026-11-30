@@ -84,15 +84,24 @@ def test_b5_fresh_traj_in_llm_block_does_not_reset_caps(tmp_path, monkeypatch):
     assert (row["hops_used"], row["replans_used"], row["tokens_used"]) == (3, 2, 9000)
 
 
-def test_b5_client_trajectory_id_is_not_signed_into_payload():
+def test_b5_client_trajectory_id_is_not_signed_into_payload(monkeypatch):
     import archon.core.delegation as d
 
+    # archon/core/delegation_crypto.py:37-53 — signieren ist ohne Key
+    # fail-closed. Die Fixture muss den Key setzen (alt: nackter Aufruf).
+    monkeypatch.setenv("ARCHON_DELEGATION_HMAC_KEY", "f3-b5-delegation-key")
     payload = d.canonicalize_delegation_payload({
         "ziel_agent": "default", "auftrag": "x", "root_ticket_id": "root-b5-sign",
         "trajectory_id": "traj-FRESH-llm-minted",
     })
-    from backend.trajectory_budget import stable_trajectory_id
-    assert payload["trajectory_id"] == stable_trajectory_id("root-b5-sign")
+    from backend.trajectory_budget import server_trajectory_id
+    # trajectory_budget.py:457-481 (D13-HIGH): server_trajectory_id uebernimmt
+    # einen Client-Root NUR, wenn er in der serverseitigen Ticket-SSOT gebunden
+    # ist. Hier ist 'root-b5-sign' ungebunden -> stabiler Unrooted-Seed.
+    expected = server_trajectory_id(
+        root_ticket_id="root-b5-sign", session_id="", task_id=""
+    )
+    assert payload["trajectory_id"] == expected
     assert payload["trajectory_id"] != "traj-FRESH-llm-minted"
     # Der Client-Wert bleibt als AUDIT-BELEG in extensions, wird aber NICHT
     # signiert (sign_delegation_payload nutzt nur _SIGNED_DELEGATION_FIELDS).

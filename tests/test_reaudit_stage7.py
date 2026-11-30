@@ -50,7 +50,10 @@ def test_d11_payload_requires_target_and_task(monkeypatch):
     assert verify_delegation_payload(canon) is True
 
 
-def test_d11_parser_schema_validates_before_dispatch():
+def test_d11_parser_schema_validates_before_dispatch(monkeypatch):
+    # archon/core/delegation_crypto.py:37-53: der Parser signiert den
+    # kanonisierten Payload; ohne Key wird er fail-closed verworfen.
+    monkeypatch.setenv("ARCHON_DELEGATION_HMAC_KEY", "stage7-parser-key")
     good = json.dumps({"ziel_agent": "coder", "auftrag": "Fix", "acceptance_criteria": "Tests grün"})
     bad = json.dumps({"ziel_agent": "coder"})
     valid, invalid = _parse_delegation_blocks(f"```delegation\n{good}\n```\n```delegation\n{bad}\n```")

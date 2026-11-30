@@ -67,14 +67,23 @@ def api_save_agent_operator_notes(agent_id: str, req: AgentOperatorNotesRequest)
 # =========================================================================
 
 @router.post("/security/sanitize")
-def api_sanitize_input(req: SanitizeInputRequest):
+def api_sanitize_input(req: SanitizeInputRequest, request: Request):
     """Stufe 1 Quarantäne: Untersucht externe Inputs auf Prompt Injections."""
     text = req.text
     source_id = req.source_id
     source_type = req.source_type
     try:
         from backend.dual_llm_sanitizer import sanitize_external_input
-        result = sanitize_external_input(raw_text=text, source_id=source_id, source_type=source_type)
+        # I3/H2: Actor wird vom Sanitizer aus dem verifizierten Request
+        # geloest; die IP stammt aus dem Socket-Peer, nie aus dem Body.
+        client_ip = str(getattr(getattr(request, "client", None), "host", "") or "")
+        result = sanitize_external_input(
+            raw_text=text,
+            source_id=source_id,
+            source_type=source_type,
+            request=request,
+            client_ip=client_ip,
+        )
         return {"status": "success", "result": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

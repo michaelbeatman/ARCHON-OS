@@ -32,6 +32,22 @@ from archon.routers._rbac import require_admin_or_503
 from backend.platform_paths import OBSIDIAN_VAULT, OBSIDIAN_VAULT_ALT
 from utils.path_jail import PathJailError, safe_path
 
+async def read_upload_capped(file: Any, limit: Optional[int] = None) -> bytes:
+    """D08-MED: Upload-Groesse vor dem Speichern pruefen (HTTP 413)."""
+    max_bytes = int(limit or os.environ.get("ARCHON_MAX_CHAT_UPLOAD_BYTES", str(25 * 1024 * 1024)))
+    raw = await file.read(max_bytes + 1)
+    if len(raw) > max_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail={
+                "code": "brain_upload_too_large",
+                "max_bytes": max_bytes,
+                "truncated": True,
+            },
+        )
+    return raw
+
+
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["brain"])
 
 _DEPS: Dict[str, Any] = {}
@@ -402,7 +418,7 @@ async def api_library_upload(request: Request):
                         status_code=400,
                         detail=f"Dateiname nicht erlaubt: {e}"
                     )
-                content = await file.read()  # type: ignore[union-attr]
+                content = await read_upload_capped(file)  # type: ignore[arg-type]
                 def _save_file(target_path: str, data: bytes) -> None:
                     with open(target_path, "wb") as f:
                         f.write(data)

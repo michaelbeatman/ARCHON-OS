@@ -10,10 +10,12 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+import hmac
 import json
 import logging
 import secrets
 import sys
+import time
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Set
 
 from fastapi import HTTPException
@@ -101,6 +103,50 @@ class TaskStatusUpdateRequest(BaseModel):
     reason: Optional[str] = None
     passkey_proof_token: Optional[str] = None
     approval_id: Optional[str] = None
+    # N14-F03: NUR der Decide-Endpoint darf diesen serverseitig ausgestellten
+    # Beleg erzeugen. `source` ist reiner Client-Hinweis (Telegram-Dedup)
+    # und NIE eine Autorität.
+    decision_patch_proof: Optional[str] = None
+
+
+_DECISION_PATCH_PROOF_TTL_S = 300
+
+
+def _decision_patch_proof_raw(task_id: str, status: str, expires: str, nonce: str) -> str:
+    return f"decision-write-v1|{task_id}|{status}|{expires}|{nonce}"
+
+
+def issue_decision_patch_proof(task_id: str, status: str) -> str:
+    """Serverseitiger Beleg für den internen Decide-Followup.
+
+    Produzent ausschließlich POST /api/decisions/decide NACH Vier-Augen-,
+    Autoritäts- und HITL-Prüfung. Signiert mit dem Audit-HMAC-Key
+    (fail-closed: ohne Key kein Beleg). Die Personenbindung ist bereits im
+    Decide-Endpoint verifiziert; der Selbstaufruf läuft als Service-Principal.
+    """
+    from backend.audit_log import sign_block
+
+    expires = str(int(time.time()) + _DECISION_PATCH_PROOF_TTL_S)
+    nonce = secrets.token_hex(12)
+    raw = _decision_patch_proof_raw(task_id, status, expires, nonce)
+    return f"{expires}.{nonce}.{sign_block(raw)}"
+
+
+def verify_decision_patch_proof(proof: Any, task_id: str, status: str) -> bool:
+    """Konsument: task- und zielstatusgebunden, mit TTL, fail-closed."""
+    parts = str(proof or "").strip().split(".")
+    if len(parts) != 3:
+        return False
+    expires, nonce, signature = parts
+    try:
+        if int(expires) < int(time.time()):
+            return False
+        from backend.audit_log import sign_block
+
+        expected = sign_block(_decision_patch_proof_raw(task_id, status, expires, nonce))
+    except Exception:
+        return False
+    return hmac.compare_digest(expected, signature)
 
 
 def list_kanban_tasks(archived: Any = False) -> Dict[str, Any]:
@@ -605,31 +651,37 @@ async def update_task_status_impl(
             detail=f"Ungültiger Status '{req.status}'. Erlaubt sind: {', '.join(sorted(d.valid_kanban_statuses))}",
         )
 
-    # D14/HIGH (Entscheidungs-Hoheit): ab `review` darf KEIN direkter
-    # Status-PATCH an einem Task mit offenen Decision-Block greifen. Sonst
-    # bleiben Vier-Augen, HITL-Proof, Folgeaktion und Quittung aus. Der Check
-    # steht VOR jedem DB-Update und vor jedem status_changed-Event.
-    if (req.source or "") != "decision":
-        try:
-            alter_status = await asyncio.to_thread(d.task_status, task_id)
-            if str(alter_status or "").lower() == "review":
-                meta = await asyncio.to_thread(d.load_kanban_meta) or {}
-                block = ((meta.get("tasks", {}) or {}).get(task_id, {}) or {}).get("decision")
-                if block:
-                    raise HTTPException(status_code=409, detail={
-                        "code": "decision_direct_patch_blocked",
-                        "params": {
-                            "task_id": task_id,
-                            "hinweis": "Entscheidungen nur über POST /api/decisions/decide",
-                        },
-                    })
-        except HTTPException:
-            raise
-        except Exception as exc:
-            logger.error("[OperationsAPI] Decision-Guard nicht lesbar (fail-closed): %s", exc)
-            raise HTTPException(status_code=503, detail={
-                "code": "decision_guard_unavailable",
-                "params": {"hinweis": "POST /api/decisions/decide", "error": str(exc)[:200]},
+    # N14-F03 (Re-Audit): der Chokepoint haengt am Decision-Block, NICHT am
+    # aktuellen Status. `req.source` ist clientgesteuert und darf NIE über
+    # Autorität entscheiden. Nur ein vom Decide-Endpoint nach Vier-Augen,
+    # Autoritäts- und HITL-Prüfung signierter Beleg für GENAU diesen Task und
+    # Zielstatus öffnet den internen Followup (fail-closed).
+    try:
+        meta = await asyncio.to_thread(d.load_kanban_meta) or {}
+        block = ((meta.get("tasks", {}) or {}).get(task_id, {}) or {}).get("decision")
+    except Exception as exc:
+        logger.error("[OperationsAPI] Decision-Guard nicht lesbar (fail-closed): %s", exc)
+        raise HTTPException(status_code=503, detail={
+            "code": "decision_guard_unavailable",
+            "params": {"hinweis": "POST /api/decisions/decide", "error": str(exc)[:200]},
+        })
+    if block is not None:
+        proof_ok = False
+        if str(req.decision_patch_proof or "").strip():
+            try:
+                proof_ok = await asyncio.to_thread(
+                    verify_decision_patch_proof,
+                    req.decision_patch_proof, task_id, new_status,
+                )
+            except Exception as exc:
+                logger.error("[OperationsAPI] Decision-Beleg nicht pruefbar (fail-closed): %s", exc)
+        if not proof_ok:
+            raise HTTPException(status_code=409, detail={
+                "code": "decision_direct_patch_blocked",
+                "params": {
+                    "task_id": task_id,
+                    "hinweis": "Entscheidungen nur über POST /api/decisions/decide",
+                },
             })
 
     override_evidence: Optional[Dict[str, Any]] = None

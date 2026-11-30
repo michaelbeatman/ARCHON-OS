@@ -298,21 +298,39 @@ def test_event_bus_hitl_approve_and_replay(tmp_path, monkeypatch):
     })
 
     created_decisions = []
-    monkeypatch.setattr(ws, "_create_hitl_decision", lambda *a, **kw: created_decisions.append(a[0]))
+    decision = {"id": ""}
+
+    def _create(*args, **kwargs):
+        created_decisions.append(args[0])
+        return decision["id"]
+
+    monkeypatch.setattr(ws, "_create_hitl_decision", _create)
 
     triggered = []
     monkeypatch.setattr(ws, "_execute_schedule_row", lambda conn, row, now, extra_inputs=None: (triggered.append(row["id"]) or {"run_id": "run-123"}))  # type: ignore[func-returns-value]
 
-    # 1. Dispatch wird wegen require_hitl geparkt
+    # Quelle: backend/workflow_scheduler.py:1453-1461 setzt bei fehlender
+    # Decision-ID `hitl_failure_reason = "hitl_decision_failed"`; :1497-1501
+    # macht das zum Status, :1724-1736 sperrt jeden Replay (D11/HIGH-02).
     res1 = ws.dispatch_workflow_event(source="watchdog", event_type="finding", title="Neuer KI-Trend", summary="Details")
-    assert res1["status"] == "awaiting_hitl"
+    assert res1["status"] == "hitl_decision_failed"
     assert res1["triggered"] == []
     assert len(created_decisions) == 1
+    replay_blocked = ws.approve_and_replay_hitl_event(res1["event_id"])
+    assert replay_blocked["status"] == "blocked"
+    assert replay_blocked["reason"] == "hitl_decision_missing"
+    assert not triggered
 
-    # 2. Nach Owner-Freigabe startet approve_and_replay_hitl_event den Workflow wirklich
-    res2 = ws.approve_and_replay_hitl_event(res1["event_id"])
-    assert res2["status"] == "triggered"
-    assert len(res2["triggered"]) == 1
+    # Mit echtem Freigabebeleg wird das Event parkiert und nach Owner-Freigabe
+    # tatsächlich ausgeführt (positiver Kontrast zum Fail-Closed-Pfad).
+    decision["id"] = "dec-hitl-123"
+    res2 = ws.dispatch_workflow_event(source="watchdog", event_type="finding", title="Neuer KI-Trend", summary="Details")
+    assert res2["status"] == "awaiting_hitl"
+    assert res2["hitl_decision_id"] == "dec-hitl-123"
+    assert not triggered
+    res3 = ws.approve_and_replay_hitl_event(res2["event_id"])
+    assert res3["status"] == "triggered"
+    assert len(res3["triggered"]) == 1
     assert len(triggered) == 1
 
 

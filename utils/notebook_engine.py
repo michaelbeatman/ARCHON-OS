@@ -419,17 +419,7 @@ def perform_grounded_retrieval(notebook: dict, query: str, top_k: int = 5) -> Tu
     scored_chunks.sort(key=lambda x: x["score"], reverse=True)
     top_chunks = scored_chunks[:top_k]
     
-    # Wenn keine Treffer gefunden, nimm die ersten Chunks der Quellen als Kontext
-    if not top_chunks and sources:
-        for s in sources[:2]:
-            for ch in s.get("chunks", [])[:2]:
-                top_chunks.append({
-                    "score": 1.0,
-                    "source_title": s.get("title", "Dokument"),
-                    "filename": s.get("filename", ""),
-                    "page": ch.get("page", 1),
-                    "text": ch.get("text", "")
-                })
+    # N01-F01/F02: kein Fallback mit score=1.0 ohne echten Term-Treffer.
 
     citations = []
     seen_cits = set()
@@ -551,7 +541,9 @@ async def query_notebook(notebook_id: str, prompt: str) -> dict:
 
     # Retrieval
     chunks, citations = perform_grounded_retrieval(nb, prompt)
-    
+    # N01-F01: ohne Treffer bleibt `chunks` leer. Es wird KEIN score=1.0
+    # erfunden; eine echte LLM-Antwort ist moeglich, aber nicht belegt.
+
     # KI-Synthese — D12: bei Blockade/Fehler KEINE erfundene Antwort und
     # KEINE Assistant-History schreiben.
     from backend.llm_egress_guard import ZeroEgressBlockedError
@@ -597,12 +589,22 @@ async def query_notebook(notebook_id: str, prompt: str) -> dict:
     return {
         "response": response_text,
         "citations": citations,
-        "citations_str": citations_str
+        "citations_str": citations_str,
+        "status": "success" if citations else "unverified",
+        "verified": bool(citations),
+        "checked": bool(citations),
+        "data_sufficient": bool(citations),
     }
 
 
-def save_to_obsidian(notebook_id: str, query: str, response_text: str, citations: str) -> dict:
-    """Speichert eine fundierte NotebookLM-Synthese als vollwertige Notiz im Obsidian Vault."""
+def save_to_obsidian(notebook_id: str, query: str, response_text: str, citations: str, *,
+                     verified: Optional[bool] = None) -> dict:
+    """Speichert eine NotebookLM-Synthese als Notiz.
+
+    N01-F01: "verifiziert" wird NUR bei echten, geprüften Quellenbelegen
+    geschrieben; ohne Treffer folgt `status=unverified` und ein sichtbares
+    Negativsignal in der Notiz.
+    """
     nb = get_notebook(notebook_id)
     nb_name = nb.get("name", notebook_id) if nb else notebook_id
     
@@ -612,7 +614,19 @@ def save_to_obsidian(notebook_id: str, query: str, response_text: str, citations
 
     timestamp_str = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     date_display = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-    
+    clean_citations = str(citations or "").strip()
+    if verified is None:
+        verified = bool(
+            clean_citations
+            and clean_citations.lower() not in ("keine spezifischen zitate", "none", "-")
+        )
+    verified = bool(verified)
+    status_line = (
+        "> **Status:** ✅ Quellenbasiert verifiziert (Grounded Retrieval)"
+        if verified else
+        "> **Status:** ⚠️ Nicht verifiziert (unverified; data_sufficient=false) — keine geprüften Quellenbelege"
+    )
+
     clean_q_slug = slugify(query[:40])
     filename = f"Synthese_{clean_q_slug}_{timestamp_str}.md"
     file_path = os.path.join(target_dir, filename)
@@ -632,7 +646,7 @@ citations: "{citations}"
 
 > **Projekt-Notebook:** `[[_Index_{slugify(nb_name)}|{nb_name}]]`  
 > **Erstellt:** {date_display} | **Belege:** `{citations}`  
-> **Status:** ✅ Quellenbasiert verifiziert (Grounded Retrieval)
+> {status_line}  
 
 ---
 
@@ -675,7 +689,9 @@ citations: "{citations}"
             _archon_exc_logger.debug("[notebook_engine] Ignorierte Ausnahme (Z.648): %s", _exc)
 
     return {
-        "status": "success",
+        "status": "success" if verified else "unverified",
+        "verified": verified,
+        "checked": verified,
         "filename": filename,
         "file_path": file_path,
         "vault_path": vault_dir,

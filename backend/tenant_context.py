@@ -194,6 +194,25 @@ def resolve_vault_root(root: Optional[str] = None) -> str:
     if main_root:
         candidates.append(str(main_root))
     candidates.append(os.path.join(WORKSPACE_DIR, "obsidian_vault"))
+    # D03/MED: eine explizit konfigurierte, aber noch nicht existierende
+    # Wurzel darf NICHT still verworfen werden — sonst landen Mandanten-
+    # Notizen in der Workspace-Wurzel ausserhalb der Vault-SSOT.
+    # Env/main-Konfiguration: hart fail-closed. Expliziter root-Parameter
+    # (z. B. GDPR-Engine pro Lauf): Wurzel wird beibehalten und vom
+    # resolve_vault_dir() angelegt, nie durch ./obsidian_vault ersetzt.
+    for candidate in (env_root, str(main_root) if main_root else ""):
+        if not candidate:
+            continue
+        path = os.path.realpath(os.path.expanduser(candidate))
+        if not os.path.isdir(path):
+            raise RuntimeError(
+                f"Vault-Wurzel {path!r} konfiguriert, aber nicht vorhanden — "
+                "kein stiller Fallback auf die Workspace-Wurzel."
+            )
+    if root:
+        explicit = os.path.realpath(os.path.expanduser(str(root)))
+        if not os.path.isdir(explicit):
+            return explicit
     for candidate in candidates:
         path = os.path.realpath(os.path.expanduser(candidate))
         if os.path.isdir(path):
@@ -778,7 +797,11 @@ class TenantContextManager:
 
     def _ensure_number_sequences_table(self, company_id: str) -> str:
         path = self._numbers_db_path(company_id)
-        with sqlite3.connect(path, timeout=DB_BUSY_TIMEOUT_MS / 1000.0) as conn:
+        # D08/MED: der sqlite3-Kontextmanager committet nur, er schliesst
+        # NICHT. get_db_connection() liefert ClosingConnection + SSOT-Timeout.
+        from backend.db_paths import get_db_connection
+
+        with get_db_connection(path) as conn:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute(f"PRAGMA busy_timeout={DB_BUSY_TIMEOUT_MS};")
             conn.execute("PRAGMA foreign_keys = ON;")  # D03/HIGH: FK ueberall
@@ -845,7 +868,9 @@ class TenantContextManager:
         path = self._ensure_number_sequences_table(tid)
         year = datetime.datetime.now().year
         result: Dict[str, Any] = {}
-        with sqlite3.connect(path, timeout=DB_BUSY_TIMEOUT_MS / 1000.0) as conn:
+        from backend.db_paths import get_db_connection
+
+        with get_db_connection(path) as conn:
             conn.execute(f"PRAGMA busy_timeout={DB_BUSY_TIMEOUT_MS};")
             conn.execute("PRAGMA foreign_keys = ON;")  # D03/HIGH: FK ueberall
             rows = conn.execute(

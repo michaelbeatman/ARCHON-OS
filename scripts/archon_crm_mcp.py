@@ -189,35 +189,55 @@ def fetch_local_outlook_emails(limit=200):
                 subject_text = getattr(item, "Subject", "")
                 sender_email = getattr(item, "SenderEmailAddress", "")
 
-                sec_status = "safe"
-                quarantined = False
+                sec_status = "blocked"
+                quarantined = True
                 try:
                     import sys, os
                     root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
                     if root_dir not in sys.path:
                         sys.path.insert(0, root_dir)
-                    from local_security_guard import scan_prompt_injection, sanitize_injection_text
-                    scan_res = scan_prompt_injection(cleaned_text, subject=subject_text, sender=sender_email)
-                    sec_status = scan_res.get("verdict", "safe")
-                    if sec_status != "safe":
-                        cleaned_text = sanitize_injection_text(cleaned_text)
-                    if sec_status == "blocked":
-                        quarantined = True
+                    # R3-04-05/HIGH: zwingender Dual-LLM-Chokepoint. Ein reiner
+                    # Regex-Scan ist keine Quarantäne und darf nie als
+                    # Freigabe-Entscheidung verwendet werden.
+                    from backend.dual_llm_sanitizer import sanitize_external_input
+
+                    ingest_actor = str(
+                        os.environ.get("ARCHON_CRM_INGEST_ACTOR") or "crm_ingest"
+                    ).strip() or "crm_ingest"
+                    sanitized = sanitize_external_input(
+                        cleaned_text,
+                        source_id=str(getattr(item, "EntryID", str(idx))),
+                        source_type="email",
+                        ip_address="",
+                        actor=ingest_actor,
+                    )
+                    sec_status = str(sanitized.get("verdict") or "blocked").lower()
+                    quarantined = sec_status != "safe"
+                    if quarantined:
                         logger.warning(
-                            "[CRMMCP] Mail %s: Injection-Scan verdict='blocked' — Eintrag quaraentiniert.",
-                            getattr(item, "EntryID", str(idx)),
+                            "[CRMMCP] Mail %s: Dual-LLM verdict=%s — Eintrag quarantiniert.",
+                            getattr(item, "EntryID", str(idx)), sec_status,
+                        )
+                        cleaned_text = (
+                            "[QUARANTÄNIERT — Dual-LLM-Klassifikation nicht 'safe'; "
+                            "Inhalt nicht zur Verarbeitung freigegeben]"
+                        )
+                    else:
+                        cleaned_text = str(
+                            sanitized.get("clean_summary")
+                            or sanitized.get("sanitized_content")
+                            or cleaned_text
                         )
                 except Exception as exc:
-                    # F-048: Ein Fehler im Injection-Scan darf niemals still
-                    # passieren (Fail-Open in einer Security-Pipeline).
+                    # F-048: ein Fehler im Chokepoint ist hart blocked.
                     logger.error(
-                        "[CRMMCP] Injection-Scan fehlgeschlagen (Mail %s): %s — Inhalt wird quaraentiniert.",
+                        "[CRMMCP] Dual-LLM-Chokepoint fehlgeschlagen (Mail %s): %s — Inhalt wird quaraentiniert.",
                         getattr(item, "EntryID", str(idx)), exc,
                     )
-                    sec_status = "unknown"
+                    sec_status = "blocked"
                     quarantined = True
                     cleaned_text = (
-                        "[QUARANTÄNIERT — Injection-Scan nicht verfuegbar; "
+                        "[QUARANTÄNIERT — Dual-LLM-Chokepoint nicht verfuegbar; "
                         "Inhalt nicht zur Verarbeitung freigegeben]"
                     )
 

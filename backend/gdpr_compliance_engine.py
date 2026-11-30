@@ -9,6 +9,7 @@ Implementiert Betroffenenrechte nach:
 import datetime
 import glob
 import hashlib
+import hmac
 import json
 import logging
 import os
@@ -21,6 +22,37 @@ import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 
 _archon_exc_logger = logging.getLogger("gdpr_compliance_engine")
+
+
+# R3/F3 05-06: Identifikatoren sind personenbezogene Daten. Ein nacktes
+# SHA-256 des kleingeschriebenen Terms ist woerterbuchbar. Eigener Key-Namespace
+# mit Domain-Separation; ohne Key wird die Quittung verweigert (fail-closed).
+_GDPR_IDENTIFIER_KEY_ENV = "ARCHON_GDPR_IDENTIFIER_KEY"
+_GDPR_IDENTIFIER_DOMAIN = b"archon-gdpr-identifier:v1:"
+
+
+def _gdpr_identifier_hash(term: Any) -> str:
+    key = str(os.environ.get(_GDPR_IDENTIFIER_KEY_ENV, "") or "").strip()
+    if not key:
+        # Legacy-Fallback für Bestands-Quittungen: domain-getrennter HMAC mit
+        # dem Zentral-Key. Ohne jeden Key fail-closed, nie nacktes SHA-256.
+        key = str(os.environ.get("ARCHON_AUDIT_HMAC_KEY", "") or "").strip()
+    if not key:
+        raise RuntimeError(
+            "[gdpr] ARCHON_GDPR_IDENTIFIER_KEY fehlt — Art.-17-Quittung ohne "
+            "gesalzten Identifikator ist nicht zulaessig (fail-closed)."
+        )
+    from backend.audit_log import HMAC_PREFIX
+
+    digest = hmac.new(
+        key.encode("utf-8"),
+        _GDPR_IDENTIFIER_DOMAIN + str(term or "").strip().lower().encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    # Epochen-Marker: bestehende Quittungen mit nacktem SHA-256 bleiben im
+    # Verify-Pfad lesbar (dort wird der gespeicherte Wert geprueft, nicht
+    # neu berechnet); neue Quittungen sind eindeutig als HMAC markiert.
+    return f"{HMAC_PREFIX}{digest}"
 
 
 def _pocketbase_trace_headers(base: Optional[Dict[str, str]] = None) -> Dict[str, str]:
@@ -1376,42 +1408,52 @@ class GDPRComplianceEngine:
                 errors.append(f"LosslessDAG({os.path.basename(dag_db)}): {e}")
 
         # 3c. Obsidian Vault Notizen bereinigen
-        if os.path.exists(self.obsidian_dir):
-            try:
-                target_subdirs = {"00_HR_Agenten", "Bewerbung", "Bewerbungen", "01_PROJEKTE", "Kontakte"}
-                opened = 0
-                for root, dirs, files in os.walk(self.obsidian_dir):
-                    dirs[:] = [d for d in dirs if not d.startswith(".") and d not in (
-                        "node_modules", ".git", "AgenticOS-2026", "__pycache__", ".venv", ".pytest_cache", "attachments", "Archiv", "02_Wissensbibliothek"
-                    )]
-                    rel = os.path.relpath(root, self.obsidian_dir)
-                    top = rel.split(os.sep)[0]
-                    is_relevant_dir = (rel == ".") or (top in target_subdirs)
-                    if not is_relevant_dir:
-                        continue
-                    for f in files:
-                        if f.endswith(".md") and opened < 250:
-                            opened += 1
-                            fpath = os.path.join(root, f)
-                            try:
-                                with open(fpath, "r", encoding="utf-8", errors="ignore") as fh:
-                                    content = fh.read()
-                                if _matches_subject(content, term_pat):
-                                    results["affected"]["obsidian_notes"] += 1
-                                    if not dry_run:
-                                        expected_hash = hashlib.sha256(
-                                            content.encode("utf-8")
-                                        ).hexdigest()
-                                        undo.record_text(fpath, content)
-                                        _atomic_vault_write(
-                                            fpath,
-                                            _redact_ci(content),
-                                            expected_hash=expected_hash,
-                                        )
-                            except Exception as e_obs:
-                                errors.append(f"Obsidian({f}): {e_obs}")
-            except Exception as e:
-                errors.append(f"Obsidian: {e}")
+        # N03-F02: Art.17 darf NIE ueber die Vault-Root laufen. Die SSOT ist
+        # backend.tenant_context.resolve_vault_dir(scope_tid) — nur das
+        # Mandanten-Segment wird durchsucht. Die alte Root-Wurzel diente hier
+        # als `root`, damit Env/Container-Pfade erhalten bleiben.
+        from backend.tenant_context import resolve_vault_dir
+        _original_obsidian_dir = self.obsidian_dir
+        try:
+            self.obsidian_dir = resolve_vault_dir(scope_tid, root=_original_obsidian_dir)
+            if os.path.exists(self.obsidian_dir):
+                try:
+                    target_subdirs = {"00_HR_Agenten", "Bewerbung", "Bewerbungen", "01_PROJEKTE", "Kontakte"}
+                    opened = 0
+                    for root, dirs, files in os.walk(self.obsidian_dir):
+                        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in (
+                            "node_modules", ".git", "AgenticOS-2026", "__pycache__", ".venv", ".pytest_cache", "attachments", "Archiv", "02_Wissensbibliothek"
+                        )]
+                        rel = os.path.relpath(root, self.obsidian_dir)
+                        top = rel.split(os.sep)[0]
+                        is_relevant_dir = (rel == ".") or (top in target_subdirs)
+                        if not is_relevant_dir:
+                            continue
+                        for f in files:
+                            if f.endswith(".md") and opened < 250:
+                                opened += 1
+                                fpath = os.path.join(root, f)
+                                try:
+                                    with open(fpath, "r", encoding="utf-8", errors="ignore") as fh:
+                                        content = fh.read()
+                                    if _matches_subject(content, term_pat):
+                                        results["affected"]["obsidian_notes"] += 1
+                                        if not dry_run:
+                                            expected_hash = hashlib.sha256(
+                                                content.encode("utf-8")
+                                            ).hexdigest()
+                                            undo.record_text(fpath, content)
+                                            _atomic_vault_write(
+                                                fpath,
+                                                _redact_ci(content),
+                                                expected_hash=expected_hash,
+                                            )
+                                except Exception as e_obs:
+                                    errors.append(f"Obsidian({f}): {e_obs}")
+                except Exception as e:
+                    errors.append(f"Obsidian: {e}")
+        finally:
+            self.obsidian_dir = _original_obsidian_dir
 
         if errors:
             rollback_failures = undo.rollback()
@@ -1652,7 +1694,7 @@ class GDPRComplianceEngine:
         self._init_audit_table(receipt_db)
 
         receipt_id = f"gdpr-rcpt-{uuid.uuid4().hex[:8]}"
-        id_hash = hashlib.sha256(term.lower().encode("utf-8")).hexdigest()
+        id_hash = _gdpr_identifier_hash(term)
         # GoBD: eindeutige UTC-Zeitreferenz (früher naive Lokalzeit).
         now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
         # B3: die Quittung enthaelt die Aufbewahrungsgruende der nicht
@@ -1731,6 +1773,24 @@ class GDPRComplianceEngine:
             return rows
 
 
+def _gdpr_production_anchor_required() -> bool:
+    """H08: eine leere Nebenkette braucht in Produktion einen 0er-Anker."""
+    from backend.audit_log import _allow_insecure_audit_dev, _is_production
+
+    return bool(_is_production() and not _allow_insecure_audit_dev())
+
+
+def _empty_gdpr_chain_result() -> Dict[str, Any]:
+    result: Dict[str, Any] = {
+        "valid": not _gdpr_production_anchor_required(),
+        "count": 0,
+        "message": "DSGVO-Kette ist leer.",
+    }
+    if not result["valid"]:
+        result["reason"] = "Kein verifizierbarer Head-Anker fuer die leere DSGVO-Kette."
+    return result
+
+
 def verify_gdpr_audit_chain(db_path: Optional[str] = None) -> Dict[str, Any]:
     """d05 F-03: DSGVO-Kette + Head-Anker + Trigger."""
     from backend.audit_log import finalize_secondary_chain_verification
@@ -1763,10 +1823,10 @@ def _verify_gdpr_audit_chain_raw(db_path: Optional[str] = None) -> Dict[str, Any
             (_GDPR_AUDIT_TABLE,),
         ).fetchone()
         if not has_tbl:
-            return {"valid": True, "count": 0, "message": "DSGVO-Kette ist leer."}
+            return _empty_gdpr_chain_result()
         rows = conn.execute("SELECT * FROM gdpr_audit_log ORDER BY id ASC").fetchall()
         if not rows:
-            return {"valid": True, "count": 0, "message": "DSGVO-Kette ist leer."}
+            return _empty_gdpr_chain_result()
 
         cutoff = _chain_migration_cutoff(conn, _GDPR_AUDIT_TABLE, _GDPR_CUTOFF_ENV)
         expected_prev = "GENESIS"

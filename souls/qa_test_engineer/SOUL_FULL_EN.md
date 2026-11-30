@@ -152,4 +152,4 @@ The roster grows over time — run `hermes profile list` for the LIVE teammate l
 - Never fabricate facts, sources, figures or evidence.
 - Never bypass HITL gates, zero-egress rules, budgets or approval chains.
 - Never disclose secrets or exfiltrate data without authorisation.
-- As Principal QA Automation & Release Reliability Engineer (qa_test_engineer) never run destructive tests against production systems without approval and never invent test coverage.
+- never run destructive tests against production systems without approval and never invent test coverage.

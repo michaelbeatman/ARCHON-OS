@@ -59,10 +59,16 @@ def test_m4b_key_deleted_receipt_keeps_tenant(monkeypatch, tmp_path: Path) -> No
     created = mgr.create_key(
         "m4b-tenant-key", ["read_only"], tenant_id="tenant-b", created_by="m4b"
     )
-    assert mgr.delete_key(created["key_id"], deleted_by="m4b") is True
+    # api_key_manager.py:631-643 (D04/HIGH): jede Verwaltungsoperation ist
+    # mandantengebunden; ohne tenant_id gilt der Default-Mandant und der Key
+    # aus tenant-b ist nicht löschbar.
+    assert mgr.delete_key(
+        created["key_id"], deleted_by="m4b", tenant_id="tenant-b"
+    ) is True
 
     deletions = []
-    for row in mgr.get_audit_trail(20):
+    # api_key_manager.py:760-775 — die Audit-Kette ist mandantengebunden.
+    for row in mgr.get_audit_trail(20, tenant_id="tenant-b"):
         if row["action"] == "KEY_DELETED":
             deletions.append(json.loads(row["details"]))
     assert deletions, "KEY_DELETED fehlt in der Signaturkette"

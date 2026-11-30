@@ -10,7 +10,9 @@ Erzeugt ein prüferfertiges ZIP-Archiv mit:
 """
 
 from __future__ import annotations
+
 import logging
+
 _archon_exc_logger = logging.getLogger("gobd_z3_export")
 
 import datetime
@@ -327,8 +329,13 @@ def build_gobd_z3_archive(
                 ])
         finally:
             aconn.close()
-    except Exception as _exc:
-        _archon_exc_logger.debug("[gobd_z3_export] Ignorierte Ausnahme (Z.328): %s", _exc)
+    except Exception as exc:
+        # R3/F3 05-02: ein Lesefehler der Audit-Kette darf NIE zu einer leeren
+        # audit_log.csv mit gueltigem Manifest fuehren. Hart abbrechen, statt
+        # nur DEBUG zu loggen und einen unvollstaendigen Export auszuliefern.
+        raise RuntimeError(
+            f"audit_log_incomplete: Audit-Kette fuer Export nicht lesbar: {exc}"
+        ) from exc
 
     schema_headers = {
         url: [col[0] for col in cols]

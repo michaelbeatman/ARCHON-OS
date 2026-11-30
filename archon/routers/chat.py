@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import datetime
 import json
 import os
@@ -109,6 +110,33 @@ def _ensure_state_session(session_id: str, source: str = "quickchat", profile_na
         logger.warning(f"[QuickChat] Session-Anlage fehlgeschlagen: {e}")
 
 
+_COMPACTION_SUMMARY_PREFIXES = (
+    "[compaction_marker",
+    "[hierarchical_memory_state",
+    "[kontext gekürzt",
+    "[chat-history gekürzt",
+    "… [gekürzt:",
+)
+
+
+def is_compaction_summary_turn(msg: Any) -> bool:
+    """N11-F03/F04: einzige SSOT für verdichtete System-Turns.
+
+    Nur explizit markierte System-Nachrichten aus der hauseigenen
+    Kompressionskette dürfen als Kontext weiterlaufen. Freitext-System-Turns
+    bleiben deny (Prompt-Injection).
+    """
+    if not isinstance(msg, dict):
+        return False
+    if str(msg.get("role") or "").strip().lower() != "system":
+        return False
+    content = str(msg.get("content") or "").strip()
+    if not content:
+        return False
+    lowered = content.lower()
+    return any(lowered.startswith(prefix) for prefix in _COMPACTION_SUMMARY_PREFIXES)
+
+
 def history_with_dropped_marker(
     history: List[Dict[str, str]], limit: int, *,
     artifact: str = "state.db.messages", dropped: Optional[int] = None,
@@ -121,16 +149,21 @@ def history_with_dropped_marker(
     Ergebnis, sondern verweist auf die vollständige Fassung im Session-Store.
     """
     cap = max(1, int(limit))
-    dropped = max(0, len(history or []) - cap) if dropped is None else max(0, int(dropped))
-    kept = list(history or [])[-cap:]
+    # N11-F03: verdichtete Summaries zählen NICHT als wegwerfbare Turns. Sie
+    # bleiben vor dem Fenster erhalten, sonst geht die Kompression im
+    # Dispatcher-/Stream-Pfad verloren.
+    summaries = [m for m in (history or []) if is_compaction_summary_turn(m)]
+    regular = [m for m in (history or []) if not is_compaction_summary_turn(m)]
+    dropped = max(0, len(regular) - cap) if dropped is None else max(0, int(dropped))
+    kept = regular[-cap:]
     if not dropped:
-        return kept
+        return ([summaries[-1]] if summaries else []) + kept
     from backend.handoff_desk import mark_truncated
     marker = (
         f"[CHAT-HISTORY GEKÜRZT: {dropped} ältere Turns entfernt — "
         f"Vollversion im Session-Store ({artifact})]"
     )
-    return [{"role": "system", "content": marker}] + [
+    return ([summaries[-1]] if summaries else []) + [{"role": "system", "content": marker}] + [
         {"role": str(m.get("role") or ""), "content": mark_truncated(
             m.get("content", ""), 8000, artifact=artifact
         )} for m in kept
@@ -157,8 +190,24 @@ def load_recent_chat_history_with_marker(
             "ORDER BY id DESC LIMIT ?",
             (session_id, cap),
         ).fetchall()
+        # N11-F03: die letzte Kompressionssummary kann aelter als das 50er-
+        # Fenster sein. Sie wird gezielt nachgeladen statt still zu verschwinden.
+        summary_rows = conn.execute(
+            "SELECT role, content FROM messages WHERE session_id = ? AND active = 1 "
+            "AND role='system' ORDER BY id DESC LIMIT 20",
+            (session_id,),
+        ).fetchall()
     recent = [dict(r) for r in reversed(rows)]
-    dropped = max(0, total - len(recent))
+    dropped = max(0, total - len(rows))
+    latest_summary = next(
+        (dict(r) for r in reversed(summary_rows) if is_compaction_summary_turn(dict(r))),
+        None,
+    )
+    if latest_summary is not None and not any(
+        str(m.get("content") or "") == str(latest_summary.get("content") or "")
+        for m in recent
+    ):
+        recent.insert(0, latest_summary)
     if not dropped:
         return recent
     return history_with_dropped_marker(
@@ -990,6 +1039,64 @@ def _capture_mission_task_with_budget(
 
 
 @router.post("/api/chat/stream")
+def _effective_prompt_span_info(agent_id: str, task_id: str = "") -> Dict[str, Any]:
+    """H19/H25: Registry-Version/Hash/Canary fuer den llm-Span (fail-closed)."""
+    try:
+        from backend.prompt_registry import prompt_registry
+
+        return dict(prompt_registry.get_effective_prompt(agent_id, task_id or None) or {})
+    except Exception:
+        return {}
+
+
+def _cost_display_for_tokens(
+    price_result: Any, model: str, prompt_tokens: int, completion_tokens: int
+) -> tuple[str, bool]:
+    """D12-MED: keine erfundenen Fallbackpreise, keine Token-Floors.
+
+    Nur eine intakte Preis-SSOT (``status=ok``) mit echtem Modell-Eintrag
+    erzeugt eine verifizierte Kostenangabe.
+    """
+    if not isinstance(price_result, dict) or str(price_result.get("status") or "") != "ok":
+        return "unverifiziert", False
+    prices = price_result.get("prices")
+    if not isinstance(prices, dict):
+        return "unverifiziert", False
+    entry = prices.get(str(model or "")) or {}
+    if not isinstance(entry, dict):
+        return "unverifiziert", False
+    try:
+        p_rate = float(entry.get("prompt_1m") or 0.0)
+        c_rate = float(entry.get("completion_1m") or 0.0)
+    except (TypeError, ValueError):
+        return "unverifiziert", False
+    if p_rate <= 0.0 and c_rate <= 0.0:
+        return "unverifiziert", False
+    total = (
+        max(0, int(prompt_tokens or 0)) / 1_000_000 * p_rate
+        + max(0, int(completion_tokens or 0)) / 1_000_000 * c_rate
+    )
+    if total <= 0.0:
+        return "unverifiziert", False
+    return f"{total:.5f}", True
+
+
+def _sse_event_payload(frame: Dict[str, Any], correlation_id: str = "") -> Dict[str, Any]:
+    """D16-MED: jeder Frame traegt die Korrelation der Ursprungskette."""
+    out = dict(frame or {})
+    cid = str(correlation_id or "").strip()
+    if not cid:
+        try:
+            from backend import trace_context as _tc
+
+            cid = str(_tc.current_trace_id() or "")
+        except Exception:
+            cid = ""
+    if cid:
+        out["correlation_id"] = cid
+    return out
+
+
 async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # type: ignore[assignment]
     """
     Natives Chat-Streaming via Server-Sent Events (SSE).
@@ -1005,12 +1112,21 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
 
     try:
         from backend.dual_llm_sanitizer import sanitize_external_input
-        san = sanitize_external_input(user_msg, source_id=session_id, source_type="chat")
+        # I3/H2: Actor und IP NUR aus dem verifizierten Ingress-Request,
+        # niemals aus dem gepruften Body (session_id ist nur die source_id).
+        _client_ip = str(getattr(getattr(request, "client", None), "host", "") or "")
+        san = sanitize_external_input(
+            user_msg,
+            source_id=session_id,
+            source_type="chat",
+            request=request,
+            client_ip=_client_ip,
+        )
         if not san.get("is_safe", True):
             blocked_msg = f"🛑 [PROMPT-INJECTION-GUARD]: Eingabe blockiert ({', '.join(san.get('detected_patterns') or ['suspicious_pattern'])})."
             async def _blocked_sse():
-                yield f"data: {json.dumps({'type': 'chunk', 'content': blocked_msg})}\n\n"
-                yield f"data: {json.dumps({'type': 'done'})}\n\n"
+                yield "data: " + json.dumps(_sse_event_payload({'type': 'chunk', 'content': blocked_msg})) + "\n\n"
+                yield "data: " + json.dumps(_sse_event_payload({'type': 'done'})) + "\n\n"
             return StreamingResponse(_blocked_sse(), media_type="text/event-stream")
     except Exception as san_exc:
         # F-038 (S-6.6 / S-4.7): Ein fehlgeschlagener Sanitizer darf NEVER
@@ -1045,9 +1161,9 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
         )
 
         async def _sanitizer_unavailable_sse():
-            yield f"data: {json.dumps({'type': 'blocked', 'reason': blocked_reason, 'status': 'blocked'})}\n\n"
-            yield f"data: {json.dumps({'type': 'chunk', 'content': blocked_msg})}\n\n"
-            yield f"data: {json.dumps({'type': 'done'})}\n\n"
+            yield "data: " + json.dumps(_sse_event_payload({'type': 'blocked', 'reason': blocked_reason, 'status': 'blocked'})) + "\n\n"
+            yield "data: " + json.dumps(_sse_event_payload({'type': 'chunk', 'content': blocked_msg})) + "\n\n"
+            yield "data: " + json.dumps(_sse_event_payload({'type': 'done'})) + "\n\n"
 
         return StreamingResponse(_sanitizer_unavailable_sse(), media_type="text/event-stream")
 
@@ -1056,8 +1172,8 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
         query_txt = user_msg.split(" ", 1)[1].strip() if " " in user_msg else ""
         msg = operations_calendar.handle_calendar_nl_query(query_txt)
         async def _cal_sse():
-            yield f"data: {json.dumps({'type': 'chunk', 'content': msg})}\n\n"
-            yield f"data: {json.dumps({'type': 'done'})}\n\n"
+            yield "data: " + json.dumps(_sse_event_payload({'type': 'chunk', 'content': msg})) + "\n\n"
+            yield "data: " + json.dumps(_sse_event_payload({'type': 'done'})) + "\n\n"
         return StreamingResponse(_cal_sse(), media_type="text/event-stream")
 
     ctx = await asyncio.to_thread(
@@ -1093,11 +1209,16 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
                 DEFAULT_MAX_REPLANS,
                 ensure_trajectory,
                 normalize_trajectory_id,
+                record_trajectory_actor,
             )
             _mission_tid = normalize_trajectory_id(None, root_ticket_id=task_id)
             ensure_trajectory(
                 _mission_tid, root_ticket_id=task_id, max_tokens=token_budget,
                 max_replans=DEFAULT_MAX_REPLANS,
+            )
+            record_trajectory_actor(
+                _mission_tid,
+                str(req.session_id or "") if hasattr(req, "session_id") else "",
             )
         except Exception as _traj_exc:
             # Fail-closed: ohne Trajectory kein hartes Ticket-Cap -> kein Dispatch.
@@ -1204,8 +1325,8 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
         await asyncio.to_thread(_save_message_to_db, session_id, "assistant", approval_confirmation)
 
         async def mission_event_stream():
-            yield f"data: {json.dumps({'type': 'mission_created', 'task_id': task_id, 'task': new_task, 'content': approval_confirmation}, ensure_ascii=False)}\n\n"
-            yield f"data: {json.dumps({'type': 'done', 'session_id': session_id})}\n\n"
+            yield "data: " + json.dumps(_sse_event_payload({'type': 'mission_created', 'task_id': task_id, 'task': new_task, 'content': approval_confirmation}), ensure_ascii=False) + "\n\n"
+            yield "data: " + json.dumps(_sse_event_payload({'type': 'done', 'session_id': session_id}), ensure_ascii=False) + "\n\n"
 
         return StreamingResponse(mission_event_stream(), media_type="text/event-stream")
 
@@ -1422,23 +1543,24 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
 
         # M99: Sichtbarer Compaction-Marker bei automatischer Verdichtung im Live-Stream
         if _auto_compaction_result:
-            yield f"data: {json.dumps({'type': 'compaction_marker', 'marker': _auto_compaction_result.get('compaction_marker', ''), 'original_tokens': _auto_compaction_result.get('original_tokens', 0), 'compacted_tokens': _auto_compaction_result.get('compacted_tokens', 0), 'saved_tokens': _auto_compaction_result.get('saved_tokens', 0), 'saved_pct': _auto_compaction_result.get('saved_pct', 0.0), 'compacted_messages': _auto_compaction_result.get('compacted_messages', 0), 'kept_recent': _auto_compaction_result.get('kept_recent', 0), 'model': _auto_compaction_result.get('model'), 'max_context_tokens': _auto_compaction_result.get('max_context_tokens')}, ensure_ascii=False)}\n\n"
+            _compaction_frame = {'type': 'compaction_marker', 'marker': _auto_compaction_result.get('compaction_marker', ''), 'original_tokens': _auto_compaction_result.get('original_tokens', 0), 'compacted_tokens': _auto_compaction_result.get('compacted_tokens', 0), 'saved_tokens': _auto_compaction_result.get('saved_tokens', 0), 'saved_pct': _auto_compaction_result.get('saved_pct', 0.0), 'compacted_messages': _auto_compaction_result.get('compacted_messages', 0), 'kept_recent': _auto_compaction_result.get('kept_recent', 0), 'model': _auto_compaction_result.get('model'), 'max_context_tokens': _auto_compaction_result.get('max_context_tokens')}
+            yield "data: " + json.dumps(_sse_event_payload(_compaction_frame), ensure_ascii=False) + "\n\n"
 
         # M67 (additiv): kompakter Host-State im selben Stream. Der M99-Marker
         # oben bleibt unverändert und wird weiterhin zuerst gesendet.
         try:
             _m67_event = await asyncio.to_thread(_m67_stream_host_state, session_id)
             if _m67_event:
-                yield f"data: {json.dumps(_m67_event, ensure_ascii=False)}\n\n"
+                yield "data: " + json.dumps(_sse_event_payload(_m67_event), ensure_ascii=False) + "\n\n"
         except Exception as m67_exc:
             logger.debug("[M67] Host-State-Schatten im Stream uebersprungen: %s", m67_exc)
 
         # Direkte System-Antwort bei Management-Befehlen (/skill list, /skill clear)
         if direct_skill_notice:
-            yield f"data: {json.dumps({'type': 'delta', 'delta': direct_skill_notice}, ensure_ascii=False)}\n\n"
+            yield "data: " + json.dumps(_sse_event_payload({'type': 'delta', 'delta': direct_skill_notice}), ensure_ascii=False) + "\n\n"
             full_assistant_text = direct_skill_notice
             _save_message_to_db(session_id, "assistant", full_assistant_text)
-            yield f"data: {json.dumps({'type': 'done', 'session_id': session_id})}\n\n"
+            yield "data: " + json.dumps(_sse_event_payload({'type': 'done', 'session_id': session_id}), ensure_ascii=False) + "\n\n"
             return
 
         # Falls in diesem Turn ein neuer Skill geladen wurde, visuelle Bestätigung im Stream ausgeben
@@ -1446,7 +1568,7 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
             skill_pills = ", ".join([f"`{s}`" for s in freshly_loaded_skills])
             pill_text = f"⚙️ *[System: Skill(s) erfolgreich in den Arbeitsspeicher geladen: {skill_pills}]*\n\n"
             full_assistant_text += pill_text
-            yield f"data: {json.dumps({'type': 'delta', 'delta': pill_text}, ensure_ascii=False)}\n\n"
+            yield "data: " + json.dumps(_sse_event_payload({'type': 'delta', 'delta': pill_text}), ensure_ascii=False) + "\n\n"
 
         from backend.agent_router import router_instance
 
@@ -1457,30 +1579,71 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
         # gebucht. Jetzt wird der Fehler als solcher markiert: die
         # Fehlermeldung wird NICHT als Antwort gespeichert und es wird keine
         # Nutzung gebucht.
+        # B8: der Produktiv-Stream rief den Provider bisher ohne Trace-Span auf.
+        # `dispatch_llm(stream=True)` hatte 0 Call-Sites. Hier wird der echte,
+        # vom Middleware-Ingress stammende Trace-Kontext wiederverwendet — keine
+        # synthetische ID — und genau EIN llm-Span pro Provider-Iteration
+        # geschrieben (finally: record_span + end_trace genau einmal).
+        from core_dispatcher import _prompt_span_attributes
+        from backend import trace_context as _stream_tctx
+        from backend.otel_tracer import tracer as _stream_tracer
+
+        _stream_trace_id = str(_stream_tctx.current_trace_id() or "")
+        if not _stream_trace_id:
+            try:
+                _stream_trace_id, _ = _stream_tctx.ensure_trace()
+            except Exception as _trace_exc:
+                logger.debug("[Chat Stream] Kein Trace-Kontext fuer LLM-Span: %s", _trace_exc)
+                _stream_trace_id = ""
+        _stream_started = time.perf_counter()
+        _stream_status = "OK"
+        if _stream_trace_id:
+            # Idempotente Trace-Zeile (INSERT OR IGNORE): der Ingress hat sie
+            # meist schon angelegt; ohne sie waere end_trace() wirkungslos.
+            try:
+                await asyncio.to_thread(
+                    _stream_tracer.start_trace,
+                    name=f"llm.stream.{agent_id}",
+                    task_id=mission_task_id or session_id,
+                    agent_id=agent_id,
+                    trace_id=_stream_trace_id,
+                )
+            except Exception as _trace_start_exc:
+                logger.debug("[Chat Stream] Trace nicht registriert: %s", _trace_start_exc)
+        _stream_span_cm = (
+            _stream_tctx.child_span(_record_hop=False)
+            if _stream_trace_id
+            else contextlib.nullcontext()
+        )
         provider_failed = False
         try:
-            async for chunk in router_instance.stream_chat_completion(
-                messages=payload_messages,
-                provider=provider,
-                model=model,
-                api_keys=all_keys,
-                reasoning_level=reasoning_level,
-                agent_id=agent_id,
-                role=str((prof or {}).get("name") or ""),
-                # D13/HIGH: im Missionsmodus die echte Ticket-ID durchreichen,
-                # damit reserve_tokens() gegen dieselbe Trajectory (und damit
-                # dasselbe `max_tokens`) bucht wie das Task-Anlegen.
-                task_id=mission_task_id or session_id,
-            ):
-                if chunk.startswith("ERROR: "):
-                    provider_failed = True
-                    yield f"data: {json.dumps({'type': 'error', 'error': chunk[7:]})}\n\n"
-                    full_assistant_text += chunk[7:]
-                else:
-                    full_assistant_text += chunk
-                    provider_answer_text += chunk
-                    completion_tokens += 1
-                    yield f"data: {json.dumps({'type': 'delta', 'delta': chunk}, ensure_ascii=False)}\n\n"
+            with _stream_span_cm:
+                async for chunk in router_instance.stream_chat_completion(
+                    messages=payload_messages,
+                    provider=provider,
+                    model=model,
+                    api_keys=all_keys,
+                    reasoning_level=reasoning_level,
+                    agent_id=agent_id,
+                    role=str((prof or {}).get("name") or ""),
+                    # D13/HIGH: im Missionsmodus die echte Ticket-ID durchreichen,
+                    # damit reserve_tokens() gegen dieselbe Trajectory (und damit
+                    # dasselbe `max_tokens`) bucht wie das Task-Anlegen.
+                    task_id=mission_task_id or session_id,
+                ):
+                    if chunk.startswith("ERROR: "):
+                        provider_failed = True
+                        yield "data: " + json.dumps(_sse_event_payload(
+                            {"type": "error", "error": chunk[7:]}, _stream_trace_id
+                        ), ensure_ascii=False) + "\n\n"
+                        full_assistant_text += chunk[7:]
+                    else:
+                        full_assistant_text += chunk
+                        provider_answer_text += chunk
+                        completion_tokens += 1
+                        yield "data: " + json.dumps(_sse_event_payload(
+                            {"type": "delta", "delta": chunk}, _stream_trace_id
+                        ), ensure_ascii=False) + "\n\n"
 
             if not provider_failed and not provider_answer_text.strip():
                 # BLOCKER (D12/S-12.1): HTTP 200 ohne SSE-Nutzlast ist ein
@@ -1489,55 +1652,62 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
                 provider_failed = True
                 err_msg = f"Leere Antwort von {provider.capitalize()} (HTTP 200 ohne SSE-Nutzlast)."
                 logger.error(f"[Chat Stream] {err_msg}")
-                yield f"data: {json.dumps({'type': 'error', 'error': err_msg}, ensure_ascii=False)}\n\n"
+                yield "data: " + json.dumps(_sse_event_payload({'type': 'error', 'error': err_msg}), ensure_ascii=False) + "\n\n"
 
         except Exception as exc:
             provider_failed = True
+            _stream_status = "ERROR"
             err_msg = f"Verbindungsfehler zu {provider.capitalize()}: {str(exc)}"
             logger.error(f"[Chat Stream] {err_msg}")
             # Die Fehlermeldung gehoert in den Fehlerkanal, nicht in die
             # Antwort (sonst wird sie als Antwort gespeichert/gebucht).
-            yield f"data: {json.dumps({'type': 'error', 'error': err_msg}, ensure_ascii=False)}\n\n"
+            yield "data: " + json.dumps(_sse_event_payload({'type': 'error', 'error': err_msg}), ensure_ascii=False) + "\n\n"
+        finally:
+            if provider_failed:
+                _stream_status = "ERROR"
+            if _stream_trace_id:
+                _stream_attrs: Dict[str, Any] = {
+                    "provider": str(provider or ""),
+                    "stream": True,
+                    "session_id": str(session_id or ""),
+                    **_prompt_span_attributes(_effective_prompt_span_info(agent_id, mission_task_id or session_id)),
+                }
+                if mission_task_id:
+                    _stream_attrs["task_id"] = str(mission_task_id)
+                try:
+                    await asyncio.to_thread(
+                        _stream_tracer.record_span,
+                        _stream_trace_id,
+                        name=f"llm.stream.{agent_id}",
+                        span_type="llm",
+                        agent_id=agent_id,
+                        model=model,
+                        input_tokens=prompt_tokens,
+                        output_tokens=completion_tokens,
+                        duration_ms=round((time.perf_counter() - _stream_started) * 1000.0, 2),
+                        status=_stream_status,
+                        attributes=_stream_attrs,
+                    )
+                    await asyncio.to_thread(
+                        _stream_tracer.end_trace, _stream_trace_id, _stream_status
+                    )
+                except Exception as _span_exc:
+                    logger.error("[Chat Stream] LLM-Span nicht geschrieben: %s", _span_exc)
 
         if provider_failed:
             # Harte Eskalation: der Stream endet mit `error`. Es gibt keine
             # Antwort zu delegieren, zu speichern, zu bezahlen oder zu
             # quittieren — insbesondere kein `done`-Event.
             return
-        cost_str = "unverifiziert"
-        cost_unverified = True
         try:
-            prices = None
-            try:
-                p_res = await asyncio.to_thread(get_llm_prices)
-                if isinstance(p_res, dict) and "prices" in p_res:
-                    prices = p_res["prices"]
-            except Exception as price_err:
-                _warn_price_lookup_once(price_err)
-            m_price = (prices or {}).get(model, {})
-            p_rate = m_price.get("prompt_1m", 0.0)
-            c_rate = m_price.get("completion_1m", 0.0)
-            if p_rate == 0.0 and c_rate == 0.0:
-                m_low = model.lower()
-                if "opus" in m_low:
-                    p_rate, c_rate = (7.50, 37.50) if "batch" in m_low else (15.0, 75.0)
-                elif "sonnet" in m_low:
-                    p_rate, c_rate = (3.0, 15.0)
-                elif "deepseek" in m_low:
-                    p_rate, c_rate = (0.25, 1.0)
-                elif "gpt-4o-mini" in m_low:
-                    p_rate, c_rate = (0.15, 0.60)
-                elif "gpt-4o" in m_low:
-                    p_rate, c_rate = (2.50, 10.0)
-            if p_rate > 0.0 or c_rate > 0.0:
-                p_cost = (max(prompt_tokens, 800) / 1_000_000) * p_rate
-                c_cost = (max(completion_tokens, 100) / 1_000_000) * c_rate
-                total_cost = p_cost + c_cost
-                if total_cost > 0:
-                    cost_str = f"{total_cost:.5f}"
-                    cost_unverified = False
-        except Exception as e:
-            logger.error(f"Cost calculation error: {e}")
+            p_res = await asyncio.to_thread(get_llm_prices)
+        except Exception as price_err:
+            p_res = {"status": "error", "message": str(price_err)}
+            _warn_price_lookup_once(price_err)
+        cost_str, cost_ok = _cost_display_for_tokens(
+            p_res, str(model or ""), prompt_tokens, completion_tokens
+        )
+        cost_unverified = not cost_ok
         tier = "High" if provider == "openrouter" else "Low"
         cost_display = "unverifiziert" if cost_unverified else f"{cost_str}$"
         transparency_tag = f"\n\n*- 🧠 Antwort generiert von `@{agent_id}` via `{model}` | Tier: `{tier}` | Est. Cost: `{cost_display}`*"
@@ -1633,12 +1803,12 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
             synced_subagents = await asyncio.to_thread(_sync_subagents_count_from_store, mission_task_id)
         if delegation_receipts:
             receipt_text = "\n\n" + "\n".join(delegation_receipts)
-            payload = json.dumps({"type": "delta", "delta": receipt_text}, ensure_ascii=False)
-            yield f"data: {payload}\n\n"
+            payload = {"type": "delta", "delta": receipt_text}
+            yield "data: " + json.dumps(_sse_event_payload(payload, _stream_trace_id), ensure_ascii=False) + "\n\n"
             full_assistant_text += receipt_text
         if not provider_failed:
-            payload_trans = json.dumps({"type": "delta", "delta": transparency_tag}, ensure_ascii=False)
-            yield f"data: {payload_trans}\n\n"
+            payload_trans = {"type": "delta", "delta": transparency_tag}
+            yield "data: " + json.dumps(_sse_event_payload(payload_trans, _stream_trace_id), ensure_ascii=False) + "\n\n"
             full_assistant_text += transparency_tag
         if not provider_failed:
             await asyncio.to_thread(
@@ -1655,7 +1825,7 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
         done_payload: Dict[str, Any] = {"type": "done", "session_id": session_id, "tokens": completion_tokens}
         if synced_subagents is not None:
             done_payload["subagents_count"] = synced_subagents
-        payload_done = json.dumps(done_payload, ensure_ascii=False)
-        yield f"data: {payload_done}\n\n"
+
+        yield "data: " + json.dumps(_sse_event_payload(done_payload, _stream_trace_id), ensure_ascii=False) + "\n\n"
     return StreamingResponse(chat_event_stream(), media_type="text/event-stream")
 router.post("/api/v1/tools/image_generate")(api_tool_image_generate)

@@ -32,6 +32,10 @@ def test_profile_ssot_counts_and_ids():
     assert set(profiles) == set(roles), "SSOT-ID-Mengen divergieren"
     assert "micha" not in profiles and "alpha" not in profiles
     assert "micha" not in roles and "alpha" not in roles
+    # Quelle: agent_profiles.json ist SSOT mit den 72 kanonischen Profilen; das
+    # durch die F1-Tests angelegte Artefakt gehoert nicht in die SSOT (504
+    # Soul-Artefakte bleiben 72 x 7).
+    assert "r3f1-profile" not in profiles and "r3f1-profile" not in roles
 
 
 def test_all_profiles_have_role_specific_negative_scope():

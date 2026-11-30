@@ -147,7 +147,11 @@ def _detect_debate_negation(text: Any) -> Optional[str]:
                 r"(?<![A-Z0-9_ÄÖÜß])" + re.escape(marker) + r"(?![A-Z0-9_ÄÖÜß])",
                 satz,
             )
-            if pos is not None and pos.start() > neg.end():
+            # D14/N14-F05: satzlokale Negation schlaegt den Positivmarker
+            # UNABHAENGIG von der Reihenfolge. "KONSENS_ERREICHT, NICHT"
+            # ist kein Ja — sonst kippt ein Negativsignal durch die
+            # Positiv-Substringsuche (siehe resolve_debate_consensus).
+            if pos is not None:
                 return "NEGATION:" + marker
     return None
 
@@ -355,6 +359,8 @@ def resolve_debate_consensus(
     weighted_total = weighted_yes + weighted_no
     weighted_tie = weighted_yes == weighted_no and weighted_total > 0
     weighted_required = max(2, math.ceil(2 * weighted_total / 3))
+    # R3-14-04/HIGH: ein gespaltenes HÖHERES Tier wird in der Tier-Schleife
+    # erkannt; ein tieferes Tier darf daraus keinen positiven Konsens ableiten.
     if (
         authority_enabled
         and majority_rule != "unanimous"
@@ -396,6 +402,16 @@ def resolve_debate_consensus(
             )
             tier_decided = True
             break
+        if unresolved_splits:
+            # R3-14-04/HIGH: ein HÖHERES Tier ist intern gespalten. Ein
+            # einstimmiges niedrigeres Tier darf den Konflikt nicht positiv
+            # auflösen und keinen Tie-Break beanspruchen. Ein negatives Veto
+            # (Gegenmehrheit) wurde oben bereits korrekt berücksichtigt.
+            consensus_reached = False
+            verdict = "NO_CONSENSUS"
+            applied_tie_break = f"tier_conflict:unresolved:{unresolved_splits[0]}"
+            tier_decided = True
+            break
         if tally["no"] > 0 and tally["yes"] > 0:
             # Gespaltenes Tier: kein Veto, kein Tie-Break -> naechstes Tier.
             unresolved_splits.append(tier)
@@ -410,10 +426,6 @@ def resolve_debate_consensus(
         ):
             consensus_reached = True
             verdict = "CONSENSUS_REACHED_BY_AUTHORITY"
-            applied_tie_break = f"highest_tier:{tier}:yes"
-        elif unresolved_splits and not applied_tie_break:
-            # Ein hoheres Tier war gespalten; dieses Tier hat den Konflikt
-            # entschieden — die Regel muss im Beweisobjekt stehen.
             applied_tie_break = f"highest_tier:{tier}:yes"
         tier_decided = True
         break

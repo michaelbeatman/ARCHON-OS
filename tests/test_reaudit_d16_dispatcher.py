@@ -96,6 +96,19 @@ def test_every_outbound_call_has_inject_headers_inside_child_span(relative_path)
             continue
         seen_functions.add(id(fn))
 
+        # F9a: api_provider.py:308 nutzt trace_outbound_request() statt des
+        # direkten inject_headers(). Quellbeleg backend/trace_context.py:601-624:
+        # trace_outbound_request -> trace_hop (528-553) -> child_span + injizierte
+        # Header/Payload. Der Chokepoint kann im umgebenden Funktionsknoten
+        # liegen, waehrend der HTTP-Call in einem verschachtelten _call() sitzt.
+        traced_parents = [
+            node for node in ast.walk(tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and any(_call_name(n) == "trace_outbound_request" for n in ast.walk(node))
+        ]
+        if any(_is_descendant(fn, parent) for parent in traced_parents):
+            continue
+
         inject_calls = [n for n in ast.walk(fn) if _call_name(n) == "inject_headers"]
         assert inject_calls, (
             f"{relative_path}:{fn.name}: httpx-/urllib-Call ohne inject_headers-Quelle"

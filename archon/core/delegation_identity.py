@@ -373,15 +373,11 @@ def build_dispatch_soul_context(agent_id: str, profile_soul_mode: str = "") -> D
 
     pinned = str(item.get("soul_sha256") or "").strip()
     live = _canonical_soul_sha256_for_dispatch(ctx["lookup_id"])
-    if live != pinned:
-        # Kompatibilitaet: Inventar-Pins aus der SOUL-Artefakt-SSOT bleiben
-        # gueltig, solange der Hash EXAKT dem kanonischen SOUL.md entspricht.
-        # Ein manipulierter Pin (z. B. "0"*64) trifft auf keinen der beiden
-        # Hashes und bleibt damit fail-closed blockiert.
-        artifact_hash = _soul_artifact_sha256_for_dispatch(ctx["lookup_id"])
-        if artifact_hash and artifact_hash == pinned:
-            live = artifact_hash
-            ctx["pin_source"] = "soul_artifact"
+    # D15-HIGH: exact ONE pin SSOT. Das Artefakt ``souls/<id>/SOUL.md`` darf
+    # niemals einen Pin decken, der nicht den tatsaechlich dispatchten Prompt
+    # (agent_profiles.json) hash-t. Die alte Kompatibilitaetsklausel wurde
+    # entfernt; der Artefakt-Hash bleibt nur noch als Diagnosefeld sichtbar.
+    ctx["artifact_sha256"] = _soul_artifact_sha256_for_dispatch(ctx["lookup_id"])
     if not pinned or not live:
         ctx["pin_error"] = "soul_sha256_not_verifiable"
         ctx["error_code"] = "SOUL_SHA256_NOT_VERIFIABLE"

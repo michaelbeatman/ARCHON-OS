@@ -43,6 +43,23 @@ def get_vault_dir() -> Path:
     from backend.tenant_context import resolve_vault_dir
     return Path(resolve_vault_dir())
 
+def _fm(value: Any) -> str:
+    """R3-03-03: YAML-Scalar gequotet (json.dumps) — keine Frontmatter-Injektion."""
+    return json.dumps(str(value), ensure_ascii=False)
+
+
+def _write_vault_text(path: Path, content: str) -> None:
+    """R3-03-03: EIN Vault-Schreiber mit vault_write-Lock + os.replace.
+
+    Die Implementierung liegt in local_memory_bridge (ebenfalls R3/F2-Besitz),
+    damit Pipeline und Memory-Bridge denselben Lock und dieselbe
+    Konflikt-/Durabilitaetslogik nutzen.
+    """
+    from local_memory_bridge import _atomic_write_text
+
+    _atomic_write_text(str(path), content)
+
+
 def get_hermes_dir() -> Path:
     for cand in [Path("/opt/data"), Path(os.environ.get("USERPROFILE", os.path.expanduser("~"))) / ".hermes"]:
         if cand.exists():
@@ -260,14 +277,14 @@ def write_project_folder_artifact(task: dict) -> Dict[str, str]:
     capture = task.get("capture_input") or raw_title
 
     doc_content = f"""---
-project_id: {task_id}
-date: {today}
-agent: {agent_name}
-agent_id: {agent_id}
-model: {model}
-tokens_used: {tokens}
-cost_usd: ${cost:.2f}
-status: completed
+project_id: {_fm(task_id)}
+date: {_fm(today)}
+agent: {_fm(agent_name)}
+agent_id: {_fm(agent_id)}
+model: {_fm(model)}
+tokens_used: {_fm(tokens)}
+cost_usd: {_fm(f"${cost:.2f}")}
+status: {_fm("completed")}
 ---
 # {raw_title}
 
@@ -289,17 +306,17 @@ status: completed
     # Subtasks gehören IMMER in 01_Zwischenberichte, nicht in 03_Endprodukte
     dest_dir = z_dir if is_subtask else e_dir
     dest_doc_path = dest_dir / file_name
-    dest_doc_path.write_text(doc_content, encoding="utf-8")
+    _write_vault_text(dest_doc_path, doc_content)
 
     # PROJEKT.md anlegen
     proj_md = proj_dir / "PROJEKT.md"
     proj_content = f"""---
-project_id: "{task_id}"
-title: "{raw_title}"
-agent: "{agent_name}"
-date: "{today}"
-status: "completed"
-primary_document: "[[{task_id}_{task_slug}]]"
+project_id: {_fm(task_id)}
+title: {_fm(raw_title)}
+agent: {_fm(agent_name)}
+date: {_fm(today)}
+status: {_fm("completed")}
+primary_document: {_fm(f"[[{task_id}_{task_slug}]]")}
 ---
 
 # 📂 Projekt: {raw_title}
@@ -316,7 +333,7 @@ primary_document: "[[{task_id}_{task_slug}]]"
 ---
 [[00_VAULT_KNOWLEDGE]] | [[Archiv-Hubs]]
 """
-    proj_md.write_text(proj_content, encoding="utf-8")
+    _write_vault_text(proj_md, proj_content)
 
     # SIDE-CAR (User-Entscheidung Option A, 11.10.2026): task <-> Obsidian-
     # Projekt verknuepfen in config/kanban_meta.json (neben due/tags).
@@ -351,7 +368,7 @@ primary_document: "[[{task_id}_{task_slug}]]"
     einzel_file_name = f"{today}_{agent_id}_{task_id}_{task_slug}.md" if task_slug != "task" else f"{today}_{agent_id}_{task_id}.md"
     einzel_file = einzel_dir / einzel_file_name
     try:
-        einzel_file.write_text(doc_content, encoding="utf-8")
+        _write_vault_text(einzel_file, doc_content)
     except Exception as e:
         print(f"[PostTaskPipeline] Warning: Could not mirror to Einzelberichte: {e}")
 
@@ -414,7 +431,7 @@ def update_agent_personalakte(agent_id: str, task_id: str, raw_title: str, file_
             else:
                 content += f"\n\n## 5. 📁 Erstellte Artefakte & Projekt-Historie\n{entry_line}\n"
 
-        akte_file.write_text(content, encoding="utf-8")
+        _write_vault_text(akte_file, content)
         print(f"[PostTaskPipeline] Personalakte {akte_file.name} erfolgreich aktualisiert.")
         return True
     except Exception as e:

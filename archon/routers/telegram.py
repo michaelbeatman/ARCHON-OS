@@ -120,7 +120,10 @@ async def api_telegram_relay(
         _prepare_telegram_relay_payload, ziel_agent, text, datei_name, datei_b64
     )
 
+    # D15/MED: die Fachdomaene ist KEIN Rollenname. Sie steht als eigenes
+    # DOMAIN-Feld im Prompt; `role` bleibt der Profilname aus der SSOT.
     relay_prompt = (
+        f"DOMAIN: {prof.get('category') or 'allgemein'}\n"
         f"LEITUNG VOM OWNER PER TELEGRAM (1:1, unveraendert):\n\n"
         f"{msg}{anhang_hinweis}\n\n"
         f"Antworte mit dem Ergebnis der Aufgabe (Deutsch, ohne Begruessung)."
@@ -166,7 +169,7 @@ async def api_telegram_relay(
                 agent_id=ziel,
                 agent_name=agent_name,
                 prompt=relay_prompt,
-                role=prof.get("category", "Relay-Ziel"),
+                role=prof.get("name") or prof.get("person_name") or ziel,
                 system_prompt=system_prompt,
                 model=model,
             )

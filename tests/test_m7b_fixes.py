@@ -64,11 +64,24 @@ def test_m7b_disabled_pinner_without_sources_never_claims_full_coverage(monkeypa
 
 def test_m7b_real_sources_still_produce_real_coverage(monkeypatch):
     import backend.citation_pinner as cp
+    from backend import offline_memory_vault as ovm
 
     monkeypatch.setattr(cp, "_get_cfg", lambda: _cfg(True))
-    sources = [{"doc_id": "DOC-1", "title": "Studie", "content": "Der Effekt ist belegt."}]
-    result = cp.CitationPinner().pin_citations("Der Effekt ist belegt.", sources)
+    # Soll (backend/citation_pinner.py:27-63,105-107): ein Beleg zaehlt nur mit
+    # SSOT-Hash-Treffer im Vault. Selbst gelieferter `content` allein wird
+    # verworfen — der Test muss den Vault-Treffer jetzt selbst bereitstellen.
+    text = "Der Effekt ist belegt."
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    monkeypatch.setattr(
+        ovm, "recall_memory",
+        lambda namespace, query, top_k=5, **_kw: [
+            {"id": "DOC-1", "content": text, "sha256": digest}
+        ],
+    )
+    sources = [{"doc_id": "DOC-1", "title": "Studie", "content_sha256": digest, "content": text}]
+    result = cp.CitationPinner().pin_citations(text, sources)
 
+    assert result["verified_sources"] == 1
     assert result["citation_coverage_pct"] == 100.0
     assert result["meets_policy"] is True
     assert result["policy_evaluated"] is True

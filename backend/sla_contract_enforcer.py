@@ -110,7 +110,16 @@ class SLAContractEnforcer:
             from backend.autonomy_settings import get_module_config
             cfg = get_module_config("sla_contracts")
             if not cfg.get("enabled", True):
-                return {"status": "success", "contract_id": contract_id, "is_compliant": True, "verdict": "COMPLIANT_BYPASSED"}
+                # N01-F07: ohne Enforcement keine Konformitaetsbehauptung.
+                return {
+                    "status": "not_configured",
+                    "contract_id": contract_id,
+                    "is_compliant": None,
+                    "verdict": "NOT_CHECKED",
+                    "checked": False,
+                    "data_sufficient": False,
+                    "reason": "sla_enforcement_disabled",
+                }
             auto_reject = bool(cfg.get("auto_reject_incomplete", True))
         except Exception as exc:
             logger.debug("SLA-Konfiguration 'sla_contracts' nicht lesbar, nutze Defaults (aktiv, auto_reject): %s", exc)

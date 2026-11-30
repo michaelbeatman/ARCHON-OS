@@ -18,6 +18,21 @@ from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 
 logger = logging.getLogger("archon.routers.prompts")
 
+_PROMPT_EXTRACT_MAX_BYTES = int(
+    os.environ.get("ARCHON_PROMPT_EXTRACT_MAX_BYTES", str(1024 * 1024))
+)
+
+
+def _extract_text_capped(filepath: str, limit: Optional[int] = None) -> str:
+    """D08-MED: harte Kappe fuer Text-/Code-Uploads im Prompt-Kontext."""
+    cap = max(1, int(limit or _PROMPT_EXTRACT_MAX_BYTES))
+    with open(filepath, "r", encoding="utf-8", errors="replace") as fh:
+        text = fh.read(cap + 1).strip()
+    if len(text) <= cap:
+        return text
+    return text[:cap] + f"\n… [gekürzt: {cap} Zeichen, Original nicht im Kontext]"
+
+
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["prompts"])
 
 
@@ -109,12 +124,10 @@ async def upload_prompt_studio_context(file: UploadFile = File(...)):
                 raise HTTPException(status_code=400, detail={"code": "prompts_csv_read_failed", "params": {"error": str(ce)}})
 
         elif ext in [".txt", ".md", ".py", ".js", ".json", ".html", ".yaml", ".yml", ".ts"]:
-            with open(filepath, "r", encoding="utf-8", errors="replace") as f:
-                return f.read().strip()
+            return _extract_text_capped(filepath)
 
         else:
-            with open(filepath, "r", encoding="utf-8", errors="replace") as f:
-                return f.read().strip()
+            return _extract_text_capped(filepath)
 
     try:
         extracted_text = await asyncio.to_thread(_extract)

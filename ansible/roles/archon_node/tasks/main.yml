@@ -251,9 +251,15 @@
     hour: "*/6"
     job: >-
       cd {{ archon_install_root }} && set -a && . ./.env && set +a &&
-      (docker compose -f docker-compose.yml exec -T archon-os python scripts/automated_restore_test.py ||
-      (printf '{"status":"critical","source":"archon-restore-test-cron","reason":"exit_nonzero"}' |
-      curl -fsS --max-time 10 -X POST -H 'Content-Type: application/json' --data-binary @- "$ARCHON_HEARTBEAT_WEBHOOK_URL" || true))
+      if docker compose -f docker-compose.yml exec -T -e ARCHON_LITESTREAM_REPLICA_DIR=/opt/litestream_replicas -e ARCHON_LITESTREAM_BIN=/usr/local/bin/litestream -e ARCHON_LITESTREAM_CONFIG=/app/config/litestream.yml archon-os python scripts/automated_restore_test.py; then
+        :;
+      else
+        _rc=$?;
+        printf '{"alerts":[{"labels":{"alertname":"ArchonRestoreTestFailed","severity":"critical","service":"archon-os","source":"archon-restore-test-cron"},"annotations":{"summary":"Restore-Gate fehlgeschlagen","description":"Automatisierter Restore-Test endete mit Exit-Code ungleich 0"},"startsAt":"%s"}],"status":"firing"}' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" |
+        curl -fsS --max-time 10 -X POST -H 'Content-Type: application/json' --data-binary @- "$ARCHON_HEARTBEAT_WEBHOOK_URL" ||
+        echo "ALARMZUSTELLUNG FEHLGESCHLAGEN: Alertmanager/Webhook antwortete mit Fehler" >&2;
+        exit "$_rc";
+      fi
       >> {{ archon_install_root }}/logs/restore_test.log 2>&1
     user: "{{ archon_user_name }}"
   # W5-C/D10-M3: nicht mehr an Observability gebunden — der 6-h-Restore-Test
@@ -276,9 +282,15 @@
     hour: "*/6"
     job: >-
       cd {{ archon_install_root }} && set -a && . ./.env && set +a &&
-      (docker compose -f docker-compose.yml exec -T archon-os python scripts/chaos_tester.py --live ||
-      (printf '{"status":"critical","source":"archon-chaos-test-cron","reason":"sla_or_gate_failed"}' |
-      curl -fsS --max-time 10 -X POST -H 'Content-Type: application/json' --data-binary @- "$ARCHON_HEARTBEAT_WEBHOOK_URL" || true))
+      if docker compose -f docker-compose.yml exec -T archon-os python scripts/chaos_tester.py --live; then
+        :;
+      else
+        _rc=$?;
+        printf '{"alerts":[{"labels":{"alertname":"ArchonChaosTestFailed","severity":"critical","service":"archon-os","source":"archon-chaos-test-cron"},"annotations":{"summary":"Chaos-Resilienz-Suite fehlgeschlagen","description":"SLA- oder Gate-Fehler in der 6-stuendlichen Chaos-Suite"},"startsAt":"%s"}],"status":"firing"}' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" |
+        curl -fsS --max-time 10 -X POST -H 'Content-Type: application/json' --data-binary @- "$ARCHON_HEARTBEAT_WEBHOOK_URL" ||
+        echo "ALARMZUSTELLUNG FEHLGESCHLAGEN: Alertmanager/Webhook antwortete mit Fehler" >&2;
+        exit "$_rc";
+      fi
       >> {{ archon_install_root }}/logs/chaos_test.log 2>&1
     user: "{{ archon_user_name }}"
   # W5-C/D10-M3: wie der Restore-Test an DR statt an Monitoring gebunden.

@@ -143,9 +143,22 @@ def run_backup():
         os.makedirs(backup_root, exist_ok=True)
 
         # 1. Datenbanken sichern (konsolidiert + Tenant-DBs zur Laufzeit)
+        # R3-03-02: False-Rueckgaben der Backup-API duerfen NIE als Erfolg
+        # durchgewinkt werden. Erst nach Vollverifikation darf hochgeladen
+        # werden; Teilerfolge werden explizit als partial ausgewiesen.
+        failed_dbs: list[str] = []
         for db_name, db_path in db_targets:
             dest_db = os.path.join(backup_root, db_name)
-            backup_sqlite_db(db_path, dest_db, timeout=db_timeout)
+            if not backup_sqlite_db(db_path, dest_db, timeout=db_timeout):
+                failed_dbs.append(db_name)
+
+        if failed_dbs:
+            print(
+                f"[FEHLER] Backup partial — {len(failed_dbs)} von "
+                f"{len(db_targets)} Datenbanken fehlgeschlagen: "
+                + ", ".join(failed_dbs)
+            )
+            return False
 
         # 2. Einzeldateien kopieren
         for name, src_file in FILES_TO_COPY:

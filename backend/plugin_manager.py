@@ -56,6 +56,9 @@ WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLUGINS_DIR = os.path.join(WORKSPACE_DIR, "plugins")
 CONFIGS_DIR = os.path.join(WORKSPACE_DIR, "data", "plugin_configs")
 STATE_FILE = os.path.join(WORKSPACE_DIR, "data", "plugins_state.json")
+# R3-07-02: on_unload wird vor dem Entfernen aus sys.modules abgewartet, aber
+# niemals unbegrenzt — ein haengender Plugin-Hook darf den Reload nicht blockieren.
+PLUGIN_UNLOAD_TIMEOUT_SEC = 2.0
 
 def _schedule_async(coro):
     """Führt eine Coroutine im laufenden Event Loop aus oder startet einen kurzlebigen Loop."""
@@ -389,7 +392,28 @@ class PluginManager:
         # Unload
         try:
             if inspect.iscoroutinefunction(plugin.on_unload):
-                asyncio.create_task(plugin.on_unload())
+                # R3-07-02: kein nackter Hintergrund-Task mehr; der Hook wird
+                # mit hartem Timeout abgewartet, bevor das Modul aus
+                # sys.modules verschwindet.
+                from archon.core.task_registry import spawn
+
+                unload_coro = plugin.on_unload()
+                try:
+                    asyncio.get_running_loop()
+                except RuntimeError:
+                    try:
+                        asyncio.run(asyncio.wait_for(
+                            unload_coro, timeout=PLUGIN_UNLOAD_TIMEOUT_SEC
+                        ))
+                    except Exception as _exc:
+                        logger.warning("[plugin_manager] on_unload '%s': %s", plugin_id, _exc)
+                else:
+                    spawn(
+                        asyncio.wait_for(
+                            unload_coro, timeout=PLUGIN_UNLOAD_TIMEOUT_SEC
+                        ),
+                        name=f"plugin_unload:{plugin_id}",
+                    )
             else:
                 unload_sync: Any = plugin.on_unload
                 unload_sync()

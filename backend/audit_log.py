@@ -73,8 +73,20 @@ _PLACEHOLDER_VERSIONS = frozenset(
         # M3/D05-H: ein nicht verifizierter Egress-Beweis darf niemals als
         # vollständiger Nachweis signiert oder akzeptiert werden.
         "unverified", "no_active_prompt_version",
+        # R3/F3 05-01: 'v1-static' wurde erfunden, wenn die Registry keine
+        # aktive Version lieferte. Nie wieder als Nachweis akzeptieren.
+        "v1-static", "v1_static",
     }
 )
+
+# R3/F3 05-01: hart abzulehnende, erfundene Prompt-Versionen. 'stable' ist
+# als Canary-Wert legitim (canary_percentage=0), aber NIEMALS als Prompt-
+# Hauptversion — darum getrennt von den Canary-Platzhaltern geprüft.
+_FABRICATED_PROMPT_VERSIONS = frozenset({"v1-static", "v1_static", "stable"})
+
+
+def _is_fabricated_prompt_version(value: Any) -> bool:
+    return str(value or "").strip().lower() in _FABRICATED_PROMPT_VERSIONS
 
 # M3/D05-H: ein gemeinsamer Prozess-Lock für ALLE Anker-Schreiber. Der
 # 300-s-Daemon, der Shutdown-Anker und der Anker nach jedem record_event()
@@ -1136,13 +1148,25 @@ class ChainedAuditLog:
                         break
             except Exception:
                 pass
-        # D05/H: Auch ohne Registry-Eintrag (statische Agent-Prompts, geblockte
-        # Versuche) darf kein Platzhalter signiert werden — sonst bricht der
-        # Dispatch unter ARCHON_AUDIT_STRICT=1 ab (B4-Nachlauf).
-        if not pv_raw:
-            pv_raw = "v1-static"
-        if not cv_raw:
-            cv_raw = "stable"
+        # R3/F3 05-01: KEINE erfundenen Werte mehr. Fehlt die aktive Registry-
+        # Version, wird der Fehler ehrlich signiert: Platzhalter + explizites
+        # prompt_provenance_verified=false + effective_prompt_info.error.
+        if not pv_raw or not cv_raw:
+            pv_raw = "no_active_prompt_version"
+            cv_raw = "unverified"
+            extra = dict(extra) if isinstance(extra, dict) else {}
+            raw_info = extra.get("effective_prompt_info")
+            doc_info: Dict[str, Any] = dict(raw_info) if isinstance(raw_info, dict) else {}
+            doc_info.setdefault("error", "no_active_prompt_version")
+            doc_info["verified"] = False
+            extra["prompt_provenance_verified"] = False
+            extra["effective_prompt_info"] = doc_info
+        # Erfundene Hauptversionen (v1-static/stable) sind immer ein
+        # Integritaetsvorfall — auch wenn ein Aufrufer sie selbst uebergibt.
+        if _is_fabricated_prompt_version(pv_raw):
+            raise RuntimeError(
+                "[Audit] Erfundene Prompt-Version ist kein Nachweis (R3/F3 05-01)."
+            )
         # M3/HIGH: ein geblockter Egress-Proof darf niemals "unverified" oder
         # "no_active_prompt_version" signieren. Die echte Registry-Version
         # (agent-spezifisch, sonst "default") wird nachgezogen; die fehlende
@@ -1184,15 +1208,19 @@ class ChainedAuditLog:
         pv = pv_raw
         cv = cv_raw
         if _is_placeholder_version(pv) or _is_placeholder_version(cv):
-            logger.error(
-                "[Audit] LLM-Dispatch-Proof ohne vollstaendige Prompt-/Canary-Version "
-                "(agent=%s, action=%s) — 'unknown' gesetzt; Aufrufer pruefen.",
-                agent_id, action,
-            )
+            # R3/F3 05-01: ein signierter, ehrlich dokumentierter Grund ist
+            # zulaessig; jeder unkommentierte Platzhalter bleibt fail-closed.
+            documented_missing = _has_documented_missing_prompt_version(extra)
+            if not documented_missing:
+                logger.error(
+                    "[Audit] LLM-Dispatch-Proof ohne vollstaendige Prompt-/Canary-Version "
+                    "(agent=%s, action=%s) — 'unknown' gesetzt; Aufrufer pruefen.",
+                    agent_id, action,
+                )
             # D05/H: fail-closed unabhaengig von ENVIRONMENT. Default
             # ARCHON_AUDIT_STRICT=1; die ausgelieferte Dev-Konfiguration darf
             # ebensowenig einen Platzhalter als GoBD-Nachweis signieren.
-            if _is_audit_strict():
+            if _is_audit_strict() and not documented_missing:
                 raise RuntimeError(
                     "[Audit] LLM-Dispatch-Proof ohne echte Prompt-/Canary-Version "
                     f"(agent={agent_id}, action={action}) — 'unknown' ist kein Nachweis."
@@ -1431,12 +1459,31 @@ class ChainedAuditLog:
                         # Grund (prompt_provenance_verified=false +
                         # effective_prompt_info.error=no_active_prompt_version).
                         # Das ist ein echter Nachweis, kein Platzhalter-Betrug.
-                        documented_missing = (
-                            _is_failed_dispatch_action(r["action"])
-                            and _has_documented_missing_prompt_version(parsed_payload)
+                        # R3/F3 05-01: erfundene Werte sind IMMER invalid —
+                        # auch mit dokumentiertem Grund und auch in Legacy-
+                        # Bloecken. Der Grund entschuldigt nur echte
+                        # Platzhalter, keine Faelschung.
+                        dispatch_payload = (
+                            parsed_payload if isinstance(parsed_payload, dict) else {}
+                        )
+                        if _is_fabricated_prompt_version(
+                            dispatch_payload.get("prompt_version")
+                        ):
+                            return {
+                                "valid": False,
+                                "hmac_active": key_active,
+                                "hmac_blocks": hmac_blocks,
+                                "corrupted_id": r["id"],
+                                "reason": (
+                                    f"Erfundene Prompt-Version (prompt_version) bei Block #{r['id']} "
+                                    "(R3/F3 05-01) ist kein Nachweis."
+                                ),
+                            }
+                        documented_missing = _has_documented_missing_prompt_version(
+                            dispatch_payload
                         )
                         for req_key in ("prompt_version", "canary_version"):
-                            req_value = str(parsed_payload.get(req_key, "") or "").strip()
+                            req_value = str(dispatch_payload.get(req_key, "") or "").strip()
                             placeholder = _is_placeholder_version(req_value)
                             if int(r["id"]) > legacy_max and (not req_value or placeholder):
                                 if documented_missing and placeholder:
@@ -1513,7 +1560,7 @@ class ChainedAuditLog:
                             except Exception:
                                 parsed_payload = None
                         if isinstance(parsed_payload, dict):
-                            for col_key in ("trace_id", "session_id", "correlation_id"):
+                            for col_key in ("trace_id", "span_id", "session_id", "correlation_id"):
                                 col_val = str(r[col_key] or "")
                                 pay_val = str(parsed_payload.get(col_key, "") or "")
                                 if col_val != pay_val:
@@ -1541,100 +1588,140 @@ class ChainedAuditLog:
                 id_to_hash = {int(r["id"]): str(r["current_hash"] or "") for r in rows}
                 max_id = int(rows[-1]["id"]) if rows else 0
                 known_anchor_keys = _anchor_known_keys()
+                # R3/F3 05-03: der WAL-Snapshot der Zeilen und die Ankerdatei
+                # stammen aus verschiedenen Zeitpunkten. Unter _ANCHOR_WRITE_LOCK
+                # (denselben Lock wie _write_anchor) lesen wir zusaetzlich den
+                # frischen Head. Ein Anker oberhalb des Snapshots ist dann
+                # legitim, wenn die Live-DB denselben Hash trägt — kein
+                # AUDIT_COMPROMISED-Alarm durch einen parallelen Append.
+                effective_max_id = max_id
+                anchor_id_to_hash = dict(id_to_hash)
+                live_head_hash = str(rows[-1]["current_hash"] or "") if rows else ""
+                last_anchor_hash = ""
                 if anchor_path and os.path.isfile(anchor_path):
-                    try:
-                        with open(anchor_path, "r", encoding="utf-8") as fh:
-                            lines = [ln for ln in fh.read().splitlines() if ln.strip()]
-                        if lines:
-                            anchor_ok = True
-                            prev_anchor_id = -1
-                            prev_legacy_idx = -1
-                            for ln in lines:
-                                parts = ln.split("\t")
-                                if len(parts) >= 4:
-                                    ts_val, bid_str, a_hash, a_sig = parts[0], parts[1], parts[2].strip(), parts[3].strip()
-                                    try:
-                                        bid = int(bid_str)
-                                    except ValueError:
-                                        anchor_ok = False
-                                        break
-                                    # H-05-1: v3 trägt den Epochen-Marker als 5.
-                                    # Spalte — der historische Key wird
-                                    # verwendet, damit Rotation alte Anker
-                                    # nicht ungültig macht. v2 akzeptiert jeden
-                                    # bekannten Anker-/Audit-Epochen-Key.
-                                    if len(parts) >= 5:
+                    with _ANCHOR_WRITE_LOCK:
+                        try:
+                            live_conn = self._get_conn()
+                            try:
+                                live_head = live_conn.execute(
+                                    "SELECT id, current_hash FROM audit_log "
+                                    "ORDER BY id DESC LIMIT 1"
+                                ).fetchone()
+                                if live_head:
+                                    effective_max_id = int(live_head["id"])
+                                    live_head_hash = str(live_head["current_hash"] or "")
+                                    if effective_max_id > max_id:
+                                        for extra_row in live_conn.execute(
+                                            "SELECT id, current_hash FROM audit_log "
+                                            "WHERE id > ? ORDER BY id ASC",
+                                            (max_id,),
+                                        ).fetchall():
+                                            anchor_id_to_hash[int(extra_row["id"])] = str(
+                                                extra_row["current_hash"] or ""
+                                            )
+                            finally:
+                                live_conn.close()
+                            with open(anchor_path, "r", encoding="utf-8") as fh:
+                                lines = [ln for ln in fh.read().splitlines() if ln.strip()]
+                            if lines:
+                                anchor_ok = True
+                                prev_anchor_id = -1
+                                prev_legacy_idx = -1
+                                for ln in lines:
+                                    parts = ln.split("\t")
+                                    if len(parts) >= 4:
+                                        ts_val, bid_str, a_hash, a_sig = parts[0], parts[1], parts[2].strip(), parts[3].strip()
                                         try:
-                                            epoch_from = int(parts[4].strip())
+                                            bid = int(bid_str)
                                         except ValueError:
                                             anchor_ok = False
                                             break
-                                        epoch_key = _anchor_key_for_epoch(epoch_from)
-                                        # Marker existiert nach einer
-                                        # Konfigurationsänderung evtl. nicht mehr
-                                        # exakt (z. B. EPOCH_FROM verschoben) —
-                                        # dann alle bekannten Keys als Fallback,
-                                        # aber nie ein unbekannter Key.
-                                        candidate_keys = (
-                                            [epoch_key] if epoch_key else known_anchor_keys
-                                        )
-                                    else:
-                                        candidate_keys = known_anchor_keys
-                                    if candidate_keys:
-                                        msg = f"{ts_val}|{bid}|{a_hash}".encode("utf-8")
-                                        signature_ok = bool(a_sig) and any(
-                                            hmac.compare_digest(
-                                                hmac.new(k, msg, hashlib.sha256).hexdigest(), a_sig
+                                        # H-05-1: v3 trägt den Epochen-Marker als 5.
+                                        # Spalte — der historische Key wird
+                                        # verwendet, damit Rotation alte Anker
+                                        # nicht ungültig macht. v2 akzeptiert jeden
+                                        # bekannten Anker-/Audit-Epochen-Key.
+                                        if len(parts) >= 5:
+                                            try:
+                                                epoch_from = int(parts[4].strip())
+                                            except ValueError:
+                                                anchor_ok = False
+                                                break
+                                            epoch_key = _anchor_key_for_epoch(epoch_from)
+                                            # Marker existiert nach einer
+                                            # Konfigurationsänderung evtl. nicht mehr
+                                            # exakt (z. B. EPOCH_FROM verschoben) —
+                                            # dann alle bekannten Keys als Fallback,
+                                            # aber nie ein unbekannter Key.
+                                            candidate_keys = (
+                                                [epoch_key] if epoch_key else known_anchor_keys
                                             )
-                                            for k in candidate_keys
-                                        )
-                                        if not signature_ok:
+                                        else:
+                                            candidate_keys = known_anchor_keys
+                                        if candidate_keys:
+                                            msg = f"{ts_val}|{bid}|{a_hash}".encode("utf-8")
+                                            signature_ok = bool(a_sig) and any(
+                                                hmac.compare_digest(
+                                                    hmac.new(k, msg, hashlib.sha256).hexdigest(), a_sig
+                                                )
+                                                for k in candidate_keys
+                                            )
+                                            if not signature_ok:
+                                                anchor_ok = False
+                                                break
+                                        elif not _allow_insecure_audit_dev():
+                                            # Ohne bekannten Key ist eine signierte
+                                            # Ankerzeile nicht pruefbar.
                                             anchor_ok = False
                                             break
-                                    elif not _allow_insecure_audit_dev():
-                                        # Ohne bekannten Key ist eine signierte
-                                        # Ankerzeile nicht pruefbar.
-                                        anchor_ok = False
-                                        break
-                                    # Monotonie (kein Rollback-Anhang) & Tail-Loeschung (bid > max_id)
-                                    if bid <= prev_anchor_id or bid > max_id:
-                                        anchor_ok = False
-                                        break
-                                    if id_to_hash.get(bid) != a_hash:
-                                        anchor_ok = False
-                                        break
-                                    prev_anchor_id = bid
-                                else:
-                                    # D05/H: Legacy-2-Spalten-Anker (unsigniert)
-                                    # sind bei aktivem HMAC-Key nie ein Nachweis.
-                                    if key_active and not _allow_insecure_audit_dev():
-                                        anchor_ok = False
-                                        break
-                                    a_hash = parts[-1].strip()
-                                    if a_hash not in chain_hashes:
-                                        anchor_ok = False
-                                        break
-                                    idx = chain_hashes.index(a_hash)
-                                    if idx < prev_legacy_idx:
-                                        anchor_ok = False
-                                        break
-                                    prev_legacy_idx = idx
-                    except Exception as exc:
-                        logger.error("Audit-Log: Anker nicht lesbar: %s", exc)
-                        anchor_ok = False
+                                        # Monotonie (kein Rollback-Anhang) & Tail-Loeschung (bid > max_id)
+                                        if bid <= prev_anchor_id or bid > effective_max_id:
+                                            anchor_ok = False
+                                            break
+                                        if anchor_id_to_hash.get(bid) != a_hash:
+                                            anchor_ok = False
+                                            break
+                                        prev_anchor_id = bid
+                                        last_anchor_hash = a_hash
+                                    else:
+                                        # D05/H: Legacy-2-Spalten-Anker (unsigniert)
+                                        # sind bei aktivem HMAC-Key nie ein Nachweis.
+                                        if key_active and not _allow_insecure_audit_dev():
+                                            anchor_ok = False
+                                            break
+                                        a_hash = parts[-1].strip()
+                                        if a_hash not in chain_hashes:
+                                            anchor_ok = False
+                                            break
+                                        idx = chain_hashes.index(a_hash)
+                                        if idx < prev_legacy_idx:
+                                            anchor_ok = False
+                                            break
+                                        prev_legacy_idx = idx
+                                        last_anchor_hash = a_hash
+                        except Exception as exc:
+                            logger.error("Audit-Log: Anker nicht lesbar: %s", exc)
+                            anchor_ok = False
                 # F1b/MED: der letzte Anker muss dem Ketten-Head entsprechen.
                 # Vorher genuegte bid <= max_id; ein Anker auf Block N-1 bei
                 # vorhandenem Block N liess Tail-Loeschung unentdeckt.
                 anchor_head_mismatch = False
                 if anchor_ok is True and rows:
-                    if prev_anchor_id >= 0 and prev_anchor_id != max_id:
-                        anchor_head_mismatch = True
-                    elif (
-                        prev_anchor_id < 0
-                        and prev_legacy_idx >= 0
-                        and prev_legacy_idx != len(chain_hashes) - 1
-                    ):
-                        anchor_head_mismatch = True
+                    if prev_anchor_id >= 0:
+                        # Ein Append zwischen Snapshot und Ankerlesen darf den
+                        # Head weitergezogen haben: der Anker auf dem alten
+                        # Snapshot-Head ist dann genauso gueltig wie der neue
+                        # Live-Head (beide wurden oben gegen die DB geprueft).
+                        if prev_anchor_id != effective_max_id and not (
+                            effective_max_id > max_id and prev_anchor_id == max_id
+                        ):
+                            anchor_head_mismatch = True
+                    elif prev_legacy_idx >= 0:
+                        if effective_max_id > max_id:
+                            if last_anchor_hash != live_head_hash:
+                                anchor_head_mismatch = True
+                        elif prev_legacy_idx != len(chain_hashes) - 1:
+                            anchor_head_mismatch = True
                 if anchor_head_mismatch:
                     anchor_ok = False
                 if anchor_ok is False:
@@ -2136,7 +2223,7 @@ def record_chain_anchor(
                 chain, old_count, new_count, old_head[:16], new_head[:16],
             )
             try:
-                chained_audit_log.record_event(
+                ev = chained_audit_log.record_event(
                     category=CHAIN_ANCHOR_CATEGORY,
                     action="chain_anchor_violation",
                     agent_id="system",
@@ -2149,9 +2236,20 @@ def record_chain_anchor(
                     },
                 )
             except Exception as exc:
-                logger.error("[Audit] Signiertes Anker-Verletzungs-Event fehlgeschlagen: %s", exc)
+                # N05-F05: eine Anker-Verletzung OHNE signiertes Beweis-Event
+                # darf nie als (revisionslos) erfolgreich quittiert werden.
+                logger.error(
+                    "[Audit] Signiertes Anker-Verletzungs-Event fehlgeschlagen: %s", exc
+                )
+                failure = RuntimeError("audit_write_failed")
+                failure.audit_status = "error"  # type: ignore[attr-defined]
+                raise failure from exc
+            # H13: die Anker-Verletzung ist selbst ein Fehlerzustand und
+            # wird Nicht-Erfolg quittiert (kein stilles "ok").
             return {
                 "chain": chain, "written": False, "violation": True,
+                "audit_status": "error", "escalated": True,
+                "event_id": ev.get("event_id") if isinstance(ev, dict) else None,
                 "head": new_head, "count": new_count,
                 "expected_head": old_head, "expected_count": old_count,
             }
@@ -2200,14 +2298,30 @@ def anchor_secondary_chains(db_path: Optional[str] = None) -> Dict[str, Any]:
     for chain in SECONDARY_CHAIN_HEADS:
         try:
             head_info = get_secondary_chain_head(chain, db_path=db_path)
-            result[chain] = record_chain_anchor(
+            anchored = record_chain_anchor(
                 chain, head_info["head"], head_info["count"],
                 db_path=_secondary_db_path(chain, db_path),
             )
+            result[chain] = anchored
+            if anchored.get("violation") or str(anchored.get("audit_status") or "") == "error":
+                # H13: kein stilles Weiterlaufen nach einer Anker-Verletzung.
+                escalate = RuntimeError("chain_anchor_violation")
+                escalate.audit_status = "error"  # type: ignore[attr-defined]
+                raise escalate
+        except RuntimeError as exc:
+            # N05-F05: Pflicht-Event fehlgeschlagen — kein erfolgreicher
+            # Anker-Lauf, kein stilles "written=False"-Result.
+            logger.error("[Audit] Head-Anker %s fehlgeschlagen: %s", chain, exc)
+            result[chain] = {
+                "chain": chain, "written": False, "error": type(exc).__name__,
+                "audit_status": "error",
+            }
+            raise
         except Exception as exc:
             # Audit-Schreibfehler niemals verschlucken (d05 F-05).
             logger.error("[Audit] Head-Anker %s fehlgeschlagen: %s", chain, exc)
             result[chain] = {"chain": chain, "written": False, "error": type(exc).__name__}
+            raise
     return result
 
 
@@ -2284,6 +2398,22 @@ def finalize_secondary_chain_verification(
     result["anchor_verified"] = anchor_verified
     result["triggers_intact"] = triggers_intact
     result["missing_triggers"] = missing
+    # R3/F15: eine leere Nebenkette ist in Produktion NUR dann ein Nachweis,
+    # wenn ein signierter 0er-Head-Anker existiert. Der Raw-Verifier setzt
+    # `valid=False`, weil er den Anker noch nicht kennt; finalize darf diesen
+    # einen Fall nach oben korrigieren - nie bei fehlendem Anker, nie bei
+    # Trigger-Verletzung, nie bei nicht-leerer Kette.
+    if (
+        result.get("valid") is not True
+        and count == 0
+        and anchor_verified is True
+        and triggers_intact is not False
+        and str(result.get("reason") or "").startswith(
+            "Kein verifizierbarer Head-Anker fuer die leere"
+        )
+    ):
+        result["valid"] = True
+        result.pop("reason", None)
     if result.get("valid") is True:
         if triggers_intact is False:
             result["valid"] = False
@@ -2291,7 +2421,9 @@ def finalize_secondary_chain_verification(
         elif anchor_verified is False:
             result["valid"] = False
             result["reason"] = anchor_reason or f"Head-Anker von {chain} weicht ab."
-        elif _is_production() and count > 0 and anchor_verified is not True:
+        elif _is_production() and not _allow_insecure_audit_dev() and anchor_verified is not True:
+            # N05-F05: auch eine LEERE Nebenkette ohne verifizierbaren 0er-Anker
+            # ist in Produktion kein Nachweis (identisch zur Zentralkette).
             result["valid"] = False
             result["reason"] = f"Kein verifizierbarer Head-Anker fuer {chain} in Produktion."
     if "chain_valid" in result:

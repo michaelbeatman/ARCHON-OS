@@ -234,6 +234,112 @@ def _restore_litestream_replica(replica: str, dest_path: str) -> Dict[str, Any]:
     }
 
 
+def preflight_restore_environment() -> Dict[str, Any]:
+    """B4: reale Voraussetzungen des Restore-Gates vor dem Lauf pruefen.
+
+    Ein Cron in ``archon-os`` darf niemals still gruen werden, nur weil
+    ``subprocess.run`` nicht sofort eine Exception wirft. Replikat-Verzeichnis,
+    Binary und Config muessen physisch vorhanden sein; andernfalls ist das
+    Gate FAILED — unabhaengig von allen anderen Pruefungen.
+    """
+    binary = (LITESTREAM_BIN or "").strip()
+    if not binary:
+        binary_available = False
+    elif os.path.sep in binary or (os.path.altsep and os.path.altsep in binary):
+        binary_available = os.path.isfile(binary) and os.access(binary, os.X_OK)
+    else:
+        binary_available = shutil.which(binary) is not None
+
+    config = (LITESTREAM_CONFIG or "").strip()
+    replica_dir = (LITESTREAM_REPLICA_DIR or "").strip()
+    config_available = bool(config) and os.path.isfile(config)
+    replica_dir_available = bool(replica_dir) and os.path.isdir(replica_dir)
+
+    errors: List[str] = []
+    if not binary_available:
+        errors.append(f"litestream-Binary nicht ausfuehrbar: {binary or '<leer>'}")
+    if not config_available:
+        errors.append(f"litestream-Config nicht lesbar: {config or '<leer>'}")
+    if not replica_dir_available:
+        errors.append(f"Replikat-Verzeichnis nicht vorhanden: {replica_dir or '<leer>'}")
+
+    return {
+        "ready": not errors,
+        "binary": binary,
+        "binary_available": binary_available,
+        "config": config,
+        "config_available": config_available,
+        "replica_dir": replica_dir,
+        "replica_dir_available": replica_dir_available,
+        "errors": errors,
+    }
+
+
+def _verified_litestream_restores(results: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Nur Restore-Eintraege mit echtem, verifiziertem Artefakt zaehlen."""
+    verified: List[Dict[str, Any]] = []
+    for entry in results.get("details") or []:
+        if not isinstance(entry, dict):
+            continue
+        if not str(entry.get("database", "")).startswith("LITESTREAM_RESTORE:"):
+            continue
+        if entry.get("status") != "PASSED":
+            continue
+        if entry.get("restore_returncode") != 0 or not entry.get("source_exists"):
+            continue
+        if str(entry.get("integrity_check", "")).strip().lower() != "ok":
+            continue
+        if str(entry.get("foreign_key_check", "")) != "OK":
+            continue
+        verified.append(entry)
+    return verified
+
+
+def finalize_restore_gate(results: Dict[str, Any]) -> Dict[str, Any]:
+    """B4: PASSED NUR mit verifiziertem Replikat — niemals Default-Erfolg."""
+    verified = _verified_litestream_restores(results)
+    results["litestream_restores_verified"] = len(verified)
+    preflight_ok = bool((results.get("litestream_preflight") or {}).get("ready"))
+    failed = int(results.get("databases_failed") or 0)
+    skipped = int(results.get("databases_skipped") or 0)
+    # D10/MED: uebersprungene Pflichtquellen duerfen den Gate nicht gruen
+    # machen. pb_data.db ist nicht mehr optional; ein SKIPPED ist ein Fehler.
+    gate_ok = preflight_ok and bool(verified) and failed == 0 and skipped == 0
+    results["overall_status"] = "PASSED" if gate_ok else "FAILED"
+
+    reasons: List[str] = []
+    if not preflight_ok:
+        reasons.append(
+            "Restore-Gate-Voraussetzungen fehlen: "
+            + "; ".join((results.get("litestream_preflight") or {}).get("errors") or [])
+        )
+    if not verified:
+        reasons.append(
+            "kein verifiziertes LITESTREAM_RESTORE-Artefakt (returncode=0, integrity=ok)"
+        )
+    if failed:
+        reasons.append(f"{failed} fehlgeschlagene Pruefung(en)")
+    if skipped:
+        reasons.append(f"{skipped} übersprungene Pflichtquellen")
+    results["details"].append({  # type: ignore[attr-defined]
+        "database": "RESTORE_GATE_VERDICT",
+        "source_path": LITESTREAM_REPLICA_DIR,
+        "source_exists": bool(verified),
+        "source_size_bytes": 0,
+        "integrity_check": "N/A",
+        "foreign_key_check": "N/A",
+        "smoke_test": (
+            f"OK ({len(verified)} verifizierte(s) Replikat-Artefakt(e))"
+            if gate_ok else "FEHLER (kein belastbarer Wiederherstellungsnachweis)"
+        ),
+        "source_kind": "litestream_replica" if gate_ok else "unverified",
+        "status": results["overall_status"],
+        "error": None if gate_ok else " | ".join(reasons),
+    })
+    return results
+
+
+
 def _verify_sqlite_snapshot(path: str, req_table: Any, db_report: Dict[str, Any]) -> bool:
     """PRAGMA integrity/FK + Smoke auf einer wiederhergestellten SQLite-Datei.
 
@@ -336,11 +442,11 @@ class AutomatedRestoreTester:
              "required_table": ("deals", "contracts", "invoices")},
             {"name": "memory.db", "source": resolve_db_path("memory.db"),
              "required_table": ("learnings", "prompt_versions")},
-            # K2 (Audit 23.11.2026): PocketBase-CRM war in keinem Restore-Test.
-            # optional: in Container-Deployments liegt die DB im PocketBase-
-            # Volume und ist hier nicht sichtbar -> SKIPPED statt FAILED.
+            # D10/MED: pb_data.db ist die produktive PocketBase-CRM-DB.
+            # Ein fehlendes Artefakt ist FAILED — kein SKIPPED, das der Gate
+            # still ignoren koennte.
             {"name": "pb_data.db", "source": resolve_db_path("pb_data.db"),
-             "required_table": ("kontakte",), "optional": True},
+             "required_table": ("kontakte",)},
         ]
         # D03/HIGH: echte Mandanten-DBs nicht nur konfigurationsseitig
         # prüfen, sondern im Sandbox-Restore mit integrity/FK/Smoke testen.
@@ -366,13 +472,35 @@ class AutomatedRestoreTester:
         now_iso = datetime.datetime.now().isoformat()
         results = {
             "timestamp": now_iso,
-            "overall_status": "PASSED",
+            "overall_status": "FAILED",  # B4: fail-closed bis zur Artefakt-Verifikation
             "databases_checked": 0,
             "databases_failed": 0,
             "databases_skipped": 0,
             "details": [],
             "duration_seconds": 0.0
         }
+
+        # B4: erst die reale Umgebung pruefen —fehlendes Binary/Replikat/Config ist
+        # immer FAILED, auch wenn subprocess.run keine Exception liefert.
+        preflight = preflight_restore_environment()
+        results["litestream_preflight"] = preflight
+        results["details"].append({  # type: ignore[attr-defined]
+            "database": "LITESTREAM_PREFLIGHT",
+            "source_path": LITESTREAM_REPLICA_DIR,
+            "source_exists": preflight["replica_dir_available"],
+            "source_size_bytes": 0,
+            "integrity_check": "N/A",
+            "foreign_key_check": "N/A",
+            "smoke_test": (
+                "OK (Binary, Config und Replikatverzeichnis vorhanden)"
+                if preflight["ready"] else "FEHLER (Restore-Voraussetzungen fehlen)"
+            ),
+            "source_kind": "litestream_replica",
+            "status": "PASSED" if preflight["ready"] else "FAILED",
+            "error": None if preflight["ready"] else "; ".join(preflight["errors"]),
+        })
+        if not preflight["ready"]:
+            results["databases_failed"] += 1  # type: ignore[operator]
 
         with tempfile.TemporaryDirectory() as sandbox_dir:
             for item in self.dbs_to_test:
@@ -531,7 +659,7 @@ class AutomatedRestoreTester:
             # danach integrity/FK/Smoke und Frische gegen den Timestamp.
             # Fehlt das Artefakt -> FAILED, nie SKIPPED (Pflichtquelle).
             # ------------------------------------------------------------------
-            replicas = _find_litestream_replicas()
+            replicas = _find_litestream_replicas() if preflight["ready"] else []
             results["litestream_replicas_found"] = len(replicas)
             for replica in replicas:
                 rep_name = os.path.basename(replica.rstrip("/").rstrip(os.sep))
@@ -598,6 +726,8 @@ class AutomatedRestoreTester:
                     "source_kind": "litestream_replica",
                     "status": "FAILED",
                     "error": (
+                        ("Restore-Gate-Voraussetzungen fehlen: " + "; ".join(preflight["errors"]))
+                        if not preflight["ready"] else
                         f"Keine Litestream-Replikate unter {LITESTREAM_REPLICA_DIR} gefunden. "
                         "ARCHON_LITESTREAM_REPLICA_DIR auf das Replikat-Volume setzen; "
                         "Konfigurationspraesenz allein ist kein Restore-Beweis."
@@ -687,8 +817,8 @@ class AutomatedRestoreTester:
                 results["databases_failed"] += 1  # type: ignore[operator]
 
         results["duration_seconds"] = round(time.time() - t_start, 2)
-        if results["databases_failed"] > 0:  # type: ignore[operator]
-            results["overall_status"] = "FAILED"
+        # B4: einzige Status-Autoritaet — PASSED nur mit verifiziertem Artefakt.
+        finalize_restore_gate(results)
 
         # Verlauf speichern
         self._save_history(results)

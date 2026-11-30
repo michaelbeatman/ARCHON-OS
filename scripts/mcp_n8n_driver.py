@@ -315,7 +315,26 @@ class N8nMcpDriver:
 
     def _http_post_json(self, url: str, payload: Dict[str, Any], timeout: float = 20.0,
                         idempotency_key: str = "") -> Dict[str, Any]:
+        """D16-02: urllib-Hop mit Antwortbewertung und best_effort Korrelation."""
+        sink: Dict[str, Any] = {}
+        res = self._http_post_json_traced(
+            url, payload, timeout=timeout, idempotency_key=idempotency_key, sink=sink
+        )
+        if not isinstance(res, dict):
+            return res
+        # executionId/read_inbound-Ergebnis geht nicht verloren; der echte
+        # Hop-Span-ID aus dem gesendeten traceparent ersetzt die aeußere ID.
+        if sink.get("correlation"):
+            res.setdefault("correlation", sink["correlation"])
+        if sink.get("hop_trace_id"):
+            res.setdefault("trace_id", sink["hop_trace_id"])
+            res["span_id"] = sink.get("hop_span_id") or res.get("span_id")
+        return res
+
+    def _http_post_json_traced(self, url: str, payload: Dict[str, Any], timeout: float = 20.0,
+                               idempotency_key: str = "", sink: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Perform HTTP POST with standard library urllib."""
+        sink = sink if isinstance(sink, dict) else {}
         headers = {
             "Content-Type": "application/json",
             "User-Agent": "Archon-Mesh-Kernel/2.0",
@@ -328,12 +347,6 @@ class N8nMcpDriver:
         if self.api_key:
             headers["X-N8N-API-KEY"] = self.api_key
 
-        # D06 (Re-Audit): exakt derselbe kompakte Body wie der n8n-Empfaenger
-        # signiert (JSON.stringify(body)) — sonst lehnt die Signaturpruefung ab.
-        body_bytes = json.dumps(
-            payload, ensure_ascii=False, separators=(",", ":"), default=str
-        ).encode("utf-8")
-
         # Fail-closed: ohne Secret wird gar nicht erst gesendet (der Empfaenger
         # wuerde ohnehin ablehnen). Kein Default-Secret, kein Repo-Secret.
         if not (os.environ.get("ARCHON_WEBHOOK_HMAC_SECRET") or "").strip():
@@ -341,7 +354,6 @@ class N8nMcpDriver:
                 "ARCHON_WEBHOOK_HMAC_SECRET fehlt — n8n-Webhook nicht gesendet (fail-closed)."
             )
         from utils.safe_http import webhook_signature_headers, _RejectAllRedirectsHandler
-        headers.update(webhook_signature_headers(body_bytes))
 
         # D16/H-16-3: Header-Injektion NUR innerhalb des child_span()-Blocks
         # in execute_webhook() — sonst traego die neue Span-ID nicht in den
@@ -369,48 +381,94 @@ class N8nMcpDriver:
         except EgressBlocked as exc:
             return {"status": "error", "error": f"Egress-Block: {exc}"}
 
-        req = urllib.request.Request(url, data=body_bytes, headers=headers, method="POST")
-        opener = urllib.request.build_opener(_RejectAllRedirectsHandler())
 
-        try:
+        class _TracedResponse:
+            def __init__(self, status: int, hdrs: Dict[str, str], body: str):
+                self.status = status
+                self.headers = hdrs
+                self.raw = body
+
+        def _call(final_headers: Dict[str, str], final_payload: Dict[str, Any]) -> _TracedResponse:
+            # D06: genau der kompakte Body, den der n8n-Empfaenger signiert.
+            # Signatur wird NACH der Hop-Injektion ueber den finalen Body gebaut.
+            final_body = json.dumps(
+                final_payload, ensure_ascii=False, separators=(",", ":"), default=str
+            ).encode("utf-8")
+            sent_headers = dict(final_headers)
+            sent_headers.update(webhook_signature_headers(final_body))
+            tp = str(sent_headers.get("traceparent") or sent_headers.get("Traceparent") or "")
+            parts = tp.split("-")
+            if len(parts) >= 3 and parts[0] == "00":
+                sink["hop_trace_id"] = parts[1]
+                sink["hop_span_id"] = parts[2]
+            req = urllib.request.Request(url, data=final_body, headers=sent_headers, method="POST")
+            opener = urllib.request.build_opener(_RejectAllRedirectsHandler())
             with opener.open(req, timeout=timeout) as resp:
-                status_code = resp.status
-                raw = resp.read().decode("utf-8", errors="replace")
-                # D12/H-12-4: 2xx ohne Nutzlast ist KEINE nachgewiesene
-                # Zustellung. Frueher wurde b"" als {"raw_response": ""} als
-                # Erfolg an den Agenten zurueckgegeben.
-                if not raw.strip():
-                    return {
-                        "status": "error",
-                        "error_code": "EMPTY_WEBHOOK_BODY",
-                        "status_code": status_code,
-                        "error": f"HTTP {status_code} ohne Nutzlast — Wirkung nicht nachgewiesen",
-                    }
-                try:
-                    data = json.loads(raw)
-                except Exception as exc:
-                    return {
-                        "status": "error",
-                        "error_code": "INVALID_WEBHOOK_JSON",
-                        "status_code": status_code,
-                        "data": {"raw_response": raw[:200]},
-                        "error": f"Ungueltige JSON-Antwort des Webhooks: {exc}",
-                    }
-                if not (200 <= status_code < 300):
-                    return {
-                        "status": "error",
-                        "error_code": "WEBHOOK_HTTP_ERROR",
-                        "status_code": status_code,
-                        "error": f"HTTP {status_code} vom Webhook",
-                    }
-                if not self._has_valid_payload(data):
-                    return {
-                        "status": "error",
-                        "error_code": "EMPTY_WEBHOOK_BODY",
-                        "status_code": status_code,
-                        "error": "Webhook-Antwort enthielt keine verwertbare Nutzlast",
-                    }
-                return {"status": "success", "status_code": status_code, "data": data}
+                return _TracedResponse(
+                    int(getattr(resp, "status", 0) or 0),
+                    dict(getattr(resp, "headers", {}) or {}),
+                    resp.read().decode("utf-8", errors="replace"),
+                )
+
+        def _send() -> _TracedResponse:
+            try:
+                from backend import trace_context as tc
+
+                traced_call = getattr(tc, "trace_outbound_request", None)
+            except Exception as exc:  # pragma: no cover - nur bei fehlendem Backend
+                _archon_logger.warning("[Trace] n8n-Hop: Kontext nicht verfuegbar: %s", exc)
+                traced_call = None
+            if traced_call is None:
+                return _call(dict(headers), dict(payload))
+            response, correlation = traced_call(
+                "n8n", url, _call, headers=headers, payload=payload
+            )
+            if correlation is not None:
+                sink["correlation"] = {
+                    "verification": str(getattr(correlation, "verification", "") or ""),
+                    "source": str(getattr(correlation, "source", "") or ""),
+                    "correlation_id": str(getattr(correlation, "correlation_id", "") or ""),
+                }
+            return response
+        response = _send()
+        status_code = int(response.status)
+        raw = response.raw
+        try:
+            # D12/H-12-4: 2xx ohne Nutzlast ist KEINE nachgewiesene
+            # Zustellung. Frueher wurde b"" als {"raw_response": ""} als
+            # Erfolg an den Agenten zurueckgegeben.
+            if not raw.strip():
+                return {
+                    "status": "error",
+                    "error_code": "EMPTY_WEBHOOK_BODY",
+                    "status_code": status_code,
+                    "error": f"HTTP {status_code} ohne Nutzlast — Wirkung nicht nachgewiesen",
+                }
+            try:
+                data = json.loads(raw)
+            except Exception as exc:
+                return {
+                    "status": "error",
+                    "error_code": "INVALID_WEBHOOK_JSON",
+                    "status_code": status_code,
+                    "data": {"raw_response": raw[:200]},
+                    "error": f"Ungueltige JSON-Antwort des Webhooks: {exc}",
+                }
+            if not (200 <= status_code < 300):
+                return {
+                    "status": "error",
+                    "error_code": "WEBHOOK_HTTP_ERROR",
+                    "status_code": status_code,
+                    "error": f"HTTP {status_code} vom Webhook",
+                }
+            if not self._has_valid_payload(data):
+                return {
+                    "status": "error",
+                    "error_code": "EMPTY_WEBHOOK_BODY",
+                    "status_code": status_code,
+                    "error": "Webhook-Antwort enthielt keine verwertbare Nutzlast",
+                }
+            return {"status": "success", "status_code": status_code, "data": data}
         except urllib.error.HTTPError as e:
             err_body = e.read().decode("utf-8", errors="replace")
             retry_after = e.headers.get("Retry-After") if e.headers else None
@@ -455,8 +513,8 @@ class N8nMcpDriver:
             else contextlib.nullcontext(("", "", None))
         )
         with span_ctx as (hop_tid, hop_sid, _hop_parent):
-            traced_payload = tc.inject_payload(payload) if tc is not None else dict(payload)
-            res = self._run_webhook_attempts(url, traced_payload, idem_key, max_retries)
+            # D16-02: trace_outbound_request injiziert traceparent und Payload
+            res = self._run_webhook_attempts(url, dict(payload), idem_key, max_retries)
         if isinstance(res, dict) and hop_tid and hop_sid:
             res.setdefault("trace_id", hop_tid)
             res.setdefault("span_id", hop_sid)
@@ -534,16 +592,42 @@ class N8nMcpDriver:
                 "base_url": self.base_url
             }
 
+    def _probe_capability(self, cap: Dict[str, Any], *, service_ok: bool) -> str:
+        """N06-F04/MED: echter signierter Probe-Call je registriertem Pfad."""
+        path = str(cap.get("webhook_path") or "").strip()
+        if not path:
+            # Reine Hilfsfunktionen (health_check/list_capabilities/trigger) sind
+            # keine registrierten n8n-Receiver — kein erfundener 'ready'-Status.
+            return "internal"
+        if not service_ok:
+            return "degraded"
+        try:
+            res = self.execute_webhook(
+                path, {"event": "mcp_capability_probe", "probe": True}, max_retries=1,
+            )
+        except Exception:
+            return "degraded"
+        if not isinstance(res, dict):
+            return "degraded"
+        status = str(res.get("status") or "").strip().lower()
+        if status in ("error", "failed", "blocked", "rejected", "denied"):
+            return "degraded"
+        exec_id = str(res.get("executionId") or res.get("execution_id") or "").strip()
+        if status in ("success", "ok", "accepted", "running", "completed", "succeeded") and exec_id:
+            return "ready"
+        return "degraded"
+
     def list_capabilities(self) -> Dict[str, Any]:
         """Return all catalogued capabilities and driver state."""
         health = self.health_check()
+        service_ok = health.get("status") == "ok"
         tools_summary = []
         for c in self.CAPABILITIES:
             tools_summary.append({
                 "name": c["name"],
                 "description": c["description"],
                 "webhook_path": c.get("webhook_path"),
-                "status": "ready" if health.get("status") == "ok" else "pending_service"
+                "status": self._probe_capability(c, service_ok=service_ok),
             })
         return {
             "service": "n8n Automation Mesh",
@@ -551,7 +635,6 @@ class N8nMcpDriver:
             "health": health,
             "available_tools": tools_summary
         }
-
     @staticmethod
     def _validate_arguments(schema: Dict[str, Any], arguments: Dict[str, Any]) -> str:
         """W4: deklarierte inputSchema zur Laufzeit prüfen (required + enum)."""

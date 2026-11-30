@@ -175,7 +175,17 @@ def _require_admin_or_503(request: Request):
 def api_query_rag(q: str = Query(..., description="Suchbegriff für das AnythingLLM Docker-RAG")):
     from backend.rag_bridge import rag_bridge
 
-    return rag_bridge.query_vault_rag(q)
+    result = rag_bridge.query_vault_rag(q)
+    status = str((result or {}).get("status") or "")
+    if status == "error":
+        # N12-F06: status:error darf nicht als HTTP-200-Erfolg maskiert werden.
+        raise HTTPException(status_code=503, detail={
+            "code": str((result or {}).get("error_code") or "RAG_ERROR"),
+            "status": "error",
+        })
+    if status == "degraded":
+        return {**(result or {}), "data_sufficient": False, "verified": False}
+    return result
 
 
 @router.post("/api/diff/preview")

@@ -74,6 +74,10 @@ def guard_tool_output(
     max_chars: int = 8000,
     head_chars: int = 4500,
     tail_chars: int = 2500,
+    *,
+    actor: str = "",
+    client_ip: str = "",
+    request: Any = None,
 ) -> Dict[str, Any]:
     # D01/MED: Ein fehlgeschlagener/leerer Tool-Call ist kein Ergebnis. Frueher
     # wurde `None` via str() zum Literal "None" und als untrusted Inhalt in den
@@ -129,9 +133,41 @@ def guard_tool_output(
 
     injection_report: Dict[str, Any] = {}
     try:
+        # D05/HIGH: der P1-Injection-Event braucht einen verifizierten Actor
+        # (Session-Actor oder geprüfte Service-Identität) und die Socket-Peer-IP.
+        # Ohne Nachweis wird bei Injection deny-closed abgebrochen, BEVOR die
+        # zentrale Quarantäne einen sender_claim-Event signieren kann.
+        from backend.dual_llm_sanitizer import (
+            _resolve_verified_actor,
+            scan_heuristic_threats,
+        )
+        try:
+            verified_actor, verified_ip = _resolve_verified_actor(
+                actor=actor, request=request, client_ip=client_ip
+            )
+            actor_ok = True
+        except Exception:
+            verified_actor, verified_ip, actor_ok = "", "", False
+        if not actor_ok and scan_heuristic_threats(text):
+            return {
+                "tool": tool_name,
+                "status": "error",
+                "error": "verified_actor_required",
+                "error_code": "VERIFIED_ACTOR_REQUIRED",
+                "output": (
+                    "[INHALT WEGEN FEHLENDER VERIFIZIERTER IDENTITAET VERWORFEN — "
+                    "nicht als Fakt verwenden]"
+                ),
+                "truncated": False,
+                "original_chars": orig_len,
+                "security": {**mask_report, "actor_kind": "unverified"},
+            }
         # Audit D04/HIGH: Ingest-Pfade nutzen die zentrale Dual-LLM-Quarantine.
         from local_security_guard import quarantine_external_text
-        scan = quarantine_external_text(text, source_id=f"tool:{tool_name}", source_type="tool_output")
+        scan = quarantine_external_text(
+            text, source_id=f"tool:{tool_name}", source_type="tool_output",
+            actor=verified_actor, client_ip=verified_ip,
+        )
         verdict = str(scan.get("verdict") or "").lower() if isinstance(scan, dict) else ""
         injection_report = {
             "llm_verdict": scan.get("llm_verdict"),

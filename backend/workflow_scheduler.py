@@ -346,12 +346,15 @@ def init_schedules_db() -> None:
                 trace_id TEXT DEFAULT '',
                 span_id TEXT DEFAULT '',
                 traceparent TEXT DEFAULT '',
-                tracestate TEXT DEFAULT ''
+                tracestate TEXT DEFAULT '',
+                hitl_decision_id TEXT DEFAULT ''
             )
             """
         )
-        # F014/H-06-1 + W4-B/D16: Bestands-DBs werden verlustfrei um
-        # company_id/tenant_id und die vier Trace-Spalten erweitert
+        # F014/H-06-1 + W4-B/D16 + D11/HIGH-02: Bestands-DBs werden verlustfrei
+        # um company_id/tenant_id, die vier Trace-Spalten und den
+        # Decision-Beleg erweitert. Ohne Beleg bleibt ein 'awaiting_hitl'-Event
+        # im Replay-Gate gesperrt (kein stilles Freigeben).
         # (CREATE IF NOT EXISTS aendert bestehende Tabellen nicht).
         for table in ("workflow_schedules", "workflow_events"):
             cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
@@ -361,7 +364,7 @@ def init_schedules_db() -> None:
                         f"ALTER TABLE {table} ADD COLUMN {col} TEXT NOT NULL DEFAULT ''"
                     )
             if table == "workflow_events":
-                for col in _TRACE_EVENT_COLS:
+                for col in (*_TRACE_EVENT_COLS, "hitl_decision_id"):
                     if cols and col not in cols:
                         conn.execute(f"ALTER TABLE workflow_events ADD COLUMN {col} TEXT DEFAULT ''")
         conn.execute(
@@ -1157,6 +1160,36 @@ def evaluate_due_schedules(now: Optional[datetime] = None) -> List[Dict[str, Any
         conn.close()
 
 
+def _alarm_hitl_decision_failed(
+    event_id: str, src: str, event_type: str, reason: str
+) -> None:
+    """D11/HIGH-02: fehlende Freigabeinstanz ist ein Alarm, keine Warnung."""
+    legacy_hint = (
+        "Decision-Factory nicht registriert; " if reason == "decision_factory_missing" else ""
+    )
+    detail = (
+        f"HITL-Event {event_id} ({src}/{event_type}): {legacy_hint}"
+        f"Status 'awaiting_hitl' nicht erlaubt — blockiert: {reason}"
+    )
+    logger.error("[WorkflowScheduler] %s", detail)
+    try:
+        from backend.metrics_collector import report_external_alert
+
+        report_external_alert(
+            "hitl_decision_failed", "CRITICAL", "archon-os", detail,
+            active=True, title="HITL-Freigabe nicht angelegt",
+        )
+    except Exception as alarm_exc:
+        logger.error(
+            "[WorkflowScheduler] CRITICAL-Alarm hitl_decision_failed fehlgeschlagen: %s",
+            alarm_exc,
+        )
+    _enqueue_telemetry("hitl_decision_failed", {
+        "event_id": event_id, "source": src, "event_type": event_type,
+        "reason": reason[:300], "status": "blocked",
+    })
+
+
 def _create_hitl_decision(
     event_id: str,
     src: str,
@@ -1165,17 +1198,22 @@ def _create_hitl_decision(
     summary: str,
     corr: str,
     target_dom: str,
-) -> None:
-    """Pragmatisch: legt fuer ein require_hitl-Event eine Freigabe-Decision an.
-    Misslingt das, bleibt es trotzdem beim Status 'awaiting_hitl' protokolliert."""
+) -> str:
+    """Erzeugt die Freigabe-Decision und liefert deren Beleg-ID zurueck.
+
+    D11/HIGH-02: ohne Factory, ohne Ergebnis oder ohne Decision-ID darf das
+    Event niemals als 'awaiting_hitl' persistiert werden — es wird blockiert
+    und alarmiert. Die ID ist der verpflichtende Beleg im Event und wird vom
+    Replay-Gate geprueft.
+    """
     try:
         # A1: bestehende Factory-Injektion statt backend -> archon.routers.
         from archon.core.permissions import get_decision_factory
 
         create_decision = get_decision_factory()
         if create_decision is None:
-            logger.warning("[WorkflowScheduler] Decision-Factory nicht registriert (Status bleibt 'awaiting_hitl')")
-            return
+            _alarm_hitl_decision_failed(event_id, src, event_type, "decision_factory_missing")
+            return ""
         res = create_decision(
             typ="mission_freigabe",
             titel=f"HITL-Freigabe: {title or event_type}"[:180],
@@ -1187,12 +1225,26 @@ def _create_hitl_decision(
             # dokumentierte Service-Principal ist der verantwortliche Produzent.
             created_by="workflow-scheduler-service",
         )
-        if res:
-            logger.info(f"[WorkflowScheduler] HITL-Decision angelegt fuer Event {event_id} ({src}/{event_type})")
-        else:
-            logger.warning(f"[WorkflowScheduler] HITL-Decision fuer Event {event_id} lieferte kein Ergebnis (Status bleibt 'awaiting_hitl')")
+        decision_id = ""
+        if isinstance(res, dict):
+            decision_id = str(
+                res.get("id") or res.get("task_id") or res.get("decision_id") or ""
+            )
+        elif res:
+            decision_id = str(res)
+        if not decision_id:
+            _alarm_hitl_decision_failed(event_id, src, event_type, "decision_id_missing")
+            return ""
+        logger.info(
+            "[WorkflowScheduler] HITL-Decision %s angelegt fuer Event %s (%s/%s)",
+            decision_id, event_id, src, event_type,
+        )
+        return decision_id
     except Exception as exc:
-        logger.warning(f"[WorkflowScheduler] HITL-Decision fuer Event {event_id} fehlgeschlagen: {exc}")
+        _alarm_hitl_decision_failed(
+            event_id, src, event_type, f"{type(exc).__name__}: {exc}"
+        )
+        return ""
 
 
 def _enqueue_telemetry(event_type: str, payload: Dict[str, Any]) -> None:
@@ -1379,6 +1431,8 @@ def _dispatch_workflow_event_impl(
         failed_targets: Dict[str, str] = {}
         blocked_by_policy = False
         awaiting_hitl = False
+        hitl_decision_id = ""
+        hitl_failure_reason = ""
 
         for row in rows:
             kw_raw = (row["watchdog_keyword"] or "").strip()
@@ -1393,9 +1447,19 @@ def _dispatch_workflow_event_impl(
             if not bypass_hitl and rule["policy"] == "require_hitl":
                 # HITL-Policy: Event laeuft NICHT ungebremselt in Runs —
                 # stattdessen wird es als 'awaiting_hitl' protokolliert und
-                # pragmatisch eine Freigabe-Decision angelegt.
-                awaiting_hitl = True
-                _create_hitl_decision(event_id, src, event_type, title, summary, corr, target_dom)
+                # mit einer echten Freigabe-Decision (Beleg-ID) versehen.
+                # D11/HIGH-02: ohne Decision fail-closed blockieren, alarmieren
+                # und jeden Replay sperren.
+                decision_id = _create_hitl_decision(
+                    event_id, src, event_type, title, summary, corr, target_dom
+                )
+                if decision_id:
+                    hitl_decision_id = hitl_decision_id or decision_id
+                    awaiting_hitl = True
+                else:
+                    hitl_failure_reason = "hitl_decision_failed"
+                    payload_dict["blocked"] = True
+                    payload_dict["hitl_decision_failed"] = "decision_unavailable"
                 continue
             matched_ids.append(row["id"])
             extra = {
@@ -1425,7 +1489,10 @@ def _dispatch_workflow_event_impl(
                     "target=%s schedule=%s: %s", src, target_dom, row["id"], exc,
                 )
 
-        if failed_targets and not triggered_runs:
+        if hitl_failure_reason:
+            # D11/HIGH-02: kein Freigabebeleg ⇒ kein legitimter Abschluss.
+            status = hitl_failure_reason
+        elif failed_targets and not triggered_runs:
             status = "trigger_failed"
         else:
             status = "triggered" if triggered_runs else (
@@ -1450,8 +1517,9 @@ def _dispatch_workflow_event_impl(
             INSERT INTO workflow_events (
                 id, source, event_type, title, summary, payload_json, correlation_id,
                 matched_schedule_ids_json, triggered_run_ids_json, status, created_at,
-                company_id, tenant_id, trace_id, span_id, traceparent, tracestate
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                company_id, tenant_id, trace_id, span_id, traceparent, tracestate,
+                hitl_decision_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 event_id,
@@ -1471,6 +1539,7 @@ def _dispatch_workflow_event_impl(
                 trace_cols["span_id"],
                 trace_cols["traceparent"],
                 trace_cols["tracestate"],
+                hitl_decision_id,
             ),
         )
         conn.commit()
@@ -1482,6 +1551,8 @@ def _dispatch_workflow_event_impl(
                 "event_type": str(event_type or "event"),
                 "title": str(title or "")[:200],
                 "status": status,
+                "blocked": bool(hitl_failure_reason),
+                "hitl_decision_id": hitl_decision_id,
                 "triggered": [r.get("run_id") for r in triggered_runs if r.get("run_id")],
             })
         except Exception as exc:
@@ -1494,7 +1565,11 @@ def _dispatch_workflow_event_impl(
             "tenant_id": tid,
             "triggered": [r.get("run_id") for r in triggered_runs if r.get("run_id")],
         })
-        return {"event_id": event_id, "status": status, "triggered": triggered_runs}
+        return {
+            "event_id": event_id, "status": status, "triggered": triggered_runs,
+            "hitl_decision_id": hitl_decision_id,
+            "blocked": bool(hitl_failure_reason),
+        }
     finally:
         conn.close()
 
@@ -1644,11 +1719,28 @@ def replay_workflow_event(
         if not row:
             raise KeyError("event_not_found")
         original = dict(row)
+        original_status = str(original.get("status") or "")
+        decision_id = str(original.get("hitl_decision_id") or "").strip()
+        # D11/HIGH-02: ein blockiertes Event oder ein 'awaiting_hitl' ohne
+        # Decision-Beleg darf niemals per Replay freigegeben werden.
+        if original_status in ("hitl_decision_failed", "blocked") or (
+            original_status == "awaiting_hitl" and not decision_id
+        ):
+            logger.error(
+                "[WorkflowScheduler] Replay von %s gesperrt: status=%s decision_id=%r",
+                event_id, original_status, decision_id,
+            )
+            return {
+                "event_id": event_id, "status": "blocked",
+                "reason": "hitl_decision_missing", "triggered": [],
+            }
         payload = json.loads(original.get("payload_json") or "{}")
         replay_tenant = str(original.get("tenant_id") or tid)
-        if bypass_hitl and original.get("status") == "awaiting_hitl":
+        if bypass_hitl and original_status == "awaiting_hitl":
             conn.execute(
-                f"UPDATE workflow_events SET status = 'hitl_approved' WHERE id = ? AND {tenant_sql}",
+                f"UPDATE workflow_events SET status = 'hitl_approved' WHERE id = ? "
+                f"AND {tenant_sql} AND status = 'awaiting_hitl' "
+                "AND COALESCE(hitl_decision_id, '') <> ''",
                 (event_id, *tenant_params),
             )
             conn.commit()

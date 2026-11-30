@@ -113,8 +113,14 @@ def api_save_hermes_profile(request: Request, profile_data: ProfileSaveRequest):
     Gate-Pfad in ``main.py`` sie direkt aufrufen kann).
     """
     require_admin_or_503(request)  # RBAC: Admin-Sache
+    # R3-14-02/HIGH: Gate-Aktivierung, Bestehens-Schwelle und Gold-Dataset
+    # dürfen nicht aus dem Client-Payload stammen. Die Felder werden verworfen,
+    # bevor die Fachlogik (und damit das serverseitige SSOT-Gate) läuft.
+    payload = profile_data.model_dump()
+    for _client_only in ("require_eval_gate", "min_eval_score", "gold_dataset"):
+        payload.pop(_client_only, None)
     try:
-        return profiles_service.save_profile(profile_data.model_dump())
+        return profiles_service.save_profile(payload)
     except ProfileValidationError as val_err:
         raise HTTPException(
             status_code=422,

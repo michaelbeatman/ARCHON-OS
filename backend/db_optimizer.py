@@ -12,6 +12,7 @@ import glob
 import os
 import sqlite3
 import sys
+import time
 from typing import Any, Dict, List
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -87,6 +88,21 @@ def optimize_all_databases() -> Dict[str, Any]:
                 conn = sqlite3.connect(db_path, timeout=DB_BUSY_TIMEOUT_MS / 1000.0)
                 conn.execute(f"PRAGMA busy_timeout={DB_BUSY_TIMEOUT_MS};")
                 conn.execute("PRAGMA foreign_keys = ON;")
+                # Q08.9: VACUUM/checkpoint duerfen nicht unbegrenzt laufen.
+                # Ein Progress-Handler bricht die laufende Anweisung bei
+                # Erreichen der Deadline hart ab (kein stilles Warten am Lock).
+                try:
+                    vacuum_timeout = max(
+                        0.001, float(os.environ.get("ARCHON_VACUUM_TIMEOUT_S", "30.0"))
+                    )
+                except (TypeError, ValueError):
+                    vacuum_timeout = 30.0
+                deadline = time.monotonic() + vacuum_timeout
+
+                def _deadline_reached() -> int:
+                    return 1 if time.monotonic() >= deadline else 0
+
+                conn.set_progress_handler(_deadline_reached, 10000)
                 try:
                     conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
                 except sqlite3.Error as exc:
@@ -98,6 +114,8 @@ def optimize_all_databases() -> Dict[str, Any]:
                     continue
                 conn.execute("PRAGMA optimize;")
                 conn.execute("VACUUM;")
+                if time.monotonic() >= deadline:
+                    raise sqlite3.OperationalError("VACUUM deadline überschritten")
                 conn.close()
                 conn = None
                 size_after = os.path.getsize(db_path)

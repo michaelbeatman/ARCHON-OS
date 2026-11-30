@@ -68,7 +68,9 @@ async def test_mission_control_lease_claim_is_fail_closed_even_with_optout(monke
         load_mc=lambda: store,
         update_mc=lambda mutate: mutate(store),
         ticker=lambda *_a, **_k: None,
-        get_profiles=lambda: [],
+        # orchestration.py:505-531: F4 prueft die explizite agent_id gegen die
+        # Profil-SSOT, bevor die Lease geclaimt wird.
+        get_profiles=lambda: [{"id": "default", "prompt": "BASIS"}],
         sync_obsidian=lambda *_a, **_k: "",
         trigger_sandy=lambda *_a, **_k: None,
         fan_in=lambda *_a, **_k: None,

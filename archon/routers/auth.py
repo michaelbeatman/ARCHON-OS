@@ -204,6 +204,47 @@ def _save_json_helper(path: str, data: Any) -> None:
     atomic_write_json(path, data)
 
 
+def _verified_service_identity(request: Request) -> Optional[Dict[str, Any]]:
+    """R3-04-01/HIGH: Service-Rolle NUR aus verifizierten Scope-Claims.
+
+    Ein gültiger Service-Token ist kein Admin-Token. Die Rolle wird aus dem
+    kleinsten bzw. dem verliehenen Scope abgeleitet; ein Legacy-Bearer ohne
+    signierte Claims bleibt ``viewer`` (read_only).
+    """
+    token = ""
+    if request is not None:
+        token = str(request.headers.get("x-archon-service-token") or "").strip()
+    if not token:
+        return None
+    main_mod = sys.modules.get("main")
+    checker = getattr(main_mod, "_request_has_service_token", None)
+    claims_fn = getattr(main_mod, "_service_token_claims", None)
+    if not callable(checker) or not callable(claims_fn):
+        return None
+    try:
+        valid = bool(checker(request, required_scope="read_only"))
+    except TypeError:
+        valid = bool(checker(request))
+    if not valid:
+        return None
+    claims = claims_fn(token) or {}
+    if not claims.get("verified"):
+        return None
+    scopes = [str(s).strip().lower() for s in (claims.get("scopes") or [])]
+    if "admin_full" in scopes:
+        role = "admin"
+    elif "agent_execute" in scopes or "kanban_rw" in scopes:
+        role = "operator"
+    else:
+        role = "viewer"
+    return {
+        "role": role,
+        "scopes": scopes,
+        "claims_verified": bool(claims.get("claims_verified")),
+        "legacy": bool(claims.get("legacy")),
+    }
+
+
 def get_current_user_from_request(request: Request) -> dict:
     """Ermittelt die Identitaet aus der Session.
 
@@ -219,7 +260,10 @@ def get_current_user_from_request(request: Request) -> dict:
     state_obj = getattr(request, "state", None)
     state_user = getattr(state_obj, "user", None) if state_obj is not None else None
     if isinstance(state_user, dict) and state_user.get("role"):
-        return state_user
+        # Ein Service-Principal aus State ohne verifizierte Claims ist keine
+        # Autorität; er wird unten erneut aus den signierten Claims gelöst.
+        if not (state_user.get("is_service") and not state_user.get("claims_verified")):
+            return state_user
 
     is_enabled = auth_service.is_auth_enabled()
     if request is None:
@@ -251,14 +295,18 @@ def get_current_user_from_request(request: Request) -> dict:
 
     # Multi-User-Modus: ohne gueltige Session gibt es KEINE Admin-Rechte.
     if is_enabled:
-        if _request_has_service_token(request):
+        svc = _verified_service_identity(request)
+        if svc is not None:
             return {
                 "id": "usr_service",
                 "username": "service",
                 "display_name": "Interner Dienst",
-                "role": "admin",
-                "permissions": ["service"],
+                # R3-04-01: Rolle folgt den verifizierten Scopes, nie dem
+                # blossen Besitz eines Service-Tokens.
+                "role": svc["role"],
+                "permissions": list(svc["scopes"]),
                 "is_service": True,
+                "claims_verified": svc["claims_verified"],
                 "auth_enabled": True,
             }
         return {
@@ -285,6 +333,15 @@ def require_admin(request: Request) -> Dict[str, Any]:
             detail="Nur Administratoren duerfen diese Aktion ausfuehren "
                    f"(erkannte Rolle: {user.get('role') or 'unbekannt'}).",
         )
+    if user.get("is_service"):
+        # R3-04-01: auch eine qua User-Objekt gesetzte Admin-Rolle reicht für
+        # Service-Principals nicht — zusätzlich admin_full + verifizierte Claims.
+        scopes = {str(s).strip().lower() for s in (user.get("permissions") or [])}
+        if not user.get("claims_verified") or "admin_full" not in scopes:
+            raise HTTPException(
+                status_code=403,
+                detail="Service-Token ohne verifizierten admin_full-Scope darf keine Admin-Aktion ausfuehren.",
+            )
     return user
 
 
@@ -590,15 +647,24 @@ def _resolve_target_passkey_user(request: Request, explicit_user_id: Optional[st
 
 
 def _request_rp_id_and_origin(request: Request) -> tuple[str, Optional[str]]:
-    raw_host = (request.headers.get("host") or "localhost").strip() or "localhost"
-    rp_id = raw_host.split(":")[0].strip() or "localhost"
-    scheme = request.url.scheme or "http"
-    server_origin = f"{scheme}://{raw_host}"
-    hdr_origin = request.headers.get("origin")
-    if hdr_origin and hdr_origin != server_origin:
-        # Nur explizit vertrauenswuerdige Origin oder Server-Origin akzeptieren
-        return rp_id, server_origin
-    return rp_id, (hdr_origin or server_origin)
+    """R3-04-04/HIGH: WebAuthn-Parameter aus serverseitiger SSOT.
+
+    ``Host`` und ``X-Forwarded-Host`` sind Client-/Proxy-Eingaben und werden
+    nur gegen die vertrauenswürdige Hostmenge geprüft, niemals als Quelle für
+    RP-ID oder erwartete Origin verwendet. Ein fremder Host ändert die
+    Antwort nicht — der Proof wird damit ungültig, nicht der Erwartungswert.
+    """
+    from backend.passkey_hitl import passkey_server_identity, trusted_passkey_hosts
+
+    rp_id, origin = passkey_server_identity()
+    raw_host = str((request.headers.get("host") or "") if request is not None else "").strip()
+    host_name = raw_host.rsplit(":", 1)[0].strip().lower() if raw_host else ""
+    if host_name and host_name not in trusted_passkey_hosts():
+        logger.warning(
+            "[Auth] WebAuthn: nicht vertrauenswürdiger Host-Header %s — SSOT %s/%s unverändert verwendet.",
+            host_name, rp_id, origin,
+        )
+    return rp_id, origin
 
 
 @router.get("/api/auth/passkey/config")

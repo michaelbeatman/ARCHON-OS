@@ -324,7 +324,7 @@ async def _dispatch_with_node_budget(
             _token_res = reserve_tokens(
                 _tid, _projected, reason=f"dag_dispatch:{node.get('id')}:{phase}"
             )
-            if not _token_res.get("allowed", True):
+            if not _token_res.get("allowed", False):
                 logger.error("[WorkflowDAG] Trajectory-Token-Cap vor Dispatch: %s", _token_res.get("reason"))
                 return _blocked_node_result(node, "TRAJECTORY_TOKEN_CAP"), True
             _rid = str(_token_res.get("reservation_id") or "")
@@ -829,7 +829,8 @@ async def _exec_with_retry_and_timeout(
     leichte Ersatz fuer Coroutinen-Replay: bereits verbuchte Effekte werden
     aus dem Ledger zurueckgegeben statt erneut auszufuehren.
     """
-    max_retries = max(0, min(5, int(node.get("max_retries") or 0)))
+    # D13/MED: harter Retry-Cap von 2 — höhere Node-Werte werden heruntergeklemmt.
+    max_retries = max(0, min(2, int(node.get("max_retries") or 0)))
     timeout_sec = max(5.0, min(900.0, float(node.get("timeout_sec") or 180.0)))
     last_err = ""
     for attempt in range(max_retries + 1):

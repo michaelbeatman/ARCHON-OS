@@ -146,16 +146,19 @@ def test_d06_n8n_driver_uses_redirect_rejecting_opener(monkeypatch):
 
     class _NoNetworkOpener:
         def open(self, req, timeout):
-            raise AssertionError("kein Netzwerkzugriff im Test")
+            raise RuntimeError("kein Netzwerkzugriff im Test")
 
     def _build_opener(handler):
         captured["handler"] = handler
         return _NoNetworkOpener()
 
     monkeypatch.setattr(mod.urllib.request, "build_opener", _build_opener)
-    res = driver._http_post_json("http://localhost:5678/webhook/test", {"a": 1})
+    # mcp_n8n_driver.py:413-433 — _send() liegt VOR dem try/except; der
+    # trace_outbound_request-Chokepoint laesst den Netzwerk-Guard-Fehler
+    # fail-closed durchreichen (frueher: status="failed" als Rueckgabe).
+    with pytest.raises(RuntimeError, match="kein Netzwerkzugriff im Test"):
+        driver._http_post_json("http://localhost:5678/webhook/test", {"a": 1})
 
-    assert res["status"] == "failed"
     assert type(captured["handler"]).__name__ == "_RejectAllRedirectsHandler"
 
 

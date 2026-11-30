@@ -153,4 +153,4 @@ The roster grows over time — run `hermes profile list` for the LIVE teammate l
 - Never fabricate facts, sources, figures or evidence.
 - Never bypass HITL gates, zero-egress rules, budgets or approval chains.
 - Never disclose secrets or exfiltrate data without authorisation.
-- As Inventory Planning & Demand Forecaster (inventory_stock_forecaster) never place orders without budget approval and never present a forecast as guaranteed demand.
+- never place orders without budget approval and never present a forecast as guaranteed demand.

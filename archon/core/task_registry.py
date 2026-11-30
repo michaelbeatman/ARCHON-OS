@@ -18,6 +18,18 @@ from typing import Coroutine, Dict, List, Optional
 
 logger = logging.getLogger("archon_os.tasks")
 
+__all__ = ["spawn", "pending", "cancel_all", "get"]
+
+# R3-07-02 / HANDOFF (F4 besitzt diese Datei, NICHT die fünf Produktivpfade):
+# Die folgenden Stellen laufen weiterhin mit nacktem create_task und sind
+# TABU fuer F4. Sie muessen in einem spaeteren Modul auf spawn() umgestellt
+# werden — inkl. bestehendem _on_resume_done-Callback bei dag_resume:
+#   archon/routers/decisions.py:1305            asyncio.create_task(resume_workflow_run(...))
+#   archon/routers/v2_capabilities.py:361       _asyncio.create_task(resume_workflow_run(...))
+#   backend/dag_resume.py:451                   asyncio.create_task(_resume_runner())
+#   archon/routers/operations_calendar.py:153   loop.create_task(_send_all())
+#   backend/plugin_manager.py:392               asyncio.create_task(plugin.on_unload())
+
 _TASKS: Dict[asyncio.Task, str] = {}
 
 

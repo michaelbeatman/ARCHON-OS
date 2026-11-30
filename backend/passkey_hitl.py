@@ -34,7 +34,7 @@ _CHALLENGES: Dict[str, Dict[str, Any]] = {}
 _CHALLENGE_TTL_SECONDS = 300
 _PROOF_TOKENS: Dict[str, Dict[str, Any]] = {}
 _PROOF_TTL_SECONDS = 120
-_HIGH_RISK_CATEGORIES = {"payments", "destructive_actions", "system"}
+_HIGH_RISK_CATEGORIES = {"payments", "destructive_actions", "system", "governance"}
 
 # Fail-closed 403 muss den Weg zur Erstregistrierung zeigen. Die
 # Registrierungs-Routen selbst duerfen NIE is_passkey_required() aufrufen
@@ -50,7 +50,65 @@ DEFAULT_CATEGORIES = {
     "budget_overrun": True,
     "destructive_actions": True,
     "system": True,
+    "governance": True,
 }
+
+
+def passkey_server_identity() -> tuple[str, str]:
+    """R3-04-04/HIGH: RP-ID und erwartete Origin aus serverseitiger SSOT.
+
+    Der clientkontrollierte Host-Header (inkl. ``X-Forwarded-Host``) ist
+    niemals eine Vertrauensquelle für WebAuthn. Deployment-spezifische Werte
+    kommen ausschließlich aus der Serverkonfiguration; ohne Konfiguration gilt
+    der lokale Loopback. Eine ungültige Origin wird deny-closed abgelehnt.
+    """
+    rp_id = str(os.environ.get("ARCHON_PASSKEY_RP_ID") or "localhost").strip().lower()
+    if not rp_id or any(c.isspace() for c in rp_id):
+        raise ValueError("Ungueltige ARCHON_PASSKEY_RP_ID (WebAuthn fail-closed).")
+    configured = str(os.environ.get("ARCHON_PASSKEY_ORIGIN") or "").strip()
+    origin = configured or f"http://{rp_id}"
+    if (
+        not origin.startswith(("http://", "https://"))
+        or any(c.isspace() or ord(c) < 32 for c in origin)
+        or origin.rstrip("/") in ("http://", "https://")
+    ):
+        raise ValueError("Ungueltige ARCHON_PASSKEY_ORIGIN (WebAuthn fail-closed).")
+    return rp_id, origin.rstrip("/")
+
+
+def trusted_passkey_hosts() -> frozenset[str]:
+    """Hosts, die als Proxy-Vermittlung der SSOT-Origin akzeptiert werden."""
+    rp_id, origin = passkey_server_identity()
+    hosts = {rp_id, "localhost", "127.0.0.1", "::1"}
+    hosts.update(
+        str(h).strip().lower().split(":")[0]
+        for h in os.environ.get("ARCHON_PASSKEY_TRUSTED_HOSTS", "").split(",")
+        if h.strip()
+    )
+    from urllib.parse import urlparse
+    host = urlparse(origin).hostname
+    if host:
+        hosts.add(str(host).lower())
+    return frozenset(h for h in hosts if h)
+
+
+def decision_proof_action(typ: str, ref: str) -> str:
+    """EINZIGE SSOT fuer die Aktionsbindung von Decision-HITL-Proofs.
+
+    Decide-Endpoint, Gate-Executor und Frontend muessen exakt diesen String
+    erzeugen bzw. abfragen. Die historischen Labels bleiben erhalten, damit
+    bereits ausgestellte Proofs weiterhin gueltig sind. Eine leere ref_id
+    wird abgelehnt (fail-closed): ohne Zielbindung ist kein Proof moeglich.
+    """
+    rid = str(ref or "").strip()
+    if not rid:
+        raise ValueError("Entscheidung ohne ref_id — kein HITL-Proof moeglich.")
+    prefix = (
+        "Gate-Freigabe "
+        if str(typ or "").strip() == "permission_gate"
+        else "Mission-Freigabe "
+    )
+    return prefix + rid
 
 
 def _b64u_encode(data: bytes) -> str:

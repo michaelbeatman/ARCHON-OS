@@ -168,11 +168,28 @@ def _default_validators() -> list[Validator]:
         )
 
     def payload_hygiene(context: Mapping[str, Any]) -> ReviewCheck:
-        return ReviewCheck(
-            name="payload_hygiene",
-            passed=True,
-            detail="Payload auf erlaubte Felder reduziert; keine Secrets im Review-Ergebnis.",
+        # N01-F06: die Reduktion wird tatsaechlich geprueft. Ein Secret im
+        # Eingabepayload oder eine Abweichung vom sanitierten Ergebnis ist
+        # ein blockierendes Negativsignal — nie ein konstantes passed=True.
+        request = dict(context.get("request") or {})
+        original = request.get("payload")
+        original = original if isinstance(original, Mapping) else {}
+        safe = context.get("safe_payload")
+        safe = dict(safe) if isinstance(safe, Mapping) else None
+        markers = ("token", "password", "secret", "credential", "api_key",
+                   "apikey", "authorization")
+        secret_keys = [str(k) for k in original
+                       if any(m in str(k).lower() for m in markers)]
+        expected = sanitize_payload(original)
+        mismatch = safe is None or expected != safe
+        passed = not secret_keys and not mismatch
+        detail = (
+            "Payload-Reduktion geprueft; keine Secrets im Review-Ergebnis."
+            if passed else
+            f"Payload-Hygiene fehlgeschlagen: secrets={secret_keys}, "
+            f"sanitiertes Ergebnis abweichend={mismatch}."
         )
+        return ReviewCheck(name="payload_hygiene", passed=passed, detail=detail)
 
     return [belegpflicht, pruefsumme, mensch_gate, vier_augen, payload_hygiene]
 
@@ -220,6 +237,7 @@ def run_auto_review(
 
     context: dict[str, Any] = {
         "request": req.model_dump(),
+        "safe_payload": safe_payload,
         "evidence": evidence,
         "checksum": checksum,
         "evidence_required": evidence_required,

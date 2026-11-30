@@ -9,6 +9,7 @@ import sys
 import os
 import json
 import argparse
+import uuid
 import urllib.request
 import urllib.error
 from typing import Any, Dict, Optional
@@ -135,13 +136,22 @@ def run_debate(task: str, framework: Optional[str] = None, budget: str = "balanc
             from archon.routers.boardroom import _prepare_boardroom_agents, BoardroomRequest
             breq = BoardroomRequest(**payload)
             chair, all_agents = _prepare_boardroom_agents(breq)
-            res = asyncio.run(core_dispatcher.run_boardroom_debate(
-                task=task,
-                max_rounds=rounds,
-                chairman_id=chair["id"],
-                active_agents=all_agents,
-                framework=framework
-            ))
+            # B3: auch der lokale Notfallpfad hängt am globalen Kill-Switch.
+            from backend.cancellation import clear_scope, get_child_token
+            cancel_token = get_child_token(
+                "boardroom", f"boardroom:trigger_{uuid.uuid4().hex[:12]}"
+            )
+            try:
+                res = asyncio.run(core_dispatcher.run_boardroom_debate(
+                    task=task,
+                    max_rounds=rounds,
+                    chairman_id=chair["id"],
+                    active_agents=all_agents,
+                    framework=framework,
+                    cancel_token=cancel_token,
+                ))
+            finally:
+                clear_scope(cancel_token.scope)
             return res
         except Exception as inner_e:
             return {"status": "error", "message": f"Connection and fallback failed: {inner_e}"}

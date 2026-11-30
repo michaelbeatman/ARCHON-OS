@@ -349,7 +349,7 @@ def test_security_guard_audit_failure_is_not_swallowed(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def test_research_v1_synthesis_success_and_empty_body_both_write_proofs(monkeypatch):
+def test_research_v1_synthesis_success_and_empty_body_both_write_proofs(monkeypatch, tmp_path):
     proofs = []  # type: ignore[var-annotated]
     monkeypatch.setattr(re1, "audit_dispatch_sync", _capture(proofs))
 
@@ -367,12 +367,36 @@ def test_research_v1_synthesis_success_and_empty_body_both_write_proofs(monkeypa
     _install_urllib_reply(
         monkeypatch, re1, {"choices": [{"message": {"content": ""}}]}
     )
-    fallback = re1.query_omniroute_synthesis("frage", [])
-    assert "Heuristische" in fallback["synthesis"]
+    blocked = re1.query_omniroute_synthesis("frage", [])
+    # F10: leere Provider-Antwort ist ein harter Fehler, kein Heuristik-Fallback.
+    assert blocked["status"] == "error"
+    assert blocked["error_code"] == "EMPTY_SYNTHESIS_RESPONSE"
+    assert blocked["synthesis_error_code"] == "EMPTY_SYNTHESIS_RESPONSE"
+    assert blocked["sufficient"] is False
+    assert blocked["synthesis"] == ""
     assert any(
         p["completed"] is False and p["error_code"] == "LLM_SYNTHESIS_ERROR"
         for p in proofs
     )
+
+    # Der Research-Router uebersetzt den leeren Synthese-Fehler in HTTP 502.
+    from fastapi import HTTPException
+    source = {
+        "title": "Echte Quelle", "snippet": "EchterText", "source": "Wikipedia",
+        "url": "https://example.org/a", "domain": "example.org", "source_type": "web",
+    }
+    monkeypatch.setattr(re1, "search_wikipedia", lambda *a, **kw: [dict(source)])
+    monkeypatch.setattr(
+        re1, "scan_prompt_injection",
+        lambda *a, **kw: {"is_safe": True, "verdict": "safe"},
+    )
+    with pytest.raises(HTTPException) as err:
+        re1.run_research_mission(
+            "frage", engines=["wikipedia"], export_obsidian=False,
+            vault_path=str(tmp_path / "vault"), workspace_dir=str(tmp_path / "workspace"),
+        )
+    assert err.value.status_code == 502
+    assert "EMPTY_SYNTHESIS_RESPONSE" in str(err.value.detail)
 
 
 def test_research_v1_audit_failure_is_not_swallowed(monkeypatch):

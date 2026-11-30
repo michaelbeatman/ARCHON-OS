@@ -87,6 +87,17 @@ def _get_chain(tid: str) -> list:
 
 def _put_chain(tid: str, chain: tuple, task_id: Optional[str] = None) -> None:
     with _CHAIN_LOCK:
+        # N02-F03: harte Admissions-Kontrolle VOR dem Insert. Die alte
+        # Eviktion lief erst NACH dem Einfügen und nur fuer terminale Tasks;
+        # bei aktiven Watchern wuchs die Registry unbegrenzt ueber das Cap.
+        if (
+            tid not in _DELEGATION_CHAIN_BY_SESSION
+            and len(_DELEGATION_CHAIN_BY_SESSION) >= _MAX_TRACKED_CHAINS
+        ):
+            raise RuntimeError(
+                f"REGISTRY_FULL: {len(_DELEGATION_CHAIN_BY_SESSION)} "
+                f">= {_MAX_TRACKED_CHAINS} aktive Delegationsketten"
+            )
         _DELEGATION_CHAIN_BY_SESSION[tid] = tuple(chain)
         _TRAJECTORY_ACTIVE.add(tid)
         if task_id:
@@ -192,12 +203,11 @@ def _resolve_handoff_criteria(criteria: Optional[str], prof_id: str, task_id: st
     Fallback erhalten — jetzt aber explizit benannt und niemals leer.
     """
     explicit = str(criteria or "").strip()
-    if explicit:
-        return explicit
-    return (
-        f"Ergebnis von @{prof_id} fuer Task {task_id} fachlich pruefen; "
-        "Status, Artefakte und Quittung im Kanban/Obsidian gegennehmen."
-    )
+    if not explicit:
+        # N11-F06: kein erfundenes Auftraggeber-Kriterium. Der Empfaenger
+        # wuerde sonst gegen einen nie formulierten Text quittieren.
+        raise ValueError(f"ACCEPTANCE_CRITERIA_MISSING: task={task_id} agent={prof_id}")
+    return explicit
 
 
 def _typed_a2a_feedback(envelope: Dict[str, Any]) -> str:

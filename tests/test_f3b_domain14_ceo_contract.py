@@ -220,6 +220,11 @@ def test_button_ueber_decide_fuehrt_gate_aus(admin_rbac_bypass, selbst_api, monk
 
     monkeypatch.setattr(main, "_decision_followup", followup)
     monkeypatch.setattr("archon.routers._rbac.require_session_actor", lambda request: CEO)
+    # M5/D14: zusaetzlich zur Session-Identitaet prueft der Decide-Endpoint
+    # (archon/routers/decisions.py:1116-1131) die Freigabeautoritaet gegen die
+    # Organigramm-SSOT. Der Test simuliert einen autorisierten CEO; RBAC-admin
+    # allein genuegt nicht mehr.
+    monkeypatch.setattr(dec, "_decision_authority_check", lambda actor: (True, "org_authority"))
     monkeypatch.setattr(dec, "_decision_hitl_proof",
                         lambda request, body, typ, ref: ("proof-4a", "usr_test_admin"))
     client = TestClient(main.app)
@@ -317,7 +322,14 @@ def test_direkter_patch_review_mit_decision_block_ist_409(monkeypatch):
 def test_interner_decide_patch_bleibt_erlaubt(monkeypatch):
     deps = _Deps({"tasks": {"t-patch": {"decision": {"typ": "synthesis_freigabe", "status": "offen"}}}})
     _register_deps(monkeypatch, deps)
-    req = crud.TaskStatusUpdateRequest(status="done", source="decision")
+    # N14-F03/backend/operations_kanban_crud.py:655-676 — `source` ist nur ein
+    # Client-Hinweis (Telegram-Dedup) und nie eine Autorität. Der interne
+    # Followup braucht den vom Decide-Endpoint signierten, task-/zielstatus-
+    # gebundenen Beleg (issue_decision_patch_proof/verify_decision_patch_proof).
+    req = crud.TaskStatusUpdateRequest(
+        status="done",
+        decision_patch_proof=crud.issue_decision_patch_proof("t-patch", "done"),
+    )
     res = asyncio.run(crud.update_task_status_impl("t-patch", CEO, req))
     assert res["new_status"] == "done"
     assert deps.update_calls
@@ -337,6 +349,11 @@ def test_folgefehler_erzeugt_keine_erfolgsquittung(admin_rbac_bypass, selbst_api
     monkeypatch.setattr(main, "_decision_followup", kaputt)
     # M5/D14: Freigabeautorität kommt aus der Organigramm-SSOT, nicht aus RBAC-admin.
     monkeypatch.setattr("archon.routers._rbac.require_session_actor", lambda request: CEO)
+    # M5/D14: zusaetzlich zur Session-Identitaet prueft der Decide-Endpoint
+    # (archon/routers/decisions.py:1116-1131) die Freigabeautoritaet gegen die
+    # Organigramm-SSOT. Der Test simuliert einen autorisierten CEO; RBAC-admin
+    # allein genuegt nicht mehr.
+    monkeypatch.setattr(dec, "_decision_authority_check", lambda actor: (True, "org_authority"))
     monkeypatch.setattr(dec, "_decision_hitl_proof",
                         lambda request, body, typ, ref: ("proof-synth", "usr_test_admin"))
     client = TestClient(main.app)
@@ -364,6 +381,11 @@ def test_auditfehler_sperrt_quittung(admin_rbac_bypass, selbst_api, monkeypatch,
     monkeypatch.setattr("backend.audit_log._require_audit_event", kaputt, raising=False)
     # M5/D14: autorisierter CEO aus der SSOT + gültiger HITL-Proof.
     monkeypatch.setattr("archon.routers._rbac.require_session_actor", lambda request: CEO)
+    # M5/D14: zusaetzlich zur Session-Identitaet prueft der Decide-Endpoint
+    # (archon/routers/decisions.py:1116-1131) die Freigabeautoritaet gegen die
+    # Organigramm-SSOT. Der Test simuliert einen autorisierten CEO; RBAC-admin
+    # allein genuegt nicht mehr.
+    monkeypatch.setattr(dec, "_decision_authority_check", lambda actor: (True, "org_authority"))
     monkeypatch.setattr(dec, "_decision_hitl_proof",
                         lambda request, body, typ, ref: ("proof-audit", "usr_test_admin"))
     client = TestClient(main.app)
@@ -382,6 +404,16 @@ def test_audit_event_traegt_provenienz(admin_rbac_bypass, selbst_api, monkeypatc
 
     monkeypatch.setattr(main, "_decision_followup", ok)
     monkeypatch.setattr("archon.routers._rbac.require_session_actor", lambda request: CEO)
+    # M5/D14: zusaetzlich zur Session-Identitaet prueft der Decide-Endpoint
+    # (archon/routers/decisions.py:1116-1131) die Freigabeautoritaet gegen die
+    # Organigramm-SSOT. Der Test simuliert einen autorisierten CEO; RBAC-admin
+    # allein genuegt nicht mehr.
+    monkeypatch.setattr(dec, "_decision_authority_check", lambda actor: (True, "org_authority"))
+    # decisions.py:570-573 + passkey_hitl._HIGH_RISK_CATEGORIES: synthesis_freigabe
+    # ist ein HITL-Typ; der Test liefert einen gueltigen Proof (wie die anderen
+    # Decide-Tests), statt das Gate zu umgehen.
+    monkeypatch.setattr(dec, "_decision_hitl_proof",
+                        lambda request, body, typ, ref: ("proof-prov", "usr_test_admin"))
     client = TestClient(main.app)
     resp = client.post("/api/decisions/decide", json={
         "task_id": "t-provenienz", "decision": "approve", "von": CEO})
@@ -411,7 +443,15 @@ def test_unbekanntes_gate_kind_ist_kein_ok(admin_rbac_bypass, monkeypatch, kein_
     monkeypatch.setattr("backend.passkey_hitl.is_passkey_required", lambda *a, **k: False,
                         raising=False)
     client = TestClient(main.app)
-    resp = client.post("/api/permission-gates/g-unknown/decide", json={"decision": "approve"})
+    # decisions.py:76-104,243-256: der interne Gate-Executor verlangt seit F1
+    # einen signierten, an das Gate gebundenen Actor-Proof ( kein Body-Actor ).
+    resp = client.post(
+        "/api/permission-gates/g-unknown/decide",
+        json={
+            "decision": "approve",
+            "actor_proof": dec._issue_gate_actor_proof("test-actor", "g-unknown"),
+        },
+    )
     assert resp.status_code in (422, 503), f"{resp.status_code} {resp.text}"
     assert resp.json().get("status") == "error"
     assert gespeichert["gates"][0]["status"] in ("blocked", "rejected")

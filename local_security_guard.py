@@ -169,7 +169,13 @@ def _record_injection_audit(
     """Pflicht-Event + Quarantäne; Auditfehler eskalieren immer fail-closed."""
     raw_text = str(text or "")
     raw_digest = hashlib.sha256(raw_text.encode("utf-8")).hexdigest()
-    source_id = str(actor or sender or "unknown").strip()
+    # H04: actor_kind ist AUSSCHLIESSLICH eine Aussage ueber eine verifizierte
+    # Identitaet. Ein Absender aus dem Body ist ein Claim und darf nie als
+    # Actor oder actor_kind in ein P1-Event gelangen. Ohne verifizierten Actor
+    # bleibt der Event mit `actor=unknown` / `actor_kind=unverified` auditierbar.
+    verified_actor = str(actor or "").strip()
+    source_id = verified_actor or "unknown"
+    actor_kind = "verified" if verified_actor else "unverified"
     try:
         quarantine_ref = _quarantine_injection_text(raw_text, source_id, raw_digest)
     except Exception as exc:
@@ -188,7 +194,7 @@ def _record_injection_audit(
             "pattern_matches": list(pattern_matches),
             "match_count": len(pattern_matches),
             "actor": source_id,
-            "actor_kind": "verified" if actor else "sender_claim",
+            "actor_kind": actor_kind,
             "actor_hash": _injection_digest(source_id),
             "sender_hash": _injection_digest(sender),
             "subject_hash": _injection_digest(subject),
@@ -291,16 +297,23 @@ def quarantine_external_text(
     sender: str = "",
     omniroute_url: str = "http://omniroute:20128/v1",
     model: str = "omniroute/free-forever",
+    client_ip: str = "",
+    actor: str = "",
 ) -> Dict[str, Any]:
     """Zentrale Dual-LLM-Quarantine fuer ALLE externen Ingest-Pfade.
 
     Stufe 1 (Regex) + zwingender zweiter LLM-Call ueber den gated Dispatch.
     Ein Klassifikatorfehler ist hart ``blocked`` (nicht nur ``suspicious``).
     """
+    # I3/H2: der verifizierte Actor und die gepruefte Client-IP MUESSEN bis
+    # zum P1-Event durchgereicht werden, sonst entsteht ein zweites Event mit
+    # actor_kind=sender_claim. Fehlende Werte bleiben leer (kein erfundener
+    # Actor) — der fail-closed verdict aendert sich dadurch nicht.
     scan = scan_prompt_injection(
         raw_text, subject=subject, sender=sender,
         sensitivity="strict", use_llm=True,
         omniroute_url=omniroute_url, model=model,
+        client_ip=client_ip, actor=actor,
     )
     verdict = str(scan.get("verdict") or "blocked").lower()
     if scan.get("llm_verdict") in ("safe", "suspicious", "blocked"):

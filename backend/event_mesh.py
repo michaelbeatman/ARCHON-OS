@@ -417,6 +417,42 @@ class EffectLedger:
 effect_ledger = EffectLedger()
 
 
+def _outbox_ack_required(row: Any) -> bool:
+    """N12-F01: Retry muss die Ack-Pflicht des Erstversands beibehalten.
+
+    Bestandszeilen ohne Spalte (alter DB-Schema-Stand) sind fail-closed.
+    """
+    try:
+        keys = set(row.keys())
+        if "ack_required" not in keys:
+            return True
+        return bool(int(row["ack_required"]))
+    except (AttributeError, KeyError, IndexError, TypeError, ValueError):
+        return True
+
+
+def _verified_webhook_actor(actor: str = "") -> str:
+    """H05: verifizierter Service-Actor fuer Webhook-Ingest.
+
+    Explizite Actors stammen vom authentifizierten Ingress (oder internen
+    Produzenten). Ohne expliziten Actor wird eine serverseitig konfigurierte
+    Service-Identitaet verwendet — niemals der Absender aus dem Payload.
+    Ist kein Geheimnis konfiguriert, bleibt die Identitaet ein hart
+    serverseitiger Konstantenwert (kein Client-Claim, kein sender_claim).
+    """
+    explicit = str(actor or "").strip()
+    if explicit and explicit.lower() not in ("unknown", "sender_claim"):
+        return explicit
+    secret = str(
+        os.environ.get("N8N_WEBHOOK_SECRET")
+        or os.environ.get("ARCHON_SERVICE_TOKEN")
+        or ""
+    ).strip()
+    if secret:
+        return "webhook-svc-" + hashlib.sha256(secret.encode("utf-8")).hexdigest()[:16]
+    return "service:event_mesh"
+
+
 class EventMesh:
     _INITIALIZED_PATHS: set[str] = set()
 
@@ -487,7 +523,8 @@ class EventMesh:
                         span_id TEXT,
                         traceparent TEXT,
                         tracestate TEXT,
-                        tenant_id TEXT NOT NULL DEFAULT ''
+                        tenant_id TEXT NOT NULL DEFAULT '',
+                        ack_required INTEGER NOT NULL DEFAULT 1
                     )
                 """)
                 # P2: CAS-Claim gegen parallele Worker. Ohne Claim lesen zwei
@@ -498,6 +535,9 @@ class EventMesh:
                     ("claimed_by", "TEXT"), ("claim_expires", "REAL"),
                     ("trace_id", "TEXT"), ("span_id", "TEXT"),
                     ("traceparent", "TEXT"), ("tracestate", "TEXT"),
+                    # N12-F01: Bestands-DBs ohne Flag MUESSEN fail-closed
+                    # retryen — Default 1, nicht 0.
+                    ("ack_required", "INTEGER NOT NULL DEFAULT 1"),
                 ):
                     if cols and col not in cols:
                         conn.execute(f"ALTER TABLE event_mesh_outbox ADD COLUMN {col} {decl}")
@@ -541,6 +581,7 @@ class EventMesh:
         idempotency_key: Optional[str] = None,
         correlation_id: Optional[str] = None,
         trace_columns: Optional[Dict[str, Any]] = None,
+        actor: str = "", client_ip: str = "",
     ) -> Dict[str, Any]:
         """Nimmt ein externes Webhook-Ereignis (z. B. von n8n oder GitHub) entgegen.
 
@@ -560,8 +601,12 @@ class EventMesh:
                 if isinstance(safe_payload.get(txt_key), str) and safe_payload[txt_key].strip():
                     san = sanitize_external_input(
                         safe_payload[txt_key],
-                        source_id=f"{channel}:{safe_payload.get('sender') or 'webhook'}",
+                        # H05: Identitaet/IP aus dem verifizierten Ingress,
+                        # niemals aus `sender` im Payload (Claim).
+                        source_id=f"webhook:{channel}",
                         source_type=f"webhook:{channel}",
+                        actor=_verified_webhook_actor(actor),
+                        client_ip=str(client_ip or "").strip(),
                     )
                     if not san.get("is_safe", True):
                         safe_payload[txt_key] = san.get("clean_summary", "[GEFILTERT]")
@@ -781,6 +826,7 @@ class EventMesh:
     def _prepare_outbox(
         self, webhook_url: str, event_type: str, payload: Dict[str, Any],
         *, trace_columns: Optional[Dict[str, Any]] = None,
+        ack_required: bool = True,
     ) -> Dict[str, Any]:
         """Persistiert den Outbox-Eintrag VOR dem Versand (M110/Outbox-first)."""
         base_payload = dict(payload or {})
@@ -802,12 +848,12 @@ class EventMesh:
                 cur = conn.execute(
                     "INSERT OR IGNORE INTO event_mesh_outbox "
                     "(idempotency_key, target_url, event_type, payload_json, status, created_at, "
-                    " trace_id, span_id, traceparent, tracestate, tenant_id) "
-                    "VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)",
+                    " trace_id, span_id, traceparent, tracestate, tenant_id, ack_required) "
+                    "VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)",
                     (
                         idem, webhook_url, event_type, payload_str, now_iso,
                         trace["trace_id"], trace["span_id"], trace["traceparent"], trace["tracestate"],
-                        tenant_id,
+                        tenant_id, 1 if ack_required else 0,
                     ),
                 )
                 inserted = int(cur.rowcount or 0)
@@ -825,7 +871,7 @@ class EventMesh:
                         "idempotency_key": idem, "outbox_id": outbox_id,
                         "outbox_status": str(row["status"]) if row else "unknown",
                         "target_url": webhook_url,
-                        **_audit_webhook_event("webhook_delivered", {
+                        **_audit_webhook_event("webhook_duplicate_ignored", {
                             "direction": "outbound",
                             "event_type": event_type,
                             "idempotency_key": idem,
@@ -864,7 +910,8 @@ class EventMesh:
         Response-Body (n8n), bevor der Versand als 'delivered' gilt.
         """
         prepared = self._prepare_outbox(
-            webhook_url, event_type, payload, trace_columns=trace_columns
+            webhook_url, event_type, payload, trace_columns=trace_columns,
+            ack_required=bool(ack_required),
         )
         if "duplicate" in prepared:
             return prepared["duplicate"]
@@ -888,7 +935,8 @@ class EventMesh:
         Ohne Transport wird der sync-Pfad im Thread ausgefuehrt.
         """
         prepared = self._prepare_outbox(
-            webhook_url, event_type, payload, trace_columns=trace_columns
+            webhook_url, event_type, payload, trace_columns=trace_columns,
+            ack_required=bool(ack_required),
         )
         if "duplicate" in prepared:
             return prepared["duplicate"]
@@ -1064,7 +1112,7 @@ class EventMesh:
         update_ledger: bool = True,
         trace_columns: Optional[Dict[str, Any]] = None,
         outbox_id: int = 0,
-        ack_required: bool = False,
+        ack_required: bool = True,
         reuse_trace: bool = False,
     ) -> Dict[str, Any]:
         # P0-7b: Bei der UNKNOWN-Reconciliation darf _deliver_outbox den
@@ -1110,7 +1158,7 @@ class EventMesh:
         update_ledger: bool = True,
         trace_columns: Optional[Dict[str, Any]] = None,
         outbox_id: int = 0,
-        ack_required: bool = False,
+        ack_required: bool = True,
         reuse_trace: bool = False,
     ) -> Dict[str, Any]:
         """Async Versand mit injiziertem Transport (z. B. httpx im Dispatcher)."""
@@ -1201,6 +1249,7 @@ class EventMesh:
                     str(out["payload_json"]), 5.0, int(out["attempts"] or 0),
                     update_ledger=False,  # P0-7b: Ledger bleibt UNKNOWN bis reconcile()
                     trace_columns=_row_trace_columns(out),
+                    ack_required=_outbox_ack_required(out),
                 )
                 final_state = "COMMITTED" if res.get("status") == "delivered" else "FAILED"
                 if self.effect_ledger.reconcile(
@@ -1306,6 +1355,7 @@ class EventMesh:
                 str(r["idempotency_key"]), str(r["target_url"]), str(r["event_type"]),
                 str(r["payload_json"]), 5.0, attempts,
                 trace_columns=_row_trace_columns(r),
+                ack_required=_outbox_ack_required(r),
             )
             # Claim nach Zustellung freigeben (Erfolg wie Fehler — der Status
             # in _deliver_outbox entscheidet ueber Retry).

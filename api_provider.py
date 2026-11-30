@@ -292,19 +292,23 @@ def _list_provider_models_uncached(norm_pid: str) -> List[str]:
                 if _omni_key:
                     headers["Authorization"] = f"Bearer {_omni_key}"
                 # Audit D16/H2: Child-Span an der Systemgrenze zu OmniRoute.
-                # inject_headers() im Block -> die NEUE Span-ID steht im
-                # traceparent (kein Self-Parenting). Der aktive Kontext wird
-                # beim Verlassen wiederhergestellt (kein zweiter Root).
-                from backend.trace_context import child_span, inject_headers
-                with child_span():
-                    headers = inject_headers(headers)
-                status_code, _resp_headers, raw = request(
-                    url,
-                    timeout=2.0,
-                    max_bytes=4 * 1024 * 1024,
-                    allowed=allowed,
-                    headers=headers,
+                # D16-02: die echte /v1/models-Antwort wird im selben Hop
+                # ausgewertet (Request-ID/completion-ID = best_effort).
+                from backend import trace_context as tc
+
+                def _call(final_headers, final_payload):
+                    return request(
+                        url,
+                        timeout=2.0,
+                        max_bytes=4 * 1024 * 1024,
+                        allowed=allowed,
+                        headers=final_headers,
+                    )
+
+                response, _correlation = tc.trace_outbound_request(
+                    "omniroute", url, _call, headers=headers
                 )
+                status_code, _resp_headers, raw = response
                 if int(status_code) == 200:
                     data = json.loads(raw.decode("utf-8"))
                     raw_models = [m.get("id") for m in data.get("data", []) if isinstance(m, dict) and m.get("id")]

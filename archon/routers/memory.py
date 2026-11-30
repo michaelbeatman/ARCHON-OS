@@ -20,7 +20,7 @@ import httpx
 import yaml
 from fastapi import APIRouter, Body, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 import core_dispatcher  # noqa: F401
 from archon.core.runtime import (  # noqa: F401
@@ -102,9 +102,40 @@ class MemoryCompartmentStoreRequest(_MemoryRequest):
     project_id: str = ""
 
 
+class CitationSource(BaseModel):
+    """D12/MED: strukturierte, validierte Quelle für Citation Pinning.
+
+    Ohne `doc_id` + Inhalts-Hash kann `pin_citations()` keine Verifikation
+    leisten; ein Nicht-Dict erzeugte bisher AttributeError/HTTP 500.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    doc_id: str = Field(..., min_length=1)
+    content_sha256: str = Field(..., min_length=1)
+    title: Optional[str] = None
+    namespace: str = "documents"
+
+
 class MemoryPinCitationsRequest(_MemoryRequest):
     response_text: str = ""
-    sources: List[Any] = Field(default_factory=list)
+    sources: List[CitationSource] = Field(default_factory=list)
+
+    @field_validator("sources", mode="before")
+    @classmethod
+    def _reject_invalid_sources(cls, value: Any) -> Any:
+        if value is None:
+            return []
+        if not isinstance(value, (list, tuple)):
+            raise HTTPException(status_code=400, detail="INVALID_SOURCE")
+        for item in value:
+            if not isinstance(item, dict):
+                raise HTTPException(status_code=400, detail="INVALID_SOURCE")
+            if not str(item.get("doc_id") or "").strip():
+                raise HTTPException(status_code=400, detail="INVALID_SOURCE")
+            if not str(item.get("content_sha256") or "").strip():
+                raise HTTPException(status_code=400, detail="INVALID_SOURCE")
+        return value
 
 
 def _validate_scope(scope: Optional[str]) -> Optional[str]:

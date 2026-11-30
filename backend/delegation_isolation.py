@@ -71,15 +71,14 @@ def effective_profile_tools(prof: Dict[str, Any]) -> List[str]:
 
     Beratende HIGH_RISK-Rollen verlieren Exekutivwerkzeuge dauerhaft, selbst
     wenn ein veraltetes Profil sie noch im Array fuehrt (fail-closed).
+    explizit leere Arrays bedeuten "keine Tools" (strenger als der Fallback).
     """
     raw = prof.get("tools")
-    if isinstance(raw, (list, tuple, set)):
-        tools = canonical_tool_names([str(t) for t in raw])
-    else:
-        tools = []
+    explicit = isinstance(raw, (list, tuple, set))
+    tools = canonical_tool_names([str(t) for t in raw]) if explicit else list(MINIMAL_FALLBACK_TOOLS)
     if str(prof.get("id") or "") in ADVISORY_HIGH_RISK_AGENT_IDS:
         tools = [t for t in tools if canonical_tool_name(t) not in ADVISORY_FORBIDDEN_TOOLS]
-    return tools or list(MINIMAL_FALLBACK_TOOLS)
+    return tools
 
 
 def validate_prompt_tool_declaration(prof: Dict[str, Any]) -> Dict[str, Any]:

@@ -10,7 +10,7 @@
  * der Query-Parameter ist damit stabil und die Locale-Dateien wieder
  * HTTP-cachebar. Bei jeder Katalogänderung hochzählen.
  */
-const ARCHON_LOCALE_VERSION = '2026-11-11.13';
+const ARCHON_LOCALE_VERSION = '2026-11-29.1';
 
 /** Einzige Attribut-Familie, die translateDOM() anfasst. */
 const I18N_SELECTOR = '[data-i18n], [data-i18n-title], [data-i18n-placeholder]';

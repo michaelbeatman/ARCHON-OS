@@ -112,6 +112,17 @@ def _accept_loaded_handoff(conn: Any, task_id: str, model: Any) -> None:
         row = handoff_desk.get_handoff(h_id) or {}
         if str(row.get("status") or "") == "accepted":
             return  # idempotent, kein Event-Replay (G-01/G-02)
+        # P0/B1/B9: der geladene Delegations-Envelope ist der signierte AUFTRAG
+        # vor dem Dispatch (`phase=dispatched`). Er darf hier nicht als
+        # Ergebnis quittiert werden — auch nicht als "handoff_accept_failed".
+        # Die echte Quittierung erfolgt spaeter ueber einen signierten
+        # `phase=result`-Ruecklauf (accept_handoff bleibt result-only).
+        if str(row.get("phase") or "result").strip().lower() != "result":
+            logger.debug(
+                "[KanbanWorker] Handoff %s ist ein Auftrag vor dem Dispatch — keine Annahme.",
+                h_id,
+            )
+            return
         receiver = str(row.get("to_agent") or "").strip()
         if not receiver:
             return
@@ -503,6 +514,44 @@ async def _execute_kanban_task_async(task_id: str) -> Any:
                 logger.debug("[KanbanWorker] Lease-Release-Hinweis: %s", exc)
 
 
+def _cancel_persist_failed(task_id: str, exc: BaseException) -> Dict[str, Any]:
+    """N07-F07: Cancel ohne persistierten Status ist ein sichtbarer Fehler.
+
+    Früher landete der Persistenzfehler nur auf stderr und der Worker warf
+    `CancelledError` weiter — der DB-Row blieb `in_progress` (Zombie-Task für
+    den nächsten Orphan-Loop). Jetzt: Audit + CRITICAL-Alarm + ehrliches
+    Result `cancel_persisted=False`.
+    """
+    result = {
+        "task_id": str(task_id),
+        "cancel_persisted": False,
+        "reason": f"cancel_status_persist_failed: {str(exc)[:400]}",
+    }
+    try:
+        from backend.audit_log import _require_audit_event
+
+        _require_audit_event(
+            category="recovery",
+            action="cancel_status_persist_failed",
+            agent_id="system",
+            payload=result,
+        )
+    except Exception as audit_exc:
+        logger.error("[KanbanWorker] Cancel-Fehler-Audit fehlgeschlagen: %s", audit_exc)
+    try:
+        from backend.metrics_collector import report_external_alert
+
+        report_external_alert(
+            "cancel_status_persist_failed",
+            "CRITICAL",
+            str(task_id),
+            result["reason"],
+        )
+    except Exception as alert_exc:
+        logger.error("[KanbanWorker] Cancel-Fehler-Alarm fehlgeschlagen: %s", alert_exc)
+    return result
+
+
 async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> Any:
     """Fuehrt eine Kanban-Aufgabe autonom ueber core_dispatcher aus (alter dag_scheduler entfernt)."""
     import core_dispatcher
@@ -532,7 +581,7 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
                 reply=f"Aufgabe abgebrochen: {cancel_exc}"[:500],
             )
         except Exception as exc:
-            print(f"[OperationsAPI] Cancel-Status nicht persistiert: {exc}", file=sys.stderr)
+            await asyncio.to_thread(_cancel_persist_failed, task_id, exc)
         raise
     except ImportError as cancel_import_exc:
         logger.error(
@@ -664,6 +713,12 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
             gate = await asyncio.to_thread(
                 require_accepted_handoff, task_id, assignee,
                 require_envelope=_require_envelope,
+                # P0/B1/B9: der Produzent legt den Pflicht-Envelope als
+                # `phase="dispatched"` VOR dem Dispatch an. Nur dieser
+                # Vor-Dispatch-Gate darf den signierten Auftrag durchlassen;
+                # accept_handoff() bleibt auf echte `result`-Quittungen
+                # beschraenkt (kein Auftrag als Ergebnis).
+                allow_dispatched_order=_require_envelope,
             )
         except Exception as gate_exc:
             logger.error(
@@ -710,7 +765,9 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
     model = model or prof.get("model") or "deepseek/deepseek-chat"
 
     agent_name = prof.get("name") or assignee
-    role = prof.get("category") or prof.get("role") or "Fach-Spezialist"
+    from core_dispatcher import _dispatch_role_from_profile
+
+    role = _dispatch_role_from_profile(prof)
     system_prompt = (
         prof.get("prompt")
         or prof.get("system_prompt")
@@ -837,30 +894,9 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
         proj_context = ""
         p_rel = deps.resolve_task_obsidian_rel(task_id)
         if p_rel:
-            try:
-                from backend.operations_projects import safe_path_within
-                from backend.post_task_pipeline import get_vault_dir
-
-                vault = Path(get_vault_dir()).resolve()
-                p_dir = safe_path_within(vault, p_rel)
-                if p_dir is None:
-                    logger.warning("[OperationsAPI] Unsicherer Obsidian-Pfad abgewiesen: %s", p_rel)
-                else:
-                    proj_context = f"\n\nPROJEKT-ORDNER IM OBSIDIAN VAULT: `{p_rel}`\n"
-                    end_dir = p_dir / "03_Endprodukte"
-                    if end_dir.is_dir():
-                        files = [f.name for f in end_dir.iterdir() if f.is_file() and not f.name.startswith(".")]
-                        if files:
-                            proj_context += (
-                                "Bereits vorhandene Projektergebnisse in 03_Endprodukte:\n"
-                                + "\n".join(f"- {fn}" for fn in files[:12])
-                                + "\n"
-                            )
-            except Exception as exc:
-                print(
-                    f"[OperationsAPI] Fallback _execute_kanban_task_async: Exception im Fehler-/Fallback-Pfad: {exc}",
-                    file=sys.stderr,
-                )
+            # N08-F03: iterdir()/is_file() und Pfadauflösung gehören in den
+            # Threadpool; die Liste wird vor dem Materialisieren gekappt.
+            proj_context = await _obsidian_project_context_async(p_rel)
 
         precedent_block = ""
         try:
@@ -995,11 +1031,12 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
         if _proof_facts:
             await asyncio.to_thread(_merge_task_meta_facts, task_id, _proof_facts)
 
-        _cross = await _cross_model_verify_task_result(
+        # H14: ein Verifikationsbeleg aus dem bereits vorhandenen Primär-
+        # Verdict + modellosem Precheck. Kein zweiter QA-Modellcall mehr.
+        _cross = _single_verifier_fact(
             task_id=task_id,
-            result_text=raw_reply,
+            verdict=verdict,
             primary_model=str(model or ""),
-            system_prompt=str(system_prompt or ""),
         )
         if not _cross.get("passed"):
             verdict = dict(verdict)
@@ -1036,32 +1073,22 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
             is_success=is_success,
         )
 
+        obs_status_label = "ABGESCHLOSSEN" if target_status == "done" else target_status.upper()
+        # N08-F02: NS etc. ist blockierendes FS-I/O und gehoert nicht in den
+        # Event-Loop. Der Sync-Helfer laeuft ueber asyncio.to_thread und
+        # kappen das Reply vor dem Schreiben.
         try:
-            from backend.operations_projects import safe_path_within
             from backend.post_task_pipeline import get_vault_dir
 
-            vault = Path(get_vault_dir()).resolve()
-            p_rel = deps.resolve_task_obsidian_rel(task_id)
-            obs_status_label = "ABGESCHLOSSEN" if target_status == "done" else target_status.upper()
-            p_dir = safe_path_within(vault, p_rel) if p_rel else None
-            if p_dir is not None:
-                end_dir = p_dir / "03_Endprodukte"
-                if end_dir.is_dir():
-                    matched = False
-                    for f in end_dir.iterdir():
-                        if task_id in f.name and f.suffix == ".md":
-                            f.write_text(
-                                f"# {title}\n\n**Task:** `{task_id}` | **Ziel-Agent:** `@{assignee}` | **Status:** {obs_status_label}\n\n{reply}\n",
-                                encoding="utf-8",
-                            )
-                            matched = True
-                            break
-                    if not matched:
-                        slug = "".join(c if c.isalnum() or c in "-_" else "-" for c in title.lower())[:40].strip("-")
-                        (end_dir / f"{task_id}-{slug}.md").write_text(
-                            f"# {title}\n\n**Task:** `{task_id}` | **Ziel-Agent:** `@{assignee}` | **Status:** {obs_status_label}\n\n{reply}\n",
-                            encoding="utf-8",
-                        )
+            await _persist_obsidian_final(
+                task_id=task_id,
+                title=title,
+                assignee=assignee,
+                status_label=obs_status_label,
+                reply=reply,
+                vault_dir=get_vault_dir(),
+                rel_path=deps.resolve_task_obsidian_rel(task_id),
+            )
         except Exception as e_upd:
             print(f"[OperationsAPI] Could not update obsidian markdown: {e_upd}", file=sys.stderr)
 
@@ -1095,7 +1122,7 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
                 reply="Aufgabe abgebrochen (Cancel oder Lease-Verlust)",
             )
         except Exception as exc:
-            print(f"[OperationsAPI] Cancel-Status nicht persistiert: {exc}", file=sys.stderr)
+            await asyncio.to_thread(_cancel_persist_failed, task_id, exc)
         raise
     except Exception as ex:
         print(f"[OperationsAPI] Execution failed for {task_id}: {ex}", file=sys.stderr)
@@ -1132,6 +1159,153 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
     return None
 
 
+OBSIDIAN_REPLY_HARD_CAP_CHARS = 64_000
+
+
+OBSIDIAN_PROJECT_FILES_CAP = 12
+
+
+def _obsidian_project_context_sync(
+    rel_path: str, limit: int = OBSIDIAN_PROJECT_FILES_CAP
+) -> str:
+    """N08-F03: Sync-Helfer NUR via _obsidian_project_context_async aufrufen."""
+    from backend.operations_projects import safe_path_within
+    from backend.post_task_pipeline import get_vault_dir
+
+    vault = Path(get_vault_dir()).resolve()
+    p_dir = safe_path_within(vault, rel_path)
+    if p_dir is None:
+        logger.warning("[OperationsAPI] Unsicherer Obsidian-Pfad abgewiesen: %s", rel_path)
+        return ""
+    context = f"\n\nPROJEKT-ORDNER IM OBSIDIAN VAULT: `{rel_path}`\n"
+    end_dir = p_dir / "03_Endprodukte"
+    if not end_dir.is_dir():
+        return context
+    files = []
+    for entry in end_dir.iterdir():
+        if len(files) >= limit:
+            break
+        if entry.is_file() and not entry.name.startswith("."):
+            files.append(entry.name)
+    if files:
+        context += (
+            "Bereits vorhandene Projektergebnisse in 03_Endprodukte:\n"
+            + "\n".join(f"- {name}" for name in files)
+            + "\n"
+        )
+    return context
+
+
+async def _obsidian_project_context_async(rel_path: str) -> str:
+    """N08-F03: Verzeichnisauflistung nie im Event-Loop, hart auf 12 Namen."""
+    if not rel_path:
+        return ""
+    try:
+        return await asyncio.to_thread(_obsidian_project_context_sync, rel_path)
+    except Exception as exc:
+        logger.warning("[OperationsAPI] Obsidian-Projektkontext nicht lesbar: %s", exc)
+        return ""
+
+
+def _obsidian_reply_capped(reply: Any) -> str:
+    """N08-F02 + N08-F03: konfigurierbare Kappe MIT harter Obergrenze."""
+    try:
+        cap = int(os.environ.get("ARCHON_OBSIDIAN_REPLY_MAX_CHARS", "20000"))
+    except (TypeError, ValueError):
+        cap = 20000
+    cap = max(200, cap)
+    if cap > OBSIDIAN_REPLY_HARD_CAP_CHARS:
+        logger.warning(
+            "[Obsidian] ARCHON_OBSIDIAN_REPLY_MAX_CHARS=%s ueber der harten Kappe %s — geklemmt.",
+            cap, OBSIDIAN_REPLY_HARD_CAP_CHARS,
+        )
+        cap = OBSIDIAN_REPLY_HARD_CAP_CHARS
+    text = str(reply or "")
+    if len(text) <= cap:
+        return text
+    return text[:cap] + f"\n\n[… gekürzt: {len(text) - cap} Zeichen …]"
+
+
+def _persist_obsidian_final_sync(
+    *,
+    task_id: str,
+    title: str,
+    assignee: str,
+    status_label: str,
+    reply: str,
+    vault_dir: Any,
+    rel_path: Optional[str],
+) -> bool:
+    """N08-F02: synchrone FS-Arbeit — NUR ueber _persist_obsidian_final aufrufen."""
+    from backend.operations_projects import safe_path_within
+
+    vault = Path(vault_dir).resolve()
+    p_dir = safe_path_within(vault, rel_path) if rel_path else None
+    if p_dir is None:
+        return False
+    end_dir = p_dir / "03_Endprodukte"
+    if not end_dir.is_dir():
+        return False
+    content = (
+        f"# {title}\n\n"
+        f"**Task:** `{task_id}` | **Ziel-Agent:** `@{assignee}` | "
+        f"**Status:** {status_label}\n\n{_obsidian_reply_capped(reply)}\n"
+    )
+    for f in end_dir.iterdir():
+        if task_id in f.name and f.suffix == ".md":
+            f.write_text(content, encoding="utf-8")
+            return True
+    slug = "".join(c if c.isalnum() or c in "-_" else "-" for c in str(title).lower())[:40].strip("-")
+    (end_dir / f"{task_id}-{slug}.md").write_text(content, encoding="utf-8")
+    return True
+
+
+async def _persist_obsidian_final(**kwargs: Any) -> bool:
+    """N08-F02: blockierendes Obsidian-FS-I/O aus dem Event-Loop auslagern."""
+    return await asyncio.to_thread(_persist_obsidian_final_sync, **kwargs)
+
+
+def _single_verifier_fact(
+    task_id: str,
+    verdict: Dict[str, Any],
+    primary_model: str,
+    diff_text: str = "",
+) -> Dict[str, Any]:
+    """H14: EIN Verifikationsbeleg pro Task — kein zweiter QA-Modellcall.
+
+    Der Kanban-Worker prueft das Ergebnis bereits ueber
+    ``verify_card_completion`` (Budget, Proof, Inhalt). Der zusaetzliche
+    ``qa_test_engineer``-Dispatch war ein zweiter kostenpflichtiger Call auf
+    demselben Ergebnis. Hier wird der bestehende Verdict mit dem
+    modelllosen Cross-Modell-Precheck (geloeschte Test-Assertions) zu EINEM
+    Beleg verknuepft. Fail-closed: ohne bestandenen Primärverdict oder mit
+    fehlgeschlagenem Precheck gibt es kein ``passed`` und kein ``done``.
+    Der echte Cross-Modell-Call bleibt ausschliesslich dem expliziten
+    HITL-Chokepoint (``_cross_model_verify_task_result``) vorbehalten.
+    """
+    from backend.kanban_verifier import cross_model_verify_card
+
+    precheck = cross_model_verify_card(task_id, primary_model, diff_text)
+    primary_ok = bool(verdict.get("verified")) and str(verdict.get("status") or "").lower() == "done"
+    precheck_ok = bool(precheck.get("passed"))
+    passed = primary_ok and precheck_ok
+    reason = str(verdict.get("reason") or "")
+    if not precheck_ok:
+        reason = f"{reason} | {precheck.get('reason') or 'Cross-Model-Precheck fehlgeschlagen.'}".strip(" |")
+    return {
+        "passed": passed,
+        "requires_hitl": not passed,
+        "block_kind": (
+            None if passed
+            else precheck.get("block_kind") or verdict.get("block_kind") or "verifier_failed_hitl"
+        ),
+        "reason": reason[:1000] or "Kein Verifikationsbeleg.",
+        "verifier_model": precheck.get("verifier_model"),
+        "verifier": "verify_card_completion+cross_model_precheck",
+        "model_call": False,
+    }
+
+
 async def _cross_model_verify_task_result(
     *,
     task_id: str,
@@ -1148,22 +1322,16 @@ async def _cross_model_verify_task_result(
         min_chars = int(os.environ.get("ARCHON_CROSS_MODEL_VERIFY_MIN_CHARS", "200"))
     except (TypeError, ValueError):
         pass
-    forced = str(os.environ.get("ARCHON_CROSS_MODEL_VERIFY", "") or "").strip().lower() in {
-        "1",
-        "true",
-        "yes",
-        "on",
-    }
-    if not forced and len(str(result_text or "").strip()) < min_chars and not str(diff_text or "").strip():
-        return {
-            "passed": True,
-            "requires_hitl": False,
-            "block_kind": None,
-            "reason": "Kein substantielles Ergebnis — kein Cross-Modell-Call noetig.",
-            "verifier_model": None,
-            "model_call": False,
-            "skipped": True,
-        }
+    # N14-F08/N13-F03: der alte Kurzschluss lieferte bei <min_chars und
+    # leerem Diff `passed=True, model_call=False, skipped=True` — der
+    # Konsument setzte daraufhin `done` ohne jeden Verifikationsbeleg.
+    # Kurze Resultate sind gerade der riskante Fall: immer Precheck + echten
+    # Verifier-Call (fail-closed), kein Fail-Open-Default über die Env.
+    short_result = (
+        len(str(result_text or "").strip()) < min_chars
+        and not str(diff_text or "").strip()
+    )
+    short_note = "Kurzergebnis ohne Diff; " if short_result else ""
 
     precheck = cross_model_verify_card(task_id, primary_model, diff_text)
     if not precheck.get("passed"):
@@ -1214,19 +1382,29 @@ async def _cross_model_verify_task_result(
             trajectory_reason="tool:cross_model_verify",
         )
         content = str(res.get("content") or "").strip()
+        # N14-F06: nur ein valides JSON-Objekt mit bool `passed` und
+        # nichtleerer Begründung gilt. Freitext-Marker wie FREIGABE/PASS
+        # sind kein Verifier-Urteil und duerfen nie eine Finalisierung
+        # ohne Decide-Chokepoint erlauben (fail-closed).
         parsed: Dict[str, Any] = {}
         match = re.search(r"\{.*\}", content, re.DOTALL)
         if match:
-            parsed = json.loads(match.group(0))
-        else:
-            first = (content.splitlines() or [""])[0].strip().upper()
-            parsed = {"passed": first in ("PASS", "PASSED", "APPROVED", "FREIGABE"), "reason": content[:500]}
-        passed = bool(parsed.get("passed")) and str(parsed.get("reason") or "").strip() != ""
+            try:
+                candidate = json.loads(match.group(0))
+            except (TypeError, ValueError):
+                candidate = None
+            if isinstance(candidate, dict):
+                parsed = candidate
+        passed = (
+            parsed.get("passed") is True
+            and isinstance(parsed.get("reason"), str)
+            and bool(str(parsed.get("reason") or "").strip())
+        )
         return {
             "passed": passed,
             "requires_hitl": not passed,
             "block_kind": None if passed else "cross_model_verification_failed_hitl",
-            "reason": str(parsed.get("reason") or "Keine Begruendung geliefert.")[:1000],
+            "reason": (short_note + str(parsed.get("reason") or "Keine Begruendung geliefert."))[:1000],
             "verifier_model": verifier_model,
             "model_call": True,
         }

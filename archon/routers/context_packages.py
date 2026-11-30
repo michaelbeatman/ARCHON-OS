@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Body, File, Form, HTTPException, Request, UploadFile
@@ -31,6 +32,22 @@ def _verified_context_identity(
     return str(agent_id or ""), clean_scope or None
 
 
+async def read_upload_capped(file: UploadFile, limit: Optional[int] = None) -> bytes:
+    """D08-HIGH: harte Byte-Kappe vor dem Kontextpaket-Import."""
+    max_bytes = int(limit or os.environ.get("ARCHON_MAX_CHAT_UPLOAD_BYTES", str(25 * 1024 * 1024)))
+    raw = await file.read(max_bytes + 1)
+    if len(raw) > max_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail={
+                "code": "context_package_upload_too_large",
+                "max_bytes": max_bytes,
+                "truncated": True,
+            },
+        )
+    return raw
+
+
 @router.post("/api/context-packages")
 async def api_create_context_package(
     request: Request,
@@ -51,7 +68,7 @@ async def api_create_context_package(
     except (ValueError, TypeError) as exc:
         raise HTTPException(status_code=400, detail=f"Ungueltige ACL: {exc}")
 
-    raw = await file.read()
+    raw = await read_upload_capped(file)
     try:
         meta = create_package(
             raw,

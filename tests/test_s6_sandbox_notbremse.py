@@ -6,7 +6,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_sandbox_endpoint_returns_501(monkeypatch):
+def test_sandbox_endpoint_returns_501(monkeypatch, admin_rbac_bypass):
     """POST /api/sandbox gibt HTTP 501 zurück (Integration via TestClient)."""
     from fastapi.testclient import TestClient
     import main as app_main

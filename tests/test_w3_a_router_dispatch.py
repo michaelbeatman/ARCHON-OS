@@ -322,8 +322,10 @@ def test_budget_settlement_failure_marks_dispatch_as_error(monkeypatch):
 
 def test_settlement_failure_resets_success_flag_in_dispatcher():
     source = inspect.getsource(dispatcher.dispatch_to_omniroute_or_container)
-    call_pos = source.index("_mark_budget_settlement_failed(res, rec_exc")
-    assert "is_ok = False" in source[call_pos : call_pos + 200]
+    # core_dispatcher.py:1646-1652 — der SSOT-Schreib läuft per to_thread im
+    # Worker; die alte Ein-Zeilen-Pin existiert seit N02-F02 nicht mehr.
+    call_pos = source.index("_mark_budget_settlement_failed, res, rec_exc")
+    assert "is_ok = False" in source[call_pos - 200 : call_pos + 200]
 
 
 def test_semantic_cache_failure_is_visible():

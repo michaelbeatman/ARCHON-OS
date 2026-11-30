@@ -17,6 +17,7 @@ import os
 import sys
 import urllib.error
 import urllib.request
+from typing import Optional
 
 logger = logging.getLogger("archon.pb_sync")
 
@@ -93,16 +94,30 @@ def pb_request(url, *, data=None, headers=None, method="GET", json_payload=None,
         try:
             from utils.safe_http import safe_http_request
 
-            status_code, _resp_headers, raw_bytes = safe_http_request(
-                url, method=method, headers=hdrs, data=body,
-                timeout=timeout, max_bytes=8 * 1024 * 1024, public_only=True,
-            )
+            def _call(final_headers, final_payload):
+                return safe_http_request(
+                    url, method=method, headers=final_headers, data=body,
+                    timeout=timeout, max_bytes=8 * 1024 * 1024, public_only=True,
+                )
+
+            correlation = None
+            traced = getattr(tc, "trace_outbound_request", None) if tc is not None else None
+            if traced is not None:
+                # D16-02: die echte Antwort wird im selben Hop ausgewertet;
+                # record.id ist best_effort, nie eine erfundene W3C-Korrelation.
+                response, correlation = traced(
+                    "pocketbase", url, _call, headers=hdrs,
+                    payload={"trace_id": tid} if tid else {},
+                )
+            else:
+                response = _call(hdrs, {})
+            status_code, _resp_headers, raw_bytes = response
             raw = raw_bytes.decode("utf-8", errors="replace") if isinstance(raw_bytes, bytes) else str(raw_bytes or "")
             try:
                 parsed = json.loads(raw) if raw.strip() else None
             except Exception:
                 parsed = None
-            return {
+            result = {
                 "status_code": int(status_code),
                 "data": parsed,
                 "raw": raw,
@@ -111,6 +126,13 @@ def pb_request(url, *, data=None, headers=None, method="GET", json_payload=None,
                 "trace_id": tid,
                 "span_id": sid,
             }
+            if correlation is not None:
+                result["correlation"] = {
+                    "verification": str(getattr(correlation, "verification", "") or ""),
+                    "source": str(getattr(correlation, "source", "") or ""),
+                    "correlation_id": str(getattr(correlation, "correlation_id", "") or ""),
+                }
+            return result
         except urllib.error.HTTPError as exc:
             err_bytes = exc.read()
             err_msg = err_bytes.decode("utf-8", errors="ignore") if isinstance(err_bytes, bytes) else str(err_bytes or "")
@@ -133,23 +155,50 @@ def pb_request(url, *, data=None, headers=None, method="GET", json_payload=None,
 
 
 def get_existing_filenames():
-    url = f"{PB_URL}/api/collections/media_items/records?perPage=500"
-    res = pb_request(url, timeout=15)
-    if res["status_code"] != 200 or not isinstance(res.get("data"), dict):
-        print(f"[WARN] Could not fetch existing records: {res['error'] or 'invalid JSON'}")
-        return set()
-    items = res["data"].get("items")
-    if not isinstance(items, list):
-        print("[WARN] Could not fetch existing records: missing 'items' list")
-        return set()
+    """R3-03-05: Dedup-Liste fail-closed und ueber ALLE Seiten lesen.
+
+    HTTP-Fehler, ungueltiges JSON, fehlende ``items``-Liste oder eine
+    unvollstaendige/ungueltige Pagination sind ein harter Fehler: eine leere
+    Menge wuerde sonst bedeuten, dass der ganze Inbox erneut hochgeladen wird.
+    """
     existing = set()
-    for it in items:
-        orig = it.get("original_filename")
-        if orig:
-            existing.add(orig)
-        f = it.get("file")
-        if f:
-            existing.add(f)
+    page = 1
+    total_pages: Optional[int] = None
+    while True:
+        url = f"{PB_URL}/api/collections/media_items/records?perPage=500&page={page}"
+        res = pb_request(url, timeout=15)
+        if res.get("status_code") != 200 or not isinstance(res.get("data"), dict):
+            raise RuntimeError(
+                "Dedup-Liste nicht lesbar — Sync abgebrochen: "
+                f"{res.get('error') or 'ungueltige PocketBase-Antwort'}"
+            )
+        data = res["data"]
+        items = data.get("items")
+        if not isinstance(items, list):
+            raise RuntimeError(
+                "Dedup-Liste nicht lesbar — Sync abgebrochen: fehlende 'items'-Liste"
+            )
+        try:
+            total_pages = int(data.get("totalPages"))
+        except (TypeError, ValueError):
+            total_pages = None
+        if total_pages is None or total_pages < 1 or page > total_pages:
+            raise RuntimeError(
+                "Dedup-Liste unvollstaendig — Sync abgebrochen: "
+                f"ungueltige totalPages={data.get('totalPages')!r} auf Seite {page}"
+            )
+        for it in items:
+            if not isinstance(it, dict):
+                raise RuntimeError("Dedup-Liste ungueltig — Sync abgebrochen")
+            orig = it.get("original_filename")
+            if orig:
+                existing.add(orig)
+            f = it.get("file")
+            if f:
+                existing.add(f)
+        if page >= total_pages:
+            break
+        page += 1
     return existing
 
 

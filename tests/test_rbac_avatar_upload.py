@@ -152,10 +152,14 @@ def test_admin_session_returns_200(wired, isolated, monkeypatch):
 def test_service_token_returns_200(wired, isolated, monkeypatch):
     """X-Archon-Service-Token (interne Automaten) passiert den Zaun."""
     monkeypatch.setattr(wired.auth_service, "is_auth_enabled", lambda: True)
-    monkeypatch.setattr(wired, "_get_service_token", lambda: "tok-service-test")
+    monkeypatch.setenv("ARCHON_SERVICE_TOKEN_SCOPE_KEY", "r3-f1-tests-scope-key")
+    token = wired._issue_service_token(
+        "tok-service-test", ["admin_full"], signing_key="r3-f1-tests-scope-key"
+    )
+    monkeypatch.setattr(wired, "_get_service_token", lambda: token)
 
     result = _upload(_fake_request(
-        headers=[("x-archon-service-token", "tok-service-test")],
+        headers=[("x-archon-service-token", token)],
     ))
 
     assert result["status"] == "success"

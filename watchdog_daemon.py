@@ -4,13 +4,14 @@ Archon OS Watchdog Daemon
 Autonomous background supervisor for profile-level loop prevention and resource governance.
 """
 
+import hashlib
 import json
 import logging
 import os
 import threading
 import time
 from datetime import datetime
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 try:
     import requests
@@ -35,6 +36,12 @@ CONFIG = {
     "MAX_LOG_SIZE_MB": 5,                 # Indikator für schnelle Endlosschleifen
     "CHECK_INTERVAL_SEC": 30,             # Prüf-Intervall 30 Sekunden (Pillar 1)
     "N8N_WEBHOOK_URL": os.getenv("N8N_WEBHOOK_URL", "http://localhost:5678/webhook/archon-alarm"),
+    # N06-F01/N10-F06: der P0-Alarm braucht einen EIGENEN Empfaenger. Die
+    # N8N_WEBHOOK_URL ist im Produktiv-Compose der Killswitch
+    # (.../archon-watchdog-abort) und darf nie Alarm-Ziel sein.
+    "ARCHON_WATCHDOG_ALARM_WEBHOOK_URL": os.getenv(
+        "ARCHON_WATCHDOG_ALARM_WEBHOOK_URL", "http://localhost:5678/webhook/archon-alarm"
+    ),
     "HERMES_API_BASE": os.getenv("HERMES_API_BASE", "http://localhost:8644"),
     "HERMES_DASHBOARD_BASE": os.getenv("HERMES_DASHBOARD_BASE", "http://localhost:9119"),
     "LOCAL_ARCHON_API": os.getenv("LOCAL_ARCHON_API", "http://localhost:8501")
@@ -76,8 +83,16 @@ os.makedirs(os.path.dirname(ALARMS_FILE), exist_ok=True)
 WATCHDOG_LIVENESS_FILE = os.path.join(
     os.path.dirname(os.path.abspath(ALARMS_FILE)), "watchdog_liveness.json"
 )
-WATCHDOG_MAX_LAST_SEEN_AGE_S = max(
-    60.0, float(os.environ.get("ARCHON_WATCHDOG_MAX_LAST_SEEN_AGE_S", "120"))
+# R3-10-02: die Heartbeat-Schwelle liegt jetzt unter 15 s. Ein zu hoher
+# .env-Wert (120 s) wird hart nach unten begrenzt; der Parent-Monitor erkennt
+# den Tod ohnehin sofort (siehe check_supervisor_process).
+_WATCHDOG_MAX_LAST_SEEN_ENV = float(
+    os.environ.get("ARCHON_WATCHDOG_MAX_LAST_SEEN_AGE_S", "10") or 10
+)
+WATCHDOG_MAX_LAST_SEEN_AGE_S = min(14.0, max(2.0, _WATCHDOG_MAX_LAST_SEEN_ENV))
+# Parent-Monitor: 5-s-Poll, damit ein toter Supervisor < 15 s sichtbar wird.
+WATCHDOG_PARENT_POLL_INTERVAL_S = min(
+    10.0, max(0.5, float(os.environ.get("ARCHON_WATCHDOG_PARENT_POLL_S", "5")))
 )
 
 
@@ -160,6 +175,7 @@ class WatchdogDaemon:
         # threading.Event oder ein Flag im Parentobjekt wirkt dort NICHT.
         self._process = None
         self._mp_stop_event = None
+        self._monitor_thread: Optional[threading.Thread] = None
         logger.info(f"Initialized Watchdog Daemon. Monitoring logs at: {LOG_DIR}")
         logger.info(f"Alarms file: {ALARMS_FILE}")
 
@@ -222,8 +238,15 @@ class WatchdogDaemon:
         except Exception as e:
             logger.error(f"Failed to save alarm to {ALARMS_FILE}: {e}")
 
-    def trigger_n8n_webhook(self, profile_handle: str, reason: str, details: dict):
-        webhook_url = CONFIG["N8N_WEBHOOK_URL"]
+    def trigger_n8n_webhook(self, profile_handle: str, reason: str, details: dict) -> bool:
+        """P0-Alarm an den REGISTRIERTEN Alarm-Empfaenger (nicht den Killswitch).
+
+        N06-F01/N10-F06: HTTP-Status und n8n-Ack sind Teil des Ergebnisses.
+        Nicht-2xx, fehlende executionId und fehlende Ziel-URL eskalieren als
+        CRITICAL-Metrik-Event; ein lokaler alarms.json-Eintrag ist kein
+        Zustellbeweis. Idempotency-Key + HMAC verhindern Doppelzustellung.
+        """
+        webhook_url = str(CONFIG.get("ARCHON_WATCHDOG_ALARM_WEBHOOK_URL") or "").strip()
         payload = {
             "event": "archon_watchdog_alarm",
             "agent": profile_handle,
@@ -232,26 +255,52 @@ class WatchdogDaemon:
             "details": details,
             "message": f"🚨 [ARCHON WATCHDOG] Agent '{profile_handle}' wurde isoliert gestoppt. Grund: {reason}"
         }
-        
-        logger.info(f"Sending alarm webhook to n8n ({webhook_url}) for agent '{profile_handle}'...")
-        try:
-            from utils.safe_http import webhook_signature_headers
-            body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-            headers = {"Content-Type": "application/json"}
-            headers.update(webhook_signature_headers(body))
-            if requests:
-                resp = requests.post(webhook_url, data=body, headers=headers, timeout=4)  # type: ignore[arg-type]
-                logger.info(f"n8n webhook response: HTTP {resp.status_code}")
-            else:
-                req = urllib.request.Request(
-                    webhook_url,  # type: ignore[arg-type]
-                    data=body,
-                    headers=headers
+
+        def _delivery_failed(detail: str, alert_type: str = "alarm_delivery_failed") -> bool:
+            logger.error("[Watchdog] Alarmzustellung fehlgeschlagen: %s", detail)
+            try:
+                from backend.metrics_collector import report_external_alert
+
+                report_external_alert(
+                    alert_type, "CRITICAL", "archon-os", detail,
+                    active=True, title="Watchdog-P0-Alarm nicht zugestellt",
                 )
-                with urllib.request.urlopen(req, timeout=4) as resp:
-                    logger.info(f"n8n webhook response: HTTP {resp.status}")
+            except Exception as alarm_exc:
+                logger.error("[Watchdog] CRITICAL-Alarm fehlgeschlagen: %s", alarm_exc)
+            return False
+
+        if not webhook_url:
+            return _delivery_failed("ARCHON_WATCHDOG_ALARM_WEBHOOK_URL fehlt")
+
+        body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        idem = hashlib.sha256(
+            f"watchdog|{profile_handle}|{reason}|".encode("utf-8") + body
+        ).hexdigest()
+        headers = {"Content-Type": "application/json", "X-Idempotency-Key": idem}
+        try:
+            from utils.safe_http import safe_http_request, webhook_signature_headers
+
+            headers.update(webhook_signature_headers(body))
+            status, _resp_headers, raw = safe_http_request(
+                webhook_url, method="POST", headers=headers, data=body, timeout=5.0
+            )
+            if int(status) < 200 or int(status) >= 300:
+                return _delivery_failed(f"HTTP {status} am Alarm-Webhook")
+            ack: Any = {}
+            try:
+                ack = json.loads((raw or b"").decode("utf-8", errors="ignore") or "{}")
+            except (ValueError, TypeError):
+                ack = {}
+            if not isinstance(ack, dict):
+                ack = {}
+            exec_id = str(ack.get("executionId") or ack.get("execution_id") or "").strip()
+            ack_status = str(ack.get("status") or "").strip().lower()
+            if not exec_id and ack_status not in ("success", "ok", "running", "queued", "accepted", "completed"):
+                return _delivery_failed("N8N_ACK_UNCONFIRMED: Antwort ohne executionId")
         except Exception as e:
-            logger.warning(f"n8n Webhook unreachable ({webhook_url}): {e} (Signal registered locally in alarms.json)")
+            return _delivery_failed(f"{type(e).__name__}: {e}")
+        logger.info("n8n Alarm-Webhook bestaetigt (HTTP %s, %s)", status, webhook_url)
+        return True
 
     def abort_agent_thread(self, profile_handle: str, reason: str, details: dict):
         """
@@ -420,6 +469,9 @@ class WatchdogDaemon:
                 self._mp_stop_event.set()
             except Exception as exc:
                 logger.error("[Shutdown] Watchdog-Stop-Event nicht setzbar: %s", exc)
+        monitor = self._monitor_thread
+        if monitor is not None and monitor.is_alive() and monitor is not threading.current_thread():
+            monitor.join(timeout=max(0.5, min(timeout, WATCHDOG_PARENT_POLL_INTERVAL_S)))
         ok = True
 
         t = self._thread
@@ -498,8 +550,17 @@ class WatchdogDaemon:
 
                     threading.Thread(target=_run_oracle_bg, daemon=True, name="OracleRadarBg").start()
 
-                # Event.wait statt sleep: der Stopp wirkt sofort, nicht erst nach 30 s.
-                if self._stop_event.wait(CONFIG["CHECK_INTERVAL_SEC"]):  # type: ignore[arg-type]
+                # R3/F15: Heartbeat alle 5 s schreiben. Der gehaertete
+                # /livez-Guard akzeptiert last_seen nur bis 14 s; bei einem
+                # 30-s-Scan-Zyklus wechselte /livez sonst zwischen 200 und 503.
+                interval_s = float(CONFIG["CHECK_INTERVAL_SEC"])
+                heartbeat_s = min(5.0, interval_s)
+                deadline = time.monotonic() + interval_s
+                while not self._stop_event.wait(heartbeat_s):
+                    _write_watchdog_liveness(loop_count)
+                    if time.monotonic() >= deadline:
+                        break
+                if self._stop_event.is_set():
                     break
         finally:
             # Audit D10: der Tod des Supervisors darf nicht still passieren.
@@ -521,7 +582,80 @@ class WatchdogDaemon:
                     logger.error("[Watchdog] Alarm 'watchdog_thread_dead' konnte nicht gemeldet werden: %s", exc)
 
 
+def _report_supervisor_death(detail: str) -> None:
+    """R3-10-02: Tod des Supervisors ist ein CRITICAL-Alarm, kein DEBUG-Log."""
+    logger.critical("[Watchdog] Supervisor-Prozess tot: %s", detail)
+    try:
+        from backend.metrics_collector import report_external_alert
+
+        report_external_alert(
+            "watchdog_process_dead", "CRITICAL", "archon-os", detail,
+            active=True, title="Watchdog-Supervisor-Prozess tot",
+        )
+    except Exception as exc:
+        logger.error("[Watchdog] CRITICAL-Alarm watchdog_process_dead fehlgeschlagen: %s", exc)
+
+
+def check_supervisor_process(daemon: Any, *, spawn: Any = None, report: Any = None) -> bool:
+    """Ein Kontroll-Tick des Parent-Monitors.
+
+    Rueckgabe ``True`` = Supervisor lebt oder wurde erfolgreich neu gestartet.
+    Bei ``is_alive() == False`` werden Liveness SOFORT auf dead gesetzt, ein
+    CRITICAL-Alarm ausgeloest und der Prozess neu gestartet. Es wird nie
+    gewartet, bis die alte 120-s-Liveness-Schwelle abgelaufen ist.
+    """
+    if bool(getattr(daemon, "_shutdown_requested", False)):
+        return False
+    proc = getattr(daemon, "_process", None)
+    if proc is None:
+        _report_supervisor_death("kein Supervisor-Prozess vorhanden")
+        return False
+    try:
+        alive = bool(proc.is_alive())
+    except Exception as exc:
+        alive = False
+        logger.error("[Watchdog] is_alive() nicht lesbar: %s", exc)
+    if alive:
+        return True
+
+    detail = f"pid={getattr(proc, 'pid', '?')} — is_alive()=False"
+    (report or _report_supervisor_death)(f"CRITICAL: {detail}")
+    try:
+        loop_count = int(watchdog_liveness().get("loop_count", 0))
+    except Exception:
+        loop_count = 0
+    _write_watchdog_liveness(loop_count, dead=True)
+    try:
+        (spawn or _spawn_supervisor_process)(daemon)
+    except Exception as exc:
+        logger.error("[Watchdog] Supervisor-Neustart fehlgeschlagen: %s", exc)
+        (report or _report_supervisor_death)(f"CRITICAL: Neustart fehlgeschlagen: {exc}")
+        return False
+    return True
+
+
+def monitor_supervisor_process(
+    daemon: Any,
+    *,
+    interval: Optional[float] = None,
+    spawn: Any = None,
+) -> None:
+    """Parent-Monitor im daemon-Thread: prüft ``is_alive`` alle <= 10 s."""
+    poll = (
+        WATCHDOG_PARENT_POLL_INTERVAL_S
+        if interval is None else max(0.01, float(interval))
+    )
+    stop_event = getattr(daemon, "_stop_event", None)
+    while not bool(getattr(daemon, "_shutdown_requested", False)):
+        if stop_event is not None and stop_event.wait(poll):
+            break
+        if bool(getattr(daemon, "_shutdown_requested", False)):
+            break
+        check_supervisor_process(daemon, spawn=spawn)
+
+
 def _watchdog_process_main(stop_event=None) -> None:
+
     """Entry-Point für den externen Supervisor-Prozess (spawn-fähig).
 
     ``stop_event`` ist die vom Parent geteilte ``multiprocessing.Event``; sie
@@ -538,6 +672,37 @@ def _watchdog_process_main(stop_event=None) -> None:
         logger.error("[Watchdog] Supervisor-Prozess beendet: %s", exc)
 
 
+def _start_parent_monitor(daemon: Any) -> None:
+    """Startet den Parent-Monitor (kein Fallback-Supervisor im Hauptprozess)."""
+    daemon._monitor_thread = threading.Thread(
+        target=monitor_supervisor_process,
+        args=(daemon,),
+        name="WatchdogParentMonitor",
+        daemon=True,
+    )
+    daemon._monitor_thread.start()
+
+
+def _spawn_supervisor_process(daemon: Any) -> Any:
+    """Startet (oder restartet) den externen Supervisor-Prozess (spawn-Kontext)."""
+    import multiprocessing
+
+    ctx = multiprocessing.get_context("spawn")
+    stop_event = ctx.Event()
+    proc = ctx.Process(
+        target=_watchdog_process_main,
+        args=(stop_event,),
+        name="ArchonWatchdogProcess",
+        daemon=True,
+    )
+    daemon._mp_stop_event = stop_event
+    daemon._process = proc
+    _write_watchdog_liveness(0, dead=False)
+    proc.start()
+    logger.info("[Watchdog] Supervisor-Prozess gestartet (pid=%s)", getattr(proc, "pid", "?"))
+    return proc
+
+
 def start_background_watchdog():
     """D10/HIGH: Supervisor als EIGENER PROZESS mit eigenem Interpreter.
 
@@ -547,24 +712,10 @@ def start_background_watchdog():
     geteilt; der externe `archon-autoheal`-Container liest sie jetzt via
     `/livez` und restartet bei `watchdog_stale` (siehe D10-Fund 1).
     """
-    import multiprocessing
     daemon = WatchdogDaemon()
     try:
-        ctx = multiprocessing.get_context("spawn")
-        # Gemeinsames Stop-Signal: beim spawn bekommt der Child eine eigene
-        # Kopie aller Objekte — nur eine multiprocessing.Event uebersteht das.
-        stop_event = ctx.Event()
-        proc = ctx.Process(
-            target=_watchdog_process_main,
-            args=(stop_event,),
-            name="ArchonWatchdogProcess",
-            daemon=True,
-        )
-        daemon._mp_stop_event = stop_event
-        daemon._process = proc
-        _write_watchdog_liveness(0, dead=False)
-        proc.start()
-        logger.info("[Watchdog] Supervisor-Prozess gestartet (pid=%s)", getattr(proc, "pid", "?"))
+        _spawn_supervisor_process(daemon)
+        _start_parent_monitor(daemon)
         return daemon
     except Exception as exc:
         # D07/MED: frueher fiel der Code auf einen in-process daemon-Thread

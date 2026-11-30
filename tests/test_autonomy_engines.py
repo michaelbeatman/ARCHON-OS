@@ -17,10 +17,10 @@ import pytest
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, WORKSPACE_DIR)
 
-from backend.self_evolving_tooling import get_evolving_tool_engine
-from backend.mcts_engine import get_mcts_engine
-from backend.speculative_prefetcher import get_speculative_prefetcher
 from backend.jit_persona_engine import get_jit_persona_engine
+from backend.mcts_engine import get_mcts_engine
+from backend.self_evolving_tooling import get_evolving_tool_engine
+from backend.speculative_prefetcher import get_speculative_prefetcher
 
 
 def test_self_evolving_tooling(monkeypatch):
@@ -157,8 +157,14 @@ def test_jit_persona_engine():
     
     exec_res = jit.execute_with_persona(spawn_res["persona_id"], prompt)
     print("Ausführung:", exec_res["status"])
-    assert exec_res["status"] == "completed"
-    
+    # Quelle: backend/jit_persona_engine.py:106-178 — `executor` ist der einzige
+    # Erbringungsnachweis; ohne verifizierten Effekt ist das Ergebnis `error`
+    # mit reason=EXECUTION_NOT_VERIFIED und leerem Result, nie `completed` (F10-3).
+    assert exec_res["status"] == "error"
+    assert exec_res["reason"] == "EXECUTION_NOT_VERIFIED"
+    assert exec_res["result"] == ""
+    assert exec_res.get("simulated") is not True
+
     purged = jit.purge_persona(spawn_res["persona_id"])
     print("Purge nach Task:", purged)
     assert purged is True

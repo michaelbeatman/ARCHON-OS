@@ -17,6 +17,10 @@ def get_system_health_score() -> Dict[str, Any]:
     score = 100
     factors = []
     recommendations = []
+    # N01-F04: eine nicht ausfuehrbare Pruefung ist eine Datenluecke,
+    # kein still passender Punkt. Jede fehlgeschlagene Pruefung wird sichtbar.
+    checks_complete = True
+    failed_checks: list[str] = []
 
     # 1. Docker Core-Dienste (35% Gewicht)
     try:
@@ -46,7 +50,11 @@ def get_system_health_score() -> Dict[str, Any]:
         else:
             factors.append(f"Concurrency-Queue stabil: {queued} wartend, Auslastung {util}% (+20 Punkte)")
     except Exception as exc:
-        logger.debug("Systemdiagnose: Concurrency-Check fehlgeschlagen: %s", exc)
+        score -= 20
+        checks_complete = False
+        failed_checks.append("concurrency")
+        factors.append(f"Concurrency-Queue nicht pruefbar: {exc} (-20 Punkte)")
+        logger.warning("Systemdiagnose: Concurrency-Check fehlgeschlagen: %s", exc)
 
     # 3. Kryptografisches Audit-Log (20% Gewicht)
     try:
@@ -60,6 +68,9 @@ def get_system_health_score() -> Dict[str, Any]:
             count_val = audit_check.get("total_records", audit_check.get("total_events", 0))
             factors.append(f"Audit-Log: {count_val} Einträge integer (+20 Punkte)")
     except Exception as exc:
+        checks_complete = False
+        failed_checks.append("audit_log")
+        factors.append(f"Audit-Log nicht pruefbar: {exc}")
         logger.error("Systemdiagnose: Audit-Log-Integritaetspruefung fehlgeschlagen: %s", exc)
 
     # 4. Deadlock Supervisor (15% Gewicht)
@@ -72,7 +83,11 @@ def get_system_health_score() -> Dict[str, Any]:
         else:
             factors.append("Deadlocks: 0 Blockaden festgestellt (+15 Punkte)")
     except Exception as exc:
-        logger.debug("Systemdiagnose: Deadlock-Check fehlgeschlagen: %s", exc)
+        score -= 15
+        checks_complete = False
+        failed_checks.append("deadlock")
+        factors.append(f"Deadlock-Check nicht pruefbar: {exc} (-15 Punkte)")
+        logger.warning("Systemdiagnose: Deadlock-Check fehlgeschlagen: %s", exc)
 
     # 5. RAG Bridge (10% Gewicht)
     try:
@@ -84,15 +99,26 @@ def get_system_health_score() -> Dict[str, Any]:
             factors.append("RAG-Vector-Engine nicht erreichbar (-10 Punkte)")
             recommendations.append("Docker-Container anything-llm auf Port 3001 prüfen.")
     except Exception as exc:
+        score -= 10
+        checks_complete = False
+        failed_checks.append("rag")
+        factors.append(f"RAG-Engine-Check nicht pruefbar: {exc} (-10 Punkte)")
         logger.warning("Systemdiagnose: RAG-Engine-Check fehlgeschlagen: %s", exc)
 
     score = max(0, min(100, score))
     status_label = "Optimal" if score >= 90 else "Gut" if score >= 75 else "Warnung" if score >= 50 else "Kritisch"
 
     return {
-        "status": "success",
-        "health_score": score,
+        "status": "success" if checks_complete else "unverified",
+        "health_score": score if checks_complete else score,
+        "checked": checks_complete,
+        "checks_complete": checks_complete,
+        "data_sufficient": checks_complete,
+        "failed_checks": failed_checks,
         "status_label": status_label,
         "factors": factors,
-        "recommendations": recommendations or ["System läuft optimal. Keine Intervention erforderlich."]
+        "recommendations": recommendations or (
+            ["System läuft optimal. Keine Intervention erforderlich."]
+            if checks_complete else ["Fehlgeschlagene Prüfungen erneut ausführen."]
+        )
     }

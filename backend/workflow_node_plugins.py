@@ -394,10 +394,26 @@ def validate_node_config(plugin_id: str, overlay: Optional[Dict[str, Any]]) -> L
     return errors
 
 
+_CTX_REF_RE = re.compile(r"\bctx_[a-f0-9]{12}\b")
+
+
+def _has_context_reference(value: Any) -> bool:
+    """Erkennt ctx_-Paketreferenzen rekursiv in Node-Parametern."""
+    if isinstance(value, str):
+        return bool(_CTX_REF_RE.search(value))
+    if isinstance(value, dict):
+        return any(_has_context_reference(v) for v in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(_has_context_reference(v) for v in value)
+    return False
+
 def resolve_node_config(
     plugin_id: str,
     overlay: Optional[Dict[str, Any]] = None,
     upstream: Optional[Dict[str, Any]] = None,
+    *,
+    agent_id: str = "",
+    scope: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Plugin-Defaults + Overlay + {{upstream...}}-Templates, validiert."""
     errors = validate_node_config(plugin_id, overlay)
@@ -409,10 +425,13 @@ def resolve_node_config(
             config[field["key"]] = field.get("default")
     config.update(overlay or {})
     resolved = resolve_upstream_templates(config, upstream or {})
-    # Kontext-Pakete: `ctx_<id>`-Referenzen zu den abgelegten Dateipfaden auflösen.
+    # D11/MED: ctx_-Referenzen NUR mit verifizierter Identitaet und Scope
+    # auflösen — sonst greift der anonyme Lesepfad fuer project/global-Pakete.
+    if _has_context_reference(resolved) and not str(agent_id or "").strip():
+        raise ValueError("ctx_ref_denied: keine verifizierte Workflow-Identitaet")
     try:
         from backend.context_packages import resolve_context_refs
-        resolved = resolve_context_refs(resolved)
+        resolved = resolve_context_refs(resolved, agent_id=agent_id, scope=scope)
     except Exception as ctx_exc:
         logger.debug("[NodePlugins] Kontext-Referenzen nicht aufgelöst: %s", ctx_exc)
     return resolved
@@ -748,6 +767,23 @@ _CORE_HANDLERS: Dict[str, PluginHandler] = {
     "calendar_publish": _run_calendar_publish_plugin,
 }
 
+
+def _finalize_external_result(data_dict: Dict[str, Any]) -> Dict[str, Any]:
+    """D06/MED: externen Payload NUR unter `data` durchreichen.
+
+    Ein flacher Merge (result.update(external)) liess externe Felder wie
+    `verified`/`execution` die Steuerungsfelder des DAG-Knotens imitieren.
+    """
+    external = {
+        k: v for k, v in data_dict.items()
+        if k not in ("status", "content", "error", "media_path", "data")
+    }
+    return {
+        "status": "success",
+        "content": json.dumps(data_dict, ensure_ascii=False),
+        "error": "",
+        "data": external,
+    }
 
 async def execute_workflow_node_plugin(
     plugin_id: str,
@@ -1087,14 +1123,7 @@ async def execute_workflow_node_plugin(
         # H4: externe Antwort darf die Steuerungsfelder des Ergebnisses nicht
         # ueberschreiben (status/content/error/media_path). Alle externen
         # Daten stehen zusaetzlich unter `data` zur Verfuegung.
-        external = {
-            k: v for k, v in data_dict.items()
-            if k not in ("status", "content", "error", "media_path", "data")
-        }
-        result = {"status": "success", "content": json.dumps(data_dict, ensure_ascii=False), "data": external}
-        result.update(external)
-        return result
-
+        return _finalize_external_result(data_dict)
     return {"status": "error", "error": f"Kein Ausfuehrungs-Adapter fuer Plugin '{spec['plugin_id']}' konfiguriert.", "content": ""}
 
 

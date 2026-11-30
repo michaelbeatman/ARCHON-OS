@@ -264,8 +264,12 @@ def test_auto_review_sammelt_belege_und_haengt_sie_an_den_request() -> None:
     )
     result = run_auto_review(req, evidence_provider=beleg, now=NOW)
 
-    assert result.ready_for_human_gate is True
-    assert result.gate_status == "prepared"
+    # auto_review.py:170-192 (N01-F06): ein Secret-Key im Payload ist ein
+    # blockierendes Negativsignal. Belege werden dennoch gesammelt und
+    # gehaengt; das Menschen-Gate bleibt bewusst blockiert.
+    assert result.ready_for_human_gate is False
+    assert result.gate_status == "blocked"
+    assert any("payload_hygiene" in reason for reason in result.blocking_reasons)
     assert result.checksum.startswith("sha256:")
     assert result.evidence_complete is True
     assert result.request["status"] == "pending"
@@ -274,6 +278,15 @@ def test_auto_review_sammelt_belege_und_haengt_sie_an_den_request() -> None:
     assert result.no_auto_approval is True
     serialized = json.dumps(result.model_dump())
     assert "nie-im-response" not in serialized
+
+    # Positivprobe: ohne Secret bleibt der vorbereitete Pfad erreichbar.
+    sauber = AutoReviewRequest(
+        request_id="REQ-1-clean", domain="finance", risk="high",
+        requester_id="bob", payload={"tool": "demo"},
+    )
+    clean_result = run_auto_review(sauber, evidence_provider=beleg, now=NOW)
+    assert clean_result.ready_for_human_gate is True
+    assert clean_result.gate_status == "prepared"
 
 
 def test_auto_review_ohne_beleg_blockt_high_risk() -> None:

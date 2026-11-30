@@ -33,6 +33,8 @@ import urllib.parse  # noqa: E402
 from html.parser import HTMLParser  # noqa: E402
 from typing import Any, Dict, List, Optional, Tuple  # noqa: E402
 
+from fastapi import HTTPException  # noqa: E402
+
 import research_engine as base  # noqa: E402
 
 # D05-H1: zentraler, hart fail-closed Dispatch-Proof für den Reflexions-Call.
@@ -590,10 +592,20 @@ def run_research_mission_v2(
     )
     approx_ctx_words = sum(len(s.get("snippet", "").split()) for s in ordered[:8])
 
+    # F10-2: success nur mit echter Nutzlast; leere Antwort bleibt ein Fehler.
+    synthesis_text = str(synth.get("synthesis") or "")
+    synth_failed = (synth.get("sufficient") is not True
+                    or str(synth.get("status") or "").strip().lower() in ("error", "unverified")
+                    or bool(synth.get("error_code")) or not synthesis_text.strip())
+    synth_code = str(synth.get("error_code") or base._EMPTY_SYNTHESIS_CODE)
+
     return {
-        "status": "success",
+        "status": "error" if synth_failed else "success",
+        "sufficient": not synth_failed,
+        "error_code": synth_code if synth_failed else "",
+        "synthesis_error_code": synth_code if synth_failed else "",
         "query": query,
-        "model": synth.get("model_used", model),
+        "model": model if synth_failed else str(synth.get("model_used") or model),
         "fast_model": fast_model,
         "duration_seconds": round(time.time() - t0, 2),
         "rounds": rounds_log,
@@ -604,7 +616,7 @@ def run_research_mission_v2(
         "scraped_sources": sum(1 for s in all_sources if s.get("scraped_with")),
         "blocked_snippets": blocked_total,
         "synthesis_context_words": approx_ctx_words,
-        "synthesis": synth.get("synthesis", ""),
+        "synthesis": "" if synth_failed else synthesis_text,
         "sources": ordered,
     }
 
@@ -691,6 +703,15 @@ def run_research_mission_reflect(
         adversarial=adversarial, model=model, fast_model=fast_model, profile=profile,
         agent_role=agent_role, settings=settings,
     )
+    # Leere Synthese ist ein Fehler, kein Dossier — HTTP 502 an den Client.
+    status = str(res.get("status") or "")
+    no_payload = (res.get("sufficient") is not True or bool(res.get("error_code"))
+                  or not str(res.get("synthesis") or "").strip())
+    if (status in ("error", "unverified") or no_payload) and status != "no_evidence":
+        code = str(res.get("error_code") or base._EMPTY_SYNTHESIS_CODE)
+        raise HTTPException(status_code=502, detail={
+            "status": "error", "error_code": code, "sufficient": False,
+            "message": "Keine verifizierte Synthese — kein Dossier erstellt."})
     if res.get("status") == "no_evidence":
         res["dossier_markdown"] = (
             f"# Research Dossier: {query}\n\n"

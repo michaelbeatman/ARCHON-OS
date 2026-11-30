@@ -32,6 +32,7 @@ class _ArchonClosingConn(sqlite3.Connection):
 
 import datetime
 import json
+import math
 import os
 import re
 import shutil
@@ -78,6 +79,25 @@ def _delegation_eval_gate_required() -> bool:
         return bool((get_module_config("delegation") or {}).get("require_eval_gate"))
     except Exception:
         return False
+
+
+_EVAL_GATE_MIN_PASS_SCORE = 70.0
+
+
+def _server_min_eval_score() -> float:
+    """R3-14-02/HIGH: Bestehens-Schwelle aus serverseitiger SSOT.
+
+    Ein ``min_eval_score`` aus dem Profil-Payload ist NEVER eine Schwelle.
+    Die Konfiguration darf die Schwelle nur erhöhen, niemals unter den
+    dokumentierten Mindestwert von 70 senken.
+    """
+    try:
+        configured = float(os.environ.get("ARCHON_EVAL_MIN_PASS_SCORE") or _EVAL_GATE_MIN_PASS_SCORE)
+    except (TypeError, ValueError):
+        configured = _EVAL_GATE_MIN_PASS_SCORE
+    if not math.isfinite(configured):
+        configured = _EVAL_GATE_MIN_PASS_SCORE
+    return min(100.0, max(_EVAL_GATE_MIN_PASS_SCORE, configured))
 
 
 # ---------------------------------------------------------------------------
@@ -207,6 +227,11 @@ def _verify_gate(gate_id: str, kind: str, expected_payload: Dict[str, Any]) -> d
 def save_profile(profile_data: Dict[str, Any], *,
                  org_sync_node: Optional[Callable[..., None]] = None) -> dict:
     """Legt ein Profil an bzw. schreibt es fort. Liefert das Ergebnis-Dict."""
+    # R3-14-02/HIGH: Gate-Aktivierung, Schwelle und Gold-Dataset sind keine
+    # Profilfelder. Client-Payload-Werte werden verworfen, bevor irgendetwas
+    # daraus entschieden oder persistiert wird (SSOT = Serverkonfiguration).
+    for _client_only in ("require_eval_gate", "min_eval_score", "gold_dataset"):
+        profile_data.pop(_client_only, None)
     _sync = org_sync_node if org_sync_node is not None else _org_sync_node
     p_id = profile_data.get("id")
     if not p_id:
@@ -224,12 +249,16 @@ def save_profile(profile_data: Dict[str, Any], *,
         _verify_gate(_approved_gate_id, GATE_KIND_TOOLS, {"id": p_id})
 
     # Punkt 3.2.4: Automatisches Eval-Gate vor Aktivierung geänderter Prompts/Modelle
-    # Batch D/3: Profil-Flag ODER globales Config-Flag => strikt (fail-closed).
-    if profile_data.get("require_eval_gate") or _delegation_eval_gate_required():
+    # Batch D/3: NUR das serverseitige Config-Flag aktiviert das Gate. Ein
+    # ``require_eval_gate`` im Profil-Payload ist wirkungslos (R3-14-02/HIGH).
+    if _delegation_eval_gate_required():
         try:
             import asyncio
             from backend.eval_gates import run_evaluation
-            eval_res = asyncio.run(run_evaluation("profile", p_id, min_pass_score=float(profile_data.get("min_eval_score") or 70.0)))
+            eval_res = asyncio.run(run_evaluation(
+                "profile", p_id,
+                min_pass_score=_server_min_eval_score(),
+            ))
         except Exception as eval_exc:
             logger.warning(f"[EvalGate] Vorab-Eval fehlgeschlagen: {eval_exc}")
             # Frueher wurde hier nur gewarnt und das Profil trotzdem aktiviert.

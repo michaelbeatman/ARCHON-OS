@@ -986,6 +986,12 @@ class DBBackupManager:
         try:
             with gzip.open(src, "rb") as fin, open(tmp_path, "wb") as fout:
                 shutil.copyfileobj(fin, fout)
+                # D03/MED: nur das Verzeichnis zu fsyncen reicht nicht — der
+                # dekomprimierte Temp-Inhalt muss VOR os.replace() durabel
+                # sein, sonst kann ein Crash einen leeren/teilweisen Key
+                # sichtbar machen. Muster: _gzip_atomic().
+                fout.flush()
+                os.fsync(fout.fileno())
             result = {
                 "restored": not dry_run and confirm,
                 "dry_run": bool(dry_run),

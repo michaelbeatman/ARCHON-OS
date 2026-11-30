@@ -186,6 +186,17 @@ def sync() -> Dict[str, Any]:
     if not isinstance(profiles, list):
         raise RuntimeError("agent_profiles.json muss eine Liste sein.")
 
+    # D15-H1: AUS NAHRUNG DER SCHREIBER. _write_profile_yaml() ruft
+    # enrich_profile_english_fields() und mutiert dabei die Profil-Dicts
+    # (name_en, category_en, negative_scope ...). Wuerde man die Projektion
+    # danach bauen, entstaenden Felder, die in der SSOT gar nicht existieren
+    # -> kuenstlicher field_mismatch trotz identischem Inhalt.
+    role_rows: List[Dict[str, Any]] = [
+        {field: prof.get(field) for field in ROLE_FIELDS if field in prof}
+        for prof in profiles
+        if isinstance(prof, dict) and prof.get("id")
+    ]
+
     created_dirs: List[str] = []
     for prof in profiles:
         pid = str(prof.get("id") or "").strip()
@@ -205,13 +216,7 @@ def sync() -> Dict[str, Any]:
                 )
 
     # roles.json als reine Projektion neu schreiben (mit Backup).
-    role_rows: List[Dict[str, Any]] = []
-    for prof in profiles:
-        row = {field: prof.get(field) for field in ROLE_FIELDS if field in prof}
-        # Sicherstellen, dass konsistent alle Felder vorhanden sind.
-        for field in ROLE_FIELDS:
-            row.setdefault(field, [] if field in ("skills", "tools") else "")
-        role_rows.append(row)
+    # Die Zeilen wurden VOR allen Mutationen durch _write_profile_yaml erstellt.
     if os.path.exists(ROLES_JSON):
         shutil.copy2(ROLES_JSON, ROLES_JSON + ".ssot_backup")
     with open(ROLES_JSON + ".tmp", "w", encoding="utf-8") as fh:

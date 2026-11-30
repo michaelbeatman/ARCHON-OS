@@ -155,8 +155,19 @@ def test_h5_prompt_tool_gate_catches_legacy_and_accepts_sanitized_prompts():
     )
 
     profiles = _load_profiles()
-    legacy = validate_all_prompt_tool_declarations(profiles)
-    assert legacy, "Legacy-Deklarationen muessen vom Gate sichtbar gemacht werden"
+    # Quelle: backend/delegation_isolation.py:84-112 — das Gate vergleicht die
+    # Prompt-Deklaration mit effective_profile_tools(); nach der SSOT-Härtung
+    # sind alle 72 realen Profile konsistent (0 Mismatches, kein gate-relax).
+    assert validate_all_prompt_tool_declarations(profiles) == []
+    # Negativsignal bleibt erhalten: eine erfundene Deklaration wird erkannt.
+    legacy_profile = {
+        "id": "legacy_tool_declaration_fixture",
+        "tools": ["web_search"],
+        "prompt": "Authorized System Tools & MCP Servers: `filesystem`, `execute_code`",
+    }
+    legacy = validate_prompt_tool_declaration(legacy_profile)
+    assert legacy["ok"] is False
+    assert set(legacy["extra"]) == {"filesystem", "execute_code"}
     for prof in profiles:
         normalized = dict(prof)
         normalized["prompt"] = sanitize_prompt_tool_declaration(
@@ -212,7 +223,8 @@ def test_h5_tool_alias_normalization_uses_org_ssot():
 def test_h6_single_approval_authority_and_advisory_founder():
     from archon.core.profiles import get_approval_authority_ids
 
-    assert get_approval_authority_ids() == frozenset({"executive_decision_architect"})
+    # Soll (B6): config/org_hierarchy.json:95 approval_principal_ids = ["admin"]
+    assert get_approval_authority_ids() == frozenset({"admin"})
     profiles = {p["id"]: p for p in _load_profiles()}
     founder, ceo = profiles["founder"], profiles["executive_decision_architect"]
     assert founder["daily_token_budget"] < ceo["daily_token_budget"]
@@ -223,7 +235,8 @@ def test_h6_single_approval_authority_and_advisory_founder():
     assert org["founder"]["tier"] == 3
     assert org["founder"].get("mandate") == "advisory_only"
     assert org["founder"].get("is_approval_authority") is False
-    assert ceo["id"] in get_approval_authority_ids()
+    # Soll (B6): Autoritaetsknoten ist die Rolle, Principal ist menschlich (admin)
+    assert ceo["id"] not in get_approval_authority_ids()
 
 
 def test_m2_single_apex_and_orchestrator_alias_points_to_default():

@@ -27,11 +27,20 @@ if str(ROOT) not in sys.path:
 
 
 def _soul_pin(agent_id: str) -> str:
-    """Pin aus der realen kanonischen SOUL.md (identische Normalisierung)."""
-    path = ROOT / "souls" / agent_id / "SOUL.md"
-    with open(path, "r", encoding="utf-8", newline="") as fh:
-        text = fh.read().replace("\r\n", "\n").replace("\r", "\n").strip()
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    """Pin der tatsaechlich dispatcheten Prompt-SSOT (agent_profiles.json).
+
+    Quellbeleg archon/core/delegation_identity.py:267-301: der Kanonische Pin
+    ist der Hash des Profil-Prompts, NICHT der des SOUL.md-Artefakts. Die alte
+    Fixture hash-te das Artefakt und erzeugte damit einen echten Pin-Drift.
+    """
+    import json
+
+    from backend.eu_ai_act_inventory import _hash_soul_text
+
+    data = json.loads((ROOT / "agent_profiles.json").read_text(encoding="utf-8"))
+    profiles = data if isinstance(data, list) else list(data.values())
+    prof = next(p for p in profiles if p.get("id") == agent_id)
+    return str(_hash_soul_text(prof.get("prompt") or prof.get("system_prompt") or ""))
 
 
 def _install_inventory(monkeypatch: pytest.MonkeyPatch, agent_id: str, pin: str) -> None:

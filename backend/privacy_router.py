@@ -546,15 +546,20 @@ def test_endpoint_sync(provider: str, url: str, api_key: Optional[str] = None, m
         elif provider == "mistral":
             key = api_key or os.environ.get("MISTRAL_API_KEY", "")
             if not key:
-                return {"available": False, "latency_ms": 0, "error": "Kein Mistral API-Key angegeben."}
+                return {
+                    "available": False, "latency_ms": 0, "models": [],
+                    "error": "Kein Mistral API-Key angegeben.",
+                    "error_code": "MISTRAL_MODEL_UNVERIFIED",
+                }
             # KRITISCH: client-definierte URL bekam den API-Key und urllib
             # folgte Redirects -> Key-Exfiltration. Nur die feste Mistral-Host-
             # Freigabe erlauben; der Key geht ausschliesslich dorthin.
             host = (urlparse(url).hostname or "").lower()
             if host not in ("api.mistral.ai",):
                 return {
-                    "available": False, "latency_ms": 0,
+                    "available": False, "latency_ms": 0, "models": [],
                     "error": "Mistral-Test nur gegen api.mistral.ai erlaubt (SSRF/Key-Schutz).",
+                    "error_code": "MISTRAL_MODEL_UNVERIFIED",
                 }
             url = "https://api.mistral.ai/v1"
             target_url = f"{url.rstrip('/')}/models" if "/v1" in url else f"{url.rstrip('/')}/v1/models"
@@ -570,13 +575,47 @@ def test_endpoint_sync(provider: str, url: str, api_key: Optional[str] = None, m
             latency = int((time.time() - start_t) * 1000)
             if int(status) == 200:
                 data = json.loads(raw_data.decode("utf-8", errors="ignore"))
-                models = [m.get("id") for m in data.get("data", [])] if isinstance(data, dict) else []
-                return {"available": True, "latency_ms": latency, "models": models[:12], "error": None}
-            return {"available": False, "latency_ms": latency, "error": f"HTTP {status}"}
+                entries = data.get("data") if isinstance(data, dict) else None
+                models = [
+                    str(m.get("id") or "").strip()
+                    for m in entries
+                    if isinstance(m, dict)
+                ] if isinstance(entries, list) else []
+                models = [m for m in models if m]
+                if not models:
+                    # N12-F07: HTTP 200 ohne Nutzlast ist kein Modellnachweis —
+                    # analog zum lokalen Pfad (LOCAL_MODEL_UNVERIFIED) fail-closed.
+                    raise ValueError("MISTRAL_MODEL_UNVERIFIED: keine Modelle in data[]")
+                return {
+                    "available": True, "latency_ms": latency,
+                    "models": models[:12], "error": None, "error_code": None,
+                }
+            return {
+                "available": False, "latency_ms": latency, "models": [],
+                "error": f"HTTP {status}",
+                "error_code": "MISTRAL_MODEL_UNVERIFIED",
+            }
         else:
-            return {"available": False, "latency_ms": 0, "error": f"Unbekannter Provider: {provider}"}
+            return {
+                "available": False, "latency_ms": 0, "models": [],
+                "error": f"Unbekannter Provider: {provider}",
+                "error_code": "PROVIDER_UNVERIFIED",
+            }
     except Exception as e:
-        return {"available": False, "latency_ms": 0, "error": str(e)}
+        code = (
+            "MISTRAL_MODEL_UNVERIFIED"
+            if str(provider).strip().lower() == "mistral"
+            else LOCAL_MODEL_UNVERIFIED
+        )
+        reason = (
+            str(e)
+            if str(e).startswith((code, "SSRF_BLOCKED"))
+            else f"{code}: {e}"
+        )
+        return {
+            "available": False, "latency_ms": 0, "models": [],
+            "error": reason, "error_code": code,
+        }
 
 
 def get_overall_privacy_status() -> Dict[str, Any]:

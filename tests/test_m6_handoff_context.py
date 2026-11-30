@@ -186,13 +186,21 @@ def test_m6_parent_taint_is_marked_on_child_session(monkeypatch):
         guard, "mark_session_tainted",
         lambda session_id, **kw: calls.append((session_id, kw)),
     )
-    assert delegation._inherit_parent_taint("parent-session", "child-session", "unknown") is None
-    assert calls == []
-    delegation._inherit_parent_taint("parent-session", "child-session", "tainted")
+    # archon/core/delegation.py:497-513 — "unknown" (Lesefehler/fehlende
+    # Taint-Zeile) ist fail-closed kontaminiert und wird MARKIERT; die
+    # Markierung ist ein Grundzeugnis, das den Dispatcher blockiert.
+    unknown_reason = delegation._inherit_parent_taint(
+        "parent-session", "child-session", "unknown"
+    )
+    assert unknown_reason and "fail-closed" in unknown_reason
     assert len(calls) == 1
     assert calls[0][0] == "child-session"
-    assert "delegation" in str(calls[0][1].get("source") or "")
+    assert calls[0][1].get("source") == "taint_unknown_fail_closed"
     assert "parent-session" in str(calls[0][1].get("reason") or "")
+    delegation._inherit_parent_taint("parent-session", "child-session", "tainted")
+    assert len(calls) == 2
+    assert calls[1][1].get("source") == "delegation"
+    assert "signierter Kontext" in str(calls[1][1].get("reason") or "")
 
 
 def test_m6_project_report_counts_failures_and_never_claims_success():

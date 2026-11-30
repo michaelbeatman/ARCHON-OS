@@ -56,7 +56,13 @@ def test_p1_handoff_envelope_integrity(tmp_path):
     from backend.handoff_desk import HandoffDesk
 
     desk = HandoffDesk(db_path=str(tmp_path / "handoff.db"))
-    created = desk.create_handoff("task-1", "research_scout", "coder", {"result": "x"}, "Pruefen")
+    # handoff_desk.py:160,543-564 — eine echte Empfänger-Quittierung verlangt
+    # einen erfolgreichen Ergebnis-Status und ein Ergebnis ungleich Kriterium;
+    # `{"result": "x"}` hatte status='unknown' und durfte nicht angenommen werden.
+    created = desk.create_handoff(
+        "task-1", "research_scout", "coder",
+        {"result": "Prüfergebnis: x", "status": "done"}, "Pruefen",
+    )
     assert created["status"] == "pending_acceptance"
     assert created["payload_hash"]
 

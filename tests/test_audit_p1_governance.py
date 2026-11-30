@@ -22,7 +22,8 @@ def test_dispatch_audits_prompt_version():
 def test_context_compaction_marks_truncation():
     text = _text("backend/agent_router.py")
     assert "[GEKÜRZT:" in text
-    assert "weitere Einträge ausgelassen" in text
+    assert "[kontext gekürzt: Konsolidierter Gesprächs- & Entscheidungskontext;" in text
+    assert "vollständig in lossless-session:" in text
 
 
 def test_decision_approver_comes_from_session_and_four_eyes():

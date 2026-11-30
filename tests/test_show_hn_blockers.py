@@ -19,8 +19,14 @@ def test_sync_soul_modes_defaults_to_en_and_writes_english_prompts(tmp_path, mon
 
     monkeypatch.delenv("ARCHON_LANGUAGE", raising=False)
     monkeypatch.setattr(ssm, "SETTINGS_PATHS", [str(tmp_path / "missing_settings.json")])
-    assert ssm.resolve_soul_language() == "en"
+    # scripts/sync_soul_modes.py:593-608 (M8): kanonische SOUL-Direktiven sind
+    # deutsch; ohne expliziten EN-Wunsch ist "de" der Sollwert. Ein expliziter
+    # EN-Wunsch (Env oder Argument) erzeugt weiterhin englische Prompts.
+    assert ssm.resolve_soul_language() == "de"
+    assert ssm.resolve_soul_language("en") == "en"
     assert ssm.resolve_soul_language("de") == "de"
+    monkeypatch.setenv("ARCHON_LANGUAGE", "en_US")
+    assert ssm.resolve_soul_language() == "en"
     monkeypatch.setenv("ARCHON_LANGUAGE", "de_DE")
     assert ssm.resolve_soul_language() == "de"
 

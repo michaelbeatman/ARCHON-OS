@@ -108,6 +108,34 @@ def _audit_hook_timeout(name: str, duration_ms: float) -> None:
         )
 
 
+def _shutdown_hook_audit_status(result: Any) -> str:
+    """I3: Audit-Status aus dem echten ``execute_graceful_shutdown()``-Ergebnis.
+
+    Der Hook liefert {"status": "shutdown_ready" | "degraded" | "error", ...}.
+    Frueher wurde sein Rueckgabewert verworfen und jede zurueckgekehrte
+    Koroutine pauschal als "ok" quittiert — ein fehlgeschlagener WAL-Flush
+    blieb im Audit unsichtbar. Nur Ergebnisse mit den charakteristischen
+    Coordinator-Schluesseln werden als Shutdown-Status interpretiert;
+    unbekannte/teilweise Status werden fail-closed als "degraded" gemeldet.
+    """
+    if not isinstance(result, dict):
+        return "ok"
+    # D07/HIGH: on_shutdown_graceful() liefert bei einer Exception
+    # {"status": "error", "error": ...} — ohne die Coordinator-Schluessel.
+    # Der alte Schluessel-Check sah das nicht und schrieb shutdown_hook/status=ok
+    # in die signierte Kette. Terminale Fehler immer zuerst pruefen.
+    status = str(result.get("status") or "").strip().lower()
+    if status in ("error", "cancelled", "incomplete", "failed", "aborted"):
+        return "error"
+    if not {"draining", "checkpoints_created", "wal_flush"}.intersection(result):
+        return "ok"
+    if status == "shutdown_ready":
+        return "ok"
+    if status == "error":
+        return "error"
+    return "degraded"
+
+
 def _audit_shutdown_hook(name: str, status: str, duration_ms: float) -> None:
     """D07-M7: Hook-Name und Dauer im signierten Pflicht-Audit festhalten."""
     from backend.audit_log import _is_audit_strict, _require_audit_event
@@ -209,11 +237,13 @@ async def lifespan_context(
                         _awaited = asyncio.to_thread(_invoke)
                     # D10-M7: Gesamt- UND Einzelfenster; bei to_thread laeuft
                     # der Worker-Thread weiter, der Shutdown wartet nicht mehr.
-                    await asyncio.wait_for(
+                    _result = await asyncio.wait_for(
                         _awaited, timeout=min(_remaining, _hook_timeout_seconds(name))
                     )
                     _audit_shutdown_hook(
-                        name, "ok", (time.monotonic() - _started) * 1000.0
+                        name,
+                        _shutdown_hook_audit_status(_result),
+                        (time.monotonic() - _started) * 1000.0,
                     )
                 except asyncio.TimeoutError as e:
                     _duration_ms = (time.monotonic() - _started) * 1000.0

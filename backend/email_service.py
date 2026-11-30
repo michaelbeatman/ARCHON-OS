@@ -9,6 +9,8 @@ Nativer E-Mail-Dienst (IMAP & SMTP) für Archon OS:
 import datetime
 import email
 import email.utils
+import hashlib
+import hmac
 import imaplib
 import json
 import logging
@@ -73,12 +75,56 @@ def _get_quarantine_dirs(storage_dirs: List[Path]) -> List[Path]:
     return dirs
 
 
+# N05-F01: Absender/Empfaenger/Betreff sind personenbezogene Daten und duerfen
+# nie klartextig in die signierte append-only Kette (Art. 17-Konflikt).
+_PII_AUDIT_FIELDS = frozenset({
+    "sender", "from", "to", "recipient", "subject",
+    "sender_email", "recipient_email", "to_email", "email",
+})
+
+
+def _audit_pii_hash(value: Any) -> str:
+    """HMAC-SHA256 (64 Hex) mit dem Audit-Key; kein Klartext in der Kette."""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    key = str(os.environ.get("ARCHON_AUDIT_HMAC_KEY", "") or "").strip().encode("utf-8")
+    if key:
+        return hmac.new(key, text.encode("utf-8"), hashlib.sha256).hexdigest()
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _pseudonymize_audit_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Ersetzt PII-Felder durch *_hash; alle anderen Felder bleiben erhalten."""
+    safe: Dict[str, Any] = {}
+    for key, value in payload.items():
+        if str(key).lower() in _PII_AUDIT_FIELDS:
+            safe[f"{key}_hash"] = _audit_pii_hash(value)
+        else:
+            safe[key] = value
+    return safe
+
+
+def _imap_ingest_actor(cfg: Dict[str, Any]) -> str:
+    """I3/H2: verifizierter Actor aus der SERVER-Konfiguration, nie aus der Mail.
+
+    Der Absender im Mail-Body ist ein Claim und darf niemals als Actor in ein
+    P1-Event. Die konfigurierte Mailbox ist serverseitig verifiziert; sie wird
+    gehasht, damit keine E-Mail-Adresse/PII in der Audit-Kette landet.
+    """
+    mailbox = str(cfg.get("username") or "").strip()
+    if not mailbox:
+        raise PermissionError("verified_actor_required")
+    return "imap-" + hashlib.sha256(mailbox.encode("utf-8")).hexdigest()[:16]
+
+
 def _record_imap_ingest_audit(action: str, payload: Dict[str, Any]) -> Dict[str, Any]:
     """GoBD-Audit der Ingest-Entscheidung; Schreibfehler nie verschluckt."""
+    safe_payload = _pseudonymize_audit_payload(payload)
     try:
         from backend.audit_log import chained_audit_log
         event = chained_audit_log.record_event(
-            category="email_ingest", action=action, agent_id="email_service", payload=payload,
+            category="email_ingest", action=action, agent_id="email_service", payload=safe_payload,
         )
         return {"audit_status": "recorded", "audit_event_id": event.get("event_id")}
     except Exception as exc:
@@ -220,7 +266,18 @@ def sync_imap_inbox(limit: int = 50) -> Dict[str, Any]:
                 sanitizer_error = ""
                 try:
                     from local_security_guard import scan_prompt_injection
-                    scan_res = scan_prompt_injection(final_text, subject=subject, sender=sender)
+
+                    # H06: Actor/IP aus der verifizierten SERVER-Konfiguration,
+                    # nie aus dem Mail-Absender (Claim). Beide Werte wandern
+                    # bis in den signierten P1-Audit des Scanners.
+                    ingest_actor = _imap_ingest_actor(cfg)
+                    ingest_ip = str(
+                        cfg.get("imap_host") or os.environ.get("IMAP_HOST") or ""
+                    ).strip()
+                    scan_res = scan_prompt_injection(
+                        final_text, subject=subject, sender=sender,
+                        actor=ingest_actor, client_ip=ingest_ip,
+                    )
                     sec_verdict = scan_res.get("verdict", "safe")
                     sec_flags = list(scan_res.get("pattern_matches", []))
                 except Exception as exc:
@@ -228,7 +285,18 @@ def sync_imap_inbox(limit: int = 50) -> Dict[str, Any]:
                     logger.error(f"Security-Scan (IMAP-Mail) fehlgeschlagen — Quarantäne: {sanitizer_error}")
                 try:
                     from backend.dual_llm_sanitizer import sanitize_external_input
-                    dl_res = sanitize_external_input(final_text, source_id=sender, source_type="email")
+                    # I3/H2: Actor aus der verifizierten SMTP/IMAP-Konfig,
+                    # Client-IP aus dem konfigurierten IMAP-Endpunkt. Keine
+                    # hartcodierte Identitaet, kein Absender-Claim, kein Bypass.
+                    dl_res = sanitize_external_input(
+                        final_text,
+                        source_id=sender,
+                        source_type="email",
+                        actor=_imap_ingest_actor(cfg),
+                        client_ip=str(
+                            cfg.get("imap_host") or os.environ.get("IMAP_HOST") or ""
+                        ).strip(),
+                    )
                     if not dl_res.get("is_safe", True):
                         if dl_res.get("threat_level") == "critical":
                             sec_verdict = "blocked"

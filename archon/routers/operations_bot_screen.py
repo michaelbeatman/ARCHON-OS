@@ -28,19 +28,34 @@ def computer_use_runtime_available() -> bool:
     """D01-M3: echte CUA-Runtime ist nicht angebunden (SSOT in profiles.py)."""
     return bool(tool_availability("computer_use")["available"])
 
-_bot_screen_state = {
-    "active": True,
-    "session_id": "hermes-desktop-main",
-    "display": ":99",
-    "resolution": "1920x1080",
-    "agent_name": "Hermes Web & Desktop Agent",
-    "current_url": "https://dashboard.service.internal",
-    "takeover_requested": False,
-    "takeover_reason": "",
-    "takeover_timestamp": None,
-    "last_interaction": None,
-    "mouse_control_enabled": True,
-}
+# 01-03 (D01/HIGH): es gibt keine angebundene CUA-Runtime. Der frühere
+# Block meldete active=True, eine erfundene Session, ein Fake-Display und
+# eine interne URL. Ohne Runtime ist der Desktop nicht verfuegbar — die UI
+# zeigt "Status nicht verfügbar", weil active !== true.
+def _bot_screen_state_snapshot() -> dict:
+    availability = tool_availability("computer_use")
+    return {
+        "active": False,
+        "simulated": True,
+        "available": False,
+        "session_id": None,
+        "display": None,
+        "resolution": None,
+        "agent_name": "nicht verfügbar",
+        "current_url": None,
+        "reason": "computer_use_unavailable",
+        "reason_detail": str(availability.get("reason") or "Keine CUA-Runtime angebunden"),
+        "tool": "computer_use",
+        "runtime": availability.get("runtime"),
+        "takeover_requested": False,
+        "takeover_reason": "",
+        "takeover_timestamp": None,
+        "last_interaction": None,
+        "mouse_control_enabled": False,
+    }
+
+
+_bot_screen_state = _bot_screen_state_snapshot()
 
 
 def _get_kanban_connection():

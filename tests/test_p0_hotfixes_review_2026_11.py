@@ -143,7 +143,10 @@ def test_p07_outbox_retries_delivery_failed_and_reconciles(tmp_path, monkeypatch
         conn.execute("UPDATE event_mesh_outbox SET next_try_at = 0")
         conn.commit()
 
-    with patch("utils.safe_http.safe_http_request", return_value=(200, {}, b'{"ok":true}')):
+    # event_mesh.py:1009-1027 (N12-F01): ein HTTP-200 ohne n8n-Ack
+    # (executionId oder status=success/...) ist KEIN Zustellbeweis.
+    with patch("utils.safe_http.safe_http_request",
+               return_value=(200, {}, b'{"executionId":"exec-p07","status":"success"}')):
         mesh.process_outbox()
 
     with sqlite3.connect(db) as conn:
@@ -289,7 +292,7 @@ async def test_p06_orchestration_wires_lease_and_idempotency():
 
     task = {
         "id": "t-99", "title": "Test", "capture_input": "do it",
-        "agent_id": "a", "status": "in_progress",
+        "agent_id": "default", "status": "in_progress",
     }
     data = {"tasks": [task]}
 
@@ -320,7 +323,9 @@ async def test_p06_orchestration_wires_lease_and_idempotency():
             save_mc=lambda _d: None,
             update_mc=lambda fn: fn(data),
             ticker=lambda *_a: None,
-            get_profiles=lambda: [],
+            # orchestration.py:505-531: F4 verlangt eine verifizierte Profil-SSOT;
+            # der fruehere Test-Agent 'a' existiert dort nicht.
+            get_profiles=lambda: [{"id": "default", "prompt": "BASIS", "name": "Default"}],
             sync_obsidian=lambda _t: "note.md",
             trigger_sandy=AsyncMock(),
             fan_in=AsyncMock(),

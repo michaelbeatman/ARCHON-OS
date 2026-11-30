@@ -322,7 +322,9 @@ class MetricsCollector:
             "total_tokens": 0,
             "avg_latency_ms": 0.0,
             "error_rate_pct": 0.0,
-            "daily_cost_est_usd": 0.0
+            "daily_cost_est_usd": 0.0,
+            "cost_verified": False,
+            "dispatch_source": "authoritative_llm_spans",
         }
         mdb = get_memory_db()
         if os.path.exists(mdb):
@@ -332,6 +334,10 @@ class MetricsCollector:
                 # Prüfen, ob otel_spans existiert
                 cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='otel_spans'")
                 if cur.fetchone():
+                    # D16/MED: nur autoritative llm/agent-Spans zaehlen.
+                    # root/hop/gate-Spans und Duplikate sind keine Agent-
+                    # Dispatches — sonst sind Zaehler, Fehlerrate und Kosten
+                    # reine Oberflaechenwerte.
                     cur.execute("""
                         SELECT 
                             COUNT(*),
@@ -341,6 +347,8 @@ class MetricsCollector:
                             AVG(duration_ms),
                             SUM(cost_usd)
                         FROM otel_spans
+                        WHERE LOWER(COALESCE(span_type, '')) IN ('llm', 'agent')
+                          AND COALESCE(attributes_json, '') NOT LIKE '%archon.duplicate_of%'
                     """)
                     row = cur.fetchone()
                     if row and row[0]:
@@ -356,7 +364,11 @@ class MetricsCollector:
                         telemetry["total_tokens"] = tokens
                         telemetry["avg_latency_ms"] = round(lat, 2)
                         telemetry["error_rate_pct"] = round((err / total * 100.0), 2) if total > 0 else 0.0
-                        telemetry["daily_cost_est_usd"] = round(cost, 4) if cost > 0 else round((tokens / 1000.0) * 0.002, 4)
+                        # Kein erfundener Preis aus einer Konstante: ohne
+                        # verifizierten cost_usd bleibt der Wert 0 und wird
+                        # als unverifiziert ausgewiesen.
+                        telemetry["daily_cost_est_usd"] = round(cost, 4) if cost > 0 else 0.0
+                        telemetry["cost_verified"] = bool(cost > 0)
                 conn.close()
             except Exception as e:
                 print(f"[MetricsCollector] Fehler beim Lesen von telemetry ({mdb}): {e}", file=sys.stderr)

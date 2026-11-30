@@ -246,7 +246,20 @@
           selectProfileForEditor(resData.profile.id);
           alert(smT("ui.skill_markt.recruit_success", "✅ Rolle '{name}' ({id}) erfolgreich aus {source} rekrutiert und in Hermes registriert!", { name: resData.profile.name, id: resData.profile.id, source: source }));
         } else {
-          alert(smT("ui.skill_markt.recruit_failed", "Fehler beim Rekrutieren der Vorlage."));
+          let codeHint = "";
+          try {
+            const errBody = await res.json();
+            if (errBody && errBody.detail && errBody.detail.code) codeHint = ` (${errBody.detail.code})`;
+          } catch (_) { /* Antwort ohne JSON-Body */ }
+          if (res.status === 422) {
+            alert(smT(
+              "ui.skill_markt.recruit_negative_scope_required",
+              "Rekrutierung abgelehnt (422): Das Template muss den Negativblock (ARCHON_NEGATIVE_SCOPE_v2) mit der rollenspezifischen Abgrenzung enthalten.{code}",
+              { code: codeHint }
+            ));
+          } else {
+            alert(smT("ui.skill_markt.recruit_failed", "Fehler beim Rekrutieren der Vorlage.") + codeHint);
+          }
         }
       } catch (e) {
         console.error("Marketplace recruit error:", e);

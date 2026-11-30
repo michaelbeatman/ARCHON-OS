@@ -1,4 +1,6 @@
-"""Regressionstests fuer K-4 (Profil-SSOT: 73 / 72 / 59 bereinigt)."""
+"""Regressionstests fuer die Profil-SSOT: 72 kanonische Profile, roles.json als
+Projektion, `detect_drift()` false. Drift=true wird nur in Wegwerf-Tempdirs
+simuliert und ist keine Live-Erwartung."""
 from __future__ import annotations
 
 import json
@@ -22,6 +24,12 @@ def _ids(path: Path) -> set:
 
 def test_p1_profile_ssot_is_consistent():
     """SSOT und abgeleitete Artefakte muessen konsistent sein."""
+    import scripts.sync_profile_ssot as sso
+
+    # Quelle: scripts/sync_profile_ssot.py:104-149 — Drift ist die Menge aus
+    # ID-, Prompt- und Feldabweichungen; die Live-SSOT muss drift=false melden.
+    live = sso.detect_drift(allow_missing_hermes=True)
+    assert live["drift"] is False, live
     ssot = _ids(REPO_ROOT / "agent_profiles.json")
     roles = _ids(REPO_ROOT / "roles.json")
     assert len(ssot) >= 70
@@ -65,7 +73,7 @@ def test_p1_validator_reports_ssot_drift(tmp_path):
     assert errors == []
     assert stats["ssot_profiles"] == len(ssot_ids)
 
-    # Drift simulieren: eine Rolle entfernen.
+    # Drift GEZIELT in der Wegwerfkopie simulieren: eine Rolle entfernen.
     roles = json.loads((work / "roles.json").read_text(encoding="utf-8"))
     victim_id = roles[0]["id"]
     roles = [r for r in roles if r["id"] != victim_id]

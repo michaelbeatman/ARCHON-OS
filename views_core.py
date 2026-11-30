@@ -101,7 +101,6 @@ def resolve_obsidian_vault_dir() -> str:
     os.makedirs(default_path, exist_ok=True)
     return default_path
 
-
 # =========================================================================
 # 1. VIEW: EINGANG (/api/views/inbox)
 # =========================================================================
@@ -179,8 +178,7 @@ async def get_inbox_file_content(request: Request, path: str = Query(...)):
     if not os.path.isfile(real_path):
         raise HTTPException(status_code=404, detail="Datei nicht gefunden.")
     try:
-        with open(real_path, "r", encoding="utf-8", errors="ignore") as f:
-            content = f.read()
+        content = await asyncio.to_thread(_view_io_sync, real_path, "text")
         return {
             "path": real_path,
             "filename": os.path.basename(real_path),
@@ -205,7 +203,6 @@ _vault_is_scanning = False
 # (tmp + os.replace) die Datei.
 _vault_scan_lock = threading.Lock()
 
-
 def _write_cache_atomic(path: str, payload: Dict[str, Any]) -> None:
     """Schreibt den Vault-Cache atomar (tmp + replace) — nie ein halbes JSON."""
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
@@ -222,7 +219,6 @@ def _write_cache_atomic(path: str, payload: Dict[str, Any]) -> None:
                 os.unlink(tmp_path)
             except OSError as rm_exc:
                 logger.debug(f"[ViewsCore] Temp-Datei {tmp_path} nicht entfernt: {rm_exc}")
-
 
 def _atomic_write_text(path: str, content: str) -> None:
     """D03/MED: Text atomar schreiben (tmp + fsync + os.replace + dir-fsync)."""
@@ -249,7 +245,6 @@ def _atomic_write_text(path: str, content: str) -> None:
         except OSError:
             pass
         raise
-
 
 def _build_vault_tree_fast(current_dir, rel_path="", depth=0, max_depth=4):
     if depth > max_depth:
@@ -340,15 +335,14 @@ async def get_vault_tree(force_refresh: bool = False):
     # 2. Persistenter Disk-Cache prüfen
     if not force_refresh and os.path.exists(VAULT_CACHE_FILE):
         try:
-            with open(VAULT_CACHE_FILE, "r", encoding="utf-8") as f:
-                disk_cache = json.load(f)
+            disk_cache = await asyncio.to_thread(_view_io_sync, VAULT_CACHE_FILE, "json")
             cached_tree = disk_cache.get("tree", [])
             _vault_tree_in_memory_cache = cached_tree
             _vault_tree_cache_time = disk_cache.get("updated_at", now)
-            
-            # Wenn Cache älter als 10 Minuten ist und kein Scan läuft: im Hintergrund aktualisieren
-            if (now - _vault_tree_cache_time > 600) and not _vault_is_scanning:
-                threading.Thread(target=_refresh_vault_cache_worker, args=(vault_dir,), daemon=True).start()
+
+            with _vault_scan_lock:  # D08/MED: Check+Start atomar
+                if (now - _vault_tree_cache_time > 600) and not _vault_is_scanning:
+                    threading.Thread(target=_refresh_vault_cache_worker, args=(vault_dir,), daemon=True).start()
 
             return {
                 "vault_path": vault_dir,
@@ -374,6 +368,32 @@ async def get_vault_tree(force_refresh: bool = False):
     }
 
 
+_VIEW_FILE_MAX_BYTES = int(os.environ.get("ARCHON_VIEW_MAX_BYTES", str(1024 * 1024)))
+
+
+def _view_io_sync(path: str, kind: str) -> Any:
+    # D08/HIGH-02: samtliche View-Datei-I/O NUR via to_thread, nie im Loop.
+    if kind == "json":
+        with open(path, "r", encoding="utf-8") as fh:
+            return json.load(fh)
+    if kind == "base64":
+        import base64
+        with open(path, "rb") as fh:
+            return base64.b64encode(fh.read(_VIEW_FILE_MAX_BYTES)).decode("utf-8")
+    data = Path(path).read_text(encoding="utf-8", errors="ignore")
+    return data[:_VIEW_FILE_MAX_BYTES] if len(data) > _VIEW_FILE_MAX_BYTES else data
+
+
+def _read_capped(path: str, limit: Optional[int] = None) -> tuple[str, bool]:
+    """D08-MED: synchroner, hart gekappter Dateileser (nur via to_thread)."""
+    cap = max(1, int(limit or _VIEW_FILE_MAX_BYTES))
+    with open(path, "r", encoding="utf-8", errors="ignore") as fh:
+        data = fh.read(cap + 1)
+    if len(data) <= cap:
+        return data, False
+    return data[:cap] + f" … [gekürzt: {cap} Zeichen, Original im Vault]", True
+
+
 @router.get("/library/vault/file")
 async def get_vault_file(request: Request, path: str = Query(...)):
     """Liest den Inhalt einer gewählten Datei im Vault."""
@@ -395,17 +415,16 @@ async def get_vault_file(request: Request, path: str = Query(...)):
         raise HTTPException(status_code=404, detail="Dokument im Vault nicht gefunden.")
 
     try:
-        with open(safe_path, "r", encoding="utf-8", errors="ignore") as f:
-            content = f.read()
+        content, _truncated = await asyncio.to_thread(_read_capped, safe_path)
         return {
             "path": clean_rel,
             "filename": os.path.basename(safe_path),
             "content": content,
+            "truncated": _truncated,
             "mtime": os.path.getmtime(safe_path)
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Fehler beim Laden der Datei: {str(e)}")
-
 
 # =========================================================================
 # 3. VIEW: SHOWROOM (/api/views/showroom)
@@ -526,7 +545,6 @@ async def get_showroom_tree():
     _showroom_tree_cache["ts"] = now  # type: ignore[assignment]
     return {"status": "ok", "cached": False, "tree": tree}
 
-
 @router.get("/showroom/file-content")
 async def get_showroom_file_content(request: Request, path: str = Query(...)):
     """Lädt den Inhalt einer Datei für die Showroom-Vorschau.
@@ -552,9 +570,7 @@ async def get_showroom_file_content(request: Request, path: str = Query(...)):
     size_bytes = target.stat().st_size
 
     if ext in [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"]:
-        import base64
-        with open(target, "rb") as f:
-            b64 = base64.b64encode(f.read()).decode("utf-8")
+        b64 = await asyncio.to_thread(_view_io_sync, str(target), "base64")
         mime = "image/svg+xml" if ext == ".svg" else f"image/{ext.replace('.', '')}"
         return {
             "type": "image",
@@ -566,9 +582,7 @@ async def get_showroom_file_content(request: Request, path: str = Query(...)):
         }
 
     if ext == ".pdf":
-        import base64
-        with open(target, "rb") as f:
-            b64 = base64.b64encode(f.read()).decode("utf-8")
+        b64 = await asyncio.to_thread(_view_io_sync, str(target), "base64")
         return {
             "type": "pdf",
             "name": target.name,
@@ -579,7 +593,7 @@ async def get_showroom_file_content(request: Request, path: str = Query(...)):
         }
 
     try:
-        content = target.read_text(encoding="utf-8", errors="ignore")
+        content = await asyncio.to_thread(_view_io_sync, str(target), "text")
     except Exception as e:
         content = f"(Fehler beim Lesen: {e})"
 
@@ -1138,8 +1152,7 @@ async def get_theme_live_overrides():
     """Liefert gespeicherte CSS Live Studio Regeln & Text-Overrides."""
     if os.path.exists(THEME_OVERRIDES_FILE):
         try:
-            with open(THEME_OVERRIDES_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
+            return await asyncio.to_thread(_view_io_sync, THEME_OVERRIDES_FILE, "json")
         except (OSError, ValueError) as exc:
             logger.warning(f"[ViewsCore] Theme-Overrides nicht lesbar ({THEME_OVERRIDES_FILE}): {exc}")
     return {"rules": {}, "textOverrides": {}}

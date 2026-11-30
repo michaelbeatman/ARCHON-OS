@@ -339,11 +339,66 @@ class ArchonMcpGateway:
     # Authentifizierung & Scope-Prüfung
     # ------------------------------------------------------------------
 
-    def authenticate_headers(self, headers: Dict[str, str], service_token_valid: bool = False) -> Tuple[bool, Optional[Dict[str, Any]], str]:
-        """Prüft Authorization: Bearer archon_live_..., X-Archon-API-Key oder Service-Token."""
+    def authenticate_headers(
+        self,
+        headers: Dict[str, str],
+        service_token_valid: bool = False,
+        verified_claims: Optional[Dict[str, Any]] = None,
+    ) -> Tuple[bool, Optional[Dict[str, Any]], str]:
+        """Prüft Authorization: Bearer *** X-Archon-API-Key oder Service-Token.
+
+        H01: ein Service-Token erhält seine Scopes AUSSCHLIESSLICH aus
+        kryptografisch verifizierten Claims (SSOT). Die historische Konstante
+        ``admin_full`` ist entfernt; ohne verifizierte Claims wird deny-closed
+        abgelehnt.
+        """
         bind_incoming_trace_context(headers)
         if service_token_valid:
-            return True, {"key_id": "service_token", "name": "internal_service", "scopes": ["admin_full"]}, "OK"
+            claims = dict(verified_claims or {})
+            if (
+                claims.get("verified") is not True
+                or claims.get("claims_verified", True) is not True
+            ):
+                # Der Ingress reicht die geprüften Claims explizit weiter. Fuer
+                # direkte Aufrufer lesen wir sie aus der Registry — nie aus
+                # einem Header- oder Body-Claim.
+                try:
+                    from archon.core.provider_registry import get_provider
+
+                    token = str(
+                        dict(headers).get("x-archon-service-token", "") or ""
+                    ).strip()
+                    candidate = get_provider("_service_token_claims")(token)
+                    if isinstance(candidate, dict):
+                        claims = candidate
+                except Exception as exc:
+                    logger.warning(
+                        "[mcp_gateway] Service-Token-Claims nicht verfizierbar (fail-closed): %s",
+                        exc,
+                    )
+                    return False, None, "service_token_claims_unverified"
+            if (
+                claims.get("verified") is not True
+                or claims.get("claims_verified", True) is not True
+            ):
+                return False, None, "service_token_claims_unverified"
+            valid_scopes = {
+                "read_only", "kanban_rw", "agent_execute", "admin_full"
+            }
+            granted = [
+                str(s).strip().lower()
+                for s in (claims.get("scopes") or [])
+                if str(s).strip().lower() in valid_scopes
+            ]
+            if not granted:
+                return False, None, "service_token_scope_missing"
+            return True, {
+                "key_id": "service_token",
+                "name": "internal_service",
+                "scopes": granted,
+                "tenant_id": str(claims.get("tenant_id") or "").strip(),
+                "claims_verified": True,
+            }, "OK"
 
         lower_headers = {k.lower(): v for k, v in headers.items()}
         raw_token = ""

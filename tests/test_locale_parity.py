@@ -471,6 +471,9 @@ VIEWS_DONE = frozenset({
     "log_stream_view.html",
     "master_chat_view.html",
     "view_plugins.html",
+    # M11 (i18n-Tranche Usecase-View): 0 offene Knoten/Attribute gemessen mit
+    # scripts/i18n_scan_textnodes.py --attrs static/views/view_usecase_catalog.html
+    "view_usecase_catalog.html",
 })
 
 # Abschluss der Views-Tranche B2: keine offene View mehr. Der Test fordert

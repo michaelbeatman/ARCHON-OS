@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from typing import Any, Dict, List, Optional
 
 from backend.delegation_isolation import mark_session_tainted_on_tool_read
@@ -229,20 +230,33 @@ _EMPTY_PRIMARY_FIELDS = frozenset({
 })
 
 
+# 12-02/MED: explizit erlaubte Sammlungsfelder enthalten Datensätze; ein
+# leeres Feld DARIN ist legitimer Inhalt (z. B. tasks[0].body). MCP-/Plugin-
+# Content-Blocks (`content[0].text`) sind dagegen Ergebnisträger.
+_COLLECTION_FIELDS = frozenset({
+    "items", "results", "sources", "rows", "records", "entries",
+    "tasks", "messages", "documents", "matches", "events",
+})
+
+
 def _is_empty_relevant_leaf(path: str) -> bool:
-    """Prueft, ob ein leeres Blatt der eigentliche Tool-Output ist."""
-    parts = path.split(".")
-    # Listen-Elemente sind Datensätze, keine Ergebnistraeger.
-    if any("[" in part for part in parts):
+    """Prüft, ob ein leeres Blatt der eigentliche Tool-Output ist.
+
+    Listenindizes werden für die Feldprüfung normalisiert (``content[0].text``
+    → ``content.text``). Nur echte Sammlungsfelder nehmen ihre Kinder aus;
+    tiefe Verschachtelungen (>4 Ebenen) bleiben Nutzdaten.
+    """
+    parts = [re.sub(r"\[\d+\]$", "", p) for p in path.split(".")]
+    if any(part in _COLLECTION_FIELDS for part in parts[:-1]):
         return False
-    # `result.<feld>` und `result.<feld>.<feld>` sind zulaessig; tiefere
-    # Verschachtelungen gehoeren bereits zum Nutzdatenmodell.
-    if len(parts) > 3:
+    if len(parts) > 4:
         return False
     return parts[-1] in _EMPTY_PRIMARY_FIELDS
 
 
-def _firewall_text(tool_name: str, value: Any) -> tuple[str, Optional[str]]:
+def _firewall_text(
+    tool_name: str, value: Any, *, actor: str = "", client_ip: str = ""
+) -> tuple[str, Optional[str]]:
     """Einziger Pfad vom Firewall-Urteil zum LLM-Kontext.
 
     Liefert ``(text, error_code)``. Bei ``status="error"`` enthält der Text
@@ -252,7 +266,9 @@ def _firewall_text(tool_name: str, value: Any) -> tuple[str, Optional[str]]:
     """
     try:
         from backend.tool_output_firewall import guard_tool_output
-        guarded = guard_tool_output(tool_name, value)
+        guarded = guard_tool_output(
+            tool_name, value, actor=actor, client_ip=client_ip
+        )
         if str(guarded.get("status") or "").lower() == "error":
             code = str(
                 guarded.get("error_code") or guarded.get("error") or "TOOL_ERROR"
@@ -281,7 +297,9 @@ def _guard_text(tool_name: str, text: Any) -> Any:
     return _firewall_text(tool_name, text)[0]
 
 
-def _guard_result_verdict(tool_name: str, result: Any) -> Dict[str, Any]:
+def _guard_result_verdict(
+    tool_name: str, result: Any, *, actor: str = "", client_ip: str = ""
+) -> Dict[str, Any]:
     """D12/H-12-1: vollstaendiges Firewall-Urteil fuer den Tool-Chokepoint.
 
     Rueckgabe: ``status`` (``ok``/``error``), ``error``/``error_code``,
@@ -294,7 +312,7 @@ def _guard_result_verdict(tool_name: str, result: Any) -> Dict[str, Any]:
     # Leere Gesamtergebnisse (None/{}/[]/0) gehen unveraendert durch die
     # Firewall und werden zum sichtbaren Fehler — nie zu einer leeren Luecke.
     if is_empty_tool_result(result):
-        text, code = _firewall_text(tool_name, result)
+        text, code = _firewall_text(tool_name, result, actor=actor, client_ip=client_ip)
         return {
             "status": "error", "error": code, "error_code": code,
             "result": text, "output": text, "security": {},
@@ -321,7 +339,7 @@ def _guard_result_verdict(tool_name: str, result: Any) -> Dict[str, Any]:
                 # anderen Strukturen werden ersetzt — nie ungefiltert in den
                 # LLM-Kontext.
                 if isinstance(v, str) and v:
-                    text, code = _firewall_text(tool_name, v)
+                    text, code = _firewall_text(tool_name, v, actor=actor, client_ip=client_ip)
                     if code:
                         guard_errors.append(code)
                     return text
@@ -334,7 +352,7 @@ def _guard_result_verdict(tool_name: str, result: Any) -> Dict[str, Any]:
                         guard_errors.append("EMPTY_TOOL_RESULT_FIELD")
                     return v
                 seen += 1
-                text, code = _firewall_text(tool_name, v)
+                text, code = _firewall_text(tool_name, v, actor=actor, client_ip=client_ip)
                 if code:
                     guard_errors.append(code)
                 return text
@@ -375,7 +393,7 @@ def _guard_result_verdict(tool_name: str, result: Any) -> Dict[str, Any]:
             "empty_fields": empty_fields,
         }
 
-    text, code = _firewall_text(tool_name, result)
+    text, code = _firewall_text(tool_name, result, actor=actor, client_ip=client_ip)
     return {
         "status": "error" if code else "ok",
         "error": code, "error_code": code,
@@ -384,7 +402,10 @@ def _guard_result_verdict(tool_name: str, result: Any) -> Dict[str, Any]:
     }
 
 
-def guard_result(tool_name: str, result: Any, *, with_status: bool = True) -> Any:
+def guard_result(
+    tool_name: str, result: Any, *, with_status: bool = True,
+    actor: str = "", client_ip: str = "",
+) -> Any:
     """F10: oeffentlicher Pflicht-Chokepoint fuer alle Tool-Resultate.
 
     Maskiert Secrets/PII, scannt auf Injection und packt externe Outputs in
@@ -397,7 +418,9 @@ def guard_result(tool_name: str, result: Any, *, with_status: bool = True) -> An
     bleibt nur als expliziter, veralteter Opt-out fuer Legacy-Konsumenten
     erhalten und darf in neuen Pfaden nicht verwendet werden.
     """
-    verdict = _guard_result_verdict(tool_name, result)
+    verdict = _guard_result_verdict(
+        tool_name, result, actor=actor, client_ip=client_ip
+    )
     # D16/MED: Finalize des Tool-Calls. Das Firewall-Urteil (inkl. sichtbarem
     # Fehlermarker) ist die Gate-Entscheid, die im Span landet — nie der
     # Roh-Output (PII/Secrets gehoeren nicht in den Trace).

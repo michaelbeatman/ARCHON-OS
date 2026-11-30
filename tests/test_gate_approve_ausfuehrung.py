@@ -71,6 +71,14 @@ def gate_umgebung(monkeypatch, tmp_path):
 
     # main.py
     monkeypatch.setattr(main, "require_admin", lambda r: {"role": "admin"})
+    # archon/routers/_rbac.py:90-121 — Freigaben brauchen eine verifizierte
+    # Session-Identitaet; der Proof in _gate_proof() ist an 'owner' gebunden.
+    monkeypatch.setattr(
+        "archon.routers.auth.get_current_user_from_request",
+        lambda _req: {
+            "id": "owner", "username": "owner", "role": "admin", "is_service": False,
+        },
+    )
     monkeypatch.setattr(main, "_load_permission_gates", lade_gates)
     monkeypatch.setattr(main, "_save_permission_gates", speichere_gates)
     monkeypatch.setattr(main, "_create_permission_gate", lege_gate)

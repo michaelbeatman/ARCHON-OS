@@ -340,7 +340,7 @@ def _audit_shutdown_failure(action: str, detail: str, **extra: Any) -> None:
         logger.error("[Shutdown] Pflicht-Event %s nicht geschrieben (Strict aus)", action)
 
 
-async def on_shutdown_graceful() -> None:
+async def on_shutdown_graceful() -> dict:
     """W3: Audit-Anker-Thread kontrolliert stoppen und Graceful Shutdown ausfuehren."""
     try:
         from backend.audit_log import chained_audit_log
@@ -356,10 +356,12 @@ async def on_shutdown_graceful() -> None:
             reason="Server shutdown / restart"
         )
         print(f"[Archon] Graceful Shutdown ausgeführt: {res}")
+        return res
     except Exception as e:
         logger.error("[Shutdown] Graceful Shutdown fehlgeschlagen: %s", e)
         print(f"[Archon] Graceful Shutdown Fehler: {e}", file=sys.stderr)
         _audit_shutdown_failure("graceful_shutdown_failed", str(e))
+        return {"status": "error", "error": str(e)}
 
 
 async def _cancel_tracked_tasks() -> None:

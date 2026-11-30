@@ -87,6 +87,9 @@ _EXPECTED_NAKED_ORDER = [
     "_guardian_router",
     "_hermes_config_router",
     "_context_help_router",
+    # main.py:1670 — neuer nackter Router aus der Usecase-Catalog-Welle,
+    # vor _auth_router (main.py:1679) registriert.
+    "_usecase_catalog_router",
     "_auth_router",
     "_marketplace_router",
     "_memory_ops_router",
@@ -199,11 +202,9 @@ def test_v3_broken_operations_import_fails_closed(
 def test_v4_real_app_pins_special_block_position() -> None:
     assert app_main._ROUTER_LOAD_ERRORS == [], "echte App darf keine Ladefehler haben"
     paths = _paths(app_main.app)
-    assert len(paths) == 846, (
-        f"Pfade: {len(paths)} (Referenz 801 + M67/M68/M69/M70/M74/M112 = 840 "
-        "+ user-freigegebene CEO-Inbox/Handoff/LLM-Provider-Deploy-Routen = 844 "
-        "+ P5-Trace-Chain-Endpunkt = 845 "
-        "+ M11-Lossless-Expand-Endpunkt = 846)"
+    assert len(paths) == 855, (
+        f"Pfade: {len(paths)} (Referenz 846 + 9 Endpunkte der M1–M8-Wellen, "
+        "davon 8 aus archon/routers/usecase_catalog.py)"
     )
     assert _is_subsequence(_ORDER_SENTINELS, paths), "Router-Reihenfolge gekippt"
 
@@ -399,11 +400,11 @@ def test_v9_register_router_registers_and_records(
         assert naked_router_order() == []
 
 
-def test_v10_real_app_pins_all_43_naked_routers() -> None:
+def test_v10_real_app_pins_all_44_naked_routers() -> None:
     """INVARIANTS #7: exakte Reihenfolge, nicht nur ein Pfad-Zaehler."""
     order = naked_router_order()
-    assert order == _EXPECTED_NAKED_ORDER, "Reihenfolge der 43 Router gekippt"
-    assert len(order) == 43
+    assert order == _EXPECTED_NAKED_ORDER, "Reihenfolge der 44 Router gekippt"
+    assert len(order) == 44
 
     # Negativprobe: eine Vertauschung MUSS rot werden — sonst waere der
     # Vergleich tautologisch (die Review-Lektion aus 2d/1).

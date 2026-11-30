@@ -11,6 +11,21 @@
     return String((window.archonI18n && window.archonI18n.currentLang) || localStorage.getItem("archon_language") || "en").slice(0, 2).toLowerCase();
   }
   function loc(e, field) { return e[field + "_" + lang()] || e[field + "_en"] || e[field + "_de"] || e[field] || ""; }
+
+  // ucT() liest den Katalog ueber die echte Engine; fehlt Key UND Uebersetzung,
+  // bleibt der deutsche Pflicht-Fallback stehen (nie ein leerer String).
+  // Zahlen/IDs stehen nie im Key, sondern in {platzhaltern}.
+  function ucT(key, fallback, params) {
+    const i18n = window.archonI18n;
+    let text = i18n ? i18n.t(key, fallback) : fallback;
+    if (!text) text = fallback;
+    if (params) {
+      Object.keys(params).forEach(function (name) {
+        text = text.split("{" + name + "}").join(String(params[name]));
+      });
+    }
+    return text;
+  }
   function esc(v) { return String(v == null ? "" : v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;"); }
   function container() { return document.getElementById("ops-view-usecase"); }
   function val(id) { return document.getElementById(id)?.value || ""; }
@@ -40,7 +55,7 @@
     const sel = document.getElementById("uc-source");
     if (sel) {
       const current = sel.value;
-      sel.innerHTML = '<option value="">Alle Quellen</option>' + state.sources.map(function (s) {
+      sel.innerHTML = '<option value="">' + esc(ucT("view.usecase_catalog.opt_all_sources", "Alle Quellen")) + '</option>' + state.sources.map(function (s) {
         return '<option value="' + esc(s.id) + '">' + esc(s.name) + "</option>";
       }).join("");
       sel.value = current;
@@ -64,7 +79,7 @@
     if (state.busy) return;
     state.busy = true;
     const p = params(reset);
-    showStatus("Katalog wird geladen…", true);
+    showStatus(ucT("view.usecase_catalog.loading", "Katalog wird geladen…"), true);
     try {
       const res = await fetch(API + "/query?" + p.toString(), { cache: "no-store" });
       if (!res.ok) throw new Error("Query HTTP " + res.status);
@@ -76,7 +91,7 @@
       render();
       showStatus("", true);
     } catch (err) {
-      showStatus("Katalog konnte nicht geladen werden: " + (err.message || String(err)), false);
+      showStatus(ucT("view.usecase_catalog.load_failed", "Katalog konnte nicht geladen werden: {error}", { error: err.message || String(err) }), false);
     } finally { state.busy = false; }
   }
 
@@ -90,7 +105,7 @@
     return '<article class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 flex flex-col gap-2 min-w-0">' +
       '<div class="flex items-start justify-between gap-2">' +
         '<span class="text-[10px] font-mono uppercase text-[var(--muted-foreground)]">' + esc(e.source_type || e.source_id) + "</span>" +
-        '<span class="flex items-center gap-0.5" title="Rating: ' + esc(e.rating_origin || "auto") + '">' +
+        '<span class="flex items-center gap-0.5" title="' + esc(ucT("view.usecase_catalog.card_rating_title", "Rating")) + ": " + esc(e.rating_origin || "auto") + '">' +
           Array.from({ length: 5 }, function (_, i) {
             const on = i < Number(e.rating || 0);
             return '<button type="button" class="uc-star text-[11px] hover:text-amber-500 cursor-pointer ' +
@@ -107,9 +122,9 @@
       '<div class="flex items-center justify-between gap-2 mt-auto pt-2 border-t border-[var(--border)]">' +
         '<span class="text-[10px] font-mono text-[var(--muted-foreground)]">' + esc(e.category) + " · B" + esc(e.evidence_level) + "</span>" +
         '<div class="flex items-center gap-1.5">' +
-          '<button type="button" class="uc-discard-btn text-[11px] px-2 py-1 rounded-md border border-[var(--border)] cursor-pointer" data-id="' + esc(e.id) + '" title="Verwerfen">✕</button>' +
-          '<button type="button" class="uc-build-btn text-[11px] px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer" data-id="' + esc(e.id) + '">Workflow entwickeln</button>' +
-          '<a href="' + esc(e.source_url) + '" target="_blank" rel="noopener noreferrer" class="text-[11px] text-sky-500 hover:underline cursor-pointer">Quelle ↗</a>' +
+          '<button type="button" class="uc-discard-btn text-[11px] px-2 py-1 rounded-md border border-[var(--border)] cursor-pointer" data-id="' + esc(e.id) + '" title="' + esc(ucT("view.usecase_catalog.card_discard", "Verwerfen")) + '">✕</button>' +
+          '<button type="button" class="uc-build-btn text-[11px] px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer" data-id="' + esc(e.id) + '">' + esc(ucT("view.usecase_catalog.card_build", "Workflow entwickeln")) + "</button>" +
+          '<a href="' + esc(e.source_url) + '" target="_blank" rel="noopener noreferrer" class="text-[11px] text-sky-500 hover:underline cursor-pointer">' + esc(ucT("view.usecase_catalog.card_source", "Quelle ↗")) + "</a>" +
         "</div></div></article>";
   }
 
@@ -118,9 +133,9 @@
     const count = document.getElementById("uc-count");
     const more = document.getElementById("uc-more");
     if (!grid) return;
-    if (count) count.textContent = state.items.length + " / " + state.total + " Einträge";
+    if (count) count.textContent = ucT("view.usecase_catalog.count_entries", "{shown} / {total} Einträge", { shown: state.items.length, total: state.total });
     grid.innerHTML = state.items.length ? state.items.map(card).join("") :
-      '<div class="col-span-full text-xs text-[var(--muted-foreground)] border border-[var(--border)] rounded-lg p-4">Keine Einträge. Scout ausführen oder Filter ändern.</div>';
+      '<div class="col-span-full text-xs text-[var(--muted-foreground)] border border-[var(--border)] rounded-lg p-4">' + esc(ucT("view.usecase_catalog.empty", "Keine Einträge. Scout ausführen oder Filter ändern.")) + '</div>';
     if (more) more.classList.toggle("hidden", !state.nextOffset);
   }
 
@@ -151,7 +166,7 @@
     wf.busy = true;
     const sendBtn = document.getElementById("uc-wf-send");
     if (sendBtn) sendBtn.disabled = true;
-    logLine((starter ? "System" : "Du") + ": " + message, "text-[var(--muted-foreground)]");
+    logLine((starter ? ucT("view.usecase_catalog.role_system", "System") : ucT("view.usecase_catalog.role_you", "Du")) + ": " + message, "text-[var(--muted-foreground)]");
     try {
       const res = await fetch("/api/chat/stream", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -171,19 +186,19 @@
           if (!line) continue;
           let ev; try { ev = JSON.parse(line.slice(5).trim()); } catch (_) { continue; }
           if (ev.type === "chunk" && ev.content) { answer += ev.content; logLine(ev.content); }
-          if (ev.type === "blocked") throw new Error("Eingabe blockiert: " + (ev.reason || "unbekannt"));
+          if (ev.type === "blocked") throw new Error(ucT("view.usecase_catalog.wf_blocked", "Eingabe blockiert: {reason}", { reason: ev.reason || ucT("view.usecase_catalog.wf_unknown", "unbekannt") }));
         }
       }
       const found = extractTemplate(answer);
-      if (found && found.abort) { logLine("ABBRUCH: " + found.abort, "text-[var(--destructive)]"); }
+      if (found && found.abort) { logLine(ucT("view.usecase_catalog.wf_abort", "ABBRUCH: {reason}", { reason: found.abort }), "text-[var(--destructive)]"); }
       else if (found && found.template) {
         const t = found.template;
         const save = await fetch(TPL_URL, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            title: String(t.title || ("Workflow: " + loc(wf.entry, "name"))).slice(0, 300),
+            title: String(t.title || ucT("view.usecase_catalog.wf_template_title", "Workflow: {name}", { name: loc(wf.entry, "name") })).slice(0, 300),
             description: String(t.description || "").slice(0, 5000),
-            category: String(t.category || "Aus Usecases").slice(0, 200),
+            category: String(t.category || ucT("view.usecase_catalog.wf_template_category", "Aus Usecases")).slice(0, 200),
             inputs: Array.isArray(t.inputs) ? t.inputs : [],
             nodes: Array.isArray(t.nodes) ? t.nodes : [],
             edges: Array.isArray(t.edges) ? t.edges : []
@@ -192,16 +207,16 @@
         if (!save.ok) throw new Error("Template-Speicher HTTP " + save.status);
         const saved = await save.json();
         const id = saved.template && saved.template.id;
-        if (!id) throw new Error("Keine template_id in der Antwort.");
+        if (!id) throw new Error(ucT("view.usecase_catalog.err_no_template_id", "Keine template_id in der Antwort."));
         localStorage.setItem("archon_wf_last_active_id", id);
         document.getElementById("uc-workflow-modal").classList.add("hidden");
-        showStatus("Workflow-Template " + id + " gespeichert. Start über den Workflow-Button.", true);
+        showStatus(ucT("view.usecase_catalog.wf_saved", "Workflow-Template {id} gespeichert. Start über den Workflow-Button.", { id: id }), true);
         if (typeof window.openWorkflowTemplatesStudio === "function") window.openWorkflowTemplatesStudio();
       }
     } catch (err) {
       const el = document.getElementById("uc-wf-error");
-      if (el) { el.textContent = "Grill-Dialog fehlgeschlagen: " + (err.message || String(err)); el.classList.remove("hidden"); }
-      logLine("Fehler: " + (err.message || String(err)), "text-[var(--destructive)]");
+      if (el) { el.textContent = ucT("view.usecase_catalog.wf_failed", "Grill-Dialog fehlgeschlagen: {error}", { error: err.message || String(err) }); el.classList.remove("hidden"); }
+      logLine(ucT("view.usecase_catalog.error", "Fehler: {error}", { error: err.message || String(err) }), "text-[var(--destructive)]");
     } finally {
       wf.busy = false;
       if (sendBtn) sendBtn.disabled = false;
@@ -231,15 +246,15 @@
     if (!list) return;
     list.innerHTML = state.sources.map(function (s) {
       return '<div class="flex items-center justify-between gap-2 text-[11px] border border-[var(--border)] rounded-md p-2">' +
-        '<div class="min-w-0"><span class="font-semibold">' + esc(s.name) + '</span><span class="text-[var(--muted-foreground)]"> · ' + esc(s.kind) + " · " + esc(s.entry_count || 0) + " Treffer</span></div>" +
+        '<div class="min-w-0"><span class="font-semibold">' + esc(s.name) + '</span><span class="text-[var(--muted-foreground)]"> · ' + esc(s.kind) + " · " + esc(ucT("view.usecase_catalog.source_hits", "{count} Treffer", { count: s.entry_count || 0 })) + "</span></div>" +
         '<div class="flex gap-1.5 shrink-0">' +
-          '<select class="uc-src-rating cursor-pointer text-[10px]" data-id="' + esc(s.id) + '" title="Vorab-Rating für neue Einträge">' +
+          '<select class="uc-src-rating cursor-pointer text-[10px]" data-id="' + esc(s.id) + '" title="' + esc(ucT("view.usecase_catalog.source_rating_title", "Vorab-Rating für neue Einträge")) + '">' +
             [0,1,2,3,4,5].map(function (n) { return '<option value="' + n + '"' + (Number(s.default_rating || 0) === n ? " selected" : "") + '>' + (n === 0 ? "auto" : "★".repeat(n)) + "</option>"; }).join("") +
           "</select>" +
-          '<button type="button" class="uc-src-toggle cursor-pointer" data-id="' + esc(s.id) + '" data-enabled="' + !!s.enabled + '">' + (s.enabled ? "an" : "aus") + "</button>" +
+          '<button type="button" class="uc-src-toggle cursor-pointer" data-id="' + esc(s.id) + '" data-enabled="' + !!s.enabled + '">' + esc(ucT("view.usecase_catalog." + (s.enabled ? "source_on" : "source_off"), s.enabled ? "an" : "aus")) + "</button>" +
           '<button type="button" class="uc-src-remove cursor-pointer text-[var(--muted-foreground)]" data-id="' + esc(s.id) + '">✕</button>' +
         "</div></div>";
-    }).join("") || '<div class="text-[11px] text-[var(--muted-foreground)]">Keine Quellen registriert.</div>';
+    }).join("") || '<div class="text-[11px] text-[var(--muted-foreground)]">' + esc(ucT("view.usecase_catalog.sources_empty", "Keine Quellen registriert.")) + '</div>';
   }
 
   function bind() {
@@ -266,7 +281,7 @@
           body: JSON.stringify({ id: star.dataset.id, rating: Number(star.dataset.rating) })
         });
         if (res.ok) { await load(true); }
-        else { showStatus("Rating konnte nicht gesetzt werden: HTTP " + res.status, false); }
+        else { showStatus(ucT("view.usecase_catalog.err_rating", "Rating konnte nicht gesetzt werden: HTTP {status}", { status: res.status }), false); }
         return;
       }
       const disc = ev.target.closest(".uc-discard-btn");
@@ -275,14 +290,14 @@
       if (res.ok) { state.items = state.items.filter(function (x) { return x.id !== disc.dataset.id; }); state.total = Math.max(0, state.total - 1); render(); }
     });
     document.getElementById("uc-scout-btn")?.addEventListener("click", async function () {
-      showStatus("Scout läuft über die registrierten Quellen…", true);
+      showStatus(ucT("view.usecase_catalog.scout_running", "Scout läuft über die registrierten Quellen…"), true);
       try {
         const res = await fetch(API + "/scout", { method: "POST" });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         await loadSources(); await load(true);
-        showStatus("Scout fertig: " + data.new_entries + " neu · Shortlist " + data.shortlist + " · Archiv " + data.archive, true);
-      } catch (err) { showStatus("Scout fehlgeschlagen: " + (err.message || String(err)) + (String(err.message).includes("503") ? " — Sitzung abgelaufen? Bitte neu anmelden." : ""), false); }
+        showStatus(ucT("view.usecase_catalog.scout_done", "Scout fertig: {new} neu · Shortlist {shortlist} · Archiv {archive}", { new: data.new_entries, shortlist: data.shortlist, archive: data.archive }), true);
+      } catch (err) { showStatus(ucT("view.usecase_catalog.scout_failed", "Scout fehlgeschlagen: {error}", { error: err.message || String(err) }) + (String(err.message).includes("503") ? ucT("view.usecase_catalog.session_expired", " — Sitzung abgelaufen? Bitte neu anmelden.") : ""), false); }
     });
     document.getElementById("uc-sources-btn")?.addEventListener("click", function () {
       renderSources(); document.getElementById("uc-sources-modal").classList.remove("hidden");
@@ -299,7 +314,7 @@
         body: JSON.stringify({ default_rating: Number(sel.value) })
       });
       if (res.ok) { await loadSources(); renderSources(); await load(true); }
-      else { showStatus("Vorab-Rating konnte nicht gesetzt werden: HTTP " + res.status, false); }
+      else { showStatus(ucT("view.usecase_catalog.err_source_rating", "Vorab-Rating konnte nicht gesetzt werden: HTTP {status}", { status: res.status }), false); }
     });
     document.getElementById("uc-src-list")?.addEventListener("click", async function (ev) {
       const err = document.getElementById("uc-src-error");
@@ -331,7 +346,7 @@
         if (!res.ok) { const d = await res.json().catch(function () { return {}; }); throw new Error(d.detail || ("HTTP " + res.status)); }
         document.getElementById("uc-url-input").value = "";
         await load(true);
-        showStatus("URL als Usecase aufgenommen und in 11 Sprachen übersetzt.", true);
+        showStatus(ucT("view.usecase_catalog.url_added", "URL als Usecase aufgenommen und in 11 Sprachen übersetzt."), true);
       } catch (e) { if (err) { err.textContent = e.message; err.classList.remove("hidden"); } }
     });
   }
@@ -340,7 +355,7 @@
   window.initUsecaseCatalogView = async function () {
     if (!container()) return;
     try { await mount(); bind(); await loadSources(); await load(true); }
-    catch (err) { showStatus("Ansicht konnte nicht geladen werden: " + (err.message || String(err)), false); }
+    catch (err) { showStatus(ucT("view.usecase_catalog.view_failed", "Ansicht konnte nicht geladen werden: {error}", { error: err.message || String(err) }), false); }
   };
   window.loadUsecaseCatalogData = function () { return window.initUsecaseCatalogView(); };
   document.addEventListener("DOMContentLoaded", function () {

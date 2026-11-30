@@ -7,7 +7,9 @@ Archon OS Router fuer Kontext-Hilfe und UI-Assistenz.
 Extrahiert aus main.py zur Modularisierung und Entschlackung des Monolithen.
 """
 import asyncio
+import json as _json
 import logging
+import os as _os
 
 logger = logging.getLogger("archon.routers.context_help")
 
@@ -228,6 +230,35 @@ def api_get_help_context(view_id: str):
     return ctx
 
 
+def _load_support_profile_sync(profile_id: str) -> Dict[str, Any]:
+    """D08-MED: Profilauflösung aus der SSOT (sync, nur via to_thread)."""
+    for prof_path in ("agent_profiles.json", "data/agent_profiles.json"):
+        if not _os.path.exists(prof_path):
+            continue
+        try:
+            with open(prof_path, "r", encoding="utf-8") as pf:
+                raw = _json.load(pf)
+            items = raw.get("profiles", raw) if isinstance(raw, dict) else raw
+            if isinstance(items, list):
+                found = next(
+                    (p for p in items if isinstance(p, dict) and p.get("id") == profile_id), {}
+                )
+            elif isinstance(items, dict):
+                found = items.get(profile_id, {}) or {}
+            else:
+                found = {}
+            if found:
+                return dict(found)
+        except Exception as exc:
+            logger.debug("Support-Profil %s nicht ladbar aus %s: %s", profile_id, prof_path, exc)
+    return {}
+
+
+async def _load_support_profile_async(profile_id: str) -> Dict[str, Any]:
+    """D08-MED: kein ``open`` im Event-Loop."""
+    return await asyncio.to_thread(_load_support_profile_sync, profile_id)
+
+
 @router.post("/api/help/ask")
 async def api_ask_help_assistant(payload: PassthroughBody = Body(...)):
     payload = as_payload(payload)  # type: ignore[assignment]
@@ -274,20 +305,7 @@ async def api_ask_help_assistant(payload: PassthroughBody = Body(...)):
     # A4/D02: Root `agent_profiles.json` ist die SSOT; `data/agent_profiles.json`
     # ist ein veralteter Runtime-Cache (enthält z. B. noch 'micha', dafür kein
     # 'aggregation_lisa'). SSOT zuerst laden, damit sie gewinnt.
-    for prof_path in ("agent_profiles.json", "data/agent_profiles.json"):
-        if _os.path.exists(prof_path):
-            try:
-                with open(prof_path, "r", encoding="utf-8") as _pf:
-                    raw = _json.load(_pf)
-                items = raw.get("profiles", raw) if isinstance(raw, dict) else raw
-                if isinstance(items, list):
-                    profile_cfg = next((p for p in items if isinstance(p, dict) and p.get("id") == support_profile_id), {})
-                elif isinstance(items, dict):
-                    profile_cfg = items.get(support_profile_id, {}) or {}
-                if profile_cfg:
-                    break
-            except Exception as exc:
-                logger.debug(f"Support-Profil {support_profile_id} konnte nicht geladen werden: {exc}")
+    profile_cfg = await _load_support_profile_async(support_profile_id)
 
     prof_prompt = str(profile_cfg.get("system_prompt") or "").strip()
     if prof_prompt:

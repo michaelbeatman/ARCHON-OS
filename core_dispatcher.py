@@ -36,6 +36,57 @@ def set_structured_output_schema(schema: Optional[Dict[str, Any]]) -> None:
     _STRUCTURED_OUTPUT_SCHEMA_CTX.set(dict(schema) if isinstance(schema, dict) else None)
 
 
+# D15/MED: kanonisches Minimalprofil fuer ad-hoc Rollen, die nicht in der
+# 72-Profile-SSOT stehen. Ohne Profil gibt es keine Negativabgrenzung und damit
+# keinen zulaessigen Dispatch (fail-closed).
+_AD_HOC_ROLE_PROFILES: Dict[str, Dict[str, Any]] = {
+    "boardroom-critic": {
+        "id": "boardroom-critic",
+        "name": "Boardroom Critic",
+        "negative_scope": (
+            "Keine Zustimmung ohne Widerlegung; keine erfundenen Belege; "
+            "keine Entscheidung ohne Pruefung der Negativgrenzen."
+        ),
+        "negative_scope_en": (
+            "No endorsement without refutation; no invented evidence; "
+            "no decision without checking negative constraints."
+        ),
+    },
+}
+
+
+def _require_dispatch_profile(agent_id: str, prof: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Gibt das kanonische Profil zurueck oder blockiert unbekannte Rollen."""
+    aid = str(agent_id or "").strip()
+    candidate = dict(prof) if isinstance(prof, dict) else {}
+    if not candidate:
+        candidate = dict(_AD_HOC_ROLE_PROFILES.get(aid) or {})
+    if not candidate:
+        raise ValueError(f"UNKNOWN_AGENT_NO_PROFILE: {aid}")
+    return candidate
+
+
+def _prompt_span_attributes(info: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """D16/MED: Prompt-Version/Hash/Canary an den echten llm-Span geben."""
+    ref = dict(info or {})
+    return {
+        "archon.prompt_version": str(ref.get("prompt_version") or ref.get("version") or ""),
+        "archon.prompt_hash": str(ref.get("prompt_hash") or ""),
+        "archon.canary": bool(ref.get("is_canary") or ref.get("canary") or False),
+    }
+
+
+def _dispatch_role_from_profile(prof: Optional[Dict[str, Any]], fallback: str = "Fach-Spezialist") -> str:
+    """H15: die Rolle kommt aus der Profil-SSOT, nie aus der Fachdomaene.
+
+    ``category`` ist eine Domänen-Zuordnung und gehoert in ein DOMAIN-Feld des
+    Prompts — nicht in `role`. Ohne Profil bleibt deny-closed ein neutraler
+    Platzhalter, nie eine erfundene Rolle.
+    """
+    ref = prof if isinstance(prof, dict) else {}
+    return str(ref.get("name") or ref.get("person_name") or ref.get("id") or fallback)
+
+
 def _dedupe_negative_scope(system_prompt: str, prof: Optional[Dict[str, Any]]) -> str:
     """M9/D15: genau EINE sprachpassende Negativabgrenzung im System-Prompt.
 
@@ -451,21 +502,33 @@ async def _guard_silent_failures(res: dict, agent_id: str, task_id: str) -> dict
 
 
 async def _provider_backoff(response=None, *, provider: str = "") -> None:
-    """H1: jittered Backoff nach 429/5xx bzw. fehlgeschlagenem Provider-Hop.
+    """H1/06-06: Backoff nach 429/5xx — ``Retry-After`` wird respektiert.
 
-    Verhindert, dass die Fallback-Kette einen rate-limitierten Provider im
-    selben Millisekundenfenster erneut haemmert (Thundering Herd). `Retry-After`
-    wird respektiert, aber auf 3 s gedeckelt.
+    Vorher wurde ein vom Provider gesendetes ``Retry-After`` hart auf 3 s
+    gedeckelt und mit Jitter sogar verkürzt; bei ``Retry-After: 60`` wurde
+    nach ~3,75 s erneut gefeuert. Jetzt gilt: Retry-After (bis 60 s harte
+    Obergrenze) wird nie unterschritten, Jitter ergänzt nur nach oben.
     """
     delay = 0.2
+    retry_after = None
     if response is not None:
         try:
-            if getattr(response, "status_code", 0) == 429:
-                delay = max(delay, float(getattr(response, "headers", {}).get("Retry-After", "0")))
+            if int(getattr(response, "status_code", 0)) == 429:
+                raw = getattr(response, "headers", {}).get("Retry-After", "")
+                if raw not in (None, ""):
+                    retry_after = min(60.0, max(0.0, float(raw)))
+                    delay = max(delay, retry_after)
         except (TypeError, ValueError):
             pass
-    delay = min(3.0, delay)
-    await asyncio.sleep(delay * (0.75 + random.random() * 0.5))
+    if retry_after is None:
+        delay = min(3.0, delay)
+        await asyncio.sleep(delay * (0.75 + random.random() * 0.5))
+        return
+    logger.warning(
+        "[Dispatcher] Retry-After von %s respektiert: %.2fs (Provider=%s)",
+        provider, delay, provider,
+    )
+    await asyncio.sleep(delay + random.random() * 0.25)
 
 
 from archon.core.dispatch_budget_cache import (  # noqa: E402, I001 - INVARIANTS §3: bewusster später Re-Export/Patch-Punkt
@@ -1099,6 +1162,43 @@ def _mark_budget_settlement_failed(res: dict, detail: Any, agent_id: str = "syst
     res["error"] = f"budget_settlement_failed: {detail}"
     res["budget_status"] = "paused_budget"
 
+    # N02-F02: die Antwort allein ist kein Fail-Closed. Die Rolle muss in der
+    # SSOT (role_budget_policies.status) pausiert werden, sonst reserviert der
+    # naechste Call trotz fehlgeschlagenem Settle weiter. Ein Fehler beim
+    # Schreiben wird separat auditiert — niemals als stiller Erfolg.
+    try:
+        from backend.role_budget_engine import set_role_budget_status
+
+        set_role_budget_status(agent_id, "paused_budget")
+    except Exception as ssot_exc:
+        _audit_dispatch_failure(
+            "budget_ssot_pause_failed", str(ssot_exc), agent_id=agent_id
+        )
+
+
+def _settle_confirmed(res: dict, settle_res: Any, agent_id: str = "") -> bool:
+    """N02-F02: nur ein echtes ``status=settled`` gilt als abgerechnet.
+
+    Ein ``settle()`` mit ``status=error``/``not_found`` ist kein Erfolg: die
+    Reservierung bleibt bestehen, das Ergebnis wird fail-closed als Fehler
+    markiert und die Rolle in der SSOT pausiert (via
+    :func:`_mark_budget_settlement_failed`). ``False`` heisst: Dispatch nicht
+    als Erfolg quittieren und ``budget_reservation_id`` nicht auf ``None`` setzen.
+    """
+    status = (
+        str((settle_res or {}).get("status") or "").strip().lower()
+        if isinstance(settle_res, dict) else ""
+    )
+    if status == "settled":
+        return True
+    detail = ""
+    if isinstance(settle_res, dict):
+        detail = str(settle_res.get("reason") or settle_res.get("error") or status or settle_res)
+    else:
+        detail = str(settle_res or "")
+    _mark_budget_settlement_failed(res, detail, agent_id=agent_id)
+    return False
+
 
 async def _log_dispatcher_usage(agent_id: str, model: str, in_tok: int, out_tok: int, task_id: str = "") -> None:
     """Audit-/Budget-Logging nie direkt im Event-Loop."""
@@ -1177,6 +1277,14 @@ async def dispatch_to_omniroute_or_container(
     # M111: Vorbereitung der Bulkhead-Akquisition. Die eigentliche Akquisition
     # liegt im aeusseren try/finally (unten), damit JEDER Rueckpfad den Slot
     # freigibt — auch der Concurrency-Gate-Block direkt davor.
+    # D16-04: Trace-ID und Abschlussstatus muessen auch im outer finally
+    # sichtbar sein — bei einer Exception vor der Trace-Eroeffnung bleibt
+    # tr_id leer und es wird nichts erfunden.
+    tr_id: str | None = None
+    parent_sp_id: str | None = None
+    trace_closed = False
+    dispatch_error: BaseException | None = None
+
     bulkhead_lease: Any = None
     bulkhead_gate: Any = None
     scheduling_class = current_scheduling_class()
@@ -1420,8 +1528,6 @@ async def dispatch_to_omniroute_or_container(
                     "content": "🛑 [BUDGET-GATE]: Budget-Prüfung nicht verfügbar — Dispatch blockiert (fail-closed).",
                 })
 
-            tr_id = None
-            parent_sp_id = None
             try:
                 from backend.trace_context import current_span_id, current_trace_id, ensure_trace
                 if not current_trace_id():
@@ -1531,23 +1637,35 @@ async def dispatch_to_omniroute_or_container(
                 try:
                     from backend.role_budget_engine import budget_bank
                     if is_ok:
-                        await asyncio.to_thread(
+                        # N02-F02: der Rueckgabewert von settle() ist verbindlich.
+                        # status != "settled" ist ein harter Fehler, keine
+                        # still erfolgreiche Abrechnung.
+                        settle_res = await asyncio.to_thread(
                             budget_bank.settle,
                             budget_reservation_id,
                             actual_tokens=in_tok + out_tok,
                             actual_cost_usd=est_cost,
                         )
+                        if await asyncio.to_thread(
+                            _settle_confirmed, res, settle_res, agent_id
+                        ):
+                            budget_reservation_id = None
+                        else:
+                            is_ok = False
                     else:
                         await asyncio.to_thread(
                             budget_bank.release,
                             budget_reservation_id,
                             reason=f"dispatch status={res.get('status')}",
                         )
-                    budget_reservation_id = None
+                        budget_reservation_id = None
                 except Exception as rec_exc:
                     # Kein stilles Verlieren von Verbrauch: kein Erfolg ohne
-                    # erfolgreiches Settle (D12/M6).
-                    _mark_budget_settlement_failed(res, rec_exc, agent_id=agent_id)
+                    # erfolgreiches Settle (D12/M6). N02-F02: der SSOT-Schreib
+                    # läuft mit im Worker-Thread, nicht im Event-Loop.
+                    await asyncio.to_thread(
+                        _mark_budget_settlement_failed, res, rec_exc, agent_id=agent_id
+                    )
                     is_ok = False
 
             if tr_id:
@@ -1568,10 +1686,14 @@ async def dispatch_to_omniroute_or_container(
                         cost_usd=est_cost,
                         duration_ms=duration_ms,
                         # D12: Ungeprüfte Kostenschätzung auch im Span sichtbar.
-                        attributes={"cost_unverified": est_cost_unverified},
+                        attributes={
+                            **_prompt_span_attributes(_PROMPT_VERSION_CTX.get()),
+                            "cost_unverified": est_cost_unverified,
+                        },
                         status="OK" if is_ok else "ERROR"
                     )
                     tracer.end_trace(tr_id, status="OK" if is_ok else "ERROR")
+                    trace_closed = True
                 except Exception as tr_exc:
                     # D16/H5: Export-/Abschlussfehler duerfen nicht auf DEBUG
                     # verschluckt werden — sichtbar loggen und zentral zaehlen.
@@ -1605,7 +1727,22 @@ async def dispatch_to_omniroute_or_container(
 
             # D11: der im Provider-Pfad geloeste Prompt-Ref gehoert in JEDEN Return.
             return _with_prompt_info(res)
+    except BaseException as exc:
+        # D16-04: die Exception darf NICHT im finally verloren gehen. Der
+        # Export läuft dort, danach wird sie unveraendert weitergeworfen.
+        dispatch_error = exc
+        raise
     finally:
+        if tr_id and not trace_closed and dispatch_error is not None:
+            try:
+                from backend.otel_tracer import finalize_trace_on_error
+
+                finalize_trace_on_error(
+                    tr_id, dispatch_error,
+                    parent_span_id=parent_sp_id, agent_id=agent_id,
+                )
+            except Exception as fin_exc:  # pragma: no cover - nur bei Exportfehler
+                logger.warning("[Dispatcher] ERROR-Trace-Finalisierung fehlgeschlagen: %s", fin_exc)
         if bulkhead_lease is not None and bulkhead_gate is not None:
             try:
                 bulkhead_gate.release(bulkhead_lease)
@@ -1828,6 +1965,91 @@ def _build_dispatch_context_sync(
     return result
 
 
+def _provider_payload_has_content(body: Any) -> bool:
+    """N06-F02: nur eine geprüfte Nutzlast ist ein Provider-Erfolg.
+
+    Deckt die im Dispatcher genutzten Formate ab: OpenAI-kompatible
+    ``choices``, Anthropic-``content``-Blöcke sowie Container-Felder
+    ``content``/``output``/``result``. SSE-Antworten werden über ``data:`` erkannt.
+    """
+    if body is None or body == "":
+        return False
+    data: Any = body
+    if isinstance(body, (str, bytes, bytearray)):
+        try:
+            data = json.loads(body)
+        except Exception:
+            text = body.decode("utf-8", "replace") if isinstance(body, (bytes, bytearray)) else body
+            return any(
+                line.strip().startswith("data:")
+                and ('"content"' in line or '"text"' in line)
+                for line in str(text).splitlines()
+            )
+    if isinstance(data, list):
+        data = {"content": data}
+    if not isinstance(data, dict):
+        return False
+    choices = data.get("choices")
+    if isinstance(choices, list) and choices:
+        first = choices[0] if isinstance(choices[0], dict) else {}
+        msg = first.get("message") if isinstance(first.get("message"), dict) else {}
+        if msg.get("content") or first.get("text") or first.get("content"):
+            return True
+    blocks = data.get("content")
+    if isinstance(blocks, list):
+        if any(isinstance(b, dict) and b.get("text") for b in blocks):
+            return True
+    elif isinstance(blocks, str) and blocks.strip():
+        return True
+    for key in ("output", "result"):
+        if isinstance(data.get(key), str) and data[key].strip():
+            return True
+    return False
+
+
+def _classify_provider_hop(status_code: Any, body_text: Any) -> tuple[str, str]:
+    """N06-F02: Breaker-Klasse + sichtbarer Grund, ohne Seiteneffekt."""
+    try:
+        code = int(status_code)
+    except (TypeError, ValueError):
+        code = 0
+    # 401/403/404 sind Rechtefehler, kein Provider-Health-Signal.
+    if code in (401, 403, 404):
+        return "neutral", ""
+    if 200 <= code < 300:
+        if _provider_payload_has_content(body_text):
+            return "success", ""
+        return "failure", "EMPTY_LLM_RESPONSE"
+    if code >= 500 or code == 429:
+        return "failure", "PROVIDER_UNAVAILABLE"
+    # 3xx und alle uebrigen 4xx (400/422 ...) sind fehlgeschlagene Hops.
+    return "failure", "PROVIDER_HTTP_ERROR"
+
+
+def _record_provider_hop(breaker: Any, provider_id: str, status_code: Any, body_text: Any) -> tuple[str, str]:
+    """Einziger Chokepoint fuer Provider-Breaker-Updates im Dispatcher."""
+    outcome, reason = _classify_provider_hop(status_code, body_text)
+    if outcome == "failure":
+        breaker.record_failure(provider_id)
+    elif outcome == "success":
+        breaker.record_success(provider_id)
+    return outcome, reason
+
+
+def _is_compaction_summary_turn(msg: Any) -> bool:
+    """N11-F04: kanonische Kompressions-Summaries im Dispatcher behalten.
+
+    Der Producer (``archon.routers.chat.is_compaction_summary_turn``) ist die
+    einzige Wahrheit. Fremde System-Turns bleiben deny (Prompt-Injection).
+    """
+    try:
+        chat_mod = importlib.import_module("archon.routers.chat")
+        return bool(chat_mod.is_compaction_summary_turn(msg))
+    except Exception as exc:
+        logger.debug("[Dispatcher] Kompressions-Marker-Prädikat nicht verfügbar: %s", exc)
+        return False
+
+
 async def _dispatch_to_omniroute_or_container_impl(
     agent_id: str,
     agent_name: str,
@@ -1936,9 +2158,13 @@ async def _dispatch_to_omniroute_or_container_impl(
             if isinstance(h, dict):
                 r = str(h.get("role", "")).strip().lower()
                 c = str(h.get("content", "") or "").strip()
-                if r == "system" and "GEKÜRZT" in c:
-                    # Ausschliesslich der explizite Kuerzungs-Marker darf als
-                    # System-Turn in die History (kein Prompt-Injection-Vektor).
+                # N11-F04: kanonische Summary-Marker (COMPACTION_MARKER,
+                # HIERARCHICAL_MEMORY_STATE, "[KONTEXT GEKÜRZT", mark_truncated)
+                # dürfen NICHT verworfen werden — sonst ist die Kompression im
+                # Produktivpfad wirkungslos. Fremde System-Turns bleiben deny.
+                if r == "system" and (
+                    _is_compaction_summary_turn(h) or "GEKÜRZT" in c
+                ):
                     chat_history_turns.append({"role": "system", "content": c})
                 elif r in ("user", "assistant") and c:
                     chat_history_turns.append({"role": r, "content": c})
@@ -2174,6 +2400,11 @@ async def _dispatch_to_omniroute_or_container_impl(
                 "content": "🛑 [PRIVACY]: Kontext konnte nicht vor Cloud-Hop bereinigt werden — Dispatch blockiert.",
             }
 
+    # N06-F02: pro Hop sichtbar machen, ob eine Antwort leer war, damit das
+    # Dispatch-Ergebnis am Ende nicht "NO_LLM_PROVIDER_AVAILABLE" statt des
+    # echten Fehlers meldet.
+    provider_hop_diagnostics: list[str] = []
+
     async def _audited_post(http_client: httpx.AsyncClient, url: str, *, provider_id: str, model_id: str, headers: dict | None = None, json_body: dict | None = None, timeout: float | None = None):
         from backend.llm_egress_guard import (
             enforce_egress_firewall_for_url,
@@ -2260,11 +2491,16 @@ async def _dispatch_to_omniroute_or_container_impl(
             await _audit_dispatch_blocked(0)
             await _provider_backoff(provider=provider_id)
             raise
-        if r.status_code >= 500 or r.status_code == 429:
-            provider_breaker.record_failure(provider_id)
+        # N06-F02: record_success NUR nach gepruefter Nutzlast. 401/403/404
+        # sind neutral, 3xx/4xx sind Fehlschlaege, 200 ohne choices/content
+        # ist EMPTY_LLM_RESPONSE und kein Breaker-Erfolg.
+        _hop_outcome, _hop_reason = _record_provider_hop(
+            provider_breaker, provider_id, r.status_code, getattr(r, "text", "")
+        )
+        if _hop_reason:
+            provider_hop_diagnostics.append(_hop_reason)
+        if _hop_outcome == "failure" and (r.status_code >= 500 or r.status_code == 429):
             await _provider_backoff(r, provider=provider_id)
-        else:
-            provider_breaker.record_success(provider_id)
         await _audit_log_async(
             agent_id=agent_id,
             provider=provider_id,
@@ -2625,7 +2861,16 @@ async def _dispatch_to_omniroute_or_container_impl(
         except ZeroEgressBlockedError as ze_err:
             return {"status": "blocked", "error": str(ze_err), "error_code": ze_err.error_code, "content": f"🛑 [ZERO-EGRESS HARD-BLOCK]: {ze_err}", "audit_event": ze_err.audit_event}
         except Exception as or_err:
-            logger.warning(f"[Dispatcher] OpenRouter-Dispatch fehlgeschlagen ({or_model}): {or_err}")
+            # 06-07/MED: wie Groq/Container — Backoff, Diagnose, Kettendeadline.
+            logger.error(
+                "[Dispatcher] OpenRouter-Fallback fehlgeschlagen (model=%s): %s; provider=openrouter; error_code=OPENROUTER_FALLBACK_FAILED",
+                locals().get("or_model", model), or_err,
+            )
+            await _provider_backoff(
+                response=getattr(or_err, "response", None), provider="openrouter"
+            )
+            if time.monotonic() >= chain_deadline:
+                logger.error("[Dispatcher] Fallback-Kettendeadline nach OpenRouter-Hop erreicht.")
 
     # 3c. Lokaler Ollama-Fallback (falls OmniRoute offline & kein OpenRouter-Key konfiguriert)
     if not (preflight_gate.get("routed_to_local") or prov_lower in ("local", "ollama", "lmstudio", "vllm")):
@@ -2652,7 +2897,16 @@ async def _dispatch_to_omniroute_or_container_impl(
         except ZeroEgressBlockedError as ze_err:
             return {"status": "blocked", "error": str(ze_err), "error_code": ze_err.error_code, "content": f"🛑 [ZERO-EGRESS HARD-BLOCK]: {ze_err}", "audit_event": ze_err.audit_event}
         except Exception as fb_err:
-            logger.warning(f"[Dispatcher] Ollama-Fallback fehlgeschlagen ({fb_model}): {fb_err}")
+            # 06-07/MED: sichtbare Hop-Diagnose + Backoff + Kettendeadline.
+            logger.error(
+                "[Dispatcher] Ollama-Fallback fehlgeschlagen (model=%s): %s; provider=ollama; error_code=OLLAMA_FALLBACK_FAILED",
+                locals().get("fb_model", ""), fb_err,
+            )
+            await _provider_backoff(
+                response=getattr(fb_err, "response", None), provider="ollama"
+            )
+            if time.monotonic() >= chain_deadline:
+                logger.error("[Dispatcher] Fallback-Kettendeadline nach Ollama-Hop erreicht.")
 
     # 4. Direkte Container-Endpunkte
     direct_urls = [
@@ -2703,11 +2957,16 @@ async def _dispatch_to_omniroute_or_container_impl(
     # 5. Robuste Fehlerbehandlung (Keine Dummy-Bereitschaftsmeldung vortaeuschen)
     err_msg = f"[FEHLER: Kein Sprachmodell-Provider erreichbar fuer @{agent_id} ({agent_name}) mit Modell '{selected_model}']"
     logger.error("[DISPATCHER-ERROR] %s", err_msg)
+    _final_error_code = (
+        "EMPTY_LLM_RESPONSE"
+        if "EMPTY_LLM_RESPONSE" in provider_hop_diagnostics
+        else "NO_LLM_PROVIDER_AVAILABLE"
+    )
     return _with_prompt_info({
         "status": "error",
         "content": err_msg,
         "error": "No LLM provider available",
-        "error_code": "NO_LLM_PROVIDER_AVAILABLE",
+        "error_code": _final_error_code,
         # M111: sichtbare Fallback-/Backpressure-Diagnose (keine Secrets).
         "fallback_chain": list(_fallback_plan.get("chain") or []),
         "provider_backpressure": bool(_fallback_plan.get("backpressure_active")),
@@ -2868,26 +3127,60 @@ def _boardroom_guardrail_result(res: dict) -> Dict[str, Any]:
     return out
 
 
+def _boardroom_cancel_token(task_id: Optional[str] = None, fallback: Optional[str] = None):
+    """B3: Boardroom-Token IMMER als Kind des globalen 'boardroom'-Scopes.
+
+    Mit einer echten Task-ID wird ``task:<id>`` als Zwischenkind verdrahtet:
+    der globale Kill-Switch (``boardroom``) und ``cancel_scope('task:<id>')``
+    erreichen damit exakt denselben Debatten-Token. Ohne Task-ID bleibt das
+    Kind direkt unter ``boardroom``. ``get_token()`` erzeugt bewusst KEINEN
+    isolierten Root-Token mehr.
+    """
+    from backend.cancellation import get_child_token, task_scope
+
+    raw = str(task_id or "").strip()
+    if raw.startswith("task:"):
+        raw = raw[5:]
+    if raw:
+        parent = get_child_token("boardroom", task_scope(raw))
+        return get_child_token(parent.scope, f"boardroom:{raw}")
+    scope = str(fallback or time.time_ns())
+    return get_child_token("boardroom", f"boardroom:{scope}")
+
+
 def _boardroom_cancellation_guard(fn):
     """
     Wrappt den kompletten Debatten-Generator:
     Eine asyncio.CancelledError (z. B. aus ``token.check()``) wird in EIN
     finales ``cancelled``-Event uebersetzt und der Generator kehrt sauber
     zurueck. Der Abbruch wird damit nicht still geschluckt, sondern dem
-    SSE-Consumer explizit gemeldet.
+    SSE-Consumer explizit gemeldet. B3: Reason + Scope des Tokens kommen mit,
+    damit der Nicht-Streaming-Pfad `cancelled` samt Beleg persistieren kann.
     """
     @functools.wraps(fn)
     async def _wrapped(*args, **kwargs):
         last_round = 0
+        token = kwargs.get("cancel_token")
+        if token is None:
+            token = next(
+                (a for a in args if hasattr(a, "cancelled") and hasattr(a, "scope")),
+                None,
+            )
         try:
             async for ev in fn(*args, **kwargs):
                 if isinstance(ev, dict) and isinstance(ev.get("round"), int):
                     last_round = ev["round"]
                 yield ev
         except asyncio.CancelledError:
+            reason = str(getattr(token, "reason", "") or "")
+            scope = str(getattr(token, "scope", "") or "boardroom")
             yield {
                 "type": "cancelled",
                 "round": last_round,
+                "reason": reason,
+                "cancel_reason": reason,
+                "cancel_scope": scope,
+                "cancelled": True,
                 "content": "Debatte abgebrochen",
             }
             return
@@ -2913,10 +3206,10 @@ async def stream_boardroom_debate(
     cancel_scope('boardroom') nie erreichte und nie aufgeräumt wurde
     (Audit 23.11.2026).
     """
-    from backend.cancellation import clear_scope, get_child_token
+    from backend.cancellation import clear_scope
     own_token = cancel_token is None
     if own_token:
-        cancel_token = get_child_token("boardroom", f"boardroom:{time.time_ns()}")
+        cancel_token = _boardroom_cancel_token(task_id=task_id, fallback=f"entry:{time.time_ns()}")
     # H6 (Audit 23.11.2026): der Kill-Switch setzte nur ein Flag, aber der
     # laufende HTTP-LLM-Call blieb am Leben. Task registrieren wie in
     # archon/core/orchestration.py — cancel() bricht ihn jetzt aktiv ab.
@@ -2969,9 +3262,9 @@ async def _stream_boardroom_debate_inner(
     folgt ein abschliessendes 'cancelled'-Event (siehe _boardroom_cancellation_guard).
     """
     if cancel_token is None:
-        # Import hier, um Import-Zyklen zwischen Dispatcher und Backend zu vermeiden.
-        from backend.cancellation import get_token
-        cancel_token = get_token(f"boardroom:{task_id or chairman_id}")
+        # B3: kein isolierter ROOT-Token mehr — der Kill-Switch ('boardroom')
+        # und cancel_scope('task:<id>') müssen diesen Scope erreichen.
+        cancel_token = _boardroom_cancel_token(task_id=task_id, fallback=chairman_id)
     token = cancel_token
 
     if not active_agents:
@@ -3317,16 +3610,23 @@ async def _stream_boardroom_debate_inner(
             f"Wenn du einen Regel-/Policy-Verstoß findest, schreibe zusaetzlich eine "
             f"eigene Zeile `POLICY_VIOLATION` — dieses Veto ist staerker als jede Mehrheit."
         )
+        # D15/MED: die ad-hoc Rolle hat ein kanonisches Minimalprofil mit
+        # Negativabgrenzung; ohne Profil wird der Dispatch verweigert.
+        critique_profile = _require_dispatch_profile("boardroom-critic")
+        critique_system_prompt = _dedupe_negative_scope(
+            (
+                "Du bist ein extrem kritischer, unabhaengiger Revisor. "
+                "Du stimmst keiner Position zu, bevor du sie nicht widerlegt hast. "
+                "Antworte nur mit praezisen Befunden."
+            ),
+            critique_profile,
+        )
         res_critique = await dispatch_to_external_agent(
             agent_id="boardroom-critic",
             agent_name="Boardroom Critic",
             prompt=critique_prompt,
             role="Adversarial Reviewer",
-            system_prompt=(
-                "Du bist ein extrem kritischer, unabhaengiger Revisor. "
-                "Du stimmst keiner Position zu, bevor du sie nicht widerlegt hast. "
-                "Antworte nur mit praezisen Befunden."
-            ),
+            system_prompt=critique_system_prompt,
             model=chairman.get("model", "deepseek/deepseek-chat"),
             timeout=timeout,
         )
@@ -3550,8 +3850,11 @@ async def run_boardroom_debate(
     timeout: int = 30,
     use_moa: bool = False,
     moa_reference_models: list = None,  # type: ignore[assignment]
-    moa_aggregator: dict = None  # type: ignore[assignment]
+    moa_aggregator: dict = None,  # type: ignore[assignment]
+    cancel_token: Optional[Any] = None,
+    task_id: Optional[str] = None,
 ) -> dict:
+    """B3: nicht-streaming Pfad reicht den Cancel-Token bis in den Generator."""
     events = []
     # D01/S-1.7: solange kein done-Event mit Synthese eingegangen ist, darf
     # das Ergebnis NICHT "success" sein (sonst wird eine leere Debatte als
@@ -3577,7 +3880,19 @@ async def run_boardroom_debate(
         "is_final_decision": False,
     }
 
-    async for ev in stream_boardroom_debate(task, max_rounds, chairman_id, active_agents, framework, timeout, use_moa=use_moa, moa_reference_models=moa_reference_models, moa_aggregator=moa_aggregator):
+    async for ev in stream_boardroom_debate(
+        task=task,
+        max_rounds=max_rounds,
+        chairman_id=chairman_id,
+        active_agents=active_agents,
+        framework=framework,
+        timeout=timeout,
+        use_moa=use_moa,
+        moa_reference_models=moa_reference_models,
+        moa_aggregator=moa_aggregator,
+        cancel_token=cancel_token,
+        task_id=task_id,
+    ):
         ev_type = ev.get("type")
         if ev_type == "start":
             task_res["chairman"] = ev.get("chairman", task_res["chairman"])
@@ -3605,8 +3920,11 @@ async def run_boardroom_debate(
             # Ein Abbruch darf nie als erfolgreiche Entscheidung archiviert
             # werden (Decision-Engine/Telegram hingen am status=Feld).
             task_res["status"] = "cancelled"
-            task_res["cancel_reason"] = ev.get("reason", "")
-            task_res["cancel_scope"] = ev.get("cancel_scope") or "boardroom"
+            task_res["cancelled"] = True
+            task_res["cancel_reason"] = str(
+                ev.get("cancel_reason") or ev.get("reason") or ""
+            )
+            task_res["cancel_scope"] = str(ev.get("cancel_scope") or "boardroom")
             break
         elif ev_type == "round_start":
             continue
@@ -3619,6 +3937,7 @@ async def run_boardroom_debate(
     # sonst ist ein Cancel im Result/Archiv nicht mehr von einer leeren
     # Debatte zu unterscheiden.
     if str(task_res.get("status") or "").lower() == "cancelled":
+        task_res["cancelled"] = True
         return task_res
     # D01/S-1.7: Stream ohne done-Event oder ohne Synthese ist keine
     # erfolgreiche Entscheidung — nie als "success" an Client/Archiv geben.

@@ -13,6 +13,8 @@ Sequenz. Ein fehlgeschlagener Schreibzug gibt keine Quittung zurück.
 from __future__ import annotations
 
 import datetime
+import hashlib
+import hmac
 import json
 import os
 import secrets
@@ -27,7 +29,84 @@ _LOCK = threading.RLock()
 _PRIORITÄTEN = ("P0", "P1", "P2")
 _MAX_NACHRICHTEN = 5000
 
-__all__ = ["INBOX_FILE", "submit_to_ceo", "list_messages", "count_messages"]
+__all__ = [
+    "INBOX_FILE", "submit_to_ceo", "list_messages", "count_messages",
+    "sign_chain_ack", "verify_receipt_signature", "CANONICAL_CEO_CHAIN",
+]
+
+# H10: die kanonische Kette ist SSOT. Der Posteingang versendet NIRGENDS
+# direkt; er quittiert ausschliesslich einen bereits signierten Kettenerfolg.
+CANONICAL_CEO_CHAIN = (
+    "default", "telegram_bot", "executive_decision_architect", "teams"
+)
+_CHAIN_ACK_DOMAIN = b"archon.ceo_inbox.chain_ack.v1"
+_RECEIPT_DOMAIN = b"archon.ceo_inbox.receipt.v1"
+
+
+def _canonical(data: Dict[str, Any]) -> bytes:
+    return json.dumps(
+        data, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    ).encode("utf-8")
+
+
+def _sign_domain(domain: bytes, data: Dict[str, Any]) -> str:
+    key = str(os.environ.get("ARCHON_AUDIT_HMAC_KEY", "") or "").strip().encode("utf-8")
+    if not key:
+        key = hashlib.sha256(_RECEIPT_DOMAIN).digest()
+    domain_key = hmac.new(key, domain, hashlib.sha256).digest()
+    return hmac.new(domain_key, _canonical(data), hashlib.sha256).hexdigest()
+
+
+def sign_chain_ack(
+    execution_id: str, trace_id: str = "", channel: str = "telegram"
+) -> Dict[str, Any]:
+    """Signierter Zustellnachweis der kanonischen Kette (vom CEO-/Kettenpfad)."""
+    payload: Dict[str, Any] = {
+        "v": 1,
+        "chain": list(CANONICAL_CEO_CHAIN),
+        "execution_id": str(execution_id or "").strip(),
+        "trace_id": str(trace_id or "").strip(),
+        "channel": str(channel or "telegram").strip(),
+        "nonce": secrets.token_hex(8),
+    }
+    if not payload["execution_id"]:
+        raise ValueError("Ketten-Quittung ohne execution_id ist kein Zustellnachweis.")
+    payload["signature"] = _sign_domain(_CHAIN_ACK_DOMAIN, payload)
+    return payload
+
+
+def _verify_chain_ack(proof: Any, trace_id: str) -> Optional[Dict[str, Any]]:
+    if not isinstance(proof, dict) or int(proof.get("v") or 0) != 1:
+        return None
+    if list(proof.get("chain") or []) != list(CANONICAL_CEO_CHAIN):
+        return None
+    expected_trace = str(trace_id or "").strip()
+    if expected_trace and str(proof.get("trace_id") or "").strip() != expected_trace:
+        return None
+    if not str(proof.get("execution_id") or "").strip():
+        return None
+    signature = str(proof.get("signature") or "")
+    unsigned = {k: v for k, v in proof.items() if k != "signature"}
+    if not hmac.compare_digest(signature, _sign_domain(_CHAIN_ACK_DOMAIN, unsigned)):
+        return None
+    return unsigned
+
+
+def _signed_receipt(receipt: Dict[str, Any]) -> Dict[str, Any]:
+    unsigned = {k: v for k, v in receipt.items() if k != "receipt_signature"}
+    return {**unsigned, "receipt_signature": _sign_domain(_RECEIPT_DOMAIN, unsigned)}
+
+
+def verify_receipt_signature(receipt: Any) -> bool:
+    """Prueft, ob delivery_state/telegram_ack unveraendert quittiert wurden."""
+    if not isinstance(receipt, dict):
+        return False
+    signature = str(receipt.get("receipt_signature") or "")
+    unsigned = {k: v for k, v in receipt.items() if k != "receipt_signature"}
+    return bool(
+        signature
+        and hmac.compare_digest(signature, _sign_domain(_RECEIPT_DOMAIN, unsigned))
+    )
 
 
 def _leer() -> Dict[str, Any]:
@@ -90,6 +169,20 @@ def submit_to_ceo(
         raise ValueError("payload muss ein Objekt sein")
     trace = str(trace_id or "").strip()
 
+    state = _verify_chain_ack((payload or {}).get("chain_ack_proof"), trace)
+    zustellnachweis: Dict[str, Any] = (
+        {
+            "status": "acknowledged",
+            "execution_id": state["execution_id"],
+            "trace_id": state["trace_id"],
+            "channel": state["channel"],
+            "chain_signature": str(
+                (payload or {}).get("chain_ack_proof", {}).get("signature") or ""
+            ),
+        }
+        if state
+        else {"status": "not_acknowledged"}
+    )
     quittung: Dict[str, Any] = {
         "id": f"ceo-{datetime.datetime.now().strftime('%Y%m%d%H%M%S')}-{secrets.token_hex(3)}",
         "source": quelle,
@@ -99,7 +192,12 @@ def submit_to_ceo(
         "received_at": datetime.datetime.now().isoformat(),
         "zustaendig": "executive_decision_architect",
         "status": "eingegangen",
+        # H10: Zustellung NUR als signierter Kettennachweis, kein Direktsend.
+        "canonical_chain": list(CANONICAL_CEO_CHAIN),
+        "delivery_state": "forwarded_acknowledged" if state else "queued",
+        "telegram_ack": zustellnachweis,
     }
+    quittung = _signed_receipt(quittung)
     with _LOCK:
         daten = _laden()
         nachrichten = daten.setdefault("messages", [])

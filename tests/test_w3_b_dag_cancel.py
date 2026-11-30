@@ -81,7 +81,9 @@ async def test_d02_h2_cancel_during_lease_persists_cancelled():
                 save_mc=lambda _d: None,
                 update_mc=_update_mc,
                 ticker=lambda *_a, **_k: None,
-                get_profiles=lambda: [],
+                # orchestration.py:505-531: Task 'default' braucht ein
+                # verifiziertes Profil, sonst endet der Test vor der Lease-Phase.
+                get_profiles=lambda: [{"id": "default", "prompt": "BASIS"}],
                 sync_obsidian=lambda _t: "note.md",
                 trigger_sandy=AsyncMock(),
                 fan_in=AsyncMock(),

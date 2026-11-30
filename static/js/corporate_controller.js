@@ -18,6 +18,24 @@ let currentCorpCompany = null;
 let allCorpCompanies = [];
 let currentSelectedErpDocId = "";
 let currentErpDocsCache = [];
+// 01-02: Druck/DF-Export bleibt gesperrt, bis die Vorschau aus echter
+// API-Antwort stammt. Kein Fallback-Dokument ohne Beleg.
+let templatePreviewAvailable = false;
+
+function _setTemplateExportEnabled(enabled) {
+  templatePreviewAvailable = enabled === true;
+  const buttons = document.querySelectorAll(
+    '[onclick="printTemplatePreview()"], [onclick="downloadCorporateTemplatePdf()"]'
+  );
+  buttons.forEach(btn => { btn.disabled = !templatePreviewAvailable; });
+}
+
+function renderPreviewUnavailable(message) {
+  const reason = String(message || "API nicht erreichbar").replace(/[<>]/g, "");
+  return '<div data-preview-state="unavailable" style="background:#fff1f2;border-left:4px solid #e11d48;padding:18px;color:#9f1239;">'
+    + '<strong>Vorschau nicht verfügbar</strong><br>' + reason
+    + '<br>Kein Dokument erstellt — Empfänger- und Zahlungsdaten fehlen oder die API hat abgelehnt.</div>';
+}
 
 async function initCorporateView() {
   await loadCorporateCompanies();
@@ -422,11 +440,13 @@ function _buildTemplateRequestPayload() {
     recipient_city: document.getElementById("tmpl-input-rec-city")?.value || "",
     subject: document.getElementById("tmpl-input-subject")?.value || "",
     body_text: document.getElementById("tmpl-input-body")?.value || "",
-    invoice_num: document.getElementById("tmpl-input-inv-num")?.value || "RE-2026-001",
-    offer_num: document.getElementById("tmpl-input-inv-num")?.value || "ANG-2026-001",
-    order_num: document.getElementById("tmpl-input-inv-num")?.value || "AB-2026-001",
-    dunning_num: document.getElementById("tmpl-input-inv-num")?.value || "MAHN-2026-001",
-    due_date: document.getElementById("tmpl-input-inv-due")?.value || "14.11.2026",
+    invoice_num: document.getElementById("tmpl-input-inv-num")?.value || "",
+    offer_num: document.getElementById("tmpl-input-inv-num")?.value || "",
+    order_num: document.getElementById("tmpl-input-inv-num")?.value || "",
+    dunning_num: document.getElementById("tmpl-input-inv-num")?.value || "",
+    due_date: document.getElementById("tmpl-input-inv-due")?.value || "",
+    // 01-02: die Live-Vorschau verlangt nachgewiesene Empfängerdaten.
+    strict_live_data: true,
     layout: _collectLayoutPayload(),
   };
   if (currentSelectedErpDocId) custom.document_id = currentSelectedErpDocId;
@@ -438,6 +458,13 @@ function _buildTemplateRequestPayload() {
 }
 
 async function downloadCorporateTemplatePdf() {
+  // 01-02: Export nur nach erfolgreicher, datenhaltiger Vorschau.
+  if (!templatePreviewAvailable) {
+    if (typeof showArchonToast === "function") {
+      showArchonToast("PDF-Export gesperrt: keine gültige Vorschau mit echten Daten.", "error");
+    }
+    return;
+  }
   const payload = _buildTemplateRequestPayload();
   try {
     const res = await fetch("/api/corporate/render-pdf", {
@@ -445,7 +472,12 @@ async function downloadCorporateTemplatePdf() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    if (!res.ok) return;
+    if (!res.ok) {
+      if (typeof showArchonToast === "function") {
+        showArchonToast("PDF-Export abgelehnt (HTTP " + res.status + ").", "error");
+      }
+      return;
+    }
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -470,71 +502,19 @@ async function openDocumentInTemplateEditor(docId, docType) {
   }, 150);
 }
 
-function buildFallbackTemplateHtml(type, c, custom) {
-  const name = c?.name || "Archon Systems GmbH";
-  const street = c?.address?.street || c?.street || "Innovationsallee 42";
-  const city = `${c?.address?.postal_code || c?.zip_code || "48143"} ${c?.address?.city || c?.city || "Münster"}`;
-  const vatId = c?.tax?.vat_id || c?.vat_id || "DE348192045";
-  const hrb = c?.registry?.number || c?.register_number || "HRB 24680";
-  const court = c?.registry?.court || c?.register_court || "Amtsgericht Münster";
-  const iban = c?.bank?.iban || c?.iban || "DE89 4005 0150 0012 3456 78";
-  const primary = c?.design?.primary_color || c?.primary_color || "#4f46e5";
-
-  return `
-    <div style="background:#ffffff;color:#0f172a;padding:42px 48px;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,0.12);font-family:Inter,sans-serif;min-height:680px;display:flex;flex-direction:column;justify-content:space-between;">
-      <div>
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid ${primary};padding-bottom:18px;margin-bottom:28px;">
-          <div>
-            <div style="font-size:20px;font-weight:800;letter-spacing:-0.02em;color:${primary};">${name}</div>
-            <div style="font-size:11px;color:#64748b;margin-top:2px;">Autonomous Enterprise Operating System &amp; Consulting</div>
-          </div>
-          <div style="text-align:right;font-size:11px;color:#475569;line-height:1.5;">
-            <div><strong>${name}</strong></div>
-            <div>${street} · ${city}</div>
-            <div>USt-IdNr.: ${vatId}</div>
-          </div>
-        </div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:32px;font-size:12px;">
-          <div>
-            <div style="font-size:9px;text-transform:uppercase;color:#94a3b8;text-decoration:underline;margin-bottom:6px;">${name} · ${street} · ${city}</div>
-            <div style="font-weight:700;">${custom.recipient_name || "Mustermann Holding GmbH"}</div>
-            <div>${custom.recipient_contact || "z. Hd. Geschäftsführung"}</div>
-            <div>${custom.recipient_street || "Königsallee 100"}</div>
-            <div>${custom.recipient_city || "40215 Düsseldorf"}</div>
-          </div>
-          <div style="text-align:right;font-size:11px;color:#475569;line-height:1.6;">
-            <div><strong>Datum:</strong> 01.11.2026</div>
-            <div><strong>Unser Zeichen:</strong> MK-2026-11</div>
-            <div><strong>Ansprechpartner:</strong> Michael Keller</div>
-          </div>
-        </div>
-        <div style="font-size:15px;font-weight:700;color:#0f172a;margin-bottom:16px;">
-          ${custom.subject || "Projektvorschlag & Kooperationsrahmen Q4/2026 (DIN 5008 Vorlage)"}
-        </div>
-        <div style="font-size:12.5px;line-height:1.7;color:#334155;white-space:pre-line;">
-${custom.body_text || "Sehr geehrte Damen und Herren,\n\nanbei übersenden wir Ihnen die abgestimmten Spezifikationen für die Einführung von Archon OS Enterprise inklusive revisionssicherer GoBD-Belegverarbeitung und Multi-Company-Mandantensteuerung.\n\nFür Rückfragen stehen wir Ihnen jederzeit gerne zur Verfügung.\n\nMit freundlichen Grüßen\n\nMichael Keller\nGeschäftsführer"}
-        </div>
-      </div>
-      <div style="border-top:1px solid #e2e8f0;padding-top:14px;margin-top:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:9.5px;color:#64748b;">
-        <div><strong>Gesellschaft:</strong><br>${name}<br>${street}, ${city}</div>
-        <div><strong>Register &amp; Steuern:</strong><br>${court} · ${hrb}<br>USt-IdNr.: ${vatId}</div>
-        <div><strong>Bankverbindung:</strong><br>IBAN: ${iban}<br>BIC: WELADED1MST</div>
-      </div>
-    </div>
-  `;
-}
-
 async function renderTemplateLivePreview() {
   const container = document.getElementById("tmpl-preview-container");
   if (!container) return;
 
+  _setTemplateExportEnabled(false);
   const payload = _buildTemplateRequestPayload();
-
+  let failureReason = "API nicht erreichbar";
   try {
     const res = await fetch("/api/corporate/render-template", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10000),
     });
     if (res.ok) {
       const data = await res.json();
@@ -542,16 +522,31 @@ async function renderTemplateLivePreview() {
       if (data && data.compliance) {
         _renderUstgCompliancePanel(data.compliance);
       }
-      if (data && data.html) {
+      // 01-02: auch HTTP 200 ohne Datenhaltigkeit ist kein Freigabegrund.
+      if (data && data.html && data.data_sufficient !== false && data.status !== "error") {
         container.innerHTML = window.DOMPurify ? window.DOMPurify.sanitize(data.html) : data.html;
+        _setTemplateExportEnabled(true);
         return;
       }
+      failureReason = data?.error_code || "Keine vollständigen Daten (data_sufficient=false)";
+    } else {
+      failureReason = "HTTP " + res.status;
     }
-  } catch (e) {}
-  container.innerHTML = buildFallbackTemplateHtml(payload.template_type, currentCorpCompany, payload.custom);
+  } catch (e) {
+    failureReason = e?.message || "API nicht erreichbar";
+    console.error("Corporate-Template-Vorschau fehlgeschlagen:", e);
+  }
+  container.innerHTML = renderPreviewUnavailable(failureReason);
+  _setTemplateExportEnabled(false);
 }
 
 function printTemplatePreview() {
+  if (!templatePreviewAvailable) {
+    if (typeof showArchonToast === "function") {
+      showArchonToast("Drucken gesperrt: keine gültige Vorschau mit echten Daten.", "error");
+    }
+    return;
+  }
   const container = document.getElementById("tmpl-preview-container");
   if (!container) return;
   const printWindow = window.open("", "_blank");

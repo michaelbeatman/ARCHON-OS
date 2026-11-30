@@ -467,7 +467,11 @@ async def run_quality_review_override(
         "reviewer": actor,
         "reviewer_id": actor,
         "requested_by": review.get("requested_by") or review.get("reviewer_id") or "",
-        "score": 100,
+        # N01-F03: ein Vier-Augen-Override ist KEINE neue fachliche Prüfung.
+        # Die 100 darf nicht in die Scorecard/success_rate einfliessen.
+        "score": None,
+        "score_source": "four_eyes_override_unverified",
+        "data_sufficient": False,
         "summary": str(req.reason or "").strip(),
         "critique_points": [],
         "actionable_next_steps": [],

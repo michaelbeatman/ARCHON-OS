@@ -39,9 +39,11 @@ def load_budget():
 def test_budget_config_is_dated_and_machine_readable():
     budget = load_budget()
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", budget["baseline_date"])
-    # M9: das datierte Budget ist auf den auditierten HEAD erstellt worden.
+    # M9 Final: Quellbeleg ist `git rev-parse HEAD` = 809368b... (unverändert,
+    # kein Commit). Die Ratchets wurden NACH allen Wellen mit diesem Gate neu
+    # gemessen; der Head ist bewusst stabil geblieben.
     assert budget["baseline_date"] >= "2026-11-29"
-    assert budget["head"] == "eb119389e0dfde6ffa1a7956afd954b050557c14"
+    assert budget["head"] == "809368b756d5e164bfdff2823f3771bdd8466a16"
     assert {
         "max_loc_per_module",
         "max_methods_per_class",

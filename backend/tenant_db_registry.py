@@ -12,12 +12,36 @@ import hashlib
 import logging
 import os
 import re
+import sqlite3
+import tempfile
 from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("archon_os.tenant_db_registry")
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_DATA_DIR = os.path.join(WORKSPACE_DIR, "data")
+
+
+def _snapshot_integrity_ok(db_path: str) -> bool:
+    """D03/HIGH: Snapshot NUR uebernehmen, wenn er physisch konsistent ist.
+
+    Ein beschaedigter oder unvollstaendiger Snapshot darf niemals ueber eine
+    noch lesbare Zieldatenbank geschrieben werden. PRAGMA integrity_check und
+    foreign_key_check sind die gleichen Gates wie im Restore-Gate.
+    """
+    try:
+        con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=5.0)
+        try:
+            row = con.execute("PRAGMA integrity_check").fetchone()
+            if not row or str(row[0]).strip().lower() != "ok":
+                return False
+            fk = con.execute("PRAGMA foreign_key_check").fetchall()
+            return not fk
+        finally:
+            con.close()
+    except Exception as exc:
+        logger.error("[TenantDB] Snapshot-Verifikation %s fehlgeschlagen: %s", db_path, exc)
+        return False
 
 REGISTERED_V2_DBS: List[str] = [
     "taint_guard.db",
@@ -74,6 +98,33 @@ def gdpr_erase_subject_data(
     tenant_id: str = "default",
     base_dir: Optional[str] = None,
 ) -> Dict[str, Any]:
+    """Art.17 unter EINEM Cross-Prozess-Lock ueber Snapshot, Mutation, Commit und Restore.
+
+    D03/HIGH: der vorherige Lock war nur eine Transaktion pro DB. Ein zweiter
+    Writer konnte nach dem Snapshot committen; der anschliessende Restore
+    ueberschrieb dessen Aenderungen ohne Sperre und ohne Verifikation. Der
+    Lock wird daher um den GESAMten Lauf gelegt; ohne Lock gibt es keine
+    Quittung (hart fail-closed).
+    """
+    from backend.process_lock import try_acquire_loop_lock
+
+    lock = try_acquire_loop_lock("gdpr_erase", timeout=5.0)
+    if lock is None:
+        raise RuntimeError(
+            "DSGVO Art.17: Cross-Prozess-Lock 'gdpr_erase' nicht verfuegbar — "
+            "kein Restore und keine Quittung ohne Sperre."
+        )
+    try:
+        return _gdpr_erase_subject_data_unlocked(subject_identifier, tenant_id, base_dir)
+    finally:
+        lock.release()
+
+
+def _gdpr_erase_subject_data_unlocked(
+    subject_identifier: str,
+    tenant_id: str = "default",
+    base_dir: Optional[str] = None,
+) -> Dict[str, Any]:
     """
     DSGVO Art. 17 Loeschroutine: entfernt Zeilen mit `subject_identifier`
     (z. B. E-Mail oder Kundenname) aus allen vorhandenen registrierten v2-DBs
@@ -102,7 +153,65 @@ def gdpr_erase_subject_data(
     # Art.17 bisher genau dort ins Leere laufen.
     # Resolve-Fehler werden gesammelt und am Ende als HARTER Fehler geworfen:
     # eine Art.17-Quittung darf niemals vorgetaeuscht werden (HTTP 500).
-    from backend.db_paths import APP_DATA_DIR, get_db_connection
+    from backend.db_paths import APP_DATA_DIR, DB_BUSY_TIMEOUT_MS, get_db_connection
+
+    # N03-F04: SQLite kann nicht ueber Dateien hinweg atomar committen. Jede
+    # Ziel-DB bekommt daher VOR der ersten Mutation einen Online-Backup-
+    # Snapshot; der erste Fehler stellt ALLE bereits geoenderten DBs daraus
+    # wieder her. Eine Quittung gibt es erst nach dem letzten Commit.
+    snapshot_tmp = tempfile.TemporaryDirectory(prefix="archon_art17_")
+    snapshot_dir = snapshot_tmp.name
+    snapshots: Dict[str, str] = {}
+    opened: List[Tuple[str, Any, str]] = []
+
+    def _restore_snapshots() -> List[str]:
+        failures: List[str] = []
+        for db_name, snap_path in reversed(list(snapshots.items())):
+            target = next((p for n, _c, p in opened if n == db_name), None)
+            if not target:
+                continue
+            # D03/HIGH: NIE einen ungeprueften Snapshot ueber ein Ziel schreiben.
+            if not _snapshot_integrity_ok(snap_path):
+                failures.append(f"{db_name}: Snapshot-Integritaet fehlgeschlagen")
+                continue
+            try:
+                src = sqlite3.connect(f"file:{snap_path}?mode=ro", uri=True)
+                dst = sqlite3.connect(target, timeout=DB_BUSY_TIMEOUT_MS / 1000.0)
+                try:
+                    src.backup(dst)
+                    dst.commit()
+                    # Nach dem Restore muss der Zielstand exakt dem geprueften
+                    # Snapshot entsprechen — sonst hart abbrechen, nicht
+                    # still eine erfolgreiche Art.17-Quittung ausgeben.
+                    if not _snapshot_integrity_ok(target):
+                        failures.append(f"{db_name}: Restore-Ziel nicht konsistent")
+                        continue
+                    snap_rows = src.execute(
+                        "SELECT COUNT(*) FROM sqlite_master WHERE type='table'"
+                    ).fetchone()[0]
+                    dst_rows = dst.execute(
+                        "SELECT COUNT(*) FROM sqlite_master WHERE type='table'"
+                    ).fetchone()[0]
+                    if int(snap_rows) != int(dst_rows):
+                        failures.append(
+                            f"{db_name}: Restore verifiziert "
+                            f"({dst_rows}/{snap_rows} Tabellen)"
+                        )
+                        continue
+                finally:
+                    dst.close()
+                    src.close()
+                logger.warning("[TenantDB] Art.17-Snapshot von %s zurueckgespielt", db_name)
+            except Exception as exc:
+                failures.append(f"{db_name}: {exc}")
+        return failures
+
+    def _rollback_all() -> None:
+        for db_name, connection, _path in reversed(opened):
+            try:
+                connection.rollback()
+            except Exception as exc:
+                logger.warning("[TenantDB] Rollback %s fehlgeschlagen: %s", db_name, exc)
 
     v2_dbs = list(REGISTERED_V2_DBS)
     core_dbs = [
@@ -111,26 +220,21 @@ def gdpr_erase_subject_data(
     ]
     scan_dbs = list(dict.fromkeys(v2_dbs + core_dbs))
     resolver_errors: List[str] = []
-    # D03/HIGH: ALLE Connections bleiben bis zum gemeinsamen Commit offen.
-    # Ein Fehler in einer spaeteren DB rollt damit auch alle frueheren
-    # (noch nicht committeten) Aenderungen zurueck — keine Teilloeschung.
-    opened: List[Tuple[str, Any]] = []
-
-    def _rollback_all() -> None:
-        for db_name, connection in reversed(opened):
-            try:
-                connection.rollback()
-            except Exception as exc:
-                logger.warning("[TenantDB] Rollback %s fehlgeschlagen: %s", db_name, exc)
 
     def _abort() -> None:
         _rollback_all()
-        for _, connection in opened:
+        restore_failures = _restore_snapshots()
+        for _, connection, _path in opened:
             try:
                 connection.close()
             except Exception as exc:
                 logger.debug("[TenantDB] Close nach Abbruch: %s", exc)
         opened.clear()
+        if restore_failures:
+            raise RuntimeError(
+                "DSGVO Art.17: Snapshot-Rueckspielung fehlgeschlagen: "
+                + "; ".join(restore_failures)
+            )
 
     # D03/HIGH: der explizite base_dir (Tests/Isolation) hat Vorrang vor der
     # globalen Datenwurzel — sonst laeuft Art.17 gegen die falschen Dateien.
@@ -186,7 +290,23 @@ def gdpr_erase_subject_data(
             raise RuntimeError(
                 f"DSGVO Art.17: DB {db_name} nicht erreichbar: {exc}"
             ) from exc
-        opened.append((db_name, conn))
+        opened.append((db_name, conn, db_path))
+        # N03-F04: Online-Backup VOR der ersten Mutation. Ein spaeterer
+        # Fehler kann damit auch bereits committete Ziele originalgetreu
+        # zuruecksetzen (WAL inklusive).
+        try:
+            snap_path = os.path.join(snapshot_dir, f"{db_name}.snapshot.db")
+            snap_conn = sqlite3.connect(snap_path)
+            try:
+                conn.backup(snap_conn)
+            finally:
+                snap_conn.close()
+            snapshots[db_name] = snap_path
+        except Exception as exc:
+            _abort()
+            raise RuntimeError(
+                f"DSGVO Art.17: Snapshot von {db_name} fehlgeschlagen: {exc}"
+            ) from exc
         # Schreibsperre erst bei der ersten echten Mutation: DBs ohne Treffer
         # duerfen den Lauf nicht durch eine fremde Writer-Sperre blockieren.
         write_locked = False
@@ -260,7 +380,7 @@ def gdpr_erase_subject_data(
         )
 
     try:
-        for db_name, conn in opened:
+        for db_name, conn, _path in opened:
             try:
                 conn.commit()
             except Exception as exc:
@@ -269,7 +389,7 @@ def gdpr_erase_subject_data(
                     f"DSGVO Art.17: Commit von {db_name} fehlgeschlagen: {exc}"
                 ) from exc
     finally:
-        for _, conn in opened:
+        for _, conn, _path in opened:
             try:
                 conn.close()
             except Exception as exc:

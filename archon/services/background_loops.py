@@ -37,6 +37,15 @@ _ANCHOR_WRITE_LOCK = threading.Lock()
 # A3-DELEGATED: DB-Wartungsstatus fuer /readyz.
 _DB_MAINTENANCE_STATUS: Dict[str, Any] = {"status": "not_started", "error": None, "ts": 0.0}
 
+# D07/MED + D10/MED: sichtbarer Snapshot des Fleet-Self-Healing-Loops
+# (Analogie zu _DB_MAINTENANCE_STATUS); M6 spiegelt ihn in /readyz.
+_FLEET_STATUS: Dict[str, Any] = {"status": "not_started", "error": None, "ts": 0.0}
+
+
+def get_fleet_self_healing_status() -> Dict[str, Any]:
+    """Lesbarer Fleet-Status fuer Readiness/Testzwecke (kein Debug-only-Signal)."""
+    return dict(_FLEET_STATUS)
+
 
 class BackgroundLoopDeps(NamedTuple):
     """Zur Aufrufzeit injizierte Abhaengigkeiten aus main.py."""
@@ -126,6 +135,55 @@ def _record_failed_cancel(task_name: str, detail: str) -> Dict[str, Any]:
 _LOOP_FAILURE_COUNTS: Dict[str, int] = {}
 _LOOP_ALARM_THRESHOLD = 3
 
+# R3-10-04: Task-Tod ist ein eigener Fehlerzustand (nicht nur ein Log-Eintrag)
+# und wird mit begrenztem Backoff neu gestartet. Maximal drei Reschedules;
+# danach bleibt der Loop sichtbar failed (kein endloser Restart-Storm).
+MAX_LOOP_RESTARTS = 3
+_FAILED_LOOPS: Dict[str, Dict[str, Any]] = {}
+_LOOP_SPECS: Dict[asyncio.Task[Any], Dict[str, Any]] = {}
+
+
+def loop_should_restart(retries: int) -> bool:
+    return max(0, int(retries)) < MAX_LOOP_RESTARTS
+
+
+def loop_restart_backoff(retries: int) -> float:
+    """Exponentieller, hart gedeckelter Backoff in Sekunden."""
+    return min(4.0, 0.5 * (2 ** max(0, int(retries))))
+
+
+def failed_loops_snapshot() -> Dict[str, Dict[str, Any]]:
+    """Lesbarer Snapshot für /readyz (kein Debug-only-Signal)."""
+    return {str(name): dict(entry) for name, entry in _FAILED_LOOPS.items()}
+
+
+def mark_loop_failed(loop_name: str, exc: BaseException, retries: int = 0) -> Dict[str, Any]:
+    """Persistiert den Task-Tod und alarmiert CRITICAL (einmal pro Ereignis)."""
+    detail = f"{loop_name}: {type(exc).__name__}: {exc}"
+    entry: Dict[str, Any] = {
+        "status": "failed",
+        "error": detail,
+        "retries": int(retries),
+        "ts": time.time(),
+    }
+    _FAILED_LOOPS[str(loop_name)] = entry
+    logger.error("[BackgroundLoop] CRITICAL: %s (reschedule=%s)", detail,
+                 loop_should_restart(retries))
+    try:
+        from backend.metrics_collector import report_external_alert
+
+        report_external_alert(
+            "background_loop_dead", "CRITICAL", "archon-os", detail,
+            active=True, title="Hintergrund-Loop gestorben",
+        )
+    except Exception as alarm_exc:
+        logger.error("[BackgroundLoop] CRITICAL-Alarm fehlgeschlagen: %s", alarm_exc)
+    return entry
+
+
+def _mark_loop_recovered(loop_name: str) -> None:
+    _FAILED_LOOPS.pop(str(loop_name), None)
+
 
 def _reset_loop_failures(loop_name: str) -> None:
     """Erfolgreicher Loop-Durchlauf: Fehlerzaehler dieses Loops leeren."""
@@ -170,7 +228,40 @@ def _record_loop_failure(loop_name: str, exc: BaseException) -> None:
         logger.error("[RecoveryLoop] Externer Alarm fehlgeschlagen: %s", alarm_exc)
 
 
-def _spawn_background(coro: Any, name: str = "", priority: int = 1) -> Optional[asyncio.Task[Any]]:
+def _report_loop_death(loop_name: str, exc: BaseException, retries: int) -> None:
+    """Zentrale Meldung eines gestorbenen Loops (vom done-Callback genutzt)."""
+    mark_loop_failed(loop_name, exc, retries)
+
+
+def _spawn_supervised_loop(
+    factory: Callable[[], Any],
+    name: str,
+    priority: int = 1,
+    retries: int = 0,
+) -> Optional[asyncio.Task[Any]]:
+    """Startet einen Dauer-Loop mit Registry, Backoff und CRITICAL-Alarm."""
+    try:
+        coro = factory()
+    except Exception as exc:
+        _report_loop_death(name, exc, retries)
+        if loop_should_restart(retries):
+            asyncio.get_running_loop().call_later(
+                loop_restart_backoff(retries),
+                lambda: _spawn_supervised_loop(factory, name, priority, retries + 1),
+            )
+        return None
+    task = _spawn_background(
+        coro, name=name, priority=priority,
+        restart_factory=factory, restart_count=retries,
+    )
+    if task is not None and retries == 0:
+        _mark_loop_recovered(name)
+    return task
+
+
+def _spawn_background(coro: Any, name: str = "", priority: int = 1, *,
+                      restart_factory: Optional[Callable[[], Any]] = None,
+                      restart_count: int = 0) -> Optional[asyncio.Task[Any]]:
     """Startet einen Background-Task, registriert ihn fuer Shutdown und loggt unhandled exceptions."""
     from backend.graceful_shutdown_coordinator import graceful_shutdown_coordinator as _coord
 
@@ -185,16 +276,51 @@ def _spawn_background(coro: Any, name: str = "", priority: int = 1) -> Optional[
     _BACKGROUND_TASKS.append(task)
 
     def _done_cb(t: asyncio.Task[Any]) -> None:
+        spec = _LOOP_SPECS.pop(t, None)
         try:
             _BACKGROUND_TASKS.remove(t)
         except ValueError as rm_exc:
             logger.debug(f"[BackgroundTask] Task {t.get_name()} bereits aus Registry entfernt: {rm_exc}")
+        exc: Optional[BaseException] = None
         if not t.cancelled():
             exc = t.exception()
             if exc:
                 logger.error(f"[BackgroundTask] Unhandled exception in {t.get_name()}: {exc}", exc_info=exc)
+        if spec is None or t.cancelled():
+            return
+        # Kein Reschedule während des geplanten Herunterfahrens/Draining.
+        if bool(getattr(_coord, "is_draining", False)):
+            logger.warning("[BackgroundTask] Kein Reschedule während Draining: %s", t.get_name())
+            return
+        cause: BaseException = exc or RuntimeError("background loop exited unexpectedly")
+        _report_loop_death(t.get_name() or "background", cause, int(spec.get("retries", 0)))
+        if not loop_should_restart(int(spec.get("retries", 0))):
+            logger.critical("[BackgroundTask] Reschedule-Limit erreicht: %s", t.get_name())
+            return
+        factory = spec.get("factory")
+        if factory is None:
+            return
+        retries = int(spec.get("retries", 0)) + 1
+        name = t.get_name() or "background"
+        priority = int(spec.get("priority", 1))
+        delay = loop_restart_backoff(retries - 1)
+        logger.warning("[BackgroundTask] Reschedule %s in %.2fs (Versuch %d/%d)",
+                       name, delay, retries, MAX_LOOP_RESTARTS)
+        try:
+            asyncio.get_running_loop().call_later(
+                delay,
+                lambda: _spawn_supervised_loop(factory, name, priority, retries),
+            )
+        except RuntimeError as schedule_exc:
+            logger.error("[BackgroundTask] Reschedule nicht planbar: %s", schedule_exc)
 
     task.add_done_callback(_done_cb)
+    if restart_factory is not None:
+        _LOOP_SPECS[task] = {
+            "factory": restart_factory,
+            "retries": int(restart_count),
+            "priority": int(priority),
+        }
     return task
 
 
@@ -203,7 +329,14 @@ async def _deadlock_supervisor_loop() -> None:
     """30-Sekunden Watchdog/Deadlock-Loop (Pillar 1): befreit stagnierende Kanban-Tasks."""
     await asyncio.sleep(15)
     while True:
-        deps = _resolve_deps()
+        try:
+            # R3-10-04: ein fehlender Provider darf den 30-s-Loop nicht
+            # dauerhaft beenden — der Fehler zählt in die Alarmkette.
+            deps = _resolve_deps()
+        except Exception as deps_exc:
+            _record_loop_failure("dependencies", deps_exc)
+            await asyncio.sleep(15)
+            continue
         try:
             from backend.deadlock_supervisor import deadlock_supervisor
 
@@ -389,27 +522,39 @@ async def _db_maintenance_loop() -> None:
 
 
 @_exclusive_loop("fleet_self_healing")
+async def _fleet_self_healing_tick() -> None:
+    """Ein Durchlauf des 120-s-Fleet-Loops mit sichtbarem Fehlersignal."""
+    global _FLEET_STATUS
+    try:
+        from backend.fleet_self_healing import check_fleet_and_heal
+
+        res = await asyncio.to_thread(check_fleet_and_heal)
+        if isinstance(res, dict) and res.get("status") == "ok":
+            missing = res.get("missing_services") or []
+            if missing or res.get("healed_count", 0):
+                logger.warning(
+                    "[FleetSelfHealing] vermisst/unhealthy=%s, geheilt=%s, übersprungen=%s",
+                    missing,
+                    res.get("healed_count", 0),
+                    res.get("skipped_not_deployed") or [],
+                )
+            _FLEET_STATUS.update(status="ok", error=None, ts=time.time())
+            _reset_loop_failures("fleet_self_healing")
+        else:
+            detail = res.get("error") or res.get("status") if isinstance(res, dict) else res
+            _FLEET_STATUS.update(status="error", error=str(detail), ts=time.time())
+            # D07-F09/D10-F05: nicht nur DEBUG — die 3-Fehler-CRITICAL-Kette greift.
+            _record_loop_failure("fleet_self_healing", RuntimeError(str(detail)))
+    except Exception as e:
+        _FLEET_STATUS.update(status="error", error=str(e), ts=time.time())
+        _record_loop_failure("fleet_self_healing", e)
+
+
 async def _fleet_self_healing_loop() -> None:
     """C13: Core-Dienste periodisch pruefen und ausgefallene Container neu starten."""
     await asyncio.sleep(45)
     while True:
-        try:
-            from backend.fleet_self_healing import check_fleet_and_heal
-
-            res = await asyncio.to_thread(check_fleet_and_heal)
-            if isinstance(res, dict) and res.get("status") == "ok":
-                missing = res.get("missing_services") or []
-                if missing or res.get("healed_count", 0):
-                    logger.warning(
-                        "[FleetSelfHealing] vermisst/unhealthy=%s, geheilt=%s, übersprungen=%s",
-                        missing,
-                        res.get("healed_count", 0),
-                        res.get("skipped_not_deployed") or [],
-                    )
-            elif isinstance(res, dict):
-                logger.debug("[FleetSelfHealing] Loop-Hinweis: %s", res.get("error"))
-        except Exception as e:
-            logger.debug(f"[FleetSelfHealing] Loop-Hinweis: {e}")
+        await _fleet_self_healing_tick()
         await asyncio.sleep(120)
 
 
@@ -421,11 +566,19 @@ async def _start_gateway_idle_loop() -> None:
         return
     _LOOPS_STARTED = True
     deps = _resolve_deps()
-    _spawn_background(deps.gateway_idle_stop_loop())
-    _spawn_background(_email_imap_background_loop())
-    _spawn_background(_deadlock_supervisor_loop(), name="deadlock_supervisor_30s")
-    _spawn_background(_fleet_self_healing_loop(), name="fleet_self_healing_120s")
-    _spawn_background(_db_maintenance_loop(), name="db_maintenance_6h")
+    _spawn_supervised_loop(lambda: deps.gateway_idle_stop_loop(), "gateway_idle_stop")
+    _spawn_supervised_loop(_email_imap_background_loop, "email_imap_background")
+    _spawn_supervised_loop(_deadlock_supervisor_loop, "deadlock_supervisor_30s")
+    _spawn_supervised_loop(_fleet_self_healing_loop, "fleet_self_healing_120s")
+    _spawn_supervised_loop(_db_maintenance_loop, "db_maintenance_6h")
+    # R3-10-04: der Heartbeat-Produzent läuft unabhängig vom 30-s-Loop, damit
+    # ein gestorbener Deadlock-Loop den Dead-Man-Switch nicht mitreißt.
+    try:
+        from backend.metrics_collector import alert_dispatch_loop
+
+        _spawn_supervised_loop(alert_dispatch_loop, "alert_dispatch_heartbeat")
+    except Exception as exc:
+        logger.error("[Startup] Alert-Dispatch-Heartbeat nicht startbar: %s", exc)
     try:
         from archon.core.delegation import resume_pending_delegation_watchers
 

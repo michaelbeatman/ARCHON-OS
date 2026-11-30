@@ -6,11 +6,17 @@ Paket 1 (Feature 3): Speculative Fast-Routing & Latenz-Hedging.
 schnelle Fallback-Modell gestartet. Wer zuerst antwortet, gewinnt; der langsamere Task wird abgebrochen.
 """
 
+import asyncio
+import logging
 import os
+import sqlite3
 import time
 import uuid
-import asyncio
-import sqlite3
+from datetime import datetime
+from typing import Any, Callable, Dict, Optional
+
+logger = logging.getLogger("archon_os.speculative_hedger")
+
 
 class _ArchonClosingConn(sqlite3.Connection):
     def __enter__(self):
@@ -21,8 +27,7 @@ class _ArchonClosingConn(sqlite3.Connection):
             super().__exit__(exc_type, exc_val, exc_tb)
         finally:
             self.close()
-from datetime import datetime
-from typing import Dict, Any, Optional, Callable
+
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -153,34 +158,108 @@ class SpeculativeHedger:
             return f"[Hedged-Fallback:{fallback_model}] Schnelle Ersatz-Antwort für: {prompt[:100]}"
 
         primary_task = asyncio.create_task(_run_primary())
+        fallback_task = None
         hedge_triggered = False
-        winning_source = "primary"
-        winning_model = primary_model
+        winning_source = "none"
+        winning_model = ""
+        result_text = ""
+        error_code = ""
+        error_detail = ""
+        max_seconds = float(cfg.get("max_call_seconds", 30.0) or 30.0)
+        if max_seconds <= 0:
+            max_seconds = 30.0
+        deadline = time.monotonic() + max_seconds
 
-        if not enabled:
-            result_text = await primary_task
-        else:
-            done, _ = await asyncio.wait({primary_task}, timeout=hedge_delay)
-            if primary_task in done:
-                result_text = primary_task.result()
+        def _remaining() -> float:
+            return max(0.01, deadline - time.monotonic())
+
+        async def _outcome(task) -> tuple[bool, str, str]:
+            """Nur erfolgreiche Tasks liefern einen Text; Fehler werden Daten."""
+            try:
+                text = await asyncio.wait_for(asyncio.shield(task), timeout=_remaining())
+            except asyncio.CancelledError:
+                raise
+            except asyncio.TimeoutError:
+                return False, "", "TIMEOUT"
+            except Exception as exc:
+                return False, "", f"{type(exc).__name__}: {exc}"
+            text = str(text or "")
+            if not text.strip():
+                return False, "", "EMPTY_CONTENT"
+            return True, text, ""
+
+        try:
+            if not enabled:
+                ok, text, detail = await _outcome(primary_task)
+                if ok:
+                    result_text, winning_source, winning_model = text, "primary", primary_model
+                else:
+                    error_code, error_detail = "PRIMARY_FAILED", detail
             else:
-                # Primärer Call überschreitet hedge_delay -> Spekulativen Parallel-Call zünden
-                hedge_triggered = True
-                fallback_task = asyncio.create_task(_run_fallback())
-                done_race, pending_race = await asyncio.wait(
-                    {primary_task, fallback_task},
-                    return_when=asyncio.FIRST_COMPLETED
+                done, _pending = await asyncio.wait(
+                    {primary_task}, timeout=min(hedge_delay, _remaining())
                 )
-                winner = done_race.pop()
-                for p in pending_race:
-                    p.cancel()
-                result_text = winner.result()
-                if winner is fallback_task:
-                    winning_source = "hedged_fallback"
-                    winning_model = fallback_model
+                if primary_task in done:
+                    ok, text, detail = await _outcome(primary_task)
+                    if ok:
+                        result_text, winning_source, winning_model = text, "primary", primary_model
+                    else:
+                        # R3-07-01: Primärfehler (inkl. dispatcher_blocked) darf
+                        # NIEMALS ungefiltert durchgeworfen werden — Fallback.
+                        hedge_triggered = True
+                        fallback_task = asyncio.create_task(_run_fallback())
+                        ok_fb, text_fb, detail_fb = await _outcome(fallback_task)
+                        if ok_fb:
+                            result_text = text_fb
+                            winning_source, winning_model = "hedged_fallback", fallback_model
+                        else:
+                            error_code = "FALLBACK_FAILED"
+                            error_detail = f"primary={detail}; fallback={detail_fb}"
+                else:
+                    hedge_triggered = True
+                    fallback_task = asyncio.create_task(_run_fallback())
+                    while time.monotonic() < deadline:
+                        done_race, _pending_race = await asyncio.wait(
+                            {primary_task, fallback_task},
+                            timeout=_remaining(), return_when=asyncio.FIRST_COMPLETED,
+                        )
+                        # R3-07-01: nur ERFOLGREICHE Tasks sind Kandidaten.
+                        successes = []
+                        for task in done_race:
+                            ok, text, _detail = await _outcome(task)
+                            if ok:
+                                successes.append((task, text))
+                        if successes:
+                            winner, result_text = successes[0]
+                            if winner is fallback_task:
+                                winning_source, winning_model = "hedged_fallback", fallback_model
+                            else:
+                                winning_source, winning_model = "primary", primary_model
+                            break
+                        if primary_task.done() and fallback_task.done():
+                            p_ok, _p_text, p_detail = await _outcome(primary_task)
+                            f_ok, _f_text, f_detail = await _outcome(fallback_task)
+                            error_code = "PRIMARY_AND_FALLBACK_FAILED"
+                            error_detail = f"primary={p_detail}; fallback={f_detail}"
+                            break
+                    else:
+                        error_code = "HEDGE_TIMEOUT"
+                        error_detail = f"kein erfolgreicher Call innerhalb {max_seconds:g}s"
+        finally:
+            # R3-07-01: keine Zombie-Coroutines nach Erfolg/Fehler/Timeout.
+            for task in (primary_task, fallback_task):
+                if task is not None and not task.done():
+                    task.cancel()
+            await asyncio.gather(
+                *(t for t in (primary_task, fallback_task) if t is not None),
+                return_exceptions=True,
+            )
 
         total_ms = round((time.perf_counter() - t0) * 1000, 2)
         now_iso = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        status = "success" if result_text.strip() else "failed"
+        if status == "failed" and not error_code:
+            error_code = "NO_SUCCESSFUL_RESPONSE"
 
         def _persist_hedge():
             with sqlite3.connect(DB_PATH, timeout=15.0, factory=_ArchonClosingConn) as conn:
@@ -195,12 +274,19 @@ class SpeculativeHedger:
                 ))
                 conn.commit()
 
-        await asyncio.to_thread(_persist_hedge)
+        try:
+            await asyncio.to_thread(_persist_hedge)
+        except Exception as persist_exc:
+            # R3-07-01: Protokollierungsfehler darf das echte Ergebnis nicht
+            # verschlucken oder als Erfolg ausgeben.
+            logger.error("[Hedger] Hedge-Log %s nicht persistiert: %s", call_id, persist_exc)
 
         return {
             "call_id": call_id,
             "enabled": enabled,
-            "status": "success" if str(result_text or "").strip() else "failed",
+            "status": status,
+            "error_code": error_code,
+            "error": error_detail,
             "demo_only": demo_only,
             "mode": mode,
             "hedge_triggered": hedge_triggered,

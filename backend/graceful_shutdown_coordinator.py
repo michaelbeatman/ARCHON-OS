@@ -37,6 +37,43 @@ def _audit_recovery(action: str, payload: "Dict[str, Any]") -> None:
         logger.error("[GracefulShutdown] Audit '%s' fehlgeschlagen: %s", action, exc)
 
 
+def _derive_shutdown_status(
+    flush_result: Dict[str, Any],
+    *,
+    checkpoint_failed: bool = False,
+    failed_checkpoints: Optional[List[str]] = None,
+) -> str:
+    """N07-F03: kein hartcodiertes ``shutdown_ready``.
+
+    Ein Prozess ist nur dann sauber beendet, wenn Checkpoint-Phase und
+    WAL-Flush tatsächlich erfolgreich waren. Jeder Phasenfehler wird als
+    ``error`` gemeldet (und vom Aufrufer als unvollständiger Shutdown
+    quittiert), ein teilweiser WAL-Flush als ``degraded``.
+    """
+    wal = flush_result or {}
+    wal_status = str(wal.get("status") or "error").strip().lower()
+    if checkpoint_failed or failed_checkpoints or wal_status == "error":
+        return "error"
+    if wal_status != "success" or wal.get("errors"):
+        return "degraded"
+    return "shutdown_ready"
+
+
+def _audit_shutdown_result(
+    status: str, reason: str, checkpoint_failed: bool, flush_result: Dict[str, Any]
+) -> None:
+    """Unvollständige Shutdowns sind recovery-relevant und gehören in die Kette."""
+    if status == "shutdown_ready":
+        return
+    _audit_recovery("shutdown_incomplete", {
+        "status": status,
+        "reason": reason,
+        "checkpoint_failed": checkpoint_failed,
+        "wal_status": (flush_result or {}).get("status"),
+        "wal_errors": list((flush_result or {}).get("errors") or []),
+    })
+
+
 def _hitl_escalate(title: str, detail: str) -> None:
     try:
         from backend.event_mesh import event_mesh
@@ -280,7 +317,16 @@ class GracefulShutdownCoordinator:
                 continue
 
             # 2. In kanban.db oder agent_os.db Status von 'in_progress' auf 'checkpointed' setzen
-            self._update_task_db_status(tid, "checkpointed", f"Automatisch pausiert vor System-Shutdown ({now_iso})")
+            db_ok = self._update_task_db_status(
+                tid, "checkpointed", f"Automatisch pausiert vor System-Shutdown ({now_iso})"
+            )
+            if not db_ok:
+                # D07/MED: ohne persistenten Status ist der Task weiterhin
+                # in_progress, waehrend der Checkpoint resume-enqueued ist.
+                # Kein checkpoints_created-Eintrag, kein Registry-Removal.
+                if tid not in failed:
+                    failed.append(tid)
+                continue
 
             checkpoints.append({
                 "task_id": tid,
@@ -293,7 +339,7 @@ class GracefulShutdownCoordinator:
         # Nur tatsaechlich gesicherte Tasks aus der Registry entfernen.
         for cp in checkpoints:
             self._active_tasks.pop(cp["task_id"], None)
-        self.failed_checkpoints = list(failed)
+        self.failed_checkpoints = list(dict.fromkeys(self.failed_checkpoints + failed))
         if failed:
             logger.error(
                 "[GracefulShutdown] %s Aufgaben konnten NICHT gesichert werden "
@@ -342,19 +388,28 @@ class GracefulShutdownCoordinator:
     def _update_task_db_status(
         self, task_id: str, new_status: str, note: str = "",
         db_path: Optional[str] = None,
-    ):
+    ) -> bool:
         """Setzt den Task-Status in den bekannten SQLite-Tasktabellen.
 
         ``db_path`` erlaubt explizite Dependency Injection (Tests, isolation),
         ohne globale Pfade mocken oder fremde DBs oeffnen zu muessen.
+        D07/MED: ein Schreibfehler ist ein Fehler — kein reines stderr-Log.
         """
         db_paths = [db_path] if db_path else self._known_db_paths(
             ["kanban.db", "state.db", "agent_os.db"]
         )
+        failures: List[str] = []
         for dbp in db_paths:
             if os.path.exists(dbp):
                 try:
                     with sqlite3.connect(dbp, timeout=2.0, factory=_ArchonClosingConn) as conn:
+                        # Checkpoint-Regression: eine DB ohne `tasks`-Tabelle ist
+                        # hier nicht anwendbar, kein Schreibfehler. Der
+                        # Checkpoint darf nicht als gescheitert gemeldet werden,
+                        # wenn der Registry-Stand bereits atomar gesichert ist.
+                        has_tasks = bool(conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='tasks'").fetchone())
+                        if not has_tasks:
+                            continue
                         # N-07: 'tasks' hat KEINE Spalte 'updated_at' (pragma
                         # table_info(tasks) -> 0 Treffer). Das SET auf die
                         # fehlende Spalte warf OperationalError, wurde geschluckt
@@ -365,7 +420,26 @@ class GracefulShutdownCoordinator:
                         )
                         conn.commit()
                 except Exception as exc:
-                    print(f"[GracefulShutdown] Warnung: Task {task_id} konnte nicht als '{new_status}' markiert werden: {exc}", file=sys.stderr)
+                    failures.append(f"{dbp}: {exc}")
+                    print(
+                        f"[GracefulShutdown] Warnung: Task {task_id} konnte nicht als "
+                        f"'{new_status}' markiert werden: {exc}", file=sys.stderr
+                    )
+        if failures:
+            detail = "; ".join(failures)
+            if task_id not in self.failed_checkpoints:
+                self.failed_checkpoints.append(task_id)
+            _audit_recovery("checkpoint_db_status_failed", {
+                "task_id": task_id,
+                "status": new_status,
+                "error": detail,
+            })
+            _hitl_escalate(
+                "Checkpoint-DB-Status nicht persistiert",
+                f"Task {task_id} ({new_status}): {detail}",
+            )
+            return False
+        return True
 
     def flush_all_databases(self) -> Dict[str, Any]:
         """
@@ -481,9 +555,14 @@ class GracefulShutdownCoordinator:
         drain_result = self.drain_active_tasks_sync(timeout_seconds=grace_seconds)
         checkpoints = self.checkpoint_remaining_tasks()
         flush_result = self.flush_all_databases()
+        status = _derive_shutdown_status(
+            flush_result,
+            failed_checkpoints=list(self.failed_checkpoints),
+        )
+        _audit_shutdown_result(status, reason, bool(self.failed_checkpoints), flush_result)
 
         return {
-            "status": "shutdown_ready",
+            "status": status,
             "reason": reason,
             "draining": drain_result,
             "checkpoints_created": checkpoints,
@@ -503,6 +582,7 @@ class GracefulShutdownCoordinator:
             timeout=_MAX_DRAIN_GRACE_SECONDS + 0.5,
         )
 
+        checkpoint_failed = False
         try:
             checkpoints = await asyncio.wait_for(
                 asyncio.to_thread(self.checkpoint_remaining_tasks),
@@ -510,6 +590,7 @@ class GracefulShutdownCoordinator:
             )
         except asyncio.TimeoutError as exc:
             checkpoints = []
+            checkpoint_failed = True
             logger.error("[GracefulShutdown] Checkpoint-Phase Timeout: %s", exc)
             _audit_recovery("shutdown_phase_timeout", {
                 "phase": "checkpoint",
@@ -533,8 +614,15 @@ class GracefulShutdownCoordinator:
                 "timeout_seconds": _SHUTDOWN_PHASE_TIMEOUT_SECONDS,
             })
 
+        status = _derive_shutdown_status(
+            flush_result,
+            checkpoint_failed=checkpoint_failed,
+            failed_checkpoints=list(self.failed_checkpoints),
+        )
+        _audit_shutdown_result(status, reason, checkpoint_failed, flush_result)
+
         return {
-            "status": "shutdown_ready",
+            "status": status,
             "reason": reason,
             "draining": drain_result,
             "checkpoints_created": checkpoints,
@@ -617,7 +705,34 @@ class GracefulShutdownCoordinator:
         }
 
     def _heal_orphan_tasks(self, db_path: Optional[str] = None) -> int:
-        """Heilt Tasks, die durch unvorhergesehenes Beenden im 'in_progress'-Status hängengeblieben sind."""
+        """Heilt NUR verwaiste Tasks nach einem harten Crash (BLOCKER B2).
+
+        Ein Startup darf niemals bedingungslos alle 'in_progress'-Zeilen
+        zuruecksetzen: ein zweiter Replica kann den Task gerade unter einer
+        gueltigen Lease ausfuehren (Mail/Zahlung/LLM-Call => Doppelausfuehrung).
+        Ein Reset ist nur erlaubt, wenn ALLE vier Bedingungen gelten:
+
+        1. der Task ist aelter als 6 Stunden (_ORPHAN_MAX_AGE_SECONDS),
+        2. die Lease ist abgelaufen bzw. nicht mehr gesetzt (claim_expires),
+        3. der Worker-Prozess ist tot (DeadlockSupervisor._pid_alive),
+        4. der CAS gegen den GELESENEN claim_lock trifft genau eine Zeile.
+
+        Jeder erfolgreiche Reset wird ueber _audit_recovery() protokolliert.
+        Bei Zweifeln (unlesbarer Timestamp/Lease, fehlende Liveness-SSOT)
+        fail-closed: der Task bleibt 'in_progress'.
+        """
+        _ORPHAN_MAX_AGE_SECONDS = 6 * 60 * 60
+        try:
+            # Liveness und Zeitparser sind die SSOT des Deadlock-Supervisors;
+            # lokal kopieren wuerde bei Replica-Unterschiede auseinanderlaufen.
+            from backend.deadlock_supervisor import DeadlockSupervisor, _to_dt
+        except Exception as exc:
+            print(
+                f"[GracefulShutdown] Orphan-Recovery deaktiviert (Liveness-SSOT nicht verfügbar): {exc}",
+                file=sys.stderr,
+            )
+            return 0
+
         count = 0
         db_paths = [db_path] if db_path else self._known_db_paths(
             ["kanban.db", "state.db", "agent_os.db"]
@@ -626,18 +741,87 @@ class GracefulShutdownCoordinator:
             if os.path.exists(dbp):
                 try:
                     with sqlite3.connect(dbp, timeout=5.0, factory=_ArchonClosingConn) as conn:
+                        conn.row_factory = sqlite3.Row
                         cols = {row[1] for row in conn.execute("PRAGMA table_info(tasks)").fetchall()}
                         if not cols:
                             continue
-                        assignments = ["status = 'todo'"]
-                        if "claim_lock" in cols:
-                            assignments.append("claim_lock = NULL")
-                        if "worker_pid" in cols:
-                            assignments.append("worker_pid = NULL")
-                        cur = conn.execute(
-                            f"UPDATE tasks SET {', '.join(assignments)} WHERE status = 'in_progress'"
-                        )
-                        count += cur.rowcount
+                        has_claim_lock = "claim_lock" in cols
+                        has_claim_expires = "claim_expires" in cols
+                        has_worker_pid = "worker_pid" in cols
+                        now = time.time()
+                        has_created_at = "created_at" in cols
+                        sel = "id, status" + (", created_at" if has_created_at else "")
+                        if has_claim_lock:
+                            sel += ", claim_lock"
+                        if has_claim_expires:
+                            sel += ", claim_expires"
+                        if has_worker_pid:
+                            sel += ", worker_pid"
+                        candidates = conn.execute(
+                            f"SELECT {sel} FROM tasks WHERE status = 'in_progress'"
+                        ).fetchall()
+
+                        for task in candidates:
+                            if has_created_at:
+                                created = _to_dt(task["created_at"])
+                                if created is None:
+                                    continue  # fail-closed: unbekanntes Alter
+                                age = now - created.timestamp()
+                                if age <= _ORPHAN_MAX_AGE_SECONDS:
+                                    continue
+                            else:
+                                # Legacy-Schema ohne created_at: Alter nicht pruefbar.
+                                # Fail-closed ueber Lease/PID: eine frische Lease
+                                # bleibt in_progress, nur verwaiste Zeilen werden
+                                # zurueckgesetzt.
+                                age = -1.0
+
+                            claim_lock = task["claim_lock"] if has_claim_lock else None
+                            worker_pid = task["worker_pid"] if has_worker_pid else None
+                            if worker_pid is not None and DeadlockSupervisor._pid_alive(worker_pid):
+                                continue  # lebender Worker, niemals reaktivieren
+
+                            if has_claim_expires and task["claim_expires"] is not None:
+                                try:
+                                    expires = float(task["claim_expires"])
+                                except (TypeError, ValueError):
+                                    continue  # fail-closed: unlesbare Lease
+                                if expires > now:
+                                    continue  # Lease von einem anderen Prozess gehalten
+
+                            set_parts = ["status = 'todo'"]
+                            if has_claim_lock:
+                                set_parts.append("claim_lock = NULL")
+                            if has_claim_expires:
+                                set_parts.append("claim_expires = NULL")
+                            if has_worker_pid:
+                                set_parts.append("worker_pid = NULL")
+                            where_parts = ["id = ?", "status = 'in_progress'"]
+                            params = [task["id"]]
+                            if has_claim_lock:
+                                # CAS: ein paralleler Replica darf die Lease
+                                # zwischen Lesen und Schreiben nicht verlieren.
+                                where_parts.append("claim_lock IS ?")
+                                params.append(claim_lock)
+                            if has_claim_expires:
+                                where_parts.append("(claim_expires IS NULL OR claim_expires <= ?)")
+                                params.append(now)
+                            cur = conn.execute(
+                                f"UPDATE tasks SET {', '.join(set_parts)} "
+                                f"WHERE {' AND '.join(where_parts)}",
+                                params,
+                            )
+                            if int(cur.rowcount or 0) != 1:
+                                continue  # CAS verloren — anderer Claim hat gewonnen
+                            count += 1
+                            _audit_recovery("orphan_lease_reset", {
+                                "task_id": task["id"],
+                                "age_seconds": int(age),
+                                "claim_lock": claim_lock,
+                                "worker_pid": worker_pid,
+                                "claim_expires": task["claim_expires"] if has_claim_expires else None,
+                                "db_path": dbp,
+                            })
                         conn.commit()
                 except Exception as exc:
                     print(f"[GracefulShutdown] Warnung: Verwaiste 'in_progress' Tasks in dieser DB konnten nicht zurueckgesetzt werden: {exc}", file=sys.stderr)

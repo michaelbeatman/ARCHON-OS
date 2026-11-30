@@ -5,15 +5,17 @@ legal/correspondence templates (DIN 5008, § 14 UStG Invoices, NDAs, Offers).
 """
 
 import html
-import os
 import json
+import os
 import re
 import sys
 import tempfile
 import threading
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
+
+from fastapi.exceptions import RequestValidationError
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
 PROFILES_FILE = os.path.join(DATA_DIR, "corporate_profiles.json")
@@ -85,6 +87,35 @@ DEFAULT_TEMPLATE_LAYOUT: Dict[str, Any] = {
 
 _SAFE_LOGO_URL_RE = re.compile(r"^(?:/[A-Za-z0-9_./%-]+|https?://[^\s\"'<>]+|data:image/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]+)$")
 _PLACEHOLDER_TOKEN_RE = re.compile(r"\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}")
+
+
+class InsufficientCorporateDataError(RequestValidationError):
+    """01-02: kein Geschäftsdokument ohne echten Empfänger.
+
+    Die Klasse leitet von FastAPIs ``RequestValidationError`` ab, damit die
+    API den Fail-Closed-Pfad als HTTP 422 ausliefert, ohne den (tabuen) Router
+    zu ändern. Direkte Aufrufer bekommen ``data_sufficient=False`` und den
+    maschinenlesbaren ``error_code`` am Objekt.
+    """
+
+    def __init__(self, reason: str = "recipient_missing"):
+        try:
+            from fastapi.exceptions import RequestValidationError
+
+            RequestValidationError.__init__(self, [{
+                "loc": ("body", "custom"),
+                "msg": f"data_sufficient=false: {reason} (INSUFFICIENT_CORPORATE_DATA)",
+                "type": "value_error.data_sufficient",
+            }])
+        except Exception:  # pragma: no cover - FastAPI ist in Produktion vorhanden
+            Exception.__init__(self, reason)
+        self.reason = reason
+        self.status = "error"
+        self.data_sufficient = False
+        self.error_code = "INSUFFICIENT_CORPORATE_DATA"
+
+    def __str__(self) -> str:
+        return f"{self.error_code}: data_sufficient=false ({self.reason})"
 
 
 def _esc(val: Any) -> str:
@@ -618,7 +649,12 @@ class CorporateManager:
                         ent = detail["entity"]
                         contacts = detail.get("contacts") or []
                         prim = contacts[0] if contacts else {}
-                        custom["recipient_name"] = ent.get("display_name", "Musterempfänger GmbH")
+                        # 01-02: kein erfundener Musterempfänger. Ohne echte
+                        # Stammdaten bleibt das Feld leer und wird vom
+                        # Data-Sufficient-Gate sichtbar markiert.
+                        custom["recipient_name"] = ent.get("display_name", "")
+                        if not str(custom["recipient_name"]).strip():
+                            custom["recipient_name"] = ""
                         if prim.get("full_name"):
                             sal = prim.get("salutation", "")
                             custom["recipient_contact"] = f"{sal} {prim['full_name']}".strip()
@@ -627,7 +663,14 @@ class CorporateManager:
                         if ent.get("postal_code") or ent.get("city"):
                             custom["recipient_city"] = f"{ent.get('postal_code', '')} {ent.get('city', '')}".strip()
             except Exception as exc:
-                print(f"[Corporate] Adressdaten des Empfaengers konnten nicht geladen werden, Musterempfaenger bleibt: {exc}", file=sys.stderr)
+                print(f"[Corporate] Adressdaten des Empfaengers konnten nicht geladen werden: {exc}", file=sys.stderr)
+
+        # 01-02 (D01/HIGH): Live-Vorschau/API verlangt echte Empfängerdaten.
+        # Ohne Nachweis fail-closed (RequestValidationError => HTTP 422).
+        strict_live_data = custom.pop("strict_live_data", False) is True
+        data_sufficient = bool(str(custom.get("recipient_name") or "").strip())
+        if strict_live_data and not data_sufficient:
+            raise InsufficientCorporateDataError("recipient_missing")
 
         today_de = datetime.now().strftime("%d.%m.%Y")
         due_date_de = custom.get("due_date") or datetime.now().strftime("%d.%m.%Y")
@@ -718,10 +761,20 @@ class CorporateManager:
         margin_mm = layout["margin_mm"]
         pad_px = max(24, min(68, int(round(margin_mm * 2.8))))
 
-        recipient_name = _esc(custom.get("recipient_name", "Musterempfänger GmbH"))
-        recipient_contact = _esc(custom.get("recipient_contact", "Herrn Max Mustermann"))
-        recipient_street = _esc(custom.get("recipient_street", "Musterweg 42"))
-        recipient_city = _esc(custom.get("recipient_city", "10115 Berlin"))
+        # 01-02: keine Musteradresse als echte Geschäftsdaten ausgeben.
+        recipient_name = _esc(custom.get("recipient_name", ""))
+        recipient_contact = _esc(custom.get("recipient_contact", ""))
+        recipient_street = _esc(custom.get("recipient_street", ""))
+        recipient_city = _esc(custom.get("recipient_city", ""))
+
+        # Sichtbarer Marker, wenn Pflichtdaten fehlen — nie ein stilles,
+        # hübsch formuliertes Dokument mit leerer Anschrift.
+        insufficient_banner = (
+            '<div data-document-state="insufficient" style="background:#fff1f2;border-left:4px solid #e11d48;'
+            'padding:12px 16px;margin-bottom:18px;color:#9f1239;font-weight:700;">'
+            'KEIN EMPFÄNGER NACHGEWIESEN — unvollständiges Dokument, nicht freigabefähig.</div>'
+            if not data_sufficient else ""
+        )
 
         raw_subject = str(custom.get("subject", "Geschäftliche Mitteilung") or "")
         raw_body_text = str(
@@ -1263,12 +1316,20 @@ class CorporateManager:
             for idx, item in enumerate(items)
         ]
 
+        if insufficient_banner and page_wrap_open in rendered_html:
+            rendered_html = rendered_html.replace(
+                page_wrap_open, page_wrap_open + insufficient_banner, 1
+            )
+
         return {
             "template_type": template_type,
             "normalized_type": norm_type,
             "company_id": company.get("id"),
             "company_name": c_name,
             "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "status": "ok" if data_sufficient else "degraded",
+            "data_sufficient": data_sufficient,
+            "error_code": "" if data_sufficient else "INSUFFICIENT_CORPORATE_DATA",
             "layout": layout,
             "compliance": compliance,
             "placeholders": sorted(list(placeholder_map.keys()) + ["invoice.items_table"]),

@@ -54,8 +54,11 @@ def test_watcher_uses_event_driven_wait_and_persisted_config():
         assert key in src
     # 1200 kommt als Konfigurations-Default und seit W4-B als tier-abhängiges
     # compact-Zeichenbudget (`_SOUL_TIER_MAX_CHARS`) vor — nie als Watchdog-Konstante.
-    assert src.count("1200") == 2
-    assert '"watcher_deadline_seconds", 1200' in src
+    # D13-HIGH: "1200" steht jetzt zusaetzlich im Code-Kommentar zur
+    # Tier-Aufloesung (delegation.py:1704) — drei Vorkommen, nicht zwei.
+    # Der Watchdog-Default ist 1200.0 (FLOAT, nicht int).
+    assert src.count("1200") == 3
+    assert '"watcher_deadline_seconds", 1200.0' in src
     assert '"compact": 1200' in src
     assert "20 Minuten" not in src
 

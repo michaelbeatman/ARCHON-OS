@@ -32,6 +32,15 @@ DEMO_REPO_URL = "https://github.com/michaelbeatman/ARCHON-OS"
 
 _TRUTHY_VALUES = frozenset({"1", "true", "yes", "on"})
 
+
+class DemoShowcaseBlocked(RuntimeError):
+    """N12-F02: Showcase-Daten sind Demo-Simulation und nie ein Live-Beweis."""
+
+    error_code = "DEMO_BLOCKED"
+
+    def __init__(self, message: str = "Showcase requires ARCHON_DEMO_MODE"):
+        super().__init__(f"{self.error_code}: {message}")
+
 # Dangerous execution, container control, secret config, updater, and SSRF/proxy
 # prefixes blocked across ALL HTTP methods (GET, POST, PUT, DELETE, PATCH, etc.).
 DEMO_HARD_BLOCKED_PREFIXES: Tuple[str, ...] = (
@@ -1004,11 +1013,22 @@ def get_demo_status(lang: str = "en") -> Dict[str, Any]:
             "Persistent Database, Vault & File Mutations (POST/PUT/DELETE/PATCH)",
         ]
     )
+    demo = bool(is_demo_mode())
+    # N12-F02: ausserhalb des Demo-Modes sind Zero-Egress/Read-Only/
+    # Token-Kosten nicht nachgewiesen -> None, nie eine harte true-Behauptung.
+    verification_status = "simulated" if demo else "not_verified"
     return {
-        "demo_mode": is_demo_mode(),
-        "read_only": True,
-        "zero_token_cost": True,
-        "zero_egress": True,
+        "demo_mode": demo,
+        "simulation": demo,
+        "data_source": "synthetic",
+        "read_only": True if demo else None,
+        "zero_token_cost": True if demo else None,
+        "zero_egress": True if demo else None,
+        "verification": {
+            "verified": False,
+            "status": verification_status,
+            "reason": "synthetic_demo_data" if demo else "no_verification_outside_demo_mode",
+        },
         "lang": norm_lang,
         "repo_url": DEMO_REPO_URL,
         "tenant": {
@@ -1038,8 +1058,32 @@ def get_demo_status(lang: str = "en") -> Dict[str, Any]:
     }
 
 
-def get_demo_showcase(lang: str = "en") -> Dict[str, Any]:
-    """Return the complete bilingual showcase bundle for 'Mittelstand Muster GmbH'."""
+def _mark_synthetic(node: Any) -> Any:
+    """N12-F02: jedes Demo-Artefakt traegt einen unuebersehbaren Synthese-Marker."""
+    if isinstance(node, dict):
+        marked = dict(node)
+        marked["simulation"] = True
+        marked["data_source"] = "synthetic"
+        for key, value in list(marked.items()):
+            if key in ("simulation", "data_source"):
+                continue
+            marked[key] = _mark_synthetic(value)
+        return marked
+    if isinstance(node, list):
+        return [_mark_synthetic(v) for v in node]
+    return node
+
+
+def get_demo_showcase(lang: str = "en", *, internal: bool = False) -> Dict[str, Any]:
+    """Return the complete bilingual showcase bundle for 'Mittelstand Muster GmbH'.
+
+    N12-F02: nur im Demo-Mode verfügbar; alle Werte sind synthetisch und
+    nicht verifizierbar. Nicht belegbare GoBD-/Vertrauenswerte sind `None`.
+    """
+    if not is_demo_mode() and not internal:
+        raise DemoShowcaseBlocked(
+            "GET /api/demo/showcase serves synthetic data only in demo mode"
+        )
     norm_lang = normalize_demo_lang(lang)
     company = _build_company_data(norm_lang)
     telemetry = _build_telemetry_metrics(norm_lang)
@@ -1057,8 +1101,21 @@ def get_demo_showcase(lang: str = "en") -> Dict[str, Any]:
     deals = _build_deals(norm_lang)
     invoices = _build_invoices(norm_lang)
 
-    return {
-        "demo_mode": is_demo_mode(),
+    # Nicht verifizierbare Behauptungen (GoBD-Kette, verifizierte Dokumente)
+    # duerfen auch im Demo nicht als gepruefter Wert erscheinen.
+    telemetry["gobd_merkle_chain_status"] = None
+    telemetry["gobd_verified_documents"] = None
+    telemetry["verification_status"] = "not_verified"
+
+    bundle = {
+        "demo_mode": True,
+        "simulation": True,
+        "data_source": "synthetic",
+        "verification": {
+            "verified": False,
+            "status": "simulated",
+            "reason": "synthetic_showcase_data",
+        },
         "lang": norm_lang,
         "repo_url": DEMO_REPO_URL,
         "zero_token_cost": True,
@@ -1070,6 +1127,7 @@ def get_demo_showcase(lang: str = "en") -> Dict[str, Any]:
         "deals": copy.deepcopy(deals),
         "invoices": copy.deepcopy(invoices),
     }
+    return _mark_synthetic(bundle)
 
 
 # ---------------------------------------------------------------------------
@@ -1181,7 +1239,7 @@ def seed_demo_workspace(target_dir: str, lang: str = "en") -> Dict[str, Any]:
     """
     norm_lang = normalize_demo_lang(lang)
     os.makedirs(target_dir, exist_ok=True)
-    showcase = get_demo_showcase(norm_lang)
+    showcase = get_demo_showcase(norm_lang, internal=True)
 
     boardroom_path = os.path.join(target_dir, "boardroom_history.json")
     kanban_path = os.path.join(target_dir, "kanban_cards.json")

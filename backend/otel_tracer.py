@@ -566,6 +566,21 @@ class OpenTelemetryTracer:
                 ],
                 "status": {"code": 1 if str(sp.get("status", "OK")).upper() == "OK" else 2},
             }
+            # D16/MED: der Collector muss Hop-Name und Korrelationsverdict
+            # sehen — die Daten liegen lokal in attributes_json, kamen aber
+            # nicht im OTLP-Payload an.
+            for _attr_key in (
+                "archon.hop_name",
+                "archon.correlation_verification",
+                "archon.correlation_source",
+                "archon.correlation_id",
+                "archon.parent_span_id",
+            ):
+                if _attr_key in span_attrs:
+                    item["attributes"].append({
+                        "key": _attr_key,
+                        "value": {"stringValue": str(span_attrs[_attr_key])[:512]},
+                    })
             if span_attrs.get("tracestate"):
                 item["attributes"].append({
                     "key": "tracestate", "value": {"stringValue": str(span_attrs["tracestate"])[:512]},
@@ -597,6 +612,50 @@ class OpenTelemetryTracer:
             }]
         }
 
+    def _export_hop_headers(
+        self, tc: Any, trace_id: str, base: Dict[str, str]
+    ) -> Tuple[Dict[str, str], Dict[str, str]]:
+        """D16/MED: W3C-Header am Export-Hop — nie mit erfundener Parent-ID.
+
+        Ist kein aktiver Span und keine persistierte Root-Span-ID vorhanden,
+        wird bewusst KEINE Correlation-Kante erzeugt: der Export-Hop bekommt
+        eine eigene, frisch erzeugte Span-ID, aber `parent_span_id=""`. Damit
+        entsteht kein Orphan im lokalen Baum und keine synthetische Kante im
+        zentralen Trace.
+        """
+        tid = str(trace_id or "")
+        parent_sid = str(tc.current_span_id() or "").strip()
+        if not parent_sid:
+            parent_sid = str(self._persisted_root_span_id(tid) or "").strip()
+        if parent_sid:
+            with tc.child_span(
+                incoming=tc.format_traceparent(tid, parent_sid)
+            ) as (hop_tid, hop_sid, hop_parent):
+                headers = tc.inject_headers(base)
+                tp = str(headers.get("traceparent") or "")
+                hop = {
+                    "traceparent": tp,
+                    "span_id": hop_sid,
+                    "parent_span_id": hop_parent or "",
+                    "trace_id": hop_tid,
+                }
+        else:
+            _generated_tid, hop_sid = tc.new_ids()
+            with tc.use_trace_context(trace_id=tid, span_id=hop_sid) as (
+                hop_tid, _sid
+            ):
+                headers = tc.inject_headers(base)
+                tp = str(headers.get("traceparent") or "")
+                hop = {
+                    "traceparent": tp,
+                    "span_id": hop_sid,
+                    "parent_span_id": "",
+                    "trace_id": hop_tid,
+                }
+        self._record_stats.setdefault("export_hops", 0)
+        self._record_stats["export_hops"] += 1  # type: ignore[operator]
+        return headers, hop
+
     def _export_async(self, trace_id: str) -> None:
         """Exportiert asynchron getrennt an OTLP/HTTP (Collector) und/oder Langfuse (F14/F15)."""
         otlp_ep = (os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT") or "").strip()
@@ -616,28 +675,6 @@ class OpenTelemetryTracer:
             if not tree:
                 return
 
-            def _export_headers(base: Dict[str, str]) -> Tuple[Dict[str, str], Dict[str, str]]:
-                """D16/MED: W3C-Header am Export-Hop injizieren.
-
-                Der Export thread hat eine kopierte ContextVar; mit
-                ``child_span()`` entsteht pro Export eine eigene Span-ID bei
-                gleicher trace_id. Der resultierende traceparent wird als
-                Attribut am Export-Span persistiert.
-                """
-                parent_sid = tc.current_span_id() or secrets.token_hex(8)
-                with tc.child_span(
-                    incoming=tc.format_traceparent(str(tree.get("trace_id") or ""), parent_sid),
-                ) as (hop_tid, hop_sid, hop_parent):
-                    headers = tc.inject_headers(base)
-                    tp = str(headers.get("traceparent") or "")
-                    self._record_stats.setdefault("export_hops", 0)
-                    self._record_stats["export_hops"] += 1  # type: ignore[operator]
-                    return headers, {
-                        "traceparent": tp,
-                        "span_id": hop_sid,
-                        "parent_span_id": hop_parent or "",
-                        "trace_id": hop_tid,
-                    }
 
             if otlp_ep:
                 try:
@@ -645,7 +682,7 @@ class OpenTelemetryTracer:
                     # Nichts gesampelt -> kein Export (H6: kein OTLP-Payload).
                     if not payload_obj["resourceSpans"][0]["scopeSpans"][0]["spans"]:
                         return
-                    headers, hop = _export_headers({"Content-Type": "application/json"})
+                    headers, hop = self._export_hop_headers(tc, str(tree.get("trace_id") or ""), {"Content-Type": "application/json"})
                     for sp in payload_obj["resourceSpans"][0]["scopeSpans"][0]["spans"]:
                         sp.setdefault("attributes", []).append({
                             "key": "archon.export_traceparent",
@@ -699,7 +736,7 @@ class OpenTelemetryTracer:
                         })
                     if len(batch) <= 1:
                         return  # nur unsampled Spans -> kein Langfuse-Export
-                    headers, hop = _export_headers({
+                    headers, hop = self._export_hop_headers(tc, str(tree.get("trace_id") or ""), {
                         "Content-Type": "application/json",
                         "Authorization": f"Basic {auth_val}",
                     })
@@ -822,6 +859,45 @@ def get_tracing_status() -> dict:
 
 # Globales Singleton
 tracer = OpenTelemetryTracer()
+
+
+def finalize_trace_on_error(
+    trace_id: str,
+    exc: BaseException,
+    *,
+    parent_span_id: Optional[str] = None,
+    agent_id: Optional[str] = None,
+    name: str = "dispatch.error",
+) -> bool:
+    """R3-16-04: ERROR-Span + end_trace in der finally-Kette.
+
+    Die (tabu-)Call-Sites in ``core_dispatcher.py`` rufen diese Funktion in
+    ``finally`` auf, sobald ein Trace geoeffnet wurde. Ohne end_trace fehlt
+    der OTLP-/Langfuse-Export — die Fehlerkette bleibt sonst nur lokal in
+    memory.db. Rückgabe = verifizierter Abschluss.
+    """
+    if not trace_id:
+        return False
+    detail = f"{type(exc).__name__}: {exc}"
+    try:
+        tracer.record_span(
+            trace_id,
+            name=name,
+            span_type="error",
+            parent_span_id=parent_span_id,
+            agent_id=agent_id,
+            status="ERROR",
+            status_message=detail[:500],
+            attributes={
+                "archon.error_finalizer": True,
+                "archon.origin": "finally",
+            },
+        )
+        tracer.end_trace(trace_id, "ERROR")
+        return True
+    except Exception as export_exc:  # pragma: no cover - nur bei Exportfehler
+        tracer.note_local_trace_error("finalize_trace_on_error", export_exc)
+        return False
 
 # Re-Audit H7: Log-Bruecke zu Loki. Der Filter wird auf die Root-Handler
 # installiert (main.py registriert dort den Datei-Handler fuer Promtail).

@@ -98,8 +98,13 @@ def test_d3_6_cross_model_verify_skips_short_and_fails_closed_on_error(
             task_id="t-ex-1", result_text="Kurz.", primary_model="gpt-5"
         )
     )
-    assert short_res["passed"] is True
-    assert short_res["skipped"] is True
+    # backend/operations_execution.py:1325-1345 — der alte Fail-Open-Kurzschluss
+    # (passed=True/skipped=True) ist entfernt: auch Kurzergebnisse ohne Diff
+    # laufen durch den Precheck und bleiben ohne Begründung fail-closed/HITL.
+    assert short_res["passed"] is False
+    assert short_res["requires_hitl"] is True
+    assert short_res["block_kind"] == "cross_model_verification_failed_hitl"
+    assert "Kurzergebnis ohne Diff" in short_res["reason"]
 
     # Fail-closed bei Dispatch-Exception
     import core_dispatcher

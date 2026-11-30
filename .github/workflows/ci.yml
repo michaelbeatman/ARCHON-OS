@@ -400,21 +400,15 @@ jobs:
                       _dst.write(_src.read())
           PY
           # D10-M2: Echtes Litestream-Replikat + Restore via gepinntem Image erzeugen.
+          # N03-F01: die PRODUKTIONS-Config ist SSOT — keine separate Fixture,
+          # damit ein mutierter Replication-Pfad den Gate wirklich rot werden laesst.
           LITESTREAM_IMG="litestream/litestream:0.5.1@sha256:b6b174e740f00e624fe15053f65348ab7e42daa3cc3ce1fa4cf6b89db5e3788d"
           mkdir -p "$PWD/dr_replicas/tenants/ci_verify"
-          cat > /tmp/ci_litestream.yml <<'YAML'
-          dbs:
-            - path: /app/data/tenants/ci_verify/tenant.db
-              replica:
-                type: file
-                path: /opt/litestream_replicas/tenants/ci_verify/tenant.db
-                sync-interval: 1s
-          YAML
           docker rm -f ci_litestream_replicate >/dev/null 2>&1 || true
           docker run -d --name ci_litestream_replicate -u "$(id -u):$(id -g)" \
             -v "$PWD/data:/app/data" \
             -v "$PWD/dr_replicas:/opt/litestream_replicas" \
-            -v /tmp/ci_litestream.yml:/etc/litestream.yml:ro \
+            -v "$PWD/config/litestream.yml:/etc/litestream.yml:ro" \
             "$LITESTREAM_IMG" replicate -config /etc/litestream.yml
           replica_ok=0
           for _ in $(seq 1 15); do
@@ -431,16 +425,19 @@ jobs:
           cat > /tmp/ci_litestream.sh <<'SH'
           #!/usr/bin/env bash
           set -euo pipefail
+          # N03-F01: $5 ist der vom Restore-Test uebergebene Config-Pfad
+          # (ARCHON_LITESTREAM_CONFIG). Nie wieder eine eingebaute Fixture.
           exec docker run --rm -u "$(id -u):$(id -g)" \
             -v "$PWD/dr_replicas:/opt/litestream_replicas:ro" \
             -v /tmp:/tmp \
-            -v /tmp/ci_litestream.yml:/etc/litestream.yml:ro \
+            -v "$5:/etc/litestream.yml:ro" \
             litestream/litestream:0.5.1@sha256:b6b174e740f00e624fe15053f65348ab7e42daa3cc3ce1fa4cf6b89db5e3788d \
             restore -o "$3" -config /etc/litestream.yml "$6"
           SH
           chmod +x /tmp/ci_litestream.sh
           ARCHON_AUDIT_HMAC_KEY="ci-test-key-not-for-production" \
           ARCHON_LITESTREAM_REPLICA_DIR="$PWD/dr_replicas" \
+          ARCHON_LITESTREAM_CONFIG="$PWD/config/litestream.yml" \
           ARCHON_LITESTREAM_BIN="/tmp/ci_litestream.sh" \
             python scripts/automated_restore_test.py --json > restore_report.json || true
           python - <<'PY'
@@ -884,21 +881,23 @@ jobs:
 
       - name: D09/F71 — MyPy-Full-Run + datiertes Baseline-Ratchet (HARTES GATE)
         # Kein Changed-Files-Ratchet mehr als einziger MyPy-Schutz: der Full-Run
-        # ueber die exakt 490 Dateien aus --mypy-files laeuft hart. Die 21
-        # bekannten Fehler und 427 type-ignores duerfen nur sinken; neue
-        # Fehler/Ignores oder ein abnormaler MyPy-Exit machen den Step rot.
+        # ueber die exakt 528 Dateien aus --mypy-files laeuft hart. Die 184
+        # final ratchetierten Fehler und 437 type-ignores duerfen nur sinken;
+        # neue Fehler/Ignores oder ein abnormaler MyPy-Exit machen den Step rot.
         shell: bash
         run: |
           FILES=$(python scripts/check_arch_boundaries.py --root . --mypy-files)
           echo "MyPy-Full-Run ueber $(echo $FILES | wc -w) Dateien"
           set +e
           mypy --config-file mypy.ini $FILES > mypy_full.txt 2>&1
+          # N09-F02: $? MUSS direkt nach mypy gelesen werden — echo/cat/Checker
+          # würden ihn sonst mit 0 überschreiben und den Abnormal-Exit entschärfen.
+          CODE=$?
+          set -e
           python scripts/check_arch_boundaries.py --emit-baseline --mypy-output mypy_full.txt > mypy_baseline.json 2>/dev/null || true
           echo "MYPY_BASELINE_BEGIN"
           cat mypy_baseline.json
           echo "MYPY_BASELINE_END"
-          CODE=$?
-          set -e
           echo "$CODE" > mypy_full.exit
           python scripts/check_arch_boundaries.py --root . \
             --budget config/architecture_budget.json \

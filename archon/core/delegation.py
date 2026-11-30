@@ -140,8 +140,147 @@ _SIGNED_DELEGATION_FIELDS = (
     # D16/M2: Trace-Kontext ist sicherheitsrelevant (Resume-Korrelation) und
     # gehoert in den signierten Teil — Manipulation muss die HMAC-Prüfung brechen.
     "span_id", "traceparent", "tracestate",
+    # N11-F05: alle Felder, die der Worker aus dem signierten created-Event in
+    # den Kind-Prompt injiziert, MUESSEN signiert sein. Ohne Abdeckung kann ein
+    # Angreifer acceptance_criteria/allowed_tools im gespeicherten Payload
+    # aendern, ohne die HMAC-Pruefung zu brechen.
+    "acceptance_criteria", "reply_to", "correlation_id", "memory_scope",
+    "allowed_tools", "allowed_skills", "memory_acl", "reasoning_level",
+    "root_ticket_id", "session_id", "origin_session_id",
 )
 _DELEGATION_HMAC_PREFIX = "dlg-hmac-sha256:"
+
+_DELEGATION_RESULT_MAX_BYTES = int(
+    os.environ.get("ARCHON_DELEGATION_RESULT_MAX_BYTES", str(2000))
+)
+
+
+def _require_handoff_criteria(criteria: Any, prof_id: str, task_id: str) -> str:
+    """N11-F06: Akzeptanzkriterien sind Pflicht — nie erfinden."""
+    text = str(criteria or "").strip()
+    if not text:
+        raise ValueError(f"ACCEPTANCE_CRITERIA_MISSING: task={task_id} agent={prof_id}")
+    return text
+
+
+def _read_fallback_event_sync(task_id: str) -> str:
+    """SQLite-Fallback des Watchers — nur im Worker-Thread aufrufen."""
+    from backend.operations_api import _get_kanban_connection as _kgc
+
+    kc = _kgc()
+    try:
+        ev = kc.execute(
+            "SELECT payload FROM task_events WHERE task_id = ? "
+            "AND kind IN ('completed','blocked') ORDER BY rowid DESC LIMIT 1",
+            (task_id,),
+        ).fetchone()
+    finally:
+        kc.close()
+    if not ev or not ev[0]:
+        return ""
+    try:
+        parsed = json.loads(ev[0])
+        return str(parsed.get("summary") or parsed.get("reason") or "")
+    except Exception:
+        return mark_truncated(ev[0], 500, artifact="task_events.summary")
+
+
+def _copy_delegation_attachments_sync(src_dir: str, medien_dir: str) -> None:
+    """Anhangsverzeichnis lesen/kopieren — nur im Worker-Thread aufrufen."""
+    from utils.path_jail import safe_filename, safe_path_within
+
+    if not os.path.isdir(src_dir):
+        return
+    os.makedirs(medien_dir, exist_ok=True)
+    for f in os.listdir(src_dir):
+        src_f = os.path.join(src_dir, f)
+        if os.path.isfile(src_f):
+            sf_name = safe_filename(f)
+            dst_f = safe_path_within(
+                os.path.join(medien_dir, sf_name), [medien_dir],
+                allow_write=True, allow_dirs=False,
+            )
+            shutil.copy2(src_f, dst_f)
+
+
+def _capped_delegation_result(result: Any, limit: Optional[int] = None) -> str:
+    """N08-F01: harte Obergrenze fuer das Obsidian-Ergebnis."""
+    cap = max(1, int(limit or _DELEGATION_RESULT_MAX_BYTES))
+    return mark_truncated(str(result or ""), cap, artifact="delegation_result")
+
+
+def _write_capped_result_file(
+    result_path: str, title: str, task_id: str, prof_id: str,
+    status: str, result: Any, limit: Optional[int] = None,
+) -> str:
+    """Sync-Schreiber; ausschliesslich im Worker-Thread aufrufen."""
+    text = _capped_delegation_result(result, limit)
+    with open(result_path, "w", encoding="utf-8") as fh:
+        fh.write(
+            f"# {str(title or 'Delegation')[:80]}\n\n"
+            f"**Task:** `{task_id}` | **Ziel-Agent:** `@{prof_id}` "
+            f"| **Status:** {str(status).upper()}\n\n{text}\n"
+        )
+    return text
+
+
+async def _persist_delegation_result_async(
+    *, result_path: str, title: str, task_id: str, prof_id: str,
+    status: str, result: Any, limit: Optional[int] = None,
+) -> str:
+    """N08-F01: Obsidian-Schreibvorgang nie im Event-Loop."""
+    return await asyncio.to_thread(
+        _write_capped_result_file, result_path, title, task_id,
+        prof_id, status, result, limit,
+    )
+
+
+def _a2a_correlation_id(value: Any) -> str:
+    """N11-F02: nur echte Korrelation aus der signierten Kante.
+
+    ``trace:<id>`` und ``task:<id>`` sind synthetische Formate: sie werden
+    aus anderen Feldern erfunden und sind in kombinierten Läufen sogar
+    fremd. Ohne echten Wert bleibt die Korrelation leer; die echte trace_id
+    steht im eigenen, signierten Feld.
+    """
+    raw = value
+    if isinstance(value, dict):
+        raw = value.get("correlation_id")
+    raw = str(raw or "").strip()
+    if not raw or raw.lower().startswith(("trace:", "task:")):
+        return ""
+    return raw
+
+
+def _a2a_correlation_from_trace(_trace_id: Any) -> str:
+    """Aus einem Ambient-Trace darf NIE eine Korrelation abgeleitet werden."""
+    return ""
+
+
+def _create_child_handoff_envelope(
+    *, task_id: str, from_agent: str, to_agent: str,
+    deliverables: Dict[str, Any], acceptance_criteria: str,
+    trace_id: str, session_id: str, signed_payload: Any,
+) -> Dict[str, Any]:
+    """Einziger Produzent des signierten Kind-Auftrags (phase=dispatched)."""
+    from backend.handoff_desk import handoff_desk
+
+    correlation = (
+        signed_payload.get("correlation_id")
+        if isinstance(signed_payload, dict) else ""
+    )
+    return handoff_desk.create_handoff(
+        task_id=task_id,
+        from_agent=from_agent,
+        to_agent=to_agent,
+        deliverables=deliverables,
+        acceptance_criteria=acceptance_criteria,
+        trace_id=trace_id,
+        session_id=session_id,
+        correlation_id=_a2a_correlation_id(correlation),
+        phase="dispatched",
+    )
+
 _DELEGATION_HMAC_ENV = "ARCHON_DELEGATION_HMAC_KEY"
 # Bekannte Legacy-/Schattenfelder, die in `extensions` landen dürfen (nie still
 # verworfen). Alles andere löst `extra="forbid"` hart ab.
@@ -355,16 +494,26 @@ def _inherit_parent_taint(parent_session_id: str, child_session_id: str, taint_s
     (fail-closed) wird als Grundzeugnis zurückgegeben, damit der Dispatcher
     den Task blockieren kann.
     """
-    if str(taint_status or "").strip().lower() != "tainted":
+    normalized = str(taint_status or "").strip().lower()
+    if normalized not in ("tainted", "unknown", ""):
         return None
+    # R4/Fail-Closed: "unknown" (Lesefehler/fehlende Taint-Zeile) ist wie
+    # kontaminiert zu behandeln — sonst laesst der Tool-Gate der Kind-Session
+    # pay/git_push/telegram_send ohne Freigabe zu.
+    unknown = normalized != "tainted"
     from backend.session_taint_guard import mark_session_tainted
 
     reason = (
         f"Delegations-Taint von Session {str(parent_session_id or '')[:120]} "
-        "(signierter Kontext der Parent-Kante)"
+        + (
+            "(unbekannter/nicht lesbarer Taint-Status -> fail-closed)"
+            if unknown else "(signierter Kontext der Parent-Kante)"
+        )
     )
     mark_session_tainted(
-        str(child_session_id), source="delegation", reason=reason
+        str(child_session_id),
+        source="taint_unknown_fail_closed" if unknown else "delegation",
+        reason=reason,
     )
     return reason
 
@@ -678,6 +827,81 @@ def _watchdog_deadline_seconds(cfg: Optional[Dict[str, Any]] = None) -> float:
     return max(30.0, min(value, WATCHDOG_DEADLINE_MAX_SECONDS))
 
 
+def _receipt_for_envelope_failure(tid: str, ziel: str, chain: Any, exc: Any, *, session_id: Optional[str] = None) -> Any:
+    """R3-02-03: Envelope-Fehler als echte, persistierte Quittung melden.
+
+    Der Watcherkontext kennt ``_tid``/``ziel``/``_persisted_chain`` nicht;
+    diese Funktion nimmt alle Werte als Parameter und schreibt die Quittung
+    in die Delegator-Session, statt den NameError zu verschlucken.
+    """
+    reason = (
+        "ACCEPTANCE_CRITERIA_MISSING" if "ACCEPTANCE_CRITERIA_MISSING" in str(exc)
+        else "HANDOFF_ENVELOPE_FAILED"
+    )
+    receipt = _block_receipt(str(tid), str(ziel), list(chain or []), reason, str(exc))
+    if session_id:
+        try:
+            _save_message_to_db(str(session_id), "assistant", str(receipt))
+        except Exception as save_exc:
+            logger.error(
+                "[Delegation] Envelope-Fehler-Quittung %s nicht persistiert: %s",
+                session_id, save_exc,
+            )
+    return receipt
+
+
+def _cancel_delegation_timeout(task_id: str, worker: Any = None, *, child_scope: Optional[str] = None) -> List[str]:
+    """R3-02-02: echte Cancel-Kette (Scope + Kinder + registrierte Tasks)."""
+    from backend.cancellation import cancel_scope
+
+    reason = "delegation_timeout"
+    scopes = [f"task:{task_id}"]
+    if child_scope and str(child_scope) not in scopes:
+        scopes.append(str(child_scope))
+    cancelled: List[str] = []
+    for scope in scopes:
+        try:
+            cancel_scope(scope, reason, strict=True)
+            cancelled.append(scope)
+        except Exception as cancel_exc:
+            # Fehlgeschlagene Abbrueche duerfen nie still als Erfolg gelten.
+            logger.error(
+                "[Delegation] Cancel-Scope '%s' bei Timeout %s fehlgeschlagen: %s",
+                scope, task_id, cancel_exc,
+            )
+    if worker is not None and not worker.done() and hasattr(worker, "cancel"):
+        try:
+            worker.cancel()
+        except Exception as worker_exc:
+            logger.error("[Delegation] Worker %s bei Timeout nicht abgebrochen: %s", task_id, worker_exc)
+    return cancelled
+
+
+async def _handle_delegation_timeout(
+    task_id: str,
+    s_id: str,
+    prof_id: str,
+    deadline_seconds: float,
+    *,
+    worker: Any = None,
+    child_scope: Optional[str] = None,
+) -> str:
+    """Terminal markieren, DLQ, Cancel-Kette und Quittung — in dieser Reihenfolge."""
+    timeout_text = (
+        f"{deadline_seconds / 60:g} Minuten" if deadline_seconds >= 60
+        else f"{deadline_seconds:g} Sekunden"
+    )
+    reason = f"länger als {timeout_text} ohne Endstatus (Deadline {deadline_seconds:g}s)"
+    timed_out = _mark_delegation_task_timed_out(task_id, reason)
+    _enqueue_delegation_failure(task_id, prof_id, "cancelled", reason)
+    logger.warning("[Delegation] Timeout %s — Task terminal markiert: %s", task_id, timed_out)
+    _cancel_delegation_timeout(task_id, worker, child_scope=child_scope)
+    _save_message_to_db(s_id, "assistant",
+        f"⏱️ DELEGATION-TIMEOUT — Der Task läuft {reason}. "
+        "Status im Kanban: cancelled (DELEGATION-TIMEOUT, kein automatischer Wiederholungslauf).")
+    return reason
+
+
 async def _watch_delegated_task(
     task_id: str,
     s_id: str,
@@ -687,6 +911,9 @@ async def _watch_delegated_task(
     parent_pid: Optional[str] = None,
     acceptance_criteria: Optional[str] = None,
     reply_to: Optional[str] = None,
+    trajectory_id: Optional[str] = None,
+    delegation_chain: Optional[List[str]] = None,
+    delegation_child_scope: Optional[str] = None,
 ) -> None:
     """Beobachtet den Kanban-Task, während der Hermes-Agent-Worker ihn abarbeitet,
     und spiegelt das Endergebnis in die Sub-Session (Rücklauf ohne Doppel-Ausführung)."""
@@ -790,30 +1017,13 @@ async def _watch_delegated_task(
             unsubscribe_events(events)
 
         if final is None:
-            # C10: der "Timeout" war vorher kosmetisch — der Sub-Agent lief
-            # ungebremst weiter und verbrauchte Budget. Jetzt Task abbrechen.
-            timeout_text = (
-                f"{deadline_seconds / 60:g} Minuten" if deadline_seconds >= 60
-                else f"{deadline_seconds:g} Sekunden"
+            # R3-02-02/03: terminal markieren, DLQ, echte Cancel-Kette inkl.
+            # Kind-Scopes/registrierter Tasks, Quittung — fail-closed.
+            await _handle_delegation_timeout(
+                task_id, s_id, prof_id, deadline_seconds,
+                worker=_DELEGATED_WORKER_TASKS.pop(task_id, None),
+                child_scope=delegation_child_scope,
             )
-            timeout_reason = (
-                f"länger als {timeout_text} ohne Endstatus (Deadline {deadline_seconds:g}s)"
-            )
-            # D: ZUERST terminal markieren und in die DLQ stellen, DANN den
-            # Worker abbrechen. Der Worker koennte in einem blockierenden Call
-            # stecken und die CancelledError-Statusmeldung nie ausfuehren.
-            timed_out = _mark_delegation_task_timed_out(task_id, timeout_reason)
-            _enqueue_delegation_failure(task_id, prof_id, "cancelled", timeout_reason)
-            logger.warning(
-                "[Delegation] Timeout %s — Task terminal markiert: %s", task_id, timed_out
-            )
-            worker = _DELEGATED_WORKER_TASKS.pop(task_id, None)
-            if worker is not None and not worker.done():
-                worker.cancel()
-                logger.warning("[Delegation] Worker-Task %s nach Deadline abgebrochen", task_id)
-            _save_message_to_db(s_id, "assistant",
-                f"⏱️ DELEGATION-TIMEOUT — Der Task läuft {timeout_reason}. "
-                "Status im Kanban: cancelled (DELEGATION-TIMEOUT, kein automatischer Wiederholungslauf).")
             return
         _DELEGATED_WORKER_TASKS.pop(task_id, None)
         status, result = final[0], (final[1] or "").strip()
@@ -842,18 +1052,9 @@ async def _watch_delegated_task(
 
         if not result:
             try:
-                from backend.operations_api import _get_kanban_connection as _kgc2
-                kc = _kgc2()
-                ev = kc.execute(
-                    "SELECT payload FROM task_events WHERE task_id = ? AND kind IN ('completed','blocked') ORDER BY rowid DESC LIMIT 1",
-                    (task_id,)).fetchone()
-                kc.close()
-                if ev and ev[0]:
-                    try:
-                        parsed_ev = json.loads(ev[0])
-                        result = parsed_ev.get("summary") or parsed_ev.get("reason") or ""
-                    except Exception:
-                        result = mark_truncated(ev[0], 500, artifact="task_events.summary")
+                _fallback = await asyncio.to_thread(_read_fallback_event_sync, task_id)
+                if _fallback:
+                    result = _fallback
             except Exception as ev_exc:
                 logger.debug(f"[Delegation] Fallback-Event-Lesen fuer {task_id} fehlgeschlagen: {ev_exc}")
         attach_note = ""
@@ -904,22 +1105,18 @@ async def _watch_delegated_task(
                     os.makedirs(os.path.join(proj_folder, sub), exist_ok=True)
                 try:
                     att_src = os.path.join(OPT_DATA_DIR, "kanban", "attachments", clean_tid)
-                    if os.path.isdir(att_src):
-                        medien_dir = os.path.join(proj_folder, "02_Medien")
-                        for f in os.listdir(att_src):
-                            src_f = os.path.join(att_src, f)
-                            if os.path.isfile(src_f):
-                                sf_name = safe_filename(f)
-                                dst_f = safe_path_within(os.path.join(medien_dir, sf_name), [medien_dir], allow_write=True, allow_dirs=False)
-                                shutil.copy2(src_f, dst_f)
+                    medien_dir = os.path.join(proj_folder, "02_Medien")
+                    await asyncio.to_thread(_copy_delegation_attachments_sync, att_src, medien_dir)
                 except Exception as cp_exc:
                     logger.warning(f"[Delegation] Medien-Kopie fuer {task_id} fehlgeschlagen: {cp_exc}")
                 result_fn = safe_filename(f"{clean_tid}-{slug}.md")
                 result_path = safe_path_within(os.path.join(dest_dir, result_fn), [dest_dir], allow_write=True, allow_dirs=False)
-                with open(result_path, "w", encoding="utf-8") as fh:
-                    fh.write(f"# {title}\n\n"
-                             f"**Task:** `{task_id}` | **Ziel-Agent:** `@{prof_id}` | **Status:** {status.upper()}\n\n"
-                             f"{result or '(Ergebnis siehe Kanban-Task-Events und Anhänge in 02_Medien/.)'}\n")
+                # N08-F01: kein blockierendes FS-I/O im Event-Loop und keine
+                # ungekappte Ergebnisdatei.
+                await _persist_delegation_result_async(
+                    result_path=result_path, title=title, task_id=task_id,
+                    prof_id=prof_id, status=status, result=result,
+                )
                 proj_title = fan_parent_title if (fan_parent and fan_parent_title) else title
                 p_herkunft = (f"Teilauftrag von Projekt `{fan_parent}`" if fan_parent
                               else f"Delegation über Archon OS (Task `{task_id}`)")
@@ -1042,11 +1239,17 @@ async def _watch_delegated_task(
                             "status": str(status),
                             "artifact_path": str(obsidian_rel or ""),
                         },
-                        acceptance_criteria=_resolve_handoff_criteria(
+                        acceptance_criteria=_require_handoff_criteria(
                             acceptance_criteria, prof_id, task_id
                         ),
                         message_id=f"msg-{secrets.token_hex(6)}",
-                        correlation_id=(f"trace:{_handoff_trace}" if _handoff_trace else ""),
+                        # N11-F02: kein synthetisches "trace:<id>". Der Trace
+                        # steht im eigenen signierten Feld, die Korrelation
+                        # bleibt ohne echten Upstream-Wert leer.
+                        correlation_id=(
+                            _a2a_correlation_from_trace(_handoff_trace)
+                            if _handoff_trace else ""
+                        ),
                         reply_to=str(reply_to or handoff_desk.latest_handoff_id_for_task(parent_pid)),
                         confidence=_confidence,
                         attachments=_attachments,
@@ -1067,7 +1270,23 @@ async def _watch_delegated_task(
                     # D11/MED: kein RAM-Dict mehr. Der Envelope liegt bereits
                     # in `agent_handoffs` und wird dort unter task_id gelesen.
                 except Exception as he:
-                    logger.debug(f"[Delegation] Handoff-Envelope nicht angelegt: {he}")
+                    logger.error("[Delegation] Handoff-Envelope nicht angelegt (fail-closed): %s", he)
+                    # R3-02-03: alle Werte sind watcher-lokal bzw. explizite
+                    # Parameter — keine undefinierten Namen, keine stille
+                    # Ausnahme. Die Quittung landet im Delegator.
+                    try:
+                        _receipt_for_envelope_failure(
+                            trajectory_id or task_id,
+                            prof_id,
+                            delegation_chain or [str(orig_delegator or "system"), str(prof_id)],
+                            he,
+                            session_id=origin_sess_id or s_id,
+                        )
+                    except Exception as receipt_exc:
+                        logger.error(
+                            "[Delegation] Envelope-Fehler-Quittung %s nicht erstellt: %s",
+                            task_id, receipt_exc,
+                        )
 
                 # H3/D11-10: die Delegator-Session konsumiert das typisierte,
                 # HMAC-verifizierte Envelope aus create_handoff() — keine
@@ -1204,6 +1423,43 @@ async def _watch_delegated_task(
 
 
 
+_DELEGATION_MODEL_ALIASES = frozenset({
+    "auto", "best-reasoning", "best-coding", "best-free", "best-vision",
+})
+
+
+def _resolve_delegation_model(requested: str, target_profile: Any) -> str:
+    """R3-02-05: LLM-Modellwünsse nie als Freitext in das Modell-Routing.
+
+    Nur symbolische Aliase (``auto/best-*``) werden akzeptiert und gegen das
+    Zielprofil aufgelöst. Das effektive Modell stammt ausschliesslich aus der
+    Profil-SSOT; ein vom LLM gelieferter Provider/Modell-String wird verworfen.
+    """
+    raw = str(requested or "").strip()
+    alias = raw.lower().removeprefix("auto/").strip()
+    if raw and alias not in _DELEGATION_MODEL_ALIASES:
+        logger.warning(
+            "[Delegation] Modell '%s' vom LLM ist kein symbolischer Alias — "
+            "verworfen; Profil-SSOT entscheidet.", raw[:120],
+        )
+        alias = ""
+    prof = target_profile if isinstance(target_profile, dict) else {}
+    profile_model = str(prof.get("model") or "").strip()
+    if profile_model and profile_model.lower() != "free-forever":
+        return profile_model
+    # Nur wenn das Zielprofil KEIN Modell declares: symbolischer Fallback.
+    role = f"{prof.get('role') or ''} {prof.get('name') or ''} {prof.get('id') or ''}".lower()
+    if alias == "best-vision" or any(w in role for w in ("vision", "design", "frontend", "ui", "ux")):
+        return "auto/best-vision"
+    if alias == "best-reasoning" or any(
+        w in role for w in ("strateg", "decision", "legal", "compliance", "law", "finance", "scrum", "board")
+    ):
+        return "auto/best-reasoning"
+    if alias == "best-free":
+        return "auto/best-free"
+    return "auto/best-coding"
+
+
 def _execute_delegation(delegator_id, payload, provider, all_keys, origin_session_id=None):
     """Führt eine Delegation aus: Berechtigungsprüfung, Sub-Session, Kanban-Task,
     Hintergrund-Ausführung. Gibt eine Quittung als Text zurück (wird in die
@@ -1246,6 +1502,12 @@ def _execute_delegation(delegator_id, payload, provider, all_keys, origin_sessio
     # F032: vorhandene Tickets mit max_hops=5 werden hier auf die SSOT (3)
     # verschärft — `ensure_trajectory` darf nur verschärfen, nie erweitern.
     _traj = ensure_trajectory(_tid, _root_ticket, max_hops=_MAX_DELEGATION_DEPTH)
+    try:
+        from backend.trajectory_budget import record_trajectory_actor
+
+        record_trajectory_actor(_tid, str(delegator_id or ""))
+    except Exception as _actor_exc:
+        logger.debug("[Delegation] Trajectory-Herkunft nicht gesetzt: %s", _actor_exc)
     _chain = _get_chain(_tid)
     # B5/BLOCKER: eine aus dem LLM-Delegationsblock stammende trajectory_id
     # darf NIE die serverseitige SSOT ersetzen. Abweichung = harte Blockade
@@ -1303,22 +1565,9 @@ def _execute_delegation(delegator_id, payload, provider, all_keys, origin_sessio
         return _block_receipt(_tid, ziel, _chain, str(_hop.get("reason") or "HOP_CAP_REACHED"),
                               f"hops_used={_hop.get('hops_used')}/{_hop.get('max_hops')}")
 
-    # 3. Compute-optimierte Modell-Zuweisung für den Ziel-Agenten:
-    # Verhindert, dass Subagenten unreflektiert teure Flaggschiff-Modelle (wie Opus) erben.
-    if not modell:
-        cat = (t_prof.get("category") or "").lower()  # noqa: F841
-        role = (t_prof.get("role") or t_prof.get("name") or "").lower()
-        t_id = ziel.lower()
-        if any(w in t_id or w in role for w in ["vision", "design", "frontend", "ui", "ux"]):
-            modell = "auto/best-vision"
-        elif any(w in t_id or w in role for w in ["engineer", "developer", "coder", "devops", "security"]):
-            modell = "auto/best-coding"
-        elif any(w in t_id or w in role for w in ["strateg", "decision", "legal", "compliance", "law", "finance", "scrum", "board"]):
-            modell = "auto/best-reasoning"
-        else:
-            p_mod = (t_prof.get("model") or "").strip()
-            modell = p_mod if p_mod and p_mod not in ("", "free-forever") else "auto/best-coding"
-    t_model = modell or "auto/best-coding"
+    # R3-02-05: nur symbolische Aliase aus dem LLM-Payload zulassen; das
+    # tatsächliche Modell kommt immer aus der Zielprofil-SSOT.
+    t_model = _resolve_delegation_model(modell, t_prof)
 
     # M75/H-15-1: Strikte Rollen- & Tool-Isolation inkl. negativer Grenzen.
     isolated_scope = resolve_isolated_scope_with_role_limits(ziel, t_model, profiles)
@@ -1451,7 +1700,13 @@ def _execute_delegation(delegator_id, payload, provider, all_keys, origin_sessio
     _effective_soul_mode = resolve_effective_soul_mode(
         ziel, isolated_scope.get("soul_mode") or ""
     )
-    _soul_tier_text = active_soul_tier_text(ziel, _effective_soul_mode)
+    # D15-HIGH: derselbe Cap-Produzent wie in delegation_identity.py —
+    # compact/pro/full = 1200/3000/6000. Ohne max_chars griffe der Default
+    # 6000 und der Delegationspfad wuerde die Rollen-Abgrenzung aufweichen.
+    _soul_tier_text = active_soul_tier_text(
+        ziel, _effective_soul_mode,
+        max_chars=soul_tier_max_chars(_effective_soul_mode),
+    )
     if _soul_tier_text:
         _save_message_to_db(
             tgt_sess, "system",
@@ -1527,7 +1782,9 @@ def _execute_delegation(delegator_id, payload, provider, all_keys, origin_sessio
         try:
             from backend.handoff_desk import handoff_desk
 
-            _envelope = handoff_desk.create_handoff(
+            # N11-F02: correlation_id NUR aus dem signierten Payload; kein
+            # abgeleitetes "trace:<id>".
+            _envelope = _create_child_handoff_envelope(
                 task_id=new_task_id,
                 from_agent=str(delegator_id or ""),
                 to_agent=str(ziel or ""),
@@ -1536,18 +1793,12 @@ def _execute_delegation(delegator_id, payload, provider, all_keys, origin_sessio
                     "status": "delegated",
                     "artifact_path": "",
                 },
-                acceptance_criteria=acceptance_criteria or (
-                    "Auftrag unverändert gemäß signiertem Übergabe-Payload ausführen"
+                acceptance_criteria=_require_handoff_criteria(
+                    acceptance_criteria, ziel, new_task_id
                 ),
                 trace_id=str(_handoff_payload.get("trace_id") or ""),
                 session_id=tgt_sess,
-                correlation_id=(
-                    f"trace:{_handoff_payload.get('trace_id')}"
-                    if _handoff_payload.get("trace_id") else ""
-                ),
-                # M6/B5: vor dem Dispatch ist dieses Envelope zwingend ein
-                # Auftrag; accept_handoff() lehnt phase=dispatched immer ab.
-                phase="dispatched",
+                signed_payload=_handoff_payload,
             )
             _envelope_id = str(_envelope.get("handoff_id") or "")
             if not _envelope_id or not handoff_desk.verify_payload_hash(_envelope_id):
@@ -1659,6 +1910,8 @@ def _execute_delegation(delegator_id, payload, provider, all_keys, origin_sessio
             _watch_delegated_task(
                 task_id, tgt_sess, ziel, origin_session_id, delegator_id, parent_pid,
                 acceptance_criteria=acceptance_criteria, reply_to=reply_to,
+                trajectory_id=_tid, delegation_chain=list(_persisted_chain),
+                delegation_child_scope=_cancel_scope,
             ),
             name=f"bg_watch_{task_id}",
         )

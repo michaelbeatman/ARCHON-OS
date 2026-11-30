@@ -455,8 +455,17 @@ def api_get_restore_test_history():
         if os.path.exists(HISTORY_FILE):
             with open(HISTORY_FILE, "r", encoding="utf-8") as f:
                 history = json.load(f)
-            return {"status": "success", "history": history, "latest": history[0] if history else None}
-        return {"status": "success", "history": [], "latest": None}
+            return {"status": "success", "checked": True, "data_sufficient": True,
+                    "history": history, "latest": history[0] if history else None}
+        # N01-F05: fehlende Historie ist eine Datenluecke, kein Erfolg.
+        return {
+            "status": "no_data",
+            "history": [],
+            "latest": None,
+            "checked": False,
+            "data_sufficient": False,
+            "reason": "history_file_missing",
+        }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

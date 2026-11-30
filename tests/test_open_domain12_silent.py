@@ -74,7 +74,13 @@ def _js_function(name: str) -> str:
 def test_105_all_calendar_syncs_failed_is_not_success(monkeypatch: pytest.MonkeyPatch) -> None:
     from backend import operations_calendar as oc
 
-    source = {"id": "src-105", "enabled": True, "watch_id": "chan-105"}
+    # calendar_webhook.py:107-122 (D06/MED): Kanal-ID UND gespeicherter
+    # clientState muessen zusammen matchen; ein nackter watch_id-Push wird
+    # verworfen und liefert bewusst keinen status.
+    source = {
+        "id": "src-105", "enabled": True, "watch_id": "chan-105",
+        "client_state": "state-105",
+    }
     monkeypatch.setattr(oc.operations_calendar, "list_sources", lambda: [source])
 
     def _boom(_src_id: str) -> Any:
@@ -111,6 +117,7 @@ def test_105_router_maps_webhook_failure_to_http_error_without_broadcast(
         "handle_webhook_push",
         lambda **_kw: {
             "matched": True,
+                "authenticated": True,  # Soll: backend/calendar_http_integrations.py:137-141 (HMAC-Beweis)
             "status": "error",
             "failed_count": 1,
             "imported_count": 0,
@@ -400,14 +407,19 @@ def test_105_real_import_stays_success_and_is_broadcast(
     from archon.routers import operations_calendar as router_mod
     from backend import operations_calendar as oc
 
-    source = {"id": "src-105-ok", "enabled": True, "watch_id": "chan-105-ok"}
+    source = {
+        "id": "src-105-ok", "enabled": True, "watch_id": "chan-105-ok",
+        "client_state": "state-105-ok",
+    }
     monkeypatch.setattr(oc.operations_calendar, "list_sources", lambda: [source])
     monkeypatch.setattr(
         oc.operations_calendar, "sync_source", lambda _id: {"imported": 3}
     )
     monkeypatch.setattr(oc, "_audit_webhook_status", lambda **_kw: None, raising=False)
 
-    res = oc.operations_calendar.handle_webhook_push(channel_id="chan-105-ok")
+    res = oc.operations_calendar.handle_webhook_push(
+        channel_id="chan-105-ok", client_state="state-105-ok"
+    )
     assert res.get("status") == "success", res
     assert res.get("imported_count") == 3, res
 

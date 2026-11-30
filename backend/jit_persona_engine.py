@@ -10,13 +10,13 @@ isoliert auszuführen, das Ergebnis abzuliefern und die Instanz danach sauber
 aus dem Speicher zu entfernen – oder auf Wunsch dauerhaft in den Kader aufzunehmen.
 """
 
+import datetime
+import json
 import os
 import re
-import json
-import sqlite3
-import datetime
 import secrets
-from typing import Dict, Any, List, Optional
+import sqlite3
+from typing import Any, Dict, List, Optional
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROFILES_FILE = os.path.join(WORKSPACE_DIR, "agent_profiles.json")
@@ -103,20 +103,75 @@ Du wurdest ad-hoc für folgende spezifische Fragestellung instanziiert:
             "message": f"Flüchtige Persona '{title}' erfolgreich für die Spezialaufgabe erzeugt."
         }
 
-    def execute_with_persona(self, persona_id: str, prompt: str) -> Dict[str, Any]:
-        """Führt eine Aufgabe mit der flüchtigen Persona aus."""
+    def execute_with_persona(
+        self, persona_id: str, prompt: str, *, executor: Optional[Any] = None
+    ) -> Dict[str, Any]:
+        """Führt eine Aufgabe mit der flüchtigen Persona aus.
+
+        ``executor`` ist der einzige Erbringungsnachweis: ohne ihn (oder ohne
+        verifizierbaren Effekt) ist das Ergebnis ``error`` mit leerem Result.
+        """
         persona = self._active_ephemeral_personas.get(persona_id)
         if not persona:
             return {"status": "error", "message": f"Flüchtige Persona {persona_id} existiert nicht oder wurde bereits bereinigt."}
 
-        # Simuliere strukturierte Ausführung
-        return {
-            "status": "completed",
+        # F10-3: ``completed`` ist ausschliesslich einem nachgewiesenen Effekt
+        # vorbehalten. Ein Executor muss einen nichtleeren Resultattraeger PLUS
+        # einen Verifikationsnachweis liefern. Ohne Backend oder ohne Nachweis
+        # ist die Ausführung ein Fehler mit leerem Ergebnis — nie ein
+        # vorformulierter Erfolg und kein Simulations-Erfolg.
+        empty = {
+            "status": "error",
             "persona_id": persona_id,
             "actor": persona["name"],
             "model_used": persona["model"],
             "executed_at": datetime.datetime.now().isoformat(),
-            "result": f"[{persona['name']}]: Aufgabe analysiert und nach höchsten Qualitätsstandards bearbeitet."
+            "result": "",
+            "reason": "EXECUTION_NOT_VERIFIED",
+        }
+        if executor is None:
+            return dict(empty)
+
+        try:
+            outcome = executor(persona, prompt)
+        except Exception as exc:
+            return dict(empty, status="error", reason=f"EXECUTION_BACKEND_FAILED: {exc}")
+
+        verified = False
+        result = ""
+        evidence = None
+        if isinstance(outcome, dict):
+            status = str(outcome.get("status") or "").strip().lower()
+            candidate = outcome.get("result", outcome.get("output", outcome.get("content", "")))
+            if isinstance(candidate, str):
+                result = candidate.strip()
+            elif isinstance(candidate, (list, dict)):
+                result = json.dumps(candidate, ensure_ascii=False, sort_keys=True)
+            evidence = outcome.get("effect_verified", outcome.get("verification", outcome.get("evidence")))
+            if isinstance(evidence, dict):
+                inner = str(evidence.get("status") or evidence.get("verification") or "").strip().lower()
+                verified = inner in ("verified", "success", "completed", "ok")
+            elif isinstance(evidence, (list, dict)) and evidence:
+                verified = True
+            else:
+                verified = bool(evidence)
+            verified = (
+                verified and status in ("success", "ok", "completed")
+                and bool(result)
+            )
+        if not verified:
+            return empty
+
+        return {
+            "status": "completed",
+            "simulated": False,
+            "persona_id": persona_id,
+            "actor": persona["name"],
+            "model_used": persona["model"],
+            "executed_at": datetime.datetime.now().isoformat(),
+            "result": result,
+            "effect_verified": True,
+            "evidence": evidence,
         }
 
     def purge_persona(self, persona_id: str) -> bool:

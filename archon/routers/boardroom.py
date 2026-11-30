@@ -88,6 +88,9 @@ class BoardroomRequest(BaseModel):
     use_moa: bool = False
     moa_reference_models: Optional[List[dict]] = None
     moa_aggregator: Optional[dict] = None
+    # B3: optionale Kanban-Task-ID — wenn gesetzt, wird der Cancel-Token als
+    # Kind von 'task:<id>' (selbst Kind von 'boardroom') verdrahtet.
+    task_id: Optional[str] = None
 
 def load_boardroom_history():
     hist = _load_json(BOARDROOM_HISTORY_FILE, None)
@@ -99,6 +102,24 @@ def load_boardroom_history():
     if not isinstance(hist, list):
         return []
     return hist
+
+
+def _boardroom_run_cancel_token(task_id: Optional[str] = None):
+    """B3: Kind-Token für den Nicht-Streaming-Pfad.
+
+    Der Token hängt am globalen Scope ``boardroom`` (Kill-Switch) und — falls
+    eine Task-ID vorhanden ist — zusätzlich an ``task:<id>``. Damit erreichen
+    beide Cancel-Wege dieselbe laufende Debatte.
+    """
+    from backend.cancellation import get_child_token, task_scope
+
+    raw = str(task_id or "").strip()
+    if raw.startswith("task:"):
+        raw = raw[5:]
+    if raw:
+        parent = get_child_token("boardroom", task_scope(raw))
+        return get_child_token(parent.scope, f"boardroom:{raw}")
+    return get_child_token("boardroom", f"boardroom:{uuid.uuid4().hex[:12]}")
 
 
 def _audit_boardroom(action: str, actor_id: str, payload: Dict[str, Any]) -> None:
@@ -880,16 +901,62 @@ async def api_run_boardroom(req: BoardroomRequest, request: Request = None):  # 
     
     add_ticker("AI Boardroom", f"Debatte gestartet: '{req.task[:40]}...' ({req.framework}) mit {len(all_debate_agents)} Teilnehmern")
     
-    res = await core_dispatcher.run_boardroom_debate(
-        task=req.task,
-        max_rounds=req.rounds,
-        chairman_id=chairman_agent["id"],
-        active_agents=all_debate_agents,
-        framework=req.framework,
-        use_moa=req.use_moa,
-        moa_reference_models=req.moa_reference_models,  # type: ignore[arg-type]
-        moa_aggregator=req.moa_aggregator  # type: ignore[arg-type]
-    )
+    # B3: derselbe Kind-Token wie im Stream-Pfad — der globale Kill-Switch
+    # und (bei gesetzter task_id) cancel_scope("task:<id>") erreichen ihn.
+    _task_id = str(getattr(req, "task_id", "") or "").strip()
+    cancel_token = _boardroom_run_cancel_token(_task_id or None)
+    cancel_scope_name = str(cancel_token.scope)
+    try:
+        res = await core_dispatcher.run_boardroom_debate(
+            task=req.task,
+            max_rounds=req.rounds,
+            chairman_id=chairman_agent["id"],
+            active_agents=all_debate_agents,
+            framework=req.framework,
+            use_moa=req.use_moa,
+            moa_reference_models=req.moa_reference_models,  # type: ignore[arg-type]
+            moa_aggregator=req.moa_aggregator,  # type: ignore[arg-type]
+            cancel_token=cancel_token,
+            task_id=_task_id or None,
+        )
+    finally:
+        clear_scope(cancel_scope_name)
+
+
+    # B3: ein Abbruch ist TERMINAL — kein Storm-Panel, keine HITL-Eskalation,
+    # keine Erfolgs-Synthese. Genau ein cancelled-Archiv + Terminal-Audit-Event.
+    if str(res.get("status") or "").strip().lower() in ("cancelled", "canceled", "aborted"):
+        try:
+            from archon.routers._rbac import get_session_actor
+            cancel_actor = str(get_session_actor(request, fallback="boardroom-service"))
+        except Exception:
+            cancel_actor = "boardroom-service"
+        reason = str(res.get("cancel_reason") or "boardroom_kill_switch")
+        scope = str(res.get("cancel_scope") or cancel_scope_name)
+        cancel_transcript = str(res.get("transcript") or "") or "\n\n".join(
+            f"### {ev.get('agent_name') or ev.get('agent_id') or ''}: {ev.get('content', '')}"
+            for ev in (res.get("events") or [])
+            if str(ev.get("type")) == "agent_response"
+        )
+        archived = await _archive_cancelled_boardroom(
+            req, chairman_agent, all_debate_agents,
+            reason, scope, cancel_transcript, cancel_actor,
+        )
+        res["cancelled"] = True
+        res["status"] = "cancelled"
+        res["decision_status"] = "cancelled"
+        res["cancel_reason"] = reason
+        res["cancel_scope"] = scope
+        res["history_id"] = str(archived.get("id") or "")
+        _audit_boardroom("debate_cancelled", cancel_actor, {
+            "history_id": res["history_id"],
+            "task": str(req.task)[:500],
+            "cancel_reason": reason,
+            "cancel_scope": scope,
+            "decision_status": "cancelled",
+            "path": "non_streaming",
+        })
+        return res
 
     # D14/MED: Konsens deterministisch aus dem Verdict ableiten und die
     # Synthese vor jeder Archivierung bereinigen. Eine Prompt-Directive allein

@@ -12,8 +12,6 @@ import sqlite3
 import sys
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -125,16 +123,10 @@ def test_h4_paused_budget_is_a_hard_gate(tmp_path, monkeypatch):
     assert bank.check("h4-paused", estimated_tokens=1)["allowed"] is True
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "HANDOFF H4/V05-Rest: core_dispatcher.py:968-985 (TABU) schreibt den "
-        "Settlement-Fehler nur in res['budget_status'], nicht in die SSOT. "
-        "Der aufrufbare Helper backend/role_budget_engine.set_role_budget_status() "
-        "steht bereit; der Chokepoint muss ihn im Except-Pfad aufrufen."
-    ),
-)
 def test_h4_settlement_error_pauses_role_in_ssot():
+    """Soll (core_dispatcher.py:1104-1111): der Except-Pfad pausiert die Rolle
+    in der SSOT via backend.role_budget_engine.set_role_budget_status().
+    Der alte xfail-Handoff ist durch H4a erledigt und wird deshalb entfernt."""
     import core_dispatcher as cd
 
     src = (ROOT / "core_dispatcher.py").read_text(encoding="utf-8")

@@ -151,12 +151,16 @@ def test_admin_role_passes(client, fakes, method, path, payload):
 
 
 @pytest.mark.parametrize("method,path,payload", ROUTES)
-def test_service_token_still_passes(client, fakes, method, path, payload):
-    """Service-Token bleibt Durchlass (n8n, Adapter) — automatisierte Läufe nicht aussperren."""
+def test_service_token_still_passes(client, fakes, method, path, payload, monkeypatch):
+    """Signierter admin_full-Service-Token bleibt Durchlass (n8n, Adapter)."""
     m = _app()
-    with patch.object(m, "_get_service_token", return_value="tok-service-test"):
+    monkeypatch.setenv("ARCHON_SERVICE_TOKEN_SCOPE_KEY", "r3-f1-tests-scope-key")
+    token = m._issue_service_token(
+        "tok-service-test", ["admin_full"], signing_key="r3-f1-tests-scope-key"
+    )
+    with patch.object(m, "_get_service_token", return_value=token):
         r = _call(client, method, path, payload, user=None,
-                  service_token="tok-service-test")
+                  service_token=token)
 
     assert r.status_code != 403, f"{path}: Service-Token wurde gesperrt: {r.text}"
     assert r.status_code == 200, f"{path}: {r.status_code}: {r.text}"

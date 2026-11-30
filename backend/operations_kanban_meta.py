@@ -22,6 +22,66 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from archon.core.provider_registry import get_provider
 
+# N14-F04: Quittungsfelder des Decide-Endpoints duerfen NIE aus einem
+# clientgesteuerten Sidecar-POST kommen. Der einzige legale Produzent ist
+# `POST /api/decisions/decide` nach Vier-Augen + HITL-Proof + Audit-Erfolg.
+_DECISION_SETTLEMENT_FIELDS = frozenset({
+    "entschieden_von", "entschieden_am", "decision_id", "audit_event_id",
+    "decision_hash", "ergebnis_status", "ergebnis", "decided_by", "clear",
+})
+_DECIDED_STATUS_VALUES = frozenset({
+    "freigegeben", "abgelehnt", "approved", "rejected", "genehmigt",
+})
+
+
+def _decision_write_needs_proof(dec_in: Dict[str, Any]) -> bool:
+    if any(k in dec_in for k in _DECISION_SETTLEMENT_FIELDS):
+        return True
+    return str(dec_in.get("status") or "").strip().lower() in _DECIDED_STATUS_VALUES
+
+
+def _decision_nonterminal_status(dec_in: Dict[str, Any]) -> str:
+    """Nichtterminaler CAS-Marker aus einem Sidecar-Write ('' = keiner)."""
+    if "status" not in dec_in:
+        return ""
+    status = str(dec_in.get("status") or "").strip().lower()
+    return "" if status in _DECIDED_STATUS_VALUES else status
+
+
+def _has_verified_decision_resolved_audit(task_id: str, dec_in: Dict[str, Any]) -> bool:
+    """Signierte Quittung aus der Audit-Kette gegen den Sidecar-Write binden.
+
+    Der Decide-Followup schreibt `audit_event_id` und `decision_hash` erst
+    NACH dem erfolgreichen `decision_resolved`-Audit. Ein Admin-POST ohne
+    diesen Nachweis darf den Entscheidungsblock nicht setzen (fail-closed).
+    """
+    audit_id = str(dec_in.get("audit_event_id") or "").strip()
+    if not audit_id:
+        return False
+    try:
+        from backend.audit_log import chained_audit_log
+
+        entries = (chained_audit_log.list_events(
+            category="governance", search=task_id, limit=200
+        ) or {}).get("entries") or []
+    except Exception:
+        return False
+    dec_hash = str(dec_in.get("decision_hash") or "").strip()
+    for entry in entries:
+        if str(entry.get("id") or "").strip() != audit_id:
+            continue
+        if str(entry.get("action") or "").strip() != "decision_resolved":
+            continue
+        payload = entry.get("payload_parsed") or {}
+        if not isinstance(payload, dict):
+            continue
+        if str(payload.get("task_id") or "").strip() != task_id:
+            continue
+        if dec_hash and str(payload.get("decision_hash") or "").strip() != dec_hash:
+            continue
+        return True
+    return False
+
 
 class KanbanPaletteUpdate(BaseModel):
     columns: Optional[Dict[str, Dict[str, str]]] = None
@@ -142,6 +202,41 @@ def persist_kanban_meta(body: KanbanMetaSaveRequest) -> Dict[str, Any]:
     task_id = str(payload.get("task_id") or "").strip()
     if not task_id:
         raise HTTPException(status_code=400, detail="task_id erforderlich")
+    dec_in = payload.get("decision")
+    # N14-F04 (Re-Audit): der laufende CAS-Marker `offen → in_bearbeitung`
+    # war per Admin-POST ohne Quittung zurücksetzbar und permitierte einen
+    # zweiten Decide-Durchlauf. Nichtterminale Statuswrites brauchen jetzt
+    # denselben vom Decide-Endpoint signierten Beleg wie der Kanban-PATCH.
+    # Der Beleg ersetzt die Quittung auch für die mitgeschriebenen
+    # Settlement-Felder (`decided_by`): die Quittung entsteht erst NACH dem
+    # Effekt, der CAS-Marker aber VOR dem Dispatch.
+    marker = _decision_nonterminal_status(dec_in) if isinstance(dec_in, dict) else ""
+    cas_proof_ok = False
+    if marker:
+        from backend.operations_kanban_crud import verify_decision_patch_proof
+
+        cas_proof_ok = verify_decision_patch_proof(
+            dec_in.get("cas_proof"), task_id, marker
+        )
+    if (
+        isinstance(dec_in, dict)
+        and _decision_write_needs_proof(dec_in)
+        and not cas_proof_ok
+        and not _has_verified_decision_resolved_audit(task_id, dec_in)
+    ):
+        raise HTTPException(status_code=422, detail={
+            "code": "decision_quittung_proof_required",
+            "params": {
+                "hinweis": "Freigaben ausschliesslich über POST /api/decisions/decide",
+            },
+        })
+    if marker and not cas_proof_ok:
+        raise HTTPException(status_code=422, detail={
+            "code": "decision_cas_marker_proof_required",
+            "params": {
+                "hinweis": "CAS-Marker ausschliesslich über POST /api/decisions/decide",
+            },
+        })
     due_in = payload.get("due")
     if due_in and not payload.get("clear_due"):
         try:

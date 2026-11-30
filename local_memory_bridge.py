@@ -14,8 +14,18 @@ from typing import Any, Dict, List, Optional
 logger = logging.getLogger("archon.local_memory_bridge")
 
 
+def _frontmatter_scalar(value: Any) -> str:
+    """R3-03-04: YAML-Scalars gequotet — sonst injizieren Titel/Agent neue Keys."""
+    return json.dumps(str(value), ensure_ascii=False)
+
+
 def _atomic_write_text(path: str, content: str) -> None:
-    """C20: Temp-Datei + fsync + os.replace — keine truncate-Kollision."""
+    """R3-03-04: vault_write-Lock + mkstemp/fsync/os.replace — kein truncate."""
+    from backend.process_lock import try_acquire_loop_lock
+
+    lock = try_acquire_loop_lock("vault_write", timeout=5.0)
+    if lock is None:
+        raise RuntimeError("Vault-Schreiben verweigert: vault_write-Lock gehalten")
     tdir = os.path.dirname(os.path.abspath(path)) or "."
     os.makedirs(tdir, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=tdir, prefix=".note_", suffix=".tmp")
@@ -25,12 +35,22 @@ def _atomic_write_text(path: str, content: str) -> None:
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, path)
+        try:
+            dir_fd = os.open(tdir, os.O_RDONLY)
+            try:
+                os.fsync(dir_fd)
+            finally:
+                os.close(dir_fd)
+        except OSError:
+            pass
     except BaseException:
         try:
             os.unlink(tmp)
         except OSError:
             pass
         raise
+    finally:
+        lock.release()
 
 
 class _ClosingMemoryConn(sqlite3.Connection):
@@ -44,30 +64,24 @@ class _ClosingMemoryConn(sqlite3.Connection):
 
 class LocalMemoryBridge:
     def __init__(self, db_path=None, vault_path=None):
-        # C20: zuerst den zentralen Resolver (archon.core.runtime) befragen.
-        # Vorher hatte diese Klasse eine eigene Env-Prioritaet und schrieb bei
-        # nur gesetztem ARCHON_OBSIDIAN_DIR in einen ANDEREN Vault als die
-        # /api/vault-Routen (Split-Brain).
-        if not vault_path:
-            try:
-                from archon.core.runtime import resolve_obsidian_vault_path
-                central = resolve_obsidian_vault_path()
-                if central and os.path.isdir(central):
-                    vault_path = central
-            except Exception as exc:
-                logger.debug("[MemoryBridge] Zentraler Vault-Resolver nicht verfuegbar: %s", exc)
-        if not vault_path:
-            for candidate in [
-                os.environ.get("OBSIDIAN_VAULT_PATH"),
-                os.environ.get("ARCHON_OBSIDIAN_DIR", "./obsidian_vault"),
-                "./obsidian_vault",
-                "/opt/data/obsidian",
-                os.path.join(os.path.dirname(os.path.abspath(__file__)), "agent_workspace", "obsidian_vault")
-            ]:
-                if candidate and os.path.exists(candidate):
-                    vault_path = candidate
-                    break
-        self.vault_path = vault_path or os.environ.get("ARCHON_OBSIDIAN_DIR", "./obsidian_vault")
+        # R3-03-04: backend.tenant_context.resolve_vault_dir() ist der SSOT fuer
+        # ALLE Vault-Schreiber (identisch mit /api/vault). Ein globaler Root
+        # (z.B. OBSIDIAN_VAULT_DIR aus main.py) wird auf den Mandantenpfad
+        # umgestellt. Fehlt ein Mandant, bleibt der Pfad leer — Notizschreiben
+        # schlagen dann hart fehl statt still in einen globalen Vault zu laufen.
+        try:
+            from backend.tenant_context import resolve_vault_dir, resolve_vault_root
+
+            if vault_path and os.path.realpath(str(vault_path)) == os.path.realpath(
+                str(resolve_vault_root())
+            ):
+                vault_path = None
+            if not vault_path:
+                vault_path = resolve_vault_dir()
+        except Exception as exc:
+            logger.error("[MemoryBridge] Kein Mandanten-Vault aufloesbar: %s", exc)
+            vault_path = None
+        self.vault_path = vault_path
 
         if not db_path:
             env_db = os.environ.get("AGENTIC_MEMORY_DB")
@@ -274,7 +288,12 @@ class LocalMemoryBridge:
         note_path = None
         md_content = None
         obsidian_link: Optional[str] = None
-        if detailed_note and os.path.exists(self.vault_path):
+        if detailed_note:
+            if not self.vault_path:
+                raise RuntimeError(
+                    "Vault-Notiz nicht geschrieben: kein mandantenguenstiger Vault-Pfad "
+                    "(tenant_context.resolve_vault_dir); Schreiben verweigert."
+                )
             safe_title = summary[:50].replace(" ", "_").replace("/", "_").replace("\\", "_").replace(":", "_")
             ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
             # C20: Zufallssuffix verhindert Ueberschreiben bei identischem
@@ -283,11 +302,11 @@ class LocalMemoryBridge:
             note_path = os.path.join(self.vault_path, "memories", note_filename)
             obsidian_link = f"[[{note_filename[:-3]}]]"
             md_content = f"""---
-title: "{summary[:80]}"
-agent: "{agent_id}"
-category: "{category}"
-date: {datetime.datetime.now().isoformat()}
-tags: ["learning", "memory", "{agent_id}"]
+title: {_frontmatter_scalar(str(summary)[:80])}
+agent: {_frontmatter_scalar(agent_id)}
+category: {_frontmatter_scalar(category)}
+date: {_frontmatter_scalar(datetime.datetime.now().isoformat())}
+tags: [{_frontmatter_scalar("learning")}, {_frontmatter_scalar("memory")}, {_frontmatter_scalar(agent_id)}]
 ---
 
 # Learning: {summary}
@@ -320,18 +339,25 @@ tags: ["learning", "memory", "{agent_id}"]
                 _atomic_write_text(note_path, md_content)
             except Exception as e:
                 note_error = str(e)
-                # Explizite Markierung: kein Link mehr, aber der DB-Satz bleibt
-                # (kein stiller Verlust des Learnings, keine verwaiste Notiz).
+                # R3-03-04: kein Scheinerfolg mehr. Der DB-Satz bleibt ohne
+                # Link (kein verwaistes Learning), aber der Fehler wird als
+                # auditierter Hard Failure protokolliert und geworfen.
                 with self._get_conn() as conn:
                     conn.execute(
                         "UPDATE learnings SET obsidian_link = NULL WHERE id = ?",
                         (learning_id,),
                     )
                     conn.commit()
-                print(f"[MemoryBridge] Warning: Failed to write obsidian note: {e}", file=sys.stderr)
+                logger.error(
+                    "[MemoryBridge] Vault-Notiz konnte nicht geschrieben werden "
+                    "(learning_id=%s): %s",
+                    learning_id,
+                    note_error,
+                )
+                raise RuntimeError(f"Vault-Notiz konnte nicht geschrieben werden: {note_error}") from e
 
         return {
-            "status": "success" if not note_error else "success_with_warning",
+            "status": "success",
             "learning_id": learning_id,
             "obsidian_link": obsidian_link if not note_error else None,
             "note_error": note_error,
@@ -438,8 +464,11 @@ tags: ["learning", "memory", "{agent_id}"]
         return "\n".join(context_lines)
 
     def scan_vault_summary(self):
-        if not os.path.exists(self.vault_path):
-            return {"status": "error", "message": f"Vault path {self.vault_path} not found"}
+        if not self.vault_path or not os.path.exists(self.vault_path):
+            return {
+                "status": "error",
+                "message": f"Kein mandantengebundener Vault-Pfad verfügbar: {self.vault_path}",
+            }
 
         notes_count = 0
         categories: Dict[str, int] = {}

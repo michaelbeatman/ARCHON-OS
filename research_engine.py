@@ -26,6 +26,10 @@ from datetime import datetime  # noqa: E402
 from typing import Any, Dict, List, Optional  # noqa: E402
 from urllib.parse import urlparse  # noqa: E402
 
+from fastapi import HTTPException  # noqa: E402
+
+_EMPTY_SYNTHESIS_CODE = "EMPTY_SYNTHESIS_RESPONSE"
+
 # D05-H1: zentraler, hart fail-closed Dispatch-Proof (auch ohne Gate im v1-Pfad).
 try:
     from backend.llm_egress_guard import AuditDispatchError, audit_dispatch_sync
@@ -38,19 +42,70 @@ except ImportError:  # pragma: no cover - defensiver Fail-Closed-Fallback
 
 
 # Import Security Guard für Input-Sanitization & Quality-Gate
+# N01-F01: der Import-Fallback ist FAIL-CLOSED. Früher lieferte ein fehlender
+# Guard `TRUST/passed=True` und das Dossier wurde als `success` persistiert.
+# Die öffentlichen Namen bleiben Wrapper, damit der Flag auch in Tests und
+# bei Laufzeitfehlern des Guards (nicht nur beim Import) greift.
 try:
     from local_security_guard import (
-        sanitize_injection_text,
-        scan_prompt_injection,
-        validate_ai_output,
+        sanitize_injection_text as _guard_sanitize,
     )
-except ImportError:
-    def scan_prompt_injection(text, **kwargs):  # type: ignore[misc]
-        return {"verdict": "safe", "is_safe": True, "pattern_matches": []}
-    def sanitize_injection_text(text):  # type: ignore[misc]
-        return text
-    def validate_ai_output(task, result, **kwargs):  # type: ignore[misc]
-        return {"score": 8, "recommendation": "TRUST", "passed": True, "pattern_flags": []}
+    from local_security_guard import (
+        scan_prompt_injection as _guard_scan,
+    )
+    from local_security_guard import (
+        validate_ai_output as _guard_validate,
+    )
+    _SECURITY_GUARD_IMPORT_FAILED = False
+except ImportError:  # pragma: no cover - defensive fail-closed path
+    _guard_sanitize = None  # type: ignore[assignment]
+    _guard_scan = None  # type: ignore[assignment]
+    _guard_validate = None  # type: ignore[assignment]
+    _SECURITY_GUARD_IMPORT_FAILED = True
+
+_GUARD_ERROR_CODE = "SECURITY_GUARD_UNAVAILABLE"
+
+
+def scan_prompt_injection(text, **kwargs):  # type: ignore[misc]
+    if _SECURITY_GUARD_IMPORT_FAILED or _guard_scan is None:
+        return {
+            "verdict": "suspicious", "is_safe": False, "pattern_matches": [],
+            "error_code": _GUARD_ERROR_CODE,
+        }
+    try:
+        return _guard_scan(text, **kwargs)
+    except Exception as exc:
+        _archon_exc_logger.error("[ResearchEngine] Injection-Scan fehlgeschlagen: %s", exc)
+        return {
+            "verdict": "suspicious", "is_safe": False, "pattern_matches": [],
+            "error_code": _GUARD_ERROR_CODE,
+        }
+
+
+def sanitize_injection_text(text):  # type: ignore[misc]
+    if _SECURITY_GUARD_IMPORT_FAILED or _guard_sanitize is None:
+        return ""
+    try:
+        return _guard_sanitize(text)
+    except Exception as exc:
+        _archon_exc_logger.error("[ResearchEngine] Injection-Sanitization fehlgeschlagen: %s", exc)
+        return ""
+
+
+def validate_ai_output(task, result, **kwargs):  # type: ignore[misc]
+    if _SECURITY_GUARD_IMPORT_FAILED or _guard_validate is None:
+        return {
+            "score": 0, "recommendation": "UNVERIFIED", "passed": False,
+            "pattern_flags": [], "error_code": _GUARD_ERROR_CODE,
+        }
+    try:
+        return _guard_validate(task, result, **kwargs)
+    except Exception as exc:
+        _archon_exc_logger.error("[ResearchEngine] Quality-Gate fehlgeschlagen: %s", exc)
+        return {
+            "score": 0, "recommendation": "UNVERIFIED", "passed": False,
+            "pattern_flags": [], "error_code": _GUARD_ERROR_CODE,
+        }
 
 
 # Import Informationsquellen-Strategie & Vertrauens-Registry
@@ -497,8 +552,8 @@ Handlungsempfehlung für Archon OS.
             )
             return {"synthesis": content, "model_used": model, "agent_role": agent_role}
     except AuditDispatchError:
-        # D05-M1: Audit-Schreibfehler hart eskalieren — nie in den
-        # Heuristik-Fallback, der einen fehlgeschlagenen Nachweis verdeckt.
+        # D05-M1: Audit-Schreibfehler hart eskalieren — nie in einen
+        # Ersatztext, der einen fehlgeschlagenen Nachweis verdeckt.
         raise
     except Exception as e:
         # D05-H1: HTTP-/Transportfehler oder leere Antwort → Block-Proof.
@@ -514,19 +569,19 @@ Handlungsempfehlung für Archon OS.
             reason=str(e),
         )
         print(f"[ResearchEngine] OmniRoute LLM Synthese nicht erreichbar: {e}")
-        # Lokaler Heuristik-Fallback ohne LLM
-        fallback = f"""### 1. Kernaussage (Heuristische Zusammenfassung)
-Die Recherche zu '{query}' lieferte {len(sources)} relevante Nachweise aus unterschiedlichen Quellen.
-
-### 2. Zentrale Erkenntnisse
-"""
-        for i, s in enumerate(sources[:4]):
-            fallback += f"- **{s['title']}** ({s['source']}): {s['snippet'][:180]}...\n"
-        
-        fallback += "\n### 3. Quellenbewertung & Triangulation\n"
-        domains = set(s['domain'] for s in sources if s.get('domain'))
-        fallback += f"Insgesamt {len(domains)} eigenständige Domains erfasst ({', '.join(list(domains)[:5])}).\n"
-        return {"synthesis": fallback, "model_used": "local-fallback"}
+        # F10-1: keine Heuristik, kein Notfalltext, keine Quellenumeration als
+        # Ersatz fuer eine echte Synthese. Eine leere/fehlgeschlagene
+        # Provider-Antwort ist ein harter Fehler mit leerer Nutzlast.
+        return {
+            "status": "error",
+            "error_code": _EMPTY_SYNTHESIS_CODE,
+            "synthesis_error_code": _EMPTY_SYNTHESIS_CODE,
+            "sufficient": False,
+            "synthesis": "",
+            "model_used": model,
+            "agent_role": agent_role,
+            "reason": f"OmniRoute-Synthese leer oder fehlgeschlagen: {e}",
+        }
 
 
 def run_research_mission(
@@ -599,11 +654,11 @@ def run_research_mission(
         # Prompt-Injection Check auf den Textauszug
         text_to_scan = f"{s.get('title', '')} {s.get('snippet', '')}"
         sec_check = scan_prompt_injection(text_to_scan)
-        if not sec_check.get("is_safe", True) and sec_check.get("verdict") == "blocked":
+        if sec_check.get("is_safe") is False:
             blocked_snippets += 1
-            continue  # Gefährliche Snippets werden verworfen
+            continue  # Gefährliche oder ungeprüfte Snippets werden verworfen
 
-        s["is_safe"] = sec_check.get("is_safe", True)
+        s["is_safe"] = bool(sec_check.get("is_safe", False))
         cleaned_sources.append(s)
 
     # 2b. Keine Evidenz: nicht aus dem Modellgedaechtnis antworten
@@ -645,6 +700,26 @@ def run_research_mission(
     model_actual = synth_res.get("model_used", model)
     agent_actual = synth_res.get("agent_role", agent_role)
 
+    # F10-1: HTTP 200 ohne Nutzlast ist KEIN evidenzbasiertes Dossier.
+    # Der Router reicht die Exception unverändert als HTTP 502 weiter.
+    if (
+        synth_res.get("sufficient") is False
+        or str(synth_res.get("status") or "") in ("error", "unverified")
+        or synth_res.get("error_code") == _EMPTY_SYNTHESIS_CODE
+        or not str(synthesis_markdown or "").strip()
+    ):
+        code = str(synth_res.get("error_code") or _EMPTY_SYNTHESIS_CODE)
+        _archon_exc_logger.error("[ResearchEngine] Synthese abgebrochen: %s", code)
+        raise HTTPException(
+            status_code=502,
+            detail={
+                "status": "error",
+                "error_code": code,
+                "sufficient": False,
+                "message": "Keine verifizierte Synthese — kein Dossier erstellt.",
+            },
+        )
+
     # Quality Gate Check auf das Synthese-Ergebnis
     val_gate = validate_ai_output(f"Recherche: {query}", synthesis_markdown, min_score=6)
 
@@ -684,6 +759,18 @@ def build_and_save_dossier(
     slug = re.sub(r"[^a-zA-Z0-9_\-]", "_", query[:40]).strip("_")
     filename = f"{datetime.now().strftime('%Y-%m-%d')}_{slug}.md"
 
+    # N01-F01: ohne verifizierten Quality-Gate (z. B. Guard-Import fehlgeschlagen)
+    # ist das Dossier UNVERIFIZIERT — kein `success`, keine Synthese aus dem
+    # Modellgedaechtnis als Beleg ausgeben.
+    security_ok = (
+        not _SECURITY_GUARD_IMPORT_FAILED
+        and bool(val_gate.get("passed")) if isinstance(val_gate, dict) else False
+    )
+    synthesis_for_dossier = (
+        synthesis_markdown if security_ok
+        else "> **UNVERIFIZIERT:** Keine Synthese uebernommen — Security-/Quality-Gate nicht bestanden.\n"
+    )
+
     # 5. Markdown Dossier zusammensetzen
     dossier_content = f"""# Research Dossier: {query}
 
@@ -695,11 +782,11 @@ def build_and_save_dossier(
 - **Eingesetzte Suchmaschinen:** {', '.join(active_engines)}
 - **Gefundene Quellen:** {len(cleaned_sources)} (aus {len(unique_domains)} unterschiedlichen Domains)
 - **Triangulation:** {triangulation_verdict} (Score: {triangulation_score}/10)
-- **Quality-Gate Status:** {val_gate.get('recommendation', 'TRUST')} (Verlässlichkeit: {val_gate.get('score', 8)}/10)
+- **Quality-Gate Status:** {val_gate.get('recommendation', 'UNVERIFIED') if isinstance(val_gate, dict) else 'UNVERIFIED'} (Verlässlichkeit: {val_gate.get('score', 0) if isinstance(val_gate, dict) else 0}/10)
 {extra_meta}
 ---
 
-{synthesis_markdown}
+{synthesis_for_dossier}
 ---
 | # | Quelle / Provider | Vertrauensstufe | Domain | Titel | URL |
 |---|-------------------|-----------------|--------|-------|-----|
@@ -727,7 +814,7 @@ def build_and_save_dossier(
         except Exception as e:
             print(f"[ResearchEngine] Konnte nicht in Obsidian Vault schreiben: {e}")
     return {
-        "status": "success",
+        "status": "success" if security_ok else "unverified",
         "query": query,
         "profile": profile,
         "model": model_actual,

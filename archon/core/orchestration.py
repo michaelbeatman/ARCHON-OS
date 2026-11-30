@@ -15,6 +15,7 @@ import json
 import os
 import re
 import time
+import uuid
 from typing import Any, Callable, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -56,6 +57,73 @@ CreateDecision = Callable[..., Any]
 # Pfad-Konstanten (können via paths-Dict überschrieben werden)
 DEFAULT_OBSIDIAN_VAULT_DIR = OBSIDIAN_VAULT
 DEFAULT_WORKSPACE_DIR = APP_ROOT
+
+# N08-F01: harte SSOT-Grenze für Fan-in-Artefaktreads. Whole-File-Reads im
+# Event-Loop blockieren /livez und blahen den RAM auf; der Reader laeuft
+# ausschliesslich in asyncio.to_thread() und liefert nie mehr als CAP Zeichen.
+ARTIFACT_READ_CAP_CHARS = 64_000
+
+
+def _read_artifact_capped(path: str, max_chars: int = ARTIFACT_READ_CAP_CHARS) -> str:
+    """Sync-Helfer: NUR im Worker-Thread aufrufen, hart gekappt (N08-F01)."""
+    limit = max(1, min(int(max_chars or ARTIFACT_READ_CAP_CHARS), ARTIFACT_READ_CAP_CHARS))
+    with open(path, "r", encoding="utf-8", errors="replace") as f:
+        return f.read(limit)
+
+
+def _delegation_limits() -> tuple:
+    """N02-F05: Depth/Fanout IMMER aus der SSOT, nie aus lokalen Literalen."""
+    from backend import trajectory_budget
+
+    return (
+        int(trajectory_budget.MAX_DELEGATION_DEPTH),
+        int(trajectory_budget.DEFAULT_MAX_DELEGATIONS_PER_RESPONSE),
+    )
+
+
+def _nomination_depth_allowed(parent_task: dict) -> bool:
+    """Vor dem Nominierungs-LLM-Call: nächste Tiefe noch innerhalb der SSOT?"""
+    max_depth, _fanout = _delegation_limits()
+    depth = int((parent_task or {}).get("delegation_depth", 0) or 0) + 1
+    return depth <= max_depth
+
+
+def _fan_statement_from_child(
+    child: Dict[str, Any], parent_task: Dict[str, Any], display_content: str
+) -> Dict[str, Any]:
+    """N14-F07: Statement NUR aus dem strukturierten Kind-Urteil.
+
+    Der Artefakt-Freitext bleibt in `reports`/`artifact_path`; er darf nicht
+    in `content` wandern, sonst überschreibt ein zitierter Marker im Prosa-
+    Text das verifizierte Votum (`resolve_debate_consensus` scannt content).
+    """
+    from backend.consensus_gate import _infer_tier as _fan_tier
+
+    child_id = str(child.get("id") or "")
+    child_agent = str(
+        child.get("agent_id") or child.get("assignee") or child.get("agent_name") or "unknown"
+    )
+    artifact_ref = child.get("artifact_path") or f"tasks.result/{child_id}"
+    original_length = len(display_content)
+    return {
+        "agent_id": child_agent,
+        "content": fan_verdict_marker(child),
+        "tier": _fan_tier(child_agent),
+        "policy_violation": bool(child.get("policy_violation") or child.get("guardrail_violation")),
+        "guardrail_violation": bool(child.get("guardrail_violation")),
+        "severity": str(child.get("severity") or "") or (
+            "high" if bool(child.get("policy_violation") or child.get("guardrail_violation")) else None
+        ),
+        "verdict_source": str(child.get("verdict_source") or ""),
+        "source_trace_id": str(child.get("source_trace_id") or child.get("trace_id") or ""),
+        "trace_id": str(child.get("trace_id") or (parent_task or {}).get("trace_id") or ""),
+        "session_id": str(child.get("session_id") or (parent_task or {}).get("session_id") or ""),
+        "correlation_id": str(child.get("correlation_id") or (f"task:{child_id}" if child_id else "")),
+        "task_id": child_id,
+        "artifact_path": artifact_ref,
+        "truncated": original_length > 4000,
+        "original_length": original_length,
+    }
 
 
 def _task_by_id(data: dict, task_id: str):
@@ -249,6 +317,59 @@ def _extract_nominated_json_blocks(reply: str) -> List[str]:
     return blocks
 
 
+def _filter_known_nominations(nominated: Any, profiles: Any, *, ticker: Optional[Callable] = None, parent_id: str = "") -> list:
+    """R3-02-01: Nominierungen NUR gegen die Profil-SSOT zulassen.
+
+    LLM-nominierte IDs sind untrusted. Eine unbekannte ID wird verworfen und
+    als UNKNOWN_AGENT_ID protokolliert — nie still auf einen Root-Orchestrator
+    oder ein anderes Profil umgeleitet.
+    """
+    known = {str(p.get("id")) for p in (profiles or []) if isinstance(p, dict) and p.get("id")}
+    valid: list = []
+    for nom in nominated or []:
+        agent_id = str(getattr(nom, "agent_id", "") or "").strip()
+        if not agent_id or agent_id.startswith("<") or agent_id not in known:
+            logger.warning(
+                "[Delegation] UNKNOWN_AGENT_ID: Nominierung '%s' fuer Parent %s "
+                "nicht in der Profil-SSOT — verworfen.", agent_id, parent_id,
+            )
+            if ticker is not None:
+                try:
+                    ticker("Delegation", f"Nominierung '{agent_id}' unbekannt — verworfen.")
+                except Exception:
+                    pass
+            continue
+        valid.append(nom)
+    return valid
+
+
+def _synthesis_touch(parent_id: str, run_id: str, *, update_mc: Optional[Callable] = None) -> bool:
+    """R3-02-04: CAS-Heartbeat der laufenden Synthese-Lease.
+
+    Schreibt ``synthesis_heartbeat_at`` NUR, wenn die Persistenz noch den
+    erwarteten Fencing-Token (``synthesis_run_id``) trägt. Ein fremder_TOKEN
+    (z. B. eine bereits gestartete Recovery-Kaskade) wird nicht überschrieben.
+    """
+    if update_mc is None or not parent_id:
+        return False
+    touched = {"ok": False}
+
+    def _mutate(fresh: Dict[str, Any]) -> None:
+        for t in (fresh.get("tasks", []) or []):
+            if str(t.get("id") or t.get("project_id") or "") != str(parent_id):
+                continue
+            if not t.get("synthesis_started") or t.get("synthesis_finalized"):
+                continue
+            current = str(t.get("synthesis_run_id") or "")
+            if current and current != str(run_id):
+                continue  # Fencing: andere Kaskade hält die Lease
+            t["synthesis_heartbeat_at"] = datetime.datetime.now().isoformat()
+            touched["ok"] = True
+
+    update_mc(_mutate)
+    return bool(touched["ok"])
+
+
 def _merge_task_delta(fresh: dict, local_data: dict, task_id: str, local_tasks: list, orig_ids: Optional[set] = None) -> None:
     """Uebertraegt nur die Aenderungen DIESES Tasks in den frisch geladenen Store.
 
@@ -376,19 +497,55 @@ async def _execute_mission_control_task(
         if not task:
             return
 
-        agent_id = task.get("agent_id", "founder")
+        agent_id = str(task.get("agent_id") or "").strip()
         agent_name = task.get("agent_name") or agent_id or "Founder"
         task_title = task.get("title", "Aufgabe")
         prompt_text = task.get("capture_input") or task_title
 
         profiles = get_profiles() if get_profiles else []
-        prof = next((p for p in profiles if p.get("id") == agent_id or p.get("person_name") == agent_name), None)
-        if not prof:
-            # KRITISCH (Audit 23.11.2026): niemals unter der Identität eines
-            # beliebigen fremden Profils laufen (falscher Prompt, falsches Budget,
-            # falsche EU-AI-Act-Klasse). Nur der explizite Root-Orchestrator ist
-            # ein zulässiger Fallback.
-            prof = next((p for p in profiles if p.get("id") in ("default", "orchestrator")), None)
+        # R3-02-01 (HIGH): eine explizit nominierte, nicht in der Profil-SSOT
+        # liegende ID ist ein hartes Scheitern — kein stiller Root-Fallback mit
+        # fremdem Prompt/Budget/EU-AI-Act-Klasse.
+        if agent_id:
+            prof = next((p for p in profiles if str(p.get("id")) == agent_id), None)
+            if not prof:
+                reason = (
+                    f"UNKNOWN_AGENT_ID: '{agent_id}' nicht in der verifizierten "
+                    "Profil-SSOT — Dispatch verweigert."
+                )
+                task["status"] = "blocked"
+                task["phase"] = "blocked"
+                task["block_kind"] = "unknown_agent_id"
+                task["failure_reason"] = reason
+                logger.error("[MissionControl] %s (Task %s)", reason, task_id)
+                ticker(agent_name, f"Task #{task_id} blockiert — {reason}")
+                try:
+                    from backend.audit_log import chained_audit_log
+                    chained_audit_log.record_event(
+                        category="orchestration", action="unknown_agent_id_blocked",
+                        agent_id="system", payload={"task_id": str(task_id), "agent_id": agent_id},
+                    )
+                except Exception as audit_exc:
+                    logger.debug("[MissionControl] UNKNOWN_AGENT_ID nicht auditiert: %s", audit_exc)
+                await _commit_async()
+                return
+        else:
+            # Root-Fallback NUR ohne explizite ID — und mit Audit-Spur.
+            prof = next((p for p in profiles if p.get("person_name") == agent_name), None)
+            if not prof:
+                prof = next((p for p in profiles if p.get("id") in ("default", "orchestrator")), None)
+            logger.warning(
+                "[MissionControl] Task %s ohne agent_id — Root-Fallback auf '%s' (auditiert).",
+                task_id, (prof or {}).get("id"),
+            )
+            try:
+                from backend.audit_log import chained_audit_log
+                chained_audit_log.record_event(
+                    category="orchestration", action="root_agent_fallback",
+                    agent_id="system", payload={"task_id": str(task_id)},
+                )
+            except Exception as audit_exc:
+                logger.debug("[MissionControl] Root-Fallback nicht auditiert: %s", audit_exc)
 
         from archon.core.profiles import append_negative_scope
 
@@ -542,8 +699,7 @@ async def _execute_mission_control_task(
                         # Fan-out hart begrenzen — sonst kann ein LLM, das sich
                         # selbst nominiert, unbegrenzt kostenpflichtige Calls
                         # auslösen.
-                        max_depth = 3
-                        max_fanout = 5
+                        max_depth, max_fanout = _delegation_limits()
                         depth = int(task.get("delegation_depth", 0) or 0) + 1
                         if depth > max_depth:
                             logger.warning(
@@ -552,7 +708,10 @@ async def _execute_mission_control_task(
                             )
                             ticker("Delegation", f"Task #{task_id}: maximale Delegationstiefe erreicht — keine weiteren Sub-Tasks.")
                             continue
-                        nominated = _fanout_cap_guard(nominated, max_fanout, str(task_id), ticker)
+                        nominated = _filter_known_nominations(
+                            _fanout_cap_guard(nominated, max_fanout, str(task_id), ticker),
+                            profiles, ticker=ticker, parent_id=str(task_id),
+                        )
                         proj_title = parsed_dispatch.project_title or task_title
                         batch_subtasks = []
                         for idx, nom in enumerate(nominated):
@@ -924,7 +1083,7 @@ async def _trigger_sandy_staffing_nomination(
     get_profiles: GetProfiles = None,
     paperclip_hire: Callable = None,
 ) -> None:
-    """Lässt Sandy Hooks (labor_law_hr_governance) anhand des Strategieentwurfs die Fachagenten nominieren."""
+    """Lässt die HR-Rolle aus der Profil-SSOT anhand des Strategieentwurfs nominieren."""
     if dispatcher is None:
         import core_dispatcher as dispatcher
     if ticker is None:
@@ -938,9 +1097,20 @@ async def _trigger_sandy_staffing_nomination(
     parent_title = parent_task.get("title", "Projekt")
     strategy_content = parent_task.get("result_summary") or parent_task.get("capture_input", "")
 
-    sandy_prof = next((p for p in profiles if p.get("id") == "labor_law_hr_governance" or "sandy" in p.get("person_name", "").lower()), None)
-    sandy_model = (sandy_prof.get("model") if sandy_prof else None) or "anthropic/claude-3.7-sonnet"
-    sandy_sys = (sandy_prof.get("system_prompt") if sandy_prof else None) or "Du bist Sandy Hooks, Staffing-Directorin von Archon OS."
+    # N15-F04: Identitaet AUSSCHLIESSLICH aus der Profil-SSOT, keine Alias-Literale.
+    nomination_prof = next((p for p in profiles if p.get("id") == "labor_law_hr_governance"), None)
+    nomination_name = str(
+        (nomination_prof.get("person_name") if nomination_prof else None)
+        or (nomination_prof.get("name") if nomination_prof else None)
+        or "labor_law_hr_governance"
+    )
+    nomination_role = str(
+        (nomination_prof.get("name") if nomination_prof else None)
+        or (nomination_prof.get("role") if nomination_prof else None)
+        or "HR & Employment Governance"
+    )
+    nomination_model = (nomination_prof.get("model") if nomination_prof else None) or "anthropic/claude-3.7-sonnet"
+    nomination_sys = (nomination_prof.get("system_prompt") if nomination_prof else None) or "Du bist die HR-Verantwortliche von Archon OS."
 
     roster_lines = [
         f"- {p.get('id')}: {p.get('person_name') or p.get('name') or p.get('id')} ({p.get('role') or p.get('category') or 'Spezialist'})"
@@ -972,15 +1142,24 @@ Gib deine Antwort AUSSCHLIESSLICH als valides JSON im folgenden Format zurück:
 }}
 ```"""
 
-    ticker("Sandy Hooks", f"Nominiert Umsetzungsteam für #{parent_id}: '{parent_title[:30]}...'")
+    # N02-F05: SSOT-Tiefe VOR dem kostenpflichtigen Nominierungs-Call prüfen.
+    if not _nomination_depth_allowed(parent_task):
+        logger.warning(
+            "[Delegation] HR-Nominierung: Tiefe ausserhalb der SSOT bei Task %s — kein LLM-Call.",
+            parent_id,
+        )
+        ticker("Delegation", f"Task #{parent_id}: maximale Delegationstiefe erreicht — keine Nominierung.")
+        return
+
+    ticker(nomination_name, f"Nominiert Umsetzungsteam für #{parent_id}: '{parent_title[:30]}...'")
     try:
         res = await dispatcher.dispatch_to_omniroute_or_container(
             agent_id="labor_law_hr_governance",
-            agent_name="Sandy Hooks (Staffing-Directorin)",
+            agent_name=nomination_name,
             prompt=prompt,
-            role="Staffing-Directorin",
-            system_prompt=sandy_sys,
-            model=sandy_model,
+            role=nomination_role,
+            system_prompt=nomination_sys,
+            model=nomination_model,
         )
         reply = res.get("content", "").strip()
         # Lokalen Snapshot laden, Änderungen vorbereiten
@@ -999,17 +1178,19 @@ Gib deine Antwort AUSSCHLIESSLICH als valides JSON im folgenden Format zurück:
                 # anders als der Parallelpfad (Zeile 357+) — KEINE Tiefen- oder
                 # Fanout-Begrenzung und schrieb kein delegation_depth, sodass
                 # die Rekursionsschranke bei jedem Lauf neu bei 0 begann.
-                max_depth = 3
-                max_fanout = 5
+                max_depth, max_fanout = _delegation_limits()
                 depth = int(parent_task.get("delegation_depth", 0) or 0) + 1
                 if depth > max_depth:
                     logger.warning(
-                        "[Delegation] Sandy-Pfad: Tiefe %s > %s bei Task %s — Nominierung abgelehnt.",
+                        "[Delegation] HR-Nominierung: Tiefe %s > %s bei Task %s — Nominierung abgelehnt.",
                         depth, max_depth, parent_id,
                     )
                     ticker("Delegation", f"Task #{parent_id}: maximale Delegationstiefe erreicht.")
                     continue
-                nominated = _fanout_cap_guard(nominated, max_fanout, str(parent_id), ticker)
+                nominated = _filter_known_nominations(
+                    _fanout_cap_guard(nominated, max_fanout, str(parent_id), ticker),
+                    profiles, ticker=ticker, parent_id=str(parent_id),
+                )
                 for idx, nom in enumerate(nominated):
                     sub_agent_id = nom.agent_id.strip()
                     sub_role = nom.role or "Spezialist"
@@ -1024,9 +1205,9 @@ Gib deine Antwort AUSSCHLIESSLICH als valides JSON im folgenden Format zurück:
                     sub_task = {
                         "id": sub_task_id,
                         "title": sub_task_title,
-                        "capture_input": f"MANDAT VON STAFFING-DIRECTORIN (Sandy Hooks):\n\n{sub_mandate}\n\nProjekt-Kontext: {parent_title}",
+                        "capture_input": f"MANDAT DER HR-ROLLEN-SSOT ({nomination_name}):\n\n{sub_mandate}\n\nProjekt-Kontext: {parent_title}",
                         "plan": [
-                            "Empfangen von Mandat durch Sandy Hooks",
+                            f"Empfangen von Mandat durch {nomination_name}",
                             f"Fachliche Ausarbeitung durch {sub_name} ({sub_agent_id})",
                             "Dokumentation und Ablage in Obsidian"
                         ],
@@ -1082,7 +1263,7 @@ Gib deine Antwort AUSSCHLIESSLICH als valides JSON im folgenden Format zurück:
                     total_cost_limit_eur=p_eur,
                 )
             except Exception as _bg_exc:
-                logger.debug(f"[Sandy-Staffing] Budget-Split Fallback: {_bg_exc}")
+                logger.debug(f"[HR-Nominierung] Budget-Split Fallback: {_bg_exc}")
 
         # Parent-Task im lokalen Snapshot updaten (subtask_ids, phase)
         local_parent = next((t for t in data.get("tasks", []) if t.get("id") == parent_id), None)
@@ -1459,6 +1640,11 @@ def fan_in_start_decision(fresh: Dict[str, Any], parent_pid: str) -> Dict[str, A
         return decision
     parent["synthesis_started"] = True
     parent["synthesis_started_at"] = datetime.datetime.now().isoformat()
+    # R3-02-04: Lease mit Fencing-Token + Heartbeat. Die Recovery darf nur bei
+    # abgelaufenem Heartbeat eingreifen, nicht nach 30 s still eine zweite
+    # Kaskade starten.
+    parent["synthesis_run_id"] = uuid.uuid4().hex
+    parent["synthesis_heartbeat_at"] = parent["synthesis_started_at"]
     decision["start"] = len(siblings)
     return decision
 
@@ -1652,6 +1838,14 @@ async def _run_synthesis_cascade(
         logger.warning(f"[Cascade-Loop] Parent-Task {parent_project_id} nicht gefunden!")
         return
 
+    # R3-02-04: Lease sofort heartbeat-en, damit ein >30 s laufender Reviewer
+    # nicht als verwaist gilt. Der Token stammt aus der SSOT (CAS).
+    if update_mc is None:
+        update_mc = _default_update_mc
+    _synthesis_run_id = str(parent_task.get("synthesis_run_id") or "")
+    if _synthesis_run_id:
+        _synthesis_touch(parent_project_id, _synthesis_run_id, update_mc=update_mc)
+
     siblings = [
         t for t in tasks
         if (t.get("parent_project_id") == parent_project_id or t.get("parent_task_id") == parent_project_id)
@@ -1663,7 +1857,6 @@ async def _run_synthesis_cascade(
     # echte Kind-Identitaet sowie trace_id/session_id/correlation_id.
     reports = []
     fan_statements: List[Dict[str, Any]] = []
-    from backend.consensus_gate import _infer_tier as _fan_tier
     for s in siblings:
         sub_title = s.get("title", "Teilaufgabe")
         sub_agent = s.get("agent_name") or s.get("agent_id") or "Fachagent"
@@ -1671,42 +1864,22 @@ async def _run_synthesis_cascade(
         content = ""
         if art_path and os.path.exists(art_path):
             try:
-                with open(art_path, "r", encoding="utf-8") as f:
-                    content = f.read()
+                # N08-F01: kein Whole-File-Read im Event-Loop. Der sync-
+                # Helfer kappt bei 64.000 Zeichen; mark_truncated() macht
+                # die Kuerzung mit Artefakt-Referenz sichtbar.
+                content = await asyncio.to_thread(
+                    _read_artifact_capped, art_path, ARTIFACT_READ_CAP_CHARS
+                )
             except Exception as read_exc:
                 logger.warning(f"[Orchestration] Artefakt {art_path} konnte nicht gelesen werden: {read_exc}")
         if not content:
             content = str(s.get("result_summary") or "")
-        original_length = len(content)
-        child_id = str(s.get("id") or "")
-        child_agent = str(s.get("agent_id") or s.get("assignee") or s.get("agent_name") or "unknown")
-        artifact_ref = art_path or f"tasks.result/{child_id}"
+        artifact_ref = art_path or f"tasks.result/{s.get('id') or ''}"
         display_content = mark_truncated(content, 4000, artifact=artifact_ref)
         reports.append(f"### Arbeitspaket von {sub_agent} ({sub_title})\n\n{display_content}\n")
-        # F033/H-14-1: ECHTER PRODUZENT der Konsens-Marker. Die Felder kommen
-        # aus dem Dispatch-Result des Kindes (siehe `_run_task`), nicht aus
-        # Freitext. `_marker_line` ist nie dauerhaft „": ein Kind ohne
-        # strukturiertes Urteil wird als explizite Enthaltung markiert.
-        _marker_line = fan_verdict_marker(s)
-        _child_policy = bool(s.get("policy_violation") or s.get("guardrail_violation"))
-        _child_guardrail = bool(s.get("guardrail_violation"))
-        fan_statements.append({
-            "agent_id": child_agent,
-            "content": display_content + f"\n{_marker_line}",
-            "tier": _fan_tier(child_agent),
-            "policy_violation": _child_policy,
-            "guardrail_violation": _child_guardrail,
-            "severity": str(s.get("severity") or "") or ("high" if _child_policy else None),
-            "verdict_source": str(s.get("verdict_source") or ""),
-            "source_trace_id": str(s.get("source_trace_id") or s.get("trace_id") or ""),
-            "trace_id": str(s.get("trace_id") or parent_task.get("trace_id") or ""),
-            "session_id": str(s.get("session_id") or parent_task.get("session_id") or ""),
-            "correlation_id": str(s.get("correlation_id") or (f"task:{child_id}" if child_id else "")),
-            "task_id": child_id,
-            "artifact_path": artifact_ref,
-            "truncated": original_length > 4000,
-            "original_length": original_length,
-        })
+        # N14-F07: nur das strukturierte Urteil (Votes/Evidence) in `content`;
+        # Artefakt-Freitext bleibt im Report, nicht im Konsens-Kanal.
+        fan_statements.append(_fan_statement_from_child(s, parent_task, display_content))
     combined_reports = "\n---\n\n".join(reports)
     parent_title = parent_task.get("title", "Gesamtprojekt")
 
@@ -1714,8 +1887,11 @@ async def _run_synthesis_cascade(
     # Die alte "aggregation_lisa" war ein LLM-Prompt inkl. Marker-Repair-Retry.
     # Jetzt: votes-/evidence-basierte Auswertung + deterministische Struktur.
     # Kein neues LLM, keine erfundenen Fakten, Widersprüche bleiben sichtbar.
-    from backend.consensus_gate import resolve_debate_consensus, validate_debate_statements
-    from backend.consensus_gate import _detect_debate_negation
+    from backend.consensus_gate import (
+        _detect_debate_negation,
+        resolve_debate_consensus,
+        validate_debate_statements,
+    )
 
     profiles = get_profiles() if get_profiles else []
     ticker(
@@ -1812,6 +1988,18 @@ AUFGABE:
 2. Formuliere max. 3 praegnante Kernkritikpunkte (oder bestaetige 'Keine kritischen Maengel festgestellt').
 3. Schliesse mit einem klaren Urteil: EMPFEHLUNG FREIGABE oder EMPFEHLUNG NACHBESSERUNG."""
         ticker("Reviewer", f"Qualitaetspruefung fuer '{parent_title[:30]}...'")
+        # R3-02-04: Heartbeat direkt vor und WAEHREND des LLM-Calls. Ein
+        # einzelner Touch vor einem 60-s-Reviewer wäre wirkungslos.
+        if _synthesis_run_id:
+            _synthesis_touch(parent_project_id, _synthesis_run_id, update_mc=update_mc)
+
+        async def _reviewer_heartbeat() -> None:
+            while True:
+                await asyncio.sleep(10.0)
+                if not _synthesis_touch(parent_project_id, _synthesis_run_id, update_mc=update_mc):
+                    return  # Fencing-Token verloren — keine fremde Lease heartbeat-en
+
+        _hb = asyncio.create_task(_reviewer_heartbeat()) if _synthesis_run_id else None
         try:
             rev_res = await dispatcher.dispatch_to_omniroute_or_container(
                 agent_id=_REVIEWER_ID,
@@ -1830,6 +2018,15 @@ AUFGABE:
         except Exception as rev_err:
             reviewer_failed_closed = True
             logger.error(f"[Cascade-Loop] Reviewer-Pruefung fehlgeschlagen (fail-closed): {rev_err}")
+        finally:
+            if _hb is not None:
+                _hb.cancel()
+                try:
+                    await asyncio.gather(_hb, return_exceptions=True)
+                except Exception:
+                    pass
+            if _synthesis_run_id:
+                _synthesis_touch(parent_project_id, _synthesis_run_id, update_mc=update_mc)
 
     # B1/M5: der abgeschaffte FREIGABE-Marker ist ENTFERNT. Diese Kaskade erzeugt
     # ausschliesslich die Kanban-Decision; finalize_approval laeuft NUR im
@@ -1995,6 +2192,7 @@ def recover_stale_synthesis(
     """
     data = load_mc() or {}
     stale: List[str] = []
+    stale_runs: Dict[str, str] = {}
     now = datetime.datetime.now()
 
     # H-02-2/F031: vor dem Deploy produzierte `cancelled`-Kinder haben den
@@ -2039,7 +2237,11 @@ def recover_stale_synthesis(
     for task in data.get("tasks", []) or []:
         if not task.get("synthesis_started") or task.get("synthesis_finalized"):
             continue
-        raw = task.get("synthesis_started_at") or task.get("updated_at") or ""
+        # R3-02-04: die Lease wird waehrend der Kaskade geheartbeatet. Nur der
+        # Heartbeat entscheidet ueber "stale", nie der Startzeitpunkt.
+        raw = (task.get("synthesis_heartbeat_at")
+               or task.get("synthesis_started_at")
+               or task.get("updated_at") or "")
         try:
             started = datetime.datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
             if started.tzinfo is not None:
@@ -2049,7 +2251,9 @@ def recover_stale_synthesis(
             stale.append(str(task.get("id") or task.get("project_id") or "?"))
             continue
         if (now - started).total_seconds() > ttl_seconds:
-            stale.append(str(task.get("id") or task.get("project_id") or "?"))
+            key = str(task.get("id") or task.get("project_id") or "?")
+            stale.append(key)
+            stale_runs[key] = str(task.get("synthesis_run_id") or "")
 
     if not stale:
         return []
@@ -2061,9 +2265,21 @@ def recover_stale_synthesis(
         for t in fresh.get("tasks", []) or []:
             key = str(t.get("id") or t.get("project_id") or "?")
             if key in stale and t.get("synthesis_started") and not t.get("synthesis_finalized"):
+                # CAS/Fencing: zwischen Snapshot und Reset kann eine andere
+                # Kaskade die Lease uebernommen haben. Dann NICHT zuruecksetzen.
+                observed = stale_runs.get(key, "")
+                current_run = str(t.get("synthesis_run_id") or "")
+                if observed and current_run and observed != current_run:
+                    logger.warning(
+                        "[Fan-in] Recovery '%s' uebersprungen — Fencing-Token %s != %s.",
+                        key, current_run, observed,
+                    )
+                    continue
                 retries = int(t.get("synthesis_retry_count") or 0) + 1
                 t["synthesis_retry_count"] = retries
                 t["synthesis_started"] = False
+                t["synthesis_run_id"] = uuid.uuid4().hex  # neue Lease für den Neustart
+                t["synthesis_heartbeat_at"] = datetime.datetime.now().isoformat()
                 if retries >= max_retries:
                     # Nach 3 Fehlversuchen nicht endlos neu starten (LLM-Kosten,
                     # Audit-Spam) — eskalieren und HITL entscheiden lassen.

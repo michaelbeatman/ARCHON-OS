@@ -270,6 +270,57 @@ def _persist_eval_run(
         conn.commit()
 
 
+SOUL_PROMPT_READ_CAP = 16_000
+
+
+def _read_soul_prompt_sync(path: str, limit: int = SOUL_PROMPT_READ_CAP) -> str:
+    """D08: SOUL-Datei im Worker-Thread lesen und hart kappen."""
+    try:
+        with open(path, encoding="utf-8", errors="ignore") as fh:
+            text = fh.read(limit + 1)
+    except OSError:
+        return ""
+    if len(text) > limit:
+        marker = "\n[TRUNCATED: SOUL-Prompt gekappt]"
+        text = text[:max(0, limit - len(marker))] + marker
+    return text.strip()
+
+
+def _workflow_output_text(wf_res: Dict[str, Any]) -> str:
+    """Nur echter, serialisierter Node-Output zaehlt als Eval-Material.
+
+    Status-/Run-ID-Metadaten werden bewusst NICHT als Antworttext gewertet —
+    sonst entsteht eine 100.0-Metrik ohne geprueften Output (N01-F02).
+    """
+    if not isinstance(wf_res, dict):
+        return ""
+    parts: List[str] = []
+    text_keys = ("text", "output", "content", "response", "answer", "result")
+    for key in ("node_outputs", "outputs", "results", "artifacts"):
+        nodes = wf_res.get(key)
+        if not isinstance(nodes, list):
+            continue
+        for node in nodes:
+            if isinstance(node, str):
+                if node.strip():
+                    parts.append(node.strip())
+                continue
+            if not isinstance(node, dict):
+                continue
+            for tk in text_keys:
+                value = node.get(tk)
+                if isinstance(value, str) and value.strip():
+                    parts.append(value.strip())
+                    break
+                if isinstance(value, dict) and value:
+                    parts.append(json.dumps(value, ensure_ascii=False, sort_keys=True))
+                    break
+    final = wf_res.get("final_output")
+    if isinstance(final, str) and final.strip():
+        parts.append(final.strip())
+    return "\n".join(parts)
+
+
 async def run_evaluation(
     target_type: str,
     target_id: str,
@@ -304,12 +355,8 @@ async def run_evaluation(
         base = get_hermes_profiles_base_dirs()[0]
         prof_dir = os.path.join(base, target_id)
         soul_path = os.path.join(prof_dir, "SOUL.md")
-        system_prompt = ""
-        if os.path.isfile(soul_path):
-            try:
-                system_prompt = open(soul_path, encoding="utf-8", errors="ignore").read().strip()
-            except OSError:
-                pass
+        # D08/MED: keine synchrone Datei-IO im Event-Loop, harte Kappe.
+        system_prompt = await asyncio.to_thread(_read_soul_prompt_sync, soul_path)
 
         for item in dataset:
             t0 = time.perf_counter()
@@ -356,18 +403,36 @@ async def run_evaluation(
                 wf_res = await run_workflow_dag(dag_def=dag_def, db_path=wf_db)
                 lat_ms = (time.perf_counter() - t0) * 1000.0
                 cost = float(wf_res.get("total_cost_usd") or 0.0)
-                passed = wf_res.get("status") in ("completed", "paused")
-                results.append({
-                    "item_id": item.get("id"),
-                    "passed": passed,
-                    "score": 100.0 if passed else 0.0,
-                    "anti_slop_score": 100.0,
-                    "schema_ok": True,
-                    "latency_ms": round(lat_ms, 1),
-                    "cost_usd": round(cost, 6),
-                    "failures": [] if passed else [f"Run-Status: {wf_res.get('status')}"],
-                    "response_preview": f"Run {wf_res.get('run_id')} status={wf_res.get('status')}",
-                })
+                wf_status = str(wf_res.get("status") or "")
+                # N01-F02: Metriken NUR aus echten Node-Outputs. Ein completed-
+                # Status allein ist kein Text, kein Schema und kein Anti-Slop.
+                run_text = _workflow_output_text(wf_res)
+                if not run_text:
+                    ev_item = {
+                        "item_id": item.get("id"),
+                        "passed": False,
+                        "score": 0.0,
+                        "anti_slop_score": 0.0,
+                        "schema_ok": False,
+                        "checked": False,
+                        "latency_ms": round(lat_ms, 1),
+                        "cost_usd": round(cost, 6),
+                        "failures": [
+                            f"Run-Status: {wf_status}",
+                            "Kein echter Node-Output — Metriken nicht messbar",
+                        ],
+                        "response_preview": "",
+                    }
+                else:
+                    ev_item = dict(_evaluate_text_item(item, run_text, lat_ms, cost))
+                    ev_item["passed"] = bool(
+                        ev_item.get("passed") and wf_status in ("completed", "paused")
+                    )
+                    ev_item["checked"] = True
+                    ev_item["response_preview"] = run_text[:200]
+                ev_item["run_id"] = wf_res.get("run_id")
+                ev_item["workflow_status"] = wf_status
+                results.append(ev_item)
                 total_cost += cost
                 total_latency += lat_ms
             except Exception as wexc:
@@ -378,6 +443,7 @@ async def run_evaluation(
                     "score": 0.0,
                     "anti_slop_score": 0.0,
                     "schema_ok": False,
+                    "checked": False,
                     "latency_ms": round(lat_ms, 1),
                     "cost_usd": 0.0,
                     "failures": [str(wexc)],
@@ -388,7 +454,7 @@ async def run_evaluation(
     avg_score = round(sum(r["score"] for r in results) / count, 1) if count else 0.0
     avg_slop = round(sum(r["anti_slop_score"] for r in results) / count, 1) if count else 0.0
     schema_ok_count = sum(1 for r in results if r["schema_ok"])
-    schema_fidelity = round((schema_ok_count / count) * 100.0, 1) if count else 100.0
+    schema_fidelity = round((schema_ok_count / count) * 100.0, 1) if count else 0.0
     avg_lat = round(total_latency / count, 1) if count else 0.0
     passed_items = sum(1 for r in results if r["passed"])
     overall_passed = (avg_score >= min_pass_score) and (passed_items >= max(1, count - 1))

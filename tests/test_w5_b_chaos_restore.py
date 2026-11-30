@@ -347,6 +347,14 @@ def isolated_restore(monkeypatch, tmp_path):
     monkeypatch.setattr(rt, "BACKUP_DIR", str(backup_dir))
     monkeypatch.setattr(rt, "HISTORY_FILE", str(tmp_path / "restore_history.json"))
     monkeypatch.setattr(rt, "_tenant_dbs_present", lambda: [])
+    # automated_restore_test.py:237-275 — der Restore-Gate macht vor jedem
+    # Lauf ein echtes Preflight (Binary + Config + Replikatverzeichnis). Die
+    # Sandbox muss diese Voraussetzungen materialisieren, sonst gibt es
+    # gar keinen LITESTREAM_RESTORE-Eintrag (StopIteration im Test).
+    config = tmp_path / "litestream.yml"
+    config.write_text("dbs:\n  - path: /app/data/ops.db\n", encoding="utf-8")
+    monkeypatch.setattr(rt, "LITESTREAM_BIN", sys.executable)
+    monkeypatch.setattr(rt, "LITESTREAM_CONFIG", str(config))
     return rt, replica_root
 
 
@@ -396,7 +404,8 @@ def test_d10_m2_replica_is_really_restored_and_verified(monkeypatch, isolated_re
     assert result["litestream_replicas_found"] == 1
     assert result["overall_status"] == "PASSED", result
     assert len(calls) == 1
-    assert calls[0][:2] == ["litestream", "restore"]
+    assert calls[0][0] == rt.LITESTREAM_BIN
+    assert calls[0][1] == "restore"
     assert "-o" in calls[0] and "-config" in calls[0]
 
 

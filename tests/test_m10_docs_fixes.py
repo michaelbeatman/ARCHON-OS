@@ -46,12 +46,20 @@ def test_f18_static_guide_matches_hard_gate():
 def test_f19_architecture_budget_doc_matches_gate():
     src = _src("docs/system/ARCHITECTURE_BUDGET_2026.md")
     rep = _report()
+    budget = json.loads(_src("config/architecture_budget.json"))
     gt400 = sum(1 for v in rep["loc"].values() if isinstance(v, int) and v > 400)
     for rel in ("backend/erp_manager.py", "backend/workflow_dag_runner.py", "archon/core/delegation.py"):
         count = len((ROOT / rel).read_text(encoding="utf-8", errors="replace").splitlines())
         assert f"{count}" in src, (rel, count)
     assert f"{gt400} Module" in src, gt400
-    assert "HEAD `eb119389e0dfde6ffa1a7956afd954b050557c14`" in src
+    # M9 Final: die Doku spiegelt den stabilen Arbeitsbaum-HEAD und die mit
+    # demselben Gate neu emittierten Ratchets (Quelle: Budget + Gate-Scan).
+    head = "809368b756d5e164bfdff2823f3771bdd8466a16"
+    assert budget["head"] == head
+    assert f"HEAD `{head}`" in src
+    assert "Vorheriger Mess-HEAD: `eb119389e0dfde6ffa1a7956afd954b050557c14`" in src
+    assert f"{len(rep['cycles'])}" in src
+    assert f"{len(rep['passthrough'])}" in src
     assert "3.650 LOC" not in src and "3.006" not in src
     assert "backend/erp_manager.py" not in src.split("### Phase 3")[1]
 

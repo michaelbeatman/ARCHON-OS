@@ -367,13 +367,14 @@ def load_approval_policy(
 
 
 def _record_central_audit(category: str, action: str, actor: str, details: Dict[str, Any]) -> None:
-    """Protokolliert M95-Urlaubs- und Eskalationsereignisse zusaetzlich in backend/audit_log.py."""
-    try:
-        from backend.audit_log import chained_audit_log
+    """Protokolliert M95-Urlaubs- und Eskalationsereignisse zusaetzlich in backend/audit_log.py.
 
-        chained_audit_log.record_event(category, action, actor, details)
-    except Exception as exc:
-        logger.warning("[ApprovalPolicyEngine] Zentrales Audit-Event (%s/%s) nicht geschrieben: %s", category, action, exc)
+    N05-F07: ein fehlgeschlagener Zentralketten-Eintrag darf nicht zu einem
+    erfolgreichen Statuswechsel führen (kein revisionsloser Eskalations-/ Urlaubsstatus).
+    """
+    from backend.audit_log import _require_audit_event
+
+    _require_audit_event(category, action, actor, details)
 
 
 # ---------------------------------------------------------------------------
@@ -742,14 +743,18 @@ def evaluate_policy_gate(
 
     levels = policy["approval_levels"]
     # Validierung der Pflichtfelder (fail-closed) ohne ungenutzte Beleg-variable.
-    float(levels["auto"]["max_amount_eur"])
+    auto_max = float(levels["auto"]["max_amount_eur"])
     four_min = float(levels["four_eyes"]["min_amount_eur"])
     admin_min = float(levels["admin"]["min_amount_eur"])
     if clean_domain not in policy["domino_limits"]["allowed_domains"]:
         return _finish("deny", "domain_not_allowed", f"Domain '{clean_domain}' ist nicht freigegeben.")
+    # R3-14-01/HIGH: die Auto-Schwelle ist eine echte Entscheidungsgrenze.
+    # Zwischen auto.max_amount_eur und four_eyes.min_amount_eur ist ein
+    # einzelner menschlicher Genehmiger zwingend (z. B. 50.01–499.99 EUR).
     required = (
         "admin" if amount >= admin_min
         else "four_eyes" if amount >= four_min
+        else "single_human" if amount > auto_max
         else "auto"
     )
     gate["required_level"] = required
@@ -768,7 +773,10 @@ def evaluate_policy_gate(
     if not gate["domino"]["within_limits"]:
         return _finish("deny", "domino_limit_exceeded", "Domino-/Kettenlimit ueberschritten.")
 
-    human_required = required in ("four_eyes", "admin") or clean_domain in HITL_REQUIRED_DOMAINS
+    human_required = (
+        required in ("single_human", "four_eyes", "admin")
+        or clean_domain in HITL_REQUIRED_DOMAINS
+    )
     m95 = gate["m95"]
     m95["human_approver_required"] = human_required
     m95["approver"] = str(approver or "").strip()

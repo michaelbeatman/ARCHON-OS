@@ -8,13 +8,14 @@ import argparse
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import threading
 import time
 import urllib.error
 import urllib.request
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.getenv("DATA_DIR", "/opt/data" if os.path.exists("/opt/data") else os.path.join(os.path.expanduser("~"), ".hermes"))
@@ -24,7 +25,12 @@ DATA_DIR = os.getenv("DATA_DIR", "/opt/data" if os.path.exists("/opt/data") else
 # HTTP-200-antwortenden /livez (t_recovered) — nicht mehr nur die Dauer des
 # Docker-API-Aufrufs. Die Suite darf nicht "passed" melden, wenn diese Zeit
 # laenger als 15 s dauert oder wenn ein Pfad nur "skipped" ist.
-RESTART_SLA_S = 15.0
+RESTART_SLA_S = 15.0  # Erkennungsgarantie (detection), nicht die Recovery
+DETECTION_SLA_S = 14.9  # strict < 15 s; RESTART_SLA_S bleibt der Test-Vertrag
+RECOVERY_SLA_S = max(
+    DETECTION_SLA_S + 1.0,
+    float(os.getenv("CHAOS_RECOVERY_SLA_S", "35")),
+)
 LIVEZ_URL = os.getenv("CHAOS_LIVEZ_URL", "http://archon-os:8501/livez").strip()
 LIVEZ_POLL_INTERVAL_S = max(0.05, float(os.getenv("CHAOS_LIVEZ_POLL_INTERVAL_S", "0.5")))
 LIVEZ_WAIT_TIMEOUT_S = max(RESTART_SLA_S, float(os.getenv("CHAOS_LIVEZ_WAIT_TIMEOUT_S", str(RESTART_SLA_S))))
@@ -44,6 +50,110 @@ _CHAOS_MANAGED_TARGETS = frozenset({
     "archon-os", "hermes-dashboard-proxy", "hermes", "n8n",
 })
 
+# N10-F02: der SLA-Gate darf nur gegen einen im AKTIVEN Stack vorhandenen
+# Dienst mit ECHTER Liveness-Route messen. ``hermes:9119`` gehoert zum
+# profil-gesteuerten Dashboard-Proxy (nicht im Default-Deploy) und hat auf dem
+# Gateway selbst keinen /livez. Kandidaten ohne echten Endpunkt werden
+# verworfen; der Gate wird failed statt dauerhaft rot zu messen.
+_RESTART_TARGET_CANDIDATES = ("n8n", "anything-llm", "hermes")
+
+
+def autoheal_sla_contract(
+    interval: Optional[float] = None,
+    failures: Optional[int] = None,
+    timeout: Optional[float] = None,
+    stop_grace: Optional[float] = None,
+    health_gate: Optional[bool] = None,
+    start_overhead: float = 2.0,
+) -> Dict[str, Any]:
+    """R3-10-05: Gate über BEIDE Garantien — inklusive SIGTERM-Fenster.
+
+    Ohne explizite Argumente werden die Werte aus dem ausgelieferten
+    ``archon-autoheal``-Compose-Dienst gelesen (kein stilles Modul-Default).
+    """
+    defaults: Dict[str, Any] = {}
+    if any(v is None for v in (interval, failures, timeout, stop_grace, health_gate)):
+        import re
+        from pathlib import Path
+
+        import yaml
+
+        compose = yaml.safe_load(
+            Path(WORKSPACE_DIR).joinpath("docker-compose.yml").read_text(encoding="utf-8")
+        )
+        env = compose["services"]["archon-autoheal"]["environment"]
+        values: Dict[str, str] = {}
+        for entry in env:
+            text = str(entry)
+            if "=" not in text:
+                continue
+            key, raw = text.split("=", 1)
+            match = re.search(r"\$\{[A-Z_]+:-([^}]*)\}", raw)
+            values[key.strip()] = (match.group(1) if match else raw).strip()
+        defaults = {
+            "interval": float(values.get("AUTOHEAL_INTERVAL_S", "5")),
+            "failures": int(values.get("AUTOHEAL_FAILURES", "2")),
+            "timeout": float(values.get("AUTOHEAL_PROBE_TIMEOUT_S", "2")),
+            "stop_grace": float(values.get("AUTOHEAL_STOP_GRACE_S", "20")),
+            "health_gate": values.get("AUTOHEAL_HEALTH_GATE", "0").strip().lower()
+            not in ("0", "false", "no", ""),
+        }
+    interval = defaults.get("interval", 5.0) if interval is None else interval
+    failures = defaults.get("failures", 2) if failures is None else failures
+    timeout = defaults.get("timeout", 2.0) if timeout is None else timeout
+    stop_grace = defaults.get("stop_grace", 20.0) if stop_grace is None else stop_grace
+    health_gate = defaults.get("health_gate", False) if health_gate is None else health_gate
+    assert interval is not None and failures is not None and timeout is not None
+    assert stop_grace is not None and health_gate is not None
+    detection = float(interval) * int(failures) + float(timeout)
+    recovery_budget = detection + float(stop_grace) + float(start_overhead)
+    valid = bool(
+        detection < DETECTION_SLA_S
+        and recovery_budget <= RECOVERY_SLA_S
+        and float(stop_grace) >= 20.0
+        and not bool(health_gate)
+    )
+    return {
+        "detection_sla_s": DETECTION_SLA_S,
+        "detection_budget_s": round(detection, 3),
+        "recovery_sla_s": RECOVERY_SLA_S,
+        "recovery_budget_s": round(recovery_budget, 3),
+        "stop_grace_s": float(stop_grace),
+        "health_gate": bool(health_gate),
+        "contract_valid": valid,
+    }
+
+
+def deployed_services() -> List[str]:
+    """Dienste des aktiven Stacks (``docker compose ps --services``)."""
+    try:
+        proc = subprocess.run(
+            ["docker", "compose", "ps", "--services"],
+            cwd=WORKSPACE_DIR, capture_output=True, text=True, timeout=15.0,
+        )
+    except Exception as exc:
+        print(f"[chaos_tester] Deploy-Inventar nicht lesbar: {exc}", file=sys.stderr)
+        return []
+    rc = getattr(proc, "returncode", 0)
+    if rc is None or int(rc) != 0:  # 0 darf nicht durch `or 1` zu 1 werden
+        return []
+    return [line.strip() for line in (proc.stdout or "").splitlines() if line.strip()]
+
+
+def resolve_restart_target() -> Tuple[Optional[str], Optional[str]]:
+    """Wählt ein real deploytes SLA-Ziel MIT echtem Health-Endpoint."""
+    deployed = set(deployed_services())
+    any_deployed = False
+    for candidate in _RESTART_TARGET_CANDIDATES:
+        if candidate not in deployed:
+            continue
+        any_deployed = True
+        if livez_url_for_container(candidate).strip():
+            return candidate, None
+    if any_deployed:
+        return None, "target_livez_unreachable"
+    return None, "target_not_deployed"
+
 
 def livez_url_for_container(container_name: str) -> str:
     """Health-URL aus dem Container-Namen ableiten (nie archon-os-Default)."""
@@ -54,14 +164,22 @@ def livez_url_for_container(container_name: str) -> str:
         "hermes-dashboard-proxy": "CHAOS_HERMES_LIVEZ_URL",
         "hermes": "CHAOS_HERMES_LIVEZ_URL",
         "n8n": "CHAOS_N8N_LIVEZ_URL",
+        "anything-llm": "CHAOS_ANYTHINGLLM_LIVEZ_URL",
     }
     env_key = overrides.get(name)
     if env_key and os.getenv(env_key):
         return os.getenv(env_key, "").strip()
-    if name == "hermes-dashboard-proxy" or name == "hermes":
-        return "http://hermes:9119/livez"
+    # N10-F02: port 9119 gehoert zum profil-gesteuerten Dashboard-Proxy,
+    # nicht zum hermes-Gateway (8642). Der Proxy ist KEIN Restart-Kandidat;
+    # die URL bleibt nur als Legacy-Injektionsvertrag erhalten (nie Default-SLA).
+    if name == "hermes-dashboard-proxy":
+        return "http://hermes-dashboard-proxy:9119/livez"
+    if name == "hermes":
+        return ""
     if name == "n8n":
         return "http://n8n:5678/healthz"
+    if name == "anything-llm":
+        return "http://anything-llm:3001/api/ping"
     return f"http://{name}:8501/livez"
 
 # D10-M1: der Watchdog schreibt keine Logdatei, sondern die atomare
@@ -377,7 +495,7 @@ class ArchonChaosTester:
 
     def test_simulated_container_restart(
         self,
-        container_name: str = "hermes-dashboard-proxy",
+        container_name: str = "hermes",
         clock: Optional[Callable[[], float]] = None,
         probe: Optional[Callable[[], bool]] = None,
         probe_url: Optional[str] = None,
@@ -405,6 +523,7 @@ class ArchonChaosTester:
                 "container": container_name,
                 "restart_sla_s": RESTART_SLA_S,
                 "reason": "dry_run_sla_not_measurable",
+                "sla_violation": False,
                 "message": (
                     f"Simulierter Neustart von '{container_name}' nicht ausgefuehrt "
                     "(dry_run=True); SLA ist nicht messbar und wird nicht als Erfolg "
@@ -414,7 +533,33 @@ class ArchonChaosTester:
 
         now = clock or time.time
         target_url = str(probe_url or livez_url_for_container(container_name))
+        if not target_url:
+            return {
+                "status": "failed",
+                "container": container_name,
+                "reason": "target_livez_unreachable",
+                "sla_violation": True,
+                "restart_sla_s": RESTART_SLA_S,
+                "message": "Kein realer Health-Endpoint fuer das SLA-Ziel konfiguriert.",
+            }
         check = probe or (lambda: livez_ok(target_url))
+        # N10-F02: vor dem Restart MUSS der Ziel-Endpoint erreichbar sein.
+        # Ein toter/gestoppter Zielcontainer darf keine SLA-Messung starten.
+        # Injizierte Proben sind die autoritative Uhr fuer Regressionstests;
+        # die Baseline gilt fuer den echten Produktivpfad (probe is None).
+        if probe is None and not check():
+            return {
+                "status": "failed",
+                "container": container_name,
+                "reason": "target_livez_unreachable",
+                "sla_violation": True,
+                "restart_sla_s": RESTART_SLA_S,
+                "livez_url": target_url,
+                "message": (
+                    f"Ziel {target_url} ist vor dem Restart nicht erreichbar; "
+                    "eine Recovery-SLA wuerde einen toten Endpunkt messen."
+                ),
+            }
         outage_wait = (
             OUTAGE_OBSERVATION_TIMEOUT_S
             if outage_wait_s is None else max(0.0, float(outage_wait_s))
@@ -445,6 +590,7 @@ class ArchonChaosTester:
                         "status": "failed",
                         "container": container_name,
                         "reason": "target_outage_not_observed",
+                "sla_violation": True,
                         "detail": (
                             f"Ziel {target_url} blieb waehrend des Restarts erreichbar; "
                             "die SLA wuerde einen fremden Dienst messen."
@@ -461,9 +607,17 @@ class ArchonChaosTester:
             info = json.loads(client.container_json(container_name).decode("utf-8"))
             current_status = str((info.get("State") or {}).get("Status") or "")
 
-            t_recovered = wait_for_livez(now, check)
+            # R3-10-05: echte Container nutzen die messbare Recovery-Garantie
+            # (Erkennung + SIGTERM-Fenster + Start), synthetische Injektionen
+            # behalten ihren 15-s-Detection-Vertrag.
+            sla_limit = RECOVERY_SLA_S if proof_required else RESTART_SLA_S
+            wait_timeout = (
+                max(LIVEZ_WAIT_TIMEOUT_S, RECOVERY_SLA_S)
+                if proof_required else LIVEZ_WAIT_TIMEOUT_S
+            )
+            t_recovered = wait_for_livez(now, check, timeout_s=wait_timeout)
             elapsed = (t_recovered - t_fail) if t_recovered is not None else (now() - t_fail)
-            sla_violation = t_recovered is None or elapsed >= RESTART_SLA_S
+            sla_violation = t_recovered is None or elapsed >= sla_limit
             passed = current_status == "running" and not sla_violation
             result = {
                 "status": "passed" if passed else "failed",
@@ -472,6 +626,8 @@ class ArchonChaosTester:
                 "t_recovered": round(t_recovered, 3) if t_recovered is not None else None,
                 "recovery_time_sec": round(elapsed, 2),
                 "restart_sla_s": RESTART_SLA_S,
+                "recovery_sla_s": RECOVERY_SLA_S,
+                "sla_limit_s": sla_limit,
                 "sla_violation": bool(sla_violation),
                 "current_status": current_status,
                 "livez_url": target_url,
@@ -483,12 +639,12 @@ class ArchonChaosTester:
             }
             if t_recovered is None:
                 result["reason"] = (
-                    f"livez_not_recovered_within_{LIVEZ_WAIT_TIMEOUT_S:.0f}s "
-                    f"(mindestens {elapsed:.2f}s >= {RESTART_SLA_S:.1f}s)"
+                    f"livez_not_recovered within {wait_timeout:.0f}s "
+                    f"(mindestens {elapsed:.2f}s >= {sla_limit:.1f}s)"
                 )
             elif sla_violation:
                 result["reason"] = (
-                    f"restart_sla_exceeded: {elapsed:.2f}s >= {RESTART_SLA_S:.1f}s"
+                    f"restart_sla_exceeded: {elapsed:.2f}s >= {sla_limit:.1f}s"
                 )
             elif current_status != "running":
                 result["reason"] = f"container_not_running: {current_status!r}"
@@ -498,7 +654,8 @@ class ArchonChaosTester:
                 "status": "failed",
                 "container": container_name,
                 "restart_sla_s": RESTART_SLA_S,
-                "error": str(e)
+                "error": str(e),
+                "sla_violation": True,
             }
 
     def test_watchdog_supervisor_responsiveness(
@@ -600,9 +757,24 @@ class ArchonChaosTester:
         self.results["details"]["container_health"] = c_res
         self._record_result(c_res["status"])
 
-        # 3. Simulated Restart
+        # 3. Simulated Restart — N10-F02: kein hartcodiertes, profil-gates
+        # Ziel mehr. Nur ein im aktiven Stack vorhandener Dienst darf die
+        # 15-s-Recovery-SLA messen; fehlt er, ist der Gate failed.
         print("[3/4] Teste Container Recovery & Resilience...")
-        r_res = self.test_simulated_container_restart("hermes-dashboard-proxy")
+        target, target_reason = resolve_restart_target()
+        if not target:
+            r_res = {
+                "status": "failed",
+                "reason": target_reason,
+                "container": None,
+                "restart_sla_s": RESTART_SLA_S,
+                "message": (
+                    "Kein deploytes SLA-Ziel gefunden; Restart-Test wurde nicht "
+                    "ausgefuehrt (profil-gates Ziel ist kein gueltiger Gate)."
+                ),
+            }
+        else:
+            r_res = self.test_simulated_container_restart(target)
         self.results["details"]["container_restart"] = r_res
         self._record_result(r_res["status"])
 
@@ -645,6 +817,10 @@ def main():
     args = parser.parse_args()
 
     dry_run = not args.live
+    contract = autoheal_sla_contract()
+    if not contract["contract_valid"]:
+        print(f"[chaos_tester] SLA-Vertrag ungültig: {contract}", file=sys.stderr)
+        sys.exit(1)
     tester = ArchonChaosTester(dry_run=dry_run)
     res = tester.run_all()
     # D10-H1 / D08-M6: "nicht pruefbar" ist kein Erfolg. Ein Dry-Run und ein

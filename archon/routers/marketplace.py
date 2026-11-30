@@ -16,6 +16,7 @@ from archon.core.profiles import (
     DEFAULT_HERMES_TOOLS,
     api_get_hermes_profiles,
     invalidate_hermes_profiles_cache,
+    resolve_wired_skills,
 )
 
 _DEPS: Dict[str, Any] = {}
@@ -56,6 +57,62 @@ def _require_marketplace_backend(name: str) -> None:
             "module": name,
             "message": _MARKETPLACE_IMPORT_ERRORS[name],
         })
+
+
+def _marketplace_negative_scope_guard(profile_id: str, prompt: str) -> Dict[str, Any]:
+    """B7: derselbe Negativblock-Guard wie ``api_save_hermes_soul()``.
+
+    Der Scope kommt ausschliesslich aus der Rollen-SSOT des Zielprofils, nie
+    aus dem Template. Der Marker muss im EINGANGSTEXT stehen — ein stilles
+    Ergänzen durch ``append_role_negative_scope`` wuerde die Sperre umgehen.
+    """
+    from scripts.sync_soul_modes import ARCHON_NEGATIVE_SCOPE_MARKER
+
+    target = next(
+        (
+            p for p in api_get_hermes_profiles()
+            if isinstance(p, dict) and p.get("id") == profile_id
+        ),
+        None,
+    )
+    expected_scope = str((target or {}).get("negative_scope") or "").strip()
+    if (
+        not isinstance(target, dict)
+        or not expected_scope
+        or ARCHON_NEGATIVE_SCOPE_MARKER not in prompt
+        or f"- {expected_scope}" not in prompt
+    ):
+        raise HTTPException(status_code=422, detail={
+            "error": "marketplace_negative_scope_required",
+            "code": "negative_scope_required",
+            "agent_id": profile_id,
+        })
+    return target
+
+
+def _marketplace_wired_skill_path(skill_name: str) -> str:
+    """N15-F05: EINZIG erlaubte Quelle ist der kanonische Skill-Datei-Index.
+
+    Der Name des Clients wird nie als Pfad benutzt (Path-Jail); uebernommen
+    wird ausschliesslich ein existierender Index-WERT. Fehlt er, bleibt der
+    Pfad leer und der Aufruf wird fail-closed abgelehnt.
+    """
+    from archon.core.skill_index import build_skills_file_index
+
+    clean = str(skill_name or "").strip()
+    if not clean:
+        return ""
+    variants = [clean, clean[6:] if clean.startswith("skill-") else f"skill-{clean}"]
+    index = build_skills_file_index()
+    for variant in variants:
+        path = index.get(variant)
+        if (
+            path
+            and os.path.basename(str(path)) == "SKILL.md"
+            and os.path.isfile(str(path))
+        ):
+            return str(path)
+    return ""
 
 
 @router.get("/api/marketplace/sources")
@@ -117,46 +174,81 @@ def api_assign_skill_to_profile(request: Request, data: PassthroughBody = Body(.
     ):
         raise HTTPException(status_code=400, detail="Ungueltige profile_id oder skill_name.")
         
-    # Invalidate cache to fetch fresh state
-    invalidate_hermes_profiles_cache()
-    roles_list = api_get_hermes_profiles()
-    
-    target_prof = None
-    for p in roles_list:
-        if p.get("id") == profile_id:
-            target_prof = p
-            break
-            
-    if target_prof is not None:
-        cur_skills = target_prof.get("skills", [])
-        if skill_name not in cur_skills:
-            cur_skills.append(skill_name)
-            target_prof["skills"] = cur_skills
-    else:
-        roles_list.append({
-            "id": profile_id,
-            "name": profile_id,
-            "person_name": profile_id,
-            "category": "1. Strategie, Führung & Lebensplanung",
-            "skills": [skill_name],
-            "tools": DEFAULT_HERMES_TOOLS,
-            "status": "active",
-            "is_favorite": False
+    # N15-F05: fail-closed gegen den Skill-Index, NOCH VOR invalidate/save_fn.
+    # Ein unbekannter Name darf weder in die SSOT noch als Platzhalterdatei
+    # in einen Profilordner gelangen.
+    wired, unresolved = resolve_wired_skills([skill_name])
+    canonical_path = _marketplace_wired_skill_path(skill_name) if wired else ""
+    if unresolved or not wired or not canonical_path:
+        raise HTTPException(status_code=422, detail={
+            "error": "marketplace_skill_scope_violation",
+            "code": "skills_unresolved",
+            "profile_id": profile_id,
+            "skill_name": skill_name,
+            "unresolved": list(unresolved),
         })
 
-    # 1. Update SSOT and mirror files
-    save_fn = _DEPS.get("save_all_agent_profiles")
-    if save_fn:
-        save_fn(roles_list)
+    # Nur existierende Rollen der SSOT sind erlaubt — kein anonymes Profil
+    # aus einem Marktplatz-Payload erfinden.
     invalidate_hermes_profiles_cache()
+    roles_list = api_get_hermes_profiles()
+    target_prof = next(
+        (p for p in roles_list if isinstance(p, dict) and p.get("id") == profile_id),
+        None,
+    )
+    if target_prof is None:
+        raise HTTPException(status_code=422, detail={
+            "error": "marketplace_skill_scope_violation",
+            "code": "unknown_profile",
+            "profile_id": profile_id,
+        })
 
-    # 2. Synchronize skill directory/tag in profile folders
-    for p_base in [HERMES_PROFILES_DIR, HERMES_PROFILES_BASE, os.path.expanduser("~/.hermes/profiles")]:
-        prof_skills_dir = os.path.join(p_base, profile_id, "skills")
-        if os.path.exists(os.path.join(p_base, profile_id)):
-            os.makedirs(prof_skills_dir, exist_ok=True)
-            with open(os.path.join(prof_skills_dir, f"{skill_name}.md"), "w", encoding="utf-8") as f:
-                f.write(f"# Assigned Skill: {skill_name}\n")
+    cur_skills = list(target_prof.get("skills") or [])
+    if skill_name not in cur_skills:
+        cur_skills.append(skill_name)
+    target_prof["skills"] = cur_skills
+
+    try:
+        # 1. SSOT zuerst; die Skill-Mirror dateien kommen nur aus dem
+        #    kanonischen Index-Pfad — nie als erfundener Platzhalter.
+        save_fn = _DEPS.get("save_all_agent_profiles")
+        if save_fn:
+            save_fn(roles_list)
+        invalidate_hermes_profiles_cache()
+
+        with open(canonical_path, "r", encoding="utf-8") as src:
+            canonical_skill_md = src.read()
+        for p_base in (
+            HERMES_PROFILES_DIR, HERMES_PROFILES_BASE,
+            os.path.expanduser("~/.hermes/profiles"),
+        ):
+            prof_dir = os.path.join(p_base, profile_id)
+            if os.path.isdir(prof_dir):
+                prof_skills_dir = os.path.join(prof_dir, "skills")
+                os.makedirs(prof_skills_dir, exist_ok=True)
+                with open(
+                    os.path.join(prof_skills_dir, f"{skill_name}.md"), "w", encoding="utf-8"
+                ) as f:
+                    f.write(canonical_skill_md)
+
+        # 2. SOUL-Artefakte und Inventar-Pin nachziehen (sonst bleibt die
+        #    Zuweisung im Dispatch unsichtbar bzw. der Pin stale).
+        from scripts.sync_soul_modes import (
+            refresh_soul_pin_for_agents,
+            sync_single_agent_capabilities_to_soul,
+        )
+        sync_single_agent_capabilities_to_soul(profile_id, updated_prof=target_prof)
+        pin_info = refresh_soul_pin_for_agents(target_agent_id=profile_id)
+        if not pin_info.get("pin_refreshed"):
+            raise RuntimeError("refresh_soul_pin_for_agents meldete keinen aktualisierten Pin")
+    except Exception as exc:
+        logger.error("[MARKETPLACE] Skill-Zuweisung %s/%s fehlgeschlagen: %s", profile_id, skill_name, exc)
+        raise HTTPException(status_code=500, detail={
+            "error": "marketplace_skill_assign_failed",
+            "profile_id": profile_id,
+            "skill_name": skill_name,
+            "detail": str(exc),
+        }) from exc
 
     return {"status": "success", "profile_id": profile_id, "assigned_skill": skill_name}
 
@@ -181,79 +273,191 @@ def api_marketplace_recruit(request: Request, data: PassthroughBody = Body(...))
     profile_name = custom_name or tpl.get("name") or profile_id.replace("_", " ").title()
     category = tpl.get("category", "1. Strategie, Führung & Lebensplanung")
     description = tpl.get("description") or f"Aus Marktplatz ({source}) rekrutiertes Profil."
-    prompt = tpl.get("system_prompt", "")
-    skills = tpl.get("skills", ["Research", "Tool Execution"])
-    
-    # Save as Hermes Profile
-    prof_dir = os.path.join(HERMES_PROFILES_DIR, profile_id)
-    os.makedirs(prof_dir, exist_ok=True)
-    
-    # Write SOUL.md
-    with open(os.path.join(prof_dir, "SOUL.md"), "w", encoding="utf-8") as f:
-        f.write(prompt + "\n")
-        
-    # Write profile.yaml
-    with open(os.path.join(prof_dir, "profile.yaml"), "w", encoding="utf-8") as f:
-        f.write(f'name: "{profile_name}"\ncategory: "{category}"\ndescription: "{description}"\nrole_id: "{profile_id}"\n')
-        
-    # Write skills
-    skills_sub = os.path.join(prof_dir, "skills")
-    os.makedirs(skills_sub, exist_ok=True)
-    
-    # Also write to host ~/.hermes/profiles
-    host_profiles_dir = os.path.expanduser("~/.hermes/profiles")
-    if os.path.exists(host_profiles_dir):
-        host_prof_folder = os.path.join(host_profiles_dir, profile_id)
-        os.makedirs(host_prof_folder, exist_ok=True)
-        with open(os.path.join(host_prof_folder, "SOUL.md"), "w", encoding="utf-8") as f:
-            f.write(prompt + "\n")
-        with open(os.path.join(host_prof_folder, "profile.yaml"), "w", encoding="utf-8") as f:
-            f.write(f'name: "{profile_name}"\ncategory: "{category}"\ndescription: "{description}"\nrole_id: "{profile_id}"\n')
-        os.makedirs(os.path.join(host_prof_folder, "skills"), exist_ok=True)
+    prompt = str(tpl.get("system_prompt") or "")
+    # B7: identischer Guard zu api_save_hermes_soul() (hr.py:314-326) und
+    # VOR JEDEM Schreibvorgang. Bei 422 bleiben SSOT, Runtime-Caches, Spiegel,
+    # kanonisches SOUL und Inventar unberuehrt (kein mkdir, kein save_fn,
+    # kein Pin-Refresh). Der Scope stammt aus der Rollen-SSOT, nicht aus dem
+    # Marktplatz-Template.
+    _guard_profile = _marketplace_negative_scope_guard(profile_id, prompt)
 
-    # Invalidate and fetch current profiles
+    raw_skills = tpl.get("skills", ["Research", "Tool Execution"])
+    skills = [str(s).strip() for s in raw_skills] if isinstance(raw_skills, (list, tuple, set)) else []
+    # M8/D15-F05: derselbe fail-closed Skill-Scope wie im assign-Endpunkt.
+    # Externe Marktplatz-Templates duerfen keine unverdrahteten Namen in die
+    # Profil-SSOT schreiben; 422 VOR jedem mkdir/save_fn/Pin-Refresh.
+    wired_skills, unresolved_skills = resolve_wired_skills(skills)
+    if unresolved_skills or not wired_skills:
+        raise HTTPException(status_code=422, detail={
+            "error": "marketplace_skill_scope_violation",
+            "code": "skills_unresolved",
+            "profile_id": profile_id,
+            "skills": skills,
+            "unresolved": list(unresolved_skills),
+        })
+    skills = list(wired_skills)
+
+    prof_dir = os.path.join(HERMES_PROFILES_DIR, profile_id)
+    host_profiles_dir = os.path.expanduser("~/.hermes/profiles")
+    host_prof_folder = os.path.join(host_profiles_dir, profile_id)
+
+    # Seit M9 ist souls/<id>/SOUL.md die einzige Pin-Quelle. Ohne Synchonisierung
+    # dieses Artefakts bliebe der Inventar-Pin trotz ersetztem Prompt gruen.
+    from backend import eu_ai_act_inventory as _inventory
+    canonical_soul_path = os.path.join(
+        _inventory.WORKSPACE_DIR, "souls", profile_id, "SOUL.md"
+    )
+    soul_text = prompt.strip() + "\n"
+    written_files = [
+        os.path.join(prof_dir, "SOUL.md"),
+        os.path.join(prof_dir, "profile.yaml"),
+        os.path.join(host_prof_folder, "SOUL.md"),
+        os.path.join(host_prof_folder, "profile.yaml"),
+        canonical_soul_path,
+    ]
+    old_files: Dict[str, Optional[str]] = {}
+    for path in written_files:
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                old_files[path] = fh.read()
+        except (OSError, UnicodeError):
+            old_files[path] = None
+
     invalidate_hermes_profiles_cache()
     roles_list = api_get_hermes_profiles()
-    existing_r = False
-    for r in roles_list:
-        if r["id"] == profile_id:
-            r["name"] = profile_name
-            r["person_name"] = profile_name
-            r["category"] = category
-            r["description"] = description
-            r["prompt"] = prompt
-            r["skills"] = skills
-            existing_r = True
-            break
-    if not existing_r:
-        roles_list.append({
-            "id": profile_id,
-            "name": profile_name,
-            "person_name": profile_name,
-            "category": category,
-            "description": description,
-            "prompt": prompt,
-            "skills": skills,
-            "tools": DEFAULT_HERMES_TOOLS,
-            "status": "active",
-            "is_favorite": False
-        })
+    from copy import deepcopy as _deepcopy
+    old_profiles = _deepcopy(roles_list)
 
-    save_fn = _DEPS.get("save_all_agent_profiles")
-    if save_fn:
-        save_fn(roles_list)
-    invalidate_hermes_profiles_cache()
-    
-    add_ticker("Talent-Marktplatz", f"Rolle '{profile_name}' ({profile_id}) aus {source} rekrutiert!")
-    return {
-        "status": "success",
-        "profile": {
-            "id": profile_id,
-            "name": profile_name,
-            "person_name": profile_name,
-            "category": category,
-            "description": description,
-            "prompt": prompt,
-            "skills": skills
+    def _rollback() -> None:
+        for path, old_text in old_files.items():
+            try:
+                if old_text is None:
+                    if os.path.isfile(path):
+                        os.remove(path)
+                else:
+                    os.makedirs(os.path.dirname(path), exist_ok=True)
+                    with open(path, "w", encoding="utf-8") as fh:
+                        fh.write(old_text)
+            except OSError as exc:
+                logger.error("[MARKETPLACE] Rollback %s fehlgeschlagen: %s", path, exc)
+        try:
+            restore_fn = _DEPS.get("save_all_agent_profiles")
+            if restore_fn:
+                restore_fn(old_profiles)
+            invalidate_hermes_profiles_cache()
+            from scripts.sync_soul_modes import refresh_soul_pin_for_agents as _repin
+            _repin(target_agent_id=profile_id)
+        except Exception as exc:
+            logger.error("[MARKETPLACE] Rollback SSOT/Pin fehlgeschlagen: %s", exc)
+
+    try:
+        # Save as Hermes Profile
+        os.makedirs(prof_dir, exist_ok=True)
+
+        # Write SOUL.md in den Runtime-Cache (dispatchter Text).
+        with open(os.path.join(prof_dir, "SOUL.md"), "w", encoding="utf-8") as f:
+            f.write(prompt + "\n")
+
+        # Write profile.yaml
+        with open(os.path.join(prof_dir, "profile.yaml"), "w", encoding="utf-8") as f:
+            f.write(f'name: "{profile_name}"\ncategory: "{category}"\ndescription: "{description}"\nrole_id: "{profile_id}"\n')
+
+        # Write skills
+        skills_sub = os.path.join(prof_dir, "skills")
+        os.makedirs(skills_sub, exist_ok=True)
+
+        # Also write to host ~/.hermes/profiles
+        if os.path.exists(host_profiles_dir):
+            os.makedirs(host_prof_folder, exist_ok=True)
+            with open(os.path.join(host_prof_folder, "SOUL.md"), "w", encoding="utf-8") as f:
+                f.write(prompt + "\n")
+            with open(os.path.join(host_prof_folder, "profile.yaml"), "w", encoding="utf-8") as f:
+                f.write(f'name: "{profile_name}"\ncategory: "{category}"\ndescription: "{description}"\nrole_id: "{profile_id}"\n')
+            os.makedirs(os.path.join(host_prof_folder, "skills"), exist_ok=True)
+
+        # Kanonisches SOUL-Artefakt = Pin-Quelle auf denselben Text setzen,
+        # der auch in die Prompt-SSOT und in den Runtime-Cache geschrieben wird.
+        os.makedirs(os.path.dirname(canonical_soul_path), exist_ok=True)
+        with open(canonical_soul_path, "w", encoding="utf-8") as f:
+            f.write(soul_text)
+
+        # Invalidate and fetch current profiles (SSOT)
+        invalidate_hermes_profiles_cache()
+        existing_r = False
+        for r in roles_list:
+            if r["id"] == profile_id:
+                r["name"] = profile_name
+                r["person_name"] = profile_name
+                r["category"] = category
+                r["description"] = description
+                r["prompt"] = prompt
+                # Beide Dispatch-Pfade (chat.py / agent_chat.py) lesen denselben
+                # Text; sonst waere der Pin nur auf einen von zwei Pfaden gueltig.
+                r["system_prompt"] = prompt
+                r["skills"] = skills
+                existing_r = True
+                break
+        if not existing_r:
+            roles_list.append({
+                "id": profile_id,
+                "name": profile_name,
+                "person_name": profile_name,
+                "category": category,
+                "description": description,
+                "prompt": prompt,
+                "system_prompt": prompt,
+                "skills": skills,
+                "tools": DEFAULT_HERMES_TOOLS,
+                "status": "active",
+                "is_favorite": False,
+            })
+
+        save_fn = _DEPS.get("save_all_agent_profiles")
+        if save_fn:
+            save_fn(roles_list)
+        invalidate_hermes_profiles_cache()
+
+        # Pflicht-Pin-Refresh NACH dem SSOT-/SOUL-Edit — bei Fehler hart ablehnen.
+        from scripts.sync_soul_modes import refresh_soul_pin_for_agents
+        pin_info = refresh_soul_pin_for_agents(target_agent_id=profile_id)
+        if not pin_info.get("pin_refreshed"):
+            raise RuntimeError("refresh_soul_pin_for_agents meldete keinen aktualisierten Pin")
+
+        import hashlib
+        normalized = "\n".join(str(prompt).splitlines()).strip()
+        expected_hash = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+        live_hash = _inventory.compute_live_soul_sha256(profile_id)
+        if not live_hash or live_hash != expected_hash:
+            raise RuntimeError("SOUL-Pin deckt den dispatchten Prompt nicht ab")
+
+        add_ticker("Talent-Marktplatz", f"Rolle '{profile_name}' ({profile_id}) aus {source} rekrutiert!")
+        return {
+            "status": "success",
+            "profile": {
+                "id": profile_id,
+                "name": profile_name,
+                "person_name": profile_name,
+                "category": category,
+                "description": description,
+                "prompt": prompt,
+                "skills": skills
+            },
+            "skills_wired": list(wired_skills),
+            "skills_unresolved": [],
+            "pin_refreshed": True,
+            "soul_sha256": live_hash,
         }
-    }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        _rollback()
+        logger.error("[MARKETPLACE] Recruit/Pin-Refresh fehlgeschlagen: %s", exc)
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "error": "marketplace_recruit_failed",
+                "code": "SOUL_PIN_REFRESH_FAILED",
+                "agent_id": profile_id,
+                "detail": str(exc),
+            },
+        ) from exc

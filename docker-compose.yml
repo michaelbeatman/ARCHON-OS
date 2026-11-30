@@ -33,12 +33,13 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    # F5d-PIN (D09): lokales Build-Image, kein Registry-Digest verifizierbar.
-    # `docker image inspect agent-os-container:v0.6.3` = No such image;
-    # Tag deshalb an config/version.json gekoppelt statt @sha256 erfunden.
+    # Quellbeleg config/version.json:2 = v0.6.4.4 (alter Tag v0.6.3 veraltet).
+    # F5d-PIN (D09): lokal gebaut, kein Registry-Digest verifizierbar; M9-Nachmessung.
+    # `docker image inspect agent-os-container:v0.6.4.4` = No such image;
+    # Tag an config/version.json gekoppelt statt @sha256 erfunden. Kein Recreate.
     # Build-Inputs: Dockerfile@sha256:f6f99202a6a039332bda76d8781999c504b4a5f70d7030d902c6bedb968de1a5
     # requirements.lock.txt@sha256:659d28a3cab5b8367eedae6e39b51404a3d4cb3b74f5a0ae5c60ad708244312a
-    image: agent-os-container:v0.6.3
+    image: agent-os-container:v0.6.4.4
     container_name: ${ARCHON_CONTAINER_NAME:-ARCHON-OS}
     init: true
     restart: unless-stopped
@@ -79,7 +80,10 @@ services:
       # Audit D10/F15: Konfigurierbare Pflicht-Dependency-Probes an den Container
       # durchreichen. Ohne `=` bleibt der Key im Container unset (None), wenn der
       # Host ihn nicht setzt, sodass der OmniRoute-Default in health_probes.py greift.
-      - ARCHON_READINESS_PROBE_URLS
+      # R3-10-09: ausgelieferte Pflicht-Dependencies statt nur OmniRoute.
+      # Die Python-SSOT behält ihren konservativen Default; Compose setzt
+      # die echten aktiven Ziele (1,5-s-Timeout je Probe in health_probes).
+      - ARCHON_READINESS_PROBE_URLS=${ARCHON_READINESS_PROBE_URLS:-omniroute=http://omniroute:20128/v1/models,n8n=http://n8n:5678/healthz,chroma=http://chroma:8000/api/v1/heartbeat,docker-socket-proxy=http://docker-socket-proxy:2375/version}
       # K2/C01: auf `true` setzen, sobald ARCHON_SERVICE_TOKEN hinterlegt und
       # die n8n-Workflows damit deployt sind. Production erzwingt Auth bereits
       # ueber ENVIRONMENT; dieser Schalter deckt zusaetzlich Mesh-Deployments
@@ -89,6 +93,10 @@ services:
       # Watchdog-Killswitch: im Container darf localhost NICHT auf den
       # Archon-Prozess selbst zeigen — echte Service-Namen verwenden.
       - N8N_WEBHOOK_URL=${N8N_WEBHOOK_URL:-http://n8n:5678/webhook/archon-watchdog-abort}
+      # H20: der Alarm-Webhook des Watchdog-Daemons ist NICHT der Killswitch.
+      # Getrennte Env-Variable, getrennter n8n-Workflow — ein Killswitch-
+      # Ausfall darf die Alarmzustellung nicht stummschalten (und umgekehrt).
+      - ARCHON_WATCHDOG_ALARM_WEBHOOK_URL=${ARCHON_WATCHDOG_ALARM_WEBHOOK_URL:-http://n8n:5678/webhook/archon-watchdog-alarm}
       - HERMES_API_BASE=${HERMES_API_BASE:-http://hermes:8642}
       - HERMES_DASHBOARD_BASE=${HERMES_DASHBOARD_BASE:-http://hermes:9119}
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
@@ -163,10 +171,24 @@ services:
       # laeuft ueber ARCHON_HEARTBEAT_WEBHOOK_URL (siehe oben).
       # Watchdog-Altersschwelle im Daemon — mit AUTOHEAL_WATCHDOG_MAX_AGE_S
       # im externen Autoheal abzustimmen (Audit D10).
-      - ARCHON_WATCHDOG_MAX_LAST_SEEN_AGE_S=${ARCHON_WATCHDOG_MAX_LAST_SEEN_AGE_S:-120}
+      - ARCHON_WATCHDOG_MAX_LAST_SEEN_AGE_S=${ARCHON_WATCHDOG_MAX_LAST_SEEN_AGE_S:-10}
+      # R3-10-08: der no-op-Alertmanager bleibt als Config erlaubt (kein
+      # Crashloop), wird aber in /readyz als degraded sichtbar, solange keine
+      # echten Telegram-Secrets hinterlegt sind.
+      - ARCHON_ALERTMANAGER_REQUIRE_DELIVERY=${ARCHON_ALERTMANAGER_REQUIRE_DELIVERY:-1}
+      # R3-10-06: Fleet-Heilung nutzt den echten Docker-Health-Status und
+      # ein SIGTERM-Fenster, das den Checkpoint/WAL-Flush vollständig lässt.
+      - ARCHON_FLEET_GRACEFUL_RESTART=${ARCHON_FLEET_GRACEFUL_RESTART:-1}
+      - ARCHON_FLEET_STOP_GRACE_S=${ARCHON_FLEET_STOP_GRACE_S:-20}
       # Egress-Guard: der Alertmanager ist ein interner Zielhost und muss
       # explizit freigegeben werden (safe_http_request / check_target_url).
       - ARCHON_PROXY_ALLOWED_TARGETS=${ARCHON_PROXY_ALLOWED_TARGETS:-alertmanager:9093}
+      # B4: der 6-h-Restore-Cron laeuft in DIESEM Container. Replikatpfad,
+      # Binary und Config muessen hier gesetzt sein — nicht nur im Dienst
+      # `litestream`, der das Artefakt schreibt.
+      - ARCHON_LITESTREAM_REPLICA_DIR=/opt/litestream_replicas
+      - ARCHON_LITESTREAM_BIN=/usr/local/bin/litestream
+      - ARCHON_LITESTREAM_CONFIG=/app/config/litestream.yml
     volumes:
       # P0-11: KEIN `./:/app` mehr. Der alte Bind-Mount legte die .env mit dem
       # Audit-HMAC-Key als /app/.env lesbar in den Container. Der Anwendungscode
@@ -182,6 +204,10 @@ services:
       - ./obsidian_vault:/app/obsidian_vault
       - ./plugins:/app/plugins
       - ./config:/app/config
+      # B4: dasselbe Replikat wie im `litestream`-Dienst, aber NUR lesend —
+      # der Restore-Gate darf das DR-Artefakt nicht verändern. Ohne diesen
+      # Mount sieht der Cron dauerhaft kein Replikat (alter BLOCKER).
+      - ${ARCHON_LITESTREAM_REPLICA_DIR:-./dr_replicas}:/opt/litestream_replicas:ro
       # D15/B7 (Welle F2c): kanonische SOUL-Artefakte sind keine quellcode-
       # Datei und stehen deshalb NICHT im Image. Ohne diesen Mount liefert
       # _canonical_soul_sha256_for_dispatch() "" und der Worker blockiert
@@ -470,9 +496,11 @@ services:
       - HERMES_DASHBOARD_SESSION_TOKEN=${HERMES_DASHBOARD_SESSION_TOKEN:-}
     command: ["gateway", "run"]
     healthcheck:
-      test: ["CMD", "/opt/hermes/.venv/bin/hermes", "--version"]
+      # R3-10-03: die CLI-Version sagt nichts über den Gateway-Endpunkt aus,
+      # den der Watchdog-Killswitch aufruft. Echter HTTP-GET /health, 3 s Timeout.
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8642/health', timeout=3)\""]
       interval: 30s
-      timeout: 5s
+      timeout: 3s
       retries: 3
       start_period: 20s
     deploy:
@@ -607,6 +635,12 @@ services:
     environment:
       - IS_PERSISTENT=TRUE
       - ANONYMIZED_TELEMETRY=FALSE
+    healthcheck:
+      # R3-10-10: echter Heartbeat-Endpunkt statt Prozess-Existenz.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/heartbeat', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     deploy:
       resources:
         limits:
@@ -645,6 +679,13 @@ services:
       # Restore-Test scripts/automated_restore_test.py alle 6 h).
       - ${ARCHON_LITESTREAM_REPLICA_DIR:-./dr_replicas}:/opt/litestream_replicas
     command: ["replicate", "--config", "/etc/litestream.yml"]
+    healthcheck:
+      # R3-10-10: ein frisches Replikat-Artefakt ist der echte
+      # Lebensbeweis; der Prozess allein könnte bei blockiertem Ziel hängen.
+      test: ["CMD-SHELL", "find /opt/litestream_replicas -type f -mmin -10 -print -quit | grep -q . || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     deploy:
       resources:
         limits:
@@ -983,6 +1024,12 @@ services:
       # umgeht damit die ACL des docker-socket-proxy vollständig.
       - ${DATA_DIR:-./data}/logs:/opt/data/logs:ro
     command: -config.file=/etc/promtail/config.yml
+    healthcheck:
+      # R3-10-10: Promtail 3.x exponiert /ready auf Port 9080.
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9080/ready >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     deploy:
       resources:
         limits:
@@ -1073,6 +1120,8 @@ services:
     environment:
       - DOCKER_HOST=tcp://docker-socket-proxy:2375
       - AUTOHEAL_TARGET_URL=${AUTOHEAL_TARGET_URL:-http://archon-os:8501/livez}
+      # R3-10-11: vor jedem Eingriff den echten Drain-Status lesen.
+      - AUTOHEAL_DRAIN_STATUS_URL=${AUTOHEAL_DRAIN_STATUS_URL:-http://archon-os:8501/api/system/drain/status}
       # W5-C/D10-M4: gleicher Pflicht-Env-Vertrag wie in archon-os. Der
       # externe Autoheal darf nicht ohne Dead-Man-Empfaenger starten.
       - ARCHON_HEARTBEAT_WEBHOOK_URL=${ARCHON_HEARTBEAT_WEBHOOK_URL:?ARCHON_HEARTBEAT_WEBHOOK_URL muss in .env gesetzt sein (Dead-Man-Switch ohne Empfaenger wirkungslos, Audit D10-M4)}
@@ -1094,7 +1143,7 @@ services:
       # Audit D10: Altersschwelle des Watchdog-Heartbeats im externen Probe.
       # Muss mit ARCHON_WATCHDOG_MAX_LAST_SEEN_AGE_S im Daemon abstimmen, sonst
       # meldet /livez frueher als dieser Probe greift.
-      - AUTOHEAL_WATCHDOG_MAX_AGE_S=${AUTOHEAL_WATCHDOG_MAX_AGE_S:-120}
+      - AUTOHEAL_WATCHDOG_MAX_AGE_S=${AUTOHEAL_WATCHDOG_MAX_AGE_S:-10}
     volumes:
       - ./scripts/archon_autoheal.py:/app/archon_autoheal.py:ro
     tmpfs:

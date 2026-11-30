@@ -54,7 +54,13 @@ def test_m2_b3_receipt_discloses_retained_chains_hash_only(tmp_path, monkeypatch
     res = eng.erase_subject_data("Max Mustermann", tenant_id="m2")
     receipt = res["receipt"]
     assert receipt.get("retained_chains")
-    assert receipt["identifier_hash"] == hashlib.sha256(b"max mustermann").hexdigest()
+    # gdpr_compliance_engine.py:28-49 — Art.-17-Quittungen tragen einen
+    # domain-getrennten HMAC (Prefix "hmac-sha256:"), nie einen nackten
+    # woerterbuchbaren SHA-256. Der Test vergleicht gegen die echte SSOT-Funktion.
+    from backend.gdpr_compliance_engine import _gdpr_identifier_hash
+
+    assert receipt["identifier_hash"] == _gdpr_identifier_hash("Max Mustermann")
+    assert receipt["identifier_hash"].startswith("hmac-sha256:")
     assert "Max Mustermann" not in json.dumps(receipt, ensure_ascii=False)
 
 
@@ -86,7 +92,12 @@ def test_m2_d05_partial_store_failure_leaves_no_partial_erasure(tmp_path, monkey
 
 def test_m2_d03_vault_lock_conflict_is_atomic_and_no_partial_note(tmp_path, monkeypatch):
     eng = _engine(tmp_path, monkeypatch)
-    note = os.path.join(eng.obsidian_dir, "Max Mustermann.md")
+    # gdpr_compliance_engine.py:1384-1387 — Art.17 läuft NIE über die Vault-
+    # Root, sondern über backend.tenant_context.resolve_vault_dir(scope_tid).
+    from backend.tenant_context import resolve_vault_dir
+
+    tenant_vault = resolve_vault_dir("m2", root=eng.obsidian_dir)
+    note = os.path.join(tenant_vault, "Max Mustermann.md")
     original = "Notiz ueber Max Mustermann"
     with open(note, "w", encoding="utf-8") as fh:
         fh.write(original)
@@ -101,4 +112,4 @@ def test_m2_d03_vault_lock_conflict_is_atomic_and_no_partial_note(tmp_path, monk
 
     with open(note, "r", encoding="utf-8") as fh:
         assert fh.read() == original
-    assert not [p for p in os.listdir(eng.obsidian_dir) if p.startswith(".vault_")]
+    assert not [p for p in os.listdir(tenant_vault) if p.startswith(".vault_")]

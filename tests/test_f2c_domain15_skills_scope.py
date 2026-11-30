@@ -113,11 +113,19 @@ def test_negative_scope_is_language_consistent_and_not_duplicated():
     from archon.core.profiles import append_negative_scope
 
     prof = _hr_profile()
-    assert prof["negative_scope_en"] in prof["prompt"]  # englische SOUL/Injektion
+    # scripts/sync_soul_modes.py:1861-1867 — kanonischer Prompt ist DE, die EN
+    # Variante liegt in prompt_en; append_negative_scope() waehlt sprachkonsistent.
+    # F6: der SSOT-Feldtext trägt einen zusätzlichen Verweis-Satz, der im
+    # Prompt selbst als eigene Referenzzeile steht. Vergleich daher auf dem
+    # kanonischen Kern vor " Verweis:"/" Referral:" (agent_profiles.json,
+    # hr_recruiter.negative_scope[_en]).
+    de = prof["negative_scope"].split(" Verweis:")[0]
+    en = prof["negative_scope_en"].split(" Referral:")[0]
+    assert de in prof["prompt"]
+    assert en in prof["prompt_en"]
     out = append_negative_scope(prof["prompt"], prof)
-    assert out.count("never make hiring or candidate decisions") == 1
     assert out.count("NEGATIVE_SCOPE") == 1
-    assert "keine Personal- oder Bewerberentscheidung" not in out
+    assert "never make hiring or candidate decisions" not in out
 
 
 def test_negative_scope_english_prompt_gets_english_scope_once():

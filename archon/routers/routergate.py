@@ -124,19 +124,40 @@ async def api_hedged_completion(payload: HedgedCompletionRequest = Body(...)):
     primary_coro_fn = None if demo else make_dispatcher_coro(prompt, primary_model)
     fallback_coro_fn = None if demo else make_dispatcher_coro(prompt, fallback_model)
 
-    result = await speculative_hedger.execute_hedged_call(
-        prompt=prompt,
-        primary_model=primary_model,
-        fallback_model_override=fallback_model,
-        hedge_delay_override=data.get("hedge_delay_seconds"),
-        simulate_primary_latency_sec=data.get("simulate_primary_latency_sec"),
-        simulate_fallback_latency_sec=float(data.get("simulate_fallback_latency_sec", 0.05)),
-        primary_coro_fn=primary_coro_fn,
-        fallback_coro_fn=fallback_coro_fn,
-    )
+    try:
+        result = await speculative_hedger.execute_hedged_call(
+            prompt=prompt,
+            primary_model=primary_model,
+            fallback_model_override=fallback_model,
+            hedge_delay_override=data.get("hedge_delay_seconds"),
+            simulate_primary_latency_sec=data.get("simulate_primary_latency_sec"),
+            simulate_fallback_latency_sec=float(data.get("simulate_fallback_latency_sec", 0.05)),
+            primary_coro_fn=primary_coro_fn,
+            fallback_coro_fn=fallback_coro_fn,
+        )
+    except asyncio.CancelledError:
+        raise
+    except Exception as hedge_exc:
+        # R3-07-01: kein ungefilterter dispatcher_blocked-Traceback als 500.
+        raise HTTPException(
+            status_code=502,
+            detail=f"hedged_completion_upstream_error: {type(hedge_exc).__name__}: {hedge_exc}",
+        ) from hedge_exc
     # demo_only stammt jetzt aus der echten Verdrahtung (Coroutines vorhanden
     # oder nicht) und wird nicht mehr vom Endpoint ueberschrieben.
     result["demo_only"] = bool(demo or result.get("demo_only", False))
+    if str(result.get("status") or "") != "success":
+        error_code = str(result.get("error_code") or "")
+        detail = str(result.get("error") or "")
+        upstream = f"{error_code} {detail}"
+        status_code = (
+            503 if "dispatcher_blocked" in upstream or "TIMEOUT" in upstream or "UNAVAILABLE" in upstream
+            else 502
+        )
+        raise HTTPException(
+            status_code=status_code,
+            detail={"error_code": error_code or "HEDGE_FAILED", "error": detail, "call_id": result.get("call_id")},
+        )
     return result
 
 

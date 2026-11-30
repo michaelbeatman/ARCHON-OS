@@ -25,7 +25,9 @@ if str(REPO_ROOT) not in sys.path:
 
 def test_d11_handoff_envelope_strict_hmac_and_marker(tmp_path):
     from backend.handoff_desk import (
-        HandoffDesk, HandoffEnvelope, mark_truncated,
+        HandoffDesk,
+        HandoffEnvelope,
+        mark_truncated,
     )
 
     # Pflichtfelder inkl. trace/session/correlation; extra=forbid.
@@ -46,7 +48,7 @@ def test_d11_handoff_envelope_strict_hmac_and_marker(tmp_path):
     desk = HandoffDesk(db_path=str(tmp_path / "handoff.db"))
     created = desk.create_handoff(
         "t-1", "delegator", "worker", {"result": "ok", "status": "done"}, "Kriterium",
-        trace_id="trace-1", session_id="session-1", correlation_id="task:t-1",
+        trace_id="trace-1", session_id="session-1", correlation_id="corr-t-1",
     )
     assert created["payload_hash"].startswith("hmac-sha256:")
     assert created["trace_id"] == "trace-1"
@@ -72,6 +74,11 @@ def test_d11_handoff_envelope_strict_hmac_and_marker(tmp_path):
 
 def test_d11_kanban_delegation_payload_survives_worker_start(tmp_path, monkeypatch):
     import backend.operations_api as ops
+
+    # Quelle: archon/core/delegation_crypto.py:37-53 verlangt einen HMAC-Key
+    # aus ARCHON_DELEGATION_HMAC_KEY und verweigert Uebergaben ohne ihn.
+    # Der Test braucht einen eigenen, deterministischen Test-Key (kein Secret).
+    monkeypatch.setenv("ARCHON_DELEGATION_HMAC_KEY", "d11-handoff-test-key")
 
     db_path = tmp_path / "kanban.db"
     conn = sqlite3.connect(str(db_path))
@@ -159,9 +166,9 @@ def test_d11_kanban_delegation_payload_survives_worker_start(tmp_path, monkeypat
 
 
 def test_d11_prompt_registry_version_and_llm_kernel_result(monkeypatch):
-    from backend.prompt_registry import PromptRegistry
     import backend.llm_kernel as kernel
     import core_dispatcher
+    from backend.prompt_registry import PromptRegistry
 
     reg = PromptRegistry()
     info = reg.get_effective_prompt("d11-test-agent")

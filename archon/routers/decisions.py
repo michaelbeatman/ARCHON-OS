@@ -2,15 +2,19 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import contextlib
 import datetime
 import hashlib
+import hmac
 import json
 import logging
 import os
 import re
+import secrets
 import tempfile
 import threading
+import time
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Body, HTTPException, Request
@@ -60,6 +64,48 @@ def _decision_task_lock(task_id: str) -> Any:
             lock = threading.RLock()
             _DECISION_TASK_LOCKS[task_id] = lock
         return lock
+
+
+# R3-04-03/HIGH: Der interne Gate-Followup läuft mit Service-Token und darf
+# die menschliche Identität NICHT als rohen Body-Wert setzen. Produzent und
+# Konsument liegen in diesem Modul; der HMAC-Key verlässt den Prozess nie.
+_DECISION_ACTOR_PROOF_KEY = secrets.token_bytes(32)
+_DECISION_ACTOR_PROOF_TTL_S = 300
+
+
+def _issue_gate_actor_proof(uid: str, gate_id: str) -> str:
+    """Signiert den verifizierten Session-Actor an ein konkretes Gate."""
+    payload = {
+        "uid": str(uid or "").strip(),
+        "gate": str(gate_id or "").strip(),
+        "iat": int(time.time()),
+    }
+    if not payload["uid"] or not payload["gate"]:
+        raise ValueError("Gate-Actor-Proof ohne Identität oder Ziel.")
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    signature = hmac.new(_DECISION_ACTOR_PROOF_KEY, raw, hashlib.sha256).hexdigest()
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=") + "." + signature
+
+
+def _verify_gate_actor_proof(proof: str, gate_id: str) -> str:
+    """Nur ein signierter, gate-gebundener und frischer Actor-Proof zählt."""
+    try:
+        raw_b64, signature = str(proof or "").strip().rsplit(".", 1)
+        raw = base64.urlsafe_b64decode(raw_b64 + "=" * (-len(raw_b64) % 4))
+        payload = json.loads(raw.decode("utf-8"))
+    except Exception as exc:
+        raise HTTPException(status_code=403, detail="Kein verifizierter Gate-Actor-Proof.") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=403, detail="Ungueltiger Gate-Actor-Proof.")
+    expected = hmac.new(_DECISION_ACTOR_PROOF_KEY, raw, hashlib.sha256).hexdigest()
+    if (
+        not hmac.compare_digest(signature, expected)
+        or str(payload.get("gate") or "") != str(gate_id or "")
+        or int(payload.get("iat") or 0) < int(time.time()) - _DECISION_ACTOR_PROOF_TTL_S
+        or not str(payload.get("uid") or "").strip()
+    ):
+        raise HTTPException(status_code=403, detail="Gate-Actor-Proof ungueltig oder abgelaufen.")
+    return str(payload["uid"]).strip()
 
 
 def _sse_trace_values(source: Any) -> tuple:
@@ -187,19 +233,29 @@ def api_decide_permission_gate(request: Request, gate_id: str, body: Passthrough
         # Credentials True (fail-closed), der Endpoint antwortet 403/503.
         if decision == "approve":
             try:
-                from backend.passkey_hitl import consume_hitl_proof_token, is_passkey_required
-                _user = getattr(request.state, "user", None) or {}
-                uid = str(_user.get("id") or _user.get("username") or "")
-                if not uid:
-                    # A (HITL-Bypass): der Decision-Followup ruft per Service-Token
-                    # ohne Session an. Nur fuer diesen internen Fall darf er die
-                    # uid des Menschen mitgeben, damit der weitergeleitete Proof
-                    # gegen dieselbe Identitaet geprueft wird. Externe Aufrufer
-                    # koennen die Identitaet nicht ueber den Body ueberschreiben.
-                    _has_svc = getattr(app_main, "_request_has_service_token", None)
-                    if callable(_has_svc) and _has_svc(request):
-                        uid = str(body.get("user_id") or "").strip()  # type: ignore[attr-defined]
-                uid = uid or "owner"
+                from backend.passkey_hitl import (
+                    consume_hitl_proof_token,
+                    decision_proof_action,
+                    is_passkey_required,
+                )
+                from archon.routers._rbac import require_session_actor
+
+                _has_svc = getattr(app_main, "_request_has_service_token", None)
+                try:
+                    is_service = bool(
+                        callable(_has_svc) and _has_svc(request, required_scope="read_only")
+                    )
+                except TypeError:
+                    is_service = bool(callable(_has_svc) and _has_svc(request))
+                if is_service:
+                    # R3-04-03/HIGH: die Freigabe-Identitaet kommt ausschließlich
+                    # aus dem serverseitig signierten Followup-Proof — niemals
+                    # aus `body["user_id"]` oder `request.state.user`.
+                    uid = _verify_gate_actor_proof(
+                        str(body.get("actor_proof") or ""), gate_id
+                    )
+                else:
+                    uid = require_session_actor(request)
                 category = (
                     "destructive_actions" if gate.get("kind") == "profil_loeschen" else "system"
                 )
@@ -211,7 +267,7 @@ def api_decide_permission_gate(request: Request, gate_id: str, body: Passthrough
                     ).strip()
                     if not proof or not consume_hitl_proof_token(
                         proof, uid, category,
-                        action=f"Gate-Freigabe {gate_id}", resource=gate_id,
+                        action=decision_proof_action("permission_gate", gate_id), resource=gate_id,
                     ):
                         raise HTTPException(
                             status_code=403,
@@ -639,9 +695,11 @@ def _decision_session_actor_uid(request: Request) -> str:
 def _decision_hitl_proof(request: Request, body: dict, typ: str, ref: str) -> tuple:
     """Prueft den HITL-Proof einer Decision-Freigabe (fail-closed).
 
-    Liefert ``(proof_token, uid)`` zurueck. Der Proof wird bewusst NICHT
-    konsumiert (``consume=False``): derselbe Token wird vom Followup an den
-    Gate-Endpoint weitergeleitet und dort genau einmal verbraucht.
+    Liefert ``(proof_token, uid)`` zurueck. Für Gate-Freigaben wird der Proof
+    bewusst NICHT konsumiert (``consume=False``): derselbe Token wird vom
+    Followup an den Gate-Endpoint weitergeleitet und dort genau einmal
+    verbraucht. Governance-Typen haben keinen solchen Followup-Konsumenten
+    und werden hier genau einmal verbraucht (kein Replay).
 
     Die Bindung an ``resource=ref`` stellt sicher, dass ein Proof fuer Gate A
     keine Mission B oder Gate B freigeben kann.
@@ -652,7 +710,11 @@ def _decision_hitl_proof(request: Request, body: dict, typ: str, ref: str) -> tu
     """
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
-    from backend.passkey_hitl import consume_hitl_proof_token, is_passkey_required
+    from backend.passkey_hitl import (
+        consume_hitl_proof_token,
+        decision_proof_action,
+        is_passkey_required,
+    )
 
     # Ohne ref_id gibt es keine Zielbindung fuer den Proof -> fail-closed.
     if not str(ref or "").strip():
@@ -660,6 +722,7 @@ def _decision_hitl_proof(request: Request, body: dict, typ: str, ref: str) -> tu
 
     uid = _decision_session_actor_uid(request)
 
+    consume_proof = False
     if typ == "permission_gate":
         fn_load_gates = getattr(app_main, "_load_permission_gates", _load_permission_gates)
         try:
@@ -669,14 +732,19 @@ def _decision_hitl_proof(request: Request, body: dict, typ: str, ref: str) -> tu
         gate = next((g for g in gates.get("gates", []) if str(g.get("id")) == str(ref)), None)
         category = "destructive_actions" if gate and gate.get("kind") == "profil_loeschen" else "system"
     elif typ in ("boardroom_no_consensus", "synthesis_freigabe"):
-        # M5/D14: HITL-Eskalationen sind Governance-/System-Gates. Der Proof
-        # wird an den Entscheidungstyp UND die ref_id gebunden.
-        category = "governance"
+        # M2/N14-F01: "governance" ist in der passkey-SSOT (M1-Datei, tabu)
+        # weder HIGH-RISK noch DEFAULT — is_passkey_required() lieferte False
+        # und der Decide-Endpoint finalisierte ohne HITL-Nachweis. Lokal auf
+        # "system" eskalieren (UV-Pflicht, auch ohne Credentials 403) und den
+        # Proof hier verbrauchen: der Governance-Followup leitet ihn nicht
+        # weiter, sonst bliebe er 120 s replaybar.
+        category = "system"
+        consume_proof = True
     else:
         category = "system"
-    # M5: `action` ist der verifizierte Entscheidungstyp, nie Freitext aus dem
-    # Body; `resource` bleibt die ref_id (Zielbindung des Einmal-Tokens).
-    action = str(typ)
+    # B5: EIN Aktionsstring aus der SSOT — identisch mit Gate-Executor und
+    # Frontend. `typ` allein war die Divergenzursache (jede Freigabe 403).
+    action = decision_proof_action(typ, ref)
 
     # Fail-closed (D04): is_passkey_required() ist fuer system /
     # destructive_actions auch OHNE Credentials True. Der fruehere
@@ -700,7 +768,7 @@ def _decision_hitl_proof(request: Request, body: dict, typ: str, ref: str) -> tu
 
     try:
         ok = consume_hitl_proof_token(
-            proof, uid, category, action=action, resource=ref, consume=False
+            proof, uid, category, action=action, resource=ref, consume=consume_proof
         )
     except Exception as exc:
         logger.error(f"[Decision] HITL-Pruefung fehlgeschlagen (fail-closed): {exc}")
@@ -712,6 +780,19 @@ def _decision_hitl_proof(request: Request, body: dict, typ: str, ref: str) -> tu
             detail="Ungueltiger oder nicht an diese Entscheidung gebundener Passkey-Proof." + _PK_REG_HINT,
         )
     return proof, uid
+
+
+@router.get("/api/decisions/proof-action")
+def api_decision_proof_action(typ: str, ref: str) -> Dict[str, str]:
+    """B5: SSOT-Endpunkt fuer die HITL-Proof-Aktion.
+
+    Das Frontend erzeugt den Aktionsstring NICHT mehr lokal, sondern liest
+    ihn hier. Decide-Endpoint und Gate-Executor rufen dieselbe Funktion;
+    damit existiert genau eine Quelle fuer die Aktionsbindung.
+    """
+    from backend.passkey_hitl import decision_proof_action
+
+    return {"action": decision_proof_action(typ, ref)}
 
 
 def _pruefe_synthese_beleg(task: Any) -> str:
@@ -745,6 +826,29 @@ async def _synthese_parent(pid: str):
     return True, task
 
 
+DOSSIER_READ_CAP_CHARS = 64_000
+
+
+def _read_dossier_capped(path: str, max_chars: int = DOSSIER_READ_CAP_CHARS) -> str:
+    """N08-F08: Sync-Helfer, NUR via asyncio.to_thread aufrufen, hart gekappt."""
+    limit = max(1, min(int(max_chars or DOSSIER_READ_CAP_CHARS), DOSSIER_READ_CAP_CHARS))
+    if not path or not os.path.isfile(path):
+        return ""
+    try:
+        total_bytes = os.path.getsize(path)
+    except OSError:
+        total_bytes = 0
+    with open(path, "r", encoding="utf-8", errors="replace") as df:
+        text = df.read(limit + 1)
+    if len(text) > limit:
+        return (
+            text[:limit]
+            + f"\n\n[… gekürzt: Dossier {os.path.basename(path)}, "
+            f"mindestens {max(total_bytes, len(text))} Byte …]"
+        )
+    return text
+
+
 async def _followup_synthesis(pid: str, dossier: str, dec: dict) -> str:
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
@@ -757,11 +861,13 @@ async def _followup_synthesis(pid: str, dossier: str, dec: dict) -> str:
         return _folge_nicht(aktion, "bereits finalisiert (synthesis_finalized=true)")
     try:
         full_synth = ""
-        if dossier and os.path.isfile(dossier):
+        if dossier:
+            # N08-F08: kein blockierender Whole-File-Read im Event-Loop,
+            # harte 64k-Kappe mit sichtbarem Kürzungsmarker.
             try:
-                with open(dossier, "r", encoding="utf-8") as df:
-                    full_synth = df.read()
-            except Exception:
+                full_synth = await asyncio.to_thread(_read_dossier_capped, dossier)
+            except Exception as exc:
+                logger.warning("[Decision] Dossier %s nicht lesbar: %s", dossier, exc)
                 full_synth = ""
         if not full_synth:
             full_synth = dec.get("kurzfassung") or ""
@@ -837,11 +943,11 @@ async def _followup_permission_gate(ref: str, proof_token: str = "", proof_uid: 
     if proof:
         # Zielfeldname des Gate-Endpoints (decisions.py:91): passkey_proof_token.
         payload["passkey_proof_token"] = proof
-    # Der Followup läuft per Service-Token ohne Session: die uid des Menschen
-    # aus der Decision wird nur für diesen internen Aufruf mitgegeben, damit
-    # der Gate-Endpoint denselben Proof gegen dieselbe Identität prüft.
+    # Der Followup läuft per Service-Token ohne Session: die menschliche
+    # Identität wird als serverseitig signierter, an dieses Gate gebundener
+    # Proof übergeben — NIEMALS als frei setzbares `user_id` im Body.
     if str(proof_uid or "").strip():
-        payload["user_id"] = str(proof_uid).strip()
+        payload["actor_proof"] = _issue_gate_actor_proof(str(proof_uid).strip(), str(ref))
     try:
         fn_self_api = getattr(app_main, "_decision_self_api", _decision_self_api)
         antwort = await asyncio.to_thread(
@@ -1035,7 +1141,12 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
                     "_error": "four_eyes_violation",
                     "detail": "Ersteller nicht zuordenbar — Freigabe verweigert (Vier-Augen-Prinzip, fail-closed).",
                 }
-            if creator == von:
+            # R3-14-03/HIGH: kanonische Identitaet statt rohem Stringvergleich.
+            # `_actor_identity_tokens` ist die SSOT, die Gross-/Kleinschreibung
+            # und Stellvertretungs-Suffixe (i.V.) auflöst.
+            from backend.approval_policy_engine import _actor_identity_tokens
+
+            if _actor_identity_tokens(creator) & _actor_identity_tokens(von):
                 logger.warning(
                     "[Decision] Vier-Augen-Verletzung: Task %s wurde von '%s' erstellt "
                     "und soll von derselben Person freigegeben werden.", task_id, von
@@ -1088,13 +1199,22 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
                         "detail": proof_err.detail,
                     }
             try:
+                # N14-F04: der CAS-Marker ist ebenfalls ein Hoheitsakt und
+                # braucht den serverseitig signierten Beleg gegen Sidecar-Reset.
+                from backend.operations_kanban_crud import issue_decision_patch_proof
+
                 fn_self_api(
                     "POST",
                     "/api/operations/kanban/meta",
                     {
                         "kind": "task",
                         "task_id": task_id,
-                        "decision": {"status": "in_bearbeitung", "decided_by": von, "decision": decision},
+                        "decision": {
+                            "status": "in_bearbeitung",
+                            "decided_by": von,
+                            "decision": decision,
+                            "cas_proof": issue_decision_patch_proof(task_id, "in_bearbeitung"),
+                        },
                     },
                     timeout=_DECISION_SELF_API_TIMEOUT_S,
                 )
@@ -1132,6 +1252,12 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
     typ = dec.get("typ")
     ziel = fn_stat(typ, decision)
 
+    # N14-F03: serverseitig signierter Beleg fuer den internen Followup.
+    # `source="decision"` allein ist clientgesteuert und ab jetzt wirkungslos.
+    from backend.operations_kanban_crud import issue_decision_patch_proof
+
+    patch_beleg = issue_decision_patch_proof(task_id, ziel)
+
     # D14/HIGH: ein fehlgeschlagener Kanban-PATCH darf nicht zu einer
     # Erfolgsquittung führen (früher nur eine Warnung im Log).
     patch_fehler = ""
@@ -1140,7 +1266,7 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
             fn_self_api,
             "PATCH",
             f"/api/operations/kanban/tasks/{task_id}/status",
-            {"status": ziel, "source": "decision"},
+            {"status": ziel, "source": "decision", "decision_patch_proof": patch_beleg},
             timeout=_DECISION_SELF_API_TIMEOUT_S,
         )
     except Exception as e:
@@ -1174,12 +1300,16 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
             except ImportError:
                 # FALLBACK (Helper noch nicht gemerged): direkter Hintergrund-Task — markiert als Uebergang.
                 try:
+                    from archon.core.task_registry import spawn
                     from backend.workflow_dag_runner import resume_workflow_run
 
-                    asyncio.create_task(resume_workflow_run(
-                        run_id=run_id,
-                        gate_approvals={node_id: decision == "approve"},
-                    ))
+                    spawn(
+                        resume_workflow_run(
+                            run_id=run_id,
+                            gate_approvals={node_id: decision == "approve"},
+                        ),
+                        name=f"decision_workflow_resume:{run_id}:{node_id}",
+                    )
                     ergebnis += f" | Workflow-Run `{run_id}` wird am Knoten `{node_id}` fortgesetzt (Fallback-Pfad)."
                 except Exception as e:
                     logger.error(f"[Decision] Workflow-Resume-Fallback fehlgeschlagen: {e}")
@@ -1231,15 +1361,17 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
                     {"kind": "task", "task_id": task_id, "decision": {
                         "status": marker_status, "decided_by": von,
                         "decision": decision, "fehler": grund[:300],
+                        "cas_proof": issue_decision_patch_proof(task_id, marker_status),
                     }},
                     timeout=_DECISION_SELF_API_TIMEOUT_S,
                 )
             except Exception as exc:
                 logger.error(f"[Decision] CAS-Rollback fehlgeschlagen: {exc}")
         try:
+            rollback_beleg = issue_decision_patch_proof(task_id, "review")
             fn_self_api(
                 "PATCH", f"/api/operations/kanban/tasks/{task_id}/status",
-                {"status": "review", "source": "decision"},
+                {"status": "review", "source": "decision", "decision_patch_proof": rollback_beleg},
                 timeout=_DECISION_SELF_API_TIMEOUT_S,
             )
         except Exception as exc:

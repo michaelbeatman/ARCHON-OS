@@ -23,18 +23,113 @@ Aufruf:  python -m pytest tests/ -q          # isoliert (Default)
 """
 
 import atexit
+import json
 import os
 import shutil
 import sys
 import tempfile
+from pathlib import Path
 from typing import Any, Dict
 
 import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
 
 # main._assert_audit_hmac() ist jetzt fail-closed, sobald HMAC-Bloecke in der
 # (dev-)DB existieren. Tests brauchen einen deterministischen, nicht-echten
 # Key — sonst bricht der App-Lifespan beim ersten Test-Client ab.
 os.environ.setdefault("ARCHON_AUDIT_HMAC_KEY", "test-only-" + "a" * 64)
+
+
+@pytest.fixture(autouse=True)
+def _restore_profile_ssot_from_test_artifact():
+    """Haelt die Profil-SSOT waehrend der Suite bei 72 kanonischen Profilen.
+
+    Der R3-F1-Negativtest ruft ``profiles_service.save_profile()`` mit einem
+    synthetischen ``r3f1-profile`` auf; der Produktivschreiber landet dabei im
+    repo-lokalen ``agent_profiles.json`` statt im Test-Tempdir. Ohne Aufraeumen
+    sieht der spaeter laufende F6-Drift-Gate 73 Profile und wird rot. Wir
+    restaurieren NUR dann den exakten Originalbytesstand, wenn der einzige
+    Unterschied das Synthetic-Profile ist — echte fremde Aenderungen bleiben
+    unangetastet (kein Gate-Relax, kein Revert anderer Tests).
+    """
+    watched = (ROOT / "agent_profiles.json", ROOT / "roles.json")
+    before: Dict[Path, bytes] = {}
+    for path in watched:
+        if path.is_file():
+            before[path] = path.read_bytes()
+    yield
+    for path, original in before.items():
+        try:
+            current = path.read_bytes()
+            if current == original or b"r3f1-profile" not in current:
+                continue
+            original_data = json.loads(original.decode("utf-8"))
+            current_data = json.loads(current.decode("utf-8"))
+
+            def strip(rows):
+                return [
+                    row for row in rows
+                    if not (isinstance(row, dict) and row.get("id") == "r3f1-profile")
+                ]
+
+            if strip(original_data) != strip(current_data):
+                continue  # fremde Aenderung — nicht revertieren
+            path.write_bytes(original)
+        except Exception:
+            continue
+    cache = ROOT / ".hermes" / "profiles" / "r3f1-profile"
+    if cache.is_dir():
+        shutil.rmtree(cache, ignore_errors=True)
+
+
+_MISSING = object()
+
+
+@pytest.fixture(autouse=True)
+def _restore_audit_and_db_path_globals():
+    """Pro-Test-Isolation fuer den audit_log-Singleton und den DB-Resolver.
+
+    A/B-Beleg (F11): ``tests/test_m69_policy_as_code.py`` legt mit
+    ``monkeypatch.setattr(chained_audit_log, "db_path", tmp_db)`` eine Test-DB
+    um und ruft ``_init_db()``. Dabei wird ``chained_audit_log.cols`` aus dem
+    *neuen* Schema gecacht. monkeypatch stellt danach nur ``db_path`` wieder
+    her, nicht ``cols``: der naechste ``record_event()`` schreibt in die
+    alte DB, deren Spalte ``payload`` NOT NULL ist, laesst sie aber aus dem
+    INSERT weg -> ``sqlite3.IntegrityError: NOT NULL constraint failed:
+    audit_log.payload``. Das war die Ursache der meisten Baseline-Roten
+    (isoliert gruen, in der vollen Suite rot). Wir snapshotten die relevanten
+    Modul-/Singleton-Globals vor und stellen sie nach JEDEM Test wieder her —
+    ohne Skip, ohne Gate-Lockerung, ohne fremde Aenderungen zu reverieren.
+    """
+    from backend import audit_log as al
+    from backend import db_paths
+
+    singleton = al.chained_audit_log
+    singleton_state = {
+        key: getattr(singleton, key, _MISSING) for key in ("db_path", "cols")
+    }
+    module_state = {
+        al: {"DB_PATH": al.DB_PATH, "chained_audit_log": singleton},
+        db_paths: {
+            "APP_DATA_DIR": db_paths.APP_DATA_DIR,
+            "_RESOLVED_DB_CACHE": dict(db_paths._RESOLVED_DB_CACHE),
+        },
+    }
+    yield
+    for module, values in module_state.items():
+        for key, value in values.items():
+            setattr(module, key, value)
+    for key, value in singleton_state.items():
+        if value is _MISSING:
+            if hasattr(singleton, key):
+                delattr(singleton, key)
+        else:
+            setattr(singleton, key, value)
+    for key, cache in module_state[db_paths].items():
+        if key == "_RESOLVED_DB_CACHE":
+            db_paths._RESOLVED_DB_CACHE.clear()
+            db_paths._RESOLVED_DB_CACHE.update(cache)
 
 
 @pytest.fixture(autouse=True)

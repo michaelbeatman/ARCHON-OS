@@ -224,6 +224,10 @@ def _setup_users(
     monkeypatch.setenv("ARCHON_INITIAL_ADMIN_PASSWORD", "InitAdminPass123!")
     monkeypatch.setattr(auth_mod, "DB_PATH", db)
     monkeypatch.setattr(audit_mod.chained_audit_log, "db_path", db)
+    # audit_log.py:575-583 — die Singleton-Instanz initialisiert ihre Tabellen
+    # im Konstruktor. Nach dem Umlegen des Test-DB-Pfads muss _init_db()
+    # erneut gegen die Test-DB laufen, sonst fehlt 'audit_log'.
+    audit_mod.chained_audit_log._init_db()
     auth = AuthService()
     monkeypatch.setattr(auth_mod, "auth_service", auth)
     alice = auth.create_user("alice", "AlicePass123!", role="admin", display_name="Alice")
@@ -273,6 +277,19 @@ def test_rbac_403_and_200(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, admin_rbac_bypass: Dict[str, Any]
 ) -> None:
     db, engine = _setup_engine(tmp_path, monkeypatch)
+    # R3/F1: seit der F1-Härtung ist ein menschlicher Genehmiger verifiziert
+    #_required. Der RBAC-Actor muss dafuer als aktiver Admin in der
+    # Human-User-Quelle existieren - otherwise fail-closed deny (M95).
+    def _human(self, conn, identifier):
+        if str(identifier or "").strip().lower() != "test-actor":
+            return None
+        return {
+            "id": "usr-test-actor", "username": "test-actor",
+            "display_name": "Test Genehmiger", "role": "admin",
+            "is_active": True, "telegram_chat_id": "",
+        }
+
+    monkeypatch.setattr(ape.ApprovalPolicyEngine, "_lookup_human_user", _human)
     created = engine.evaluate_and_enqueue("finance", "RBAC", amount=100.0, requester_id="carol")
     issued = ape.issue_approval_token(
         created["request_id"], "approve", actor="test-actor", db_path=db
@@ -289,7 +306,7 @@ def test_rbac_403_and_200(
         "/api/policy-gates/approve",
         json={"request_id": created["request_id"], "approval_token": issued["token"]},
     )
-    assert approved.status_code == 200
+    assert approved.status_code == 200, approved.text
     assert approved.json()["actor"] == "test-actor"
     assert issued["token"] not in approved.text
 
@@ -344,7 +361,7 @@ def test_telegram_button_payload_and_callback(
         "/api/policy-gates/telegram/approve",
         json={"callback_data": issued["callback_data"], "chat_id": "111111"},
     )
-    assert approved.status_code == 200
+    assert approved.status_code == 200, approved.text
     assert approved.json()["actor"] == "alice"
     assert approved.json()["result"]["status"] in ("first_approved", "approved")
 

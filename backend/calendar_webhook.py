@@ -104,10 +104,9 @@ class CalendarWebhookMixin:
             expected = str(source.get("watch_id") or "")
             return bool(expected) and hmac.compare_digest(expected, str(candidate))
 
-        # M8a: Kanal-ID UND clientState — niemals ODER. clientState ist ein
-        # unabhängiges Geheimnis aus `register_webhook_watch()`; ohne
-        # gespeicherten Wert gilt die Quelle als Legacy-Watch (nur Kanal-ID),
-        # ein fremder clientState allein genügt nie.
+        # D06/MED: Kanal-ID UND clientState — niemals ODER. Ohne gespeicherten
+        # clientState (Legacy-Watch) darf KEIN Push gematcht werden; die
+        # oeffentliche watch_id allein ist kein Authentifizierungsbeweis.
         matched: List[Dict[str, Any]] = []
         for source in known:
             stored_state = str(source.get("client_state") or "").strip()
@@ -116,11 +115,11 @@ class CalendarWebhookMixin:
                 bool(stored_state) and bool(client_state)
                 and hmac.compare_digest(stored_state, str(client_state))
             )
-            if channel_ok and (state_ok if stored_state else True):
+            if channel_ok and state_ok:
                 matched.append(source)
         if not matched:
             logger.info("[Calendar] Push-Webhook ohne gueltigen Kanal verworfen")
-            return {"synced": [], "matched": False}
+            return {"synced": [], "matched": False, "authenticated": False}
 
         synced: List[Dict[str, Any]] = []
         for s in matched:
@@ -171,6 +170,7 @@ class CalendarWebhookMixin:
         return {
             "synced": synced,
             "matched": True,
+            "authenticated": True,
             "status": status,
             "failed_count": len(failed),
             "succeeded_count": len(succeeded),

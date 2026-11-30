@@ -1853,6 +1853,4307 @@
       "received_at": "2026-11-29T08:04:49.924245",
       "zustaendig": "executive_decision_architect",
       "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129170054-d72fb0",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'ff53f9ca5e96...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-98636b51",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:00:54.708842"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:00:54.708925",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129170058-6a4fe6",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-145d10c8",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:00:58.599697"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:00:58.599749",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129170100-26abde",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-29T17:01:00.744347"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:01:00.744406",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129170356-d4398f",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'ff53f9ca5e96...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-d169fde3",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:03:56.821774"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:03:56.821774",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129170359-d78c59",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-3bcfd120",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:03:59.559226"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:03:59.559226",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129170402-e149f0",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-29T17:04:02.125431"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:04:02.125431",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129170439-9e95db",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-ff29aaea",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:04:39.532185"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:04:39.532185",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129170440-bcccd8",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-RE-2026-279612-CFB9-2' für Rechnung RE-2026-279612-CFB9 über 1283.13 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 2 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T17:04:40.183045"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:04:40.183045",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129170536-3a0d8d",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'bd756b619912...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-f896912b",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:05:36.703332"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:05:36.703332",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129170807-b6509a",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-6f111087",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:08:07.102389"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:08:07.102389",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129170808-e546cc",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 6 Datensätze bereinigt. Quittung: gdpr-rcpt-1d23511f",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:08:08.207940"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:08:08.207940",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129170857-482e87",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-0673d042",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:08:57.268858"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:08:57.268858",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129170857-4b6fac",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-ef3c8e08",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:08:57.550585"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:08:57.550585",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129171109-df8a63",
+      "source": "permission_gate",
+      "priority": "P1",
+      "payload": {
+        "text": "🔐 RECHTE-FREIGABE NÖTIG\n\n🧰 Neue Tools vergeben\nDetails: Detail\nAngefordert von: agent-1\nGate-ID: gate-20261129171109-9095\nText-Fallback: \"Erlauben gate-20261129171109-9095\" oder \"Verbieten gate-20261129171109-9095\"",
+        "gate_id": "gate-20261129171109-9095",
+        "kind": "tools_erweiterung",
+        "reply_markup": null
+      },
+      "trace_id": "gate-20261129171109-9095",
+      "received_at": "2026-11-29T17:11:09.921485",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129171118-74fcba",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-1' für Rechnung RE-2026-0001 über 119.00 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 3 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T17:11:18.022186"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:11:18.022186",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129171257-7b64db",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 251 Datensätze bereinigt. Quittung: gdpr-rcpt-4a124d0e",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:12:57.632717"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:12:57.633717",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129171338-2a43cd",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'ff53f9ca5e96...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-aaefc9d2",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:13:38.209337"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:13:38.209337",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129171340-ad4266",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-21c1f156",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:13:40.063268"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:13:40.063268",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129171341-63e6c7",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-29T17:13:41.886467"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:13:41.886467",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129171409-2ca7c6",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-66752684",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:14:09.338066"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:14:09.338066",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129171409-3359d4",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-RE-2026-849440-4D13-2' für Rechnung RE-2026-849440-4D13 über 1283.13 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 2 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T17:14:09.974153"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:14:09.974153",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129171455-41b50f",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'bd756b619912...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-aca9d2bd",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:14:55.328563"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:14:55.328563",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129171644-d69293",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-4e21a547",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:16:44.062576"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:16:44.062576",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129171644-dd483a",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 6 Datensätze bereinigt. Quittung: gdpr-rcpt-f222f521",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:16:44.823392"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:16:44.823392",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129171727-e1de2b",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'ff53f9ca5e96...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-85deeee2",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:17:27.570002"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:17:27.570002",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129171729-eee6b0",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-af4cb710",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:17:29.501621"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:17:29.501621",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129171731-ac6229",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-29T17:17:31.220224"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:17:31.220224",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129171757-217024",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-a823a21f",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:17:57.809042"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:17:57.809042",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129171758-8158d7",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-RE-2026-077883-C19C-2' für Rechnung RE-2026-077883-C19C über 1283.13 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 2 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T17:17:58.379242"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:17:58.379769",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129171840-f3e41d",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'bd756b619912...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-e3bfd7c6",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:18:40.478824"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:18:40.478824",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129172012-f0f1fc",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-1d700a57",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:20:12.058669"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:20:12.060181",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129172012-971bf5",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 6 Datensätze bereinigt. Quittung: gdpr-rcpt-9e1109a6",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:20:12.915721"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:20:12.915721",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129172221-e205ac",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'ff53f9ca5e96...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-ff919a82",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:22:21.794206"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:22:21.794250",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129172223-045431",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-fc0365c0",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:22:23.540670"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:22:23.540738",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129172225-535cb4",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-29T17:22:25.181663"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:22:25.181697",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129173015-996f81",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'ff53f9ca5e96...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-e5d204b6",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:30:15.655264"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:30:15.655330",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129173018-e0e52c",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-c7b59787",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:30:18.708968"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:30:18.709015",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129173020-466a49",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-29T17:30:20.726724"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:30:20.726793",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129174239-6cecaa",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'ff53f9ca5e96...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-46ce2732",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:42:39.989071"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:42:39.989109",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129174242-9c020f",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-02c8de3a",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:42:42.387055"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:42:42.387094",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129174244-b2d396",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-29T17:42:44.098711"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:42:44.098757",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129174256-7c283a",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-63c29682",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:42:56.777157"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:42:56.777220",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129174257-5f0188",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-RE-2026-576878-11F3-2' für Rechnung RE-2026-576878-11F3 über 1283.13 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 2 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T17:42:57.348218"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:42:57.348262",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129175606-cebf3c",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'ff53f9ca5e96...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-23ba5e44",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:56:06.933874"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:56:06.933953",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129175609-be98b0",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-0f80e311",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T17:56:09.064344"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:56:09.064386",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129175611-1edfc4",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-29T17:56:11.023058"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T17:56:11.023096",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129180224-a1f9a9",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'ff53f9ca5e96...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-72dd9796",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T18:02:24.305878"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T18:02:24.305916",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129180226-1f5cea",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-a1268cca",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T18:02:26.400905"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T18:02:26.400952",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129180228-bb8fda",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-29T18:02:28.555395"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T18:02:28.555450",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129180721-7784d8",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'ff53f9ca5e96...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-47a475f4",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T18:07:21.004926"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T18:07:21.004993",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129180723-1a0b51",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-25da8463",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T18:07:23.892384"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T18:07:23.892423",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129180726-da35b0",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-29T18:07:26.705275"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T18:07:26.705343",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129193610-375216",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'ff53f9ca5e96...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-2638fba6",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T19:36:10.753354"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:36:10.754870",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129193613-d876c2",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-b1934864",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T19:36:13.397010"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:36:13.397010",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129193615-8a231e",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-29T19:36:15.316161"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:36:15.316161",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129193643-cff7f2",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-9f8e4cbb",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T19:36:43.028568"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:36:43.028568",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129193644-8584e4",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-RE-2026-403601-B3D6-2' für Rechnung RE-2026-403601-B3D6 über 1283.13 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 2 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T19:36:44.114256"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:36:44.114256",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129193733-a1445b",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'bd756b619912...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-5e069916",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T19:37:33.639244"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:37:33.639244",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129194016-d2c77e",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-059bb489",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T19:40:16.985977"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:40:16.985977",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129194017-6140ce",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 6 Datensätze bereinigt. Quittung: gdpr-rcpt-4be78730",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T19:40:17.968899"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:40:17.968899",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129194116-b09efc",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-0271ae3b",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T19:41:16.753623"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:41:16.753623",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129194117-2265d9",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-fdc4d36c",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T19:41:17.059440"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:41:17.059440",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129194424-ec815e",
+      "source": "permission_gate",
+      "priority": "P1",
+      "payload": {
+        "text": "🔐 RECHTE-FREIGABE NÖTIG\n\n🧰 Neue Tools vergeben\nDetails: Detail\nAngefordert von: agent-1\nGate-ID: gate-20261129194424-aba2\nText-Fallback: \"Erlauben gate-20261129194424-aba2\" oder \"Verbieten gate-20261129194424-aba2\"",
+        "gate_id": "gate-20261129194424-aba2",
+        "kind": "tools_erweiterung",
+        "reply_markup": null
+      },
+      "trace_id": "gate-20261129194424-aba2",
+      "received_at": "2026-11-29T19:44:24.400688",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129194434-907c3c",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-1' für Rechnung RE-2026-0001 über 119.00 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 3 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T19:44:34.019042"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:44:34.019042",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129194719-0cada5",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'ff53f9ca5e96...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-899a91bb",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T19:47:19.765018"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:47:19.765018",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129194723-7271a0",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-3f81e366",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T19:47:23.458091"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:47:23.458091",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129194727-4dccab",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-29T19:47:27.203945"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:47:27.203945",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129194809-0775d1",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-5c9503f7",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T19:48:09.510281"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:48:09.510281",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129194810-d33c97",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-RE-2026-090280-C5CA-2' für Rechnung RE-2026-090280-C5CA über 1283.13 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 2 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T19:48:10.824913"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:48:10.824913",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129194940-273fa3",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'bd756b619912...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-ebc73605",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T19:49:40.612986"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:49:40.612986",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129195308-1bddf5",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-28d5548b",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T19:53:08.806311"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:53:08.806311",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129195310-28acf0",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 6 Datensätze bereinigt. Quittung: gdpr-rcpt-4d1d6f42",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T19:53:10.471868"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:53:10.471868",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129195433-733735",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-bc44e9df",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T19:54:33.553049"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:54:33.553049",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129195434-1ac604",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-ae3b1039",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T19:54:34.027661"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:54:34.027661",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129195851-42f6dc",
+      "source": "permission_gate",
+      "priority": "P1",
+      "payload": {
+        "text": "🔐 RECHTE-FREIGABE NÖTIG\n\n🧰 Neue Tools vergeben\nDetails: Detail\nAngefordert von: agent-1\nGate-ID: gate-20261129195851-275e\nText-Fallback: \"Erlauben gate-20261129195851-275e\" oder \"Verbieten gate-20261129195851-275e\"",
+        "gate_id": "gate-20261129195851-275e",
+        "kind": "tools_erweiterung",
+        "reply_markup": null
+      },
+      "trace_id": "gate-20261129195851-275e",
+      "received_at": "2026-11-29T19:58:51.519514",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129195903-c7d681",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-1' für Rechnung RE-2026-0001 über 119.00 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 3 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T19:59:03.486832"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T19:59:03.486832",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129200239-707cce",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 251 Datensätze bereinigt. Quittung: gdpr-rcpt-2e02692b",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:02:39.736903"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:02:39.736903",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129200258-d7625c",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 75.03 GiB frei, 92.1 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T20:02:58.698740"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:02:58.698740",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129200322-02075e",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'efcf3e350bf2...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-bf1fb0a7",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:03:22.716136"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:03:22.716136",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129201522-95f1df",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'bd756b619912...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-20c498b3",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:15:22.414824"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:15:22.415333",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129201834-72048d",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'ff53f9ca5e96...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-b8f7e07c",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:18:34.570464"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:18:34.570464",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129201836-5eec01",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-7bff12e9",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:18:36.634202"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:18:36.634202",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129201838-d09825",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-29T20:18:38.565647"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:18:38.565647",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129201904-f40e21",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-0034e181",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:19:04.686607"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:19:04.686607",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129201905-c49cb4",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-RE-2026-944769-7743-2' für Rechnung RE-2026-944769-7743 über 1283.13 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 2 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T20:19:05.210200"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:19:05.210200",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129201942-0033db",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 75.25 GiB frei, 92.1 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T20:19:42.738595"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:19:42.738595",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129201946-05ae2c",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'bd756b619912...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-ec7e33d4",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:19:46.207618"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:19:46.209138",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129202119-df21a2",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-ddf7bc88",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:21:19.306273"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:21:19.306273",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129202120-ec3e2e",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 6 Datensätze bereinigt. Quittung: gdpr-rcpt-50bf713f",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:21:20.050246"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:21:20.050246",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129202155-8685a4",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-f358d858",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:21:55.648650"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:21:55.648650",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129202155-24587b",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-a90e05c9",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:21:55.863256"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:21:55.863256",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129202337-5dbd6f",
+      "source": "permission_gate",
+      "priority": "P1",
+      "payload": {
+        "text": "🔐 RECHTE-FREIGABE NÖTIG\n\n🧰 Neue Tools vergeben\nDetails: Detail\nAngefordert von: agent-1\nGate-ID: gate-20261129202337-be73\nText-Fallback: \"Erlauben gate-20261129202337-be73\" oder \"Verbieten gate-20261129202337-be73\"",
+        "gate_id": "gate-20261129202337-be73",
+        "kind": "tools_erweiterung",
+        "reply_markup": null
+      },
+      "trace_id": "gate-20261129202337-be73",
+      "received_at": "2026-11-29T20:23:37.948852",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129202345-2aeee2",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-1' für Rechnung RE-2026-0001 über 119.00 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 3 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T20:23:45.965751"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:23:45.965751",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129202538-f1fe10",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 251 Datensätze bereinigt. Quittung: gdpr-rcpt-4fab2ec9",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:25:38.142527"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:25:38.142527",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129202604-e11297",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'efcf3e350bf2...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-4c172a96",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:26:04.513467"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:26:04.513467",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129202926-c80151",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-0e4dcc93",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:29:26.744476"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:29:26.744476",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129202939-a55716",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-a413d4f7",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:29:39.375785"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:29:39.375785",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen"
+    },
+    {
+      "id": "ceo-20261129204249-5901e4",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-c2f6df2a",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:42:49.176239"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:42:49.176239",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "c09ad08d4b342ff0c47c3f491cd43a88a3867f55be8ea64396c7f91ee5b61dcc"
+    },
+    {
+      "id": "ceo-20261129204249-0c130a",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-RE-2026-369278-F778-2' für Rechnung RE-2026-369278-F778 über 1283.13 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 2 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-29T20:42:49.729136"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:42:49.729136",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "582f4c495acf429913e971856b9829433bd28752a6fd0ad75fcaa8864fc70502"
+    },
+    {
+      "id": "ceo-20261129204334-10325c",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-6c7c4d5a",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:43:34.087098"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:43:34.087098",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "8eb2904a9ebda6fcc327c068f60a2278d3b2524885c83264c9ca1f7f7a03c7e3"
+    },
+    {
+      "id": "ceo-20261129204411-72613e",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-cbb46278",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T20:44:11.273342"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T20:44:11.273342",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "509866f45df90d1f147e84bcac152150fd7c60cf4d14732c51c2e7dff1c5931f"
+    },
+    {
+      "id": "ceo-20261129210154-6fc894",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-ca8e6dc7",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T21:01:54.169344"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T21:01:54.169344",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "aa7418bfc1d2cbf6f6327c9446902a6ed1affc910ea5b4fc0eb77f8a1b3b2e4c"
+    },
+    {
+      "id": "ceo-20261129210217-dd98b1",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-828cd281",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T21:02:17.095597"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T21:02:17.095597",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "2760dc2c9880249498b0fbf7d21f4ec38be18dfea9782006e62a1ab906b61365"
+    },
+    {
+      "id": "ceo-20261129210545-edd3f1",
+      "source": "operations_kanban",
+      "priority": "P2",
+      "payload": {
+        "text": "✅ freigegeben — t-patch\n(im Kanban verschoben: review → done)",
+        "task_id": "t-patch",
+        "from": "review",
+        "to": "done"
+      },
+      "trace_id": "kanban-t-patch",
+      "received_at": "2026-11-29T21:05:45.297902",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "d07d792a1f443d0bfc2ae50c947bea54245818ca682190003688df72c9dfb3fd"
+    },
+    {
+      "id": "ceo-20261129211232-2be62d",
+      "source": "operations_kanban",
+      "priority": "P2",
+      "payload": {
+        "text": "✅ freigegeben — t-patch\n(im Kanban verschoben: review → done)",
+        "task_id": "t-patch",
+        "from": "review",
+        "to": "done"
+      },
+      "trace_id": "kanban-t-patch",
+      "received_at": "2026-11-29T21:12:32.499973",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "a2b89af9f00a11a98587b466f7332ef09f89aff0335e24624843e87bce8a4cb6"
+    },
+    {
+      "id": "ceo-20261129211307-1e93f8",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-aa1bd9a0",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T21:13:07.683388"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T21:13:07.683388",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "dda034a7d4102eba010a5fd6ed7b7ee5db143a1d36bb49ca5146b1af4f474535"
+    },
+    {
+      "id": "ceo-20261129211315-b6f857",
+      "source": "operations_kanban",
+      "priority": "P2",
+      "payload": {
+        "text": "✅ freigegeben — t-patch\n(im Kanban verschoben: review → done)",
+        "task_id": "t-patch",
+        "from": "review",
+        "to": "done"
+      },
+      "trace_id": "kanban-t-patch",
+      "received_at": "2026-11-29T21:13:15.351170",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "474b8d9ef5a72e646c6c1bd5525a6215c134497f1280eea02de3f85419e9cea0"
+    },
+    {
+      "id": "ceo-20261129211328-f9429b",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-8cb16cfa",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T21:13:28.445023"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T21:13:28.445023",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "52c1b4e4b1bbc87c6dbb97e796bf2dc26eea0df9ac94442b38f195df28b981be"
+    },
+    {
+      "id": "ceo-20261129212049-0bbd66",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'a98be20b16ca...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-1b17f073",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T21:20:49.423717"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T21:20:49.424719",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "196d16f1ae9662433d37bfa848ea40de7fe212b3f3908366b36bb930792bf303"
+    },
+    {
+      "id": "ceo-20261129213250-05cb15",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-1beccc16",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T21:32:50.566805"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T21:32:50.566805",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "a74c2b88074f9544866c2df9ed642352639da0568f1c11c3812ff4692fa81442"
+    },
+    {
+      "id": "ceo-20261129213259-f4a0a9",
+      "source": "operations_kanban",
+      "priority": "P2",
+      "payload": {
+        "text": "✅ freigegeben — t-patch\n(im Kanban verschoben: review → done)",
+        "task_id": "t-patch",
+        "from": "review",
+        "to": "done"
+      },
+      "trace_id": "kanban-t-patch",
+      "received_at": "2026-11-29T21:32:59.979695",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "15d57338b339b5d07399a08cedfcf995f247a2247e0c02e8e4c7d4745b7ec1ef"
+    },
+    {
+      "id": "ceo-20261129213505-39b970",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 5 Datensätze bereinigt. Quittung: gdpr-rcpt-d892d46a",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T21:35:05.230648"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T21:35:05.231660",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "5b10e0eaa629278cc032eaf107c07efd510fa1818a4c59ce7b2c0a0429fc154a"
+    },
+    {
+      "id": "ceo-20261129213559-93398d",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 5 Datensätze bereinigt. Quittung: gdpr-rcpt-3a6bc32a",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T21:35:59.103299"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T21:35:59.103299",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "9af6152785f634872d9bbeab3da0cb4d36a8733c9366a13f7899b5030f5798b0"
+    },
+    {
+      "id": "ceo-20261129213607-873020",
+      "source": "operations_kanban",
+      "priority": "P2",
+      "payload": {
+        "text": "✅ freigegeben — t-patch\n(im Kanban verschoben: review → done)",
+        "task_id": "t-patch",
+        "from": "review",
+        "to": "done"
+      },
+      "trace_id": "kanban-t-patch",
+      "received_at": "2026-11-29T21:36:07.447270",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "03ab7675ee88158f6dba0e92cffcb381796eba8d62ea8483c00654248c8682c0"
+    },
+    {
+      "id": "ceo-20261129213835-38f97b",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 5 Datensätze bereinigt. Quittung: gdpr-rcpt-3dfe7faa",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T21:38:35.822389"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T21:38:35.823398",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "7bfcf302c60fb2bb5e4beec18a0c3ad15d843a0646e8fec39aeecd3dc9eaaca6"
+    },
+    {
+      "id": "ceo-20261129213843-e9f96f",
+      "source": "operations_kanban",
+      "priority": "P2",
+      "payload": {
+        "text": "✅ freigegeben — t-patch\n(im Kanban verschoben: review → done)",
+        "task_id": "t-patch",
+        "from": "review",
+        "to": "done"
+      },
+      "trace_id": "kanban-t-patch",
+      "received_at": "2026-11-29T21:38:43.905993",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "8fe87f2e33db8c12ca609da52107f727730b972a3265e4b62ad011830f7b74d9"
+    },
+    {
+      "id": "ceo-20261129213939-1cc5ea",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash '55579b557896...': 5 Datensätze bereinigt. Quittung: gdpr-rcpt-c7144894",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-29T21:39:39.215686"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T21:39:39.215686",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "2a8c8c91f334690b2032b7a58ba8541115c5f412a0b76d30bc8c0ee70a767f5b"
+    },
+    {
+      "id": "ceo-20261129213947-c1bdf9",
+      "source": "operations_kanban",
+      "priority": "P2",
+      "payload": {
+        "text": "✅ freigegeben — t-patch\n(im Kanban verschoben: review → done)",
+        "task_id": "t-patch",
+        "from": "review",
+        "to": "done"
+      },
+      "trace_id": "kanban-t-patch",
+      "received_at": "2026-11-29T21:39:47.723375",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "6fd5337d8ce03c00cddbbb2020141d4d8f0dbbf3be92790abd482b27e1e8104b"
+    },
+    {
+      "id": "ceo-20261129221855-88ee1c",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 74.98 GiB frei, 92.1 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T22:18:55.644181"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T22:18:55.644181",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "d1ae342c4950c36154eba72b960d3513275fa835d3a5ab58ec4d69aa93e2657a"
+    },
+    {
+      "id": "ceo-20261129221910-9bf9b4",
+      "source": "operations_kanban",
+      "priority": "P2",
+      "payload": {
+        "text": "✅ freigegeben — t-patch\n(im Kanban verschoben: review → done)",
+        "task_id": "t-patch",
+        "from": "review",
+        "to": "done"
+      },
+      "trace_id": "kanban-t-patch",
+      "received_at": "2026-11-29T22:19:10.433592",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "d0c3b39a466ac748001586c0bae2ff7a578858eb2990cc381716bf89c0b8cad1"
+    },
+    {
+      "id": "ceo-20261129222348-a83c93",
+      "source": "permission_gate",
+      "priority": "P1",
+      "payload": {
+        "text": "🔐 RECHTE-FREIGABE NÖTIG\n\n🧰 Neue Tools vergeben\nDetails: Detail\nAngefordert von: agent-1\nGate-ID: gate-20261129222348-b74f\nText-Fallback: \"Erlauben gate-20261129222348-b74f\" oder \"Verbieten gate-20261129222348-b74f\"",
+        "gate_id": "gate-20261129222348-b74f",
+        "kind": "tools_erweiterung",
+        "reply_markup": null
+      },
+      "trace_id": "gate-20261129222348-b74f",
+      "received_at": "2026-11-29T22:23:48.104755",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "4d01f422dc7824be9d31977ddcdaaea5dbe099a785d57c668d49361ad95f7dda"
+    },
+    {
+      "id": "ceo-20261129223756-f95e76",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 74.9 GiB frei, 92.1 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T22:37:56.838779"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T22:37:56.838779",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "b2b6483aeb3bc042ece7e8c27316d2e74b57d8be03f855af1ddfeff9da7b002f"
+    },
+    {
+      "id": "ceo-20261129223811-f4c4ea",
+      "source": "operations_kanban",
+      "priority": "P2",
+      "payload": {
+        "text": "✅ freigegeben — t-patch\n(im Kanban verschoben: review → done)",
+        "task_id": "t-patch",
+        "from": "review",
+        "to": "done"
+      },
+      "trace_id": "kanban-t-patch",
+      "received_at": "2026-11-29T22:38:11.172917",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "c04214577de0a6ec6566bb6b2165aa09de4ecb8d096c3d87e606a32ea1ae1a65"
+    },
+    {
+      "id": "ceo-20261129224210-f0b6cd",
+      "source": "permission_gate",
+      "priority": "P1",
+      "payload": {
+        "text": "🔐 RECHTE-FREIGABE NÖTIG\n\n🧰 Neue Tools vergeben\nDetails: Detail\nAngefordert von: agent-1\nGate-ID: gate-20261129224210-5c92\nText-Fallback: \"Erlauben gate-20261129224210-5c92\" oder \"Verbieten gate-20261129224210-5c92\"",
+        "gate_id": "gate-20261129224210-5c92",
+        "kind": "tools_erweiterung",
+        "reply_markup": null
+      },
+      "trace_id": "gate-20261129224210-5c92",
+      "received_at": "2026-11-29T22:42:10.800037",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "67ec5c3f339debe0758851768c198dac94bd01de5670a92ec5244ab33ef3459f"
+    },
+    {
+      "id": "ceo-20261129225823-b87a10",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 74.75 GiB frei, 92.1 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-29T22:58:23.506800"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-29T22:58:23.506800",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "acf4036e8fad7993b5716324311cf2467108330173edf601cb43acd13fbe6538"
+    },
+    {
+      "id": "ceo-20261129225848-304674",
+      "source": "operations_kanban",
+      "priority": "P2",
+      "payload": {
+        "text": "✅ freigegeben — t-patch\n(im Kanban verschoben: review → done)",
+        "task_id": "t-patch",
+        "from": "review",
+        "to": "done"
+      },
+      "trace_id": "kanban-t-patch",
+      "received_at": "2026-11-29T22:58:48.248982",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "213145765a0d14fcc33ae49d7ec9b76169b331fc47f7d7ab6ba82b464ad31675"
+    },
+    {
+      "id": "ceo-20261129230700-7844af",
+      "source": "permission_gate",
+      "priority": "P1",
+      "payload": {
+        "text": "🔐 RECHTE-FREIGABE NÖTIG\n\n🧰 Neue Tools vergeben\nDetails: Detail\nAngefordert von: agent-1\nGate-ID: gate-20261129230700-0067\nText-Fallback: \"Erlauben gate-20261129230700-0067\" oder \"Verbieten gate-20261129230700-0067\"",
+        "gate_id": "gate-20261129230700-0067",
+        "kind": "tools_erweiterung",
+        "reply_markup": null
+      },
+      "trace_id": "gate-20261129230700-0067",
+      "received_at": "2026-11-29T23:07:00.660873",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "ddb21a93827f25b13611f60d53f98eefdfb8218d91dcedfaaca35036dee10e00"
+    },
+    {
+      "id": "ceo-20261130040738-836cce",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "HITL-Event evt-none (src/require_hitl): Decision-Factory nicht registriert; Status 'awaiting_hitl' nicht erlaubt — blockiert: decision_factory_missing",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "HITL-Freigabe nicht angelegt",
+        "category": "hitl_decision_failed",
+        "created_at": "2026-11-30T04:07:38.214651"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T04:07:38.214651",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "471cb58a6d36b64ff140c1abd72240e29f0a1e2cb6692181cf58e3dd562ac993"
+    },
+    {
+      "id": "ceo-20261130040915-1dc491",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 74.66 GiB frei, 92.2 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-30T04:09:15.244791"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T04:09:15.244791",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "ea46c0a7ab9cbf38b69b2c1f13794665e3ef033c4afe73920f6dc12b7c1da496"
+    },
+    {
+      "id": "ceo-20261130040931-c1af6e",
+      "source": "operations_kanban",
+      "priority": "P2",
+      "payload": {
+        "text": "✅ freigegeben — t-patch\n(im Kanban verschoben: review → done)",
+        "task_id": "t-patch",
+        "from": "review",
+        "to": "done"
+      },
+      "trace_id": "kanban-t-patch",
+      "received_at": "2026-11-30T04:09:31.008129",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "19f5e3c901a51ec4545b2e3b23e49655899a08c9133fbcf9ed45fdf278690b3c"
+    },
+    {
+      "id": "ceo-20261130043058-984133",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "HITL-Event evt-none (src/require_hitl): Decision-Factory nicht registriert; Status 'awaiting_hitl' nicht erlaubt — blockiert: decision_factory_missing",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "HITL-Freigabe nicht angelegt",
+        "category": "hitl_decision_failed",
+        "created_at": "2026-11-30T04:30:58.563597"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T04:30:58.563597",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "c390d5db42a0f7aa3224e8985e30516619f08108653901156177eac0eb657e9b"
+    },
+    {
+      "id": "ceo-20261130043231-9a3b8a",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 74.57 GiB frei, 92.2 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-30T04:32:31.410469"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T04:32:31.410469",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "f76229047b885325fa32d39574db5a990a8609bf30232c3f01317b348dfe5c88"
+    },
+    {
+      "id": "ceo-20261130043247-6dd356",
+      "source": "operations_kanban",
+      "priority": "P2",
+      "payload": {
+        "text": "✅ freigegeben — t-patch\n(im Kanban verschoben: review → done)",
+        "task_id": "t-patch",
+        "from": "review",
+        "to": "done"
+      },
+      "trace_id": "kanban-t-patch",
+      "received_at": "2026-11-30T04:32:47.614657",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "7ec8436c7eafaecccd0dc60288e1ead0c524fab9d8b633ed97a2978868ffe2a1"
+    },
+    {
+      "id": "ceo-20261130043636-c4393a",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "HITL-Event evt-none (src/require_hitl): Decision-Factory nicht registriert; Status 'awaiting_hitl' nicht erlaubt — blockiert: decision_factory_missing",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "HITL-Freigabe nicht angelegt",
+        "category": "hitl_decision_failed",
+        "created_at": "2026-11-30T04:36:36.731448"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T04:36:36.731448",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "d2455154aa1cf5330f7724358d5789b7b6f4b48492d0f331ea5f6ee145e5eaee"
+    },
+    {
+      "id": "ceo-20261130043808-fe4381",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 74.48 GiB frei, 92.2 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-30T04:38:08.538354"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T04:38:08.538354",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "d01957dac5165b287e3642eff11f7de67d35ea4c1db85b6ef85cfb96b093a888"
+    },
+    {
+      "id": "ceo-20261130043823-e08356",
+      "source": "operations_kanban",
+      "priority": "P2",
+      "payload": {
+        "text": "✅ freigegeben — t-patch\n(im Kanban verschoben: review → done)",
+        "task_id": "t-patch",
+        "from": "review",
+        "to": "done"
+      },
+      "trace_id": "kanban-t-patch",
+      "received_at": "2026-11-30T04:38:23.945044",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "e24c3767b0d099af52858f467c601416da34054784fb36022f22d4a8c120e055"
+    },
+    {
+      "id": "ceo-20261130044301-0ec46e",
+      "source": "permission_gate",
+      "priority": "P1",
+      "payload": {
+        "text": "🔐 RECHTE-FREIGABE NÖTIG\n\n🧰 Neue Tools vergeben\nDetails: Detail\nAngefordert von: agent-1\nGate-ID: gate-20261130044301-fa55\nText-Fallback: \"Erlauben gate-20261130044301-fa55\" oder \"Verbieten gate-20261130044301-fa55\"",
+        "gate_id": "gate-20261130044301-fa55",
+        "kind": "tools_erweiterung",
+        "reply_markup": null
+      },
+      "trace_id": "gate-20261130044301-fa55",
+      "received_at": "2026-11-30T04:43:01.648283",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "dc6a071a0b1e66c82096d3210d98e15ffbe93fb2f28a50c771563a867bc08d2e"
+    },
+    {
+      "id": "ceo-20261130051944-91adeb",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "HITL-Event evt-none (src/require_hitl): Decision-Factory nicht registriert; Status 'awaiting_hitl' nicht erlaubt — blockiert: decision_factory_missing",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "HITL-Freigabe nicht angelegt",
+        "category": "hitl_decision_failed",
+        "created_at": "2026-11-30T05:19:44.804613"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T05:19:44.804613",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "0a944f6a8f72ab8d1aec03a8ae19ce0ccc35a4d31182db8d80aad44db29919c7"
+    },
+    {
+      "id": "ceo-20261130052121-18de49",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 75.25 GiB frei, 92.1 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-30T05:21:21.042775"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T05:21:21.042775",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "dd85039748c02d9db60e475d333f74bdc27d80fb2bb6ab55ca35d5b1ed9960d5"
+    },
+    {
+      "id": "ceo-20261130052137-d75059",
+      "source": "operations_kanban",
+      "priority": "P2",
+      "payload": {
+        "text": "✅ freigegeben — t-patch\n(im Kanban verschoben: review → done)",
+        "task_id": "t-patch",
+        "from": "review",
+        "to": "done"
+      },
+      "trace_id": "kanban-t-patch",
+      "received_at": "2026-11-30T05:21:37.035220",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "58e616c2b161216ceb9edeef4de2f4a8eac76d715c4a09db7696e2d96ebb2e79"
+    },
+    {
+      "id": "ceo-20261130052614-f8faa0",
+      "source": "permission_gate",
+      "priority": "P1",
+      "payload": {
+        "text": "🔐 RECHTE-FREIGABE NÖTIG\n\n🧰 Neue Tools vergeben\nDetails: Detail\nAngefordert von: agent-1\nGate-ID: gate-20261130052614-b7a3\nText-Fallback: \"Erlauben gate-20261130052614-b7a3\" oder \"Verbieten gate-20261130052614-b7a3\"",
+        "gate_id": "gate-20261130052614-b7a3",
+        "kind": "tools_erweiterung",
+        "reply_markup": null
+      },
+      "trace_id": "gate-20261130052614-b7a3",
+      "received_at": "2026-11-30T05:26:14.043865",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "d918a2a762fec88d0ad3cede25899cc8a8cc228e9b73f6494daeef520073a8d1"
+    },
+    {
+      "id": "ceo-20261130065703-047ceb",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "HITL-Event evt-none (src/require_hitl): Decision-Factory nicht registriert; Status 'awaiting_hitl' nicht erlaubt — blockiert: decision_factory_missing",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "HITL-Freigabe nicht angelegt",
+        "category": "hitl_decision_failed",
+        "created_at": "2026-11-30T06:57:03.231894"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T06:57:03.231894",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "a1c27d0c8293e848da44e9907a0107a8f5f37616bc52a5dcefcbac81fdedb80a"
+    },
+    {
+      "id": "ceo-20261130065948-82cd8f",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 74.02 GiB frei, 92.2 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-30T06:59:48.162266"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T06:59:48.162266",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "7860fcb46e23ea5a769a399fd903191b9a2e5630f1c7bcd6fcd1ded0d2fedf22"
+    },
+    {
+      "id": "ceo-20261130070013-dcbc1f",
+      "source": "operations_kanban",
+      "priority": "P2",
+      "payload": {
+        "text": "✅ freigegeben — t-patch\n(im Kanban verschoben: review → done)",
+        "task_id": "t-patch",
+        "from": "review",
+        "to": "done"
+      },
+      "trace_id": "kanban-t-patch",
+      "received_at": "2026-11-30T07:00:13.039520",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "3eb33b533ff9445951ff20d39a6455be4e58135667d7f3ec7d2fbf2d3d6fa6cc"
+    },
+    {
+      "id": "ceo-20261130070330-8f9b39",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-0a343b38",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:03:30.886787"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:03:30.886787",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "25ee659af1e97a0a07e469af946abd999b390607ca55dcea17e316e0f7ecb77e"
+    },
+    {
+      "id": "ceo-20261130070332-88cfcc",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 6 Datensätze bereinigt. Quittung: gdpr-rcpt-2aa12c1a",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:03:32.320799"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:03:32.320799",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "381b30875524bf27bf9d8c2dd5d7735cf9fd07dd9c8c506e68ea1d6237b00dc0"
+    },
+    {
+      "id": "ceo-20261130070435-9aa9cc",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-3f8068d6",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:04:35.833422"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:04:35.833422",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "b2e94296083b07f0e5ad0f5d1ff816435bc10f24790ccccb2d17fbb88eb86338"
+    },
+    {
+      "id": "ceo-20261130070709-9ebeeb",
+      "source": "permission_gate",
+      "priority": "P1",
+      "payload": {
+        "text": "🔐 RECHTE-FREIGABE NÖTIG\n\n🧰 Neue Tools vergeben\nDetails: Detail\nAngefordert von: agent-1\nGate-ID: gate-20261130070709-a351\nText-Fallback: \"Erlauben gate-20261130070709-a351\" oder \"Verbieten gate-20261130070709-a351\"",
+        "gate_id": "gate-20261130070709-a351",
+        "kind": "tools_erweiterung",
+        "reply_markup": null
+      },
+      "trace_id": "gate-20261130070709-a351",
+      "received_at": "2026-11-30T07:07:09.864626",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "2472fe5039086094fe97e6945883ad07fc42af2387f4cdfbed8b37fbb60a259c"
+    },
+    {
+      "id": "ceo-20261130070718-f6b5e8",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-1' für Rechnung RE-2026-0001 über 119.00 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 3 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-30T07:07:18.533049"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:07:18.533603",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "49fc63c3a19057be1c325de1aa1ba903a8b1e30a9a87807147324f259f12f2b0"
+    },
+    {
+      "id": "ceo-20261130070848-68a455",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 251 Datensätze bereinigt. Quittung: gdpr-rcpt-6befb79f",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:08:48.153048"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:08:48.153048",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "50ddee96321e8071da468863535d8a3a5e91c26d0c56ca1d99809da9ddfddbbf"
+    },
+    {
+      "id": "ceo-20261130070912-dd58d7",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-7d0a3790",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:09:12.325896"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:09:12.326438",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "99a41c280e62c5113bab72a4e86c6ee515e024c7985b784a49f982a7cbc0ed3b"
+    },
+    {
+      "id": "ceo-20261130072554-a1bbde",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-d7de8945",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:25:54.825395"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:25:54.825395",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "4a4fdf0861b85be31bd97ad84d9be44b2b8265a57df9ee8ec677f72b41e4614b"
+    },
+    {
+      "id": "ceo-20261130072635-c9dde6",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "HITL-Event evt-none (src/require_hitl): Decision-Factory nicht registriert; Status 'awaiting_hitl' nicht erlaubt — blockiert: decision_factory_missing",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "HITL-Freigabe nicht angelegt",
+        "category": "hitl_decision_failed",
+        "created_at": "2026-11-30T07:26:35.838135"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:26:35.838135",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "67d40dbd54fe15fdd4ba844df87d9a59cead9e4e68989dd481f395d6ceddb642"
+    },
+    {
+      "id": "ceo-20261130072719-467e89",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-c47b2520",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:27:19.709711"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:27:19.709711",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "b4e86353154b890cbf45eb711348df81a5cb11899cbc09d9965c34d93c3527fa"
+    },
+    {
+      "id": "ceo-20261130072724-783908",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-f4b92c9b",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:27:24.704795"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:27:24.705814",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "89358fb9ae6a89ba042a8c01b6305d3f6f6cd0dabadee7c0d056207285c385a8"
+    },
+    {
+      "id": "ceo-20261130072728-ad2449",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-30T07:27:28.080069"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:27:28.080069",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "a6d23f1469d78e23a41ddbbf638355a13444456c624c8dcdf2506bb6f77f1236"
+    },
+    {
+      "id": "ceo-20261130072806-100628",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 5 Datensätze bereinigt. Quittung: gdpr-rcpt-6007d403",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:28:06.097245"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:28:06.097245",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "51c19a61c851a0ceeb5ed58db336883ca1a5cb5014e389b1d747dd07a72d060d"
+    },
+    {
+      "id": "ceo-20261130072806-223554",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-RE-2026-086294-9FF1-2' für Rechnung RE-2026-086294-9FF1 über 1283.47 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 2 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-30T07:28:06.919588"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:28:06.919588",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "d247b8e38134a9c849cbf7cb5bce1c07d3b954226e3ded2f2fcef0dda4803467"
+    },
+    {
+      "id": "ceo-20261130072939-fbe506",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 73.36 GiB frei, 92.3 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-30T07:29:39.149915"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:29:39.149915",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "fffad8b55a48f3917d7754ef8e5d6fbc6587445d4f2b3f5d1927ab7301a4edc0"
+    },
+    {
+      "id": "ceo-20261130072944-21d073",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-2cd22e5c",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:29:44.835589"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:29:44.835589",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "7ef37b6c4aa2c471bbb3005b02c5eae7c12f38ef1d3ffde38686766205611830"
+    },
+    {
+      "id": "ceo-20261130073025-2616ea",
+      "source": "operations_kanban",
+      "priority": "P2",
+      "payload": {
+        "text": "✅ freigegeben — t-patch\n(im Kanban verschoben: review → done)",
+        "task_id": "t-patch",
+        "from": "review",
+        "to": "done"
+      },
+      "trace_id": "kanban-t-patch",
+      "received_at": "2026-11-30T07:30:25.580513",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "2b8e92fffb5afc73e4df6280de3af6098c90394f6ab3299e66d8241a692479c2"
+    },
+    {
+      "id": "ceo-20261130073132-a8b3e9",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "HITL-Event evt-none (src/require_hitl): Decision-Factory nicht registriert; Status 'awaiting_hitl' nicht erlaubt — blockiert: decision_factory_missing",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "HITL-Freigabe nicht angelegt",
+        "category": "hitl_decision_failed",
+        "created_at": "2026-11-30T07:31:32.958831"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:31:32.958831",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "c0acec42015c0b03140ea0f05e7fbb4f50907f32d11dbca69cf6243c84e9e03f"
+    },
+    {
+      "id": "ceo-20261130073214-921810",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 2 Datensätze bereinigt. Quittung: gdpr-rcpt-261d6fcb",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:32:14.694049"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:32:14.694049",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "4f136ffdd15a42ac95fec980c77afd83886f44397d3b3f294274b403572a37fe"
+    },
+    {
+      "id": "ceo-20261130073217-9d27b4",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-c4e461c3",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:32:17.984977"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:32:17.984977",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "d96474860d3613033c9df7fe80b28c045faa595497f46378a7d7c574e27eed0e"
+    },
+    {
+      "id": "ceo-20261130073221-682982",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "DocuSeal Submission 'sub-decl-1' wurde vom Unterzeichner abgelehnt.",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Vertragssignatur abgelehnt",
+        "category": "legal_contract",
+        "created_at": "2026-11-30T07:32:21.379170"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:32:21.379170",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "391bd477f46b4844208d49df5ce7cdb58726cb0b9fdec888c59ff68d5a91d869"
+    },
+    {
+      "id": "ceo-20261130073300-21e8b7",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 5 Datensätze bereinigt. Quittung: gdpr-rcpt-f414a484",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:33:00.892341"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:33:00.892341",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "369b22cd114acafb56e4e9dea4401dedb3a52cd31ef7947e8998e47efa6772b3"
+    },
+    {
+      "id": "ceo-20261130073301-7f4106",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-RE-2026-381028-46F7-2' für Rechnung RE-2026-381028-46F7 über 1283.47 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 2 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-30T07:33:01.637401"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:33:01.637401",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "53615158824475239ccf1468855cc54fe4a6ef79775309cfdde6cfa8d76169bd"
+    },
+    {
+      "id": "ceo-20261130073357-1b98c8",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 69.59 GiB frei, 92.7 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-30T07:33:57.202974"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:33:57.204427",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "9861135a39d3ea186e02063cebb5a39692ed33279e9b28df702aad3de29bc7c0"
+    },
+    {
+      "id": "ceo-20261130073402-4f7ab3",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 1 Datensätze bereinigt. Quittung: gdpr-rcpt-e150e8cf",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:34:02.083078"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:34:02.083667",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "d89e3fa5bb6aa36bc34cd6b0d3fd3e5842b60eb3c8604ed91941ff64ceb080ca"
+    },
+    {
+      "id": "ceo-20261130073417-bf71ac",
+      "source": "operations_kanban",
+      "priority": "P2",
+      "payload": {
+        "text": "✅ freigegeben — t-patch\n(im Kanban verschoben: review → done)",
+        "task_id": "t-patch",
+        "from": "review",
+        "to": "done"
+      },
+      "trace_id": "kanban-t-patch",
+      "received_at": "2026-11-30T07:34:17.078746",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "dce189f2c29078dc31e835fd42c6b908ef44f556e273b093cda4f47fdb85284d"
+    },
+    {
+      "id": "ceo-20261130073632-f96499",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-4ca1dad9",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:36:32.273778"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:36:32.273778",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "8f4c12c24ed15eb7e0a2f618be295f64e72dc8ee8029d2f3b24096fdf94425e9"
+    },
+    {
+      "id": "ceo-20261130073633-df28ed",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 6 Datensätze bereinigt. Quittung: gdpr-rcpt-8a061905",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:36:33.398714"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:36:33.398714",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "a54a83989ffc337029c20175137896f8becff92ca99c1ced7274ecd307185348"
+    },
+    {
+      "id": "ceo-20261130073721-2abd5e",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 0 Datensätze bereinigt. Quittung: gdpr-rcpt-3c204d43",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:37:21.874942"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:37:21.874942",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "3dd4c50593ed0a699cac03693b7283d8c7ede2d5bc8a09b341ad9e35ea88d2b8"
+    },
+    {
+      "id": "ceo-20261130073952-cd8775",
+      "source": "permission_gate",
+      "priority": "P1",
+      "payload": {
+        "text": "🔐 RECHTE-FREIGABE NÖTIG\n\n🧰 Neue Tools vergeben\nDetails: Detail\nAngefordert von: agent-1\nGate-ID: gate-20261130073952-c67e\nText-Fallback: \"Erlauben gate-20261130073952-c67e\" oder \"Verbieten gate-20261130073952-c67e\"",
+        "gate_id": "gate-20261130073952-c67e",
+        "kind": "tools_erweiterung",
+        "reply_markup": null
+      },
+      "trace_id": "gate-20261130073952-c67e",
+      "received_at": "2026-11-30T07:39:52.675749",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "01d7d16dd57b88e111150b1d51de2ce2ff3279ff78314349c2c879f0c4ee1cbc"
+    },
+    {
+      "id": "ceo-20261130074001-ae27d8",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Mahnung 'MAHN-1' für Rechnung RE-2026-0001 über 119.00 EUR wurde freigegeben (SMTP: skipped).",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Mahnung Stufe 3 versandt",
+        "category": "finance_dunning",
+        "created_at": "2026-11-30T07:40:01.765167"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:40:01.765167",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "07ca5039c42e3c23b9d8c2b2ba54706a5efd7ef8eadfebd3a8508dba4028404b"
+    },
+    {
+      "id": "ceo-20261130074155-ab88dc",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 251 Datensätze bereinigt. Quittung: gdpr-rcpt-c7ba9da1",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:41:55.604508"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:41:55.604508",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "74c6ac69a170dcf359ed2741c49c6effe5135a63c88d2ee6f1518bdaac98cf86"
+    },
+    {
+      "id": "ceo-20261130074255-522fe5",
+      "source": "notification_hub",
+      "priority": "P1",
+      "payload": {
+        "text": "Art. 17 DSGVO Löschung/Anonymisierung für Hash 'hmac-sha256:...': 4 Datensätze bereinigt. Quittung: gdpr-rcpt-8cf02078",
+        "priority": "P1",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "DSGVO-Löschung ausgeführt",
+        "category": "gdpr_compliance",
+        "created_at": "2026-11-30T07:42:55.072909"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T07:42:55.072909",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "7988830c3b0d6d36e1205c3327cc71a335915477c3ff065dce566fb0b73cabc7"
+    },
+    {
+      "id": "ceo-20261130090136-d4bc30",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 65.99 GiB frei, 93.1 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-30T09:01:36.938821"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T09:01:36.938974",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "e00334859b68d48d0c76e68d6854832f9cf34d05a01f7c3ab7202ca3671f099b"
+    },
+    {
+      "id": "ceo-20261130090138-ca8479",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Dead-Man-Webhook nach 1 Versuch(en) nicht erreichbar.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Dead-Man-Heartbeat-Webhook nicht erreichbar",
+        "category": "heartbeat_webhook_unreachable",
+        "created_at": "2026-11-30T09:01:38.106924"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T09:01:38.106992",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "baa9c06e859bfe6050717d04cceb24556704dcf909c38fb7ffb41016d1e1a7dc"
+    },
+    {
+      "id": "ceo-20261130090537-990e3e",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Selbstheilung von 'hermes' fehlgeschlagen: DockerError: Docker-Antwort leer bei POST /containers/hermes/stop?t=20",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Flotten-Selbstheilung: hermes",
+        "category": "fleet_health",
+        "created_at": "2026-11-30T09:05:37.634337"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T09:05:37.634449",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "5667e93fcf5062a7a50e93c2123102764f76c6e7f4033f46e95e0563fdcbef34"
+    },
+    {
+      "id": "ceo-20261130090540-e2adba",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "pb_auxiliary.db: Backup-Integritaetspruefung fehlgeschlagen: ('*** in database main ***\\nTree 3 page 45: btreeInitPage() returns error code 11',)",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Db Backup Failed",
+        "category": "db_backup_failed",
+        "created_at": "2026-11-30T09:05:40.248660"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T09:05:40.248724",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "d3937b644806150b5db65b6ae1ca5745b0bdefa05307a532389bdeadd6374c61"
+    },
+    {
+      "id": "ceo-20261130090541-ed5d32",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "fleet_self_healing: RuntimeError: degraded",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Fleet Self Healing Loop Failed",
+        "category": "fleet_self_healing_loop_failed",
+        "created_at": "2026-11-30T09:05:41.167131"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T09:05:41.167223",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "6a8644678dfbc90ee53cf21f26a9b1b84f59196b7cd750f260b4e3a217f5c0d5"
+    },
+    {
+      "id": "ceo-20261130090738-b31b1b",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Selbstheilung von 'hermes' fehlgeschlagen: DockerError: Docker-HTTP-304 bei POST /containers/hermes/stop?t=20",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Flotten-Selbstheilung: hermes",
+        "category": "fleet_health",
+        "created_at": "2026-11-30T09:07:38.015092"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T09:07:38.015242",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "6fcc1aab445060298060b5674b213a676939d7fc98347539e07ad48b13ead963"
+    },
+    {
+      "id": "ceo-20261130090751-28da31",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 65.89 GiB frei, 93.1 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-30T09:07:51.967749"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T09:07:51.967956",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "d4a95290098b61cf63827df39b117b5d38b62cddc03caf64d0ebd90a86202977"
+    },
+    {
+      "id": "ceo-20261130090752-5cb170",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Dead-Man-Webhook nach 1 Versuch(en) nicht erreichbar.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Dead-Man-Heartbeat-Webhook nicht erreichbar",
+        "category": "heartbeat_webhook_unreachable",
+        "created_at": "2026-11-30T09:07:52.761381"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T09:07:52.761431",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "ee604745d78d02dd40db3f4d8b40b5ea1cf7552a6f75e850098fd6cff303b875"
+    },
+    {
+      "id": "ceo-20261130090956-773736",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Selbstheilung von 'hermes' fehlgeschlagen: DockerError: Docker-HTTP-304 bei POST /containers/hermes/stop?t=20",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Flotten-Selbstheilung: hermes",
+        "category": "fleet_health",
+        "created_at": "2026-11-30T09:09:56.990973"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T09:09:56.991194",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "9bace2b798ad864d8d7bc5645274ec0911c4b82c49906213f0ad151e6e324514"
+    },
+    {
+      "id": "ceo-20261130091010-1c53ef",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Kritischer Disk-Platz: 65.69 GiB frei, 93.1 % belegt (Limit 90.0 %). Empfehlung: pause_low_priority.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Kritischer Disk-Platz",
+        "category": "disk_space_critical",
+        "created_at": "2026-11-30T09:10:10.982637"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T09:10:10.982744",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "f2863dc49a839c300bf1d9b6448aa0893705e2cee91159810542614b33f14951"
+    },
+    {
+      "id": "ceo-20261130091011-815282",
+      "source": "notification_hub",
+      "priority": "P0",
+      "payload": {
+        "text": "Dead-Man-Webhook nach 1 Versuch(en) nicht erreichbar.",
+        "priority": "P0",
+        "source": "notification_hub",
+        "channel": "ceo_inbox",
+        "title": "Dead-Man-Heartbeat-Webhook nicht erreichbar",
+        "category": "heartbeat_webhook_unreachable",
+        "created_at": "2026-11-30T09:10:11.732261"
+      },
+      "trace_id": "",
+      "received_at": "2026-11-30T09:10:11.732299",
+      "zustaendig": "executive_decision_architect",
+      "status": "eingegangen",
+      "canonical_chain": [
+        "default",
+        "telegram_bot",
+        "executive_decision_architect",
+        "teams"
+      ],
+      "delivery_state": "queued",
+      "telegram_ack": {
+        "status": "not_acknowledged"
+      },
+      "receipt_signature": "65a5e3a3f482b2259e13bbe608ace7f4f17805c917c72d19a37e8affd32d7ba9"
     }
   ]
 }

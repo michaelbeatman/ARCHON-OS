@@ -134,7 +134,10 @@ async def receive_calendar_push_webhook(request: Request, validationToken: Optio
         channel_id=channel_id,
         client_state=client_state,
     )
-    if not res.get("matched"):
+    # H22: ein Kanal-Match allein ist kein Authentifizierungsbeweis.
+    # `handle_webhook_push` liefert `authenticated` aus dem HMAC-Vergleich
+    # von watch_id UND clientState; ohneTrue bleibt es hart 401.
+    if not res.get("matched") or res.get("authenticated") is not True:
         raise HTTPException(status_code=401, detail="Unbekannter Webhook-Kanal")
     # D12/105: "webhook_synced" nur broadcasten, wenn tatsächlich etwas
     # importiert wurde. Ein Sync-Fehler ist kein Erfolgs-Event.

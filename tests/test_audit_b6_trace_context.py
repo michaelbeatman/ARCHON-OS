@@ -49,4 +49,8 @@ def test_middleware_and_audit_wiring():
     audit_text = (ROOT / "backend" / "audit_log.py").read_text(encoding="utf-8")
     assert "current_trace_id" in audit_text
     provider_text = (ROOT / "api_provider.py").read_text(encoding="utf-8")
-    assert "inject_headers" in provider_text
+    # F9a/F11: api_provider.py:308-310 nutzt nicht mehr den direkten
+    # inject_headers()-Aufruf, sondern trace_outbound_request(). Der Chokepoint
+    # backend/trace_context.py:601-624 oeffnet selbst einen child_span (528-553)
+    # und injiziert den traceparent — der Vertrag bleibt damit erhalten.
+    assert "trace_outbound_request(" in provider_text

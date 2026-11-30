@@ -4,10 +4,11 @@ Aus archon/core/delegation.py extrahiert; Verhalten unverändert.
 """
 from __future__ import annotations
 
+import asyncio
 import datetime
 import json
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Union
 
 
 def _core():
@@ -158,14 +159,15 @@ def _mark_delegation_task_timed_out(task_id: str, reason: str) -> bool:
             _core().logger.debug(f"[Delegation] Timeout-Broadcast fehlgeschlagen: {exc}")
     return changed
 
-async def resume_pending_delegation_watchers() -> int:
-    """Reaktiviert nach einem Neustart offene Delegations-Watcher aus kanban.db."""
-    restarted = 0
-    try:
-        from backend.operations_api import _get_kanban_connection as _kgc
-        kc = _kgc()
+async def _load_pending_delegation_rows_async(connector: Any = None) -> list:
+    """D08-MED: Kanban-Read nicht im Event-Loop (busy_timeout=5000)."""
+    if connector is None:
+        from backend.operations_api import _get_kanban_connection as connector
+
+    def _read() -> list:
+        kc = connector()
         try:
-            rows = kc.execute(
+            return kc.execute(
                 "SELECT t.id, t.assignee, t.project_id, te.payload "
                 "FROM tasks t JOIN task_events te ON te.task_id = t.id "
                 "WHERE te.kind = 'created' AND te.payload LIKE '%delegation_engine_v2%' "
@@ -173,6 +175,23 @@ async def resume_pending_delegation_watchers() -> int:
             ).fetchall()
         finally:
             kc.close()
+
+    return await asyncio.to_thread(_read)
+
+
+async def resume_pending_delegation_watchers() -> Union[int, Dict[str, Any]]:
+    """Reaktiviert nach einem Neustart offene Delegations-Watcher aus kanban.db.
+
+    N07-F05: ein Fehler in der Kette (DB, Trajectory, Spawn) darf nicht auf
+    DEBUG versanden. Er wird als ERROR geloggt, signiert auditiert, extern
+    alarmiert und im Ergebnis-Dict als ``error`` mitgeliefert. Erfolgreich
+    bleibt der historische Rückgabewert (Anzahl reaktivierter Watcher)
+    erhalten, damit bestehende Konsumenten nicht brechen.
+    """
+    restarted = 0
+    result: Dict[str, Any] = {"restarted": 0, "error": None}
+    try:
+        rows = await _load_pending_delegation_rows_async()
         for tid, assignee, project_id, ev_payload in rows:
             if not tid or tid in _core()._ACTIVE_WATCHERS:
                 continue
@@ -228,6 +247,9 @@ async def resume_pending_delegation_watchers() -> int:
                         tid, tgt_sess, assignee or "default", origin_sess, delegator, project_id or None,
                         acceptance_criteria=meta.get("acceptance_criteria"),
                         reply_to=meta.get("reply_to"),
+                        trajectory_id=_tid,
+                        delegation_chain=list(_core()._get_chain(_tid)),
+                        delegation_child_scope=meta.get("cancel_scope") or None,
                     ),
                     name=f"bg_watch_{tid}",
                 )
@@ -235,5 +257,44 @@ async def resume_pending_delegation_watchers() -> int:
         if restarted:
             _core().logger.info(f"[Delegation] {restarted} offene(r) Delegations-Watcher nach Neustart fortgesetzt.")
     except Exception as e:
-        _core().logger.debug(f"[Delegation] Watcher-Recovery Hinweis: {e}")
+        error_detail = f"{type(e).__name__}: {e}"
+        result["error"] = error_detail
+        try:
+            _core().logger.error(
+                "[Delegation] Watcher-Recovery fehlgeschlagen: %s", error_detail,
+            )
+        except Exception:
+            pass
+        try:
+            from backend.audit_log import _require_audit_event
+            _require_audit_event(
+                category="recovery",
+                action="delegation_watcher_recovery_failed",
+                agent_id="system",
+                payload={"error": error_detail, "restarted": restarted},
+            )
+        except Exception as audit_exc:
+            try:
+                _core().logger.error(
+                    "[Delegation] Recovery-Audit fehlgeschlagen: %s", audit_exc,
+                )
+            except Exception:
+                pass
+        try:
+            from backend.metrics_collector import report_external_alert
+            report_external_alert(
+                "delegation_watcher_recovery_failed", "CRITICAL", "archon-os",
+                f"Watcher-Recovery nach Neustart fehlgeschlagen: {error_detail}",
+                active=True, title="Delegations-Watcher-Recovery fehlgeschlagen",
+            )
+        except Exception as alert_exc:
+            try:
+                _core().logger.error(
+                    "[Delegation] Recovery-Alarm fehlgeschlagen: %s", alert_exc,
+                )
+            except Exception:
+                pass
+    if result["error"]:
+        result["restarted"] = restarted
+        return result
     return restarted

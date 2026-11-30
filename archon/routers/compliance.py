@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 
 from archon.routers._rbac import require_admin_or_503
@@ -27,6 +27,35 @@ def _active_tenant() -> str:
         return str(tenant_context.get_active_tenant_id() or "default")
     except Exception:
         return "default"
+
+
+def _audit_pdf_export(
+    document_id: str, tenant_id: str, pdf_bytes: bytes, pdf_sha256: str
+) -> None:
+    """N05-F06: jeder PDF-Export braucht einen signierten GoBD-Beweisblock."""
+    from backend.audit_log import _require_audit_event
+
+    try:
+        _require_audit_event(
+            "governance",
+            "compliance_pdf_exported",
+            "compliance_engine",
+            {
+                "document_id": document_id,
+                "tenant_id": tenant_id,
+                "pdf_sha256": pdf_sha256,
+                "size_bytes": len(pdf_bytes),
+            },
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "status": "error",
+                "reason": "audit_write_failed",
+                "audit_status": "error",
+            },
+        ) from exc
 
 
 @router.get("/api/compliance/inventory")
@@ -85,6 +114,9 @@ def api_compliance_inventory_pdf() -> Response:
     from backend.compliance_inventory import export_inventory_pdf
 
     pdf_bytes, pdf_sha256 = export_inventory_pdf(_active_tenant())
+    _audit_pdf_export(
+        "compliance_inventory", _active_tenant(), pdf_bytes, pdf_sha256
+    )
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
@@ -116,6 +148,7 @@ def api_compliance_policy_pdf() -> Response:
     from backend.compliance_inventory import export_policy_pdf
 
     pdf_bytes, pdf_sha256 = export_policy_pdf(_active_tenant())
+    _audit_pdf_export("compliance_policy", _active_tenant(), pdf_bytes, pdf_sha256)
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",

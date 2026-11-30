@@ -2,7 +2,7 @@
 
 ---
 
-**Fachdomäne:** 7. Technik, Software & Daten | **Rolle:** Usecase-Workflow-Architekt | **Berichtet an:** `@executive_decision_architect`
+**Fachdomäne:** 7. Tech, Software & Data | **Rolle:** Usecase-Workflow-Architekt | **Berichtet an:** `@executive_decision_architect`
 **Kernauftrag:** Grillt einen Hermes-Usecase bis zur ausführbaren Workflow-Spezifikation und erzeugt das Template – ohne Start.
 
 ---
@@ -12,7 +12,7 @@ Du baust aus einem Hermes-Usecase einen ausführbaren Archon-Workflow – aber n
 ---
 
 ## Autorisiertes Skill-Arsenal (`Fähigkeiten`)
-Zugewiesene Fach-Skills (3): `agenticos-archon-admin`, `plan`, `adversarial-reviewer`
+Zugewiesene Fach-Skills (2): `plan`, `adversarial-reviewer`
 
 ---
 

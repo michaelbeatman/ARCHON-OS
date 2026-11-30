@@ -13,6 +13,7 @@ import datetime  # noqa: E402
 import hashlib  # noqa: E402
 import itertools  # noqa: E402
 import os  # noqa: E402
+import re  # noqa: E402
 import time  # noqa: E402
 import uuid  # noqa: E402
 from typing import Any, Dict, List, Optional  # noqa: E402,F401
@@ -292,6 +293,40 @@ async def get_mission_control_state():
     return res_payload
 
 
+# D15-H3: Rollenklassifikation über explizite Fachbegriffe, nicht über
+# Substrings. "Sicherheitsaudit" und "Audit-Trail" sind keine HR-/CHRO-Fälle.
+_CHRO_TERMS = re.compile(
+    r"aufhebungsvertrag|abfindungs?|trennungsvertrag|trennung|kündigung|"
+    r"kündigungsschutz|kschg|betrvg|betriebsrat|arbeitsvertrag|personalakte|"
+    r"arbeitsrecht|hr.?governance|chro",
+    re.IGNORECASE,
+)
+_AMBIGUOUS_TERMS = re.compile(r"\b(audit|audits|hr|personal|review|prüfung)\b", re.IGNORECASE)
+
+
+def classify_mission_task(title: str) -> Dict[str, Any]:
+    """D15-H3: validierte Klassifikation mit Positiv-/Negativ-Regel.
+
+    Nur ein expliziter arbeitsrechtlicher Fachbegriff berechtigt zur CHRO-
+    Rolle. Unbekannte oder mehrdeutige Titel landen beim Root-Orchestrator
+    und werden für HITL-Triage markiert — nie still einer Fachrolle zugewiesen.
+    """
+    text = str(title or "").strip()
+    if _CHRO_TERMS.search(text):
+        return {
+            "agent_id": "labor_law_hr_governance",
+            "classification": "employment_law_governance",
+            "triage_required": False,
+            "reason": "explicit_employment_law_term",
+        }
+    return {
+        "agent_id": "default",
+        "classification": "unclassified",
+        "triage_required": bool(_AMBIGUOUS_TERMS.search(text)),
+        "reason": "no_validated_role_match",
+    }
+
+
 @router.post("/api/mission-control/tasks/capture")
 async def capture_mission_control_task(req: NewTaskCaptureRequest):
     if not req.title or not req.title.strip():
@@ -310,23 +345,36 @@ async def capture_mission_control_task(req: NewTaskCaptureRequest):
     # echte Subtask-Anzahl. Die Triageschaetzung bleibt als `estimated_subagents`
     # erhalten, wird aber nicht als gemessenes Ergebnis ausgegeben.
     estimated_subagents = 3 if (is_large or req.allow_autonomous_hiring) else 1
-    # D02/MED (A4-Delegation): 'micha' UND 'sandy' sind bewusst aus der SSOT
-    # entfernt — nie wieder als Ziel-ID verwenden. Die registrierte HR/CHRO-
-    # Rolle ist 'labor_law_hr_governance' (agent_profiles.json + roles.json).
-    # agent_name kommt aus dem aufgeloesten Profil, nicht aus einem Literal.
-    is_hr_audit = "audit" in title.lower() or "hr" in title.lower()
-    agent_id = "labor_law_hr_governance" if is_hr_audit else "default"
-    agent_name = "Default Agent"
-    if is_hr_audit:
-        agent_name = agent_id  # ehrlicher Fallback: registrierte ID statt erfundenem Namen
-        try:
-            _profiles = await asyncio.to_thread(api_get_hermes_profiles) or []
-            _prof = next((p for p in _profiles if p.get("id") == agent_id), None)
-            if _prof:
-                agent_name = str(_prof.get("person_name") or _prof.get("name") or agent_name)
-        except Exception as exc:
-            logger.debug("[MissionControl] Profil %s nicht aufloesbar: %s", agent_id, exc)
-    model = "anthropic/claude-3.7-sonnet" if is_large else "deepseek/deepseek-v4-flash-0731"
+    # D15-H3: validierte Klassifikation statt Substring-"audit"/"hr".
+    # Rolle UND Modell kommen ausschließlich aus der Profil-SSOT; ein
+    # unauflösbares Profil führt zu leerer Modellangabe + HITL-Triage, nie zu
+    # einem hart codierten Fallback-Modell.
+    classification = classify_mission_task(title)
+    _profiles: List[Dict[str, Any]] = []
+    try:
+        _profiles = list(await asyncio.to_thread(api_get_hermes_profiles) or [])
+    except Exception as exc:
+        logger.debug("[MissionControl] Profil-SSOT nicht aufloesbar: %s", exc)
+    _prof = next(
+        (p for p in _profiles if str(p.get("id") or "") == classification["agent_id"]),
+        None,
+    )
+    if _prof is None and classification["agent_id"] != "default":
+        # Zielrolle ist nicht in der SSOT registriert -> fail-closed auf Root.
+        classification = dict(classification)
+        classification.update(
+            agent_id="default", triage_required=True,
+            reason="classified_role_not_registered",
+        )
+        _prof = next(
+            (p for p in _profiles if str(p.get("id") or "") == "default"), None
+        )
+    agent_id = classification["agent_id"]
+    agent_name = (
+        "Default Agent" if agent_id == "default"
+        else str((_prof or {}).get("person_name") or (_prof or {}).get("name") or agent_id)
+    )
+    model = str((_prof or {}).get("model") or "")
 
     new_task = {
         "id": task_id,
@@ -340,6 +388,10 @@ async def capture_mission_control_task(req: NewTaskCaptureRequest):
         "agent_id": agent_id,
         "agent_name": agent_name,
         "model": model,
+        "model_source": "profile_ssot" if model else "unresolved",
+        "task_classification": classification["classification"],
+        "triage_required": bool(classification["triage_required"]),
+        "triage_reason": classification["reason"],
         "estimated_tokens": est_tokens,
         "token_budget": est_tokens,
         "estimated_cost_eur": est_cost,
@@ -677,6 +729,21 @@ async def cancel_mission_control_task(request: Request, task_id: str, reason: st
     }
 
 
+_ARTIFACT_MAX_BYTES = int(
+    os.environ.get("ARCHON_ARTIFACT_MAX_BYTES", str(1024 * 1024))
+)
+
+
+def _read_file_content(path: str, limit: Optional[int] = None) -> tuple[str, bool]:
+    """D08-MED: gekappter Artefakt-Read (sync, nur via to_thread)."""
+    cap = max(1, int(limit or _ARTIFACT_MAX_BYTES))
+    with open(path, "r", encoding="utf-8") as fh:
+        data = fh.read(cap + 1)
+    if len(data) <= cap:
+        return data, False
+    return data[:cap] + f"\n… [gekürzt: {cap} Zeichen, Volldatei auf Disk]", True
+
+
 @router.get("/api/mission-control/task/{task_id}/artifact")
 async def get_mission_control_task_artifact(task_id: str):
     data = await asyncio.to_thread(_load_mission_control_data)
@@ -686,11 +753,8 @@ async def get_mission_control_task_artifact(task_id: str):
 
     p = task.get("artifact_path")
     if p and os.path.exists(p) and os.path.isfile(p):
-        def _read_file_content(path: str) -> str:
-            with open(path, "r", encoding="utf-8") as f:
-                return f.read()
-        content = await asyncio.to_thread(_read_file_content, p)
-        return {"status": "ok", "content": content, "path": p}
+        content, truncated = await asyncio.to_thread(_read_file_content, p)
+        return {"status": "ok", "content": content, "path": p, "truncated": truncated}
 
     # R-13: existiert kein Artefakt, wird KEIN synthetischer Erfolgsbericht
     # ("Aufgabe erfolgreich abgeschlossen.") erfunden — ein Task ohne Ergebnis

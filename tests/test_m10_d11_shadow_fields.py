@@ -5,8 +5,11 @@ import importlib
 import logging
 
 
-def test_d11_nested_unknown_fields_are_logged(caplog):
+def test_d11_nested_unknown_fields_are_logged(caplog, monkeypatch):
     mod = importlib.import_module("archon.core.delegation_context")
+    # archon/core/delegation_crypto.py:37-53: der canonicalize-Pfad signiert
+    # den Payload und verweigert den Dienst ohne HMAC-Key (fail-closed).
+    monkeypatch.setenv("ARCHON_DELEGATION_HMAC_KEY", "m10-d11-shadow-key")
     payload = {
         "ziel_agent": "coder",
         "auftrag": "task",

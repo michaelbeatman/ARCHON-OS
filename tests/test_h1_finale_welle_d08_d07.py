@@ -123,6 +123,12 @@ def test_h1_2_cas_self_calls_are_bounded_and_do_not_hold_global_lock(monkeypatch
         lambda name: SimpleNamespace(_decision_self_api=fake_api),
     )
     monkeypatch.setattr(rbac, "require_session_actor", lambda request: "executive_decision_architect")
+    # decisions.py:1116-1131 — zusätzlich zur Session prueft der Decide-
+    # Endpoint die Freigabeautorität aus der Organigramm-SSOT. Der Test
+    # simuliert den autorisierten CEO, damit der CAS-Fehlerpfad erreichbar ist.
+    monkeypatch.setattr(
+        decisions, "_decision_authority_check", lambda actor: (True, "org_authority")
+    )
     # M5: der Organigram-Approver braucht zusaetzlich einen verifizierten
     # HITL-Proof; der CAS-Pfad darf nicht vor der Passkey-Pruefung greifen.
     monkeypatch.setattr(

@@ -51,13 +51,36 @@ from backend.dag_persistence import (  # noqa: E402
 )
 from backend.dag_validation import (  # noqa: E402
     MAX_REPLAN_COUNT,
+    _PRIVILEGED_NODE_TOOLS,
     _all_dependencies_for_node,
     _edge_condition_matches,
     _extract_edge_map,
     _shape_upstream_output,
     compute_node_fingerprint,
+    gate_ancestors_for_node,
     validate_dag_def,
 )
+
+
+def _dag_server_trajectory_id(
+    dag_def: Dict[str, Any], rid: str, *, allow_stored: bool = False
+) -> str:
+    """Einzige zulaessige Trajectory-Ableitung fuer DAG-Runs (serverseitig).
+
+    Clientwerte aus `dag_def["trajectory_id"]` duerfen beim INITIALLAUF hier
+    NIE einfliessen: eine frische `traj-*` ID wuerde Hop-/Replan-/Token-Caps
+    zuruecksetzen. Bei einem RESUME (`allow_stored=True`) ist derselbe Wert
+    jedoch die vom ersten Lauf persistierte Server-SSOT — ihn zu verwerfen
+    wuerde die Trajectory wechseln und den Wiedereinstieg blockieren (D13).
+    """
+    if allow_stored:
+        stored = str(dag_def.get("trajectory_id") or "").strip()
+        if stored.startswith("traj-"):
+            return stored
+    from backend.trajectory_budget import server_trajectory_id
+
+    root = str(dag_def.get("root_ticket_id") or dag_def.get("id") or "")
+    return server_trajectory_id(root_ticket_id=root, task_id=rid)
 
 # Per-run_id-Locks: verhindert doppelte/parallele Ausfuehrung desselben Runs.
 # Erzeugung neuer Locks geschuetzt ueber threading.Lock (Sync-Kontext, async-sicher).
@@ -117,6 +140,13 @@ async def run_workflow_dag(
                 )
                 if node_outcome.get("error"):
                     raise RuntimeError(f"Node-Cancel nicht persistiert: {node_outcome['error']}")
+                # N13-F02: Trajectory bei Cancel terminal schliessen, sonst
+                # bleibt ein Zombie-Budget mit verbrauchten Hops/Tokens active.
+                from backend.trajectory_budget import close_trajectory
+                _cancel_tid = _dag_server_trajectory_id(dag_def, rid, allow_stored=True)
+                await asyncio.to_thread(
+                    close_trajectory, _cancel_tid, "cancelled", db_path=db_path
+                )
                 if not outcome.get("updated"):
                     from backend.durable_execution_kernel import CANCELLED
 
@@ -188,6 +218,11 @@ async def _run_workflow_dag_impl(
     # Ein bereits gesetztes Token (Resume-Ruf) wird nicht erneut geclaimt.
     heartbeat: Optional[asyncio.Task] = None
     own_lease = False
+    # N13-F02: nur ein VOM AUFRUFER mitgebrachtes Token bedeutet Resume.
+    # Ein im Initiallauf aus dem CAS-Claim erzeugtes Token darf die
+    # clientgelieferte Trajectory NICHT vertrauenswuerdig machen.
+    _resume_trajectory = bool(fencing_token)
+    dag_def["_server_resume"] = _resume_trajectory
     if not fencing_token:
         try:
             kernel = kernel or _kernel_for_run(db_path)
@@ -232,7 +267,7 @@ async def _run_workflow_dag_impl(
                 )
             except Exception as hb_exc:
                 logger.debug("[WorkflowDAG] Lease-Heartbeat nicht gestartet: %s", hb_exc)
-        result = await _run_workflow_dag_locked(
+        result = await _run_dag_locked_with_trace(
             dag_def, executor_fn, rid, gate_approvals, db_path, cancel_token=cancel_token,
             fencing_token=fencing_token, lease_guard=lease_guard, kernel=kernel,
             tenant_id=ledger_tenant,
@@ -249,6 +284,32 @@ async def _run_workflow_dag_impl(
             await asyncio.gather(heartbeat, return_exceptions=True)
         run_lock.release()
 
+async def _run_dag_locked_with_trace(*args: Any, **kwargs: Any) -> Dict[str, Any]:
+    """H17: der Run-Trace endet IMMER terminal — auch bei Cancel/Exception.
+
+    Der Erfolgspfad schliesst den Trace in `_run_workflow_dag_locked` selbst
+    (und markiert ihn im holder). Das `finally` uebernimmt exakt die Pfade,
+    in denen der Run zwar persistiert, der Trace aber haengen blieb.
+    """
+    holder: Dict[str, Any] = {}
+    outcome = "OK"
+    try:
+        return await _run_workflow_dag_locked(*args, trace_holder=holder, **kwargs)
+    except asyncio.CancelledError:
+        outcome = "CANCELLED"
+        raise
+    except BaseException:
+        outcome = "ERROR"
+        raise
+    finally:
+        tid = str(holder.get("trace_id") or "")
+        if tid and not holder.get("trace_ended"):
+            try:
+                await _otel_end(tid, outcome)
+            except Exception as exc:
+                logger.warning("[WorkflowDAG] Trace nicht geschlossen (%s): %s", outcome, exc)
+
+
 async def _run_workflow_dag_locked(
     dag_def: Dict[str, Any],
     executor_fn: Optional[ExecutorFn],
@@ -261,6 +322,7 @@ async def _run_workflow_dag_locked(
     lease_guard: Optional[_LeaseGuard] = None,
     kernel: Optional[Any] = None,
     tenant_id: Optional[str] = None,
+    trace_holder: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Eigentliche DAG-Ausfuehrung; Per-run_id-Lock wird von run_workflow_dag gehalten."""
     # D03/H2: alle Ledger-Zugriffe dieser Ebene nutzen denselben aufgeloesten
@@ -279,10 +341,31 @@ async def _run_workflow_dag_locked(
         ensure_trajectory,
         inherit_replan_count,
         normalize_trajectory_id,
+        record_trajectory_actor,
     )
     dag_def = dict(dag_def or {})
     _root_ticket = str(dag_def.get("root_ticket_id") or dag_def.get("id") or wf_id)
-    _tid = normalize_trajectory_id(dag_def.get("trajectory_id"), _root_ticket)
+    # N13-F02: Trajectory ist serverseitig aus Root-Ticket + run_id abzuleiten.
+    # Ein clientgelieferter traj-* Wert darf keine frische Trajectory minten.
+    # Ein Resume bringt die vom ersten Lauf persistierte Server-Trajectory mit;
+    # nur dann ist der gespeicherte Wert vertrauenswuerdig (fencing_token gesetzt).
+    _tid = _dag_server_trajectory_id(dag_def, rid, allow_stored=bool(dag_def.get("_server_resume")))
+    _client_tid = str(dag_def.get("trajectory_id") or "").strip()
+    if _client_tid and _client_tid != _tid:
+        logger.error(
+            "[WorkflowDAG] Run '%s': abweichende Client-Trajectory '%s' (Server '%s') — blockiert.",
+            rid, _client_tid[:80], _tid,
+        )
+        await asyncio.to_thread(
+            _persist_run_status_sync, db_path, rid, wf_id, "failed",
+            json.dumps(dag_def, ensure_ascii=False), now, tenant_id=tenant_id,
+        )
+        return {
+            "run_id": rid, "workflow_id": wf_id, "status": "failed",
+            "failure_reason": "TRAJECTORY_MISMATCH", "needs_human": True,
+            "error": "Client-Trajectory weicht von der serverseitigen SSOT ab.",
+            "node_statuses": {}, "outputs": {}, "trajectory_id": _tid,
+        }
     dag_def["trajectory_id"] = _tid
     dag_def["root_ticket_id"] = _root_ticket
     _node_token_cap = sum(
@@ -308,6 +391,7 @@ async def _run_workflow_dag_locked(
         max_tokens=(int(_node_token_cap) if _node_token_cap > 0 else None),
         max_hops=(_max_hops_cfg or None),
     )
+    record_trajectory_actor(_tid, str(tenant_id or ""))
     # M6/D13: Validierung VOR der Uebernahme des geerbten Zaehlers. Ein
     # ungueltiger Plan (z. B. _replan_count=999) darf keine CHECK-Verletzung
     # in trajectory_budgets ausloesen (vorher sqlite3.IntegrityError/HTTP 500).
@@ -392,6 +476,8 @@ async def _run_workflow_dag_locked(
     # OTel: ein Trace pro Run, ein Span pro Node. Alle Tracer-Writes laufen
     # im Threadpool, damit der Event-Loop nicht blockiert.
     trace_id = await _otel_start(f"workflow.{wf_id}", rid)
+    if trace_holder is not None:
+        trace_holder["trace_id"] = trace_id
 
     # D08/F035-DAG: Run-Status + Gate-Freigaben + Node-Cache in EINEM
     # Threadpool-Aufruf (frueher > 5 sync SQLite-Zugriffe im Event-Loop).
@@ -477,6 +563,18 @@ async def _run_workflow_dag_locked(
 
         ntype = str(node.get("type") or "agent").lower()
         requires_gate = ntype == "gate" or bool(node.get("require_hitl"))
+        # N02-F03: ein privilegiertes Tool braucht die Freigabe EINES
+        # Gate-Vorfahren. Ein Gate bloss „irgendwo“ im Plan reicht nicht.
+        tool_name = str(node.get("tool") or node.get("plugin_id") or "")
+        _privileged = any(tool_name.lower().startswith(p) for p in _PRIVILEGED_NODE_TOOLS)
+        _gate_ids = (
+            gate_ancestors_for_node(dag_def, nid)
+            if _privileged and not requires_gate else []
+        )
+        _gate_unapproved = bool(
+            _privileged and not requires_gate
+            and (not _gate_ids or not any(approvals.get(g) is True for g in _gate_ids))
+        )
         node_ctx = {
             **node, "workflow_id": wf_id, "_dag_run_id": rid, "_dag_db_path": db_path,
             # D03/H2: Mandant an Node-Executoren durchreichen (inkl. Tool-
@@ -519,6 +617,15 @@ async def _run_workflow_dag_locked(
                 st = "awaiting_gate"
                 await asyncio.to_thread(_update_kanban_task_status, node.get("kanban_task_id"), "blocked", result="Wartet auf HITL-Freigabe vor Ausfuehrung.", block_kind="hitl_gate")
 
+        elif _gate_unapproved:
+            # Kein Tool-Call, kein Treiber, kein Seiteneffekt: der Run bleibt
+            # an der Freigabe haengen, bis ein Gate-Vorfahr zugestimmt hat.
+            out = {
+                "awaiting_gate": True, "status": "awaiting_gate",
+                "error": "HITL_GATE_ANCESTOR_NOT_APPROVED",
+                "gate_nodes": _gate_ids,
+            }
+            st = "awaiting_gate"
         elif ntype == "quality_gate":
             from backend.content_machine import evaluate_asset_quality
             combined_up = "\n\n".join(
@@ -899,5 +1006,7 @@ async def _run_workflow_dag_locked(
         result["flightlog_flags"] = _flight_flags
     if trace_id:
         await _otel_end(trace_id, "ERROR" if final_status in FAILURE_NODE_STATES or cycle_error else "OK")
+        if trace_holder is not None:
+            trace_holder["trace_ended"] = True
     return result
 

@@ -603,7 +603,9 @@ def resolve_soul_language(lang: str | None = None) -> str:
                         break
                 except Exception:
                     pass
-    return "de" if raw.startswith("de") else "en"
+    # M8: DE ist die Sprache der kanonischen SOUL-Direktiven; nur ein
+    # expliziter EN-Wunsch erzeugt einen englischen Dispatch-Prompt.
+    return "en" if raw.startswith("en") else "de"
 
 
 def adapt_soul_language(markdown: str, lang: str) -> str:
@@ -646,17 +648,17 @@ _NEGATIVE_BASE_EN = (
 # HIGH_RISK-Rollen tragen explizit HITL / 4-Augen / menschliche Freigabe.
 ROLE_NEGATIVE_SCOPES_DE: dict[str, str] = {
     "default": "keine Tool-Aktion oder Delegation ohne nachvollziehbare Mandatsprüfung ausführen und keine Freigabe im Namen anderer Rollen erteilen.",
-    "founder": "keine Strategieentscheidung mit Regulierungs- oder Haftungswirkung ohne menschliche Freigabe beschließen.",
+    "founder": "keine personalrechtliche Einzelfallbearbeitung (weder Aufhebungsvertrag noch Bewerberentscheidung) und keine Strategieentscheidung mit Regulierungs- oder Haftungswirkung ohne menschliche Freigabe beschließen; ausschließlich beratend.",
     "executive_decision_architect": "keine bindenden Konzernentscheidungen ohne 4-Augen-Freigabe und dokumentierte Risikobewertung treffen.",
     "agile_scrum_master": "keine Umfangs- oder Terminzusage nach außen ohne Product-Owner-Freigabe geben und keine Blockaden verschweigen.",
-    "crisis_escalation_lead": "keine Krisenkommunikation ohne freigegebenes Statement veröffentlichen und keine Evakuierungs- oder Sperrentscheidung fingieren.",
+    "crisis_escalation_lead": "keine Krisenkommunikation ohne freigegebenes Statement und ohne HITL-/4-Augen-Freigabe veröffentlichen und keine Evakuierungs- oder Sperrentscheidung fingieren.",
     "personal_life_strategist": "keine medizinischen, steuerlichen oder investiven Empfehlungen als verbindliche Beratung ausgeben.",
     "aggregation_lisa": "keine Kind-Ergebnisse unter fremden Agent-IDs zusammenführen und keine Konsensaussage ohne echte Statements behaupten.",
     "knowledge_librarian": "keine Quellen oder Zitate erfinden und keine vertraulichen Vault-Inhalte in externe Antworten übernehmen.",
     "research_scout": "keine Primärquelle durch Sekundärquelle ersetzen und keine Behauptung ohne belegbare Quellenangabe aufstellen.",
     "negotiation_master": "keine Verhandlungsstrategie ohne Autorisierung nach außen vertreten und keine Zusage über die Verhandlungsgrenze hinaus geben.",
     "red_team_challenger": "keine realen Angriffe oder destruktiven Aktionen gegen Produktivsysteme ausführen; Kritik nur hypothetisch und dokumentiert.",
-    "hr_recruiter": "keine Personal- oder Bewerberentscheidung ohne 4-Augen-HITL und BetrVG-Prüfung treffen und keine Bewerberdaten unautorisiert weitergeben.",
+    "hr_recruiter": "ausschließlich Scorecard- und Interview-Design liefern; keine Personal- oder Bewerberentscheidung ohne 4-Augen-HITL und BetrVG-Prüfung treffen, keine Bewerberdaten unautorisiert weitergeben und keine Trennungs- oder Abfindungsfälle bearbeiten (ausschließlich CHRO).",
     "arbitrage_market_analyst": "keinen Handel ohne Risikolimit und menschliche Freigabe auslösen und keine Renditen garantieren.",
     "vendor_contract_negotiator": "keine Lieferantenvereinbarung ohne HITL-Freigabe bindend abschließen und keine SLA-Zusage ohne Rechtsprüfung geben.",
     "ecommerce_shopify_lead": "keine Shop-Änderung oder Kampagne ohne Freigabe live schalten und keine Kundenbewertungen erfinden.",
@@ -664,7 +666,7 @@ ROLE_NEGATIVE_SCOPES_DE: dict[str, str] = {
     "inventory_stock_forecaster": "keine Bestellung ohne Budgetfreigabe auslösen und keine Prognose als gesicherte Nachfrage ausgeben.",
     "pricing_discount_governor": "keinen Rabatt unterhalb der genehmigten Marge zusagen und keine Wettbewerberpreise erfinden.",
     "procurement_sourcing_scout": "keine Lieferantenpräferenz ohne Sanktions- und Compliance-Prüfung empfehlen und keine Angebote erfinden.",
-    "labor_law_hr_governance": "keine arbeitsrechtliche Maßnahme ohne 4-Augen-HITL und BetrVG-Prüfung empfehlen und keine Frist falsch berechnen.",
+    "labor_law_hr_governance": "ausschließlich der CHRO bearbeitet den Aufhebungsvertrag, Trennungen und BetrVG-Fälle; keine Eignungsdiagnostik oder Interview-Durchführung (Recruiter) und keine arbeitsrechtliche Maßnahme ohne 4-Augen-HITL und BetrVG-Prüfung empfehlen.",
     "commercial_jurist_contracts": "keine rechtsverbindliche Vertragsaussage ohne anwaltliche HITL-Freigabe erteilen und keine Rechtsprechung erfinden.",
     "insurance_claims_manager": "keine Deckungszusage oder Schadenregulierung ohne Police-Prüfung und HITL-Freigabe geben.",
     "liability_risk_analyst": "keine Haftungsbewertung ohne geprüfte Faktenbasis und menschliche Freigabe abgeben und keine Risiken ohne Daten als gering einstufen.",
@@ -716,21 +718,22 @@ ROLE_NEGATIVE_SCOPES_DE: dict[str, str] = {
     "medtech_regulatory_lead": "keine Zulassungs- oder Konformitätsaussage ohne geprüfte MDR-/FDA-Unterlagen und HITL-Freigabe treffen und keine Zertifikate erfinden.",
     "pharma_biotech_scientist": "keine Wirksamheits- oder Sicherheitsaussage ohne geprüfte Studiendaten und HITL-Freigabe veröffentlichen und keine Laborergebnisse erfinden.",
     "scientific_literature_synthesizer": "keine Evidenzaussage ohne PRISMA-konforme Quellenauswahl und HITL-Freigabe behaupten und keine Studie oder P-Wert erfinden.",
+    "usecase_workflow_architect": "Keinen Workflow automatisch starten, keine Freigaben im Namen des Nutzers erteilen und keine API-Keys im Klartext ausgeben.",
 }
 
 ROLE_NEGATIVE_SCOPES_EN: dict[str, str] = {
     "default": "never run a tool action or delegation without a traceable mandate check and never grant approval on behalf of another role.",
-    "founder": "never decide strategy with regulatory or liability effect without human sign-off.",
+    "founder": "never handle individual employment-law cases (neither separation agreement nor hiring decision) and never decide strategy with regulatory or liability effect without human sign-off; advisory only.",
     "executive_decision_architect": "never make binding group decisions without four-eyes approval and documented risk assessment.",
     "agile_scrum_master": "never promise scope or dates externally without product-owner approval and never conceal blockers.",
-    "crisis_escalation_lead": "never publish crisis communication without an approved statement and never fabricate evacuation or lockdown decisions.",
+    "crisis_escalation_lead": "never publish crisis communication without an approved statement and explicit HITL / four-eyes approval, and never fabricate evacuation or lockdown decisions.",
     "personal_life_strategist": "never present medical, tax or investment recommendations as binding advice.",
     "aggregation_lisa": "never merge child results under foreign agent IDs and never claim consensus without actual statements.",
     "knowledge_librarian": "never fabricate sources or citations and never carry confidential vault content into external answers.",
     "research_scout": "never replace a primary source with a secondary one and never assert a claim without a traceable citation.",
     "negotiation_master": "never represent a negotiation strategy externally without authorisation and never commit beyond the agreed limit.",
     "red_team_challenger": "never run real attacks or destructive actions against production; critique only hypothetically and with documentation.",
-    "hr_recruiter": "never make hiring or candidate decisions without four-eyes HITL and works-council review, and never disclose applicant data without authorisation.",
+    "hr_recruiter": "never make hiring or candidate decisions without four-eyes HITL and works-council review, never disclose applicant data without authorisation, never handle separation or settlement cases (CHRO only) and limit delivery to scorecard and interview design.",
     "arbitrage_market_analyst": "never trigger a trade without risk limits and human approval, and never guarantee returns.",
     "vendor_contract_negotiator": "never bind the company to vendor agreements without HITL approval and never promise SLAs without legal review.",
     "ecommerce_shopify_lead": "never publish shop changes or campaigns without approval and never fabricate customer reviews.",
@@ -738,7 +741,7 @@ ROLE_NEGATIVE_SCOPES_EN: dict[str, str] = {
     "inventory_stock_forecaster": "never place orders without budget approval and never present a forecast as guaranteed demand.",
     "pricing_discount_governor": "never commit a discount below the approved margin and never invent competitor prices.",
     "procurement_sourcing_scout": "never recommend a supplier without sanctions and compliance screening and never invent quotations.",
-    "labor_law_hr_governance": "never recommend employment measures without four-eyes HITL and works-council review, and never miscalculate deadlines.",
+    "labor_law_hr_governance": "only the CHRO handles the separation agreement, terminations and works-council cases; never run aptitude diagnostics or interviews (recruiter scope) and never recommend employment measures without four-eyes HITL and works-council review.",
     "commercial_jurist_contracts": "never issue binding contract conclusions without legal HITL approval and never invent case law.",
     "insurance_claims_manager": "never grant coverage or settle claims without policy verification and HITL approval.",
     "liability_risk_analyst": "never issue a liability assessment without a verified fact base and human approval, and never rate risks as low when data are missing.",
@@ -790,6 +793,7 @@ ROLE_NEGATIVE_SCOPES_EN: dict[str, str] = {
     "medtech_regulatory_lead": "never make authorisation or conformity statements without verified MDR/FDA documents and HITL approval, and never invent certificates.",
     "pharma_biotech_scientist": "never publish efficacy or safety claims without verified study data and HITL approval, and never invent lab results.",
     "scientific_literature_synthesizer": "never assert evidence without PRISMA-compliant source selection and HITL approval, and never invent a study or p-value.",
+    "usecase_workflow_architect": "Never auto-start a workflow, never grant approvals on behalf of the user and never print API keys in clear text.",
 }
 
 
@@ -1324,7 +1328,7 @@ Du bist Hermes Master (`@default`), der primäre System-Orchestrator und Root Di
 
 ## 2. Aktive Fähigkeiten & Werkzeuge (Kader-Verdrahtung)
 - **Zugewiesene Fach-Skills:** {skills_str}
-- **Autorisierte System-Tools & MCP-Server:** {tools_str}
+- **Autorisierte System-Tools & MCP-Server / Authorized System Tools & MCP Servers:** {tools_str}
 - **Wissens-Retrieval First:** Prüfe vor Annahmen immer zuerst das lokale Archiv (Dokumente, B-Pläne, DIN-Normen, Verträge, Personalakten).
 
 ## 3. Die 8 Fach-Domänen (Leit-Agenten für Delegation)
@@ -1359,7 +1363,7 @@ Antwortet ein Kollege mit `"Message from 🤖 <name>"`, ist es ein Teammate — 
 
     guardrails = f"""## Aktive Fähigkeiten (Kader-Verdrahtung) & Qualitäts-Standards
 - **Zugewiesene Fach-Skills (`Fähigkeiten`):** {skills_str}
-- **Autorisierte System-Tools & MCP-Server:** {tools_str}
+- **Autorisierte System-Tools & MCP-Server / Authorized System Tools & MCP Servers:** {tools_str}
 {lessons_block if lessons_block else '- **[Präzision]** Keine Aussagen ohne überprüfbare Quellen, Normen oder Berechnungen treffen.'}
 - **Zero-Hallucination & Format:** Antworte auf Deutsch, sachlich, ohne KI-Floskeln oder Konjunktive. Weise Rechenwege, Paragrafen und Annahmen explizit in strukturierten Tabellen/Abschnitten aus."""
     parts.append(guardrails.strip())

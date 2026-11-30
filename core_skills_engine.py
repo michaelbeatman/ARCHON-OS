@@ -182,27 +182,33 @@ class DockerControlSkill:
 # MODULE 2: OBSIDIAN / SECOND BRAIN INTEGRATION
 # =====================================================================
 class ObsidianVaultSkill:
-    def __init__(self, vault_dir: Optional[str] = None):
+    def __init__(self, vault_dir: Optional[str] = None, tenant_id: Optional[str] = None):
+        # N03-F03: backend.tenant_context.resolve_vault_dir ist die EINZIGE
+        # Autoritaet fuer Vault-Pfade. Ein uebergebener Pfad ist die
+        # Vault-WURZEL, nie ein mandantenloses Lese-/Schreibziel.
+        from backend.tenant_context import resolve_vault_dir
+
         if not vault_dir:
-            env_path = os.environ.get("OBSIDIAN_VAULT_PATH")
-            if env_path and os.path.exists(env_path):
-                vault_dir = env_path
-            else:
-                for candidate in [
-                    os.environ.get("ARCHON_OBSIDIAN_DIR", "./obsidian_vault"),
-                    "./obsidian_vault",
-                    "/opt/data/obsidian",
-                    os.path.expanduser("~/Documents/Obsidian Vault"),
-                    os.path.join(os.path.dirname(os.path.abspath(__file__)), "obsidian_vault")
-                ]:
-                    if os.path.exists(candidate):
-                        vault_dir = candidate
-                        break
-        if not vault_dir:
-            workspace_dir = os.path.dirname(os.path.abspath(__file__))
-            vault_dir = os.path.join(workspace_dir, "obsidian_vault")
-        self.vault_dir = vault_dir
-        os.makedirs(self.vault_dir, exist_ok=True)
+            vault_dir = (
+                os.environ.get("OBSIDIAN_VAULT_PATH")
+                or os.environ.get("ARCHON_OBSIDIAN_DIR")
+                or os.path.join(os.path.dirname(os.path.abspath(__file__)), "obsidian_vault")
+            )
+        self.vault_root = os.path.realpath(vault_dir)
+        self._fixed_tenant_id = tenant_id
+        self.vault_dir = resolve_vault_dir(tenant_id, root=self.vault_root)
+
+    def _current_vault_dir(self) -> str:
+        """Mandanten-Segment aus dem Ingress-Kontext (nie aus dem Request-Body)."""
+        from backend.tenant_context import get_request_tenant_id, resolve_vault_dir
+
+        tid = get_request_tenant_id() or self._fixed_tenant_id
+        if not tid:
+            return self.vault_dir
+        target = resolve_vault_dir(tid, root=self.vault_root)
+        if os.path.commonpath([self.vault_root, target]) != self.vault_root:
+            raise RuntimeError("Vault-Pfad ausserhalb der Mandanten-Wurzel")
+        return target
 
     def write_obsidian_note(self, title: str, content: str, tags: Optional[List[str]] = None) -> Dict:
         """Writes a structured markdown note with frontmatter and main backlink.
@@ -213,20 +219,25 @@ class ObsidianVaultSkill:
         ``vault_dir`` — vorher blieb ``..`` stehen und schrieb ausserhalb.
         """
         tags = tags or []
+        vault_dir = self._current_vault_dir()
         try:
             filename = safe_filename(
                 f"{str(title).replace('/', '_').replace(' ', '_')}.md"
             )
             filepath = safe_path_within(
-                os.path.join(self.vault_dir, filename), [self.vault_dir],
+                os.path.join(vault_dir, filename), [vault_dir],
                 allow_write=True, allow_dirs=False,
             )
         except PathJailError as exc:
             return {"status": "error", "message": f"Ungueltiger Notiztitel: {exc}"}
         
         frontmatter = "---\n"
-        frontmatter += f"title: \"{title}\"\n"
-        frontmatter += f"tags: {json.dumps(tags)}\n"
+        # D03/MED: Nutzertitel niemals roh in doppelte Anfuehrungszeichen
+        # einbetten — ein `"`, Newline oderCtrl-Zeichen wuerde zusaetzliche
+        # Frontmatter-Keys erzeugen. json.dumps liefert einen korrekt
+        # gequoteten YAML-Double-Quoted-Scalar inklusive Rueckuebersetzung.
+        frontmatter += f"title: {json.dumps(str(title), ensure_ascii=False)}\n"
+        frontmatter += f"tags: {json.dumps(tags, ensure_ascii=False)}\n"
         frontmatter += f"date: {datetime.datetime.now().isoformat()}\n"
         frontmatter += "---\n\n"
         
@@ -239,16 +250,11 @@ class ObsidianVaultSkill:
             return {"status": "error", "message": str(e)}
 
     @ttl_cache(seconds=60)
-    def search_obsidian_notes(self, query: str) -> Dict:
-        """Searches vault notes for matching query content.
-
-        D) os.walk + f.read() ueber alle .md-Dateien lief bei JEDEM Request.
-        Der Cache ist pro (Instanz, Query) 60 s gueltig; der zentrale
-        Single-Flight verhindert parallele Duplicate-Scans.
-        """
+    def _search_obsidian_notes_cached(self, query: str, vault_dir: str) -> Dict:
+        """Cache-Schlüssel enthält das Mandanten-Segment (kein Cross-Tenant-Cache)."""
         results = []
         try:
-            for root, _, files in os.walk(self.vault_dir):
+            for root, _, files in os.walk(vault_dir):
                 for file in files:
                     if file.endswith(".md"):
                         path = os.path.join(root, file)
@@ -260,10 +266,15 @@ class ObsidianVaultSkill:
         except Exception as e:
             return {"status": "error", "message": str(e)}
 
+    def search_obsidian_notes(self, query: str) -> Dict:
+        """Suche AUSCHLIESSLICH im Mandanten-Segment des Ingress-Kontexts."""
+        return self._search_obsidian_notes_cached(query, self._current_vault_dir())
+
     def update_changelog(self, version: str, changes: List[str]) -> Dict:
         """Updates central changelog with release entry."""
-        changelog_path = os.path.join(self.vault_dir, "changelog.md")
-        
+        vault_dir = self._current_vault_dir()
+        changelog_path = os.path.join(vault_dir, "changelog.md")
+
         entry = f"## [{version}] - {datetime.date.today().isoformat()}\n"
         for change in changes:
             entry += f"- {change}\n"
@@ -325,16 +336,37 @@ class LocalKnowledgeSkill:
             "http://127.0.0.1:8090/api/collections/system_metrics/records"
         ]
         
+        last_error = "PocketBase endpoint unreachable."
         for url in urls:
             try:
                 with httpx.Client(timeout=3.0) as client:
                     resp = client.post(url, json=event_data)
-                    if resp.is_success:
-                        return {"status": "success", "endpoint": url, "response": resp.json()}
-            except Exception:
+                    if not resp.is_success:
+                        last_error = f"TOOL_HTTP_ERROR: HTTP {getattr(resp, 'status_code', '?')}"
+                        continue  # nur Transport-/5xx-Fehler zum nächsten Endpoint
+                    # 12-04: HTTP 200 ohne Body ist KEIN Erfolg.
+                    if not getattr(resp, "content", None) and not str(getattr(resp, "text", "") or "").strip():
+                        return {
+                            "status": "error", "error_code": "EMPTY_TOOL_RESULT",
+                            "endpoint": url,
+                            "message": "Erfolgreicher HTTP-Status ohne Antwort-Body.",
+                        }
+                    try:
+                        parsed = resp.json()
+                    except Exception as exc:
+                        return {
+                            "status": "error", "error_code": "INVALID_TOOL_JSON",
+                            "endpoint": url, "message": str(exc),
+                        }
+                    return {"status": "success", "endpoint": url, "response": parsed}
+            except Exception as exc:
+                last_error = f"TOOL_TRANSPORT_ERROR: {exc}"
                 continue
-                
-        return {"status": "error", "message": "PocketBase endpoint unreachable."}
+        return {
+            "status": "error", "message": last_error,
+            "error_code": "TOOL_ENDPOINT_UNAVAILABLE",
+            "hop_diagnostics": {"endpoint_count": len(urls), "event": str(event_data)[:200]},
+        }
 
 
 # =====================================================================

@@ -308,10 +308,27 @@
   }
   window.isDecisionPasskeyRequired = isDecisionPasskeyRequired;
 
-  // Liefert die Proof-Kontext-Daten fuer die 4 Decide-Aufrufstellen. actionLabel
-  // muss EXAKT dem Backend entsprechen: `Gate-Freigabe {ref}` /
-  // `Mission-Freigabe {ref}`. `ref` ist die Decision-ref_id (bei Gates die
-  // gate-ID, bei Missionen task- oder evt-ID), niemals einfach die task_id.
+  // B5: die Aktionsbindung kommt AUSSCHLIESSLICH aus der Backend-SSOT
+  // `decision_proof_action()` (via GET /api/decisions/proof-action). Eine
+  // lokale Rekonstruktion des Strings ist verboten — sie war die Ursache
+  // fuer 403 bei jeder HITL-Freigabe.
+  async function fetchDecisionProofAction(typ, ref) {
+    const url = '/api/decisions/proof-action?typ=' + encodeURIComponent(String(typ || '')) +
+                '&ref=' + encodeURIComponent(String(ref || ''));
+    const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) {
+      throw new Error('HITL-Proof-Aktion nicht ermittelbar (HTTP ' + res.status + ').');
+    }
+    const data = await res.json().catch(() => ({}));
+    const action = String(data.action || '').trim();
+    if (!action) throw new Error('HITL-Proof-Aktion leer — Freigabe abgebrochen.');
+    return action;
+  }
+  window.fetchDecisionProofAction = fetchDecisionProofAction;
+
+  // Liefert die Proof-Kontext-Daten fuer die Decide-Aufrufstellen. `ref` ist
+  // die Decision-ref_id (bei Gates die gate-ID, bei Missionen task-/evt-ID),
+  // niemals einfach die task_id. Der actionLabel stammt aus der SSOT.
   async function archonDecisionProofContext(typ, ref) {
     if (typeof window.requirePasskeyForHitl !== 'function') {
       throw new Error('Passkey-Modul nicht geladen — Freigabe aus Sicherheitsgruenden abgebrochen.');
@@ -321,7 +338,7 @@
       throw new Error('Entscheidung ohne ref_id — Freigabe aus Sicherheitsgruenden abgebrochen.');
     }
     const sessionUid = await getArchonSessionUid();
-    const actionLabel = (String(typ) === 'permission_gate' ? 'Gate-Freigabe ' : 'Mission-Freigabe ') + rid;
+    const actionLabel = await fetchDecisionProofAction(typ, rid);
     const needed = await isDecisionPasskeyRequired(sessionUid, actionLabel, rid);
     return { needed, sessionUid, actionLabel, ref: rid };
   }

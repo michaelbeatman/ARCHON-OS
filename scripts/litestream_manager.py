@@ -42,14 +42,53 @@ DATABASES = [
     }
 ]
 
-def check_wal_status():
-    """Prueft, ob alle Kern-Datenbanken im Write-Ahead-Logging (WAL) Modus laufen."""
+def config_database_targets(config_path: Optional[str] = None) -> List[Dict[str, Any]]:
+    """D03/MED: Replikationsziele aus der SSOT ``config/litestream.yml``.
+
+    Der alte hartkodierte Katalog pruefte ``agentic_memory.db``, waehrend die
+    SSOT ops.db/business.db/Hermes-DBs und den Tenant-Ordner repliziert. Ein
+    --check gegen die falsche Datei behauptete Replikationsbereitschaft.
+    Ohne lesbare Config/ohne Ziele ist der Check fail-closed (leere Liste).
+    """
+    path = str(config_path or LITESTREAM_CONFIG_PATH)
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            raw = fh.read()
+    except OSError as exc:
+        print(f"  [X] Litestream-Config nicht lesbar: {path}: {exc}")
+        return []
+
+    targets: List[Dict[str, Any]] = []
+    seen = set()
+    for entry in _config_entries(raw):
+        configured = entry.get("path")
+        if not configured:
+            continue
+        mapped = os.path.abspath(_resolve_config_path(configured))
+        if mapped in seen:
+            continue
+        seen.add(mapped)
+        targets.append({
+            "name": os.path.basename(mapped),
+            "path": mapped,
+            "desc": f"Litestream-SSOT {configured}",
+        })
+    return targets
+
+
+def check_wal_status(databases: Optional[List[Dict[str, Any]]] = None, config_path: Optional[str] = None):
+    """Prueft WAL-Modus aller konfigurierten Replikationsziele (SSOT)."""
     print("=" * 65)
     print("  Archon OS – SQLite WAL & Litestream Bereitschafts-Prüfung")
     print("=" * 65)
-    
+
+    targets = list(databases) if databases is not None else config_database_targets(config_path)
+    if not targets:
+        print("  [X] Keine Replikationsziele aus der Litestream-SSOT — fail-closed.")
+        return False
+
     all_ok = True
-    for db in DATABASES:
+    for db in targets:
         p = db["path"]
         exists = os.path.exists(p)
         if not exists:
@@ -206,9 +245,9 @@ def main():
 
     if args.enable_wal:
         enable_wal_mode()
-        check_wal_status()
+        check_wal_status(config_path=args.config)
     else:
-        check_wal_status()
+        check_wal_status(config_path=args.config)
 
 if __name__ == "__main__":
     main()

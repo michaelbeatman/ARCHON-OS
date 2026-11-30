@@ -226,6 +226,22 @@ def clamp_max_hops(value: Optional[int]) -> int:
     return max(1, min(MAX_DELEGATION_DEPTH, n))
 
 
+def clamp_max_tokens(value: Optional[int]) -> int:
+    """D13/MED: SSOT-konformer Token-Cap, analog zu ``clamp_max_hops``.
+
+    0/'ungueltig' heisst 'nicht angegeben' (der Insert nutzt dann den
+    Default). Werte ueber ``DEFAULT_MAX_TOKENS`` werden auf die SSOT
+    heruntergezogen — Caps werden nie nach oben durchgereicht.
+    """
+    try:
+        n = int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+    if n <= 0:
+        return 0
+    return max(1, min(DEFAULT_MAX_TOKENS, n))
+
+
 def _repeat_reason_key(reason: str) -> str:
     """Stabile Gruppen-ID fuer das Repeat-Budget.
 
@@ -405,6 +421,55 @@ def normalize_trajectory_id(
     return stable_trajectory_id(seed)
 
 
+def _known_trajectory_root(root: str) -> bool:
+    """D13-HIGH: Nur serverseitig bereits gebundene Roots sind vertrauenswuerdig.
+
+    Ein frischer, clientgelieferter Freitext-Root darf keine neue Trajectory
+    minten (sonst waeren hops_used/replans_used/tokens_used wieder 0).
+    """
+    value = str(root or "").strip()
+    if not value or value.startswith("traj-"):
+        return False
+    if value == current_trajectory_root():
+        return True
+    try:
+        with _connect() as conn:
+            return bool(conn.execute(
+                "SELECT 1 FROM trajectory_budgets WHERE root_ticket_id = ? LIMIT 1",
+                (value,),
+            ).fetchone())
+    except Exception:
+        return False
+
+
+def resolve_trajectory_created_by(*candidates: Any) -> str:
+    """D13-MED: Herkunft einer neuen Trajectory, nie leer (fail-closed)."""
+    for candidate in candidates:
+        value = str(candidate or "").strip()
+        if value:
+            return value[:200]
+    return "service:archon"
+
+
+def record_trajectory_actor(
+    trajectory_id: str, actor: Any, db_path: Optional[str] = None
+) -> str:
+    """D13-MED: Herkunft NACH dem Anlegen setzen (kompatibel mit Ensure-Stubs)."""
+    tid = normalize_trajectory_id(trajectory_id)
+    principal = resolve_trajectory_created_by(actor, "service:archon")
+    try:
+        with _WRITE_LOCK, _connect(db_path) as conn:
+            conn.execute(
+                "UPDATE trajectory_budgets SET created_by = ?, updated_at = ? "
+                "WHERE trajectory_id = ?",
+                (principal, time.time(), tid),
+            )
+            conn.commit()
+    except Exception as exc:
+        logger.error("[TrajectoryBudget] created_by nicht persistiert: %s", exc)
+    return principal
+
+
 def server_trajectory_id(
     root_ticket_id: Optional[str] = None,
     session_id: Optional[str] = None,
@@ -418,10 +483,10 @@ def server_trajectory_id(
     gebildet; ein frischer Client-Wert kann damit keine Hop-, Zyklus-, Token-
     oder Replan-Caps zuruecksetzen.
     """
-    root = str(root_ticket_id or "").strip()
-    if root.startswith("traj-"):
-        # Kein signiertes Ticket — clientseitig minted ID niemals als Root.
-        root = ""
+    requested = str(root_ticket_id or "").strip()
+    # D13-HIGH: ein Freitext-Root aus dem Client wird NUR uebernommen, wenn
+    # er in der serverseitigen Ticket-/Trajectory-SSOT bereits gebunden ist.
+    root = requested if _known_trajectory_root(requested) else ""
     base = (
         root
         or str(session_id or "").strip()
@@ -479,6 +544,7 @@ def ensure_trajectory(
     # F032: auch der INSERT darf die SSOT nicht umgehen (frueher wurde hier
     # ungeklemmt 50 aus den DAG-Metadaten geschrieben).
     requested_hops = clamp_max_hops(max_hops)
+    requested_tokens = clamp_max_tokens(max_tokens)
     with _WRITE_LOCK, _connect(db_path) as conn:
         conn.execute("BEGIN IMMEDIATE")
         conn.execute(
@@ -489,7 +555,7 @@ def ensure_trajectory(
             (
                 tid, root,
                 requested_hops or MAX_DELEGATION_DEPTH,
-                max(1, int(max_tokens if max_tokens is not None else DEFAULT_MAX_TOKENS)),
+                requested_tokens or DEFAULT_MAX_TOKENS,
                 max(0, int(max_replans if max_replans is not None else DEFAULT_MAX_REPLANS)),
                 now, now, str(created_by or "")[:200],
             ),
@@ -502,8 +568,8 @@ def ensure_trajectory(
             updates["created_by"] = str(created_by)[:200]
         if requested_hops:
             updates["max_hops"] = min(int(row["max_hops"]), requested_hops)
-        if max_tokens is not None:
-            updates["max_tokens"] = min(int(row["max_tokens"]), max(1, int(max_tokens)))
+        if requested_tokens:
+            updates["max_tokens"] = min(int(row["max_tokens"]), requested_tokens)
         if max_replans is not None:
             updates["max_replans"] = min(int(row["max_replans"]), max(0, int(max_replans)))
         if updates:
@@ -1068,29 +1134,53 @@ def finalize_tokens(
     tid = normalize_trajectory_id(trajectory_id) if str(trajectory_id or "").strip() else ""
     with _WRITE_LOCK, _connect(db_path) as conn:
         conn.execute("BEGIN IMMEDIATE")
-        row = None
+        rows: List[Any] = []
         if str(reservation_id or "").strip():
             row = conn.execute(
                 "SELECT * FROM trajectory_token_reservations "
                 "WHERE reservation_id = ? AND status = 'pending'",
                 (str(reservation_id),),
             ).fetchone()
-        if row is None and tid and str(source_key or "").strip():
-            row = conn.execute(
+            if row is not None:
+                rows.append(row)
+        if not rows and tid and str(source_key or "").strip():
+            # D13-HIGH: frueher wurde nur die juengste pending-Zeile
+            # geschlossen. Alle Reservierungen desselben source_keys gehören
+            # zum selben Chokepoint und muessen in EINER Transaktion enden.
+            rows = list(conn.execute(
                 "SELECT * FROM trajectory_token_reservations "
                 "WHERE trajectory_id = ? AND source_key = ? AND status = 'pending' "
-                "ORDER BY created_at DESC LIMIT 1",
+                "ORDER BY created_at ASC",
                 (tid, str(source_key)),
-            ).fetchone()
-        if row is None:
+            ).fetchall())
+        if not rows:
             conn.rollback()
             return {"status": "not_found", "trajectory_id": tid,
                     "reservation_id": str(reservation_id or ""),
                     "source_key": str(source_key or "")}
-        done = _finalize_reservation_row(
-            conn, row, actual_tokens, outcome, reason
-        )
+        total_actual = max(0, int(actual_tokens or 0))
+        share, remainder = divmod(total_actual, len(rows))
+        done_items = []
+        for index, reservation in enumerate(rows):
+            done_items.append(_finalize_reservation_row(
+                conn, reservation, share + (1 if index < remainder else 0),
+                outcome, reason,
+            ))
+        if len(rows) > 1:
+            conn.execute(
+                "UPDATE trajectory_budgets SET actual_tokens = ?, updated_at = ? "
+                "WHERE trajectory_id = ?",
+                (total_actual, time.time(), tid),
+            )
+            if total_actual > int(done_items[-1]["max_tokens"]):
+                _set_blocked(conn, tid, "TOKEN_CAP_REACHED")
         conn.commit()
+    done = dict(done_items[0])
+    done["reservation_ids"] = [str(x["reservation_id"]) for x in done_items]
+    done["reservations_settled"] = len(done_items)
+    done["estimated"] = sum(int(x["estimated"]) for x in done_items)
+    done["actual"] = total_actual
+    done["tokens_used"] = int(done_items[-1]["tokens_used"])
     _audit_reconciliation(
         str(done["trajectory_id"]), int(done["estimated"]), int(done["actual"]),
         str(done["outcome"]), reason,
@@ -1171,7 +1261,13 @@ def close_trajectory(
     *,
     db_path: Optional[str] = None,
 ) -> Dict[str, Any]:
-    final = state if state in ("completed", "failed", "released", "blocked", "cancelled") else "completed"
+    # H4b/I3: unbekannte States duerfen nicht still auf "completed" coerzt
+    # werden — das wuerde einen abgebrochenen/blockierten Lauf als Erfolg
+    # quittieren. Nur echte Terminalzustaende sind zulaessig (fail-closed).
+    allowed_states = ("cancelled", "blocked", "completed", "failed")
+    final = str(state or "").strip().lower()
+    if final not in allowed_states:
+        raise ValueError(f"invalid_trajectory_state: {state!r}")
     tid = normalize_trajectory_id(trajectory_id)
     with _WRITE_LOCK, _connect(db_path) as conn:
         # R-B3 (Re-Audit D13): Ein bereits geblocktes Trajectory darf beim
@@ -1283,7 +1379,7 @@ if __name__ == "__main__":
 __all__ = [
     "MAX_DELEGATION_DEPTH", "DEFAULT_MAX_HOPS", "DEFAULT_MAX_TOKENS", "DEFAULT_MAX_REPLANS",
     "DEFAULT_MAX_DELEGATIONS_PER_RESPONSE", "RESERVATION_TTL_SECONDS",
-    "DEFAULT_REPEAT_BUDGET", "REPEAT_REASON_PREFIXES", "clamp_max_hops",
+    "DEFAULT_REPEAT_BUDGET", "REPEAT_REASON_PREFIXES", "clamp_max_hops", "clamp_max_tokens",
     "set_repeat_budget", "repeat_budget_status",
     "resolve_trajectory_db_path", "stable_trajectory_id", "normalize_trajectory_id",
     "current_trajectory_root", "trajectory_root", "bind_trajectory_root",

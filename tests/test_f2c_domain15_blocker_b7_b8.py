@@ -42,10 +42,17 @@ def test_b8_inventory_pin_hashes_canonical_soul_md():
     ]
     assert mismatches == [], f"Pin != kanonisches SOUL.md: {mismatches}"
     assert eu.SOUL_HASH_SOURCE == "canonical_soul_md_v3"
-    # Der Prompt ist nur Eingabe der SOUL-Generierung, nicht mehr Pin-Quelle.
     canon = (ROOT / "souls" / "hr_recruiter" / "SOUL.md").read_text(encoding="utf-8")
     prompt = next(p for p in profiles if p.get("id") == "hr_recruiter").get("prompt") or ""
-    assert eu._hash_soul_text(prompt) != eu._hash_soul_text(canon)
+    # scripts/sync_soul_modes.py:1861-1867 — der Profil-Prompt wird aus dem
+    # kanonischen SOUL.md erzeugt; Pin-Quelle und Prompt sind jetzt IDENTISCH.
+    # Die alte Erwartung (Prompt != SOUL.md) beschrieb den veralteten
+    # Legacy-Persona-Text und ist mit dem Generator-SSOT nicht mehr vereinbar.
+    assert eu._hash_soul_text(prompt) == eu._hash_soul_text(canon)
+    # F12: realer Hash des kanonischen SOUL.md nach Generator-Sync (Pin-Quelle).
+    assert eu._hash_soul_text(canon) == (
+        "5e10cb6fb71b543069c068889d5b92581760e8bb149d377c7c2d0d55e38cb8bf"
+    )
 
 
 def test_b8_pin_and_live_hash_use_one_injected_prompt_resolver(monkeypatch):

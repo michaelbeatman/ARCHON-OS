@@ -43,3 +43,30 @@ scrape_configs:
         labels:
           environment: "production"
           service: "llm-router"
+
+  # D10/D16: echte Infrastruktur-Scrapes statt reiner Prozess-Healthchecks.
+  # Alle Ziele liegen im selben Docker-Netz wie Prometheus; Ports sind die
+  # Container-Ports aus docker-compose.yml (kein Host-Port erforderlich).
+  - job_name: "chroma"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["chroma:8000"]
+        labels:
+          environment: "production"
+          service: "vector-store"
+
+  - job_name: "litestream"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["litestream:9090"]
+        labels:
+          environment: "production"
+          service: "db-replication"
+
+  - job_name: "promtail"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["promtail:9080"]
+        labels:
+          environment: "production"
+          service: "log-shipper"

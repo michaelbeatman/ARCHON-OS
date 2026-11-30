@@ -33,13 +33,15 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    # Quellbeleg config/version.json:2 = v0.6.4.4 (alter Tag v0.6.3 veraltet).
+    # Quellbeleg config/version.json:2 = v0.6.5 (Vorgaenger v0.6.4.4 = Audit-Fix-Welle).
     # F5d-PIN (D09): lokal gebaut, kein Registry-Digest verifizierbar; M9-Nachmessung.
-    # `docker image inspect agent-os-container:v0.6.4.4` = No such image;
-    # Tag an config/version.json gekoppelt statt @sha256 erfunden. Kein Recreate.
+    # Der Tag ist an config/version.json gekoppelt (M9-Gate test_m9_compose_image_tag_
+    # follows_version_ssot) statt an einen erfundenen @sha256.
+    # v0.6.5 wird bewusst neu gebaut und der Container recreated (Audit-Abschluss
+    # 8 HIGH + 29 MED); das fruehere "Kein Recreate" war eine Zwischenstands-Aussage.
     # Build-Inputs: Dockerfile@sha256:f6f99202a6a039332bda76d8781999c504b4a5f70d7030d902c6bedb968de1a5
     # requirements.lock.txt@sha256:659d28a3cab5b8367eedae6e39b51404a3d4cb3b74f5a0ae5c60ad708244312a
-    image: agent-os-container:v0.6.4.4
+    image: agent-os-container:v0.6.5
     container_name: ${ARCHON_CONTAINER_NAME:-ARCHON-OS}
     init: true
     restart: unless-stopped

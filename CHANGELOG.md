@@ -1,5 +1,31 @@
 # Changelog
 
+## [v0.6.5] — 2026-11-30 (Audit-Abschluss: 8 HIGH + 29 MED geschlossen)
+
+- **Scope:** finale Abarbeitung des belegten Befundregisters aus dem 16-Domaenen-Audit.
+  Ergebnis: **0 BLOCKER / 0 HIGH / 0 MED** offen; Bewertung nach der eingefrorenen
+  Anti-Willkuer-Regel **10,0 / 10** (vorher 3,0 nach Roh-Audit).
+- **HIGH (8):** signierte Delegations-Kindpayloads inkl. `payload_signature` (`11-01`),
+  Handoff-Actor-Bindung im Accept (`11-02`), GoBD-Fehlproofs bei Transportfehler (`05-01`),
+  ehrlicher Inbox-Leerzustand statt synthetischer Kernel-/IMAP-Events (`01-01`),
+  PocketBase-Fehler nicht mehr als Erfolg (`01-02`), Shadow-Gate serverseitig
+  (`01-03`), founder-Rolle binaer beratend (`15-01`), W3C-`traceparent` am Bild-Hop (`16-01`).
+- **MED (29):** u. a. Router-Importmenge per Hash-Marker eingefroren (`09-01`),
+  n8n-Token-Datei ab erstem Byte `0600` + garantierter Temp-Cleanup (`06-01`),
+  Handoff-Create an den verifizierten Session-Actor (`11-07`), Policy-Veto schlaegt
+  LLM-Zustimmung (`14-01`), MoA-Cancel ohne verwaiste Provider-Calls (`07-01`),
+  Git-Commit-Timeout (`07-02`), RAG-Sync-Reaping (`07-03`), stoppsbarer Wartungs-Thread
+  (`07-04`), Dossier-Skip-Signal (`07-05`), Service-Token-Cache-Fehler (`07-06`),
+  Token-Reservierung pro Aufruf (`13-01`), Boardroom-Schrittgrenze (`13-02`),
+  `blocked`-Persistenz (`13-03`), Healing-Caps (`13-04`), Decision-ID im Konsens (`14-02`),
+  Domain-Fristen (`14-03`), Eval-Gate-SSOT mit `EVAL_MIN_PASS_SCORE_FLOOR=70` (`14-04`),
+  Hochbetrag-Risiko (`14-05`), Trace-Span-ID am Dispatch (`16-N02`) u. a.
+- **Nachweis:** 27 neue Regressionstests (Rot-Beweis vor Fix), Runtime-Suite + 15
+  Fachsuiten gruen, Architektur-Gate Exit 0, Head-Pins gruen, Ruff/ESLint/tsc Exit 0,
+  27 LOC-Ratchets nachgezogen, SOUL-SSOT-Drift 0.
+- **Images:** `agent-os-container:v0.6.5` (Archon) neu gebaut; `crm-frontend:v0.6.4.4`
+  neu gebaut und der CRM-Container recreated (Frontend-Fixes `01-02/01-04/01-05`).
+
 All notable changes to **Archon OS** are documented in this file.
 
 ## [v0.6.4.4] — 2026-11-29 (Restore-Gate: Replikat-Poll)

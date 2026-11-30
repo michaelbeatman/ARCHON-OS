@@ -8,12 +8,12 @@ import logging
 
 _archon_exc_logger = logging.getLogger("receipt_ocr_engine")
 
-import base64
-import json
-import os
-import sqlite3
-import sys
-import time
+import base64  # noqa: E402
+import json  # noqa: E402
+import os  # noqa: E402
+import sqlite3  # noqa: E402
+import sys  # noqa: E402
+import time  # noqa: E402
 
 
 class _ArchonClosingConn(sqlite3.Connection):
@@ -25,10 +25,10 @@ class _ArchonClosingConn(sqlite3.Connection):
             super().__exit__(exc_type, exc_val, exc_tb)
         finally:
             self.close()
-import datetime
-import urllib.parse
-import urllib.request
-from typing import Any, Dict, List, Optional
+import datetime  # noqa: E402
+import urllib.parse  # noqa: E402
+import urllib.request  # noqa: E402
+from typing import Any, Dict, List, Optional  # noqa: E402
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.getenv("DATA_DIR", "/opt/data" if os.path.exists("/opt/data") else os.path.join(os.path.expanduser("~"), ".hermes"))
@@ -127,6 +127,7 @@ class ReceiptOCREngine:
         # Zero-Egress & Privacy-Router Pre-Flight Gate (Belege = sensible Finanzdaten!)
         from backend.llm_egress_guard import (
             ZeroEgressBlockedError,
+            audit_dispatch_sync,
             enforce_egress_firewall_for_url,
             evaluate_and_gate_llm_dispatch,
             log_completed_llm_dispatch,
@@ -156,6 +157,7 @@ class ReceiptOCREngine:
             eff_provider = "omniroute"
 
         for ep in endpoints:
+            hop_gate = {}
             try:
                 hop_gate = evaluate_and_gate_llm_dispatch(
                     agent_id="receipt_ocr_engine",
@@ -205,6 +207,20 @@ class ReceiptOCREngine:
             except ZeroEgressBlockedError:
                 raise
             except Exception as e:
+                # FINAL-HIGH-05-01: auch ein fehlgeschlagener Vision-Call
+                # hinterlaesst einen signierten GoBD-Proof (fail-closed).
+                audit_dispatch_sync(
+                    agent_id="receipt_ocr_engine",
+                    provider=eff_provider,
+                    model=str(payload.get("model") or "auto/best-vision"),
+                    target_endpoint=ep,
+                    http_status=0,
+                    data_category="finance",
+                    zero_egress_active=bool(hop_gate.get("zero_egress_active")),
+                    completed=False,
+                    error_code="LLM_TRANSPORT_ERROR",
+                    reason=str(e),
+                )
                 continue
 
         # D12: keine erfundenen Finanzfakten. Frueher landeten hier

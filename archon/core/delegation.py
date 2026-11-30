@@ -158,6 +158,13 @@ _SIGNED_DELEGATION_FIELDS = (
     "acceptance_criteria", "reply_to", "correlation_id", "memory_scope",
     "allowed_tools", "allowed_skills", "memory_acl", "reasoning_level",
     "root_ticket_id", "session_id", "origin_session_id",
+    # FINAL-HIGH-11-01: diese acht Felder werden ebenfalls in den Kind-Prompt
+    # injiziert (backend/operations_execution.py:_DELEGATION_CHILD_FIELDS) und
+    # muessen deshalb unter der HMAC-Signatur liegen. payload_signature selbst
+    # wird dabei von delegation_crypto auf den leeren Platzhalter normalisiert
+    # (eine Signatur kann sich nicht selbst signieren).
+    "tgt_session_id", "isolated", "memory_ttl_seconds", "hops_used", "via",
+    "delegator", "extensions", "payload_signature",
 )
 _DELEGATION_HMAC_PREFIX = "dlg-hmac-sha256:"
 

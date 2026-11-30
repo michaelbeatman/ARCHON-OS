@@ -86,6 +86,7 @@ async def api_tool_image_generate(req: ImageGenerateToolRequest) -> Dict[str, An
             sanitize_outbound_llm_payload,
         )
         target_img_ep = "https://openrouter.ai/api/v1/chat/completions"
+        gate = {}
         try:
             gate = evaluate_and_gate_llm_dispatch(
                 agent_id="image_generate",
@@ -178,6 +179,20 @@ async def api_tool_image_generate(req: ImageGenerateToolRequest) -> Dict[str, An
         except HTTPException:
             raise
         except Exception as e:
+            # FINAL-HIGH-05-01: Transportfehler/Timeout ist ein fehlgeschlagener
+            # Dispatch und muss signiert in der GoBD-Kette stehen.
+            await audit_dispatch_async(
+                agent_id="image_generate",
+                provider=str(gate.get("provider") or provider),
+                model=str(gate.get("model") or model),
+                target_endpoint=str(gate.get("target_url") or target_img_ep),
+                http_status=0,
+                data_category=gate.get("data_category", "general"),
+                zero_egress_active=bool(gate.get("zero_egress_active")),
+                completed=False,
+                error_code="LLM_TRANSPORT_ERROR",
+                reason=str(e),
+            )
             raise HTTPException(status_code=500, detail={"code": "chat_image_generation_failed", "params": {"error": str(e)}})
 
     raise HTTPException(status_code=400, detail={"code": "chat_provider_not_supported", "params": {"provider": provider}})

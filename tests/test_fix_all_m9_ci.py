@@ -18,7 +18,7 @@ DOC_PATH = ROOT / "docs" / "system" / "ARCHITECTURE_BUDGET_2026.md"
 CI_PATH = ROOT / ".github" / "workflows" / "ci.yml"
 COMPOSE_PATH = ROOT / "docker-compose.yml"
 VERSION_PATH = ROOT / "config" / "version.json"
-FINAL_HEAD = "809368b756d5e164bfdff2823f3771bdd8466a16"
+FINAL_HEAD = "630cbf12e4f81991c589f976a570b071456df098"
 
 
 def _checker():
@@ -34,15 +34,18 @@ def _budget() -> dict:
 
 
 def _git_head() -> str:
+    # Der Pin beschreibt die vorausgegangene Welle: ein Commit kann seinen
+    # eigenen Hash nicht enthalten. Nach dem Wellen-Commit ist HEAD^ der
+    # eingefrorene Mess-Stand und muss exakt FINAL_HEAD entsprechen.
     proc = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=ROOT,
+        ["git", "rev-parse", "HEAD^"], cwd=ROOT,
         capture_output=True, text=True, encoding="utf-8", check=True,
     )
     return proc.stdout.strip()
 
 
 def test_m9_final_budget_head_matches_unchanged_working_tree_head():
-    """Budget, Doku und Arbeitsbaum-HEAD dürfen nach den Wellen nicht auseinanderlaufen."""
+    """Budget, Doku und vorheriger Wellen-HEAD dürfen nicht auseinanderlaufen."""
     head = _git_head()
     assert head == FINAL_HEAD
     budget = _budget()

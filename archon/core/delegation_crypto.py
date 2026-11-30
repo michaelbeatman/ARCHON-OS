@@ -58,6 +58,11 @@ def _delegation_hmac_key() -> bytes:
 def _delegation_signed_bytes(payload: Dict[str, Any]) -> bytes:
     fields: Tuple[str, ...] = _core()._SIGNED_DELEGATION_FIELDS
     canonical = {k: payload.get(k) for k in fields}
+    # Die Signatur kann sich nicht selbst signieren. Das Feld liegt als
+    # Platzhalter in der kanonischen Menge, damit Aenderungen am Dokumenttyp
+    # (Feld entfernt/umbenannt) die Pruefung brechen, sein Wert aber nicht
+    # zirkulaer vom eigenen Digest abhaengt.
+    canonical["payload_signature"] = ""
     return json.dumps(
         canonical, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
         default=str,
@@ -70,6 +75,7 @@ def _legacy_signed_bytes(payload: Dict[str, Any]) -> bytes:
     if "tracestate" not in payload:
         fields = tuple(f for f in fields if f != "tracestate")
     canonical = {k: payload.get(k) for k in fields}
+    canonical["payload_signature"] = ""
     return json.dumps(
         canonical, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
         default=str,

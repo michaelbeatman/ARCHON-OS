@@ -120,6 +120,7 @@ def send_prompt_to_agent(
 
     from backend.llm_egress_guard import (
         ZeroEgressBlockedError,
+        audit_dispatch_sync,
         enforce_egress_firewall_for_url,
         evaluate_and_gate_llm_dispatch,
         log_completed_llm_dispatch,
@@ -160,6 +161,7 @@ def send_prompt_to_agent(
 
     last_err = ""
     ai_resp = None
+    hop_tid = hop_sid = parent_sid = ""
     for url in urls:
         try:
             # P0-4/PII: falsche Keyword-Argumente fuehrten zu TypeError; die
@@ -230,6 +232,22 @@ def send_prompt_to_agent(
             raise
         except Exception as e:
             last_err = f"[VERBINDUNGSFEHLER]: {e}"
+            # FINAL-HIGH-05-01: ein Transportfehler ist ein ausgefuehrter und
+            # fehlgeschlagener Dispatch und gehoert lückenlos in die GoBD-Kette.
+            audit_dispatch_sync(
+                agent_id=agent_name,
+                provider=str(gate.get("provider") or "omniroute"),
+                model=target_model,
+                target_endpoint=url,
+                http_status=0,
+                data_category=gate.get("data_category", "general"),
+                zero_egress_active=bool(gate.get("zero_egress_active")),
+                completed=False,
+                error_code="LLM_TRANSPORT_ERROR",
+                reason=str(e),
+                trace_id=hop_tid,
+                extra={"span_id": hop_sid, "parent_span_id": parent_sid or ""},
+            )
 
     # D12/HIGH: HTTP 200 ohne Nutzlast ist ein Fehler, kein erfundener
     # Fehlertext, der als normale Agenten-Antwort mit exit_code 0 zurueckgeht.

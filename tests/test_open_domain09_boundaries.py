@@ -39,11 +39,11 @@ def load_budget():
 def test_budget_config_is_dated_and_machine_readable():
     budget = load_budget()
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", budget["baseline_date"])
-    # M9 Final: Quellbeleg ist `git rev-parse HEAD` = 809368b... (unverändert,
-    # kein Commit). Die Ratchets wurden NACH allen Wellen mit diesem Gate neu
-    # gemessen; der Head ist bewusst stabil geblieben.
+    # Final High-Fix: Quellbeleg ist der vorherige Wellen-HEAD 630cbf12...
+    # (git rev-parse HEAD^ nach diesem Commit). Ratchets sind nur dort
+    # minimal nachgezogen, wo die Bugfixes LOC hinzugefuegt haben.
     assert budget["baseline_date"] >= "2026-11-29"
-    assert budget["head"] == "809368b756d5e164bfdff2823f3771bdd8466a16"
+    assert budget["head"].startswith("630cbf12e4f81991c589f976a570b071456df098")
     assert {
         "max_loc_per_module",
         "max_methods_per_class",

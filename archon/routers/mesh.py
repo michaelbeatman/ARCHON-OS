@@ -1,7 +1,5 @@
 """Router fuer Event-Mesh, Concurrency, Vision, RAG, Handoff, Consensus & War-Room."""
 from __future__ import annotations
-from fastapi import Depends as _ArchonDepends
-from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 
 import datetime
 import hashlib
@@ -9,12 +7,14 @@ import hmac
 import json
 import logging
 import os
-from typing import Any, Dict, List, Optional
-
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from backend.handoff_desk import StrictHandoffRequest
+from typing import Any, Optional
 
 from fastapi import APIRouter, Body, HTTPException, Query, Request
+from fastapi import Depends as _ArchonDepends
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
+from backend.handoff_desk import StrictHandoffRequest
 
 logger = logging.getLogger("archon.routers.mesh")
 
@@ -286,8 +286,8 @@ async def api_ingest_inbound_event(request: Request, channel: str):
     except Exception as exc:
         raise HTTPException(status_code=400, detail={"code": "INVALID_PAYLOAD", "message": str(exc)[:300]}) from exc
 
-    from backend.event_mesh import event_mesh
     from backend.event_mesh import _current_tenant_id as mesh_tenant_id
+    from backend.event_mesh import event_mesh
 
     payload = inbound.model_dump()
     tenant_id = mesh_tenant_id()
@@ -421,7 +421,9 @@ def api_accept_handoff(request: Request, handoff_id: str, payload: HandoffAccept
     # D11/MED: der Empfänger war self-attestierend (Body == Envelope-Feld).
     # Identität jetzt aus dem echten Executor (Kanban-assignee) ableiten;
     # der Request-Actor muss zusätzlich verifiziert sein.
-    require_session_actor(request)
+    # FINAL-HIGH-11-02: der verifizierte Actor wird nicht verworfen; eine
+    # Body-Angabe allein darf keinen kostenpflichtigen Dispatch freigeben.
+    actor = require_session_actor(request)
     envelope = handoff_desk.get_handoff(handoff_id) or {}
     claimed = str(data.get("receiving_agent") or "").strip()
     assignee = ""
@@ -438,8 +440,13 @@ def api_accept_handoff(request: Request, handoff_id: str, payload: HandoffAccept
     except Exception as exc:
         logger.error("[Mesh] Handoff-Empfänger nicht aus Kanban-SSOT lesbar: %s", exc)
         raise HTTPException(status_code=503, detail="executor identity unavailable")
-    if not assignee or claimed != assignee or str(envelope.get("to_agent") or "") != assignee:
-        raise HTTPException(status_code=403, detail="receiving_agent is not the verified executor")
+    if (
+        not assignee
+        or actor != assignee
+        or claimed != assignee
+        or str(envelope.get("to_agent") or "") != assignee
+    ):
+        raise HTTPException(status_code=403, detail="receiving_agent is not the verified session actor")
     return handoff_desk.accept_handoff(handoff_id=handoff_id, receiving_agent=assignee)
 
 

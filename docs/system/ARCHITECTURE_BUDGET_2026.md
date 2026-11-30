@@ -217,3 +217,27 @@ und dem echten MyPy-Full-Run (`.venv/Scripts/mypy.exe --config-file mypy.ini`, 5
 Diese Werte ersetzen die Zwischenstände 569 Zyklen, 437 Ignore-Marker, 113 MyPy-Keys
 sowie die alten LOC-Angaben in §1–§4. Limits, Targets, der eingefrorene Router-Wert 355,
 die harte Null für Modul-Ebenen-Zyklen und alle Test-Assertions blieben unverändert.
+
+## 8. Final-High-Fix-Nachtrag 30.11.2026 — LOC-Nachzug nach drei HIGH-Fixes
+
+Finaler Mess-HEAD `630cbf12e4f81991c589f976a570b071456df098` (der vor diesem Commit
+liegende HEAD; der Pin-Test liest bewusst `git rev-parse HEAD^`, weil ein Commit seinen
+eigenen Hash nicht enthalten kann). Vorheriger Mess-HEAD: `eb119389e0dfde6ffa1a7956afd954b050557c14`.
+
+Geändert wurden AUSSCHLIESSLICH die LOC-Werte der sechs Module, in denen die drei
+verifizierten HIGH-Funde minimal beziehungsweise fail-closed gefixt wurden:
+
+| Modul | vorher | jetzt | Grund |
+|---|---:|---:|---|
+| `archon/core/delegation.py` | 2147 | 2154 | 8 zusaetzliche signierte Kind-Prompt-Felder |
+| `archon/core/delegation_crypto.py` | 158 | 164 | Normalisierung des selbstreferenziellen Signaturfeldes |
+| `archon/routers/mesh.py` | 588 | 595 | Session-Actor verbindlich gebunden |
+| `archon/routers/container_ops.py` | 367 | 385 | signierter Fehlproof bei Transportfehler |
+| `backend/receipt_ocr_engine.py` | 431 | 447 | signierter Fehlproof bei Vision-Transportfehler |
+| `backend/image_generate.py` | 183 | 198 | asynchroner Fehlproof bei Bild-Transportfehler |
+
+MyPy-Allowlists, `type_ignores`, Router-Import-Wert, Zyklus-/Passthrough-Ratchets und
+alle Limits bleiben unverändert. `baseline_date` wurde nur auf das vom harten
+Format-Gate geforderte `YYYY-MM-DD` normalisiert (vorbestehender Rotlauf, keine
+inhaltliche Änderung des Messdatums). Die 9 neuen Regressionstests liegen unter
+`tests/runtime_suite/`; die konsolidierte Suite lief mit Exit 0 (237 passed, 1 skipped).

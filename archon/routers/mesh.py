@@ -430,6 +430,11 @@ def api_get_handoff(handoff_id: str):
     envelope = handoff_desk.get_handoff(handoff_id)
     if not envelope:
         raise HTTPException(status_code=404, detail="handoff_not_found")
+    # C15/11-06: eine schema-invalide Zeile darf keine Erfolgskarte (HTTP 200 mit
+    # defaulteten deliverables/attachments/confidence) liefern, solange
+    # verify_payload_hash() dieselbe Zeile ablehnt.
+    if envelope.get("envelope_schema_invalid"):
+        raise HTTPException(status_code=422, detail="envelope_schema_invalid")
     return envelope
 
 

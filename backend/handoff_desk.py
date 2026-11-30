@@ -664,11 +664,13 @@ class HandoffDesk:
             d["phase"] = str(d.get("phase") or "result")
             try:
                 d["envelope"] = self._envelope_from_row(d).model_dump()
+                d["envelope_schema_invalid"] = False
             except (ValidationError, ValueError):
                 d["envelope"] = None
+                d["envelope_schema_invalid"] = True
             # Batch D/2: kompakte Ansicht on demand, voller Text in deliverables.
             d["summary"] = summarize_for_handoff(
-                (d.get("deliverables") or {}).get("result", ""),
+                d["deliverables"].get("result", "") if isinstance(d.get("deliverables"), dict) else "",
                 artifact="deliverables_json",
             )
             return d

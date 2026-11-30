@@ -5,16 +5,16 @@ Erfasst Daumen hoch/runter, Korrekturen und Bewertungen zu Agenten-Ergebnissen.
 Leitet negative Bewertungen automatisiert als Regressionstests an eval_regression_runner
 und als Fehlermuster an den prompt_optimizer weiter.
 """
-import logging
-_archon_exc_logger = logging.getLogger("human_feedback_engine")
-
-import os
-import sys
-import json
-import uuid
-import sqlite3
 import datetime
-from typing import Dict, Any, List, Optional
+import json
+import logging
+import os
+import sqlite3
+import sys
+import uuid
+from typing import Any, Dict, List, Optional
+
+_archon_exc_logger = logging.getLogger("human_feedback_engine")
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -95,12 +95,6 @@ class HumanFeedbackEngine:
             except Exception as e:
                 print(f"[HumanFeedback] Fehler beim Erstellen des Eval-Falls: {e}", file=sys.stderr)
 
-            # Prüfe, ob Prompt-Optimizer aktiviert werden soll
-            try:
-                self._check_prompt_optimizer_trigger(agent_id, comment or "Mangelhafte Qualität")
-            except Exception as e:
-                print(f"[HumanFeedback] Fehler beim Prompt-Optimizer Hook: {e}", file=sys.stderr)
-
         with self._get_conn() as conn:
             conn.execute("""
                 INSERT INTO human_feedback (
@@ -112,6 +106,16 @@ class HumanFeedbackEngine:
                 corrected_text, source, auto_eval_case_id, now_iso
             ))
             conn.commit()
+
+        # 11-08/C16: erst NACH dem INSERT pruefen, damit der Schwellenwert das
+        # gerade gespeicherte Feedback mitzaehlt (sonst greift die Haertung erst
+        # beim vierten Daumen-runter).
+        if score < 0:
+            # Prüfe, ob Prompt-Optimizer aktiviert werden soll
+            try:
+                self._check_prompt_optimizer_trigger(agent_id, comment or "Mangelhafte Qualität")
+            except Exception as e:
+                print(f"[HumanFeedback] Fehler beim Prompt-Optimizer Hook: {e}", file=sys.stderr)
 
         return {
             "status": "success",

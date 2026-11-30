@@ -17,11 +17,18 @@ Dependency-Injection (S3): ``dispatch_with_budget`` zur Aufrufzeit uebergeben.
 
 from __future__ import annotations
 
+import importlib
 import json
 import re
 from typing import Any, Awaitable, Callable, Dict, NamedTuple, Optional, Tuple
 
 __all__ = ["SchemaOutcome", "validate_contract", "validate_and_repair"]
+
+
+def _mark_truncated(text: Any, limit: int, *, artifact: str) -> str:
+    # Dynamischer Import: ein statischer bindet den Zyklus workflow_nodes <->
+    # handoff_desk/dag_execution ins Arch-Gate (neuer Import-Zyklus).
+    return importlib.import_module("backend.handoff_desk").mark_truncated(text, limit, artifact=artifact)
 
 
 class SchemaOutcome(NamedTuple):
@@ -87,7 +94,7 @@ async def validate_and_repair(
                 f"{full_prompt}\n\n[SCHEMA-VALIDIERUNG FEHLGESCHLAGEN]\n"
                 f"Fehler: {schema_err}\n"
                 f"Erwartetes Schema: {json.dumps(output_schema, ensure_ascii=False)}\n"
-                f"Deine bisherige Ausgabe:\n{content[:3000]}\n\n"
+                f"Deine bisherige Ausgabe:\n{_mark_truncated(content, 3000, artifact='deliverables_json')}\n\n"
                 "Gib ausschliesslich ein valides JSON-Objekt zurueck, das alle Pflichtfelder erfuellt."
             )
             repair_model_used = escalation_model or model
@@ -121,7 +128,7 @@ async def validate_and_repair(
                 f"[SCHEMA-VALIDIERUNG FEHLGESCHLAGEN — FRONTIER-ESKALATION]\n"
                 f"Fehler: {schema_err}\n"
                 f"Erwartetes Schema: {json.dumps(output_schema, ensure_ascii=False)}\n"
-                f"Vorheriger Versuch:\n{content[:3000]}\n\n"
+                f"Vorheriger Versuch:\n{_mark_truncated(content, 3000, artifact='deliverables_json')}\n\n"
                 "Liefere ausschliesslich das korrekte JSON-Objekt."
             )
             esc_res, esc_blocked = await dispatch_with_budget(

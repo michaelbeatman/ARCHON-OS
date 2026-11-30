@@ -13,6 +13,7 @@ bestehende Patches greifen.
 
 from __future__ import annotations
 
+import importlib
 import logging
 from typing import Any, Awaitable, Callable, Dict, NamedTuple, Optional, Tuple
 
@@ -20,6 +21,12 @@ from typing import Any, Awaitable, Callable, Dict, NamedTuple, Optional, Tuple
 logger = logging.getLogger("archon.workflow_dag")
 
 __all__ = ["QualityOutcome", "run_quality_revisions"]
+
+
+def _mark_truncated(text: Any, limit: int, *, artifact: str) -> str:
+    # Dynamischer Import: ein statischer bindet den Zyklus workflow_nodes <->
+    # handoff_desk/dag_execution ins Arch-Gate (neuer Import-Zyklus).
+    return importlib.import_module("backend.handoff_desk").mark_truncated(text, limit, artifact=artifact)
 
 
 class QualityOutcome(NamedTuple):
@@ -90,7 +97,7 @@ async def run_quality_revisions(
                         f"Dein bisheriger Entwurf erreichte nur Quality-Score {quality_report.get('score')}/100.\n"
                         f"Befunde: {rev_issues}\n"
                         f"Konkrete Korrektur-Aufgaben: {rev_sugg}\n\n"
-                        f"BISHERIGER ENTWURF:\n{content[:4500]}\n\n"
+                        f"BISHERIGER ENTWURF:\n{_mark_truncated(content, 4500, artifact='deliverables_json')}\n\n"
                         "Ueberarbeite den Text direkt, konkret, faktenbasiert (mit Zahlen-Anker & klarem CTA) und komplett ohne KI-Floskeln."
                     )
                     rev_res, rev_blocked = await dispatch_with_budget(

@@ -315,3 +315,10 @@ Ratchetwert (= gemessener Ist-Stand; Aufruf: `check_arch_boundaries.py`):
 | `main.py` | 2249 |
 | `research_engine.py` | 882 |
 | `backend/calendar_maintenance.py:CalendarMaintenanceMixin` | 3 Methoden (stoppbarer Thread + Stop-API) |
+
+## 11. Pin-Re-Anchor nach der MED-Welle (30.11.2026)
+
+Finaler Mess-HEAD `dc226a2635f2362dc37ca09a4f0014d5378443f9` (der vor diesem Commit liegende HEAD; der Pin-Test
+liest bewusst `git rev-parse HEAD^`). Mit dem Abschluss der MED-Wellen A–D sind
+alle 29 MED-Befunde aus `MASTER_PLAN.md` geschlossen; die LOC-Ratchets sind in
+§10.1 vollstaendig nachgezogen.

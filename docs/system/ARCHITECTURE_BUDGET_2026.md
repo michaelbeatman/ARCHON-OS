@@ -333,6 +333,6 @@ Doku-Zahl der Module > 400 LOC ist von 153 auf 154 nachgezogen.
 
 ## 12. Head-Pin nach dem v0.6.5-Release (30.11.2026)
 
-Finaler Mess-HEAD `c2df8e16f6a44aefe7eec819c29c7e38979ba690` (HEAD^ des Re-Anchor-Commits; v0.6.5-Release + roles.json-SSOT-Sync). Mit dem
+Finaler Mess-HEAD `c06957142c3e909550afab7cec5f25250fd3957e` (HEAD^ des Re-Anchor-Commits; v0.6.5-Release + roles.json-SSOT-Sync). Mit dem
 Audit-Abschluss sind alle belegten Befunde geschlossen (0 BLOCKER / 0 HIGH /
 0 MED); das Image `agent-os-container:v0.6.5` enthaelt diesen Stand.

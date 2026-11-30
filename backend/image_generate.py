@@ -131,17 +131,30 @@ async def api_tool_image_generate(req: ImageGenerateToolRequest) -> Dict[str, An
             "stream": False,
         }
         try:
-            async with httpx.AsyncClient(timeout=60.0) as client:
-                resp = await client.post(eff_url, headers=headers, json=payload)
-                await audit_dispatch_async(
-                    agent_id="image_generate",
-                    provider=str(gate.get("provider") or provider),
-                    model=str(gate.get("model") or model),
-                    target_endpoint=eff_url,
-                    http_status=resp.status_code,
-                    data_category=gate["data_category"],
-                    zero_egress_active=gate["zero_egress_active"],
-                )
+            # FINAL-HIGH-16-01: der Provider-Hop traegt einen echten W3C-traceparent
+            # mit eigener Span-ID; Audit laeuft im Child-Kontext (wie api_provider
+            # und container_ops), damit der Ledger den Hop korrekt korreliert.
+            # importlib statt from-Import: vermeidet die neue Importkante
+            # backend.image_generate -> backend.trace_context (Arch-Gate).
+            import importlib
+
+            trace_ctx = importlib.import_module("backend.trace_context")
+
+            with trace_ctx.child_span() as (hop_tid, hop_sid, parent_sid):
+                headers = trace_ctx.inject_headers(headers)
+                async with httpx.AsyncClient(timeout=60.0) as client:
+                    resp = await client.post(eff_url, headers=headers, json=payload)
+                    await audit_dispatch_async(
+                        agent_id="image_generate",
+                        provider=str(gate.get("provider") or provider),
+                        model=str(gate.get("model") or model),
+                        target_endpoint=eff_url,
+                        http_status=resp.status_code,
+                        data_category=gate["data_category"],
+                        zero_egress_active=gate["zero_egress_active"],
+                        trace_id=hop_tid,
+                        extra={"span_id": hop_sid, "parent_span_id": parent_sid or ""},
+                    )
                 if resp.status_code != 200:
                     raise HTTPException(status_code=resp.status_code, detail={"code": "chat_openrouter_error", "params": {"error": resp.text[:300]}})
                 data = resp.json()

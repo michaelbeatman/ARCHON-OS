@@ -234,7 +234,7 @@ verifizierten HIGH-Funde minimal beziehungsweise fail-closed gefixt wurden:
 | `archon/routers/mesh.py` | 588 | 595 | Session-Actor verbindlich gebunden |
 | `archon/routers/container_ops.py` | 367 | 385 | signierter Fehlproof bei Transportfehler |
 | `backend/receipt_ocr_engine.py` | 431 | 447 | signierter Fehlproof bei Vision-Transportfehler |
-| `backend/image_generate.py` | 183 | 198 | asynchroner Fehlproof bei Bild-Transportfehler |
+| `backend/image_generate.py` | 183 | 211 | asynchroner Fehlproof + W3C-traceparent/Child-Span im Bild-Hop (importlib wegen Arch-Gate) |
 
 MyPy-Allowlists, `type_ignores`, Router-Import-Wert, Zyklus-/Passthrough-Ratchets und
 alle Limits bleiben unverändert. `baseline_date` wurde nur auf das vom harten

@@ -835,7 +835,7 @@
       "backend/human_feedback_engine.py": 246,
       "backend/hybrid_search_engine.py": 212,
       "backend/idempotency_guard.py": 357,
-      "backend/image_generate.py": 198,
+      "backend/image_generate.py": 211,
       "backend/inbox_watcher.py": 146,
       "backend/internet_watchdog.py": 516,
       "backend/jit_persona_engine.py": 238,

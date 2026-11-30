@@ -12,6 +12,7 @@ Führt einen wöchentlichen oder On-Demand Prüflauf in einer isolierten Wegwerf
 import datetime
 import glob
 import gzip
+import hashlib
 import json
 import os
 import shutil
@@ -219,6 +220,43 @@ def _litestream_replica_age_s(replica: str) -> Optional[float]:
     return max(0.0, time.time() - newest)
 
 
+def _tenant_restore_config(replica: str, db_path: str) -> Optional[str]:
+    """Litestream 0.5 `dir:` gilt nur fuer replicate, nicht fuer restore.
+
+    Die Produktions-Config bleibt SSOT (Tenant-Directory-Replikation). Fuer den
+    Restore eines einzelnen Tenants wird eine Wegwerf-Config mit demselben
+    Replikatpfad und einem expliziten `path:` erzeugt. Ohne diesen Schritt
+    bricht `litestream restore` mit `database not found in config` ab, obwohl
+    das Replikat physisch vorhanden ist.
+    """
+    if yaml is None or "/tenants/" not in db_path.replace("\\", "/"):
+        return None
+    try:
+        with open(LITESTREAM_CONFIG, "r", encoding="utf-8") as fh:
+            cfg = yaml.safe_load(fh) or {}
+        base = ""
+        for db in cfg.get("dbs") or []:
+            if isinstance(db, dict) and db.get("dir"):
+                rep = db.get("replica") or {}
+                if isinstance(rep, dict) and str(rep.get("path") or "").strip():
+                    base = str(rep["path"]).rstrip("/")
+                    break
+        if not base:
+            return None
+        rel = db_path.replace("\\", "/").split("/tenants/", 1)[1].lstrip("/")
+        out = tempfile.NamedTemporaryFile(
+            "w", suffix=".yml", delete=False, encoding="utf-8"
+        )
+        yaml.safe_dump(
+            {"dbs": [{"path": db_path, "replica": {"type": "file", "path": base + "/" + rel}}]},
+            out,
+        )
+        out.close()
+        return out.name
+    except Exception:
+        return None
+
+
 def _restore_litestream_replica(replica: str, dest_path: str) -> Dict[str, Any]:
     """Fuehrt den echten ``litestream restore`` in die Sandbox aus."""
     db_path = _litestream_source_path(replica)
@@ -227,10 +265,33 @@ def _restore_litestream_replica(replica: str, dest_path: str) -> Dict[str, Any]:
         cmd, capture_output=True, text=True,
         timeout=LITESTREAM_RESTORE_TIMEOUT_S, check=False,
     )
+    derived_config = ""
+    if (completed.returncode != 0
+            and "database not found in config" in str(completed.stderr or "")
+            and "/tenants/" in db_path.replace("\\", "/")):
+        derived_config = _tenant_restore_config(replica, db_path) or ""
+        if derived_config:
+            try:
+                retry_cmd = [
+                    LITESTREAM_BIN, "restore", "-o", dest_path,
+                    "-config", derived_config, db_path,
+                ]
+                retry = subprocess.run(
+                    retry_cmd, capture_output=True, text=True,
+                    timeout=LITESTREAM_RESTORE_TIMEOUT_S, check=False,
+                )
+                cmd = retry_cmd
+                completed = retry
+            finally:
+                try:
+                    os.unlink(derived_config)
+                except OSError:
+                    pass
     return {
         "cmd": cmd,
         "returncode": int(completed.returncode),
         "stderr": str(completed.stderr or "").strip()[:500],
+        "restore_config_derived": bool(derived_config),
     }
 
 
@@ -678,9 +739,16 @@ class AutomatedRestoreTester:
                 try:
                     age_s = _litestream_replica_age_s(replica)
                     rreport["replica_age_sec"] = round(age_s, 1) if age_s is not None else None
+                    # Eindeutiger Zielname: ops.db/business.db existieren sowohl
+                    # global als auch pro Tenant. Ohne Pfad-Hash kollidieren die
+                    # Restore-Ziele und der zweite Restore bricht mit
+                    # "output path already exists" ab (falsch-positive Gate-Rote).
+                    dest_key = hashlib.sha1(replica.encode("utf-8")).hexdigest()[:8]
                     dest = os.path.join(
                         sandbox_dir,
-                        "litestream_restored_" + rep_name.replace(":", "_").replace("/", "_"),
+                        "litestream_restored_"
+                        + rep_name.replace(":", "_").replace("/", "_")
+                        + "_" + dest_key,
                     )
                     cmd_result = _restore_litestream_replica(replica, dest)
                     rreport["restore_command"] = " ".join(cmd_result["cmd"][:5])

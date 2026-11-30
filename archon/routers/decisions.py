@@ -15,12 +15,11 @@ import secrets
 import tempfile
 import threading
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi import Depends as _ArchonDepends
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
 
 from archon.core.constants import _DECISION_TYPEN
 from archon.core.permissions import (
@@ -30,10 +29,9 @@ from archon.core.permissions import (
     save_permission_gates as _save_permission_gates,
 )
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
+from archon.routers._validated_body import PassthroughBody, as_payload
 
 logger = logging.getLogger("archon.routers.decisions")
-
-from archon.routers._validated_body import PassthroughBody, as_payload
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["decisions"])
 
@@ -233,12 +231,12 @@ def api_decide_permission_gate(request: Request, gate_id: str, body: Passthrough
         # Credentials True (fail-closed), der Endpoint antwortet 403/503.
         if decision == "approve":
             try:
+                from archon.routers._rbac import require_session_actor
                 from backend.passkey_hitl import (
                     consume_hitl_proof_token,
                     decision_proof_action,
                     is_passkey_required,
                 )
-                from archon.routers._rbac import require_session_actor
 
                 _has_svc = getattr(app_main, "_request_has_service_token", None)
                 try:
@@ -252,12 +250,12 @@ def api_decide_permission_gate(request: Request, gate_id: str, body: Passthrough
                     # aus dem serverseitig signierten Followup-Proof — niemals
                     # aus `body["user_id"]` oder `request.state.user`.
                     uid = _verify_gate_actor_proof(
-                        str(body.get("actor_proof") or ""), gate_id
+                        str(as_payload(body).get("actor_proof") or ""), gate_id
                     )
                 else:
                     uid = require_session_actor(request)
                 category = (
-                    "destructive_actions" if gate.get("kind") == "profil_loeschen" else "system"
+                    "destructive_actions" if as_payload(gate).get("kind") == "profil_loeschen" else "system"
                 )
                 if is_passkey_required(uid, category):
                     proof = str(

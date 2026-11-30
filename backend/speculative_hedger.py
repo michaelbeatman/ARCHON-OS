@@ -158,7 +158,7 @@ class SpeculativeHedger:
             return f"[Hedged-Fallback:{fallback_model}] Schnelle Ersatz-Antwort für: {prompt[:100]}"
 
         primary_task = asyncio.create_task(_run_primary())
-        fallback_task = None
+        fallback_task: Optional[asyncio.Task] = None
         hedge_triggered = False
         winning_source = "none"
         winning_model = ""
@@ -247,9 +247,9 @@ class SpeculativeHedger:
                         error_detail = f"kein erfolgreicher Call innerhalb {max_seconds:g}s"
         finally:
             # R3-07-01: keine Zombie-Coroutines nach Erfolg/Fehler/Timeout.
-            for task in (primary_task, fallback_task):
-                if task is not None and not task.done():
-                    task.cancel()
+            for maybe_task in (primary_task, fallback_task):
+                if maybe_task is not None and not maybe_task.done():
+                    maybe_task.cancel()
             await asyncio.gather(
                 *(t for t in (primary_task, fallback_task) if t is not None),
                 return_exceptions=True,

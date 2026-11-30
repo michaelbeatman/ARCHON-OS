@@ -23,6 +23,7 @@ import os
 import urllib.error
 import urllib.parse
 import urllib.request
+from email.message import Message
 from typing import Any, Dict, Iterable, Optional, Tuple
 
 
@@ -248,5 +249,5 @@ def safe_http_json(
     # D06/M7: der HTTP-Status ist Teil des Ergebnisses. Ein parsebares JSON-
     # Fehlerobjekt mit 4xx/5xx darf hier nicht als Erfolg durchgereicht werden.
     if status < 200 or status >= 300:
-        raise urllib.error.HTTPError(url, int(status), "HTTP-Fehler in safe_http_json", None, None)
+        raise urllib.error.HTTPError(url, int(status), "HTTP-Fehler in safe_http_json", Message(), None)
     return json.loads(raw.decode("utf-8"))

@@ -1292,12 +1292,12 @@ class AgentRouter:
             # D02/H1: identisch zum kanonischen Dispatch-Pfad
             # (core_dispatcher.py:1640-1654). `unconfirmed`/`blocked` ist
             # kein Erfolg — nie `blocked=False` und nie "ausgeführt".
-            n8n_ok = _res.get("status") == "success"  # type: ignore[attr-defined]
+            n8n_ok = _res.get("status") == "success"
             if not n8n_ok:
                 return {
                     "blocked": True,
                     "error_code": str(
-                        _res.get("error_code") or "N8N_DELIVERY_UNCONFIRMED"  # type: ignore[attr-defined]
+                        _res.get("error_code") or "N8N_DELIVERY_UNCONFIRMED"
                     ),
                     "text": (
                         "ERROR: N8N_DELIVERY_UNCONFIRMED — n8n-Ausführung nicht "
@@ -1306,7 +1306,7 @@ class AgentRouter:
                 }
             return {
                 "blocked": False,
-                "text": f"Deterministisch via n8n ausgeführt (0 Tokens): {_res.get('status')}",  # type: ignore[attr-defined]
+                "text": f"Deterministisch via n8n ausgeführt (0 Tokens): {_res.get('status')}",
             }
         # F22 (D02): Kein Schein-Erfolgstext ohne echten deterministischen Executor.
         return {
@@ -1528,7 +1528,8 @@ class AgentRouter:
                         is_local=is_local_hop,
                     )
                     from backend.provider_circuit_breaker import (
-                        normalize_provider_name, provider_breaker,
+                        normalize_provider_name,
+                        provider_breaker,
                     )
                     breaker_key = normalize_provider_name(eff_provider)
                     if not provider_breaker.allow(breaker_key):
@@ -1868,7 +1869,8 @@ class AgentRouter:
                 client = self._get_shared_client()
                 if True:
                     from backend.provider_circuit_breaker import (
-                        normalize_provider_name, provider_breaker,
+                        normalize_provider_name,
+                        provider_breaker,
                     )
                     breaker_key = normalize_provider_name(eff_provider)
                     if not provider_breaker.allow(breaker_key):
@@ -1885,6 +1887,8 @@ class AgentRouter:
                     try:
                         from backend.trace_context import (
                             child_span as _stream_child_span,
+                        )
+                        from backend.trace_context import (
                             inject_headers as _stream_inject_headers,
                         )
                         with _stream_child_span():
@@ -2054,7 +2058,10 @@ class AgentRouter:
                 # im Non-Stream-Pfad bei client.post).
                 try:
                     from backend.provider_circuit_breaker import (
-                        normalize_provider_name, provider_breaker as _stream_breaker,
+                        normalize_provider_name,
+                    )
+                    from backend.provider_circuit_breaker import (
+                        provider_breaker as _stream_breaker,
                     )
                     # D06-03: auch der Exception-Pfad zählt auf den
                     # effektiven Hop, nicht auf den Eingangsprovider.

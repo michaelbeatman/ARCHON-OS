@@ -29,10 +29,9 @@ def active_delegated_principals(
     ohne Policy-Engine importierbar bleibt. Ein uebergebener ``engine`` wird
     bevorzugt (Isolation in Tests, kein Zugriff auf die Produktiv-DB).
     """
+    from backend.approval_policy_engine import approval_engine as _default_engine
     from backend.approval_policy_engine import is_agent_or_system_identity
-
-    if engine is None:
-        from backend.approval_policy_engine import approval_engine as engine
+    engine = engine or _default_engine
 
     principals = {
         clean

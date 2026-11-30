@@ -553,7 +553,7 @@ class WatchdogDaemon:
                 # R3/F15: Heartbeat alle 5 s schreiben. Der gehaertete
                 # /livez-Guard akzeptiert last_seen nur bis 14 s; bei einem
                 # 30-s-Scan-Zyklus wechselte /livez sonst zwischen 200 und 503.
-                interval_s = float(CONFIG["CHECK_INTERVAL_SEC"])
+                interval_s = float(str(CONFIG["CHECK_INTERVAL_SEC"]))
                 heartbeat_s = min(5.0, interval_s)
                 deadline = time.monotonic() + interval_s
                 while not self._stop_event.wait(heartbeat_s):

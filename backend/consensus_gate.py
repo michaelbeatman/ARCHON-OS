@@ -706,7 +706,20 @@ Antworte NUR mit JSON:
                 c = c.split("```json")[1].split("```")[0].strip()
             elif "```" in c:
                 c = c.split("```")[1].split("```")[0].strip()
-            return json.loads(c)
+            vote = json.loads(c)
+            if not isinstance(vote, dict):
+                raise ValueError("juror vote is not a JSON object")
+            # A12/14-01: ein strukturiertes Policy-/Guardrail-Veto des Dispatches
+            # darf nicht durch ein LLM-``approved: true`` ueberstimmt werden.
+            guardrail = extract_guardrail_result(res)
+            if guardrail.get("policy_violation") or guardrail.get("guardrail_violation"):
+                vote["approved"] = False
+                vote["policy_violation"] = True
+                vote["guardrail_severity"] = guardrail.get("severity")
+                base_reason = str(vote.get("reason") or "").strip()
+                vote["reason"] = (
+                    f"{base_reason} | Policy-Veto (guardrail violation)").strip(" |")
+            return vote
         except Exception as e:
             # D-06: Ein ausgefallener Juror stimmt NICHT zu (fail-closed).
             # D12/M3: kein erfundener Score (0/7) fuer eine nicht erfolgte Pruefung.
@@ -716,7 +729,16 @@ Antworte NUR mit JSON:
             }
 
     votes = await asyncio.gather(*[_get_juror_vote(j) for j in jurors])
-    yes_votes = sum(1 for v in votes if isinstance(v, dict) and v.get("approved") is True)
+    # A12/14-01: policy-verletzende Stimmen zaehlen nie als Zustimmung — auch
+    # nicht, wenn ein LLM sie als ``approved`` gemeldet hat.
+    policy_veto = any(
+        isinstance(v, dict) and bool(v.get("policy_violation")) for v in votes
+    )
+    yes_votes = sum(
+        1
+        for v in votes
+        if isinstance(v, dict) and v.get("approved") is True and not v.get("policy_violation")
+    )
     total_votes = len(votes)
 
     # D12/M3: fehlende Juror-Scores duerfen nicht mit 7 gewichtet werden.
@@ -742,9 +764,11 @@ Antworte NUR mit JSON:
 
     required_votes = 3 if majority_rule == "unanimous" else 2
     # Ohne verifizierte Bewertung darf es keine Freigabe geben.
-    consensus_reached = yes_votes >= required_votes and not evaluation_failed
+    consensus_reached = (
+        yes_votes >= required_votes and not evaluation_failed and not policy_veto
+    )
     verdict = "COUNCIL_APPROVED" if consensus_reached else (
-        "COUNCIL_NEEDS_HUMAN_REVIEW" if evaluation_failed else "COUNCIL_REJECTED"
+        "COUNCIL_NEEDS_HUMAN_REVIEW" if (evaluation_failed or policy_veto) else "COUNCIL_REJECTED"
     )
     score_text = f"{avg_score}/10" if avg_score is not None else "nicht verifiziert"
     summary = (
@@ -772,7 +796,8 @@ Antworte NUR mit JSON:
         "votes": votes,
         "summary": summary,
         "evaluation_failed": evaluation_failed,
-        "needs_human_review": evaluation_failed,
+        "needs_human_review": evaluation_failed or policy_veto,
+        "policy_veto": policy_veto,
         "unverified_fields": unverified_fields,
         "persisted": persisted,
     }

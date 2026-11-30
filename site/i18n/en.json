@@ -8,7 +8,7 @@
   "nav.install": "<a href=\"#install\">Install</a>",
   "nav.changelog": "<a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/CHANGELOG.md\">Changelog</a>",
   "nav.security": "<a href=\"https://github.com/michaelbeatman/ARCHON-OS/blob/main/SECURITY.md\">Security</a>",
-  "hero.headline": "Multi-agent automation that won't act without approval - self-hosted, open source.",
+  "hero.headline": "A GDPR-compliant, Zero-Egress multi-agent OS built for business - and you.",
   "hero.subline": "71 specialist agents get work done in your operation - with hard budget caps, passkey approvals and a tamper-evident audit log. A chatbot answers; Archon OS executes. Zero-Egress is fully implemented.",
   "hero.buttonGithub": "View the code",
   "hero.buttonDocs": "README (EN)",

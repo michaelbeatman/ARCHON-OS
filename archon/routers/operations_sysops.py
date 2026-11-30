@@ -613,7 +613,15 @@ def api_chaos_run(request: Request, req: ChaosRunRequest = Body(default=ChaosRun
     require_admin_or_503(request)  # RBAC: Admin-Sache
     dry_run = req.dry_run
     try:
-        sys.path.insert(0, os.path.join(WORKSPACE_DIR, "scripts"))
+        # F5/D15: scripts/ nur ANHAENGEN. Ein Einschieben an Position 0 verdeckt
+        # gleichnamige Module des Repo-Roots fuer den GESAMTEN Prozess — belegt
+        # (30.11.2026): danach importierte `archon_crm_mcp` die ungetracte
+        # Legacy-Kopie aus scripts/ statt der aktuellen Root-Fassung (Trace-
+        # Header/Egress-Guard verloren), und der W4-A-Vertragstest kippte
+        # abhaengig von der Testreihenfolge.
+        _scripts_dir = os.path.join(WORKSPACE_DIR, "scripts")
+        if _scripts_dir not in sys.path:
+            sys.path.append(_scripts_dir)
         from chaos_tester import ArchonChaosTester
         tester = ArchonChaosTester(dry_run=dry_run)
         results = tester.run_all()

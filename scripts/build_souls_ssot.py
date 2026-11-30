@@ -35,7 +35,15 @@ from typing import Any
 
 os.environ.setdefault("ARCHON_SSOT_REPO_ONLY", "1")
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+_SCRIPTS_DIR = str(ROOT / "scripts")
+# D15/SHADOW: NIEMALS an Position 0 schieben. Dieser Import-Seiteneffekt
+# vergiftet den Modul-Suchpfad eines ganzen Prozesses; belegt am 30.11.2026:
+# nach dem In-Process-Lauf dieses Moduls loeste `import archon_crm_mcp` auf die
+# ungetracte Legacy-Kopie `scripts/archon_crm_mcp.py` auf statt auf die
+# Root-Fassung (Trace-Header/Egress-Guard verloren, W4-A-Vertragstest kippte
+# je nach Testreihenfolge).
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.append(_SCRIPTS_DIR)
 
 import sync_soul_modes as ssm  # noqa: E402
 

@@ -576,11 +576,27 @@ def api_get_hermes_profiles(lang: Optional[str] = None):
             if os.path.isdir(os.path.join(HERMES_PROFILES_DIR, d)) and not d.startswith(".")
         ]
 
-    # SSOT: Wenn Verzeichnisse auf Disk existieren, bestimmen ausschließlich diese die aktiven Profile.
-    if subdirs:
+    # SSOT: die Rollenliste kommt aus der JSON-SSOT (agent_profiles.json). Die
+    # Ordner im Hermes-Spiegel sind ABGELEITETE Artefakte: sie reichern Rollen
+    # an, bestimmen aber nicht, welche Rollen es gibt.
+    # Belegte Gruende (30.11.2026):
+    #  * ein teilbefuellter Spiegel schnitt die SSOT ab (72 -> 4 Rollen) -> die
+    #    Rollenklassifikation fiel fail-closed auf 'default' zurueck
+    #    (Reihenfolge-Fehlschlag test_d01_d02_capture_use...);
+    #  * ein verwaister Ordner ('alpha', in der SSOT entfernt) hielt eine
+    #    geloeschte Rolle am Leben.
+    # Kein Codepfad loescht Profil-Ordner, um Rollen zu deaktivieren — entfernt
+    # werden nur Skill-Eintraege (archon/services/profiles_service.py:492-497).
+    active_profile_ids = list(json_fallback_map.keys())
+    if not active_profile_ids:
+        # SSOT nicht lesbar -> konservativer Rueckfall auf die vorhandenen Ordner.
         active_profile_ids = subdirs
-    else:
-        active_profile_ids = list(json_fallback_map.keys())
+    _stale_dirs = sorted(set(subdirs) - set(active_profile_ids))
+    if _stale_dirs:
+        logger.warning(
+            "[Profiles] Verwaiste Spiegel-Ordner ohne SSOT-Rolle (werden ignoriert): %s%s",
+            ", ".join(_stale_dirs[:8]), " …" if len(_stale_dirs) > 8 else "",
+        )
 
     enriched_profiles = []
     for p_id in active_profile_ids:

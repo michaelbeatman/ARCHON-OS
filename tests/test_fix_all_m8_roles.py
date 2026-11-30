@@ -84,7 +84,7 @@ def test_en_prompt_skills_line_comes_profile_skills_ssot():
         "prompt_en": "- **Assigned Specialist Skills:** `devops`, `email`, `skill-a`\nRest",
     }
     out = _project_profiles_for_lang([dict(prof)], "en")[0]
-    line = next(l for koerper in out["prompt_en"].splitlines() if "Assigned Specialist Skills" in l)
+    line = next(entry for entry in out["prompt_en"].splitlines() if "Assigned Specialist Skills" in entry)
     assert "`skill-a`" in line and "`skill-b`" in line
     assert "`devops`" not in line and "`email`" not in line
 

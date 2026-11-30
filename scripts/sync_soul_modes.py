@@ -591,6 +591,12 @@ TOOL_EXECUTION_DIRECTIVES_EN: Dict[str, str] = {
 }
 
 
+def _is_english(text) -> bool:
+    """True, wenn der Text wie eine englische Fassung aussieht (keine DE-Marker)."""
+    markers = ("ä", "ö", "ü", "Ä", "Ö", "Ü", "ß", "Domäne", "Rolle:", "Führung")
+    s = str(text or "")
+    return bool(s.strip()) and not any(m in s for m in markers)
+
 def resolve_soul_language(lang: str | None = None) -> str:
     raw = (lang or os.environ.get("ARCHON_LANGUAGE") or "").strip().lower()
     if not raw:
@@ -1949,9 +1955,15 @@ def apply_soul_mode(
             _old = _disk_guard.get(str(_gp.get("id")))
             if not isinstance(_old, dict):
                 continue
-            for _fld in _prompt_fields:
-                if _fld in _old:
-                    _gp[_fld] = _old[_fld]
+            # NUR die _en-Felder schuetzen und nur gegen DEUTSCHEN Text: dieser
+            # Sync DARF Prompts schreiben (test_show_hn_blockers verlangt es),
+            # aber deutscher Text darf nie in prompt_en/system_prompt_en landen.
+            for _fld in ("prompt_en", "system_prompt_en"):
+                if _fld not in _old:
+                    continue
+                if _is_english(_gp.get(_fld)):
+                    continue
+                _gp[_fld] = _old[_fld] if _is_english(_old[_fld]) else ""
     except Exception as _guard_exc:
         logging.getLogger("archon.soul_sync").debug(
             "[SoulSync] Prompt-Guard beim SSOT-Schreiben uebersprungen: %s", _guard_exc

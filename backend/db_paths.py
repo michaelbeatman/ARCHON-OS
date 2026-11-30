@@ -222,6 +222,15 @@ def resolve_db(filename: str) -> str:
     candidates = db_candidates(filename)
     preferred = candidates[0]
 
+    # Test-Isolation: unter ARCHON_TEST_DB_ISOLATION=1 darf die Aufloesung NICHT
+    # auf einen anderen Kandidaten ausweichen (z. B. ~/.hermes/<datei>). Sonst
+    # lesen/schreiben Tests die echten Laufzeit-DBs des Nutzers (Split-Brain,
+    # siehe Warnung unten) — belegt: Tests lasen 196 MB agentic_memory.db aus
+    # C:\Users\micha\.hermes und schlugen dadurch kontaminiert fehl.
+    if os.environ.get("ARCHON_TEST_DB_ISOLATION", "").strip().lower() in ("1", "true", "yes"):
+        _RESOLVED_DB_CACHE[filename] = preferred
+        return preferred
+
     for candidate in candidates:
         if _has_tables(candidate):
             if candidate != preferred:

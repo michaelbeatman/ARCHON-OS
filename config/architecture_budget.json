@@ -783,7 +783,7 @@
       "backend/db_backup_manager.py": 1055,
       "backend/db_consolidation.py": 927,
       "backend/db_optimizer.py": 151,
-      "backend/db_paths.py": 425,
+      "backend/db_paths.py": 434,
       "backend/dead_letter_queue.py": 741,
       "backend/deadlock_supervisor.py": 344,
       "backend/deal_pipeline.py": 326,
@@ -2174,7 +2174,7 @@
     }
   },
   "baseline_date": "2026-11-30",
-  "head": "dfd931658026de160437cf6bc3dd28c0590ce1fa",
+  "head": "50a1bb32fc2daf2acc29f76b22ecf06809b49638",
   "limits": {
     "max_loc_per_module": 400,
     "max_methods_per_class": 30,

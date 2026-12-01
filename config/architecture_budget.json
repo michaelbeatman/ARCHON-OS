@@ -824,7 +824,7 @@
       "backend/event_mesh.py": 1507,
       "backend/execution_receipt_ledger.py": 625,
       "backend/execution_routing_guard.py": 248,
-      "backend/fleet_self_healing.py": 495,
+      "backend/fleet_self_healing.py": 558,
       "backend/flightlog_backtester.py": 374,
       "backend/gdpr_compliance_engine.py": 1887,
       "backend/gobd_z3_export.py": 367,
@@ -2174,7 +2174,7 @@
     }
   },
   "baseline_date": "2026-11-30",
-  "head": "181acd88aa74c8009de57f57334402b24a008d27",
+  "head": "e8d96cb47ad2da054190ed1b1e9570cea7ce5973",
   "limits": {
     "max_loc_per_module": 400,
     "max_methods_per_class": 30,

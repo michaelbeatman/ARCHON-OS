@@ -18,7 +18,7 @@ DOC_PATH = ROOT / "docs" / "system" / "ARCHITECTURE_BUDGET_2026.md"
 CI_PATH = ROOT / ".github" / "workflows" / "ci.yml"
 COMPOSE_PATH = ROOT / "docker-compose.yml"
 VERSION_PATH = ROOT / "config" / "version.json"
-FINAL_HEAD = "0ea918269aad281501cd9fa199a88cb7516978fd"
+FINAL_HEAD = "5597d7d9206dbd79ec30b20f3ec4134410ea8e2a"
 
 
 def _checker():

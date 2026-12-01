@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Body, Request
+from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi import Depends as _ArchonDepends
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
@@ -148,7 +148,11 @@ def api_dispatch_notification(request: Request, payload: NotificationDispatchReq
 def api_list_recent_notifications(limit: int = 50):
     from backend.notification_hub import notification_hub
 
-    return {"status": "success", "notifications": notification_hub.list_recent(limit=limit)}
+    # WELLE-21: limit ohne Obergrenze/-untergrenze — -1 bzw. 2**31-1 gaben die
+    # volle Tabelle zurueck (und wachsen mit ihr). Clamp statt Query(ge/le),
+    # damit direkte Aufrufe der Funktion (Tests, interne Nutzung) int bleiben.
+    safe_limit = max(1, min(int(limit), 500))
+    return {"status": "success", "notifications": notification_hub.list_recent(limit=safe_limit)}
 
 
 # --- TIME-TRAVEL DEBUGGER & TRACES ---
@@ -158,11 +162,15 @@ def api_list_recent_notifications(limit: int = 50):
 def api_get_task_trace(task_id: str):
     from backend.time_travel_debugger import time_travel_debugger
 
-    return {
-        "status": "success",
-        "task_id": task_id,
-        "trace": time_travel_debugger.get_task_trace(task_id),
-    }
+    rows = time_travel_debugger.get_task_trace(task_id)
+    if not rows:
+        # WELLE-19: Unbekannte Task-ID ist ein 404, kein "success" mit leerer
+        # Trace — sonst liest jeder Konsument einen Fehlschlag als Erfolg.
+        raise HTTPException(
+            status_code=404,
+            detail={"code": "trace_not_found", "task_id": task_id},
+        )
+    return {"status": "success", "task_id": task_id, "trace": rows}
 
 
 @router.post("/api/traces/{task_id}/fork")

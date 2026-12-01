@@ -11,10 +11,11 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 
 from backend.demo_mode import (
     DEMO_REPO_URL,
+    DemoShowcaseBlocked,
     get_demo_showcase,
     get_demo_status,
     normalize_demo_lang,
@@ -56,4 +57,13 @@ def api_demo_showcase(
 ) -> Dict[str, Any]:
     """Return the complete bilingual enterprise showcase dataset ('en' | 'de')."""
     resolved_lang = _resolve_request_lang(request, lang)
-    return get_demo_showcase(lang=resolved_lang)
+    try:
+        return get_demo_showcase(lang=resolved_lang)
+    except DemoShowcaseBlocked as exc:
+        # WELLE-01: Die bewusste Blockade ausserhalb des Demo-Modus ist ein
+        # 403 (verboten) — vorher lief sie unbehandelt in den Catch-All und
+        # antwortete mit 500 + Traceback (die einzigen 500er im Log).
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "demo_showcase_unavailable", "message": str(exc)},
+        ) from exc

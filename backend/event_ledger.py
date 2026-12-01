@@ -276,6 +276,11 @@ class FileAnchorStore:
         self.worm = bool(worm)
         self.name = "worm-file" if worm else "file"
         self.mode = "offline"
+        # WELLE-20: inkrementeller Index (merkle_root -> Eintrag) + Dateistand.
+        self._index_map: Dict[str, Dict[str, Any]] = {}
+        self._index_offset = 0
+        self._index_size = -1
+        self._index_mtime = -1.0
 
     def _worm_path(self, merkle_root: str) -> Path:
         return self.path.parent / f"{self.path.stem}-{merkle_root}.anchor.json"
@@ -298,6 +303,53 @@ class FileAnchorStore:
         except OSError as exc:
             raise AnchorStoreError(f"Ankerdatei nicht lesbar: {exc}") from exc
         return entries
+
+    def _anchor_index(self) -> Dict[str, Dict[str, Any]]:
+        """merkle_root -> Eintrag, inkrementell gepflegt (WELLE-20).
+
+        Vorher parste JEDER Anker-Schreibvorgang die komplette Ankerdatei (gemessen:
+        57.412 Zeilen, 0,95 s nur fuer den Dup-Check). Da jeder Settings-Read einen
+        Audit-Eintrag ausloest und dieser wieder einen Anker schreibt, wuchs die
+        Latenz quadratisch mit der Datei.
+
+        Der Index wird nur bei Aenderung von (Groesse, mtime) nachgezogen und liest
+        dann ausschliesslich die neu angehaengten Bytes ab dem zuletzt gelesenen
+        Offset. Wird die Datei kleiner (Rotation/Truncate), wird von vorn neu
+        aufgebaut.
+        """
+        try:
+            stat = self.path.stat()
+        except OSError:
+            return {}
+        if self._index_size == stat.st_size and self._index_mtime == stat.st_mtime:
+            return self._index_map
+        offset = 0
+        mapping: Dict[str, Dict[str, Any]] = {}
+        if 0 < self._index_offset <= stat.st_size:
+            offset = self._index_offset
+            mapping = dict(self._index_map)
+        try:
+            with open(self.path, "rb") as handle:
+                handle.seek(offset)
+                for raw in handle:
+                    line = raw.decode("utf-8", errors="replace").strip()
+                    if not line:
+                        continue
+                    try:
+                        parsed = json.loads(line)
+                    except ValueError:
+                        continue
+                    if isinstance(parsed, dict):
+                        mapping[str(parsed.get("merkle_root") or "")] = parsed
+                neuer_offset = handle.tell()
+        except OSError:
+            return mapping
+        self._index_map = mapping
+        self._index_offset = neuer_offset
+        self._index_size = stat.st_size
+        self._index_mtime = stat.st_mtime
+        return mapping
+
 
     def write(
         self, merkle_root: str, first_event_id: int, last_event_id: int, event_count: int
@@ -324,7 +376,8 @@ class FileAnchorStore:
                     os.chmod(str(target), 0o400)
                 return target.name
             os.makedirs(os.path.dirname(os.path.abspath(str(self.path))), exist_ok=True)
-            if any(str(e.get("merkle_root") or "") == merkle_root for e in self._lines()):
+            # WELLE-20: Index statt vollstaendigem Dateiparse je Schreibvorgang.
+            if merkle_root in self._anchor_index():
                 return str(self.path)
             fd = os.open(str(self.path), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
             with os.fdopen(fd, "a", encoding="utf-8") as handle:
@@ -348,10 +401,7 @@ class FileAnchorStore:
             except (OSError, ValueError) as exc:
                 raise AnchorStoreError(f"WORM-Anker nicht lesbar: {exc}") from exc
             return target.name if str(parsed.get("merkle_root") or "") == merkle_root else None
-        for entry in self._lines():
-            if str(entry.get("merkle_root") or "") == merkle_root:
-                return str(self.path)
-        return None
+        return str(self.path) if merkle_root in self._anchor_index() else None
 
 
 class CallbackAnchorStore:

@@ -190,9 +190,21 @@ flowchart LR
 
 ---
 
-## Sicherheit, Recht & Weiterführende Dokumentation
+## Sicherheit, Vertrauen & Weiterführende Dokumentation
+
+Archon OS setzt konkrete, testbare Sicherheitsgrenzen direkt in der Core-Runtime durch ([SECURITY.md](SECURITY.md)):
+
+| Schutzmechanismus | Durchsetzung im Betrieb | Implementierung |
+|---|---|---|
+| **IP-gepinntes SSRF-Blocking** | DNS-Auflösung vor Verbindungsaufbau, Blocklist für private/Loopback/Metadata-IPs (IPv4 & IPv6), Socket-IP-Pinning gegen DNS-Rebinding und strikter 3xx-Redirect-Stopp | `utils/safe_http.py`, `utils/egress_guard.py` |
+| **Fail-Closed Auth-Gate & IP-Lockout** | Schreib-Endpunkte weisen `read_only`- oder ungescopte Service-Tokens mit `403` ab; Viewer-Schreibzugriffe fail-closed blockiert; Login-Sperre pro Konto und pro IP | `archon/middleware/auth_gate.py`, `archon/routers/_rbac.py`, `backend/auth_service.py` |
+| **GoBD HMAC-SHA256 Hash-Chain** | Jeder ausgeführte und blockierte LLM-Dispatch wird mit Env-Key hash-verkettet, beim Lesen verifiziert und per 1-Klick als GoBD-Verfahrensdokumentation exportiert | `backend/audit_log.py`, `backend/gobd_export.py` |
+| **Zero-Egress & Docker-Isolation** | Aktivierbares Fail-Closed-Lokalrouting für Finanzen/Verträge/CRM/HR sowie `internal: true`-Worker-Netze ohne Internet-Route und `docker-socket-proxy` | `backend/privacy_router.py`, `docker-compose.yml` |
+| **Memory-DoS- & Input-Grenzen** | Harte Byte-Limits (8–50 MB) auf allen Upload-Endpunkten sowie Byte-, Tiefen-, Knoten- und Pydantic-Validierung auf Schreib-Payloads | `archon/core/runtime.py`, `archon/routers/_validated_body.py` |
+| **Prompt-Injection-Quarantäne** | Dual-LLM-Quarantäne bereinigt externe E-Mails und Web-Inhalte vor jeder Tool-Ausführung | `backend/dual_llm_sanitizer.py` |
 
 - **Sichere Netzwerk-Vorgabe:** Standardmäßig bindet Archon OS nur auf `127.0.0.1:8501`. Für LAN-Zugriff (`ARCHON_BIND_IP=0.0.0.0`) zuerst Multi-User-Auth in den Einstellungen aktivieren. Der lokale Single-User-Fallback (fehlender `auth`-Block in `settings.json`) ist **per Design nur für localhost** — niemals als Zugriffsschutz auf geteilten oder Produktions-Hosts einsetzen.
+- **Typ- & Test-Qualität:** 0 MyPy-Fehler auf dem gesamten Python-Core (`archon/`, `backend/`, `utils/`, `main.py`) und 4.620+ automatisierte Tests.
 - **Keine Rechts-, Steuer- oder Medizinberatung:** Ausgaben aus den Domänen 3, 4 und 8 lösen beim Profilaufruf automatisch ein Warn-Modal aus und ersetzen keinen zugelassenen Fachberater ([LICENSE](LICENSE)).
 - **Synthetische Avatare:** Alle 312 Porträts in `static/avatars/` sind künstlich mit Gemini (*Nano Banana 2*) generiert und zeigen keine realen Personen ([THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)).
 

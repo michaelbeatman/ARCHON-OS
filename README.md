@@ -201,11 +201,21 @@ flowchart LR
 
 ---
 
-## Security, Privacy & Regulatory Notice
+## Security, Trust & Regulatory Notice
+
+Archon OS ships with concrete, testable security boundaries in the core runtime ([SECURITY.md](SECURITY.md)):
+
+| Control | What Is Enforced | Implementation |
+|---|---|---|
+| **IP-Pinned SSRF Blocking** | DNS resolution before connect, IPv4/IPv6 private/metadata IP blocklist, socket IP pinning against DNS rebinding, and strict 3xx redirect blocking | `utils/safe_http.py`, `utils/egress_guard.py` |
+| **Fail-Closed Auth-Gate & IP Lockout** | Write routes reject `read_only` / unscoped service tokens with `403`; viewer writes blocked fail-closed; per-account and bounded per-IP login lockout | `archon/middleware/auth_gate.py`, `archon/routers/_rbac.py`, `backend/auth_service.py` |
+| **GoBD HMAC-SHA256 Hash-Chain** | Every executed and blocked LLM dispatch is hash-chained with an env-supplied HMAC key, tamper-checked on read, and exportable as a 1-click GoBD PDF | `backend/audit_log.py`, `backend/gobd_export.py` |
+| **Zero-Egress & Docker Isolation** | Optional fail-closed local routing for finance/contracts/CRM/HR plus `internal: true` worker networks without an internet route and `docker-socket-proxy` | `backend/privacy_router.py`, `docker-compose.yml` |
+| **Memory-DoS & Input Bounds** | Capped streaming uploads (8–50 MB) on all upload endpoints plus byte/depth/node limits and typed Pydantic schemas on write payloads | `archon/core/runtime.py`, `archon/routers/_validated_body.py` |
+| **Prompt-Injection Quarantine** | Dual-LLM quarantine sanitization isolates untrusted external emails and web payloads before tool execution | `backend/dual_llm_sanitizer.py` |
 
 - **Safe Network Default:** Binds to `127.0.0.1:8501` by default. Enable multi-user login (`auth.enabled = true`) before exposing `ARCHON_BIND_IP=0.0.0.0` on a LAN. The local single-user fallback (no `auth` block in `settings.json`) is **localhost-only by design** — never treat it as an access control for shared or production hosts.
-- **Zero-Trust Socket Proxy:** Container management routes through `docker-socket-proxy` on an isolated internal network (`archon-admin_net`).
-- **Prompt Injection Defense:** Dual-LLM quarantine sanitization (`backend/dual_llm_sanitizer.py`) isolates untrusted external emails/web content before tool execution.
+- **Type & Test Verification:** 0 MyPy errors across the Python core (`archon/`, `backend/`, `utils/`, `main.py`) and 4,620+ automated tests.
 - **No Professional Advice:** Output from legal, tax, financial, construction, or medical/chemical specialist profiles is **for internal decision support only** and does not constitute licensed legal, tax, investment, engineering, or medical advice ([DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE) & [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)).
 - **Synthetic Avatars:** All 312 local portrait assets in `static/avatars/` are synthetic AI-generated portraits (Gemini Nano Banana 2) representing fictional personas; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 

@@ -37,7 +37,7 @@
   "features.obsidian": "<h3>Obsidian Vault + RAG</h3><p>Vault가 지식 베이스입니다. 문서와 스캔본은 OCR로 읽어 Markdown으로 변환한 뒤 AnythingLLM/Chroma에 로컬로 색인됩니다.</p>",
   "features.kanban": "<h3>승인 게이트가 있는 칸반</h3><p>작업은 4-아이즈 게이트를 통과합니다: 승인, 사유와 함께 거부, 만료 시 에스컬레이션. 그 위에 이메일 트리아지, CRM, ERP 스위트(alpha)가 있습니다.</p>",
   "features.liveness": "<h3>24/7 상태 감시 &amp; 자가 복구</h3><p>비동기 이벤트 루프 하트비트가 <code>/livez</code>(정지 시 503)와 Docker 자동 재시작을 구동하며, 외부 데드맨 스위치 웹훅이 보완합니다.</p>",
-  "features.hardened": "<h3>강화 &amp; 추적</h3><p>SSRF 및 프롬프트 인젝션 가드, 에이전트 호출 전반의 분산 trace ID, 대형 프롬프트 카탈로그를 위한 배치 UI 렌더링.</p>",
+  "features.hardened": "<h3>IP 고정 SSRF 차단 &amp; Fail-Closed 인증</h3><p>DNS 리바인딩을 막는 IP 고정 SSRF 차단과 엄격한 3xx 리디렉션 차단, 스코프 토큰 및 IP 잠금을 갖춘 Fail-Closed Auth-Gate, 업로드 상한, Pydantic 입력 제한, Dual-LLM 격리 및 분산 trace ID.</p>",
   "features.telegram": "<h3>Telegram, 이메일 &amp; CRM</h3><p>수신 이메일과 Telegram 메시지를 칸반 작업으로 분류하고, 연락처를 동기화하며, 견적과 계약을 하나의 워크스페이스에서 관리합니다.</p>",
   "features.passkey": "<h3>패스키 / WebAuthn HITL</h3><p>고위험 승인(결제, 예산 초과, 파괴적 작업)은 Windows Hello, Touch ID 또는 하드웨어 패스키의 암호화 서명을 요구합니다. 모델은 승인을 위조할 수 없습니다. 등록하지 않으면 해당 사용자는 기능이 꺼집니다. 운영 전에 활성화하세요.</p>",
   "features.budgetbank": "<h3>Atomic BudgetBank &amp; 서명된 Warrant</h3><p>토큰 및 비용 예산은 실행 전에 트랜잭션으로 예약됩니다(<code>BEGIN IMMEDIATE</code>). 권한 있는 도구는 시간 제한 HMAC-SHA256 Warrant가 필요합니다.</p>",

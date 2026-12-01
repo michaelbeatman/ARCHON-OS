@@ -521,7 +521,7 @@
       <div class="feat"><h3>Obsidian Vault + RAG</h3><p>Vault がナレッジベースです。文書やスキャンは OCR で読み取られ、Markdown に変換され、AnythingLLM/Chroma へローカルで索引付けされます。</p></div>
       <div class="feat"><h3>承認ゲート付き Kanban</h3><p>タスクは四眼ゲートを通過します：承認、理由付き却下、期限切れ時のエスカレーション。その上にメールトリアージ、CRM、ERP スイート（alpha）が載ります。</p></div>
       <div class="feat"><h3>24/7 生存監視 &amp; 自己修復</h3><p>非同期イベントループのハートビートが <code>/livez</code>（停止時 503）と Docker 自動再起動を駆動し、外部デッドマン・スイッチ Webhook で補完されます。</p></div>
-      <div class="feat"><h3>強化 &amp; トレース</h3><p>SSRF とプロンプトインジェクションのガード、エージェント呼び出し間の分散トレース ID、大規模プロンプトカタログ向けのバッチ UI レンダリング。</p></div>
+      <div class="feat"><h3>IP固定SSRF防御 &amp; Fail-Closed認証</h3><p>DNSリバインディングを防ぐIP固定SSRFブロックと厳格な3xxリダイレクト遮断、スコープ付きトークンとIPロックアウトを備えたFail-Closed Auth-Gate、アップロード上限、Pydantic入力制限、Dual-LLM隔離、分散トレースID。</p></div>
       <div class="feat"><h3>Telegram、メール &amp; CRM</h3><p>受信メールや Telegram メッセージを Kanban タスクへトリアージし、連絡先を同期し、見積もりと契約を一つのワークスペースで管理します。</p></div>
       <div class="feat"><h3>パスキー / WebAuthn HITL</h3><p>高リスク承認（支払い、予算超過、破壊的操作）には Windows Hello、Touch ID、ハードウェアパスキーによる暗号署名が必要です。モデルは承認を偽造できません。 登録がない場合、このユーザーでは機能がオフになります。本番利用前に有効化してください。</p></div>
       <div class="feat"><h3>Atomic BudgetBank &amp; 署名付き Warrant</h3><p>トークンとコストの予算は実行前にトランザクションで確保されます（<code>BEGIN IMMEDIATE</code>）。特権ツールには期限付き HMAC-SHA256 Warrant が必要です。</p></div>

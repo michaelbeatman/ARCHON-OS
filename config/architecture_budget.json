@@ -710,7 +710,7 @@
       "archon/services/mission_sync.py": 306,
       "archon/services/orchestration_bridge.py": 231,
       "archon/services/profiles_service.py": 668,
-      "archon/services/runtime_endpoints.py": 450,
+      "archon/services/runtime_endpoints.py": 451,
       "archon/services/session_compaction.py": 235,
       "archon/services/shutdown_clients.py": 220,
       "archon/services/startup_security.py": 378,

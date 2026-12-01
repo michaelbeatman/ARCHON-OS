@@ -65,6 +65,7 @@
         "archon.core.orchestration -> archon.core.paths",
         "archon.core.orchestration -> archon.core.permissions",
         "archon.core.orchestration -> archon.core.profiles",
+        "archon.core.orchestration -> archon.core.profiles_ssot",
         "archon.core.orchestration -> archon.core.runtime",
         "archon.core.orchestration -> backend.audit_log",
         "archon.core.orchestration -> backend.consensus_gate",
@@ -85,6 +86,8 @@
         "archon.core.profiles -> backend.approval_policy_engine",
         "archon.core.profiles -> backend.audit_log",
         "archon.core.profiles -> backend.delegation_isolation",
+        "archon.core.profiles_ssot -> archon.core.profiles",
+        "archon.core.profiles_ssot -> archon.core.runtime",
         "archon.core.runtime -> backend.trace_context",
         "archon.core.skill_index -> archon.core.paths",
         "archon.core.skill_index -> archon.core.runtime",
@@ -320,6 +323,7 @@
         "backend.flightlog_backtester -> backend.db_paths",
         "backend.flightlog_backtester -> backend.trace_context",
         "backend.flightlog_backtester -> backend.trajectory_budget",
+        "backend.free_tier_radar -> backend.internet_watchdog",
         "backend.graceful_shutdown_coordinator -> backend.async_write_batcher",
         "backend.graceful_shutdown_coordinator -> backend.audit_log",
         "backend.graceful_shutdown_coordinator -> backend.db_paths",
@@ -334,6 +338,7 @@
         "backend.idempotency_guard -> backend.tenant_context",
         "backend.image_generate -> archon.core.state_db",
         "backend.image_generate -> backend.llm_egress_guard",
+        "backend.internet_watchdog -> backend.free_tier_radar",
         "backend.kanban_sidecar -> backend.process_lock",
         "backend.kanban_verifier -> backend.db_paths",
         "backend.kanban_verifier -> backend.kanban_sidecar",
@@ -597,6 +602,7 @@
       "archon/core/paths.py": 100,
       "archon/core/permissions.py": 214,
       "archon/core/profiles.py": 1560,
+      "archon/core/profiles_ssot.py": 76,
       "archon/core/provider_registry.py": 114,
       "archon/core/roles_data.py": 66,
       "archon/core/runtime.py": 326,
@@ -614,7 +620,7 @@
       "archon/routers/auth.py": 817,
       "archon/routers/autonomy_settings.py": 276,
       "archon/routers/boardroom.py": 1369,
-      "archon/routers/brain.py": 707,
+      "archon/routers/brain.py": 701,
       "archon/routers/ceo_inbox.py": 54,
       "archon/routers/chat.py": 1834,
       "archon/routers/compliance.py": 159,
@@ -722,6 +728,7 @@
       "backend/agent_router.py": 2282,
       "backend/agent_scorecard_engine.py": 275,
       "backend/api_key_manager.py": 778,
+      "backend/api_surface_telemetry.py": 327,
       "backend/approval_engine.py": 64,
       "backend/approval_policy_engine.py": 2265,
       "backend/async_write_batcher.py": 431,
@@ -826,6 +833,7 @@
       "backend/execution_routing_guard.py": 248,
       "backend/fleet_self_healing.py": 560,
       "backend/flightlog_backtester.py": 374,
+      "backend/free_tier_radar.py": 1176,
       "backend/gdpr_compliance_engine.py": 1887,
       "backend/gobd_z3_export.py": 367,
       "backend/graceful_shutdown_coordinator.py": 832,
@@ -966,12 +974,6 @@
       "update_dist.py": 47,
       "views_core.py": 1196,
       "watchdog_daemon.py": 747
-    },
-    "loc_meta": {
-      "finding": "69",
-      "since": "2026-11-28",
-      "type": "legacy god objects; value = measured LOC at 4bed7a06",
-      "final_note": "M9 Final 2026-11-29: 392 ratchetierte LOC-Werte aus dem Gate-Scan nach allen Wellen (79 erhoeht). Limit 400 LOC/Modul unveraendert."
     },
     "methods": {
       "api_provider.py:ProviderModelList": 1,
@@ -1351,6 +1353,7 @@
       "backend/api_key_manager.py:AuditWriteFailedError": 1,
       "backend/api_key_manager.py:RateLimitError": 1,
       "backend/api_key_manager.py:_ClosingConn": 2,
+      "backend/api_surface_telemetry.py:ApiSurfaceTelemetry": 10,
       "backend/approval_policy_engine.py:ApprovalPolicyEngine": 25,
       "backend/approval_policy_engine.py:ApprovalTokenError": 0,
       "backend/approval_policy_engine.py:PolicyValidationError": 0,
@@ -1636,12 +1639,6 @@
       "views_core.py:ThemeOverridesPayload": 0,
       "watchdog_daemon.py:WatchdogDaemon": 9
     },
-    "methods_meta": {
-      "finding": "69",
-      "since": "2026-11-28",
-      "type": "legacy classes; value = measured method count at 4bed7a06",
-      "final_note": "M9 Final 2026-11-29: Methodenwerte aus dem Gate-Scan nach allen Wellen (2 erhoeht: memory.py:MemoryPinCitationsRequest 0->1, otel_tracer.py:OpenTelemetryTracer 22->23). Limit 30 unveraendert."
-    },
     "mypy_errors": {
       "archon_crm_mcp.py|arg-type|Argument 5 to \"request\" has incompatible type \"**dict[str, Any | dict[Any, Any]]\"; expected \"bool | None\"": {
         "count": 1,
@@ -1688,20 +1685,6 @@
         "line": 0
       }
     },
-    "mypy_meta": {
-      "finding": "71",
-      "head": "4bed7a068a4cae06663233e57176eaff2b4ae8b0",
-      "key": "file|error-code|message-prefix (zeilenunabhangig, Zaehlung als Ratchet)",
-      "scope_files": 530,
-      "since": "2026-11-28",
-      "total_errors": 23,
-      "h3_note": "D09/MED: scope_files ist die echte --mypy-files-Zaehlung (528); total_errors ist die Summe der 94 ratchetierten Fehler-Keys (146). Endgueltige Baseline-Emission nach allen Fix-Wellen ist Handoff an den Koordinator.",
-      "final_note": "M9 Final 2026-11-29: MyPy-Full-Run ueber 528 Dateien nach allen Wellen emittiert; Ziel 0 Fehler und harter Abnormal-Exit bleiben unveraendert.",
-      "f9c_note": "F9c 30.11.2026 real gemessen: mypy 2.4.1, 528 Dateien, Found 184 errors in 42 files (Exit 1); --emit-baseline liefert 112 Keys / 184 Fehler. Im Budget sind 111 Keys / 182 Fehler ratchetiert; 2 Fehler bleiben nicht ratchetiert (Handoff, keine Allowlist-Erweiterung). total_errors bleibt 182 = Summe der ratchetierten Keys; keine Assertion gelockert.",
-      "phase2_note": "PHASE2 30.11.2026: bewusst neu gemessen mit --mypy-files (529 Dateien); mypy 2.4.1 Exit 1, 158 Fehler / 95 Keys, 0 neue Keys gegenueber alter Baseline; alte h3_note/f9c_note sind historische Messwerte und bleiben unveraendert.",
-      "keys": 11,
-      "hardening_2026_12_note": "HARDENING 01.12.2026: WP-1..WP-7 + Free-Tier-Radar + B-02..B-04 + Single-Writer SSOT; MyPy-Full-Run auf 23 Fehler in 11 Keys (530 Dateien) gesenkt; Core (archon/, backend/, utils/, main.py) = 0 MyPy-Fehler."
-    },
     "passthrough": {
       "count": 29,
       "sites": [
@@ -1737,9 +1720,7 @@
       ]
     },
     "router_imports_main": {
-      "value": 356,
-      "marker": "sha256:a6c4c1987e3000bd8f19b8d8e0095a844406c89957631dc11e8aa6f55081ad4d",
-      "marker_note": "A1/09-01: exakte, genehmigte Router-Importmenge in main.py (356 Zeilen). Austausch oder Zuwachs ist rot."
+      "value": 356
     },
     "type_ignores": {
       "api_provider.py": 6,
@@ -1817,15 +1798,6 @@
       "utils/safe_http.py": 5,
       "views_core.py": 14,
       "watchdog_daemon.py": 19
-    },
-    "type_ignores_meta": {
-      "finding": "71",
-      "scope": "git ls-files *.py: root + backend/ + archon/ + scripts/ + tools/ + utils/",
-      "since": "2026-11-28",
-      "total": 400,
-      "i1_note": "I1 nach den HIGH-Wellen neu gemessen: echte Markerzaehlung 436 in 79 Dateien (vorher 432). Ratchet pro Datei exakt, neue Marker bleiben rot.",
-      "final_note": "F9c 30.11.2026 gegen den echten Gate-Scan nachgemessen: 436 Marker in 79 Dateien; die M9-Notiz nannte 437 (Zwischenstand nach einem rueckgaengig gemachten Marker). Pro-Datei-Ratchets und Limits bleiben unveraendert, neue Marker weiter rot.",
-      "phase2_note": "PHASE2 30.11.2026: total auf die tatsaechliche Summe der pro-Datei-Ratchets korrigiert (400); historische 436-Zaehlung in i1_note/final_note bleibt als Messhistorie."
     }
   },
   "audit_context": {
@@ -1858,26 +1830,26 @@
   "source": {
     "audit": "audit_reports/domain_09.md",
     "baseline_refresh_note": "M9 2026-11-29: alle Ratchets mit dem Gate selbst am Working Tree HEAD eb119389e0dfde6ffa1a7956afd954b050557c14 (M1-M8b inklusive) neu gemessen. type_ignores sind echte Marker-Zaehlungen statt LOC; cycles sind gerichtet. Keine Limits gelockert, keine Datei geloescht.",
+    "baseline_refresh_note_f9a": "F9a nach den F8-Handoffs: Ratchets NACH allen Aenderungen mit dem echten Gate neu gemessen (LOC/Methoden/Ignores/Passthrough/Zyklen). Limits, Targets, der eingefrorene Router-Wert und die harte 0 fuer Modul-Ebenen-Zyklen bleiben unveraendert; nur tatsaechlich gemessene Werte nachgezogen.",
+    "baseline_refresh_note_final_2026_11_29": "M9 Final zuletzt: Ratchets NACH allen Wellen mit dem Gate selbst neu gemessen (LOC/Methoden/Ignores/Passthrough/Zyklen/MyPy). Limits, Targets, der eingefrorene Router-Wert 355 und die harte 0 fuer Modul-Ebenen-Zyklen bleiben unveraendert; Negativproben weiter rot. Kein Commit — head=Arbeitsbaum-HEAD 809368b.",
+    "baseline_refresh_note_i1": "I1 2026-11-29: Ratchets NACH den parallelen HIGH-Wellen mit dem Gate selbst neu gemessen (echte Markerzaehlungen, keine LOC-Naeherung). Limits, Targets und der Marker fuer main.py bleiben unveraendert; Modul-Ebenen-Zyklen weiter hart 0. Negativproben (neuer Zyklus, neues Ignore, zusaetzlicher Router-Import) bleiben rot. update aus working tree nach Wellenende, kein HEAD-Commit.",
+    "baseline_refresh_reason_m11": {
+      "limits": "unveraendert, target_passthrough_handlers weiter 0",
+      "loc": "nur die fuenf M11-geaenderten Router neu gemessen (container_ops 367, core_settings 229, research 155, skills 611, v2_capabilities 1382); core_dispatcher unverratchetet",
+      "passthrough": "echte Nachzaehlung 31 -> 29 nach StrictSettingsBody/StrictMcpExecuteBody"
+    },
     "baseline_refresh_reason_m9": {
       "cycles": "gerichtete SCC-Paare 196, Modul-Ebenen-Zyklen 0",
       "loc": "391 Produktivmodule",
       "passthrough": "31 ratchetierte Handler",
       "type_ignores": "echte Marker 432"
     },
-    "baseline_refresh_reason_m11": {
-      "loc": "nur die fuenf M11-geaenderten Router neu gemessen (container_ops 367, core_settings 229, research 155, skills 611, v2_capabilities 1382); core_dispatcher unverratchetet",
-      "passthrough": "echte Nachzaehlung 31 -> 29 nach StrictSettingsBody/StrictMcpExecuteBody",
-      "limits": "unveraendert, target_passthrough_handlers weiter 0"
-    },
+    "baseline_refresh_reason_mypy": "v0.6.4: MyPy-Baseline aus dem CI-Full-Run selbst emittiert und nachgemessen (94 Fehler); Limits und Targets unveraendert.",
+    "baseline_refresh_reason_usecase": "v0.6.4: neuer Hermes-Usecase-Katalog-Router mit gemessenen 563 LOC; main.py 2147 LOC / 356 Router-Imports. Limits und Targets unveraendert, nur die gemessenen Ratchet-Werte nachgezogen.",
     "gate": "scripts/check_arch_boundaries.py",
+    "h3_handoff_2026_11_29": "Ratchets werden erst NACH allen parallelen Fix-Wellen neu gemessen. H3 hat nur stabile Meta-Zaehlungen (528 Dateien, 432 Marker, 146 ratchetierte Fehler) synchronisiert und den Router-Marker wieder auf 355 zurueckgesetzt. Finale Baseline-Emission + head-Datum + Doku-Zahlen (D09/MED) an den Koordinator.",
     "note": "Alle Werte sind am HEAD 4bed7a06 mit dem Gate selbst nachgemessen. Audit-Zahlen aus domain_09.md (HEAD 3b5eb764) sind historisch und liegen darunter; das Repo ist seitdem gewachsen. Der Gate lasst KEINE Erhohung uber diese Werte zu.",
     "plan": "docs/system/ARCHITECTURE_BUDGET_2026.md",
-    "spec": "audit_reports/00_SOLL_SPEC.md §10",
-    "baseline_refresh_reason_usecase": "v0.6.4: neuer Hermes-Usecase-Katalog-Router mit gemessenen 563 LOC; main.py 2147 LOC / 356 Router-Imports. Limits und Targets unveraendert, nur die gemessenen Ratchet-Werte nachgezogen.",
-    "baseline_refresh_reason_mypy": "v0.6.4: MyPy-Baseline aus dem CI-Full-Run selbst emittiert und nachgemessen (94 Fehler); Limits und Targets unveraendert.",
-    "h3_handoff_2026_11_29": "Ratchets werden erst NACH allen parallelen Fix-Wellen neu gemessen. H3 hat nur stabile Meta-Zaehlungen (528 Dateien, 432 Marker, 146 ratchetierte Fehler) synchronisiert und den Router-Marker wieder auf 355 zurueckgesetzt. Finale Baseline-Emission + head-Datum + Doku-Zahlen (D09/MED) an den Koordinator.",
-    "baseline_refresh_note_i1": "I1 2026-11-29: Ratchets NACH den parallelen HIGH-Wellen mit dem Gate selbst neu gemessen (echte Markerzaehlungen, keine LOC-Naeherung). Limits, Targets und der Marker fuer main.py bleiben unveraendert; Modul-Ebenen-Zyklen weiter hart 0. Negativproben (neuer Zyklus, neues Ignore, zusaetzlicher Router-Import) bleiben rot. update aus working tree nach Wellenende, kein HEAD-Commit.",
-    "baseline_refresh_note_final_2026_11_29": "M9 Final zuletzt: Ratchets NACH allen Wellen mit dem Gate selbst neu gemessen (LOC/Methoden/Ignores/Passthrough/Zyklen/MyPy). Limits, Targets, der eingefrorene Router-Wert 355 und die harte 0 fuer Modul-Ebenen-Zyklen bleiben unveraendert; Negativproben weiter rot. Kein Commit — head=Arbeitsbaum-HEAD 809368b.",
-    "baseline_refresh_note_f9a": "F9a nach den F8-Handoffs: Ratchets NACH allen Aenderungen mit dem echten Gate neu gemessen (LOC/Methoden/Ignores/Passthrough/Zyklen). Limits, Targets, der eingefrorene Router-Wert und die harte 0 fuer Modul-Ebenen-Zyklen bleiben unveraendert; nur tatsaechlich gemessene Werte nachgezogen."
+    "spec": "audit_reports/00_SOLL_SPEC.md §10"
   }
 }

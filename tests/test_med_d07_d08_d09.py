@@ -168,32 +168,28 @@ def _read(relative: str) -> str:
 
 
 def test_d08_frontend_abort_controllers_and_template_window():
-    cockpit = _read("frontend/src/components/WorkflowCockpit.tsx")
-    panel = _read("frontend/src/components/UnifiedAgentControlPanel.tsx")
-    gateway = _read("frontend/src/components/GatewayManagerModal.tsx")
-    api = _read("frontend/src/lib/archon-api.ts")
+    """M124/D08: Nach Rückbau von legacy frontend/ gilt die AbortController-Pflicht für ui/src/."""
+    assert not (REPO_ROOT / "frontend").exists()
+    api = _read("ui/src/lib/api.ts")
+    logs = _read("ui/src/views/logs/useLogStream.ts")
+    boardroom = _read("ui/src/views/boardroom/useBoardroomDebate.ts")
 
-    assert "new AbortController()" in cockpit
-    assert "return () => controller.abort();" in cockpit
-    assert "templates.slice(0, tplVisibleCount)" in cockpit
-    assert "new AbortController()" in panel
-    assert "sendAbortRef.current?.abort()" in panel
-    assert "new AbortController()" in gateway
-    assert "function withSignal" in api
+    assert "AbortController" in api
+    assert "new AbortController()" in logs
+    assert "controller.abort()" in logs
+    assert "AbortController" in boardroom
 
 
 # --------------------------------------------------------------- D09 / Frontend
 
 def test_d09_auth_modal_has_dialog_semantics_and_focus_trap():
-    src = _read("frontend/src/components/AuthModal.tsx")
-    assert 'role="dialog"' in src
-    assert 'aria-modal="true"' in src
-    assert 'aria-labelledby="auth-modal-title"' in src
-    assert "document.addEventListener('keydown', onKeyDown)" in src
-    assert "event.key === 'Escape'" in src
-    assert "previousFocus?.focus()" in src
-    # useRef/useEffect muessen vor dem `if (!isOpen) return null` stehen.
-    assert src.index("useRef<HTMLDivElement>") < src.index("if (!isOpen) return null;")
+    """M124/D09: Dialog-Semantik (role=dialog, aria-modal, aria-labelledby) in ui/src/."""
+    confirm = _read("ui/src/views/credentials/ConfirmDialog.tsx")
+    modal_shell = _read("ui/src/views/workflows/ModalShell.tsx")
+    for src in (confirm, modal_shell):
+        assert 'role="dialog"' in src
+        assert 'aria-modal="true"' in src
+        assert "aria-labelledby" in src
 
 
 # ------------------------------------------------------- D09 / Reproduzierbarkeit

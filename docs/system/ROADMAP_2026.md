@@ -30,7 +30,7 @@
 | **M121** | **Strikte DAG-Specs: JSON-Schema, JSON-Pointer, Mermaid & Canvas** | Mittel | Geplant | Strenges JSON-Schema (unbekannte Felder = Fehler mit JSON-Pointer), automatischer Mermaid-Export und visueller Workflow-Canvas |
 | **M122** | **Optionaler Secrets-Manager-Adapter (OpenBao / Vault)** | Mittel | Geplant | Optionale Auslagerung von Provider-Keys, HMAC- und Warrant-Schlüsseln in OpenBao/HashiCorp Vault statt lokaler `.env`/Key-Dateien |
 | **M123** | **Überarbeitung der Plugin-Sektion & Plugin-Architektur** | Sehr hoch | Geplant | Konsolidierte Plugin-Oberfläche & Architektur (Klärung Hermes-Plugins vs. Archon-Module, Discovery/Install/Config-UX, klare Grenzen zu Skills & MCP) |
-| **M124** | **CRM-Abgrenzung & Single-Source-of-Truth-Bereinigung** | Hoch | Geplant | Klare Trennung zwischen integriertem Archon-CRM/ERP (`crm_service.py`, `crm_studio.js`, `erp_sync.py`) und dem getrennten externen CRM inkl. eindeutiger DB-/MCP-Schnittstelle ohne Doppelhaltung |
+| **M124** | **CRM-Abgrenzung & Single-Source-of-Truth-Bereinigung** | Hoch | Teilweise umgesetzt (Phase 1 erledigt) | Phase 1 erledigt: Legacy-Next.js-`frontend/` (Port 3005) entfernt, CI/Tests auf React Next-UI (`ui/`) umgestellt, `/api/crm/*` als `deprecated` markiert (SSOT-Grenze über `scripts/archon_crm_mcp.py`). Phase 2 offen: Auslagerung von `CRM/` in eigenes privates Repo |
 
 ---
 
@@ -132,9 +132,12 @@
 - **Ausgangslage:** Aktuell laufen zwei halb zusammengeführte Plugin-Welten nebeneinander — Hermes-Plugins (`~/.hermes/plugins/*/plugin.yaml` über `archon/routers/guardian.py` inkl. `_PLUGIN_AUTONOMY_BRIDGE`) und modulare Archon-Plugins (`plugins/` über `backend/plugin_manager.py` und `archon/routers/plugins.py`). UX, Lebenszyklus (Installieren, Konfigurieren, Deaktivieren, Deinstallieren) und Abgrenzung zu Skills/MCP-Servern sind uneinheitlich.
 - **Zielbild (Architektur-Abstimmung offen):** Klare, konsolidierte Plugin-Sektion mit eindeutigem Datenmodell, einheitlicher Konfiguration/Statusanzeige und sauberer Verknüpfung zu **M116** (`archon-tools.lock`).
 
-### M124: CRM-Abgrenzung & Single-Source-of-Truth-Bereinigung (Geplant – Hoch)
-- **Ausgangslage:** Im Archon-OS-Repo existieren weiterhin eigene CRM-Bestandteile (`archon/routers/crm.py`, `backend/crm_service.py`, `static/js/crm_studio.js`, `frontend/src/app/crm/`, `backend/erp_sync.py` sowie `archon_crm_mcp.py`), obwohl das eigentliche Produktiv-CRM bewusst herausgetrennt wurde, da es bereits fest an seine eigene Datenbank angebunden ist. Zwei parallele CRM-Oberflächen/Datenhaltungen erzeugen Risiko für Split-Brain-Daten und doppelte Sync-Pfade.
-- **Zielbild (Architektur-Abstimmung offen):** Eindeutige Entscheidung pro Komponente — entweder Rückbau der doppelten Archon-internen CRM-Haltung auf einen schlanken Read-/MCP-Adapter zum externen CRM, oder klar abgegrenzte Rollenverteilung (externes CRM als alleinige Kontakt-SSOT, Archon nur als orchestrierender Konsument/ERP-Belegfluss).
+### M124: CRM-Abgrenzung & Single-Source-of-Truth-Bereinigung (Phase 1 umgesetzt – Hoch)
+- **Umgesetzt (Phase 1, 2026-12-01):**
+  - Stillgelegtes Next.js/PocketBase-Legacy-Frontend (`frontend/`, Port 3005) aus dem Repo entfernt.
+  - `.github/workflows/ci.yml` sowie die Frontend-Vertragstests (`tests/test_med2_g_frontend.py`, `test_med_d07_d08_d09.py`, `test_fix_batch17.py`, `test_p5_trace_bridge.py`, `test_w7_a_ui.py`) auf die produktive React Next-UI (`ui/`) umgestellt.
+  - Interner Router `archon/routers/crm.py` im OpenAPI als `deprecated=True` markiert; offizielle Kontakt-SSOT-Brücke zum externen CRM ist `scripts/archon_crm_mcp.py`. ERP-Belegfluss (`erp_*.py`) und `CRM/` bleiben unverändert.
+- **Phase 2 (nach Prüfung):** Auslagerung des Verzeichnisses `CRM/` in ein eigenes privates Git-Repository (z. B. via `git subtree split`) und anschließendes Entfernen von `CRM/` sowie nach 30-Tage-Telemetrie-Gate (WP-7) ggf. endgültiger Rückbau ungenutzter `/api/crm/*`-Altendpunkte.
 
 ---
 

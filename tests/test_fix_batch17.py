@@ -62,11 +62,9 @@ def test_f19_index_privacy_polling_visibility_check():
     assert "document.hidden" in block, "fetchPrivacyStatus ignoriert document.hidden"
 
 
-def test_d24_media_recording_unmount_cleanup():
-    """D-24: MediaBoardView & NachrichtenverlaufPanel haben useEffect Cleanup fuer Aufnahme-Timer und Streams."""
-    mb_src = Path("frontend/src/components/MediaBoardView.tsx").read_text(encoding="utf-8")
-    nv_src = Path("frontend/src/components/NachrichtenverlaufPanel.tsx").read_text(encoding="utf-8")
-    
-    assert "dikttimerRef.current" in mb_src and "clearInterval(dikttimerRef.current)" in mb_src
-    assert "return () =>" in mb_src and "diktterStreamRef.current" in mb_src, "MediaBoardView raeumt diktterStream beim Unmount nicht auf"
-    assert "return () =>" in nv_src and "streamRef.current" in nv_src, "NachrichtenverlaufPanel raeumt streamRef beim Unmount nicht auf"
+def test_d24_legacy_frontend_removed_and_ui_abort_cleanup():
+    """M124/D-24: Legacy frontend/ ist abgebaut; neue React-UI räumt Polling/Streams per AbortController auf."""
+    assert not Path("frontend").exists(), "Legacy frontend/ sollte unter M124 entfernt sein"
+    logs_hook = Path("ui/src/views/logs/useLogStream.ts").read_text(encoding="utf-8")
+    assert "new AbortController()" in logs_hook
+    assert "controller.abort()" in logs_hook

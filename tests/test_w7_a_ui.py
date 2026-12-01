@@ -191,25 +191,13 @@ def test_mc_badges_and_renderer_cover_new_statuses():
 
 def test_sse_event_constant_is_central_and_identical():
     js = _source("static/js/operations_kanban.js")
-    exec_tsx = _source("frontend/src/components/ExecutiveCockpit.tsx")
-    wf_tsx = _source("frontend/src/components/WorkflowCockpit.tsx")
-
     js_events = _string_list(js, "const ARCHON_KANBAN_SSE_EVENTS")
-    ts_events = _string_list(exec_tsx, "export const ARCHON_KANBAN_SSE_EVENTS")
-    assert set(js_events) == set(ts_events)
     assert len(js_events) > 0
-
-    for events in (js_events, ts_events):
-        assert "task_cancelled" in events
-        assert "task_status" in events
-        assert "kanban_updated" in events
-
-    # Beide React-Consumer nutzen dieselbe Konstante statt Literallisten.
-    assert "ARCHON_KANBAN_SSE_EVENTS.includes(event.type)" in exec_tsx
-    assert "ARCHON_KANBAN_SSE_EVENTS.includes(event.type)" in wf_tsx
-    assert "ARCHON_KANBAN_SSE_EVENTS" in wf_tsx
-    assert "from './ExecutiveCockpit'" in wf_tsx
+    assert "task_cancelled" in js_events
+    assert "task_status" in js_events
+    assert "kanban_updated" in js_events
     assert "window.ARCHON_KANBAN_SSE_EVENTS" in js
+    assert not (ROOT / "frontend").exists()
 
 
 def test_board_and_cockpit_refresh_after_cancel():
@@ -219,10 +207,3 @@ def test_board_and_cockpit_refresh_after_cancel():
     assert "task_status" in reload_events
     assert "ARCHON_KANBAN_BOARD_RELOAD_EVENTS.includes(evType)" in js
     assert "scheduleOpsKanbanReload();" in js
-
-    exec_tsx = _source("frontend/src/components/ExecutiveCockpit.tsx")
-    handler = _handler_block(exec_tsx, "useArchonEvents((event) => {")
-    assert "if (![" not in handler  # keine verstreuten Literallisten mehr
-    assert "ARCHON_KANBAN_SSE_EVENTS.includes(event.type)" in handler
-    assert "listKanbanTasks()" in handler  # Refresh nach Cancel
-    assert "setTasks(" in handler

@@ -291,10 +291,9 @@ def test_trace_error_event_marks_missing_correlation():
 
 
 def test_frontend_wiring_contract():
-    ts = (ROOT / "frontend/src/lib/archon-api.ts").read_text(encoding="utf-8")
+    """M124: Klassisches UI-Wiring bleibt intakt; legacy frontend/ ist entfernt."""
+    assert not (ROOT / "frontend").exists()
     js = (ROOT / "static/js/chat_engine.js").read_text(encoding="utf-8")
-    assert "TRACE_ERROR_CHAIN" in ts
-    assert "getMissionControlTraceChain" in ts
     assert "TRACE_ERROR_CHAIN" in js
     assert "trace_error_chain" in js
     assert "window.archonTraceErrorChain" in js

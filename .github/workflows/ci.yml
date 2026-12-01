@@ -526,7 +526,7 @@ jobs:
           }
 
   frontend-build:
-    name: 1b. Next.js Typecheck & Build
+    name: 1b. React Next-UI Typecheck, Build & Hygiene
     runs-on: ubuntu-latest
     env:
       ARCHON_TEST_DB_ISOLATION: "1"
@@ -536,19 +536,27 @@ jobs:
         with:
           node-version: "22"
           cache: "npm"
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: ui/package-lock.json
       - name: Dependencies (lockfile, reproducible)
         run: npm ci
-        working-directory: frontend
+        working-directory: ui
       - name: TypeScript Typecheck
-        run: npx tsc --noEmit
-        working-directory: frontend
-      - name: Sanitizer-Regressionstests (npm test)
-        run: npm test
-        working-directory: frontend
+        run: npm run typecheck
+        working-directory: ui
       - name: Production Build
         run: npm run build
-        working-directory: frontend
+        working-directory: ui
+      - name: Hygiene-Gate (0x dangerouslySetInnerHTML / inline style)
+        shell: bash
+        run: |
+          HITS=$(grep -rnE 'dangerouslySetInnerHTML|style=\{\{' ui/src \
+            | grep -vE '^[^:]+:[0-9]+:\s*(\*|//|/\*)' || true)
+          if [ -n "$HITS" ]; then
+            echo "Verbotenes JSX-Pattern in ui/src/ gefunden:"
+            echo "$HITS"
+            exit 1
+          fi
+          echo "React Next-UI Hygiene OK."
 
   test-suites:
     name: 2. Unit- & Security-Tests
@@ -772,12 +780,12 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Node 22 einrichten (nur für ESLint)
+      - name: Node 22 einrichten (React Next-UI Ratchet)
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4 (gepinnt)
         with:
           node-version: "22"
           cache: "npm"
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: ui/package-lock.json
 
       - name: Python-Abhängigkeiten + Qualitäts-Tools (Hash-Locks, F002)
         run: |
@@ -840,7 +848,7 @@ jobs:
           fi
           echo "py=$(git diff --name-only --diff-filter=ACMR $RANGE -- '*.py' '*.pyi' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
           echo "newpy=$(git diff --name-only --diff-filter=A $RANGE -- '*.py' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
-          echo "js=$(git diff --name-only --diff-filter=ACMR $RANGE -- 'frontend/src/**/*.ts' 'frontend/src/**/*.tsx' 'frontend/src/**/*.js' 'frontend/src/**/*.mjs' | sed 's|^frontend/||' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+          echo "js=$(git diff --name-only --diff-filter=ACMR $RANGE -- 'ui/src/**/*.ts' 'ui/src/**/*.tsx' 'ui/src/**/*.js' 'ui/src/**/*.mjs' | sed 's|^ui/||' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
 
       - name: Ruff – geänderte Dateien (HARTES RATCHET-GATE)
         shell: bash
@@ -919,16 +927,13 @@ jobs:
           coverage run -m pytest tests/ -q
           coverage report
 
-      - name: Frontend-Abhängigkeiten für ESLint installieren
-        run: npm ci --prefix frontend
-
-      - name: ESLint – geänderte Dateien (HARTES RATCHET-GATE)
+      - name: React Next-UI Typecheck-Ratchet (bei geänderten ui/src-Dateien)
         shell: bash
         run: |
           FILES="${{ steps.changed.outputs.js }}"
           if [ -n "$FILES" ]; then
-            echo "ESLint prüft geänderte Dateien: $FILES"
-            cd frontend && npx eslint $FILES
+            echo "Typecheck prüft geänderte Next-UI-Dateien: $FILES"
+            npm ci --prefix ui && npm run typecheck --prefix ui
           else
-            echo "Keine geänderten Frontend-Dateien — Ratchet nichts zu prüfen."
+            echo "Keine geänderten ui/src-Dateien — Ratchet nichts zu prüfen."
           fi

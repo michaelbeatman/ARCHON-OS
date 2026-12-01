@@ -34,7 +34,7 @@ from archon.core.runtime import (  # noqa: F401
 
 from archon.routers._rbac import require_admin_or_503
 
-router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
+router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], deprecated=True)
 
 
 class CrmContactBody(PassthroughBody):

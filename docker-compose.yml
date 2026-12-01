@@ -218,7 +218,7 @@ services:
       # B4: dasselbe Replikat wie im `litestream`-Dienst, aber NUR lesend —
       # der Restore-Gate darf das DR-Artefakt nicht verändern. Ohne diesen
       # Mount sieht der Cron dauerhaft kein Replikat (alter BLOCKER).
-      - ${ARCHON_LITESTREAM_REPLICA_DIR:-./dr_replicas}:/opt/litestream_replicas:ro
+      - ${ARCHON_LITESTREAM_REPLICA_DIR:-archon_replicas}:/opt/litestream_replicas:ro
       # D15/B7 (Welle F2c): kanonische SOUL-Artefakte sind keine quellcode-
       # Datei und stehen deshalb NICHT im Image. Ohne diesen Mount liefert
       # _canonical_soul_sha256_for_dispatch() "" und der Worker blockiert
@@ -675,7 +675,8 @@ services:
     # Ansible steuert das Opt-out ueber archon_dr_enabled: false (dann wird
     # dieser Dienst mit `--scale litestream=0` ausgeschaltet) und plant die
     # beiden 6-h-Cronjobs nur bei aktivem DR. Ohne ARCHON_LITESTREAM_REPLICA_DIR
-    # wird bewusst das lokale ./dr_replicas-Ziel benutzt (Entwicklung).
+    # Produktion/NAS: ARCHON_LITESTREAM_REPLICA_DIR auf das externe Ziel setzen.
+    # wird das benannte Volume archon_replicas benutzt (Volume statt Windows-Bind;
     networks:
       - agentic_mesh
     volumes:
@@ -694,7 +695,10 @@ services:
       # Produktion: ARCHON_LITESTREAM_REPLICA_DIR auf ein gemountetes
       # externes Volume/NAS setzen (RPO ~5-10 s, RTO-Ziel <= 30 min,
       # Restore-Test scripts/automated_restore_test.py alle 6 h).
-      - ${ARCHON_LITESTREAM_REPLICA_DIR:-./dr_replicas}:/opt/litestream_replicas
+      # WELLE-05: Replikat-ZIEL im benannten Volume (ext4/POSIX-Locking) statt auf
+      # einem Windows-Bind (virtiofs, vgl. SQLite-I/O-Fix 2026-11-30). Produktion/NAS
+      # weiterhin per ARCHON_LITESTREAM_REPLICA_DIR ueberschreibbar.
+      - ${ARCHON_LITESTREAM_REPLICA_DIR:-archon_replicas}:/opt/litestream_replicas
     command: ["replicate", "--config", "/etc/litestream.yml"]
     healthcheck:
       # R3-10-10: ein frisches Replikat-Artefakt ist der echte
@@ -1170,6 +1174,9 @@ services:
 volumes:
   # SQLite-I/O-Fix (2026-11-30): eigenes Volume fuer /app/data (siehe
   # archon-os -> volumes). Ext4/POSIX-Locking statt virtiofs-Bind-Mount.
+  # WELLE-05: Replikate getrennt von den Primaerdaten (Audit D10) und in einem Volume
+  # statt auf dem Windows-Bind (virtiofs ohne verlaessliches Locking).
+  archon_replicas:
   archon_data:
   omniroute_data:
   n8n_data:

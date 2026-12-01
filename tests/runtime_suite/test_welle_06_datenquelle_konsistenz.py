@@ -112,3 +112,29 @@ def test_welle_06_replikat_liegt_nicht_im_datenordner():
         assert not re.search(r"^\s*path:\s*\./data/", inhalt, re.M), (
             "config/litestream.yml zeigt ein Replikat unter ./data (Audit D10 verbietet das)"
         )
+
+
+def test_welle_05_alle_dienste_sehen_dasselbe_replikat():
+    """Replikat-Ziel (WELLE-05): wer schreibt und wer prüft, muss dasselbe Volume sehen.
+
+    Sonst schreibt litestream Replikate an einen Ort, den der 6-h-Restore-Gate in
+    archon-os nie sieht (oder umgekehrt) — der DR-Nachweis wäre wertlos. Zusätzlich
+    darf das Ziel kein Windows-Bind sein (virtiofs ohne verlässliches Locking).
+    """
+    services = _services()
+    ziele = {}
+    for name in ("archon-os", "litestream"):
+        service = services.get(name) or {}
+        for eintrag in service.get("volumes") or []:
+            if isinstance(eintrag, str) and "/opt/litestream_replicas" in eintrag:
+                quelle = eintrag.split(":")[0].strip()
+                ziele[name] = quelle
+    assert set(ziele) == {"archon-os", "litestream"}, f"Replikat-Mount fehlt bei: {set(ziele)}"
+    assert ziele["archon-os"] == ziele["litestream"], (
+        f"Replikat-Quellen divergieren: {ziele} — Replikator und Restore-Gate sehen "
+        "unterschiedliche Orte"
+    )
+    quelle = ziele["litestream"]
+    assert not quelle.startswith("./") and not quelle.startswith("dr_"), (
+        f"Replikat-Ziel '{quelle}' ist ein Host-Bind (virtiofs ohne verlässliches Locking)"
+    )

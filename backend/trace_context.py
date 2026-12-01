@@ -28,6 +28,7 @@ from typing import Any, Callable, Dict, Iterator, Mapping, Optional
 _TRACEPARENT_RE = re.compile(
     r"^(00)-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$", re.IGNORECASE
 )
+_TRACE_ID_RE = re.compile(r"^[0-9a-f]{32}$", re.IGNORECASE)
 # W3C tracestate: key = lcalpha 0*255(lcalpha / DIGIT / '_' / '-' / '*' / '/')
 # value = printable US-ASCII ohne ',' und '='; max. 32 Einträge / 512 Zeichen.
 _TRACESTATE_KEY_RE = re.compile(r"^[a-z0-9_*/\-]{1,256}$")
@@ -289,17 +290,49 @@ def response_trace_headers(headers: Optional[Mapping[str, str]] = None) -> dict[
 
 
 def extract_headers(headers: Mapping[str, str]) -> Optional[str]:
-    """Liest traceparent case-insensitiv und übernimmt tracestate/Sampled-Flag."""
+    """Liest traceparent (oder X-Trace-Id als Fallback) case-insensitiv und übernimmt tracestate/Sampled-Flag."""
     lowered = {str(k).lower(): v for k, v in headers.items()}
     value = lowered.get("traceparent")
-    tp = str(value) if value else None
-    if tp:
+    tp = str(value).strip() if value else None
+    if tp and parse_traceparent(tp):
         flag = traceparent_sampled(tp)
         if flag is not None:
             _current_sampled.set(flag)
+    else:
+        # WELLE-35: eingehendes X-Trace-Id übernehmen, wenn kein gültiges traceparent vorliegt.
+        xtid = str(lowered.get("x-trace-id") or "").strip().lower()
+        if _TRACE_ID_RE.match(xtid) and xtid != _ZERO_TRACE:
+            tp = format_traceparent(xtid, secrets.token_hex(8), should_sample())
+        else:
+            tp = str(value) if value else None
     if "tracestate" in lowered:
         _current_tracestate.set(sanitize_tracestate(lowered.get("tracestate")))
     return tp
+
+
+class TraceIdLogFilter(logging.Filter):
+    """WELLE-36: injiziert ``trace_id`` aus dem aktiven ContextVar in LogRecords."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if not getattr(record, "trace_id", None):
+            record.trace_id = current_trace_id() or "-"
+        return True
+
+
+def install_uvicorn_trace_log_filter() -> None:
+    """WELLE-36: hängt TraceIdLogFilter idempotent an uvicorn.access + Root-Handler."""
+    log_filter = TraceIdLogFilter()
+    for logger_name in ("uvicorn.access", ""):
+        target = logging.getLogger(logger_name) if logger_name else logging.getLogger()
+        if not any(isinstance(f, TraceIdLogFilter) for f in target.filters):
+            target.addFilter(log_filter)
+        for handler in target.handlers:
+            if not any(isinstance(f, TraceIdLogFilter) for f in handler.filters):
+                handler.addFilter(log_filter)
+            if logger_name == "uvicorn.access" and handler.formatter is not None:
+                fmt = getattr(handler.formatter, "_fmt", "") or ""
+                if "trace_id" not in fmt and fmt:
+                    handler.setFormatter(logging.Formatter(f"{fmt} trace_id=%(trace_id)s"))
 
 
 def extract_tracestate(headers: Mapping[str, str]) -> str:

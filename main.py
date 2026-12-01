@@ -803,6 +803,12 @@ try:
 except Exception as _log_exc:
     logger.debug("[Logging] File-Handler nicht verfügbar: %s", _log_exc)
 
+try:
+    from backend.trace_context import install_uvicorn_trace_log_filter as _install_trace_log_filter
+    _install_trace_log_filter()
+except Exception as _trace_log_exc:
+    logger.debug("[Logging] TraceIdLogFilter nicht verfügbar: %s", _trace_log_exc)
+
 # Fail-closed: fehlgeschlagene Router-Imports werden gesammelt und
 # beim Start in Produktion hart abgebrochen (siehe _assert_router_health).
 _ROUTER_LOAD_ERRORS: List[str] = []

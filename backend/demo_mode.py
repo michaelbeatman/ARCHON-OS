@@ -1049,11 +1049,15 @@ def get_demo_status(lang: str = "en") -> Dict[str, Any]:
             "/api/demo/showcase",
         ],
         "banner_text": (
-            "LIVE-DEMO-MODUS (Schreibgeschützt · Mittelstand Muster GmbH · Null Token-Kosten) — "
-            "Auf GitHub klonen für volle autonome Ausführung"
-            if is_de
-            else "LIVE DEMO MODE (Read-Only · Mittelstand Muster GmbH · Zero Token Cost) — "
-            "Clone on GitHub for full autonomous execution"
+            (
+                "LIVE-DEMO-MODUS (Schreibgeschützt · Mittelstand Muster GmbH · Null Token-Kosten) — "
+                "Auf GitHub klonen für volle autonome Ausführung"
+                if is_de
+                else "LIVE DEMO MODE (Read-Only · Mittelstand Muster GmbH · Zero Token Cost) — "
+                "Clone on GitHub for full autonomous execution"
+            )
+            if demo
+            else None
         ),
     }
 

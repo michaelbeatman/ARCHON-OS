@@ -31,10 +31,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from archon.core.runtime import subscribe_events, unsubscribe_events
+from backend.trace_context import child_span as _child_span
 from backend.trace_context import current_span_id as _current_span_id
 from backend.trace_context import current_trace_id as _current_trace_id
 from backend.trace_context import extract_headers as _extract_traceparent
 from backend.trace_context import forced_audit_sampling as _forced_audit_sampling
+from backend.trace_context import parse_traceparent as _parse_traceparent
 from backend.trace_context import response_trace_headers as _response_trace_headers
 from backend.trace_context import start_trace as _start_trace
 
@@ -137,26 +139,45 @@ class TraceContextMiddleware(BaseHTTPMiddleware):
             else contextlib.nullcontext()
         )
         with audit_ctx:
-            _start_trace(_extract_traceparent(request.headers))
+            incoming_tp = _extract_traceparent(request.headers)
+            _start_trace(incoming_tp)
             # SQLite-Write aus der Event-Loop auslagern; to_thread kopiert
             # den gerade gesetzten Trace-Kontext in den Worker.
             await asyncio.to_thread(_record_ingress_root_span, request)
-            response = await call_next(request)
-            # WELLE-34: Trace erst hier beenden (statusabhaengig) — sonst bleibt
-            # jeder HTTP-Trace RUNNING und der Export laeuft nie.
-            await asyncio.to_thread(_finish_ingress_trace, response.status_code)
-            try:
-                from backend.metrics_collector import record_trace_exemplar
+            # WELLE-17: bei eingehendem traceparent eine eigene Server-Span-ID
+            # forken, damit traceparent nicht wortgleich gespiegelt wird.
+            has_incoming_tp = bool(
+                request.headers.get("traceparent") and _parse_traceparent(incoming_tp)
+            )
+            span_ctx = (
+                _child_span(f"http.server.{request.url.path}")
+                if has_incoming_tp
+                else contextlib.nullcontext()
+            )
+            with span_ctx:
+                response = await call_next(request)
+                # WELLE-34: Trace erst hier beenden (statusabhaengig) — sonst bleibt
+                # jeder HTTP-Trace RUNNING und der Export laeuft nie.
+                await asyncio.to_thread(_finish_ingress_trace, response.status_code)
+                try:
+                    from backend.metrics_collector import record_trace_exemplar
 
-                record_trace_exemplar(
-                    "archon_agent_dispatches_total",
-                    labels={"route": request.url.path, "status": response.status_code},
+                    record_trace_exemplar(
+                        "archon_agent_dispatches_total",
+                        labels={"route": request.url.path, "status": response.status_code},
+                    )
+                except Exception as _exemplar_exc:
+                    logger.debug("[Trace] Exemplar nicht aufgezeichnet: %s", _exemplar_exc)
+                for key, value in _response_trace_headers(dict(response.headers)).items():
+                    response.headers[key] = value
+                logger.info(
+                    "[HTTP] %s %s -> %s trace_id=%s",
+                    request.method,
+                    request.url.path,
+                    response.status_code,
+                    _current_trace_id() or "-",
                 )
-            except Exception as _exemplar_exc:
-                logger.debug("[Trace] Exemplar nicht aufgezeichnet: %s", _exemplar_exc)
-            for key, value in _response_trace_headers(dict(response.headers)).items():
-                response.headers[key] = value
-            return response
+                return response
 
 
 def install_cors_middleware(app: FastAPI) -> None:

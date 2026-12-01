@@ -9,6 +9,7 @@ Ermöglicht Sprachverarbeitung für mobile Nutzung via Telegram und Dashboard:
    an den Ziel-Agenten übergeben und optional als Sprachnachricht zurücksenden.
 """
 
+import asyncio
 import base64
 import logging
 import os
@@ -51,10 +52,13 @@ async def transcribe_audio_file(file_path: str, language: str = "de") -> str:
     Nutzt prioritär Groq Whisper, OpenAI Whisper oder Google Gemini API.
     """
     p = Path(file_path)
-    if not p.exists():
-        raise FileNotFoundError(f"Audiodatei nicht gefunden: {file_path}")
 
-    audio_bytes = p.read_bytes()
+    def _read_audio() -> bytes:
+        if not p.exists():
+            raise FileNotFoundError(f"Audiodatei nicht gefunden: {file_path}")
+        return p.read_bytes()
+
+    audio_bytes = await asyncio.to_thread(_read_audio)
     return await transcribe_audio_bytes(audio_bytes, filename=p.name, language=language)
 
 
@@ -389,24 +393,30 @@ async def send_telegram_voice(chat_id: str, audio_path: str, caption: Optional[s
         return False
 
     p = Path(audio_path)
-    if not p.exists():
+
+    def _read_voice_bytes() -> Optional[bytes]:
+        if not p.exists():
+            return None
+        return p.read_bytes()
+
+    audio_bytes = await asyncio.to_thread(_read_voice_bytes)
+    if audio_bytes is None:
         return False
 
     import httpx
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
-            with open(audio_path, "rb") as af:
-                files = {"voice": (p.name, af, "audio/mpeg")}
-                data = {"chat_id": chat_id}
-                if caption:
-                    data["caption"] = caption[:1024]
-                resp = await client.post(f"https://api.telegram.org/bot{token}/sendVoice", data=data, files=files)
-                ok = resp.json().get("ok", False)
-                if ok:
-                    logger.info(f"[Voice] Sprachnachricht erfolgreich an Telegram {chat_id} übermittelt.")
-                else:
-                    logger.warning(f"[Voice] Telegram sendVoice abgewiesen: {resp.text}")
-                return ok
+            files = {"voice": (p.name, audio_bytes, "audio/mpeg")}
+            data = {"chat_id": chat_id}
+            if caption:
+                data["caption"] = caption[:1024]
+            resp = await client.post(f"https://api.telegram.org/bot{token}/sendVoice", data=data, files=files)
+            ok = resp.json().get("ok", False)
+            if ok:
+                logger.info(f"[Voice] Sprachnachricht erfolgreich an Telegram {chat_id} übermittelt.")
+            else:
+                logger.warning(f"[Voice] Telegram sendVoice abgewiesen: {resp.text}")
+            return ok
     except Exception as ex:
         logger.error(f"[Voice] Fehler beim Senden an Telegram: {ex}")
         return False

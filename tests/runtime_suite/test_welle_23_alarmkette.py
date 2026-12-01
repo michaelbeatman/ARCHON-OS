@@ -68,4 +68,7 @@ def test_welle_23_status_kippt_nicht_bei_zugestelltem_alarm():
 
     assert _recovery_status(0, False) == "ok"
     assert _recovery_status(3, False) == "degraded", "ohne zugestellten Alarm muss es degraded bleiben"
-    assert _recovery_status(3, True) == "ok", "zugestellter Alarm darf die Schleife nicht kippen"
+    assert _recovery_status(3, True) == "degraded", (
+        "N10-F03: ein toter externer Alarmkanal bleibt sichtbar 'degraded' — die lokale\n"
+        "Zustellung ist ein Zusatz-Signal (alert_delivered_locally), kein Freibrief."
+    )

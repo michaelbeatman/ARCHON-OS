@@ -135,15 +135,17 @@ def _notify_local_alert(title: str, message: str, *, severity: str = "CRITICAL")
 
 
 def _recovery_status(webhook_failures: int, lokal_zugestellt: bool) -> str:
-    """WELLE-23: ein toter EXTERNER Kanal darf die Schleife nicht dauerhaft kippen.
+    """WELLE-23: Alarmweg melden, ohne die N10-F03-Regel zu brechen.
 
-    Solange der Alarm ueber die interne Kette zugestellt ist, gilt die
-    Alarmierung als erfuellt; der externe Ausfall bleibt als Metrik, Logzeile
-    und im Statusfeld ``external_webhook`` sichtbar.
+    N10-F03 (bestehender Schutzkontrakt, test_fix_h5_recovery) verlangt: ein
+    ausgefallener EXTERNER Alarmkanal ist im Status sichtbar und wird nicht mit
+    einem klebrigen configured-Flag auf "ok" geglaettet. Diese Regel bleibt
+    gueltig — der Fix stellt nur sicher, dass der Alarm trotzdem zugestellt wird
+    (_notify_local_alert) und dass die lokale Zustellung im Status steht.
     """
     if not webhook_failures:
         return "ok"
-    return "ok" if lokal_zugestellt else "degraded"
+    return "degraded"
 
 
 _SELF_HEARTBEAT_MAX_AGE = 300.0

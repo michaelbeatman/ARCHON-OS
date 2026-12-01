@@ -22,19 +22,30 @@ def _store(tmp_path):
     return FileAnchorStore(tmp_path / "anchor.jsonl")
 
 
-def test_welle_20_schreib_und_lesepfad_ohne_vollsatz_parse(tmp_path, monkeypatch):
+def test_welle_20_schreibpfad_ohne_vollsatz_parse(tmp_path, monkeypatch):
+    """Der SCHREIBPFAD darf den Vollsatz-Parse nicht mehr nutzen (WELLE-20).
+
+    Der Lesepfad darf und muss dagegen frisch lesen: Verifikation darf nie auf
+    einem (Groesse, mtime)-Cache beruhen, sonst bleiben Manipulationen mit
+    gleicher Dateigroesse unsichtbar (siehe test_m112_event_ledger).
+    """
     store = _store(tmp_path)
+    echt = store._lines
+    wache = {"an": True}
 
-    def _verboten():
-        raise AssertionError(
-            "_lines() im Schreib-/Lesepfad = vollständiger Dateiparse je Anker (WELLE-20)"
-        )
+    def _wache():
+        if wache["an"]:
+            raise AssertionError(
+                "_lines() im Schreibpfad = vollständiger Dateiparse je Anker (WELLE-20)"
+            )
+        return echt()
 
-    monkeypatch.setattr(store, "_lines", _verboten)
+    monkeypatch.setattr(store, "_lines", _wache)
 
     for i in range(25):
         store.write(f"{i:064x}", i, i + 1, 1)
 
+    wache["an"] = False  # Lesepfad darf frisch lesen (Verifikation)
     for i in range(25):
         assert store.read(f"{i:064x}") == str(store.path), "Index findet geschriebenen Anker nicht"
     assert store.read("f" * 64) is None, "unbekannter Root darf nicht gefunden werden"

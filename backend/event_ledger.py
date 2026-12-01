@@ -280,7 +280,7 @@ class FileAnchorStore:
         self._index_map: Dict[str, Dict[str, Any]] = {}
         self._index_offset = 0
         self._index_size = -1
-        self._index_mtime = -1.0
+        self._index_mtime = -1
 
     def _worm_path(self, merkle_root: str) -> Path:
         return self.path.parent / f"{self.path.stem}-{merkle_root}.anchor.json"
@@ -321,7 +321,7 @@ class FileAnchorStore:
             stat = self.path.stat()
         except OSError:
             return {}
-        if self._index_size == stat.st_size and self._index_mtime == stat.st_mtime:
+        if self._index_size == stat.st_size and self._index_mtime == stat.st_mtime_ns:
             return self._index_map
         offset = 0
         mapping: Dict[str, Dict[str, Any]] = {}
@@ -347,7 +347,7 @@ class FileAnchorStore:
         self._index_map = mapping
         self._index_offset = neuer_offset
         self._index_size = stat.st_size
-        self._index_mtime = stat.st_mtime
+        self._index_mtime = stat.st_mtime_ns
         return mapping
 
 
@@ -401,7 +401,16 @@ class FileAnchorStore:
             except (OSError, ValueError) as exc:
                 raise AnchorStoreError(f"WORM-Anker nicht lesbar: {exc}") from exc
             return target.name if str(parsed.get("merkle_root") or "") == merkle_root else None
-        return str(self.path) if merkle_root in self._anchor_index() else None
+        # WELLE-20 (Korrektur): Der LESEPFAD prueft den Bestand FRISCH.
+        # Der Index-Cache haengt an (Groesse, mtime) — bei einer Manipulation mit
+        # gleicher Dateigroesse und unveraenderter mtime blieb sie unsichtbar
+        # (test_m112_event_ledger::…external_tampering). Performance wurde am
+        # Schreibpfad gewonnen (dort kostete jeder Anker einen Vollsatz-Parse),
+        # nicht hier: Verifikation darf nie auf einem Cache beruhen.
+        for eintrag in self._lines():
+            if str(eintrag.get("merkle_root") or "") == merkle_root:
+                return str(self.path)
+        return None
 
 
 class CallbackAnchorStore:

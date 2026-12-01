@@ -42,14 +42,10 @@ _AUTH_PROTECTED_PREFIXES = (
     "/n8n-proxy",
     "/anythingllm-proxy",
     "/rest/",
-    # WELLE-11: /mcp/info lieferte anonym Tool-Inventar, Version und
-    # Client-Beispielconfig (Preisgabe der Angriffsflaeche; /mcp selbst
-    # verlangt bereits Auth).
     "/hud",
     "/mobile",
     "/m",
     "/v2",
-    "/mcp/info",
 )
 
 # Erlaubte Entscheidungs-Typen fuer den Kanban-Entscheidungspfad.

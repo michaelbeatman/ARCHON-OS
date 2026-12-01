@@ -579,7 +579,7 @@
       "archon/core/__init__.py": 1,
       "archon/core/cache.py": 119,
       "archon/core/config.py": 143,
-      "archon/core/constants.py": 104,
+      "archon/core/constants.py": 100,
       "archon/core/delegation.py": 2154,
       "archon/core/delegation_context.py": 343,
       "archon/core/delegation_crypto.py": 164,
@@ -2174,7 +2174,7 @@
     }
   },
   "baseline_date": "2026-11-30",
-  "head": "8ef807ae7772e115bac5ca1061ff21a91ddf88fa",
+  "head": "c3eaee3d51d29f0577b381e80d3398ad6b9ede97",
   "limits": {
     "max_loc_per_module": 400,
     "max_methods_per_class": 30,

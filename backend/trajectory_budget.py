@@ -1305,6 +1305,55 @@ def sync_task_budget_meta(
     return meta
 
 
+def reap_stale_trajectories(
+    max_age_seconds: float = 48 * 3600,
+    *,
+    db_path: Optional[str] = None,
+    dry_run: bool = False,
+) -> List[str]:
+    """WELLE-30: Trajektorien ohne Fortschritt finalisieren (Reaper).
+
+    Beobachtet im Scan: 21 Zeilen standen 72-97 h auf 'active' (hops 0-1 von max 3),
+    ohne dass sie je geschlossen wurden. Nur der Run-Abschluss finalisiert; bricht
+    ein Lauf ohne Abschluss ab, bleibt die Zeile fuer immer aktiv und zaehlt im
+    Zyklusschutz weiter mit (visited_agents / Hop-Zaehler).
+
+    Fail-closed: geschlossen wird ausschliesslich 'active' UND aelter als die
+    Grenze, und zwar als 'cancelled' (Watchdog-Semantik) - NIE als 'completed',
+    damit ein abgebrochener Lauf nicht als Erfolg quittiert wird.
+    """
+    grenze = time.time() - float(max_age_seconds)
+    try:
+        with _connect(db_path) as conn:
+            rows = conn.execute(
+                "SELECT trajectory_id FROM trajectory_budgets "
+                "WHERE state = 'active' AND updated_at < ? ORDER BY updated_at ASC",
+                (grenze,),
+            ).fetchall()
+    except Exception as exc:
+        logger.warning("[TrajectoryReaper] Bestandsaufnahme fehlgeschlagen: %s", exc)
+        return []
+    kandidaten = [str(r["trajectory_id"]) for r in rows]
+    if dry_run:
+        return kandidaten
+    geschlossen: List[str] = []
+    for tid in kandidaten:
+        try:
+            close_trajectory(tid, "cancelled", db_path=db_path)
+            geschlossen.append(tid)
+        except Exception as exc:
+            logger.warning("[TrajectoryReaper] %s konnte nicht geschlossen werden: %s", tid, exc)
+    if geschlossen:
+        logger.warning(
+            "[TrajectoryReaper] %d steckende Trajektorie(n) als 'cancelled' geschlossen "
+            "(ohne Fortschritt seit > %.0f h): %s",
+            len(geschlossen),
+            max_age_seconds / 3600.0,
+            ", ".join(geschlossen[:10]),
+        )
+    return geschlossen
+
+
 def close_trajectory(
     trajectory_id: str,
     state: str = "completed",

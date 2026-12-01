@@ -7,10 +7,12 @@
  */
 
 import { useMemo, useState } from "react";
-import { Play, Workflow } from "lucide-react";
+import { CheckCircle2, Play, Workflow } from "lucide-react";
 import { Button, Input } from "@/components/ui";
 import { Banner, ErrorBanner, Panel, StatusPill } from "./WorkflowsKit";
+import { DagSpecPanel } from "./DagSpecPanel";
 import { TemplateListPanel } from "./TemplateListPanel";
+import { useDagSpecTools } from "./useDagSpecTools";
 import type { DagRunResponse, TemplateRunResponse, WorkflowTemplate } from "./contracts";
 import type { useWorkflowTemplates } from "./useWorkflowTemplates";
 
@@ -112,6 +114,7 @@ export function TemplatesTab({ state, onRun, onDelete, onImport, onEdit }: Templ
   const [dagRaw, setDagRaw] = useState("");
   const [dagRunId, setDagRunId] = useState("");
   const parsed = useMemo(() => (dagRaw.trim() ? parseDag(dagRaw) : null), [dagRaw]);
+  const spec = useDagSpecTools();
 
   return (
     <div className="space-y-3">
@@ -139,18 +142,32 @@ export function TemplatesTab({ state, onRun, onDelete, onImport, onEdit }: Templ
         title="Ad-hoc-DAG"
         description="Direkter Aufruf von POST /api/v2/workflows/dag/run. Der Body besteht genau aus „dag“ und optional „run_id“ — es gibt bewusst keine Felder für Trockenlauf oder Gate-Freigaben."
         actions={
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={state.isDagRunning || !parsed?.ok}
-            onClick={() => {
-              if (!parsed?.ok) return;
-              void state.runDag(parsed.value, dagRunId.trim() || undefined);
-            }}
-          >
-            <Play className="w-3.5 h-3.5" />
-            {state.isDagRunning ? "Läuft…" : "DAG starten"}
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={spec.busy || !parsed?.ok}
+              onClick={() => {
+                if (!parsed?.ok) return;
+                void spec.run(parsed.value);
+              }}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              {spec.busy ? "Prüft…" : "Spec prüfen & Mermaid"}
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={state.isDagRunning || !parsed?.ok}
+              onClick={() => {
+                if (!parsed?.ok) return;
+                void state.runDag(parsed.value, dagRunId.trim() || undefined);
+              }}
+            >
+              <Play className="w-3.5 h-3.5" />
+              {state.isDagRunning ? "Läuft…" : "DAG starten"}
+            </Button>
+          </>
         }
       >
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
@@ -199,6 +216,11 @@ export function TemplatesTab({ state, onRun, onDelete, onImport, onEdit }: Templ
             )}
           </div>
         </div>
+
+        {spec.error && (
+          <ErrorBanner error={spec.error} onDismiss={() => spec.setError(null)} />
+        )}
+        {spec.report && <DagSpecPanel report={spec.report} />}
       </Panel>
 
       {state.runOutcome && (

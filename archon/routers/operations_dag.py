@@ -10,9 +10,10 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from archon.routers._rbac import require_admin_or_503
+from archon.routers import operations_dag_spec as _dag_spec  # M121
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
-
+router.include_router(_dag_spec.router)  # gleiches Prefix/Dependency
 
 # =========================================================================
 # DAG-SCHEDULER & WORKFLOW CHECKPOINTS

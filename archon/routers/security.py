@@ -57,6 +57,13 @@ class EgressCheckRequest(_SecurityRequest):
     agent_id: str = "agent-worker"
 
 
+class EgressSpecPreviewRequest(_SecurityRequest):
+    """M119: Dry-Run-Vorschau — Profil und/oder DAG-Spec, mindestens eines davon."""
+
+    profile: Optional[Dict[str, Any]] = None
+    dag_def: Optional[Dict[str, Any]] = None
+
+
 class RbacCheckRequest(_SecurityRequest):
     role: str = "researcher"
     tool_name: str = "read_file"
@@ -115,6 +122,92 @@ def api_egress_firewall_check(payload: EgressCheckRequest = Body(...)):
         target_url=data.get("url", ""),
         agent_id=data.get("agent_id", "agent-worker")
     )
+
+
+@router.post("/api/security/egress-spec-preview")
+def api_egress_spec_preview(request: Request, payload: EgressSpecPreviewRequest = Body(...)):
+    """M119: Egress-Vorschau (Dry-Run) — Hosts statisch ableiten, Policy nur lesen."""
+    require_admin_or_503(request)
+    from backend.egress_spec_extractor import (
+        extract_egress_from_dag,
+        extract_egress_from_profile,
+    )
+
+    profile, dag_def = payload.profile, payload.dag_def
+    if not isinstance(profile, dict) and not isinstance(dag_def, dict):
+        raise HTTPException(
+            status_code=422,
+            detail="Mindestens eines der Felder 'profile' oder 'dag_def' ist erforderlich.",
+        )
+
+    sections: Dict[str, Any] = {}
+    if isinstance(profile, dict):
+        sections["profile"] = extract_egress_from_profile(profile)
+    if isinstance(dag_def, dict):
+        sections["dag"] = extract_egress_from_dag(dag_def)
+
+    policy = _read_egress_policy()
+    hosts = [h for section in sections.values() for h in section["hosts"]]
+    for host in hosts:
+        host["global_policy_verdict"] = _egress_host_verdict(host["host"], policy)
+
+    summary: Dict[str, Any] = {"host_count": len(hosts)}
+    for verdict in ("allowed", "blocked", "local"):
+        summary[verdict] = sum(1 for h in hosts if h["global_policy_verdict"] == verdict)
+    summary["has_external_egress"] = any(not h["is_local"] for h in hosts)
+    return {
+        "status": "success",
+        "mode": "dry_run",
+        "policy": policy,
+        "summary": summary,
+        "hosts": hosts,
+        "sections": sections,
+    }
+
+
+def _read_egress_policy() -> Dict[str, Any]:
+    """Aktive Egress-Policy nur lesen — keine Checks, keine Audit-Eintraege."""
+    try:
+        from backend.autonomy_settings import get_module_config
+        cfg = get_module_config("egress_firewall")
+    except Exception:
+        cfg = {}
+    allowlist = [str(d).lower().strip() for d in cfg.get("allowed_domains", [])]
+    zero_strict = False
+    try:
+        from backend.privacy_router import get_privacy_config
+        zero_strict = bool(get_privacy_config().get("zero_egress_strict", False))
+    except Exception:
+        zero_strict = os.environ.get("PRIVACY_ZERO_EGRESS", "").strip().lower() in (
+            "1", "true", "yes", "on"
+        )
+    return {
+        "enabled": bool(cfg.get("enabled", True)),
+        "default_policy": str(cfg.get("default_policy", "allowlist_only")),
+        "allowed_domains": allowlist,
+        "block_raw_ip_egress": bool(cfg.get("block_raw_ip_egress", True)),
+        "zero_egress_strict": zero_strict,
+    }
+
+
+def _egress_host_verdict(host: str, policy: Dict[str, Any]) -> str:
+    """``allowed`` | ``blocked`` | ``local`` — gleiche Regeln wie die Firewall, ohne Effekte."""
+    from backend.egress_spec_extractor import is_local_host
+
+    if is_local_host(host):
+        return "local"
+    pure_host = host.split("]")[0].strip("[") if host.startswith("[") else host.split(":")[0]
+    if not pure_host:
+        return "blocked"
+    if policy["zero_egress_strict"] or not policy["enabled"]:
+        return "blocked"
+    raw_ip = pure_host.replace(".", "").isdigit() and pure_host.count(".") == 3
+    if policy["block_raw_ip_egress"] and raw_ip and pure_host != "127.0.0.1":
+        return "blocked"
+    for domain in policy["allowed_domains"]:
+        if domain and (pure_host == domain or pure_host.endswith(f".{domain}")):
+            return "allowed"
+    return "blocked"
 
 
 @router.get("/api/security/egress-logs")

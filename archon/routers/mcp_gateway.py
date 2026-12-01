@@ -19,6 +19,7 @@ _archon_exc_logger = logging.getLogger("mcp_gateway")
 import asyncio
 import contextlib
 import json
+import os
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
 
@@ -325,3 +326,38 @@ def mcp_gateway_info(request: Request):
             },
         },
     }
+
+
+def _card_app_version() -> str:
+    try:
+        from backend.system_updater import get_system_version_info
+
+        info = get_system_version_info()
+        return str(info.get("version") or "0.0.0")
+    except Exception:
+        return "0.0.0"
+
+
+def _card_zero_egress_active() -> bool:
+    try:
+        from backend.privacy_router import get_privacy_config
+
+        cfg = get_privacy_config()
+        return bool(cfg.get("zero_egress_strict") or cfg.get("local_only"))
+    except Exception:
+        return False
+
+
+@router.get("/.well-known/agent-card.json")
+def a2a_agent_card(request: Request) -> JSONResponse:
+    """M120 (Phase 1): Rein lesende A2A-Discovery-Agent-Card (ohne Secrets/Prompts)."""
+    from backend.a2a_agent_card import build_agent_card
+
+    trust_proxy = os.environ.get("ARCHON_TRUST_PROXY_HEADERS", "").strip() == "1"
+    card = build_agent_card(
+        base_url=str(request.base_url),
+        version=_card_app_version(),
+        zero_egress_active=_card_zero_egress_active(),
+        trust_proxy_headers=trust_proxy,
+    )
+    return JSONResponse(content=card, headers={"Cache-Control": "no-store"})

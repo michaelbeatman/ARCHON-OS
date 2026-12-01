@@ -15,6 +15,7 @@ import hashlib
 import hmac
 import inspect
 import logging
+import os
 import re
 from typing import Any, Callable, Dict, NamedTuple, Set, Tuple
 
@@ -260,6 +261,8 @@ async def run_auth_gate_middleware(
 
     path = request.url.path
     is_forced_api = path.startswith(deps.auth_api_prefixes)
+    if path == "/.well-known/agent-card.json" and os.environ.get("ARCHON_A2A_CARD_PUBLIC", "").strip() == "1":
+        return await call_next(request)
     if path == "/mcp" or (path.startswith("/mcp/") and path != "/mcp/info"):
         return await call_next(request)
     if not is_forced_api and (path in deps.auth_public_exact or path.startswith(deps.auth_public_prefixes)):

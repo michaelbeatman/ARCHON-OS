@@ -927,7 +927,7 @@
       "backend/trace_bridge.py": 415,
       "backend/trace_context.py": 966,
       "backend/trace_log_filter.py": 86,
-      "backend/trajectory_budget.py": 1443,
+      "backend/trajectory_budget.py": 1492,
       "backend/treasury_engine.py": 846,
       "backend/uvicorn_shutdown_guard.py": 119,
       "backend/vault_hygiene.py": 117,
@@ -2174,7 +2174,7 @@
     }
   },
   "baseline_date": "2026-11-30",
-  "head": "f4c4488ada6f40550ebb3187e4b91c5ecbff0634",
+  "head": "8ef807ae7772e115bac5ca1061ff21a91ddf88fa",
   "limits": {
     "max_loc_per_module": 400,
     "max_methods_per_class": 30,

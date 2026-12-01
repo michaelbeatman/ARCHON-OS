@@ -21,6 +21,7 @@ TASK_STREAM_END_STATUSES = frozenset({
 })
 
 import asyncio  # noqa: E402
+import datetime  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
 import sys  # noqa: E402
@@ -32,6 +33,10 @@ from fastapi.responses import StreamingResponse  # noqa: E402
 from pydantic import BaseModel, ConfigDict, Field  # noqa: E402
 
 from archon.routers._rbac import get_session_actor, require_admin_or_503  # noqa: E402
+
+# WELLE-02: ab wann ein Chaos-Ergebnis als veraltet gilt (7 Tage).
+_CHAOS_MAX_AGE_SECONDS = 7 * 24 * 3600
+
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -655,6 +660,17 @@ def api_chaos_results():
     try:
         with open(res_file, "r", encoding="utf-8") as fh:
             data = json.load(fh)
-        return {"status": "success", "results": data}
+        # WELLE-02: Alter ausweisen. Ein 31 Tage altes Artefakt wurde als aktueller
+        # "success" (4/4 passed) ausgeliefert — ohne jeden Stale-Marker.
+        mtime = os.path.getmtime(res_file)
+        alter = max(0.0, time.time() - mtime)
+        return {
+            "status": "success",
+            "results": data,
+            "artifact_mtime": datetime.datetime.fromtimestamp(mtime).isoformat(timespec="seconds"),
+            "artifact_age_seconds": round(alter, 1),
+            "stale": alter > _CHAOS_MAX_AGE_SECONDS,
+            "stale_threshold_seconds": _CHAOS_MAX_AGE_SECONDS,
+        }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

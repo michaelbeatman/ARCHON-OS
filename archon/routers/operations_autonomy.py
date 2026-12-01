@@ -1,5 +1,3 @@
-from fastapi import Depends as _ArchonDepends
-from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 """Sub-Router fuer Autonomie-Systeme (Features 6, 8, 10, 13).
 
 Ausgelagert aus backend/operations_api.py.
@@ -7,9 +5,12 @@ Ausgelagert aus backend/operations_api.py.
 
 import json
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel
 
+from fastapi import APIRouter, HTTPException, Request
+from fastapi import Depends as _ArchonDepends
+from pydantic import BaseModel, Field
+
+from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
@@ -28,7 +29,9 @@ class ToolEvolutionRequest(BaseModel):
 class MCTSSimulationRequest(BaseModel):
     task_goal: str
     candidate_actions: List[Dict[str, Any]]
-    simulations_per_candidate: int = 10
+    # WELLE-29: ohne Obergrenze war ein authentifizierter CPU-Knauf moeglich
+    # (MCTS laeuft range(rollouts) je Kandidat).
+    simulations_per_candidate: int = Field(default=10, ge=1, le=50)
     agent_id: str = "default"
 
 

@@ -13,32 +13,54 @@ DB-, Config- und Compactor-Logik.
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 from typing import Any, Dict, List, Optional, Tuple
 
 from archon.core.state_db import _get_profile_state_db, _get_state_db
+
+logger = logging.getLogger(__name__)
+
+
+"""Leere Session statt 500 bei fehlender Schema-Initialisierung (WELLE-26).
+
+Ist die Tabelle 'messages' im State-DB nie angelegt worden (Schema-Init nie
+gelaufen, vgl. readyz-Ursache state_db), lieferte /api/chat/context-status fuer
+JEDE session_id einen 500 mit 'no such table: messages'. Eine nicht
+existierende Tabelle heisst hier: keine aktiven Nachrichten — kein Serverfehler.
+"""
+
+_MESSAGES_SQL = (
+    "SELECT id, role, content, timestamp, token_count FROM messages "
+    "WHERE session_id = ? AND active = 1 ORDER BY id ASC"
+)
+
+
+def _query_messages(conn: sqlite3.Connection, session_id: str) -> List[sqlite3.Row]:
+    try:
+        return conn.execute(_MESSAGES_SQL, (session_id,)).fetchall()
+    except sqlite3.OperationalError as exc:
+        if "no such table" not in str(exc).lower():
+            raise
+        logger.warning(
+            "[SessionCompaction] Tabelle messages fehlt im State-DB — leere Session statt 500 (WELLE-26): %s",
+            exc,
+        )
+        return []
 
 
 def _find_active_messages(session_id: str) -> Tuple[str, List[Dict[str, Any]]]:
     """Liefert (db_key, messages) einer Session; db_key: 'root' | 'telegram_bot'."""
     with _get_state_db() as conn:
         conn.row_factory = sqlite3.Row
-        rows = conn.execute(
-            "SELECT id, role, content, timestamp, token_count FROM messages "
-            "WHERE session_id = ? AND active = 1 ORDER BY id ASC",
-            (session_id,),
-        ).fetchall()
+        rows = _query_messages(conn, session_id)
         if rows:
             return "root", [dict(r) for r in rows]
     prof_conn = _get_profile_state_db("telegram_bot")
     if prof_conn:
         with prof_conn as pconn:
             pconn.row_factory = sqlite3.Row
-            prows = pconn.execute(
-                "SELECT id, role, content, timestamp, token_count FROM messages "
-                "WHERE session_id = ? AND active = 1 ORDER BY id ASC",
-                (session_id,),
-            ).fetchall()
+            prows = _query_messages(pconn, session_id)
             if prows:
                 return "telegram_bot", [dict(r) for r in prows]
     return "root", []

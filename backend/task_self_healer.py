@@ -152,7 +152,7 @@ def _task_trajectory_blocked(task_id: str) -> bool:
     try:
         from backend.trajectory_budget import get_trajectory
         row = get_trajectory(tid)
-        return bool(row) and str(row.get("state") or "") == "blocked"
+        return row is not None and str(row.get("state") or "") == "blocked"
     except Exception:
         return False
 

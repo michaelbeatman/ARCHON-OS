@@ -1557,7 +1557,7 @@ class BudgetBank:
             # BUG-08-01: das Ticket-Cap zaehlt NUR Reservierungen desselben
             # Tasks (so wie reserve()) — die agent-weite Summe oben gehoert
             # ausschliesslich zum Rollen-Cap.
-            t_res_tok, t_res_eur = 0, 0
+            t_res_tok, t_res_eur = 0, 0.0
             if task_id:
                 t_res_tok, t_res_eur = self._reserved(conn, aid, task_id, now)
 

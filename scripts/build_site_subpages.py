@@ -515,6 +515,11 @@ def _page_architecture(lang: str) -> tuple[str, str, str, str, str, str]:
     secs = _load_sections_i18n()
     svg_labels = secs.get(lang, secs["en"])["arch"]["svg"]
     svg = build_zero_egress_diagram_svg(lang, svg_labels)
+    ver_tag = "v0.6.6"
+    try:
+        ver_tag = str(json.loads(VERSION_FILE.read_text(encoding="utf-8")).get("version") or ver_tag)
+    except Exception:
+        pass
     if lang == "de":
         title = "Archon OS Architektur: PolicyEngine, BudgetBank & Docker-Stack"
         desc = "Technische Architektur von Archon OS: OmniRoute Zero-Egress (optional), HMAC-Warrants, Atomic BudgetBank, Effect-Ledger, 3x SQLite WAL & 8-Container-Docker-Stack."
@@ -522,7 +527,7 @@ def _page_architecture(lang: str) -> tuple[str, str, str, str, str, str]:
         h1 = "Systemarchitektur für verlässliche Multi-Agenten-Flotten."
         lead = "Archon OS trennt Agenten-Logik strikt von Governance, Kostenkontrolle und Seiteneffekten. Jeder Tool- und LLM-Aufruf durchläuft deterministische Sicherheits-Gates auf 3 konsolidierten SQLite-WAL-Datenbanken."
         body = f"""
-<p class="version-note">Release: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/config/version.json">v0.6.5</a> · Basis-Image-Tag: <code>agent-os-container:v0.6.5</code>.</p>
+<p class="version-note">Release: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/config/version.json">{ver_tag}</a> · Basis-Image-Tag: <code>agent-os-container:{ver_tag}</code>.</p>
 
 <h2 class="sec">Zero-Egress- &amp; Governance-Datenfluss</h2>
 <div class="arch-box">{svg}</div>
@@ -557,7 +562,7 @@ def _page_architecture(lang: str) -> tuple[str, str, str, str, str, str]:
     h1 = "System architecture built for accountable multi-agent fleets."
     lead = "Archon OS decouples agent reasoning from governance, cost control, and external side effects. Every model and tool invocation clears deterministic safety gates backed by 3 consolidated SQLite WAL databases."
     body = f"""
-<p class="version-note">Release: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/config/version.json">v0.6.5</a> · deployed base image tag: <code>agent-os-container:v0.6.5</code>.</p>
+<p class="version-note">Release: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/config/version.json">{ver_tag}</a> · deployed base image tag: <code>agent-os-container:{ver_tag}</code>.</p>
 
 <h2 class="sec">Zero-Egress &amp; Governance Data Flow</h2>
 <div class="arch-box">{svg}</div>

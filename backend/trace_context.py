@@ -315,7 +315,10 @@ class TraceIdLogFilter(logging.Filter):
 
     def filter(self, record: logging.LogRecord) -> bool:
         if not getattr(record, "trace_id", None):
-            record.trace_id = current_trace_id() or "-"
+            try:
+                record.trace_id = current_trace_id() or "-"
+            except Exception:
+                record.trace_id = "-"
         return True
 
 

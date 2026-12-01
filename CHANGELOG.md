@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.6.6] — 2026-12-01 (Welle-Abschluss, Trace- & CI-Härtung)
+
+- **Welle-Restpunkte geschlossen (`WELLE-03/17/22/35/36`):** Demo-Banner außerhalb des Demo-Modus unterdrückt (`banner_text: None`), `traceparent` am HTTP-Ingress mit eigener Server-`span_id` geforkt (ohne künstlichen `hop`-Span), synchrones Datei-I/O in `voice_pipeline` per `asyncio.to_thread` ausgelagert, eingehendes `X-Trace-Id` übernommen und `TraceIdLogFilter` für `uvicorn.access` + Root-Logger ergänzt.
+- **CI- & Doku-Sync-Gates:** 3 MyPy-Baseline-Abweichungen behoben (`role_budget_engine.py`, `task_self_healer.py`, `container_ops.py`), `pyproject.toml`, `docker-compose.yml`, `CRM/docker-compose.yml`, `pocketbase/docker-compose.yml`, `README.md`, `README.de.md`, `docs/SYSTEM_HANDBUCH.md` sowie die generierten i18n-Webseiten auf `v0.6.6` synchronisiert.
+- **Release-Automatik (`system_updater.py`):** `publish_release_to_github()` synchronisiert Doku, Compose-Tags, `pyproject.toml`, Site-Generatoren und Gate-Pins künftig automatisch bei jedem Release-Push.
+
 ## [v0.6.5] — 2026-11-30 (Audit-Abschluss: 8 HIGH + 29 MED geschlossen)
 
 - **Scope:** finale Abarbeitung des belegten Befundregisters aus dem 16-Domaenen-Audit.

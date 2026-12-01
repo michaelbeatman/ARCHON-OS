@@ -161,7 +161,8 @@ def send_prompt_to_agent(
 
     last_err = ""
     ai_resp = None
-    hop_tid = hop_sid = parent_sid = ""
+    hop_tid = hop_sid = ""
+    parent_sid: Optional[str] = ""
     for url in urls:
         try:
             # P0-4/PII: falsche Keyword-Argumente fuehrten zu TypeError; die
@@ -188,7 +189,7 @@ def send_prompt_to_agent(
             # Child-Kontext, danach stellt child_span() den Parent wieder her.
             from backend.trace_context import child_span, inject_headers
 
-            with child_span() as (hop_tid, hop_sid, hop_parent_sid):
+            with child_span() as (hop_tid, hop_sid, parent_sid):
                 req_headers = inject_headers(req_headers)
                 with httpx.Client(timeout=40.0) as client:
                     res = client.post(url, json=payload, headers=req_headers)
@@ -201,7 +202,7 @@ def send_prompt_to_agent(
                         data_category=gate.get("data_category", "general"),
                         zero_egress_active=bool(gate.get("zero_egress_active")),
                         trace_id=hop_tid,
-                        extra={"span_id": hop_sid, "parent_span_id": hop_parent_sid or ""},
+                        extra={"span_id": hop_sid, "parent_span_id": parent_sid or ""},
                     )
                 if res.status_code == 200:
                     try:

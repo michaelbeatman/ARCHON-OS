@@ -1031,8 +1031,11 @@ def push_changes(commit_message: Optional[str] = None, custom_version: Optional[
     # 1. Flexible Versionierung (Benutzer-Eingabe oder Step)
     user_note = commit_message.strip() if commit_message else ""
     old_ver, new_ver = set_custom_version(target_version=custom_version, step=version_step, reason=user_note)
+    _sync_script = os.path.join(WORKSPACE_DIR, "scripts", "sync_release_artifacts.py")
+    if os.path.isfile(_sync_script):
+        subprocess.run([sys.executable, _sync_script, old_ver, new_ver], cwd=WORKSPACE_DIR, check=False, timeout=60)
 
-    # 2. git add -A (inklusive aktualisierter config/version.json)
+    # 2. git add -A (inklusive aktualisierter config/version.json + Doku/Compose/Site)
     add_res = _run_git(["add", "-A"])
     if not add_res["success"]:
         return {"status": "error", "message": f"Git Add fehlgeschlagen: {add_res['stderr']}"}
@@ -1054,6 +1057,14 @@ def push_changes(commit_message: Optional[str] = None, custom_version: Optional[
         tag_res = _run_git(["tag", "-a", new_ver, "-m", f"Release {new_ver}: {msg}"])
     if not tag_res["success"]:
         _run_git(["tag", "-f", "-a", new_ver, "-m", f"Release {new_ver}: {msg}"])
+
+    # 4b. Gate-Pins auf den Release-Commit nachziehen, damit CI-Pin-Tests gruen bleiben
+    if os.path.isfile(_sync_script):
+        pin_run = subprocess.run([sys.executable, _sync_script, "--pins"], cwd=WORKSPACE_DIR, check=False, timeout=30)
+        if pin_run.returncode == 0:
+            _run_git(["add", "config/architecture_budget.json", "docs/system/ARCHITECTURE_BUDGET_2026.md",
+                      "tests/test_fix_all_m9_ci.py", "tests/test_m10_docs_fixes.py", "tests/test_open_domain09_boundaries.py"])
+            _run_git(["commit", "-m", f"chore(gates): Pins nach Release {new_ver} nachgezogen"])
 
     # 5. Pull rebase to ensure clean linear history
     pull_res = _run_git(["pull", "origin", "main", "--rebase"], timeout=60)

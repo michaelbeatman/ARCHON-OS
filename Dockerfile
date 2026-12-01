@@ -74,7 +74,9 @@ RUN cp /app/agents.json /app/agent_workspace/agents.json && \
     cp /app/agents.json /app/data/agents.json && \
     chown -R streamlituser:streamlitgroup /app/agent_workspace /app/data
 
-ENV PYTHONUNBUFFERED=1
+ARG ARCHON_BUILD_COMMIT=""
+ENV PYTHONUNBUFFERED=1 \
+    ARCHON_BUILD_COMMIT=${ARCHON_BUILD_COMMIT}
 
 VOLUME ["/app/data", "/app/agent_workspace"]
 

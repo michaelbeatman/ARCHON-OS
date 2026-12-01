@@ -33,6 +33,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        ARCHON_BUILD_COMMIT: ${ARCHON_BUILD_COMMIT:-}
     # Quellbeleg config/version.json:2 = v0.6.5 (Vorgaenger v0.6.4.4 = Audit-Fix-Welle).
     # F5d-PIN (D09): lokal gebaut, kein Registry-Digest verifizierbar; M9-Nachmessung.
     # Der Tag ist an config/version.json gekoppelt (M9-Gate test_m9_compose_image_tag_

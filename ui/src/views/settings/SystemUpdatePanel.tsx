@@ -18,7 +18,7 @@ import { useState } from "react";
 import { CloudDownload, RotateCcw, Save, RefreshCw, GitBranch, ShieldCheck } from "lucide-react";
 import { Badge, Button, Input } from "@/components/ui";
 import { ConfirmDialog } from "@/views/credentials/ConfirmDialog";
-import { Busy, InfoRow, Panel } from "./SettingsKit";
+import { Busy, InfoRow, Panel, ResultBanner } from "./SettingsKit";
 import type { SnapshotEntry } from "./s2-backup-tab-contracts";
 import type { UseSystemUpdate } from "./useSystemUpdate";
 import { MANUAL_SNAPSHOT_TAG } from "./s2-backup-contracts";
@@ -41,6 +41,13 @@ function UpdateStatusCard({
 }) {
   const check = state.check;
   const offline = check?.status === "offline_or_error";
+  const containerNoGit = check?.git_available === false;
+  const currentShort = shortCommit(check?.current_commit);
+  const remoteShort = shortCommit(check?.remote_commit);
+  const commitDiffers =
+    Boolean(check?.current_commit && check?.remote_commit) &&
+    check?.current_commit !== "Image-Build" &&
+    currentShort !== remoteShort;
 
   return (
     <Panel
@@ -74,6 +81,19 @@ function UpdateStatusCard({
             {t("settings.backup.remote", "Remote")} {check.remote_version}
           </Badge>
         )}
+        {containerNoGit && (
+          <Badge tone={commitDiffers ? "warning" : "info"}>
+            {t("settings.backup.container_no_git", "Container ohne .git")}
+          </Badge>
+        )}
+        {commitDiffers && (
+          <Badge tone="warning">
+            {t("settings.backup.commit_differs", "Build {local} ≠ origin {remote}", {
+              local: currentShort,
+              remote: remoteShort,
+            })}
+          </Badge>
+        )}
         {state.hasUpdate && (
           <Badge tone="warning">
             {t("settings.backup.commits_behind", "{n} Commits hinter origin", {
@@ -81,16 +101,35 @@ function UpdateStatusCard({
             })}
           </Badge>
         )}
-        {state.isChecked && !state.hasUpdate && (
+        {state.isChecked && !state.hasUpdate && !commitDiffers && (
           <Badge tone="success">{t("settings.backup.up_to_date", "Aktuell")}</Badge>
         )}
-        {!state.isChecked && !offline && (
+        {!state.isChecked && !offline && !commitDiffers && (
           <Badge tone="neutral">
             {t("settings.backup.unchecked", "Nicht geprüft")}
           </Badge>
         )}
         {offline && <Badge tone="danger">{t("settings.backup.offline", "GitHub nicht erreichbar")}</Badge>}
       </div>
+
+      {containerNoGit && (
+        <ResultBanner
+          tone={commitDiffers ? "warning" : "info"}
+          message={
+            commitDiffers
+              ? t(
+                  "settings.backup.container_ahead_hint",
+                  "Container-Build ({local}) weicht von GitHub origin/main ({remote}) ab — lokale Commits und git push bitte direkt auf dem Host ausführen.",
+                  { local: currentShort, remote: remoteShort },
+                )
+              : check?.push_hint ||
+                t(
+                  "settings.backup.container_hint",
+                  "Container-Betrieb ohne lokales .git: Remote-Abgleich prüft nur GitHub; lokale Host-Commits und git push laufen auf dem Host.",
+                )
+          }
+        />
+      )}
 
       <div className="grid gap-1.5 sm:grid-cols-2">
         <InfoRow
@@ -143,16 +182,21 @@ function UpdateStatusCard({
           variant="primary"
           size="xs"
           onClick={() => onRequestApply()}
-          disabled={state.isApplying || state.isLoading}
+          disabled={state.isApplying || state.isLoading || containerNoGit}
         >
           <CloudDownload className="w-3 h-3" />
           <Busy pending={state.isApplying}>{t("settings.backup.apply", "Update anwenden")}</Busy>
         </Button>
         <span className="text-[10px] leading-snug text-[var(--text-muted)]">
-          {t(
-            "settings.backup.apply_hint",
-            "Erstellt vorher automatisch einen Snapshot und stasht lokale Änderungen.",
-          )}
+          {containerNoGit
+            ? t(
+                "settings.backup.apply_container_disabled",
+                "Im Container ohne .git deaktiviert — Update/Push bitte auf dem Host ausführen.",
+              )
+            : t(
+                "settings.backup.apply_hint",
+                "Erstellt vorher automatisch einen Snapshot und stasht lokale Änderungen.",
+              )}
         </span>
       </div>
     </Panel>
@@ -160,6 +204,7 @@ function UpdateStatusCard({
 }
 
 function LocalChangesCard({ state, t }: { state: UseSystemUpdate; t: TFn }) {
+  const containerNoGit = state.check?.git_available === false;
   const files = state.local?.files ?? [];
   const total = state.local?.total ?? files.length;
 
@@ -171,12 +216,23 @@ function LocalChangesCard({ state, t }: { state: UseSystemUpdate; t: TFn }) {
         "git status --porcelain. Diese Dateien werden beim Update gestasht und danach wieder eingespielt.",
       )}
       actions={
-        <Badge tone={total > 0 ? "warning" : "neutral"}>
-          {t("settings.backup.local_count", "{n} Dateien", { n: String(total) })}
-        </Badge>
+        containerNoGit ? (
+          <Badge tone="neutral">{t("settings.backup.local_no_git_badge", "Kein .git im Container")}</Badge>
+        ) : (
+          <Badge tone={total > 0 ? "warning" : "neutral"}>
+            {t("settings.backup.local_count", "{n} Dateien", { n: String(total) })}
+          </Badge>
+        )
       }
     >
-      {files.length === 0 ? (
+      {containerNoGit ? (
+        <p className="text-[11px] text-[var(--text-muted)]">
+          {t(
+            "settings.backup.local_container_notice",
+            "Im Docker-Container ist kein .git vorhanden — lokale Dateiänderungen und ungesendete Commits bitte auf dem Host per git status prüfen.",
+          )}
+        </p>
+      ) : files.length === 0 ? (
         <p className="text-[11px] text-[var(--text-muted)]">
           {t("settings.backup.local_clean", "Arbeitskopie ist sauber.")}
         </p>

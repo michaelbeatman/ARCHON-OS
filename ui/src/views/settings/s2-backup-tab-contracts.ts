@@ -42,8 +42,11 @@ export interface ChangedFile {
 
 /** `get_update_status()` (`backend/system_updater.py`). */
 export interface SystemUpdateStatus {
-  /** `success` | `offline_or_error` */
+  /** `success` | `partial` | `offline_or_error` */
   status?: string;
+  source?: string;
+  git_available?: boolean;
+  push_hint?: string;
   version?: string;
   remote_version?: string;
   version_newer?: boolean;

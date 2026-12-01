@@ -1470,7 +1470,7 @@
       "backend/event_ledger.py:AnchorStoreError": 0,
       "backend/event_ledger.py:CallbackAnchorStore": 3,
       "backend/event_ledger.py:EventLedger": 22,
-      "backend/event_ledger.py:FileAnchorStore": 5,
+      "backend/event_ledger.py:FileAnchorStore": 6,
       "backend/event_ledger.py:LedgerConfigurationError": 0,
       "backend/event_ledger.py:LedgerError": 0,
       "backend/event_ledger.py:LedgerEvent": 1,
@@ -2174,7 +2174,7 @@
     }
   },
   "baseline_date": "2026-11-30",
-  "head": "3d847d915b3f3376b79b7a671bedd0a12c761e6d",
+  "head": "44223e6bf1822136293664ba511d21f89ffdb000",
   "limits": {
     "max_loc_per_module": 400,
     "max_methods_per_class": 30,

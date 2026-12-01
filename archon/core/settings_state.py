@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from typing import Any, Dict, List
+from typing import Dict, List
 
 from archon.core.cache import invalidate as invalidate_ttl_cache
 from archon.core.cache import ttl_cache
@@ -183,7 +183,43 @@ def save_agents(agents: List[Dict]):
 def load_roles() -> List[Dict]:
     # A8-DELEGATED: SSOT-Projektion statt statischem Import-Snapshot.
     # DEFAULT_ROLES bleibt als Import-Kompatibilitaet erhalten.
-    return _load_json(ROLES_FILE, load_default_roles())
+    #
+    # WELLE-32: Reihenfolge umgedreht. Vorher war roles.json die Primaerquelle
+    # und die SSOT-Projektion nur der Fallback -> roles.json schattierte die
+    # Wahrheit: Felder, die nur die SSOT kennt (Budget-Grenzen, runtime_status),
+    # fehlten bzw. standen auf null, bis jemand roles.json neu schrieb.
+    # Jetzt: SSOT bestimmt die Rollendaten, roles.json liefert nur den
+    # UI-Zustand nach (Avatar-data-URI, Favorit) und Rollen ohne SSOT-Profil.
+    projektion = load_default_roles()
+    gespeichert = _load_json(ROLES_FILE, [])
+    if not isinstance(gespeichert, list) or not gespeichert:
+        return projektion
+    if not projektion:
+        return gespeichert
+    nach_id = {str(r.get("id")): r for r in gespeichert if isinstance(r, dict)}
+    gemerged: List[Dict] = []
+    for zeile in projektion:
+        zustand = nach_id.get(str(zeile.get("id"))) or {}
+        eintrag = dict(zeile)
+        for key, wert in zustand.items():
+            if key in ("avatar", "avatar_url"):
+                # Die data-URI aus der UI ist die einzige Kopie des Bildes.
+                if isinstance(wert, str) and wert.startswith("data:"):
+                    eintrag[key] = wert
+                continue
+            if key in ("is_favorite", "favorite", "favourite"):
+                if wert is not None:
+                    eintrag[key] = wert
+                continue
+            if not eintrag.get(key):
+                eintrag[key] = wert
+        gemerged.append(eintrag)
+    bekannte = {str(r.get("id")) for r in projektion}
+    gemerged.extend(
+        r for r in gespeichert
+        if isinstance(r, dict) and str(r.get("id")) not in bekannte
+    )
+    return gemerged
 
 
 def save_roles(roles: List[Dict]):

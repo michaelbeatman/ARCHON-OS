@@ -25,6 +25,11 @@ DEFAULT_ROLES_FIELDS = (
     "id", "name", "person_name", "callsign", "category", "description",
     "prompt", "system_prompt", "negative_scope", "skills", "status", "tools",
     "avatar", "avatar_url", "model", "provider", "reasoning_level", "is_favorite",
+    # WELLE-32: Felder, die NUR die SSOT fuehrt. Fehlten sie in der Projektion,
+    # servierte /api/roles Rollen ohne Budget-Grenzen und ohne Laufzeitstatus
+    # (runtime_status=null statt "active") — die UI zeigte leere Kostenfelder.
+    "runtime_status", "monthly_cost_limit_eur", "daily_cost_limit_eur",
+    "daily_token_budget",
 )
 
 

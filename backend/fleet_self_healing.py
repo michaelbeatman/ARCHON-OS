@@ -99,6 +99,53 @@ def _report_webhook_alert(active: bool, failures: int) -> None:
     except Exception as exc:
         logger.error("[DeadManSwitch] CRITICAL-Webhook-Alarm fehlgeschlagen: %s", exc)
 
+_LOCAL_ALERT_LAST_TS = 0.0
+_LOCAL_ALERT_MIN_INTERVAL = 1800.0  # 30 min: der Loop laeuft im 120-s-Takt
+
+
+def _notify_local_alert(title: str, message: str, *, severity: str = "CRITICAL") -> bool:
+    """WELLE-23: Alarm ueber Archons eigene Kette zustellen (Hub -> Bot/Kanal).
+
+    Der dokumentierte Dead-Man-Switch ist die Prometheus-Regel
+    (archon_heartbeat_timestamp_seconds > 300) — ohne laufendes Prometheus
+    bewertet sie niemand — und der gesetzte externe Webhook ist hier nicht
+    erreichbar. Ergebnis vorher: Alarmierung fand NIRGENDS statt, waehrend die
+    Recovery-Schleife dauerhaft 'degraded' meldete (92 Audit-Events in 2 h).
+    Der Notification-Hub ist der Kanal, der den Nutzer real erreicht.
+    """
+    global _LOCAL_ALERT_LAST_TS
+    now = time.time()
+    if _LOCAL_ALERT_LAST_TS and (now - _LOCAL_ALERT_LAST_TS) < _LOCAL_ALERT_MIN_INTERVAL:
+        return False
+    try:
+        from backend.notification_hub import notification_hub
+
+        notification_hub.dispatch_notification(
+            title=title,
+            message=message,
+            severity=severity,
+            category="recovery",
+            metadata={"source": "fleet_self_healing", "channel": "local_hub"},
+        )
+    except Exception as exc:
+        logger.error("[DeadManSwitch] Lokale Alarmzustellung fehlgeschlagen: %s", exc)
+        return False
+    _LOCAL_ALERT_LAST_TS = now
+    return True
+
+
+def _recovery_status(webhook_failures: int, lokal_zugestellt: bool) -> str:
+    """WELLE-23: ein toter EXTERNER Kanal darf die Schleife nicht dauerhaft kippen.
+
+    Solange der Alarm ueber die interne Kette zugestellt ist, gilt die
+    Alarmierung als erfuellt; der externe Ausfall bleibt als Metrik, Logzeile
+    und im Statusfeld ``external_webhook`` sichtbar.
+    """
+    if not webhook_failures:
+        return "ok"
+    return "ok" if lokal_zugestellt else "degraded"
+
+
 _SELF_HEARTBEAT_MAX_AGE = 300.0
 
 
@@ -466,10 +513,24 @@ def check_fleet_and_heal(services: Optional[List[str]] = None) -> Dict[str, Any]
         dead_man_configured = bool(_get_heartbeat_webhook_url()) and (
             bool(webhook_sent) or _HEARTBEAT_WEBHOOK_LAST_TS > 0
         )
+        # WELLE-23: faellt der externe Kanal aus, wird der Alarm ueber die
+        # interne Kette zugestellt (Hub -> Bot/Kanal). Sonst war die
+        # Alarmierung komplett tot, obwohl die Schleife "degraded" meldete.
+        lokal_zugestellt = False
         if webhook_failures > 0:
             # N10-F03: ausgefallener externer Alarm ist CRITICAL und im
             # Status sichtbar — kein weiteres ok mit klebrigem configured-Flag.
             _report_webhook_alert(True, webhook_failures)
+            lokal_zugestellt = _notify_local_alert(
+                "Dead-Man-Heartbeat-Webhook nicht erreichbar",
+                (
+                    "Der externe Heartbeat-Empfaenger antwortet nicht "
+                    f"({webhook_failures} Versuch(e)). Der Alarm wurde ueber die "
+                    "interne Kette zugestellt; die Prometheus-Regel "
+                    "archon_heartbeat_timestamp_seconds > 300 wird derzeit nicht "
+                    "ausgewertet (kein Prometheus aktiv)."
+                ),
+            )
         elif dead_man_configured:
             _report_webhook_alert(False, 0)
         if not dead_man_configured:
@@ -479,7 +540,9 @@ def check_fleet_and_heal(services: Optional[List[str]] = None) -> Dict[str, Any]
                 "Prometheus-Heartbeat läuft weiter, aber ohne Alert-Route."
             )
         return {
-            "status": "degraded" if webhook_failures else "ok",
+            "status": _recovery_status(webhook_failures, lokal_zugestellt),
+            "external_webhook": "unreachable" if webhook_failures else "ok",
+            "alert_delivered_locally": lokal_zugestellt,
             "dead_man_switch_configured": dead_man_configured,
             "webhook_failures": webhook_failures,
             "auto_restart_enabled": auto_restart,

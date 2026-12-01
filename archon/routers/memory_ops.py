@@ -1,7 +1,5 @@
 """Router fuer Memory Operations (Stats, Consolidate, Evict, Chat-History & Learning)."""
 from __future__ import annotations
-from fastapi import Depends as _ArchonDepends
-from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes, require_admin_or_503
 
 import datetime
 import logging
@@ -11,10 +9,13 @@ from pathlib import Path
 from typing import Dict, Optional
 
 from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi import Depends as _ArchonDepends
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from archon.core.paths import OBSIDIAN_VAULT, PERSONALAKTEN_DIR
+from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
+from archon.routers._rbac import require_admin_or_503
 
 logger = logging.getLogger("archon.routers.memory_ops")
 
@@ -75,12 +76,18 @@ def api_get_agent_real_stats(agent_id: str):
     """Liefert echte Leistungsdaten aus der Personalakte und den Datenbanken."""
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
-    from utils.path_jail import safe_identifier, safe_path_within, PathJailError
+    from utils.path_jail import PathJailError, safe_identifier, safe_path_within
 
     try:
         clean_id = safe_identifier(agent_id, "agent_id")
     except PathJailError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+    # WELLE-04: unbekannte agent_id ablehnen — sonst lieferte /stats fuer jede
+    # erfundene ID 200 mit is_deployed=true (fail-open gegen Dispatch-Pfad 404).
+    from archon.routers.telemetry import _require_bekannte_agent_id
+
+    _require_bekannte_agent_id(clean_id)
 
     obsidian_vault = getattr(app_main, "OBSIDIAN_VAULT", OBSIDIAN_VAULT)
     vault_dir = Path(OBSIDIAN_VAULT) if Path(OBSIDIAN_VAULT).exists() else Path(obsidian_vault)
@@ -117,6 +124,7 @@ def api_get_agent_real_stats(agent_id: str):
         "tasks_completed": tasks_completed,
         "learnings_count": learnings_count,
         "performance_rating": "100% nominal" if tasks_completed > 0 else "Bereit im Standby",
+        # WELLE-04: nur noch fuer real existierende Rollen erreichbar (Guard oben).
         "is_deployed": True,
     }
 

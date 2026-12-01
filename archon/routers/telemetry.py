@@ -10,7 +10,7 @@ import re
 import sqlite3
 from typing import Any, Optional
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, HTTPException
 from fastapi import Depends as _ArchonDepends
 
 from archon.core.paths import KANBAN_DB_PATH
@@ -435,6 +435,30 @@ def _read_recent_turns(agent_id: str) -> list[str]:
     return recent_turns
 
 
+def _known_role_ids():
+    """Funktionslokaler Import (Zirkular-Import vermeiden) — in Tests patchbar."""
+    from archon.core.profiles import known_role_ids
+
+    return known_role_ids()
+
+
+def _require_bekannte_agent_id(clean_id: str) -> None:
+    """WELLE-04: unbekannte agent_id ist eine harte Ablehnung, kein Phantom.
+
+    Vorher lieferten /activity, /stats und /projects fuer jede erfundene ID 200
+    mit fabriziertem Standby-Zustand (und is_deployed=true) — ein Routing, das
+    auf agent_status baut, konnte Phantom-Agenten als aktiv lesen. Der
+    Dispatch-Pfad (/api/v1/agent/chat) lehnt seit D11/HIGH mit 404 ab.
+    """
+    ids = _known_role_ids()
+    if ids is not None and clean_id not in ids:
+        raise HTTPException(status_code=404, detail={
+            "status": "error",
+            "code": "UNKNOWN_AGENT_PROFILE",
+            "agent_id": clean_id,
+        })
+
+
 @router.get("/api/v1/agent/{agent_id}/activity")
 def api_get_agent_activity(agent_id: str):
     """Liefert echte Aktivitaetsdaten aus ops.db + memory.db statt Standby-Platzhalter."""
@@ -447,8 +471,11 @@ def api_get_agent_activity(agent_id: str):
     except PathJailError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
+    _require_bekannte_agent_id(clean_id)
+
     entries = []
     sources = {}
+    platzhalter = False
     for collector in (_collect_ops_activity, _collect_memory_activity):
         try:
             items, counts = collector(clean_id)
@@ -497,6 +524,7 @@ def api_get_agent_activity(agent_id: str):
             (0.0, f"[{now_str}] Bereit fuer Arbeitsauftraege und Autonom-Routing.", "standby"),
         ]
         sources["standby"] = 3
+        platzhalter = True
 
     return {
         "status": "success",
@@ -505,7 +533,10 @@ def api_get_agent_activity(agent_id: str):
         "recent_turns": recent_turns,
         "sources": sources,
         "total": len(ordered) + len(recent_turns),
-        "live": True,
+        # WELLE-04: Platzhalter nicht als Live-Zustand ausgeben.
+        "live": not platzhalter,
+        "placeholder": platzhalter,
+        "log_source": "standby_placeholder" if platzhalter else "logs",
         "generated_at": datetime.datetime.now().isoformat(timespec="seconds"),
     }
 
@@ -513,6 +544,8 @@ def api_get_agent_activity(agent_id: str):
 @router.get("/api/v1/agent/{agent_id}/projects")
 def api_get_agent_projects(agent_id: str):
     """Liefert die spezifische Projekthistorie (Beteiligungen) fuer einen bestimmten Agenten."""
+
+    _require_bekannte_agent_id(str(agent_id).strip())
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
 

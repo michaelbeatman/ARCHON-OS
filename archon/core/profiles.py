@@ -979,6 +979,24 @@ def _is_english_text(text: str) -> bool:
     s = str(text or "")
     return bool(s.strip()) and not any(m in s for m in markers)
 
+def known_role_ids() -> Optional[set[str]]:
+    """IDs aller echten Rollen aus der SSOT-Projektion.
+
+    WELLE-04: Telemetrie-/Statistikpfade muessen unbekannte agent_ids ablehnen
+    koennen (wie /api/v1/agent/chat -> 404 UNKNOWN_AGENT_PROFILE). Rueckgabe
+    `None` bedeutet ausdruecklich: Lookup nicht moeglich -> NICHT ablehnen
+    (fail-soft), damit ein Profil-Fehler nicht alle Agenten unsichtbar macht.
+    """
+    try:
+        profiles = api_get_hermes_profiles() or []
+    except Exception as exc:  # pragma: no cover - defensiv
+        logger.debug("[Profiles] known_role_ids Lookup fehlgeschlagen: %s", exc)
+        return None
+    ids = {str(p.get("id") or "").strip() for p in profiles if isinstance(p, dict)}
+    ids.discard("")
+    return ids or None
+
+
 def save_all_agent_profiles(profiles_list: List[Dict[str, Any]]):
     import tempfile
     invalidate_hermes_profiles_cache()

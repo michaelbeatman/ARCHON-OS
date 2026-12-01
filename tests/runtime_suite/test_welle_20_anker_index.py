@@ -13,8 +13,6 @@ from __future__ import annotations
 
 import json
 
-import pytest
-
 
 def _store(tmp_path):
     from backend.event_ledger import FileAnchorStore

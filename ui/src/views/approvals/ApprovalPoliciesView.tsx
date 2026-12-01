@@ -1,0 +1,138 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { BadgeCheck, FileCode2, RefreshCw, ShieldAlert } from "lucide-react";
+import { Badge, Card, type TabItem, Tabs } from "@/components/ui";
+import { apiFetch, ApiError, type AuditVerifyResponse } from "@/lib/api";
+import { cn } from "@/lib/cn";
+import { useI18n } from "@/lib/i18n";
+import { AuditChainPanel } from "@/views/approvals/AuditChainPanel";
+import { DelegationCard } from "@/views/approvals/DelegationCard";
+import { PendingRequestsPanel } from "@/views/approvals/PendingRequestsPanel";
+import { PoliciesEditorPanel } from "@/views/approvals/PoliciesEditorPanel";
+import { APPROVALS_API } from "@/views/approvals/shared";
+
+type LayoutTab = "policies" | "audit";
+
+export function ApprovalPoliciesView() {
+  const { t } = useI18n();
+  const [layout, setLayout] = useState<LayoutTab>("policies");
+  const [refreshToken, setRefreshToken] = useState<number>(0);
+  const [integrityOk, setIntegrityOk] = useState<boolean | null>(null);
+  const [checking, setChecking] = useState<boolean>(false);
+
+  /** Any mutation (approve, reject, policy write, delegation) bumps the token. */
+  const bump = useCallback(() => setRefreshToken((value) => value + 1), []);
+
+  const quickVerify = useCallback(async (signal?: AbortSignal) => {
+    setChecking(true);
+    try {
+      const data = await apiFetch<AuditVerifyResponse>(`${APPROVALS_API}/audit-verify`, { signal });
+      setIntegrityOk(data?.integrity?.valid === true);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      // A 503 means "no verified admin session" — the badge simply stays neutral.
+      setIntegrityOk(err instanceof ApiError && err.status === 503 ? null : false);
+    } finally {
+      setChecking(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void quickVerify(controller.signal);
+    return () => controller.abort();
+  }, [quickVerify, refreshToken]);
+
+  const tabs = useMemo<ReadonlyArray<TabItem<LayoutTab>>>(
+    () => [
+      {
+        id: "policies",
+        label: t("view.approval_policies.tab_policies", "Richtlinien & Freigaben"),
+        title: t("view.approval_policies.subtitle", "Schwellenwerte, 4-Augen-Prinzip, 24h-Eskalationsfristen"),
+        icon: <FileCode2 className="w-3.5 h-3.5" />,
+      },
+      {
+        id: "audit",
+        label: t("view.approval_policies.tab_audit", "Audit-Chain"),
+        title: t("view.approval_policies.audit_title", "GoBD SHA-256 Hashverkettung"),
+        icon: <BadgeCheck className="w-3.5 h-3.5" />,
+      },
+    ],
+    [t],
+  );
+
+  const integrityTone =
+    integrityOk === true ? "success" : integrityOk === false ? "danger" : "neutral";
+
+  return (
+    <div className="flex flex-col h-full min-h-0 gap-3">
+      <Card className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-base font-bold tracking-tight text-[var(--text-primary)]">
+              {t("view.approval_policies.title", "Approval-Policies & Freigaberegeln")}
+            </h1>
+            <button
+              type="button"
+              onClick={() => void quickVerify()}
+              disabled={checking}
+              title={t("view.approval_policies.pending_hint_title", "Klicken zur Integritätsprüfung")}
+              className={cn(
+                "inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-full)] border text-[10px] font-mono font-bold transition-colors cursor-pointer disabled:opacity-50",
+                integrityOk === true &&
+                  "bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]",
+                integrityOk === false &&
+                  "bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]",
+                integrityOk === null &&
+                  "bg-[var(--surface-muted)] text-[var(--text-muted)] border-[var(--border-subtle)]",
+              )}
+            >
+              {checking ? (
+                <RefreshCw className="w-2.5 h-2.5 animate-spin" />
+              ) : integrityOk === false ? (
+                <ShieldAlert className="w-2.5 h-2.5" />
+              ) : (
+                <BadgeCheck className="w-2.5 h-2.5" />
+              )}
+              {integrityOk === true
+                ? t("view.approval_policies.integrity_ok", "GoBD SHA-256 Valide")
+                : integrityOk === false
+                  ? t("view.approval_policies.integrity_fail", "Integritätsprüfung fehlgeschlagen")
+                  : t("view.approval_policies.integrity_unknown", "Integrität ungeprüft")}
+            </button>
+            <Badge tone={integrityTone} className="text-[9.5px]">
+              {t("view.approval_policies.vier_augen", "Vier-Augen")}
+            </Badge>
+          </div>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">
+            {t(
+              "view.approval_policies.subtitle",
+              "Schwellenwerte, 4-Augen-Prinzip, 24h-Eskalationsfristen & lückenlose SHA-256 Hashverkettung",
+            )}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <Tabs items={tabs} value={layout} onChange={setLayout} />
+        </div>
+      </Card>
+
+      <div className="flex-1 min-h-0 archon-scroll overflow-y-auto pb-4">
+        {layout === "policies" ? (
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-3 items-start">
+            <div className="xl:col-span-2 space-y-3 min-w-0">
+              <PendingRequestsPanel t={t} onChanged={bump} />
+            </div>
+            <div className="space-y-3 min-w-0">
+              <DelegationCard t={t} onChanged={bump} />
+              <PoliciesEditorPanel t={t} onChanged={bump} />
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <AuditChainPanel t={t} refreshToken={refreshToken} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

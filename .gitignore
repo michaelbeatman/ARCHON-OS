@@ -111,7 +111,9 @@ inspect_*.js
 # --- 2026-10-10 GitHub-Slim: große Altbestände & Seitenprojekte (bleiben auf der Platte) ---
 OpenMontage/
 paperclip/
-library/
+# Nur der Root-Ordner `library/` ist Altbestand — die React-View
+# `ui/src/views/library/` bleibt versioniert.
+/library/
 archive/
 static_backup/
 browser-use/

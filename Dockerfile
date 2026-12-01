@@ -69,6 +69,7 @@ COPY --chown=streamlituser:streamlitgroup static/ static/
 COPY --chown=streamlituser:streamlitgroup templates/ templates/
 COPY --chown=streamlituser:streamlitgroup tools/ tools/
 COPY --chown=streamlituser:streamlitgroup views/ views/
+COPY --chown=streamlituser:streamlitgroup ui/dist/ ui/dist/
 RUN cp /app/agents.json /app/agent_workspace/agents.json && \
     cp /app/agents.json /app/data/agents.json && \
     chown -R streamlituser:streamlitgroup /app/agent_workspace /app/data

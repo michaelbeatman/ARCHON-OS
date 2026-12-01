@@ -1,0 +1,350 @@
+import { useMemo, useState } from "react";
+import { Activity, BarChart3, Search } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle, EmptyState, Input, Skeleton, Tabs, type TabItem } from "@/components/ui";
+import { cn } from "@/lib/cn";
+import type { GuardianSessionUsage, GuardianStats } from "@/lib/api";
+import {
+  barHeightClass,
+  compactNumber,
+  formatCost,
+  formatInt,
+  shortDate,
+  shortSessionId,
+  type TFn,
+} from "@/views/guardian/shared";
+
+type TableTab = "profiles" | "models" | "sessions";
+
+export interface GuardianOverviewPanelProps {
+  t: TFn;
+  stats: GuardianStats | null;
+  loading: boolean;
+}
+
+export function GuardianOverviewPanel({ t, stats, loading }: GuardianOverviewPanelProps) {
+  const [tab, setTab] = useState<TableTab>("profiles");
+  const [query, setQuery] = useState<string>("");
+
+  const tabs = useMemo<ReadonlyArray<TabItem<TableTab>>>(
+    () => [
+      {
+        id: "profiles",
+        label: t("view.guardian.th_profile", "Profil"),
+        title: t("view.guardian.profiles_title", "Verbrauch pro Agenten-Profil"),
+        badge: stats?.profiles?.length || undefined,
+      },
+      {
+        id: "models",
+        label: t("view.guardian.th_model", "Modell"),
+        title: t("view.guardian.models_title", "Verbrauch nach LLM-Modell"),
+        badge: stats?.models?.length || undefined,
+      },
+      {
+        id: "sessions",
+        label: t("view.guardian.tab_sessions", "Sessions"),
+        title: t("view.guardian.tab_sessions_title", "Session-Detail-Verbrauch"),
+        badge: stats?.sessions?.length || undefined,
+      },
+    ],
+    [stats, t],
+  );
+
+  const needle = query.trim().toLowerCase();
+  const profiles = (stats?.profiles ?? []).filter((p) => !needle || p.profile.toLowerCase().includes(needle));
+  const models = (stats?.models ?? []).filter((m) => !needle || m.model.toLowerCase().includes(needle));
+  const sessions = (stats?.sessions ?? []).filter(
+    (s) =>
+      !needle ||
+      s.session_id.toLowerCase().includes(needle) ||
+      s.profile.toLowerCase().includes(needle) ||
+      (s.model ?? "").toLowerCase().includes(needle),
+  );
+
+  return (
+    <div className="space-y-3">
+      <TrendCard t={t} stats={stats} loading={loading} />
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2 min-w-0">
+            <Activity className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+            <CardTitle>{t("view.guardian.profiles_title", "Verbrauch pro Agenten-Profil")}</CardTitle>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t("view.guardian.ph_filter_profiles", "Profil filtern...")}
+              leadingIcon={<Search className="w-3.5 h-3.5" />}
+              className="w-40 sm:w-56"
+            />
+          </div>
+        </CardHeader>
+
+        <CardContent className="space-y-2.5">
+          <Tabs items={tabs} value={tab} onChange={setTab} />
+
+          {loading && !stats && (
+            <div className="space-y-1.5">
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-full" />
+            </div>
+          )}
+
+          {tab === "profiles" && (
+            <DataTable
+              t={t}
+              columns={[
+                t("view.guardian.th_profile", "Profil"),
+                t("view.guardian.th_calls", "Calls"),
+                t("view.guardian.th_tokens", "Tokens"),
+                t("view.guardian.th_cost", "Kosten ($)"),
+              ]}
+              align={["left", "right", "right", "right"]}
+              empty={t("ui.guardian.profiles_empty", "Keine Profile im gewählten Zeitraum")}
+              rows={profiles.map((profile) => ({
+                key: profile.profile,
+                cells: [
+                  <span key="p" className="font-semibold truncate block max-w-[220px]" title={profile.profile}>
+                    {profile.profile}
+                  </span>,
+                  formatInt(profile.total_calls),
+                  <span key="tk" className="font-semibold">
+                    {formatInt(profile.total_tokens)}
+                  </span>,
+                  <span key="c" className="text-[var(--status-success)] font-semibold">
+                    {formatCost(profile.total_cost, 4)}
+                  </span>,
+                ],
+              }))}
+            />
+          )}
+
+          {tab === "models" && (
+            <DataTable
+              t={t}
+              columns={[
+                t("view.guardian.th_model", "Modell"),
+                t("view.guardian.th_calls", "Calls"),
+                t("view.guardian.th_tokens", "Tokens"),
+                t("view.guardian.th_cost", "Kosten ($)"),
+              ]}
+              align={["left", "right", "right", "right"]}
+              empty={t("ui.guardian.models_empty", "Keine Modelldaten im gewählten Zeitraum")}
+              rows={models.map((model) => ({
+                key: model.model,
+                cells: [
+                  <span key="m" className="font-mono text-[10.5px] truncate block max-w-[240px]" title={model.model}>
+                    {model.model}
+                  </span>,
+                  formatInt(model.calls),
+                  <span key="tk" className="font-semibold">
+                    {formatInt(model.total_tokens)}
+                  </span>,
+                  <span key="c" className="text-[var(--status-success)] font-semibold">
+                    {formatCost(model.cost, 4)}
+                  </span>,
+                ],
+              }))}
+            />
+          )}
+
+          {tab === "sessions" && (
+            <SessionTable
+              t={t}
+              sessions={sessions}
+              empty={t("ui.guardian.sessions_empty", "Keine Sitzungen im gewählten Zeitraum gefunden")}
+            />
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Generic table                                                              */
+/* -------------------------------------------------------------------------- */
+
+interface DataTableProps {
+  t: TFn;
+  columns: string[];
+  align: Array<"left" | "right">;
+  rows: Array<{ key: string; cells: React.ReactNode[] }>;
+  empty: string;
+}
+
+function DataTable({ columns, align, rows, empty }: DataTableProps) {
+  if (rows.length === 0) {
+    return <EmptyState icon={<Activity className="w-5 h-5" />} title={empty} />;
+  }
+  return (
+    <div className="overflow-x-auto archon-scroll">
+      <table className="w-full border-collapse text-left select-text">
+        <thead>
+          <tr className="text-[10px] uppercase tracking-wide text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
+            {columns.map((column, index) => (
+              <th
+                key={column}
+                className={cn("py-1.5 font-semibold whitespace-nowrap", align[index] === "right" ? "text-right pl-2" : "text-left pr-2")}
+              >
+                {column}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.key} className="border-b border-[var(--border-subtle)] last:border-0">
+              {row.cells.map((cell, index) => (
+                <td
+                  key={index}
+                  className={cn(
+                    "py-1.5 text-[11px] text-[var(--text-secondary)]",
+                    align[index] === "right" ? "text-right pl-2 font-mono tabular-nums" : "text-left pr-2",
+                  )}
+                >
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Sessions                                                                   */
+/* -------------------------------------------------------------------------- */
+
+function SessionTable({ t, sessions, empty }: { t: TFn; sessions: GuardianSessionUsage[]; empty: string }) {
+  if (sessions.length === 0) {
+    return <EmptyState icon={<Activity className="w-5 h-5" />} title={empty} />;
+  }
+  return (
+    <div className="overflow-x-auto archon-scroll">
+      <table className="w-full border-collapse text-left select-text">
+        <thead>
+          <tr className="text-[9.5px] uppercase tracking-wide text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
+            <th className="py-1.5 pr-2 font-semibold">{t("view.guardian.th_session_id", "Session ID")}</th>
+            <th className="py-1.5 px-2 font-semibold">{t("view.guardian.th_profile", "Profil")}</th>
+            <th className="py-1.5 px-2 font-semibold">{t("view.guardian.th_model", "Modell")}</th>
+            <th className="py-1.5 px-2 font-semibold text-right">{t("view.guardian.th_calls", "Calls")}</th>
+            <th className="py-1.5 px-2 font-semibold text-right">{t("view.guardian.th_input", "Input")}</th>
+            <th className="py-1.5 px-2 font-semibold text-right">{t("view.guardian.th_output", "Output")}</th>
+            <th className="py-1.5 px-2 font-semibold text-right">{t("view.guardian.th_cache_read", "Cache-Read")}</th>
+            <th className="py-1.5 px-2 font-semibold text-right">{t("view.guardian.th_total", "Gesamt")}</th>
+            <th className="py-1.5 px-2 font-semibold text-right">{t("view.guardian.th_cost", "Kosten ($)")}</th>
+            <th className="py-1.5 pl-2 font-semibold text-right">{t("view.guardian.th_last_active", "Zuletzt aktiv")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sessions.map((session, index) => (
+            <tr
+              key={`${session.session_id}-${session.model}-${index}`}
+              className="border-b border-[var(--border-subtle)] last:border-0"
+            >
+              <td className="py-1.5 pr-2 font-mono text-[10px] text-[var(--text-primary)]" title={session.session_id}>
+                {shortSessionId(session.session_id)}
+              </td>
+              <td className="py-1.5 px-2 text-[10.5px] truncate max-w-[120px]" title={session.profile}>
+                {session.profile}
+              </td>
+              <td className="py-1.5 px-2 font-mono text-[9.5px] text-[var(--text-muted)] truncate max-w-[140px]" title={session.model}>
+                {session.model}
+              </td>
+              <td className="py-1.5 px-2 text-right font-mono tabular-nums text-[10.5px]">{formatInt(session.calls)}</td>
+              <td className="py-1.5 px-2 text-right font-mono tabular-nums text-[10.5px]">{formatInt(session.input_tokens)}</td>
+              <td className="py-1.5 px-2 text-right font-mono tabular-nums text-[10.5px]">{formatInt(session.output_tokens)}</td>
+              <td className="py-1.5 px-2 text-right font-mono tabular-nums text-[10.5px] text-[var(--status-info)]">
+                {formatInt(session.cache_tokens)}
+              </td>
+              <td
+                className={cn(
+                  "py-1.5 px-2 text-right font-mono tabular-nums font-bold text-[10.5px]",
+                  session.total_tokens > 5_000_000 ? "text-[var(--status-danger)]" : "text-[var(--text-primary)]",
+                )}
+              >
+                {formatInt(session.total_tokens)}
+              </td>
+              <td className="py-1.5 px-2 text-right font-mono tabular-nums text-[10.5px] text-[var(--status-success)]">
+                {formatCost(session.cost, 4)}
+              </td>
+              <td className="py-1.5 pl-2 text-right font-mono text-[9.5px] text-[var(--text-muted)] whitespace-nowrap">
+                {session.last_seen || "—"}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Trend (CSS bars — no chart library is a dependency of ui/)                  */
+/* -------------------------------------------------------------------------- */
+
+function TrendCard({ t, stats, loading }: { t: TFn; stats: GuardianStats | null; loading: boolean }) {
+  const trend = stats?.trend ?? [];
+  const maxTokens = trend.reduce((max, point) => Math.max(max, point.tokens), 0);
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-2 min-w-0">
+          <BarChart3 className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+          <CardTitle>{t("view.guardian.chart_title", "Token- & Kostenverlauf (Spitzen & Tage)")}</CardTitle>
+        </div>
+        <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+          {t("view.guardian.chart_subtitle", "Visualisierung nach Tagen")}
+        </span>
+      </CardHeader>
+      <CardContent>
+        {loading && trend.length === 0 && <Skeleton className="h-24 w-full" />}
+
+        {!loading && trend.length === 0 && (
+          <EmptyState
+            icon={<BarChart3 className="w-5 h-5" />}
+            title={t("ui.guardian.chart_no_data", "Keine Daten")}
+          />
+        )}
+
+        {trend.length > 0 && (
+          <>
+            <div className="flex items-end gap-1 h-28 select-text">
+              {trend.slice(-30).map((point) => (
+                <div
+                  key={point.date}
+                  className="flex-1 min-w-0 h-full flex flex-col justify-end items-center gap-1"
+                  title={`${point.date} · ${formatInt(point.tokens)} Tokens · ${formatCost(point.cost, 4)} · ${formatInt(point.calls)} Calls`}
+                >
+                  <div
+                    className={cn(
+                      "w-full rounded-t-[var(--radius-xs)] bg-[var(--accent-primary)] opacity-80",
+                      barHeightClass(point.tokens, maxTokens),
+                    )}
+                  />
+                  <span className="text-[8px] font-mono text-[var(--text-muted)] whitespace-nowrap">
+                    {shortDate(point.date)}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="flex items-center gap-3 mt-2 text-[9.5px] font-mono text-[var(--text-muted)] flex-wrap">
+              <span>
+                {t("ui.guardian.chart_token_label", "Tokens (kTokens)")}: {compactNumber(maxTokens)}
+              </span>
+              <span>
+                {t("ui.guardian.chart_cost_label", "Kosten ($ USD)")}: {formatCost(stats?.grand_total_cost, 2)}
+              </span>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

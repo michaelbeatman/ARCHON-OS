@@ -1,0 +1,30 @@
+import React from "react";
+import { cn } from "@/lib/cn";
+
+export interface EmptyStateProps {
+  icon?: React.ReactNode;
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+  className?: string;
+}
+
+export function EmptyState({ icon, title, description, action, className }: EmptyStateProps) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col items-center justify-center text-center py-10 px-6 gap-2 text-[var(--text-muted)]",
+        className,
+      )}
+    >
+      {icon && (
+        <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--surface-muted)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] mb-1">
+          {icon}
+        </div>
+      )}
+      <p className="text-sm font-medium text-[var(--text-primary)]">{title}</p>
+      {description && <p className="text-xs text-[var(--text-muted)] max-w-md">{description}</p>}
+      {action && <div className="mt-2">{action}</div>}
+    </div>
+  );
+}

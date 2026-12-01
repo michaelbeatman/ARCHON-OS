@@ -1,0 +1,161 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --color-canvas: var(--surface-canvas);
+  --color-card: var(--surface-card);
+  --color-elevated: var(--surface-elevated);
+  --color-muted: var(--surface-muted);
+  --color-subtle: var(--surface-subtle);
+
+  --color-foreground: var(--text-primary);
+  --color-secondary-fg: var(--text-secondary);
+  --color-muted-fg: var(--text-muted);
+
+  --color-border-subtle: var(--border-subtle);
+  --color-border: var(--border-default);
+  --color-border-strong: var(--border-strong);
+
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-primary-hover);
+  --color-accent-fg: var(--accent-primary-fg);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--surface-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring-color);
+  outline-offset: 2px;
+}
+
+.archon-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-default) transparent;
+}
+
+.archon-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.archon-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.archon-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--border-default);
+  border-radius: var(--radius-full);
+}
+
+.archon-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--border-strong);
+}
+
+/* Determinate <progress> in token colours (no inline styles needed). */
+.library-upload-progress {
+  appearance: none;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface-canvas);
+}
+
+.library-upload-progress::-webkit-progress-bar {
+  background-color: var(--surface-canvas);
+  border-radius: var(--radius-full);
+}
+
+.library-upload-progress::-webkit-progress-value {
+  background-color: var(--accent-primary);
+  border-radius: var(--radius-full);
+  transition: width 200ms ease;
+}
+
+.library-upload-progress::-moz-progress-bar {
+  background-color: var(--accent-primary);
+  border-radius: var(--radius-full);
+}
+
+/*
+ * Kanban-Gantt: Balken ohne Inline-Styles.
+ *
+ * Die Geometrie kommt als CSS-Custom-Property aus dem Markup
+ * (`--gantt-start` / `--gantt-width`), die Farben aus den Design-Tokens.
+ * Damit bleibt die Regel `0 × style={{…}}` erfuellt, ohne einen
+ * <progress>-Umweg zu nehmen, der keine Startposition kennt.
+ */
+.gantt-track {
+  position: relative;
+  height: 0.5rem;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background-color: var(--surface-muted);
+}
+
+.gantt-bar {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--gantt-start, 0) * 1%);
+  width: calc(var(--gantt-width, 4) * 1%);
+  border-radius: var(--radius-full);
+  transition: left 200ms ease, width 200ms ease;
+}
+
+.gantt-bar--backlog {
+  background-color: var(--border-strong);
+}
+
+.gantt-bar--todo {
+  background-color: var(--status-info);
+}
+
+.gantt-bar--in_progress {
+  background-color: var(--accent-primary);
+}
+
+.gantt-bar--review {
+  background-color: var(--status-warning);
+}
+
+.gantt-bar--blocked {
+  background-color: var(--status-danger);
+}
+
+.gantt-bar--done {
+  background-color: var(--status-success);
+}
+
+
+/* --------------------------------------------------------------------------
+ * Operations-Kalender: Terminfarben
+ * Die Farbe kommt aus `colorForEvent()` und wird in `CalendarGrid.tsx`
+ * imperativ als `--event-color` gesetzt (Ersatz fuer inline `style`).
+ * ------------------------------------------------------------------------ */
+
+.cal-event-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: var(--radius-full);
+  background-color: var(--event-color, var(--accent-primary));
+}

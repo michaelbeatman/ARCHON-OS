@@ -1,0 +1,256 @@
+/* AI Boardroom — live debate, decision history and framework manager.
+ *
+ * Three tabs, one shared state layer:
+ *   Debatte   → SetupForm on the left, live feed + verdict on the right
+ *   Historie  → searchable archive, protocol reader
+ *   Frameworks→ catalogue editor
+ *
+ * Everything reads from the hooks; this component only arranges them.
+ */
+
+import { useEffect, useMemo, useState } from "react";
+import { AlertOctagon, Gavel, History as HistoryIcon, Layers, PlayCircle } from "lucide-react";
+import { Badge, Button, Tabs } from "@/components/ui";
+import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/cn";
+import { BUDGET_PRESETS } from "./contracts";
+import { ErrorBanner, NoticeBanner, PanelHeading } from "./BoardroomKit";
+import { FrameworkManager } from "./FrameworkManager";
+import { HistoryPanel } from "./HistoryPanel";
+import { LiveFeed } from "./LiveFeed";
+import { SetupForm } from "./SetupForm";
+import { VerdictCard, downloadTranscript } from "./VerdictCard";
+import { useBoardroomDebate } from "./useBoardroomDebate";
+import { useBoardroomFrameworks } from "./useBoardroomFrameworks";
+import { useBoardroomHistory } from "./useBoardroomHistory";
+import { useBoardroomInputs } from "./useBoardroomInputs";
+
+type BoardroomTab = "debate" | "history" | "frameworks";
+
+export function BoardroomView() {
+  const { t, lang } = useI18n();
+  const [tab, setTab] = useState<BoardroomTab>("debate");
+  const [killNotice, setKillNotice] = useState<string | null>(null);
+
+  const debate = useBoardroomDebate();
+  const frameworks = useBoardroomFrameworks();
+  const history = useBoardroomHistory();
+  const inputs = useBoardroomInputs();
+
+  // The catalogue is locale-specific on the server; keep it in sync.
+  useEffect(() => {
+    void frameworks.reload(lang === "en" ? "en" : "de");
+  }, [frameworks.reload, lang]);
+
+  // Re-read the archive whenever a run finishes: the backend appends the
+  // entry server-side, so the client cannot know the new id itself.
+  const finished = debate.state.phase;
+  useEffect(() => {
+    if (finished === "done" || finished === "cancelled") void history.reload();
+  }, [finished, history.reload]);
+
+  const tabs = useMemo(
+    () => [
+      { id: "debate" as const, label: t("ui.boardroom.tab_debate", "Debatte"), icon: <PlayCircle className="w-3.5 h-3.5" /> },
+      {
+        id: "history" as const,
+        label: t("ui.boardroom.tab_overview", "Übersicht"),
+        icon: <HistoryIcon className="w-3.5 h-3.5" />,
+        badge: history.items.length || undefined,
+      },
+      {
+        id: "frameworks" as const,
+        label: t("ui.boardroom.frameworks", "Decision Frameworks"),
+        icon: <Layers className="w-3.5 h-3.5" />,
+      },
+    ],
+    [t, history.items.length],
+  );
+
+  const onStart = (payload: Parameters<typeof debate.start>[0]) => {
+    setTab("debate");
+    void debate.start(payload);
+  };
+
+  const onKillSwitch = async () => {
+    const result = await debate.killSwitch();
+    setKillNotice(result.message);
+  };
+
+  const budgetHint = BUDGET_PRESETS.find((preset) => preset.id === "balanced");
+
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2.5">
+      {/* Header */}
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="flex items-center gap-1.5 text-sm font-bold tracking-tight text-[var(--text-primary)]">
+            <Gavel className="w-4 h-4 text-[var(--accent-primary)]" />
+            {t("ui.boardroom.title", "AI-Boardroom · Übersicht")}
+          </h1>
+          <p className="truncate text-[11px] text-[var(--text-muted)]">
+            {t("ui.boardroom.subtitle", "Historie, frühere Debatten & strategische Konsens-Ergebnisse")}
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {debate.state.phase === "running" && (
+            <Badge tone="info">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--status-info)] animate-pulse" />
+              {t("ui.boardroom.live_streaming", "LIVE STREAMING")}
+            </Badge>
+          )}
+          {debate.state.maxRounds !== null && debate.state.phase === "running" && (
+            <Badge tone="neutral">
+              Runde {debate.state.round}/{debate.state.maxRounds}
+            </Badge>
+          )}
+          <Tabs items={tabs} value={tab} onChange={setTab} />
+        </div>
+      </header>
+
+      {/* Global kill-switch — separate from the normal stop button on purpose. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="xs"
+          variant="ghost"
+          onClick={() => void onKillSwitch()}
+          title={t(
+            "view.boardroom.kill_switch_hint",
+            "POST /api/boardroom/cancel ohne Body: globaler Admin-Kill-Switch, stoppt ALLE laufenden Debatten.",
+          )}
+        >
+          <AlertOctagon className="w-3 h-3 text-[var(--status-warning)]" />
+          <span>{t("view.boardroom.kill_switch", "Globaler Kill-Switch")}</span>
+        </Button>
+        {budgetHint && tab === "debate" && (
+          <span className="text-[10px] font-mono text-[var(--text-muted)]">
+            {t(budgetHint.hintKey, budgetHint.hintFallback)}
+          </span>
+        )}
+      </div>
+
+      <NoticeBanner text={killNotice} tone="info" onDismiss={() => setKillNotice(null)} />
+
+      {/* Body */}
+      {tab === "debate" && (
+        <div className="grid min-h-0 flex-1 gap-2.5 lg:grid-cols-[minmax(300px,26rem)_1fr]">
+          <div className="min-h-0 overflow-y-auto pr-0.5">
+            <SetupForm
+              t={t}
+              frameworks={frameworks.options}
+              participants={inputs.participants}
+              attachment={inputs.attachment}
+              isParsing={inputs.isParsing}
+              attachmentError={inputs.attachmentError}
+              isRunning={debate.isRunning}
+              onParseFile={(file) => void inputs.parseFile(file)}
+              onClearAttachment={inputs.clearAttachment}
+              onStart={onStart}
+              onStop={debate.stop}
+            />
+            {inputs.participantsError && (
+              <div className="mt-1.5">
+                <ErrorBanner error={inputs.participantsError} />
+              </div>
+            )}
+          </div>
+
+          <div className="flex min-h-0 flex-col gap-2">
+            {debate.state.warning && (
+              <NoticeBanner
+                text={debate.state.warning}
+                tone={debate.state.phase === "error" ? "warning" : "info"}
+              />
+            )}
+            <ErrorBanner error={debate.state.error} />
+
+            <div className="flex min-h-0 flex-1 flex-col rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
+              <PanelHeading
+                title={t("ui.boardroom.arena_title", "LIVE-DEBATTEN-ARENA / TRANSKRIPT")}
+                badge={
+                  debate.state.turns.length > 0 ? (
+                    <Badge tone="neutral">{debate.state.turns.length} Beiträge</Badge>
+                  ) : undefined
+                }
+                actions={
+                  debate.state.result?.transcript && debate.state.task ? (
+                    <Button
+                      size="xs"
+                      variant="secondary"
+                      onClick={() =>
+                        downloadTranscript(debate.state.task ?? "boardroom", debate.state.result?.transcript ?? "")
+                      }
+                      title={t("ui.boardroom.export_debate_title", "Debatte als Markdown herunterladen")}
+                    >
+                      {t("ui.boardroom.export", "Exportieren")}
+                    </Button>
+                  ) : undefined
+                }
+              />
+              {debate.state.framework && (
+                <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                  <Badge tone="accent">{debate.state.framework}</Badge>
+                  {debate.state.chairman && <Badge tone="neutral">Chair: {debate.state.chairman}</Badge>}
+                </div>
+              )}
+              <LiveFeed
+                turns={debate.state.turns}
+                isRunning={debate.isRunning}
+                placeholder={t("view.boardroom.waiting", "Warte auf den nächsten Beitrag…")}
+                emptyTitle={t("ui.boardroom.empty_title", "Noch keine Boardroom-Debatte aktiv")}
+                emptyHint={t("ui.boardroom.empty_hint", "Wähle links Methodik & Agenten, formuliere die Aufgabe und klicke auf „Starten“.")}
+              />
+            </div>
+
+            {debate.state.result && (
+              <div className={cn("min-h-0", debate.state.result.synthesis ? "overflow-y-auto max-h-[45%]" : "")}>
+                <VerdictCard result={debate.state.result} t={t} />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {tab === "history" && (
+        <div className="min-h-0 flex-1 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
+          <HistoryPanel
+            t={t}
+            items={history.items}
+            filtered={history.filtered}
+            query={history.query}
+            onQueryChange={history.setQuery}
+            isLoading={history.isLoading}
+            error={history.error}
+            notice={history.notice}
+            onDismissNotice={history.dismissNotice}
+            onReload={() => void history.reload()}
+            onOpen={(id) => void history.openItem(id)}
+            onDelete={(id) => void history.removeItem(id)}
+            selected={history.selected}
+            onBack={() => history.select(null)}
+            isDetailLoading={history.isDetailLoading}
+          />
+        </div>
+      )}
+
+      {tab === "frameworks" && (
+        <div className="min-h-0 flex-1 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
+          <FrameworkManager
+            t={t}
+            map={frameworks.map}
+            isLoading={frameworks.isLoading}
+            isSaving={frameworks.isSaving}
+            error={frameworks.error}
+            notice={frameworks.notice}
+            onDismissNotice={frameworks.dismissNotice}
+            onSave={(next) => void frameworks.save(next)}
+            onReset={() => void frameworks.reset()}
+            editable={lang !== "en"}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default BoardroomView;

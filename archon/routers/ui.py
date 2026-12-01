@@ -10,7 +10,8 @@ import time
 from typing import List, Optional
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from pathlib import Path
 from pydantic import BaseModel
 
 from archon.core.constants import STUDIO_BG_UPLOAD_DIR
@@ -163,9 +164,14 @@ async def api_studio_upload_bg(file: UploadFile = File(...)):
     ext = os.path.splitext(file.filename or "")[1].lower()
     if ext not in allowed_ext:
         raise HTTPException(status_code=400, detail={"code": "ui_file_type_not_allowed", "params": {"ext": ext}})
-    content = await file.read()
-    if len(content) > 8 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Bild zu groß (max. 8 MB).")
+    from archon.core.runtime import read_upload_capped
+
+    content = await read_upload_capped(
+        file,
+        max_bytes=8 * 1024 * 1024,
+        status_code=400,
+        detail="Bild zu groß (max. 8 MB).",
+    )
     os.makedirs(STUDIO_BG_UPLOAD_DIR, exist_ok=True)
     ts = int(time.time() * 1000)
     safe_ext = ext if ext else ".jpg"
@@ -230,4 +236,57 @@ def get_index():
             "Expires": "0",
         },
     )
+
+
+_UI_DIST_DIR = Path(__file__).resolve().parents[2] / "ui" / "dist"
+_SPA_NO_CACHE_HEADERS = {
+    "Cache-Control": "no-cache, no-store, must-revalidate, max-age=0",
+    "Pragma": "no-cache",
+    "Expires": "0",
+}
+
+
+def _serve_next_ui_spa(full_path: str = ""):
+    """Liefert die gebaute React-SPA unter /app aus (Strangler-Fig parallel zu /).
+
+    include_in_schema=False haelt den OpenAPI-Pfad-Ratchet unveraendert.
+    """
+    dist_root = _UI_DIST_DIR.resolve()
+    index_file = dist_root / "index.html"
+    if not index_file.is_file():
+        return HTMLResponse(
+            status_code=503,
+            content=(
+                "<!doctype html><html lang='de'><head><meta charset='utf-8'>"
+                "<title>Archon OS Next UI — Nicht gebaut</title></head>"
+                "<body style='font-family:system-ui,sans-serif;padding:2rem;max-width:600px'>"
+                "<h1>Archon OS Next UI ist noch nicht gebaut</h1>"
+                "<p>Bitte im Ordner <code>ui/</code> einmal <code>npm run build</code> ausführen.</p>"
+                "<p><a href='/'>Zurück zum klassischen UI</a></p>"
+                "</body></html>"
+            ),
+            headers=_SPA_NO_CACHE_HEADERS,
+        )
+
+    cleaned = (full_path or "").lstrip("/")
+    if cleaned:
+        try:
+            candidate = (dist_root / cleaned).resolve()
+            if os.path.commonpath([str(dist_root), str(candidate)]) == str(dist_root) and candidate.is_file():
+                return FileResponse(str(candidate))
+        except ValueError:
+            pass
+
+    return FileResponse(str(index_file), headers=_SPA_NO_CACHE_HEADERS)
+
+
+@router.get("/app", include_in_schema=False)
+def get_next_ui_root():
+    return _serve_next_ui_spa("")
+
+
+@router.get("/app/{full_path:path}", include_in_schema=False)
+def get_next_ui_subpath(full_path: str):
+    return _serve_next_ui_spa(full_path)
+
 

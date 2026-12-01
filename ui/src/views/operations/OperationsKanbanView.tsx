@@ -1,0 +1,294 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { KanbanSquare, Layers } from "lucide-react";
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState } from "@/components/ui";
+import { useI18n } from "@/lib/i18n";
+import { ArchivePanel } from "@/views/operations/ArchivePanel";
+import { BulkActionBar, UndoBanner } from "@/views/operations/BulkActionBar";
+import { ErrorBanner, Banner } from "@/views/operations/Feedback";
+import { GanttPanel, GraphPanel } from "@/views/operations/GanttGraphPanel";
+import { KanbanBoard } from "@/views/operations/KanbanBoard";
+import { KanbanToolbar } from "@/views/operations/KanbanToolbar";
+import { NewTaskModal } from "@/views/operations/NewTaskModal";
+import { TaskDetailDrawer } from "@/views/operations/TaskDetailDrawer";
+import {
+  COLUMNS,
+  EMPTY_FILTERS,
+  countByColumn,
+  type ColumnId,
+  type KanbanFilters,
+} from "@/views/operations/shared";
+import {
+  taskTitle,
+} from "@/views/operations/format";
+import { useKanban } from "@/views/operations/useKanban";
+
+/**
+ * Operations-Kanban: Board / Gantt / Graph mit Detail-Drawer, Mehrfachauswahl,
+ * Undo und Archiv.
+ *
+ * Alle Schreibwege laufen ueber `useKanban()`; die View selbst haelt nur
+ * UI-Zustand (Filter, offenes Modal, Zielspalte).
+ */
+export default function OperationsKanbanView() {
+  const { t } = useI18n();
+  const controller = useKanban();
+
+  const [filters, setFilters] = useState<KanbanFilters>(EMPTY_FILTERS);
+  const [newTaskOpen, setNewTaskOpen] = useState(false);
+  const [newTaskColumn, setNewTaskColumn] = useState<ColumnId>("todo");
+
+  const { tasks, archived, total, wip, stats, profiles, gantt, graph } = controller.data;
+
+  const counts = useMemo(() => countByColumn(tasks), [tasks]);
+
+  // Esc hebt die Mehrfachauswahl auf (Legacy-Verhalten).
+  useEffect(() => {
+    if (controller.selection.size === 0) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") controller.clearSelection();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [controller]);
+
+  const openCreate = useCallback((column: ColumnId) => {
+    setNewTaskColumn(column);
+    setNewTaskOpen(true);
+  }, []);
+
+  const handleCreate = useCallback(
+    (payload: Record<string, unknown>) => {
+      void controller.createTask(payload).then((ok) => {
+        if (ok) setNewTaskOpen(false);
+      });
+    },
+    [controller],
+  );
+
+  const handleArchive = useCallback(
+    (taskId: string) => {
+      const label = t("ui.operations_kanban.task_archived", "Task {id} archiviert.", { id: taskId });
+      // Einzelarchivierung laeuft ueber die Bulk-Route mit genau einer ID
+      // (es gibt keinen eigenen DELETE-Endpoint) — inkl. Undo-Token.
+      void controller.bulkAction("delete", { task_id: taskId }, label, [taskId]).then(() => {
+        controller.closeDetail();
+      });
+    },
+    [controller, t],
+  );
+
+  const openTaskIds = controller.selection.size > 0;
+
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 p-3">
+      <header className="flex flex-wrap items-center gap-2">
+        <KanbanSquare className="w-4 h-4 text-[var(--accent-primary)]" />
+        <h1 className="text-[13px] font-bold text-[var(--text-primary)]">
+          {t("view.operations.title", "Operations-Kanban")}
+        </h1>
+        <Badge tone="neutral" className="text-[9.5px]">
+          {total} {t("ui.operations_kanban.tasks", "Aufgaben")}
+        </Badge>
+        {COLUMNS.map((column) => (
+          <Badge key={column.id} tone="neutral" className="text-[9px] font-mono">
+            {t(column.labelKey, column.labelFallback)} {counts[column.id]}
+          </Badge>
+        ))}
+        {openTaskIds && (
+          <Badge tone="accent" className="text-[9.5px]">
+            {controller.selection.size} {t("view.operations.label_selected", "ausgewählt")}
+          </Badge>
+        )}
+        <span className="ml-auto flex items-center gap-1.5 text-[9.5px] text-[var(--text-muted)]">
+          <Layers className="w-3 h-3" />
+          {profiles.length} {t("ui.operations_kanban.agents", "Agenten")}
+        </span>
+      </header>
+
+      {controller.loadError && (
+        <ErrorBanner error={controller.loadError} t={t} />
+      )}
+      {controller.actionError && (
+        <ErrorBanner error={controller.actionError} t={t} onDismiss={controller.dismissError} />
+      )}
+      {controller.notice && (
+        <Banner tone="success" onDismiss={controller.dismissNotice}>
+          {controller.notice}
+        </Banner>
+      )}
+      {controller.bulk && (
+        <UndoBanner
+          label={controller.bulk.label}
+          count={controller.bulk.count}
+          t={t}
+          busy={controller.busy}
+          onUndo={() => void controller.undoBulk()}
+          onDismiss={controller.dismissBulk}
+        />
+      )}
+
+      <KanbanToolbar
+        filters={filters}
+        onFiltersChange={setFilters}
+        mode={controller.mode}
+        onModeChange={controller.setMode}
+        profiles={profiles}
+        wip={wip}
+        onSaveWip={(limits) => void controller.saveWip(limits)}
+        stats={stats}
+        loading={controller.loading}
+        archiveOpen={controller.archiveOpen}
+        onToggleArchive={controller.toggleArchive}
+        onNewTask={() => openCreate("todo")}
+        onReload={() => void controller.reload()}
+        t={t}
+      />
+
+      <ArchivePanel
+        open={controller.archiveOpen}
+        tasks={archived}
+        total={stats?.archived_total ?? archived.length}
+        loading={controller.loading}
+        t={t}
+        onClose={controller.toggleArchive}
+        onOpen={(taskId) => void controller.openDetail(taskId)}
+      />
+
+      <div className="min-h-0 flex-1 overflow-y-auto pb-16">
+        {controller.mode === "board" && (
+          tasks.length === 0 && !controller.loading && !controller.loadError ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("ui.operations_kanban.no_tasks", "Keine Aufgaben")}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <EmptyState
+                  icon={<KanbanSquare className="w-5 h-5" />}
+                  title={t("view.operations.board_empty", "Board ist leer")}
+                  description={t(
+                    "view.operations.board_empty_hint",
+                    "Lege die erste Aufgabe an oder setze die Filter zurück.",
+                  )}
+                  action={
+                    <div className="flex items-center gap-1.5">
+                      <Button variant="primary" size="sm" onClick={() => openCreate("todo")}>
+                        {t("view.operations.action_new_task", "Neue Aufgabe")}
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => setFilters(EMPTY_FILTERS)}>
+                        {t("view.operations.action_reset_filters", "Filter zurücksetzen")}
+                      </Button>
+                    </div>
+                  }
+                />
+              </CardContent>
+            </Card>
+          ) : (
+            <KanbanBoard
+              tasks={tasks}
+              filters={filters}
+              wip={wip}
+              loading={controller.loading}
+              busy={controller.busy}
+              selection={controller.selection}
+              pending={controller.pending}
+              t={t}
+              onOpen={(taskId) => void controller.openDetail(taskId)}
+              onToggleSelect={controller.toggleSelect}
+              onMove={(taskId, column, status) => void controller.moveTask(taskId, column, status)}
+              onAddTask={openCreate}
+            />
+          )
+        )}
+
+        {controller.mode === "gantt" && (
+          <GanttPanel
+            data={gantt}
+            loading={controller.loading}
+            t={t}
+            onOpen={(taskId) => void controller.openDetail(taskId)}
+          />
+        )}
+
+        {controller.mode === "graph" && (
+          <GraphPanel
+            data={graph}
+            loading={controller.loading}
+            t={t}
+            onOpen={(taskId) => void controller.openDetail(taskId)}
+          />
+        )}
+      </div>
+
+      <BulkActionBar
+        count={controller.selection.size}
+        profiles={profiles}
+        t={t}
+        busy={controller.busy}
+        onClear={controller.clearSelection}
+        onMove={(status, label) => void controller.bulkAction("move", { status }, label)}
+        onAssign={(assignee) =>
+          void controller.bulkAction(
+            "assign",
+            { assignee },
+            `${t("ui.operations_kanban.tasks_assigned", "{count} Aufgaben zugewiesen", { count: controller.selection.size })}`,
+          )
+        }
+        onTag={(tag) =>
+          void controller.bulkAction(
+            "tag",
+            { tag },
+            `${t("ui.operations_kanban.tasks_tagged", "{count} Aufgaben getaggt (#{tag})", {
+              count: controller.selection.size,
+              tag,
+            })}`,
+          )
+        }
+        onArchive={() =>
+          void controller.bulkAction(
+            "delete",
+            {},
+            `${t("ui.operations_kanban.tasks_archived", "{count} Aufgaben archiviert", {
+              count: controller.selection.size,
+            })}`,
+          )
+        }
+      />
+
+      <NewTaskModal
+        open={newTaskOpen}
+        initialColumn={newTaskColumn}
+        profiles={profiles}
+        busy={controller.busy}
+        t={t}
+        onClose={() => setNewTaskOpen(false)}
+        onCreate={handleCreate}
+      />
+
+      <TaskDetailDrawer
+        taskId={controller.detailId}
+        detail={controller.detail}
+        loading={controller.detailLoading}
+        busy={controller.busy}
+        t={t}
+        onClose={controller.closeDetail}
+        onStatusChange={(status) => {
+          const id = controller.detailId;
+          if (!id) return;
+          const column = COLUMNS.find((entry) => entry.writeStatus === status)?.id ?? "todo";
+          void controller.moveTask(id, column, status);
+        }}
+        onComment={(body) => void controller.addComment(body)}
+        onQualityReview={() => void controller.runQualityReview()}
+        onApprove={(taskId) => void controller.approveTask(taskId)}
+        onHitl={(taskId, action) => void controller.resolveHitl(taskId, action)}
+        onArchive={handleArchive}
+      />
+
+      {controller.detailId && controller.detail?.task && (
+        <p className="sr-only" aria-live="polite">
+          {taskTitle(controller.detail.task)}
+        </p>
+      )}
+    </div>
+  );
+}

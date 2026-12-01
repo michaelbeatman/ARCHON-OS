@@ -80,6 +80,24 @@ def _is_audit_path(path: str) -> bool:
     return str(path or "").startswith(_AUDIT_PATH_PREFIXES)
 
 
+def _finish_ingress_trace(status_code: int) -> None:
+    """WELLE-34: HTTP-Ingress-Traces wurden nie beendet.
+
+    Die Middleware startete den Trace und schrieb den Root-Span, rief aber nie
+    ``end_trace`` — Folge: 2795/2795 Zeilen in ``otel_traces`` standen auf RUNNING,
+    und der OTLP-Export (der ausschliesslich in ``end_trace`` laeuft) fand nie
+    statt (0/0 bei 1003 aufgezeichneten Spans).
+    """
+    tid = _current_trace_id()
+    if not tid:
+        return
+    try:
+        from backend.otel_tracer import tracer
+
+        tracer.end_trace(tid, status="ERROR" if int(status_code) >= 500 else "OK")
+    except Exception as exc:  # Tracing darf keinen Request zerstoeren
+        logger.debug("[Trace] Ingress-Trace konnte nicht beendet werden: %s", exc)
+
 def _record_ingress_root_span(request: Request) -> None:
     """F5c/D16: persistiert die eingehende Span-ID als echte Root-Zeile.
 
@@ -124,6 +142,9 @@ class TraceContextMiddleware(BaseHTTPMiddleware):
             # den gerade gesetzten Trace-Kontext in den Worker.
             await asyncio.to_thread(_record_ingress_root_span, request)
             response = await call_next(request)
+            # WELLE-34: Trace erst hier beenden (statusabhaengig) — sonst bleibt
+            # jeder HTTP-Trace RUNNING und der Export laeuft nie.
+            await asyncio.to_thread(_finish_ingress_trace, response.status_code)
             try:
                 from backend.metrics_collector import record_trace_exemplar
 

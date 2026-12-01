@@ -43,6 +43,35 @@ except Exception:
 
 _LOCAL_LOCK = threading.Lock()
 
+_OTEL_SPANS_DDL = """
+    CREATE TABLE IF NOT EXISTS otel_spans (
+        span_id TEXT NOT NULL,
+        trace_id TEXT NOT NULL,
+        parent_span_id TEXT,
+        span_type TEXT NOT NULL, -- 'task', 'agent', 'llm', 'tool'
+        name TEXT NOT NULL,
+        agent_id TEXT,
+        model TEXT,
+        input_data TEXT,
+        output_data TEXT,
+        status TEXT DEFAULT 'OK',
+        status_message TEXT,
+        input_tokens INTEGER DEFAULT 0,
+        output_tokens INTEGER DEFAULT 0,
+        total_tokens INTEGER DEFAULT 0,
+        cost_usd REAL DEFAULT 0.0,
+        duration_ms REAL DEFAULT 0.0,
+        start_time TEXT NOT NULL,
+        end_time TEXT,
+        attributes_json TEXT,
+        -- WELLE-33: W3C erlaubt denselben span_id unter verschiedenen Traces.
+        -- Mit span_id als alleinigem PK wurde der Ingress-Root-Span einer
+        -- kollidierenden Trace still verworfen (UNIQUE constraint failed).
+        PRIMARY KEY (trace_id, span_id),
+        FOREIGN KEY (trace_id) REFERENCES otel_traces(trace_id)
+    )
+"""
+
 class OpenTelemetryTracer:
     """
     Zentraler W3C-/SQLite-Span-Recorder für Archon OS (ohne OTel-SDK).
@@ -92,33 +121,31 @@ class OpenTelemetryTracer:
                     metadata_json TEXT
                 )
             """)
-            conn.execute("""
-                CREATE TABLE IF NOT EXISTS otel_spans (
-                    span_id TEXT PRIMARY KEY,
-                    trace_id TEXT NOT NULL,
-                    parent_span_id TEXT,
-                    span_type TEXT NOT NULL, -- 'task', 'agent', 'llm', 'tool'
-                    name TEXT NOT NULL,
-                    agent_id TEXT,
-                    model TEXT,
-                    input_data TEXT,
-                    output_data TEXT,
-                    status TEXT DEFAULT 'OK',
-                    status_message TEXT,
-                    input_tokens INTEGER DEFAULT 0,
-                    output_tokens INTEGER DEFAULT 0,
-                    total_tokens INTEGER DEFAULT 0,
-                    cost_usd REAL DEFAULT 0.0,
-                    duration_ms REAL DEFAULT 0.0,
-                    start_time TEXT NOT NULL,
-                    end_time TEXT,
-                    attributes_json TEXT,
-                    FOREIGN KEY (trace_id) REFERENCES otel_traces(trace_id)
-                )
-            """)
+            conn.execute(_OTEL_SPANS_DDL)
+            # WELLE-33: Bestands-DBs hatten span_id als alleinigen PK -> migrieren.
+            self._migrate_spans_pk(conn)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_otel_trace_task ON otel_traces(task_id);")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_otel_spans_trace ON otel_spans(trace_id, parent_span_id);")
             conn.commit()
+
+    @staticmethod
+    def _migrate_spans_pk(conn: sqlite3.Connection) -> None:
+        """WELLE-33: otel_spans auf den kompositen PK (trace_id, span_id) heben.
+
+        SQLite kann einen PRIMARY KEY nicht aendern, daher Tabelle neu bauen und
+        in derselben Transaktion kopieren. Bestandszeilen bleiben erhalten (der
+        alte PK war strenger, also gibt es keine Konflikte).
+        """
+        info = conn.execute("PRAGMA table_info(otel_spans)").fetchall()
+        pk_namen = [row[1] for row in sorted((r for r in info if r[5]), key=lambda r: r[5])]
+        if not pk_namen or pk_namen == ["trace_id", "span_id"]:
+            return
+        conn.execute("ALTER TABLE otel_spans RENAME TO otel_spans_legacy_pk")
+        conn.execute(_OTEL_SPANS_DDL)
+        conn.execute("INSERT OR IGNORE INTO otel_spans SELECT * FROM otel_spans_legacy_pk")
+        conn.execute("DROP TABLE otel_spans_legacy_pk")
+
+
 
     def start_trace(
         self,
@@ -375,8 +402,13 @@ class OpenTelemetryTracer:
         """
         tid = self.start_trace(name=name, trace_id=trace_id)
         with self._get_conn() as conn:
+            # WELLE-33: Idempotenz pro (trace_id, span_id) — vorher nur span_id.
+            # Bei einer span_id-Kollision aus einer FREMDEN Trace wurde der
+            # Ingress-Root-Span still verworfen (Child-Spans zeigten dann auf
+            # einen Parent, den es nicht gibt).
             known = conn.execute(
-                "SELECT 1 FROM otel_spans WHERE span_id = ?", (span_id,)
+                "SELECT 1 FROM otel_spans WHERE span_id = ? AND trace_id = ?",
+                (span_id, trace_id),
             ).fetchone()
         if known:
             return span_id

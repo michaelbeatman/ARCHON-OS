@@ -598,9 +598,9 @@
       "archon/core/permissions.py": 214,
       "archon/core/profiles.py": 1560,
       "archon/core/provider_registry.py": 114,
-      "archon/core/roles_data.py": 61,
+      "archon/core/roles_data.py": 66,
       "archon/core/runtime.py": 296,
-      "archon/core/settings_state.py": 227,
+      "archon/core/settings_state.py": 263,
       "archon/core/skill_index.py": 129,
       "archon/core/state_db.py": 110,
       "archon/core/task_registry.py": 96,
@@ -2174,7 +2174,7 @@
     }
   },
   "baseline_date": "2026-11-30",
-  "head": "d0c3d158917fe1649e0a978add15207eb518d8b9",
+  "head": "3a66ae39a57a8ffa65c691783dc94f4e81d78f84",
   "limits": {
     "max_loc_per_module": 400,
     "max_methods_per_class": 30,

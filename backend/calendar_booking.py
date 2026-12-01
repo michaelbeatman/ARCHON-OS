@@ -15,7 +15,10 @@ from typing import Any, Dict, List, Optional
 from archon.core.runtime import logger
 
 
-class CalendarBookingMixin:
+from backend._mixin_protocols import CalendarMixinBase
+
+
+class CalendarBookingMixin(CalendarMixinBase):
     """Domänenmixin des Operations-Kalenders."""
 
     def _booking_types_path(self) -> str:

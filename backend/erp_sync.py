@@ -35,7 +35,10 @@ from backend.erp_support import (
 )
 
 
-class ERPSyncMixin:
+from backend._mixin_protocols import ERPMixinBase
+
+
+class ERPSyncMixin(ERPMixinBase):
     """Externe Synchronisation mit PocketBase (Loopback-Regeln, Trace-Header)."""
 
 

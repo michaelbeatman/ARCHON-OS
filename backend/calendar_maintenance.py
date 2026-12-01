@@ -15,7 +15,10 @@ from typing import Any, Dict, List
 from archon.core.runtime import logger
 
 
-class CalendarMaintenanceMixin:
+from backend._mixin_protocols import CalendarMixinBase
+
+
+class CalendarMaintenanceMixin(CalendarMixinBase):
     """Domänenmixin des Operations-Kalenders."""
 
     def run_maintenance_cycle(self) -> Dict[str, Any]:

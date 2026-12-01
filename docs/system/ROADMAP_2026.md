@@ -21,6 +21,16 @@
 | **M109** | **Code Mode (Deferred Discovery → Isolierte Sandbox)** | Hoch | Umgesetzt | `search`/`describe`/`call`-Discovery (~800–1.000 Token Footprint) für ~200+ Endpunkte + isolierte Wasm-/Prozess-Sandbox mit Capability-Broker |
 | **M111** | **Isolation & Resilience: Bulkheads, Tool-Output-Caps & Circuit-Breaker** | Hoch | Umgesetzt | Getrennte Scheduling-Klassen, harte Tool-Output-Größenlimits vor Kontext-Injektion & Provider-Circuit-Breaker mit Backpressure |
 | **M112** | **Unveränderliches Event-Ledger & Verifizierbare Hash-Chain** | Mittel | Umgesetzt | Crash-sicheres Event-Sourcing-Ledger + Merkle-Log mit externem WORM-/Timestamping-Anker |
+| **M115** | **Echte `wasmtime`-Tool-Sandbox (M109b-Upgrade)** | Hoch | Geplant | Sub-Millisekunden-WASM-Isolation (`wasmtime`) statt reinem Python-AST-Prozess-Jail; kein Docker-Overhead für kurze Tool-Läufe |
+| **M116** | **Signiertes Plugin-/Skill-/MCP-Lockfile (`archon-tools.lock`)** | Hoch | Geplant | SHA-256-Pinning und optionale SSH-/cosign-Signaturpflicht für `plugins/`, externe Skills und `.mcp.json`-Server vor dem Laden |
+| **M117** | **Typisierte `decide`-Knoten im DAG & System-One-/Jev-Routing** | Hoch | Geplant | Nativer `decide`-Knoten (Auswahl, Ja/Nein mit Schwellenwert, Skala) über RKEV/Jev oder lokalen Classifier ohne JSON-Repair-Overhead |
+| **M118** | **`on_behalf_of`-Transaction-Tokens über Delegationsketten** | Hoch | Geplant | Kurzlebige signierte Delegationstokens (User → Orchestrator → Subagent → Tool/API) mit `on_behalf_of`-Claim in Traces und Audit-Log (M66-Verbund) |
+| **M119** | **Spec-abgeleiteter Egress pro Agent & Workflow** | Hoch | Geplant | Automatische Ableitung erlaubter Ziel-Hosts aus Profil-/DAG-Spec mit Durchsetzung pro Lauf statt rein globaler Domain-Allowlist |
+| **M120** | **A2A-Standard-Endpunkt (`/.well-known/agent-card.json`)** | Mittel | Geplant | Offene Agent-Card-Discovery und standardkonformer A2A-Ingress/Egress ergänzend zum nativen `/mcp`-Gateway |
+| **M121** | **Strikte DAG-Specs: JSON-Schema, JSON-Pointer, Mermaid & Canvas** | Mittel | Geplant | Strenges JSON-Schema (unbekannte Felder = Fehler mit JSON-Pointer), automatischer Mermaid-Export und visueller Workflow-Canvas |
+| **M122** | **Optionaler Secrets-Manager-Adapter (OpenBao / Vault)** | Mittel | Geplant | Optionale Auslagerung von Provider-Keys, HMAC- und Warrant-Schlüsseln in OpenBao/HashiCorp Vault statt lokaler `.env`/Key-Dateien |
+| **M123** | **Überarbeitung der Plugin-Sektion & Plugin-Architektur** | Sehr hoch | Geplant | Konsolidierte Plugin-Oberfläche & Architektur (Klärung Hermes-Plugins vs. Archon-Module, Discovery/Install/Config-UX, klare Grenzen zu Skills & MCP) |
+| **M124** | **CRM-Abgrenzung & Single-Source-of-Truth-Bereinigung** | Hoch | Geplant | Klare Trennung zwischen integriertem Archon-CRM/ERP (`crm_service.py`, `crm_studio.js`, `erp_sync.py`) und dem getrennten externen CRM inkl. eindeutiger DB-/MCP-Schnittstelle ohne Doppelhaltung |
 
 ---
 
@@ -85,6 +95,46 @@
 
 ### M112: Unveränderliches Event-Ledger & Verifizierbare Hash-Chain (Geplant – Mittel)
 - **Zielbild:** Ausbau der bestehenden HMAC-Audit-Kette zu einem vollständigen, crash-sicheren Event-Sourcing-Ledger (atomare Vor-/Nach-Einträge pro Transaktion + periodischer Merkle-Root-Anker auf WORM-Storage oder optionalem Timestamping/Blockchain-Anchor) für lückenlose Business- und Compliance-Nachvollziehbarkeit auch bei Abbrüchen.
+
+### M115: Echte `wasmtime`-Tool-Sandbox (M109b-Upgrade) (Geplant – Hoch)
+- **Zielbild:** Ablösung bzw. Ergänzung des bisherigen Python-AST-Prozess-Jails (`backend/code_mode_sandbox.py`) durch eine echte WebAssembly-Runtime (`wasmtime` via Python-Bindings oder kleinem Rust-Sidecar) mit harter Memory-, CPU- und Syscall-Isolation ohne Start-Overhead eines Docker-Containers (`backend/ephemeral_sandbox.py`).
+- **Bausteine:** Capability-Broker-Anbindung über definiertes Tool-ABI (WIT), konfigurierbare Fuel-/Speicherlimits pro Aufruf und standardmäßig deaktivierter Dateisystem-/Netzwerkzugriff.
+
+### M116: Signiertes & gepinntes Plugin-/Skill-/MCP-Lockfile (`archon-tools.lock`) (Geplant – Hoch)
+- **Zielbild:** Supply-Chain-Absicherung für alle dynamisch geladenen Erweiterungen (`backend/plugin_manager.py`, externe Skills und `.mcp.json`-Server, inkl. bisherigem `v0.6.x`-Pinning-Backlog).
+- **Bausteine:** Zentrales `archon-tools.lock` mit SHA-256-Hashes, optionaler Pflichtprüfung von SSH- oder `cosign`-Signaturen, Registry-/Git-Host-Allowlist in den Systemeinstellungen sowie Fail-Closed-Verweigerung bei Manipulation oder ungepinnten Quellen im Produktivmodus.
+
+### M117: Typisierte `decide`-Knoten im DAG & produktive System-One-/Jev-Anbindung (Geplant – Hoch)
+- **Zielbild:** Routing-, Triage- und Gate-Entscheidungen im Workflow-DAG laufen deterministisch über einen eigenen `decide`-Knotentyp statt über freien LLM-Text mit nachgelagertem JSON-Repair (`backend/structured_output_enforcer.py`).
+- **Bausteine:** Drei feste Entscheidungsmodi (Auswahl aus definierten Optionen, Ja/Nein mit kalibrierter Wahrscheinlichkeitsschwelle, Bewertung auf geordneter Skala), `on_decision`-Kanten in `backend/workflow_dag_runner.py` / `backend/dag_validation.py` sowie produktive Anbindung an RKEV/Jev (Ablösung des `heuristic_demo`-Fallback-Pfads in `jev_router.py`) oder einen lokalen System-One-Classifier.
+
+### M118: `on_behalf_of`-Transaction-Tokens über die gesamte Delegationskette (Geplant – Hoch)
+- **Zielbild:** Lückenloser kryptografischer Nachweis, im Auftrag welches menschlichen Nutzers ein Agent, Subagent oder externes Tool gehandelt hat (direkter Verbund mit **M66**).
+- **Bausteine:** Kurzlebige, signierte Transaction Tokens auf Basis von `backend/tool_warrants.py` und `archon/core/delegation_crypto.py`, Weitergabe des `on_behalf_of`-Claims über Orchestrator, Subagenten und MCP-/API-Hops sowie verpflichtende Protokollierung in `backend/otel_tracer.py` und dem GoBD-HMAC-Audit-Log.
+
+### M119: Spec-abgeleiteter Egress pro Agent & Workflow (Geplant – Hoch)
+- **Zielbild:** Statt nur einer globalen Domain-Allowlist (`backend/egress_firewall.py`) oder binärer Offline-Netze (`internal: true`) wird die erlaubte Ziel-Host-Liste direkt aus dem Agenten-Profil bzw. der Workflow-Spec (Modelle, MCP-Endpunkte, RKEV, erlaubte `fetch`-Hosts) abgeleitet.
+- **Bausteine:** Statischer Egress-Extraktor vor dem Run (`dag_validation.py`), Durchsetzung pro Lauf im Egress-Proxy bzw. Container-Filter und Audit-Nachweis für jeden blockierten Abweichungsversuch.
+
+### M120: Offener A2A-Standard mit `/.well-known/agent-card.json` (Geplant – Mittel)
+- **Zielbild:** Standardkonforme Interoperabilität der Archon-Profile und des AI Boardrooms mit externen Agenten-Frameworks (ergänzend zu den internen A2A-Envelopes aus M114 und dem `/mcp`-Gateway in `backend/mcp_gateway.py`).
+- **Bausteine:** Generierte Agent Card unter `/.well-known/agent-card.json` (Scopes, Fähigkeiten, Auth-Anforderungen), A2A-Task-Endpunkte mit RBAC/HITL-Gate und W3C-`traceparent`-Durchreichung über Agentengrenzen hinweg.
+
+### M121: Strikte DAG-Specs — JSON-Schema, JSON-Pointer-Fehler, Mermaid-Export & Canvas (Geplant – Mittel)
+- **Zielbild:** Workflows lassen sich sowohl von Menschen als auch von Coding-Agenten fehlerfrei erstellen, prüfen und visuell pflegen.
+- **Bausteine:** Generiertes, striktes JSON-Schema für Workflow-DAGs (unbekannte Felder führen fail-closed zu Fehlern mit exaktem JSON-Pointer), automatischer Mermaid-Diagramm-Export pro Spec sowie Ausbau der Workflow-Ansicht zu einem visuellen Canvas-Editor, der direkt kanonische JSON-Specs liest und schreibt.
+
+### M122: Optionaler Secrets-Manager-Adapter (OpenBao / HashiCorp Vault) (Geplant – Mittel)
+- **Zielbild:** Für Team- und Enterprise-Deployments können LLM-Provider-Keys, HMAC-Audit-Schlüssel und Warrant-Signing-Keys optional aus OpenBao oder HashiCorp Vault bezogen werden statt aus lokalen `.env`- und Key-Dateien (Erweiterung zu **M66**; das 5-Minuten-Docker-Compose-Setup bleibt Standard ohne Zwang zu externer Infrastruktur).
+- **Bausteine:** Einheitlicher Secret-Provider-Adapter (`env`/`file` als Default, `openbao`/`vault` als Opt-in), kurzlebige Lease-/Token-Rotation und optionales Transit-Signing für Transaction Tokens.
+
+### M123: Überarbeitung der Plugin-Sektion & Plugin-Architektur (Geplant – Sehr hoch)
+- **Ausgangslage:** Aktuell laufen zwei halb zusammengeführte Plugin-Welten nebeneinander — Hermes-Plugins (`~/.hermes/plugins/*/plugin.yaml` über `archon/routers/guardian.py` inkl. `_PLUGIN_AUTONOMY_BRIDGE`) und modulare Archon-Plugins (`plugins/` über `backend/plugin_manager.py` und `archon/routers/plugins.py`). UX, Lebenszyklus (Installieren, Konfigurieren, Deaktivieren, Deinstallieren) und Abgrenzung zu Skills/MCP-Servern sind uneinheitlich.
+- **Zielbild (Architektur-Abstimmung offen):** Klare, konsolidierte Plugin-Sektion mit eindeutigem Datenmodell, einheitlicher Konfiguration/Statusanzeige und sauberer Verknüpfung zu **M116** (`archon-tools.lock`).
+
+### M124: CRM-Abgrenzung & Single-Source-of-Truth-Bereinigung (Geplant – Hoch)
+- **Ausgangslage:** Im Archon-OS-Repo existieren weiterhin eigene CRM-Bestandteile (`archon/routers/crm.py`, `backend/crm_service.py`, `static/js/crm_studio.js`, `frontend/src/app/crm/`, `backend/erp_sync.py` sowie `archon_crm_mcp.py`), obwohl das eigentliche Produktiv-CRM bewusst herausgetrennt wurde, da es bereits fest an seine eigene Datenbank angebunden ist. Zwei parallele CRM-Oberflächen/Datenhaltungen erzeugen Risiko für Split-Brain-Daten und doppelte Sync-Pfade.
+- **Zielbild (Architektur-Abstimmung offen):** Eindeutige Entscheidung pro Komponente — entweder Rückbau der doppelten Archon-internen CRM-Haltung auf einen schlanken Read-/MCP-Adapter zum externen CRM, oder klar abgegrenzte Rollenverteilung (externes CRM als alleinige Kontakt-SSOT, Archon nur als orchestrierender Konsument/ERP-Belegfluss).
 
 ---
 

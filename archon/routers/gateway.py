@@ -203,30 +203,30 @@ def _get_all_installed_profiles() -> list[str]:
 
 def _update_profile_status(profile_id: str, new_status: str):
     app_main = get_provider("app_main")
+    from archon.core.profiles_ssot import mutate_agent_profiles_ssot
+    from archon.core.runtime import PROFILE_SSOT_LOCK, atomic_write_json
+
     try:
         prof_file = os.path.join(app_main.WORKSPACE_DIR, "agent_profiles.json")
-        if os.path.exists(prof_file):
-            with open(prof_file, "r", encoding="utf-8") as f:
-                profs = json.load(f)
-            updated = False
+
+        def _set_status(profs: list[dict[str, Any]]) -> bool:
             for p in profs:
                 if p.get("id") == profile_id:
                     p["status"] = new_status
-                    updated = True
-                    break
-            if updated:
-                with open(prof_file, "w", encoding="utf-8") as f:
-                    json.dump(profs, f, indent=2, ensure_ascii=False)
+                    return True
+            return False
+
+        mutate_agent_profiles_ssot(_set_status, path=prof_file)
         hier_file = os.path.join(app_main.WORKSPACE_DIR, "config", "org_hierarchy.json")
         if os.path.exists(hier_file):
-            with open(hier_file, "r", encoding="utf-8") as f:
-                hier = json.load(f)
-            for n in hier.get("nodes", []):
-                if n.get("id") == profile_id:
-                    n["status"] = new_status
-                    break
-            with open(hier_file, "w", encoding="utf-8") as f:
-                json.dump(hier, f, indent=2, ensure_ascii=False)
+            with PROFILE_SSOT_LOCK:
+                with open(hier_file, "r", encoding="utf-8") as f:
+                    hier = json.load(f)
+                for n in hier.get("nodes", []):
+                    if n.get("id") == profile_id:
+                        n["status"] = new_status
+                        break
+                atomic_write_json(hier_file, hier)
     except Exception as e:
         logger.warning(f"Error updating profile status for {profile_id}: {e}")
 
@@ -290,7 +290,7 @@ async def api_gateway_start(request: Request, payload: GatewayStartRequest = Bod
     cfg.setdefault("last_used", {})
     cfg["last_used"][profile_id] = datetime.datetime.now().isoformat()
     app_main._save_gateway_config(cfg)
-    app_main._update_profile_status(profile_id, "active")
+    await asyncio.to_thread(app_main._update_profile_status, profile_id, "active")
 
     return {"ok": True, "profile_id": profile_id, "output": stdout or stderr}
 
@@ -319,7 +319,7 @@ async def api_gateway_stop(request: Request, payload: GatewayStopRequest = Body(
     cfg.setdefault("active_gateways", {})
     cfg["active_gateways"][profile_id] = False
     app_main._save_gateway_config(cfg)
-    app_main._update_profile_status(profile_id, "standby")
+    await asyncio.to_thread(app_main._update_profile_status, profile_id, "standby")
 
     return {"ok": True, "profile_id": profile_id, "output": stdout or stderr}
 

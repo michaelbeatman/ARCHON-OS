@@ -35,6 +35,13 @@
   let selectedFindingId = null;
   let currentWatchdogTab = 'radar';
 
+  // Free-Tier-Radar State
+  let freeTierData = null;
+  let freeTierTierFilter = 'all';
+  let freeTierSearch = '';
+  let freeTierSelectedKey = null;
+  let freeTierScanning = false;
+
   const WATCHDOG_HEADER_META = {
     radar: {
       titleKey: 'ui.watchdog_controller.header_radar_title',
@@ -42,6 +49,13 @@
       subtitleKey: 'ui.watchdog_controller.header_radar_subtitle',
       subtitle: "Token-freie, autonome Dauerüberwachung für Markt, Bau, KI und Wettbewerbs-Quellen",
       icon: "/static/img/cadre_icons/watchdog_radar.png"
+    },
+    freetier: {
+      titleKey: 'ui.watchdog_controller.header_freetier_title',
+      title: "Internet-Watchdog — Free-Tier-Radar",
+      subtitleKey: 'ui.watchdog_controller.header_freetier_subtitle',
+      subtitle: "Live-Radar für frische Drops, Codename-Tests & Aktions-Deals (OpenCode Zen, Vercel, Kilo, AIPromoNow, OpenRouter)",
+      icon: "/static/img/cadre_icons/live.png"
     },
     basket: {
       titleKey: 'ui.watchdog_controller.header_basket_title',
@@ -367,7 +381,7 @@
   function switchWatchdogSubTab(tab) {
     if (!tab) tab = "radar";
     currentWatchdogTab = tab;
-    const tabs = ["radar", "basket", "sources", "settings"];
+    const tabs = ["radar", "freetier", "basket", "sources", "settings"];
 
     const meta = WATCHDOG_HEADER_META[tab] || WATCHDOG_HEADER_META.radar;
     const titleEl = document.getElementById("watchdog-main-title");
@@ -406,6 +420,12 @@
 
     if (tab === "basket") {
       renderWatchdogBasketFull();
+    } else if (tab === "freetier") {
+      if (!freeTierData) {
+        fetchFreeTierSnapshot();
+      } else {
+        renderFreeTierRadar();
+      }
     } else if (tab === "sources") {
       renderWatchdogSourcesFull();
     } else if (tab === "settings") {
@@ -569,6 +589,7 @@
 
   window.initWatchdogView = function() {
     fetchWatchdogConfig();
+    fetchFreeTierSnapshot();
   };
 
   window.selectWatchdogFinding = function(findingId) {
@@ -870,6 +891,10 @@
   };
 
   window.triggerWatchdogRunNow = async function() {
+    if (currentWatchdogTab === 'freetier') {
+      await window.triggerFreeTierScanNow();
+      return;
+    }
     const icon = document.getElementById('wd-scan-spin-icon');
     const label = document.getElementById('wd-scan-btn-label');
     if (icon) icon.classList.add('animate-spin');
@@ -933,6 +958,589 @@
     renderWatchdogView();
     switchWatchdogSubTab(currentWatchdogTab);
   });
+
+  // =========================================================================
+  // FREE-TIER-RADAR CONTROLLER (OpenCode Zen, Kilo Gateway, OpenRouter)
+  // =========================================================================
+
+  function formatContextLabel(ctx) {
+    const n = parseInt(ctx || 0, 10);
+    if (!n || n <= 0) return '—';
+    if (n >= 1000000) {
+      const m = n / 1048576;
+      return `${m >= 0.95 && m <= 1.05 ? '1M' : (n / 1000000).toFixed(1) + 'M'} ctx`;
+    }
+    return `${Math.round(n / 1000)}k ctx`;
+  }
+
+  function tierBadgeMeta(tier) {
+    if (tier === 'fresh_drop') {
+      return {
+        label: 'FRISCHER DROP',
+        cls: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
+      };
+    }
+    if (tier === 'curated_promo') {
+      return {
+        label: 'AKTIONS-DEAL',
+        cls: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+      };
+    }
+    if (tier === 'codename_test') {
+      return {
+        label: 'CODENAME-TEST',
+        cls: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'
+      };
+    }
+    if (tier === 'gateway_exclusive') {
+      return {
+        label: 'GATEWAY EXKLUSIV',
+        cls: 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30'
+      };
+    }
+    return {
+      label: 'SHARED POOL · LIMITIERT',
+      cls: 'bg-[var(--secondary)] text-[var(--muted-foreground)] border-[var(--border)]'
+    };
+  }
+
+  function formatAgeBadge(days) {
+    if (days === null || days === undefined) return '';
+    const d = parseInt(days, 10);
+    if (Number.isNaN(d)) return '';
+    if (d === 0) return 'heute';
+    if (d === 1) return 'vor 1 T.';
+    return `vor ${d} T.`;
+  }
+
+  async function fetchFreeTierSnapshot() {
+    try {
+      const res = await fetch('/api/v1/watchdog/free-tier');
+      if (res.ok) {
+        freeTierData = await res.json();
+        updateFreeTierTabBadge();
+        if (currentWatchdogTab === 'freetier') {
+          renderFreeTierRadar();
+        }
+      }
+    } catch (e) {
+      console.error('[FreeTierRadar] Laden fehlgeschlagen:', e);
+    }
+  }
+
+  function updateFreeTierTabBadge() {
+    const badge = document.getElementById('wd-freetier-tab-badge');
+    if (!badge || !freeTierData) return;
+    const c = freeTierData.counts || {};
+    const highValue = (c.fresh_drop || 0) + (c.curated_promo || 0) + (c.codename_test || 0) + (c.gateway_exclusive || 0);
+    if (highValue > 0) {
+      badge.textContent = String(highValue);
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+
+  function getFilteredFreeTierModels() {
+    if (!freeTierData || !Array.isArray(freeTierData.models)) return [];
+    const hideShared = document.getElementById('wd-ft-hide-shared')?.checked ?? true;
+    const only200k = document.getElementById('wd-ft-only-200k')?.checked ?? false;
+    const onlyTools = document.getElementById('wd-ft-only-tools')?.checked ?? false;
+    const q = (freeTierSearch || '').toLowerCase();
+
+    return freeTierData.models.filter(m => {
+      if (freeTierTierFilter !== 'all' && m.tier !== freeTierTierFilter) return false;
+      if (freeTierTierFilter === 'all' && hideShared && m.tier === 'shared_pool') return false;
+      if (only200k && (parseInt(m.context_length || 0, 10) < 200000)) return false;
+      if (onlyTools && !m.tools_supported) return false;
+      if (q) {
+        const hay = `${m.name || ''} ${m.model_id || ''} ${m.provider_label || ''} ${m.description || ''} ${m.opencode_ref || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderFreeTierRadar() {
+    updateFreeTierTabBadge();
+    if (!freeTierData) return;
+
+    const counts = freeTierData.counts || {};
+    const cfg = freeTierData.config || {};
+
+    // 1. KPIs & Last Scan
+    const setTxt = (id, text) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    };
+    setTxt('wd-ft-kpi-fresh', `${counts.fresh_drop || 0} Frisch (≤14T)`);
+    setTxt('wd-ft-kpi-promo', `${counts.curated_promo || 0} Aktions-Deals`);
+    setTxt('wd-ft-kpi-codename', `${counts.codename_test || 0} Codename`);
+    setTxt('wd-ft-kpi-exclusive', `${counts.gateway_exclusive || 0} Gateway-Exklusiv`);
+    setTxt('wd-ft-kpi-shared', `${counts.shared_pool || 0} Shared Pool`);
+
+    const newPill = document.getElementById('wd-ft-kpi-new');
+    if (newPill) {
+      if ((counts.new_since_last || 0) > 0) {
+        newPill.textContent = `${counts.new_since_last} Neu`;
+        newPill.classList.remove('hidden');
+      } else {
+        newPill.classList.add('hidden');
+      }
+    }
+
+    setTxt(
+      'wd-ft-last-scan',
+      freeTierData.last_scan
+        ? new Date(freeTierData.last_scan).toLocaleTimeString(wdLocale(), { hour: '2-digit', minute: '2-digit' }) + ' Uhr'
+        : 'Noch nie'
+    );
+
+    // 2. Auto-Radar Settings Controls sync
+    const intervalSel = document.getElementById('wd-ft-interval-select');
+    if (intervalSel && cfg.interval_minutes) {
+      intervalSel.value = String(cfg.interval_minutes);
+    }
+    const notifyCb = document.getElementById('wd-ft-cfg-notify');
+    if (notifyCb) notifyCb.checked = cfg.notify_on_new !== false;
+    const exclSharedCb = document.getElementById('wd-ft-cfg-excl-shared');
+    if (exclSharedCb) exclSharedCb.checked = cfg.notify_exclude_shared_pool !== false;
+
+    // 3. Provider Status List
+    const srcContainer = document.getElementById('wd-ft-sources-status');
+    if (srcContainer) {
+      const srcDefs = [
+        { key: 'opencode_zen', label: 'OpenCode Zen' },
+        { key: 'vercel_gateway', label: 'Vercel AI Gateway' },
+        { key: 'kilo_gateway', label: 'Kilo Gateway' },
+        { key: 'aipromonow', label: 'AIPromoNow (Deals)' },
+        { key: 'openrouter', label: 'OpenRouter' }
+      ];
+      const statusMap = freeTierData.source_status || {};
+      const srcCfg = cfg.sources || {};
+      srcContainer.innerHTML = srcDefs.map(s => {
+        const st = statusMap[s.key] || null;
+        const enabled = srcCfg[s.key] !== false;
+        const dotCls = !enabled
+          ? 'bg-zinc-400'
+          : (!st ? 'bg-amber-400' : (st.ok ? 'bg-emerald-500' : 'bg-rose-500'));
+        const metaTxt = !enabled
+          ? 'Aus'
+          : (!st ? 'Bereit' : (st.ok ? `${st.count || 0} Mod. · ${st.latency_ms || 0}ms` : 'Fehler'));
+        return `
+          <div class="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)]/25 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2 h-2 rounded-full ${dotCls} shrink-0"></span>
+              <div class="min-w-0">
+                <div class="font-mono font-bold text-[10.5px] text-[var(--foreground)] truncate">${escapeHtml(s.label)}</div>
+                <div class="font-mono text-[9.5px] text-[var(--muted-foreground)] truncate" title="${escapeHtml(st?.message || '')}">${escapeHtml(metaTxt)}</div>
+              </div>
+            </div>
+            <input type="checkbox" ${enabled ? 'checked' : ''} onchange="toggleFreeTierSource('${s.key}', this.checked)" class="rounded border-[var(--border)] accent-emerald-600 cursor-pointer shrink-0" title="Quelle ein-/ausschalten">
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 4. External Tracker Links
+    const trackerBox = document.getElementById('wd-ft-tracker-links');
+    if (trackerBox) {
+      const links = freeTierData.tracker_links || [];
+      trackerBox.innerHTML = links.map(l => `
+        <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer"
+           class="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)]/60 transition group"
+           title="${escapeHtml(l.note || '')}">
+          <span class="font-mono text-[10px] font-semibold text-[var(--foreground)] truncate">${escapeHtml(l.name)}</span>
+          <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-[var(--secondary)] text-[var(--muted-foreground)] shrink-0 group-hover:text-sky-500">${escapeHtml(l.kind || 'Link')} ↗</span>
+        </a>
+      `).join('');
+    }
+
+    // 5. Filtered Models List
+    const listEl = document.getElementById('wd-ft-models-list');
+    const filtered = getFilteredFreeTierModels();
+    setTxt('wd-ft-visible-count', `${filtered.length} von ${counts.total || 0} angezeigt`);
+
+    if (listEl) {
+      if (freeTierData.never_scanned && filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="py-16 text-center space-y-3 font-mono">
+            <i data-lucide="radar" class="w-8 h-8 mx-auto text-emerald-500 opacity-70"></i>
+            <p class="text-xs text-[var(--foreground)] font-bold">Free-Tier-Radar bereit für den ersten Live-Scan</p>
+            <p class="text-[11px] text-[var(--muted-foreground)] max-w-md mx-auto">
+              Fragt OpenCode Zen, Kilo Gateway und OpenRouter direkt per API ab und trennt echte Stealth-/Launch-Promos sauber von gedrosselten Shared-Pools.
+            </p>
+            <button type="button" onclick="triggerFreeTierScanNow()" class="px-4 py-2 rounded-xl bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 hover:opacity-90 text-xs font-bold cursor-pointer shadow-xs">
+              Ersten Live-Scan jetzt starten
+            </button>
+          </div>
+        `;
+      } else if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="py-12 text-center text-xs font-mono text-[var(--muted-foreground)] space-y-1.5">
+            <p>Keine Modelle für die aktuellen Filter gefunden.</p>
+            <p class="text-[10.5px]">Tipp: Deaktiviere „Shared-Pool ausblenden“ oder setze den Qualitäts-Filter auf „Alle“.</p>
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = filtered.map((m, idx) => {
+          const badge = tierBadgeMeta(m.tier);
+          const ageLbl = formatAgeBadge(m.days_since_release);
+          const isPromo = m.tier === 'curated_promo';
+          const isSel = m.key === freeTierSelectedKey;
+          const borderCls = isSel
+            ? 'border-sky-500 bg-sky-500/5 ring-1 ring-sky-500/30'
+            : 'border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)]/30';
+          return `
+            <div onclick="selectFreeTierModelByIndex(${idx})" data-ft-idx="${idx}"
+                 class="p-3 rounded-xl border ${borderCls} transition cursor-pointer space-y-1.5 select-text group relative">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[9.5px] px-1.5 py-0.5 rounded font-mono font-bold border ${badge.cls}">${badge.label}</span>
+                    ${m.is_new ? '<span class="text-[9.5px] px-1.5 py-0.5 rounded font-mono font-bold bg-emerald-500 text-white">NEU</span>' : ''}
+                    ${(m.is_codename && m.tier !== 'codename_test') ? '<span class="text-[9.5px] px-1.5 py-0.5 rounded font-mono font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">Codename</span>' : ''}
+                    ${m.expires_at ? `<span class="text-[9.5px] px-1.5 py-0.5 rounded font-mono font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/25">bis ${escapeHtml(m.expires_at)}</span>` : ''}
+                    <span class="text-[10px] font-mono text-[var(--muted-foreground)]">${escapeHtml(m.provider_label || m.provider)}</span>
+                  </div>
+                  <div class="text-xs font-bold text-[var(--foreground)] mt-1 truncate">${escapeHtml(m.name || m.model_id)}</div>
+                  ${!isPromo ? `<div class="text-[10.5px] font-mono text-[var(--muted-foreground)] truncate">${escapeHtml(m.model_id)}</div>` : ''}
+                </div>
+                <div class="flex items-start gap-1.5 shrink-0">
+                  <div class="text-right space-y-1">
+                    ${m.context_length > 0 ? `<div class="text-[10.5px] font-mono font-bold text-[var(--foreground)] px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)]">${formatContextLabel(m.context_length)}</div>` : (isPromo ? '<div class="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25">Aktion</div>' : '')}
+                    ${ageLbl ? `<div class="text-[9.5px] font-mono text-[var(--muted-foreground)]" title="Release / Start: ${escapeHtml(m.release_date || '')}">${escapeHtml(ageLbl)}</div>` : (m.release_date ? `<div class="text-[9.5px] font-mono text-[var(--muted-foreground)]">${escapeHtml(m.release_date)}</div>` : '')}
+                  </div>
+                  <button type="button"
+                          onclick="event.stopPropagation(); dismissFreeTierItemByIndex(${idx})"
+                          title="Vorschlag dauerhaft aus Liste löschen"
+                          class="w-6 h-6 rounded-lg border border-transparent hover:border-rose-500/30 hover:bg-rose-500/10 text-[var(--muted-foreground)] hover:text-rose-500 flex items-center justify-center transition cursor-pointer shrink-0 opacity-65 group-hover:opacity-100">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i>
+                  </button>
+                </div>
+              </div>
+              ${m.description ? `<p class="text-[11px] text-[var(--muted-foreground)] line-clamp-2">${escapeHtml(m.description)}</p>` : ''}
+              <div class="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
+                <div class="flex items-center gap-1 flex-wrap">
+                  ${m.tools_supported ? '<span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">Tools</span>' : ''}
+                  ${m.reasoning_supported ? '<span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">Reasoning</span>' : ''}
+                  ${m.vision_supported ? '<span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">Vision</span>' : ''}
+                  ${m.open_weights ? '<span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-[var(--secondary)] text-[var(--muted-foreground)] border border-[var(--border)]">Open-Weights</span>' : ''}
+                </div>
+                <span class="text-[9.5px] font-mono text-sky-600 dark:text-sky-400 truncate max-w-[180px]">${escapeHtml(isPromo ? 'Details & Link →' : (m.opencode_ref || ''))}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // 6. Ausgelaufene Promos & Ausgeblendete
+    const dismissedBar = document.getElementById('wd-ft-dismissed-bar');
+    const dismissedLbl = document.getElementById('wd-ft-dismissed-label');
+    const dismissedCount = counts.dismissed || 0;
+    if (dismissedBar) {
+      if (dismissedCount > 0) {
+        dismissedBar.classList.remove('hidden');
+        if (dismissedLbl) dismissedLbl.textContent = `Ausgeblendete (${dismissedCount}) wiederherstellen`;
+      } else {
+        dismissedBar.classList.add('hidden');
+      }
+    }
+
+    const remList = document.getElementById('wd-ft-removed-list');
+    const removed = freeTierData.removed_recently || [];
+    setTxt('wd-ft-removed-count', String(removed.length));
+    if (remList) {
+      if (removed.length === 0) {
+        remList.innerHTML = '<div class="text-[10px] font-mono text-[var(--muted-foreground)] py-4 text-center">Noch keine ausgelaufenen Promos protokolliert.</div>';
+      } else {
+        remList.innerHTML = removed.map(r => `
+          <div class="px-2 py-1 rounded-lg bg-[var(--secondary)]/30 border border-[var(--border)] flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-mono font-bold text-[10px] text-[var(--foreground)] truncate">${escapeHtml(r.model_id || r.name)}</div>
+              <div class="font-mono text-[9px] text-[var(--muted-foreground)]">${escapeHtml(r.provider_label || r.provider)}</div>
+            </div>
+            <span class="text-[9px] font-mono text-amber-600 dark:text-amber-400 shrink-0">Beendet</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    // 7. Auto-select first visible model if none selected
+    if (filtered.length > 0 && !filtered.some(m => m.key === freeTierSelectedKey)) {
+      freeTierSelectedKey = filtered[0].key;
+    }
+    renderFreeTierDetail();
+
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  function renderFreeTierDetail() {
+    const box = document.getElementById('wd-ft-detail-body');
+    if (!box) return;
+    const model = (freeTierData?.models || []).find(m => m.key === freeTierSelectedKey);
+    if (!model) {
+      box.innerHTML = `
+        <div class="py-12 text-center text-xs font-mono text-[var(--muted-foreground)] space-y-2">
+          <i data-lucide="mouse-pointer-click" class="w-6 h-6 mx-auto opacity-40"></i>
+          <p>Wähle links ein Modell aus, um Details und OpenCode-/OmniRoute-Snippets zu kopieren.</p>
+        </div>
+      `;
+      return;
+    }
+
+    const badge = tierBadgeMeta(model.tier);
+    const isPromo = model.tier === 'curated_promo';
+    const ageLbl = formatAgeBadge(model.days_since_release);
+    const snippetObj = {
+      provider: model.provider_label,
+      base_url: model.base_url,
+      model: model.model_id,
+      opencode_ref: model.opencode_ref
+    };
+    const snippetJson = JSON.stringify(snippetObj, null, 2);
+
+    box.innerHTML = `
+      <div class="space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[9.5px] px-2 py-0.5 rounded font-mono font-bold border ${badge.cls}">${badge.label}</span>
+            ${model.is_codename ? '<span class="text-[9.5px] px-1.5 py-0.5 rounded font-mono font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">Codename</span>' : ''}
+          </div>
+          <span class="text-[10px] font-mono text-[var(--muted-foreground)]">${escapeHtml(model.provider_label || '')}</span>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-bold text-[var(--foreground)] leading-snug">${escapeHtml(model.name || model.model_id)}</h4>
+          <div class="text-[11px] font-mono text-[var(--muted-foreground)] break-all mt-0.5">${escapeHtml(model.model_id)}</div>
+        </div>
+
+        ${model.description ? `<p class="text-xs text-[var(--foreground)]/90 leading-relaxed">${escapeHtml(model.description)}</p>` : ''}
+
+        <div class="grid grid-cols-2 gap-2 text-[10.5px] font-mono">
+          <div class="p-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/30">
+            <div class="text-[9.5px] text-[var(--muted-foreground)] uppercase">${isPromo ? 'Ablaufdatum' : 'Kontext'}</div>
+            <div class="font-bold text-[var(--foreground)]">${isPromo ? escapeHtml(model.expires_at || 'Befristet') : formatContextLabel(model.context_length)}</div>
+          </div>
+          <div class="p-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/30">
+            <div class="text-[9.5px] text-[var(--muted-foreground)] uppercase">${isPromo ? 'Kontext' : 'Max Output'}</div>
+            <div class="font-bold text-[var(--foreground)]">${isPromo ? formatContextLabel(model.context_length) : (model.max_output ? Math.round(model.max_output / 1000) + 'k Tok.' : '—')}</div>
+          </div>
+          <div class="p-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/30">
+            <div class="text-[9.5px] text-[var(--muted-foreground)] uppercase">Release / Start</div>
+            <div class="font-bold text-[var(--foreground)]">${escapeHtml(model.release_date || 'unbekannt')}${ageLbl ? ` (${escapeHtml(ageLbl)})` : ''}</div>
+          </div>
+          <div class="p-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/30">
+            <div class="text-[9.5px] text-[var(--muted-foreground)] uppercase">Im Radar seit</div>
+            <div class="font-bold text-[var(--foreground)]">${model.days_tracked || 0} Tag(en)</div>
+          </div>
+        </div>
+
+        <div class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/25 space-y-1">
+          <div class="text-[10px] font-mono font-bold uppercase text-[var(--muted-foreground)]">Konditionen &amp; Datenschutz</div>
+          <div class="text-[11px] text-[var(--foreground)]">${escapeHtml(model.rate_limit_hint || '')}</div>
+          <div class="text-[10.5px] text-amber-600 dark:text-amber-400">${escapeHtml(model.privacy_note || '')}</div>
+        </div>
+
+        ${isPromo ? `
+          <div class="flex flex-wrap gap-2">
+            ${model.base_url ? `
+              <a href="${escapeHtml(model.base_url)}" target="_blank" rel="noopener noreferrer"
+                 class="px-3 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 hover:opacity-90 font-mono text-[11px] font-bold transition inline-flex items-center gap-1.5">
+                Zur Aktion / Claim-Seite ↗
+              </a>
+            ` : ''}
+            ${model.source_url && model.source_url !== model.base_url ? `
+              <a href="${escapeHtml(model.source_url)}" target="_blank" rel="noopener noreferrer"
+                 class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[var(--foreground)] font-mono text-[11px] font-semibold transition inline-flex items-center gap-1.5">
+                AIPromoNow-Details ↗
+              </a>
+            ` : ''}
+          </div>
+        ` : `
+          <div class="space-y-1.5">
+            <div class="text-[10px] font-mono font-bold uppercase text-[var(--muted-foreground)]">1-Klick Kopieren</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="copyFreeTierSelected('opencode_ref', this)" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 hover:opacity-90 font-mono text-[10.5px] font-bold cursor-pointer transition">
+                OpenCode-Ref kopieren
+              </button>
+              <button type="button" onclick="copyFreeTierSelected('model_id', this)" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[var(--foreground)] font-mono text-[10.5px] font-semibold cursor-pointer transition">
+                Modell-ID
+              </button>
+              <button type="button" onclick="copyFreeTierSelected('snippet', this)" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[var(--foreground)] font-mono text-[10.5px] font-semibold cursor-pointer transition">
+                JSON-Snippet
+              </button>
+            </div>
+            <pre class="p-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[10px] font-mono text-[var(--foreground)] overflow-x-auto select-all">${escapeHtml(snippetJson)}</pre>
+          </div>
+          ${model.source_url ? `
+            <a href="${escapeHtml(model.source_url)}" target="_blank" rel="noopener noreferrer"
+               class="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-sky-600 dark:text-sky-400 hover:underline">
+              Provider-Seite öffnen ↗
+            </a>
+          ` : ''}
+        `}
+      </div>
+    `;
+  }
+
+  window.selectFreeTierModelByIndex = function(idx) {
+    if (window.getSelection && window.getSelection().toString().trim().length > 0) {
+      return;
+    }
+    const filtered = getFilteredFreeTierModels();
+    const model = filtered[idx];
+    if (!model) return;
+    freeTierSelectedKey = model.key;
+    renderFreeTierRadar();
+  };
+
+  window.dismissFreeTierItemByIndex = async function(idx) {
+    const filtered = getFilteredFreeTierModels();
+    const model = filtered[idx];
+    if (!model || !model.key) return;
+    try {
+      const res = await fetch('/api/v1/watchdog/free-tier/dismiss', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: model.key })
+      });
+      if (res.ok) {
+        freeTierData = await res.json();
+        if (freeTierSelectedKey === model.key) {
+          freeTierSelectedKey = null;
+        }
+        renderFreeTierRadar();
+      }
+    } catch (e) {
+      console.error('[FreeTierRadar] Ausblenden fehlgeschlagen:', e);
+    }
+  };
+
+  window.restoreFreeTierDismissed = async function() {
+    try {
+      const res = await fetch('/api/v1/watchdog/free-tier/restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      if (res.ok) {
+        freeTierData = await res.json();
+        renderFreeTierRadar();
+      }
+    } catch (e) {
+      console.error('[FreeTierRadar] Wiederherstellen fehlgeschlagen:', e);
+    }
+  };
+
+  window.setFreeTierFilter = function(tier) {
+    freeTierTierFilter = tier || 'all';
+    document.querySelectorAll('.wd-ft-tier-btn').forEach(btn => {
+      const match = btn.getAttribute('data-ft-tier') === freeTierTierFilter;
+      if (match) {
+        btn.className = 'wd-ft-tier-btn px-2 py-0.5 rounded text-[10px] font-mono border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] font-bold cursor-pointer transition';
+      } else {
+        btn.className = 'wd-ft-tier-btn px-2 py-0.5 rounded text-[10px] font-mono border border-[var(--border)] hover:bg-[var(--secondary)] text-[var(--muted-foreground)] cursor-pointer transition';
+      }
+    });
+    renderFreeTierRadar();
+  };
+
+  window.toggleFreeTierQuickFilter = function() {
+    renderFreeTierRadar();
+  };
+
+  window.filterFreeTierSearch = function(val) {
+    freeTierSearch = (val || '').trim();
+    renderFreeTierRadar();
+  };
+
+  window.triggerFreeTierScanNow = async function() {
+    if (freeTierScanning) return;
+    freeTierScanning = true;
+    const icon = document.getElementById('wd-ft-scan-icon');
+    const label = document.getElementById('wd-ft-scan-label');
+    const topIcon = document.getElementById('wd-scan-spin-icon');
+    if (icon) icon.classList.add('animate-spin');
+    if (topIcon) topIcon.classList.add('animate-spin');
+    if (label) label.textContent = 'Scannt...';
+
+    try {
+      const res = await fetch('/api/v1/watchdog/free-tier/scan', { method: 'POST' });
+      if (res.ok) {
+        freeTierData = await res.json();
+        renderFreeTierRadar();
+      }
+    } catch (e) {
+      console.error('[FreeTierRadar] Live-Scan Fehler:', e);
+    } finally {
+      freeTierScanning = false;
+      setTimeout(() => {
+        if (icon) icon.classList.remove('animate-spin');
+        if (topIcon) topIcon.classList.remove('animate-spin');
+        if (label) label.textContent = 'Live-Scan';
+      }, 600);
+    }
+  };
+
+  async function saveFreeTierConfigPayload(payload) {
+    try {
+      const res = await fetch('/api/v1/watchdog/free-tier/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        freeTierData = await res.json();
+        renderFreeTierRadar();
+      }
+    } catch (e) {
+      console.error('[FreeTierRadar] Config-Speichern fehlgeschlagen:', e);
+    }
+  }
+
+  window.toggleFreeTierSource = function(srcKey, enabled) {
+    const currentSources = { ...(freeTierData?.config?.sources || {}), [srcKey]: !!enabled };
+    saveFreeTierConfigPayload({ sources: currentSources });
+  };
+
+  window.saveFreeTierSettingsFromUI = function() {
+    const intervalVal = parseInt(document.getElementById('wd-ft-interval-select')?.value || '60', 10);
+    const notifyVal = document.getElementById('wd-ft-cfg-notify')?.checked ?? true;
+    const exclSharedVal = document.getElementById('wd-ft-cfg-excl-shared')?.checked ?? true;
+    saveFreeTierConfigPayload({
+      interval_minutes: intervalVal,
+      notify_on_new: notifyVal,
+      notify_exclude_shared_pool: exclSharedVal
+    });
+  };
+
+  window.copyFreeTierSelected = async function(kind, btnEl) {
+    const model = (freeTierData?.models || []).find(m => m.key === freeTierSelectedKey);
+    if (!model) return;
+    let text = model.model_id;
+    if (kind === 'opencode_ref') {
+      text = model.opencode_ref || model.model_id;
+    } else if (kind === 'snippet') {
+      text = JSON.stringify({
+        provider: model.provider_label,
+        base_url: model.base_url,
+        model: model.model_id,
+        opencode_ref: model.opencode_ref
+      }, null, 2);
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      if (btnEl) {
+        const orig = btnEl.textContent;
+        btnEl.textContent = 'Kopiert!';
+        setTimeout(() => { btnEl.textContent = orig; }, 1200);
+      }
+    } catch (e) {
+      console.error('[FreeTierRadar] Clipboard-Fehler:', e);
+    }
+  };
 
   window.openWatchdogModal = function() {
     if (typeof window.setTab === 'function') {

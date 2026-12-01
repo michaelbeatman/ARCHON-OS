@@ -515,49 +515,45 @@ def save_profile(profile_data: Dict[str, Any], *,
         except Exception as e:
             logger.error(f"[Profiles] Error writing profile to {p_base}: {e}")
 
-    # Synchronisiere agent_profiles.json für Operations-Kanban & Org-Chart
+    # Synchronisiere agent_profiles.json für Operations-Kanban & Org-Chart (Single-Writer SSOT)
     try:
-        ap_file = agent_profiles_json_path()
-        if os.path.exists(ap_file):
-            with open(ap_file, "r", encoding="utf-8") as f:
-                ap_list = json.load(f)
-            if isinstance(ap_list, list):
-                updated_ap = False
-                for item in ap_list:
-                    if isinstance(item, dict) and item.get("id") == p_id:
-                        item["name"] = profile_data.get("name", p_id)
-                        item["person_name"] = person_name
-                        item["category"] = profile_data.get("category", item.get("category", ""))
-                        item["description"] = profile_data.get("description", item.get("description", ""))
-                        item["avatar"] = clean_avatar
-                        item["model"] = model_val
-                        item["provider"] = provider_val
-                        item["reasoning_level"] = reasoning_val
-                        item["status"] = status_val
-                        item["skills"] = assigned_skills
-                        item["tools"] = assigned_tools
-                        item["prompt"] = prompt_text
-                        item["system_prompt"] = prompt_text
-                        updated_ap = True
-                        break
-                if not updated_ap:
-                    ap_list.append({
-                        "id": p_id,
-                        "name": profile_data.get("name", p_id),
-                        "person_name": person_name,
-                        "category": profile_data.get("category", ""),
-                        "description": profile_data.get("description", ""),
-                        "avatar": clean_avatar,
-                        "model": model_val,
-                        "provider": provider_val,
-                        "status": status_val,
-                        "skills": assigned_skills,
-                        "tools": assigned_tools,
-                        "prompt": prompt_text,
-                        "system_prompt": prompt_text,
-                    })
-                with open(ap_file, "w", encoding="utf-8") as f:
-                    json.dump(ap_list, f, indent=2, ensure_ascii=False)
+        from archon.core.profiles_ssot import mutate_agent_profiles_ssot
+
+        def _upsert_profile(ap_list: list[dict[str, Any]]) -> bool:
+            for item in ap_list:
+                if isinstance(item, dict) and item.get("id") == p_id:
+                    item["name"] = profile_data.get("name", p_id)
+                    item["person_name"] = person_name
+                    item["category"] = profile_data.get("category", item.get("category", ""))
+                    item["description"] = profile_data.get("description", item.get("description", ""))
+                    item["avatar"] = clean_avatar
+                    item["model"] = model_val
+                    item["provider"] = provider_val
+                    item["reasoning_level"] = reasoning_val
+                    item["status"] = status_val
+                    item["skills"] = assigned_skills
+                    item["tools"] = assigned_tools
+                    item["prompt"] = prompt_text
+                    item["system_prompt"] = prompt_text
+                    return True
+            ap_list.append({
+                "id": p_id,
+                "name": profile_data.get("name", p_id),
+                "person_name": person_name,
+                "category": profile_data.get("category", ""),
+                "description": profile_data.get("description", ""),
+                "avatar": clean_avatar,
+                "model": model_val,
+                "provider": provider_val,
+                "status": status_val,
+                "skills": assigned_skills,
+                "tools": assigned_tools,
+                "prompt": prompt_text,
+                "system_prompt": prompt_text,
+            })
+            return True
+
+        mutate_agent_profiles_ssot(_upsert_profile, path=agent_profiles_json_path())
     except Exception as ap_err:
         logger.warning(f"[Profiles] Could not sync agent_profiles.json for {p_id}: {ap_err}")
 
@@ -647,19 +643,19 @@ def delete_profile(profile_id: str, *, approved_gate_id: str = "") -> dict:
             except Exception as e:
                 logger.error(f"[Profiles] Error archiving {src_dir} to {dst_dir}: {e}")
 
-    # Sofort aus agent_profiles.json entfernen
-    for cand in [agent_profiles_json_path()]:
-        if os.path.exists(cand):
-            try:
-                with open(cand, "r", encoding="utf-8") as f:
-                    j_data = json.load(f)
-                if isinstance(j_data, list):
-                    filtered = [p for p in j_data if p.get("id") != profile_id]
-                    create_rolling_backup(cand, max_backups=3)
-                    with open(cand, "w", encoding="utf-8") as f:
-                        json.dump(filtered, f, indent=2, ensure_ascii=False)
-            except Exception as e:
-                logger.warning(f"[Profiles] Error removing deleted profile from {cand}: {e}")
+    # Sofort aus agent_profiles.json entfernen (Single-Writer SSOT)
+    cand = agent_profiles_json_path()
+    try:
+        from archon.core.profiles_ssot import mutate_agent_profiles_ssot
+
+        mutate_agent_profiles_ssot(
+            lambda j_data: [p for p in j_data if p.get("id") != profile_id],
+            path=cand,
+            backup_fn=create_rolling_backup,
+            max_backups=3,
+        )
+    except Exception as e:
+        logger.warning(f"[Profiles] Error removing deleted profile from {cand}: {e}")
 
     invalidate_hermes_profiles_cache()
     # Aktualisierte Profil-Liste neu laden & spiegeln

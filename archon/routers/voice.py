@@ -121,11 +121,16 @@ async def api_voice_transcribe(
 ):
     """Serverseitiger Proxy für Audio-Transkription (kein API-Key im Browser erforderlich)."""
     require_admin_or_503(request)  # RBAC: Admin-Sache (K-1)
-    audio_bytes = await file.read()
+    from archon.core.runtime import read_upload_capped
+
+    audio_bytes = await read_upload_capped(
+        file,
+        max_bytes=25 * 1024 * 1024,
+        status_code=413,
+        detail="Audiodatei überschreitet das 25-MB-Limit",
+    )
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Leere Audiodatei übergeben")
-    if len(audio_bytes) > 25 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Audiodatei überschreitet das 25-MB-Limit")
 
     from backend.voice_pipeline import transcribe_audio_bytes
     transcript = await transcribe_audio_bytes(

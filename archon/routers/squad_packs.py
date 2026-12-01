@@ -74,7 +74,14 @@ def export_squad_pack(request: Request, payload: SquadPackExportRequest):
 @router.post("/inspect")
 async def inspect_squad_pack(file: UploadFile = File(...)):
     """Prüft ein hochgeladenes .archonpack Archiv (Dry-Run ohne Schreibzugriff)."""
-    raw = await file.read()
+    from archon.core.runtime import read_upload_capped
+
+    raw = await read_upload_capped(
+        file,
+        max_bytes=50 * 1024 * 1024,
+        status_code=413,
+        detail="Squad-Pack ueberschreitet das 50-MB-Limit.",
+    )
     ok, result = squad_pack_manager.inspect_pack(raw)
     if not ok:
         raise HTTPException(status_code=400, detail=result.get("error", "Ungültiges .archonpack"))
@@ -91,7 +98,14 @@ async def import_squad_pack(
     require_admin_or_503(request)
     if conflict_mode not in ("skip", "overwrite"):
         raise HTTPException(status_code=400, detail="conflict_mode muss 'skip' oder 'overwrite' sein.")
-    raw = await file.read()
+    from archon.core.runtime import read_upload_capped
+
+    raw = await read_upload_capped(
+        file,
+        max_bytes=50 * 1024 * 1024,
+        status_code=413,
+        detail="Squad-Pack ueberschreitet das 50-MB-Limit.",
+    )
     ok, result = squad_pack_manager.import_pack(raw, conflict_mode=conflict_mode)
     if not ok:
         raise HTTPException(status_code=400, detail=result.get("error", "Import fehlgeschlagen"))

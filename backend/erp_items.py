@@ -35,7 +35,10 @@ from backend.erp_support import (
 )
 
 
-class ERPItemsMixin:
+from backend._mixin_protocols import ERPMixinBase
+
+
+class ERPItemsMixin(ERPMixinBase):
     """Artikel-/Leistungsstamm inklusive Marge und Lagerbestand."""
 
 

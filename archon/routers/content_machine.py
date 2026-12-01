@@ -46,19 +46,19 @@ def _mark_campaign_failed_sync(campaign_id: str) -> None:
 # CONTENT-MASCHINE v1 (LinkedIn, YouTube, TikTok, X/Threads, Newsletter)
 # =========================================================================
 
-@router.get("/api/v2/content-machine/channels")
+@router.get("/api/v2/content-machine/channels", deprecated=True)
 def api_cm_channels():
     from backend.content_machine import list_channel_specs
     return {"status": "ok", "channels": list_channel_specs()}
 
 
-@router.get("/api/v2/content-machine/overview")
+@router.get("/api/v2/content-machine/overview", deprecated=True)
 def api_cm_overview():
     from backend.content_machine import get_content_overview
     return {"status": "ok", **get_content_overview()}
 
 
-@router.get("/api/v2/content-machine/campaigns")
+@router.get("/api/v2/content-machine/campaigns", deprecated=True)
 def api_cm_campaigns_list(limit: int = 50):
     from backend.content_machine import list_campaigns
     return {"status": "ok", "campaigns": list_campaigns(limit=limit)}
@@ -217,7 +217,7 @@ class PublishDueRequest(BaseModel):
     dry_run: bool = False
 
 
-@router.post("/api/v2/content-machine/campaigns")
+@router.post("/api/v2/content-machine/campaigns", deprecated=True)
 def api_cm_campaign_create(request: Request, req: CampaignCreateRequest):
     require_admin_or_503(request)
     from backend.content_machine import create_campaign
@@ -228,7 +228,7 @@ def api_cm_campaign_create(request: Request, req: CampaignCreateRequest):
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-@router.get("/api/v2/content-machine/campaigns/{campaign_id}")
+@router.get("/api/v2/content-machine/campaigns/{campaign_id}", deprecated=True)
 def api_cm_campaign_get(campaign_id: str):
     from backend.content_machine import get_campaign
     camp = get_campaign(campaign_id)
@@ -237,7 +237,7 @@ def api_cm_campaign_get(campaign_id: str):
     return {"status": "ok", "campaign": camp}
 
 
-@router.delete("/api/v2/content-machine/campaigns/{campaign_id}")
+@router.delete("/api/v2/content-machine/campaigns/{campaign_id}", deprecated=True)
 def api_cm_campaign_delete(request: Request, campaign_id: str):
     require_admin_or_503(request)
     from backend.content_machine import delete_campaign
@@ -246,7 +246,7 @@ def api_cm_campaign_delete(request: Request, campaign_id: str):
     return {"status": "ok", "deleted": campaign_id}
 
 
-@router.post("/api/v2/content-machine/campaigns/{campaign_id}/generate")
+@router.post("/api/v2/content-machine/campaigns/{campaign_id}/generate", deprecated=True)
 async def api_cm_campaign_generate(
     request: Request,
     campaign_id: str,
@@ -306,7 +306,7 @@ async def api_cm_campaign_generate(
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-@router.get("/api/v2/content-machine/assets")
+@router.get("/api/v2/content-machine/assets", deprecated=True)
 def api_cm_assets_list(
     campaign_id: Optional[str] = None,
     channel: Optional[str] = None,
@@ -320,7 +320,7 @@ def api_cm_assets_list(
     }
 
 
-@router.post("/api/v2/content-machine/assets")
+@router.post("/api/v2/content-machine/assets", deprecated=True)
 def api_cm_asset_create(request: Request, req: AssetCreateRequest):
     require_admin_or_503(request)
     from backend.content_machine import create_asset
@@ -330,7 +330,7 @@ def api_cm_asset_create(request: Request, req: AssetCreateRequest):
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-@router.patch("/api/v2/content-machine/assets/{asset_id}")
+@router.patch("/api/v2/content-machine/assets/{asset_id}", deprecated=True)
 def api_cm_asset_update(request: Request, asset_id: str, req: AssetUpdateRequest):
     require_admin_or_503(request)
     from backend.content_machine import update_asset
@@ -346,7 +346,7 @@ def api_cm_asset_update(request: Request, asset_id: str, req: AssetUpdateRequest
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-@router.post("/api/v2/content-machine/assets/{asset_id}/approve")
+@router.post("/api/v2/content-machine/assets/{asset_id}/approve", deprecated=True)
 def api_cm_asset_approve(
     request: Request,
     asset_id: str,
@@ -376,7 +376,7 @@ def api_cm_asset_approve(
         raise HTTPException(status_code=409, detail=str(exc))
 
 
-@router.post("/api/v2/content-machine/assets/{asset_id}/publish")
+@router.post("/api/v2/content-machine/assets/{asset_id}/publish", deprecated=True)
 def api_cm_asset_publish(
     request: Request,
     asset_id: str,
@@ -399,14 +399,14 @@ def api_cm_asset_publish(
         raise HTTPException(status_code=409, detail=str(exc))
 
 
-@router.get("/api/v2/content-machine/assets/{asset_id}/approvals")
+@router.get("/api/v2/content-machine/assets/{asset_id}/approvals", deprecated=True)
 def api_cm_asset_approvals(asset_id: str):
     """Batch D: Freigabe-Historie (reviewer/publisher, decision_id, actor, role)."""
     from backend.content_machine import approval_history
     return {"status": "ok", "approvals": approval_history(asset_id)}
 
 
-@router.post("/api/v2/content-machine/assets/{asset_id}/metrics")
+@router.post("/api/v2/content-machine/assets/{asset_id}/metrics", deprecated=True)
 def api_cm_asset_metrics(request: Request, asset_id: str, req: AssetMetricsRequest):
     require_admin_or_503(request)
     from backend.content_machine import record_asset_metrics
@@ -417,13 +417,13 @@ def api_cm_asset_metrics(request: Request, asset_id: str, req: AssetMetricsReque
         raise HTTPException(status_code=404, detail=str(exc))
 
 
-@router.get("/api/v2/content-machine/analytics")
+@router.get("/api/v2/content-machine/analytics", deprecated=True)
 def api_cm_analytics():
     from backend.content_machine import get_content_analytics
     return {"status": "ok", **get_content_analytics()}
 
 
-@router.post("/api/v2/content-machine/ingest")
+@router.post("/api/v2/content-machine/ingest", deprecated=True)
 def api_cm_ingest_source(request: Request, req: SourceIngestRequest):
     require_admin_or_503(request)
     from backend.content_machine import ingest_source_to_campaign
@@ -438,7 +438,7 @@ def api_cm_ingest_source(request: Request, req: SourceIngestRequest):
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-@router.post("/api/v2/content-machine/campaigns/{campaign_id}/clip-matrix")
+@router.post("/api/v2/content-machine/campaigns/{campaign_id}/clip-matrix", deprecated=True)
 async def api_cm_clip_matrix(
     request: Request,
     campaign_id: str,
@@ -464,7 +464,7 @@ async def api_cm_clip_matrix(
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-@router.post("/api/v2/content-machine/assets/{asset_id}/dispatch-webhook")
+@router.post("/api/v2/content-machine/assets/{asset_id}/dispatch-webhook", deprecated=True)
 def api_cm_dispatch_webhook(request: Request, asset_id: str, req: DispatchWebhookRequest):
     require_admin_or_503(request)
     from backend.content_machine import dispatch_asset_to_webhook
@@ -484,7 +484,7 @@ def api_cm_dispatch_webhook(request: Request, asset_id: str, req: DispatchWebhoo
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-@router.post("/api/v2/content-machine/publish-due")
+@router.post("/api/v2/content-machine/publish-due", deprecated=True)
 def api_cm_publish_due(request: Request, req: Optional[PublishDueRequest] = Body(default=None)):
     require_admin_or_503(request)
     from backend.content_machine import publish_scheduled_due_assets
@@ -562,13 +562,13 @@ class DbConsolidationRunRequest(BaseModel):
     create_backup: bool = True
 
 
-@router.get("/api/v2/content-machine/crm-inbox-preview")
+@router.get("/api/v2/content-machine/crm-inbox-preview", deprecated=True)
 def api_cm_crm_inbox_preview():
     from backend.competitor_idea_bridge import read_crm_telegram_inbox_items
     return {"status": "ok", **read_crm_telegram_inbox_items()}
 
 
-@router.post("/api/v2/content-machine/import-crm-ideas")
+@router.post("/api/v2/content-machine/import-crm-ideas", deprecated=True)
 def api_cm_import_crm_ideas(request: Request, payload: ImportCrmIdeasRequest = Body(default_factory=ImportCrmIdeasRequest)):
     require_admin_or_503(request)
     from backend.competitor_idea_bridge import import_crm_telegram_ideas_to_archon
@@ -578,7 +578,7 @@ def api_cm_import_crm_ideas(request: Request, payload: ImportCrmIdeasRequest = B
     )
 
 
-@router.get("/api/v2/content-machine/voice-profile")
+@router.get("/api/v2/content-machine/voice-profile", deprecated=True)
 def api_cm_get_voice_profile():
     import os
 
@@ -591,7 +591,7 @@ def api_cm_get_voice_profile():
     return {"status": "ok", "path": "config/voice.md", "content": content}
 
 
-@router.post("/api/v2/content-machine/voice-profile")
+@router.post("/api/v2/content-machine/voice-profile", deprecated=True)
 def api_cm_save_voice_profile(request: Request, payload: VoiceProfileSaveRequest):
     require_admin_or_503(request)
     import os
@@ -614,7 +614,7 @@ def api_cm_save_voice_profile(request: Request, payload: VoiceProfileSaveRequest
     return {"status": "ok", "path": "config/voice.md", "bytes": len(content)}
 
 
-@router.post("/api/v2/content-machine/humanize-score")
+@router.post("/api/v2/content-machine/humanize-score", deprecated=True)
 def api_cm_humanize_and_score(payload: HumanizeScoreRequest):
     from backend.content_machine import evaluate_asset_quality
     text = str(payload.text or payload.body or "").strip()
@@ -631,7 +631,7 @@ def api_cm_humanize_and_score(payload: HumanizeScoreRequest):
 # CONTENT-MACHINE 2.0: A/B-Varianten, Kanalvalidierung, Fact-Check, GEO
 # ---------------------------------------------------------------------------
 
-@router.post("/api/v2/content-machine/assets/{asset_id}/variants")
+@router.post("/api/v2/content-machine/assets/{asset_id}/variants", deprecated=True)
 def api_cm_create_variant(request: Request, asset_id: str, payload: CreateVariantRequest):
     require_admin_or_503(request)
     from backend.content_machine import create_variant
@@ -648,20 +648,20 @@ def api_cm_create_variant(request: Request, asset_id: str, payload: CreateVarian
         raise HTTPException(status_code=404, detail=str(exc))
 
 
-@router.get("/api/v2/content-machine/assets/{asset_id}/variants")
+@router.get("/api/v2/content-machine/assets/{asset_id}/variants", deprecated=True)
 def api_cm_list_variants(asset_id: str):
     from backend.content_machine import list_variants
     return {"status": "ok", "variants": list_variants(asset_id)}
 
 
-@router.post("/api/v2/content-machine/assets/{asset_id}/experiments/decide")
+@router.post("/api/v2/content-machine/assets/{asset_id}/experiments/decide", deprecated=True)
 def api_cm_decide_experiment(request: Request, asset_id: str, payload: DecideExperimentRequest = Body(default_factory=DecideExperimentRequest)):
     require_admin_or_503(request)
     from backend.content_machine import decide_experiment
     return {"status": "ok", **decide_experiment(asset_id, metric=str(payload.metric or "ctr_pct"))}
 
 
-@router.post("/api/v2/content-machine/validate-channel")
+@router.post("/api/v2/content-machine/validate-channel", deprecated=True)
 def api_cm_validate_channel(payload: ValidateChannelRequest):
     from backend.content_machine import (
         evaluate_asset_quality,
@@ -677,7 +677,7 @@ def api_cm_validate_channel(payload: ValidateChannelRequest):
     }
 
 
-@router.get("/api/v2/content-machine/assets/{asset_id}/geo-jsonld")
+@router.get("/api/v2/content-machine/assets/{asset_id}/geo-jsonld", deprecated=True)
 def api_cm_geo_jsonld(asset_id: str):
     from backend.content_machine import _conn, _row_to_asset, build_geo_jsonld
     with _conn() as conn:
@@ -688,7 +688,7 @@ def api_cm_geo_jsonld(asset_id: str):
     return {"status": "ok", "jsonld": build_geo_jsonld(asset, external_url=str(asset.get("external_url") or ""))}
 
 
-@router.post("/api/v2/content-machine/geo/citation-check")
+@router.post("/api/v2/content-machine/geo/citation-check", deprecated=True)
 def api_cm_geo_citation_check(payload: GeoCitationCheckRequest = Body(default_factory=GeoCitationCheckRequest)):
     """Batch D: deterministische Offline-Zitatpruefung 48h nach Publish."""
     from backend.content_machine import check_geo_citations

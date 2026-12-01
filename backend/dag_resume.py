@@ -208,7 +208,7 @@ async def resume_workflow_run(
                 try:
                     from backend.audit_log import chained_audit_log
 
-                    chained_audit_log.record_event(  # type: ignore[call-arg]
+                    chained_audit_log.record_event(
                         category="recovery",
                         action="cancel_failed",
                         payload={

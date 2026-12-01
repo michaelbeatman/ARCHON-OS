@@ -35,7 +35,10 @@ from backend.erp_support import (
 )
 
 
-class ERPExportsMixin:
+from backend._mixin_protocols import ERPMixinBase
+
+
+class ERPExportsMixin(ERPMixinBase):
     """Export-Domäne: XRechnung, ZUGFeRD CII/PDF und DATEV EXTF."""
 
 

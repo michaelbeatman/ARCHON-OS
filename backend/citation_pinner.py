@@ -48,7 +48,7 @@ def _evidence_tokens(text: str) -> set[str]:
     return tokens
 
 
-def _resolve_verified_source(src: Dict[str, Any]) -> Optional[Dict[str, str]]:
+def _resolve_verified_source(src: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """N12-F03: eine Quelle zaehlt NUR mit SSOT-Nachweis.
 
     Der Aufrufer darf weder `content` noch `doc_id` selbst erfinden: es braucht

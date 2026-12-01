@@ -279,7 +279,7 @@ def _canonical_soul_sha256_for_dispatch(agent_id: str) -> str:
     try:
         from backend.eu_ai_act_inventory import _hash_soul_text
     except Exception:
-        def _hash_soul_text(text: str):
+        def _hash_soul_text(text: str) -> Optional[str]:
             normalized = str(text or "").replace(chr(13) + chr(10), chr(10)).replace(chr(13), chr(10)).strip()
             return hashlib.sha256(normalized.encode("utf-8")).hexdigest() if normalized else None
     try:
@@ -417,7 +417,8 @@ def _apex_ids() -> frozenset:
 def _org_authority_edge(delegator_id: str, target_id: str) -> bool:
     """V02: `links` der JSON-SSOT sind Authority-Edges ueber Team-Grenzen."""
     _load_org_hierarchy_map()  # Cache inkl. links bei mtime-Aenderung auffrischen
-    return (str(delegator_id), str(target_id)) in _ORG_HIERARCHY_CACHE.get("links", set())
+    links = _ORG_HIERARCHY_CACHE.get("links")
+    return isinstance(links, (set, frozenset, list, tuple)) and (str(delegator_id), str(target_id)) in links
 
 
 def _check_delegation_permission(delegator_id: str, target_id: str):

@@ -14,7 +14,10 @@ from typing import Any, Dict, List, Optional
 from archon.core.runtime import logger
 
 
-class CalendarEventsMixin:
+from backend._mixin_protocols import CalendarMixinBase
+
+
+class CalendarEventsMixin(CalendarMixinBase):
     """Domänenmixin des Operations-Kalenders."""
 
     def create_event(self, payload: Dict[str, Any], company_id: Optional[str] = None) -> Dict[str, Any]:

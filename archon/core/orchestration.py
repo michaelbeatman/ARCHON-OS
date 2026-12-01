@@ -964,22 +964,26 @@ def _set_agent_profile_status(
         if not os.path.exists(ssot):
             logger.warning(f"[ProfileStatus] SSOT fehlt: {ssot} — Status-Update nicht moeglich.")
             return False
-        with open(ssot, "r", encoding="utf-8") as f:
-            all_profiles = json.load(f)
-        changed = False
-        for p in all_profiles:
-            if p.get("id") == profile_id:
-                p["status"] = status
-                if task_id:
-                    p["current_task_id"] = task_id
-                elif "current_task_id" in p and status == "standby":
-                    del p["current_task_id"]
-                changed = True
-                break
+        from archon.core.profiles_ssot import mutate_agent_profiles_ssot
+
+        def _apply_status(all_profiles: list[dict[str, Any]]) -> bool:
+            for p in all_profiles:
+                if p.get("id") == profile_id:
+                    p["status"] = status
+                    if task_id:
+                        p["current_task_id"] = task_id
+                    elif "current_task_id" in p and status == "standby":
+                        del p["current_task_id"]
+                    return True
+            return False
+
+        changed = mutate_agent_profiles_ssot(
+            _apply_status,
+            path=ssot,
+            backup_fn=rolling_backup,
+            max_backups=3,
+        )
         if changed:
-            rolling_backup(ssot, max_backups=3)
-            with open(ssot, "w", encoding="utf-8") as f:
-                json.dump(all_profiles, f, indent=2, ensure_ascii=False)
             # SSOT-Sync: auch profile.yaml im Hermes-Profilordner aktualisieren (falls vorhanden)
             try:
                 import yaml

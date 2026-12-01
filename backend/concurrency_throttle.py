@@ -106,8 +106,8 @@ def _cached_backpressure() -> Dict[str, Any]:
         return _BP_CACHE["data"]
 class PriorityConcurrencyThrottle:
     def __init__(self):
-        self._active_slots = {}
-        self._wait_queue = []  # Heap von (-priority, seq, slot_key, task_id, agent_id)
+        self._active_slots: Dict[str, Any] = {}
+        self._wait_queue: List[Any] = []  # Heap von (-priority, seq, slot_key, task_id, agent_id)
         self._seq = 0
         self._lock = asyncio.Lock()
         self._cond = asyncio.Condition(self._lock)

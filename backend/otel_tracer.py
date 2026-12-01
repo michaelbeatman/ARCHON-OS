@@ -364,8 +364,9 @@ class OpenTelemetryTracer:
                             if candidate_sig == signature:
                                 attrs["archon.duplicate_of"] = str(candidate["span_id"])
                                 attrs["archon.duplicate_reason"] = "second_llm_span_same_call"
+                                prev_dedup = self._record_stats.get("deduplicated_llm_spans")
                                 self._record_stats["deduplicated_llm_spans"] = (
-                                    int(self._record_stats.get("deduplicated_llm_spans") or 0) + 1
+                                    (int(prev_dedup) if isinstance(prev_dedup, (int, float, str)) else 0) + 1
                                 )
                                 break
                     conn.execute("""

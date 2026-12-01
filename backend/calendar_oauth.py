@@ -16,7 +16,10 @@ from typing import Any, Dict
 from archon.core.runtime import logger
 
 
-class CalendarOAuthMixin:
+from backend._mixin_protocols import CalendarMixinBase
+
+
+class CalendarOAuthMixin(CalendarMixinBase):
     """Domänenmixin des Operations-Kalenders."""
 
     _oauth_states: Dict[str, Dict[str, Any]] = {}

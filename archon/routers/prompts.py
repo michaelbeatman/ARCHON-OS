@@ -55,8 +55,17 @@ async def upload_prompt_studio_context(file: UploadFile = File(...)):
             f.write(data)
 
     try:
-        content = await file.read()
+        from archon.core.runtime import read_upload_capped
+
+        content = await read_upload_capped(
+            file,
+            max_bytes=25 * 1024 * 1024,
+            status_code=413,
+            detail="Datei ueberschreitet das 25-MB-Limit.",
+        )
         await asyncio.to_thread(_save_uploaded_file, filepath, content)
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"[Prompt Studio Upload] Fehler beim Speichern der Datei: {e}")
         raise HTTPException(status_code=500, detail={"code": "prompts_save_failed", "params": {"error": str(e)}})

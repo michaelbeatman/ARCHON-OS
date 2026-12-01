@@ -15,7 +15,10 @@ from typing import Any, Dict, List, Optional
 from archon.core.runtime import logger
 
 
-class CalendarSourcesMixin:
+from backend._mixin_protocols import CalendarMixinBase
+
+
+class CalendarSourcesMixin(CalendarMixinBase):
     """Domänenmixin des Operations-Kalenders."""
 
     def _collect_kanban_deadlines(self) -> List[Dict[str, Any]]:

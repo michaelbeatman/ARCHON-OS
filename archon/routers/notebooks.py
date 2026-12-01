@@ -103,7 +103,14 @@ async def api_upload_notebook_source(nb_id: str, request: Request):
         file = form.get("file")
         if not isinstance(file, UploadFile):
             raise HTTPException(status_code=400, detail={"code": "notebooks_no_file", "params": {}})
-        file_bytes = await file.read()
+        from archon.core.runtime import read_upload_capped
+
+        file_bytes = await read_upload_capped(
+            file,
+            max_bytes=50 * 1024 * 1024,
+            status_code=413,
+            detail="Datei ueberschreitet das 50-MB-Limit.",
+        )
         res = add_source_file(nb_id, file_bytes, file.filename or "")
         return res
     except HTTPException:

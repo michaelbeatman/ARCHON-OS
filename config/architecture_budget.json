@@ -583,7 +583,7 @@
       "archon/core/delegation.py": 2154,
       "archon/core/delegation_context.py": 343,
       "archon/core/delegation_crypto.py": 164,
-      "archon/core/delegation_identity.py": 514,
+      "archon/core/delegation_identity.py": 515,
       "archon/core/delegation_lifecycle.py": 308,
       "archon/core/delegation_parsing.py": 110,
       "archon/core/delegation_trajectory.py": 337,
@@ -593,30 +593,30 @@
       "archon/core/exceptions.py": 210,
       "archon/core/locale_middleware.py": 41,
       "archon/core/mission_control.py": 1362,
-      "archon/core/orchestration.py": 2317,
+      "archon/core/orchestration.py": 2321,
       "archon/core/paths.py": 100,
       "archon/core/permissions.py": 214,
       "archon/core/profiles.py": 1560,
       "archon/core/provider_registry.py": 114,
       "archon/core/roles_data.py": 66,
-      "archon/core/runtime.py": 296,
-      "archon/core/settings_state.py": 263,
+      "archon/core/runtime.py": 326,
+      "archon/core/settings_state.py": 259,
       "archon/core/skill_index.py": 129,
       "archon/core/state_db.py": 110,
       "archon/core/task_registry.py": 96,
       "archon/middleware/__init__.py": 5,
-      "archon/middleware/auth_gate.py": 304,
+      "archon/middleware/auth_gate.py": 329,
       "archon/middleware/auth_policy.py": 102,
       "archon/routers/__init__.py": 438,
-      "archon/routers/_rbac.py": 206,
-      "archon/routers/_validated_body.py": 28,
+      "archon/routers/_rbac.py": 218,
+      "archon/routers/_validated_body.py": 80,
       "archon/routers/agent_chat.py": 331,
       "archon/routers/auth.py": 817,
       "archon/routers/autonomy_settings.py": 276,
-      "archon/routers/boardroom.py": 1362,
+      "archon/routers/boardroom.py": 1369,
       "archon/routers/brain.py": 707,
       "archon/routers/ceo_inbox.py": 54,
-      "archon/routers/chat.py": 1831,
+      "archon/routers/chat.py": 1834,
       "archon/routers/compliance.py": 159,
       "archon/routers/container_ops.py": 386,
       "archon/routers/containers.py": 613,
@@ -624,11 +624,11 @@
       "archon/routers/context_help.py": 378,
       "archon/routers/context_meter.py": 205,
       "archon/routers/context_packages.py": 113,
-      "archon/routers/contracts.py": 171,
+      "archon/routers/contracts.py": 177,
       "archon/routers/core_settings.py": 229,
-      "archon/routers/corporate.py": 185,
-      "archon/routers/crm.py": 203,
-      "archon/routers/deals.py": 80,
+      "archon/routers/corporate.py": 191,
+      "archon/routers/crm.py": 209,
+      "archon/routers/deals.py": 88,
       "archon/routers/decisions.py": 1566,
       "archon/routers/demo.py": 69,
       "archon/routers/docker_services.py": 349,
@@ -647,7 +647,7 @@
       "archon/routers/hermes_proxy.py": 402,
       "archon/routers/hr.py": 471,
       "archon/routers/inbox_tools.py": 96,
-      "archon/routers/kanban.py": 426,
+      "archon/routers/kanban.py": 473,
       "archon/routers/llm_providers.py": 857,
       "archon/routers/marketplace.py": 463,
       "archon/routers/mcp_gateway.py": 327,
@@ -656,7 +656,7 @@
       "archon/routers/mesh.py": 621,
       "archon/routers/mission_control.py": 762,
       "archon/routers/needs_me.py": 225,
-      "archon/routers/notebooks.py": 197,
+      "archon/routers/notebooks.py": 204,
       "archon/routers/onboarding.py": 190,
       "archon/routers/operations/__init__.py": 56,
       "archon/routers/operations_approvals.py": 399,
@@ -664,14 +664,14 @@
       "archon/routers/operations_bot_screen.py": 228,
       "archon/routers/operations_calendar.py": 391,
       "archon/routers/operations_dag.py": 158,
-      "archon/routers/operations_dunning.py": 122,
+      "archon/routers/operations_dunning.py": 124,
       "archon/routers/operations_emails.py": 234,
       "archon/routers/operations_finetuning.py": 108,
       "archon/routers/operations_keys.py": 203,
-      "archon/routers/operations_org.py": 1118,
+      "archon/routers/operations_org.py": 1119,
       "archon/routers/operations_pbd.py": 131,
       "archon/routers/operations_prompts.py": 166,
-      "archon/routers/operations_receipts.py": 204,
+      "archon/routers/operations_receipts.py": 211,
       "archon/routers/operations_security.py": 170,
       "archon/routers/operations_sysops.py": 676,
       "archon/routers/oracle_seo.py": 129,
@@ -679,7 +679,7 @@
       "archon/routers/plugins.py": 218,
       "archon/routers/policy_gates.py": 332,
       "archon/routers/preflight_shadow.py": 102,
-      "archon/routers/prompts.py": 256,
+      "archon/routers/prompts.py": 265,
       "archon/routers/proxies.py": 458,
       "archon/routers/quickchat.py": 216,
       "archon/routers/research.py": 164,
@@ -688,28 +688,28 @@
       "archon/routers/security.py": 167,
       "archon/routers/security_scanner.py": 107,
       "archon/routers/skills.py": 611,
-      "archon/routers/squad_packs.py": 98,
+      "archon/routers/squad_packs.py": 112,
       "archon/routers/swarm.py": 60,
-      "archon/routers/system.py": 828,
-      "archon/routers/telegram.py": 378,
+      "archon/routers/system.py": 841,
+      "archon/routers/telegram.py": 385,
       "archon/routers/telemetry.py": 955,
       "archon/routers/templates.py": 545,
       "archon/routers/tenants.py": 243,
       "archon/routers/theme.py": 397,
-      "archon/routers/ui.py": 233,
+      "archon/routers/ui.py": 292,
       "archon/routers/updater.py": 42,
-      "archon/routers/usecase_catalog.py": 563,
+      "archon/routers/usecase_catalog.py": 567,
       "archon/routers/v2_capabilities.py": 1419,
       "archon/routers/vault.py": 346,
-      "archon/routers/voice.py": 139,
-      "archon/routers/watchdog.py": 361,
+      "archon/routers/voice.py": 144,
+      "archon/routers/watchdog.py": 435,
       "archon/services/__init__.py": 6,
       "archon/services/background_loops.py": 702,
       "archon/services/health_probes.py": 327,
       "archon/services/lifecycle.py": 274,
       "archon/services/mission_sync.py": 306,
       "archon/services/orchestration_bridge.py": 231,
-      "archon/services/profiles_service.py": 668,
+      "archon/services/profiles_service.py": 664,
       "archon/services/runtime_endpoints.py": 451,
       "archon/services/session_compaction.py": 235,
       "archon/services/shutdown_clients.py": 220,
@@ -726,26 +726,26 @@
       "backend/approval_policy_engine.py": 2265,
       "backend/async_write_batcher.py": 431,
       "backend/audit_log.py": 2528,
-      "backend/auth_service.py": 916,
+      "backend/auth_service.py": 943,
       "backend/auto_review.py": 318,
       "backend/autonomous_standup.py": 149,
       "backend/autonomy_settings.py": 469,
       "backend/bandit_model_router.py": 167,
-      "backend/calendar_booking.py": 290,
+      "backend/calendar_booking.py": 293,
       "backend/calendar_core.py": 81,
-      "backend/calendar_events.py": 448,
+      "backend/calendar_events.py": 451,
       "backend/calendar_http_booking.py": 188,
       "backend/calendar_http_events.py": 162,
       "backend/calendar_http_integrations.py": 164,
-      "backend/calendar_intelligence.py": 194,
-      "backend/calendar_maintenance.py": 100,
+      "backend/calendar_intelligence.py": 197,
+      "backend/calendar_maintenance.py": 103,
       "backend/calendar_models.py": 149,
-      "backend/calendar_oauth.py": 180,
-      "backend/calendar_resources.py": 241,
-      "backend/calendar_sources.py": 144,
-      "backend/calendar_sync.py": 331,
+      "backend/calendar_oauth.py": 183,
+      "backend/calendar_resources.py": 244,
+      "backend/calendar_sources.py": 147,
+      "backend/calendar_sync.py": 334,
       "backend/calendar_sync_blocker.py": 138,
-      "backend/calendar_webhook.py": 250,
+      "backend/calendar_webhook.py": 253,
       "backend/cancellation.py": 368,
       "backend/ceo_inbox.py": 230,
       "backend/citation_pinner.py": 212,
@@ -806,15 +806,15 @@
       "backend/ephemeral_sandbox.py": 563,
       "backend/ephemeral_team_spawner.py": 219,
       "backend/epistemic_hygiene.py": 155,
-      "backend/erp_banking.py": 455,
+      "backend/erp_banking.py": 458,
       "backend/erp_core.py": 791,
-      "backend/erp_documents.py": 734,
-      "backend/erp_entities.py": 516,
-      "backend/erp_exports.py": 770,
-      "backend/erp_items.py": 158,
+      "backend/erp_documents.py": 737,
+      "backend/erp_entities.py": 519,
+      "backend/erp_exports.py": 773,
+      "backend/erp_items.py": 161,
       "backend/erp_manager.py": 309,
       "backend/erp_support.py": 56,
-      "backend/erp_sync.py": 298,
+      "backend/erp_sync.py": 301,
       "backend/erp_zugferd_pdf.py": 769,
       "backend/eu_ai_act_inventory.py": 741,
       "backend/eval_attestation.py": 424,
@@ -837,7 +837,7 @@
       "backend/idempotency_guard.py": 357,
       "backend/image_generate.py": 211,
       "backend/inbox_watcher.py": 146,
-      "backend/internet_watchdog.py": 516,
+      "backend/internet_watchdog.py": 523,
       "backend/jit_persona_engine.py": 238,
       "backend/kanban_sidecar.py": 197,
       "backend/kanban_verifier.py": 650,
@@ -858,19 +858,19 @@
       "backend/needs_me_panel.py": 1022,
       "backend/notification_hub.py": 331,
       "backend/offline_memory_vault.py": 506,
-      "backend/onboarding_wizard.py": 1686,
+      "backend/onboarding_wizard.py": 1687,
       "backend/operations_api.py": 1126,
       "backend/operations_bulk.py": 445,
       "backend/operations_calendar.py": 84,
       "backend/operations_constants.py": 155,
       "backend/operations_enrichment.py": 416,
-      "backend/operations_execution.py": 1420,
+      "backend/operations_execution.py": 1422,
       "backend/operations_kanban_crud.py": 892,
       "backend/operations_kanban_meta.py": 460,
       "backend/operations_projects.py": 1004,
       "backend/operations_review.py": 531,
       "backend/operations_templates.py": 57,
-      "backend/otel_tracer.py": 947,
+      "backend/otel_tracer.py": 948,
       "backend/output_economics.py": 515,
       "backend/output_policy_linter.py": 83,
       "backend/passkey_hitl.py": 818,
@@ -949,7 +949,7 @@
       "backend/workflow_nodes/tool_loop.py": 231,
       "backend/workflow_scheduler.py": 2047,
       "backend/workflow_templates.py": 1333,
-      "backup_archon.py": 273,
+      "backup_archon.py": 271,
       "core_dispatcher.py": 4164,
       "core_skills_engine.py": 609,
       "create_lang_pages.py": 30,
@@ -964,7 +964,7 @@
       "seo_execution_agent.py": 251,
       "telegram_notify.py": 352,
       "update_dist.py": 47,
-      "views_core.py": 1217,
+      "views_core.py": 1196,
       "watchdog_daemon.py": 747
     },
     "loc_meta": {
@@ -992,7 +992,7 @@
       "archon/middleware/auth_gate.py:AuthGateDeps": 0,
       "archon/middleware/auth_policy.py:MissingRagApiKeyError": 0,
       "archon/routers/__init__.py:LateRouterDeps": 0,
-      "archon/routers/_validated_body.py:PassthroughBody": 0,
+      "archon/routers/_validated_body.py:PassthroughBody": 1,
       "archon/routers/_validated_body.py:StrictMcpExecuteBody": 0,
       "archon/routers/_validated_body.py:StrictSettingsBody": 0,
       "archon/routers/_validated_body.py:TypedBody": 0,
@@ -1104,6 +1104,7 @@
       "archon/routers/hr.py:SavePersonalakteReq": 0,
       "archon/routers/hr.py:SaveSoulReq": 0,
       "archon/routers/hr.py:SetSoulModeReq": 0,
+      "archon/routers/kanban.py:KanbanCardItem": 0,
       "archon/routers/llm_providers.py:LLMProviderSaveKeyRequest": 0,
       "archon/routers/llm_providers.py:LLMProviderSelectRequest": 0,
       "archon/routers/llm_providers.py:OmniRouteScopeRequest": 0,
@@ -1318,6 +1319,9 @@
       "archon/routers/voice.py:VoiceSpeakRequest": 0,
       "archon/routers/voice.py:VoiceSynthesizePayload": 0,
       "archon/routers/watchdog.py:AcknowledgeAlarmRequest": 0,
+      "archon/routers/watchdog.py:FreeTierConfigSave": 0,
+      "archon/routers/watchdog.py:FreeTierDismissRequest": 0,
+      "archon/routers/watchdog.py:FreeTierRestoreRequest": 0,
       "archon/routers/watchdog.py:WatchdogConfigSave": 0,
       "archon/routers/watchdog.py:WatchdogDispatchRequest": 0,
       "archon/routers/watchdog.py:_ArchonClosingConn": 2,
@@ -1417,7 +1421,7 @@
       "backend/dag_persistence.py:_LeaseGuard": 1,
       "backend/data_classifier.py:ClassificationLevel": 0,
       "backend/data_classifier.py:DataClassifier": 4,
-      "backend/db_backup_manager.py:DBBackupManager": 8,
+      "backend/db_backup_manager.py:DBBackupManager": 7,
       "backend/db_paths.py:ClosingConnection": 2,
       "backend/dead_letter_queue.py:DeadLetterQueueManager": 8,
       "backend/dead_letter_queue.py:_ArchonClosingConn": 2,
@@ -1597,6 +1601,7 @@
       "backend/tool_permission_manager.py:ToolPermissionManager": 6,
       "backend/trace_bridge.py:HopCorrelation": 1,
       "backend/trace_bridge.py:HopExchange": 1,
+      "backend/trace_context.py:TraceIdLogFilter": 1,
       "backend/trace_context.py:_AsyncStreamProxy": 5,
       "backend/trace_context.py:_SyncStreamProxy": 4,
       "backend/trace_log_filter.py:TraceIdFilter": 2,
@@ -1638,38 +1643,6 @@
       "final_note": "M9 Final 2026-11-29: Methodenwerte aus dem Gate-Scan nach allen Wellen (2 erhoeht: memory.py:MemoryPinCitationsRequest 0->1, otel_tracer.py:OpenTelemetryTracer 22->23). Limit 30 unveraendert."
     },
     "mypy_errors": {
-      "archon/core/delegation.py|return-value|Incompatible return value type (got \"int | dict[str, Any]\", expected \"int\")": {
-        "count": 1,
-        "line": 0
-      },
-      "archon/core/delegation_identity.py|misc|All conditional function variants must have identical signatures": {
-        "count": 1,
-        "line": 0
-      },
-      "archon/core/delegation_identity.py|operator|Unsupported right operand type for in (\"object\")": {
-        "count": 1,
-        "line": 0
-      },
-      "archon/routers/brain.py|unused-ignore|Unused \"type: ignore\" comment": {
-        "count": 1,
-        "line": 0
-      },
-      "archon/routers/ceo_inbox.py|unused-ignore|Unused \"type: ignore\" comment": {
-        "count": 1,
-        "line": 0
-      },
-      "archon/routers/chat.py|assignment|Incompatible types in assignment (expression has type \"list[dict[str, Collection[str]] | dict[str, str]]\", variable has type \"str\")": {
-        "count": 1,
-        "line": 0
-      },
-      "archon/routers/chat.py|assignment|Incompatible types in assignment (expression has type \"str\", variable has type \"bytes\")": {
-        "count": 1,
-        "line": 0
-      },
-      "archon/routers/chat.py|str-bytes-safe|If x = b'abc' then f\"{x}\" or \"{}\".format(x) produces \"b'abc'\", not \"abc\". If this is desired behavior, use f\"{x!r}\" or \"{!r}\".format(x). Otherwise, decode the b": {
-        "count": 1,
-        "line": 0
-      },
       "archon_crm_mcp.py|arg-type|Argument 5 to \"request\" has incompatible type \"**dict[str, Any | dict[Any, Any]]\"; expected \"bool | None\"": {
         "count": 1,
         "line": 0
@@ -1687,310 +1660,6 @@
         "line": 0
       },
       "archon_crm_mcp.py|arg-type|Argument 5 to \"request\" has incompatible type \"**dict[str, Any | dict[Any, Any]]\"; expected \"tuple[str, str] | AuthBase | Callable[[PreparedRequest], PreparedRe": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_booking.py|attr-defined|\"CalendarBookingMixin\" has no attribute \"_lock\"": {
-        "count": 2,
-        "line": 0
-      },
-      "backend/calendar_booking.py|attr-defined|\"CalendarBookingMixin\" has no attribute \"check_resource_conflict\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_booking.py|attr-defined|\"CalendarBookingMixin\" has no attribute \"create_event\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_booking.py|attr-defined|\"CalendarBookingMixin\" has no attribute \"data_dir\"": {
-        "count": 2,
-        "line": 0
-      },
-      "backend/calendar_booking.py|attr-defined|\"CalendarBookingMixin\" has no attribute \"list_events\"": {
-        "count": 2,
-        "line": 0
-      },
-      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_active_cid\"": {
-        "count": 4,
-        "line": 0
-      },
-      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_auto_writeback\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_collect_erp_due_dates\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_collect_kanban_deadlines\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_collect_n8n_routines\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_collect_school_holidays\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_collect_workflow_schedules\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_load_custom\"": {
-        "count": 6,
-        "line": 0
-      },
-      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_load_external_events\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_lock\"": {
-        "count": 5,
-        "line": 0
-      },
-      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"_save_custom\"": {
-        "count": 6,
-        "line": 0
-      },
-      "backend/calendar_events.py|attr-defined|\"CalendarEventsMixin\" has no attribute \"check_resource_conflict\"": {
-        "count": 2,
-        "line": 0
-      },
-      "backend/calendar_intelligence.py|attr-defined|\"CalendarIntelligenceMixin\" has no attribute \"create_event\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_intelligence.py|attr-defined|\"CalendarIntelligenceMixin\" has no attribute \"find_focus_slots\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_intelligence.py|attr-defined|\"CalendarIntelligenceMixin\" has no attribute \"list_events\"": {
-        "count": 2,
-        "line": 0
-      },
-      "backend/calendar_intelligence.py|attr-defined|\"CalendarIntelligenceMixin\" has no attribute \"list_sources\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_intelligence.py|attr-defined|\"CalendarIntelligenceMixin\" has no attribute \"push_event_to_source\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_intelligence.py|attr-defined|\"CalendarIntelligenceMixin\" has no attribute \"update_event\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_maintenance.py|attr-defined|\"CalendarMaintenanceMixin\" has no attribute \"list_sources\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_maintenance.py|attr-defined|\"CalendarMaintenanceMixin\" has no attribute \"poll_imap_rsvp_replies\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_maintenance.py|attr-defined|\"CalendarMaintenanceMixin\" has no attribute \"register_webhook_watch\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_oauth.py|attr-defined|\"CalendarOAuthMixin\" has no attribute \"_lock\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_oauth.py|attr-defined|\"CalendarOAuthMixin\" has no attribute \"data_dir\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_oauth.py|attr-defined|\"CalendarOAuthMixin\" has no attribute \"list_sources\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_oauth.py|attr-defined|\"CalendarOAuthMixin\" has no attribute \"save_sources\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_oauth.py|attr-defined|\"CalendarOAuthMixin\" has no attribute \"upsert_source\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_resources.py|attr-defined|\"CalendarResourcesMixin\" has no attribute \"data_dir\"": {
-        "count": 2,
-        "line": 0
-      },
-      "backend/calendar_resources.py|attr-defined|\"CalendarResourcesMixin\" has no attribute \"list_events\"": {
-        "count": 2,
-        "line": 0
-      },
-      "backend/calendar_sources.py|attr-defined|\"CalendarSourcesMixin\" has no attribute \"data_dir\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_sources.py|attr-defined|\"CalendarSourcesMixin\" has no attribute \"erp_db_path\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_sources.py|attr-defined|\"CalendarSourcesMixin\" has no attribute \"kanban_db_path\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_sync.py|attr-defined|\"CalendarSyncMixin\" has no attribute \"_ensure_fresh_oauth_token\"": {
-        "count": 4,
-        "line": 0
-      },
-      "backend/calendar_sync.py|attr-defined|\"CalendarSyncMixin\" has no attribute \"_lock\"": {
-        "count": 4,
-        "line": 0
-      },
-      "backend/calendar_sync.py|attr-defined|\"CalendarSyncMixin\" has no attribute \"create_event\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_sync.py|attr-defined|\"CalendarSyncMixin\" has no attribute \"data_dir\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_sync.py|attr-defined|\"CalendarSyncMixin\" has no attribute \"list_events\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_webhook.py|attr-defined|\"CalendarWebhookMixin\" has no attribute \"_ensure_fresh_oauth_token\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_webhook.py|attr-defined|\"CalendarWebhookMixin\" has no attribute \"_lock\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_webhook.py|attr-defined|\"CalendarWebhookMixin\" has no attribute \"data_dir\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_webhook.py|attr-defined|\"CalendarWebhookMixin\" has no attribute \"list_sources\"": {
-        "count": 3,
-        "line": 0
-      },
-      "backend/calendar_webhook.py|attr-defined|\"CalendarWebhookMixin\" has no attribute \"save_sources\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_webhook.py|attr-defined|\"CalendarWebhookMixin\" has no attribute \"sync_source\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/calendar_webhook.py|attr-defined|\"CalendarWebhookMixin\" has no attribute \"update_rsvp\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/citation_pinner.py|dict-item|Dict entry 3 has incompatible type \"str\": \"bool\"; expected \"str\": \"str\"": {
-        "count": 2,
-        "line": 0
-      },
-      "backend/concurrency_throttle.py|var-annotated|Need type annotation for \"_active_slots\" (hint: \"_active_slots: dict[<type>, <type>] = ...\")": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/concurrency_throttle.py|var-annotated|Need type annotation for \"_wait_queue\" (hint: \"_wait_queue: list[<type>] = ...\")": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/dag_observability.py|unused-ignore|Unused \"type: ignore\" comment": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/dag_resume.py|unused-ignore|Unused \"type: ignore\" comment": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/erp_banking.py|attr-defined|\"ERPBankingMixin\" has no attribute \"_get_conn\"": {
-        "count": 4,
-        "line": 0
-      },
-      "backend/erp_banking.py|attr-defined|\"ERPBankingMixin\" has no attribute \"get_document\"": {
-        "count": 2,
-        "line": 0
-      },
-      "backend/erp_banking.py|attr-defined|\"ERPBankingMixin\" has no attribute \"save_document\"": {
-        "count": 2,
-        "line": 0
-      },
-      "backend/erp_documents.py|attr-defined|\"ERPDocumentsMixin\" has no attribute \"_format_doc_number\"": {
-        "count": 2,
-        "line": 0
-      },
-      "backend/erp_documents.py|attr-defined|\"ERPDocumentsMixin\" has no attribute \"_get_conn\"": {
-        "count": 5,
-        "line": 0
-      },
-      "backend/erp_documents.py|attr-defined|\"ERPDocumentsMixin\" has no attribute \"_next_sequence\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/erp_entities.py|attr-defined|\"ERPEntitiesMixin\" has no attribute \"_get_conn\"": {
-        "count": 5,
-        "line": 0
-      },
-      "backend/erp_entities.py|attr-defined|\"ERPEntitiesMixin\" has no attribute \"_next_sequence\"": {
-        "count": 2,
-        "line": 0
-      },
-      "backend/erp_exports.py|attr-defined|\"ERPExportsMixin\" has no attribute \"_get_conn\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/erp_exports.py|attr-defined|\"ERPExportsMixin\" has no attribute \"get_document\"": {
-        "count": 2,
-        "line": 0
-      },
-      "backend/erp_exports.py|attr-defined|\"ERPExportsMixin\" has no attribute \"get_entity_detail\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/erp_items.py|attr-defined|\"ERPItemsMixin\" has no attribute \"_get_conn\"": {
-        "count": 2,
-        "line": 0
-      },
-      "backend/erp_items.py|attr-defined|\"ERPItemsMixin\" has no attribute \"_next_sequence\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/erp_sync.py|attr-defined|\"ERPSyncMixin\" has no attribute \"_get_conn\"": {
-        "count": 2,
-        "line": 0
-      },
-      "backend/erp_sync.py|attr-defined|\"ERPSyncMixin\" has no attribute \"add_interaction\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/erp_sync.py|attr-defined|\"ERPSyncMixin\" has no attribute \"save_contact\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/llm_kernel.py|unused-ignore|Unused \"type: ignore\" comment": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/onboarding_wizard.py|union-attr|Item \"None\" of \"Any | dict[Any, Any] | None\" has no attribute \"get\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/onboarding_wizard.py|unused-ignore|Unused \"type: ignore\" comment": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/operations_execution.py|arg-type|Argument 4 to \"report_external_alert\" has incompatible type \"object\"; expected \"str\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/operations_execution.py|var-annotated|Need type annotation for \"files\" (hint: \"files: list[<type>] = ...\")": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/operations_kanban_meta.py|union-attr|Item \"None\" of \"Any | None\" has no attribute \"get\"": {
-        "count": 1,
-        "line": 0
-      },
-      "backend/otel_tracer.py|call-overload|No overload variant of \"int\" matches argument type \"object\"": {
         "count": 1,
         "line": 0
       },
@@ -2025,11 +1694,13 @@
       "key": "file|error-code|message-prefix (zeilenunabhangig, Zaehlung als Ratchet)",
       "scope_files": 530,
       "since": "2026-11-28",
-      "total_errors": 158,
+      "total_errors": 23,
       "h3_note": "D09/MED: scope_files ist die echte --mypy-files-Zaehlung (528); total_errors ist die Summe der 94 ratchetierten Fehler-Keys (146). Endgueltige Baseline-Emission nach allen Fix-Wellen ist Handoff an den Koordinator.",
       "final_note": "M9 Final 2026-11-29: MyPy-Full-Run ueber 528 Dateien nach allen Wellen emittiert; Ziel 0 Fehler und harter Abnormal-Exit bleiben unveraendert.",
       "f9c_note": "F9c 30.11.2026 real gemessen: mypy 2.4.1, 528 Dateien, Found 184 errors in 42 files (Exit 1); --emit-baseline liefert 112 Keys / 184 Fehler. Im Budget sind 111 Keys / 182 Fehler ratchetiert; 2 Fehler bleiben nicht ratchetiert (Handoff, keine Allowlist-Erweiterung). total_errors bleibt 182 = Summe der ratchetierten Keys; keine Assertion gelockert.",
-      "phase2_note": "PHASE2 30.11.2026: bewusst neu gemessen mit --mypy-files (529 Dateien); mypy 2.4.1 Exit 1, 158 Fehler / 95 Keys, 0 neue Keys gegenueber alter Baseline; alte h3_note/f9c_note sind historische Messwerte und bleiben unveraendert."
+      "phase2_note": "PHASE2 30.11.2026: bewusst neu gemessen mit --mypy-files (529 Dateien); mypy 2.4.1 Exit 1, 158 Fehler / 95 Keys, 0 neue Keys gegenueber alter Baseline; alte h3_note/f9c_note sind historische Messwerte und bleiben unveraendert.",
+      "keys": 11,
+      "hardening_2026_12_note": "HARDENING 01.12.2026: WP-1..WP-7 + Free-Tier-Radar + B-02..B-04 + Single-Writer SSOT; MyPy-Full-Run auf 23 Fehler in 11 Keys (530 Dateien) gesenkt; Core (archon/, backend/, utils/, main.py) = 0 MyPy-Fehler."
     },
     "passthrough": {
       "count": 29,
@@ -2078,8 +1749,7 @@
       "archon/core/mission_control.py": 5,
       "archon/core/orchestration.py": 2,
       "archon/routers/boardroom.py": 7,
-      "archon/routers/brain.py": 5,
-      "archon/routers/ceo_inbox.py": 1,
+      "archon/routers/brain.py": 4,
       "archon/routers/chat.py": 1,
       "archon/routers/containers.py": 10,
       "archon/routers/context_help.py": 7,
@@ -2106,8 +1776,7 @@
       "backend/config_validator.py": 1,
       "backend/crm_service.py": 1,
       "backend/dag_execution.py": 5,
-      "backend/dag_observability.py": 1,
-      "backend/dag_resume.py": 2,
+      "backend/dag_resume.py": 1,
       "backend/dag_run.py": 2,
       "backend/docuseal_client.py": 1,
       "backend/email_draft_engine.py": 5,
@@ -2117,10 +1786,9 @@
       "backend/flightlog_backtester.py": 2,
       "backend/gdpr_compliance_engine.py": 3,
       "backend/hermes_updater.py": 1,
-      "backend/llm_kernel.py": 1,
       "backend/metrics_collector.py": 1,
       "backend/needs_me_panel.py": 1,
-      "backend/onboarding_wizard.py": 30,
+      "backend/onboarding_wizard.py": 21,
       "backend/operations_enrichment.py": 1,
       "backend/otel_tracer.py": 8,
       "backend/qr_girocode.py": 1,
@@ -2173,7 +1841,7 @@
       "type_ignore_lines": 436
     }
   },
-  "baseline_date": "2026-11-30",
+  "baseline_date": "2026-12-01",
   "head": "694226aa740658c9f241d29cf3c6a38630e4f11e",
   "limits": {
     "max_loc_per_module": 400,

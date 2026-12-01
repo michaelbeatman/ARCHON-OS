@@ -16,7 +16,10 @@ from typing import Any, Dict, List, Optional
 from archon.core.runtime import WORKSPACE_DIR, logger
 
 
-class CalendarSyncMixin:
+from backend._mixin_protocols import CalendarMixinBase
+
+
+class CalendarSyncMixin(CalendarMixinBase):
     """Domänenmixin des Operations-Kalenders."""
 
     def _sources_path(self) -> str:

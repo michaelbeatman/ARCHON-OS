@@ -514,14 +514,15 @@ def api_save_guardian_config(request: Request, payload: GuardianConfigSave):
     if not os.path.exists(cost_budget_file):
         cost_budget_file = os.path.join(OPT_DATA_DIR, "cost-budget.json")
     
+    from archon.core.runtime import atomic_write_json
+
     if "daily_budget" in data or "task_budget" in data:
         b_data = {
             "daily_budget": float(data.get("daily_budget", 2.0)),
             "task_budget": float(data.get("task_budget", 0.5))
         }
         try:
-            with open(cost_budget_file, "w", encoding="utf-8") as f:
-                json.dump(b_data, f, indent=2)
+            atomic_write_json(cost_budget_file, b_data)
         except Exception as e:
             print(f"Error saving cost budget: {e}")
 
@@ -548,8 +549,7 @@ def api_save_guardian_config(request: Request, payload: GuardianConfigSave):
         for k in ["max_context_tokens", "max_history_messages", "max_steps_per_task", "session_timeout_seconds", "loop_detection_enabled", "cache_ttl_hours", "max_cache_entries", "watchdog_interval_seconds"]:
             if k in data:
                 cur_limits[k] = data[k]
-        with open(limits_file, "w", encoding="utf-8") as f:
-            json.dump(cur_limits, f, indent=2)
+        atomic_write_json(limits_file, cur_limits)
             
         # Aktualisiere auch config.yaml für Hermes Core
         config_file = os.path.expanduser("~/.hermes/config.yaml")

@@ -232,6 +232,12 @@ async def run_tenant_context_middleware(
         response = await call_next(request)
     if request.url.path == "/static/sw_calendar.js":
         response.headers["Service-Worker-Allowed"] = "/"
+    try:
+        from backend.api_surface_telemetry import api_surface_telemetry
+
+        api_surface_telemetry.record_request(request, getattr(response, "status_code", 200))
+    except Exception:
+        pass
     return response
 
 
@@ -259,7 +265,26 @@ async def run_auth_gate_middleware(
     if not is_forced_api and (path in deps.auth_public_exact or path.startswith(deps.auth_public_prefixes)):
         return await call_next(request)
 
-    if deps.request_has_service_token(request):
+    is_write_method = request.method in ("POST", "PUT", "DELETE", "PATCH")
+    if is_write_method and _checker_accepts_scope(deps.request_has_service_token):
+        # B-11 (WP-1): Ein reiner Legacy-Bearer (read_only) darf keine Write-Routen
+        # am zentralen Auth-Gate passieren. Nur explizit signierte Write-Scopes
+        # duerfen schreibend durch — unabhaengig von Router-Dependencies.
+        if (
+            deps.request_has_service_token(request, required_scope="kanban_rw")
+            or deps.request_has_service_token(request, required_scope="agent_execute")
+            or deps.request_has_service_token(request, required_scope="admin_full")
+        ):
+            return await call_next(request)
+        if deps.request_has_service_token(request):
+            return JSONResponse(
+                status_code=403,
+                content={
+                    "error": "forbidden",
+                    "detail": "Service-Token besitzt keinen Schreib-Scope (nur read_only).",
+                },
+            )
+    elif deps.request_has_service_token(request):
         return await call_next(request)
 
     token = ""

@@ -13,7 +13,10 @@ from typing import Any, Dict, Optional
 from archon.core.runtime import logger
 
 
-class CalendarIntelligenceMixin:
+from backend._mixin_protocols import CalendarMixinBase
+
+
+class CalendarIntelligenceMixin(CalendarMixinBase):
     """Domänenmixin des Operations-Kalenders."""
 
     def parse_and_create_quick_add(self, text: str, company_id: Optional[str] = None) -> Dict[str, Any]:

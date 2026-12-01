@@ -1405,8 +1405,8 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
                                     raw_img, img_truncated = await asyncio.to_thread(
                                         _read_attachment_capped, f_path, MAX_ATTACHMENT_BYTES
                                     )
-                                    img_b64 = await asyncio.to_thread(base64.b64encode, raw_img)
-                                    img_b64 = img_b64.decode("utf-8")
+                                    img_b64_bytes = await asyncio.to_thread(base64.b64encode, raw_img)
+                                    img_b64 = img_b64_bytes.decode("utf-8")
                                     if img_truncated:
                                         logger.warning(
                                             "[Chat Stream] Bild %s auf %s Bytes gekappt",
@@ -1447,13 +1447,16 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
                                 except Exception as tf_err:
                                     logger.warning(f"[Chat Stream] Konnte Textdatei nicht lesen: {tf_err}")
 
+                    msg_content: Any = content_val
                     if image_blocks:
                         full_prompt = clean_text
                         if text_attachments:
                             full_prompt += "\n" + "\n".join(text_attachments)
-                        content_val = [{"type": "text", "text": full_prompt or "Siehe angehängte Dateien."}] + image_blocks
+                        msg_content = [{"type": "text", "text": full_prompt or "Siehe angehängte Dateien."}] + image_blocks
                     elif text_attachments:
-                        content_val = (clean_text + "\n" + "\n".join(text_attachments)).strip()
+                        msg_content = (clean_text + "\n" + "\n".join(text_attachments)).strip()
+                    recent_messages.append({"role": role_val, "content": msg_content})
+                    continue
 
             recent_messages.append({"role": role_val, "content": content_val})
     except Exception as e:

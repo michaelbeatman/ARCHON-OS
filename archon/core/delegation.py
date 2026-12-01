@@ -2145,7 +2145,7 @@ __all__ = [
 ]
 
 
-async def resume_pending_delegation_watchers() -> int:  # noqa: E402
+async def resume_pending_delegation_watchers() -> int | Dict[str, Any]:  # noqa: E402
     """Fassade zur Watcher-Recovery (Implementierung in delegation_lifecycle.py)."""
     # Statischer D16/M2-Vertrag: der namentliche Aufruf bleibt in der Fassade;
     # ohne Meta-Trace ist der Context-Manager ein no-op (unverändertes Verhalten).

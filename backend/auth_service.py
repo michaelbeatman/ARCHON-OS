@@ -31,12 +31,14 @@ except Exception:
 _PBKDF2_ITERATIONS = 600000
 _LEGACY_PBKDF2_ITERATIONS = 100000
 _MAX_FAILED_LOGINS = 5
+_MAX_FAILED_LOGINS_PER_IP = 20
 _LOCKOUT_WINDOW_SEC = 900
 # C) Harte Obergrenze: ohne Cap waechst _FAILED_LOGINS mit jedem neuen
 # Username/IP-Key unbegrenzt (nur erfolgreiche Logins entfernten Keys).
 _MAX_FAILED_LOGIN_KEYS = 10_000
 _AUTH_LOCK = threading.RLock()
 _FAILED_LOGINS: Dict[str, List[float]] = {}
+_FAILED_LOGINS_BY_IP: Dict[str, List[float]] = {}
 
 
 def _audit_auth_event(
@@ -105,6 +107,17 @@ def _record_failed_login(
         if overflow > 0:
             for _ in range(overflow):
                 _FAILED_LOGINS.pop(next(iter(_FAILED_LOGINS)), None)
+        ip_key = (ip_address or "").strip()
+        if ip_key:
+            ip_attempts = _FAILED_LOGINS_BY_IP.get(ip_key)
+            if ip_attempts is None:
+                ip_attempts = []
+                _FAILED_LOGINS_BY_IP[ip_key] = ip_attempts
+            ip_attempts.append(now_mono)
+            ip_overflow = len(_FAILED_LOGINS_BY_IP) - _MAX_FAILED_LOGIN_KEYS
+            if ip_overflow > 0:
+                for _ in range(ip_overflow):
+                    _FAILED_LOGINS_BY_IP.pop(next(iter(_FAILED_LOGINS_BY_IP)), None)
     _audit_auth_event(
         "login_failed", username or fail_key.split("|", 1)[0], reason,
         ip_address=ip_address, user_agent=user_agent,
@@ -435,6 +448,20 @@ class AuthService:
                     ip_address=ip_address, user_agent=user_agent,
                 )
                 raise PermissionError("Konto temporär gesperrt: zu viele fehlgeschlagene Anmeldeversuche. Bitte 15 Minuten warten.")
+
+            ip_key = (ip_address or "").strip()
+            if ip_key:
+                recent_ip = [t for t in _FAILED_LOGINS_BY_IP.get(ip_key, []) if now_mono - t < _LOCKOUT_WINDOW_SEC]
+                if recent_ip:
+                    _FAILED_LOGINS_BY_IP[ip_key] = recent_ip
+                else:
+                    _FAILED_LOGINS_BY_IP.pop(ip_key, None)
+                if len(recent_ip) >= _MAX_FAILED_LOGINS_PER_IP:
+                    _audit_auth_event(
+                        "login_failed", username, "ip_locked",
+                        ip_address=ip_address, user_agent=user_agent,
+                    )
+                    raise PermissionError("Zu viele fehlgeschlagene Anmeldeversuche von dieser IP. Bitte 15 Minuten warten.")
 
         with _get_db() as conn:
             cur = conn.cursor()

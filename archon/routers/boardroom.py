@@ -396,8 +396,15 @@ def api_reset_boardroom_frameworks(request: Request):
 
 @router.post("/api/boardroom/parse-attachment")
 async def api_boardroom_parse_attachment(file: UploadFile = File(...)):
+    from archon.core.runtime import read_upload_capped
+
     filename = file.filename or "attachment"
-    content = await file.read()
+    content = await read_upload_capped(
+        file,
+        max_bytes=25 * 1024 * 1024,
+        status_code=413,
+        detail="Anhang ueberschreitet das 25-MB-Limit.",
+    )
     extracted_text = ""
     lower_name = filename.lower()
     

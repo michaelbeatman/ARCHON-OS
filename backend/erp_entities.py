@@ -35,7 +35,10 @@ from backend.erp_support import (
 )
 
 
-class ERPEntitiesMixin:
+from backend._mixin_protocols import ERPMixinBase
+
+
+class ERPEntitiesMixin(ERPMixinBase):
     """CRM-Domäne: Parteien, Ansprechpartner und Kommunikations-Timeline."""
 
 

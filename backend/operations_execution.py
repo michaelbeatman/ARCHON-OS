@@ -545,7 +545,7 @@ def _cancel_persist_failed(task_id: str, exc: BaseException) -> Dict[str, Any]:
             "cancel_status_persist_failed",
             "CRITICAL",
             str(task_id),
-            result["reason"],
+            str(result["reason"]),
         )
     except Exception as alert_exc:
         logger.error("[KanbanWorker] Cancel-Fehler-Alarm fehlgeschlagen: %s", alert_exc)
@@ -966,7 +966,8 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
 
         from backend.kanban_verifier import verify_card_completion
 
-        verdict = verify_card_completion(
+        verdict = await asyncio.to_thread(
+            verify_card_completion,
             task_id=task_id,
             result_text=raw_reply,
             proof_command=_proof_cmd or None,
@@ -1010,7 +1011,8 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
                 or ((res.get("input_tokens") or 0) + (res.get("output_tokens") or 0))
                 or 0
             )
-            verdict = verify_card_completion(
+            verdict = await asyncio.to_thread(
+                verify_card_completion,
                 task_id=task_id,
                 result_text=raw_reply,
                 proof_command=_proof_cmd or None,
@@ -1181,7 +1183,7 @@ def _obsidian_project_context_sync(
     end_dir = p_dir / "03_Endprodukte"
     if not end_dir.is_dir():
         return context
-    files = []
+    files: list[str] = []
     for entry in end_dir.iterdir():
         if len(files) >= limit:
             break

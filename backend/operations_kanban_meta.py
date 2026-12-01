@@ -212,7 +212,7 @@ def persist_kanban_meta(body: KanbanMetaSaveRequest) -> Dict[str, Any]:
     # Effekt, der CAS-Marker aber VOR dem Dispatch.
     marker = _decision_nonterminal_status(dec_in) if isinstance(dec_in, dict) else ""
     cas_proof_ok = False
-    if marker:
+    if marker and isinstance(dec_in, dict):
         from backend.operations_kanban_crud import verify_decision_patch_proof
 
         cas_proof_ok = verify_decision_patch_proof(

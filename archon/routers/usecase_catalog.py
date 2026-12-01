@@ -137,35 +137,39 @@ def _all_entries(state: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
 
 
 def _assert_public_url(url: str) -> str:
-    parsed = urllib.parse.urlparse(url)
-    if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        raise ValueError("Nur http(s)-URLs mit Host sind erlaubt.")
-    host = parsed.hostname or ""
-    try:
-        addr = ipaddress.ip_address(host)
-        if addr.is_private or addr.is_loopback or addr.is_link_local:
-            raise ValueError("Private Adressen sind nicht erlaubt.")
-    except ValueError:
-        if host.lower() in {"localhost", "localhost.localdomain"}:
-            raise ValueError("Lokale Adressen sind nicht erlaubt.")
-    return url
+    """Validiert öffentliche Ziel-URL über den zentralen SSRF-Egress-Guard (inkl. DNS-Auflösung)."""
+    from utils.egress_guard import check_public_url
+
+    return str(check_public_url(url))
 
 
 def _fetch(url: str, limit: int = 250_000) -> str:
-    req = urllib.request.Request(url, headers={
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"
-    })
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        return resp.read(limit).decode("utf-8", errors="replace")
+    from utils.safe_http import safe_http_request
+
+    _status, _headers, body = safe_http_request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"
+        },
+        timeout=15.0,
+        max_bytes=limit,
+        public_only=True,
+    )
+    return body[:limit].decode("utf-8", errors="replace")
 
 
 def _translate(text: str, lang: str) -> str:
     if not text or lang == "en":
         return text
-    req = urllib.request.Request(TRANSLATE_URL.format(lang=lang) + urllib.parse.quote(text),
-                                 headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
+    from utils.safe_http import safe_http_json
+
+    data = safe_http_json(
+        TRANSLATE_URL.format(lang=lang) + urllib.parse.quote(text),
+        headers={"User-Agent": "Mozilla/5.0"},
+        timeout=20.0,
+        max_bytes=256_000,
+        public_only=True,
+    )
     return "".join(seg[0] for seg in data[0]).strip()
 
 

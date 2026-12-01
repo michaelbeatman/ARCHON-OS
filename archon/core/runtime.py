@@ -28,6 +28,9 @@ from backend.platform_paths import OBSIDIAN_VAULT, OBSIDIAN_VAULT_ALT
 
 logger = logging.getLogger("archon_os")
 
+# Gemeinsames Lock fuer alle Read-Modify-Write-Zugriffe auf agent_profiles.json / org_hierarchy.json (WP-6)
+PROFILE_SSOT_LOCK = threading.RLock()
+
 # Wurzel des Projekts (archon/core/runtime.py -> ../..) - Ersatz fuer das
 # frueher verwendete os.path.dirname(__file__) aus main.py.
 APP_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -284,6 +287,33 @@ def atomic_write_json(filepath: str, data: Any, indent: int = 2) -> None:
         except OSError as exc:
             logger.debug(f"[Runtime] Temp-Datei {tmp} konnte nicht aufgeraeumt werden: {exc}")
         raise
+
+
+async def read_upload_capped(
+    file: Any,
+    max_bytes: int = 25 * 1024 * 1024,
+    *,
+    status_code: int = 413,
+    detail: Optional[Any] = None,
+) -> bytes:
+    """Liest einen FastAPI-UploadFile mit harter Byte-Obergrenze (Memory-DoS-Schutz, B-02).
+
+    Liest hoechstens ``max_bytes + 1`` Bytes ein, bevor der gesamte Body im RAM
+    materialisiert wird, und bricht bei Ueberschreitung mit HTTP 413 (oder
+    uebergebenem ``status_code``) ab.
+    """
+    from fastapi import HTTPException
+
+    limit = max(1, int(max_bytes))
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(
+            status_code=status_code,
+            detail=detail
+            if detail is not None
+            else f"Upload ueberschreitet das Limit von {limit // (1024 * 1024) or 1} MB.",
+        )
+    return bytes(data)
 
 
 

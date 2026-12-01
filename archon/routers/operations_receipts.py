@@ -182,7 +182,14 @@ def api_receipt_patch(request: Request, receipt_id: str, updates: ReceiptPatchRe
 @router.post("/receipts/upload")
 async def api_receipts_upload(file: UploadFile = File(...), sender: str = "WebUI", category: Optional[str] = None):
     """Upload von Belegen via Drag & Drop aus der Weboberfläche."""
-    contents = await file.read()
+    from archon.core.runtime import read_upload_capped
+
+    contents = await read_upload_capped(
+        file,
+        max_bytes=25 * 1024 * 1024,
+        status_code=413,
+        detail="Beleg-Datei ueberschreitet das 25-MB-Limit.",
+    )
     if not contents:
         raise HTTPException(status_code=400, detail="Datei ist leer.")
     try:

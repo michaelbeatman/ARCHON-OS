@@ -57,6 +57,27 @@ class AcknowledgeAlarmRequest(BaseModel):
     alarm_id: Optional[str] = Field(default=None, max_length=200)
 
 
+class FreeTierConfigSave(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    enabled: Optional[bool] = None
+    auto_scan_with_watchdog: Optional[bool] = None
+    interval_minutes: Optional[int] = Field(default=None, ge=15, le=1440)
+    notify_on_new: Optional[bool] = None
+    notify_exclude_shared_pool: Optional[bool] = None
+    min_context_k: Optional[int] = Field(default=None, ge=0, le=2048)
+    sources: Optional[Dict[str, bool]] = None
+
+
+class FreeTierDismissRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    key: str = Field(..., min_length=1, max_length=300)
+
+
+class FreeTierRestoreRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    key: Optional[str] = Field(default=None, max_length=300)
+
+
 def _require_admin(request: Request):
     # Zentraler Rollenzaun: eine Pruefung, ein Injectionspunkt, fail-closed.
     from archon.routers._rbac import require_admin_or_503
@@ -359,3 +380,56 @@ def acknowledge_watchdog_alarm_endpoint(request: Request, payload: Optional[Ackn
             logger.warning(f"Error saving alarms after ack: {e}")
         return {"status": "ok", "alarms": alarms}
     return JSONResponse(status_code=503, content={"status": "error", "message": "Watchdog not running"})
+
+
+# ---------------------------------------------------------------------------
+# Free-Tier-Radar (OpenCode Zen, Kilo Gateway, OpenRouter Stealth/Promo Drops)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/free-tier")
+def api_get_watchdog_free_tier():
+    from backend.free_tier_radar import get_free_tier_snapshot
+
+    return get_free_tier_snapshot()
+
+
+@router.post("/free-tier/scan")
+async def api_scan_watchdog_free_tier(request: Request):
+    _require_admin(request)
+    from backend.free_tier_radar import run_free_tier_scan
+
+    return await asyncio.to_thread(run_free_tier_scan, True)
+
+
+@router.post("/free-tier/config")
+def api_save_watchdog_free_tier_config(request: Request, payload: FreeTierConfigSave):
+    _require_admin(request)
+    from backend.free_tier_radar import update_free_tier_config
+
+    updates = payload.model_dump(exclude_unset=True)
+    snapshot = update_free_tier_config(updates)
+    return {"ok": True, **snapshot}
+
+
+@router.post("/free-tier/dismiss")
+def api_dismiss_watchdog_free_tier_item(request: Request, payload: FreeTierDismissRequest):
+    _require_admin(request)
+    from backend.free_tier_radar import dismiss_free_tier_item
+
+    snapshot = dismiss_free_tier_item(payload.key)
+    return {"ok": True, **snapshot}
+
+
+@router.post("/free-tier/restore")
+async def api_restore_watchdog_free_tier_items(
+    request: Request,
+    payload: Optional[FreeTierRestoreRequest] = None,
+):
+    _require_admin(request)
+    from backend.free_tier_radar import restore_dismissed_free_tier_items, run_free_tier_scan
+
+    key = payload.key if payload else None
+    restore_dismissed_free_tier_items(key)
+    snapshot = await asyncio.to_thread(run_free_tier_scan, True)
+    return {"ok": True, **snapshot}

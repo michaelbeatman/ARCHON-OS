@@ -746,14 +746,15 @@ def save_org_hierarchy(request: Request, req: OrgHierarchySaveRequest):
             "canvas_width": max(req.canvas_width or 3200, 3200),
             "canvas_height": max(req.canvas_height or 3600, 3600),
         }
-        with open(org_file, "w", encoding="utf-8") as f:
-            json.dump(payload, f, indent=2, ensure_ascii=False)
+        from archon.core.profiles_ssot import mutate_agent_profiles_ssot
+        from archon.core.runtime import atomic_write_json
+
+        atomic_write_json(org_file, payload)
 
         try:
-            if os.path.exists(deps.profiles_file):
-                with open(deps.profiles_file, "r", encoding="utf-8") as pf:
-                    plist = json.load(pf)
-                nodes_by_id = {n.get("id"): n for n in (req.nodes or []) if isinstance(n, dict) and n.get("id")}
+            nodes_by_id = {n.get("id"): n for n in (req.nodes or []) if isinstance(n, dict) and n.get("id")}
+
+            def _sync_org_fields(plist: list[dict[str, Any]]) -> bool:
                 changed_any = False
                 for p in plist:
                     pid = p.get("id")
@@ -763,10 +764,10 @@ def save_org_hierarchy(request: Request, req: OrgHierarchySaveRequest):
                             if nd.get(k) and nd.get(k) != p.get(k):
                                 p[k] = nd[k]
                                 changed_any = True
-                if changed_any:
-                    with open(deps.profiles_file, "w", encoding="utf-8") as pf:
-                        json.dump(plist, pf, indent=2, ensure_ascii=False)
-                    deps.profiles_map_cache["mtime"] = 0.0
+                return changed_any
+
+            if mutate_agent_profiles_ssot(_sync_org_fields, path=deps.profiles_file):
+                deps.profiles_map_cache["mtime"] = 0.0
         except Exception as sync_e:
             print(f"[OperationsAPI] Profile sync notice: {sync_e}", file=sys.stderr)
         return {"status": "success", "message": "Organigramm-Hierarchie gespeichert."}

@@ -21,6 +21,7 @@ import yaml
 from fastapi import APIRouter, Body, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
+from pydantic import Field
 from archon.routers._validated_body import TypedBody, PassthroughBody, as_payload
 
 import core_dispatcher  # noqa: F401
@@ -36,7 +37,12 @@ router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
 
 
 class CorporateCompanyBody(PassthroughBody):
-    pass
+    id: Optional[str] = Field(default=None, max_length=128)
+    name: Optional[str] = Field(default=None, max_length=300)
+    legal_name: Optional[str] = Field(default=None, max_length=300)
+    email: Optional[str] = Field(default=None, max_length=256)
+    website: Optional[str] = Field(default=None, max_length=512)
+    notes: Optional[str] = Field(default=None, max_length=100_000)
 
 
 class CorporateTemplateBody(TypedBody):

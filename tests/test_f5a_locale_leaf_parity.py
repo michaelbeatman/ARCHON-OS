@@ -25,11 +25,10 @@ REFERENCE_LANG = "de"
 LANGUAGES = (
     "de", "en", "es", "fr", "it", "ja", "ko", "nl", "pt", "ru", "zh",
 )
-# Messbeleg M11 (29.11.2026): 5702 (M10-Stand, 2 Usecase-Tab-Keys) + 30 neue
-# view.usecase_catalog.*-Leaf-Keys = 5764. Gemessen mit load_flat("de") gegen
-# static/locales/de.json; en = 5764, ru = 5784 (20 CLDR-Zusatzformen).
-# Erhebung (im Projektroot): .venv/Scripts/python.exe -c "import importlib.util,pytest,pathlib; p=pathlib.Path('tests/test_f5a_locale_leaf_parity.py'); s=importlib.util.spec_from_file_location('f5a',p); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(len(m.load_flat('de')))" -> 5764
-EXPECTED_REFERENCE_KEYS = 5764
+# Messbeleg Free-Tier-Radar (01.12.2026): 5764 (M11) + 37 neue
+# view.watchdog.ft_*-Leaf-Keys = 5801. Gemessen mit load_flat("de") gegen
+# static/locales/de.json; en = 5801, ru = 5821 (20 CLDR-Zusatzformen).
+EXPECTED_REFERENCE_KEYS = 5801
 
 # Dokumentierte CLDR-Ausnahme: Russisch benötigt zusätzlich ``few``/``many``.
 # Diese 20 Blätter sind abschlossene Positivliste — jede neue Abweichung ist rot.

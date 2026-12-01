@@ -87,7 +87,7 @@ def _recovery_audit(action: str, payload: Dict[str, Any]) -> None:
     try:
         from backend.audit_log import chained_audit_log
 
-        chained_audit_log.record_event(  # type: ignore[call-arg]
+        chained_audit_log.record_event(
             category="recovery", action=action,
             payload={"ts": time.time(), **payload},
         )

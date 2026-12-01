@@ -8,6 +8,7 @@ fuer das CRM- und Vertriebs-Subsystem.
 
 from typing import Optional
 from fastapi import APIRouter, Body, HTTPException
+from pydantic import Field
 from archon.routers._rbac import require_admin_or_503
 
 from archon.routers._validated_body import TypedBody, PassthroughBody, as_payload
@@ -16,12 +17,19 @@ router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["
 
 
 class DealSaveBody(PassthroughBody):
-    pass
+    id: Optional[str] = Field(default=None, max_length=128)
+    title: Optional[str] = Field(default=None, max_length=400)
+    partner: Optional[str] = Field(default=None, max_length=256)
+    stage: Optional[str] = Field(default=None, max_length=64)
+    deal_value: Optional[float] = Field(default=None, ge=0.0, le=1_000_000_000_000.0)
+    probability: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    assigned_agent: Optional[str] = Field(default=None, max_length=128)
+    notes: Optional[str] = Field(default=None, max_length=100_000)
 
 
 class DealStageBody(TypedBody):
-    stage: str = ""
-    notes: str = ""
+    stage: str = Field(default="", max_length=64)
+    notes: str = Field(default="", max_length=20_000)
 
 
 @router.get("/api/deals")

@@ -507,6 +507,13 @@ async def internet_watchdog_background_loop():
             cfg = await asyncio.to_thread(get_watchdog_config)
             if cfg.get("enabled", True):
                 await asyncio.to_thread(run_watchdog_scan, False)
+                try:
+                    from backend.free_tier_radar import load_free_tier_state, run_free_tier_scan
+                    ft_cfg = load_free_tier_state().get("config", {})
+                    if ft_cfg.get("enabled", True) and ft_cfg.get("auto_scan_with_watchdog", True):
+                        await asyncio.to_thread(run_free_tier_scan, False)
+                except Exception as ft_err:
+                    logger.warning("[Watchdog Loop] Free-Tier-Radar Fehler: %s", ft_err)
             interval_mins = max(5, int(cfg.get("interval_minutes", 30)))
             await asyncio.sleep(interval_mins * 60)
         except asyncio.CancelledError:

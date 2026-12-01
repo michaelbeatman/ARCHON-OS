@@ -27,7 +27,7 @@ def _require_admin(request: Request) -> None:
 
 @router.post("/api/ceo-inbox/submit", dependencies=[FastDepend(_require_admin)])
 def api_submit_to_ceo(body: PassthroughBody = Body(...)) -> dict:
-    payload = as_payload(body)  # type: ignore[assignment]
+    payload = as_payload(body)
     try:
         quittung = submit_to_ceo(
             source=str(payload.get("source") or ""),

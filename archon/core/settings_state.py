@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from typing import Dict, List
+from typing import Any, Dict, List
 
 from archon.core.cache import invalidate as invalidate_ttl_cache
 from archon.core.cache import ttl_cache
@@ -152,29 +152,25 @@ def save_agents(agents: List[Dict]):
     _save_json(agents_root, cleaned)
     _save_json(AGENTS_FILE, cleaned)
 
-    # M-18: Sync zu agent_profiles.json (SSOT fuer Hermes und Chat)
+    # M-18: Sync zu agent_profiles.json (Single-Writer SSOT fuer Hermes und Chat)
     try:
-        from archon.core.profiles import invalidate_hermes_profiles_cache
-        from archon.core.runtime import APP_ROOT, atomic_write_json
+        from archon.core.profiles_ssot import mutate_agent_profiles_ssot
 
-        ssot_file = os.path.join(APP_ROOT, "agent_profiles.json")
-        if os.path.exists(ssot_file):
-            with open(ssot_file, "r", encoding="utf-8") as f:
-                p_list = json.load(f)
-            if isinstance(p_list, list):
-                incoming_map = {str(a.get("id")): a for a in agents if a.get("id")}
-                updated = False
-                for p in p_list:
-                    pid = str(p.get("id"))
-                    if pid in incoming_map:
-                        inc = incoming_map[pid]
-                        for fld in ("name", "role", "model", "provider", "system_prompt"):
-                            if fld in inc and inc[fld]:
-                                p[fld] = inc[fld]
-                                updated = True
-                if updated:
-                    atomic_write_json(ssot_file, p_list)
-                    invalidate_hermes_profiles_cache()
+        incoming_map = {str(a.get("id")): a for a in agents if a.get("id")}
+
+        def _sync_agent_fields(p_list: list[dict[str, Any]]) -> bool:
+            updated = False
+            for p in p_list:
+                pid = str(p.get("id"))
+                if pid in incoming_map:
+                    inc = incoming_map[pid]
+                    for fld in ("name", "role", "model", "provider", "system_prompt"):
+                        if fld in inc and inc[fld]:
+                            p[fld] = inc[fld]
+                            updated = True
+            return updated
+
+        mutate_agent_profiles_ssot(_sync_agent_fields, invalidate_cache=True)
     except Exception as _exc:
         logger.debug("[settings_state] Ignorierte Ausnahme (Z.176): %s", _exc)
 

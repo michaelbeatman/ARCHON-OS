@@ -1508,21 +1508,22 @@ def get_onboarding_status() -> Dict[str, Any]:
         ),
     }
 
-    saved_int = settings.get("integrations") if isinstance(settings.get("integrations"), dict) else {}
+    raw_int = settings.get("integrations")
+    saved_int: Dict[str, Any] = raw_int if isinstance(raw_int, dict) else {}
     sanitized_integrations = {
-        "n8n_url": str(saved_int.get("n8n_url") or file_env.get("N8N_URL") or os.environ.get("N8N_URL") or n8n_default_base_url()),  # type: ignore[union-attr]
-        "n8n_webhook_path": str(saved_int.get("n8n_webhook_path") or "/webhook/archon-execution"),  # type: ignore[union-attr]
-        "n8n_api_key_configured": bool(saved_int.get("n8n_api_key_configured") or file_env.get("N8N_API_KEY") or os.environ.get("N8N_API_KEY")),  # type: ignore[union-attr]
+        "n8n_url": str(saved_int.get("n8n_url") or file_env.get("N8N_URL") or os.environ.get("N8N_URL") or n8n_default_base_url()),
+        "n8n_webhook_path": str(saved_int.get("n8n_webhook_path") or "/webhook/archon-execution"),
+        "n8n_api_key_configured": bool(saved_int.get("n8n_api_key_configured") or file_env.get("N8N_API_KEY") or os.environ.get("N8N_API_KEY")),
         "n8n_webhook_secret_configured": bool(
             saved_int.get("n8n_webhook_secret_configured")
             or file_env.get("ARCHON_WEBHOOK_HMAC_SECRET") or os.environ.get("ARCHON_WEBHOOK_HMAC_SECRET")
             or file_env.get("N8N_WEBHOOK_SECRET") or os.environ.get("N8N_WEBHOOK_SECRET")
-        ),  # type: ignore[union-attr]
-        "pocketbase_url": str(saved_int.get("pocketbase_url") or file_env.get("POCKETBASE_URL") or os.environ.get("POCKETBASE_URL") or "http://127.0.0.1:8090"),  # type: ignore[union-attr]
-        "firecrawl_configured": bool(saved_int.get("firecrawl_configured") or file_env.get("FIRECRAWL_API_KEY") or os.environ.get("FIRECRAWL_API_KEY")),  # type: ignore[union-attr]
-        "linkedin_configured": bool(saved_int.get("linkedin_configured") or file_env.get("LINKEDIN_ACCESS_TOKEN") or os.environ.get("LINKEDIN_ACCESS_TOKEN")),  # type: ignore[union-attr]
-        "github_configured": bool(saved_int.get("github_configured") or file_env.get("GITHUB_TOKEN") or os.environ.get("GITHUB_TOKEN")),  # type: ignore[union-attr]
-        "brave_configured": bool(saved_int.get("brave_configured") or file_env.get("BRAVE_API_KEY") or os.environ.get("BRAVE_API_KEY")),  # type: ignore[union-attr]
+        ),
+        "pocketbase_url": str(saved_int.get("pocketbase_url") or file_env.get("POCKETBASE_URL") or os.environ.get("POCKETBASE_URL") or "http://127.0.0.1:8090"),
+        "firecrawl_configured": bool(saved_int.get("firecrawl_configured") or file_env.get("FIRECRAWL_API_KEY") or os.environ.get("FIRECRAWL_API_KEY")),
+        "linkedin_configured": bool(saved_int.get("linkedin_configured") or file_env.get("LINKEDIN_ACCESS_TOKEN") or os.environ.get("LINKEDIN_ACCESS_TOKEN")),
+        "github_configured": bool(saved_int.get("github_configured") or file_env.get("GITHUB_TOKEN") or os.environ.get("GITHUB_TOKEN")),
+        "brave_configured": bool(saved_int.get("brave_configured") or file_env.get("BRAVE_API_KEY") or os.environ.get("BRAVE_API_KEY")),
     }
 
     return {

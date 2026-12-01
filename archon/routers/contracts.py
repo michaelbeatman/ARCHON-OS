@@ -21,6 +21,7 @@ import yaml
 from fastapi import APIRouter, Body, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
+from pydantic import Field
 from archon.routers._validated_body import TypedBody, PassthroughBody, as_payload
 
 import core_dispatcher  # noqa: F401
@@ -36,7 +37,12 @@ router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
 
 
 class ContractSaveBody(PassthroughBody):
-    pass
+    id: Optional[str] = Field(default=None, max_length=128)
+    title: Optional[str] = Field(default=None, max_length=400)
+    category: Optional[str] = Field(default=None, max_length=128)
+    partner: Optional[str] = Field(default=None, max_length=256)
+    status: Optional[str] = Field(default=None, max_length=64)
+    notes: Optional[str] = Field(default=None, max_length=100_000)
 
 
 class ContractParseBody(TypedBody):

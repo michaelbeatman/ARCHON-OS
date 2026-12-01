@@ -187,11 +187,10 @@ def test_c4_router_registration_and_rbac_wiring():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
         paths = sorted(app_main.app.openapi()["paths"])
-    assert len(paths) == 855, (
-        f"Pfade: {len(paths)} (Referenz 846 + 9 Endpunkte der M1–M8-Wellen, "
-        "davon 8 aus archon/routers/usecase_catalog.py: "
-        "sources, sources/{source_id}, url, scout, query, discard, rating, "
-        "entry/{entry_id})"
+    assert len(paths) == 861, (
+        f"Pfade: {len(paths)} (Referenz 855 + 5 Free-Tier-Radar-Endpunkte in "
+        "archon/routers/watchdog.py + 1 /api/system/api-surface-audit in "
+        "archon/routers/system.py)"
     )
 
     # Fail-closed Negativprobe: absichtlich defekter Router MUSS raisen.

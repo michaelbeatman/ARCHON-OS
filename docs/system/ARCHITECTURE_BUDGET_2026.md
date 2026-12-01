@@ -27,13 +27,13 @@ ein neues `# type: ignore`, ein neuer MyPy-Fehler oder eine neue Importkante ent
 
 | Ratchet | Audit (3b5eb764) | Jetzt | Hartes Limit / Ziel |
 |---|---:|---:|---|
-| Module > 400 LOC | 5 Monolithen | 154 Module (392 ratchetiert) | 400 LOC/Modul; Bestand nur bis ratchetierter Zeilenzahl |
-| Methoden > 30 pro Klasse | 42 / 59 | 0 Klassen (653 Legacy-Ratchets) | 30; Bestand nur bis ratchetierter Zahl |
+| Module > 400 LOC | 5 Monolithen | 155 Module (393 ratchetiert) | 400 LOC/Modul; Bestand nur bis ratchetierter Zeilenzahl |
+| Methoden > 30 pro Klasse | 42 / 59 | 0 Klassen (661 Legacy-Ratchets) | 30; Bestand nur bis ratchetierter Zahl |
 | `main.py` Router-Imports | 355 | 355 + 1 markiert (356 Zeilen) | 40 neu / Ziel 0; kein Wachstum |
 | `PassthroughBody`-Handler | 32 | 29 | 0 neu / Ziel 0 |
 | Zyklische Modulpaare | 49 | 568 | 0 neu; 0 auf Modulebene (hart) |
-| `# type: ignore` (TYPE_IGNORE-Ratchet, MyPy-Scope) | 274 | 400 Marker in 78 Dateien | 0 neu / Ziel 0 |
-| MyPy-Full-Run-Fehler | nicht gemessen | 158 echte Fehler / 95 Baseline-Keys / 529 Dateien (davon 95 Keys / 158 Fehler ratchetiert) | 0 neu; Abnahme erst bei 0 |
+| `# type: ignore` (TYPE_IGNORE-Ratchet, MyPy-Scope) | 274 | 386 Marker in 75 Dateien | 0 neu / Ziel 0 |
+| MyPy-Full-Run-Fehler | nicht gemessen | 23 echte Fehler / 11 Baseline-Keys / 530 Dateien (Core `archon/`, `backend/`, `utils/`, `main.py` = 0 Fehler) | 0 neu; Abnahme erst bei 0 |
 
 Die Zahlen sind mit demselben Gate neu erzeugt worden, der sie prüft
 (`python scripts/check_arch_boundaries.py --report` bzw. `--emit-baseline`).

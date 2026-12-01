@@ -35,7 +35,10 @@ from backend.erp_support import (
 )
 
 
-class ERPDocumentsMixin:
+from backend._mixin_protocols import ERPMixinBase
+
+
+class ERPDocumentsMixin(ERPMixinBase):
     """Beleg- und Billing-Domäne: Belegfluss, Storno, Lagerbuchung, GoBD."""
 
 

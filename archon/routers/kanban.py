@@ -134,12 +134,59 @@ def _persist_kanban_sync(cards: Any) -> None:
                 kconn.close()
 
 
+from pydantic import BaseModel, ConfigDict, Field
+
+MAX_KANBAN_CARDS = 5000
+MAX_KANBAN_PAYLOAD_BYTES = 10 * 1024 * 1024
+
+
+class KanbanCardItem(BaseModel):
+    """B-03: Validiertes Schema fuer einzelne Kanban-Karten mit Feldgrenzen."""
+
+    model_config = ConfigDict(extra="allow")
+    id: Optional[str] = Field(default=None, max_length=128)
+    title: str = Field(default="", max_length=1000)
+    description: Optional[str] = Field(default=None, max_length=200_000)
+    body: Optional[str] = Field(default=None, max_length=200_000)
+    assignee: Optional[str] = Field(default="coder", max_length=128)
+    status: Optional[str] = Field(default="todo", max_length=64)
+    priority: Any = 1
+    created_at: Optional[str] = Field(default=None, max_length=64)
+
+
 @router.post("/api/kanban")
 async def api_save_kanban(request: Request):
     try:
-        cards = await request.json()
-        await run_io_bound(_persist_kanban_sync, cards)
+        raw_body = await request.body()
+        if len(raw_body) > MAX_KANBAN_PAYLOAD_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Kanban-Payload ueberschreitet {MAX_KANBAN_PAYLOAD_BYTES // (1024 * 1024)} MB.",
+            )
+        try:
+            raw_cards = json.loads(raw_body.decode("utf-8")) if raw_body else []
+        except Exception as parse_err:
+            raise HTTPException(status_code=422, detail=f"Ungueltiges JSON: {parse_err}") from parse_err
+        if not isinstance(raw_cards, list):
+            raise HTTPException(status_code=422, detail="Kanban-Payload muss ein JSON-Array sein.")
+        if len(raw_cards) > MAX_KANBAN_CARDS:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Maximal {MAX_KANBAN_CARDS} Kanban-Karten pro Request erlaubt.",
+            )
+        validated_cards: list[dict[str, Any]] = []
+        for idx, item in enumerate(raw_cards):
+            if not isinstance(item, dict):
+                raise HTTPException(status_code=422, detail=f"Kanban-Eintrag {idx} ist kein Objekt.")
+            try:
+                card = KanbanCardItem.model_validate(item)
+            except Exception as val_err:
+                raise HTTPException(status_code=422, detail=f"Ungueltige Karte #{idx}: {val_err}") from val_err
+            validated_cards.append(card.model_dump(exclude_none=True))
+        await run_io_bound(_persist_kanban_sync, validated_cards)
         return {"status": "success"}
+    except HTTPException:
+        raise
     except Exception as e:
         return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
 

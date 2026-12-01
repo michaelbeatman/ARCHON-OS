@@ -18,7 +18,10 @@ from typing import Any, Dict, List
 from archon.core.runtime import logger
 
 
-class CalendarWebhookMixin:
+from backend._mixin_protocols import CalendarMixinBase
+
+
+class CalendarWebhookMixin(CalendarMixinBase):
     """Domänenmixin des Operations-Kalenders."""
 
     def register_webhook_watch(self, src_id: str, webhook_url: str) -> Dict[str, Any]:

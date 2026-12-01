@@ -826,3 +826,16 @@ def api_legal_datenschutz():
 </body></html>"""
     return HTMLResponse(content=html_body)
 
+
+@router.get("/api/system/api-surface-audit")
+def api_system_api_surface_audit(request: Request, flush: bool = False):
+    """WP-7: Live API-surface telemetry report (admin-only) to measure routes before deprecation."""
+    require_admin_or_503(request)
+    from backend.api_surface_telemetry import api_surface_telemetry, build_audit_report
+
+    if flush:
+        api_surface_telemetry.flush_now()
+    report = build_audit_report(getattr(request.app, "routes", ()))
+    return {"status": "ok", **report}
+
+

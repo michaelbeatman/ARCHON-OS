@@ -51,8 +51,9 @@ def api_dunning_invoices(request: Request):
 
 
 @router.post("/dunning/invoices")
-def api_dunning_create_invoice(req: InvoiceCreateRequest):
+def api_dunning_create_invoice(request: Request, req: InvoiceCreateRequest):
     """Erstellt eine neue Ausgangsrechnung."""
+    require_admin_or_503(request)
     customer_name = req.customer_name.strip()
     customer_email = req.customer_email.strip()
     amount_net = req.amount_net
@@ -76,8 +77,9 @@ def api_dunning_create_invoice(req: InvoiceCreateRequest):
 
 
 @router.post("/dunning/draft")
-def api_dunning_generate_draft(req: DunningDraftRequest):
+def api_dunning_generate_draft(request: Request, req: DunningDraftRequest):
     """Erzeugt einen rechtssicheren 3-stufigen Mahnentwurf zur manuellen Prüfung."""
+    require_admin_or_503(request)
     invoice_id = req.invoice_id.strip()
     level = req.level
 

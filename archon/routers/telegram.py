@@ -234,7 +234,14 @@ async def api_telegram_voice_relay(
     fname = "voice.ogg"
 
     if file:
-        audio_bytes = await file.read()
+        from archon.core.runtime import read_upload_capped
+
+        audio_bytes = await read_upload_capped(
+            file,
+            max_bytes=25 * 1024 * 1024,
+            status_code=413,
+            detail="Audiodatei ueberschreitet das 25-MB-Limit.",
+        )
         fname = file.filename or "voice.ogg"
     elif file_id:
         try:

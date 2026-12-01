@@ -417,7 +417,7 @@ async def api_library_upload(request: Request):
                         status_code=400,
                         detail=f"Dateiname nicht erlaubt: {e}"
                     )
-                content = await read_upload_capped(file)  # type: ignore[arg-type]
+                content = await read_upload_capped(file)
                 def _save_file(target_path: str, data: bytes) -> None:
                     with open(target_path, "wb") as f:
                         f.write(data)
@@ -519,26 +519,20 @@ def api_library_books():
 def api_library_book_content(rel_path: str = Query(...)):
     try:
         from utils.batch_library_importer import resolve_vault_path
-        vault_dir = resolve_vault_path()
-        bib_dir = os.path.realpath(os.path.join(vault_dir, "03_Bibliothek_Wissen"))
-
-        target = os.path.realpath(os.path.join(bib_dir, rel_path.lstrip("/\\")))
-        if target != bib_dir and not target.startswith(bib_dir + os.sep):
-            raise HTTPException(status_code=400, detail={"code": "brain_invalid_path_outside_library", "params": {}})
-            
-        if not os.path.exists(target) or not os.path.isfile(target):
+        vault_dir, rel_clean, target = resolve_vault_path(), rel_path.lstrip("/\\"), None
+        for folder in ("02_Wissensbibliothek", "03_Bibliothek_Wissen"):
+            bib_dir = os.path.realpath(os.path.join(vault_dir, folder))
+            resolved = os.path.realpath(os.path.join(bib_dir, rel_clean))
+            if resolved != bib_dir and not resolved.startswith(bib_dir + os.sep):
+                raise HTTPException(status_code=400, detail={"code": "brain_invalid_path_outside_library", "params": {}})
+            if os.path.isfile(resolved):
+                target = resolved
+                break
+        if not target:
             raise HTTPException(status_code=404, detail={"code": "brain_book_not_found", "params": {}})
-            
         with open(target, "r", encoding="utf-8", errors="ignore") as f:
             content = f.read()
-            
-        return {
-            "status": "success",
-            "path": rel_path,
-            "filename": os.path.basename(target),
-            "content": content,
-            "size": len(content)
-        }
+        return {"status": "success", "path": rel_path, "filename": os.path.basename(target), "content": content, "size": len(content)}
     except HTTPException:
         raise
     except Exception as e:

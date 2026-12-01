@@ -108,7 +108,7 @@ def apply_effective_prompt(
     if eff is None:
         try:
             if registry is None:
-                from backend.prompt_registry import prompt_registry as registry  # type: ignore[assignment]
+                from backend.prompt_registry import prompt_registry as registry
             eff = registry.get_effective_prompt(agent_id, task_id)
         except Exception as exc:
             logger.debug("[LLM-Kernel] Prompt-Registry nicht erreichbar: %s", exc)

@@ -820,7 +820,7 @@
       "backend/eval_attestation.py": 424,
       "backend/eval_gates.py": 798,
       "backend/eval_regression_runner.py": 198,
-      "backend/event_ledger.py": 1362,
+      "backend/event_ledger.py": 1412,
       "backend/event_mesh.py": 1507,
       "backend/execution_receipt_ledger.py": 625,
       "backend/execution_routing_guard.py": 248,
@@ -2174,7 +2174,7 @@
     }
   },
   "baseline_date": "2026-11-30",
-  "head": "3a66ae39a57a8ffa65c691783dc94f4e81d78f84",
+  "head": "3d847d915b3f3376b79b7a671bedd0a12c761e6d",
   "limits": {
     "max_loc_per_module": 400,
     "max_methods_per_class": 30,

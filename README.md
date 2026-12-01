@@ -227,16 +227,16 @@ Archon OS ships with concrete, testable security boundaries in the core runtime 
 ARCHON-OS/
 ├── archon/                  # Modular FastAPI routers & core runtime (routers/, core/, services/)
 ├── backend/                 # Auth/RBAC, audit log, privacy router, CRM/ERP, workflow DAG, ~160 modules
-├── static/                  # Border-first SPA UI, 11 locales & interactive liability modals
-├── frontend/                # Next.js 16 / React 19 cockpit (/crm, /workflows, /cockpit)
-├── .hermes/profiles/        # 71 synced SOUL.md profiles (Hermes runtime)
+├── static/                  # Classic border-first SPA UI, 11 locales & interactive liability modals
+├── ui/                      # React 19 / Vite 6 / TypeScript strict Next-UI (18 views under /app/)
+├── .hermes/profiles/        # 72 synced SOUL.md profiles (Hermes runtime)
 ├── .agents/skills/          # Agent skills (LinkedIn suite, SEO, security, MCP bridges, ...)
 ├── data/                    # Runtime state: ops.db / business.db / memory.db, tenants, secrets, backups
 ├── obsidian_vault/          # Markdown Second Brain (HR, projects, radar, content)
 ├── scripts/                 # Bilingual SOUL & profile.yaml sync (sync_soul_modes.py), backups
 ├── plugins/                 # cost_guard, security_audit_hook, system_metrics, workflow_nodes
 ├── deploy/ecosystem/        # Self-hosting manifests & ecosystem integration guides
-├── docs/system/             # System Architecture, Roadmap (M0–M113) & PDFs
+├── docs/system/             # System Architecture, Roadmap (M0–M124) & PDFs
 ├── INSTALL_AGENT.md         # Structured onboarding guide for AI Coding Agents
 ├── setup.bat / setup.ps1    # Interactive 1-Click Installer for Windows
 ├── install.sh               # Interactive Multi-Arch Installer for Linux & macOS

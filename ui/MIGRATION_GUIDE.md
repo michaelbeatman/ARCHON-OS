@@ -6,10 +6,12 @@ Das klassische UI sowie `static/` bleiben unverändert lauffähig.
 ## Ordnerstruktur
 - `ui/src/styles/tokens.css` — Zentrales Design-Token-System (Light + Dark, Radien, Farben, Fokus-Ringe).
 - `ui/src/components/ui/` — Wiederverwendbare Primitives (`Button`, `Card`, `Badge`, `Tabs`, `Input`, `Select`, `Skeleton`, `EmptyState`).
+- `ui/src/components/chat/` — Gemeinsamer Chat-Baukasten (`ChatPanel`, `ChatThread`, `ChatComposer`, `ChatMessageBubble`), geteilt von `/app/chat` und dem Direkt-Chat in `/app/profiles`.
 - `ui/src/lib/api.ts` — Zentraler `fetch`-Wrapper (`credentials: "include"`, `ApiError`, `AbortSignal`).
 - `ui/src/lib/i18n.tsx` — Lädt die bestehenden 11 Locales aus `/static/locales/<lang>.json` (SSOT).
 - `ui/src/lib/theme.tsx` — Light/Dark-Theme-State (`data-theme` + `.dark`).
-- `ui/src/views/` — Migrierte Views (`<Name>View.tsx`) und zentrale Routen-Registry (`registry.tsx`).
+- `ui/src/views/` — 18 migrierte Views (`logs`, `watchdog`, `usecases`, `approvals`, `guardian`, `credentials`, `research`, `inbox`, `showroom`, `library`, `profiles`, `operations`, `calendar`, `org`, `chat`, `boardroom`, `settings`, `workflows`) und zentrale Routen-Registry (`registry.tsx`).
+- `ui/scripts/smoke-routes.mjs` — Playwright-Smoke-Suite (`npm run smoke`) für alle registrierten `/app/*`-Routen in headless Chromium.
 
 ## Namenskonventionen & Modularität
 - Views: PascalCase + Suffix `View.tsx` (z. B. `LogStreamView.tsx`, `KanbanView.tsx`).
@@ -32,6 +34,7 @@ Das klassische UI sowie `static/` bleiben unverändert lauffähig.
 ## Pflicht-Checks vor Abschluss
 1. `cd ui; npm run typecheck` -> 0 Fehler.
 2. `cd ui; npm run build` -> 0 Fehler.
-3. Python-Regressionen (PowerShell, kein `&&`):
-   `.\.venv\Scripts\python.exe -m pytest tests/test_d2_main_characterization.py tests/test_d2_router_special_blocks.py tests/test_locale_parity.py -q`
-4. Smoke-Check: `/app/` liefert `200` und alle API-Calls der neuen View antworten sauber.
+3. `cd ui; npm run smoke` -> alle 18 `/app/*`-Routen grün (0 `pageerror`, 0 `console.error`, Theme-Toggle & Sidebar-Scroll PASS).
+4. Hygiene: 0 × `dangerouslySetInnerHTML`, 0 × inline `style={{...}}` in `ui/src/`.
+5. Python-Regressionen (PowerShell, kein `&&`):
+   `.\.venv\Scripts\python.exe -m pytest tests/test_med2_g_frontend.py tests/test_d2_main_characterization.py tests/test_d2_router_special_blocks.py -q`

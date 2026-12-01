@@ -43,58 +43,51 @@
 ### M66: Hardware-gebundene Agent-Authentifizierung („Agent Authenticator“) (Geplant – Mittel)
 - **Zielbild:** Agentenprozesse halten keine eigenen Geheimnisse; Schlüssel liegen in Secure Hardware (z. B. TPM 2.0 / Secure Enclave / attestierter KMS) mit Origin-Binding, Step-Up-Passkey-Freigabe und signierten Action-Records in `audit_log.py`.
 
-### M67: Host-seitige Zustandsführung & Prompt-Kompression (Geplant – Mittel)
-- **Zielbild:** Auslagerung des Job-Zustands aus dem wachsenden Chat auf den Host, deterministische Prüfung jeder Modellantwort vor Übernahme und frische, kompakte Step-Prompts als Ergänzung zu OmniRoute/`cost_estimator.py`.
+### M67: Host-seitige Zustandsführung & Prompt-Kompression (Umgesetzt)
+- **Umgesetzt:** Auslagerung des Job-Zustands aus dem wachsenden Chat auf den Host, deterministische Prüfung jeder Modellantwort vor Übernahme und frische, kompakte Step-Prompts als Ergänzung zu OmniRoute/`cost_estimator.py`.
 
-### M68: Compliance-Inventar, DPIA-Register & Replay-Nachweis (Geplant – Mittel)
-- **Offene Bausteine:**
-  - Automatisch generiertes Tenant-Compliance-Inventar („Agent → Datenklasse → Ziel lokal/Cloud → Freigabestufe“) inkl. PDF-Export.
-  - DPIA-/Use-Case-Register (Art. 35 DSGVO) mit Change-Trigger bei neuen Modellen/Datenklassen.
-  - Unterscheidbare Aufbewahrungsfristen je Log-Typ (GoBD 10 Jahre vs. Betriebs-Logs) + Feldpseudonymisierung.
-  - Getesteter Audit-Replay aus Log-Einträgen, Ein-Seiten-Policy-Export sowie Art.-50-KI-Kennzeichnung für agentenerstellte E-Mails/Belege.
+### M68: Compliance-Inventar, DPIA-Register & Replay-Nachweis (Umgesetzt)
+- **Umgesetzt:** Tenant-Compliance-Inventar, DPIA-/Use-Case-Register (Art. 35 DSGVO), differenzierte Aufbewahrungsfristen je Log-Typ, getesteter Audit-Replay und Ein-Seiten-Policy-Export.
 
-### M69: Policy-as-Code für Freigaben (YAML, Vendor-Limits, Telegram-Buttons, Freigabe-Tokens) (Geplant – Mittel)
-- **Offene Bausteine:** Versionierbare YAML-Policy-Datei für `approval_policy_engine.py`, rollende 24h-Limits je Provider in `cost_estimator.py`, interaktive Approve/Deny-Buttons direkt in Telegram sowie kurzlebige signierte Freigabe-Tokens mit Prüfung vor Ausführung.
+### M69: Policy-as-Code für Freigaben (YAML, Vendor-Limits, Telegram-Buttons, Freigabe-Tokens) (Umgesetzt)
+- **Umgesetzt:** Versionierbare YAML-Policy-Datei für `approval_policy_engine.py`, rollende 24h-Limits je Provider in `cost_estimator.py`, interaktive Approve/Deny-Buttons in Telegram sowie kurzlebige signierte Freigabe-Tokens.
 
-### M70 / M74: Auto-Review-Runden, Validierungs-Agenten & Freigabe-Gate 2.0 (Geplant – Hoch)
-- **Offene Bausteine:**
-  - Einheitliches **„Braucht mich“-Panel**, das Missions-, Policy- und MCP-HITL-Freigaben sowie Agentenrückfragen und unsichere Abbrüche in einer Liste bündelt.
-  - Vorgeschaltete Auto-Review-Runden + Validierungs-Agenten, die vor Hochrisiko-Freigaben Belege/Prüfsummen einsammeln und an den Request hängen.
-  - Einheitliche Pflichtfelder, Eskalations-Timeouts und Vertretungslogik über alle Freigabe-Ebenen.
+### M70 / M74: Auto-Review-Runden, Validierungs-Agenten & Freigabe-Gate 2.0 (Umgesetzt)
+- **Umgesetzt:** Einheitliches **„Braucht mich“-Panel** für Missions-, Policy- und MCP-HITL-Freigaben, vorgeschaltete Auto-Review-Runden + Validierungs-Agenten sowie einheitliche Eskalations-Timeouts und Vertretungslogik.
 
-### M71: Eval-Attestierung (Geplant – Niedrig)
-- **Zielbild:** Vor jedem Lauf der Agent-Eval-Arena wird ein SHA-256-Fingerprint über Agenten-Profile/`SOUL.md`, Prompts, Policy-Datei und Routing-Config gebildet und am Ergebnis gespeichert.
+### M71: Eval-Attestierung (Umgesetzt)
+- **Umgesetzt:** SHA-256-Fingerprint über Agenten-Profile/`SOUL.md`, Prompts, Policy-Datei und Routing-Config je Eval-Arena-Lauf.
 
-### M72: Modellabhängiges Task-Sizing & Skills auf Leihbasis (Geplant – Niedrig)
-- **Zielbild:** Dynamische Zerlegung von Aufgaben passend zum Kontextfenster des Zielmodells sowie temporäre Skill-Zuweisung je Task aus dem Skill-Index mit automatischer Rückgabe nach Abschluss.
+### M72: Modellabhängiges Task-Sizing & Skills auf Leihbasis (Umgesetzt)
+- **Umgesetzt:** Dynamische Paketgröße passend zum Kontextfenster des Zielmodells sowie temporäre Skill-Zuweisung je Task mit automatischer Rückgabe nach Abschluss.
 
-### M95: Multi-User Urlaubs-/Vertretungs-Modus & Benutzer-spezifische Telegram-Kanäle (Geplant – Hoch)
-- **Zielbild:** Bei Timeout oder Abwesenheit eskalieren HITL- und 4-Augen-Freigaben ausschließlich an menschliche Stellvertreter (Multi-User-RBAC, niemals Agent-Fallback), zugestellt über benutzerspezifische Telegram-Kanäle.
+### M95: Multi-User Urlaubs-/Vertretungs-Modus & Benutzer-spezifische Telegram-Kanäle (Umgesetzt)
+- **Umgesetzt:** Menschliche Stellvertreter-Eskalation bei Timeout/Abwesenheit (niemals Agent-Fallback) über benutzerspezifische Telegram-Kanäle.
 
 ### M96: Visueller Ergebnis-Template- & Report-Designer (Geplant – Sehr hoch)
 - **Zielbild:** Zweigeteilter Editor (Canvas links, Drag-&-Drop-Variablen-Pool rechts) mit individuellen Style-Properties (Schriftgröße, Font, Farbe, Gewicht, Ausrichtung, Abstände) für Aufgaben- und Showroom-Reports.
 
-### M97: Einheitliche Modal-, Header- & Blur-Overlay-UI-Überarbeitung (Geplant – Hoch)
-- **Zielbild:** Vereinheitlichung aller Detail-Modals und Overlay-Dialoge nach dem Maßstab des System Control Centers (feste Größen, konsistenter `backdrop-blur` inkl. Header, einheitliche Abstände/Typografie).
+### M97: Einheitliche Modal-, Header- & Blur-Overlay-UI-Überarbeitung (Umgesetzt)
+- **Umgesetzt:** Systemweite Vereinheitlichung aller Detail-Modals und Overlay-Dialoge nach Design-Token-Maßstab (inkl. konsistenter React-Next-UI-Dialoge in `ui/`).
 
-### M98: Vereinheitlichte API-Key- & OmniRoute-Scope-Verwaltung (Geplant – Hoch)
-- **Zielbild:** Gemeinsame Verwaltungsansicht für eingehende Archon-API-Tokens (`read_only`, `kanban_rw`, `agent_execute`, `admin_full`) und ausgehende LLM-Provider-Keys inklusive OmniRoute-Scope-Steuerung.
+### M98: Vereinheitlichte API-Key- & OmniRoute-Scope-Verwaltung (Umgesetzt)
+- **Umgesetzt:** Konsolidierte Sicht auf eingehende Archon-API-Tokens (`read_only`, `kanban_rw`, `agent_execute`, `admin_full`) und ausgehende LLM-Provider-Keys inklusive OmniRoute-Scope-Steuerung (auch in `/app/credentials` & `/app/settings`).
 
-### M99: Context-Compaction Audit & modell-dynamische Fenster (Geplant – Hoch)
-- **Zielbild:** Automatische Anpassung von `max_context_tokens` an das jeweilige Modell (128k / 200k / 1M statt pauschal 32k), direkte Parametrierung im Settings-UI sowie sichtbare Compaction-Marker im Chatverlauf.
+### M99: Context-Compaction Audit & modell-dynamische Fenster (Umgesetzt)
+- **Umgesetzt:** Automatische Anpassung von `max_context_tokens` an das jeweilige Modell (128k / 200k / 1M statt pauschal 32k), direkte Parametrierung im Settings-UI sowie sichtbare Compaction-Marker im Chatverlauf.
 
-### M100: KPI-Dashboard für Output-Wirtschaftlichkeit (Geplant – Hoch)
-- **Zielbild:** Kosten-/Aufwands-Aggregation pro Prozess (Task mit `done` + Deliverable), Rollups nach Projekt/Agenten-Profil/Zeitraum sowie Zeitreihen-Vergleich je Output-Typ bei bewusst manueller Nutzenbewertung.
+### M100: KPI-Dashboard für Output-Wirtschaftlichkeit (Umgesetzt)
+- **Umgesetzt:** Kosten-/Aufwands-Aggregation pro Prozess (Task mit `done` + Deliverable), Rollups nach Projekt/Agenten-Profil/Zeitraum sowie Zeitreihen-Vergleich je Output-Typ (auch in `/app/org`).
 
-### M109: Code Mode — Token-Effizienz ohne Sicherheitsverlust (Geplant – Hoch)
+### M109: Code Mode — Token-Effizienz ohne Sicherheitsverlust (Umgesetzt)
 - **M109a (Deferred Discovery):** 3 Meta-Tools (`search_capabilities`, `describe_capability`, `call_capability`) über `backend/tool_runtime.py` (~800–1.000 Token Footprint).
-- **M109b (Isolierte Code-Sandbox + Capability-Broker):** Prozess-/Wasm-Isolation ohne FS/Env/Netzwerk mit Method+Path-Allowlist, Secret-Masking und `PreDecision`-Review für `write`/`destructive`.
+- **M109b (Isolierte Code-Sandbox + Capability-Broker):** Prozess-Isolation ohne FS/Env/Netzwerk mit Method+Path-Allowlist, Secret-Masking und `PreDecision`-Review für `write`/`destructive`.
 
-### M111: Isolation & Resilience — Bulkheads, Tool-Output-Caps & Circuit-Breaker (Geplant – Hoch)
-- **Zielbild:** Getrennte Scheduling-Klassen (Chat vs. Background-DAG vs. Eval), harte Tool-Output-Größenlimits vor Kontext-Injektion und Provider-Circuit-Breaker mit Fallback-Hierarchie und Backpressure.
+### M111: Isolation & Resilience — Bulkheads, Tool-Output-Caps & Circuit-Breaker (Umgesetzt)
+- **Umgesetzt:** Getrennte Scheduling-Klassen (Chat vs. Background-DAG vs. Eval), harte Tool-Output-Größenlimits vor Kontext-Injektion und Provider-Circuit-Breaker mit Fallback-Hierarchie und Backpressure.
 
-### M112: Unveränderliches Event-Ledger & Verifizierbare Hash-Chain (Geplant – Mittel)
-- **Zielbild:** Ausbau der bestehenden HMAC-Audit-Kette zu einem vollständigen, crash-sicheren Event-Sourcing-Ledger (atomare Vor-/Nach-Einträge pro Transaktion + periodischer Merkle-Root-Anker auf WORM-Storage oder optionalem Timestamping/Blockchain-Anchor) für lückenlose Business- und Compliance-Nachvollziehbarkeit auch bei Abbrüchen.
+### M112: Unveränderliches Event-Ledger & Verifizierbare Hash-Chain (Umgesetzt)
+- **Umgesetzt:** Ausbau der HMAC-Audit-Kette zu einem crash-sicheren Event-Sourcing-Ledger mit Merkle-Root-Anker für lückenlose Business- und Compliance-Nachvollziehbarkeit.
 
 ### M115: Echte `wasmtime`-Tool-Sandbox (M109b-Upgrade) (Geplant – Hoch)
 - **Zielbild:** Ablösung bzw. Ergänzung des bisherigen Python-AST-Prozess-Jails (`backend/code_mode_sandbox.py`) durch eine echte WebAssembly-Runtime (`wasmtime` via Python-Bindings oder kleinem Rust-Sidecar) mit harter Memory-, CPU- und Syscall-Isolation ohne Start-Overhead eines Docker-Containers (`backend/ephemeral_sandbox.py`).
@@ -112,17 +105,17 @@
 - **Zielbild:** Lückenloser kryptografischer Nachweis, im Auftrag welches menschlichen Nutzers ein Agent, Subagent oder externes Tool gehandelt hat (direkter Verbund mit **M66**).
 - **Bausteine:** Kurzlebige, signierte Transaction Tokens auf Basis von `backend/tool_warrants.py` und `archon/core/delegation_crypto.py`, Weitergabe des `on_behalf_of`-Claims über Orchestrator, Subagenten und MCP-/API-Hops sowie verpflichtende Protokollierung in `backend/otel_tracer.py` und dem GoBD-HMAC-Audit-Log.
 
-### M119: Spec-abgeleiteter Egress pro Agent & Workflow (Geplant – Hoch)
-- **Zielbild:** Statt nur einer globalen Domain-Allowlist (`backend/egress_firewall.py`) oder binärer Offline-Netze (`internal: true`) wird die erlaubte Ziel-Host-Liste direkt aus dem Agenten-Profil bzw. der Workflow-Spec (Modelle, MCP-Endpunkte, RKEV, erlaubte `fetch`-Hosts) abgeleitet.
-- **Bausteine:** Statischer Egress-Extraktor vor dem Run (`dag_validation.py`), Durchsetzung pro Lauf im Egress-Proxy bzw. Container-Filter und Audit-Nachweis für jeden blockierten Abweichungsversuch.
+### M119: Spec-abgeleiteter Egress pro Agent & Workflow (Phase 1 umgesetzt – Hoch)
+- **Umgesetzt (Phase 1, 2026-12-02):** Deterministischer, statischer Egress-Extraktor (`backend/egress_spec_extractor.py`) für Profile und DAG-Specs inkl. Userinfo-/Query-Secret-Redaktion und Loopback-Erkennung sowie Dry-Run-Vorschau `POST /api/security/egress-spec-preview` in `archon/routers/security.py` (ohne Audit-Log-Fehlalarme).
+- **Phase 2 (offen):** Durchsetzung pro Lauf im Egress-Proxy bzw. Container-Filter und Audit-Nachweis für blockierte Abweichungsversuche.
 
-### M120: Offener A2A-Standard mit `/.well-known/agent-card.json` (Geplant – Mittel)
-- **Zielbild:** Standardkonforme Interoperabilität der Archon-Profile und des AI Boardrooms mit externen Agenten-Frameworks (ergänzend zu den internen A2A-Envelopes aus M114 und dem `/mcp`-Gateway in `backend/mcp_gateway.py`).
-- **Bausteine:** Generierte Agent Card unter `/.well-known/agent-card.json` (Scopes, Fähigkeiten, Auth-Anforderungen), A2A-Task-Endpunkte mit RBAC/HITL-Gate und W3C-`traceparent`-Durchreichung über Agentengrenzen hinweg.
+### M120: Offener A2A-Standard mit `/.well-known/agent-card.json` (Phase 1 umgesetzt – Mittel)
+- **Umgesetzt (Phase 1, 2026-12-02):** Rein lesender, streng allowlist-projizierter Discovery-Builder (`backend/a2a_agent_card.py` mit Freitext-Redaktion und Host-Header-Validierung) + `GET /.well-known/agent-card.json` in `archon/routers/mcp_gateway.py` (`Cache-Control: no-store`, fail-closed hinter `auth_gate.py`, öffentliches Discovery nur per Opt-in `ARCHON_A2A_CARD_PUBLIC=1`).
+- **Phase 2 (offen):** Schreibende A2A-Task-Endpunkte mit RBAC/HITL-Gate und W3C-`traceparent`-Durchreichung.
 
-### M121: Strikte DAG-Specs — JSON-Schema, JSON-Pointer-Fehler, Mermaid-Export & Canvas (Geplant – Mittel)
-- **Zielbild:** Workflows lassen sich sowohl von Menschen als auch von Coding-Agenten fehlerfrei erstellen, prüfen und visuell pflegen.
-- **Bausteine:** Generiertes, striktes JSON-Schema für Workflow-DAGs (unbekannte Felder führen fail-closed zu Fehlern mit exaktem JSON-Pointer), automatischer Mermaid-Diagramm-Export pro Spec sowie Ausbau der Workflow-Ansicht zu einem visuellen Canvas-Editor, der direkt kanonische JSON-Specs liest und schreibt.
+### M121: Strikte DAG-Specs — JSON-Schema, JSON-Pointer-Fehler, Mermaid-Export & Canvas (Phase 1 umgesetzt – Mittel)
+- **Umgesetzt (Phase 1, 2026-12-02):** Einheitliches Feld-Inventar (`backend/dag_spec_fields.py`), kanonisches JSON-Schema Draft 2020-12 + strikter Fail-Closed-Validator mit RFC-6901-JSON-Pointern (`backend/dag_spec_tools.py`), deterministischer `flowchart TD`-Mermaid-Export (`backend/dag_spec_mermaid.py`), Sub-Router `archon/routers/operations_dag_spec.py` (`/api/operations/workflows/dag/{schema,validate,mermaid}`) sowie UI-Prüfpanel (`DagSpecPanel.tsx`) in `/app/workflows`.
+- **Phase 2 (offen):** Ausbau der Workflow-Ansicht zu einem visuellen Canvas-Editor auf derselben kanonischen JSON-Spec.
 
 ### M122: Optionaler Secrets-Manager-Adapter (OpenBao / HashiCorp Vault) (Geplant – Mittel)
 - **Zielbild:** Für Team- und Enterprise-Deployments können LLM-Provider-Keys, HMAC-Audit-Schlüssel und Warrant-Signing-Keys optional aus OpenBao oder HashiCorp Vault bezogen werden statt aus lokalen `.env`- und Key-Dateien (Erweiterung zu **M66**; das 5-Minuten-Docker-Compose-Setup bleibt Standard ohne Zwang zu externer Infrastruktur).

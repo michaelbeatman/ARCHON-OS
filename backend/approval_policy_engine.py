@@ -30,38 +30,31 @@ logger = logging.getLogger("archon.approval_policy_engine")
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 try:
+    from backend.approval_policy_loader import PolicyConfigError, normalize_amount_eur
+    from backend.approval_policy_loader import load_approval_policy as load_policy_ssot
     from backend.db_paths import resolve_db
     DB_FILE = resolve_db("agentic_memory.db")
 except Exception:
     DB_FILE = os.path.join(WORKSPACE_DIR, "data", "agentic_memory.db")
 GENESIS_HASH = "0000000000000000000000000000000000000000000000000000000000000000"
 
-# D14/M4: Domains, deren Antraege grundsaetzlich HITL-pflichtig sind. Bei
-# diesen Domains ist ein Antrag ohne zuordenbaren Ersteller wirkungslos und
-# wird bei der Freigabe hart abgelehnt (kein Self-Approval durch den Admin).
+# HITL-Pflicht: ohne zuordenbaren Ersteller wird die Freigabe hart abgelehnt.
 HITL_REQUIRED_DOMAINS = frozenset({
+
     "agent_dispatch", "boardroom", "workflow_authoring",
     "context_hygiene", "system", "governance",
 })
 
-# 14-03/C18: Jede Domain hat ihre eigene Eskalationsfrist in der Policy-SSOT.
-# Vorher las `evaluate_and_enqueue` immer `finance_timeout_hours` — System- und
-# E-Mail-Antraege eskalierten dadurch 18 h bzw. 12 h zu spaet.
+# 14-03/C18: Eigene Eskalationsfrist je Domain im Key, fail-safe Default 24 h.
 DOMAIN_TIMEOUT_POLICY_KEY = {
     "finance": "finance_timeout_hours",
     "email": "email_timeout_hours",
     "system": "system_timeout_hours",
 }
-# Fail-safe, wenn eine Domain keinen Seed-Eintrag besitzt.
 DEFAULT_TIMEOUT_HOURS = 24
 
-
 def resolve_domain_timeout_hours(policies: Dict[str, str], domain: str) -> int:
-    """14-03/C18: Frist aus der Domain-Policy der SSOT; fail-safe Default.
-
-    ``policies`` ist die bereits auf die Domain gefilterte Key/Value-Sicht
-    (``ApprovalPolicyEngine.get_policies(domain)``).
-    """
+    """14-03/C18: Frist je Domain aus der SSOT (`policies` = Domain-Sicht); sonst 24 h."""
     key = DOMAIN_TIMEOUT_POLICY_KEY.get(str(domain or "").strip().lower())
     raw = policies.get(key) if key else None
     try:
@@ -69,6 +62,15 @@ def resolve_domain_timeout_hours(policies: Dict[str, str], domain: str) -> int:
     except (TypeError, ValueError):
         return DEFAULT_TIMEOUT_HOURS
     return hours if hours > 0 else DEFAULT_TIMEOUT_HOURS
+
+# 14-02: DB-Override darf die YAML-SSOT nie *oeffnen* -> max(SSOT, Override).
+def resolve_amount_thresholds(policies: Dict[str, str]) -> Dict[str, Any]:
+    """auto/four_eyes/admin-Schwelle + policy_version/sha256 fuer Audit."""
+    ssot = load_policy_ssot()
+    auto = float(policies.get("finance_auto_approval_max", ssot.auto_max_eur))
+    four = float(policies.get("finance_four_eyes_min", ssot.four_eyes_min_eur))
+    return {"auto_max": max(ssot.auto_max_eur, auto), "four_eyes_min": max(ssot.four_eyes_min_eur, four),
+            "admin_min": ssot.admin_min_eur, "policy_version": ssot.version, "policy_sha256": ssot.sha256}
 
 # D04/HIGH (A4-Handoff): harter Mindestabstand zwischen der Auto-Freigabe- und
 # der Vier-Augen-Schwelle. Die blosse Ungleichung `auto_max < four_eyes_min`
@@ -128,10 +130,7 @@ def is_agent_or_system_identity(actor: Optional[str]) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# M69: Policy-as-Code — versionierte YAML-Regeln mit Hash-Fingerprint.
-# Die Datei ist die SSOT; Lesefehler oder Schema-Verletzungen sperren jeden
-# Gate (fail-closed). Die Kanonisierung entspricht der von M71
-# `build_config_fingerprint`: SHA-256 ueber sortiertes, kompaktes UTF-8-JSON.
+# M69: Policy-as-Code — YAML-SSOT mit Hash-Fingerprint, fail-closed (M71-Kanonisierung).
 # ---------------------------------------------------------------------------
 POLICY_FILE = os.path.join(WORKSPACE_DIR, "config", "approval_policy.yaml")
 POLICY_SCHEMA_VERSION = 1
@@ -1755,17 +1754,14 @@ class ApprovalPolicyEngine:
                              force_four_eyes: bool = False,
                              requester_required: bool = False,
                              assigned_approver: Optional[str] = None) -> Dict[str, Any]:
-        # D04/MED: requester_id ist jetzt Teil des Engine-Vertrags. Er wird
-        # zusaetzlich signiert im payload_json abgelegt (defense in depth),
-        # damit auch Router/Caller ohne Spaltenzugriff den Ersteller pruefen.
+        # D04/MED: requester_id ist Teil des Engine-Vertrags (zusaetzlich signiert
+        # im payload_json abgelegt, damit auch Router ohne Spaltenzugriff pruefen).
         stored_payload = dict(payload or {})
         requester = str(requester_id or "").strip()
         if requester:
             stored_payload.setdefault("_requester_id", requester)
-        # D14/M4: HITL-pflichtige Antraege markieren die Erstellerpflicht
-        # explizit im signierten Payload. `approve_request()` leert damit nicht
-        # still laufen, falls die requester_id-Spalte aus einem Legacy-Pfad
-        # leer bleibt.
+        # D14/M4: HITL-Antraege markieren die Erstellerpflicht im signierten Payload,
+        # damit `approve_request()` bei leerer requester_id-Spalte nicht still durchwinkt.
         requires_requester = bool(
             requester
             or requester_required
@@ -1779,10 +1775,14 @@ class ApprovalPolicyEngine:
         now_iso = now.isoformat()
 
         req_id = f"REQ-{now.strftime('%Y%m%d')}-{os.urandom(3).hex().upper()}"
-        auto_max = float(policies.get("finance_auto_approval_max", "50.00"))
-        four_eyes_min = float(policies.get("finance_four_eyes_min", "500.00"))
-        # 14-03/C18: Frist je Domain aus der Policy-SSOT (system 6 h, email
-        # 12 h, finance 24 h) statt pauschal finance_timeout_hours.
+        try:  # 14-04: Fremdwaehrung konservativ nach EUR, unbekannt -> fail-closed
+            amount = normalize_amount_eur(amount, str((payload or {}).get("currency") or "EUR")) or 0.0
+        except ValueError as exc:
+            raise PolicyValidationError(f"Betrag nicht bewertbar (fail-closed): {exc}") from exc
+        th = resolve_amount_thresholds(policies)
+        auto_max, four_eyes_min = th["auto_max"], th["four_eyes_min"]
+        stored_payload["_policy"] = {"version": th["policy_version"], "sha256": th["policy_sha256"]}
+        # 14-03/C18: Frist je Domain aus der Policy-SSOT statt pauschal finance_timeout_hours.
         timeout_hours = resolve_domain_timeout_hours(policies, domain)
 
         owner_approver = str(assigned_approver or "admin").strip() or "admin"
@@ -1883,6 +1883,8 @@ class ApprovalPolicyEngine:
             "escalated_to": escalated_to,
             "escalation_reason": escalation_reason,
             "expires_at": expires_at,
+            "policy_version": th["policy_version"],
+            "policy_sha256": th["policy_sha256"],
         }
 
     def get_request(self, request_id: str) -> Optional[Dict[str, Any]]:
@@ -2023,14 +2025,10 @@ class ApprovalPolicyEngine:
 
                 audit_hash = self._log_audit_change(actual_approver, "APPROVE_REQUEST", req["domain"], request_id, req["status"], new_status, conn=conn)
                 conn.commit()
-
-            return {
-                "request_id": request_id,
-                "status": new_status,
-                "approver": actual_approver,
-                "timestamp": now,
-                "audit_hash": audit_hash
-            }
+            return dict(request_id=request_id, status=new_status, approver=actual_approver,
+                        timestamp=now, audit_hash=audit_hash,  # 14-02: SSOT-Fingerprint
+                        policy_version=load_policy_ssot().version,
+                        policy_sha256=load_policy_ssot().sha256)
 
     def reject_request(self, request_id: str, rejected_by: str, reason: str) -> Dict[str, Any]:
         with self._get_conn() as conn:

@@ -856,19 +856,19 @@ def _page_specialists(lang: str) -> tuple[str, str, str, str, str, str]:
     cards = [card_html for _, card_html in flat_cards]
 
     if is_de:
-        title = "72 Agenten-Profile in 8 Domänen — Archon OS Agenten-Flotte"
-        desc = "Alphabetisch sortiertes, durchsuchbares Verzeichnis aller 72 Agenten-Profile in Archon OS über 8 Unternehmens-Domänen inkl. Kostenlimits und Negative-Scope-Guardrails."
+        title = "72 Agenten-Startprofile in 8 Domänen — Archon OS Agenten-Flotte"
+        desc = "Alphabetisch sortiertes, durchsuchbares Verzeichnis aller 72 Agenten-Startprofile in Archon OS über 8 Unternehmens-Domänen – frei anpassbar und auf eigene Bedürfnisse erweiterbar."
         eyebrow = "Spezialisten-Flotte"
-        h1 = "Die 72-Profile-Flotte über 8 Unternehmens-Domänen."
-        lead = "Jede Rolle besitzt ein klares Mandat, eigene Token-/Tageslimits in der Atomic BudgetBank sowie explizite Negative-Scope-Verbote für regulierte Bereiche."
+        h1 = "Die 72 Startprofile über 8 Unternehmens-Domänen."
+        lead = "Auslieferungs-Startprofil-Set: Jede Rolle besitzt ein klares Mandat, eigene Token-/Tageslimits in der Atomic BudgetBank sowie explizite Negative-Scope-Verbote – und lässt sich jederzeit auf eigene Bedürfnisse anpassen oder um neue Profile erweitern."
         ph = "Spezialist, Rolle oder Domäne suchen (z. B. DSGVO, Tax, DevOps, DCF, MDR)..."
         cnt_lbl = "Angezeigte Profile:"
     else:
-        title = "72 Agent Profiles across 8 Domains — Archon OS Fleet"
-        desc = "Alphabetical, filterable directory of all 72 agent profiles in Archon OS across 8 enterprise domains with daily budget caps and negative-scope guardrails."
+        title = "72 Agent Starter Profiles across 8 Domains — Archon OS Fleet"
+        desc = "Alphabetical, filterable directory of all 72 starter agent profiles in Archon OS across 8 enterprise domains — customizable and extensible to fit your own needs."
         eyebrow = "Specialist Fleet"
-        h1 = "The 72-profile agent fleet across 8 enterprise domains."
-        lead = "Every role ships with a defined operational mandate, explicit daily Atomic BudgetBank caps, and negative-scope guardrails for regulated decisions."
+        h1 = "The 72 starter agent profiles across 8 enterprise domains."
+        lead = "Shipped as a starter fleet: every role includes an operational mandate, daily Atomic BudgetBank caps, and negative-scope guardrails — and can be customized or extended with your own profiles at any time."
         ph = "Search specialist, role, or domain (e.g. GDPR, Tax, DevOps, DCF, MDR)..."
         cnt_lbl = "Visible profiles:"
 

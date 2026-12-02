@@ -13,8 +13,6 @@ import threading
 from typing import Any, Dict, List
 
 from archon.core.runtime import logger
-
-
 from backend._mixin_protocols import CalendarMixinBase
 
 
@@ -57,8 +55,9 @@ class CalendarMaintenanceMixin(CalendarMixinBase):
         return {"imap": imap_res, "webhooks_renewed": renewed}
 
     def start_background_maintenance(self, interval_sec: int = 900, initial_delay_sec: int = 45) -> None:
-        # Fassade bleibt autoritativ fuer den Prozess-Schalter (exakt wie vor P3-B).
-        from backend.operations_calendar import OperationsCalendarManager
+        from backend.runtime_hooks import resolve_hook
+
+        OperationsCalendarManager = resolve_hook("backend.operations_calendar", "OperationsCalendarManager")
 
         if OperationsCalendarManager._maint_started:
             return
@@ -66,8 +65,6 @@ class CalendarMaintenanceMixin(CalendarMixinBase):
         OperationsCalendarManager._maint_stop.clear()
 
         def _loop():
-            # C6 (07-04): Event-basiertes Warten — ein Stop setzt sofort frei
-            # (auch waehrend der Anlaufverzoegerung), kein ``time.sleep``-Block.
             if OperationsCalendarManager._maint_stop.wait(timeout=max(0, initial_delay_sec)):
                 return
             while not OperationsCalendarManager._maint_stop.is_set():
@@ -83,12 +80,10 @@ class CalendarMaintenanceMixin(CalendarMixinBase):
         t.start()
 
     def stop_background_maintenance(self, timeout: float = 10.0) -> bool:
-        """C6 (07-04): Wartungs-Thread kontrolliert stoppen (Event + Join).
+        """C6 (07-04): Wartungs-Thread kontrolliert stoppen (Event + Join)."""
+        from backend.runtime_hooks import resolve_hook
 
-        Setzt das Stop-Event, joint den Thread mit ``timeout`` und setzt
-        ``_maint_started`` zurueck, damit ein spaeterer Neustart moeglich ist.
-        """
-        from backend.operations_calendar import OperationsCalendarManager
+        OperationsCalendarManager = resolve_hook("backend.operations_calendar", "OperationsCalendarManager")
 
         OperationsCalendarManager._maint_stop.set()
         thread = OperationsCalendarManager._maint_thread

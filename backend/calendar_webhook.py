@@ -16,8 +16,6 @@ import uuid
 from typing import Any, Dict, List
 
 from archon.core.runtime import logger
-
-
 from backend._mixin_protocols import CalendarMixinBase
 
 
@@ -146,7 +144,7 @@ class CalendarWebhookMixin(CalendarMixinBase):
                 len(failed), len(succeeded), imported_count,
             )
             # Fassade bleibt der Patch-Punkt für den Audit-Hook (wie vor P3-B).
-            from backend.operations_calendar import _audit_webhook_status
+            from backend.calendar_core import _audit_webhook_status
 
             _audit_webhook_status(
                 status=status,

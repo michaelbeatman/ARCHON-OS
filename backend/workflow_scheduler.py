@@ -662,7 +662,8 @@ def delete_schedule(schedule_id: str, tenant_id: Optional[str] = None) -> bool:
 def _has_open_workflow_run(template_id: str) -> bool:
     try:
         from backend.kanban_sidecar import load_kanban_meta
-        from backend.operations_api import _get_active_kanban_db_path
+        from backend.runtime_hooks import resolve_hook
+        _get_active_kanban_db_path = resolve_hook("backend.operations_api", "_get_active_kanban_db_path")
 
         meta = load_kanban_meta().get("tasks", {})
         matching_tids = [tid for tid, tm in meta.items() if isinstance(tm, dict) and tm.get("workflow_tpl_id") == template_id]
@@ -712,7 +713,8 @@ def _execute_schedule_row(conn: sqlite3.Connection, row: sqlite3.Row, now: datet
 
     merged_inputs = {**(sched.get("inputs") or {}), **(extra_inputs or {})}
     try:
-        from backend.workflow_templates import launch_workflow_run
+        from backend.runtime_hooks import resolve_hook
+        launch_workflow_run = resolve_hook("backend.workflow_templates", "launch_workflow_run")
 
         res = launch_workflow_run(
             tpl_id=tpl_id,
@@ -775,10 +777,9 @@ def _run_content_publish_sweep(now: datetime) -> None:
         return
     _CONTENT_PUBLISH_LAST_TS = now
     try:
-        from backend.content_machine import (
-            get_default_publish_webhook_url,
-            publish_scheduled_due_assets,
-        )
+        from backend.runtime_hooks import resolve_hook
+        get_default_publish_webhook_url = resolve_hook("backend.content_machine", "get_default_publish_webhook_url")
+        publish_scheduled_due_assets = resolve_hook("backend.content_machine", "publish_scheduled_due_assets")
         # Ohne Ziel-URL markierte der Sweep das Asset nur als 'published',
         # ohne es tatsaechlich auszuliefern. Die URL kommt zentral aus ENV
         # (ARCHON_CONTENT_PUBLISH_WEBHOOK) oder settings.json.
@@ -801,7 +802,8 @@ def _run_content_feedback_sweep(now: datetime) -> None:
         return
     _CONTENT_FEEDBACK_LAST_TS = now
     try:
-        from backend.content_machine import sweep_content_performance_feedback
+        from backend.runtime_hooks import resolve_hook
+        sweep_content_performance_feedback = resolve_hook("backend.content_machine", "sweep_content_performance_feedback")
         sweep_content_performance_feedback(hours_min=48)
     except Exception as exc:
         logger.debug(f"[WorkflowScheduler] Content-Feedback-Sweep uebersprungen: {exc}")
@@ -1011,7 +1013,8 @@ def evaluate_due_schedules(now: Optional[datetime] = None) -> List[Dict[str, Any
         if cal_subs and cal_subs[0] > 0:
             try:
                 _run_workflow_events_retention(conn, cur_now)
-                from backend.operations_calendar import operations_calendar
+                from backend.runtime_hooks import resolve_hook
+                operations_calendar = resolve_hook("backend.operations_calendar", "operations_calendar")
 
                 today_str = cur_now.date().isoformat()
                 today_start_iso = datetime(cur_now.year, cur_now.month, cur_now.day, tzinfo=timezone.utc).isoformat()
@@ -1134,7 +1137,8 @@ def _enqueue_telemetry(event_type: str, payload: Dict[str, Any]) -> None:
     Workflow-Dispatch selbst blockieren.
     """
     try:
-        from backend.async_write_batcher import async_write_batcher
+        from backend.runtime_hooks import resolve_hook
+        async_write_batcher = resolve_hook("backend.async_write_batcher", "async_write_batcher")
         async_write_batcher.enqueue(event_type, "backend.workflow_scheduler", payload)
     except Exception as exc:
         logger.debug("[WorkflowScheduler] Telemetrie-Hook nicht verfuegbar: %s", exc)
@@ -1722,7 +1726,8 @@ async def _run_integration_maintenance_for_tenant(tenant_id: str) -> Dict[str, A
         # Outbox-Retry: fehlgeschlagene Webhooks werden im Hintergrund
         # erneut zugestellt (Idempotency-Key, nach 5 Versuchen → DLQ).
         try:
-            from backend.event_mesh import event_mesh
+            from backend.runtime_hooks import resolve_hook
+            event_mesh = resolve_hook("backend.event_mesh", "event_mesh")
             outbox = await asyncio.to_thread(event_mesh.process_outbox, tenant_id=tenant_id)
             result["outbox"] = outbox
             if _metric_int(outbox, "processed") or _metric_int(outbox, "dead"):
@@ -1797,7 +1802,8 @@ def _load_task_status_sync(task_id: str) -> Optional[str]:
     den Event-Loop des Dead-Outbox-Drainers blockieren. Die Connection wird
     auch bei Lesefehlern geschlossen. ``None`` bedeutet: Task nicht gefunden.
     """
-    from backend.operations_api import _get_kanban_connection
+    from backend.runtime_hooks import resolve_hook
+    _get_kanban_connection = resolve_hook("backend.operations_api", "_get_kanban_connection")
 
     conn = _get_kanban_connection()
     try:
@@ -1819,7 +1825,8 @@ async def _handle_delegation_result(payload: Dict[str, Any], item: Dict[str, Any
     if not task_id:
         raise ValueError("delegation_result ohne task_id — kein Re-Dispatch moeglich.")
 
-    from backend.operations_api import _execute_kanban_task_async
+    from backend.runtime_hooks import resolve_hook
+    _execute_kanban_task_async = resolve_hook("backend.operations_api", "_execute_kanban_task_async")
 
     # D08-M3: der einzige sync DB-Read dieses Handlers hinter der Thread-Grenze.
     status = await asyncio.to_thread(_load_task_status_sync, task_id)
@@ -1831,7 +1838,8 @@ async def _handle_delegation_result(payload: Dict[str, Any], item: Dict[str, Any
 
     await _execute_kanban_task_async(task_id)
     try:
-        from archon.core.delegation import resume_pending_delegation_watchers
+        from backend.runtime_hooks import resolve_hook
+        resume_pending_delegation_watchers = resolve_hook("archon.core.delegation", "resume_pending_delegation_watchers")
         await resume_pending_delegation_watchers()
     except Exception as exc:
         logger.debug("[WorkflowScheduler] Delegations-Watcher-Reaktivierung: %s", exc)
@@ -1843,7 +1851,8 @@ async def _handle_workflow_resume(payload: Dict[str, Any], item: Dict[str, Any])
     run_id = str(payload.get("run_id") or item.get("task_id") or "").strip()
     if not run_id:
         raise ValueError("workflow_resume ohne run_id.")
-    from backend.workflow_dag_runner import resume_workflow_run
+    from backend.runtime_hooks import resolve_hook
+    resume_workflow_run = resolve_hook("backend.workflow_dag_runner", "resume_workflow_run")
     result = await resume_workflow_run(run_id=run_id)
     return {"run_id": run_id, "status": result.get("status"), "resume_from_step": payload.get("resume_from_step")}
 
@@ -1855,7 +1864,8 @@ async def _handle_webhook_delivery(payload: Dict[str, Any], item: Dict[str, Any]
     Handler endete der Job in der DLQ dauerhaft dead, statt erneut zugestellt
     zu werden. Der vorhandene Replay-Executor wird wiederverwendet.
     """
-    from backend.dead_letter_queue import _builtin_executor
+    from backend.runtime_hooks import resolve_hook
+    _builtin_executor = resolve_hook("backend.dead_letter_queue", "_builtin_executor")
     executor = _builtin_executor("webhook_delivery")
     if executor is None:
         raise RuntimeError("Kein Webhook-Replay-Executor registriert.")
@@ -1875,7 +1885,8 @@ async def _drain_shared_queue(max_jobs: int = 5, tenant_id: Optional[str] = None
     D06-H1: der explizite Mandant geht an ALLE DLQ-Zugriffe (claim/complete/
     fail). Ohne Angabe bleibt der aktive Mandant der Default (Bestandsvertrag).
     """
-    from backend.dead_letter_queue import dead_letter_queue_manager as dlq
+    from backend.runtime_hooks import resolve_hook
+    dlq = resolve_hook("backend.dead_letter_queue", "dead_letter_queue_manager")
 
     handled = failed = unhandled = 0
     for _ in range(max_jobs):

@@ -296,7 +296,17 @@ def _get_conn() -> sqlite3.Connection:
     return conn
 
 
-def init_schedules_db() -> None:
+# 08-02: DDL (CREATE TABLE) darf pro Datenbankpfad genau EINMAL laufen. Vorher
+# stand das CREATE TABLE ... workflow_events im 30-s-Tick und wurde pro
+# Schedule-Zeile abgesetzt — jede Ausfuehrung holte sich einen SQLite-Write-Lock
+# und blockierte parallele Writer (auch ohne jede Schema-Aenderung).
+_INITIALIZED_SCHEDULER_DBS: Set[str] = set()
+
+
+def init_schedules_db(force: bool = False) -> None:
+    db_key = os.path.abspath(_resolve_schedules_db_path())
+    if not force and db_key in _INITIALIZED_SCHEDULER_DBS:
+        return
     conn = _get_conn()
     try:
         conn.execute(
@@ -376,6 +386,7 @@ def init_schedules_db() -> None:
             "ON workflow_schedules(tenant_id)"
         )
         conn.commit()
+        _INITIALIZED_SCHEDULER_DBS.add(db_key)
     finally:
         conn.close()
 
@@ -626,25 +637,6 @@ def upsert_schedule(payload: Dict[str, Any]) -> Dict[str, Any]:
                 tenant_id,
             ),
         )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS workflow_events (
-                id TEXT PRIMARY KEY,
-                source TEXT NOT NULL,
-                event_type TEXT NOT NULL,
-                title TEXT NOT NULL DEFAULT '',
-                summary TEXT NOT NULL DEFAULT '',
-                payload_json TEXT NOT NULL DEFAULT '{}',
-                correlation_id TEXT DEFAULT '',
-                matched_schedule_ids_json TEXT NOT NULL DEFAULT '[]',
-                triggered_run_ids_json TEXT NOT NULL DEFAULT '[]',
-                status TEXT NOT NULL DEFAULT 'received',
-                created_at TEXT NOT NULL,
-                company_id TEXT NOT NULL DEFAULT '',
-                tenant_id TEXT NOT NULL DEFAULT ''
-            )
-            """
-        )
         conn.commit()
         row = conn.execute("SELECT * FROM workflow_schedules WHERE id = ?", (sid,)).fetchone()
         return _row_to_dict(row)
@@ -660,25 +652,6 @@ def delete_schedule(schedule_id: str, tenant_id: Optional[str] = None) -> bool:
         cur = conn.execute(
             f"DELETE FROM workflow_schedules WHERE id = ? AND {tenant_sql}",
             (schedule_id, *tenant_params),
-        )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS workflow_events (
-                id TEXT PRIMARY KEY,
-                source TEXT NOT NULL,
-                event_type TEXT NOT NULL,
-                title TEXT NOT NULL DEFAULT '',
-                summary TEXT NOT NULL DEFAULT '',
-                payload_json TEXT NOT NULL DEFAULT '{}',
-                correlation_id TEXT DEFAULT '',
-                matched_schedule_ids_json TEXT NOT NULL DEFAULT '[]',
-                triggered_run_ids_json TEXT NOT NULL DEFAULT '[]',
-                status TEXT NOT NULL DEFAULT 'received',
-                created_at TEXT NOT NULL,
-                company_id TEXT NOT NULL DEFAULT '',
-                tenant_id TEXT NOT NULL DEFAULT ''
-            )
-            """
         )
         conn.commit()
         return cur.rowcount > 0
@@ -724,73 +697,16 @@ def _execute_schedule_row(conn: sqlite3.Connection, row: sqlite3.Row, now: datet
     end_dt = _parse_iso(sched.get("end_at"))
     if end_dt and now > end_dt:
         conn.execute("UPDATE workflow_schedules SET enabled = 0, last_status = 'expired' WHERE id = ?", (sid,))
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS workflow_events (
-                id TEXT PRIMARY KEY,
-                source TEXT NOT NULL,
-                event_type TEXT NOT NULL,
-                title TEXT NOT NULL DEFAULT '',
-                summary TEXT NOT NULL DEFAULT '',
-                payload_json TEXT NOT NULL DEFAULT '{}',
-                correlation_id TEXT DEFAULT '',
-                matched_schedule_ids_json TEXT NOT NULL DEFAULT '[]',
-                triggered_run_ids_json TEXT NOT NULL DEFAULT '[]',
-                status TEXT NOT NULL DEFAULT 'received',
-                created_at TEXT NOT NULL,
-                company_id TEXT NOT NULL DEFAULT '',
-                tenant_id TEXT NOT NULL DEFAULT ''
-            )
-            """
-        )
         conn.commit()
         return None
 
     if sched.get("end_condition") == "max_runs" and sched.get("max_runs") and sched["run_count"] >= int(sched["max_runs"]):
         conn.execute("UPDATE workflow_schedules SET enabled = 0, last_status = 'completed_max_runs' WHERE id = ?", (sid,))
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS workflow_events (
-                id TEXT PRIMARY KEY,
-                source TEXT NOT NULL,
-                event_type TEXT NOT NULL,
-                title TEXT NOT NULL DEFAULT '',
-                summary TEXT NOT NULL DEFAULT '',
-                payload_json TEXT NOT NULL DEFAULT '{}',
-                correlation_id TEXT DEFAULT '',
-                matched_schedule_ids_json TEXT NOT NULL DEFAULT '[]',
-                triggered_run_ids_json TEXT NOT NULL DEFAULT '[]',
-                status TEXT NOT NULL DEFAULT 'received',
-                created_at TEXT NOT NULL,
-                company_id TEXT NOT NULL DEFAULT '',
-                tenant_id TEXT NOT NULL DEFAULT ''
-            )
-            """
-        )
         conn.commit()
         return None
 
     if sched.get("start_condition") == "no_active_run" and _has_open_workflow_run(tpl_id):
         conn.execute("UPDATE workflow_schedules SET last_status = 'skipped_active_run' WHERE id = ?", (sid,))
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS workflow_events (
-                id TEXT PRIMARY KEY,
-                source TEXT NOT NULL,
-                event_type TEXT NOT NULL,
-                title TEXT NOT NULL DEFAULT '',
-                summary TEXT NOT NULL DEFAULT '',
-                payload_json TEXT NOT NULL DEFAULT '{}',
-                correlation_id TEXT DEFAULT '',
-                matched_schedule_ids_json TEXT NOT NULL DEFAULT '[]',
-                triggered_run_ids_json TEXT NOT NULL DEFAULT '[]',
-                status TEXT NOT NULL DEFAULT 'received',
-                created_at TEXT NOT NULL,
-                company_id TEXT NOT NULL DEFAULT '',
-                tenant_id TEXT NOT NULL DEFAULT ''
-            )
-            """
-        )
         conn.commit()
         return None
 
@@ -827,25 +743,6 @@ def _execute_schedule_row(conn: sqlite3.Connection, row: sqlite3.Row, now: datet
                 sid,
             ),
         )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS workflow_events (
-                id TEXT PRIMARY KEY,
-                source TEXT NOT NULL,
-                event_type TEXT NOT NULL,
-                title TEXT NOT NULL DEFAULT '',
-                summary TEXT NOT NULL DEFAULT '',
-                payload_json TEXT NOT NULL DEFAULT '{}',
-                correlation_id TEXT DEFAULT '',
-                matched_schedule_ids_json TEXT NOT NULL DEFAULT '[]',
-                triggered_run_ids_json TEXT NOT NULL DEFAULT '[]',
-                status TEXT NOT NULL DEFAULT 'received',
-                created_at TEXT NOT NULL,
-                company_id TEXT NOT NULL DEFAULT '',
-                tenant_id TEXT NOT NULL DEFAULT ''
-            )
-            """
-        )
         conn.commit()
         return res
     except Exception as exc:
@@ -853,25 +750,6 @@ def _execute_schedule_row(conn: sqlite3.Connection, row: sqlite3.Row, now: datet
         conn.execute(
             "UPDATE workflow_schedules SET last_status = ?, enabled = ? WHERE id = ?",
             (f"error: {str(exc)[:120]}", 0 if disable_on_err else 1, sid),
-        )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS workflow_events (
-                id TEXT PRIMARY KEY,
-                source TEXT NOT NULL,
-                event_type TEXT NOT NULL,
-                title TEXT NOT NULL DEFAULT '',
-                summary TEXT NOT NULL DEFAULT '',
-                payload_json TEXT NOT NULL DEFAULT '{}',
-                correlation_id TEXT DEFAULT '',
-                matched_schedule_ids_json TEXT NOT NULL DEFAULT '[]',
-                triggered_run_ids_json TEXT NOT NULL DEFAULT '[]',
-                status TEXT NOT NULL DEFAULT 'received',
-                created_at TEXT NOT NULL,
-                company_id TEXT NOT NULL DEFAULT '',
-                tenant_id TEXT NOT NULL DEFAULT ''
-            )
-            """
         )
         conn.commit()
         return None

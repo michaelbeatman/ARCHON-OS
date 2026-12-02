@@ -6,7 +6,8 @@ legt ein tar.gz je Lauf ab und rotiert nach KEEP_DAYS.
 
     python3 scripts/archon_daily_backup.py [--keep-days 14]
 
-Exit-Code 1, wenn eine Datenbank nicht gesichert werden konnte.
+Exit-Code 1, wenn eine Datenbank nicht gesichert werden konnte, oder wenn
+--keep-days < 1 uebergeben wurde (fail-closed, siehe unten).
 """
 
 from __future__ import annotations
@@ -94,10 +95,35 @@ def required_db_targets(targets: list[tuple[str, Path]]) -> list[str]:
     ]
 
 
+def _archive_stamp(path: Path) -> str:
+    """Zaehlteil aus ``archon_backup_<stamp>.tar.gz``.
+
+    ``Path.stem`` entfernt nur EINEN Suffix (``.tar.gz`` -> ``.tar``), daran
+    scheiterte ``strptime`` bei JEDEM Archiv: die Rotation hat still nie
+    geloescht. ``suffixes`` kommt von innen nach aussen, daher rueckwaerts.
+    """
+    name = path.name
+    for suffix in reversed(path.suffixes):
+        if name.endswith(suffix):
+            name = name[: -len(suffix)]
+    return name.replace("archon_backup_", "")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep-days", type=int, default=14)
     args = ap.parse_args()
+
+    # 10-Med: fail-closed VOR jedem DEST-Zugriff. keep_days=0 setzt den Cutoff
+    # auf "jetzt", negative Werte in die Zukunft — beides loescht ALLE Archive
+    # (inkl. des neuen). Ein Tippfehler vernichtet die Backup-Historie.
+    if args.keep_days < 1:
+        print(
+            f"[FEHLER] --keep-days muss >= 1 sein (erhalten: {args.keep_days}). "
+            "Backup abgebrochen, bestehende Archive bleiben unangetastet (Exit 1).",
+            file=sys.stderr,
+        )
+        return 1
 
     try:
         db_targets = runtime_db_targets()
@@ -162,23 +188,30 @@ def main() -> int:
         tar.add(work, arcname=f"archon_backup_{stamp}")
     shutil.rmtree(work, ignore_errors=True)
 
-    # Rotation
-    cutoff = datetime.datetime.now() - datetime.timedelta(days=args.keep_days)
+    # Rotation — 10-07: nur nach einem fehlerfreien Lauf. Bei Kopierfehlern sind
+    # die ALTEN Archive die letzte gute Kopie; wer dann rotiert, behaelt ein
+    # kaputtes Neuarchiv und loescht die intakten. Fehlerhafte Laeufe loeschen
+    # daher nichts und enden mit Exit 1 (s.u.).
     removed = 0
-    for old in DEST.glob("archon_backup_*.tar.gz"):
-        try:
-            ts = datetime.datetime.strptime(old.stem.replace("archon_backup_", ""), "%Y-%m-%d_%H%M")
-        except ValueError:
-            continue
-        if ts < cutoff:
-            old.unlink(missing_ok=True)
-            removed += 1
+    if not errors:
+        cutoff = datetime.datetime.now() - datetime.timedelta(days=args.keep_days)
+        for old in DEST.glob("archon_backup_*.tar.gz"):
+            try:
+                ts = datetime.datetime.strptime(_archive_stamp(old), "%Y-%m-%d_%H%M")
+            except ValueError:
+                continue  # Unparsebare Namen werden nie geloescht (fail-safe).
+            if ts < cutoff:
+                old.unlink(missing_ok=True)
+                removed += 1
 
     size_mb = archive.stat().st_size / 1024 / 1024 if archive.exists() else 0
     print(f"[{stamp}] {saved} Dateien gesichert -> {archive.name} ({size_mb:.1f} MB), "
           f"{removed} alte entfernt, {len(errors)} Fehler")
-    for err in errors:
-        print("  FEHLER:", err)
+    if errors:
+        print("[FEHLER] Sicherung unvollstaendig — Rotation uebersprungen, "
+              "bestehende Archive bleiben erhalten (Exit 1).", file=sys.stderr)
+        for err in errors:
+            print("  FEHLER:", err, file=sys.stderr)
     return 1 if errors else 0
 
 

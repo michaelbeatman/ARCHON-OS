@@ -216,17 +216,20 @@ def test_scan_diff_tracks_new_drops_removed_promos_and_notifies_ceo_only(tmp_pat
     state_file = str(tmp_path / "free_tier_radar.json")
     notifications = []
 
-    monkeypatch.setattr(
-        ftr,
-        "_notify_new_free_tiers",
-        lambda items: notifications.append(items) or {"submitted": True},
-    )
+    def _fake_notify(items):
+        notifications.append(items)
+        return {"submitted": True}
+
+    monkeypatch.setattr(ftr, "_notify_new_free_tiers", _fake_notify)
 
     oc_v1 = _sample_opencode_payload()
     vc_v1 = _sample_vercel_payload()
     kilo_v1 = _sample_kilo_payload()
     or_v1 = _sample_openrouter_payload()
     html_v1 = _sample_aipromonow_html()
+
+    def _html_v1(_u: str, _t: float = 15.0) -> str:
+        return html_v1
 
     def fetch_json_v1(url: str, timeout: float = 15.0):
         if "opencode.ai" in url:
@@ -241,7 +244,7 @@ def test_scan_diff_tracks_new_drops_removed_promos_and_notifies_ceo_only(tmp_pat
         force=True,
         state_file=state_file,
         fetcher=fetch_json_v1,
-        html_fetcher=lambda u, t=15.0: html_v1,
+        html_fetcher=_html_v1,
     )
     assert res1["status"] == "success"
     assert res1["counts"]["fresh_drop"] >= 1
@@ -291,7 +294,7 @@ def test_scan_diff_tracks_new_drops_removed_promos_and_notifies_ceo_only(tmp_pat
         force=True,
         state_file=state_file,
         fetcher=fetch_json_v2,
-        html_fetcher=lambda u, t=15.0: html_v1,
+        html_fetcher=_html_v1,
     )
     assert res2["new_drops_count"] == 2
     assert res2["notified_count"] == 1
@@ -314,6 +317,9 @@ def test_watchdog_router_free_tier_endpoints_and_rbac(tmp_path, monkeypatch):
     assert r_get.json()["never_scanned"] is True
 
     # Fail-closed ohne Auth
+    from backend.auth_service import auth_service
+
+    monkeypatch.setattr(auth_service, "is_auth_enabled", lambda: True)
     r_unauth = client.post("/api/v1/watchdog/free-tier/config", json={"interval_minutes": 180})
     assert r_unauth.status_code in (401, 403, 503)
 

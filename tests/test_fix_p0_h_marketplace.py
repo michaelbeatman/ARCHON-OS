@@ -14,9 +14,9 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
+import scripts.sync_soul_modes as ssm
 from archon.routers import marketplace as mp
 from backend import eu_ai_act_inventory as inv
-import scripts.sync_soul_modes as ssm
 
 SCOPE = "Keine Bewerbungsentscheidungen ohne HITL-Freigabe durch einen Menschen."
 MARKER = ssm.ARCHON_NEGATIVE_SCOPE_MARKER
@@ -56,6 +56,7 @@ def _setup(monkeypatch, tmp_path, prompt: str, *, profile_exists: bool = True):
     monkeypatch.setattr(mp, "HERMES_PROFILES_BASE", str(base))
     monkeypatch.setattr(mp, "require_admin_or_503", lambda _request: None)
     monkeypatch.setattr(mp, "_require_marketplace_backend", lambda _name: None)
+    monkeypatch.setattr(mp, "resolve_wired_skills", lambda s: (list(s), []))
     monkeypatch.setattr(
         mp,
         "get_template_detail",
@@ -80,7 +81,9 @@ def _setup(monkeypatch, tmp_path, prompt: str, *, profile_exists: bool = True):
         "skills": ["alt"],
     }] if profile_exists else []
 
-    state = {
+    from typing import Any
+
+    state: dict[str, Any] = {
         "profiles": copy.deepcopy(existing),
         "saves": [],
         "pin_calls": [],
@@ -111,9 +114,11 @@ def _setup(monkeypatch, tmp_path, prompt: str, *, profile_exists: bool = True):
 
 
 def _post():
+    from typing import Any, cast
+
     return mp.api_marketplace_recruit(
-        SimpleNamespace(),
-        mp.PassthroughBody(source="fabric", template_id="HR Recruiter", name="HR Recruiter"),
+        cast(Any, SimpleNamespace()),
+        cast(Any, mp.PassthroughBody)(source="fabric", template_id="HR Recruiter", name="HR Recruiter"),
     )
 
 
@@ -122,7 +127,7 @@ def test_b7_recruit_without_negative_marker_is_422_and_has_no_write_effect(monke
     with pytest.raises(HTTPException) as exc:
         _post()
     assert exc.value.status_code == 422
-    assert exc.value.detail["code"] == "negative_scope_required"
+    assert isinstance(exc.value.detail, dict) and exc.value.detail["code"] == "negative_scope_required"
     assert state["saves"] == []
     assert state["pin_calls"] == []
     assert state["invalidations"] == 0

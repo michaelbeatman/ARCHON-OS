@@ -161,8 +161,12 @@ def test_wp6_profile_ssot_lock_exists_and_reentrant():
 # ---------------------------------------------------------------------------
 
 
-def test_d06_dunning_write_routes_enforce_admin_rbac():
+def test_d06_dunning_write_routes_enforce_admin_rbac(monkeypatch):
+    from archon.routers import _rbac
     from archon.routers import operations_dunning as od
+
+    monkeypatch.setattr(_rbac, "_checker", None)
+    monkeypatch.setattr(od, "require_admin_or_503", _rbac.require_admin_or_503)
 
     app = FastAPI()
     app.include_router(od.router)
@@ -201,12 +205,15 @@ def test_free_tier_dismiss_persists_across_scans_and_can_restore(tmp_path):
             },
         ]
     }
-    empty_json = {"data": []}
+    empty_json: dict[str, list] = {"data": []}
 
     def _fetch(url: str, timeout: float = 15.0):
         return oc_payload if "opencode.ai" in url else empty_json
 
-    s1 = ftr.run_free_tier_scan(force=True, state_file=state_file, fetcher=_fetch, html_fetcher=lambda u, t=15.0: "")
+    def _empty_html(_u: str, _t: float = 15.0) -> str:
+        return ""
+
+    s1 = ftr.run_free_tier_scan(force=True, state_file=state_file, fetcher=_fetch, html_fetcher=_empty_html)
     assert {m["model_id"] for m in s1["models"]} == {"big-pickle", "seaglass-alpha-free"}
 
     # Big Pickle ausblenden -> sofort weg
@@ -215,13 +222,13 @@ def test_free_tier_dismiss_persists_across_scans_and_can_restore(tmp_path):
     assert s2["counts"]["dismissed"] == 1
 
     # Auch nach erneutem Scan bleibt Big Pickle dauerhaft weg
-    s3 = ftr.run_free_tier_scan(force=True, state_file=state_file, fetcher=_fetch, html_fetcher=lambda u, t=15.0: "")
+    s3 = ftr.run_free_tier_scan(force=True, state_file=state_file, fetcher=_fetch, html_fetcher=_empty_html)
     assert {m["model_id"] for m in s3["models"]} == {"seaglass-alpha-free"}
     assert s3["counts"]["dismissed"] == 1
 
     # Wiederherstellen -> erscheint beim naechsten Scan wieder
     ftr.restore_dismissed_free_tier_items(state_file=state_file)
-    s4 = ftr.run_free_tier_scan(force=True, state_file=state_file, fetcher=_fetch, html_fetcher=lambda u, t=15.0: "")
+    s4 = ftr.run_free_tier_scan(force=True, state_file=state_file, fetcher=_fetch, html_fetcher=_empty_html)
     assert {m["model_id"] for m in s4["models"]} == {"big-pickle", "seaglass-alpha-free"}
     assert s4["counts"]["dismissed"] == 0
 
@@ -239,7 +246,7 @@ def test_b02_read_upload_capped_reads_at_most_limit_plus_one():
     class _FakeUpload:
         def __init__(self, total_size: int):
             self.total_size = total_size
-            self.requested_sizes = []
+            self.requested_sizes: list[int] = []
 
         async def read(self, size: int = -1) -> bytes:
             self.requested_sizes.append(size)
@@ -300,6 +307,7 @@ def test_b03_kanban_rejects_oversized_array_and_non_list(monkeypatch):
 
 def test_b04_passthrough_body_bounds_and_deal_value_validation():
     from pydantic import ValidationError
+
     from archon.routers._validated_body import PassthroughBody
     from archon.routers.deals import DealSaveBody
 
@@ -324,6 +332,7 @@ def test_b04_passthrough_body_bounds_and_deal_value_validation():
 def test_wp7_api_surface_telemetry_persists_and_audits(tmp_path):
     """WP-7: Telemetry persists route hits atomically and gates removal on observation window."""
     from types import SimpleNamespace
+
     from backend.api_surface_telemetry import ApiSurfaceTelemetry, build_audit_report
 
     state_file = tmp_path / "api_surface_usage.json"
@@ -370,6 +379,7 @@ def test_single_writer_profiles_ssot_thread_safe(tmp_path):
     """Single-Writer SSOT: concurrent mutate_agent_profiles_ssot calls lose zero updates."""
     import json
     import threading
+
     from archon.core.profiles_ssot import mutate_agent_profiles_ssot
 
     ssot = tmp_path / "agent_profiles.json"

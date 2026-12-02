@@ -233,7 +233,8 @@ def test_runtime_keys_are_allowed_but_other_underscore_keys_too() -> None:
 def test_non_object_root_is_rejected_with_empty_pointer() -> None:
     from backend.dag_spec_tools import validate_dag_strict
 
-    for bad in (None, [], "dag", 7):
+    bad_roots: tuple[Any, ...] = (None, [], "dag", 7)
+    for bad in bad_roots:
         report = validate_dag_strict(bad)
         assert report["valid"] is False
         assert report["errors"][0]["code"] == "root_not_object"
@@ -308,7 +309,7 @@ def test_mermaid_ids_are_sanitised_and_unique() -> None:
 # Endpunkte
 # --------------------------------------------------------------------------
 
-def test_endpoints_are_admin_gated_without_rbac_wiring() -> None:
+def test_endpoints_are_admin_gated_without_rbac_wiring(monkeypatch: pytest.MonkeyPatch) -> None:
     """Ohne ``configure()`` sperrt ``require_admin_or_503`` — fail-closed."""
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
@@ -316,6 +317,7 @@ def test_endpoints_are_admin_gated_without_rbac_wiring() -> None:
     from archon.routers import _rbac
     from archon.routers.operations_dag import router as ops_router
 
+    monkeypatch.setattr(_rbac, "_checker", None)
     app = FastAPI()
     app.include_router(ops_router, prefix="/api/operations")
     client = TestClient(app)

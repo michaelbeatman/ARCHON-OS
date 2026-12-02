@@ -12,11 +12,9 @@ import base64
 import hashlib
 import hmac
 import json
-import os
 import sys
 import types
 from pathlib import Path
-from typing import Any
 
 import pytest
 from starlette.requests import Request
@@ -158,7 +156,7 @@ def test_m8a_sysops_tool_gate_passes_role_and_tenant(monkeypatch):
     monkeypatch.setattr(tc, "get_request_tenant_id", lambda: "acme")
     with pytest.raises(Exception):
         sysops.api_call_mcp_tool(
-            _request(), sysops.McpToolCallRequest(name="archon__list_specialists")
+            _request(), sysops.McpToolCallRequest(name="archon__list_specialists", agent_id=None, approval_id=None)
         )
     assert capture.get("role") == "admin"
     assert capture.get("tenant_id") == "acme"
@@ -240,7 +238,9 @@ def test_m8a_watchdog_simulated_alarm_is_marked(monkeypatch, tmp_path):
 
     target = tmp_path / "alarms.json"
     monkeypatch.setattr(wd, "ALARMS_FILE", str(target))
-    holder = types.SimpleNamespace(load_alarms=lambda: [])
+    from typing import Any, cast
+
+    holder = cast(Any, types.SimpleNamespace(load_alarms=lambda: []))
     wd.WatchdogDaemon.save_alarm(
         holder, "unit-test", "simulated incident", {"source": "manual_test"},
         aborted_successfully=False, simulated=True,
@@ -261,8 +261,7 @@ def test_m8a_calendar_rejects_channel_id_without_client_state():
         list_sources=lambda: [source],
         sync_source=lambda _id: {"imported": 1},
     )
-    mixin = CalendarWebhookMixin()
-    holder.handle_webhook_push = mixin.handle_webhook_push.__get__(holder)
+    holder.handle_webhook_push = CalendarWebhookMixin.handle_webhook_push.__get__(holder)
     denied = holder.handle_webhook_push(channel_id="channel-public", client_state="")
     assert denied["matched"] is False
     ok = holder.handle_webhook_push(
@@ -366,8 +365,13 @@ def test_m8a_provider_no_config_write_without_verified_model(monkeypatch):
     import api_provider as ap
 
     writes: list = []
+
+    def _fake_set_block(*a, **k):
+        writes.append((a, k))
+        return True
+
     monkeypatch.setattr(ap, "provider_api_url", lambda _p: "http://omniroute:20128")
-    monkeypatch.setattr(ap, "_set_model_block", lambda *a, **k: writes.append((a, k)) or True)
+    monkeypatch.setattr(ap, "_set_model_block", _fake_set_block)
     monkeypatch.setattr(ap, "find_default_model_for_provider", lambda _p: None)
     with pytest.raises(RuntimeError, match="model_list_unverified"):
         ap.set_provider_model("omniroute")

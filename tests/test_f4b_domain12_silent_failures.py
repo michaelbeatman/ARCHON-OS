@@ -7,7 +7,6 @@ Vor dem Patch MÜSSEN diese Tests scheitern. Keine Tabu-Datei wird beschrieben.
 from __future__ import annotations
 
 import asyncio
-import json
 import re
 import sys
 import types
@@ -69,7 +68,9 @@ def test_b4_tcp_connect_without_model_proof_is_not_available(monkeypatch: pytest
         def connect(self, _addr): pass
         def close(self): pass
 
-    monkeypatch.setattr(pr.socket, "socket", lambda *_a, **_k: _FakeSocket())
+    import socket
+
+    monkeypatch.setattr(socket, "socket", lambda *_a, **_k: _FakeSocket())
 
     def _no_models(*_a, **_k):
         raise OSError("models endpoint down")
@@ -131,13 +132,16 @@ def test_docuseal_db_write_failure_is_never_processed(monkeypatch: pytest.Monkey
 
 
 def test_docuseal_endpoint_propagates_error_and_ignored(monkeypatch: pytest.MonkeyPatch) -> None:
-    from backend import docuseal_client as dc
-    from backend import operations_api as op
     from fastapi import HTTPException
 
+    from backend import docuseal_client as dc
+    from backend import operations_api as op
+
     monkeypatch.setenv("DOCUSEAL_WEBHOOK_SECRET", "f4b-secret")
+    from typing import Any, cast
+
     req = _request([(b"x-docuseal-secret", b"f4b-secret")])
-    payload = types.SimpleNamespace(model_dump=lambda: {"event_type": "submission.viewed"})
+    payload = cast(Any, types.SimpleNamespace(model_dump=lambda: {"event_type": "submission.viewed"}))
 
     monkeypatch.setattr(
         dc.docuseal_client,
@@ -196,8 +200,9 @@ def _plugin_spec(plugin_id: str) -> dict:
 
 
 def _run_plugin(monkeypatch, tmp_path, plugin_id: str, headers: dict, body: bytes) -> dict:
-    from backend import tool_runtime, workflow_node_plugins as wnp
     import utils.safe_http as safe_http
+    from backend import tool_runtime
+    from backend import workflow_node_plugins as wnp
 
     monkeypatch.setattr(wnp, "get_workflow_node_plugin", lambda _pid: _plugin_spec(_pid))
     monkeypatch.setattr(tool_runtime, "enforce_tool_execution", lambda **_k: {"allowed": True})
@@ -372,6 +377,7 @@ def test_b4_verified_models_allow_sensitive_routing(monkeypatch: pytest.MonkeyPa
 
 def test_docuseal_verified_db_write_is_processed(tmp_path: Path) -> None:
     import sqlite3
+
     from backend.docuseal_client import DocuSealClient
 
     client = DocuSealClient()

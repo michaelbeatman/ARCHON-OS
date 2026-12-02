@@ -43,7 +43,7 @@ def test_budget_config_is_dated_and_machine_readable():
     # Wellen-HEAD (git rev-parse HEAD^ nach dem Re-Anchor-Commit). Die Ratchets
     # sind nur dort minimal nachgezogen, wo die Fixes LOC hinzugefuegt haben.
     assert budget["baseline_date"] >= "2026-11-29"
-    assert budget["head"].startswith("1d54028cca1fc152776d65433d5b4fded0674741")
+    assert budget["head"].startswith("d8caebebf9cb274595fea50692d07da4417b2bf1")
     assert {
         "max_loc_per_module",
         "max_methods_per_class",

@@ -26,8 +26,21 @@ def test_p01_dispatch_to_external_agent_has_task_id():
     assert "task_id" in sig.parameters
 
 
-async def test_p01_hermes_success_path_does_not_raise():
+async def test_p01_hermes_success_path_does_not_raise(monkeypatch):
     import core_dispatcher
+    from backend import privacy_router as pr
+
+    cfg = dict(pr.DEFAULT_PRIVACY_CONFIG)
+    cfg["zero_egress_strict"] = False
+    from backend.role_budget_engine import BudgetBank
+
+    monkeypatch.setattr(pr, "get_privacy_config", lambda: cfg)
+    monkeypatch.setattr(pr, "check_local_llm_status", lambda **_kw: {"available": True, "models": ["llama3.2"]})
+    monkeypatch.setattr(
+        BudgetBank,
+        "reserve",
+        lambda *a, **k: {"allowed": True, "reservation_id": "res-p01"},
+    )
 
     with patch.object(
         core_dispatcher,

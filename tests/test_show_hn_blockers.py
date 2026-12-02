@@ -6,9 +6,8 @@ import json
 import shutil
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
-import pytest
 from fastapi.testclient import TestClient
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -60,6 +59,7 @@ def test_sync_soul_modes_defaults_to_en_and_writes_english_prompts(tmp_path, mon
 
 def test_core_dispatcher_omniroute_alias_and_ollama_fallback(monkeypatch):
     import asyncio
+
     import core_dispatcher as cd
 
     assert cd._resolve_openrouter_fallback_model("omniroute/best-reasoning") == "deepseek/deepseek-r1"
@@ -92,6 +92,12 @@ def test_core_dispatcher_omniroute_alias_and_ollama_fallback(monkeypatch):
 
     fake_client = SimpleNamespace(post=fake_post)
     monkeypatch.setattr(cd, "_get_dispatcher_http_client", lambda: fake_client)
+    from backend import privacy_router as pr
+
+    cfg = dict(pr.DEFAULT_PRIVACY_CONFIG)
+    cfg["zero_egress_strict"] = False
+    monkeypatch.setattr(pr, "get_privacy_config", lambda: cfg)
+    monkeypatch.setattr(pr, "check_local_llm_status", lambda **_kw: {"available": True, "models": ["llama3.2"]})
 
     with patch("api_provider.collect_keys", return_value={}):
         res = asyncio.run(

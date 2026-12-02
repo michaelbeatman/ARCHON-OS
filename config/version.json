@@ -1,10 +1,11 @@
 {
-  "version": "v0.6.6",
-  "codename": "Audit-Abschluss: 8 HIGH + 29 MED geschlossen",
-  "released_at": "2026-12-01 11:46",
-  "previous_version": "v0.6.5",
-  "commit": "tag: v0.6.5",
+  "version": "v0.6.8",
+  "codename": "Architecture Refactoring: Core-Dispatcher <500 LOC, Import-Zyklen -73,9%, M115 Seccomp & M122 OpenBao KMS",
+  "released_at": "2026-12-02 17:15",
+  "previous_version": "v0.6.6",
+  "commit": "tag: v0.6.8",
   "features": [
+    "v0.6.8 Architecture & Security Refactoring: core_dispatcher.py von 4.130 auf 487 LOC (-88,2%) in 14 reine Leaf-Module zerlegt, Import-Zyklen von 578 auf 151 (-73,9%) abgebaut (runtime_hooks, db_paths, trace_hop_probe), main.py Lifespan & Service-Tokens ausgelagert (2.185 -> 1.966 LOC), M115 Seccomp-Sandbox Stufe 1, M122 External KMS (OpenBao 2.1.0 Envelope Encryption) und O(N) Event-Ledger Anchor-Startup-Fix",
     "v0.6.5 Audit-Abschluss: 8 HIGH + 29 MED geschlossen (Fake-Inbox, Shadow-Server-Hoheit, Handoff-Actor-Bindung, GoBD-Fehlproofs, founder-Rollenwiderspruch, traceparent/signierte Payloads, MoA-Cancel, Token-Reservierung, Policy-Veto, Eval-Gate-SSOT, Healing-Caps) — 27 neue Regressionstests, Arch-Gate/Head-Pins/Ruff/ESLint/tsc gruen",
     "v0.6.4.4 Restore-Gate: Litestream-Replikat wird bis zu 15s nach dem Container-Start pollend erwartet; Fehlerfall mit docker-Logs diagnostizierbar",
     "v0.6.4.3 Restore-Gate: Litestream-Replikat via kontrolliertem docker run -d / stop statt -exec; verifiziertes Replikat-Artefakt als Gate-Bedingung",

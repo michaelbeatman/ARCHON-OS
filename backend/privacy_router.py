@@ -82,7 +82,6 @@ _LOCAL_PING_CACHE: Dict[str, Any] = {
     "error": None,
 }
 
-
 def is_sensitive_category(category: str, cfg: Optional[Dict[str, Any]] = None) -> bool:
     """Prüft deterministisch, ob eine Kategorie unter sensible Daten (Finanzen, Verträge, CRM, HR, DSGVO) fällt."""
     cat_low = (category or "").strip().lower()
@@ -93,7 +92,6 @@ def is_sensitive_category(category: str, cfg: Optional[Dict[str, Any]] = None) -
     if any(sc in cat_low or cat_low in sc for sc in configured):
         return True
     return any(alias == cat_low or alias in cat_low.split("_") for alias in _CANONICAL_SENSITIVE_ALIASES)
-
 
 def get_privacy_config() -> Dict[str, Any]:
     """
@@ -192,7 +190,6 @@ def get_privacy_config() -> Dict[str, Any]:
 
     return merged
 
-
 def verify_zero_egress_config(cfg: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
     Überprüft die Zero-Egress-Konfiguration auf Datenabfluss-Risiken (insb. Cloud-Modelle,
@@ -233,7 +230,6 @@ def verify_zero_egress_config(cfg: Optional[Dict[str, Any]] = None) -> Dict[str,
         "local_egress_zone": egress_zone,
         "issues": issues,
     }
-
 
 def save_privacy_config(cfg: Dict[str, Any], operator: str = "operator") -> Dict[str, Any]:
     """Speichert die Datenschutz-Konfiguration und protokolliert die Änderung im GoBD SHA-256 Audit-Log.
@@ -852,3 +848,7 @@ def route_sensitive_payload(
         "model": None,
         "reason": "Sensibles Routing aktiv, aber lokales LLM offline und kein EU-Fallback hinterlegt — Anfrage blockiert (DSGVO-Fail-Closed).",
     }
+
+from backend.autonomy_settings import register_autonomy_hooks as _reg_autonomy  # noqa: E402
+
+_reg_autonomy(privacy_get=get_privacy_config, privacy_save=save_privacy_config)

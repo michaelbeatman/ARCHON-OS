@@ -40,7 +40,6 @@ try:
     DB_PATH = _resolve_db("agentic_memory.db")
 except Exception:
     DB_PATH = os.path.join(WORKSPACE_DIR, "data", "agentic_memory.db")
-
 _LOCAL_LOCK = threading.Lock()
 
 _OTEL_SPANS_DDL = """
@@ -144,8 +143,6 @@ class OpenTelemetryTracer:
         conn.execute(_OTEL_SPANS_DDL)
         conn.execute("INSERT OR IGNORE INTO otel_spans SELECT * FROM otel_spans_legacy_pk")
         conn.execute("DROP TABLE otel_spans_legacy_pk")
-
-
 
     def start_trace(
         self,
@@ -708,7 +705,6 @@ class OpenTelemetryTracer:
             if not tree:
                 return
 
-
             if otlp_ep:
                 try:
                     payload_obj = self._build_otlp_payload(tree)
@@ -807,7 +803,6 @@ class OpenTelemetryTracer:
         if pool is not None:
             pool.shutdown(wait=wait, cancel_futures=False)
 
-
 def get_tracing_status() -> dict:
     """F-075 / F18: ehrlicher Zustand des externen Exports (OTLP & Langfuse)."""
     otlp_ep = (os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT") or "").strip()
@@ -889,10 +884,8 @@ def get_tracing_status() -> dict:
         "sampler_arg": (os.getenv("OTEL_TRACES_SAMPLER_ARG") or "").strip(),
     }
 
-
 # Globales Singleton
 tracer = OpenTelemetryTracer()
-
 
 def finalize_trace_on_error(
     trace_id: str,
@@ -946,3 +939,10 @@ except Exception as _log_filter_exc:  # pragma: no cover - defensive
         "[otel_tracer] Trace-Log-Filter nicht installiert: %s", _log_filter_exc
     )
     tracer.note_local_trace_error("log_bridge/trace_log_filter", _log_filter_exc)
+
+# P19: Layer-0-Kernel fuettert — dynamisch gelesen, damit monkeypatch auf
+# ``tracer`` greift und kein Rueckimport entsteht.
+from backend.trace_context import register_otel_span_hook, register_trace_error_sink  # noqa: E402
+
+register_otel_span_hook(lambda: tracer)
+register_trace_error_sink(lambda stage, exc: tracer.note_local_trace_error(stage, exc))

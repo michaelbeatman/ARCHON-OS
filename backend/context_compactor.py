@@ -83,7 +83,6 @@ _EXACT_MODEL_WINDOWS: Dict[str, int] = {
 
 _UNTRUSTED_TOOL_DELIMITER = "--- BEGIN UNTRUSTED TOOL OUTPUT ---"
 
-
 def normalize_model_name(model: Optional[str]) -> str:
     """Normalisiert Modell-IDs (Provider-Praefix und :free/:exacto-Suffix entfernen)."""
     raw = str(model or "").strip().lower()
@@ -95,7 +94,6 @@ def normalize_model_name(model: Optional[str]) -> str:
         raw = raw.split(":", 1)[0]
     return raw.strip()
 
-
 def _clamp_context_window(tokens: Any) -> Optional[int]:
     if isinstance(tokens, bool):
         return None
@@ -106,7 +104,6 @@ def _clamp_context_window(tokens: Any) -> Optional[int]:
     if val <= 0:
         return None
     return max(MIN_CONTEXT_TOKENS, min(MAX_CONTEXT_TOKENS, val))
-
 
 def _lookup_cached_provider_context(model: str) -> Optional[int]:
     """Liest das Kontextfenster rein aus dem In-Memory-Preis-/Modell-Cache (kein Netzwerk)."""
@@ -140,7 +137,6 @@ def _lookup_cached_provider_context(model: str) -> Optional[int]:
     except Exception:
         return None
     return None
-
 
 def resolve_model_context_window(
     model: Optional[str] = None,
@@ -636,3 +632,7 @@ def estimate_tokens(value: Any) -> int:
 
 
 context_compactor = ContextCompactor()
+
+from backend.autonomy_settings import register_autonomy_hooks as _reg_autonomy  # noqa: E402
+
+_reg_autonomy(compactor_validate=validate_context_compactor_config)

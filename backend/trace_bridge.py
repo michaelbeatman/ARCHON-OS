@@ -22,6 +22,7 @@ from typing import Any, Dict, List, Mapping, Optional
 from backend.trace_context import (
     format_traceparent,
     parse_traceparent,
+    register_trace_bridge_hook,
     sanitize_tracestate,
 )
 
@@ -36,11 +37,9 @@ _HEX32 = re.compile(r"^[0-9a-f]{32}$", re.IGNORECASE)
 _MAX_CHAINS = 8
 _MAX_NODES = 40
 
-
 @dataclass
 class HopExchange:
     """Ein ausgehender Hop inklusive der spaeter eingehenden Antwort."""
-
     hop: str
     trace_id: str
     span_id: str
@@ -51,7 +50,6 @@ class HopExchange:
     response_headers: Dict[str, str] = field(default_factory=dict)
     response_body: Any = None
     error: str = ""
-
     def as_dict(self) -> Dict[str, Any]:
         return {
             "hop": self.hop,
@@ -61,8 +59,6 @@ class HopExchange:
             "traceparent": self.traceparent,
             "error": self.error,
         }
-
-
 @dataclass
 class HopCorrelation:
     """Willkuerlich: ``verified`` | ``best_effort`` | ``missing``."""
@@ -81,13 +77,11 @@ class HopCorrelation:
             "detail": self.detail,
         }
 
-
 def _require_hex(value: Any, pattern: re.Pattern[str], label: str) -> str:
     text = str(value or "").strip().lower()
     if not pattern.fullmatch(text) or set(text) == {"0"}:
         raise ValueError(f"ungueltige {label}: {value!r}")
     return text
-
 
 def _with_parent_state(tracestate: str, parent_span_id: str) -> str:
     """W3C-tracestate trägt die interne Parent-Kante als Vendor-Eintrag.
@@ -104,7 +98,6 @@ def _with_parent_state(tracestate: str, parent_span_id: str) -> str:
     entry = f"archon={parent_span_id.lower()}"
     merged = f"{entry},{base}" if base else entry
     return sanitize_tracestate(merged)
-
 
 def build_outbound(
     hop: str,
@@ -150,10 +143,8 @@ def build_outbound(
         traceparent=tp, headers=out_headers, payload=out_payload,
     )
 
-
 def _lower_headers(headers: Optional[Mapping[str, str]]) -> Dict[str, str]:
     return {str(k).lower(): str(v) for k, v in (headers or {}).items()}
-
 
 def _body_dict(body: Any) -> Dict[str, Any]:
     if isinstance(body, Mapping):
@@ -171,14 +162,12 @@ def _body_dict(body: Any) -> Dict[str, Any]:
             return {}
     return {}
 
-
 def _correlation(exchange: HopExchange, verification: str, source: str,
                  correlation_id: str, detail: str) -> HopCorrelation:
     return HopCorrelation(
         hop=exchange.hop, verification=verification, source=source,
         correlation_id=str(correlation_id or ""), detail=detail,
     )
-
 
 def read_inbound(
     exchange: HopExchange,
@@ -257,7 +246,6 @@ def read_inbound(
         "Keine Korrelation vom Dienst zurueckgegeben — Best-Effort, nichts erfunden.",
     )
 
-
 def _span_node(span: Mapping[str, Any]) -> Dict[str, Any]:
     raw_attrs = span.get("attributes_json") or "{}"
     try:
@@ -310,7 +298,6 @@ def _span_node(span: Mapping[str, Any]) -> Dict[str, Any]:
         "is_error": status not in ("OK", "") or bool(orphan),
         "orphan_reason": orphan,
     }
-
 
 def build_error_chain(tree: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
     """Baut kausale Ketten (Root → Fehler) aus einem lokalen Trace-Baum."""
@@ -398,7 +385,6 @@ def build_error_chain(tree: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
         "notes": notes,
     }
 
-
 def causal_error_chain(
     trace_or_task_id: str,
     *,
@@ -413,3 +399,17 @@ def causal_error_chain(
             tracer = tracer_default
         tree = tracer.get_trace_tree(str(trace_or_task_id or ""))
     return build_error_chain(tree)
+
+def _kernel_bridge_hook(hop: str, tid: str, sid: str, parent: str, **kw: Any) -> Any:
+    """P19-Kernel-Slot: ``response_*`` gesetzt ⇒ Inbound, sonst Outbound."""
+    headers = kw.get("headers")
+    inbound = kw.get("response_headers") is not None or kw.get("response_body") is not None
+    if inbound:
+        return read_inbound(build_outbound(hop, tid, sid, parent, headers=headers),
+                            response_headers=kw.get("response_headers"),
+                            response_body=kw.get("response_body"))
+    return build_outbound(hop, tid, sid, parent, headers=headers, payload=kw.get("payload"),
+                          tracestate=str(kw.get("tracestate") or ""),
+                          sampled=bool(kw.get("sampled", True)))
+
+register_trace_bridge_hook(_kernel_bridge_hook)

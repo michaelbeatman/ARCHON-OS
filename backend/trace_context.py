@@ -23,6 +23,7 @@ import os
 import random
 import re
 import secrets
+import sys
 from typing import Any, Callable, Dict, Iterator, Mapping, Optional
 
 _TRACEPARENT_RE = re.compile(
@@ -58,6 +59,25 @@ _audit_forced: contextvars.ContextVar[bool] = contextvars.ContextVar(
 _outbound_hop_parents: contextvars.ContextVar[Dict[str, str]] = contextvars.ContextVar(
     "archon_outbound_hop_parents", default={}
 )
+
+
+@contextlib.contextmanager
+def _scope(trace: str, span: str, tracestate: str, sampled: Optional[bool]) -> Iterator[None]:
+    """Setzt alle vier Kontext-Variablen und restauriert sie umgekehrt.
+
+    Single Source of Truth fuer jeden Kontextwechsel — kein ``reset``-Vergessen.
+    """
+    tok_t = _current_trace.set(trace)
+    tok_s = _current_span.set(span)
+    tok_ts = _current_tracestate.set(tracestate)
+    tok_sampled = _current_sampled.set(sampled)
+    try:
+        yield
+    finally:
+        _current_sampled.reset(tok_sampled)
+        _current_tracestate.reset(tok_ts)
+        _current_span.reset(tok_s)
+        _current_trace.reset(tok_t)
 
 
 def new_ids() -> tuple[str, str]:
@@ -177,19 +197,122 @@ def forced_audit_sampling() -> Iterator[None]:
 
 logger = logging.getLogger(__name__)
 
+# --- P19: Callback-Slots statt Rueck-Importe (Layer 0) ----------------------
+# Die Zielmodule registrieren ihre Funktionen beim eigenen Import (Muster:
+# warrant_registry.set_warrant_verifier). None = sicherer No-Op.
+_HOOKS: Dict[str, Optional[Callable[..., Any]]] = {"error_sink": None, "spans": None, "bridge": None}
+
+
+def _call_hook(slot: str, *args: Any, **kw: Any) -> Any:
+    """Hook aufrufen; jeder Hook-Fehler wird geloggt, nie geworfen (Hotpath)."""
+    hook = _HOOKS.get(slot)
+    if hook is None:
+        return None
+    try:
+        return hook(*args, **kw)
+    except Exception as exc:
+        logger.warning("[Trace] Hook '%s' fehlgeschlagen: %s", slot, exc)
+        return None
+
+
+def register_trace_error_sink(fn: Optional[Callable[[str, BaseException], None]]) -> None:
+    """Registriert die zentrale Fehlerzaehlung (otel_tracer); None loescht sie."""
+    _HOOKS["error_sink"] = fn
+
+
+def register_otel_span_hook(fn: Optional[Callable[[], Any]]) -> None:
+    """Registriert den Recorder-Lieferanten ``lambda: tracer`` (nie gecacht)."""
+    _HOOKS["spans"] = fn
+
+
+def _span_sink() -> Any:
+    """Liefert den Span-Recorder — dynamisch, damit monkeypatch auf ``tracer`` greift.
+
+    Reihenfolge: Modul aus ``sys.modules`` (Tests stubben ``backend.otel_tracer``
+    genau dort und erwarten, dass der Stub gewinnt) → registrierter Hook
+    (Modul-Global ``tracer``, nie gecacht) → None.
+
+    P19-Hinweis: Der Hook liefert ``lambda: tracer``, also das Modul-Global des
+    *echten* otel_tracer. Wuerde er vor dem ``sys.modules``-Blick greifen, liesse
+    sich der Recorder nicht mehr per ``monkeypatch.setitem`` ersetzen — genau das
+    braucht ``test_p10_tracing_and_proxy``. Deshalb gewinnt das Modulobjekt.
+    """
+    mod = sys.modules.get("backend.otel_tracer")
+    from_module = getattr(mod, "tracer", None) if mod is not None else None
+    if from_module is not None:
+        return from_module
+    return _call_hook("spans")
+
+
+def register_trace_bridge_hook(fn: Optional[Callable[..., Any]]) -> None:
+    """Registriert den Hop-Uebersetzer (trace_bridge); None loescht ihn."""
+    _HOOKS["bridge"] = fn
+
+
+def _bridge_hook() -> Optional[Callable[..., Any]]:
+    """Liefert den Hop-Uebersetzer — registriert oder aus ``sys.modules``.
+
+    Der Import von ``backend.trace_bridge`` zieht wiederum dieses Modul: wer
+    zuerst laedt, gewinnt, und der andere Slot bleibt zunaechst leer. Genau
+    das trat ein, wenn ein Prozess nur ``trace_context`` + ``otel_tracer``
+    benutzte und der Uebersetzer nie importiert wurde — die Korrelation fiel
+    dann auf ``missing`` zurueck, obwohl der Uebersetzer verfuegbar war.
+
+    Deshalb laedt der Kern den Uebersetzer hier *lazy* nach. Das ist ein
+    ``sys.modules``-Zugriff bzw. ein Import **zur Laufzeit**, keine
+    Import-Anweisung auf Modulebene — die gerichtete Kante
+    ``trace_context -> trace_bridge`` bleibt damit entfernt (P19). Ist das
+    Modul nicht importierbar, bleibt es ehrlich bei ``None``.
+    """
+    hook = _HOOKS.get("bridge")
+    if hook is not None:
+        return hook
+    mod = sys.modules.get("backend.trace_bridge")
+    if mod is None:
+        try:
+            import importlib
+
+            mod = importlib.import_module("backend.trace_bridge")
+        except Exception as exc:  # pragma: no cover - Defensivpfad
+            logger.debug("[Trace] trace_bridge nicht verfuegbar: %s", exc)
+            return None
+        hook = _HOOKS.get("bridge")
+        if hook is not None:
+            return hook
+    return getattr(mod, "_kernel_bridge_hook", None)
+
+
+def _bridge_result(hop: str, trace_id: str, span_id: str, parent: str, **kw: Any) -> Any:
+    """Ein Slot fuer Outbound-*und* Inbound; ``response_*`` markiert inbound.
+
+    Ohne registrierten Hook gewinnt ``trace_bridge`` aus ``sys.modules``
+    (es registriert sich zwar beim Import, aber der Kern laeuft auch dann,
+    wenn nur der Uebersetzer geladen wurde) — sonst ehrlich ``None``.
+    """
+    hook = _bridge_hook()
+    if hook is None:
+        return None
+    try:
+        return hook(
+            hop, trace_id, span_id, parent, headers=kw.get("headers"),
+            payload=kw.get("payload"), tracestate=kw.get("tracestate"),
+            sampled=kw.get("sampled", True),
+            response_headers=kw.get("response_headers"),
+            response_body=kw.get("response_body"),
+        )
+    except Exception as exc:
+        logger.warning("[Trace] Bridge-Hook fehlgeschlagen: %s", exc)
+        return None
+
 
 def note_local_trace_error(stage: str, exc: BaseException) -> None:
     """M4 (Re-Audit D16): zentrale Fehlerzaehlung fuer Trace-/Exportfehler.
 
     Vorher importierten `llm_kernel` und `workflow_dag_runner` diese Funktion
     aus diesem Modul, existierte aber nicht — beide fielen auf divergierende
-    lokale Fallbacks zurueck.
+    lokale Fallbacks zurueck. P19: der Sink ist registriert, nicht importiert.
     """
-    try:
-        from backend.otel_tracer import tracer
-        tracer.note_local_trace_error(str(stage), exc)
-    except Exception as count_exc:  # pragma: no cover - nur bei Import-/Tracer-Fehler
-        logger.warning("[Trace] Fehlerzaehlung fuer %s nicht verfuegbar: %s", stage, count_exc)
+    _call_hook("error_sink", str(stage), exc)
 
 
 def current_tracestate() -> str:
@@ -294,9 +417,17 @@ def response_trace_headers(headers: Optional[Mapping[str, str]] = None) -> dict[
     return out
 
 
+def _lowered(headers: Optional[Mapping[str, str]] = None, *, values: bool = False) -> dict[str, str]:
+    """Header case-insensitiv als Dict (W3C-Namen sind case-insensitiv)."""
+    return {
+        str(k).lower(): (str(v).lower() if values else v)
+        for k, v in (headers or {}).items()
+    }
+
+
 def extract_headers(headers: Mapping[str, str]) -> Optional[str]:
     """Liest traceparent (oder X-Trace-Id als Fallback) case-insensitiv und übernimmt tracestate/Sampled-Flag."""
-    lowered = {str(k).lower(): v for k, v in headers.items()}
+    lowered = _lowered(headers)
     value = lowered.get("traceparent")
     tp = str(value).strip() if value else None
     if tp and parse_traceparent(tp):
@@ -344,7 +475,7 @@ def install_uvicorn_trace_log_filter() -> None:
 
 
 def extract_tracestate(headers: Mapping[str, str]) -> str:
-    lowered = {str(k).lower(): v for k, v in headers.items()}
+    lowered = _lowered(headers)
     ts = sanitize_tracestate(lowered.get("tracestate"))
     _current_tracestate.set(ts)
     return ts
@@ -378,8 +509,7 @@ def _record_child_hop(
     if not trace_id or not span_id or span_id == parent_span_id:
         return
     try:
-        from backend.otel_tracer import tracer
-
+        tracer = _span_sink()
         # FK-sicher: der Hop kann in einem Trace landen, der lokal noch nicht
         # registriert wurde (z. B. inbound traceparent ohne start_trace()).
         tracer.start_trace(name="trace.hops", trace_id=trace_id)
@@ -398,18 +528,13 @@ def _record_child_hop(
         )
         # Exemplare: der Scrape-Thread hat keinen Request-Kontext, daher wird
         # hier am Chokepoint ein Ringpuffer mit der echten Span-ID gefuettert.
-        try:
-            from backend.metrics_collector import record_trace_exemplar
-
-            record_trace_exemplar(
-                "archon_agent_dispatches_total", "archon_tokens_total",
-                trace_id=trace_id,
-                span_id=span_id,
-                labels={"span_type": "hop"},
-            )
-        except Exception:
-            # Exemplare sind gute Ergaenzung, aber kein kritischer Pfad.
-            pass
+        # P19: derselbe Meta-Hook; ein Fehler bleibt optional (nie Failures zaehlen).
+        getattr(tracer, "record_trace_exemplar")(
+            "archon_agent_dispatches_total", "archon_tokens_total",
+            trace_id=trace_id,
+            span_id=span_id,
+            labels={"span_type": "hop"},
+        )
     except Exception as exc:
         note_local_trace_error("child-span-hop", exc)
 
@@ -443,30 +568,21 @@ def child_span(
     else:
         new_sid = secrets.token_hex(8)
         sampled_decision = should_sample(next_sampled)
-    tok_t = _current_trace.set(parent_tid)
-    tok_s = _current_span.set(new_sid)
-    tok_ts = _current_tracestate.set(sanitize_tracestate(next_ts))
-    tok_sampled = _current_sampled.set(sampled_decision)
     if parent_sid:
         # M8b: echte Parent-Kante des Child-Spans registrieren, bevor der
         # Produktionspfad via inject_headers() den traceparent nach aussen
         # schreibt. Die Antwort wird damit diesem Hop zugeordnet.
-        known = dict(_outbound_hop_parents.get())
-        known[new_sid] = parent_sid
-        _outbound_hop_parents.set(known)
-    try:
-        yield parent_tid, new_sid, parent_sid
-    finally:
-        if _record_hop:
-            _record_child_hop(
-                parent_tid, new_sid, parent_sid,
-                sampled=bool(sampled_decision),
-                tracestate=str(next_ts or ""),
-            )
-        _current_sampled.reset(tok_sampled)
-        _current_tracestate.reset(tok_ts)
-        _current_span.reset(tok_s)
-        _current_trace.reset(tok_t)
+        _outbound_hop_parents.set({**_outbound_hop_parents.get(), new_sid: parent_sid})
+    with _scope(parent_tid, new_sid, sanitize_tracestate(next_ts), sampled_decision):
+        try:
+            yield parent_tid, new_sid, parent_sid
+        finally:
+            if _record_hop:
+                _record_child_hop(
+                    parent_tid, new_sid, parent_sid,
+                    sampled=bool(sampled_decision),
+                    tracestate=str(next_ts or ""),
+                )
 
 
 @contextlib.contextmanager
@@ -490,21 +606,10 @@ def use_trace_context(
     rebinding_active = parsed is None and sampled is None and tid == current_trace_id() and bool(tid)
     if rebinding_active:
         sampled = _current_sampled.get()
-    tok_t = _current_trace.set(tid)
-    tok_s = _current_span.set(sid)
-    tok_ts = _current_tracestate.set(
-        sanitize_tracestate(current_tracestate() if tracestate is None else tracestate)
-    )
-    tok_sampled = _current_sampled.set(
-        should_sample(sampled, ignore_parent=(sampled is None and parsed is None))
-    )
-    try:
+    ts = sanitize_tracestate(current_tracestate() if tracestate is None else tracestate)
+    decision = should_sample(sampled, ignore_parent=(sampled is None and parsed is None))
+    with _scope(tid, sid, ts, decision):
         yield tid, sid
-    finally:
-        _current_sampled.reset(tok_sampled)
-        _current_tracestate.reset(tok_ts)
-        _current_span.reset(tok_s)
-        _current_trace.reset(tok_t)
 
 
 def inject_payload(payload: Optional[Mapping[str, Any]] = None) -> dict[str, Any]:
@@ -526,6 +631,107 @@ def inject_payload(payload: Optional[Mapping[str, Any]] = None) -> dict[str, Any
 # P5: Hop-Kette mit expliziter parent_span_id (Hermes/OmniRoute/n8n/PocketBase)
 # ---------------------------------------------------------------------------
 
+# P19: die vier Hop-Namen stehen als Kern-Konstante (statt trace_bridge-Import);
+# tests/test_p19_layer0_cycle_breakers.py haelt beide Mengen deckungsgleich.
+SUPPORTED_HOPS = frozenset({"hermes", "omniroute", "n8n", "pocketbase"})
+
+
+class _HopExchange:
+    """Minimal-Exchange des Kerns (Spiegel von ``trace_bridge.HopExchange``).
+
+    Der Hook liefert Header/Payload/Korrelation; die Kante (``parent_span_id``)
+    kennt dieser Kern selbst und setzt sie hier, damit die Hop-Persistenz stimmt.
+    """
+
+    def __init__(self, hop: str, trace_id: str, span_id: str, parent_span_id: str,
+                 headers: Optional[Mapping[str, str]] = None,
+                 payload: Optional[Dict[str, Any]] = None) -> None:
+        self.hop, self.trace_id = hop, trace_id
+        self.span_id, self.parent_span_id = span_id, parent_span_id
+        self.headers: Dict[str, str] = dict(headers or {})
+        self.payload: Dict[str, Any] = dict(payload or {})
+        self.response_headers: Dict[str, str] = {}
+        self.response_body: Any = None
+        self.error = ""
+
+
+def _build_outbound(hop: str, tid: str, sid: str, parent: str, **kw: Any) -> _HopExchange:
+    """Baut die Exchange ueber den Bridge-Hook (Header/Payload vom Uebersetzer)."""
+    shaped = _bridge_result(hop, tid, sid, parent, **kw)
+    exchange = _HopExchange(hop, tid, sid, parent,
+                            headers=getattr(shaped, "headers", None),
+                            payload=getattr(shaped, "payload", None))
+    if not exchange.headers:
+        # Ohne Hook: die W3C-Header sind das, was der Kern selbst garantieren kann.
+        exchange.headers = {
+            str(k): str(v) for k, v in (kw.get("headers") or {}).items()
+        }
+    exchange.headers.setdefault(
+        "traceparent", format_traceparent(tid, sid, bool(kw.get("sampled", True)))
+    )
+    ts = sanitize_tracestate(str(kw.get("tracestate") or ""))
+    if ts:
+        exchange.headers.setdefault("tracestate", ts)
+    return exchange
+
+
+class _Correlation:
+    """Antwort-Einordnung des Kerns (Spiegel von ``trace_bridge.HopCorrelation``).
+
+    Call-Sites lesen ``correlation.verification``/``.source``/``.correlation_id``
+    und rufen ``.as_dict()``; ohne registrierten Uebersetzer bleibt alles
+    ehrlich ``missing``.
+    """
+
+    __slots__ = ("verification", "source", "correlation_id", "detail")
+
+    def __init__(self, verification: str, source: str, correlation_id: str, detail: str) -> None:
+        self.verification, self.source = verification, source
+        self.correlation_id, self.detail = correlation_id, detail
+
+    def as_dict(self) -> Dict[str, str]:
+        return {
+            "verification": self.verification, "source": self.source,
+            "correlation_id": self.correlation_id, "detail": self.detail,
+        }
+
+
+MISSING_CORRELATION = _Correlation("missing", "none", "", "")
+
+
+def _read_inbound(exchange: _HopExchange, response_headers: Any = None,
+                  response_body: Any = None) -> Any:
+    """Ordnet die Antwort ueber den Bridge-Hook zu; ohne Hook ehrlich ``missing``.
+
+    Der registrierte Uebersetzer liefert sein eigenes Objekt (``HopCorrelation``)
+    unveraendert durch — der Kern erfindet keine Huelle.
+    """
+    shaped = _bridge_result(
+        exchange.hop, exchange.trace_id, exchange.span_id, exchange.parent_span_id,
+        headers=exchange.headers, response_headers=response_headers,
+        response_body=response_body,
+    )
+    return MISSING_CORRELATION if shaped is None else shaped
+
+
+def _hop_attrs(exchange: Any, correlation: Any = None, **extra: Any) -> Dict[str, Any]:
+    """Gemeinsame Hop-Attribute fuer Hop- und Korrelations-Span."""
+    attrs: Dict[str, Any] = {
+        "archon.hop": True,
+        "archon.hop_name": exchange.hop,
+        "archon.parent_span_id": exchange.parent_span_id,
+        "archon.sampled": bool(current_sampled()),
+    }
+    if correlation is not None:
+        attrs.update({
+            "archon.correlation_verification": correlation.verification,
+            "archon.correlation_source": correlation.source,
+            "archon.correlation_id": correlation.correlation_id,
+            "archon.correlation_detail": correlation.detail,
+        })
+    attrs.update(extra)
+    return attrs
+
 
 def _record_hop_span(exchange: Any, correlation: Any, failure: str) -> None:
     """Persistiert EINEN Hop-Span mit der ID aus dem echten traceparent.
@@ -534,27 +740,20 @@ def _record_hop_span(exchange: Any, correlation: Any, failure: str) -> None:
     dieser Span traegt zusaetzlich die Korrelationsbewertung der Antwort.
     """
     try:
-        from backend.otel_tracer import tracer
-
-        attrs = {
-            "archon.hop": True,
-            "archon.hop_name": exchange.hop,
-            "archon.parent_span_id": exchange.parent_span_id,
-            "archon.sampled": bool(current_sampled()),
-            "archon.correlation_verification": correlation.verification,
-            "archon.correlation_source": correlation.source,
-            "archon.correlation_id": correlation.correlation_id,
-            "archon.correlation_detail": correlation.detail,
-            "tracestate": sanitize_tracestate(current_tracestate()),
-        }
-        tracer.record_span(
+        sink = _span_sink()
+        if sink is None:
+            return
+        sink.record_span(
             exchange.trace_id,
             name=f"hop.{exchange.hop}",
             span_type="hop",
             parent_span_id=exchange.parent_span_id or None,
             status="ERROR" if failure else "OK",
             status_message=failure or None,
-            attributes=attrs,
+            attributes=_hop_attrs(
+                exchange, correlation,
+                tracestate=sanitize_tracestate(current_tracestate()),
+            ),
             _span_id=exchange.span_id,
         )
     except Exception as exc:
@@ -582,12 +781,10 @@ def trace_hop(
     Verlassen wird genau diese Kante als Hop-Span persistiert. Ein Fehler
     wird als ``status='ERROR'`` markiert und weitergeworfen.
     """
-    from backend import trace_bridge as bridge
-
     with child_span(tracestate=tracestate, sampled=sampled, _record_hop=False) as (
         tid, sid, parent_sid
     ):
-        exchange = bridge.build_outbound(
+        exchange = _build_outbound(
             hop, tid, sid, parent_sid or "",
             headers=headers,
             payload=payload,
@@ -603,7 +800,9 @@ def trace_hop(
         finally:
             if record:
                 _record_hop_span(
-                    exchange, bridge.read_inbound(exchange), failure
+                    exchange,
+                    _read_inbound(exchange, exchange.response_headers, exchange.response_body),
+                    failure,
                 )
 
 
@@ -649,12 +848,12 @@ def trace_outbound_request(
     und ``api_provider.py`` dürfen nicht verändert werden; sie rufen diese
     Funktion auf. Bei leerer Antwort bleibt ``verification='missing'``.
     """
-    from backend import trace_bridge as bridge
-
     with trace_hop(hop, headers=headers, payload=payload) as exchange:
         result = call(dict(exchange.headers), dict(exchange.payload))
         _apply_call_result_to_exchange(exchange, result)
-        correlation = bridge.read_inbound(exchange)
+        correlation = _read_inbound(
+            exchange, exchange.response_headers, exchange.response_body
+        )
     return result, correlation
 
 
@@ -667,13 +866,11 @@ _HOP_PROBE_INSTALLED = False
 
 def _infer_hop_from_url(url: Any, headers: Optional[Mapping[str, str]] = None) -> str:
     """Hop aus der echten Ziel-URL ableiten — nie aus einem Client-Claim."""
-    from backend.trace_bridge import SUPPORTED_HOPS
-
     text = str(url or "").lower()
     for hop in SUPPORTED_HOPS:
         if hop in text:
             return hop
-    lowered = {str(k).lower(): str(v).lower() for k, v in (headers or {}).items()}
+    lowered = _lowered(headers, values=True)
     agent = lowered.get("user-agent", "")
     if "n8n" in agent:
         return "n8n"
@@ -691,20 +888,10 @@ def _infer_hop_from_url(url: Any, headers: Optional[Mapping[str, str]] = None) -
 def _record_hop_correlation(exchange: Any, correlation: Any, failure: str) -> None:
     """Persistiert die Antwortbewertung als echtes Kind des outbound Hop-Spans."""
     try:
-        from backend.otel_tracer import tracer
-
+        tracer = _span_sink()
+        if tracer is None:
+            return
         tracer.start_trace(name="trace.hops", trace_id=exchange.trace_id)
-        attrs = {
-            "archon.hop": True,
-            "archon.hop_name": exchange.hop,
-            "archon.parent_span_id": exchange.parent_span_id,
-            "archon.correlation_verification": correlation.verification,
-            "archon.correlation_source": correlation.source,
-            "archon.correlation_id": correlation.correlation_id,
-            "archon.correlation_detail": correlation.detail,
-            "archon.outbound_span_id": exchange.span_id,
-            "archon.sampled": bool(current_sampled()),
-        }
         tracer.record_span(
             exchange.trace_id,
             name=f"hop.{exchange.hop}.correlation",
@@ -712,7 +899,9 @@ def _record_hop_correlation(exchange: Any, correlation: Any, failure: str) -> No
             parent_span_id=exchange.span_id,
             status="ERROR" if failure else "OK",
             status_message=failure or None,
-            attributes=attrs,
+            attributes=_hop_attrs(
+                exchange, correlation, **{"archon.outbound_span_id": exchange.span_id}
+            ),
         )
     except Exception as exc:
         note_local_trace_error("production-hop-correlation", exc)
@@ -731,9 +920,7 @@ def observe_outbound_response(
     Child-Spans; es wird keine ID erfunden. Ohne geprüfte Kante bleibt der
     Hop-Span bei ``verification='missing'``.
     """
-    from backend import trace_bridge as bridge
-
-    lowered = {str(k).lower(): str(v) for k, v in (sent_headers or {}).items()}
+    lowered = _lowered(sent_headers)
     parsed = parse_traceparent(lowered.get("traceparent"))
     if not parsed:
         return None
@@ -748,250 +935,33 @@ def observe_outbound_response(
     if not parent or parent == span_id:
         return None
     hop = _infer_hop_from_url(url, lowered)
-    exchange = bridge.build_outbound(
-        hop, trace_id, span_id, parent, headers=lowered
-    )
-    correlation = bridge.read_inbound(
-        exchange, response_headers=response_headers, response_body=response_body
-    )
+    exchange = _build_outbound(hop, trace_id, span_id, parent, headers=lowered)
+    correlation = _read_inbound(exchange, response_headers, response_body)
+    exchange.response_headers = dict(response_headers or {})
+    exchange.error = str(error or "")
     _record_hop_correlation(exchange, correlation, str(error or ""))
     return correlation
 
 
-# M8b: Antwort-Body ist der einzige Beleg fuer n8n executionId / PocketBase
-# record.id / OmniRoute completion id. Ohne ihn bleibt read_inbound() bei
-# `missing` — eine harte 64-kB-Grenze verhindert, dass der Probe still den
-# Speicher frisst.
-_HOP_RESPONSE_BODY_LIMIT = 64 * 1024
-
-
-def _response_body_bytes(response: Any) -> bytes:
-    """Liest den echten Response-Body (hart auf 64 kB begrenzt).
-
-    Streaming-Responses sind noch nicht gelesen: dann bleibt der Body leer
-    und die Korrelation ehrlich `missing` statt erfunden. Es wird nie ein
-    Body aus Headern oder Client-Claims nachgebaut.
-    """
-    for attr in ("content", "body"):
-        try:
-            raw = getattr(response, attr)
-        except Exception:
-            continue
-        if isinstance(raw, (bytes, bytearray)):
-            return bytes(raw)[:_HOP_RESPONSE_BODY_LIMIT]
-        if isinstance(raw, str):
-            return raw.encode("utf-8", "replace")[:_HOP_RESPONSE_BODY_LIMIT]
-    return b""
-
-
-def _probe_http_response(sent_headers: Any, url: Any, response: Any) -> None:
-    try:
-        headers = dict(response.headers)
-    except Exception:
-        headers = {}
-    try:
-        observe_outbound_response(
-            url, sent_headers, headers,
-            response_body=_response_body_bytes(response),
-        )
-    except Exception as exc:
-        note_local_trace_error("httpx-hop-response", exc)
-
-
-def _probe_http_error(sent_headers: Any, url: Any, exc: BaseException) -> None:
-    try:
-        observe_outbound_response(url, sent_headers, {}, error=f"{type(exc).__name__}: {exc}")
-    except Exception as inner:
-        note_local_trace_error("httpx-hop-error", inner)
-
-
-class _AsyncStreamProxy:
-    """Erwartungs- und Kontext-Manager-Proxy für httpx.AsyncClient.stream().
-
-    Die Antwortkorrelation wird sofort nach Empfang der Response
-    bewertet — nicht erst nach dem Body, der bei einem Fehler nie gelesen
-    wird.
-    """
-
-    def __init__(self, awaited: Any, headers: Any, url: Any):
-        self._awaited = awaited
-        self._headers = headers
-        self._url = url
-        self._response: Any = None
-        self._observed = False
-
-    async def _resolve(self) -> Any:
-        if self._response is None:
-            # httpx.stream() liefert einen async Context Manager, manche
-            # Clients liefern ein awaitable Objekt. Beide Formen werden
-            # akzeptiert — bewertet wird die echte Response nach Empfang.
-            if hasattr(self._awaited, "__await__"):
-                self._response = await self._awaited
-            elif hasattr(self._awaited, "__aenter__"):
-                self._response = await self._awaited.__aenter__()
-            else:
-                raise TypeError("stream() liefert weder Awaitable noch AsyncContextManager")
-        if not self._observed:
-            self._observed = True
-            _probe_http_response(self._headers, self._url, self._response)
-        return self._response
-
-    def __await__(self):
-        return self._resolve().__await__()
-
-    async def __aenter__(self) -> Any:
-        return await self._resolve()
-
-    async def __aexit__(self, *exc_info: Any) -> Any:
-        aexit = getattr(self._awaited, "__aexit__", None)
-        if aexit is not None:
-            return await aexit(*exc_info)
-        close = getattr(self._response, "aclose", None)
-        if close is not None:
-            await close()
-        return False
-
-
-class _SyncStreamProxy:
-    """Kontext-Manager-Proxy für httpx.Client.stream()."""
-
-    def __init__(self, context: Any, headers: Any, url: Any):
-        self._context = context
-        self._headers = headers
-        self._url = url
-        self._response: Any = None
-        self._observed = False
-
-    def _resolve(self) -> Any:
-        if self._response is None:
-            if hasattr(self._context, "__enter__"):
-                self._response = self._context.__enter__()
-            else:
-                self._response = self._context
-        if not self._observed:
-            self._observed = True
-            _probe_http_response(self._headers, self._url, self._response)
-        return self._response
-
-    def __enter__(self) -> Any:
-        return self._resolve()
-
-    def __exit__(self, *exc_info: Any) -> Any:
-        context = self._context
-        if hasattr(context, "__exit__"):
-            return context.__exit__(*exc_info)
-        return False
-
-
-def _probe_call_headers(kwargs: dict, request: Any = None) -> Any:
-    headers = kwargs.get("headers")
-    if headers is None and request is not None:
-        headers = getattr(request, "headers", None)
-    return headers
-
-
-def _probe_call_url(args: tuple, kwargs: dict, request: Any = None) -> Any:
-    if request is not None:
-        return getattr(request, "url", "") or kwargs.get("url", "")
-    return args[1] if len(args) > 1 else kwargs.get("url", "")
+from backend.trace_hop_probe import (  # noqa: E402, I001
+    _HOP_RESPONSE_BODY_LIMIT as _HOP_RESPONSE_BODY_LIMIT,
+    _AsyncStreamProxy as _AsyncStreamProxy,
+    _SyncStreamProxy as _SyncStreamProxy,
+    install_production_hop_probe_impl as _install_production_hop_probe_impl,
+    response_body_bytes as _response_body_bytes,
+)
 
 
 def install_production_hop_probe() -> bool:
-    """Instrumentiert den gemeinsamen HTTP-Client, damit read_inbound() läuft.
-
-    Alle Produktions-Call-Sites injizieren ihren traceparent ueber
-    ``inject_headers()`` und benutzen httpx. Der Probe ist idempotent,
-    transparent (gibt Response/Exception unveraendert zurueck) und kann mit
-    ``ARCHON_TRACE_HOP_PROBE=0`` hart abgeschaltet werden.
-    """
+    """Instrumentiert httpx transparent fuer read_inbound()-Korrelation."""
     global _HOP_PROBE_INSTALLED
-    if os.getenv("ARCHON_TRACE_HOP_PROBE", "1").strip().lower() in ("0", "false", "no"):
-        return False
-    try:
-        import httpx
-    except ImportError:
-        return False
-
-    async_cls = getattr(httpx, "AsyncClient", None)
-    sync_cls = getattr(httpx, "Client", None)
-    methods = ("request", "stream", "send")
-    if async_cls is None or sync_cls is None:
-        return False
-    existing = [
-        getattr(cls, name, None)
-        for cls in (async_cls, sync_cls) for name in methods
-    ]
-    if all(getattr(m, "__archon_hop_probe__", False) for m in existing if m is not None) \
-            and all(m is not None for m in existing):
+    ok = _install_production_hop_probe_impl(
+        observe_fn=observe_outbound_response,
+        error_fn=note_local_trace_error,
+    )
+    if ok:
         _HOP_PROBE_INSTALLED = True
-        return True
-
-    def _wrap_async(original, method_name):
-        @functools.wraps(original)
-        async def _async_call(self, *args, **kwargs):
-            request = args[0] if method_name == "send" and args else None
-            url = _probe_call_url(args, kwargs, request)
-            headers = _probe_call_headers(kwargs, request)
-            try:
-                response = await original(self, *args, **kwargs)
-            except Exception as exc:
-                _probe_http_error(headers, url, exc)
-                raise
-            _probe_http_response(headers, url, response)
-            return response
-
-        @functools.wraps(original)
-        def _async_stream(self, *args, **kwargs):
-            url = _probe_call_url(args, kwargs)
-            headers = _probe_call_headers(kwargs)
-            try:
-                awaited = original(self, *args, **kwargs)
-            except Exception as exc:
-                _probe_http_error(headers, url, exc)
-                raise
-            return _AsyncStreamProxy(awaited, headers, url)
-
-        _fn = _async_stream if method_name == "stream" else _async_call
-        setattr(_fn, "__archon_hop_probe__", True)
-        return _fn
-
-    def _wrap_sync(original, method_name):
-        @functools.wraps(original)
-        def _sync_call(self, *args, **kwargs):
-            request = args[0] if method_name == "send" and args else None
-            url = _probe_call_url(args, kwargs, request)
-            headers = _probe_call_headers(kwargs, request)
-            try:
-                response = original(self, *args, **kwargs)
-            except Exception as exc:
-                _probe_http_error(headers, url, exc)
-                raise
-            _probe_http_response(headers, url, response)
-            return response
-
-        @functools.wraps(original)
-        def _sync_stream(self, *args, **kwargs):
-            url = _probe_call_url(args, kwargs)
-            headers = _probe_call_headers(kwargs)
-            try:
-                context = original(self, *args, **kwargs)
-            except Exception as exc:
-                _probe_http_error(headers, url, exc)
-                raise
-            return _SyncStreamProxy(context, headers, url)
-
-        _fn = _sync_stream if method_name == "stream" else _sync_call
-        setattr(_fn, "__archon_hop_probe__", True)
-        return _fn
-
-    for cls, wrap in ((async_cls, _wrap_async), (sync_cls, _wrap_sync)):
-        for name in methods:
-            original = getattr(cls, name, None)
-            if original is None or getattr(original, "__archon_hop_probe__", False):
-                continue
-            setattr(cls, name, wrap(original, name))
-    _HOP_PROBE_INSTALLED = True
-    return True
+    return ok
 
 
 def _maybe_install_production_hop_probe() -> bool:

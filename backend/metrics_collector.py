@@ -36,7 +36,6 @@ _EXEMPLAR_RE = re.compile(r"^[0-9a-f]{32}$")
 _SPAN_ID_RE = re.compile(r"^[0-9a-f]{16}$")
 _DISPATCH_METRIC = "archon_agent_dispatches_total"
 
-
 def _normalized_status(value: Any) -> str:
     """HTTP-Code oder Statuswort auf die Metriken-Serie ``ok``/``error`` mappen."""
     raw = str(value or "").strip().lower()
@@ -47,7 +46,6 @@ def _normalized_status(value: Any) -> str:
     if raw in ("error", "failed", "failure", "blocked", "5xx", "4xx"):
         return "error"
     return raw
-
 
 def _series_labels_for(metric_name: str, labels: Optional[Dict[str, Any]]) -> Dict[str, str]:
     """Nur die Labels, die auch Bestandteil der Ziel-Serie sind.
@@ -61,10 +59,8 @@ def _series_labels_for(metric_name: str, labels: Optional[Dict[str, Any]]) -> Di
         return {"status": _normalized_status(raw["status"])}
     return {}
 
-
 def _series_key(series_labels: Optional[Dict[str, Any]]) -> Tuple[Tuple[str, str], ...]:
     return tuple(sorted((str(k), str(v)) for k, v in (series_labels or {}).items()))
-
 
 def record_trace_exemplar(
     *metric_names: str,
@@ -108,7 +104,6 @@ def record_trace_exemplar(
             )
             buf.append(sample)
 
-
 def _exemplar_line(
     metric_name: str, value: Any, series_labels: Optional[Dict[str, Any]] = None
 ) -> str:
@@ -129,7 +124,6 @@ def _exemplar_line(
         + [f'{k}="{str(v)}"' for k, v in sorted((sample.get("labels") or {}).items())]
     )
     return f" # {{{labels}}} {value}"
-
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -594,3 +588,9 @@ async def alert_dispatch_loop(interval_seconds: int = 60) -> None:
         except Exception as exc:
             print(f"[MetricsCollector] Alert-Dispatch-Loop Fehler: {exc}", file=sys.stderr)
         await asyncio.sleep(max(5, int(interval_seconds)))
+
+
+from backend.otel_tracer import tracer as _p19_tracer  # noqa: E402
+
+if not hasattr(_p19_tracer, "record_trace_exemplar"):
+    setattr(_p19_tracer, "record_trace_exemplar", record_trace_exemplar)

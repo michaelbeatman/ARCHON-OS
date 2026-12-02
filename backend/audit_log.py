@@ -35,7 +35,6 @@ except Exception:
     DB_BUSY_TIMEOUT_MS = 5000  # Fallback: SSOT (backend.db_paths) nicht importierbar
 GENESIS_HASH = "0" * 64
 
-
 @contextlib.contextmanager
 def _read_snapshot(lock: threading.RLock, conn: sqlite3.Connection):
     """F (Audit): In-Process-Lock nur fuer den Transaktionsstart halten.
@@ -56,7 +55,6 @@ def _read_snapshot(lock: threading.RLock, conn: sqlite3.Connection):
             conn.rollback()
         except Exception:
             pass
-
 
 # HMAC statt nacktem SHA-256: ohne Separat-Secret kann jemand mit DB-Schreibzugriff
 # die Kette ab Block 1 neu signieren. Der Key kommt ausschließlich aus der ENV
@@ -2525,3 +2523,6 @@ def ledger_hmac_active() -> bool:
     """True, wenn mindestens ein HMAC-Key fuer die Ledger-Kette konfiguriert ist."""
     return bool(_hmac_epochs())
 
+from backend.autonomy_settings import register_autonomy_hooks as _reg_autonomy  # noqa: E402
+
+_reg_autonomy(audit_enforced=_dispatch_audit_enforced)

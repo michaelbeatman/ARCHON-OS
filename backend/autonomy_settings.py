@@ -7,10 +7,31 @@ Stellt sicher, dass sämtliche Schutz-, Resilienz-, Sandbox-, Governance- und Wa
 
 import logging
 import os
-from typing import Any, Dict
+from typing import Any, Callable, Dict, Optional
 
 logger = logging.getLogger("archon.autonomy_settings")
 
+# --- P19: Callback-Slots statt Rueck-Importe (Layer 0) ----------------------
+# privacy_router/audit_log/context_compactor registrieren ihre Funktionen beim
+# eigenen Import (Muster: warrant_registry.set_warrant_verifier). None = No-Op,
+# damit dieses Modul ohne die hoeheren Schichten importierbar bleibt.
+_HOOKS: Dict[str, Optional[Callable[..., Any]]] = {}
+
+# Schluessel, die privacy_router als Single Source of Truth fuehrt (P19: hier
+# als Konstante, damit kein Import der hoeheren Schicht noetig ist).
+_PRIVACY_SHARED_KEYS = (
+    "zero_egress_strict", "sensitive_local_routing", "hard_block_on_local_offline",
+    "block_crm_erp_prefetch_on_cloud", "local_llm_url", "local_llm_model",
+    "worker_isolation_network", "sensitive_categories",
+)
+
+def _call_hook(slot: str, *args: Any, **kw: Any) -> Any:
+    hook = _HOOKS.get(slot)
+    return hook(*args, **kw) if hook is not None else None
+def register_autonomy_hooks(**hooks: Optional[Callable[..., Any]]) -> None:
+    """Registriert die Layer-0-Nachbarn: privacy_get, privacy_save,
+    audit_enforced, compactor_validate (jeweils None = Slot loeschen)."""
+    _HOOKS.update(hooks)
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SETTINGS_FILE = os.path.join(WORKSPACE_DIR, "settings.json")
 
@@ -345,10 +366,8 @@ DEFAULT_AUTONOMY_SETTINGS: Dict[str, Dict[str, Any]] = {
     }
 }
 
-
 def load_all_settings() -> Dict[str, Any]:
     """Lädt die gesamte settings.json und ergänzt fehlende Standardblöcke verlustfrei.
-
     KRITISCH: frueher wurden Parse-Fehler hier verschluckt und Defaults
     zurueckgegeben. atomic_update_settings schrieb diese Defaults dann ueber
     die beschaedigte Datei — alle nicht-Default-Sektionen waren dauerhaft
@@ -364,7 +383,6 @@ def load_all_settings() -> Dict[str, Any]:
             raise RuntimeError(
                 f"settings.json beschaeidigt und kein gueltiges Backup vorhanden: {exc}"
             ) from exc
-
     for section, defaults in DEFAULT_AUTONOMY_SETTINGS.items():
         if section not in data or not isinstance(data.get(section), dict):
             data[section] = dict(defaults)
@@ -372,22 +390,13 @@ def load_all_settings() -> Dict[str, Any]:
             merged = dict(defaults)
             merged.update(data[section])
             data[section] = merged
-
-    # Konsolidiere Zero-Egress-Governance live mit backend.privacy_router (Single Source of Truth)
+    # Konsolidiere Zero-Egress-Governance live mit privacy_router (Single Source of Truth)
     try:
-        from backend.privacy_router import get_privacy_config
-        pcfg = get_privacy_config()
+        pcfg = _call_hook("privacy_get")
+        if pcfg is None:
+            raise LookupError("privacy_get nicht registriert")
         ze_sec = dict(data.get("zero_egress_governance", {}))
-        for k in (
-            "zero_egress_strict",
-            "sensitive_local_routing",
-            "hard_block_on_local_offline",
-            "block_crm_erp_prefetch_on_cloud",
-            "local_llm_url",
-            "local_llm_model",
-            "worker_isolation_network",
-            "sensitive_categories",
-        ):
+        for k in _PRIVACY_SHARED_KEYS:
             if k in pcfg:
                 ze_sec[k] = pcfg[k]
         # D01-M8: kein blindes `True` mehr — der Wert kommt aus der
@@ -397,32 +406,25 @@ def load_all_settings() -> Dict[str, Any]:
         data["zero_egress_governance"] = ze_sec
     except Exception:
         data["zero_egress_governance"]["sha256_dispatch_audit_enforced"] = is_sha256_dispatch_audit_enforced()
-
     return data
-
-
 load_autonomy_settings = load_all_settings
-
 
 def is_sha256_dispatch_audit_enforced() -> bool:
     """GoBD-Invariante: HMAC-Audit ist unveraenderbar aktiv (d05 F-01, D01-M8).
-
     Der fruehere Abschalter in settings.json wurde entfernt: ein direkter
     Datei-Editorwert `false` durfte nie zu ungeschuetzten SHA-256-Bloecken
     fuehren. Statt einer blinden Konstante liefert jetzt der verifizierte
     Kryptopfad in ``backend.audit_log`` den Wert (echter Dispatch-Block +
     ``verify_integrity()``). Es wird kein Schalter wieder eingefuehrt.
     """
-    from backend.audit_log import _dispatch_audit_enforced
-
-    return _dispatch_audit_enforced()
-
+    enforced = _call_hook("audit_enforced")
+    # Ohne registrierten Kryptopfad gilt die Invariante (fail-closed), nicht "aus".
+    return True if enforced is None else bool(enforced)
 
 def get_module_config(section: str) -> Dict[str, Any]:
     """Gibt den Konfigurationsblock für ein spezifisches Modul zurück."""
     all_cfg = load_all_settings()
     return all_cfg.get(section, dict(DEFAULT_AUTONOMY_SETTINGS.get(section, {})))
-
 
 def save_autonomy_settings(updates: Dict[str, Any]) -> Dict[str, Any]:
     """Aktualisiert einen oder mehrere Modul-Blöcke in settings.json und gibt den neuen Gesamtstand zurück.
@@ -434,11 +436,10 @@ def save_autonomy_settings(updates: Dict[str, Any]) -> Dict[str, Any]:
 
     normalized_updates = dict(updates)
     if "context_compactor" in normalized_updates:
-        from backend.context_compactor import validate_context_compactor_config
-
-        normalized_updates["context_compactor"] = validate_context_compactor_config(
-            normalized_updates["context_compactor"]
-        )
+        if _HOOKS.get("compactor_validate") is not None:
+            normalized_updates["context_compactor"] = _call_hook(
+                "compactor_validate", normalized_updates["context_compactor"]
+            )
 
     def _apply(current: Dict[str, Any]):
         for key, val in normalized_updates.items():
@@ -456,13 +457,12 @@ def save_autonomy_settings(updates: Dict[str, Any]) -> Dict[str, Any]:
 
     saved = atomic_update_settings(SETTINGS_FILE, _apply, loader=load_all_settings)
 
-    # Bidirektionale Synchronisation mit data/privacy_routing.json
+    # Bidirektionale Synchronisation mit dem Privacy-Router
     if isinstance(updates.get("zero_egress_governance"), dict):
         try:
-            from backend.privacy_router import save_privacy_config
             ze = dict(saved.get("zero_egress_governance") or {})
             ze.pop("sha256_dispatch_audit_enforced", None)
-            save_privacy_config(ze, operator="system_settings")
+            _call_hook("privacy_save", ze, operator="system_settings")
         except Exception as exc:
             logger.error("Zero-Egress-Governance-Konfiguration konnte nicht synchronisiert werden: %s", exc)
 

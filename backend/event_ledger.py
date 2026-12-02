@@ -61,35 +61,27 @@ _SENSITIVE_KEY_PARTS = (
     "private_key", "authorization", "credential", "cookie", "signature",
 )
 
-
 class LedgerError(RuntimeError):
     """Basisfehler des Event-Ledgers."""
-
 
 class LedgerConfigurationError(LedgerError):
     """Konfiguration fehlt (z. B. HMAC-Key) — Schreiben ist gesperrt."""
 
-
 class LedgerStateError(LedgerError):
     """Ungueltiger Transaktionszustand (z. B. doppelter Commit)."""
-
 
 class AnchorError(LedgerError):
     """Anker konnte nicht geschrieben oder nicht verifiziert werden."""
 
-
 class AnchorStoreError(AnchorError):
     """Fehler im konkreten Anker-Adapter."""
-
 
 def _now() -> str:
     """UTC-Zeitstempel mit Offset (GoBD-konform, deterministisch sortierbar)."""
     return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
 
-
 def _is_production() -> bool:
     return str(os.environ.get("ENVIRONMENT") or "").strip().lower() in ("production", "prod", "live")
-
 
 def _redact(value: Any, depth: int = 0) -> Any:
     """Entfernt Klartext-Secrets aus signierten Payloads und Responses."""
@@ -112,10 +104,8 @@ def _redact(value: Any, depth: int = 0) -> Any:
         return value
     return str(value)[:256]
 
-
 def _normalize_payload(payload: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     return dict(payload) if isinstance(payload, dict) else {}
-
 
 def _hash_input(
     prev_hash: str,
@@ -137,7 +127,6 @@ def _hash_input(
         ensure_ascii=False,
         separators=(",", ":"),
     )
-
 
 def _sign(raw: str, block_id: int) -> str:
     """Signatur ueber die SSOT-HMAC-Kette — fail-closed ohne Key."""
@@ -401,16 +390,17 @@ class FileAnchorStore:
             except (OSError, ValueError) as exc:
                 raise AnchorStoreError(f"WORM-Anker nicht lesbar: {exc}") from exc
             return target.name if str(parsed.get("merkle_root") or "") == merkle_root else None
-        # WELLE-20 (Korrektur): Der LESEPFAD prueft den Bestand FRISCH.
-        # Der Index-Cache haengt an (Groesse, mtime) — bei einer Manipulation mit
-        # gleicher Dateigroesse und unveraenderter mtime blieb sie unsichtbar
-        # (test_m112_event_ledger::…external_tampering). Performance wurde am
-        # Schreibpfad gewonnen (dort kostete jeder Anker einen Vollsatz-Parse),
-        # nicht hier: Verifikation darf nie auf einem Cache beruhen.
+        # WELLE-20: Lesepfad liest immer frisch von Disk (kein Cache-Tamper-Blindspot).
         for eintrag in self._lines():
             if str(eintrag.get("merkle_root") or "") == merkle_root:
                 return str(self.path)
         return None
+
+    def read_all_roots(self) -> Optional[set[str]]:
+        """Liest alle Merkle-Roots einmalig frisch von Disk (O(N) statt O(N^2))."""
+        if self.worm:
+            return None
+        return {str(e.get("merkle_root") or "") for e in self._lines()}
 
 
 class CallbackAnchorStore:
@@ -1125,10 +1115,16 @@ class EventLedger:
                     )
                 ]
                 previous_last = 0
+                rows_by_id = {int(r["id"]): str(r["current_hash"]) for r in rows}
+                fresh_roots = (
+                    adapter.read_all_roots()
+                    if (adapter is not None and adapter.mode == "offline" and hasattr(adapter, "read_all_roots"))
+                    else None
+                )
                 for anchor in anchors:
                     covered = [
-                        str(r["current_hash"]) for r in rows
-                        if anchor.first_event_id <= int(r["id"]) <= anchor.last_event_id
+                        rows_by_id[eid] for eid in range(anchor.first_event_id, anchor.last_event_id + 1)
+                        if eid in rows_by_id
                     ]
                     if (
                         anchor.first_event_id != previous_last + 1
@@ -1141,7 +1137,11 @@ class EventLedger:
                             anchor_id=anchor.id,
                         )
                     if adapter is not None and adapter.mode == "offline":
-                        reference = adapter.read(anchor.merkle_root)
+                        reference = (
+                            (anchor.merkle_root in fresh_roots)
+                            if fresh_roots is not None
+                            else bool(adapter.read(anchor.merkle_root))
+                        )
                         if not reference:
                             fail(
                                 "anchor_missing",

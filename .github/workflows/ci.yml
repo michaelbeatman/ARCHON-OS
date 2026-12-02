@@ -557,6 +557,70 @@ jobs:
             exit 1
           fi
           echo "React Next-UI Hygiene OK."
+      - name: Barrel-Gate (ui/src/lib/api.ts bleibt reiner Re-Export)
+        shell: bash
+        run: |
+          # 08-07: api.ts ist nur noch Barrel. Das Gate verhindert, dass
+          # Deklarationen zurueckwandern und die Datei wieder Monolith wird.
+          MAX_LOC=60
+          LOC=$(wc -l < ui/src/lib/api.ts)
+          if [ "$LOC" -gt "$MAX_LOC" ]; then
+            echo "ui/src/lib/api.ts hat $LOC Zeilen (Limit $MAX_LOC)."
+            echo "Bitte Symbole in ui/src/lib/api/<modul>.ts verschieben."
+            exit 1
+          fi
+          if grep -qE '^export (interface|type|class|function|const|enum) [A-Za-z_$][A-Za-z0-9_$]*[[:space:]]*(\{|<|=|extends|implements)' ui/src/lib/api.ts; then
+            echo "ui/src/lib/api.ts enthaelt eigene Deklarationen statt Re-Exports:"
+            grep -nE '^export (interface|type|class|function|const|enum) [A-Za-z_$][A-Za-z0-9_$]*[[:space:]]*(\{|<|=|extends|implements)' ui/src/lib/api.ts
+            exit 1
+          fi
+          echo "Barrel OK: $LOC LOC, nur Re-Exports."
+      - name: Submodul-Gate (jede Datei in ui/src/lib/api/ <= 400 LOC)
+        shell: bash
+        run: |
+          MAX_LOC=400
+          FAIL=0
+          for f in ui/src/lib/api/*.ts; do
+            LOC=$(wc -l < "$f")
+            if [ "$LOC" -gt "$MAX_LOC" ]; then
+              echo "$f hat $LOC Zeilen (Limit $MAX_LOC)."
+              FAIL=1
+            fi
+          done
+          if [ "$FAIL" -ne 0 ]; then exit 1; fi
+          echo "Alle API-Submodule unter $MAX_LOC LOC."
+      # ---------------------------------------------------------------------
+      # Dokumentierter Smoke-Step (09-Med)
+      #
+      # `npm run smoke` startet einen eigenen Static-Server auf einem freien
+      # Port und stubbed ALLE /api/*-Routen -- es wird KEIN laufendes Backend
+      # benoetigt. Voraussetzung ist nur ui/dist (vom Build-Step oben) plus
+      # Playwright inkl. Chromium.
+      #
+      # Der Step ist bewusst NICHT blockierend (`continue-on-error`): ein
+      # fehlgeschlagener Browser-Download darf die UI-Pipeline nicht rot
+      # machen, und kein anderer Job haengt von ihm ab. Wer ihn scharf stellen
+      # will, entfernt `continue-on-error` -- die Voraussetzungen sind dann:
+      #   npm ci --prefix .          (playwright aus dem Root-package.json)
+      #   npx playwright install --with-deps chromium
+      # ---------------------------------------------------------------------
+      - name: Playwright vorbereiten (optional)
+        id: smoke_deps
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --prefix .
+          npx --yes playwright install --with-deps chromium
+      - name: Route-Smoke-Suite (optional, kein Backend noetig)
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [ "${{ steps.smoke_deps.outcome }}" != "success" ]; then
+            echo "::notice::Smoke uebersprungen -- Playwright-Setup nicht verfuegbar."
+            exit 0
+          fi
+          npm run smoke --prefix ui
 
   test-suites:
     name: 2. Unit- & Security-Tests

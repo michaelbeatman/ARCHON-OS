@@ -275,6 +275,10 @@ export function WatchdogView() {
     [basket, persistConfig],
   );
 
+  // Vorher als Inline-Arrow an zwei Kinder gereicht -- dadurch aenderte sich die
+  // Prop-Identitaet bei jedem Render und entwertete deren React.memo.
+  const handleClearDispatched = useCallback(() => setDispatched(null), []);
+
   const handleDispatch = useCallback(
     async (actionType: string, payloadFindings: WatchdogFinding[], targetProfile?: string) => {
       if (payloadFindings.length === 0) return;
@@ -516,7 +520,7 @@ export function WatchdogView() {
           onDeleteTarget={handleDeleteTarget}
           onToggleBasket={handleToggleBasket}
           onDispatch={handleDispatch}
-          onClearDispatched={() => setDispatched(null)}
+          onClearDispatched={handleClearDispatched}
           onRunNow={handleRunNow}
           onReloadConfig={fetchConfig}
         />
@@ -557,7 +561,7 @@ export function WatchdogView() {
           basket={basket}
           threshold={threshold}
           dispatched={dispatched}
-          onClearDispatched={() => setDispatched(null)}
+          onClearDispatched={handleClearDispatched}
           onGoToRadar={() => setSubTab("radar")}
           onToggleBasket={handleToggleBasket}
           onDispatch={handleDispatch}

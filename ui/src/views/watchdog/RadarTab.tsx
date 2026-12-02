@@ -1,3 +1,4 @@
+import React, { useMemo } from "react";
 import {
   Check,
   CheckCircle2,
@@ -70,6 +71,181 @@ export interface RadarTabProps {
   onReloadConfig: () => Promise<void>;
 }
 
+/**
+ * Eine Quellen-Zeile in der linken Radar-Spalte.
+ *
+ * Als `React.memo`-Komponente ausgelagert: die Zeilen wurden zuvor bei jedem
+ * Parent-Render neu erzeugt, obwohl sich pro Zeile nur `tgt`, `selected`
+ * aequivalent nichts und die zwei Handler aendern. Die Handler sind im Parent
+ * `useCallback`-stabil, `t` kommt aus einem `useMemo`-Context -- dadurch skippt
+ * eine Zeile den Re-Render, solange ihr eigenes Ziel unveraendert bleibt.
+ */
+interface SourceRowProps {
+  tgt: WatchdogTarget;
+  onToggle: (id?: string) => void;
+  onDelete: (id?: string) => void;
+}
+
+const SourceRow = React.memo(function SourceRow({ tgt, onToggle, onDelete }: SourceRowProps) {
+  const { t } = useI18n();
+  return (
+    <div
+      className={cn(
+        "p-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] flex items-start justify-between gap-2",
+        !tgt.active && "opacity-60",
+      )}
+    >
+      <div className="flex items-start gap-2 min-w-0">
+        <button
+          type="button"
+          onClick={() => onToggle(tgt.id)}
+          title={
+            tgt.active
+              ? t("ui.watchdog_controller.toggle_deactivate", "Deaktivieren")
+              : t("ui.watchdog_controller.toggle_activate", "Aktivieren")
+          }
+          aria-pressed={Boolean(tgt.active)}
+          className={cn(
+            "w-4 h-4 mt-0.5 rounded border flex items-center justify-center shrink-0 transition-colors cursor-pointer",
+            tgt.active
+              ? "bg-[var(--accent-primary)] border-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+              : "border-[var(--border-default)] hover:border-[var(--border-strong)]",
+          )}
+        >
+          {tgt.active && <Check className="w-2.5 h-2.5" />}
+        </button>
+        <div className="min-w-0">
+          <div className="text-[11px] font-bold text-[var(--text-primary)] truncate">{tgt.name}</div>
+          <div className="text-[10px] font-mono text-[var(--text-muted)] truncate">{tgt.query_or_url}</div>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={() => onDelete(tgt.id)}
+        title={t("ui.watchdog_controller.remove_source", "Quelle entfernen")}
+        className="shrink-0 p-1 rounded text-[var(--text-muted)] hover:text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] transition-colors cursor-pointer"
+      >
+        <Trash2 className="w-3 h-3" />
+      </button>
+    </div>
+  );
+});
+
+/**
+ * Eine Fund-Zeile in der Ergebnisliste.
+ *
+ * `selected`/`inBasket` werden als Boolean hereingereicht statt als Set oder
+ * selectedId: so aendert sich die Prop-Identitaet nur fuer die zwei Zeilen,
+ * die tatsaechlich betroffen sind, und nicht fuer die gesamte Liste.
+ */
+interface FindingRowProps {
+  finding: WatchdogFinding;
+  selected: boolean;
+  inBasket: boolean;
+  onSelect: (id: string | null) => void;
+  onToggleBasket: (finding: WatchdogFinding) => void;
+}
+
+const FindingRow = React.memo(function FindingRow({
+  finding,
+  selected,
+  inBasket,
+  onSelect,
+  onToggleBasket,
+}: FindingRowProps) {
+  const { t } = useI18n();
+  const isPriority = Boolean(finding.is_priority);
+  const hasSafeLink =
+    Boolean(finding.link) && /^(https?:\/\/|\/)/i.test(String(finding.link).trim());
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={() => onSelect(finding.id ?? null)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect(finding.id ?? null);
+        }
+      }}
+      className={cn(
+        "p-2.5 rounded-[var(--radius-md)] border transition-colors cursor-pointer space-y-1.5",
+        isPriority
+          ? "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)]"
+          : selected
+            ? "border-[var(--accent-primary)] bg-[var(--accent-soft)]"
+            : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] hover:bg-[var(--surface-muted)]",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          {isPriority ? (
+            <Badge tone="danger">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-danger)] animate-ping" />
+              {t("ui.watchdog_controller.badge_instant_alarm", "SOFORT-ALARM")}
+            </Badge>
+          ) : (
+            <Badge tone="neutral">
+              {finding.category || t("ui.watchdog_controller.category_radar", "Radar")}
+            </Badge>
+          )}
+          <span className="text-[10px] font-mono text-[var(--text-muted)] truncate">
+            {finding.target_name || t("ui.watchdog_controller.source_fallback", "Quelle")}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleBasket(finding);
+          }}
+          className={cn(
+            "shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono border transition-colors cursor-pointer",
+            inBasket
+              ? "bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)] font-bold"
+              : "bg-[var(--surface-muted)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]",
+          )}
+          title={
+            inBasket
+              ? t("ui.watchdog_controller.basket_remove", "Aus Sammelkorb entfernen")
+              : t("ui.watchdog_controller.basket_add_hint", "In Sammelkorb für Content-Synthese legen")
+          }
+        >
+          {inBasket
+            ? t("ui.watchdog_controller.basket_in", "🧺 Im Korb")
+            : t("ui.watchdog_controller.basket_add", "+ Korb")}
+        </button>
+      </div>
+
+      <div className="text-xs font-bold text-[var(--text-primary)] leading-snug">
+        {finding.title || t("ui.watchdog_controller.finding_fallback", "Fund")}
+      </div>
+
+      {finding.snippet && (
+        <p className="text-[11px] text-[var(--text-muted)] leading-relaxed line-clamp-2">
+          {finding.snippet}
+        </p>
+      )}
+
+      <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)] text-[10px] font-mono">
+        <span className="text-[var(--text-muted)] truncate">{finding.detected_at ?? ""}</span>
+        {hasSafeLink && (
+          <a
+            href={finding.link}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="shrink-0 inline-flex items-center gap-1 font-semibold text-[var(--text-primary)] hover:underline"
+          >
+            {t("ui.watchdog_controller.open_link", "Öffnen ↗")}
+          </a>
+        )}
+      </div>
+    </div>
+  );
+});
+
 export function RadarTab(props: RadarTabProps) {
   const { t } = useI18n();
   const {
@@ -93,6 +269,19 @@ export function RadarTab(props: RadarTabProps) {
     newTarget,
     dispatched,
   } = props;
+
+  // Die Ziel-Typ-Optionen werden bei jedem Render neu uebersetzt. `t` ist
+  // useCallback-stabil, also reicht ein Memo auf [t] -- die JSX-Liste wird
+  // nicht mehr bei jedem Tastendruck im Suchfeld neu aufgebaut.
+  const targetTypeOptions = useMemo(
+    () =>
+      TARGET_TYPES.map((opt) => (
+        <option key={opt.value} value={opt.value}>
+          {t(opt.i18nKey, opt.fallback)}
+        </option>
+      )),
+    [t],
+  );
 
   return (
     <div className="flex-1 min-h-0 flex gap-3 overflow-hidden">
@@ -196,11 +385,7 @@ export function RadarTab(props: RadarTabProps) {
                   onChange={(e) => props.onNewTargetChange((p) => ({ ...p, type: e.target.value }))}
                   className="w-full"
                 >
-                  {TARGET_TYPES.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {t(opt.i18nKey, opt.fallback)}
-                    </option>
-                  ))}
+                  {targetTypeOptions}
                 </Select>
                 <Input
                   value={newTarget.query}
@@ -250,48 +435,12 @@ export function RadarTab(props: RadarTabProps) {
                 </p>
               )}
               {filteredSources.map((tgt) => (
-                <div
+                <SourceRow
                   key={tgt.id ?? tgt.name}
-                  className={cn(
-                    "p-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] flex items-start justify-between gap-2",
-                    !tgt.active && "opacity-60",
-                  )}
-                >
-                  <div className="flex items-start gap-2 min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => props.onToggleTarget(tgt.id)}
-                      title={
-                        tgt.active
-                          ? t("ui.watchdog_controller.toggle_deactivate", "Deaktivieren")
-                          : t("ui.watchdog_controller.toggle_activate", "Aktivieren")
-                      }
-                      aria-pressed={Boolean(tgt.active)}
-                      className={cn(
-                        "w-4 h-4 mt-0.5 rounded border flex items-center justify-center shrink-0 transition-colors cursor-pointer",
-                        tgt.active
-                          ? "bg-[var(--accent-primary)] border-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
-                          : "border-[var(--border-default)] hover:border-[var(--border-strong)]",
-                      )}
-                    >
-                      {tgt.active && <Check className="w-2.5 h-2.5" />}
-                    </button>
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-bold text-[var(--text-primary)] truncate">{tgt.name}</div>
-                      <div className="text-[10px] font-mono text-[var(--text-muted)] truncate">
-                        {tgt.query_or_url}
-                      </div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => props.onDeleteTarget(tgt.id)}
-                    title={t("ui.watchdog_controller.remove_source", "Quelle entfernen")}
-                    className="shrink-0 p-1 rounded text-[var(--text-muted)] hover:text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                </div>
+                  tgt={tgt}
+                  onToggle={props.onToggleTarget}
+                  onDelete={props.onDeleteTarget}
+                />
               ))}
             </div>
 
@@ -380,98 +529,16 @@ export function RadarTab(props: RadarTabProps) {
                   )}
                 />
               )}
-              {filteredFindings.map((finding, idx) => {
-                const isSelected = finding.id === selectedFindingId;
-                const inBasket = basketIds.has(finding.id);
-                const isPriority = Boolean(finding.is_priority);
-                return (
-                  <div
-                    key={finding.id ?? idx}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => props.onSelectFinding(finding.id ?? null)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        props.onSelectFinding(finding.id ?? null);
-                      }
-                    }}
-                    className={cn(
-                      "p-2.5 rounded-[var(--radius-md)] border transition-colors cursor-pointer space-y-1.5",
-                      isPriority
-                        ? "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)]"
-                        : isSelected
-                          ? "border-[var(--accent-primary)] bg-[var(--accent-soft)]"
-                          : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] hover:bg-[var(--surface-muted)]",
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        {isPriority ? (
-                          <Badge tone="danger">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-danger)] animate-ping" />
-                            {t("ui.watchdog_controller.badge_instant_alarm", "SOFORT-ALARM")}
-                          </Badge>
-                        ) : (
-                          <Badge tone="neutral">
-                            {finding.category || t("ui.watchdog_controller.category_radar", "Radar")}
-                          </Badge>
-                        )}
-                        <span className="text-[10px] font-mono text-[var(--text-muted)] truncate">
-                          {finding.target_name || t("ui.watchdog_controller.source_fallback", "Quelle")}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          props.onToggleBasket(finding);
-                        }}
-                        className={cn(
-                          "shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono border transition-colors cursor-pointer",
-                          inBasket
-                            ? "bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)] font-bold"
-                            : "bg-[var(--surface-muted)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]",
-                        )}
-                        title={
-                          inBasket
-                            ? t("ui.watchdog_controller.basket_remove", "Aus Sammelkorb entfernen")
-                            : t("ui.watchdog_controller.basket_add_hint", "In Sammelkorb für Content-Synthese legen")
-                        }
-                      >
-                        {inBasket
-                          ? t("ui.watchdog_controller.basket_in", "🧺 Im Korb")
-                          : t("ui.watchdog_controller.basket_add", "+ Korb")}
-                      </button>
-                    </div>
-
-                    <div className="text-xs font-bold text-[var(--text-primary)] leading-snug">
-                      {finding.title || t("ui.watchdog_controller.finding_fallback", "Fund")}
-                    </div>
-
-                    {finding.snippet && (
-                      <p className="text-[11px] text-[var(--text-muted)] leading-relaxed line-clamp-2">
-                        {finding.snippet}
-                      </p>
-                    )}
-
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)] text-[10px] font-mono">
-                      <span className="text-[var(--text-muted)] truncate">{finding.detected_at ?? ""}</span>
-                      {finding.link && /^(https?:\/\/|\/)/i.test(String(finding.link).trim()) && (
-                        <a
-                          href={finding.link}
-                          target="_blank"
-                          rel="noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="shrink-0 inline-flex items-center gap-1 font-semibold text-[var(--text-primary)] hover:underline"
-                        >
-                          {t("ui.watchdog_controller.open_link", "Öffnen ↗")}
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+              {filteredFindings.map((finding, idx) => (
+                <FindingRow
+                  key={finding.id ?? idx}
+                  finding={finding}
+                  selected={finding.id === selectedFindingId}
+                  inBasket={basketIds.has(finding.id)}
+                  onSelect={props.onSelectFinding}
+                  onToggleBasket={props.onToggleBasket}
+                />
+              ))}
             </div>
           </Card>
 

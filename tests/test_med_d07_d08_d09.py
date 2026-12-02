@@ -168,13 +168,19 @@ def _read(relative: str) -> str:
 
 
 def test_d08_frontend_abort_controllers_and_template_window():
-    """M124/D08: Nach Rückbau von legacy frontend/ gilt die AbortController-Pflicht für ui/src/."""
+    """M124/D08: Nach Rückbau von legacy frontend/ gilt die AbortController-Pflicht für ui/src/.
+
+    08-07: der zentrale Transport lebt jetzt in `ui/src/lib/api/client.ts`;
+    `ui/src/lib/api.ts` bleibt Barrel und muss ihn weiter exportieren.
+    """
     assert not (REPO_ROOT / "frontend").exists()
-    api = _read("ui/src/lib/api.ts")
+    client = _read("ui/src/lib/api/client.ts")
+    barrel = _read("ui/src/lib/api.ts")
     logs = _read("ui/src/views/logs/useLogStream.ts")
     boardroom = _read("ui/src/views/boardroom/useBoardroomDebate.ts")
 
-    assert "AbortController" in api
+    assert "AbortController" in client
+    assert "apiFetch" in barrel
     assert "new AbortController()" in logs
     assert "controller.abort()" in logs
     assert "AbortController" in boardroom

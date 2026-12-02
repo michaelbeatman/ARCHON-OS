@@ -74,7 +74,16 @@ def test_ui_registry_exposes_all_18_lazy_views() -> None:
 
 
 def test_ui_api_client_uses_credentials_include_and_abort_timeout() -> None:
-    """Zentraler API-Client in ui/src/lib/api.ts erzwingt Cookie-Auth und AbortController-Timeout."""
-    api = _src("ui/src/lib/api.ts")
-    assert 'credentials: "include"' in api
-    assert "AbortController" in api
+    """Zentraler API-Client erzwingt Cookie-Auth und AbortController-Timeout.
+
+    08-07 hat den Transport in `ui/src/lib/api/client.ts` ausgelagert; `ui/src/lib/api.ts`
+    ist nur noch Barrel. Geprueft wird deshalb beides: der Client selbst UND dass das
+    Barrel ihn unveraendert re-exportiert (sonst koennte ein Refactor den Vertrag kappen).
+    """
+    client = _src("ui/src/lib/api/client.ts")
+    assert 'credentials: "include"' in client
+    assert "AbortController" in client
+
+    barrel = _src("ui/src/lib/api.ts")
+    assert 'from "./api/client"' in barrel
+    assert "apiFetch" in barrel

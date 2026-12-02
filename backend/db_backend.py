@@ -129,7 +129,9 @@ def load_db_backend_config(env: Optional[Mapping[str, str]] = None) -> DatabaseB
         )
 
     dsn = ""
+    typed_dialect: Dialect
     if dialect == "sqlite":
+        typed_dialect = "sqlite"
         if workers > 1:
             raise DatabaseConfigError(
                 "SQLite ist nicht multi-worker-faehig: ARCHON_UVICORN_WORKERS="
@@ -137,6 +139,7 @@ def load_db_backend_config(env: Optional[Mapping[str, str]] = None) -> DatabaseB
                 "setzen oder ARCHON_DB_BACKEND=postgresql verwenden."
             )
     else:
+        typed_dialect = "postgresql"
         dsn = str(source.get("ARCHON_DATABASE_URL") or "").strip()
         if not dsn:
             raise DatabaseConfigError(
@@ -145,7 +148,7 @@ def load_db_backend_config(env: Optional[Mapping[str, str]] = None) -> DatabaseB
         _parse_postgres_dsn(dsn)
 
     return DatabaseBackendConfig(
-        dialect=dialect,  # type: ignore[arg-type]
+        dialect=typed_dialect,
         dsn=dsn,
         pool_min=pool_min,
         pool_max=pool_max,

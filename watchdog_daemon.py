@@ -164,15 +164,14 @@ class WatchdogDaemon:
         self.file_tracker: Dict[str, int] = {}
         self.request_tracker: Dict[str, int] = {}
         self.token_tracker: Dict[str, int] = {}
-        self.last_oracle_run = 0
+        self.last_oracle_run: float = 0.0
+        self.last_trajectory_reap: float = 0.0
         self.is_running = True
         self._shutdown_requested = False
         import threading as _threading
         self._stop_event = _threading.Event()
         self._thread = None
-        # D10/HIGH: gemeinsames Stop-Signal fuer den spawn-Prozess. Der Child
-        # bekommt dieselbe multiprocessing.Event-Instanz uebergeben; ein
-        # threading.Event oder ein Flag im Parentobjekt wirkt dort NICHT.
+        # D10/HIGH: gemeinsames multiprocessing.Event fuer den spawn-Prozess.
         self._process = None
         self._mp_stop_event = None
         self._monitor_thread: Optional[threading.Thread] = None
@@ -525,34 +524,25 @@ class WatchdogDaemon:
         try:
             while self.is_running:
                 loop_count += 1
-                # Audit D10: Heartbeat AM ANFANG der Schleife — auch wenn ein
-                # Scan laenger dauert, bleibt der Thread als lebend sichtbar.
                 _write_watchdog_liveness(loop_count)
                 try:
                     self.scan_logs_and_metrics()
                 except Exception as e:
                     logger.error(f"Exception during watchdog scan: {e}")
-
-                # Oracle News Radar alle 4 Stunden autonom im separaten Daemon-Thread ausführen,
-                # damit Netzwerk-I/O niemals den 30s-Watchdog-Loop blockiert (Pillar 1)
+                _reap_stale_trajectories_if_due(self)
                 if time.time() - self.last_oracle_run > 14400:
-                    self.last_oracle_run = time.time()  # type: ignore[assignment]
+                    self.last_oracle_run = time.time()
                     import threading
 
                     def _run_oracle_bg():
                         try:
                             import oracle_news_radar
-                            radar = oracle_news_radar.OracleNewsRadar()
-                            radar.run_radar_cycle()
+                            oracle_news_radar.OracleNewsRadar().run_radar_cycle()
                             logger.info("Autonomous Oracle News Radar cycle executed.")
                         except Exception as oe:
                             logger.warning(f"Oracle News Radar background run failed: {oe}")
 
                     threading.Thread(target=_run_oracle_bg, daemon=True, name="OracleRadarBg").start()
-
-                # R3/F15: Heartbeat alle 5 s schreiben. Der gehaertete
-                # /livez-Guard akzeptiert last_seen nur bis 14 s; bei einem
-                # 30-s-Scan-Zyklus wechselte /livez sonst zwischen 200 und 503.
                 interval_s = float(str(CONFIG["CHECK_INTERVAL_SEC"]))
                 heartbeat_s = min(5.0, interval_s)
                 deadline = time.monotonic() + interval_s
@@ -563,15 +553,11 @@ class WatchdogDaemon:
                 if self._stop_event.is_set():
                     break
         finally:
-            # Audit D10: der Tod des Supervisors darf nicht still passieren.
-            # last_seen auf 0 setzen -> /livez (loops.watchdog) und der externe
-            # Autoheal sehen den Ausfall sofort als stale.
             _write_watchdog_liveness(loop_count, dead=True)
             if not self._shutdown_requested:
                 logger.critical("Watchdog supervisor loop EXITED unerwartet — Supervision ist nicht mehr aktiv.")
                 try:
                     from backend.metrics_collector import report_external_alert
-
                     report_external_alert(
                         "watchdog_thread_dead", "CRITICAL", "archon-os",
                         "Der Watchdog-Supervisor-Thread hat die Schleife unerwartet verlassen; "
@@ -580,6 +566,20 @@ class WatchdogDaemon:
                     )
                 except Exception as exc:
                     logger.error("[Watchdog] Alarm 'watchdog_thread_dead' konnte nicht gemeldet werden: %s", exc)
+
+
+def _reap_stale_trajectories_if_due(daemon: Any, interval_s: float = 900.0) -> list[str]:
+    """13-03: Periodischer Aufruf von reap_stale_trajectories() im Watchdog-Loop."""
+    now = time.time()
+    if now - float(getattr(daemon, "last_trajectory_reap", 0.0)) < interval_s:
+        return []
+    daemon.last_trajectory_reap = now
+    try:
+        from backend.trajectory_budget import reap_stale_trajectories
+        return reap_stale_trajectories()
+    except Exception as exc:
+        logger.warning("[Watchdog] Trajectory-Reaper fehlgeschlagen: %s", exc)
+        return []
 
 
 def _report_supervisor_death(detail: str) -> None:

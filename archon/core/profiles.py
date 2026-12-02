@@ -24,7 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from archon.core.config import config
 from archon.core.paths import HERMES_PROFILES_BASE, OPT_DATA_DIR
-from archon.core.runtime import APP_ROOT, MEMORY_DIR, logger
+from archon.core.runtime import APP_ROOT, MEMORY_DIR, PROFILE_SSOT_LOCK, logger
 
 
 class LiabilityAckRequest(BaseModel):
@@ -1022,34 +1022,29 @@ def save_all_agent_profiles(profiles_list: List[Dict[str, Any]]):
                 os.unlink(tmp_p)
             raise
 
-    # SSOT: Projekt-Wurzel immer primär schreiben.
-    try:
-        _ssot = os.path.join(APP_ROOT, "agent_profiles.json")
-        _atomic_write_json(_ssot)
-    except Exception as e:
-        logger.error(f"[Save Profiles] Error writing SSOT agent_profiles.json: {e}")
-
-    # Legacy-Spiegel nur synchronisieren, wenn sie bereits als reguläre Dateien existieren
-    # (verhindert unnötige 8-fach-Writes und versehentliches Überschreiben von roles.json).
-    mirror_candidates = [
-        os.path.join(MEMORY_DIR, "agent_profiles.json"),
-        "agent_profiles.json",
-        "/app/agent_profiles.json",
-        os.path.join(APP_ROOT, "agent_workspace", "agent_profiles.json"),
-    ]
-    for cand in mirror_candidates:
+    # 15-01: Gesamter SSOT-, Spiegel- und SOUL-Schreibpfad unter PROFILE_SSOT_LOCK.
+    with PROFILE_SSOT_LOCK:
         try:
-            abs_c = os.path.abspath(cand)
-            if os.path.exists(abs_c) and not os.path.islink(abs_c):
-                _atomic_write_json(cand)
-        except OSError as exc:
-            logger.warning(f"[Profiles] Konnte Profil-Spiegel {cand} nicht aktualisieren: {exc}")
-
-    # Audit v3 2.1.4: Rueckschreiben in profile.yaml / SOUL.md (echte SSOT)
-    try:
-        _sync_hermes_profile_files(profiles_list)
-    except Exception as exc:
-        logger.error(f"[Profiles] profile.yaml/SOUL.md-Rueckschreiben fehlgeschlagen: {exc}")
+            _atomic_write_json(os.path.join(APP_ROOT, "agent_profiles.json"))
+        except Exception as e:
+            logger.error(f"[Save Profiles] Error writing SSOT agent_profiles.json: {e}")
+        mirror_candidates = (
+            os.path.join(MEMORY_DIR, "agent_profiles.json"),
+            "agent_profiles.json",
+            "/app/agent_profiles.json",
+            os.path.join(APP_ROOT, "agent_workspace", "agent_profiles.json"),
+        )
+        for cand in mirror_candidates:
+            try:
+                abs_c = os.path.abspath(cand)
+                if os.path.exists(abs_c) and not os.path.islink(abs_c):
+                    _atomic_write_json(cand)
+            except OSError as exc:
+                logger.warning(f"[Profiles] Konnte Profil-Spiegel {cand} nicht aktualisieren: {exc}")
+        try:
+            _sync_hermes_profile_files(profiles_list)
+        except Exception as exc:
+            logger.error(f"[Profiles] profile.yaml/SOUL.md-Rueckschreiben fehlgeschlagen: {exc}")
 
 
 # ---------------------------------------------------------------------------

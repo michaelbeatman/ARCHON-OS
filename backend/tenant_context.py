@@ -458,51 +458,29 @@ def init_tenant_db_schema(db_filename: str, db_path: str) -> None:
                 )
 
             elif fname == "kanban.db":
-                conn.execute(
-                    """
-                    CREATE TABLE IF NOT EXISTS tasks (
-                        id TEXT PRIMARY KEY,
-                        title TEXT NOT NULL,
-                        body TEXT,
-                        assignee TEXT,
-                        status TEXT NOT NULL DEFAULT 'todo',
-                        priority INTEGER DEFAULT 0,
-                        created_by TEXT,
-                        created_at INTEGER NOT NULL DEFAULT (strftime('%s','now')),
-                        started_at INTEGER,
-                        completed_at INTEGER,
-                        workspace_kind TEXT NOT NULL DEFAULT 'scratch',
-                        workspace_path TEXT,
-                        branch_name TEXT,
-                        project_id TEXT,
-                        claim_lock TEXT,
-                        claim_expires INTEGER,
-                        tenant TEXT,
-                        result TEXT,
-                        idempotency_key TEXT,
-                        consecutive_failures INTEGER NOT NULL DEFAULT 0,
-                        worker_pid INTEGER,
-                        last_failure_error TEXT,
-                        max_runtime_seconds INTEGER,
-                        last_heartbeat_at INTEGER,
-                        current_run_id INTEGER,
-                        workflow_template_id TEXT,
-                        current_step_key TEXT,
-                        skills TEXT,
-                        model_override TEXT,
-                        max_retries INTEGER,
-                        goal_mode INTEGER NOT NULL DEFAULT 0,
-                        goal_max_turns INTEGER,
-                        session_id TEXT,
-                        block_kind TEXT,
-                        block_recurrences INTEGER NOT NULL DEFAULT 0,
-                        provider_override TEXT,
-                        reasoning_effort TEXT,
-                        completion_contract TEXT,
+                conn.execute("""CREATE TABLE IF NOT EXISTS tasks (
+                        id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT, assignee TEXT,
+                        status TEXT NOT NULL DEFAULT 'todo', priority INTEGER DEFAULT 0, created_by TEXT,
+                        created_at INTEGER NOT NULL DEFAULT (strftime('%s','now')), started_at INTEGER,
+                        completed_at INTEGER, workspace_kind TEXT NOT NULL DEFAULT 'scratch',
+                        workspace_path TEXT, branch_name TEXT, project_id TEXT, claim_lock TEXT,
+                        claim_expires INTEGER, tenant TEXT, result TEXT, idempotency_key TEXT,
+                        consecutive_failures INTEGER NOT NULL DEFAULT 0, worker_pid INTEGER,
+                        last_failure_error TEXT, max_runtime_seconds INTEGER, last_heartbeat_at INTEGER,
+                        current_run_id INTEGER, workflow_template_id TEXT, current_step_key TEXT,
+                        skills TEXT, model_override TEXT, max_retries INTEGER,
+                        goal_mode INTEGER NOT NULL DEFAULT 0, goal_max_turns INTEGER, session_id TEXT,
+                        block_kind TEXT, block_recurrences INTEGER NOT NULL DEFAULT 0,
+                        provider_override TEXT, reasoning_effort TEXT, completion_contract TEXT,
                         worker_started_at INTEGER
-                    )
-                    """
-                )
+                    )""")
+                for _idx in (
+                    "CREATE INDEX IF NOT EXISTS idx_tasks_status_created ON tasks(status, created_at DESC)",
+                    "CREATE INDEX IF NOT EXISTS idx_tasks_assignee_status ON tasks(assignee, status)",
+                    "CREATE INDEX IF NOT EXISTS idx_tasks_project_id ON tasks(project_id)",
+                    "CREATE INDEX IF NOT EXISTS idx_tasks_tenant_status ON tasks(tenant, status)",
+                ):
+                    conn.execute(_idx)
     finally:
         conn.close()
 

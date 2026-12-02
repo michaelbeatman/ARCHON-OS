@@ -263,7 +263,7 @@ async def run_auth_gate_middleware(
     is_forced_api = path.startswith(deps.auth_api_prefixes)
     if path == "/.well-known/agent-card.json" and os.environ.get("ARCHON_A2A_CARD_PUBLIC", "").strip() == "1":
         return await call_next(request)
-    if path == "/mcp" or (path.startswith("/mcp/") and path != "/mcp/info"):
+    if path in ("/mcp", "/mcp/sse", "/mcp/messages"):
         return await call_next(request)
     if not is_forced_api and (path in deps.auth_public_exact or path.startswith(deps.auth_public_prefixes)):
         return await call_next(request)

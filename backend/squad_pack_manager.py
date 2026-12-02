@@ -18,9 +18,9 @@ import datetime
 import hashlib
 import io
 import json
+import logging
 import os
 import zipfile
-import logging
 from typing import Any, Dict, List, Optional, Tuple
 
 from archon.core.runtime import WORKSPACE_DIR
@@ -348,23 +348,19 @@ class SquadPackManager:
                         imported_counts["roles"] += 1
                 self._save_json_atomic("roles.json", {"roles": role_list} if is_wrapped else role_list)
 
-            # 2. Agent Profiles mergen
+            # 2. Agent Profiles mergen (15-01: serialisiert unter PROFILE_SSOT_LOCK)
             if "agents/agent_profiles.json" in names:
+                from archon.core.runtime import PROFILE_SSOT_LOCK
                 incoming_prof = json.loads(zf.read("agents/agent_profiles.json").decode("utf-8"))
-                existing_prof = self._load_json_safe("agent_profiles.json", {})
-                existing_map = _as_profile_map(existing_prof)
-                incoming_map = _as_profile_map(incoming_prof)
-                for pid, pval in incoming_map.items():
-                    if pid not in existing_map or overwrite:
-                        existing_map[pid] = pval
-                        imported_counts["profiles"] += 1
-                # SSOT-Format beibehalten: Liste bleiben Liste, Dict bleibt Dict.
-                merged_out: Any
-                if isinstance(existing_prof, list):
-                    merged_out = list(existing_map.values())
-                else:
-                    merged_out = existing_map
-                self._save_json_atomic("agent_profiles.json", merged_out)
+                with PROFILE_SSOT_LOCK:
+                    existing_prof = self._load_json_safe("agent_profiles.json", {})
+                    existing_map, incoming_map = _as_profile_map(existing_prof), _as_profile_map(incoming_prof)
+                    for pid, pval in incoming_map.items():
+                        if pid not in existing_map or overwrite:
+                            existing_map[pid] = pval
+                            imported_counts["profiles"] += 1
+                    merged_out: Any = list(existing_map.values()) if isinstance(existing_prof, list) else existing_map
+                    self._save_json_atomic("agent_profiles.json", merged_out)
 
             # 3. Souls, Skills & n8n Dateien schreiben (strikt im Workspace-Jail)
             for fname in sorted(names):

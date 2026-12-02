@@ -8,20 +8,20 @@ Zentraler Post-Task Hook für Archon OS & Paperclip & Obsidian & Hermes:
 5. E-Mail-Benachrichtigung (Natives SMTP via settings)
 """
 
+import datetime
+import json
+import logging
 import os
 import re
-import sys
-import json
-import time
 import smtplib
 import sqlite3
-import datetime
-from pathlib import Path
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
+import sys
+import time
 from email.mime.application import MIMEApplication
-from typing import Dict, Any, Optional, List
-import logging
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+from pathlib import Path
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -152,45 +152,41 @@ def save_smtp_config(cfg: Dict[str, Any]) -> bool:
 
 
 def send_smtp_email(subject: str, text_content: str, html_content: Optional[str] = None, attachment_path: Optional[str] = None) -> Dict[str, Any]:
-    """Sendet eine E-Mail über die konfigurierten SMTP-Parameter."""
+    """Sendet eine E-Mail über die konfigurierten SMTP-Parameter (mit Egress-/SSRF-Guard)."""
     cfg = get_smtp_config()
     if not cfg.get("enabled"):
         return {"status": "skipped", "message": "SMTP ist nicht aktiviert."}
-
-    host = cfg.get("host")
+    host = str(cfg.get("host") or "").strip()
     port = int(cfg.get("port") or 587)
-    user = cfg.get("username")
-    pwd = cfg.get("password")
-    from_addr = cfg.get("from_email") or user
-    to_addr = cfg.get("to_email") or user
-
+    user, pwd = cfg.get("username"), cfg.get("password")
+    from_addr, to_addr = cfg.get("from_email") or user, cfg.get("to_email") or user
     if not host or not user or not to_addr:
         return {"status": "error", "message": "Unvollständige SMTP-Konfiguration."}
-
+    # 06-01: SSRF-/Zero-Egress-Schutz vor jedem SMTP-Connect (inkl. DNS-Aufloesung).
+    try:
+        from utils.egress_guard import EgressBlocked, check_public_url_with_ip
+        host_url = f"[{host}]" if ":" in host and not host.startswith("[") else host
+        check_public_url_with_ip(f"https://{host_url}:{port}")
+    except EgressBlocked as exc:
+        return {"status": "error", "message": f"SMTP-Egress blockiert: {exc}"}
     try:
         msg = MIMEMultipart("mixed")
-        msg["Subject"] = subject
-        msg["From"] = str(from_addr or "")
-        msg["To"] = str(to_addr or "")
-
+        msg["Subject"], msg["From"], msg["To"] = subject, str(from_addr or ""), str(to_addr or "")
         alt_part = MIMEMultipart("alternative")
         alt_part.attach(MIMEText(text_content, "plain", "utf-8"))
         if html_content:
             alt_part.attach(MIMEText(html_content, "html", "utf-8"))
         msg.attach(alt_part)
-
         if attachment_path and os.path.exists(attachment_path):
             with open(attachment_path, "rb") as f:
                 part = MIMEApplication(f.read(), Name=os.path.basename(attachment_path))
                 part['Content-Disposition'] = f'attachment; filename="{os.path.basename(attachment_path)}"'
                 msg.attach(part)
-
         if cfg.get("use_tls", True):
             server = smtplib.SMTP(host, port, timeout=10)
             server.starttls()
         else:
             server = smtplib.SMTP_SSL(host, port, timeout=10)
-
         if pwd:
             server.login(user, pwd)
         server.send_message(msg)

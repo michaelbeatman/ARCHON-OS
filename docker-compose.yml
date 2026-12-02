@@ -124,6 +124,7 @@ services:
       - PRIVACY_ZERO_EGRESS=${PRIVACY_ZERO_EGRESS:-false}
       # Zero-Trust Docker access strictly via allowlisted socket proxy (no raw docker.sock mount)
       - DOCKER_HOST=tcp://docker-socket-proxy:2375
+      - HERMES_UPDATER_DOCKER_CLIENT=${HERMES_UPDATER_DOCKER_CLIENT:-1}
       # Audit-Keys: drei getrennte Secrets, NUR aus .env/ENV (nie als Datei
       # oder im Image). H-05-2: Anker default-aktiv auf getrenntem Volume;
       # leer = fail-closed in Produktion (kein stilles Inaktiv-Sein).

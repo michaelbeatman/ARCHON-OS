@@ -208,6 +208,12 @@ def test_bandit_recheck_keeps_local_model_when_gate_rejects(monkeypatch):
 
 def test_bandit_recheck_accepts_locally_allowed_model(monkeypatch):
     import core_dispatcher
+    from backend import privacy_router as pr
+
+    cfg = dict(pr.DEFAULT_PRIVACY_CONFIG)
+    cfg["zero_egress_strict"] = False
+    monkeypatch.setattr(pr, "get_privacy_config", lambda: cfg)
+    monkeypatch.setattr(pr, "check_local_llm_status", lambda **_kw: {"available": True, "models": ["qwen2.5"]})
 
     model, marker = core_dispatcher._recheck_bandit_model(
         "hermes", "auto/bandit", {"selected_model": "qwen2.5", "provider": "local"}

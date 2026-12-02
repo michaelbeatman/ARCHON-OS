@@ -946,6 +946,10 @@ def apply_update(make_backup: bool = True) -> Dict[str, Any]:
     # main.py-Touch erreichte ihn nie. Das Update ist am Host angewendet, der
     # Prozess muss neu gestartet werden. `status` bleibt absichtlich "success",
     # damit der bestehende Aufrufer den Reload-Task weiterhin plant.
+    #
+    # 10-01: "angewendet" heisst NICHT "laeuft". Hier wird nur der Startzustand
+    # gemeldet; Liveness-Verifikation + Auto-Rollback laufen in
+    # `schedule_delayed_reload`, nachdem der Neustart ausgeloest wurde.
     return {
         "status": "success",
         "new_commit": new_commit,
@@ -953,17 +957,24 @@ def apply_update(make_backup: bool = True) -> Dict[str, Any]:
         "git_output": pull_res["stdout"],
         "restart_required": True,
         "reload_mode": "restart_required",
+        "health_verification": "ausstehend (schedule_delayed_reload)",
         "message": f"Update auf Commit {new_commit} angewendet. Container-Neustart erforderlich (kein uvicorn --reload im Produktions-Image)."
     }
 
 
-def schedule_delayed_reload(delay: float = 2.0) -> Dict[str, Any]:
+def schedule_delayed_reload(delay: float = 2.0, snapshot_id: Optional[str] = None) -> Dict[str, Any]:
     """Markiert den Neustartbedarf und fuehrt ihn nur explizit freigegeben aus.
 
-    Das frühere `os.utime(main.py)` war ein Reload-Signal fuer einen
+    Das fruehere `os.utime(main.py)` war ein Reload-Signal fuer einen
     uvicorn `--reload`-Prozess. Das Produktions-Image startet ohne `--reload`;
     der Touch war damit wirkungslos. Jetzt: ehrlicher Status + optionaler,
     dokumentierter Container-Restart (nur mit ARCHON_ALLOW_SELF_RESTART=true).
+
+    10-01 (Health-Gated Auto-Rollback): ein erfolgreicher Neustart ist KEIN
+    Erfolgsnachweis. Liegt ein ``snapshot_id`` vor, wird nach dem Neustart
+    ``/livez`` bis zu 3x geprueft; ohne ``200 + alive: true`` wird der Snapshot
+    automatisch zurueckgerollt (``rolled_back``/``rollback_failed``) — nie
+    „success". Ohne ``snapshot_id`` bleibt der alte Vertrag unveraendert.
     """
     import time
     time.sleep(delay)
@@ -979,7 +990,18 @@ def schedule_delayed_reload(delay: float = 2.0) -> Dict[str, Any]:
                "im Projektverzeichnis `docker compose restart archon-os` ausfuehren "
                "(fuer Codeaenderungen ggf. `docker compose up -d --build archon-os`).")
         logger.warning("[SystemUpdater] %s", msg)
-        return {"status": "restart_required", "restarted": False, "message": msg}
+        result: Dict[str, Any] = {"status": "restart_required", "restarted": False, "message": msg}
+        if snapshot_id:
+            result["health_verification"] = "nicht_ausgefuehrt"
+            result["rollback"] = "nicht_ausgeloest (kein Neustart erfolgt)"
+        return result
+
+    # Ab hier wird tatsaechlich neu gestartet: Health-Ergebnis entscheidet.
+    if snapshot_id:
+        gate = _restart_with_health_gate(snapshot_id)
+        _log = logger.info if gate["status"] == "verified_success" else logger.error
+        _log("[SystemUpdater] Neustart-Health: %s", gate.get("health_detail") or gate.get("message"))
+        return gate
 
     try:
         proc = subprocess.run(
@@ -999,6 +1021,44 @@ def schedule_delayed_reload(delay: float = 2.0) -> Dict[str, Any]:
     except Exception as exc:
         logger.error("[SystemUpdater] Container-Restart nicht moeglich: %s", exc)
         return {"status": "error", "restarted": False, "message": str(exc)}
+
+
+def _restart_with_health_gate(snapshot_id: str) -> Dict[str, Any]:
+    """10-01: Neustart + `/livez`-Verifikation + automatischer Rollback.
+
+    Ein fehlgeschlagener Restart-Befehl wird nicht still verschluckt, sondern
+    als ``restart_error`` im Ergebnis gefuehrt. Scheitern Restart UND
+    Health-Probe, rollt derselbe Pfad zurueck — die Instanz bleibt dann auf
+    dem alten Stand statt tot zu sein.
+    """
+    from backend import update_health_gate as _gate
+
+    restart_result: Dict[str, Any] = {}
+
+    def _restart() -> None:
+        proc = subprocess.run(
+            ["docker", "compose", "restart", "archon-os"],
+            cwd=WORKSPACE_DIR, capture_output=True, text=True, timeout=60,
+        )
+        restart_result["returncode"] = proc.returncode
+        restart_result["output"] = (proc.stdout or proc.stderr or "").strip()[-500:]
+        if proc.returncode != 0:
+            raise RuntimeError(f"docker compose restart exit {proc.returncode}: {restart_result['output']}")
+
+    result = _gate.restart_and_verify_or_rollback(
+        snapshot_id, restart_fn=_restart,
+        health_fn=_gate.verify_post_update_health, rollback_fn=rollback_snapshot,
+    )
+    result["restarted"] = "restart_error" not in result
+    result["restart_detail"] = restart_result
+    if result["status"] == "verified_success":
+        result["message"] = (
+            f"Neustart auf Snapshot-Basis {snapshot_id} verifiziert "
+            f"(/livez 200 + alive=true); kein Rollback noetig."
+        )
+    invalidate(get_update_status)
+    invalidate(get_local_changes)
+    return result
 
 
 def push_changes(commit_message: Optional[str] = None, custom_version: Optional[str] = None, version_step: str = "custom") -> Dict[str, Any]:

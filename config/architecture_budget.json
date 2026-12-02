@@ -248,6 +248,10 @@
         "backend.delegation_isolation -> backend.auth_service",
         "backend.delegation_isolation -> backend.session_taint_guard",
         "backend.delegation_isolation -> backend.tenant_context",
+        "backend.dispatch_chokepoint -> backend.llm_egress_guard",
+        "backend.dispatch_chokepoint -> backend.llm_kernel",
+        "backend.dispatch_chokepoint -> backend.role_budget_engine",
+        "backend.dispatch_chokepoint -> backend.trajectory_budget",
         "backend.docuseal_client -> backend.db_paths",
         "backend.docuseal_client -> backend.notification_hub",
         "backend.docuseal_client -> backend.tenant_context",
@@ -546,6 +550,7 @@
         "core_dispatcher -> backend.concurrency_throttle",
         "core_dispatcher -> backend.consensus_gate",
         "core_dispatcher -> backend.core_memory_manager",
+        "core_dispatcher -> backend.dispatch_chokepoint",
         "core_dispatcher -> backend.event_mesh",
         "core_dispatcher -> backend.execution_receipt_ledger",
         "core_dispatcher -> backend.flightlog_backtester",
@@ -697,7 +702,7 @@
       "archon/routers/skills.py": 611,
       "archon/routers/squad_packs.py": 112,
       "archon/routers/swarm.py": 60,
-      "archon/routers/system.py": 841,
+      "archon/routers/system.py": 848,
       "archon/routers/telegram.py": 385,
       "archon/routers/telemetry.py": 955,
       "archon/routers/templates.py": 545,
@@ -920,7 +925,7 @@
       "backend/supervisor_rollover.py": 147,
       "backend/system_diagnostics.py": 124,
       "backend/system_dossier_generator.py": 189,
-      "backend/system_updater.py": 1251,
+      "backend/system_updater.py": 1311,
       "backend/task_self_healer.py": 420,
       "backend/task_sizing.py": 505,
       "backend/telegram_gateway_v2.py": 400,
@@ -966,7 +971,7 @@
       "jev_router.py": 244,
       "local_memory_bridge.py": 1036,
       "local_security_guard.py": 595,
-      "main.py": 2255,
+      "main.py": 2185,
       "oracle_news_radar.py": 295,
       "research_engine.py": 882,
       "research_engine_v2.py": 743,
@@ -1691,7 +1696,7 @@
       "keys": 11,
       "measured_with": "full-run ueber --mypy-files (identischer Scope wie CI)",
       "mypy_version": "2.4.1",
-      "scope_files": 547,
+      "scope_files": 548,
       "total_errors": 23
     },
     "passthrough": {
@@ -1729,9 +1734,9 @@
       ]
     },
     "router_imports_main": {
-      "marker": "sha256:a6c4c1987e3000bd8f19b8d8e0095a844406c89957631dc11e8aa6f55081ad4d",
-      "marker_note": "A1/09-01: exakte, genehmigte Router-Importmenge in main.py (356 Zeilen). Austausch oder Zuwachs ist rot. Signatur in 09-01 wiederhergestellt (in 6454cc33 versehentlich entfernt).",
-      "value": 356
+      "marker": "sha256:7ab0edf9fcc67e8f4b6fb3f6555832df6f790f9622c48a330f4340968502b8e2",
+      "marker_note": "A1/09-01: exakte, genehmigte Router-Importmenge in main.py. Austausch oder Zuwachs ist rot. P16/10-01: 356 -> 313 Zeilen (43 Zeilen aufgeloest), weil die 44 Standard-Router ueber archon/routers/router_registry.py (importlib, statische Liste) registriert werden; die zugehoerigen 'router as _x_router'-Importe sind entfallen. Rein restriktiv: kein Import kam hinzu.",
+      "value": 313
     },
     "type_ignores": {
       "api_provider.py": 6,
@@ -1826,15 +1831,17 @@
       "modules_gt_400_loc": 156,
       "mypy_errors": 23,
       "mypy_keys": 11,
-      "mypy_scope_files": 547,
+      "mypy_scope_files": 548,
       "passthrough_handlers": 29,
       "prod_modules": 408,
-      "router_imports_main": 356,
+      "router_imports_main": 313,
       "type_ignore_files": 75,
       "type_ignore_lines": 385
     },
     "p12_golden_set_2026-12-02": "P12: eval_regression_runner.py 198 -> 307 LOC / 2 -> 4 Methoden (sync_from_golden_set, evaluate_responses); Golden-Set-Auswertung liegt in backend/eval_golden_set.py. Datierter Ratchet, Ziel <= 340 LOC.",
-    "p13_capability_registry_2026-12-02": "P13: ArchonMcpGateway 18 -> 19 Methoden (get_capability_catalog, rein lesend) bei unveraenderten 1158 LOC; Katalog/Drift-Gate liegt in backend/capability_registry.py (220 LOC)."
+    "p13_capability_registry_2026-12-02": "P13: ArchonMcpGateway 18 -> 19 Methoden (get_capability_catalog, rein lesend) bei unveraenderten 1158 LOC; Katalog/Drift-Gate liegt in backend/capability_registry.py (220 LOC).",
+    "p16_main_decomposition_2026-12-02": "P16/10-01: main.py 2255 -> 2192 LOC und Router-Importe 356 -> 313 Zeilen. Die 44 'router as _x_router'-Importe und die 44 '_register_router(...)'-Aufrufe liegen jetzt als statisch gepruefte Liste (44 RouteSpec) in archon/routers/router_registry.py (155 LOC, importlib.import_module zur Aufrufzeit, KEIN pkgutil-Wildcard). Registrierungsposition = Position des frueheren ersten Aufrufs (_telemetry_router, nach /livez und /metrics, vor dem ersten app.mount und den Sonderbloecken); OpenAPI-Pfadzahl (866) und naked_router_order() (44 Namen) unveraendert. Ratchet nur nach UNTEN: main.py 2255 -> 2192.",
+    "p16_update_health_gate_2026-12-02": "P16/10-01: backend/system_updater.py 1251 -> 1311 LOC (+60) und archon/routers/system.py 841 -> 848 (+7). Begruendung: Health-Gated Auto-Rollback — schedule_delayed_reload(delay, snapshot_id) prueft nach dem Neustart /livez (3 Versuche, HTTP 200 + alive=true) und rollt bei Fehlschlag automatisch auf den Pre-Update-Snapshot zurueck (Status rolled_back/rollback_failed statt blindem 'success'). Die Logik liegt in backend/update_health_gate.py (207 LOC); in system_updater bleibt nur der duenne Adapter _restart_with_health_gate + der zusaetzliche Rueckgabeschluessel health_verification. system.py reicht dafuer nur die snapshot_id aus apply_update an den Background-Task durch."
   },
   "baseline_date": "2026-12-01",
   "head": "abe3dc1c283ee3cfdc4bcdeea8d46b4537e87673",

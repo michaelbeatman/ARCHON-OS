@@ -454,7 +454,14 @@ def api_system_update_apply(request: Request, payload: SystemUpdateApplyRequest 
     make_backup = payload.get("backup", True)  # type: ignore[attr-defined]
     res = system_updater.apply_update(make_backup=make_backup)
     if res.get("status") == "success" and background_tasks is not None:
-        background_tasks.add_task(system_updater.schedule_delayed_reload, delay=2.0)
+        # 10-01: Snapshot-ID mitgeben, damit schedule_delayed_reload nach dem
+        # Neustart /livez pruefen und bei Fehlschlag automatisch zurueckrollen
+        # kann (ohne ID bleibt der alte, unverifizierte Pfad aktiv).
+        _snap = res.get("snapshot") or {}
+        _snapshot_id = _snap.get("snapshot_id") if isinstance(_snap, dict) else None
+        background_tasks.add_task(
+            system_updater.schedule_delayed_reload, delay=2.0, snapshot_id=_snapshot_id
+        )
     return res
 
 

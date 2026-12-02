@@ -156,7 +156,6 @@ from archon.routers.agent_chat import api_direct_agent_chat as api_direct_agent_
 from archon.routers.agent_chat import api_run_parallel as api_run_parallel
 from archon.routers.agent_chat import fetch_agent_response_api as fetch_agent_response_api
 from archon.routers.agent_chat import load_profiles_list as load_profiles_list
-from archon.routers.agent_chat import router as _agent_chat_router
 from archon.routers.auth import api_auth_change_password as api_auth_change_password
 from archon.routers.auth import api_auth_create_user as api_auth_create_user
 from archon.routers.auth import api_auth_delete_user as api_auth_delete_user
@@ -170,7 +169,6 @@ from archon.routers.auth import api_auth_update_user as api_auth_update_user
 from archon.routers.auth import configure as _auth_configure
 from archon.routers.auth import get_current_user_from_request as get_current_user_from_request
 from archon.routers.auth import require_admin
-from archon.routers.auth import router as _auth_router
 from archon.routers.autonomy_settings import (
     api_get_autonomy_modules_settings as api_get_autonomy_modules_settings,
 )
@@ -188,7 +186,6 @@ from archon.routers.autonomy_settings import api_semantic_cache_clear as api_sem
 from archon.routers.autonomy_settings import api_semantic_cache_lookup as api_semantic_cache_lookup
 from archon.routers.autonomy_settings import api_semantic_cache_stats as api_semantic_cache_stats
 from archon.routers.autonomy_settings import api_semantic_cache_store as api_semantic_cache_store
-from archon.routers.autonomy_settings import router as _autonomy_settings_router
 from archon.routers.brain import api_brain_galaxy_data as api_brain_galaxy_data
 from archon.routers.brain import api_brain_vault_file as api_brain_vault_file
 from archon.routers.brain import api_get_quartz_config as api_get_quartz_config
@@ -198,7 +195,6 @@ from archon.routers.brain import api_library_ingest as api_library_ingest
 from archon.routers.brain import api_library_upload as api_library_upload
 from archon.routers.brain import api_save_quartz_config as api_save_quartz_config
 from archon.routers.brain import configure as _brain_configure
-from archon.routers.brain import router as _brain_router
 from archon.routers.chat import ChatStreamRequest as ChatStreamRequest
 from archon.routers.chat import ImageGenerateToolRequest as ImageGenerateToolRequest
 from archon.routers.chat import RenameSessionRequest as RenameSessionRequest
@@ -217,11 +213,9 @@ from archon.routers.chat import api_rename_chat_session as api_rename_chat_sessi
 from archon.routers.chat import api_tool_image_generate as api_tool_image_generate
 from archon.routers.chat import configure as _chat_configure
 from archon.routers.chat import record_task_tokens as record_task_tokens
-from archon.routers.chat import router as _chat_router
 from archon.routers.container_ops import ContainerExecRequest as ContainerExecRequest
 from archon.routers.container_ops import abort_agent_endpoint as abort_agent_endpoint
 from archon.routers.container_ops import exec_container_command_api as exec_container_command_api
-from archon.routers.container_ops import router as _container_ops_router
 from archon.routers.container_ops import send_prompt_to_agent as send_prompt_to_agent
 from archon.routers.containers import ContainerActionRequest as ContainerActionRequest
 from archon.routers.containers import _container_stats_payload as _container_stats_payload
@@ -237,14 +231,10 @@ from archon.routers.containers import get_container_settings as get_container_se
 from archon.routers.containers import get_hermes_profile_logs_api as get_hermes_profile_logs_api
 from archon.routers.containers import inject_container_config as inject_container_config
 from archon.routers.containers import load_agent_configs as load_agent_configs
-from archon.routers.containers import router as _containers_router
 from archon.routers.containers import run_container_action as run_container_action
 from archon.routers.containers import save_agent_config as save_agent_config
 from archon.routers.containers import save_container_settings as save_container_settings
-from archon.routers.content_machine import router as _content_machine_router
 from archon.routers.context_help import HELP_CONTEXT_DATA as HELP_CONTEXT_DATA
-from archon.routers.context_help import router as _context_help_router
-from archon.routers.context_meter import router as _context_meter_router
 from archon.routers.core_settings import api_get_agents as api_get_agents
 from archon.routers.core_settings import api_get_roles as api_get_roles
 from archon.routers.core_settings import api_save_agents as api_save_agents
@@ -254,8 +244,6 @@ from archon.routers.core_settings import api_test_jev as api_test_jev
 from archon.routers.core_settings import clear_ticker as clear_ticker
 from archon.routers.core_settings import get_settings as get_settings
 from archon.routers.core_settings import get_ticker as get_ticker
-from archon.routers.core_settings import router as _core_settings_router
-from archon.routers.deals import router as _deals_router
 from archon.routers.decisions import _antwort_grund as _antwort_grund
 from archon.routers.decisions import _decision_followup as _decision_followup
 from archon.routers.decisions import _decision_kanban_status as _decision_kanban_status
@@ -272,7 +260,6 @@ from archon.routers.decisions import _sync_org_hierarchy_node, create_decision, 
 from archon.routers.decisions import _synthese_parent as _synthese_parent
 from archon.routers.decisions import api_decide_decision as api_decide_decision
 from archon.routers.decisions import api_decide_permission_gate as api_decide_permission_gate
-from archon.routers.decisions import router as _decisions_router
 from archon.routers.docker_services import _services_config_fallback as _services_config_fallback
 from archon.routers.docker_services import api_docker_start as api_docker_start
 from archon.routers.docker_services import api_docker_stop as api_docker_stop
@@ -284,14 +271,11 @@ from archon.routers.docker_services import detect_container_port, post_docker_co
 from archon.routers.docker_services import (
     get_docker_containers_from_socket as get_docker_containers_from_socket,
 )
-from archon.routers.docker_services import router as _docker_services_router
 from archon.routers.documents import _resolve_parser_input as _resolve_parser_input
 from archon.routers.documents import api_extract_tables as api_extract_tables
 from archon.routers.documents import api_parse_document as api_parse_document
-from archon.routers.documents import router as _documents_router
 from archon.routers.email_settings import api_save_smtp_settings as api_save_smtp_settings
 from archon.routers.email_settings import api_test_smtp_settings as api_test_smtp_settings
-from archon.routers.email_settings import router as _email_settings_router
 from archon.routers.gateway import _get_all_installed_profiles as _get_all_installed_profiles
 from archon.routers.gateway import _load_gateway_config as _load_gateway_config
 from archon.routers.gateway import _parse_gateway_list as _parse_gateway_list
@@ -307,7 +291,6 @@ from archon.routers.gateway import api_get_gateway_config as api_get_gateway_con
 from archon.routers.gateway import (
     api_save_gateway_config_endpoint as api_save_gateway_config_endpoint,
 )
-from archon.routers.gateway import router as _gateway_router
 from archon.routers.guardian import _GUARDIAN_ALLOWED_TIMEFRAMES as _GUARDIAN_ALLOWED_TIMEFRAMES
 from archon.routers.guardian import _GUARDIAN_CACHE_MAX_ENTRIES as _GUARDIAN_CACHE_MAX_ENTRIES
 from archon.routers.guardian import _GUARDIAN_CACHE_TTL as _GUARDIAN_CACHE_TTL
@@ -318,25 +301,21 @@ from archon.routers.guardian import api_get_plugin_config as api_get_plugin_conf
 from archon.routers.guardian import api_save_guardian_config as api_save_guardian_config
 from archon.routers.guardian import api_save_plugin_config as api_save_plugin_config
 from archon.routers.guardian import api_toggle_guardian_plugin as api_toggle_guardian_plugin
-from archon.routers.guardian import router as _guardian_router
 from archon.routers.hermes_config import _get_hermes_config_paths as _get_hermes_config_paths
 from archon.routers.hermes_config import api_get_hermes_form_config as api_get_hermes_form_config
 from archon.routers.hermes_config import api_get_hermes_raw_config as api_get_hermes_raw_config
 from archon.routers.hermes_config import api_save_hermes_form_config as api_save_hermes_form_config
 from archon.routers.hermes_config import api_save_hermes_raw_config as api_save_hermes_raw_config
 from archon.routers.hermes_config import configure as _hermes_config_configure
-from archon.routers.hermes_config import router as _hermes_config_router
 from archon.routers.hermes_ops import _get_hermes_config_path as _get_hermes_config_path
 from archon.routers.hermes_ops import api_get_hermes_config as api_get_hermes_config
 from archon.routers.hermes_ops import api_hermes_memory_purge as api_hermes_memory_purge
 from archon.routers.hermes_ops import api_save_hermes_config as api_save_hermes_config
-from archon.routers.hermes_ops import router as _hermes_ops_router
 from archon.routers.hermes_proxy import _PROXY_WRITE_METHODS as _PROXY_WRITE_METHODS
 from archon.routers.hermes_proxy import _hermes_proxy_token as _hermes_proxy_token
 from archon.routers.hermes_proxy import forward_to_hermes as forward_to_hermes
 from archon.routers.hermes_proxy import proxy_hermes_api_endpoints as proxy_hermes_api_endpoints
 from archon.routers.hermes_proxy import proxy_web_ui as proxy_web_ui
-from archon.routers.hermes_proxy import router as _hermes_proxy_router
 from archon.routers.hr import LogActivityReq as LogActivityReq
 from archon.routers.hr import SavePersonalakteReq as SavePersonalakteReq
 from archon.routers.hr import SaveSoulReq as SaveSoulReq
@@ -345,16 +324,13 @@ from archon.routers.hr import api_get_personalakte as api_get_personalakte
 from archon.routers.hr import api_log_personalakte_activity as api_log_personalakte_activity
 from archon.routers.hr import api_save_hermes_soul as api_save_hermes_soul
 from archon.routers.hr import api_save_personalakte as api_save_personalakte
-from archon.routers.hr import router as _hr_router
 from archon.routers.inbox_tools import api_create_tool_proposal as api_create_tool_proposal
 from archon.routers.inbox_tools import api_resolve_tool_proposal as api_resolve_tool_proposal
 from archon.routers.inbox_tools import (
     api_save_inbox_watcher_config as api_save_inbox_watcher_config,
 )
-from archon.routers.inbox_tools import router as _inbox_tools_router
 from archon.routers.kanban import api_get_kanban as api_get_kanban
 from archon.routers.kanban import api_save_kanban as api_save_kanban
-from archon.routers.kanban import router as _kanban_router
 from archon.routers.llm_providers import get_llm_prices as get_llm_prices
 from archon.routers.marketplace import api_assign_skill_to_profile as api_assign_skill_to_profile
 from archon.routers.marketplace import api_get_marketplace_sources as api_get_marketplace_sources
@@ -369,7 +345,6 @@ from archon.routers.marketplace import api_get_skill_sources as api_get_skill_so
 from archon.routers.marketplace import api_get_skills_list as api_get_skills_list
 from archon.routers.marketplace import api_marketplace_recruit as api_marketplace_recruit
 from archon.routers.marketplace import configure as _marketplace_configure
-from archon.routers.marketplace import router as _marketplace_router
 from archon.routers.memory_ops import api_consolidate_memory as api_consolidate_memory
 from archon.routers.memory_ops import api_evict_stale_memory as api_evict_stale_memory
 from archon.routers.memory_ops import api_get_agent_real_stats as api_get_agent_real_stats
@@ -380,7 +355,6 @@ from archon.routers.memory_ops import api_memory_profile as api_memory_profile
 from archon.routers.memory_ops import api_memory_vault_summary as api_memory_vault_summary
 from archon.routers.memory_ops import clear_chat_history_api as clear_chat_history_api
 from archon.routers.memory_ops import get_chat_history_api as get_chat_history_api
-from archon.routers.memory_ops import router as _memory_ops_router
 from archon.routers.mesh import api_accept_handoff as api_accept_handoff
 from archon.routers.mesh import api_analyze_vision as api_analyze_vision
 from archon.routers.mesh import api_approve_skill_proposal as api_approve_skill_proposal
@@ -407,7 +381,6 @@ from archon.routers.mesh import (
     api_save_memory_consolidation_settings as api_save_memory_consolidation_settings,
 )
 from archon.routers.mesh import api_scan_inbox_directory as api_scan_inbox_directory
-from archon.routers.mesh import router as _mesh_router
 from archon.routers.notebooks import api_attach_vault_source as api_attach_vault_source
 from archon.routers.notebooks import api_create_notebook as api_create_notebook
 from archon.routers.notebooks import api_delete_notebook as api_delete_notebook
@@ -418,17 +391,14 @@ from archon.routers.notebooks import api_get_notebooks as api_get_notebooks
 from archon.routers.notebooks import api_query_notebook as api_query_notebook
 from archon.routers.notebooks import api_sync_notebook_obsidian as api_sync_notebook_obsidian
 from archon.routers.notebooks import api_upload_notebook_source as api_upload_notebook_source
-from archon.routers.notebooks import router as _notebooks_router
 from archon.routers.oracle_seo import api_get_oracle_feed as api_get_oracle_feed
 from archon.routers.oracle_seo import api_run_oracle_cycle as api_run_oracle_cycle
 from archon.routers.oracle_seo import api_seo_articles as api_seo_articles
 from archon.routers.oracle_seo import api_seo_generate as api_seo_generate
 from archon.routers.oracle_seo import api_triage_oracle_signal as api_triage_oracle_signal
-from archon.routers.oracle_seo import router as _oracle_seo_router
 from archon.routers.prompts import PromptOptimizeRequest as PromptOptimizeRequest
 from archon.routers.prompts import TemplateSaveRequest as TemplateSaveRequest
 from archon.routers.prompts import optimize_prompt_endpoint as optimize_prompt_endpoint
-from archon.routers.prompts import router as _prompts_router
 from archon.routers.prompts import upload_prompt_studio_context as upload_prompt_studio_context
 from archon.routers.proxies import _get_n8n_proxy as _get_n8n_proxy
 from archon.routers.proxies import _get_omniroute_proxy as _get_omniroute_proxy
@@ -440,7 +410,6 @@ from archon.routers.proxies import n8n_proxy as n8n_proxy
 from archon.routers.proxies import n8n_rest_proxy as n8n_rest_proxy
 from archon.routers.proxies import omniroute_next_assets as omniroute_next_assets
 from archon.routers.proxies import omniroute_proxy as omniroute_proxy
-from archon.routers.proxies import router as _proxies_router
 from archon.routers.quickchat import QuickchatSendRequest as QuickchatSendRequest
 from archon.routers.quickchat import _load_quickchat_session as _load_quickchat_session
 from archon.routers.quickchat import _quickchat_session_path as _quickchat_session_path
@@ -448,29 +417,24 @@ from archon.routers.quickchat import _save_quickchat_session as _save_quickchat_
 from archon.routers.quickchat import api_delete_quickchat_session as api_delete_quickchat_session
 from archon.routers.quickchat import api_get_quickchat_session as api_get_quickchat_session
 from archon.routers.quickchat import api_quickchat_send as api_quickchat_send
-from archon.routers.quickchat import router as _quickchat_router
 from archon.routers.research import api_get_research_dossier as api_get_research_dossier
 from archon.routers.research import api_get_research_history as api_get_research_history
 from archon.routers.research import api_get_research_providers as api_get_research_providers
 from archon.routers.research import api_get_research_sources as api_get_research_sources
 from archon.routers.research import api_run_research_mission as api_run_research_mission
-from archon.routers.research import router as _research_router
 from archon.routers.resilience import api_heal_service as api_heal_service
 from archon.routers.resilience import api_restore_snapshot as api_restore_snapshot
-from archon.routers.resilience import router as _resilience_router
-from archon.routers.security_scanner import router as _security_scanner_router
+from archon.routers.router_registry import register_standard_routers as _register_standard_routers
 from archon.routers.telegram import TelegramSendPayload as TelegramSendPayload
 from archon.routers.telegram import _redact_telegram_secrets as _redact_telegram_secrets
 from archon.routers.telegram import api_telegram_relay as api_telegram_relay
 from archon.routers.telegram import api_telegram_send as api_telegram_send
 from archon.routers.telegram import api_telegram_voice_relay as api_telegram_voice_relay
-from archon.routers.telegram import router as _telegram_router
 from archon.routers.telemetry import _count_running_containers as _count_running_containers
 from archon.routers.telemetry import api_get_agent_activity as api_get_agent_activity
 from archon.routers.telemetry import api_get_agent_projects as api_get_agent_projects
 from archon.routers.telemetry import api_telemetry_dashboard as api_telemetry_dashboard
 from archon.routers.telemetry import get_hud_telemetry as get_hud_telemetry
-from archon.routers.telemetry import router as _telemetry_router
 from archon.routers.theme import DESIGN_THEMES_TARGETS as DESIGN_THEMES_TARGETS
 from archon.routers.theme import api_bake_theme_into_main_design as api_bake_theme_into_main_design
 from archon.routers.theme import api_delete_design_theme as api_delete_design_theme
@@ -486,7 +450,6 @@ from archon.routers.theme import api_save_theme as api_save_theme
 from archon.routers.theme import api_save_theme_by_name as api_save_theme_by_name
 from archon.routers.theme import api_save_theme_live_overrides as api_save_theme_live_overrides
 from archon.routers.theme import api_upload_theme_background as api_upload_theme_background
-from archon.routers.theme import router as _theme_router
 from archon.routers.ui import FullHtmlSaveRequest as FullHtmlSaveRequest
 from archon.routers.ui import TextReplacementItem as TextReplacementItem
 from archon.routers.ui import TextReplacementsRequest as TextReplacementsRequest
@@ -499,12 +462,8 @@ from archon.routers.ui import get_index as get_index
 from archon.routers.ui import get_index_v2 as get_index_v2
 from archon.routers.ui import get_manifest as get_manifest
 from archon.routers.ui import get_mobile_cockpit as get_mobile_cockpit
-from archon.routers.ui import router as _ui_router
 from archon.routers.updater import api_hermes_update_apply as api_hermes_update_apply
 from archon.routers.updater import api_hermes_update_check as api_hermes_update_check
-from archon.routers.updater import router as _updater_router
-from archon.routers.usecase_catalog import router as _usecase_catalog_router
-from archon.routers.v2_capabilities import router as _v2_capabilities_router
 from archon.routers.vault import _VAULT_FILES_CACHE as _VAULT_FILES_CACHE
 from archon.routers.vault import api_delete_vault_file_direct as api_delete_vault_file_direct
 from archon.routers.vault import api_edit_vault_file_direct as api_edit_vault_file_direct
@@ -512,7 +471,6 @@ from archon.routers.vault import api_generate_vault_index as api_generate_vault_
 from archon.routers.vault import api_get_vault_files as api_get_vault_files
 from archon.routers.vault import api_get_vault_list as api_get_vault_list
 from archon.routers.vault import api_read_vault_file_direct as api_read_vault_file_direct
-from archon.routers.vault import router as _vault_router
 from archon.routers.watchdog import (
     acknowledge_watchdog_alarm_endpoint as acknowledge_watchdog_alarm_endpoint,
 )
@@ -521,7 +479,6 @@ from archon.routers.watchdog import api_save_watchdog_config as api_save_watchdo
 from archon.routers.watchdog import api_trigger_watchdog_run as api_trigger_watchdog_run
 from archon.routers.watchdog import api_watchdog_dispatch_action as api_watchdog_dispatch_action
 from archon.routers.watchdog import get_watchdog_alarms_endpoint as get_watchdog_alarms_endpoint
-from archon.routers.watchdog import router as _watchdog_router
 from archon.routers.watchdog import (
     trigger_test_watchdog_alarm_endpoint as trigger_test_watchdog_alarm_endpoint,
 )
@@ -1311,9 +1268,25 @@ def prometheus_metrics():
         return Response(content=f"# Error collecting metrics: {e}\n", status_code=500, media_type="text/plain")
 
 
-_register_router(app, _telemetry_router, '_telemetry_router')
-
-
+# ============================================================================
+# STANDARD-ROUTER — deklarative Registrierung (P16/10-01)
+# ============================================================================
+# Die 44 ``_register_router(app, _x_router, '_x_router')``-Aufrufe standen an
+# 44 Stellen dieser Datei. Die Modulliste liegt jetzt statisch geprueft in
+# ``archon/routers/router_registry.py`` (44 ``RouteSpec``, kein pkgutil-Wildcard).
+# Registriert wird EXAKT an der Position des frueheren ERSTEN Aufrufs
+# (``_telemetry_router``): nach ``/livez`` und ``/metrics``, vor dem ersten
+# ``app.mount`` und den Sonderbloecken — Reihenfolge = Pfad-Praezedenz
+# (INVARIANTS #7).
+# ``record=_register_router`` ist die lebende ``archon.routers.register_router``
+# und fuellt ``naked_router_order()`` (gepinnt in test_d2_...::test_v10, 44 Namen).
+# ``on_load_error`` haengt an dieselbe IDENTISCHE ``_ROUTER_LOAD_ERRORS``-Liste
+# (kein Rebind), damit ``_assert_router_health()`` das Original liest.
+_standard_router_result = _register_standard_routers(
+    app,
+    on_load_error=_ROUTER_LOAD_ERRORS.append,
+    record=_register_router,
+)
 
 # Pfade + Laufzeit-Helfer kommen aus app.core.runtime (gemeinsame Basis für
 # main.py und die ausgelagerten Router; dort zyklenfrei definiert).
@@ -1511,21 +1484,16 @@ def save_theme(theme_data: Dict): _save_json(THEME_FILE, theme_data)
 # =====================================================================
 
 
-_register_router(app, _core_settings_router, '_core_settings_router')
 
 
-_register_router(app, _oracle_seo_router, '_oracle_seo_router')
 
 # --- THEME & DESIGN ROUTER (ausgelagert nach archon.routers.theme) ---
 
-_register_router(app, _theme_router, '_theme_router')
 
 
 
-_register_router(app, _docker_services_router, '_docker_services_router')
 
 
-_register_router(app, _agent_chat_router, '_agent_chat_router')
 
 
 def load_boardroom_frameworks():
@@ -1542,7 +1510,6 @@ def load_boardroom_frameworks():
 
 
 
-_register_router(app, _gateway_router, '_gateway_router')
 
 
 # =====================================================================
@@ -1550,7 +1517,6 @@ _register_router(app, _gateway_router, '_gateway_router')
 # =====================================================================
 
 
-_register_router(app, _watchdog_router, '_watchdog_router')
 
 
 # M1: Hintergrund-Loops, Task-Registry & Shutdown-Abbruch nach
@@ -1637,12 +1603,9 @@ def _build_background_loop_deps() -> _BackgroundLoopDeps:
 _register_background_loop_deps_provider(_build_background_loop_deps)
 
 
-_register_router(app, _quickchat_router, '_quickchat_router')
-_register_router(app, _ui_router, '_ui_router')
 
 # Kontext-Meter & Session-Compaction (M73, Teil 1+2)
 
-_register_router(app, _context_meter_router, '_context_meter_router')
 
 
 # ============================================================================
@@ -1656,11 +1619,9 @@ _brain_configure(
     _RAG_SYNC_LOCK=_RAG_SYNC_LOCK,
     post_docker_container_action=post_docker_container_action,
 )
-_register_router(app, _brain_router, '_brain_router')
 
 # --- NOTEBOOKLM STUDIO & GROUNDED RETRIEVAL API (ausgelagert nach archon.routers.notebooks) ---
 
-_register_router(app, _notebooks_router, '_notebooks_router')
 
 
 def _build_rag_sync_cmd(sync_script: str) -> list:
@@ -1676,7 +1637,6 @@ _HERMES_SKILLS_CACHE_TIME = 0
 
 
 
-_register_router(app, _telegram_router, '_telegram_router')
 
 
 
@@ -1684,7 +1644,6 @@ _register_router(app, _telegram_router, '_telegram_router')
 # ZENTRALER ENTSCHEIDUNGS-SERVICE (ausgelagert nach archon.routers.decisions)
 # =========================================================================
 
-_register_router(app, _decisions_router, '_decisions_router')
 _set_decision_factory(create_decision)
 
 # Statik-Guard AST Wrapper fuer tests/test_decision_followup_beleg.py
@@ -1711,7 +1670,6 @@ class ProfileStatusUpdate(BaseModel):
 
 
 
-_register_router(app, _hermes_ops_router, '_hermes_ops_router')
 
 # ============================================================================
 # CHAT ROUTER & DELEGATION (ausgelagert nach archon.routers.chat)
@@ -1720,7 +1678,6 @@ _register_router(app, _hermes_ops_router, '_hermes_ops_router')
 model = "auto/best-coding"
 
 _chat_configure(create_decision=create_decision)
-_register_router(app, _chat_router, '_chat_router')
 
 # ============================================================================
 # DELEGATION ENGINE v2 (ausgelagert nach archon.core.delegation)
@@ -1739,20 +1696,16 @@ _delegation_configure(
 _GUARDIAN_STATS_CACHE: Dict[str, Any] = {}
 # --- GUARDIAN ROUTER (ausgelagert nach archon.routers.guardian, 1157 Zeilen) ---
 
-_register_router(app, _guardian_router, '_guardian_router')
 
 # --- HERMES RAW CONFIG & LIVE EDITOR ENDPOINTS ---
 # --- HERMES CONFIG ROUTER (ausgelagert nach archon.routers.hermes_config, 792 Zeilen) ---
 
 _hermes_config_configure(_sync_org_hierarchy_node=_sync_org_hierarchy_node)
-_register_router(app, _hermes_config_router, '_hermes_config_router')
 
 # --- KONTEXT-HILFE (ausgelagert nach archon.routers.context_help) ---
 
-_register_router(app, _context_help_router, '_context_help_router')
 
 # --- USECASE-KATALOG: Quellenverwaltung & Uebersetzung ---
-_register_router(app, _usecase_catalog_router, '_usecase_catalog_router')
 
 # --- MEILENSTEIN 4: MULTI-USER & RBAC ENDPOINTS (ausgelagert nach archon.routers.auth) ---
 
@@ -1761,7 +1714,6 @@ _auth_configure(
     _save_json=_save_json,
     _request_has_service_token=_request_has_service_token,
 )
-_register_router(app, _auth_router, '_auth_router')
 
 
 _PAPERCLIP_AGENTS_CACHE = None
@@ -1786,19 +1738,14 @@ def api_get_paperclip_agents():
 # --- TALENT- & SKILL-MARKTPLATZ ENDPOINTS (ausgelagert nach archon.routers.marketplace) ---
 
 _marketplace_configure(save_all_agent_profiles=save_all_agent_profiles)
-_register_router(app, _marketplace_router, '_marketplace_router')
 
 
-_register_router(app, _memory_ops_router, '_memory_ops_router')
 
 
-_register_router(app, _email_settings_router, '_email_settings_router')
 
 
-_register_router(app, _security_scanner_router, '_security_scanner_router')
 
 
-_register_router(app, _research_router, '_research_router')
 
 
 
@@ -1807,7 +1754,6 @@ _register_router(app, _research_router, '_research_router')
 
 # --- HERMES AGENT CORE UPDATE (NousResearch/hermes-agent) ---
 
-_register_router(app, _updater_router, '_updater_router')
 
 # --- VERTRAGS- & FRISTENMANAGEMENT (t-0a2171) ---
 
@@ -1832,12 +1778,10 @@ _register_runtime_endpoints_deps_provider(
 
 # --- DOKUMENTEN-PARSING & TABELLENEXTRAKTION (t-539b65) ---
 
-_register_router(app, _documents_router, '_documents_router')
 
 
 # --- DEAL-PIPELINE & FORECAST-ENGINE (ausgelagert nach archon.routers.deals) ---
 
-_register_router(app, _deals_router, '_deals_router')
 
 
 # --- PLUGIN SYSTEM & EXTENSIBILITY (MEILENSTEIN 5) ---
@@ -1848,7 +1792,6 @@ _register_router(app, _deals_router, '_deals_router')
 
 # --- OBSIDIAN VAULT ROUTER (ausgelagert nach archon.routers.vault) ---
 
-_register_router(app, _vault_router, '_vault_router')
 
 class SandboxLegacyRequest(BaseModel):
     """D09-M4: Ersatz für den letzten rohen ``Dict = Body(...)``.
@@ -1875,13 +1818,10 @@ def api_run_python_sandbox(request: Request, payload: SandboxLegacyRequest):
 
 # --- KANBAN PERSISTENZ ROUTER (ausgelagert nach archon.routers.kanban) ---
 
-_register_router(app, _kanban_router, '_kanban_router')
 
 # --- ARCHON V2 CAPABILITIES ROUTER (M32-M94) ---
 
-_register_router(app, _v2_capabilities_router, '_v2_capabilities_router')
 
-_register_router(app, _content_machine_router, '_content_machine_router')
 
 # --- DOCKER CONTAINER MANAGEMENT ROUTER (ausgelagert nach archon.routers.containers) ---
 
@@ -1889,14 +1829,6 @@ _containers_configure(
     detect_container_port=detect_container_port,
     post_docker_container_action=post_docker_container_action,
 )
-_register_router(app, _containers_router, '_containers_router')
-
-
-_register_router(app, _container_ops_router, '_container_ops_router')
-
-
-
-_register_router(app, _hermes_proxy_router, '_hermes_proxy_router')
 
 
 
@@ -1905,7 +1837,11 @@ _register_router(app, _hermes_proxy_router, '_hermes_proxy_router')
 
 
 
-_register_router(app, _hr_router, '_hr_router')
+
+
+
+
+
 
 
 
@@ -1966,11 +1902,9 @@ _register_orchestration_bridge_deps_provider(_build_orchestration_bridge_deps)
 
 
 
-_register_router(app, _prompts_router, '_prompts_router')
 
 
 
-_register_router(app, _proxies_router, '_proxies_router')
 
 
 
@@ -2018,13 +1952,9 @@ def debug_db(request: Request):
 
 
 
-_register_router(app, _inbox_tools_router, '_inbox_tools_router')
 
 
 
-_register_router(app, _resilience_router, '_resilience_router')
-_register_router(app, _mesh_router, '_mesh_router')
-_register_router(app, _autonomy_settings_router, '_autonomy_settings_router')
 
 
 @app.post("/api/healing/attempt")

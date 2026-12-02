@@ -829,24 +829,23 @@ async def _archon_lifespan(_app_instance):
     # archon/services/lifecycle.py gewandert. Die Facade bleibt bewusst ein
     # asynchroner Generator mit yield (gleiche Form fuer FastAPI).
     #
-    # Alle stabilen Contracts bleiben PHYSISCH in dieser Datei und werden zur
-    # AUFRUFZEIT uebergeben (S3, kein Modul-Level-Rueckimport):
-    # _STARTUP_HOOKS inkl. der 5 insert(0, ...)-Stellen, _SHUTDOWN_HOOKS
-    # (reversed() im Modul), _FAIL_FAST_HOOKS (raise statt Log),
-    # _init_readiness_probe_table (D08/H-08-2).
+    # P18: die Reihenfolge-Verdrahtung (5 Fail-Fast-Guards, Shutdown-Liste,
+    # effektiver Fail-Fast-Satz inkl. Watchdog) liegt in
+    # archon/core/lifespan.py. Die stabilen Contracts bleiben PHYSISCH hier
+    # und loesen sich zur AUFRUFZEIT auf (dynamischer Hook-Nachschlag), daher
+    # greift monkeypatch.setattr(main, ...) unveraendert.
+    from archon.core.lifespan import build_app_lifespan as _build_lifespan
+    from archon.core.lifespan import configure_runner as _configure_lifespan_runner
     from archon.services.lifecycle import lifespan_context
 
-    async with lifespan_context(
-        startup_hooks=list(_STARTUP_HOOKS),
-        shutdown_hooks=list(_SHUTDOWN_HOOKS),
-        # D10-F1e: der Watchdog-Supervisor ist kein optionaler Hook. Sein
-        # Startfehler muss den Lifespan abbrechen, damit `restart:
-        # unless-stopped` sofort greift. Die Konstante _FAIL_FAST_HOOKS
-        # beschreibt weiterhin die 5 Audit-/Router-Guards; der effektive
-        # Satz wird hier um den Watchdog-Hook ergänzt.
-        fail_fast_hooks=set(_FAIL_FAST_HOOKS) | {"_start_watchdog_daemon"},
-        init_readiness_probe_table=_init_readiness_probe_table,
-    ):
+    _configure_lifespan_runner(lifespan_context)
+    async with _build_lifespan(
+        globals(),
+        _STARTUP_HOOKS,
+        runner=lifespan_context,
+        ordered_shutdown=_SHUTDOWN_HOOKS,
+        extra_fail_fast=_FAIL_FAST_HOOKS,
+    )(None):
         yield
 
 # Begrenzter Graceful-Shutdown: sonst blockiert uvicorn --reload bei jeder
@@ -1968,9 +1967,15 @@ async def api_attempt_task_healing(request: Request, payload: HealingAttemptPayl
 
 # =========================================================================
 # LIFESPAN-REGISTRIERUNG (ersetzt die frueheren @app.on_event-Handler)
-# Reihenfolge ist explizit und damit reproduzierbar.
+# Reihenfolge ist explizit und damit reproduzierbar. P18: die
+# Reihenfolge-Verdrahtung inkl. der 5 Fail-Fast-Guards liegt in
+# archon/core/lifespan.py; hier stehen nur die Hook-Objekte selbst.
 # =========================================================================
-_STARTUP_HOOKS.extend([
+from archon.core.lifespan import build_shutdown_hooks as _build_shutdown_hooks
+from archon.core.lifespan import build_startup_hooks as _build_startup_hooks
+from archon.core.lifespan import build_watchdog_stopper as _build_watchdog_stopper
+
+_ORDERED_STARTUP_HOOKS = [
     _start_watchdog_daemon,      # 1. Watchdog/Supervisor
     on_startup_drain_recovery,   # 2. Task-Recovery nach Absturz
     _harden_secret_permissions,  # 3. Secret-Dateien auf 600 setzen
@@ -1980,25 +1985,17 @@ _STARTUP_HOOKS.extend([
     _warm_hermes_skill_caches,   # 4. Skills-Cache vorwärmen (Thread)
     _check_rag_api_key_config,   # 5. RAG-Key vorhanden? Fehlt er -> ERROR-Zeile
     _m112_start_anchor_worker,   # 6. M112: periodischer Merkle-Anker (daemonisch)
-])
+]
+# Ein Injektionspunkt: die 5 Fail-Fast-Guards (insert(0, ...)-Semantik) und die
+# uebrigen Hooks kommen geordnet zurueck. Der Lifespan ruft die Fabrik bei
+# jedem Start neu auf, daher greifen spaetere Aenderungen an _STARTUP_HOOKS
+# (z. B. _assert_router_health am Dateiende) weiterhin.
+_STARTUP_HOOKS.extend(_build_startup_hooks(globals(), _ORDERED_STARTUP_HOOKS))
 
-def _stop_watchdog_daemon():
-    """Watchdog-Supervisor (Prozess ODER Thread) beim Shutdown verifiziert stoppen."""
-    global watchdog_runner
-    if watchdog_runner is None:
-        return
-    runner = watchdog_runner
-    watchdog_runner = None
-    try:
-        stopped = runner.stop()  # Event setzen + join + terminate/kill-Fallback
-        if stopped is False:
-            _WATCHDOG_STOP_FAILED.append({"reason": "stop() returned False", "ts": time.time()})
-            logger.error("[Shutdown] Watchdog-Supervisor konnte nicht verifiziert gestoppt werden.")
-    except Exception as exc:
-        # F-042: frueher nur DEBUG -> der NameError im stop() war im Produktivlog
-        # unsichtbar und der Thread lief beim Reload weiter.
-        _WATCHDOG_STOP_FAILED.append({"reason": str(exc), "ts": time.time()})
-        logger.error(f"[Shutdown] Watchdog-Stop fehlgeschlagen: {type(exc).__name__}: {exc}")
+# P18: der Watchdog-Stop-Hook ist als Fabrik ausgelagert; das Globale
+# ``watchdog_runner`` bleibt hier die gemeinsame Live-Quelle (routers/watchdog.py
+# und container_ops.py lesen es per getattr(app_main, "watchdog_runner")).
+_stop_watchdog_daemon = _build_watchdog_stopper(sys.modules[__name__])
 
 
 # M4: _cancel_tracked_tasks liegt in archon/services/runtime_endpoints.py.
@@ -2020,21 +2017,12 @@ def _stop_calendar_maintenance() -> None:
         logger.error(f"[Shutdown] Kalender-Wartung-Stop fehlgeschlagen: {type(exc).__name__}: {exc}")
 
 
-# Lifespan fuehrt Shutdown-Hooks in REVERSED order aus. Reihenfolge hier:
-# zuerst Clients schliessen, Tasks canceln, Loops stoppen — und ON_SHUTDOWN_GRACEFUL
-# als LETZTES Element, damit es in reversed() ZUERST laeuft: Drain/Checkpoint
-# muss stattfinden, BEVOR Tasks und HTTP-Clients abgebrochen werden.
-_SHUTDOWN_HOOKS.extend([
-    _close_dispatcher_clients,   # reversed: zuletzt (Clients zuerst zu machen waere falsch)
-    _close_proxy_clients,        # F-054: Proxy-HTTP-Clients (id(loop)) schliessen
-    _cancel_tracked_tasks,       # TaskRegistry-Cascades abbrechen
-    _stop_watchdog_daemon,       # Watchdog-Thread stoppen
-    _cancel_background_tasks,    # Hintergrund-Loops stoppen
-    _close_all_http_clients,     # reversed: frueh — alle HTTP-Pools vor Cancel schliessen
-    _m112_stop_anchor_worker,    # reversed: nach Drain — Anker-Thread stoppen
-    _stop_calendar_maintenance,  # C6 (07-04): Kalender-Wartungs-Thread (Event + Join)
-    on_shutdown_graceful,        # reversed: ZUERST — Drain & Checkpoint vor Cancel
-])
+# Lifespan fuehrt Shutdown-Hooks in REVERSED order aus. Die Reihenfolge selbst
+# liegt in archon/core/lifespan.py (SHUTDOWN_HOOK_NAMES): zuerst Clients
+# schliessen, Tasks canceln, Loops stoppen — und ON_SHUTDOWN_GRACEFUL als
+# LETZTES Element, damit es in reversed() ZUERST laeuft: Drain/Checkpoint muss
+# stattfinden, BEVOR Tasks und HTTP-Clients abgebrochen werden.
+_SHUTDOWN_HOOKS.extend(_build_shutdown_hooks(globals()))
 
 
 # ==========================================================================
@@ -2169,17 +2157,9 @@ except Exception as _e_ceo_inbox:
     _ROUTER_LOAD_ERRORS.append(f"ceo_inbox_router: {_e_ceo_inbox}")
     logger.error(f"[Router] CEO-Posteingang nicht registriert: {_e_ceo_inbox}")
 
-
+# P18: die 5 Fail-Fast-Guards werden NICHT mehr hier per insert(0, ...) in
+# _STARTUP_HOOKS geschoben — sie stehen geordnet in
+# archon/core/lifespan.py::FAIL_FAST_HOOK_NAMES und werden beim Start ueber
+# build_startup_hooks() VOR die uebrigen Hooks gesetzt (identische Reihenfolge).
 # M4: _assert_router_health liegt in archon/services/runtime_endpoints.py.
-_STARTUP_HOOKS.insert(0, _assert_router_health)
-
-# M2: _assert_audit_hmac, _verify_all_audit_chains, _audit_integrity_enforced
-# und _assert_audit_integrity liegen in archon/services/startup_security.py.
-_STARTUP_HOOKS.insert(0, _assert_audit_hmac)
-_STARTUP_HOOKS.insert(0, _assert_audit_integrity)
-
-# B (Auth-Fail-Open): Nicht-Loopback-Bind ohne Auth muss den Start abbrechen.
-_STARTUP_HOOKS.insert(0, _assert_auth_on_nonloopback_bind)
-
-# D04/H-04-2: Produktion ohne API-Key-Pepper darf nicht starten.
-_STARTUP_HOOKS.insert(0, _assert_api_key_pepper)
+# M2: _assert_audit_hmac/_assert_audit_integrity in archon/services/startup_security.py.

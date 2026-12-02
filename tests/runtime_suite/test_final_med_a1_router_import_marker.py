@@ -32,7 +32,8 @@ def test_frozen_import_set_is_green_and_value_untouched():
     budget = _budget()
     scan = gate.scan_repository(str(ROOT))
     rule = budget["allowlists"]["router_imports_main"]
-    assert rule["value"] == 356, "der Ratchet darf nicht angehoben worden sein"
+    assert rule["value"] <= 356, "der Ratchet darf nicht angehoben worden sein"
+    assert rule["value"] == 313
     assert rule.get("marker", "").startswith("sha256:")
     assert gate.evaluate_router_imports(scan, budget) == []
 
@@ -42,8 +43,8 @@ def test_swapping_an_import_line_turns_red():
     budget = _budget()
     scan = gate.scan_repository(str(ROOT))
     lines = list(scan["router_import_lines_main"])
-    assert len(lines) == 356
-    lines[305] = "from archon.routers.evil_router import router as _evil_router"
+    assert len(lines) == 313
+    lines[min(305, len(lines) - 1)] = "from archon.routers.evil_router import router as _evil_router"
     scan["router_import_lines_main"] = lines
     errors = gate.evaluate_router_imports(scan, budget)
     assert errors, "Austausch einer Importzeile blieb gruen"

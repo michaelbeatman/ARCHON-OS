@@ -49,6 +49,14 @@ DATA_MODES: Final[Tuple[str, ...]] = (
     "full", "summary", "artifact_only", "none", "full_output",
 )
 
+# Harte Obergrenzen — ein Wert, zwei Leser (Schema + Pruefung).
+# ``max_nodes`` ist die Kanonik aus ``backend/dag_validation.validate_dag_def``
+# (dort Default ``max_nodes: int = 100``); ``MAX_DAG_BUDGET_EUR`` deckelt den
+# Run-Cap, damit ``max_budget_eur`` nicht als Freifahrtschein fuer beliebig
+# teure Runs durchgeht (Positive-Limit wie ``exclusiveMaximum`` in 2020-12).
+MAX_DAG_NODES: Final = 100
+MAX_DAG_BUDGET_EUR: Final = 250.0
+
 # Top-Level. `nodes` ist das einzige Pflichtfeld (Runner: "DAG enthaelt keine Nodes").
 DAG_FIELDS: Final[Dict[str, FieldSpec]] = {
     "id": (S1, True),

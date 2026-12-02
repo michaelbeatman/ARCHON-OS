@@ -13,8 +13,9 @@ Vertraege
 * **Ein Feld-Inventar.** ``DAG_FIELDS`` / ``NODE_FIELDS`` / ``EDGE_FIELDS``
   (deklariert in ``dag_spec_fields.py``) sind die SSOT — Schema und Pruefung
   lesen beide daraus und koennen nicht driften.
-* **Fail-closed.** Unbekannte Felder, falsche Typen, doppelte IDs, Zyklen und
-  fehlende Kantenziele sind Fehler, nichts wird still verworfen.
+* **Fail-closed.** Unbekannte Felder/Typen, doppelte IDs, Zyklen, fehlende
+  Kantenziele, ein fehlender Run-Cap und nicht registrierte ``plugin``-Typen
+  sind Fehler, nichts wird still verworfen.
 * **RFC 6901.** Jeder Fehler traegt einen exakten Pointer inkl. Escapes
   (``~`` -> ``~0``, ``/`` -> ``~1``).
 
@@ -31,6 +32,8 @@ from backend.dag_spec_fields import (
     DAG_FIELDS,
     EDGE_CONDITIONS,
     EDGE_FIELDS,
+    MAX_DAG_BUDGET_EUR,
+    MAX_DAG_NODES,
     NODE_FIELDS,
     NODE_TYPES,
     RUNTIME_PREFIX,
@@ -39,9 +42,12 @@ from backend.dag_spec_fields import (
 
 __all__ = [
     "DIALECT",
+    "MAX_DAG_BUDGET_EUR",
+    "MAX_DAG_NODES",
     "SCHEMA_ID",
     "build_dag_json_schema",
     "json_pointer",
+    "plugin_node_supported",
     "validate_dag_strict",
 ]
 
@@ -62,7 +68,19 @@ ERROR_CODES: Final[Tuple[str, ...]] = (
     "empty_value", "duplicate_node_id", "unknown_node_type",
     "unknown_reference", "dag_cycle", "fanout_without_branches",
     "quorum_out_of_range", "invalid_value",
+    "budget_cap_missing", "budget_cap_invalid", "plugin_node_unsupported",
 )
+
+
+def plugin_node_supported(node_type: str) -> bool:
+    """Wahr nur, wenn ``type`` als Node-Plugin registriert ist (Registry-SSOT)."""
+    try:
+        from backend.workflow_node_plugins import is_workflow_node_plugin
+
+        return bool(is_workflow_node_plugin(str(node_type or "").strip().lower()))
+    except Exception:
+        # Ohne Registry keine Zusage: fail-closed, der Aufrufer meldet den Typ.
+        return False
 
 
 def _object_schema(fields: Dict[str, FieldSpec], description: str) -> Dict[str, Any]:
@@ -77,51 +95,49 @@ def _object_schema(fields: Dict[str, FieldSpec], description: str) -> Dict[str, 
 
 
 def build_dag_json_schema() -> Dict[str, Any]:
-    """Kanonisches JSON Schema (Draft 2020-12) fuer Workflow-DAG-Specs.
-
-    ``additionalProperties: false`` auf Top-Level, Node- und Edge-Ebene: ein
-    unbekanntes Feld ist ein Fehler, keine stille Ignoranz. ``_``-praefigierte
-    Laufzeit-Schluessel bleiben per ``patternProperties`` erlaubt, weil der
-    Runner sie selbst in die persistierte Spec schreibt.
-    """
+    """Kanonisches JSON Schema (2020-12); ``_``-Laufzeitschluessel erlaubt."""
     dag = _object_schema(DAG_FIELDS, "Kanonische Workflow-DAG-Spec.")
     dag["properties"]["nodes"] = {
-        "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/node"},
+        "type": "array", "minItems": 1, "maxItems": MAX_DAG_NODES,
+        "items": {"$ref": "#/$defs/node"},
     }
-    dag["patternProperties"] = {
-        r"^_[a-z0-9_]+$": {"description": "Laufzeit-Metadatum des Runners."},
+    # 02-03: Run-Cap Pflicht + gedeckelt (Limitform einer Zahl, wie _check_budget).
+    dag["properties"]["max_budget_eur"] = {
+        "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": MAX_DAG_BUDGET_EUR,
+        "description": f"Pflicht-Run-Cap in EUR: > 0 und <= {MAX_DAG_BUDGET_EUR:g}.",
     }
+    dag["patternProperties"] = {r"^_[a-z0-9_]+$": {"description": "Laufzeit-Metadatum."}}
     node = _object_schema(NODE_FIELDS, "Ein DAG-Knoten.")
-    node["properties"]["type"] = {
-        "type": "string",
-        "description": "Kern-Typ oder installiertes Node-Plugin (siehe x-archon).",
-    }
-    node["properties"]["depends_on"] = {
-        "type": "array", "uniqueItems": True,
-        "items": {"type": "string", "minLength": 1},
-    }
+    node["properties"].update({
+        "type": {
+            "type": "string",
+            "description": "Kern-Typ oder echte plugin_id aus der Registry; "
+                           "alles andere wird abgelehnt.",
+        },
+        "depends_on": {
+            "type": "array", "uniqueItems": True,
+            "items": {"type": "string", "minLength": 1},
+        },
+    })
     edge = _object_schema(EDGE_FIELDS, "Gerichtete Kante zwischen zwei Knoten.")
     edge["properties"]["condition"] = {"type": "string", "enum": list(EDGE_CONDITIONS)}
+    dag["x-archon"] = {
+        "core_node_types": list(NODE_TYPES),
+        "edge_conditions": list(EDGE_CONDITIONS),
+        "max_nodes": MAX_DAG_NODES,
+        "max_budget_eur": MAX_DAG_BUDGET_EUR,
+        "error_codes": sorted(ERROR_CODES),
+    }
     return {
-        "$schema": DIALECT,
-        "$id": SCHEMA_ID,
+        "$schema": DIALECT, "$id": SCHEMA_ID,
         "title": "Archon Workflow-DAG-Spezifikation",
-        "description": (
-            "Strikte Spec fuer /api/v2/workflows/dag/run. Unbekannte Felder sind "
-            "Fehler; Fehler werden mit RFC-6901-JSON-Pointern gemeldet."
-        ),
-        **dag,
-        "$defs": {"node": node, "edge": edge},
-        "x-archon": {
-            "core_node_types": list(NODE_TYPES),
-            "edge_conditions": list(EDGE_CONDITIONS),
-            "error_codes": sorted(ERROR_CODES),
-        },
+        "description": "Strikte DAG-Spec; Fehler mit RFC-6901-JSON-Pointern.",
+        **dag, "$defs": {"node": node, "edge": edge},
     }
 
 
 def json_pointer(base: str, *parts: object) -> str:
-    """RFC 6901: ``~`` -> ``~0``, ``/`` -> ``~1``. ``base`` ist ein Pointer."""
+    """RFC 6901: ``~`` -> ``~0``, ``/`` -> ``~1``."""
     for part in parts:
         base += "/" + str(part).replace("~", "~0").replace("/", "~1")
     return base
@@ -204,11 +220,12 @@ def _check_node(idx: int, node: Any, seen: Dict[str, int],
         return
     seen[key] = idx
     ntype = str(node.get("type") or "agent").strip().lower()
-    if ntype not in NODE_TYPES:
+    # 02-02: nur die echte Registry zaehlt — kein "vielleicht Plugin"-Freitext.
+    if ntype not in NODE_TYPES and not plugin_node_supported(ntype):
         errors.append(_err(
             json_pointer(base, "type"), "unknown_node_type",
-            f"Knoten '{key}': unbekannter Typ '{ntype}'. Erlaubt: {list(NODE_TYPES)} "
-            "oder ein installiertes Node-Plugin.",
+            f"Knoten '{key}': Typ '{ntype}' ist weder Kern-Typ noch registrierte "
+            f"plugin_id — der Runner liefe ihn nie. Erlaubt: {list(NODE_TYPES)}.",
         ))
     branches = node.get("branches")
     if ntype == "fanout" and not branches:
@@ -261,7 +278,7 @@ def _dependencies(payload: Dict[str, Any], known: Dict[str, int]) -> Dict[str, s
 
 def _check_graph(payload: Dict[str, Any], known: Dict[str, int],
                  errors: List[Dict[str, str]]) -> None:
-    """Unbekannte Abhaengigkeiten + Zyklus (Kahn) vor dem Start, nicht danach."""
+    """Unbekannte Deps + Zyklus (Kahn) — vor dem Start."""
     deps = _dependencies(payload, known)
     for nid in sorted(known):
         for dep in sorted(deps[nid]):
@@ -287,25 +304,46 @@ def _check_graph(payload: Dict[str, Any], known: Dict[str, int],
         ))
 
 
-def validate_dag_strict(dag_def: Any) -> Dict[str, Any]:
-    """Fail-closed Pruefung einer DAG-Spec gegen Schema + Semantik.
+def _check_budget(p: Dict[str, Any], required: bool, errors: List[Dict[str, str]]) -> None:
+    """02-03: Run-Cap Pflicht, positiv und gedeckelt (fail-closed)."""
+    cap = p.get("max_budget_eur")
+    if cap is None:
+        if required:
+            errors.append(_err("/max_budget_eur", "budget_cap_missing",
+                               "Pflichtfeld 'max_budget_eur' fehlt — ohne Run-Cap "
+                               "ist der DAG unbegrenzt teuer (fail-closed)."))
+        return
+    if isinstance(cap, bool) or not isinstance(cap, (int, float)):
+        return  # Typfehler kommt bereits aus _check_fields (invalid_type)
+    if cap <= 0 or cap > MAX_DAG_BUDGET_EUR:
+        errors.append(_err("/max_budget_eur", "budget_cap_invalid",
+                           f"max_budget_eur {cap} muss > 0 und <= "
+                           f"{MAX_DAG_BUDGET_EUR:g} EUR sein."))
 
-    Rueckgabe: ``{"valid", "errors": [{"pointer", "code", "message"}],
-    "node_count", "edge_count"}``.
+
+def validate_dag_strict(dag_def: Any, *, require_budget_cap: bool = True) -> Dict[str, Any]:
+    """Fail-closed Pruefung gegen Schema + Semantik.
+
+    Rueckgabe ``{"valid", "errors": [{pointer, code, message}], "node_count",
+    "edge_count"}``. ``require_budget_cap=False`` erlaubt nur den FEHLENDEN Cap.
     """
     errors: List[Dict[str, str]] = []
     if not isinstance(dag_def, dict):
         errors.append(_err("", "root_not_object",
                            f"Die DAG-Spec muss ein Objekt sein, ist {_describe(dag_def)}."))
         return {"valid": False, "errors": errors, "node_count": 0, "edge_count": 0}
-
     _check_fields(dag_def, DAG_FIELDS, "", "DAG", errors, allow_runtime=True)
+    _check_budget(dag_def, require_budget_cap, errors)
     raw_nodes, raw_edges = dag_def.get("nodes"), dag_def.get("edges")
     nodes = raw_nodes if isinstance(raw_nodes, list) else []
     edges = raw_edges if isinstance(raw_edges, list) else []
     if isinstance(raw_nodes, list) and not raw_nodes:
         errors.append(_err("/nodes", "empty_value",
                            "Die DAG-Spec braucht mindestens einen Knoten."))
+    # Paritaet mit backend.dag_validation.validate_dag_def (max_nodes=100).
+    if len(nodes) > MAX_DAG_NODES:
+        errors.append(_err("/nodes", "invalid_value",
+                           f"Zu viele Knoten: {len(nodes)} > {MAX_DAG_NODES}."))
 
     seen: Dict[str, int] = {}
     for idx, node in enumerate(nodes):

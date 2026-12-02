@@ -64,17 +64,27 @@ FRAMEWORKS_FILE = os.path.join(WORKSPACE_DIR, "frameworks.json")
 
 
 class BoardroomSlotItem(BaseModel):
-    role_name: str
-    profile_id: str
+    role_name: str = Field(max_length=120)
+    profile_id: str = Field(max_length=120)
     model_id: Optional[str] = None
     provider: Optional[str] = None
+
+
+# 13-02/14-01: harte Decken gegen die Kostenfalle "slots x rounds unbegrenzt".
+# Zusammen mit ``rounds`` (<= MAX_ROUNDS) begrenzt das die LLM-Calls je Request.
+MAX_SLOTS = 12
+MAX_ROUNDS = 6
+# Mehr Teilnehmer als Runden ist Kostenrauschen: pro Runde spricht hoechstens
+# einer, der Rest bezahlt nur Kontext.
+MAX_AGENT_CALLS = 12
+MAX_DEBATE_AGENTS = 8
 
 
 class BoardroomRequest(BaseModel):
     task: str
     # Audit 23.11.2026: ohne Obergrenze waren unbegrenzt kostenpflichtige
     # LLM-Runden moeglich (pro Runde N Agenten + optionales MoA).
-    rounds: int = Field(default=2, ge=1, le=6)
+    rounds: int = Field(default=2, ge=1, le=MAX_ROUNDS)
     # D02/D14: Default muss in der tier-geprueften EXECUTIVE|LEAD-Menge liegen.
     # "orchestrator" ist in keiner Profilquelle registriert und darf nicht
     # lngueltig ein erfundenes Profil erzeugen.
@@ -83,7 +93,8 @@ class BoardroomRequest(BaseModel):
     chairman_provider: Optional[str] = None
     chairman_model: Optional[str] = None
     framework: str = "Steffi Kieffer Boardroom"
-    slots: Optional[List[BoardroomSlotItem]] = None
+    # 14-01: Obergrenze im Modell -> 422 statt spaeterer Kostenlawine.
+    slots: Optional[List[BoardroomSlotItem]] = Field(default=None, max_length=MAX_SLOTS)
     reasoning_level: Optional[str] = "profile"
     use_moa: bool = False
     moa_reference_models: Optional[List[dict]] = None
@@ -137,15 +148,13 @@ def _report_boardroom_write_failure(
 ) -> None:
     """D07/MED: Schreibfehler nie verschlucken, nie `approved` ohne Beleg."""
     detail = f"{type(exc).__name__}: {exc}"
-    logger.error(f"[Boardroom] {kind}-Schreibfehler: {detail}")
-    action = "artifact_write_failed" if kind in ("vault", "artifact") else "history_write_failed"
-    _audit_boardroom(action, actor_id or "boardroom-service", {
-        "kind": kind,
-        "error": detail,
-        "task": str(target.get("task") or "")[:140],
-    })
-    target["artifact_write_failed"] = True
-    target["write_error"] = detail
+    logger.error("[Boardroom] %s-Schreibfehler: %s", kind, detail)
+    _audit_boardroom(
+        "artifact_write_failed" if kind in ("vault", "artifact") else "history_write_failed",
+        actor_id or "boardroom-service",
+        {"kind": kind, "error": detail, "task": str(target.get("task") or "")[:140]},
+    )
+    target["artifact_write_failed"], target["write_error"] = True, detail
     if str(target.get("decision_status") or "") == "approved":
         target["decision_status"] = "incomplete"
 
@@ -180,22 +189,13 @@ async def _write_boardroom_vault_note(file_name: str, text: str) -> str:
     from archon.routers.vault import _atomic_write_text
 
     target = _boardroom_vault_file(file_name)
-
-    def _write() -> None:
-        _atomic_write_text(target, text)
-
-    await asyncio.to_thread(_write)
+    await asyncio.to_thread(_atomic_write_text, target, text)
     return target
 
 
 async def _archive_cancelled_boardroom(
-    req: "BoardroomRequest",
-    chairman_agent: Dict[str, Any],
-    all_debate_agents: list,
-    reason: str,
-    scope: str,
-    transcript: str,
-    actor_id: str,
+    req: "BoardroomRequest", chairman_agent: Dict[str, Any], all_debate_agents: list,
+    reason: str, scope: str, transcript: str, actor_id: str,
 ) -> Dict[str, Any]:
     """D07/HIGH: Abbruch genau einmal als `cancelled` archivieren."""
     hist_entry: Dict[str, Any] = {
@@ -383,11 +383,10 @@ def api_save_boardroom_frameworks(request: Request, frameworks: PassthroughBody 
 @router.post("/api/boardroom/frameworks/reset")
 def api_reset_boardroom_frameworks(request: Request):
     require_admin_or_503(request)  # RBAC: Admin-Sache
-    if os.path.exists(FRAMEWORKS_FILE):
-        try:
-            os.remove(FRAMEWORKS_FILE)
-        except Exception as exc:
-            logger.warning(f"Framework-Datei {FRAMEWORKS_FILE} konnte nicht geloescht werden: {exc}")
+    try:
+        os.remove(FRAMEWORKS_FILE)
+    except OSError as exc:  # fehlende Datei ist Normalfall; Rest bleibt sichtbar
+        logger.warning("Frameworks %s nicht entfernt (%s): %s", FRAMEWORKS_FILE, type(exc).__name__, exc)
     core_dispatcher.CATEGORIZED_FRAMEWORKS = _deepcopy(core_dispatcher.DEFAULT_CATEGORIZED_FRAMEWORKS)
     core_dispatcher.CATEGORIZED_FRAMEWORKS_EN = _deepcopy(core_dispatcher.DEFAULT_CATEGORIZED_FRAMEWORKS_EN)
     _save_json(FRAMEWORKS_FILE, core_dispatcher.CATEGORIZED_FRAMEWORKS)
@@ -400,14 +399,11 @@ async def api_boardroom_parse_attachment(file: UploadFile = File(...)):
 
     filename = file.filename or "attachment"
     content = await read_upload_capped(
-        file,
-        max_bytes=25 * 1024 * 1024,
-        status_code=413,
+        file, max_bytes=25 * 1024 * 1024, status_code=413,
         detail="Anhang ueberschreitet das 25-MB-Limit.",
     )
     extracted_text = ""
     lower_name = filename.lower()
-    
     if lower_name.endswith(".pdf"):
         try:
             import io
@@ -429,13 +425,13 @@ async def api_boardroom_parse_attachment(file: UploadFile = File(...)):
             extracted_text = content.decode("utf-8", errors="replace")
         except Exception as e:
             extracted_text = f"[Konnte Datei '{filename}' nicht als Text dekodieren: {str(e)}]"
-            
+
     max_chars = 30000
     is_truncated = len(extracted_text) > max_chars
     final_text = extracted_text[:max_chars]
     if is_truncated:
         final_text += f"\n\n[... Inhalt nach {max_chars} Zeichen für Prompt-Budget gekürzt ...]"
-        
+
     return {
         "filename": filename,
         "size": len(content),
@@ -647,8 +643,7 @@ def _prepare_boardroom_agents(req: BoardroomRequest):
             pid = hp.get("id")
             if pid:
                 roles_map[str(pid).strip().lower()] = {
-                    "id": pid,
-                    "name": hp.get("name", pid),
+                    "id": pid, "name": hp.get("name", pid),
                     "role": hp.get("role", "Expert"),
                     "prompt": hp.get("system_prompt") or hp.get("prompt") or "",
                     "model": hp.get("model") or "deepseek/deepseek-chat",
@@ -656,8 +651,8 @@ def _prepare_boardroom_agents(req: BoardroomRequest):
                     "reasoning_level": hp.get("reasoning_level") or "medium"
                 }
     except Exception as exc:
-        logger.debug(f"Hot-Profile konnten nicht geladen werden, nutze Defaults: {exc}")
-    
+        logger.debug("Hot-Profile nicht ladbar, nutze Defaults: %s", exc)
+
     override_reasoning = (req.reasoning_level or "profile").strip().lower()
 
     def _resolve_reasoning(prof_dict: dict) -> str:
@@ -665,13 +660,10 @@ def _prepare_boardroom_agents(req: BoardroomRequest):
             return override_reasoning
         return prof_dict.get("reasoning_level") or "medium"
 
-    # Chairman-Hoheit (D02/HIGH + D14/HIGH): NUR tier-gepruefte IDs,
-    # unabhaengig davon, ob die ID in roles_map liegt. Ein Specialist darf
-    # niemals Synthese-Hoheit erhalten — auch nicht als registriertes Profil.
-    # Rueckwaertskompatibilitaet: der historische Default "orchestrator" war
-    # in keiner Profilquelle registriert. Er wird auf die registrierte
-    # EXECUTIVE-Rolle abgebildet und danach normal tier-geprueft — kein
-    # erfundenes Fallback-Profil mehr.
+    # Chairman-Hoheit (D02/HIGH + D14/HIGH): NUR tier-gepruefte IDs, auch wenn
+    # die ID in roles_map liegt — ein Specialist bekommt keine Synthese-Hoheit.
+    # Der historische Default "orchestrator" wird auf die registrierte
+    # EXECUTIVE-Rolle abgebildet (kein erfundenes Fallback-Profil).
     _CHAIRMAN_ALIASES = {"orchestrator": "executive_decision_architect"}
     requested_chairman = (req.chairman_id or "executive_decision_architect").strip().lower()
     chairman_id = _CHAIRMAN_ALIASES.get(requested_chairman, requested_chairman)
@@ -692,30 +684,36 @@ def _prepare_boardroom_agents(req: BoardroomRequest):
             status_code=400,
             detail=f"Chairman-Rolle '{chairman_id}' ist nicht als Profil registriert.",
         )
-
     # D02/D14: Provider/Model ausschliesslich aus dem tier-geprueften Profil —
     # Body-Overrides (req.chairman_model/-provider) werden bewusst ignoriert.
-    chairman_chosen_model = str(chairman_prof.get("model") or "deepseek/deepseek-chat")
-    chairman_chosen_provider = str(chairman_prof.get("provider") or "openrouter")
-
     chairman_agent = {
         "id": chairman_id,
         "name": chairman_prof.get("name", "Chairman"),
         "role": "Moderator & Chairman",
         "prompt": chairman_prof.get("prompt", ""),
-        "model": chairman_chosen_model,
-        "provider": chairman_chosen_provider,
+        "model": str(chairman_prof.get("model") or "deepseek/deepseek-chat"),
+        "provider": str(chairman_prof.get("provider") or "openrouter"),
         "reasoning_level": _resolve_reasoning(chairman_prof),
         "tier": _verified_tier(chairman_id),
         "active": True
     }
-    
+
     # Participant Slots
-    participant_agents = []
+    participant_agents: List[Dict[str, Any]] = []
+    _seen_slots: Dict[str, int] = {}
     if req.slots and len(req.slots) > 0:
         for idx, s in enumerate(req.slots):
             p_id = str(s.profile_id or "senior_coder").strip().lower()
             r_name = s.role_name or f"Experte {idx+1}"
+            # 13-02: dieselbe profile_id doppelt = derselbe Agent zweimal im
+            # Prompt und doppelt bezahlt -> 400, keine stille Dublette.
+            if p_id in _seen_slots:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Profil '{p_id}' ist doppelt besetzt (Slots "
+                           f"{_seen_slots[p_id] + 1} und {idx + 1}) — je Debatte nur einmal.",
+                )
+            _seen_slots[p_id] = idx
             # D14/MED: unbekanntes Slot-Profil darf kein leeres Profil und damit
             # keine frei waehlbare Executive-ID mit Tier-Gewicht 3 erzeugen.
             prof = roles_map.get(p_id)
@@ -743,18 +741,26 @@ def _prepare_boardroom_agents(req: BoardroomRequest):
         for r in roles[1:4]:
             prof = roles_map.get(str(r["id"]).strip().lower(), r)
             participant_agents.append({
-                "id": r["id"],
-                "name": prof.get("name", r["name"]),
+                "id": r["id"], "name": prof.get("name", r["name"]),
                 "role": prof.get("role", r.get("name", "Experte")),
                 "prompt": prof.get("prompt", r.get("prompt", "")),
                 "model": prof.get("model") or "deepseek/deepseek-chat",
                 "provider": prof.get("provider") or "openrouter",
                 "reasoning_level": _resolve_reasoning(prof),
-                "tier": _verified_tier(str(r["id"]).strip().lower()),
-                "active": True
+                "tier": _verified_tier(str(r["id"]).strip().lower()), "active": True
             })
-            
+
     all_debate_agents = [chairman_agent] + participant_agents
+    # 13-02/14-01: Decke auf dem PRODUKT — 12 Slots x 6 Runden waeren selbst mit
+    # Feldgrenzen 72 Agenten-Calls. Fail-closed vor dem ersten LLM-Call.
+    _calls = len(all_debate_agents) * max(1, int(req.rounds or 1))
+    if len(all_debate_agents) > MAX_DEBATE_AGENTS or _calls > MAX_AGENT_CALLS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Debatte zu gross: {len(all_debate_agents) - 1} Slots x {req.rounds} "
+                   f"Runden = {_calls} Agenten-Calls (max. {MAX_DEBATE_AGENTS - 1} Slots, "
+                   f"{MAX_AGENT_CALLS} Calls).",
+        )
     return chairman_agent, all_debate_agents
 
 
@@ -846,9 +852,7 @@ def _create_boardroom_final_decision(
         from archon.routers.decisions import create_decision
         extra = {
             "reason_code": "boardroom_consensus",
-            "consensus_status": str(
-                res.get("consensus_verdict") or res.get("consensus_status") or "CONSENSUS"
-            ),
+            "consensus_status": str(res.get("consensus_verdict") or res.get("consensus_status") or "CONSENSUS"),
             "consensus": res.get("consensus") or _consensus_audit_object(res),
             "requires_human_gate": bool(res.get("requires_human_gate")),
         }
@@ -1025,9 +1029,7 @@ async def api_run_boardroom(req: BoardroomRequest, request: Request = None):  # 
     # D14/MED: Konsens deterministisch aus dem Verdict ableiten und die
     # Synthese vor jeder Archivierung bereinigen. Eine Prompt-Directive allein
     # haelt ein nicht konformes Modell nicht von einer Final Decision ab.
-    _consensus_status = str(
-        res.get("consensus_verdict") or res.get("consensus_status") or ""
-    ).strip().upper()
+    _consensus_status = str(res.get("consensus_verdict") or res.get("consensus_status") or "").strip().upper()
     _has_consensus = _has_final_consensus(res)
     if not _has_consensus:
         res["synthesis"] = _conflict_analysis_synthesis(res.get("synthesis", ""))
@@ -1037,9 +1039,7 @@ async def api_run_boardroom(req: BoardroomRequest, request: Request = None):  # 
         res["storm_panel"] = await _run_no_consensus_storm_panel(
             res, all_debate_agents, chairman_agent
         )
-        res["requires_human_gate"] = bool(
-            res["storm_panel"].get("human_gate_consumed")
-        )
+        res["requires_human_gate"] = bool(res["storm_panel"].get("human_gate_consumed"))
 
     # Speichere finales Protokoll im Obsidian Vault
     ts_str = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")

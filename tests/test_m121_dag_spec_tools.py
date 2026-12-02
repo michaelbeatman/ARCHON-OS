@@ -296,7 +296,8 @@ def test_mermaid_refuses_invalid_spec() -> None:
 def test_mermaid_ids_are_sanitised_and_unique() -> None:
     from backend.dag_spec_mermaid import export_dag_mermaid
 
-    spec = {"nodes": [{"id": "1-start"}, {"id": "1_start"}, {"id": "äöü"}]}
+    # P07/02-03: der Run-Cap ist jetzt Pflicht — Fixture explizit mit Cap.
+    spec = {"max_budget_eur": 1.0, "nodes": [{"id": "1-start"}, {"id": "1_start"}, {"id": "äöü"}]}
     out = export_dag_mermaid(spec)
     declared = [line.strip().split("[")[0] for line in out.splitlines() if line.strip().endswith("]")]
     assert len(declared) == len(set(declared)), out

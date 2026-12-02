@@ -46,14 +46,24 @@ def _async_test(fn):
 # ---------------------------------------------------------------------------
 
 def test_dispatch_context_loaders_are_bundled_in_one_thread_helper():
+    from archon.core import dispatch_context_builder, dispatch_llm_prepare, dispatch_ports_leaf
     import core_dispatcher as cd
 
-    impl = inspect.getsource(cd._dispatch_to_omniroute_or_container_impl)
-    helper = inspect.getsource(cd._build_dispatch_context_sync)
+    impl = inspect.getsource(dispatch_llm_prepare.prepare_llm_dispatch)
+    helper = (
+        inspect.getsource(dispatch_context_builder.build_dispatch_context_sync_impl)
+        + "\n"
+        + inspect.getsource(cd._ctx_prefetch_for_task)
+        + "\n"
+        + inspect.getsource(cd._ctx_get_effective_prompt)
+        + "\n"
+        + inspect.getsource(dispatch_ports_leaf.ctx_compile_core_memory)
+        + "\n"
+        + inspect.getsource(dispatch_ports_leaf.ctx_select_bandit_model)
+    )
 
     assert "await asyncio.to_thread(" in impl
     assert "_build_dispatch_context_sync" in impl
-    # Die vier Quellen duerfen nicht mehr direkt im async Impl stehen.
     for forbidden in (
         "prefetch_for_task(", "get_effective_prompt(",
         "compile_system_prompt_injection(", "select_best_model()",
@@ -70,9 +80,16 @@ def test_dispatch_context_loaders_are_bundled_in_one_thread_helper():
 async def test_context_loaders_run_off_the_event_loop(monkeypatch):
     import backend.bandit_model_router as bmr
     import backend.core_memory_manager as cmm
+    import backend.llm_egress_guard as egress_mod
     import backend.prompt_registry as pr
     import backend.speculative_prefetcher as sp
     import core_dispatcher as cd
+
+    monkeypatch.setattr(
+        egress_mod,
+        "evaluate_and_gate_llm_dispatch",
+        lambda **_kw: {"allowed": True, "routed_to_local": False, "zero_egress_active": False},
+    )
 
     loop_thread = threading.get_ident()
     seen = []
@@ -120,15 +137,17 @@ async def test_context_loaders_run_off_the_event_loop(monkeypatch):
 # ---------------------------------------------------------------------------
 
 def test_trajectory_gate_is_hard_blocked_before_provider_call():
+    from archon.core import dispatch_boardroom_guards, dispatch_orchestrator
     import core_dispatcher as cd
 
-    impl = inspect.getsource(cd.dispatch_to_omniroute_or_container)
+    impl = inspect.getsource(dispatch_orchestrator._reserve_budget_and_trajectory)
     assert "normalize_trajectory_id" not in impl  # liegt im Sync-Helper
     assert "TRAJECTORY_CAP_BLOCKED" in impl
     assert "reserve_hop" in inspect.getsource(cd._reserve_trajectory_budget_sync)
     assert "reserve_tokens" in inspect.getsource(cd._reserve_trajectory_budget_sync)
-    assert "task_id=task_id" in inspect.getsource(cd.execute_with_self_correction)
-    assert "retry:" in inspect.getsource(cd.execute_with_self_correction)
+    self_corr_src = inspect.getsource(dispatch_boardroom_guards.execute_with_self_correction_impl)
+    assert "task_id=task_id" in self_corr_src
+    assert "retry:" in self_corr_src
 
 
 @_async_test
@@ -470,22 +489,20 @@ def test_task_tenant_uses_canonical_resolver():
 
 
 def test_dispatch_history_uses_dropped_marker():
-    """C12 (11-03): History wird ausschliesslich ueber den Marker-Pfad gekuerzt.
-
-    Die Marker-Logik wurde in ``_chat_history_with_marker`` /
-    ``_build_chat_history_turns`` extrahiert (dichter Import-Contract
-    core_dispatcher -> archon.routers). Der Dispatcher selbst darf die History
-    NICHT nackt schneiden. Der Test prueft daher die Kette statt eines Literals
-    in der Impl (frueher: ``history_with_dropped_marker`` in impl).
-    """
+    """C12 (11-03): History wird ausschliesslich ueber den Marker-Pfad gekuerzt."""
+    from archon.core import dispatch_context_builder, dispatch_llm_prepare
     import core_dispatcher as cd
 
-    impl = inspect.getsource(cd._dispatch_to_omniroute_or_container_impl)
+    impl = inspect.getsource(dispatch_llm_prepare.prepare_llm_dispatch)
     assert "history[-8:]" not in impl, "nackte History-Kuerzung im Dispatcher"
     assert "_build_chat_history_turns(" in impl, "Dispatcher kuerzt nicht ueber den Marker-Pfad"
-    turns = inspect.getsource(cd._build_chat_history_turns)
+    turns = inspect.getsource(dispatch_context_builder.build_chat_history_turns_impl)
     assert "_chat_history_with_marker(" in turns
-    marker = inspect.getsource(cd._chat_history_with_marker)
+    marker = (
+        inspect.getsource(dispatch_context_builder.chat_history_with_marker_impl)
+        + "\n"
+        + inspect.getsource(cd._chat_history_marker_port)
+    )
     assert "history_with_dropped_marker" in marker
     assert "GEKÜRZT" in marker
 

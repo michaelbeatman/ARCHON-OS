@@ -61,8 +61,8 @@ def test_short_history_has_no_marker():
 
 
 def test_dispatch_impl_uses_the_marker_helper():
-    src = (ROOT / "core_dispatcher.py").read_text(encoding="utf-8")
+    src = (ROOT / "archon/core/dispatch_llm_prepare.py").read_text(encoding="utf-8")
     assert "_build_chat_history_turns(" in src
-    assert "chat_history_turns = _build_chat_history_turns(" in src
+    assert "chat_history_turns = cd._build_chat_history_turns(" in src
     # Der alte stille Fallback darf nicht mehr existieren.
     assert "kept_history = list(history)[-8:]" not in src

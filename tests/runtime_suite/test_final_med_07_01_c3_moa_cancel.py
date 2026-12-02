@@ -100,6 +100,6 @@ def test_success_path_returns_results_in_order():
 
 
 def test_boardroom_moa_uses_the_cancellation_helper():
-    src = (ROOT / "core_dispatcher.py").read_text(encoding="utf-8")
+    src = (ROOT / "archon/core/dispatch_boardroom_rounds.py").read_text(encoding="utf-8")
     assert "_gather_with_cancellation(moa_tasks, token)" in src
     assert "moa_results = await asyncio.gather(*moa_tasks)" not in src

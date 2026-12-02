@@ -191,13 +191,15 @@ def test_router_uses_canonical_helper(monkeypatch):
 
 
 def test_both_chokepoints_reference_the_canonical_helper():
+    from archon.core import dispatch_llm_prepare, dispatch_ports_leaf
+
     router_src = inspect.getsource(
         agent_router.AgentRouter._check_deterministic_execution_layer
     )
-    # Der Dispatcher delegiert an _dispatch_to_omniroute_or_container_impl;
-    # der kanonische Helper wird in dieser Implementierung aufgerufen.
-    dispatcher_src = inspect.getsource(
-        dispatcher._dispatch_to_omniroute_or_container_impl
+    dispatcher_src = (
+        inspect.getsource(dispatch_llm_prepare.prepare_llm_dispatch)
+        + "\n"
+        + inspect.getsource(dispatch_ports_leaf.llm_classify_execution_request)
     )
     for source in (router_src, dispatcher_src):
         assert "classify_execution_request" in source
@@ -321,10 +323,10 @@ def test_budget_settlement_failure_marks_dispatch_as_error(monkeypatch):
 
 
 def test_settlement_failure_resets_success_flag_in_dispatcher():
-    source = inspect.getsource(dispatcher.dispatch_to_omniroute_or_container)
-    # core_dispatcher.py:1646-1652 — der SSOT-Schreib läuft per to_thread im
-    # Worker; die alte Ein-Zeilen-Pin existiert seit N02-F02 nicht mehr.
-    call_pos = source.index("_mark_budget_settlement_failed, res, rec_exc")
+    from archon.core import dispatch_orchestrator_settle
+
+    source = inspect.getsource(dispatch_orchestrator_settle.settle_and_finalize_dispatch)
+    call_pos = source.index("_mark_budget_settlement_failed")
     assert "is_ok = False" in source[call_pos - 200 : call_pos + 200]
 
 

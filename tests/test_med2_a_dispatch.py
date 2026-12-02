@@ -85,14 +85,13 @@ def test_boardroom_no_consensus_keeps_no_consensus(monkeypatch):
 # ---------------------------------------------------------------------------
 
 def test_boardroom_guard_uses_policy_window_and_fails_closed():
-    src = _src("core_dispatcher.py")
-    block = src.split("Abbruch zu Beginn jeder Runde pruefen", 1)[1].split(
-        "if round_num == 1", 1
-    )[0]
-    assert "guard_window_size()" in block
-    assert "debate_statements[-8:]" not in block
-    assert "logger.error" in block
-    assert "circuit_breaker_unavailable" in block
+    stream_src = _src("archon/core/dispatch_boardroom_stream.py")
+    cd_src = _src("core_dispatcher.py")
+    assert "guard_window_size()" in cd_src
+    assert "debate_statements[-8:]" not in cd_src
+    assert "debate_statements[-8:]" not in stream_src
+    assert "logger.error" in stream_src
+    assert "circuit_breaker_unavailable" in stream_src
 
 
 # ---------------------------------------------------------------------------
@@ -177,13 +176,10 @@ def test_suspend_task_raises_instead_of_fake_success():
 # ---------------------------------------------------------------------------
 
 def test_dispatch_cost_fallback_is_marked_unverified():
-    src = _src("core_dispatcher.py")
-    block = src.split("die Provider-Hops liefern meist keinen cost_usd", 1)[1].split(
-        "is_ok = res.get", 1
-    )[0]
-    assert "estimate_model_cost_usd" in block
-    assert 'res["cost_unverified"] = est_cost_unverified' in block
-    assert "0.00000015" in block  # nur noch letzte Fallback-Schätzung
+    src = _src("archon/core/dispatch_orchestrator_settle.py")
+    assert "estimate_model_cost_usd" in src
+    assert 'res["cost_unverified"] = est_cost_unverified' in src
+    assert "0.00000015" in src  # nur noch letzte Fallback-Schätzung
 
 
 def test_audit_and_receipt_errors_use_error_level(monkeypatch, tmp_path, caplog):
@@ -202,6 +198,7 @@ def test_audit_and_receipt_errors_use_error_level(monkeypatch, tmp_path, caplog)
             "archon/core/dispatch_budget_cache.py",
             "archon/core/dispatch_containers.py",
             "archon/core/dispatch_silent_guards.py",
+            "archon/core/dispatch_orchestrator_settle.py",
         )
     )
     for marker in (
@@ -243,12 +240,12 @@ def test_audit_and_receipt_errors_use_error_level(monkeypatch, tmp_path, caplog)
 
 
 def test_cache_cleanup_failure_does_not_return_success():
-    src = _src("core_dispatcher.py")
-    block = src.split("Cache-Content-Cleanup fehlgeschlagen", 1)[1].split(
-        "async with _get_task_semaphore", 1
+    src = _src("archon/core/dispatch_orchestrator_settle.py")
+    block = src.split("if cache_hit and cache_hit.get(\"hit\"):", 3)[-1].split(
+        "def enforce_structured_output", 1
     )[0]
-    assert "cache_clean_ok = False" in block
-    assert "if cache_clean_ok:" in block
+    assert "Cache-Content-Cleanup fehlgeschlagen" in block
+    assert "return cache_scope, None" in block
 
 
 def test_fallback_chain_has_global_deadline():
@@ -269,7 +266,9 @@ def test_receipt_cost_never_claims_zero_on_estimation_error():
 
 
 def test_key_scan_is_offloaded_to_thread():
-    dispatcher = _src("core_dispatcher.py")
+    prep = _src("archon/core/dispatch_llm_prepare.py")
+    ports = _src("archon/core/dispatch_ports_leaf.py")
     kernel = _src("backend/llm_kernel.py")
-    assert "await asyncio.to_thread(api_provider.collect_keys)" in dispatcher
+    assert "await asyncio.to_thread(cd._llm_collect_api_keys)" in prep
+    assert "api_provider.collect_keys()" in ports
     assert "await asyncio.to_thread(api_provider.collect_keys)" in kernel

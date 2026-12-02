@@ -369,9 +369,9 @@ def test_r3_06_06_retry_after_respected(monkeypatch):
 # 06-07 — OpenRouter/Ollama-Fallback mit Backoff und Diagnose
 # ---------------------------------------------------------------------------
 def test_r3_06_07_fallback_exceptions_use_backoff_and_deadline():
-    src = (ROOT / "core_dispatcher.py").read_text(encoding="utf-8")
-    or_block = src.split("# 3b. Direkter OpenRouter-Fallback", 1)[1].split("# 3c. Lokaler", 1)[0]
-    ollama_block = src.split("# 3c. Lokaler Ollama-Fallback", 1)[1].split("# 4. Direkte", 1)[0]
+    src = (ROOT / "archon/core/dispatch_llm_fallback.py").read_text(encoding="utf-8")
+    or_block = src.split("# 3b. OpenRouter fallback", 1)[1].split("# 3c. Local", 1)[0]
+    ollama_block = src.split("# 3c. Local Ollama fallback", 1)[1].split("# 4. Direct", 1)[0]
     for block, provider in ((or_block, "openrouter"), (ollama_block, "ollama")):
         assert "_provider_backoff(" in block
         assert provider in block

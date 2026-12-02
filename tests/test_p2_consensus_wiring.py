@@ -108,36 +108,42 @@ def test_resolve_debate_consensus_fail_closed():
 # ---------------------------------------------------------------------------
 
 def test_core_dispatcher_consensus_block_is_offline():
-    src = (REPO_ROOT / "core_dispatcher.py").read_text(encoding="utf-8")
+    src = (REPO_ROOT / "archon/core/dispatch_boardroom_stream.py").read_text(encoding="utf-8")
+    cd_src = (REPO_ROOT / "core_dispatcher.py").read_text(encoding="utf-8")
 
     # Der alte LLM-Moderator-Prompt ist entfernt.
-    assert "Prüfe, ob bereits voller Konsens erzielt wurde" not in src
-    assert "Prüfe strikt, ob Konsens erreicht wurde." not in src
+    for text in (src, cd_src):
+        assert "Prüfe, ob bereits voller Konsens erzielt wurde" not in text
+        assert "Prüfe strikt, ob Konsens erreicht wurde." not in text
 
     # Der Konsensblock nutzt den offline-Helper und dispatcht nicht mehr.
-    start = src.index("# 3. CONSENSUS CHECK")
-    end = src.index("# 3a.")
+    start = src.index("consensus = cd._boardroom_resolve_consensus(")
+    end = src.index("critique_text, critique_error", start)
     block = src[start:end]
-    assert "resolve_debate_consensus" in block
+    assert "resolve_debate_consensus" in cd_src
     assert "dispatch_to_external_agent" not in block
     assert '"evidence": consensus["evidence"]' in block
 
 
 def test_core_dispatcher_cancel_token_wiring_in_source():
-    src = (REPO_ROOT / "core_dispatcher.py").read_text(encoding="utf-8")
-
-    # B3 (core_dispatcher.py:3076-3095): der Boardroom-Token ist ein KIND des
-    # globalen 'boardroom'-Scopes (get_child_token/task_scope). Der alte
-    # isolierte get_token()-Root darf nicht mehr pinisiert werden.
-    assert "cancel_token: Optional[Any] = None" in src
-    assert "def _boardroom_cancel_token(" in src
-    assert "from backend.cancellation import get_child_token, task_scope" in src
-    assert "from backend.cancellation import get_token" not in src
-    assert "f\"boardroom:{raw}\"" in src
-    assert "_boardroom_cancel_token(task_id=task_id, fallback=chairman_id)" in src
-    assert "token.check()" in src
-    assert "Debatte abgebrochen" in src
-    assert "asyncio.CancelledError" in src
+    combined = "\n".join(
+        (REPO_ROOT / rel).read_text(encoding="utf-8")
+        for rel in (
+            "core_dispatcher.py",
+            "archon/core/dispatch_boardroom_guards.py",
+            "archon/core/dispatch_boardroom_stream.py",
+            "archon/core/dispatch_ports_leaf.py",
+        )
+    )
+    assert "cancel_token: Optional[Any] = None" in combined
+    assert "def _boardroom_cancel_token(" in combined
+    assert "from backend.cancellation import get_child_token, task_scope" in combined
+    assert "from backend.cancellation import get_token" not in combined
+    assert 'f"boardroom:{raw}"' in combined
+    assert "_boardroom_cancel_token(task_id=task_id, fallback=chairman_id)" in combined
+    assert "token.check()" in combined
+    assert "Debatte abgebrochen" in combined
+    assert "asyncio.CancelledError" in combined
 
 
 # ---------------------------------------------------------------------------

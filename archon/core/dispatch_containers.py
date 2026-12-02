@@ -265,3 +265,74 @@ async def dispatch_to_container_endpoint_impl(
             "error_code": "CONTAINER_CONNECTION_FAILED",
             "content": f"Connection to {provider.capitalize()} failed: {str(exc)}",
         })
+
+
+def gate_container_via_cd(
+    cd: Any, agent_name: str, provider: str, model: str, prompt: str, url: str, *, system_prompt: str = ""
+) -> Dict[str, Any]:
+    deps = ContainerGateDeps(
+        zero_egress_error_cls=cd._llm_zero_egress_exc_cls(),
+        enforce_egress_firewall=cd._llm_enforce_egress_firewall,
+        evaluate_llm_dispatch=cd._llm_evaluate_egress,
+        sanitize_endpoint=cd._llm_sanitize_endpoint,
+        get_compliance_engine=cd._llm_compliance_engine,
+        classify_data=cd._llm_classify_data,
+        record_classifier_blocked_proof=cd._llm_record_classifier_blocked_proof,
+    )
+    return gate_container_dispatch_impl(
+        agent_name, provider, model, prompt, url, deps=deps, system_prompt=system_prompt
+    )
+
+
+async def dispatch_container_via_cd(
+    cd: Any, *, agent_name: str, provider: str, model: str, url: str,
+    headers: Dict[str, str], payload: Dict[str, Any], prompt: str,
+    extract_fn: Callable[[Dict[str, Any]], Any], timeout: int = 30,
+    system_prompt: str = "", task_id: str = "",
+) -> Dict[str, Any]:
+    deps = ContainerEndpointDeps(
+        zero_egress_error_cls=cd._llm_zero_egress_exc_cls(),
+        sanitize_outbound_payload=cd._llm_sanitize_payload,
+        inject_child_trace=cd._inject_child_trace_with_ids,
+        estimate_cost=lambda m, pt, ct: float(cd.estimate_model_cost_usd(m, pt, ct)),
+        issue_receipt=cd._container_issue_receipt,
+    )
+    return await dispatch_to_container_endpoint_impl(
+        agent_name=agent_name, provider=provider, model=model, url=url,
+        headers=headers, payload=payload, prompt=prompt, extract_fn=extract_fn,
+        gate_fn=cd._gate_container_dispatch, audit_log_fn=cd._audit_log_async,
+        with_prompt_info_fn=cd._with_prompt_info, clean_output_fn=cd._clean_dispatch_output,
+        prompt_version_ctx=cd._PROMPT_VERSION_CTX, deps=deps, timeout=timeout,
+        system_prompt=system_prompt, task_id=task_id, httpx_client_cls=cd.httpx.AsyncClient,
+    )
+
+
+async def dispatch_named_container(
+    cd: Any, kind: str, agent_name: str, prompt: str, timeout: int = 30
+) -> Dict[str, Any]:
+    """Dispatch to hermes / odysseus / openclaw via ``cd._dispatch_to_container_endpoint``."""
+    import os
+
+    if kind == "hermes":
+        return await cd._dispatch_to_container_endpoint(
+            agent_name=agent_name, provider="hermes", model="hermes-gateway",
+            url=f"{cd.HERMES_URL}/api/chat",
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {os.getenv('HERMES_API_TOKEN', '')}"},
+            payload={"messages": [{"role": "user", "content": prompt}]}, prompt=prompt,
+            extract_fn=lambda d: (d.get("choices") or [{}])[0].get("message", {}).get("content", ""), timeout=timeout,
+        )
+    if kind == "odysseus":
+        return await cd._dispatch_to_container_endpoint(
+            agent_name=agent_name, provider="odysseus", model="odysseus-agent",
+            url=f"{cd.ODYSSEUS_URL}/api/run", headers={"Content-Type": "application/json"},
+            payload={"prompt": prompt}, prompt=prompt,
+            extract_fn=lambda d: d.get("result") or d.get("response") or "", timeout=timeout,
+        )
+    return await cd._dispatch_to_container_endpoint(
+        agent_name=agent_name, provider="openclaw", model="openclaw-agent",
+        url=f"{cd.OPENCLAW_URL}/api/execute", headers={"Content-Type": "application/json"},
+        payload={"task": prompt}, prompt=prompt,
+        extract_fn=lambda d: d.get("output", ""), timeout=timeout,
+    )
+
+

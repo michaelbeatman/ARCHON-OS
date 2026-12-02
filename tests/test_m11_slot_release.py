@@ -5,7 +5,8 @@ import ast
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "core_dispatcher.py"
+SRC = ROOT / "archon/core/dispatch_orchestrator.py"
+PORTS_SRC = ROOT / "archon/core/dispatch_ports_leaf.py"
 
 
 def _dispatch_fn():
@@ -14,7 +15,7 @@ def _dispatch_fn():
         n
         for n in ast.walk(tree)
         if isinstance(n, ast.AsyncFunctionDef)
-        and n.name == "dispatch_to_omniroute_or_container"
+        and n.name == "dispatch_to_omniroute_or_container_impl_entry"
     )
 
 
@@ -25,7 +26,7 @@ def test_m11_release_slot_receives_acquired_slot_key():
     for node in ast.walk(fn):
         if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
             continue
-        if node.func.attr == "acquire_slot":
+        if node.func.attr in ("acquire_slot", "_orch_throttle_acquire"):
             parent_var = None
             for parent in ast.walk(fn):
                 if isinstance(parent, ast.Assign) and node in ast.walk(parent.value):
@@ -36,7 +37,7 @@ def test_m11_release_slot_receives_acquired_slot_key():
                         parent_var = targets[0]
                     break
             acquired.append(parent_var)
-        if node.func.attr == "release_slot":
+        if node.func.attr in ("release_slot", "_orch_throttle_release"):
             released.append(node)
     assert acquired and acquired[0], "acquire_slot() return value is discarded"
     assert released, "release_slot() not called in dispatcher"
@@ -47,3 +48,5 @@ def test_m11_release_slot_receives_acquired_slot_key():
         kwargs["slot_key"].id,
         acquired[0],
     )
+    ports_src = PORTS_SRC.read_text(encoding="utf-8")
+    assert "release_slot(slot_id, slot_key=slot_key)" in ports_src

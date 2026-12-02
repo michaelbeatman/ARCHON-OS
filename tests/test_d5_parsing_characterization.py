@@ -76,6 +76,11 @@ async def test_d5_c2_monkeypatch_parse_omniroute_response_reaches_chokepoint(mon
     monkeypatch.setattr(core_dispatcher, "parse_omniroute_response", lambda _text: "D5_C2_PARSER_MARKER")
     monkeypatch.setattr(
         egress_mod,
+        "enforce_egress_firewall_for_url",
+        lambda *_a, **_kw: None,
+    )
+    monkeypatch.setattr(
+        egress_mod,
         "evaluate_and_gate_llm_dispatch",
         lambda **_kw: {
             "allowed": True,

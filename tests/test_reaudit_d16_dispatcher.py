@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 OWNED_FILES = (
-    "core_dispatcher.py",
+    "archon/core/dispatch_llm_transport.py",
     "backend/agent_router.py",
     "api_provider.py",
     "archon/routers/container_ops.py",
@@ -104,9 +104,16 @@ def test_every_outbound_call_has_inject_headers_inside_child_span(relative_path)
         traced_parents = [
             node for node in ast.walk(tree)
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-            and any(_call_name(n) == "trace_outbound_request" for n in ast.walk(node))
+            and any(
+                _call_name(n) in ("trace_outbound_request", "_inject_child_trace_with_ids")
+                for n in ast.walk(node)
+            )
         ]
         if any(_is_descendant(fn, parent) for parent in traced_parents):
+            # Verify the delegated helper wraps inject_headers inside child_span().
+            if any(_call_name(n) == "_inject_child_trace_with_ids" for n in ast.walk(fn)):
+                ports_src = (ROOT / "archon/core/dispatch_ports_leaf.py").read_text(encoding="utf-8")
+                assert "with child_span()" in ports_src and "inject_headers(" in ports_src
             continue
 
         inject_calls = [n for n in ast.walk(fn) if _call_name(n) == "inject_headers"]
@@ -154,10 +161,12 @@ def test_no_second_root_in_outbound_paths(relative_path):
 
 def test_trace_close_error_is_warning_and_counted():
     """H5: Abschlussfehler nicht mehr auf DEBUG, zentral gezaehlt."""
-    source = (ROOT / "core_dispatcher.py").read_text(encoding="utf-8")
-    assert 'note_local_trace_error("dispatch-trace-close", tr_exc)' in source
+    source = (ROOT / "archon/core/dispatch_orchestrator_settle.py").read_text(encoding="utf-8")
+    ports = (ROOT / "archon/core/dispatch_ports_leaf.py").read_text(encoding="utf-8")
+    assert '_orch_note_trace_error("dispatch-trace-close", tr_exc)' in source
+    assert "note_local_trace_error(stage, exc)" in ports
     assert 'logger.warning("[Dispatcher] Trace-Abschluss fehlgeschlagen: %s", tr_exc)' in source
-    assert "logger.debug(f\"[Dispatcher] Trace-Abschluss fehlgeschlagen" not in source
+    assert 'logger.debug(f"[Dispatcher] Trace-Abschluss fehlgeschlagen' not in source
 
 
 def test_child_span_injects_new_span_id_not_parent():

@@ -18,10 +18,9 @@ Jetzt:
 """
 
 from __future__ import annotations
-import logging
-_archon_exc_logger = logging.getLogger("docker_client")
 
 import json
+import logging
 import os
 import re
 import socket
@@ -29,6 +28,8 @@ import struct
 from typing import Any, Optional
 
 from archon.core.config import config
+
+_archon_exc_logger = logging.getLogger("docker_client")
 
 __all__ = [
     "DockerError",
@@ -120,7 +121,7 @@ _ADMIN_ALLOWED = [
         rf"^/containers/{_CN_PAT}/rename\?name=[A-Za-z0-9][A-Za-z0-9_.-]{{0,127}}$")),
     # --- Create: Name verpflichtend, damit kein unbenannter Nebenlaeufer entsteht ---
     ("POST", re.compile(
-        rf"^/containers/create\?name=[A-Za-z0-9][A-Za-z0-9_.-]{{0,127}}$")),
+        r"^/containers/create\?name=[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")),
     # --- Entfernen des Backup-Containers (Rollback-Aufraeumen) ---
     ("DELETE", re.compile(rf"^/containers/{_CN_PAT}(\?.*)?$")),
     # --- Image: Pull und Tag ---
@@ -314,9 +315,7 @@ class DockerClient:
             host, _, port = target.partition(":")
             sock = socket.create_connection((host, int(port or 2375)), timeout=timeout)
         else:
-            # AF_UNIX existiert nur auf POSIX; die Windows-Typeshed kennt das
-            # Attribut nicht. Der Pfad wird ausschliesslich unter Linux genutzt.
-            sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)  # type: ignore[attr-defined]
+            sock = socket.socket(getattr(socket, "AF_UNIX"), socket.SOCK_STREAM)
             sock.settimeout(timeout)
             sock.connect(target)
 

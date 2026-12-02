@@ -11,17 +11,16 @@ Verwaltet die Abfrage und Aktualisierung des übergeordneten Hermes Agent Kernsy
 - Ermöglicht Administratoren das sichere Einleiten von Updates (Docker Image Pull & atomare Container-Neu-Instanziierung)
 """
 
-import os
-import sys
-import re
-import time
-import json
-import socket
-import logging
-import urllib.request
-import urllib.error
 import http.client
-from typing import Dict, Any, List, Optional, Tuple, Protocol
+import json
+import logging
+import os
+import re
+import socket
+import time
+import urllib.error
+import urllib.request
+from typing import Any, Dict, Optional, Protocol, Tuple
 
 from archon.core.config import config
 
@@ -110,9 +109,7 @@ class DockerSocketClient:
                 conn_self.sock_path = sock_path
 
             def connect(conn_self):
-                # AF_UNIX ist Linux-spezifisch (Docker-Socket-Pfad); die
-                # Windows-Stubs von typeshed kennen das Attribut nicht.
-                conn_self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)  # type: ignore[attr-defined]
+                conn_self.sock = socket.socket(getattr(socket, "AF_UNIX"), socket.SOCK_STREAM)
                 conn_self.sock.settimeout(120)
                 conn_self.sock.connect(conn_self.sock_path)
 

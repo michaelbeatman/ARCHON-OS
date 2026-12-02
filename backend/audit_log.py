@@ -597,14 +597,12 @@ class ChainedAuditLog:
             self._start_anchor_worker()
 
     def _start_anchor_worker(self) -> None:
-        """Optionaler externer Anker. Läuft als Daemon-Thread und schreibt
-        ausschließlich im Hintergrund — niemals im Request-Pfad und ohne
-        Netzwerkzugriff (funktioniert offline und im Container)."""
+        """Optionaler externer Anker als Daemon-Thread: nur Hintergrund, nie im
+        Request-Pfad, ohne Netzwerkzugriff (offline und im Container nutzbar)."""
         path = os.environ.get("ARCHON_AUDIT_ANCHOR_PATH", "").strip()
         if not path:
-            # H-05-2: in Produktion ist "kein externes Ziel" kein neutraler
-            # Zustand, sondern ein Integritätsvorfall (verify_integrity()
-            # fail-closed). Hier zusätzlich laut im Log sichtbar machen.
+            # H-05-2: in Produktion ist "kein externes Ziel" ein Integritätsvorfall
+            # (verify_integrity() fail-closed) — hier zusaetzlich laut im Log.
             if _is_production() and not _allow_insecure_audit_dev():
                 logger.error(
                     "[Audit] ARCHON_AUDIT_ANCHOR_PATH fehlt — externe Verankerung "
@@ -612,10 +610,7 @@ class ChainedAuditLog:
                 )
             return
         worker = threading.Thread(
-            target=self._anchor_loop,
-            args=(path,),
-            name="archon-audit-anchor",
-            daemon=True,
+            target=self._anchor_loop, args=(path,), name="archon-audit-anchor", daemon=True
         )
         worker.start()
 
@@ -996,16 +991,15 @@ class ChainedAuditLog:
             finally:
                 conn.close()
 
-            # F1b/MED: Anker bei JEDEM Schreibabschluss statt nur im 300-s-
-            # Intervall — sonst verletzt die neue Head-Gleichheit den
-            # Normalbetrieb zwischen zwei Ankerlaeufen.
+            # F1b/MED: Anker bei JEDEM Schreibabschluss (nicht nur im 300-s-Intervall),
+            # sonst verletzt die Head-Gleichheit den Normalbetrieb. 07-01: Ankerfehler
+            # eskalieren IMMER bei konfiguriertem Anker; Opt-out nur SOFT_FAIL=1.
             try:
                 self._write_anchor()
             except Exception as anchor_exc:
                 logger.error("[Audit] Anker nach Block %s fehlgeschlagen: %s", event_id, anchor_exc)
-                if _is_production():
+                if _anchor_failure_is_fatal():
                     raise RuntimeError("audit_anchor_write_failed") from anchor_exc
-
             # F1b/HIGH: echter Produzent fuer das Merkle-Event-Ledger. Die
             # Ledger-DB liegt in derselben Heimat wie diese Audit-DB und ist
             # damit bei tmp_path-Tests vollstaendig isoliert.
@@ -1464,18 +1458,14 @@ class ChainedAuditLog:
                                     "corrupted_id": r["id"],
                                     "reason": f"Unvollständiger LLM-Dispatch-Nachweis bei Block #{r['id']}: Feld '{req_key}' fehlt.",
                                 }
-                        # d05 F-04: Prompt-/Canary-Version sind seit diesem Fix
-                        # Pflichtfelder. Alt-Bloecke bis legacy_max bleiben
-                        # verifizierbar (default 0 = alle neuen Bloecke streng).
-                        # Ein blockierter Dispatch, der vor der Prompt-Wahl
-                        # gestoppt wurde, trägt stattdessen einen signierten
-                        # Grund (prompt_provenance_verified=false +
-                        # effective_prompt_info.error=no_active_prompt_version).
-                        # Das ist ein echter Nachweis, kein Platzhalter-Betrug.
-                        # R3/F3 05-01: erfundene Werte sind IMMER invalid —
-                        # auch mit dokumentiertem Grund und auch in Legacy-
-                        # Bloecken. Der Grund entschuldigt nur echte
-                        # Platzhalter, keine Faelschung.
+                        # d05 F-04: Prompt-/Canary-Version sind Pflichtfelder.
+                        # Alt-Bloecke bis legacy_max bleiben verifizierbar (default 0 =
+                        # alle neuen Bloecke streng). Ein vor der Prompt-Wahl
+                        # gestoppter Dispatch trägt stattdessen einen signierten Grund
+                        # (prompt_provenance_verified=false +
+                        # effective_prompt_info.error=no_active_prompt_version) — ein
+                        # echter Nachweis, kein Platzhalter-Betrug. R3/F3 05-01:
+                        # erfundene Werte sind IMMER invalid, auch in Legacy-Bloecken.
                         dispatch_payload = (
                             parsed_payload if isinstance(parsed_payload, dict) else {}
                         )
@@ -1601,12 +1591,10 @@ class ChainedAuditLog:
                 id_to_hash = {int(r["id"]): str(r["current_hash"] or "") for r in rows}
                 max_id = int(rows[-1]["id"]) if rows else 0
                 known_anchor_keys = _anchor_known_keys()
-                # R3/F3 05-03: der WAL-Snapshot der Zeilen und die Ankerdatei
-                # stammen aus verschiedenen Zeitpunkten. Unter _ANCHOR_WRITE_LOCK
-                # (denselben Lock wie _write_anchor) lesen wir zusaetzlich den
-                # frischen Head. Ein Anker oberhalb des Snapshots ist dann
-                # legitim, wenn die Live-DB denselben Hash trägt — kein
-                # AUDIT_COMPROMISED-Alarm durch einen parallelen Append.
+                # R3/F3 05-03: WAL-Snapshot und Ankerdatei stammen aus verschiedenen
+                # Zeitpunkten. Unter _ANCHOR_WRITE_LOCK (wie _write_anchor) lesen wir
+                # den frischen Head: ein Anker oberhalb des Snapshots ist legitim,
+                # wenn die Live-DB denselben Hash traegt (kein Fehlalarm bei Append).
                 effective_max_id = max_id
                 anchor_id_to_hash = dict(id_to_hash)
                 live_head_hash = str(rows[-1]["current_hash"] or "") if rows else ""
@@ -1662,11 +1650,9 @@ class ChainedAuditLog:
                                                 anchor_ok = False
                                                 break
                                             epoch_key = _anchor_key_for_epoch(epoch_from)
-                                            # Marker existiert nach einer
-                                            # Konfigurationsänderung evtl. nicht mehr
-                                            # exakt (z. B. EPOCH_FROM verschoben) —
-                                            # dann alle bekannten Keys als Fallback,
-                                            # aber nie ein unbekannter Key.
+                                            # Marker evtl. durch Konfigaenderung
+                                            # verschoben -> alle bekannten Keys,
+                                            # nie ein unbekannter Key.
                                             candidate_keys = (
                                                 [epoch_key] if epoch_key else known_anchor_keys
                                             )
@@ -1798,11 +1784,11 @@ class ChainedAuditLog:
                         "corrupted_id": "audit_anchor",
                         "reason": "Kein externer Audit-Anker konfiguriert — Produktion fail-closed.",
                     }
-                # F1b/B2: Trigger-Gate steht jetzt VOR der Leer-Pruefung (siehe oben).
+                # F1b/B2: Trigger-Gate steht VOR der Leer-Pruefung (siehe oben).
                 # D05/H: Auf der produktiven Zentral-DB ist ein fehlender externer
-                # Anker KEIN Erfolg — auf isolierten tmp_path-Test-DBs ohne
-                # Anker-Datei wird nur eine vorhandene/gebrochene Anker-Datei
-                # (anchor_ok is False) abgewiesen.
+                # Anker KEIN Erfolg; tmp_path-Test-DBs weisen nur eine vorhandene/
+                # gebrochene Anker-Datei ab. BUG-07-01: auch sekundaere GoBD-Ketten
+                # duerfen in Produktion nicht ohne verifizierbaren Anker gelten.
                 if (
                     anchor_ok is not True
                     and not _allow_insecure_audit_dev()
@@ -2120,6 +2106,19 @@ SECONDARY_CHAIN_TRIGGERS = {
 
 def _is_production() -> bool:
     return str(os.environ.get("ENVIRONMENT") or "").strip().lower() in ("production", "prod", "live")
+
+
+def _anchor_failure_is_fatal() -> bool:
+    """07-01: Anchorschreibfehler sind fatal sobald ein externer Anchor konfiguriert ist.
+
+    Default fail-closed (auch ohne ENVIRONMENT=production). Nur der explizite
+    Opt-out ``ARCHON_AUDIT_ANCHOR_SOFT_FAIL=1`` erlaubt lautes Loggen ohne Raise;
+    in Produktion ist der Opt-out wirkungslos.
+    """
+    anchor = str(os.environ.get("ARCHON_AUDIT_ANCHOR_PATH", "") or "").strip()
+    soft = str(os.environ.get("ARCHON_AUDIT_ANCHOR_SOFT_FAIL", "") or "").strip().lower()
+    soft_fail = soft in {"1", "true", "yes", "on"} and not _is_production()
+    return bool(anchor) and not soft_fail
 
 
 def _is_audit_strict() -> bool:

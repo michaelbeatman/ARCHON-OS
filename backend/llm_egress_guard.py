@@ -1,18 +1,13 @@
 """
-backend/llm_egress_guard.py
-===========================
-Zentrales Zero-Egress-Durchsetzungs-Gate & SHA-256-Dispatch-Auditor für alle LLM-Aufrufe.
+backend/llm_egress_guard.py — Zero-Egress-Gate & SHA-256-Dispatch-Auditor für alle LLM-Aufrufe.
 
-Aufgaben:
 1. Kategorisiert jeden LLM-Call (Finanzen, Verträge, CRM, HR, DSGVO, Allgemein).
-2. Erzwingt vor dem ersten Netzwerk-Byte:
-   - `zero_egress_strict`: Kein einziger Call an Cloud-Hosts (`EXTERNAL_CLOUD`) oder Cloud-Modelle über `omniroute`.
-   - `sensitive_local_routing`: Sensible Kategorien gehen zwingend an das lokale On-Premise-Modell;
-     ist dieses offline, greift sofort der **harte Fail-Closed Block (`ZeroEgressBlockedError`)**!
-3. Schreibt für **jeden einzelnen Call** (sowohl durchgeführte Calls als auch geblockte Versuche)
-   einen kryptografisch verketteten SHA-256-Block (`category="llm_dispatch"`) mit:
-   `provider`, `model`, `target_endpoint`, `target_host`, `egress_zone` und `http_status` in `audit_log.py`.
-4. Prüft live die Docker-Worker-Netzwerk-Isolation (`archon-worker-zero-egress_net`, `Internal: true`, keine Internet-Route).
+2. Erzwingt vor dem ersten Netzwerk-Byte: `zero_egress_strict` blockt jeden Cloud-Host
+   (`EXTERNAL_CLOUD`) und Cloud-Modelle über `omniroute`; `sensitive_local_routing` schickt
+   sensible Kategorien zwingend on-premise und wirft bei Offline-Modell `ZeroEgressBlockedError`.
+3. Schreibt für jeden Call (auch geblockte Versuche) einen SHA-256-Block (`category="llm_dispatch"`)
+   mit `provider`, `model`, `target_endpoint`, `target_host`, `egress_zone`, `http_status`.
+4. Prüft live die Worker-Netzwerk-Isolation (`archon-worker-zero-egress_net`, `Internal: true`).
 """
 
 from __future__ import annotations
@@ -62,15 +57,17 @@ _SENSITIVE_AGENT_CATEGORY_MAP = {
     ),
 }
 
+# 04-03: bekannte Cloud-Provider (Zusatzbeweis; Freigabelogik = _is_cloud_provider).
 _CLOUD_PROVIDERS = frozenset({
-    "openrouter",
-    "openai",
-    "groq",
-    "anthropic",
-    "google",
-    "gemini",
-    "mistral",
-    "nvidia",
+    "openrouter", "openai", "anthropic", "nvidia", "groq", "together",
+    "fireworks", "mistral", "cohere", "perplexity", "xai", "grok", "deepseek",
+    "bedrock", "vertex", "azure", "google", "gemini",
+})
+
+# 04-03: Allowlist rein lokaler Provider — alles andere gilt als Cloud (Fail-Closed).
+_LOCAL_PROVIDERS = frozenset({
+    "ollama", "local", "lmstudio", "vllm", "llamacpp", "llama.cpp", "omniroute_local",
+    "llama_cpp", "lm-studio", "lm_studio", "llama-cpp",  # Schreibvarianten
 })
 
 
@@ -127,17 +124,9 @@ def _proof_prompt_versions(agent_id: str = "") -> PromptProvenance:
     except Exception as exc:
         logger.warning("[EgressGuard] Prompt-Registry nicht lesbar (unverified proof): %s", exc)
         return PromptProvenance(
-            version=None,
-            canary=None,
-            verified=False,
-            error=f"{type(exc).__name__}: {exc}",
+            version=None, canary=None, verified=False, error=f"{type(exc).__name__}: {exc}"
         )
-    return PromptProvenance(
-        version=None,
-        canary=None,
-        verified=False,
-        error="no_active_prompt_version",
-    )
+    return PromptProvenance(version=None, canary=None, verified=False, error="no_active_prompt_version")
 
 
 def _record_blocked_proof(
@@ -260,6 +249,16 @@ def infer_data_category(
     return want
 
 
+def _is_local_provider(provider: str) -> bool:
+    """04-03: Nur die explizite Allowlist _LOCAL_PROVIDERS gilt als lokal."""
+    return (provider or "").strip().lower() in _LOCAL_PROVIDERS
+
+
+def _is_cloud_provider(provider: str) -> bool:
+    """04-03: Default-Cloud — alles, was nicht explizit lokal ist, ist Cloud."""
+    return not _is_local_provider(provider)
+
+
 def _is_local_model_name(model: str) -> bool:
     m = (model or "").lower().strip()
     if m.startswith(("ollama/", "local/", "vllm/", "lmstudio/")):
@@ -267,7 +266,24 @@ def _is_local_model_name(model: str) -> bool:
     # Cloud-Präfixe ausschließen
     if any(m.startswith(pfx) for pfx in ("openai/", "anthropic/", "google/", "deepseek/", "openrouter/", "mistralai/", "meta-llama/", "auto/", "strict-free-tier")):
         return False
-    return m in ("llama3.2", "llama3.1", "llama3", "qwen2.5", "qwen3", "phi3", "gemma2")
+    # 04-03: ein unbekannter Modellname ist NICHT automatisch lokal (Fail-Closed);
+    # lokal erlauben nur Allowlist-Namen oder ./model.gguf (llamacpp-Dateipfad).
+    return m in ("llama3.2", "llama3.1", "llama3", "qwen2.5", "qwen3", "phi3", "gemma2") or m.endswith(".gguf")
+
+
+def _is_zero_egress_violation(provider: str, model: str, intended_url: str) -> bool:
+    """04-03: Fail-Closed — True heißt blockieren.
+
+    Cloud gilt bei unbekanntem (nicht lokal gelistetem) Provider, bei lokalem
+    Provider ohne Ziel-URL mit Cloud-Modellnamen, und bei nicht-On-Premise-Zone.
+    """
+    prov = (provider or "").strip().lower()
+    if prov in _CLOUD_PROVIDERS or not _is_local_provider(prov):
+        return True
+    if not intended_url:
+        # Lokaler Provider ohne Ziel-URL: der Modellname entscheidet (kein Cloud-Name).
+        return not _is_local_model_name(model)
+    return sanitize_llm_endpoint(intended_url)[2] not in ("LOCAL_ON_PREM", "INTERNAL_GATEWAY")
 
 
 def evaluate_and_gate_llm_dispatch(
@@ -353,52 +369,35 @@ def evaluate_and_gate_llm_dispatch(
             "zero_egress_active": True,
         }
 
-    # Sicherheitsnetz: Falls Zero-Egress aktiv ist, darf niemals ein EXTERNAL_CLOUD-Endpunkt
-    # oder Cloud-Provider passieren — auch nicht bei LEEREM intended_url (Fail-Closed).
-    if zero_active:
-        prov_low = (provider or "").strip().lower()
-        # FRUEHER: unbekannte Provider (custom/azure/bedrock/"") ohne
-        # intended_url passierten ungeprüft — sensibler Inhalt konnte die
-        # Umgebung verlassen. Jetzt Default-Deny: alles blocken, was nicht
-        # explizit als lokales Modell ERKANNT wurde.
-        if not intended_url:
-            if prov_low in _CLOUD_PROVIDERS or not _is_local_model_name(model):
-                alog = audit_logger or chained_audit_log
-                ev = _record_blocked_proof(
-                    alog=alog,
-                    agent_id=agent_id or "system",
-                    provider=provider or "egress-policy",
-                    model=model or "egress-policy",
-                    target_endpoint="egress-firewall://no-target",
-                    action="llm_dispatch_blocked_egress_policy",
-                    error_code="ZERO_EGRESS_CLOUD_ENDPOINT_BLOCKED",
-                    reason="Cloud-Provider ohne Ziel-URL durch Zero-Egress-Policy unterbunden (Fail-Closed).",
-                    data_category=category,
-                )
-                raise ZeroEgressBlockedError(
-                    f"Zero-Egress Policy blockiert Cloud-Provider '{provider}' ohne Ziel-URL (Modell: {model}).",
-                    audit_event=ev,
-                    error_code="ZERO_EGRESS_CLOUD_ENDPOINT_BLOCKED",
-                )
-        else:
-            clean_ep, _, zone = sanitize_llm_endpoint(intended_url)
-            if zone == "EXTERNAL_CLOUD" or prov_low in _CLOUD_PROVIDERS or (zone == "INTERNAL_GATEWAY" and not _is_local_model_name(model)):
-                ev = _record_blocked_proof(
-                    alog=alog,
-                    agent_id=agent_id or "system",
-                    provider=provider or "egress-policy",
-                    model=model or "egress-policy",
-                    target_endpoint=clean_ep,
-                    action="llm_dispatch_blocked_egress_policy",
-                    error_code="ZERO_EGRESS_CLOUD_ENDPOINT_BLOCKED",
-                    reason="Direkter Cloud-Aufruf durch Zero-Egress-Policy unterbunden.",
-                    data_category=category,
-                )
-                raise ZeroEgressBlockedError(
-                    f"Zero-Egress Policy blockiert externen Aufruf an '{clean_ep}' (Provider: {provider}, Modell: {model}).",
-                    audit_event=ev,
-                    error_code="ZERO_EGRESS_CLOUD_ENDPOINT_BLOCKED",
-                )
+    # 04-03: Sicherheitsnetz — bei aktivem Zero-Egress gilt EINE Default-Deny-Regel:
+    # alles, was nicht explizit lokal (Allowlist) und nicht Loopback/On-Prem ist,
+    # wird als Cloud geblockt (auch leerer intended_url und "new_cloud_2027").
+    if zero_active and _is_zero_egress_violation(provider, model, intended_url):
+        no_target = not intended_url
+        clean_ep = "egress-firewall://no-target" if no_target else sanitize_llm_endpoint(intended_url)[0]
+        ev = _record_blocked_proof(
+            alog=audit_logger or chained_audit_log,
+            agent_id=agent_id or "system",
+            provider=provider or "egress-policy",
+            model=model or "egress-policy",
+            target_endpoint=clean_ep,
+            action="llm_dispatch_blocked_egress_policy",
+            error_code="ZERO_EGRESS_CLOUD_ENDPOINT_BLOCKED",
+            reason=(
+                "Cloud-Provider ohne Ziel-URL durch Zero-Egress-Policy unterbunden (Fail-Closed)."
+                if no_target else "Direkter Cloud-Aufruf durch Zero-Egress-Policy unterbunden."
+            ),
+            data_category=category,
+        )
+        raise ZeroEgressBlockedError(
+            (
+                f"Zero-Egress Policy blockiert Cloud-Provider '{provider}' ohne Ziel-URL (Modell: {model})."
+                if no_target else
+                f"Zero-Egress Policy blockiert externen Aufruf an '{clean_ep}' (Provider: {provider}, Modell: {model})."
+            ),
+            audit_event=ev,
+            error_code="ZERO_EGRESS_CLOUD_ENDPOINT_BLOCKED",
+        )
 
     return {
         "allowed": True,

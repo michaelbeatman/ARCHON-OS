@@ -20,7 +20,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 try:
     import yaml  # PyYAML 6.x ist im Archon-Container verfügbar
@@ -156,6 +156,64 @@ def _litestream_covers_tenants() -> bool:
         if (candidate.startswith("path:") or candidate.startswith("dir:")) and "/tenants" in candidate:
             return True
     return False
+
+
+def _required_replica_keys(required_dbs: List[str], tenant_dbs: List[str]) -> Dict[str, Set[str]]:
+    """03-02: Pflichtmenge — je Kern-DB und je Tenant-DB ein eigener Replikat-Beleg.
+
+    Kern-DBs werden auf den ``*.db``-Namensstamm gemappt (Litestream-Ziele heissen
+    wie die Quelle), Tenant-DBs auf ``tenants:<tid>/<db>``. Die Forderung gilt pro
+    Eintrag: ein einzelnes verifiziertes Replikat deckt die uebrigen nie mit ab.
+    """
+    required: Dict[str, Set[str]] = {
+        f"db:{os.path.basename(name)}": {os.path.basename(name)} for name in required_dbs
+    }
+    for path in tenant_dbs:
+        rel = path.replace("\\", "/").split("/tenants/")
+        if len(rel) == 2:
+            required[f"tenants:{rel[1]}"] = {os.path.basename(rel[1])}
+    return required
+
+
+def _replica_key(source_path: str) -> str:
+    """Gruppiert ein Replikat-/Restore-Artefakt auf seine Pflicht-Quelle."""
+    norm = str(source_path or "").replace("\\", "/").rstrip("/")
+    if "/tenants/" in norm:
+        return "tenants:" + norm.split("/tenants/", 1)[1]
+    name = os.path.basename(norm)
+    for suffix in (".db.gz", ".db"):
+        if name.endswith(suffix):
+            name = name[: -len(suffix)]
+            break
+    return f"db:{name}.db"
+
+
+def _verified_replica_keys(results: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+    """Belastbarer Restore-Beleg je Pflicht-Quelle (03-02).
+
+    Gezaehlt wird ausschliesslich ein vollstaendig verifizierter
+    ``LITESTREAM_RESTORE``-Eintrag (returncode 0, integrity=ok, FK=OK, frisch).
+    Ein entferntes Quell-Artefakt (``source_exists`` False) zaehlt nie.
+    """
+    verified: Dict[str, Dict[str, Any]] = {}
+    for entry in results.get("details") or []:
+        if not isinstance(entry, dict) or not str(
+            entry.get("database", "")
+        ).startswith("LITESTREAM_RESTORE:"):
+            continue
+        if entry.get("status") != "PASSED" or entry.get("restore_returncode") != 0:
+            continue
+        if str(entry.get("integrity_check", "")).strip().lower() != "ok":
+            continue
+        if str(entry.get("foreign_key_check", "")) != "OK":
+            continue
+        if entry.get("source_exists") is not True:
+            continue
+        age = entry.get("replica_age_sec")
+        if not isinstance(age, (int, float)) or age > LITESTREAM_MAX_AGE_S:
+            continue
+        verified.setdefault(_replica_key(str(entry.get("source_path") or "")), entry)
+    return verified
 
 
 def _find_litestream_replicas() -> List[str]:
@@ -790,25 +848,21 @@ class AutomatedRestoreTester:
                 })
                 results["databases_failed"] += 1
 
-        # Audit D / v0.5-Härtung + D10-M2: Tenant-DBs liegen bei
-        # FULL_TENANT_ISOLATION=1 unter data/tenants/<tid>/*.db. DieConfig-
-        # abdeckung (`dir:`/`path:`) ist nur noch eine Teilbedingung; PASSED
-        # verlangt zusaetzlich den oben verifizierten echten Replikat-Restore.
-        # Kein SKIPPED, kein stilles Gruen. Die Image-Versionsnummer ist
-        # irrelevant: geprueft werden Config und Replikat-Artefakte.
+        # Audit D / v0.5-Härtung + D10-M2 + 03-02: Tenant-DBs liegen bei
+        # FULL_TENANT_ISOLATION=1 unter data/tenants/<tid>/*.db. Config-Abdeckung
+        # (`dir:`/`path:`) ist nur Teilbedingung. PASSED verlangt fuer JEDE
+        # Pflicht-DB (Kern-DBs + jede entdeckte Tenant-DB) ein eigenes, in der
+        # Sandbox restore-verifiziertes Replikat — ein einzelnes `any(...)`
+        # genuegt nicht mehr. Kein SKIPPED, kein stilles Gruen.
         tenant_dbs = _tenant_dbs_present()
-        if tenant_dbs:
+        required_replicas = _required_replica_keys(
+            [str(item["name"]) for item in self.dbs_to_test], tenant_dbs
+        )
+        verified_replicas = _verified_replica_keys(results)
+        missing_replicas = sorted(set(required_replicas) - set(verified_replicas))
+        if tenant_dbs or missing_replicas or verified_replicas:
             tenant_covered = _litestream_covers_tenants()
-            # D10-M2: Config-Praesenz allein ist kein Restore-Beweis. Der Check
-            # ist PASSED nur, wenn zusaetzlich mindestens ein echtes Tenant-
-            # Replikat in der Sandbox wiederhergestellt und verifiziert wurde.
-            tenant_restored = any(
-                str(d.get("database", "")).startswith("LITESTREAM_RESTORE:")
-                and d.get("status") == "PASSED"
-                and "/tenants/" in str(d.get("source_path", "")).replace("\\", "/")
-                for d in results["details"]
-            )
-            tenant_ok = tenant_covered and tenant_restored
+            tenant_ok = tenant_covered and not missing_replicas
             results["details"].append({
                 "database": "TENANT_REPLICATION",
                 "source_path": os.path.join(WORKSPACE_DIR, "data", "tenants"),
@@ -817,19 +871,22 @@ class AutomatedRestoreTester:
                 "integrity_check": "N/A",
                 "foreign_key_check": "N/A",
                 "smoke_test": (
-                    f"OK ({len(tenant_dbs)} Tenant-DBs: Config vorhanden, "
-                    "echtes Replikat in Sandbox restore-verifiziert)"
+                    f"OK ({len(required_replicas)} Pflicht-DBs: Config vorhanden, "
+                    "eigene Replikate in Sandbox restore-verifiziert)"
                     if tenant_ok else
-                    f"FEHLER ({len(tenant_dbs)} Tenant-DBs ohne verifizierten Replikat-Restore)"
+                    f"FEHLER (Pflichtmenge verletzt: {', '.join(missing_replicas)})"
                 ),
                 "source_kind": "litestream_replica" if tenant_ok else "unreplicated",
                 "litestream_config_present": tenant_covered,
-                "litestream_restore_verified": tenant_restored,
+                "litestream_restore_verified": not missing_replicas,
+                "required_replicas": sorted(required_replicas),
+                "verified_replicas": sorted(verified_replicas),
+                "missing_replicas": missing_replicas,
                 "status": "PASSED" if tenant_ok else "FAILED",
                 "error": None if tenant_ok else (
-                    f"{len(tenant_dbs)} Tenant-DBs vorhanden, aber kein Tenant-Replikat "
-                    "wurde via `litestream restore` in der Sandbox verifiziert. "
-                    "Config-Praesenz (`dir: /app/data/tenants`) allein genuegt nicht."
+                    f"{len(missing_replicas)} von {len(required_replicas)} Pflicht-DBs ohne "
+                    f"verifiziertes Replikat ({', '.join(missing_replicas)}). Eine einzelne "
+                    "verifizierte DB oder Config-Praesenz (`dir: /app/data/tenants`) genuegt nicht."
                 ),
             })
             if not tenant_ok:

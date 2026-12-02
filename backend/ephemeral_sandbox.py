@@ -17,6 +17,12 @@ import time
 import uuid
 from typing import Any, Dict, Optional
 
+from backend.sandbox_runtime import (
+    SandboxRuntimeUnavailableError,
+    build_runtime_docker_flags,
+    detect_available_runtimes,
+    select_sandbox_runtime,
+)
 from backend.sandbox_seccomp import SECCOMP_PROFILE_PATH, load_and_validate_seccomp_profile
 from utils.docker_client import DockerError, docker_cli_host_args, docker_client
 
@@ -404,22 +410,52 @@ class EphemeralSandbox:
                     "container_created": False,
                 }
 
-            # Docker-Kommando als Liste bauen (kein shell=True, daher sicheres Quoting);
-            # shlex.quote ist bei Liste nicht nötig, aber Host-Pfad kann Leerzeichen enthalten.
-            # `-H <Host>` ist Pflicht: die CLI folgt sonst global DOCKER_HOST.
-            docker_cmd = [
-                "docker", *host_args, "run", "--rm",
-                "--name", run_id,
-            ]
+            # Prüfe, ob Docker verfügbar ist (inkl. Runtimes für M115 Stufe 2); andernfalls fail-closed
+            use_docker = True
+            info_stdout = ""
+            try:
+                chk = subprocess.run(
+                    ["docker", *host_args, "info", "--format", "{{json .Runtimes}}"],
+                    capture_output=True, text=True, timeout=3,
+                )
+                use_docker = chk.returncode == 0
+                info_stdout = str(getattr(chk, "stdout", "") or "")
+            except Exception:
+                use_docker = False
+
+            if not use_docker:
+                return {
+                    "status": "error", "run_id": run_id,
+                    "error": "Sandbox-Ausführung ohne Docker-Isolation verweigert (S6-Hardening). Docker CLI oder Daemon nicht verfügbar.",
+                    "engine": "unavailable", "exit_code": -1, "stdout": "",
+                    "stderr": "Docker not available; host execution prohibited by S6 policy.",
+                    "duration_seconds": 0, "memory_limit_mb": memory_limit_mb,
+                    "network_enabled": network_enabled, "limits_enforced": False,
+                    "destroyed": None, "cleanup_verified": False,
+                    "cleanup_unverified": True, "error_code": "CLEANUP_UNVERIFIED",
+                    "container_created": False,
+                }
+
+            try:
+                avail_rt = detect_available_runtimes(docker_info_runner=lambda _cmd: info_stdout)
+                runtime_flags = build_runtime_docker_flags(select_sandbox_runtime(available_runtimes=avail_rt))
+            except SandboxRuntimeUnavailableError as rt_exc:
+                return {
+                    "status": "error", "run_id": run_id, "error": str(rt_exc),
+                    "engine": "unavailable", "exit_code": -1, "stdout": "", "stderr": str(rt_exc),
+                    "duration_seconds": 0, "memory_limit_mb": memory_limit_mb,
+                    "network_enabled": network_enabled, "limits_enforced": False,
+                    "destroyed": None, "cleanup_verified": False, "cleanup_unverified": True,
+                    "error_code": "MICROVM_RUNTIME_UNAVAILABLE", "container_created": False,
+                }
+            docker_cmd = ["docker", *host_args, "run", "--rm", "--name", run_id, *runtime_flags]
             docker_cmd.extend(net_flag)
-            # M115: Syscall-Filter nur mit validiertem Default-Deny-Profil (sonst keins).
             try:
                 load_and_validate_seccomp_profile(SECCOMP_PROFILE_PATH)
                 sec_flag = [f"--security-opt=seccomp={SECCOMP_PROFILE_PATH}"]
             except ValueError:
                 sec_flag = []
             docker_cmd.extend([
-                # F5: Haertung — sonst lief Agenten-Code als root mit vollen Caps.
                 "--cap-drop=ALL",
                 *sec_flag,
                 "--security-opt=no-new-privileges:true",
@@ -429,68 +465,28 @@ class EphemeralSandbox:
                 f"--user={SANDBOX_USER}",
                 "-m", f"{memory_limit_mb}m",
                 "--cpus", str(cpu_limit),
-                # Nur lesend & pro Run isoliert: kein paralleler Run sieht fremden Code.
                 "-v", f"{host_run_dir}:/sandbox:ro",
                 "-w", "/sandbox",
                 _sandbox_image(),
                 interpreter, f"/sandbox/{os.path.basename(run_file)}"
             ])
 
-            # Prüfe, ob Docker verfügbar ist; andernfalls fail-closed
-            use_docker = True
-            try:
-                chk = subprocess.run(["docker", *host_args, "info"],
-                                     capture_output=True, text=True, timeout=3)
-                use_docker = chk.returncode == 0
-            except Exception:
-                use_docker = False
-
-            if use_docker:
-                proc = subprocess.run(docker_cmd, capture_output=True, text=True, timeout=timeout_seconds)
-                stdout = proc.stdout
-                stderr = proc.stderr
-                exit_code = proc.returncode
-                limits_enforced = True
-            else:
-                # FAIL-CLOSED: Ohne Docker-Isolation KEINE Ausführung.
-                return {
-                    "status": "error",
-                    "run_id": run_id,
-                    "error": "Sandbox-Ausführung ohne Docker-Isolation verweigert (S6-Hardening). Docker CLI oder Daemon nicht verfügbar.",
-                    "engine": "unavailable",
-                    "exit_code": -1,
-                    "stdout": "",
-                    "stderr": "Docker not available; host execution prohibited by S6 policy.",
-                    "duration_seconds": 0,
-                    "memory_limit_mb": memory_limit_mb,
-                    "network_enabled": network_enabled,
-                    "limits_enforced": False,
-                    # F-052: kein Container existierte — 'destroyed: True' wäre
-                    # ein Fake-Erfolg. Ehrlich 'nicht anwendbar' melden.
-                    "destroyed": None,
-                    "cleanup_verified": False,
-                    "cleanup_unverified": True,
-                    "error_code": "CLEANUP_UNVERIFIED",
-                    "container_created": False,
-                }
+            proc = subprocess.run(docker_cmd, capture_output=True, text=True, timeout=timeout_seconds)
+            stdout = proc.stdout
+            stderr = proc.stderr
+            exit_code = proc.returncode
+            limits_enforced = True
 
             duration = round(time.time() - t0, 3)
-
-            # D: `--rm` entfernt den Container beim normalen Exit. Bisher wurde
-            # `destroyed: True` jedoch ohne jeden Beleg zurueckgegeben. Jetzt
-            # verifizieren und bei Bedarf nachtraeumlich aufraeumen.
             present = _container_present(run_id)
             execution_status = "success" if exit_code == 0 else "failed"
             error_code: Optional[str] = None
             if present is None:
-                # D07/C12: Docker nicht mehr erreichbar. `--rm` ist die einzige
-                # Garantie, aber NICHT verifizierbar — kein Fake-"destroyed: True".
                 destroyed = None
                 cleanup_verified = False
                 error_code = "CLEANUP_UNVERIFIED"
                 status = "orphan_suspected"
             elif present:
-                # --rm hat nicht gegriffen: explizit killen und entfernen.
                 cleanup = _terminate_container(run_id)
                 destroyed = cleanup["destroyed"]
                 cleanup_verified = cleanup["cleanup_verified"]

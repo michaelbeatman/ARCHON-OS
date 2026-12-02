@@ -33,8 +33,11 @@ from fastapi.responses import HTMLResponse as HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
+import backend.db_backend as _bootstrap_db_backend  # noqa: I001
 import backend.db_consolidation as _bootstrap_db_consolidation  # noqa: F401, I001
 import backend.tenant_context as _bootstrap_tenant_context  # noqa: F401, I001
+
+_bootstrap_db_backend.validate_worker_topology(_bootstrap_db_backend.load_db_backend_config())
 import core_dispatcher
 from archon.core.cache import invalidate as invalidate_ttl_cache
 from archon.core.cache import ttl_cache
@@ -1767,10 +1770,7 @@ async def api_attempt_task_healing(request: Request, payload: HealingAttemptPayl
 
 
 # =========================================================================
-# LIFESPAN-REGISTRIERUNG (ersetzt die frueheren @app.on_event-Handler)
-# Reihenfolge ist explizit und damit reproduzierbar. P18: die
-# Reihenfolge-Verdrahtung inkl. der 5 Fail-Fast-Guards liegt in
-# archon/core/lifespan.py; hier stehen nur die Hook-Objekte selbst.
+# LIFESPAN-REGISTRIERUNG (P18: Verdrahtung liegt in archon/core/lifespan.py)
 # =========================================================================
 from archon.core.lifespan import build_shutdown_hooks as _build_shutdown_hooks
 from archon.core.lifespan import build_startup_hooks as _build_startup_hooks

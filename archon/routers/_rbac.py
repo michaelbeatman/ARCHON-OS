@@ -194,7 +194,7 @@ def forbid_viewer_writes(request: HTTPConnection) -> None:
         )
         raise HTTPException(status_code=503, detail="RBAC-Pruefung nicht verfuegbar.")
     role = str(user.get("role") or "").lower()
-    if user.get("is_service") or (
+    if (user.get("is_service") and (not user.get("claims_verified") or role not in ("admin", "operator"))) or (
         request.headers.get("x-archon-service-token") and role in ("viewer", "anonymous", "")
     ):
         _audit_rbac_denial(

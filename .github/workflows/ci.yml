@@ -641,7 +641,7 @@ jobs:
           pip install --require-hashes --no-deps -r requirements-test.lock.txt
           test -f requirements-ci.lock.txt
           pip install --require-hashes --no-deps -r requirements-ci.lock.txt
-          mkdir -p data inbox
+          mkdir -p data inbox agent_workspace/obsidian_vault
 
       - name: Gesamte Pytest-Suite ausführen
         run: pytest tests/ -q
@@ -678,7 +678,7 @@ jobs:
         run: |
           test -f requirements-ci.lock.txt
           pip install --require-hashes --no-deps -r requirements-ci.lock.txt
-          mkdir -p data inbox
+          mkdir -p data inbox agent_workspace/obsidian_vault
 
       - name: E2E Lifecycle & MCP Testsuite
         run: python -m unittest tests/test_e2e_lifecycle.py
@@ -851,7 +851,7 @@ jobs:
           # CI-Lockfile — keine Versionbereiche, kein ungepinnter pip-Upgrade.
           test -f requirements-ci.lock.txt
           pip install --require-hashes --no-deps -r requirements-ci.lock.txt
-          mkdir -p data inbox
+          mkdir -p data inbox agent_workspace/obsidian_vault
 
       - name: Ruff – kritische Fehlerklassen (HARTES GATE, D09-M5)
         # E9 = Syntaxfehler, F63/F7/F82 = ungültige Syntax/undefinierte Namen.

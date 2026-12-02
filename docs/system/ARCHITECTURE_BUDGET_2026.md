@@ -1,7 +1,7 @@
 # Architektur-Budget 2026 — hartes Gate und Migrationsplan (D09 / W09)
 
-> Stand der Nachmessung: 29.11.2026, Arbeitsbaum nach Abschluss ALLER Fix-Wellen (M1–M8, IA/IB/IC, M9 zuletzt).
-> Finaler Mess-HEAD `694226aa740658c9f241d29cf3c6a38630e4f11e` (unverändert, kein Commit); Version laut `config/version.json` v0.6.5.
+> Stand der Nachmessung: 02.12.2026, Arbeitsbaum nach Abschluss ALLER Fix-Wellen (M1–M8, IA/IB/IC, M9 zuletzt).
+> Finaler Mess-HEAD `abe3dc1c283ee3cfdc4bcdeea8d46b4537e87673` (unverändert, kein Commit); Version laut `config/version.json` v0.6.6.
 > Vorheriger Mess-HEAD: `eb119389e0dfde6ffa1a7956afd954b050557c14`; der Arbeitsbaum ist weiterhin nicht committet.
 > Grund: die ursprüngliche Tabelle beschrieb Monolithen, die am geprüften HEAD nicht mehr in dieser Größe existieren.
 > Messung: `python scripts/check_arch_boundaries.py --root . --budget config/architecture_budget.json --report`.
@@ -27,26 +27,24 @@ ein neues `# type: ignore`, ein neuer MyPy-Fehler oder eine neue Importkante ent
 
 | Ratchet | Audit (3b5eb764) | Jetzt | Hartes Limit / Ziel |
 |---|---:|---:|---|
-| Module > 400 LOC | 5 Monolithen | 156 Module (402 ratchetiert) | 400 LOC/Modul; Bestand nur bis ratchetierter Zeilenzahl |
-| Methoden > 30 pro Klasse | 42 / 59 | 0 Klassen (661 Legacy-Ratchets) | 30; Bestand nur bis ratchetierter Zahl |
-| `main.py` Router-Imports | 355 | 355 + 1 markiert (356 Zeilen) | 40 neu / Ziel 0; kein Wachstum |
+| Module > 400 LOC | 5 Monolithen | 156 Module (408 ratchetiert) | 400 LOC/Modul; Bestand nur bis ratchetierter Zeilenzahl |
+| Methoden > 30 pro Klasse | 42 / 59 | 0 Klassen (662 Legacy-Ratchets) | 30; Bestand nur bis ratchetierter Zahl |
+| `main.py` Router-Imports | 355 | 356 (sha256-Marker `a6c4c19…`) | 40 neu / Ziel 0; kein Wachstum, kein Austausch |
 | `PassthroughBody`-Handler | 32 | 29 | 0 neu / Ziel 0 |
 | Zyklische Modulpaare | 49 | 573 | 0 neu; 0 auf Modulebene (hart) |
-| `# type: ignore` (TYPE_IGNORE-Ratchet, MyPy-Scope) | 274 | 386 Marker in 75 Dateien | 0 neu / Ziel 0 |
-| MyPy-Full-Run-Fehler | nicht gemessen | 23 echte Fehler / 11 Baseline-Keys / 540 Dateien (Core `archon/`, `backend/`, `utils/`, `main.py` = 0 Fehler) | 0 neu; Abnahme erst bei 0 |
+| `# type: ignore` (TYPE_IGNORE-Ratchet, MyPy-Scope) | 274 | 385 Marker in 75 Dateien | 0 neu / Ziel 0 |
+| MyPy-Full-Run-Fehler | nicht gemessen | 23 echte Fehler / 11 Baseline-Keys / 547 Dateien (Core `archon/`, `backend/`, `utils/`, `main.py` = 0 Fehler) | 0 neu; Abnahme erst bei 0 |
 
 Die Zahlen sind mit demselben Gate neu erzeugt worden, der sie prüft
 (`python scripts/check_arch_boundaries.py --report` bzw. `--emit-baseline`).
 `config/architecture_budget.json` speichert pro Datei die exakte Zahl und das Datum;
 ein Rückgang ist immer erlaubt (Ratchet), ein Anstieg nie. Die 49 Audit-Zyklen sind
 nicht als „aktuell“ ausgegeben, sondern als historischer Stand dokumentiert — die
-568 Paare sind die Realität im finalen Arbeitsbaum (F9c-Nachmessung 30.11.2026, Phase-2-Remeasure). Während der Messung haben parallele
-Wellen `backend/onboarding_wizard.py`, `backend/workflow_node_plugins.py` und
-`core_dispatcher.py` verändert; die Baseline wurde danach erneut gemessen. Erst NACH
-Abschluss aller Wellen wurde sie mit dem Gate selbst final neu emittiert; die F9c-Nachmessung
-gegen denselben Gate-Scan korrigiert die Zwischenstände auf 568 gerichtete Paare, 400 Ignore-Marker,
-154 Module über 400 LOC und 158 MyPy-Fehler aus dem echten Full-Run (95 Keys);
-Limits, Targets, der Router-Wert 355 und die harte 0 für Modul-Ebenen-Zyklen blieben
+573 gerichteten Paare sind die Realität im finalen Arbeitsbaum (02.12.2026, 09-Nachmessung).
+Die Emission der MyPy-Baseline rechnet mit demselben Scope wie der Ratchet
+(`allowlists.mypy_meta.scope_files` = 547 = Output von `--mypy-files`); seit 09-04 ist
+dieser Abgleich in `ci.yml` fail-closed verdrahtet.
+Limits, Targets, der Router-Wert und die harte 0 für Modul-Ebenen-Zyklen blieben
 unverändert. Jede weitere Änderung an diesen Dateien ist ab jetzt rot.
 
 **Phase-2-Remeasure (Deep-Runtime-Suite-Welle, 30.11.2026, Commit `1de75937`, Spiegel-Abschluss `af4eb8f1`):**
@@ -72,23 +70,34 @@ bewusst unverändert).
 
 1. **LOC/Methoden:** Dateien über 400 LOC bzw. Klassen über 30 Methoden brauchen einen
    datierten Allowlist-Eintrag. Wert überschritten ⇒ Exit 1 (`LOC growth` / `method growth`).
-2. **`main.py`:** 355 Router-Imports sind eingefroren, `main.py:506` ist einzeln markiert;
-   jede weitere, nicht markierte Importzeile ⇒ Exit 1.
+2. **`main.py`:** 356 Router-Importzeilen sind über einen sha256-Marker
+   (`allowlists.router_imports_main.marker`, `a6c4c198…`) als genehmigte Menge
+   eingefroren; `main.py:506` (`usecase_catalog`) ist der einzeln begründete 356.
+   Jede neue **oder ausgetauschte** Importzeile ⇒ Exit 1. Fehlt der Marker im Budget,
+   greift der Zeilen-Ratchet `value` (356) — ein Zuwachs ist auch dann rot. Dass
+   das Repo-Budget den Marker wirklich trägt, sichert
+   `tests/test_fix_h3_gates.py::test_n09_f01_router_import_ratchet_uses_markers_not_growth`.
 3. **Pydantic (70):** nur die 29 gelisteten Handler dürfen `PassthroughBody` nutzen.
    `PassthroughBody` bleibt bewusst `extra="allow"` — 29 Konsumenten würden sonst brechen;
    `archon/routers/_validated_body.py:20-22` ist daher unangetastet. Die beiden eigenen
    Endpunkte `archon/routers/autonomy_settings.py:99` (Model-Routing) und `:202`
    (Semantic Lookup) nutzen jetzt `ModelRoutingSaveRequest` / `SemanticLookupRequest`
    mit Pflichtfeldern und `extra="ignore"` über `TypedBody`. Fehlende Pflichtfelder ⇒ 422.
-4. **MyPy (71):** CI führt einen Full-Run über 528 git-getrackte Dateien aus
+4. **MyPy (71):** CI führt einen Full-Run über 547 git-getrackte Dateien aus
    (`root/*.py`, `backend/`, `archon/`, `scripts/`, `tools/`, `utils/`). Exit-Code und
    Pretty-Output werden an `check_arch_boundaries.py --mypy-output ... --mypy-exit ...`
    übergeben. Neue Fehler (Key `Datei|Code|Meldungspräfix`, zählend) und ein abnormaler
    Exit ⇒ Exit 1. Das Ignore-Ratchet zählt pro Datei; neue Ignores ⇒ Exit 1.
-5. **Zyklen (73):** AST-SCC über alle Importe (Modul- und Funktions-Ebene). Die 566
+   **Befund 71 ist damit aufgelöst:** die Audit-Aussage „kein Full-MyPy-Gate“ war
+   zum Audit-HEAD richtig, beschreibt aber nicht mehr den heutigen CI-Stand — `ci.yml`
+   führt den Full-Run-Ratchet als HARTES GATE aus (`D09/F71`). Seit 09-04 ist auch die
+   Baseline-Emission dieses Steps fail-closed: das frühere `|| true` am
+   `--emit-baseline`-Aufruf ist entfernt, eine fehlgeschlagene oder leere Emission und
+   ein Scope-Mismatch (`mypy_files_scope` ≠ `--mypy-files`-Anzahl) machen den Step rot.
+5. **Zyklen (73):** AST-SCC über alle Importe (Modul- und Funktions-Ebene). Die 573
    gerichteten Paare sind datiert ratchetiert; jedes neue Paar ⇒ Exit 1.
-   sind 0 Zyklen erlaubt — ein solcher ist immer rot, auch wenn das Paar funktionslokal
-   gelistet ist.
+   Auf Modul-Ebene sind 0 Zyklen erlaubt — ein solcher ist immer rot, auch wenn das
+   Paar funktionslokal gelistet ist.
 6. **Negativtests:** `tests/test_open_domain09_boundaries.py` prüft jede dieser Regeln
    mit synthetischen Verstößen (rot vor Patch) und den echten Repo-Scan (grün nach Patch).
 
@@ -124,13 +133,13 @@ Jede Etappe: LOC-Wert im Budget sinkt, `compileall`, `ruff`, gezielte Tests und 
 müssen grün bleiben. Ein „Umzug“ nur per Re-Export zählt nicht.
 
 ### Phase 4 — Typ- und Zyklusschuld abbauen (laufend)
-- 184 echte MyPy-Fehler (`mypy 2.4.1`, 528 Dateien, 42 Dateien mit Fehlern) einzeln beheben;
-  `--emit-baseline` listet 112 Keys, im Budget sind 111 Keys / 182 Fehler ratchetiert — die
-  2 nicht ratchetierten Fehler sind expliziter Handoff, keine Allowlist-Erweiterung; danach
-  `mypy.ini:30` `disallow_untyped_defs` schrittweise für Produktiv-Namespaces auf True.
-- 436 Ignore-Zeilen: pro Datei eine Zeile weniger, nie neue. 11 `= None # type: ignore[assignment]`
-  auf `Optional[...]` umstellen (Belege `main.py:1153`, `backend/execution_receipt_ledger.py:204,289`).
-- 566 Zyklen: funktionslokale Rückimporte in `if TYPE_CHECKING:`-Blöcke bzw. über
+- 23 echte MyPy-Fehler (`mypy 2.4.1`, 547 Dateien, 6 Dateien mit Fehlern) einzeln beheben;
+  `--emit-baseline` listet 11 Keys, im Budget sind genau diese 11 Keys / 23 Fehler
+  ratchetiert (`allowlists.mypy_meta.total_errors` = 23). Es gibt keinen unratchetierten
+  Rest mehr; danach `mypy.ini:30` `disallow_untyped_defs` schrittweise für
+  Produktiv-Namespaces auf True.
+- 385 Ignore-Marker in 75 Dateien: pro Datei eine Zeile weniger, nie neue.
+- 573 Zyklen: funktionslokale Rückimporte in `if TYPE_CHECKING:`-Blöcke bzw. über
   `archon/core/provider_registry.py` auflösen; Belegkette `backend/audit_log.py:29` →
   `backend/db_paths.py:144` → `backend/db_consolidation.py:831` (tabu).
 - Exit-Kriterium Phase 4: 0 neue Zyklen, 0 neue Ignores, 0 MyPy-Fehler.
@@ -171,10 +180,15 @@ müssen grün bleiben. Ein „Umzug“ nur per Re-Export zählt nicht.
 .venv/Scripts/python.exe -m pytest tests/test_open_domain09_boundaries.py tests/test_m10_docs_fixes.py -q --no-header
 
 # MyPy-Full-Run + Ratchet (CI)
-mypy --config-file mypy.ini <528 Dateien> > mypy_full.txt 2>&1; echo $? > mypy_full.exit
+mypy --config-file mypy.ini <547 Dateien aus --mypy-files> > mypy_full.txt 2>&1; echo $? > mypy_full.exit
 python scripts/check_arch_boundaries.py --root . --budget config/architecture_budget.json \
   --mypy-output mypy_full.txt --mypy-exit mypy_full.exit
 ```
+
+Der Full-Run ist ein HARTES GATE: er läuft im CI ungefiltert auf den `--mypy-files`,
+sein Exit-Code wird vor jedem `echo` gelesen (N09-F02) und die Baseline-Emission
+danach ist fail-closed (09-04). Ein `|| true` hinter einem Gate-Aufruf ist in
+`ci.yml` nicht zulässig — es würde einen echten Verstoß als grün melden.
 
 Baseline aktualisieren darf nur, wer eine Verbesserung transparent dokumentiert:
 `--emit-baseline` erzeugt Rohwerte; Datum, Head und Grund gehören in die JSON und in
@@ -183,7 +197,12 @@ dieses Dokument. Ein stilles ``--emit-baseline`` im CI ist nicht erlaubt.
 ## 7. F9c-Nachmessung 30.11.2026 (echte Gate-Werte, keine Lockerung)
 
 Gemessen mit `.venv/Scripts/python.exe scripts/check_arch_boundaries.py --root . --budget config/architecture_budget.json --report`
-und dem echten MyPy-Full-Run (`.venv/Scripts/mypy.exe --config-file mypy.ini`, 528 Dateien aus `--mypy-files`):
+und dem echten MyPy-Full-Run (`.venv/Scripts/mypy.exe --config-file mypy.ini`, Dateien aus `--mypy-files`):
+
+> **Hinweis (02.12.2026):** Diese Tabelle ist der historische F9c-Stand vom 30.11.2026
+> und wird hier bewusst als Messprotokoll stehen gelassen. Die **aktuell gültigen**
+> Zahlen stehen in §2 und in §13; wo beide abweichen, gilt §13 (nachgemessen mit
+> demselben Gate am 02.12.2026).
 
 | Wert | Real gemessen | Beleg |
 |---|---:|---|
@@ -220,7 +239,7 @@ die harte Null für Modul-Ebenen-Zyklen und alle Test-Assertions blieben unverä
 
 ## 8. Erste Final-High-Fix-Welle 30.11.2026 — LOC-Nachzug nach drei HIGH-Fixes
 
-Finaler Mess-HEAD `694226aa740658c9f241d29cf3c6a38630e4f11e` (der vor diesem Commit
+Finaler Mess-HEAD `abe3dc1c283ee3cfdc4bcdeea8d46b4537e87673` (der vor diesem Commit
 liegende HEAD; der Pin-Test liest bewusst `git rev-parse HEAD^`, weil ein Commit seinen
 eigenen Hash nicht enthalten kann). Vorheriger Mess-HEAD: `eb119389e0dfde6ffa1a7956afd954b050557c14`.
 
@@ -246,7 +265,7 @@ inhaltliche Änderung des Messdatums). Die 9 neuen Regressionstests liegen unter
 
 ## 9. Zweite Final-High-Fix-Welle 30.11.2026 (D01/D15/D16)
 
-Finaler Mess-HEAD `694226aa740658c9f241d29cf3c6a38630e4f11e` (der vor diesem Commit
+Finaler Mess-HEAD `abe3dc1c283ee3cfdc4bcdeea8d46b4537e87673` (der vor diesem Commit
 liegende HEAD; der Pin-Test liest bewusst `git rev-parse HEAD^`, weil ein Commit seinen
 eigenen Hash nicht enthalten kann).
 
@@ -318,14 +337,14 @@ Ratchetwert (= gemessener Ist-Stand; Aufruf: `check_arch_boundaries.py`):
 
 ## 11. Pin-Re-Anchor nach der MED-Welle (30.11.2026)
 
-Finaler Mess-HEAD `694226aa740658c9f241d29cf3c6a38630e4f11e` (der vor diesem Commit liegende HEAD; der Pin-Test
+Finaler Mess-HEAD `abe3dc1c283ee3cfdc4bcdeea8d46b4537e87673` (der vor diesem Commit liegende HEAD; der Pin-Test
 liest bewusst `git rev-parse HEAD^`). Mit dem Abschluss der MED-Wellen A–D sind
 alle 29 MED-Befunde aus `MASTER_PLAN.md` geschlossen; die LOC-Ratchets sind in
 §10.1 vollstaendig nachgezogen.
 
 ### 11.1 Zweiter Re-Anchor nach der Meldungs-Korrektur
 
-Finaler Mess-HEAD `694226aa740658c9f241d29cf3c6a38630e4f11e` (HEAD^ des Re-Anchor-Commits). Aenderung: die
+Finaler Mess-HEAD `abe3dc1c283ee3cfdc4bcdeea8d46b4537e87673` (HEAD^ des Re-Anchor-Commits). Aenderung: die
 Marker-Meldung des Router-Import-Gates nennt weiterhin die etablierte
 Formulierung "router imports grew" (Rueckwaertskompatibilitaet zum
 Negativtest `test_m9_new_violations_stay_red_after_remessure`), und die
@@ -333,6 +352,106 @@ Doku-Zahl der Module > 400 LOC ist von 153 auf 154 nachgezogen.
 
 ## 12. Head-Pin nach dem v0.6.5-Release (30.11.2026)
 
-Finaler Mess-HEAD `694226aa740658c9f241d29cf3c6a38630e4f11e` (HEAD^ des Re-Anchor-Commits; v0.6.5-Release + roles.json-SSOT-Sync). Mit dem
+Finaler Mess-HEAD `abe3dc1c283ee3cfdc4bcdeea8d46b4537e87673` (HEAD^ des Re-Anchor-Commits; v0.6.5-Release + roles.json-SSOT-Sync). Mit dem
 Audit-Abschluss sind alle belegten Befunde geschlossen (0 BLOCKER / 0 HIGH /
 0 MED); das Image `agent-os-container:v0.6.5` enthaelt diesen Stand.
+
+## 13. Welle D / 09-01..09-04 (02.12.2026) — Null-Gate geschlossen, Budget & Pins synchronisiert
+
+Diese Welle repariert vier zusammenhängende Blindstellen. Es wurden **keine Limits,
+Targets oder Ratchets gelockert** und **keine Tests abgeschaltet**; alle Zahlen sind
+mit `scripts/check_arch_boundaries.py` selbst neu gemessen.
+
+### 13.1 09-04 — das CI-Null-Gate (`|| true`) ist entfernt
+
+Im Step `D09/F71 — MyPy-Full-Run + datiertes Baseline-Ratchet` stand:
+
+```text
+python scripts/check_arch_boundaries.py --emit-baseline --mypy-output mypy_full.txt > mypy_baseline.json 2>/dev/null || true
+```
+
+Damit konnte der Step grün melden, obwohl die Baseline-Emission gescheitert war
+(Checker-Exception, unlesbare `mypy_full.txt`): zwischen `MYPY_BASELINE_BEGIN` und
+`MYPY_BASELINE_END` blieb es leer, und der nachfolgende Ratchet-Check hatte weder
+Vergleichsgrundlage noch Sichtbarkeit dafür. Jetzt gilt:
+
+- Die Emission läuft **fail-closed** (kein `|| true`, kein `2>/dev/null`); ein
+  Fehlschlag bricht den Step mit `::error::` ab.
+- Eine **leere** `mypy_baseline.json` ist ebenfalls rot.
+- Der **Scope** der Emission muss dem geprüften Scope entsprechen:
+  `mypy_files_scope` in der Baseline wird gegen die Anzahl der `--mypy-files`
+  verglichen; ein Mismatch ist rot. Dafür schreibt `emit_baseline()` den Scope
+  jetzt selbst mit.
+- Die eigentlichen Gates (`check_arch_boundaries.py` und der MyPy-Ratchet) waren
+  nie ohne `|| true` — der geschlossene Null-Pfad war genau dieser Emissionsschritt.
+
+### 13.2 09-02 / 09-03 — fehlende Metadaten und falscher Widerspruch
+
+- `allowlists.mypy_meta` **fehlte** und wird jetzt gepflegt:
+  `scope_files` 547 (= `--mypy-files`), `files_with_errors` 6, `keys` 11,
+  `total_errors` 23, `mypy_version` 2.4.1.
+- `allowlists.type_ignores_meta` fehlte ebenfalls: `total` 385, `files` 75.
+- Der Eintrag `allowlists.mypy_errors.scope_files` war **kein MyPy-Key**, sondern ein
+  versehentlich abgelegter Meta-Wert. Er blies `sum(count)` auf 563 auf und brach
+  damit die Konsistenzprüfung „`total_errors` == Summe der Keys“. Entfernt.
+- `watchdog_daemon.py` war mit 19 Ignore-Markern ratchetiert, real sind es 18.
+  Der Ratchet wurde **gesenkt** (ein zu hoher Ratchet verschenkt Budget).
+- **Befund 71 aufgelöst:** `audit_context.finding_71` behauptete „kein Full-MyPy-Gate“.
+  Das war am Audit-HEAD `4bed7a06` korrekt, beschreibt aber nicht mehr den heutigen
+  CI-Stand: `ci.yml` fährt den Full-Run über exakt die `--mypy-files` als HARTES GATE
+  und übergibt Exit-Code plus Pretty-Output an den Ratchet. Der Widerspruch ist im
+  Budget als aufgelöst dokumentiert (mit Messwerten), nicht stillschweigend überschrieben.
+
+### 13.3 09-01 — Gate-Pins ehrlich nachgezogen (inkl. verlorener Signatur)
+
+Beim m124-Commit `6454cc33` („Legacy frontend/ entfernt“) war versehentlich der
+sha256-Marker der genehmigten Router-Importmenge aus `allowlists.router_imports_main`
+verschwunden. Danach fiel der Gate **still** auf einen reinen Zeilen-Ratchet zurück —
+ein *Austausch* gegen einen anderen Router blieb grün, nur ein Zuwachs wurde rot.
+Der Marker ist wiederhergestellt (`sha256:a6c4c198…` über die 356 sortierten
+Importzeilen; der Hash entspricht exakt dem in `0472132c` eingeführten Wert, die
+genehmigte Menge hat sich also nie geändert). Zusätzlich schreibt `--emit-baseline`
+den Marker jetzt selbst mit, und beide Seiten nutzen dieselbe Hilfsfunktion
+`_router_import_marker()`, sodass Emission und Prüfung nicht auseinanderlaufen.
+Negativprobe (02.12.2026): Austausch von `usecase_catalog` gegen einen neuen Router
+bei **gleicher** Zeilenzahl ⇒ Exit 1.
+
+### 13.4 Nachgemessene Werte (Quelle: Gate-Scan, 02.12.2026)
+
+| Wert | Real gemessen | Beleg |
+|---|---:|---|
+| Produktivmodule im LOC-Scope | 408 | Gate-Report |
+| Module > 400 LOC | 156 | Gate-Report |
+| Klassen > 30 Methoden | 0 (662 Legacy-Ratchets) | Gate-Report |
+| `main.py` Router-Importzeilen | 356 (Marker `a6c4c198…`) | Gate-Report / `--emit-baseline` |
+| Gerichtete Zykluspaare / Modul-Ebenen-Zyklen | 573 / 0 | Gate-Report |
+| `PassthroughBody`-Sites | 29 | Gate-Report |
+| `# type: ignore` | 385 in 75 Dateien | Gate-Report; `type_ignores_meta` |
+| MyPy-Full-Run | 23 Fehler in 6 Dateien, 11 Keys, 547 geprüft | `mypy 2.4.1`, Exit 1 |
+| MyPy im Budget ratchetiert | 11 Keys / 23 Fehler | `mypy_meta.total_errors` |
+
+### 13.5 API-Surface-Telemetrie (Read-Only-Snapshot)
+
+`scripts/audit_api_surface.py` (nur gelesen, nichts umgestellt):
+
+| Kennzahl | Wert |
+|---|---:|
+| Routen gesamt unter `/api` | 1115 |
+| davon `deprecated=True` | **42** |
+| davon `/api/v2/content-machine/*` | 30 (davon 30 deprecated) |
+| Zero-Usage-Kandidaten | 440 |
+
+Von den 42 als `deprecated=True` markierten Routen sind **30** genau die
+`/api/v2/content-machine/*`-Fläche. Für v0.7.0 ist damit die Abklemmliste
+vollständig bestimmt; die verbleibenden 12 verteilen sich auf `/api/legacy`.
+`Ready for removal: False` bleibt korrekt, solange das Beobachtungsfenster
+(0.0 d / 30 d) nicht gefüllt ist — dieser Snapshot ändert daran nichts.
+
+### 13.6 Pin-Re-Anchor
+
+`config/architecture_budget.json`, diese Doku und die drei Gate-Testdateien
+(`tests/test_fix_all_m9_ci.py`, `tests/test_m10_docs_fixes.py`,
+`tests/test_open_domain09_boundaries.py`) tragen einen gemeinsamen HEAD-Pin.
+Er wird über `scripts/sync_release_artifacts.py --pins` gesetzt; der Pin-Test
+liest bewusst `git rev-parse HEAD^`, weil ein Commit seinen eigenen Hash nicht
+enthalten kann.

@@ -1677,7 +1677,6 @@
         "count": 4,
         "line": 0
       },
-      "scope_files": 540,
       "scripts/chaos_tester.py|arg-type|Argument 1 to \"_record_result\" of \"ArchonChaosTester\" has incompatible type \"float | str | None\"; expected \"str\"": {
         "count": 1,
         "line": 0
@@ -1686,6 +1685,14 @@
         "count": 1,
         "line": 0
       }
+    },
+    "mypy_meta": {
+      "files_with_errors": 6,
+      "keys": 11,
+      "measured_with": "full-run ueber --mypy-files (identischer Scope wie CI)",
+      "mypy_version": "2.4.1",
+      "scope_files": 547,
+      "total_errors": 23
     },
     "passthrough": {
       "count": 29,
@@ -1722,6 +1729,8 @@
       ]
     },
     "router_imports_main": {
+      "marker": "sha256:a6c4c1987e3000bd8f19b8d8e0095a844406c89957631dc11e8aa6f55081ad4d",
+      "marker_note": "A1/09-01: exakte, genehmigte Router-Importmenge in main.py (356 Zeilen). Austausch oder Zuwachs ist rot. Signatur in 09-01 wiederhergestellt (in 6454cc33 versehentlich entfernt).",
       "value": 356
     },
     "type_ignores": {
@@ -1799,26 +1808,36 @@
       "utils/notebook_engine.py": 3,
       "utils/safe_http.py": 5,
       "views_core.py": 14,
-      "watchdog_daemon.py": 19
+      "watchdog_daemon.py": 18
+    },
+    "type_ignores_meta": {
+      "files": 75,
+      "note": "09-02: watchdog_daemon.py 19 -> 18 auf den real gemessenen Marker-Stand nachgezogen (der alte Ratchet war um 1 zu hoch; ein zu hoher Ratchet verschenkt Budget, also Senkung, keine Lockerung).",
+      "total": 385
     }
   },
   "audit_context": {
     "finding_69": "5 Monolithen 3424/1995/3302/2820/1956 LOC, main.py 355 Router-Imports",
     "finding_70": "audit: 32 PassthroughBody-Handler, extra='allow'; nach F70 noch 31 (eigene 2 Endpunkte auf echte Schemas umgestellt)",
-    "finding_71": "audit: 274 type:ignores, kein Full-MyPy-Gate",
+    "finding_71": "audit (HEAD 3b5eb764): 274 type:ignores, kein Full-MyPy-Gate. AUFGELOEST 2026-12-02 (09-03): der Widerspruch ist erledigt — ci.yml fuehrt den Full-Run ueber exakt die --mypy-files-Liste aus (547 Dateien) und uebergibt Exit-Code und Pretty-Output an check_arch_boundaries.py (D09/F71, HARTES GATE); seit 09-04 fail-closed auch fuer die Baseline-Emission. Mit dem Gate neu gemessen: 23 echte Fehler in 11 Keys, 385 type:ignore-Marker in 75 Dateien.",
     "finding_73": "audit: 49 zyklische Modulpaare, 0 Top-Level-Zyklen",
     "measured_at_head": {
-      "cyclic_pairs": 566,
-      "mypy_errors": 184,
-      "mypy_scope_files": 528,
-      "prod_modules": 392,
-      "type_ignore_lines": 436
+      "cyclic_pairs": 573,
+      "modules_gt_400_loc": 156,
+      "mypy_errors": 23,
+      "mypy_keys": 11,
+      "mypy_scope_files": 547,
+      "passthrough_handlers": 29,
+      "prod_modules": 408,
+      "router_imports_main": 356,
+      "type_ignore_files": 75,
+      "type_ignore_lines": 385
     },
     "p12_golden_set_2026-12-02": "P12: eval_regression_runner.py 198 -> 307 LOC / 2 -> 4 Methoden (sync_from_golden_set, evaluate_responses); Golden-Set-Auswertung liegt in backend/eval_golden_set.py. Datierter Ratchet, Ziel <= 340 LOC.",
     "p13_capability_registry_2026-12-02": "P13: ArchonMcpGateway 18 -> 19 Methoden (get_capability_catalog, rein lesend) bei unveraenderten 1158 LOC; Katalog/Drift-Gate liegt in backend/capability_registry.py (220 LOC)."
   },
   "baseline_date": "2026-12-01",
-  "head": "694226aa740658c9f241d29cf3c6a38630e4f11e",
+  "head": "abe3dc1c283ee3cfdc4bcdeea8d46b4537e87673",
   "limits": {
     "max_loc_per_module": 400,
     "max_methods_per_class": 30,
@@ -1834,6 +1853,7 @@
   "source": {
     "audit": "audit_reports/domain_09.md",
     "baseline_refresh_note": "M9 2026-11-29: alle Ratchets mit dem Gate selbst am Working Tree HEAD eb119389e0dfde6ffa1a7956afd954b050557c14 (M1-M8b inklusive) neu gemessen. type_ignores sind echte Marker-Zaehlungen statt LOC; cycles sind gerichtet. Keine Limits gelockert, keine Datei geloescht.",
+    "baseline_refresh_note_09": "09-01..04 2026-12-02: Ratchets mit dem Gate selbst am Working Tree neu gemessen (echte Markerzaehlungen). KEINE Limit-, Target- oder Ratchet-Lockerung: LOC/Methoden/Zyklen/Passthrough/type_ignores stehen exakt auf dem Ist-Stand (408 Produktivmodule, 573 gerichtete Zykluspaare, 29 Passthrough-Handler, 385 Ignore-Marker); Modul-Ebenen-Zyklen bleiben hart 0. Ergaenzt wurden nur fehlende Metadaten (mypy_meta, type_ignores_meta), der in 6454cc33 verlorene sha256-Marker der Router-Importmenge und die Berichtigung des Widerspruchs finding_71. Der falsche Eintrag allowlists.mypy_errors.scope_files wurde entfernt.",
     "baseline_refresh_note_f9a": "F9a nach den F8-Handoffs: Ratchets NACH allen Aenderungen mit dem echten Gate neu gemessen (LOC/Methoden/Ignores/Passthrough/Zyklen). Limits, Targets, der eingefrorene Router-Wert und die harte 0 fuer Modul-Ebenen-Zyklen bleiben unveraendert; nur tatsaechlich gemessene Werte nachgezogen.",
     "baseline_refresh_note_final_2026_11_29": "M9 Final zuletzt: Ratchets NACH allen Wellen mit dem Gate selbst neu gemessen (LOC/Methoden/Ignores/Passthrough/Zyklen/MyPy). Limits, Targets, der eingefrorene Router-Wert 355 und die harte 0 fuer Modul-Ebenen-Zyklen bleiben unveraendert; Negativproben weiter rot. Kein Commit — head=Arbeitsbaum-HEAD 809368b.",
     "baseline_refresh_note_i1": "I1 2026-11-29: Ratchets NACH den parallelen HIGH-Wellen mit dem Gate selbst neu gemessen (echte Markerzaehlungen, keine LOC-Naeherung). Limits, Targets und der Marker fuer main.py bleiben unveraendert; Modul-Ebenen-Zyklen weiter hart 0. Negativproben (neuer Zyklus, neues Ignore, zusaetzlicher Router-Import) bleiben rot. update aus working tree nach Wellenende, kein HEAD-Commit.",

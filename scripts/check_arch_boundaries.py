@@ -365,6 +365,14 @@ def evaluate_mypy_output(text: str, budget: dict[str, Any], mypy_exit: int | Non
     return out
 
 
+def _router_import_marker(lines: list[str]) -> str:
+    """Friert die exakte, genehmigte Router-Importmenge als sha256-Marker ein."""
+    digest = hashlib.sha256(
+        "\n".join(sorted(line.strip() for line in lines)).encode("utf-8")
+    ).hexdigest()
+    return f"sha256:{digest}"
+
+
 def evaluate_router_imports(scan: dict[str, Any], budget: dict[str, Any]) -> list[str]:
     """N09-F01: Eingefroren zaehlen nur MARKIERTE Importe, nicht LOC-Wachstum.
 
@@ -379,19 +387,25 @@ def evaluate_router_imports(scan: dict[str, Any], budget: dict[str, Any]) -> lis
     # A1/09-01: der Haerte-Fix. Ohne Marker zaehlte das Gate nur die Zeilen und
     # ein *Austausch* gegen einen anderen Router blieb gruen. Der Marker friert
     # die exakte, genehmigte Importmenge ein (Hash ueber die sortierten Zeilen);
-    # jede neue/geaenderte Zeile ist sofort rot.
+    # jede neue/geaenderte Zeile ist sofort rot. `--emit-baseline` schreibt
+    # denselben Hash ueber `_router_import_marker`, damit Emission und Pruefung
+    # nie auseinanderlaufen koennen.
+    #
+    # 09-01: Achtung — ein FEHLENDER Marker wird hier bewusst nicht als Verstoss
+    # gewertet. Der Marker wurde in 6454cc33 versehentlich entfernt; vorher galt
+    # `router_imports_main.value` (356) als Zeilen-Ratchet. Diese Semantik bleibt
+    # fuer ein Budget ohne Marker gueltig, damit `--report`/Einzelaufrufe mit
+    # ausgeduennter Budget-Kopie nicht aus einem fremden Grund rot werden. Dass
+    # das echte Repo-Budget den Marker traegt, sichert
+    # `tests/test_fix_h3_gates.py::test_n09_f01_...` explizit ab.
     expected_marker = str(rule.get("marker") or "")
-    if expected_marker.startswith("sha256:"):
-        digest = hashlib.sha256(
-            "\n".join(sorted(line.strip() for line in lines)).encode("utf-8")
-        ).hexdigest()
-        if expected_marker != f"sha256:{digest}":
-            return [
-                "main.py router imports grew: die Importmenge weicht vom "
-                f"eingefrorenen Marker ab ({len(lines)} Zeilen, erwartet "
-                f"{expected_marker[:19]}…) — neue oder geaenderte Importzeilen "
-                "brauchen einen Marker im Budget"
-            ]
+    if expected_marker.startswith("sha256:") and expected_marker != _router_import_marker(lines):
+        return [
+            "main.py router imports grew: die Importmenge weicht vom "
+            f"eingefrorenen Marker ab ({len(lines)} Zeilen, erwartet "
+            f"{expected_marker[:19]}…) — neue oder geaenderte Importzeilen "
+            "brauchen einen Marker im Budget"
+        ]
     approved = set(rule.get("approved", []))
     if approved or rule.get("marker"):
         relevant = [line for line in lines if line.strip() not in approved]
@@ -434,8 +448,16 @@ def emit_baseline(scan: dict[str, Any], mypy_text: str | None = None) -> dict[st
         "methods": dict(sorted(scan["methods"].items())),
         "passthrough": {"count": len(scan["passthrough"]), "sites": scan["passthrough"]},
         "cycles": {"pairs": scan["cycles"]},
-        "router_imports_main": {"value": scan["router_imports_main"]},
+        "router_imports_main": {
+            "value": scan["router_imports_main"],
+            "marker": _router_import_marker(scan.get("router_import_lines_main") or []),
+        },
         "type_ignores": dict(sorted(scan["type_ignores"].items())),
+        # 09-03: Der Scope ist Teil der Baseline. Ohne ihn konnte ein Full-Run
+        # ueber eine geschrumpfte Dateiliste (oder ein abgebrochener Lauf) eine
+        # Baseline mit zu wenigen Keys emittieren, die der Ratchet dann als
+        # "keine neuen Fehler" liest.
+        "mypy_files_scope": scan["mypy_files"],
     }
     if mypy_text is not None:
         baseline["mypy_errors"] = {

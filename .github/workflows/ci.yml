@@ -964,9 +964,10 @@ jobs:
 
       - name: D09/F71 — MyPy-Full-Run + datiertes Baseline-Ratchet (HARTES GATE)
         # Kein Changed-Files-Ratchet mehr als einziger MyPy-Schutz: der Full-Run
-        # ueber die exakt 528 Dateien aus --mypy-files laeuft hart. Die 184
-        # final ratchetierten Fehler und 437 type-ignores duerfen nur sinken;
-        # neue Fehler/Ignores oder ein abnormaler MyPy-Exit machen den Step rot.
+        # ueber die exakt 528 Dateien aus --mypy-files laeuft hart. Die 23
+        # final ratchetierten Fehler (11 Keys) und 385 type-ignore-Marker duerfen
+        # nur sinken; neue Fehler/Ignores oder ein abnormaler MyPy-Exit machen
+        # den Step rot.
         shell: bash
         run: |
           FILES=$(python scripts/check_arch_boundaries.py --root . --mypy-files)
@@ -977,10 +978,36 @@ jobs:
           # würden ihn sonst mit 0 überschreiben und den Abnormal-Exit entschärfen.
           CODE=$?
           set -e
-          python scripts/check_arch_boundaries.py --emit-baseline --mypy-output mypy_full.txt > mypy_baseline.json 2>/dev/null || true
+          # 09-04: Hier stand `... > mypy_baseline.json 2>/dev/null || true`.
+          # Damit meldete der Step auch dann gruen, wenn die Baseline-Emission
+          # selbst abstuerzte (z. B. mypy_full.txt unlesbar, Checker-Exception):
+          # die Log-Zeilen zwischen den Markern blieben leer und der eigentliche
+          # Ratchet-Check lief ohne Vergleichsgrundlage weiter. Die Emission
+          # laeuft deshalb jetzt fail-closed — ein Fehler bricht den Step ab,
+          # BEVOR der Ratchet-Check eine leere Baseline als "gruen" verkauft.
+          if ! python scripts/check_arch_boundaries.py --emit-baseline \
+               --mypy-output mypy_full.txt > mypy_baseline.json; then
+            echo "::error::Baseline-Emission fehlgeschlagen — MyPy-Ratchet nicht belastbar"
+            exit 1
+          fi
+          if [ ! -s mypy_baseline.json ]; then
+            echo "::error::Baseline ist leer — MyPy-Ratchet nicht belastbar"
+            exit 1
+          fi
           echo "MYPY_BASELINE_BEGIN"
           cat mypy_baseline.json
           echo "MYPY_BASELINE_END"
+          # 09-04: Die Emission muss denselben Scope abdecken, den der Ratchet
+          # prueft. Weicht `mypy_files_scope` in der emittierten Baseline von der
+          # echten --mypy-files-Liste ab, war der Lauf unvollstaendig (z. B.
+          # abgebrochene mypy-Ausgabe) und der Step ist rot.
+          SCOPE=$(echo $FILES | wc -w)
+          EMITTED=$(python -c "import json; print(json.load(open('mypy_baseline.json',encoding='utf-8')).get('mypy_files_scope', ''))")
+          echo "Baseline-Scope: emittiert=${EMITTED:-unbekannt}, erwartet=${SCOPE}"
+          if [ "$EMITTED" != "$SCOPE" ]; then
+            echo "::error::Baseline-Scope ${EMITTED:-unbekannt} != ${SCOPE} — Full-Run unvollstaendig"
+            exit 1
+          fi
           echo "$CODE" > mypy_full.exit
           python scripts/check_arch_boundaries.py --root . \
             --budget config/architecture_budget.json \

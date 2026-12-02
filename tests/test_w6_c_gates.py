@@ -161,6 +161,11 @@ def test_w6_c_run_all_wires_resolved_db_into_production_path(
         lambda self: {"status": "passed"},
     )
     monkeypatch.setattr(
+        ct,
+        "resolve_restart_target",
+        lambda: ("omniroute", "test"),
+    )
+    monkeypatch.setattr(
         ct.ArchonChaosTester,
         "test_simulated_container_restart",
         lambda self, name: {"status": "passed"},

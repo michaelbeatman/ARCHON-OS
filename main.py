@@ -33,6 +33,8 @@ from fastapi.responses import HTMLResponse as HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
+import backend.db_consolidation as _bootstrap_db_consolidation  # noqa: F401, I001
+import backend.tenant_context as _bootstrap_tenant_context  # noqa: F401, I001
 import core_dispatcher
 from archon.core.cache import invalidate as invalidate_ttl_cache
 from archon.core.cache import ttl_cache
@@ -779,7 +781,6 @@ _ROUTER_LOAD_ERRORS: List[str] = []
 _STARTUP_HOOKS: List[Any] = []
 _SHUTDOWN_HOOKS: List[Any] = []
 
-
 def _m112_start_anchor_worker():
     """M112: periodischen Merkle-Anker starten (fail-closed ohne Adapter)."""
     try:
@@ -788,7 +789,6 @@ def _m112_start_anchor_worker():
         start_anchor_worker()
     except Exception as _exc:
         logger.error(f"[M112] Anker-Worker nicht gestartet: {_exc}")
-
 
 def _m112_stop_anchor_worker():
     """M112: Anker-Thread beim Shutdown verifiziert stoppen."""

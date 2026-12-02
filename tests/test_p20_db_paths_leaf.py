@@ -216,3 +216,11 @@ def test_tenant_resolver_error_stays_fail_closed(monkeypatch: pytest.MonkeyPatch
     # Ohne Full-Isolation wird der Fehler wie bisher nur geloggt.
     monkeypatch.setenv("ARCHON_TENANT_FULL_ISOLATION", "0")
     assert db_paths.resolve_db("agentic_memory.db").endswith(".db")
+
+
+def test_main_registers_db_paths_resolvers_at_bootstrap():
+    """Composition Root main.py muss beide P20-Callbacks vor DB-Init registrieren."""
+    main_src = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "import backend.db_consolidation" in main_src
+    assert "import backend.tenant_context" in main_src
+    assert main_src.index("import backend.db_consolidation") < main_src.index("import core_dispatcher")

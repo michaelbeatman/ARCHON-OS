@@ -1218,7 +1218,7 @@
       "backend/agent_router.py": 14,
       "backend/approval_policy_engine.py": 1,
       "backend/async_write_batcher.py": 7,
-      "backend/audit_log.py": 3,
+      "backend/audit_log.py": 1,
       "backend/auth_service.py": 3,
       "backend/computer_use_pbd.py": 1,
       "backend/config_validator.py": 1,
@@ -1295,7 +1295,7 @@
     "p16_update_health_gate_2026-12-02": "P16/10-01: backend/system_updater.py 1251 -> 1311 LOC (+60) und archon/routers/system.py 841 -> 848 (+7). Begruendung: Health-Gated Auto-Rollback — schedule_delayed_reload(delay, snapshot_id) prueft nach dem Neustart /livez (3 Versuche, HTTP 200 + alive=true) und rollt bei Fehlschlag automatisch auf den Pre-Update-Snapshot zurueck (Status rolled_back/rollback_failed statt blindem 'success'). Die Logik liegt in backend/update_health_gate.py (207 LOC); in system_updater bleibt nur der duenne Adapter _restart_with_health_gate + der zusaetzliche Rueckgabeschluessel health_verification. system.py reicht dafuer nur die snapshot_id aus apply_update an den Background-Task durch."
   },
   "baseline_date": "2026-12-01",
-  "head": "e5807d38809f019d374e8db84cc487650e2291f5",
+  "head": "e752dddd131892919ffd5a18bb4aea314a3094ca",
   "limits": {
     "max_loc_per_module": 400,
     "max_methods_per_class": 30,

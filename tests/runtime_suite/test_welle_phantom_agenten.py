@@ -26,6 +26,7 @@ def _mock_collectors(monkeypatch, telemetry: Any) -> None:
     monkeypatch.setattr(telemetry, "_collect_ops_activity", lambda clean_id: ([], {}))
     monkeypatch.setattr(telemetry, "_collect_memory_activity", lambda clean_id: ([], {}))
     monkeypatch.setattr(telemetry, "_read_recent_turns", lambda clean_id: [])
+    monkeypatch.setattr(telemetry.os.path, "exists", lambda _path: False)
 
 
 def test_welle_04_unbekannte_id_ist_404_activity(monkeypatch):

@@ -48,8 +48,8 @@ def _reset_trace_context(tc) -> None:
 def test_h7_save_version_syncs_prompt_and_system_prompt_atomically(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from backend import prompt_registry as pr
     from archon.core import profiles as profiles_mod
+    from backend import prompt_registry as pr
 
     profiles_file = tmp_path / "agent_profiles.json"
     _write_profiles(profiles_file)
@@ -75,8 +75,8 @@ def test_h7_save_version_syncs_prompt_and_system_prompt_atomically(
 def test_h7_promotion_syncs_system_prompt(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from backend import prompt_registry as pr
     from archon.core import profiles as profiles_mod
+    from backend import prompt_registry as pr
 
     profiles_file = tmp_path / "agent_profiles.json"
     _write_profiles(profiles_file)
@@ -129,9 +129,13 @@ def _patch_marketplace_env(
         sync, "sync_single_agent_capabilities_to_soul",
         lambda agent_id, **kwargs: synced.append(agent_id), raising=False,
     )
+    def _fake_refresh_pin(target_agent_id=None):
+        pinned.append(target_agent_id or "")
+        return {"pin_refreshed": True}
+
     monkeypatch.setattr(
         sync, "refresh_soul_pin_for_agents",
-        lambda target_agent_id=None: (pinned.append(target_agent_id or ""), {"pin_refreshed": True})[1],
+        _fake_refresh_pin,
         raising=False,
     )
 
@@ -197,6 +201,7 @@ def test_h7_probe_passes_response_body_to_three_state_correlation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from backend import trace_context as tc
+    from backend import trace_hop_probe as thp
 
     correlations: list = []
     monkeypatch.setattr(
@@ -212,7 +217,13 @@ def test_h7_probe_passes_response_body_to_three_state_correlation(
             response = SimpleNamespace(
                 headers={}, content=b'{"executionId": "exec-h7-42"}'
             )
-            tc._probe_http_response(headers, "https://n8n.example/webhook", response)
+            thp._probe_http_response(
+                tc.observe_outbound_response,
+                tc.note_local_trace_error,
+                headers,
+                "https://n8n.example/webhook",
+                response,
+            )
         assert correlations, "der echte HTTP-Probe muss eine Korrelation auswerten"
         corr = correlations[-1]
         assert corr.verification == "best_effort"
@@ -226,6 +237,7 @@ def test_h7_probe_caps_response_body_and_reports_missing_honestly(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from backend import trace_context as tc
+    from backend import trace_hop_probe as thp
 
     seen_bodies: list[bytes] = []
     original_observe = tc.observe_outbound_response
@@ -249,9 +261,13 @@ def test_h7_probe_caps_response_body_and_reports_missing_honestly(
         with tc.child_span() as (_tid, _sid, _parent):
             headers = tc.inject_headers({"x-h7": "2"})
             huge = b'{"executionId": "' + b"x" * 200000 + b'"}'
-            tc._probe_http_response(headers, "https://n8n.example/webhook", SimpleNamespace(headers={}, content=huge))
-            tc._probe_http_response(
-                headers, "https://n8n.example/webhook", SimpleNamespace(headers={}, content=b"{}")
+            thp._probe_http_response(
+                _spy, tc.note_local_trace_error, headers, "https://n8n.example/webhook",
+                SimpleNamespace(headers={}, content=huge),
+            )
+            thp._probe_http_response(
+                _spy, tc.note_local_trace_error, headers, "https://n8n.example/webhook",
+                SimpleNamespace(headers={}, content=b"{}"),
             )
         assert seen_bodies and 0 < len(seen_bodies[0]) <= 65536, "Body hart auf 64 kB begrenzt"
         assert seen_bodies[1] == b"{}"

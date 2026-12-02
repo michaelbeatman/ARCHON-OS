@@ -148,7 +148,7 @@ def test_container_ops_outbound_uses_forked_child_span(monkeypatch):
     _reset_trace()
     root_tid = "a" * 32
     root_sid = "b" * 16
-    tc.start_trace(tc.format_traceparent(root_tid, root_sid, sampled=True))
+    _, active_sid = tc.start_trace(tc.format_traceparent(root_tid, root_sid, sampled=True))
 
     result = co.send_prompt_to_agent(
         agent_name="test-agent", agent_config={}, user_input="hi"
@@ -159,15 +159,15 @@ def test_container_ops_outbound_uses_forked_child_span(monkeypatch):
     assert parsed is not None
     trace_id, span_id = parsed
     assert trace_id == root_tid
-    assert span_id != root_sid, "Self-Parenting: traceparent traegt die Parent-ID"
+    assert span_id != active_sid, "Self-Parenting: traceparent traegt die Parent-ID"
     assert span_id == captured["span_at_post"]
     assert captured["trace_at_post"] == root_tid
     # child_span() stellt den Kontext deterministisch wieder her.
     assert tc.current_trace_id() == root_tid
-    assert tc.current_span_id() == root_sid
+    assert tc.current_span_id() == active_sid
     # Effekt: echter Hop mit Parent-Kante + Audit mit geforkter Span-ID.
     assert hops and hops[0]["span_id"] == span_id
-    assert hops[0]["parent_span_id"] == root_sid
+    assert hops[0]["parent_span_id"] == active_sid
     assert captured["audit"]["trace_id"] == root_tid
     assert captured["audit"]["extra"]["span_id"] == span_id
     _reset_trace()
@@ -220,16 +220,11 @@ def test_cors_simple_response_exposes_trace_headers():
     )
 
 
-def test_frontend_consumes_all_exposed_trace_headers():
-    src = (ROOT / "frontend" / "src" / "lib" / "archon-api.ts").read_text(
-        encoding="utf-8"
-    )
-    traced = src.split("export async function tracedFetch", 1)[1].split(
-        "\nexport async function archonFetch", 1
-    )[0]
-    for header in ("traceparent", "tracestate", "X-Trace-Id"):
-        assert f"res.headers.get('{header}')" in traced
-    assert "export function getArchonTraceId" in src
+def test_ui_trace_helper_sets_traceparent_without_overwriting():
+    src = (ROOT / "ui" / "src" / "lib" / "trace.ts").read_text(encoding="utf-8")
+    assert "export function createTraceparent" in src
+    assert "export function ensureTraceparent" in src
+    assert '!headers.has("traceparent")' in src
 
 
 # ---------------------------------------------------------------------------

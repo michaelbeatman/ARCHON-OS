@@ -231,7 +231,11 @@ def test_p1_audit_timestamps_are_utc(tmp_path, monkeypatch):
 
 
 def test_p1_legacy_company_fallback_is_fail_closed():
-    src = (REPO_ROOT / "backend/audit_log.py").read_text(encoding="utf-8")
+    src = (
+        (REPO_ROOT / "backend/audit_log.py").read_text(encoding="utf-8")
+        + "\n"
+        + (REPO_ROOT / "backend/audit_verify.py").read_text(encoding="utf-8")
+    )
     assert 'ARCHON_AUDIT_LEGACY_MAX_BLOCK", "0"' in src
     assert "if int(r[\"id\"]) <= legacy_max:" in src
 

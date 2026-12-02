@@ -63,7 +63,6 @@ def _dispatch(middleware, path, call_next, method="GET", headers=None):
 # ---------------------------------------------------------------- F1 Ingress
 def test_f1_ingress_persists_real_root_span(tmp_path, monkeypatch):
     """Befund 1: der Ingress muss die aktive Span-ID als Root-Zeile speichern."""
-    from archon.services import runtime_endpoints as re
     from backend import trace_context as tc
 
     tr = _tracer(tmp_path, monkeypatch)
@@ -178,7 +177,6 @@ def test_f6_forced_audit_sampling_beats_always_off(tmp_path, monkeypatch):
 
 def test_f6_middleware_forces_sampling_on_hitl_route(tmp_path, monkeypatch):
     """Befund 6: /api/decisions/decide ist der HTTP-Chokepoint für Sampling 1.0."""
-    from archon.services import runtime_endpoints as re
     from backend import trace_context as tc
 
     tr = _tracer(tmp_path, monkeypatch)
@@ -278,12 +276,8 @@ def test_f8_event_mesh_persists_trace_columns_and_binds_correlation(tmp_path, mo
     assert captured["trace_columns"]["trace_id"] == TRACE_ID, captured
 
 
-# ------------------------------------------------- F3 Next.js-Client (erlaubt)
-def test_f3_archon_api_exports_global_browser_installer():
-    """Befund 3 (erlaubter Anteil): tracedFetch muss global installierbar sein."""
-    src = (ROOT / "frontend" / "src" / "lib" / "archon-api.ts").read_text(encoding="utf-8")
-    assert "export function adoptArchonTraceResponse" in src
-    assert "export function installArchonTraceFetch" in src
-    assert "adoptArchonTraceResponse(res)" in src
-    assert "window.fetch" in src
-    assert "installedArchonTraceFetch" in src
+def test_f3_ui_trace_module_exports_w3c_generator():
+    """Aktive Vite-UI (ui/src/lib/trace.ts) exportiert createTraceparent & ensureTraceparent."""
+    src = (ROOT / "ui" / "src" / "lib" / "trace.ts").read_text(encoding="utf-8")
+    assert "export function createTraceparent" in src
+    assert "export function ensureTraceparent" in src

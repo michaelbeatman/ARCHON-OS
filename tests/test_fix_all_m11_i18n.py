@@ -22,7 +22,7 @@ LANGS = ("de", "en", "es", "fr", "it", "ja", "ko", "nl", "pt", "ru", "zh")
 ANCHOR_RE = re.compile(r'data-i18n(?:-title|-placeholder)?="(view\.usecase_catalog\.[a-z0-9_]+)"')
 EXPECTED_NEW_KEYS = 30
 # Soll: M12 hat 32 weitere Keys in allen 11 Katalogen ergaenzt — gemessen in test_f5a_locale_leaf_parity.py
-EXPECTED_REFERENCE_KEYS = 5764
+EXPECTED_REFERENCE_KEYS = 5801
 
 
 def _load(name: str, path: pathlib.Path):

@@ -30,9 +30,14 @@ def test_container_dispatch_classifier_error_raises_zero_egress(monkeypatch):
         lambda *a, **k: {"allowed": True},
     )
     proof_calls = []
+
+    def _fake_record_proof(**kw):
+        proof_calls.append(kw)
+        return {"proof": True}
+
     monkeypatch.setattr(
         "backend.llm_egress_guard._record_blocked_proof",
-        lambda **kw: proof_calls.append(kw) or {"proof": True},
+        _fake_record_proof,
     )
 
     with pytest.raises(ZeroEgressBlockedError) as exc:
@@ -49,16 +54,17 @@ def test_main_dispatch_classifier_error_is_fail_closed_in_code():
     still 'general' werden. Der Pfad liegt in einer grossen async-Funktion;
     die Quelltext-Invariante sichert den fail-closed-Ausdruck direkt.
     """
-    import core_dispatcher as cd
     import inspect
 
-    src = inspect.getsource(cd._dispatch_to_omniroute_or_container_impl)
+    from archon.core import dispatch_llm_prepare as dlp
+
+    src = inspect.getsource(dlp)
     assert 'classified_cat = ""' in src
     block = src.split('classified_cat = ""', 1)[1].split("preflight_gate =", 1)[0]
     assert 'cloud_llm_allowed", False' in block
     assert 'classified_cat = "confidential"' in block
-    assert "raise ZeroEgressBlockedError(" in block
-    assert "_record_blocked_proof(" in block
+    assert "raise ZeroEgressBlockedError(" in block or "raise zero_egress_cls(" in block
+    assert "_record_blocked_proof(" in block or "_llm_record_classifier_blocked_proof(" in block
 
 
 # ---------------------------------------------------------------------------
@@ -189,6 +195,7 @@ def test_requested_by_is_threaded_to_taint_gate(tmp_path, monkeypatch):
 
 def test_inbox_proposal_uses_session_actor_not_body(monkeypatch):
     from fastapi import Request
+
     import archon.routers.inbox_tools as it
 
     captured = {}
@@ -206,8 +213,10 @@ def test_inbox_proposal_uses_session_actor_not_body(monkeypatch):
 
     monkeypatch.setattr(tpm, "tool_permission_manager", _FakeMgr())
 
+    from typing import Any, cast
+
     req = Request({"type": "http", "method": "POST", "path": "/", "headers": []})
-    it.api_create_tool_proposal(req, {"tool_name": "x", "requested_by": "mallory"})
+    it.api_create_tool_proposal(req, cast(Any, {"tool_name": "x", "requested_by": "mallory"}))
     assert captured["requested_by"] == "verified-user"
 
 
@@ -311,6 +320,7 @@ def test_hitl_db_error_raises_and_denies(monkeypatch, tmp_path):
         {"key_id": "k1", "scopes": ["admin_full"]},
     )
     assert allowed is False
+    assert pending is not None
     assert "fail-closed" in pending["message"]
 
 

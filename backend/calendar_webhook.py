@@ -144,8 +144,8 @@ class CalendarWebhookMixin(CalendarMixinBase):
                 len(failed), len(succeeded), imported_count,
             )
             # Fassade bleibt der Patch-Punkt für den Audit-Hook (wie vor P3-B).
-            from backend.calendar_core import _audit_webhook_status
-
+            from backend.runtime_hooks import resolve_hook
+            _audit_webhook_status = resolve_hook("backend.operations_calendar", "_audit_webhook_status")
             _audit_webhook_status(
                 status=status,
                 failed_count=len(failed),

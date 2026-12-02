@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from unittest.mock import AsyncMock
 
@@ -191,6 +192,7 @@ async def test_r28_post_kanban_syncs_to_db(tmp_path, monkeypatch):
 
     mock_request = _make_dummy_request("admin")
     mock_request.json = AsyncMock(return_value=cards_payload)  # type: ignore[method-assign]
+    mock_request.body = AsyncMock(return_value=json.dumps(cards_payload).encode("utf-8"))  # type: ignore[method-assign]
 
     # Rufe POST auf
     res = await main_mod.api_save_kanban(mock_request)

@@ -61,10 +61,8 @@ def test_r3_10_01_full_wal_flush_is_not_cut_by_outer_guard(monkeypatch):
             self.wal_flushed = True
 
     _gate = asyncio.Event()
-    fake_mod = types.ModuleType("uvicorn.server")
-    fake_mod.Server = _FakeServer
-    fake_pkg = types.ModuleType("uvicorn")
-    fake_pkg.server = fake_mod
+    fake_mod = types.SimpleNamespace(Server=_FakeServer)
+    fake_pkg = types.SimpleNamespace(server=fake_mod)
     monkeypatch.setitem(sys.modules, "uvicorn", fake_pkg)
     monkeypatch.setitem(sys.modules, "uvicorn.server", fake_mod)
     monkeypatch.setattr(guard, "_HOP_PROBE_INSTALLED", False, raising=False)
@@ -178,10 +176,11 @@ def test_r3_10_06_docker_unhealthy_triggers_verified_restart(monkeypatch):
     monkeypatch.setattr(fleet, "_check_main_process_heartbeat", lambda: {"status": "ok"})
     monkeypatch.setattr(fleet, "_post_heartbeat_webhook", lambda *a, **k: True)
     calls: list[str] = []
-    monkeypatch.setattr(
-        fleet, "restart_service_container",
-        lambda name: calls.append(name) or {"status": "success", "service": name},
-    )
+    def _rec_restart(name: str) -> dict[str, str]:
+        calls.append(name)
+        return {"status": "success", "service": name}
+
+    monkeypatch.setattr(fleet, "restart_service_container", _rec_restart)
     result = fleet.check_fleet_and_heal(["docker-socket-proxy"])
     assert calls == ["docker-socket-proxy"], result
     assert result["status"] in ("ok", "degraded")
@@ -303,6 +302,10 @@ def test_r3_10_12_readyz_sync_checks_have_hard_timeout():
     class _Deps(probes.HealthProbeDeps):
         pass
 
+    def _slow_sync() -> list[str]:
+        time.sleep(0.2)
+        return []
+
     deps = probes.HealthProbeDeps(
         get_state_db=lambda: None,
         router_load_errors=[],
@@ -313,7 +316,7 @@ def test_r3_10_12_readyz_sync_checks_have_hard_timeout():
         n8n_startup_status={},
         db_maintenance_status={},
         probe_external_dependency=lambda *_: "",
-        readiness_sync_checks=lambda: time.sleep(0.2) or [],
+        readiness_sync_checks=_slow_sync,
     )
     old = probes.READINESS_SYNC_TIMEOUT_S
     probes.READINESS_SYNC_TIMEOUT_S = 0.02
@@ -322,7 +325,7 @@ def test_r3_10_12_readyz_sync_checks_have_hard_timeout():
     finally:
         probes.READINESS_SYNC_TIMEOUT_S = old
     assert isinstance(res, JSONResponse) and res.status_code == 503
-    body = json.loads(res.body.decode("utf-8"))
+    body = json.loads(bytes(res.body).decode("utf-8"))
     assert any("readiness_checks_timeout" in p for p in body["problems"]), body
 
 
@@ -423,9 +426,7 @@ def test_r3_16_01_probe_instruments_stream_and_send(monkeypatch):
             self.calls.append("send")
             return _Resp()
 
-    fake_httpx = types.ModuleType("httpx")
-    fake_httpx.AsyncClient = _AsyncClient
-    fake_httpx.Client = _SyncClient
+    fake_httpx = types.SimpleNamespace(AsyncClient=_AsyncClient, Client=_SyncClient)
     monkeypatch.setitem(sys.modules, "httpx", fake_httpx)
     monkeypatch.setattr(tc, "_HOP_PROBE_INSTALLED", False)
     monkeypatch.setenv("ARCHON_TRACE_HOP_PROBE", "1")
@@ -536,13 +537,13 @@ def test_r3_16_04_error_finalizer_exports_error_trace():
     def _end(*args, **kwargs):
         captured.append({"kind": "end", "args": args, "kwargs": kwargs})
 
-    otel.tracer.record_span = _span
-    otel.tracer.end_trace = _end
+    setattr(otel.tracer, "record_span", _span)
+    setattr(otel.tracer, "end_trace", _end)
     try:
         otel.finalize_trace_on_error("f" * 32, RuntimeError("dispatch exploded"), agent_id="a1")
     finally:
-        otel.tracer.record_span = original_span
-        otel.tracer.end_trace = original_end
+        setattr(otel.tracer, "record_span", original_span)
+        setattr(otel.tracer, "end_trace", original_end)
     assert any(c["kind"] == "span" and str(c["kwargs"].get("status", "")).upper() == "ERROR"
                for c in captured), captured
     assert any(c["kind"] == "end" and "ERROR" in str(c["args"][1:]) for c in captured), captured

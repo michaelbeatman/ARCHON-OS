@@ -1,7 +1,7 @@
 # Architektur-Budget 2026 — hartes Gate und Migrationsplan (D09 / W09)
 
 > Stand der Nachmessung: 02.12.2026, Arbeitsbaum nach Abschluss ALLER Fix-Wellen (M1–M8, IA/IB/IC, M9 zuletzt).
-> Finaler Mess-HEAD `928ebf6ba6659d5b1be35ab7b117f4c42f38f7f4` (unverändert, kein Commit); Version laut `config/version.json` v0.6.8.1.
+> Finaler Mess-HEAD `1e8ac0ad5e38562cf3a8866d9563226dcfd7f9d6` (unverändert, kein Commit); Version laut `config/version.json` v0.6.8.1.
 > Vorheriger Mess-HEAD: `eb119389e0dfde6ffa1a7956afd954b050557c14`; der Arbeitsbaum ist weiterhin nicht committet.
 > Grund: die ursprüngliche Tabelle beschrieb Monolithen, die am geprüften HEAD nicht mehr in dieser Größe existieren.
 > Messung: `python scripts/check_arch_boundaries.py --root . --budget config/architecture_budget.json --report`.
@@ -32,7 +32,7 @@ ein neues `# type: ignore`, ein neuer MyPy-Fehler oder eine neue Importkante ent
 | `main.py` Router-Imports | 355 | 313 (sha256-Marker `7ab0edf…`) | 40 neu / Ziel 0; kein Wachstum, kein Austausch |
 | `PassthroughBody`-Handler | 32 | 29 | 0 neu / Ziel 0 |
 | Zyklische Modulpaare | 49 | 29 | 0 neu; 0 auf Modulebene (hart) |
-| `# type: ignore` (TYPE_IGNORE-Ratchet, MyPy-Scope) | 274 | 385 Marker in 75 Dateien | 0 neu / Ziel 0 |
+| `# type: ignore` (TYPE_IGNORE-Ratchet, MyPy-Scope) | 274 | 365 Marker in 73 Dateien | 0 neu / Ziel 0 |
 | MyPy-Full-Run-Fehler | nicht gemessen | 23 echte Fehler / 11 Baseline-Keys / 577 Dateien (Core `archon/`, `backend/`, `utils/`, `main.py` = 0 Fehler) | 0 neu; Abnahme erst bei 0 |
 
 Die Zahlen sind mit demselben Gate neu erzeugt worden, der sie prüft
@@ -239,7 +239,7 @@ die harte Null für Modul-Ebenen-Zyklen und alle Test-Assertions blieben unverä
 
 ## 8. Erste Final-High-Fix-Welle 30.11.2026 — LOC-Nachzug nach drei HIGH-Fixes
 
-Finaler Mess-HEAD `928ebf6ba6659d5b1be35ab7b117f4c42f38f7f4` (der vor diesem Commit
+Finaler Mess-HEAD `1e8ac0ad5e38562cf3a8866d9563226dcfd7f9d6` (der vor diesem Commit
 liegende HEAD; der Pin-Test liest bewusst `git rev-parse HEAD^`, weil ein Commit seinen
 eigenen Hash nicht enthalten kann). Vorheriger Mess-HEAD: `eb119389e0dfde6ffa1a7956afd954b050557c14`.
 
@@ -265,7 +265,7 @@ inhaltliche Änderung des Messdatums). Die 9 neuen Regressionstests liegen unter
 
 ## 9. Zweite Final-High-Fix-Welle 30.11.2026 (D01/D15/D16)
 
-Finaler Mess-HEAD `928ebf6ba6659d5b1be35ab7b117f4c42f38f7f4` (der vor diesem Commit
+Finaler Mess-HEAD `1e8ac0ad5e38562cf3a8866d9563226dcfd7f9d6` (der vor diesem Commit
 liegende HEAD; der Pin-Test liest bewusst `git rev-parse HEAD^`, weil ein Commit seinen
 eigenen Hash nicht enthalten kann).
 
@@ -337,14 +337,14 @@ Ratchetwert (= gemessener Ist-Stand; Aufruf: `check_arch_boundaries.py`):
 
 ## 11. Pin-Re-Anchor nach der MED-Welle (30.11.2026)
 
-Finaler Mess-HEAD `928ebf6ba6659d5b1be35ab7b117f4c42f38f7f4` (der vor diesem Commit liegende HEAD; der Pin-Test
+Finaler Mess-HEAD `1e8ac0ad5e38562cf3a8866d9563226dcfd7f9d6` (der vor diesem Commit liegende HEAD; der Pin-Test
 liest bewusst `git rev-parse HEAD^`). Mit dem Abschluss der MED-Wellen A–D sind
 alle 29 MED-Befunde aus `MASTER_PLAN.md` geschlossen; die LOC-Ratchets sind in
 §10.1 vollstaendig nachgezogen.
 
 ### 11.1 Zweiter Re-Anchor nach der Meldungs-Korrektur
 
-Finaler Mess-HEAD `928ebf6ba6659d5b1be35ab7b117f4c42f38f7f4` (HEAD^ des Re-Anchor-Commits). Aenderung: die
+Finaler Mess-HEAD `1e8ac0ad5e38562cf3a8866d9563226dcfd7f9d6` (HEAD^ des Re-Anchor-Commits). Aenderung: die
 Marker-Meldung des Router-Import-Gates nennt weiterhin die etablierte
 Formulierung "router imports grew" (Rueckwaertskompatibilitaet zum
 Negativtest `test_m9_new_violations_stay_red_after_remessure`), und die
@@ -352,7 +352,7 @@ Doku-Zahl der Module > 400 LOC ist von 153 auf 154 nachgezogen.
 
 ## 12. Head-Pin nach dem v0.6.5-Release (30.11.2026)
 
-Finaler Mess-HEAD `928ebf6ba6659d5b1be35ab7b117f4c42f38f7f4` (HEAD^ des Re-Anchor-Commits; v0.6.5-Release + roles.json-SSOT-Sync). Mit dem
+Finaler Mess-HEAD `1e8ac0ad5e38562cf3a8866d9563226dcfd7f9d6` (HEAD^ des Re-Anchor-Commits; v0.6.5-Release + roles.json-SSOT-Sync). Mit dem
 Audit-Abschluss sind alle belegten Befunde geschlossen (0 BLOCKER / 0 HIGH /
 0 MED); das Image `agent-os-container:v0.6.5` enthaelt diesen Stand.
 
@@ -426,7 +426,7 @@ bei **gleicher** Zeilenzahl ⇒ Exit 1.
 | `main.py` Router-Importzeilen | 356 (Marker `a6c4c198…`) | Gate-Report / `--emit-baseline` |
 | Gerichtete Zykluspaare / Modul-Ebenen-Zyklen | 573 / 0 | Gate-Report |
 | `PassthroughBody`-Sites | 29 | Gate-Report |
-| `# type: ignore` | 385 in 75 Dateien | Gate-Report; `type_ignores_meta` |
+| `# type: ignore` | 365 in 73 Dateien | Gate-Report; `type_ignores_meta` |
 | MyPy-Full-Run | 23 Fehler in 6 Dateien, 11 Keys, 547 geprüft | `mypy 2.4.1`, Exit 1 |
 | MyPy im Budget ratchetiert | 11 Keys / 23 Fehler | `mypy_meta.total_errors` |
 

@@ -81,7 +81,7 @@ def export_dag_mermaid(dag_def: Dict[str, Any]) -> str:
             continue
         mid = _safe_id(nid)
         while mid in ids.values():
-            mid = f"{mid}_{hashlib.sha1(nid.encode('utf-8')).hexdigest()[:4]}"
+            mid = f"{mid}_{hashlib.sha256(nid.encode('utf-8')).hexdigest()[:4]}"
         ids[nid] = mid
         ntype = _safe_id(str(node.get("type") or "agent").strip().lower()).lower()
         types.add(ntype)

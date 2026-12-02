@@ -128,9 +128,10 @@ def test_error_sink_absent_does_not_raise(fresh_trace_context: Any, monkeypatch:
     tc.note_local_trace_error("stage-y", RuntimeError("egal"))  # darf nicht werfen
 
 
-def test_span_hook_is_read_dynamically(fresh_trace_context: Any) -> None:
+def test_span_hook_is_read_dynamically(fresh_trace_context: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     """Der Span-Slot liest das Modul-Global bei jedem Aufruf (kein Cache)."""
     tc = fresh_trace_context
+    monkeypatch.setitem(sys.modules, "backend.otel_tracer", None)
     recorded: List[Any] = []
 
     class _Recorder:

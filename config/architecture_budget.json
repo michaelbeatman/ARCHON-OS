@@ -1246,7 +1246,6 @@
       "backend/workflow_nodes/quality.py": 1,
       "backend/workflow_nodes/schema_contract.py": 1,
       "backend/workflow_templates.py": 2,
-      "core_dispatcher.py": 17,
       "local_memory_bridge.py": 5,
       "local_security_guard.py": 1,
       "main.py": 7,
@@ -1266,9 +1265,9 @@
       "watchdog_daemon.py": 18
     },
     "type_ignores_meta": {
-      "files": 75,
+      "files": 73,
       "note": "09-02: watchdog_daemon.py 19 -> 18 auf den real gemessenen Marker-Stand nachgezogen (der alte Ratchet war um 1 zu hoch; ein zu hoher Ratchet verschenkt Budget, also Senkung, keine Lockerung).",
-      "total": 385
+      "total": 365
     }
   },
   "audit_context": {
@@ -1294,7 +1293,7 @@
     "p16_update_health_gate_2026-12-02": "P16/10-01: backend/system_updater.py 1251 -> 1311 LOC (+60) und archon/routers/system.py 841 -> 848 (+7). Begruendung: Health-Gated Auto-Rollback — schedule_delayed_reload(delay, snapshot_id) prueft nach dem Neustart /livez (3 Versuche, HTTP 200 + alive=true) und rollt bei Fehlschlag automatisch auf den Pre-Update-Snapshot zurueck (Status rolled_back/rollback_failed statt blindem 'success'). Die Logik liegt in backend/update_health_gate.py (207 LOC); in system_updater bleibt nur der duenne Adapter _restart_with_health_gate + der zusaetzliche Rueckgabeschluessel health_verification. system.py reicht dafuer nur die snapshot_id aus apply_update an den Background-Task durch."
   },
   "baseline_date": "2026-12-01",
-  "head": "928ebf6ba6659d5b1be35ab7b117f4c42f38f7f4",
+  "head": "1e8ac0ad5e38562cf3a8866d9563226dcfd7f9d6",
   "limits": {
     "max_loc_per_module": 400,
     "max_methods_per_class": 30,

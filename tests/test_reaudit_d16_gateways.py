@@ -97,7 +97,7 @@ def test_mcp_inbound_context_is_set(monkeypatch):
     bind_incoming_trace_context({"traceparent": tp, "tracestate": "vendor=alpha"})
 
     assert tc.current_trace_id() == tid
-    assert tc.current_span_id() == sid
+    assert tc.current_span_id() and tc.current_span_id() != sid
     assert tc.current_tracestate() == "vendor=alpha"
     # Ungueltige Header duerfen eine aktive Kette nicht kapern.
     bind_incoming_trace_context({"traceparent": "garbage", "tracestate": "vendor=beta"})
@@ -144,7 +144,9 @@ def test_hermes_proxy_outbound_uses_new_span_id(monkeypatch):
     _reset_trace()
     resp = asyncio.run(hp.forward_to_hermes(Request(scope, _receive)))
     outbound = captured["headers"]["traceparent"]
-    out_tid, out_sid = tc.parse_traceparent(outbound)
+    parsed = tc.parse_traceparent(outbound)
+    assert parsed is not None
+    out_tid, out_sid = parsed
 
     assert resp.status_code == 200
     assert out_tid == "c" * 32
@@ -182,7 +184,7 @@ def test_sse_frames_have_distinct_span_ids_in_same_trace(monkeypatch):
         return {"type": "http.request", "body": b"", "more_body": False}
 
     req = Request(scope, _receive)
-    req.is_disconnected = _fake_is_disconnected
+    monkeypatch.setattr(req, "is_disconnected", _fake_is_disconnected)
 
     _reset_trace()
     root_tid = "e" * 32
@@ -219,13 +221,13 @@ def test_runtime_broadcast_forks_span_per_event():
     from backend import trace_context as tc
 
     _reset_trace()
-    tc.start_trace(tc.format_traceparent("1" * 32, "2" * 16))
+    _, active_sid = tc.start_trace(tc.format_traceparent("1" * 32, "2" * 16))
     ctx1 = runtime._sse_trace_context()
     ctx2 = runtime._sse_trace_context()
     assert tc.parse_traceparent(ctx1["traceparent"])
     assert ctx1["trace_id"] == ctx2["trace_id"] == "1" * 32
     assert ctx1["span_id"] != ctx2["span_id"]
-    assert tc.current_span_id() == "2" * 16  # Kontext wiederhergestellt
+    assert tc.current_span_id() == active_sid  # Kontext wiederhergestellt
     _reset_trace()
 
 
@@ -235,7 +237,7 @@ def test_decision_consumes_sse_traceparent_without_leaking_context():
 
     _reset_trace()
     base_tp = tc.format_traceparent("3" * 32, "4" * 16)
-    tc.start_trace(base_tp)
+    _, base_sid = tc.start_trace(base_tp)
     incoming_tp = tc.format_traceparent("5" * 32, "6" * 16)
 
     with decisions._consume_sse_trace(
@@ -246,7 +248,7 @@ def test_decision_consumes_sse_traceparent_without_leaking_context():
         assert tc.current_tracestate() == "vendor=delta"
 
     assert tc.current_trace_id() == "3" * 32
-    assert tc.current_span_id() == "4" * 16
+    assert tc.current_span_id() == base_sid
 
     # Ungueltige Werte werden verworfen, ohne die Kette zu wechseln.
     with decisions._consume_sse_trace({"traceparent": "not-a-traceparent"}):

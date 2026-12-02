@@ -799,7 +799,7 @@ def test_approval_policy_engine_per_user_delegation_and_chain(tmp_path):
     eng = ApprovalPolicyEngine(db_path=str(tmp_path / "app.db"))
     eng.set_delegation("alice", True, "bob", "Bob Stellvertreter")
     ev = eng.evaluate_and_enqueue("erp", "Test", amount=100.0)
-    req_id = ev.get("request_id") or ev.get("id")
+    req_id = str(ev.get("request_id") or ev.get("id") or "")
     res = eng.approve_request(req_id, approver_id="alice")
     assert res["approver"] == "alice (i.V. Bob Stellvertreter)"
     assert eng.verify_audit_integrity()["valid"] is True
@@ -976,7 +976,9 @@ def test_guardian_autonomy_bridge_and_settings_keys_valid(tmp_path, monkeypatch)
         assert grp in aus.DEFAULT_AUTONOMY_SETTINGS, f"Unbekannte Sektion in Bridge: {grp}"
         assert key in aus.DEFAULT_AUTONOMY_SETTINGS[grp], f"Unbekannter Key {grp}.{key} in Bridge"
 
-    res_save = api_save_plugin_config(None, "evey-cache", {"cache_ttl_hours": 12, "max_cache_entries": 250, "semantic_match": True})
+    from typing import Any as _Any
+    from typing import cast as _cast
+    res_save = api_save_plugin_config(_cast(_Any, None), "evey-cache", _cast(_Any, {"cache_ttl_hours": 12, "max_cache_entries": 250, "semantic_match": True}))
     assert res_save["status"] == "success"
     loaded = aus.load_all_settings()
     assert loaded["semantic_cache"]["ttl_hours"] == 12
@@ -1043,7 +1045,7 @@ def test_mcp_gateway_persists_consumed_hitl_and_sandbox_sh(tmp_path, monkeypatch
     gw2 = ArchonMcpGateway()
     ok2, err2 = gw2._check_hitl_gate("archon__ask_specialist", {"agent_id": "robert", "hitl_approval_id": rid}, {"key_id": "k1"})
     assert ok2 is False
-    assert "bereits verwendet" in err2["message"]
+    assert err2 is not None and "bereits verwendet" in err2["message"]
 
     # D04/MED (Proof-Pflicht): ohne DOCKER_HOST-Proxy bzw. expliziten lokalen
     # Socket liefert die Sandbox ehrlich not_configured — kein Fake-Erfolg.
@@ -1653,9 +1655,9 @@ def test_block3_reverse_proxy_streams_non_html():
         try:
             resp = await proxy._do_request(fake_req, "http://127.0.0.1:9999/api", "api")
             assert isinstance(resp, StreamingResponse)
-            chunks = []
+            chunks: list[bytes] = []
             async for ch in resp.body_iterator:
-                chunks.append(ch)
+                chunks.append(ch if isinstance(ch, bytes) else bytes(ch) if isinstance(ch, memoryview) else ch.encode("utf-8"))
             assert b"".join(chunks) == b'{"ok":true}'
             fake_upstream.aclose.assert_awaited()
         finally:

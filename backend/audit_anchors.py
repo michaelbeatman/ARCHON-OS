@@ -297,11 +297,12 @@ def finalize_secondary_chain_verification(
         return result
     if "valid" not in result and "chain_valid" in result:
         result["valid"] = bool(result["chain_valid"])
-    hashes = _secondary_chain_hashes(chain, db_path=db_path)
+    mod = _audit_mod()
+    hashes_fn = getattr(mod, "_secondary_chain_hashes", _secondary_chain_hashes) if mod is not None else _secondary_chain_hashes
+    hashes = hashes_fn(chain, db_path=db_path)
     count = len(hashes)
     head = hashes[-1] if hashes else ""
 
-    mod = _audit_mod()
     anchors_fn = getattr(mod, "get_chain_anchors", get_chain_anchors) if mod is not None else get_chain_anchors
     anchors = anchors_fn(chain, limit=1, db_path=db_path)
     anchor_verified: Optional[bool] = None
@@ -374,7 +375,9 @@ def finalize_secondary_chain_verification(
         elif anchor_verified is False:
             result["valid"] = False
             result["reason"] = anchor_reason or f"Head-Anker von {chain} weicht ab."
-        elif _is_production() and not _allow_insecure_audit_dev() and anchor_verified is not True:
+        is_prod_fn = getattr(mod, "_is_production", _is_production) if mod is not None else _is_production
+        allow_dev_fn = getattr(mod, "_allow_insecure_audit_dev", _allow_insecure_audit_dev) if mod is not None else _allow_insecure_audit_dev
+        if is_prod_fn() and not allow_dev_fn() and anchor_verified is not True:
             result["valid"] = False
             result["reason"] = f"Kein verifizierbarer Head-Anker fuer {chain} in Produktion."
     if "chain_valid" in result:

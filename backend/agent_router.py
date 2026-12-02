@@ -14,8 +14,9 @@ from typing import Any, AsyncGenerator, Dict, List, Optional
 
 import httpx
 
-logger = logging.getLogger("agent_router")
+from backend.llm_finish_guard import inspect_llm_completion
 
+logger = logging.getLogger("agent_router")
 
 def _audit_strict() -> bool:
     """D05/M: Schreibfehler im GoBD-Nachweis sind default fail-closed."""
@@ -253,10 +254,10 @@ class AgentRouter:
     
     def __init__(self):
         self.active_tasks: Dict[str, Any] = {}
+        # 12-01: finish_reason/truncated der letzten Completion — kein stiller "Erfolg".
+        self.last_completion_meta: Dict[str, Any] = {}
         self._guardian_cache: Dict[str, Any] = {"ts": 0.0, "daily_budget": 2.0, "max_context_tokens": 32000}
         self._spend_cache: Dict[str, Any] = {"ts": 0.0, "spend": 0.0, "ok": False}
-        # F-056/F-059: der Guard laeuft jetzt im Worker-Thread; die Caches
-        # brauchen eine Sperre gegen parallele Rebuilds.
         self._guard_cache_lock = threading.Lock()
         # H12: id()-basierte Caches veralten nach GC eines Loops und halten
         # Connection-Pools ewig fest. WeakKeyDictionary wie in
@@ -656,7 +657,6 @@ class AgentRouter:
             compressed = trimmed
 
         return compressed
-
 
     def check_loop_or_circuit_breaker(self, messages: List[Dict], max_identical_turns: int = 3) -> Dict[str, Any]:
         """
@@ -1669,6 +1669,8 @@ class AgentRouter:
                         raw_text = msg_obj.get("content") if isinstance(msg_obj, dict) else None  # type: ignore[assignment]
                     if not isinstance(raw_text, str) or not raw_text.strip():
                         raise RuntimeError(f"Leerer LLM-Antworttext von {eff_provider}/{m_try} (HTTP 200 ohne Inhalt).")
+                    # 12-01: Truncation darf nie still als sauberer Abschluss gelten.
+                    self.last_completion_meta = {**inspect_llm_completion(data, raw_text), "provider": eff_provider, "model": m_try, "session_id": hop_sid}
                     raw_text = self._finalize_output_guard(raw_text, hop_sid, is_local_hop)
                     usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
                     p_toks = int(usage.get("prompt_tokens") or usage.get("input_tokens") or max(1, sum(len(str(m.get("content", ""))) for m in messages) // 4))  # type: ignore[union-attr]
@@ -2179,7 +2181,6 @@ def check_task_budget(task_id: str, cost_usd: float, budget_usd: float = 0.25, t
         }
     return {"status": "ok", "task_id": task_id, "cost_usd": cost, "budget_usd": budget, "paused": False}
 
-
 # --- M86: Quota-, Verification- & Quality-Escalation-Fallback ---
 def select_quota_and_escalation_route(
     primary_model: str,
@@ -2198,7 +2199,6 @@ def select_quota_and_escalation_route(
     if remaining_quota_pct < quota_threshold_pct:
         return {"model": cheap_model, "reason": "quota_threshold_fallback", "escalated": False}
     return {"model": primary_model, "reason": "primary", "escalated": False}
-
 
 async def chat_with_verification_escalation(
     router_instance: "AgentRouter",

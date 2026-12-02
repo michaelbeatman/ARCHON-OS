@@ -19,11 +19,11 @@ import logging
 import os
 import re
 import sqlite3
-
-from backend.db_paths import DB_BUSY_TIMEOUT_S
 import time
 import uuid
 from typing import Any, Dict, List, Optional
+
+from backend.db_paths import DB_BUSY_TIMEOUT_S
 
 logger = logging.getLogger("archon.eval_gates")
 
@@ -268,18 +268,17 @@ def _evaluate_text_item(
             schema_ok = False
             failures.append(f"Ungueltiges JSON: {jerr}")
 
-    # 5. Anti-AI-Slop Check via content_machine — D01/MED: fail-closed.
-    # Frueher liess `except: pass` den Default 100.0 stehen und `passed` ignorierte
-    # den Wert vollstaendig: ein intern fehlgeschlagener Quality-Check fuehrte
-    # trotzdem zur Freigabe. Jetzt sperrt ein fehlgeschlagener Check das Item.
+    # 5. Anti-AI-Slop via content_machine — D01/MED + 12-07: fail-closed (None => 0.0).
     anti_slop_val = 100.0
+    score_missing = True
     try:
         from backend.content_machine import evaluate_asset_quality
         q_rep = evaluate_asset_quality({"channel": "internal", "hook": response_text[:100], "body": response_text, "cta": ""})
-        anti_slop_val = float(q_rep.get("score") or 100.0)
+        _raw_slop = q_rep.get("score") if isinstance(q_rep, dict) else None
+        anti_slop_val, score_missing = (0.0, True) if _raw_slop is None else (float(_raw_slop), False)
         if anti_slop_val < 70.0:
             score -= (70.0 - anti_slop_val) * 0.5
-            failures.append(f"Anti-Slop-Index niedrig ({anti_slop_val:.0f}/100)")
+            failures.append("Anti-Slop-Score fehlt — fail-closed" if score_missing else f"Anti-Slop-Index niedrig ({anti_slop_val:.0f}/100)")
     except Exception as exc:
         anti_slop_val = 0.0
         failures.append(f"Anti-Slop-Prüfung fehlgeschlagen: {exc}")
@@ -296,6 +295,7 @@ def _evaluate_text_item(
         "passed": passed,
         "score": final_score,
         "anti_slop_score": anti_slop_val,
+        "score_missing": score_missing,
         "schema_ok": schema_ok,
         "latency_ms": round(latency_ms, 1),
         "cost_usd": round(cost_usd, 6),

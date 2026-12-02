@@ -16,7 +16,7 @@ import os
 import sys
 
 IS_WINDOWS = sys.platform == "win32"
-
+_USE_OPT_DATA = (not IS_WINDOWS) and (os.path.isdir("/opt/data") or os.access("/opt", os.W_OK))
 # Unveränderte Windows-Originale (nur als Fallback auf win32)
 WINDOWS_VAULT = r"./obsidian_vault"
 WINDOWS_VAULT_ALT = r"./obsidian_vault"
@@ -27,15 +27,15 @@ WINDOWS_HERMES = r"~/.hermes"
 # Split-Brain mit leeren DBs und fehlenden Profilen.
 OBSIDIAN_VAULT = os.path.abspath(os.path.expanduser(
     os.environ.get("OBSIDIAN_VAULT_PATH") or (
-        WINDOWS_VAULT if IS_WINDOWS else "/opt/data/obsidian"
+        "/opt/data/obsidian" if _USE_OPT_DATA else WINDOWS_VAULT
     )
 ))
 OBSIDIAN_VAULT_ALT = os.path.abspath(os.path.expanduser(
     os.environ.get("OBSIDIAN_VAULT_PATH_ALT") or (
-        WINDOWS_VAULT_ALT if IS_WINDOWS else "/opt/data/obsidian"
+        "/opt/data/obsidian" if _USE_OPT_DATA else WINDOWS_VAULT_ALT
     )
 ))
-_HERMES_DEFAULT = os.path.abspath(os.path.expanduser(WINDOWS_HERMES)) if IS_WINDOWS else "/opt/data"
+_HERMES_DEFAULT = "/opt/data" if _USE_OPT_DATA else os.path.abspath(os.path.expanduser(WINDOWS_HERMES))
 HERMES_HOME = os.path.abspath(os.path.expanduser(
     os.environ.get("HERMES_HOME") or _HERMES_DEFAULT
 ))

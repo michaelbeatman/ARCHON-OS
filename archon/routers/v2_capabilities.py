@@ -18,9 +18,7 @@ from fastapi import Depends as _ArchonDepends
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator  # noqa: E402
 
-from archon.routers._rbac import (
-    forbid_viewer_writes as _forbid_viewer_writes,
-)
+from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import (
     get_session_actor,
     require_admin_or_503,
@@ -186,6 +184,7 @@ class EventPolicySaveRequest(BaseModel):
 @router.post("/api/v2/security/warrants/issue")
 def api_v2_issue_warrant(request: Request, payload: WarrantIssueRequest):
     require_admin_or_503(request)
+    from backend import warrant_audit as _wa
     from backend.tool_warrants import issue_warrant, register_warrant
     # Session aus der authentifizierten Identität, nicht aus dem Body —
     # sonst könnte ein Aufrufer ein Warrant für eine fremde Session binden.
@@ -197,6 +196,8 @@ def api_v2_issue_warrant(request: Request, payload: WarrantIssueRequest):
         ttl_seconds=payload.ttl_seconds,
     )
     register_warrant(warrant)
+    # 05-02: Issuance ist fail-closed auditiert — kein Warrant ohne Kettenbeleg.
+    _wa.audit_issued(session_id, warrant, payload.allowed_tools, payload.constraints, payload.ttl_seconds)
     return {"status": "success", "warrant": warrant, "session_id": session_id}
 
 
@@ -204,13 +205,12 @@ def api_v2_issue_warrant(request: Request, payload: WarrantIssueRequest):
 def api_v2_verify_warrant(request: Request, payload: WarrantVerifyRequest):
     # Audit 23.11.2026: war ein oeffentliches Warrant-Orakel.
     require_admin_or_503(request)
+    from backend import warrant_audit as _wa
     from backend.tool_warrants import verify_warrant_for_call
-    return verify_warrant_for_call(
-        warrant=payload.warrant,
-        session_id=payload.session_id,
-        tool_name=payload.tool_name,
-        args=payload.args,
-    )
+    result = verify_warrant_for_call(payload.warrant, payload.session_id, payload.tool_name, payload.args)
+    # 05-02: Erfolg UND Ablehnung werden strukturiert signiert (ohne Secrets).
+    _wa.audit_verify(f"user:{get_session_actor(request)}", payload.warrant or {}, payload.session_id, payload.tool_name, result)
+    return result
 
 
 # --- M79: Offline Encrypted Memory Vault ---
@@ -1385,10 +1385,7 @@ async def api_v2_eval_trace_replay(
         raise HTTPException(status_code=503, detail=str(exc))
     if str(result.get("status") or "") == "error":
         raise HTTPException(status_code=404, detail=str(result.get("error") or "Replay fehlgeschlagen."))
-    logger.info(
-        "[v2 eval] Trace-Replay %s von %s: eval_id=%s score=%s",
-        clean_trace, actor, result.get("eval_id"), result.get("overall_score"),
-    )
+    logger.info("[v2 eval] Trace-Replay %s von %s: eval_id=%s score=%s", clean_trace, actor, result.get("eval_id"), result.get("overall_score"))
     return {"status": "success", **result}
 
 
@@ -1406,6 +1403,7 @@ def api_v2_eval_run_detail(request: Request, eval_id: str):
     run_obj = get_eval_run(eval_id)
     if not run_obj:
         raise HTTPException(status_code=404, detail=f"Eval-Run '{eval_id}' nicht gefunden.")
+
     return {"status": "success", "run": run_obj}
 
 

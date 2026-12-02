@@ -1465,6 +1465,7 @@ class AgentRouter:
         Zero-Egress / Privacy-Router Hard-Block & SHA-256 Dispatch Audit.
         """
         from backend.llm_egress_guard import (
+            AuditDispatchError,
             ZeroEgressBlockedError,
             audit_dispatch_async,
             evaluate_and_gate_llm_dispatch,
@@ -1604,10 +1605,7 @@ class AgentRouter:
                         provider_breaker, breaker_key, resp.status_code, _hop_body
                     )
                     if _hop_outcome == "neutral":
-                        logger.debug(
-                            "[AgentRouter] Provider '%s' antwortete %s (kein Breaker-Event)",
-                            provider, resp.status_code,
-                        )
+                        logger.debug("[AgentRouter] Provider '%s' antwortete %s (kein Breaker-Event)", provider, resp.status_code)
                         # D13/HIGH: Flightlog-Namensraum vereinheitlichen. Der
                         # Dispatcher (A4) liest current_trace_id(); der Router
                         # schreibt unter `flightlog_run_id`. Das Event wird
@@ -1635,7 +1633,7 @@ class AgentRouter:
                         span_id=active_span_id,
                     )
                     if resp.status_code in (429, 500, 502, 503, 504, 404) and idx < len(candidate_models) - 1:
-                        logger.warning(f"[AgentRouter] Model '{m_try}' returned {resp.status_code}, falling back to '{candidate_models[idx+1]}'...")
+                        logger.warning(f"[AgentRouter] Model '{m_try}' -> {resp.status_code}, fallback '{candidate_models[idx+1]}'...")
                         # D07: Backoff darf die Ketten-Deadline nicht sprengen.
                         _backoff_budget = chain_deadline - time.monotonic()
                         if _backoff_budget <= 0:
@@ -1702,7 +1700,9 @@ class AgentRouter:
                         ),
                     )
                     return raw_text
-                except ZeroEgressBlockedError:
+                except (ZeroEgressBlockedError, AuditDispatchError):
+                    # 05-01: Audit-Verstoesse niemals still ueber ein
+                    # Fallback-Modell umgehen — sofort eskalieren.
                     raise
                 except Exception as e:
                     last_err = e  # type: ignore[assignment]

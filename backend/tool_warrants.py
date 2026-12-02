@@ -81,54 +81,40 @@ def _sign_payload(payload: Dict[str, Any], secret: str) -> str:
     return hmac.new(secret.encode("utf-8"), canonical, hashlib.sha256).hexdigest()
 
 
-# Serverseitiges Warrant-Registry: der Client soll sein Warrant NICHT self-
-# an den Tool-Endpunkt liefern können. Ausgestellte Warrants werden hier
-# vorgehalten und vom Chokepoint gegen die Session aufgelöst.
-_WARRANT_REGISTRY: Dict[str, list] = {}
-_REGISTRY_LOCK = __import__("threading").RLock()
+# Serverseitiges Warrant-Registry + strikter (session, tool)-Lookup sind nach
+# backend/warrant_registry.py ausgelagert (LOC-Ratchet); die Namen bleiben hier
+# als Re-Export stabil, damit bestehende Importe unveraendert funktionieren.
+from backend.warrant_registry import (  # noqa: E402  (Re-Export)
+    _REGISTRY_LOCK,
+    _REVOKED_WARRANT_IDS,
+    _WARRANT_REGISTRY,
+    is_warrant_revoked,
+    lookup_warrant_strict,
+    register_warrant,
+    revoke_warrant,
+    session_entries,
+)
 
 
-def register_warrant(warrant: Dict[str, Any]) -> None:
-    payload = warrant.get("payload") if isinstance(warrant, dict) else None
-    if not isinstance(payload, dict):
-        return
-    sid = str(payload.get("session_id") or "").strip()
-    if not sid:
-        return
-    with _REGISTRY_LOCK:
-        _WARRANT_REGISTRY.setdefault(sid, []).append(warrant)
-        # Alte/abgelaufene Einträge begrenzen (Memory-Hygiene)
-        _WARRANT_REGISTRY[sid] = _WARRANT_REGISTRY[sid][-25:]
+def get_warrant_for_session(
+    session_id: str, tool_name: Optional[str] = None, warrant_id: str = ""
+) -> Optional[Dict[str, Any]]:
+    """Liefert das eindeutige, gueltige Warrant fuer (session, tool).
 
-
-def get_warrant_for_session(session_id: str, tool_name: Optional[str] = None) -> Optional[Dict[str, Any]]:
-    """Liefert das neueste gültige Warrant für die Session (serverseitig)."""
+    04-02: strikt ueber ``lookup_warrant_strict`` — kein stiller Fallback auf
+    den "neuesten Treffer". Explizite ``warrant_id`` wird exakt geprueft;
+    Mehrdeutigkeit oder Widerruf ⇒ ``None`` (fail-closed).
+    """
     sid = str(session_id or "").strip()
-    if not sid:
-        return None
-    with _REGISTRY_LOCK:
-        entries = list(reversed(_WARRANT_REGISTRY.get(sid, [])))
-    for w in entries:
-        payload = w.get("payload") if isinstance(w, dict) else None
-        if not isinstance(payload, dict):
-            continue
-        if float(payload.get("expires_at") or 0) <= time.time():
-            continue
-        if tool_name:
-            allowed = set(payload.get("allowed_tools") or [])
-            if "*" not in allowed and str(tool_name) not in allowed:
-                continue
-        # Registry-Eintraege muessen zusaetzlich kryptografisch verifiziert
-        # werden. Vorher genuegten Ablauf + Tool-Name — manipulierte Registry
-        # oder gefaelschte Eintraege wurden bedingungslos vertraut.
-        try:
-            v = verify_warrant_for_call(w, sid, str(tool_name or "*"))
-            if not v.get("allowed"):
-                continue
-        except Exception:
-            continue
-        return w
-    return None
+    if not str(tool_name or "").strip():
+        # Ohne Tool ist die Aufloesung mehrdeutig: nur Signatur/Ablauf/Session
+        # pruefen, niemals ein bestimmtes Warrant auswaehlen.
+        payload = latest_warrant_payload_for_session(sid)
+        if not payload or is_warrant_revoked(str(payload.get("warrant_id") or "")):
+            return None
+        return next((w for w in session_entries(sid) if isinstance(w, dict) and (w.get("payload") or {}) == payload), None)
+    res = lookup_warrant_strict(sid, str(tool_name), warrant_id)
+    return res["warrant"] if res.get("allowed") else None
 
 
 def latest_warrant_payload_for_session(session_id: str) -> Optional[Dict[str, Any]]:
@@ -142,9 +128,7 @@ def latest_warrant_payload_for_session(session_id: str) -> Optional[Dict[str, An
     sid = str(session_id or "").strip()
     if not sid:
         return None
-    with _REGISTRY_LOCK:
-        entries = list(reversed(_WARRANT_REGISTRY.get(sid, [])))
-    for w in entries:
+    for w in session_entries(sid):
         payload = w.get("payload") if isinstance(w, dict) else None
         if not isinstance(payload, dict):
             continue

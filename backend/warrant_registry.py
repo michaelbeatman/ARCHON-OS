@@ -1,0 +1,127 @@
+# -*- coding: utf-8 -*-
+"""
+backend/warrant_registry.py
+===========================
+Server-seitiges Warrant-Registry + strikter Lookup (04-02).
+
+Herausgeloest aus ``backend/tool_warrants.py`` (LOC-Ratchet 345). Die Signatur-
+und Constraint-Pruefung bleibt in ``tool_warrants`` — dieses Modul haelt nur
+Zustand (Register, Widerrufe) und loest Warrants fail-closed pro
+(Session, Tool) auf.
+"""
+
+from __future__ import annotations
+
+import threading
+import time
+from typing import Any, Dict, List, Optional
+
+# Serverseitiges Warrant-Registry: der Client soll sein Warrant NICHT self-
+# an den Tool-Endpunkt liefern können. Ausgestellte Warrants werden hier
+# vorgehalten und vom Chokepoint gegen die Session aufgelöst.
+_WARRANT_REGISTRY: Dict[str, list] = {}
+_REGISTRY_LOCK = threading.RLock()
+# 04-02: Widerrufene warrant_ids. Ein Widerruf ist nicht signiert, sondern
+# serverseitiger Zustand — er muss VOR jedem Registry-Treffer greifen.
+_REVOKED_WARRANT_IDS: set = set()
+
+
+def register_warrant(warrant: Dict[str, Any]) -> None:
+    payload = warrant.get("payload") if isinstance(warrant, dict) else None
+    if not isinstance(payload, dict):
+        return
+    sid = str(payload.get("session_id") or "").strip()
+    if not sid:
+        return
+    with _REGISTRY_LOCK:
+        _WARRANT_REGISTRY.setdefault(sid, []).append(warrant)
+        # Alte/abgelaufene Einträge begrenzen (Memory-Hygiene)
+        _WARRANT_REGISTRY[sid] = _WARRANT_REGISTRY[sid][-25:]
+
+
+def session_entries(session_id: str) -> List[Dict[str, Any]]:
+    """Registry-Eintraege einer Session, neueste zuerst (Kopie)."""
+    with _REGISTRY_LOCK:
+        return list(reversed(_WARRANT_REGISTRY.get(str(session_id or "").strip(), [])))
+
+
+def revoke_warrant(warrant_id: str) -> bool:
+    """Widerruft ein Warrant dauerhaft (Registry + Lookup lehnen es ab)."""
+    wid = str(warrant_id or "").strip()
+    if not wid:
+        return False
+    with _REGISTRY_LOCK:
+        _REVOKED_WARRANT_IDS.add(wid)
+        for sid, entries in list(_WARRANT_REGISTRY.items()):
+            _WARRANT_REGISTRY[sid] = [
+                w for w in entries
+                if str((w.get("payload") or {}).get("warrant_id") or "") != wid
+            ]
+    return True
+
+
+def is_warrant_revoked(warrant_id: str) -> bool:
+    with _REGISTRY_LOCK:
+        return str(warrant_id or "").strip() in _REVOKED_WARRANT_IDS
+
+
+def _deny(reason: str, code: str) -> Dict[str, Any]:
+    return {"allowed": False, "reason": reason, "reason_code": code}
+
+
+def lookup_warrant_strict(
+    session_id: str,
+    tool_name: str,
+    warrant_id: str = "",
+    now_ts: Optional[float] = None,
+) -> Dict[str, Any]:
+    """04-02: fail-closed Lookup pro (session, tool) — einzige Aufloesungsregel.
+
+    - explizite ``warrant_id`` → ausschliesslich dieser exakte Warrant, kein
+      Fallback auf den "neuesten Treffer";
+    - sonst → ausschliesslich aktive, ungenutzte, nicht abgelaufene Warrants
+      mit passender ``session_id`` + ``tool``; mehrere Kandidaten ⇒ Ablehnung.
+    """
+    from backend.tool_warrants import verify_warrant_for_call
+
+    sid, tool = str(session_id or "").strip(), str(tool_name or "").strip()
+    now = now_ts if now_ts is not None else time.time()
+    if not sid or not tool:
+        return _deny("Warrant-Lookup ohne Session/Tool abgelehnt (fail-closed).", "warrant_lookup_invalid")
+    wid = str(warrant_id or "").strip()
+    if wid and is_warrant_revoked(wid):
+        return _deny(f"Warrant '{wid}' wurde widerrufen.", "warrant_revoked")
+    matches: List[Dict[str, Any]] = []
+    for w in session_entries(sid):
+        payload = w.get("payload") if isinstance(w, dict) else None
+        if not isinstance(payload, dict) or str(payload.get("session_id") or "") != sid:
+            continue
+        cid = str(payload.get("warrant_id") or "")
+        if wid:
+            if cid != wid:
+                continue
+        elif cid in _REVOKED_WARRANT_IDS or payload.get("used_at"):
+            continue
+        if tool not in set(payload.get("allowed_tools") or []):
+            continue
+        if float(payload.get("expires_at") or 0) <= now:
+            continue
+        try:
+            if not verify_warrant_for_call(w, sid, tool, now_ts=now).get("allowed"):
+                continue
+        except Exception:
+            continue
+        matches.append(w)
+        if wid:
+            break
+    if not matches:
+        return _deny("Kein gueltiges Warrant fuer (session, tool).", "warrant_not_found")
+    if len(matches) > 1:
+        return _deny(f"Mehrdeutiger Warrant-Lookup ({len(matches)} aktive Kandidaten) abgelehnt.", "warrant_lookup_ambiguous")
+    payload = matches[0].get("payload") or {}
+    return {
+        "allowed": True,
+        "warrant": matches[0],
+        "tool": tool,
+        "warrant_id": str(payload.get("warrant_id") or ""),
+    }

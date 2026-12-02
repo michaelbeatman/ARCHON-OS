@@ -917,253 +917,54 @@ async def add_no_cache_for_avatars(request: Request, call_next):
 # Nicht-/api-Pfade, die trotzdem geschuetzt sein muessen: eingebettete
 # Admin-Oberflaechen (n8n-Editor, OmniRoute-Konsole) und App-Shells.
 
+from archon.services.service_tokens import (  # noqa: E402
+    _SERVICE_TOKEN_CLAIM_ISSUER,
+    _SERVICE_TOKEN_LEGACY_SCOPES,
+    _SERVICE_TOKEN_SCOPE_DOMAIN,
+    _SERVICE_TOKEN_SCOPE_KEY_ENV,
+    _SERVICE_TOKEN_SCOPE_RANK,
+    _SERVICE_TOKEN_SCOPES,
+    _issue_service_token,
+    _read_service_token_file,
+    _record_service_token_read_error,
+    _service_token_scope_allows,
+    _service_token_signature,
+    _service_token_signing_key,
+    _verify_service_token_claims,
+)
+from archon.services.service_tokens import (  # noqa: E402
+    resolve_service_token as _resolve_service_token_impl,
+)
+from archon.services.service_tokens import (  # noqa: E402
+    verify_request_service_token as _verify_request_service_token_impl,
+)
+
 _SERVICE_TOKEN_CACHE: Dict[str, Any] = {"ts": 0.0, "token": ""}
-
-# M8a: Service-Tokens sind nicht mehr nur eine HMAC-Quittung auf den roten
-# Header-Wert. Ein scopes-tragender Token ist ``<bearer>.<payload>.<sig>``;
-# die Claims werden mit domain-separatem HMAC gegen
-# ``ARCHON_SERVICE_TOKEN_SCOPE_KEY`` verifiziert. Fehlt der Key, wird ein
-# Claim-Token abgelehnt (fail-closed). Der alte, reine Bearer bleibt als
-# Legacy-Form lesend kompatibel — er trägt bewusst ``claims_verified=False``
-# und NUR den geringsten Scope ``read_only``. Niemals darf ein ungeprüfter
-# Legacy-Token admin_full oder einen anderen privilegierten Scope erhalten
-# (R3-04-02/HIGH).
-_SERVICE_TOKEN_SCOPE_KEY_ENV = "ARCHON_SERVICE_TOKEN_SCOPE_KEY"
-_SERVICE_TOKEN_CLAIM_ISSUER = "archon-service-token"
-_SERVICE_TOKEN_SCOPES = ("read_only", "kanban_rw", "agent_execute", "admin_full")
-_SERVICE_TOKEN_SCOPE_RANK = {scope: idx + 1 for idx, scope in enumerate(_SERVICE_TOKEN_SCOPES)}
-_SERVICE_TOKEN_LEGACY_SCOPES = ["read_only"]
-_SERVICE_TOKEN_SCOPE_DOMAIN = b"archon.service_token.scope.v1"
-
-
-def _service_token_scope_allows(granted_scopes: List[str], required_scope: str) -> bool:
-    """Scope-Hierarchie analog zum MCP-Gateway (admin_full > agent_execute > ...).
-
-    H02: ein leerer ``required_scope`` ist KEIN Freibrief. Ohne explizite
-    Anforderung gilt der geringste Scope ``read_only``; ein Token ohne
-    verliehene Scopes wird deny-closed abgelehnt.
-    """
-    required = str(required_scope or "").strip().lower() or "read_only"
-    clean = [str(s).strip().lower() for s in (granted_scopes or [])]
-    if not clean:
-        return False
-    if "admin_full" in clean or required in clean:
-        return True
-    required_rank = _SERVICE_TOKEN_SCOPE_RANK.get(required, 99)
-    granted_rank = max((_SERVICE_TOKEN_SCOPE_RANK.get(s, 0) for s in clean), default=0)
-    return granted_rank >= required_rank
-
-
-def _service_token_signing_key(signing_key: Optional[str] = None) -> str:
-    key = str(signing_key or os.environ.get(_SERVICE_TOKEN_SCOPE_KEY_ENV) or "").strip()
-    if not key:
-        raise RuntimeError(
-            _SERVICE_TOKEN_SCOPE_KEY_ENV + " fehlt — Service-Token-Scopes können nicht signiert werden."
-        )
-    return key
-
-
-def _service_token_signature(bearer: str, payload_b64: str, key: str) -> str:
-    import hashlib
-    import hmac
-
-    domain_key = hmac.new(
-        key.encode("utf-8"), _SERVICE_TOKEN_SCOPE_DOMAIN, hashlib.sha256
-    ).digest()
-    signing_input = (bearer + "." + payload_b64).encode("utf-8")
-    digest = hmac.new(domain_key, signing_input, hashlib.sha256).digest()
-    return base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
-
-
-def _issue_service_token(
-    bearer: str,
-    scopes: List[str],
-    *,
-    tenant_id: str = "",
-    signing_key: Optional[str] = None,
-) -> str:
-    """Issuer für Service-Token mit signierten, geprüften Scope-Claims."""
-    clean_bearer = str(bearer or "").strip()
-    if not clean_bearer:
-        raise ValueError("Service-Token ohne Bearer-Wert darf nicht ausgestellt werden.")
-    key = _service_token_signing_key(signing_key)
-    clean_scopes = sorted({
-        str(s).strip().lower() for s in (scopes or [])
-        if str(s).strip().lower() in _SERVICE_TOKEN_SCOPES
-    })
-    if not clean_scopes:
-        raise ValueError("Service-Token ohne gültigen Scope darf nicht ausgestellt werden.")
-    payload = {
-        "v": 1,
-        "iss": _SERVICE_TOKEN_CLAIM_ISSUER,
-        "scopes": clean_scopes,
-        "tenant_id": str(tenant_id or "").strip(),
-        "iat": int(time.time()),
-    }
-    raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    payload_b64 = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
-    return clean_bearer + "." + payload_b64 + "." + _service_token_signature(clean_bearer, payload_b64, key)
-
-
-def _verify_service_token_claims(
-    token: str, signing_key: Optional[str] = None
-) -> Dict[str, Any]:
-    """Prüft Scope-Claims eines Service-Tokens; nie blind den Payload-Text glauben."""
-    import hmac
-
-    result: Dict[str, Any] = {
-        "verified": False,
-        "claims_verified": False,
-        "legacy": False,
-        "scopes": [],
-        "tenant_id": "",
-        "reason": "",
-    }
-    raw_token = str(token or "").strip()
-    if not raw_token:
-        result["reason"] = "empty_token"
-        return result
-    if raw_token.count(".") < 2:
-        # Historische, reine Bearer-Tokens bleiben kompatibel, sind aber KEIN
-        # geprüfter Scope-Nachweis.
-        result.update({
-            "verified": True, "legacy": True,
-            "scopes": list(_SERVICE_TOKEN_LEGACY_SCOPES),
-            "reason": "legacy_plain_token",
-        })
-        return result
-    bearer, payload_b64, signature = raw_token.rsplit(".", 2)
-    if not bearer or not payload_b64 or not signature:
-        result["reason"] = "malformed_token"
-        return result
-    try:
-        key = _service_token_signing_key(signing_key)
-    except RuntimeError:
-        result["reason"] = "signing_key_missing"
-        return result
-    expected = _service_token_signature(bearer, payload_b64, key)
-    if not hmac.compare_digest(signature, expected):
-        result["reason"] = "invalid_signature"
-        return result
-    try:
-        padded = payload_b64 + "=" * (-len(payload_b64) % 4)
-        payload = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
-    except Exception:
-        result["reason"] = "invalid_payload"
-        return result
-    if not isinstance(payload, dict):
-        result["reason"] = "invalid_payload"
-        return result
-    if int(payload.get("v") or 0) != 1 or str(payload.get("iss") or "") != _SERVICE_TOKEN_CLAIM_ISSUER:
-        result["reason"] = "invalid_claim_metadata"
-        return result
-    scopes = payload.get("scopes")
-    if (
-        not isinstance(scopes, list) or not scopes
-        or any(str(s).strip().lower() not in _SERVICE_TOKEN_SCOPES for s in scopes)
-    ):
-        result["reason"] = "invalid_scopes"
-        return result
-    result.update({
-        "verified": True,
-        "claims_verified": True,
-        "scopes": [str(s).strip().lower() for s in scopes],
-        "tenant_id": str(payload.get("tenant_id") or "").strip(),
-    })
-    return result
 
 
 def _service_token_claims(token: Optional[str] = None) -> Dict[str, Any]:
     return _verify_service_token_claims(token if token is not None else _get_service_token())
 
 
-def _read_service_token_file(path: str) -> str:
-    """Liest den Service-Token aus einer Datei (ausgelagert fuer Tests/Audit)."""
-    with open(path, "r", encoding="utf-8") as f:
-        return f.read().strip()
-
-
-def _record_service_token_read_error(path: str, exc: BaseException) -> None:
-    """C8 (07-06): Lesefehler des Service-Tokens NIE stumm verschlucken.
-
-    Ein unlesbares Token (z. B. defekte Rechte) darf nicht unbemerkt zu
-    ``tok=""`` fuehren — sonst sieht der Auth-Check "kein Token" ohne jedes
-    Negativsignal. Deshalb: ERROR-Log + Pflicht-Audit-Event mit Pfad.
-    """
-    logger.error(f"[ServiceToken] Token-Datei nicht lesbar ({path}): {type(exc).__name__}: {exc}")
-    try:
-        from backend.audit_log import _require_audit_event
-
-        _require_audit_event(
-            category="auth",
-            action="service_token_read_error",
-            agent_id="system",
-            payload={"path": str(path), "error": f"{type(exc).__name__}: {exc}"},
-        )
-    except Exception as audit_exc:
-        logger.error(f"[ServiceToken] Audit service_token_read_error fehlgeschlagen: {audit_exc}")
-
-
 def _get_service_token() -> str:
     """Service-Token für interne Automaten (n8n, Adapter). Env hat Vorrang, sonst Datei."""
-    now = time.time()
-    if _SERVICE_TOKEN_CACHE["token"] and (now - _SERVICE_TOKEN_CACHE["ts"]) < 30.0:
-        return _SERVICE_TOKEN_CACHE["token"]
-    tok = (os.environ.get("ARCHON_SERVICE_TOKEN") or "").strip()
-    if not tok:
-        # FRUEHER: relativer CWD-Pfad — ein Angreifer mit Schreibzugriff auf
-        # einen Jail-Root konnte die Token-Datei ueberschreiben und bekam
-        # Vollzugriff. Jetzt: nur absolute, vertrauenswuerdige Pfade.
-        _repo_root = os.path.dirname(os.path.abspath(__file__))
-        for path in ("/app/data/.archon_service_token", os.path.join(_repo_root, "data", ".archon_service_token")):
-            try:
-                tok = _read_service_token_file(path)
-                if tok:
-                    break
-            except FileNotFoundError:
-                # Fehlende Datei ist der Normalfall (Env-Token/Adapter).
-                continue
-            except Exception as exc:
-                # C8 (07-06): Lesefehler mit Pfad alarmieren, nicht stumm.
-                _record_service_token_read_error(path, exc)
-                continue
-    if tok:
-        # C8 (07-06): NUR ein echtes Token darf als Erfolg gecacht werden —
-        # ein leeres Ergebnis (Lesefehler/fehlende Datei) wird nie 30 s
-        # lang als "Erfolg" serviert.
-        _SERVICE_TOKEN_CACHE.update({"ts": now, "token": tok})
-    return tok
+    return _resolve_service_token_impl(
+        cache=_SERVICE_TOKEN_CACHE,
+        repo_root=os.path.dirname(os.path.abspath(__file__)),
+        read_fn=_read_service_token_file,
+        error_fn=_record_service_token_read_error,
+    )
 
 
 def _request_has_service_token(request: Request, required_scope: str = "") -> bool:
-    """Prüft den Service-Token inklusive signierter Scope-Claims (M8a).
-
-    ``required_scope`` ist optional, damit der bestehende D2-Contract
-    ``Callable[[Request], bool]`` unverändert bleibt. Wer einen
-    privilegierten Pfad schützt, muss den Scope explizit verlangen.
-    """
-    import hmac
-
-    expected = _get_service_token()
-    provided = request.headers.get("x-archon-service-token", "")
-    if not expected or not provided:
-        return False
-    if not hmac.compare_digest(provided, expected):
-        return False
-    claims = _service_token_claims(provided)
-    if not claims.get("verified"):
-        return False
-    required = str(required_scope or "").strip().lower()
-    if not claims.get("claims_verified"):
-        # R3-04-02/HIGH: ein reiner Legacy-Bearer hat keine signierten Claims.
-        # Er darf ausschliesslich lesend wirken — niemals einen privilegierten
-        # Scope (kanban_rw/agent_execute/admin_full) freischalten.
-        if required and required != "read_only":
-            return False
-    granted = list(claims.get("scopes") or [])
-    if not granted:
-        return False
-    return _service_token_scope_allows(granted, required)
+    """Prüft den Service-Token inklusive signierter Scope-Claims (M8a)."""
+    return _verify_request_service_token_impl(
+        request,
+        required_scope,
+        get_token_fn=_get_service_token,
+        claims_fn=_service_token_claims,
+        scope_allows_fn=_service_token_scope_allows,
+    )
 
 
 def _build_auth_gate_deps() -> _AuthGateDeps:

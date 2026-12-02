@@ -93,6 +93,7 @@ from backend.warrant_registry import (  # noqa: E402  (Re-Export)
     register_warrant,
     revoke_warrant,
     session_entries,
+    set_warrant_verifier,
 )
 
 
@@ -327,3 +328,6 @@ def verify_warrant_for_call(
                 return {"allowed": False, "reason": f"Pfad '{norm_p}' ausserhalb der Warrant-Prefixes."}
 
     return {"allowed": True, "warrant_id": payload.get("warrant_id"), "tool": tool_name}
+
+
+set_warrant_verifier(verify_warrant_for_call)

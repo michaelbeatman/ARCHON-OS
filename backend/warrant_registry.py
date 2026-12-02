@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 # Serverseitiges Warrant-Registry: der Client soll sein Warrant NICHT self-
 # an den Tool-Endpunkt liefern können. Ausgestellte Warrants werden hier
@@ -24,6 +24,13 @@ _REGISTRY_LOCK = threading.RLock()
 # 04-02: Widerrufene warrant_ids. Ein Widerruf ist nicht signiert, sondern
 # serverseitiger Zustand — er muss VOR jedem Registry-Treffer greifen.
 _REVOKED_WARRANT_IDS: set = set()
+_WARRANT_VERIFIER: Optional[Callable[..., Dict[str, Any]]] = None
+
+
+def set_warrant_verifier(fn: Callable[..., Dict[str, Any]]) -> None:
+    """Registriert die Signatur-/Constraint-Prueffunktion aus tool_warrants (zyklenfrei)."""
+    global _WARRANT_VERIFIER
+    _WARRANT_VERIFIER = fn
 
 
 def register_warrant(warrant: Dict[str, Any]) -> None:
@@ -74,6 +81,7 @@ def lookup_warrant_strict(
     tool_name: str,
     warrant_id: str = "",
     now_ts: Optional[float] = None,
+    verify_fn: Optional[Callable[..., Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """04-02: fail-closed Lookup pro (session, tool) — einzige Aufloesungsregel.
 
@@ -82,7 +90,9 @@ def lookup_warrant_strict(
     - sonst → ausschliesslich aktive, ungenutzte, nicht abgelaufene Warrants
       mit passender ``session_id`` + ``tool``; mehrere Kandidaten ⇒ Ablehnung.
     """
-    from backend.tool_warrants import verify_warrant_for_call
+    verifier = verify_fn or _WARRANT_VERIFIER
+    if verifier is None:
+        return _deny("Warrant-Verifier nicht registriert (fail-closed).", "warrant_verifier_missing")
 
     sid, tool = str(session_id or "").strip(), str(tool_name or "").strip()
     now = now_ts if now_ts is not None else time.time()
@@ -107,7 +117,7 @@ def lookup_warrant_strict(
         if float(payload.get("expires_at") or 0) <= now:
             continue
         try:
-            if not verify_warrant_for_call(w, sid, tool, now_ts=now).get("allowed"):
+            if not verifier(w, sid, tool, now_ts=now).get("allowed"):
                 continue
         except Exception:
             continue

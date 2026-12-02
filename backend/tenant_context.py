@@ -29,7 +29,12 @@ from typing import Any, Dict, List, Optional
 # Autoritative Basis ist der Repo-Root (identisch mit backend.db_paths).
 # Vorher kam WORKSPACE_DIR aus archon.core.runtime ("./agent_workspace") und
 # erzeugte ein zweites, leeres data/tenants-Verzeichnis -> Split-Brain.
-from backend.db_paths import APP_DATA_DIR, DB_BUSY_TIMEOUT_MS, WORKSPACE_DIR  # F-013: SSOT
+from backend.db_paths import (  # F-013: SSOT
+    APP_DATA_DIR,
+    DB_BUSY_TIMEOUT_MS,
+    WORKSPACE_DIR,
+    register_tenant_resolver,
+)
 
 logger = logging.getLogger("archon.tenant_context")
 
@@ -1006,3 +1011,20 @@ class TenantContextManager:
 
 
 tenant_context = TenantContextManager()
+
+
+def _db_paths_tenant_resolver(db_filename: str, company_id: Optional[str] = None) -> Optional[str]:
+    """P20: Callback fuer `backend.db_paths.resolve_db` (ersetzt den Lazy-Import).
+
+    Entscheidet nur, ob eine DB mandantenfaehig ist; die Pfad-Aufloesung bleibt
+    in `resolve_active_db`. ``None`` -> db_paths nutzt seinen Heimat-Resolver.
+    """
+    base = os.path.basename(str(db_filename or "").strip())
+    if not FULL_TENANT_ISOLATION:
+        return None
+    if base not in ISOLATED_TENANT_DBS and base not in CONSOLIDATED_TENANT_DBS:
+        return None
+    return tenant_context.resolve_active_db(base, company_id)
+
+
+register_tenant_resolver(_db_paths_tenant_resolver)

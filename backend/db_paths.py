@@ -3,15 +3,15 @@
 Problem vorher: Jedes Modul hatte eine eigene `_resolve_db()`, die den *ersten
 existierenden* Pfad nahm. Lag irgendwo eine leere Datei gleichen Namens (z. B.
 `/opt/data/agentic_memory.db`), band sich das Modul still an eine DB ohne
-Tabellen — jede Query endete in `no such table: ...`, ohne dass die Ursache
-sichtbar wurde.
+Tabellen — jede Query endete in `no such table: ...`, ohne sichtbare Ursache.
 
 Regeln hier:
 1. Pro Dateiname gibt es ein verbindliches Heimatverzeichnis (DB_HOME).
 2. Ein Kandidat wird nur akzeptiert, wenn er tatsächlich Tabellen enthält.
 3. Existiert kein brauchbarer Kandidat, wird der Heimatpfad zurückgegeben,
    damit das Modul sein Schema dort anlegen kann — nie ein fremder Leerling.
-4. Jede Verworfene Datei wird geloggt, damit Split-Brain auffällt.
+4. Jede verworfene Datei wird geloggt, damit Split-Brain auffällt.
+5. Layer 0: kein Import von tenant_context/db_consolidation (siehe P20 unten).
 """
 
 from __future__ import annotations
@@ -20,9 +20,30 @@ import logging
 import os
 import sqlite3
 import threading
-from typing import Optional
+from typing import Callable, Optional
 
 logger = logging.getLogger("archon.db_paths")
+
+# P20: db_paths ist Layer 0 und importiert `tenant_context` /
+# `db_consolidation` NIEMALS — beide registrieren stattdessen hier einen
+# Callback. Unregistriert (Test, der nur db_paths importiert) gilt das alte
+# Default-Verhalten: kein Tenant-/Konsolidierungs-Routing, data/-Fallback.
+_TenantFn = Callable[[str, Optional[str]], Optional[str]]
+_TENANT_RESOLVER: Optional[_TenantFn] = None
+_CONSOLIDATION_RESOLVER: Optional[Callable[[str], Optional[str]]] = None
+
+
+def register_tenant_resolver(fn: Optional[_TenantFn]) -> None:
+    """P20: registriert den aktiven-Tenant-Resolver (Aufruf aus tenant_context)."""
+    global _TENANT_RESOLVER
+    _TENANT_RESOLVER = fn
+
+
+def register_consolidation_resolver(fn: Optional[Callable[[str], Optional[str]]]) -> None:
+    """P20: registriert den 28->3-Resolver (Aufruf aus db_consolidation)."""
+    global _CONSOLIDATION_RESOLVER
+    _CONSOLIDATION_RESOLVER = fn
+
 
 # F-013 / D03: einzige autoritative busy_timeout für ALLE SQLite-Verbindungen
 # (S-3.1). Früher standen 15000/10000/1500/5000 verstreut in den Modulen —
@@ -31,12 +52,10 @@ logger = logging.getLogger("archon.db_paths")
 DB_BUSY_TIMEOUT_MS = 5000
 DB_BUSY_TIMEOUT_S = DB_BUSY_TIMEOUT_MS / 1000.0
 
-# F0/D03-MED (DEFERRED): der busy_timeout-Ratchet ist bewusst datiert.
-# 133 abweichende Setzer in 73 Dateien (Stichtag 28.11.2026) laufen bis
-# 2026-12-31 geduldet; danach gilt der harte Gate ohne --allow-drift.
-# `backend/audit_log.py` (connect_timeout=30.0) und `backend/api_key_manager.py`
-# stehen auf der bekannten Drift-Liste — diese Dateien sind in dieser Welle
-# NICHT aenderbar und werden deshalb nur dokumentiert, nicht gepatcht.
+# F0/D03-MED (DEFERRED): busy_timeout-Ratchet ist bewusst datiert.
+# 133 abweichende Setzer in 73 Dateien (Stichtag 28.11.2026) sind bis
+# 2026-12-31 geduldet; `audit_log.py` / `api_key_manager.py` sind bekannte
+# Drift und in dieser Welle NICHT aenderbar (nur dokumentiert, nicht gepatcht).
 BUSY_TIMEOUT_RATCHET_DEADLINE = "2026-12-31"
 BUSY_TIMEOUT_RATCHET_NOTES = (
     "DEFERRED: 133 Abweicher in 73 Dateien, Ratchet bis 2026-12-31.",
@@ -45,12 +64,9 @@ BUSY_TIMEOUT_RATCHET_NOTES = (
     "probe_connection(path, timeout) fuer Proben einfuehren, danach Gate hart schalten.",
 )
 
-# F0/D03-MED: Entscheidung zur leeren Root-DB `data/memory.db` (4096 B, 0
-# Tabellen). Sie ist kein gueltiges Litestream-/Backup-Ziel. Die echten
-# Memory-Daten liegen unter data/tenants/<tid>/memory.db. Bis
-# config/litestream.yml und backup_archon.py (ausserhalb dieser Welle) auf
-# die Tenant-Ziele umgestellt sind, markiert der Validator die leere
-# Root-Datei hart als ungueltig — kein stilles Replizieren eines Leerlings.
+# F0/D03-MED: leere Root-DB `data/memory.db` (4096 B, 0 Tabellen) ist kein
+# gueltiges Litestream-/Backup-Ziel (echte Daten: data/tenants/<tid>/memory.db).
+# Bis litestream.yml/backup_archon.py auf Tenant-Ziele zeigen, gilt: fail-closed.
 LITESTREAM_MEMORY_DB_POLICY = (
     "data/memory.db (Root) ist leer und darf nicht primäres Replikationsziel sein; "
     "Art.15/17 und Backups adressieren data/tenants/<tid>/memory.db."
@@ -89,12 +105,20 @@ DB_HOME = {
 
 
 def resolve_tenant_db(filename: str, company_id: Optional[str] = None) -> str:
-    """Löst mandantenspezifische DBs über tenant_context auf, sonst fallback auf resolve_db."""
-    try:
-        from backend.tenant_context import tenant_context
-        return tenant_context.resolve_active_db(os.path.basename(filename), company_id)
-    except Exception:
-        return resolve_db(os.path.basename(filename))
+    """Mandantenspezifische DB ueber den registrierten Resolver, sonst resolve_db.
+
+    P20: kein Import von tenant_context — der Resolver wird per
+    ``register_tenant_resolver`` von ``backend.tenant_context`` gesetzt.
+    """
+    resolver, base = _TENANT_RESOLVER, os.path.basename(filename)
+    if resolver is not None:
+        try:
+            resolved = resolver(base, company_id)
+        except Exception:
+            resolved = None
+        if resolved is not None:
+            return resolved
+    return resolve_db(base)
 
 
 def _has_tables(path: str) -> bool:
@@ -115,11 +139,9 @@ def _has_tables(path: str) -> bool:
 def validate_litestream_target(db_path: str) -> dict:
     """F0/D03-MED: Replikationsziel darf keine leere SQLite-Datei sein.
 
-    Die leere Root-`data/memory.db` wurde mit 10-s-Intervall repliziert und
-    als "primäres Ziel" quittiert, obwohl alle Memory-Daten in Tenant-DBs
-    liegen. Dieser Validator ist der fail-closed Ersatz fuer die
-    Konfigurationsaenderung in `litestream.yml` / `backup_archon.py` (beide
-    ausserhalb der Schreibrechte dieser Welle).
+    Die leere Root-`data/memory.db` wurde mit 10-s-Intervall repliziert,
+    obwohl alle Memory-Daten in Tenant-DBs liegen. Fail-closed Ersatz fuer die
+    Konfigaenderung in `litestream.yml` / `backup_archon.py` (tabu hier).
     """
     path = os.path.abspath(str(db_path or ""))
     if not os.path.isfile(path):
@@ -129,24 +151,20 @@ def validate_litestream_target(db_path: str) -> dict:
     try:
         con = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=DB_BUSY_TIMEOUT_S)
         try:
-            count = int(
-                con.execute(
-                    "SELECT COUNT(*) FROM sqlite_master WHERE type='table'"
-                ).fetchone()[0]
-            )
+            count = int(con.execute(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table'"
+            ).fetchone()[0])
         finally:
             con.close()
     except sqlite3.Error as exc:
         raise RuntimeError(f"Litestream-Ziel nicht lesbar: {path}: {exc}") from exc
     if count == 0:
-        raise RuntimeError(
-            f"Litestream-Ziel '{path}' hat 0 Tabellen — "
-            "leere Root-DB ist kein gueltiges Ziel."
-        )
+        raise RuntimeError(f"Litestream-Ziel '{path}' hat 0 Tabellen — leere Root-DB, kein Ziel.")
     return {"path": path, "table_count": count, "policy": LITESTREAM_MEMORY_DB_POLICY}
 
 
 def db_candidates(filename: str) -> list[str]:
+    # APP_DATA_DIR zur Laufzeit aus dem Modul-Global lesen (Tests monkeypatchen es).
     home = DB_HOME.get(filename, APP_DATA_DIR)
     other = HERMES_DATA_DIR if home == APP_DATA_DIR else APP_DATA_DIR
     raw = [
@@ -155,9 +173,9 @@ def db_candidates(filename: str) -> list[str]:
         os.path.join(HERMES_DATA_DIR, ".hermes", filename),
         os.path.expanduser(f"~/.hermes/{filename}"),
     ]
-    seen, ordered = set(), []
-    for c in raw:
-        c = os.path.abspath(c)
+    seen: set[str] = set()
+    ordered: list[str] = []
+    for c in (os.path.abspath(r) for r in raw):
         if c not in seen:
             seen.add(c)
             ordered.append(c)
@@ -167,10 +185,44 @@ def db_candidates(filename: str) -> list[str]:
 _RESOLVED_DB_CACHE: dict[str, str] = {}
 _DB_PRAGMA_INITIALIZED: set[str] = set()
 # D08/MED: Prüfung, PRAGMA und Cache-Mutation müssen atomar sein. Ohne Lock
-# führen zwei parallele First-Connections denselben `journal_mode = WAL`
-# aus; der zweite erhält SQLITE_BUSY und die "einmalige" Initialisierung
-# ist faktisch mehrfach (und die Warnung irreführend).
+# führen zwei parallele First-Connections denselben `journal_mode = WAL` aus;
+# der zweite erhält SQLITE_BUSY und die "einmalige" Initialisierung ist
+# faktisch mehrfach (und die Warnung irreführend).
 _DB_PRAGMA_LOCK = threading.Lock()
+
+
+def _route_via_callbacks(base: str) -> Optional[str]:
+    """P20: Tenant-/Konsolidierungs-Routing ueber registrierte Callbacks.
+
+    ``None`` = kein Callback zustaendig -> Aufrufer nutzt den Heimat-Resolver
+    (ARCHON_DATA_DIR / data/-Fallback, unveraendert). Ein Fehler im
+    Tenant-Resolver wird bei FULL_TENANT_ISOLATION NICHT geschluckt: sonst
+    fiele die Aufloesung still auf einen nicht-Mandanten-Pfad (D03/HIGH).
+    """
+    tenant_fn, cons_fn = _TENANT_RESOLVER, _CONSOLIDATION_RESOLVER
+    if tenant_fn is not None:
+        try:
+            tenant_path = tenant_fn(base, None)
+        except Exception as exc:
+            full_iso = os.environ.get("ARCHON_TENANT_FULL_ISOLATION", "1").strip().lower()
+            if full_iso not in ("0", "false", "no", "off"):
+                raise RuntimeError(
+                    f"[db_paths] Tenant-Resolver fehlgeschlagen bei FULL_TENANT_ISOLATION "
+                    f"für {base}: {exc}"
+                ) from exc
+            logger.debug(f"[db_paths] Tenant-Resolver nicht verfuegbar: {exc}")
+        else:
+            if tenant_path is not None:  # None = DB ist nicht mandantenfaehig
+                return tenant_path
+    if cons_fn is not None and base not in CONSOLIDATED_DB_FILENAMES:
+        try:
+            consolidated_path = cons_fn(base)
+        except Exception as exc:
+            logger.debug(f"[db_paths] Konsolidierungs-Check fuer {base} uebersprungen: {exc}")
+        else:
+            if consolidated_path is not None:  # None = keine Zieldatei mit Tabellen
+                return os.path.abspath(consolidated_path)
+    return None
 
 
 def resolve_db(filename: str) -> str:
@@ -180,53 +232,21 @@ def resolve_db(filename: str) -> str:
     aktiviert, werden Legacy-Dateinamen transparent auf `ops.db`, `business.db`
     oder `memory.db` umgeleitet, sobald die konsolidierte Zieldatei existiert.
     """
-    base = os.path.basename(str(filename or "").strip())
-    # EIN Resolver: bei aktiver Voll-Isolation (Benutzerentscheidung 22.11.)
-    # ist tenant_context.resolve_active_db die einzige Autoritaet fuer alle
-    # mandantenfaehigen DBs. System-DBs ausserhalb ISOLATED/CONSOLIDATED
-    # laufen deterministisch ueber den Konsolidierungs-/Heimat-Resolver
-    # (kein stilles ValueError-Catch-and-Fallthrough mehr, d03).
-    # D03/HIGH: bei FULL_TENANT_ISOLATION darf ein Resolverfehler NIE auf
-    # einen nicht-Mandanten-Pfad zurückfallen (still Vermischung).
-    _full_isolation = os.environ.get("ARCHON_TENANT_FULL_ISOLATION", "1").strip().lower() not in ("0", "false", "no", "off")
-    try:
-        from backend.tenant_context import (
-            CONSOLIDATED_TENANT_DBS,
-            FULL_TENANT_ISOLATION,
-            ISOLATED_TENANT_DBS,
-            tenant_context,
-        )
-        if FULL_TENANT_ISOLATION and (base in ISOLATED_TENANT_DBS or base in CONSOLIDATED_TENANT_DBS):
-            return tenant_context.resolve_active_db(base)
-    except Exception as exc:
-        if _full_isolation:
-            raise RuntimeError(
-                f"[db_paths] Tenant-Resolver fehlgeschlagen bei FULL_TENANT_ISOLATION "
-                f"für {filename}: {exc}"
-            ) from exc
-        logger.debug(f"[db_paths] Tenant-Resolver nicht verfuegbar: {exc}")
-    try:
-        from backend.db_consolidation import is_consolidation_active, resolve_consolidated_domain
-        if base not in CONSOLIDATED_DB_FILENAMES and is_consolidation_active(APP_DATA_DIR):
-            domain_db = resolve_consolidated_domain(base)
-            consolidated_path = os.path.abspath(os.path.join(APP_DATA_DIR, domain_db))
-            if _has_tables(consolidated_path):
-                return consolidated_path
-    except Exception as exc:
-        logger.debug(f"[db_paths] Konsolidierungs-Check fuer {base} uebersprungen: {exc}")
-
+    # Cache-Treffer zuerst: ein bereits aufgeloester, existierender Pfad ist
+    # autoritativ und loest keinen Resolver aus (kein Schema-Anlegen beim Lookup).
     cached = _RESOLVED_DB_CACHE.get(filename)
     if cached and os.path.isfile(cached):
         return cached
-
+    routed = _route_via_callbacks(os.path.basename(str(filename or "").strip()))
+    if routed is not None:
+        return routed
     candidates = db_candidates(filename)
     preferred = candidates[0]
 
     # Test-Isolation: unter ARCHON_TEST_DB_ISOLATION=1 darf die Aufloesung NICHT
     # auf einen anderen Kandidaten ausweichen (z. B. ~/.hermes/<datei>). Sonst
-    # lesen/schreiben Tests die echten Laufzeit-DBs des Nutzers (Split-Brain,
-    # siehe Warnung unten) — belegt: Tests lasen 196 MB agentic_memory.db aus
-    # C:\Users\micha\.hermes und schlugen dadurch kontaminiert fehl.
+    # lesen Tests die echten Laufzeit-DBs des Nutzers (Split-Brain; belegt:
+    # 196 MB agentic_memory.db aus C:\Users\micha\.hermes kontaminierten Laeufe).
     if os.environ.get("ARCHON_TEST_DB_ISOLATION", "").strip().lower() in ("1", "true", "yes"):
         _RESOLVED_DB_CACHE[filename] = preferred
         return preferred
@@ -244,11 +264,10 @@ def resolve_db(filename: str) -> str:
 
     for candidate in candidates:
         if candidate != preferred and os.path.isfile(candidate):
-            size = os.path.getsize(candidate)
             logger.error(
                 "[db_paths] Verworfener Kandidat für %s: %s (%d Bytes, 0 Tabellen). "
                 "Nutze stattdessen %s.",
-                filename, candidate, size, preferred,
+                filename, candidate, os.path.getsize(candidate), preferred,
             )
 
     logger.info("[db_paths] %s wird unter %s neu initialisiert.", filename, preferred)
@@ -267,20 +286,16 @@ class ClosingConnection(sqlite3.Connection):
         finally:
             self.close()
 
-
 def get_db_connection(db_name_or_path: str, timeout: Optional[float] = None) -> sqlite3.Connection:
     """Erzeugt eine gehärtete ClosingConnection mit busy_timeout und WAL-Modus.
 
-    D03: `timeout` wird nur noch aus Kompatibilitätsgründen akzeptiert und
-    ignoriert. Sowohl der sqlite3.connect()-Parameter als auch der PRAGMA
-    kommen ausschließlich aus der SSOT `DB_BUSY_TIMEOUT_MS` (5000 ms). Ein
-    abweichender Aufruferwert wird protokolliert, aber nie wirksam.
+    D03: `timeout` wird nur aus Kompatibilitätsgründen akzeptiert und ignoriert.
+    connect()-Parameter und PRAGMA kommen ausschließlich aus der SSOT
+    `DB_BUSY_TIMEOUT_MS` (5000 ms); ein abweichender Aufruferwert wird
+    protokolliert, aber nie wirksam.
     """
     if timeout is not None and float(timeout) != DB_BUSY_TIMEOUT_S:
-        logger.debug(
-            "[db_paths] Ignoriere abweichenden timeout=%ss; SSOT=%s ms.",
-            timeout, DB_BUSY_TIMEOUT_MS,
-        )
+        logger.debug("[db_paths] Ignoriere timeout=%ss; SSOT=%s ms.", timeout, DB_BUSY_TIMEOUT_MS)
     if os.path.isabs(db_name_or_path) or "/" in db_name_or_path or "\\" in db_name_or_path:
         db_path = os.path.abspath(db_name_or_path)
     else:
@@ -321,24 +336,17 @@ def get_db_connection(db_name_or_path: str, timeout: Optional[float] = None) -> 
 
 
 def audit_busy_timeout_ssot(
-    root_dir: Optional[str] = None,
-    *,
-    include_connect_timeout: bool = True,
+    root_dir: Optional[str] = None, *, include_connect_timeout: bool = True
 ) -> list[tuple[str, int, str]]:
     """Read-only Scan: findet vom SSOT abweichende busy_timeout-Setzer.
 
-    D03: Die SSOT-Behauptung soll nicht nur im Kommentar stehen. Diese
-    Funktion liefert ``[(relative_datei, zeile, literal), ...]``; eine leere
-    Liste bedeutet, dass außerhalb dieser Datei kein *abweichender* Wert
-    gesetzt wird. Literale mit 5000 ms sind zulässig (SSOT-konform), alle
-    anderen (z.B. 10000/15000) sind Drift.
+    Liefert ``[(relative_datei, zeile, literal), ...]``; leer = ausserhalb
+    dieser Datei wird kein *abweichender* Wert gesetzt (5000 ms ist konform).
 
     D03/HIGH (F015): ``include_connect_timeout=True`` (DEFAULT AN) erkennt
-    zusätzlich abweichende ``sqlite3.connect(..., timeout=<literal>)``-Werte —
-    der connect()-Parameter ist der zweite Setzer. Vorher war der Detektor
-    Default-AUS und die SSOT-Behauptung im CI-Gate faktisch blind. Bekannte
-    Altlasten koennen ueber ``--allow-drift`` (datiert) toleriert werden;
-    neue Drifts lassen das Gate rot werden.
+    zusätzlich abweichende ``sqlite3.connect(..., timeout=<literal>)``-Werte
+    (zweiter Setzer). Bekannte Altlasten sind per ``--allow-drift`` (datiert)
+    tolerierbar; neue Drifts machen das Gate rot.
     """
     import re as _re
 
@@ -361,9 +369,7 @@ def audit_busy_timeout_ssot(
         if f.endswith(".py") and os.path.isfile(os.path.join(root, f))
     )
     pattern = _re.compile(r"busy_timeout\s*=\s*(\d+)", _re.I)
-    connect_pattern = _re.compile(
-        r"sqlite3\.connect\s*\([^)]*?\btimeout\s*=\s*(\d+(?:\.\d+)?)", _re.I
-    )
+    connect_pattern = _re.compile(r"sqlite3\.connect\s*\([^)]*?\btimeout\s*=\s*(\d+(?:\.\d+)?)", _re.I)
     for full in files:
         rel = os.path.relpath(full, root).replace("\\", "/")
         if rel == "backend/db_paths.py":
@@ -387,11 +393,9 @@ def audit_busy_timeout_cli(argv: Optional[list[str]] = None) -> int:
     """D03/MED: echter Konsument des SSOT-Detektors (hartes Gate, exit!=0).
 
     Der Detektor war vorher toter Code. Dieser Einstieg macht die SSOT-Behauptung
-    ``python -m backend.db_paths --audit-busy-timeout`` prüfbar. Bekannte, noch
-    nicht migrierte Setter aus fremden Modulen können einzeln über
-    ``--allow-drift <pfad>`` tolerated werden; neue Drifts lassen den Exit-Code
-    auf 1 gehen. Das erlaubt einen CI-Gate ohne das Gate durch Altlasten rot zu
-    machen.
+    ``python -m backend.db_paths --audit-busy-timeout`` prüfbar. Bekannte
+    Altlasten lassen sich einzeln über ``--allow-drift <pfad>`` tolerieren;
+    neue Drifts machen den Exit-Code 1.
     """
     import argparse as _argparse
     import json as _json
@@ -401,11 +405,10 @@ def audit_busy_timeout_cli(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--root", default=None, help="Repo-Wurzel (Default: Workspace)")
     parser.add_argument(
         "--include-connect-timeout", action="store_true", default=True,
-        help="Auch abweichende sqlite3.connect(timeout=...)Literal melden (D03/HIGH, DEFAULT AN)",
+        help="Auch abweichende sqlite3.connect(timeout=...)-Literale melden (D03/HIGH, DEFAULT AN)",
     )
     parser.add_argument(
-        "--no-include-connect-timeout", dest="include_connect_timeout",
-        action="store_false",
+        "--no-include-connect-timeout", dest="include_connect_timeout", action="store_false",
         help="Connect-Timeout-Drift bewusst ignorieren (nur fuer Altlast-Diagnose)",
     )
     parser.add_argument(
@@ -413,13 +416,10 @@ def audit_busy_timeout_cli(argv: Optional[list[str]] = None) -> int:
         help="Bekannte Altlast als '<relative_datei>[:<zeile>]' tolerieren (mehrfach)",
     )
     args = parser.parse_args(argv)
-    offenders = audit_busy_timeout_ssot(
-        args.root, include_connect_timeout=bool(args.include_connect_timeout)
-    )
+    offenders = audit_busy_timeout_ssot(args.root, include_connect_timeout=bool(args.include_connect_timeout))
     allowed = set(args.allow_drift or ())
     unexpected = [
-        (path, line, value)
-        for path, line, value in offenders
+        (path, line, value) for path, line, value in offenders
         if path not in allowed and f"{path}:{line}" not in allowed
     ]
     print(_json.dumps({

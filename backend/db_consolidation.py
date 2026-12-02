@@ -31,10 +31,12 @@ import shutil
 import sqlite3
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from backend import db_paths as db_paths_module
 from backend.db_paths import (  # F-013/F015: SSOT busy_timeout
     APP_DATA_DIR,
     DB_BUSY_TIMEOUT_MS,
     DB_BUSY_TIMEOUT_S,
+    register_consolidation_resolver,
 )
 
 logger = logging.getLogger("archon.db_consolidation")
@@ -101,7 +103,6 @@ CONSOLIDATION_DOMAIN_MAP: Dict[str, str] = {
     "core_memory.db": "memory.db",
 }
 
-
 def resolve_consolidated_domain(legacy_filename: str) -> str:
     """Ordnet einen Legacy-DB-Dateinamen eindeutig einer der 3 Zieldomaenen zu."""
     base = os.path.basename(str(legacy_filename or "").strip()).lower()
@@ -113,6 +114,14 @@ def resolve_consolidated_domain(legacy_filename: str) -> str:
         return "business.db"
     return "ops.db"
 
+def _db_paths_consolidation_resolver(legacy_filename: str) -> Optional[str]:
+    """P20-Callback fuer backend.db_paths.resolve_db (ohne Zyklus)."""
+    data_dir = db_paths_module.APP_DATA_DIR
+    domain_db = resolve_consolidated_domain(legacy_filename)
+    if not is_consolidation_active(data_dir):
+        return None
+    consolidated_path = os.path.abspath(os.path.join(data_dir, domain_db))
+    return consolidated_path if db_paths_module._has_tables(consolidated_path) else None
 
 def get_schema_versions(target_dir: Optional[str] = None) -> Dict[str, int]:
     """P2: user_version aller (auch nicht konsolidierten) DBs auslesen.
@@ -139,7 +148,6 @@ def get_schema_versions(target_dir: Optional[str] = None) -> Dict[str, int]:
             continue
     return versions
 
-
 def get_manifest_path(target_dir: Optional[str] = None) -> str:
     """D03/HIGH: versioniertes Manifest unter config/, nicht im gitignored data/.
 
@@ -149,7 +157,6 @@ def get_manifest_path(target_dir: Optional[str] = None) -> str:
     if target_dir is None or os.path.abspath(target_dir) == os.path.abspath(DEFAULT_DATA_DIR):
         return VERSIONED_MANIFEST_PATH
     return os.path.join(os.path.abspath(target_dir), MANIFEST_FILENAME)
-
 
 def _manifest_active(path: str) -> Optional[bool]:
     if not os.path.isfile(path):
@@ -161,7 +168,6 @@ def _manifest_active(path: str) -> Optional[bool]:
     except (OSError, ValueError) as exc:
         logger.warning(f"[DBConsolidation] Manifest nicht lesbar ({path}): {exc}")
         return None
-
 
 def is_consolidation_active(target_dir: Optional[str] = None) -> bool:
     """True, wenn die 3-DB-Architektur per Env oder VERSIONIERTEM Manifest aktiv ist."""
@@ -186,10 +192,8 @@ def is_consolidation_active(target_dir: Optional[str] = None) -> bool:
             return True
     return False
 
-
 def _sanitize_ident(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9_]", "_", str(name or "").strip()) or "tbl"
-
 
 def _full_schema_signature(tinfo: Dict[str, Any]) -> Tuple:
     """P2: vollstaendige Signatur statt nur Spaltennamen.
@@ -205,7 +209,6 @@ def _full_schema_signature(tinfo: Dict[str, Any]) -> Tuple:
     # (Typen, NOT NULL, PK) bleiben erhalten.
     normalized = re.sub(r"\s+", " ", sql).strip().lower().rstrip(";")
     return (tuple(tinfo.get("columns") or []), normalized)
-
 
 def _inspect_sqlite_file(db_path: str, *, fast_count: bool = False) -> Dict[str, Any]:
     """Liest Tabellen, Spalten, Zeilenanzahl und Indizes einer SQLite-Datei (read-only)."""
@@ -253,7 +256,6 @@ def _inspect_sqlite_file(db_path: str, *, fast_count: bool = False) -> Dict[str,
         if conn is not None:
             conn.close()
     return info
-
 
 def discover_legacy_databases(
     source_dirs: Optional[Sequence[str]] = None,
@@ -303,7 +305,6 @@ def discover_legacy_databases(
                 seen.add(full)
                 found.append(full)
     return found
-
 
 def plan_consolidation(
     source_dirs: Optional[Sequence[str]] = None,
@@ -374,7 +375,6 @@ def plan_consolidation(
         "sources": sources,
     }
 
-
 def _missing_source_rows(
     conn: sqlite3.Connection,
     src_table: str,
@@ -411,7 +411,6 @@ def _missing_source_rows(
             f"Verifikation der migrierten Zeilen fehlgeschlagen "
             f"({src_table}->{dst_table}): {exc}"
         ) from exc
-
 
 def _rewrite_create_table_sql(create_sql: str, src_table: str, dst_table: str) -> str:
     """Macht CREATE [VIRTUAL] TABLE idempotent (IF NOT EXISTS) und benennt bei Kollision um."""
@@ -452,7 +451,6 @@ def _rewrite_create_table_sql(create_sql: str, src_table: str, dst_table: str) -
         )
     return sql
 
-
 def _online_backup_file(src_path: str, dst_path: str) -> None:
     os.makedirs(os.path.dirname(dst_path), exist_ok=True)
     src = sqlite3.connect(f"file:{src_path}?mode=ro", uri=True, timeout=DB_BUSY_TIMEOUT_S)
@@ -462,7 +460,6 @@ def _online_backup_file(src_path: str, dst_path: str) -> None:
     finally:
         dst.close()
         src.close()
-
 
 def _snapshot_target_for_rollback(dom_path: str, rollback_dir: str, tag: str) -> Dict[str, Any]:
     """Sichert eine bereits existierende Ziel-DB vor der Konsolidierung.
@@ -479,7 +476,6 @@ def _snapshot_target_for_rollback(dom_path: str, rollback_dir: str, tag: str) ->
     if snap["existed_before"]:
         _online_backup_file(snap["path"], snap["backup_path"])
     return snap
-
 
 def _rollback_targets_from_snapshots(snapshots: List[Dict[str, Any]]) -> List[str]:
     """Stellt die Ziel-DBs bei DATENVERLUST wieder her (kein Teilstand)."""
@@ -504,7 +500,6 @@ def _rollback_targets_from_snapshots(snapshots: List[Dict[str, Any]]) -> List[st
             _online_backup_file(snap["backup_path"], path)
             restored.append(path)
     return restored
-
 
 def run_consolidation(
     source_dirs: Optional[Sequence[str]] = None,
@@ -925,3 +920,8 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+else:  # pragma: no cover - Import-Pfad
+    # P20: db_paths darf dieses Modul nicht mehr importieren. Der Callback
+    # wird beim regulaeren Import registriert; ein sparsamer Ausstieg fuer
+    # `python -m backend.db_consolidation` bleibt ohne Nebenwirkung.
+    register_consolidation_resolver(_db_paths_consolidation_resolver)

@@ -28,7 +28,7 @@ from archon.core.runtime import (
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
 from backend.platform_paths import OBSIDIAN_VAULT, OBSIDIAN_VAULT_ALT
-from utils.path_jail import PathJailError, safe_path
+from utils.path_jail import PathJailError, safe_path, safe_path_within
 
 
 async def read_upload_capped(file: Any, limit: Optional[int] = None) -> bytes:
@@ -48,6 +48,14 @@ async def read_upload_capped(file: Any, limit: Optional[int] = None) -> bytes:
 
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["brain"])
+
+
+def _vault_candidates() -> list:
+    """Vault-Wurzel-Kandidaten (Galaxy-Walk und vault-file teilen sie, 03-03)."""
+    return [OBSIDIAN_VAULT, OBSIDIAN_VAULT_ALT, OBSIDIAN_VAULT_DIR,
+            os.path.join(WORKSPACE_DIR, "agent_workspace", "obsidian_vault"),
+            "agent_workspace/obsidian_vault", "/app/agent_workspace/obsidian_vault"]
+
 
 _DEPS: Dict[str, Any] = {}
 
@@ -228,19 +236,7 @@ def api_brain_galaxy_data(vault_limit: int = Query(600, description="Max. Vault-
                 links.append({"source": aid, "target": sid, "relationship": "executes", "color": "rgba(168, 85, 247, 0.5)"})
 
     # 3. Obsidian Vault Notizen & Personalakten
-    vault_candidates = [
-        OBSIDIAN_VAULT,
-        OBSIDIAN_VAULT_ALT,
-        OBSIDIAN_VAULT_DIR,
-        os.path.join(WORKSPACE_DIR, "agent_workspace", "obsidian_vault"),
-        "agent_workspace/obsidian_vault",
-        "/app/agent_workspace/obsidian_vault"
-    ]
-    vault_dir = None
-    for v in vault_candidates:
-        if v and os.path.exists(v):
-            vault_dir = v
-            break
+    vault_dir = next((v for v in _vault_candidates() if v and os.path.exists(v)), None)
 
     if vault_dir:
         for root, dirs, files in os.walk(vault_dir):
@@ -316,48 +312,36 @@ def api_brain_galaxy_data(vault_limit: int = Query(600, description="Max. Vault-
     }
 
 
+def _tenant_vault_root() -> str:
+    import backend.tenant_context as tc  # 03-03: aktive Tenant-Vault-Wurzel, fail-closed
+    err = HTTPException(status_code=500, detail={"code": "brain_vault_tenant_unresolved", "params": {}})
+    try:
+        tid = tc.sanitize_tenant_id(tc.tenant_context.get_active_tenant_id())
+        if tid in ("", ".", ".."):
+            raise RuntimeError(f"ungueltiger Mandant {tid!r}")
+        # Explizit konfigurierte Wurzel hat Vorrang vor der Modul-Konstante.
+        root = os.environ.get("OBSIDIAN_VAULT_PATH", "").strip() or getattr(sys.modules.get("main"), "OBSIDIAN_VAULT_DIR", None) or OBSIDIAN_VAULT_DIR
+        return tc.resolve_vault_dir(tid, root=root, create=False)
+    except (RuntimeError, OSError) as exc:
+        logger.warning("[Brain] Kein Mandant aufloesbar — Vault-Zugriff verweigert: %s", exc)
+        raise err from exc
+
+
 @router.get("/api/v1/brain/vault-file")
 def api_brain_vault_file(path: str):
-    vault_candidates = [
-        OBSIDIAN_VAULT,
-        OBSIDIAN_VAULT_ALT,
-        OBSIDIAN_VAULT_DIR,
-        os.path.join(WORKSPACE_DIR, "agent_workspace", "obsidian_vault"),
-        "agent_workspace/obsidian_vault",
-        "/app/agent_workspace/obsidian_vault"
-    ]
-    vault_dir = None
-    for v in vault_candidates:
-        if v and os.path.exists(v):
-            vault_dir = os.path.abspath(v)
-            break
-            
-    if not vault_dir:
-        raise HTTPException(status_code=404, detail={"code": "brain_vault_not_found", "params": {}})
-
-    clean_path = path.lstrip("/\\")
-    candidate = os.path.join(vault_dir, clean_path)
+    # 03-03: striktes Tenant-Jail statt unscharfem safe_path; Traversal und
+    # Symlinks aus dem Tenant-Vault sind fail-closed (403 existierend, sonst 400).
+    root, rel = _tenant_vault_root(), path.lstrip("/\\")
     try:
-        real_file = safe_path(candidate, must_exist=True, allow_dirs=False)
-    except PathJailError as e:
-        raise HTTPException(status_code=400, detail=f"Ungültiger Dateipfad: {e}")
-
-    # Zusätzlich: muss innerhalb des gewählten Vault-Verzeichnisses liegen
-    real_vault = os.path.realpath(vault_dir)
-    if not (real_file == real_vault or real_file.startswith(real_vault + os.sep)):
-        raise HTTPException(status_code=400, detail={"code": "brain_invalid_file_path", "params": {}})
-
-    try:
+        real_file = safe_path_within(os.path.join(root, rel), [root], must_exist=True, allow_dirs=False)
         with open(real_file, "r", encoding="utf-8") as f:
             content = f.read()
-        return {
-            "path": path,
-            "filename": os.path.basename(real_file),
-            "content": content,
-            "size": len(content)
-        }
-    except Exception as e:
+    except PathJailError as e:
+        escaped = os.path.exists(os.path.join(root, rel))
+        raise HTTPException(status_code=403 if escaped else 400, detail=f"Ungültiger Dateipfad: {e}")
+    except OSError as e:
         raise HTTPException(status_code=500, detail=str(e))
+    return {"path": path, "filename": os.path.basename(real_file), "content": content, "size": len(content)}
 
 
 # ---------------------------------------------------------
@@ -515,18 +499,33 @@ def api_library_books():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+def _library_vault_root() -> list:
+    """03-04: Bibliotheks-Wurzeln in Vorrangordnung (Tenant, dann Legacy)."""
+    from utils.batch_library_importer import resolve_vault_path
+    try:
+        tenant = _tenant_vault_root()
+    except HTTPException:
+        if os.environ.get("OBSIDIAN_VAULT_PATH", "").strip():
+            raise
+        tenant = ""
+    return [r for r in (tenant, resolve_vault_path()) if r and os.path.isdir(r)]
+
+
 @router.get("/api/v1/library/book-content")
 def api_library_book_content(rel_path: str = Query(...)):
     try:
-        from utils.batch_library_importer import resolve_vault_path
-        vault_dir, rel_clean, target = resolve_vault_path(), rel_path.lstrip("/\\"), None
-        for folder in ("02_Wissensbibliothek", "03_Bibliothek_Wissen"):
-            bib_dir = os.path.realpath(os.path.join(vault_dir, folder))
-            resolved = os.path.realpath(os.path.join(bib_dir, rel_clean))
-            if resolved != bib_dir and not resolved.startswith(bib_dir + os.sep):
-                raise HTTPException(status_code=400, detail={"code": "brain_invalid_path_outside_library", "params": {}})
-            if os.path.isfile(resolved):
-                target = resolved
+        roots, rel_clean, target = _library_vault_root(), rel_path.lstrip("/\\"), None
+        for vault_dir in roots:
+            for folder in ("02_Wissensbibliothek", "03_Bibliothek_Wissen"):
+                bib_dir = os.path.realpath(os.path.join(vault_dir, folder))
+                try:
+                    target = safe_path_within(os.path.join(bib_dir, rel_clean), [bib_dir], must_exist=True, allow_dirs=False)
+                except PathJailError as exc:
+                    if os.path.realpath(os.path.join(bib_dir, rel_clean)).startswith(bib_dir + os.sep):
+                        continue  # 02 nicht vorhanden -> 03, dann naechste Wurzel
+                    raise HTTPException(status_code=400, detail={"code": "brain_invalid_path_outside_library", "params": {}}) from exc
+                break
+            if target:
                 break
         if not target:
             raise HTTPException(status_code=404, detail={"code": "brain_book_not_found", "params": {}})

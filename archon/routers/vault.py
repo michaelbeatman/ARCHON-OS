@@ -250,7 +250,7 @@ def api_read_vault_file_direct(path: str = Query(...), request: Request = None):
         return {"status": "success", "path": real_path, "content": f.read()}
 
 
-@router.post("/api/vault/edit")
+@router.post("/api/vault/edit", dependencies=[_ArchonDepends(_forbid_viewer_writes)])
 def api_edit_vault_file_direct(request: Request, payload: PassthroughBody = Body(...)):
     require_admin_or_503(request)
     data = as_payload(payload)
@@ -311,7 +311,7 @@ def api_edit_vault_file_direct(request: Request, payload: PassthroughBody = Body
     return {"status": "success", "path": real_path}
 
 
-@router.delete("/api/vault")
+@router.delete("/api/vault", dependencies=[_ArchonDepends(_forbid_viewer_writes)])
 def api_delete_vault_file_direct(request: Request, path: str = Query(...)):
     require_admin_or_503(request)
     _tid, vault_dir = _tenant_vault_context()
@@ -340,7 +340,7 @@ def api_delete_vault_file_direct(request: Request, path: str = Query(...)):
     return {"status": "success", "deleted": real_path}
 
 
-@router.post("/api/vault/generate-index")
+@router.post("/api/vault/generate-index", dependencies=[_ArchonDepends(_forbid_viewer_writes)])
 def api_generate_vault_index():
     from backend.vault_hygiene import generate_vault_index_and_hygiene
     return generate_vault_index_and_hygiene()

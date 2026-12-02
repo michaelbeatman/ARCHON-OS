@@ -139,7 +139,6 @@ def _sign(raw: str, block_id: int) -> str:
             "HMAC-Key fehlt: Event-Ledger schreibt keine Bloecke ohne Signatur."
         ) from exc
 
-
 def _verify(raw: str, stored: str, block_id: int) -> bool:
     """Verifikation ueber die SSOT-HMAC-Kette — fail-closed ohne passenden Key."""
     from backend.audit_log import ledger_verify_block_hash
@@ -396,11 +395,12 @@ class FileAnchorStore:
                 return str(self.path)
         return None
 
-    def read_all_roots(self) -> Optional[set[str]]:
-        """Liest alle Merkle-Roots einmalig frisch von Disk (O(N) statt O(N^2))."""
-        if self.worm:
-            return None
-        return {str(e.get("merkle_root") or "") for e in self._lines()}
+
+def _read_fresh_file_anchor_roots(adapter: Any) -> Optional[set[str]]:
+    """Liest alle Merkle-Roots eines FileAnchorStore einmalig frisch (O(N) statt O(N^2))."""
+    if isinstance(adapter, FileAnchorStore) and not adapter.worm:
+        return {str(e.get("merkle_root") or "") for e in adapter._lines()}
+    return None
 
 
 class CallbackAnchorStore:
@@ -1117,8 +1117,8 @@ class EventLedger:
                 previous_last = 0
                 rows_by_id = {int(r["id"]): str(r["current_hash"]) for r in rows}
                 fresh_roots = (
-                    adapter.read_all_roots()
-                    if (adapter is not None and adapter.mode == "offline" and hasattr(adapter, "read_all_roots"))
+                    _read_fresh_file_anchor_roots(adapter)
+                    if (adapter is not None and adapter.mode == "offline")
                     else None
                 )
                 for anchor in anchors:

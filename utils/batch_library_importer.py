@@ -9,18 +9,17 @@ Markdown-Kapitel und Bilder in Obsidian (02_Wissensbibliothek/) und liefert
 detaillierte Metadaten-Indizes.
 """
 
-import os
-import sys
-import re
-import json
-import shutil
 import datetime
-from pathlib import Path
+import json
+import logging
+import os
+import re
+import shutil
+import sys
 from typing import Any, Optional, cast
 
 from archon.core.config import config
 from archon.core.paths import OBSIDIAN_VAULT, OPT_DATA_DIR
-import logging
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +27,7 @@ logger = logging.getLogger(__name__)
 try:
     import pdfplumber
 except ImportError:
-    pdfplumber = None
+    pdfplumber = cast(Any, None)
 
 try:
     import pypdf
@@ -41,14 +40,13 @@ except ImportError:
 
 try:
     import pdf2image
-    from PIL import Image
 except ImportError:
-    pdf2image = None
+    pdf2image = cast(Any, None)
 
 try:
     import pytesseract
 except ImportError:
-    pytesseract = None
+    pytesseract = cast(Any, None)
 
 try:
     import docx
@@ -184,7 +182,6 @@ def extract_pdf(pdf_path: str, assets_dir: str, doc_slug: str) -> dict:
     if pdfplumber:
         try:
             with pdfplumber.open(pdf_path) as pdf:
-                total_doc_pages = len(pdf.pages)
                 for page_idx, page in enumerate(pdf.pages, start=1):
                     # Blitzschnelle Textextraktion (ca. 0.005s pro Seite)
                     page_text = page.extract_text(layout=False) or ""
@@ -243,8 +240,8 @@ def extract_pdf(pdf_path: str, assets_dir: str, doc_slug: str) -> dict:
     if not pages_data and pypdf:
         try:
             reader = pypdf.PdfReader(pdf_path)
-            for page_idx, page in enumerate(reader.pages, start=1):
-                text = page.extract_text() or ""
+            for page_idx, pypdf_page in enumerate(reader.pages, start=1):
+                text = pypdf_page.extract_text() or ""
                 pages_data.append({
                     "page_num": page_idx,
                     "content": text.strip() + "\n\n"
@@ -298,9 +295,9 @@ def extract_docx(docx_path: str, assets_dir: str, doc_slug: str) -> dict:
 def extract_epub(epub_path: str, assets_dir: str, doc_slug: str) -> dict:
     """Extrahiert Kapitel, Volltext und eingebettete Grafiken aus einer EPUB-E-Book-Datei."""
     try:
-        import zipfile
         import html
         import xml.etree.ElementTree as ET
+        import zipfile
 
         pages_data = []
         total_images = 0
@@ -430,8 +427,8 @@ def extract_epub(epub_path: str, assets_dir: str, doc_slug: str) -> dict:
 def extract_mobi(mobi_path: str, assets_dir: str, doc_slug: str) -> dict:
     """Extrahiert Volltext und Kapitel aus einer Amazon MOBI/AZW E-Book-Datei."""
     try:
-        import struct
         import html
+        import struct
 
         def decompress_palmdoc(data: bytes) -> bytes:
             out = bytearray()
@@ -593,7 +590,7 @@ def process_document(file_path: str, vault_dir: str, target_category: str = "aut
     else:
         sub_folder, domain_title = classify_domain(filename, sample_text)
         
-    from utils.path_jail import safe_path_within, PathJailError
+    from utils.path_jail import PathJailError, safe_path_within
     candidate_target = os.path.join(bib_dir, sub_folder)
     try:
         target_category_dir = safe_path_within(candidate_target, [bib_dir], allow_write=True, allow_dirs=True)

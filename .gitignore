@@ -46,6 +46,7 @@ agent_workspace/
 **/*protokoll*
 **/*Protocol*
 **/*protocol*
+!backend/_mixin_protocols.py
 **/*Korrespondenz*
 **/*korrespondenz*
 **/*Outreach*

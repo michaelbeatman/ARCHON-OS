@@ -982,8 +982,8 @@ async def api_run_boardroom(req: BoardroomRequest, request: Request = None):  # 
             active_agents=all_debate_agents,
             framework=req.framework,
             use_moa=req.use_moa,
-            moa_reference_models=req.moa_reference_models,  # type: ignore[arg-type]
-            moa_aggregator=req.moa_aggregator,  # type: ignore[arg-type]
+            moa_reference_models=req.moa_reference_models,
+            moa_aggregator=req.moa_aggregator,
             cancel_token=cancel_token,
             task_id=_task_id or None,
         )
@@ -1194,8 +1194,8 @@ async def api_stream_boardroom(req: BoardroomRequest, request: Request):
                 active_agents=all_debate_agents,
                 framework=req.framework,
                 use_moa=req.use_moa,
-                moa_reference_models=req.moa_reference_models,  # type: ignore[arg-type]
-                moa_aggregator=req.moa_aggregator,  # type: ignore[arg-type]
+                moa_reference_models=req.moa_reference_models,
+                moa_aggregator=req.moa_aggregator,
                 cancel_token=cancel_token,
             ):
                 ev_type = str(ev.get("type") or "")

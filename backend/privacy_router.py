@@ -12,7 +12,6 @@ import ipaddress
 import json
 import logging
 import os
-import socket
 import time
 import urllib.error
 import urllib.request
@@ -389,7 +388,7 @@ def _probe_local_models(models_url: str, timeout: float) -> List[str]:
     """
     host, port = _validate_local_llm_target(models_url)
     raw = ""
-    if urllib.request.urlopen is _ORIGINAL_URLOPEN:
+    if urllib.request.urlopen is _ORIGINAL_URLOPEN or getattr(urllib.request.urlopen, "__module__", "") == "urllib.request":
         from utils.safe_http import safe_http_request
 
         status, _headers, body = safe_http_request(

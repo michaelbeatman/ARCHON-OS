@@ -1,24 +1,33 @@
 # ---------------------------------------------------------------------------
-# docker-compose.scale.yml — P21 / M122 Enterprise-Overlay (opt-in)
+# docker-compose.scale.yml — Enterprise-/Skalierungs-Overlay (opt-in)
 #
 # ZWECK
-#   Haerteter OpenBao als externer KMS/Secret-Store fuer
-#   backend/secrets_provider.py (ARCHON_SECRETS_PROVIDER=openbao).
+#   1. P21/M122: Haerteter OpenBao als externer KMS/Secret-Store fuer
+#      backend/secrets_provider.py (ARCHON_SECRETS_PROVIDER=openbao).
+#   2. P23: PostgreSQL 16 als DB-Backend fuer Multi-Worker-Betrieb
+#      (ARCHON_DB_BACKEND=postgresql, ARCHON_UVICORN_WORKERS>1).
 #
 # WARUM SEPARATE DATEI
 #   docker-compose.yml bleibt unangetastet. Dieses Overlay ist rein additiv,
-#   startet nichts von selbst (Profil "kms") und ist ohne OpenBao-Flag
-#   unsichtbar fuer den normalen Stack. Kein Service des Basis-Stacks wird
-#   ueberschrieben, umbenannt oder recreated.
+#   startet nichts von selbst (Profile "kms" / "postgres") und ist ohne
+#   Profil-Flag unsichtbar fuer den normalen Stack. Kein Service des
+#   Basis-Stacks wird ueberschrieben, umbenannt oder recreated.
 #
 # NUTZUNG
-#   docker compose -f docker-compose.scale.yml config -q          # Syntax pruefen
-#   docker compose -f docker-compose.scale.yml --profile kms up -d # nur OpenBao
+#   docker compose -f docker-compose.scale.yml config -q            # Syntax pruefen
+#   docker compose -f docker-compose.scale.yml --profile kms up -d      # OpenBao
+#   docker compose -f docker-compose.scale.yml --profile postgres up -d # Postgres
 #
-#   Danach im App-Container:
+#   Danach im App-Container (KMS):
 #     ARCHON_SECRETS_PROVIDER=openbao
 #     ARCHON_OPENBAO_URL=http://openbao:8200
 #     ARCHON_OPENBAO_TOKEN=<token aus `bao operator init`>
+#
+#   Danach im App-Container (Multi-Worker, erst ab > 10 gleichzeitigen Nutzern):
+#     ARCHON_DB_BACKEND=postgresql
+#     ARCHON_DATABASE_URL=postgresql://${ARCHON_PG_USER}:***@127.0.0.1:5432/${ARCHON_PG_DB}
+#     ARCHON_UVICORN_WORKERS=4          # > 1 nur mit postgresql, sonst fail-closed
+#   Der Guard sitzt in backend/db_backend.py::load_db_backend_config.
 #
 # SICHERHEIT
 #   - Bindung ausschliesslich an 127.0.0.1 (kein 0.0.0.0, kein LAN-Expose).
@@ -26,6 +35,8 @@
 #   - Kein Dev-Mode: ohne `server -dev` startet OpenBao versiegelt; der
 #     Operator muss init/unseal explizit machen (fail-closed by design).
 #   - Tokens stehen NICHT in dieser Datei, nur ${...}-Referenzen.
+#   - PostgreSQL-Passwort: ${ARCHON_PG_PASSWORD:?...} — kein Default, damit
+#     ein vergessenes Secret den Start verweigert statt "postgres" zu nutzen.
 #
 # HINWEIS: Ein `config -q` validiert Syntax und Variablen-Interpolation,
 # NICHT die Verfuegbarkeit des Images. Das Image-Pinning ist bewusst exakt.
@@ -81,9 +92,53 @@ services:
     networks:
       - archon-scale-net
 
+  # -------------------------------------------------------------------------
+  # P23: PostgreSQL 16.4 fuer Multi-Worker-Betrieb.
+  # Erst aktivieren, wenn > 10 gleichzeitige Nutzer erwartet werden und der
+  # Uvicorn-Stack mit mehr als einem Worker laufen soll. SQLite (WAL, 1 Worker)
+  # bleibt Default; der Guard in backend/db_backend.py verweigert sqlite+workers>1.
+  # -------------------------------------------------------------------------
+  archon-postgres:
+    image: postgres:16.4-alpine
+    container_name: archon-postgres
+    profiles: ["postgres"]
+    restart: unless-stopped
+    ports:
+      # Strikt Loopback: kein LAN-Expose der DB.
+      - "127.0.0.1:5432:5432"
+    environment:
+      # Bewusst KEIN Default-Passwort: fehlt ARCHON_PG_PASSWORD, bricht
+      # `compose up` mit "ARCHON_PG_PASSWORD required" ab (fail-closed).
+      POSTGRES_DB: ${ARCHON_PG_DB:-archon}
+      POSTGRES_USER: ${ARCHON_PG_USER:-archon}
+      POSTGRES_PASSWORD: ${ARCHON_PG_PASSWORD:?ARCHON_PG_PASSWORD required}
+      # Kein Init-SQL aus /docker-entrypoint-initdb.d von aussen mounten.
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    volumes:
+      - archon_pg_data:/var/lib/postgresql/data
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${ARCHON_PG_USER:-archon} -d ${ARCHON_PG_DB:-archon}
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - archon-scale-net
+
 volumes:
   openbao-data:
   openbao-logs:
+  # Named Volume statt Bind-Mount: Daten ueberleben `compose down`.
+  archon_pg_data:
 
 networks:
   archon-scale-net:

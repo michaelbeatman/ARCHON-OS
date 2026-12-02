@@ -11,7 +11,6 @@ import ast
 import asyncio
 import hashlib
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -63,7 +62,7 @@ def test_f1_reversed_directed_cycle_is_red():
 
 def test_f1_gate_green_on_clean_tree():
     proc = subprocess.run(
-        [str(ROOT / ".venv" / "Scripts" / "python.exe"),
+        [sys.executable,
          "scripts/check_arch_boundaries.py", "--root", ".",
          "--budget", "config/architecture_budget.json"],
         cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -162,7 +161,7 @@ def test_f3_pin_source_is_canonical():
 
 
 def test_f3_both_check_scripts_report_zero_deviations():
-    py = str(ROOT / ".venv" / "Scripts" / "python.exe")
+    py = sys.executable
     for script, args in (
         ("scripts/build_souls_ssot.py", ["--check"]),
         ("scripts/check_soul_ssot_drift.py", ["--allow-missing"]),
@@ -179,7 +178,9 @@ def test_f3_both_check_scripts_report_zero_deviations():
 # ---------------------------------------------------------------------------
 
 def test_f4_no_unresolved_skill_references():
-    from archon.routers.skills import GLOBAL_HERMES_SKILLS, _DOMAIN_COMPETENCIES, find_skill_file
+    if not Path.home().joinpath(".gemini", "config", "skills").is_dir():
+        pytest.skip("~/.gemini/config/skills nicht vorhanden (CI-Umgebung)")
+    from archon.routers.skills import _DOMAIN_COMPETENCIES, GLOBAL_HERMES_SKILLS, find_skill_file
 
     profiles = json.loads((ROOT / "agent_profiles.json").read_text(encoding="utf-8"))
     refs = {s for prof in profiles for s in (prof.get("skills") or [])}
@@ -191,6 +192,7 @@ def test_f4_no_unresolved_skill_references():
 
 def test_f4_unknown_skill_id_is_not_invented():
     from fastapi import HTTPException
+
     from archon.routers.skills import api_get_single_hermes_skill
 
     with pytest.raises(HTTPException) as exc:
@@ -325,7 +327,6 @@ def test_f9_trace_event_exposes_three_state_correlation():
 
 def test_f9_degraded_endpoint_reports_missing_state(monkeypatch):
     from archon.routers import mission_control as mc
-
     from backend import trace_bridge
 
     def _broken(*_args, **_kwargs):

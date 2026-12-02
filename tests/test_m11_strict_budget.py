@@ -14,9 +14,11 @@ def _src(rel: str) -> str:
 
 
 def _gate_report() -> dict:
+    import sys
+
     out = subprocess.run(
         [
-            ".venv/Scripts/python.exe",
+            sys.executable,
             "scripts/check_arch_boundaries.py",
             "--root",
             ".",

@@ -9,7 +9,6 @@ import asyncio
 import importlib
 import inspect
 import json
-import os
 import sqlite3
 import sys
 import tempfile
@@ -53,8 +52,10 @@ def test_m7_theme_bake_write_failure_keeps_overrides(monkeypatch, tmp_path):
     monkeypatch.setattr(theme.os, "replace", lambda _src, _dst: (_ for _ in ()).throw(OSError("read-only")))
     monkeypatch.setattr(theme, "_save_json_delegate", lambda p, d: writes.append((p, d)))
 
+    from typing import Any, cast
+
     with pytest.raises(HTTPException) as exc:
-        theme.api_bake_theme_into_main_design(payload={"rules": {"body": {"color": "red"}}})
+        theme.api_bake_theme_into_main_design(payload=cast(Any, {"rules": {"body": {"color": "red"}}}))
     assert exc.value.status_code == 500
     assert writes == [], "Live-Overrides dürfen nach fehlgeschlagenem CSS-Schreibvorgang nicht gelöscht werden"
 
@@ -63,6 +64,7 @@ def test_m7_quartz_restart_failure_is_explicit(monkeypatch, tmp_path):
     from archon.routers import brain
 
     (tmp_path / "quartz_app").mkdir()
+    (tmp_path / "quartz_app" / "quartz.config.default.yaml").write_text("configuration: {}\n", encoding="utf-8")
     monkeypatch.setattr(brain, "WORKSPACE_DIR", str(tmp_path))
     monkeypatch.setattr(brain, "require_admin", lambda _r: None)
     monkeypatch.setitem(brain._DEPS, "docker_socket_request", lambda *_a, **_k: None)
@@ -75,8 +77,10 @@ def test_m7_quartz_restart_failure_is_explicit(monkeypatch, tmp_path):
         async def json(self):
             return {"config": {"configuration": {}}}
 
+    from typing import Any, cast
+
     with pytest.raises(HTTPException) as exc:
-        asyncio.run(brain.api_save_quartz_config(_Req()))
+        asyncio.run(brain.api_save_quartz_config(cast(Any, _Req())))
     assert exc.value.status_code == 502
     detail = exc.value.detail
     assert isinstance(detail, dict) and detail.get("restart_verified") is False
@@ -87,6 +91,7 @@ def test_m7_quartz_restart_success_is_proven(monkeypatch, tmp_path):
     from archon.routers import brain
 
     (tmp_path / "quartz_app").mkdir()
+    (tmp_path / "quartz_app" / "quartz.config.default.yaml").write_text("configuration: {}\n", encoding="utf-8")
     monkeypatch.setattr(brain, "WORKSPACE_DIR", str(tmp_path))
     monkeypatch.setattr(brain, "require_admin", lambda _r: None)
     monkeypatch.setitem(
@@ -99,7 +104,9 @@ def test_m7_quartz_restart_success_is_proven(monkeypatch, tmp_path):
         async def json(self):
             return {"config": {"configuration": {}}}
 
-    result = asyncio.run(brain.api_save_quartz_config(_Req()))
+    from typing import Any, cast
+
+    result = asyncio.run(brain.api_save_quartz_config(cast(Any, _Req())))
     assert result["status"] == "success"
     assert result["restart_verified"] is True
 
@@ -179,7 +186,12 @@ def test_m7_fleet_empty_inventory_is_hard_error_without_heartbeat(monkeypatch):
     check_fleet = getattr(fsh.check_fleet_and_heal, "__wrapped__", fsh.check_fleet_and_heal)
     monkeypatch.setattr(fsh, "_list_containers", lambda: {})
     calls = []
-    monkeypatch.setattr(fsh, "_post_heartbeat_webhook", lambda status: calls.append(status) or True)
+
+    def _fake_post_hb(status):
+        calls.append(status)
+        return True
+
+    monkeypatch.setattr(fsh, "_post_heartbeat_webhook", _fake_post_hb)
     monkeypatch.setattr(fsh, "_check_main_process_heartbeat", lambda: {"status": "ok"})
 
     result = check_fleet(["archon-os"])
@@ -266,7 +278,7 @@ def test_m7_publish_requires_explicit_ack(monkeypatch, tmp_path):
     monkeypatch.setattr(em, "event_mesh", _Mesh())
     from utils import egress_guard
     monkeypatch.setattr(egress_guard, "check_target_url", lambda url: url)
-    result = cm.dispatch_asset_to_webhook(asset["id"], "https://webhook.test/publish", db_path=db)
+    cm.dispatch_asset_to_webhook(asset["id"], "https://webhook.test/publish", db_path=db)
     assert calls and calls[0].get("ack_required") is True
 
 

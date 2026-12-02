@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ast
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -18,11 +19,11 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-PY = ROOT / ".venv" / "Scripts" / "python.exe"
-LINT = ROOT / ".venv" / "Scripts" / "lint-imports.exe"
+PY = Path(sys.executable)
+LINT = Path(shutil.which("lint-imports") or str(ROOT / ".venv" / "Scripts" / "lint-imports.exe"))
 
 
-def _run(*argv: str) -> subprocess.CompletedProcess[str]:
+def _run(*argv: str | Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [str(argv[0]), *(str(a) for a in argv[1:])], cwd=ROOT,
         capture_output=True, text=True, encoding="utf-8", errors="replace",

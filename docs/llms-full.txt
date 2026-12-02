@@ -7,10 +7,10 @@
 - Source Code (MIT License): https://github.com/michaelbeatman/ARCHON-OS
 - Author: Michael Keller (Michael Beatman) — https://github.com/michaelbeatman | https://www.linkedin.com/in/michael-keller-a43b6611b/
 - Contact: archon.os.system@gmail.com
-- Current Release: v0.6.8.1 (pre-1.0, Docker amd64 / arm64)
+- Current Release: v0.6.8.2 (pre-1.0, Docker amd64 / arm64)
 - Updated: 2026-11-28
 - Full text reference (EN): https://michaelbeatman.github.io/ARCHON-OS/llms-full.txt
-- Preferred citation: Archon OS (v0.6.8.1), Michael Keller, https://michaelbeatman.github.io/ARCHON-OS/ (retrieved 2026-12-02 18:00)
+- Preferred citation: Archon OS (v0.6.8.2), Michael Keller, https://michaelbeatman.github.io/ARCHON-OS/ (retrieved 2026-12-02 19:32)
 
 ## Indexable HTML Guides & Directories
 
@@ -61,12 +61,12 @@ A GDPR-compliant multi-agent operating system with Zero-Egress capability, built
 
 ### hero.subline
 
-71 specialist agents get work done in your operation - with hard budget caps, passkey approvals and a tamper-evident audit log. A chatbot answers; Archon OS executes. Zero-Egress is fully implemented.
+72 specialist agents get work done in your operation - with hard budget caps, passkey approvals and a tamper-evident audit log. A chatbot answers; Archon OS executes. Zero-Egress is fully implemented.
 
 ### faq.what
 
 Q: What is Archon OS?
-A: Archon OS is a self-hosted, MIT-licensed Agentic Operating System built on Hermes Agent. It organizes 71 specialist AI roles across 8 domains with pre-execution budget reservations, Zero-Egress local LLM routing, WebAuthn Passkey approvals, and a SHA-256 hash-chained audit log.
+A: Archon OS is a self-hosted, MIT-licensed Agentic Operating System built on Hermes Agent. It organizes 72 specialist AI roles across 8 domains with pre-execution budget reservations, Zero-Egress local LLM routing, WebAuthn Passkey approvals, and a SHA-256 hash-chained audit log.
 
 ### faq.leaks
 

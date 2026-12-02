@@ -1,8 +1,8 @@
 {
-  "version": "v0.6.8.1",
+  "version": "v0.6.8.2",
   "codename": "Enterprise Scale & Isolation: M115 Stufe 2 MicroVM (gVisor/Kata) & Multi-Worker PostgreSQL Overlay",
-  "released_at": "2026-12-02 18:00",
-  "previous_version": "v0.6.8",
+  "released_at": "2026-12-02 19:32",
+  "previous_version": "v0.6.8.1",
   "commit": "tag: v0.6.8.1",
   "features": [
     "v0.6.8.1 Enterprise Scale & Isolation: M115 Stufe 2 MicroVM-Runtime-Selektor (backend/sandbox_runtime.py fuer gVisor runsc / Kata Containers mit strict_microvm Fail-Closed-Policy) und Multi-Worker PostgreSQL 16.4 Opt-in-Overlay (backend/db_backend.py + docker-compose.scale.yml profile: postgres mit Fail-Closed SQLite+Multi-Worker-Guard) — 42 neue Regressionstests, 0 neue Import-Zyklen",

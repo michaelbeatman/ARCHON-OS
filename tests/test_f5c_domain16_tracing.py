@@ -85,7 +85,11 @@ def test_f1_ingress_persists_real_root_span(tmp_path, monkeypatch):
             "SELECT span_id, COALESCE(parent_span_id, ''), span_type FROM otel_spans WHERE trace_id = ?",
             (TRACE_ID,),
         ).fetchall()
-    assert rows == [(SPAN_ID, "", "root")], rows
+    # 16-01: persistiert wird die vom Middleware-Request erzeugte
+    # Server-span_id, nicht die Client-span_id aus dem eingehenden traceparent.
+    assert len(rows) == 1 and rows[0][2] == "root", rows
+    assert rows[0][1] == "", rows  # Root: kein Parent ohne Parent-Span
+    assert rows[0][0] != SPAN_ID, rows
 
     # Negativtest aus dem Audit: keine Parent-ID ohne vorhandenen Parent-Span.
     with sqlite3.connect(tr.db_path) as conn:
@@ -199,7 +203,9 @@ def test_f6_middleware_forces_sampling_on_hitl_route(tmp_path, monkeypatch):
         rows = conn.execute(
             "SELECT span_id, span_type FROM otel_spans WHERE trace_id = ?", (TRACE_ID,)
         ).fetchall()
-    assert rows == [(SPAN_ID, "root")], rows
+    # 16-01: persistiert wird die Server-span_id, nicht die Client-span_id.
+    assert len(rows) == 1 and rows[0][1] == "root", rows
+    assert rows[0][0] != SPAN_ID, rows
 
 
 # --------------------------------------------------------- F7 Span-Baum

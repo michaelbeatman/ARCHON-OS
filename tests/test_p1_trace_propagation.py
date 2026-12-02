@@ -47,7 +47,8 @@ def test_otel_tracer_uses_w3c_ids_and_builds_otlp_payload(tmp_path, monkeypatch)
 
     incoming_tid = "a" * 32
     incoming_sid = "b" * 16
-    tc.start_trace(tc.format_traceparent(incoming_tid, incoming_sid))
+    server_sid = tc.start_trace(tc.format_traceparent(incoming_tid, incoming_sid))[1]
+    assert server_sid != incoming_sid
 
     tr_id = tr.start_trace("test.root", task_id="task-p1")
     assert tr_id == incoming_tid
@@ -68,13 +69,16 @@ def test_otel_tracer_uses_w3c_ids_and_builds_otlp_payload(tmp_path, monkeypatch)
     tree = tr.get_trace_tree(tr_id)
     assert tree is not None
     assert tree["span_count"] == 1
-    assert tree["spans"][0]["parent_span_id"] == incoming_sid
+    # 16-01: der Span haengt an der Server-Span des Ingress-Forks, nicht
+    # direkt am Browser-Span (sonst kollidiert die Kette mit dem Client).
+    assert tree["spans"][0]["parent_span_id"] == server_sid
+    assert tree["spans"][0]["span_id"] != incoming_sid
 
     otlp = tr._build_otlp_payload(tree)
     span_out = otlp["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
     assert span_out["traceId"] == incoming_tid
     assert span_out["spanId"] == sp_id
-    assert span_out["parentSpanId"] == incoming_sid
+    assert span_out["parentSpanId"] == server_sid
 
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://otel-collector:4318")
     monkeypatch.delenv("LANGFUSE_HOST", raising=False)

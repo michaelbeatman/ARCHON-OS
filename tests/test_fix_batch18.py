@@ -39,6 +39,16 @@ def test_f14_reverse_proxy_response_headers_hardened():
         headers={"content-type": "text/html", "x-custom": "val"}
     )
     rewritten = proxy._rewrite_headers(upstream_resp)
-    
-    assert rewritten.get("X-Frame-Options") == "SAMEORIGIN"
+
+    # 09-Med: lokale Embed-UIs (Default) brauchen iframe-Einbettung, deshalb
+    # faellt X-Frame-Options weg; die Haertung kommt aus den neuen Headern.
+    assert rewritten.get("X-Frame-Options") is None
+    assert rewritten.get("X-Content-Type-Options") == "nosniff"
+    assert rewritten.get("Referrer-Policy") == "strict-origin-when-cross-origin"
     assert rewritten.get("Access-Control-Allow-Origin") != "*"
+
+    # Nicht-Embed-Ziele (fremde Upstreams) bleiben gegen Clickjacking geschuetzt.
+    hardened = ReverseProxy(
+        name="ext", target_host="api:9000", mount_prefix="/ext-proxy", allow_iframe_embed=False
+    )
+    assert hardened._rewrite_headers(upstream_resp).get("X-Frame-Options") == "SAMEORIGIN"

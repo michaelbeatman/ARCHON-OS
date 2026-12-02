@@ -213,9 +213,15 @@ def start_trace(
         sampled = sampled if sampled is not None else traceparent_sampled(tp)
     parsed = _parse_full(tp)
     if parsed:
-        trace_id, span_id, flag = parsed
+        # 16-01/02: Der Client-Span ist nur Eltern-Kante; der Server erzeugt
+        # zwingend eine eigene Span-ID (sonst zeigen die Antwort-Header die
+        # Browser-Span-ID und der lokale Span kollidiert mit dem Client).
+        trace_id, client_sid, flag = parsed
+        span_id = secrets.token_hex(8)
         sampled = sampled if sampled is not None else flag
         sampled_decision = should_sample(sampled)
+        # M8b: Kante fuer die Antwortzuordnung in inject_headers() merken.
+        _outbound_hop_parents.set({**_outbound_hop_parents.get(), span_id: client_sid})
     else:
         trace_id, span_id = new_ids()
         # Root-Trace: keine Sampled-Flag des vorherigen Kontexts erben.
@@ -248,7 +254,7 @@ def inject_headers(
     traceparent: Optional[str] = None,
 ) -> dict[str, str]:
     """W3C-Header in ein Dict injizieren; explizite Werte erlauben Re-Injektion
-    aus persistiertem Outbox-/DLQ-Kontext (drainer läuft ohne Request-Kontext)."""
+    aus persistiertem Outbox-/DLQ-Kontext (Drainer ohne Request-Kontext)."""
     out = dict(headers or {})
     tid = str(trace_id or current_trace_id() or "").strip()
     sid = str(span_id or current_span_id() or "").strip()
@@ -264,9 +270,8 @@ def inject_headers(
     if stored and parse_traceparent(stored):
         out["traceparent"] = stored
     elif tid and sid:
-        out["traceparent"] = format_traceparent(
-            tid, sid, sampled if sampled is not None else should_sample()
-        )
+        flag = sampled if sampled is not None else should_sample()
+        out["traceparent"] = format_traceparent(tid, sid, flag)
     if ts:
         out["tracestate"] = ts
     # M8b: Parent-Kante des echten outbound Child-Spans merken. Die Antwort
@@ -411,11 +416,8 @@ def _record_child_hop(
 
 @contextlib.contextmanager
 def child_span(
-    incoming: Optional[str] = None,
-    tracestate: Optional[str] = None,
-    sampled: Optional[bool] = None,
-    *,
-    _record_hop: bool = True,
+    incoming: Optional[str] = None, tracestate: Optional[str] = None,
+    sampled: Optional[bool] = None, *, _record_hop: bool = True,
 ) -> Iterator[tuple[str, str, Optional[str]]]:
     """Kind-Span im aktiven Trace (neue 64-Bit-ID, Eltern-Kante erhalten).
 
@@ -562,13 +564,9 @@ def _record_hop_span(exchange: Any, correlation: Any, failure: str) -> None:
 
 @contextlib.contextmanager
 def trace_hop(
-    hop: str,
-    *,
-    headers: Optional[Mapping[str, str]] = None,
-    payload: Optional[Mapping[str, Any]] = None,
-    tracestate: Optional[str] = None,
-    sampled: Optional[bool] = None,
-    record: bool = True,
+    hop: str, *, headers: Optional[Mapping[str, str]] = None,
+    payload: Optional[Mapping[str, Any]] = None, tracestate: Optional[str] = None,
+    sampled: Optional[bool] = None, record: bool = True,
 ) -> Iterator[Any]:
     """Child-Span + hop-spezifische Header/Payload + Antwort-Einordnung.
 
@@ -729,7 +727,7 @@ def observe_outbound_response(
 ) -> Any:
     """Wertet die Antwort eines echten Produktiv-Hops mit ``read_inbound`` aus.
 
-    Die Parent-Kante stammt aus der``inject_headers()``-Registrierung des
+    Die Parent-Kante stammt aus der ``inject_headers()``-Registrierung des
     Child-Spans; es wird keine ID erfunden. Ohne geprüfte Kante bleibt der
     Hop-Span bei ``verification='missing'``.
     """

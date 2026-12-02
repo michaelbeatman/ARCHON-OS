@@ -10,6 +10,15 @@ Jetzt: eine Klasse, konfiguriert pro Ziel. Verhalten identisch:
   * korrigiert Location-Header auf das lokale Mount-Prefix
   * injiziert <base href> und optionale HTML-Ersetzungen
   * Fallback auf host.docker.internal, wenn der Container-Name nicht auflöst
+  * reicht traceparent/tracestate/X-Trace-Id an den Upstream weiter und
+    spiegelt X-Trace-Id/traceparent der Antwort (16-04)
+
+09-Med: Security-Header werden nicht pauschal entfernt. Jede Antwort bekommt
+``X-Content-Type-Options: nosniff`` und
+``Referrer-Policy: strict-origin-when-cross-origin`` (Upstream-Werte gelten).
+Entfernt wird nur ``X-Frame-Options`` — der Proxy existiert fuer iframe-Embeds
+der lokalen Embed-UIs (n8n, OmniRoute). Fuer fremde Ziele gibt es
+``allow_iframe_embed=False``; dann bleibt ``SAMEORIGIN`` stehen.
 """
 
 from __future__ import annotations
@@ -22,6 +31,8 @@ import httpx
 from fastapi import Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.background import BackgroundTask
+
+from backend import trace_context as trace_ctx
 
 __all__ = ["ReverseProxy", "get_shared_client", "close_proxy_clients"]
 
@@ -72,6 +83,14 @@ _DROP_HEADERS = {
     "transfer-encoding",
 }
 
+# 16-04: diese Hop-Header werden an den Upstream propagiert.
+_TRACE_HEADERS = ("traceparent", "tracestate", "x-trace-id")
+
+_SECURITY_DEFAULTS = {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+}
+
 
 class ReverseProxy:
     def __init__(
@@ -84,6 +103,7 @@ class ReverseProxy:
         base_href: Optional[str] = None,
         html_replacements: Sequence[tuple[str, str]] = (),
         static_overrides: Optional[dict[str, tuple[str, str]]] = None,
+        allow_iframe_embed: bool = True,
     ) -> None:
         self.name = name
         self.target_host = target_host
@@ -93,6 +113,9 @@ class ReverseProxy:
         self.html_replacements = tuple(html_replacements)
         # z. B. {"base-path.js": ("window.BASE_PATH = '/n8n-proxy/';", "application/javascript")}
         self.static_overrides = static_overrides or {}
+        # 09-Med: Nur fuer lokale Embed-UIs (n8n, OmniRoute) wird X-Frame-Options
+        # entfernt. Bei fremden Zielen bleibt SAMEORIGIN stehen (Clickjacking).
+        self.allow_iframe_embed = allow_iframe_embed
 
     # ---------------- intern ----------------
 
@@ -124,6 +147,11 @@ class ReverseProxy:
                 headers["cookie"] = "; ".join(cleaned_cookies)
             else:
                 headers.pop("cookie", None)
+        # 16-04: Trace-Kontext an den Upstream propagieren. Fehlt ein eingehendes
+        # traceparent, wird der aktive Server-Kontext injiziert (Child-Hop).
+        lowered = {k.lower() for k in headers}
+        if not any(h in lowered for h in _TRACE_HEADERS):
+            headers.update(trace_ctx.inject_headers())
         return headers
 
     def _rewrite_headers(self, upstream: httpx.Response) -> dict:
@@ -143,7 +171,20 @@ class ReverseProxy:
                 out[key] = value
         # F14: Kein unbegrenztes Access-Control-Allow-Origin: * fuer Proxies
         out.pop("Access-Control-Allow-Origin", None)
-        out["X-Frame-Options"] = "SAMEORIGIN"
+        # 09-Med: Security-Header nicht pauschal entfernen, sondern setzen.
+        # X-Frame-Options nur fuer explizit erlaubte Embed-UIs weglassen.
+        if not self.allow_iframe_embed:
+            out["X-Frame-Options"] = "SAMEORIGIN"
+        existing = {k.lower() for k in out}
+        for name, default in _SECURITY_DEFAULTS.items():
+            # Der Upstream darf eigene Werte setzen; nur fehlende werden ergaenzt.
+            if name.lower() not in existing:
+                out[name] = default
+        # 16-04: echte Server-Span des Upstreams zurueckspiegeln.
+        for header in ("x-trace-id", "traceparent"):
+            value = upstream.headers.get(header)
+            if value:
+                out["X-Trace-Id" if header == "x-trace-id" else "traceparent"] = value
         if is_html:
             out["Cache-Control"] = "no-store, no-cache, must-revalidate"
         return out
@@ -234,6 +275,16 @@ class ReverseProxy:
 
     # ---------------- oeffentlich ----------------
 
+    def _error_response(self, err: Exception) -> JSONResponse:
+        """502 mit denselben Sicherheits-/Trace-Headern wie der Erfolgsfall."""
+        headers = dict(_SECURITY_DEFAULTS)
+        headers.update(trace_ctx.response_trace_headers())
+        return JSONResponse(
+            status_code=502,
+            content={"error": f"{self.name} proxy error: {err}"},
+            headers=headers,
+        )
+
     async def forward(self, request: Request, path: str = "") -> Response:
         query = request.url.query or ""
         primary = self._build_target(self.target_host, path, query)
@@ -241,15 +292,9 @@ class ReverseProxy:
             return await self._do_request(request, primary, path)
         except Exception as first_err:
             if not self.fallback_host:
-                return JSONResponse(
-                    status_code=502,
-                    content={"error": f"{self.name} proxy error: {first_err}"},
-                )
+                return self._error_response(first_err)
             fallback = self._build_target(self.fallback_host, path, query)
             try:
                 return await self._do_request(request, fallback, path)
             except Exception as second_err:
-                return JSONResponse(
-                    status_code=502,
-                    content={"error": f"{self.name} proxy error: {second_err}"},
-                )
+                return self._error_response(second_err)

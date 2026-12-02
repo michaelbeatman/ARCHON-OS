@@ -597,30 +597,20 @@ jobs:
       # benoetigt. Voraussetzung ist nur ui/dist (vom Build-Step oben) plus
       # Playwright inkl. Chromium.
       #
-      # Der Step ist bewusst NICHT blockierend (`continue-on-error`): ein
-      # fehlgeschlagener Browser-Download darf die UI-Pipeline nicht rot
-      # machen, und kein anderer Job haengt von ihm ab. Wer ihn scharf stellen
-      # will, entfernt `continue-on-error` -- die Voraussetzungen sind dann:
-      #   npm ci --prefix .          (playwright aus dem Root-package.json)
-      #   npx playwright install --with-deps chromium
+      # Der Step wird ueber die Repo-Variable `ARCHON_CI_UI_SMOKE == 'true'`
+      # scharf geschaltet (kein `continue-on-error`-Escape-Hatch, vgl. W6-E).
       # ---------------------------------------------------------------------
-      - name: Playwright vorbereiten (optional)
-        id: smoke_deps
-        continue-on-error: true
+      - name: Playwright vorbereiten (opt-in via ARCHON_CI_UI_SMOKE)
+        if: ${{ vars.ARCHON_CI_UI_SMOKE == 'true' }}
         shell: bash
         run: |
           set -euo pipefail
           npm ci --prefix .
           npx --yes playwright install --with-deps chromium
-      - name: Route-Smoke-Suite (optional, kein Backend noetig)
-        continue-on-error: true
+      - name: Route-Smoke-Suite (opt-in via ARCHON_CI_UI_SMOKE)
+        if: ${{ vars.ARCHON_CI_UI_SMOKE == 'true' }}
         shell: bash
-        run: |
-          if [ "${{ steps.smoke_deps.outcome }}" != "success" ]; then
-            echo "::notice::Smoke uebersprungen -- Playwright-Setup nicht verfuegbar."
-            exit 0
-          fi
-          npm run smoke --prefix ui
+        run: npm run smoke --prefix ui
 
   test-suites:
     name: 2. Unit- & Security-Tests

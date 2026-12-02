@@ -1,0 +1,84 @@
+{
+  "defaultAction": "SCMP_ACT_ERRNO",
+  "defaultErrnoRet": 1,
+  "archMap": [
+    {
+      "architecture": "SCMP_ARCH_X86_64",
+      "subArchitectures": [
+        "SCMP_ARCH_X86",
+        "SCMP_ARCH_X32"
+      ]
+    },
+    {
+      "architecture": "SCMP_ARCH_AARCH64",
+      "subArchitectures": [
+        "SCMP_ARCH_ARM"
+      ]
+    }
+  ],
+  "syscalls": [
+    {
+      "names": [
+        "read",
+        "write",
+        "openat",
+        "close",
+        "fstat",
+        "newfstatat",
+        "lseek",
+        "mmap",
+        "mprotect",
+        "munmap",
+        "brk",
+        "rt_sigaction",
+        "rt_sigprocmask",
+        "rt_sigreturn",
+        "ioctl",
+        "access",
+        "pipe2",
+        "select",
+        "poll",
+        "epoll_create1",
+        "epoll_ctl",
+        "epoll_wait",
+        "futex",
+        "clock_gettime",
+        "gettimeofday",
+        "nanosleep",
+        "getpid",
+        "gettid",
+        "getuid",
+        "geteuid",
+        "getgid",
+        "getegid",
+        "getcwd",
+        "getdents64",
+        "fcntl",
+        "dup",
+        "dup2",
+        "dup3",
+        "execve",
+        "exit",
+        "exit_group",
+        "wait4",
+        "clone",
+        "clone3",
+        "set_tid_address",
+        "set_robust_list",
+        "prlimit64",
+        "getrandom",
+        "statx",
+        "rseq",
+        "uname",
+        "arch_prctl",
+        "pread64",
+        "pwrite64",
+        "readlinkat",
+        "mkdirat",
+        "unlinkat",
+        "renameat2"
+      ],
+      "action": "SCMP_ACT_ALLOW"
+    }
+  ]
+}

@@ -17,10 +17,10 @@ import time
 import uuid
 from typing import Any, Dict, Optional
 
+from backend.sandbox_seccomp import SECCOMP_PROFILE_PATH, load_and_validate_seccomp_profile
 from utils.docker_client import DockerError, docker_cli_host_args, docker_client
 
 logger = logging.getLogger("archon.ephemeral_sandbox")
-
 
 def _cli_host_args_or_none() -> Optional[list[str]]:
     """Docker-CLI-Host nur ueber Proxy / expliziten Socket (kein roher Fallback)."""
@@ -47,7 +47,6 @@ ZERO_EGRESS_WORKER_NETWORK = os.environ.get("ARCHON_WORKER_ZERO_EGRESS_NETWORK",
 # Nicht root in der Sandbox.
 SANDBOX_USER = os.environ.get("ARCHON_SANDBOX_USER", "1000:1000")
 SANDBOX_PIDS_LIMIT = 50
-
 
 class ZeroEgressNetworkIsolationError(RuntimeError):
     """Wird geworfen, wenn ein Worker-/Sandbox-Docker-Netzwerk NICHT als Internal=true (ohne Internet-Route) isoliert ist."""
@@ -373,8 +372,7 @@ class EphemeralSandbox:
                 f.write(code)
 
             t0 = time.time()
-            # Netz-Isolation: Default ist `none`. Der Opt-in-Fall bzw. Worker-Modus haengt
-            # ausschliesslich an einem verifizierten `--internal` Docker-Netzwerk ohne Internet-Route.
+            # Netz-Isolation: Default `none`; Opt-in/Worker nur ueber verifiziertes `--internal`-Netz.
             if zero_egress_worker_net:
                 _ensure_sandbox_network(worker_net_name)
                 net_flag = ["--network", worker_net_name]
@@ -383,7 +381,6 @@ class EphemeralSandbox:
                 net_flag = ["--network", SANDBOX_NETWORK]
             else:
                 net_flag = ["--network", "none"]
-
             # Host-Pfad für isoliertes Per-Run-Verzeichnis auflösen
             host_run_dir = _resolve_host_path(run_dir)
             if not host_run_dir:
@@ -407,20 +404,24 @@ class EphemeralSandbox:
                     "container_created": False,
                 }
 
-            # Docker-Kommando als Liste bauen (kein shell=True, daher sicheres Quoting)
-            # shlex.quote ist bei Liste nicht nötig, aber Host-Pfad kann Leerzeichen enthalten
-            # `-H <Host>` ist Pflicht, nicht Kosmetik: die CLI folgt sonst global
-            # DOCKER_HOST. Hier wird der gepruefte Proxy-/Socket-Endpunkt gebunden.
+            # Docker-Kommando als Liste bauen (kein shell=True, daher sicheres Quoting);
+            # shlex.quote ist bei Liste nicht nötig, aber Host-Pfad kann Leerzeichen enthalten.
+            # `-H <Host>` ist Pflicht: die CLI folgt sonst global DOCKER_HOST.
             docker_cmd = [
                 "docker", *host_args, "run", "--rm",
                 "--name", run_id,
             ]
             docker_cmd.extend(net_flag)
+            # M115: Syscall-Filter nur mit validiertem Default-Deny-Profil (sonst keins).
+            try:
+                load_and_validate_seccomp_profile(SECCOMP_PROFILE_PATH)
+                sec_flag = [f"--security-opt=seccomp={SECCOMP_PROFILE_PATH}"]
+            except ValueError:
+                sec_flag = []
             docker_cmd.extend([
-                # F5: Container-Haertung. Ohne diese Flags lief Agenten-Code als
-                # root, mit vollen Capabilities, unbeschraenkter PID-Zahl und
-                # beschreibbarem Rootfs.
+                # F5: Haertung — sonst lief Agenten-Code als root mit vollen Caps.
                 "--cap-drop=ALL",
+                *sec_flag,
                 "--security-opt=no-new-privileges:true",
                 "--read-only",
                 "--tmpfs", "/tmp:rw,nosuid,noexec,size=64m",
@@ -440,8 +441,7 @@ class EphemeralSandbox:
             try:
                 chk = subprocess.run(["docker", *host_args, "info"],
                                      capture_output=True, text=True, timeout=3)
-                if chk.returncode != 0:
-                    use_docker = False
+                use_docker = chk.returncode == 0
             except Exception:
                 use_docker = False
 

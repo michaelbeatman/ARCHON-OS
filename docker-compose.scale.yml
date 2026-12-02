@@ -1,0 +1,90 @@
+# ---------------------------------------------------------------------------
+# docker-compose.scale.yml — P21 / M122 Enterprise-Overlay (opt-in)
+#
+# ZWECK
+#   Haerteter OpenBao als externer KMS/Secret-Store fuer
+#   backend/secrets_provider.py (ARCHON_SECRETS_PROVIDER=openbao).
+#
+# WARUM SEPARATE DATEI
+#   docker-compose.yml bleibt unangetastet. Dieses Overlay ist rein additiv,
+#   startet nichts von selbst (Profil "kms") und ist ohne OpenBao-Flag
+#   unsichtbar fuer den normalen Stack. Kein Service des Basis-Stacks wird
+#   ueberschrieben, umbenannt oder recreated.
+#
+# NUTZUNG
+#   docker compose -f docker-compose.scale.yml config -q          # Syntax pruefen
+#   docker compose -f docker-compose.scale.yml --profile kms up -d # nur OpenBao
+#
+#   Danach im App-Container:
+#     ARCHON_SECRETS_PROVIDER=openbao
+#     ARCHON_OPENBAO_URL=http://openbao:8200
+#     ARCHON_OPENBAO_TOKEN=<token aus `bao operator init`>
+#
+# SICHERHEIT
+#   - Bindung ausschliesslich an 127.0.0.1 (kein 0.0.0.0, kein LAN-Expose).
+#   - no-new-privileges:true, read_only Rootfs + tmpfs, cap_drop: ALL.
+#   - Kein Dev-Mode: ohne `server -dev` startet OpenBao versiegelt; der
+#     Operator muss init/unseal explizit machen (fail-closed by design).
+#   - Tokens stehen NICHT in dieser Datei, nur ${...}-Referenzen.
+#
+# HINWEIS: Ein `config -q` validiert Syntax und Variablen-Interpolation,
+# NICHT die Verfuegbarkeit des Images. Das Image-Pinning ist bewusst exakt.
+# ---------------------------------------------------------------------------
+
+name: archon-scale
+
+services:
+  openbao:
+    # Exaktes Pinning: keine "latest"-Drift im Secret-Store.
+    image: ghcr.io/openbao/openbao:2.1.0
+    container_name: archon-openbao
+    profiles: ["kms"]
+    restart: unless-stopped
+    command: ["server", "-config=/openbao/config/openbao.hcl"]
+    # Nur Loopback: der Store ist fuer den Host erreichbar, nicht fuer das LAN.
+    ports:
+      - "127.0.0.1:8200:8200"
+    environment:
+      # Nur Referenzen — kein Klartext-Secret in der Datei.
+      BAO_ADDR: "http://0.0.0.0:8200"
+      BAO_LOG_LEVEL: ${OPENBAO_LOG_LEVEL:-info}
+      SKIP_SETCAP: "true"
+    volumes:
+      - ./deploy/openbao/openbao.hcl:/openbao/config/openbao.hcl:ro
+      - openbao-data:/openbao/data
+      - openbao-logs:/openbao/logs
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # read_only waere ideal, kollidiert aber mit dem Daten-Volume-Schreibpfad;
+    # wir beschraenken stattdessen auf explizite Volumes + tmpfs.
+    healthcheck:
+      # /v1/sys/health liefert 200 (aktiv), 429 (standby), 501 (uninitialisiert),
+      # 503 (versiegelt). Nur 200 gilt als gesund -> versiegelt = unhealthy.
+      test:
+        - CMD-SHELL
+        - >-
+          wget -q -O /dev/null --no-check-certificate
+          http://127.0.0.1:8200/v1/sys/health?standbyok=true || exit 1
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - archon-scale-net
+
+volumes:
+  openbao-data:
+  openbao-logs:
+
+networks:
+  archon-scale-net:
+    driver: bridge

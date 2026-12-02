@@ -318,89 +318,50 @@ def _is_usable_cache_hit(hit: Any) -> bool:
     response = hit.get("response")
     return isinstance(response, str) and bool(response.strip())
 
+from archon.core.dispatch_silent_guards import (
+    SILENT_FAILURE_FLAG_PREFIXES as _SILENT_FAILURE_FLAG_PREFIXES,
+)
+from archon.core.dispatch_silent_guards import (
+    audit_log_async_impl as _audit_log_async_impl,
+)
+from archon.core.dispatch_silent_guards import (
+    block_on_detector_unavailable_impl as _block_on_detector_unavailable_impl,
+)
+from archon.core.dispatch_silent_guards import (
+    classify_provider_hop as _classify_provider_hop,
+)
+from archon.core.dispatch_silent_guards import (
+    guard_silent_failures_impl as _guard_silent_failures_impl,
+)
+from archon.core.dispatch_silent_guards import (
+    provider_backoff_impl as _provider_backoff,
+)
+from archon.core.dispatch_silent_guards import (
+    provider_payload_has_content as _provider_payload_has_content,
+)
+from archon.core.dispatch_silent_guards import (
+    record_provider_hop as _record_provider_hop,
+)
+
+
 async def _audit_log_async(**kwargs: Any) -> Optional[dict]:
-    """Audit-Nachweis aus dem Event-Loop auslagern (D11/D05: kein Sync-SQLite)."""
-    def _write() -> Optional[dict]:
-        from backend.llm_egress_guard import log_completed_llm_dispatch
-        with _AUDIT_WRITE_LOCK:
-            return log_completed_llm_dispatch(**kwargs)
+    """Audit-Nachweis aus dem Event-Loop auslagern (delegiert an dispatch_silent_guards)."""
+    from backend.llm_egress_guard import log_completed_llm_dispatch
 
-    try:
-        return await asyncio.to_thread(_write)
-    except Exception as exc:
-        # R-B/D05 (Re-Audit): kein erfolgreicher Dispatch ohne signierten
-        # Proof. Vorher wurde der Fehler nur gewarnt und None zurueckgegeben.
-        logger.error("[Dispatcher] Audit-Schreibpfad fehlgeschlagen (fail-closed): %s", exc)
-        raise RuntimeError(f"audit_write_failed: {exc}") from exc
+    return await _audit_log_async_impl(_AUDIT_WRITE_LOCK, log_completed_llm_dispatch, **kwargs)
 
-_SILENT_FAILURE_FLAG_PREFIXES = ("tool_loop", "token_spike", "effort_collapse")
 
-async def _block_on_detector_unavailable(
-    res: dict,
-    *,
-    agent_id: str,
-    task_id: str,
-    run_id: str,
-    reason: str,
-) -> dict:
-    """D12/106: Detektor-Ausfall ist ein Blockadegrund, nie ein DEBUG-Hinweis.
+def _record_silent_failure_audit(**kwargs: Any) -> Any:
+    from backend.audit_log import chained_audit_log
 
-    Ein Dispatch, dessen Flugschreiber nicht auswertbar ist, darf weder als
-    ``success`` gelten noch in den Semantik-Cache geschrieben werden.
-    """
-    logger.error(
-        "[Dispatcher] Silent-Failure-Detektor nicht verfügbar (run=%s, agent=%s): %s",
-        run_id, agent_id, reason,
-    )
-    res["status"] = "blocked"
-    res["needs_human"] = True
-    res["cache_blocked"] = True
-    res["error_code"] = "SILENT_FAILURE_DETECTOR_UNAVAILABLE"
-    res["silent_failure_detector_error"] = reason
-    res["content"] = (
-        "🛑 [SILENT-FAILURE-DETECTOR-UNAVAILABLE]: Silent-Failure-Prüfung nicht "
-        "möglich — Erfolgsmeldung unterdrückt, HITL-Prüfung erforderlich."
-    )
+    return chained_audit_log.record_event(**kwargs)
 
-    def _write_audit() -> None:
-        try:
-            from backend.audit_log import chained_audit_log
-            with _AUDIT_WRITE_LOCK:
-                chained_audit_log.record_event(
-                    category="silent_failure",
-                    action="dispatch_blocked_detector_unavailable",
-                    agent_id=agent_id or "system",
-                    payload={
-                        "run_id": run_id,
-                        "task_id": task_id,
-                        "reason": reason,
-                        "status": "blocked",
-                        "error_code": res["error_code"],
-                    },
-                )
-        except Exception as audit_exc:
-            logger.error("[Dispatcher] Silent-Failure-Detector-Audit fehlgeschlagen: %s", audit_exc)
-            raise RuntimeError("audit_write_failed") from audit_exc
 
-    await asyncio.to_thread(_write_audit)
-    return res
-
-async def _guard_silent_failures(res: dict, agent_id: str, task_id: str) -> dict:
-    """D12: 'success' trotz versteckter Tool-/Token-Anomalien ist kein Erfolg.
-
-    Der Flightlog-Produzent (tool_runtime.execute_agent_tool) schreibt Events
-    unter ``flightlog_run_id`` (Trajectory-/Task-ID; A5 spiegelt zusaetzlich
-    unter der Trace-ID). Der Dispatcher prueft Trajectory-ID **und** Trace-ID.
-    Bei Flags wird der Status auf ``needs_human``/``blocked`` gesetzt
-    und ein signiertes Audit-Event geschrieben.
-    """
-    if not isinstance(res, dict) or res.get("status") != "success":
-        return res
-    # D13/HIGH: Produzent schreibt unter flightlog_run_id (Trajectory/Task-ID),
-    # nicht unter current_trace_id(). Beide Namensraeume abfragen.
+def _resolve_silent_failure_run_ids(task_id: str) -> list[str]:
     run_ids: list[str] = []
     try:
         from backend.trajectory_budget import normalize_trajectory_id
+
         if str(task_id or "").strip():
             run_ids.append(normalize_trajectory_id(
                 task_id if str(task_id).startswith("traj-") else None,
@@ -410,126 +371,38 @@ async def _guard_silent_failures(res: dict, agent_id: str, task_id: str) -> dict
         logger.debug("[Dispatcher] Trajectory-ID nicht verfuegbar: %s", exc)
     try:
         from backend.trace_context import current_trace_id
+
         trace = str(current_trace_id() or "").strip()
         if trace and trace not in run_ids:
-            run_ids.append(trace)          # Fallback: gespiegelter Namensraum (A5)
+            run_ids.append(trace)
     except Exception as exc:
         logger.debug("[Dispatcher] Trace-ID nicht verfuegbar: %s", exc)
-    if not run_ids:
-        return res
+    return run_ids
 
-    try:
-        from backend.flightlog_backtester import detect_silent_failures
-    except Exception as flight_exc:
-        return await _block_on_detector_unavailable(
-            res, agent_id=agent_id, task_id=task_id, run_id=run_ids[0],
-            reason=f"import failed: {flight_exc}",
-        )
 
-    finding: dict = {}
-    run_id = run_ids[0]
-    call_errors: list[str] = []
-    for rid in run_ids:
-        try:
-            candidate = await asyncio.to_thread(
-                detect_silent_failures, rid,
-                res.get("status", "success"), str(res.get("content") or ""),
-            )
-        except Exception as flight_exc:
-            logger.error("[Dispatcher] Silent-Failure-Detektor fuer %s fehlgeschlagen: %s", rid, flight_exc)
-            call_errors.append(f"{rid}: {flight_exc}")
-            continue
-        if not finding or candidate.get("flags"):
-            finding = candidate
-            run_id = rid
-        if candidate.get("flags"):
-            break
-    if call_errors:
-        # D12/106: ein nicht auswertbarer Detektor ist kein "grüner" Lauf.
-        return await _block_on_detector_unavailable(
-            res, agent_id=agent_id, task_id=task_id, run_id=run_id,
-            reason="; ".join(call_errors),
-        )
-    if not finding:
-        return res
+def _load_silent_failure_detector() -> Any:
+    from backend.flightlog_backtester import detect_silent_failures
 
-    flags = [str(f) for f in (finding.get("flags") or [])]
-    hits = [f for f in flags if any(f.startswith(p) for p in _SILENT_FAILURE_FLAG_PREFIXES)]
-    if not hits and not finding.get("silent_failure"):
-        return res
+    return detect_silent_failures
 
-    status = "needs_human" if any(f.startswith("effort_collapse") or f.startswith("hidden_tool_errors") for f in flags) else "blocked"
-    logger.error(
-        "[Dispatcher] Silent-Failure-Guard: run=%s agent=%s flags=%s -> %s",
-        run_id, agent_id, flags, status,
-    )
-    res["status"] = status
-    res["needs_human"] = status == "needs_human"
-    res["cache_blocked"] = True
-    res["error_code"] = "SILENT_FAILURE_DETECTED"
-    res["silent_failure_flags"] = flags
-    res["silent_failure_run_id"] = run_id
-    res["content"] = (
-        f"🛑 [SILENT-FAILURE-BLOCK]: {', '.join(flags)} — "
-        "Erfolgsmeldung unterdrueckt, HITL-Pruefung erforderlich."
+
+async def _block_on_detector_unavailable(
+    res: dict, *, agent_id: str, task_id: str, run_id: str, reason: str
+) -> dict:
+    return await _block_on_detector_unavailable_impl(
+        res, agent_id=agent_id, task_id=task_id, run_id=run_id, reason=reason,
+        audit_write_lock=_AUDIT_WRITE_LOCK, record_event_fn=_record_silent_failure_audit,
     )
 
-    def _write_audit() -> None:
-        try:
-            from backend.audit_log import chained_audit_log
-            with _AUDIT_WRITE_LOCK:
-                chained_audit_log.record_event(
-                    category="silent_failure",
-                    action="dispatch_blocked_by_silent_failure",
-                    agent_id=agent_id or "system",
-                    payload={
-                        "run_id": run_id,
-                        "task_id": task_id,
-                        "flags": flags,
-                        "status": status,
-                        "event_count": finding.get("event_count"),
-                        "total_tokens": finding.get("total_tokens"),
-                    },
-                )
-        except Exception as audit_exc:
-            # F10c / D12 §2.5: GoBD-relevanter Audit-Schreibfehler darf nie nur
-            # geloggt und geschluckt werden — fail-closed abbrechen.
-            logger.error("[Dispatcher] Silent-Failure-Audit fehlgeschlagen: %s", audit_exc)
-            raise RuntimeError("audit_write_failed") from audit_exc
 
-    await asyncio.to_thread(_write_audit)
-    return res
-
-async def _provider_backoff(response=None, *, provider: str = "") -> None:
-    """H1/06-06: Backoff nach 429/5xx — ``Retry-After`` wird respektiert.
-
-    Vorher wurde ein vom Provider gesendetes ``Retry-After`` hart auf 3 s
-    gedeckelt und mit Jitter sogar verkürzt; bei ``Retry-After: 60`` wurde
-    nach ~3,75 s erneut gefeuert. Jetzt gilt: Retry-After (bis 60 s harte
-    Obergrenze) wird nie unterschritten, Jitter ergänzt nur nach oben.
-    """
-    delay = 0.2
-    retry_after = None
-    if response is not None:
-        try:
-            # BUG-05-01: Retry-After gilt laut Docstring fuer 429 UND 5xx;
-            # die 503-Bedingung wurde vorher uebersprungen (nur ~0,2 s statt 6 s).
-            if int(getattr(response, "status_code", 0)) in (429, 503):
-                raw = (getattr(response, "headers", None) or {}).get("Retry-After", "")
-                if raw not in (None, ""):
-                    retry_after = min(60.0, max(0.0, float(raw)))
-                    delay = max(delay, retry_after)
-        except (TypeError, ValueError):
-            pass
-    if retry_after is None:
-        delay = min(3.0, delay)
-        await asyncio.sleep(delay * (0.75 + random.random() * 0.5))
-        return
-    logger.warning(
-        "[Dispatcher] Retry-After von %s respektiert: %.2fs (Provider=%s)",
-        provider, delay, provider,
+async def _guard_silent_failures(res: dict, agent_id: str, task_id: str) -> dict:
+    return await _guard_silent_failures_impl(
+        res, agent_id, task_id, audit_write_lock=_AUDIT_WRITE_LOCK,
+        resolve_run_ids_fn=_resolve_silent_failure_run_ids,
+        load_detector_fn=_load_silent_failure_detector,
+        record_event_fn=_record_silent_failure_audit,
     )
-    await asyncio.sleep(delay + random.random() * 0.25)
+
 
 from archon.core.dispatch_budget_cache import (  # noqa: E402, I001 - INVARIANTS §3: bewusster später Re-Export/Patch-Punkt
     _DispClosingConn as _DispClosingConn,
@@ -574,40 +447,37 @@ def _get_omniroute_api_key() -> str:
     except Exception:
         return ""
 
-def detect_target_action(text: str, frontmatter: str = "") -> str:
-    """
-    Erkennt operative Folgeaktionen aus Prompt-Payload oder Frontmatter.
-    Beispiele:
-    - ACTION: POST_LINKEDIN -> publish_linkedin
-    - ACTION: WEBHOOK_CRM -> webhook_crm
-    - ACTION: NONE / keine Angabe -> none
-    """
-    try:
-        import jev_router
-        if jev_router.is_jev_enabled():
-            c = jev_router.classify_prompt(text)
-            if c.get("action") == "direct_command":
-                return c.get("intent", "none")
-    except Exception as exc:
-        logger.debug(f"[Dispatcher] JEV-Router-Klassifikation uebersprungen: {exc}")
+from archon.core.dispatch_containers import (  # noqa: E402, I001
+    ContainerEndpointDeps as _ContainerEndpointDeps,
+    ContainerGateDeps as _ContainerGateDeps,
+    dispatch_to_container_endpoint_impl as _dispatch_to_container_endpoint_impl,
+    gate_container_dispatch_impl as _gate_container_dispatch_impl,
+)
+from archon.core.dispatch_n8n_trigger import (  # noqa: E402, I001
+    detect_target_action as detect_target_action,
+    trigger_n8n_execution_impl as _trigger_n8n_execution_impl,
+)
 
-    combined = f"{frontmatter}\n{text}".upper()
-    import re
-    m = re.search(r'ACTION:\s*([A-Z0-9_\-]+)', combined)
-    if m:
-        action_val = m.group(1).strip().lower()
-        if "linkedin" in action_val:
-            return "publish_linkedin"
-        elif "crm" in action_val:
-            return "webhook_crm"
-        elif "none" in action_val:
-            return "none"
-        return action_val
-    if "POST_LINKEDIN" in combined or "PUBLISH_LINKEDIN" in combined:
-        return "publish_linkedin"
-    if "WEBHOOK_CRM" in combined:
-        return "webhook_crm"
-    return "none"
+
+def _clean_dispatch_output(text: Any, session_id: Optional[str] = None, is_local: bool = False) -> str:
+    from backend.llm_kernel import finalize_llm_output
+
+    return finalize_llm_output(text, session_id=session_id, is_local=is_local)
+
+
+def _inject_child_trace_headers(headers: Dict[str, str]) -> Dict[str, str]:
+    from backend.trace_context import child_span, inject_headers
+
+    with child_span():
+        return inject_headers(headers)
+
+
+def _inject_child_trace_with_ids(headers: Dict[str, str]) -> tuple[Dict[str, str], str, str]:
+    from backend.trace_context import child_span, current_trace_id, inject_headers
+
+    with child_span() as (_tid, _sid, _parent):
+        return inject_headers(headers), current_trace_id(), str(_sid or "")
+
 
 async def trigger_n8n_execution(
     parent_project_id: str,
@@ -616,260 +486,67 @@ async def trigger_n8n_execution(
     content: str,
     target_action: str = "none",
     timeout: int = 10,
-    *, execution_id: str = "", idempotency_key: Optional[str] = None,
+    *,
+    execution_id: str = "",
+    idempotency_key: Optional[str] = None,
 ) -> dict:
-    """
-    Sendet einen asynchronen Outbound-Webhook an n8n (Port 5678).
-    URL: http://n8n:5678/webhook/archon-execution
-
-    W4-B/D06: Outbox-first ueber ``event_mesh.emit_outbound_event_async``.
-    Der HTTP-Hop bleibt injizierbar (httpx), damit Retry/DLQ und Ack-Pruefung
-    in der Outbox liegen und ein Timeout nicht zum dauerhaften Verlust fuehrt.
-    """
-    import datetime
-    url = f"{N8N_URL}/webhook/archon-execution"
-    executed_at = datetime.datetime.now().isoformat()
-    action = target_action or "none"
-    payload = {
-        "parent_project_id": parent_project_id,
-        "title": title,
-        "final_report_path": final_report_path,
-        "content": content,
-        "action": action,
-        "executed_at": executed_at,
-    }
-    # D06-02: stabille Ausführungsidentität. `executed_at` ist NUR Payload-
-    # feld — ein Producer-Retry mit neuem Zeitstempel muss denselben Key
-    # erzeugen, damit die Outbox-Dedup greift.
-    if idempotency_key and str(idempotency_key).strip():
-        idem = str(idempotency_key).strip()
-    else:
-        # Ohne stabilen Artefakt-Pfad gibt es keine producer-seitige
-        # Identität — dann ist der Payload-Zeitstempel Teil der Identität.
-        # Mit Pfad bleibt der Key ueber Producer-Retries stabil (D06-02).
-        key_source_dict: Dict[str, str] = {
-            "parent_project_id": str(parent_project_id or ""),
-            "action": action,
-        }
-        if str(final_report_path or "").strip():
-            key_source_dict["final_report_path"] = str(final_report_path)
-            key_source_dict["execution_id"] = str(execution_id or "")
-        else:
-            key_source_dict["executed_at"] = executed_at
-        key_source = json.dumps(
-            key_source_dict,
-            sort_keys=True, ensure_ascii=False, separators=(",", ":"),
-        )
-        idem = hashlib.sha256(key_source.encode("utf-8")).hexdigest()
-    payload["idempotency_key"] = idem
-    if execution_id:
-        payload["execution_id"] = str(execution_id)
-
-    async def _httpx_transport(target, method, headers, body, request_timeout):
-        """Echter HTTP-Hop; Idempotency-Key und Trace stammen aus der Outbox.
-
-        Die Outbox injiziert den traceparent bereits mit der exakt zum Payload
-        passenden Span-ID (``new_child=False``). Der Transport darf ihn daher
-        NICHT erneut forken — sonst zeigen Header und Payload auf zwei
-        verschiedene Kanten. Nur wenn die Outbox ausnahmsweise keinen Kontext
-        beigesteuert hat, wird hier ein Child-Span erzeugt und injiziert.
-        """
-        send_headers = dict(headers)
-        try:
-            has_traceparent = any(
-                str(k).lower() == "traceparent" and bool(v)
-                for k, v in (headers or {}).items()
-            )
-            if not has_traceparent:
-                from backend.trace_context import child_span, inject_headers
-
-                with child_span():
-                    send_headers = inject_headers(send_headers)
-        except Exception as tr_exc:
-            logger.warning(
-                "[Dispatcher] Trace-Injektion im n8n-Transport fehlgeschlagen: %s", tr_exc
-            )
-        async with httpx.AsyncClient(timeout=request_timeout) as client:
-            resp = await client.post(target, content=body, headers=send_headers)
-            return (
-                int(resp.status_code),
-                {
-                    str(k).lower(): str(v)
-                    for k, v in (getattr(resp, "headers", None) or {}).items()
-                },
-                getattr(resp, "content", None) or b"",
-            )
-
-    try:
+    """Outbox-gesicherter Outbound-Webhook an n8n (delegiert an dispatch_n8n_trigger)."""
+    async def _emit(*args: Any, **kwargs: Any) -> Dict[str, Any]:
         from backend.event_mesh import event_mesh
 
-        res = await event_mesh.emit_outbound_event_async(
-            url,
-            "archon.execution",
-            payload,
-            timeout=float(timeout),
-            ack_required=True,
-            transport=_httpx_transport,
-        )
-    except Exception as e:
-        logger.error("[Dispatcher] n8n-Outbox nicht erreichbar: %s", e)
-        return {
-            "status": "blocked",
-            "blocked": True,
-            "error_code": "N8N_OUTBOX_UNAVAILABLE",
-            "idempotency_key": idem,
-            "message": f"n8n outbox unavailable: {str(e)[:300]}",
-        }
+        return await event_mesh.emit_outbound_event_async(*args, **kwargs)
 
-    outbox_id = res.get("outbox_id")
-    outbox_status = str(res.get("status") or "")
-    http_status = int(res.get("http_status") or 0)
-    if outbox_status == "delivered" and res.get("ack_confirmed"):
-        ack = {}
-        try:
-            ack = json.loads(str(res.get("response") or "") or "{}")
-        except (ValueError, TypeError):
-            ack = {}
-        if not isinstance(ack, dict):
-            ack = {}
-        execution_id = str(ack.get("executionId") or ack.get("execution_id") or "").strip()
-        return {
-            "status": "success",
-            "code": http_status or 200,
-            "execution_id": execution_id,
-            "idempotency_key": idem,
-            "outbox_id": outbox_id,
-            "message": "n8n execution acknowledged via outbox",
-        }
-    # HTTP 200 ohne executionId/status ist kein Erfolg. pending,
-    # delivery_failed und dead bleiben in der Outbox und werden vom 30-s-
-    # Drainer mit demselben Key erneut zugestellt (CAS + Backoff + DLQ).
-    unconfirmed = http_status == 200 and not res.get("ack_confirmed")
-    logger.warning(
-        "[Dispatcher] n8n-Ausfuehrung nicht bestaetigt (action=%s, outbox=%s, status=%s).",
-        action, outbox_id, outbox_status,
+    return await _trigger_n8n_execution_impl(
+        parent_project_id, title, final_report_path, content,
+        target_action=target_action, timeout=timeout, n8n_url=N8N_URL,
+        emit_outbound_event_fn=_emit, inject_child_trace_fn=_inject_child_trace_headers,
+        execution_id=execution_id, idempotency_key=idempotency_key,
+        httpx_client_cls=httpx.AsyncClient,
     )
-    return {
-        "status": "unconfirmed" if unconfirmed else "blocked",
-        "blocked": True,
-        "code": http_status,
-        "error_code": "N8N_DELIVERY_UNCONFIRMED" if unconfirmed else "N8N_OUTBOX_PENDING",
-        "idempotency_key": idem,
-        "outbox_id": outbox_id,
-        "outbox_status": outbox_status,
-        "message": (
-            "n8n HTTP 200 ohne executionId — Ausfuehrung nicht bestaetigt (Outbox "
-            f"id={outbox_id}, status={outbox_status})."
-        ),
-    }
 
-def _clean_dispatch_output(text: Any, session_id: Optional[str] = None, is_local: bool = False) -> str:
-    from backend.llm_kernel import finalize_llm_output
-    return finalize_llm_output(text, session_id=session_id, is_local=is_local)
 
-def _gate_container_dispatch(agent_name: str, provider: str, model: str, prompt: str, url: str, *, system_prompt: str = "") -> dict:
-    """Einheitliches Pre-Flight-Gate für Container-Dispatches (Compliance + DataClassifier + Zero-Egress)."""
+def _gate_container_dispatch(
+    agent_name: str, provider: str, model: str, prompt: str, url: str, *, system_prompt: str = ""
+) -> dict:
     from backend.llm_egress_guard import (
         ZeroEgressBlockedError,
         enforce_egress_firewall_for_url,
         evaluate_and_gate_llm_dispatch,
         sanitize_llm_endpoint,
     )
-    aid = agent_name or provider
-    try:
-        from backend.compliance_engine import compliance_engine
-        # D04: der SOUL-/System-Prompt MUSS mitgegeben werden, sonst wird der
-        # HIGH_RISK-Hashabgleich in check_activation_allowed() übersprungen.
-        chk = compliance_engine.check_activation_allowed(
-            aid, system_prompt=system_prompt or prompt or ""
-        )
-        if not chk.get("allowed", True):
-            error_code = chk.get("error_code") or "COMPLIANCE_BLOCKED"
-            reason = chk.get("reason") or f"Compliance Guardrail blockiert '{aid}'."
-            # F1b/HIGH: auch der Container-Gate-Block braucht einen Proof.
-            proof = compliance_engine.record_blocked_proof(
-                agent_id=aid, reason=reason, error_code=error_code,
-                provider=provider or "", model=model or "", target_endpoint=url or "egress-firewall://proof.local",
-            )
-            raise ZeroEgressBlockedError(reason, error_code=error_code, audit_event=proof)
-    except ZeroEgressBlockedError:
-        raise
-    except Exception as exc:
-        # F-041: kein Dispatch ohne auswertbares Compliance-Gate.
-        logger.error(f"[Dispatcher] Compliance-Check fehlgeschlagen — blockiert: {exc}")
-        if isinstance(exc, RuntimeError) and str(exc) == "audit_write_failed":
-            raise
-        from backend.compliance_engine import compliance_engine
 
-        proof = compliance_engine.record_blocked_proof(
-            agent_id=aid,
-            reason=f"Compliance-Gate nicht verfuegbar: {exc}",
-            error_code="COMPLIANCE_GATE_UNAVAILABLE",
-            provider=provider or "", model=model or "", target_endpoint=url or "egress-firewall://proof.local",
-        )
-        raise ZeroEgressBlockedError(
-            f"Compliance-Gate nicht verfuegbar: {exc}",
-            error_code="COMPLIANCE_GATE_UNAVAILABLE",
-            audit_event=proof,
-        ) from exc
+    def _get_comp() -> Any:
+        from backend.compliance_engine import compliance_engine
+        return compliance_engine
 
-    explicit_cat = ""
-    try:
+    def _classify(txt: str) -> Dict[str, Any]:
         from backend.data_classifier import DataClassifier
-        # D04/H-04-1: fehlender Key darf NIE "Cloud erlaubt" bedeuten.
-        if DataClassifier.classify(prompt or "").get("cloud_llm_allowed", False) is not True:
-            explicit_cat = "confidential"
-    except Exception as exc:
-        # D04/H-04-1: Klassifikationsfehler = fail-closed confidential +
-        # signierter Block-Proof + ZeroEgressBlockedError (analog Z.308-310 /
-        # agent_router.py:834-836). Nie still mit leerer Kategorie weiterlaufen.
-        logger.error("[Dispatcher] DataClassifier fehlgeschlagen (fail-closed, Zero-Egress): %s", exc)
-        explicit_cat = "confidential"
-        ev = {}
-        try:
-            from backend.audit_log import chained_audit_log
-            from backend.llm_egress_guard import _record_blocked_proof
-            ev = _record_blocked_proof(
-                alog=chained_audit_log,
-                agent_id=aid or "system",
-                provider=provider or "omniroute",
-                model=model or "",
-                target_endpoint=url or "egress-firewall://proof.local",
-                action="llm_dispatch_blocked_classifier_unavailable",
-                error_code="DATA_CLASSIFIER_UNAVAILABLE",
-                reason=f"DataClassifier nicht verfuegbar — fail-closed: {exc}",
-                data_category="confidential",
-            )
-        except Exception as proof_exc:
-            # Auch ein fehlgeschlagener Proof darf den Block nicht aufheben.
-            logger.error("[Dispatcher] Classifier-Block-Proof nicht schreibbar (fail-closed): %s", proof_exc)
-        raise ZeroEgressBlockedError(
-            f"DataClassifier nicht verfuegbar — Zero-Egress fail-closed: {exc}",
-            audit_event=ev,
-            error_code="DATA_CLASSIFIER_UNAVAILABLE",
-        ) from exc
+        return DataClassifier.classify(txt)
 
-    gate = evaluate_and_gate_llm_dispatch(
-        agent_id=aid,
-        provider=provider,
-        model=model,
-        messages=[{"role": "user", "content": prompt}],
-        explicit_category=explicit_cat,
-        intended_url=url,
+    def _rec_proof(**kw: Any) -> Dict[str, Any]:
+        from backend.audit_log import chained_audit_log
+        from backend.llm_egress_guard import _record_blocked_proof
+        return _record_blocked_proof(
+            alog=chained_audit_log,
+            action="llm_dispatch_blocked_classifier_unavailable",
+            error_code="DATA_CLASSIFIER_UNAVAILABLE",
+            data_category="confidential",
+            **kw,
+        )
+
+    deps = _ContainerGateDeps(
+        zero_egress_error_cls=ZeroEgressBlockedError,
+        enforce_egress_firewall=enforce_egress_firewall_for_url,
+        evaluate_llm_dispatch=evaluate_and_gate_llm_dispatch,
+        sanitize_endpoint=sanitize_llm_endpoint,
+        get_compliance_engine=_get_comp,
+        classify_data=_classify,
+        record_classifier_blocked_proof=_rec_proof,
     )
-    enforce_egress_firewall_for_url(url, agent_id=aid)
-    # D06-M1: is_local AUSSCHLIESSLICH aus der SSOT ableiten — identisch zu
-    # _audited_post(). Ein Container auf einem internen Gateway ist NICHT
-    # "lokal": dort muss der Payload zwingend maskiert werden. Umgekehrt bleibt
-    # ein echtes Loopback-/On-Prem-Modell unmaskiert (kein logischer Widerspruch
-    # zur Firewall-Prüfung, die für beide Fälle unverändert läuft).
-    _, _, ep_zone = sanitize_llm_endpoint(url)
-    is_local_hop = (
-        bool(gate.get("routed_to_local"))
-        or ep_zone == "LOCAL_ON_PREM"
-        or (provider or "").strip().lower() in ("local", "ollama", "lmstudio", "vllm")
+    return _gate_container_dispatch_impl(
+        agent_name, provider, model, prompt, url, deps=deps, system_prompt=system_prompt
     )
-    return {**gate, "is_local": is_local_hop}
+
 
 async def _dispatch_to_container_endpoint(
     *,
@@ -886,139 +563,31 @@ async def _dispatch_to_container_endpoint(
     task_id: str = "",
 ) -> dict:
     from backend.llm_egress_guard import ZeroEgressBlockedError, sanitize_outbound_llm_payload
-    aid = agent_name or provider
-    try:
-        gate = _gate_container_dispatch(agent_name, provider, model, prompt, url, system_prompt=system_prompt)
-    except ZeroEgressBlockedError as ze:
-        return _with_prompt_info({
-            "status": "blocked", "error_code": ze.error_code,
-            "content": f"🛑 [ZERO-EGRESS HARD-BLOCK]: {ze}",
-            "audit_event": getattr(ze, "audit_event", {}),
-        })
 
-    # D06-M1: gleiche zwei Prüfungen wie _audited_post() — Firewall (im Gate)
-    # UND sanitize_outbound_llm_payload() vor JEDEM Container-POST. Der
-    # Sanitizer kennt 'system'/'prompt'/'input'/'messages'; OpenClaw sendet
-    # 'task', daher vorher unter 'prompt' spiegeln und danach zurückführen.
-    # Eine Kopie verhindert, dass der Aufrufer-Payload mutiert wird.
-    sanitize_input = dict(payload) if isinstance(payload, dict) else payload
-    has_task_field = isinstance(sanitize_input, dict) and isinstance(sanitize_input.get("task"), str)
-    if has_task_field:
-        sanitize_input["prompt"] = sanitize_input["task"]
-    safe_payload = sanitize_outbound_llm_payload(
-        sanitize_input,
-        agent_id=aid,
-        session_id=task_id or aid,
-        is_local=bool(gate.get("is_local")),
+    def _est_cost(m: str, pt: int, ct: int) -> float:
+        from backend.llm_kernel import estimate_model_cost_usd
+        return float(estimate_model_cost_usd(m, pt, ct))
+
+    def _issue_rcpt(**kw: Any) -> Any:
+        from backend.execution_receipt_ledger import execution_receipt_ledger
+        return execution_receipt_ledger.issue_receipt(**kw)
+
+    deps = _ContainerEndpointDeps(
+        zero_egress_error_cls=ZeroEgressBlockedError,
+        sanitize_outbound_payload=sanitize_outbound_llm_payload,
+        inject_child_trace=_inject_child_trace_with_ids,
+        estimate_cost=_est_cost,
+        issue_receipt=_issue_rcpt,
     )
-    if has_task_field and isinstance(safe_payload, dict):
-        safe_payload["task"] = safe_payload["prompt"]
-        if not (isinstance(payload, dict) and "prompt" in payload):
-            safe_payload.pop("prompt", None)
-    secret_mask_applied = not bool(gate.get("is_local"))
+    return await _dispatch_to_container_endpoint_impl(
+        agent_name=agent_name, provider=provider, model=model, url=url,
+        headers=headers, payload=payload, prompt=prompt, extract_fn=extract_fn,
+        gate_fn=_gate_container_dispatch, audit_log_fn=_audit_log_async,
+        with_prompt_info_fn=_with_prompt_info, clean_output_fn=_clean_dispatch_output,
+        prompt_version_ctx=_PROMPT_VERSION_CTX, deps=deps, timeout=timeout,
+        system_prompt=system_prompt, task_id=task_id, httpx_client_cls=httpx.AsyncClient,
+    )
 
-    try:
-        # D16/H3: Trace-Kontext ueber die Grenze Dispatcher -> Provider/n8n.
-        # Alle drei Wrapper (Hermes :9119, Odysseus :7000, OpenClaw) rufen
-        # diese Funktion; ein Child-Span hier deckt alle drei Hops ab.
-        _container_span_id = ""
-        _container_trace_id = ""
-        try:
-            from backend.trace_context import (
-                child_span,
-                inject_headers,
-            )
-            from backend.trace_context import (
-                current_trace_id as _container_current_trace_id,
-            )
-            with child_span() as (_cc_tid, _cc_sid, _cc_parent):
-                headers = inject_headers(headers)
-                # C1: die gesendete Kind-Span-ID festhalten, damit der
-                # Audit-Eintrag denselben Dispatch-Span korreliert wie der
-                # otel/hop-Span (der with-Block restauriert danach den Parent).
-                _container_span_id = str(_cc_sid or "")
-                _container_trace_id = _container_current_trace_id()
-        except Exception as tr_exc:
-            logger.warning("[Dispatcher] Trace-Injektion am Container-Hop (%s) fehlgeschlagen: %s", provider, tr_exc)
-        async with httpx.AsyncClient(timeout=timeout) as client:
-            resp = await client.post(url, json=safe_payload, headers=headers)
-            await _audit_log_async(
-                agent_id=aid,
-                provider=provider,
-                model=model,
-                target_endpoint=url,
-                http_status=resp.status_code,
-                data_category=gate["data_category"],
-                zero_egress_active=gate["zero_egress_active"],
-                task_id=task_id,
-                trace_id=_container_trace_id,
-                span_id=_container_span_id,
-                extra={
-                    "effective_prompt_info": _PROMPT_VERSION_CTX.get(),
-                    "secret_mask_applied": secret_mask_applied,
-                },
-            )
-            if resp.status_code == 200:
-                data = resp.json()
-                # D12: HTTP 200 ohne Nutzlast darf NIE als Erfolg durchgereicht
-                # werden. extract_fn liefert nur noch echte Inhaltsfelder.
-                if not isinstance(data, dict):
-                    raise RuntimeError("EMPTY_RESPONSE: Container-Antwort ist kein JSON-Objekt")
-                raw = extract_fn(data)
-                content = _clean_dispatch_output(raw) if raw else ""
-                if not isinstance(content, str) or not content.strip():
-                    raise RuntimeError("EMPTY_RESPONSE: Container lieferte HTTP 200 ohne Nutzlast")
-
-                p_toks = max(1, len(prompt or "") // 4)
-                c_toks = max(1, len(content) // 4)
-                cost_unverified = False
-                try:
-                    from backend.llm_kernel import estimate_model_cost_usd
-                    est_cost = float(estimate_model_cost_usd(model, p_toks, c_toks))
-                except Exception as cost_exc:
-                    logger.debug("[Dispatcher] Kosten-Schaetzung nicht verfuegbar: %s", cost_exc)
-                    est_cost = round((p_toks * 0.00000015) + (c_toks * 0.00000030), 6)
-                    cost_unverified = True
-                try:
-                    from backend.execution_receipt_ledger import execution_receipt_ledger
-                    await asyncio.to_thread(
-                        execution_receipt_ledger.issue_receipt,
-                        task_id=f"{provider}-{int(time.time())}",
-                        agent_role=aid,
-                        model_used=model,
-                        prompt_tokens=p_toks,
-                        completion_tokens=c_toks,
-                        cost_usd=est_cost,
-                        tools_invoked=[f"core_dispatcher.dispatch_to_{provider}"],
-                    )
-                except Exception as log_exc:
-                    # D05/S-5.4: Quittungsfehler nie verschlucken. Der Erfolg
-                    # wird explizit als ohne signierten Beweis markiert.
-                    logger.error("[Dispatcher] Receipt fehlgeschlagen (%s): %s", provider, log_exc)
-                    receipt_unverified = True
-                else:
-                    receipt_unverified = False
-                return _with_prompt_info({
-                    "status": "success", "content": content,
-                    "cost_usd": est_cost, "cost_unverified": cost_unverified,
-                    "receipt_unverified": receipt_unverified,
-                })
-            return _with_prompt_info({
-                "status": "error", "error_code": "CONTAINER_HTTP_ERROR",
-                "content": f"{provider.capitalize()} Error (HTTP {resp.status_code}): {resp.text}",
-            })
-    except RuntimeError as re_exc:
-        logger.error("[Dispatcher] %s: %s", provider, re_exc)
-        return _with_prompt_info({
-            "status": "error", "error_code": "EMPTY_RESPONSE",
-            "error": str(re_exc), "content": "",
-        })
-    except Exception as e:
-        logger.error("[Dispatcher] Connection to %s failed: %s", provider, e)
-        return _with_prompt_info({
-            "status": "error", "error_code": "CONTAINER_CONNECTION_FAILED",
-            "content": f"Connection to {provider.capitalize()} failed: {str(e)}",
-        })
 
 async def dispatch_to_hermes(agent_name: str, prompt: str, timeout: int = 30) -> dict:
     """Routet Anfragen physisch an den Hermes Agent (Port 9119)."""
@@ -1966,88 +1535,6 @@ def _build_dispatch_context_sync(
         logger.debug("[Dispatcher] Negativscope-Normalisierung uebersprungen: %s", neg_err)
 
     return result
-
-def _provider_payload_has_content(body: Any) -> bool:
-    """N06-F02: nur eine geprüfte Nutzlast ist ein Provider-Erfolg.
-
-    Deckt die im Dispatcher genutzten Formate ab: OpenAI-kompatible
-    ``choices``, Anthropic-``content``-Blöcke sowie Container-Felder
-    ``content``/``output``/``result``. SSE-Antworten werden über ``data:`` erkannt.
-    """
-    if body is None or body == "":
-        return False
-    data: Any = body
-    if isinstance(body, (str, bytes, bytearray)):
-        try:
-            data = json.loads(body)
-        except Exception:
-            text = body.decode("utf-8", "replace") if isinstance(body, (bytes, bytearray)) else body
-            # BUG-05-02 (Suite 05): ein abgebrochener/truncated SSE-Frame
-            # ist KEIN Provider-Erfolg — jeder data:-Frame muss als
-            # vollstaendiges JSON parsebar sein, sonst Fail-Return statt
-            # substring-Heuristik (Breaker wurde sonst falsch gesund gepusht).
-            for line in str(text).splitlines():
-                s = line.strip()
-                if not s.startswith("data:"):
-                    continue
-                frame = s.split(":", 1)[1].strip()
-                if not frame or frame == "[DONE]":
-                    continue
-                try:
-                    obj = json.loads(frame)
-                except Exception:
-                    return False
-                if _provider_payload_has_content(obj):
-                    return True
-            return False
-    if isinstance(data, list):
-        data = {"content": data}
-    if not isinstance(data, dict):
-        return False
-    choices = data.get("choices")
-    if isinstance(choices, list) and choices:
-        first = choices[0] if isinstance(choices[0], dict) else {}
-        msg = first.get("message") if isinstance(first.get("message"), dict) else {}
-        delta = first.get("delta") if isinstance(first.get("delta"), dict) else {}
-        if msg.get("content") or first.get("text") or first.get("content") or delta.get("content"):
-            return True
-    blocks = data.get("content")
-    if isinstance(blocks, list):
-        if any(isinstance(b, dict) and b.get("text") for b in blocks):
-            return True
-    elif isinstance(blocks, str) and blocks.strip():
-        return True
-    for key in ("output", "result"):
-        if isinstance(data.get(key), str) and data[key].strip():
-            return True
-    return False
-
-def _classify_provider_hop(status_code: Any, body_text: Any) -> tuple[str, str]:
-    """N06-F02: Breaker-Klasse + sichtbarer Grund, ohne Seiteneffekt."""
-    try:
-        code = int(status_code)
-    except (TypeError, ValueError):
-        code = 0
-    # 401/403/404 sind Rechtefehler, kein Provider-Health-Signal.
-    if code in (401, 403, 404):
-        return "neutral", ""
-    if 200 <= code < 300:
-        if _provider_payload_has_content(body_text):
-            return "success", ""
-        return "failure", "EMPTY_LLM_RESPONSE"
-    if code >= 500 or code == 429:
-        return "failure", "PROVIDER_UNAVAILABLE"
-    # 3xx und alle uebrigen 4xx (400/422 ...) sind fehlgeschlagene Hops.
-    return "failure", "PROVIDER_HTTP_ERROR"
-
-def _record_provider_hop(breaker: Any, provider_id: str, status_code: Any, body_text: Any) -> tuple[str, str]:
-    """Einziger Chokepoint fuer Provider-Breaker-Updates im Dispatcher."""
-    outcome, reason = _classify_provider_hop(status_code, body_text)
-    if outcome == "failure":
-        breaker.record_failure(provider_id)
-    elif outcome == "success":
-        breaker.record_success(provider_id)
-    return outcome, reason
 
 def _chat_history_with_marker(history: Any, limit: int, *, artifact: str) -> list:
     """C12 (11-03): History-Kuerzung traegt IMMER einen sichtbaren dropped-Marker.
@@ -3116,135 +2603,38 @@ def build_final_system_prompt(selected_framework_id: str, base_system_prompt: st
         framework_info_fn=lambda fw_id, target_lang: get_framework_info(fw_id, lang=target_lang),
     )
 
+from archon.core.dispatch_boardroom_guards import (  # noqa: E402, I001
+    boardroom_cancel_token as _boardroom_cancel_token_impl,
+    boardroom_cancellation_guard as _boardroom_cancellation_guard,
+    boardroom_guardrail_result as _boardroom_guardrail_result_impl,
+    boardroom_tier as _boardroom_tier_impl,
+    execute_with_self_correction_impl as _execute_with_self_correction_impl,
+    gather_with_cancellation as _gather_with_cancellation,
+)
+
+
 def _boardroom_tier(agent: dict) -> str:
-    """Tier aus der verifizierten Slot-SSOT (D14/MED: Produzent fehlt sonst)."""
     from backend.consensus_gate import _infer_tier
 
-    return str(agent.get("tier") or _infer_tier(str(agent.get("id") or "")))
+    return _boardroom_tier_impl(agent, infer_tier_fn=_infer_tier)
+
 
 def _boardroom_guardrail_result(res: dict) -> Dict[str, Any]:
-    """D14/HIGH: strukturiertes Guardrail-Result aus dem Dispatch-Ergebnis.
+    def _tid() -> str:
+        from backend.trace_context import current_trace_id
+        return str(current_trace_id() or "")
 
-    Die Felder wandern als bool/str in das ``agent_response``-Event und werden
-    von ``resolve_debate_consensus()`` als hartes Veto ausgewertet — kein
-    Freitext-Marker, keine Mehrheitsabstimmung ueber einen Policy-Verstoß.
-    """
-    out: Dict[str, Any] = {
-        "policy_violation": False,
-        "guardrail_violation": False,
-        "severity": None,
-        "source_trace_id": None,
-    }
-    if not isinstance(res, dict):
-        return out
-    gr = res.get("guardrail_result")
-    if isinstance(gr, dict):
-        out["policy_violation"] = bool(gr.get("policy_violation"))
-        out["guardrail_violation"] = bool(gr.get("guardrail_violation"))
-        out["severity"] = gr.get("severity")
-        out["source_trace_id"] = gr.get("source_trace_id")
-    for key in ("policy_violation", "guardrail_violation"):
-        if bool(res.get(key)):
-            out[key] = True
-    out["severity"] = str(out["severity"] or res.get("severity") or "") or None
-    _trace = out["source_trace_id"] or res.get("source_trace_id") or res.get("trace_id")
-    out["source_trace_id"] = str(_trace) if _trace else None
-    if not out["source_trace_id"]:
-        try:
-            from backend.trace_context import current_trace_id
-            out["source_trace_id"] = str(current_trace_id() or "") or None
-        except Exception:
-            pass
-    # Ein vom Governance-Gate blockierter Dispatch ist immer ein Veto, nie
-    # eine zaehlbare Ja-Stimme.
-    if str(res.get("status") or "").strip().lower() == "blocked":
-        out["guardrail_violation"] = True
-        out["policy_violation"] = True
-        out["severity"] = out["severity"] or "high"
-    return out
+    return _boardroom_guardrail_result_impl(res, current_trace_id_fn=_tid)
 
-async def _gather_with_cancellation(tasks, token=None):
-    """Fan-out mit garantiertem Abbruch ALLER Geschwister (C3 / 07-01).
-
-    ``asyncio.gather`` propagiert beim ersten Fehler bzw. ``CancelledError``
-    die Ausnahme, laesst die uebrigen Tasks aber weiterlaufen (verwaiste
-    Provider-Calls). Hier werden die Tasks zusaetzlich am Cancel-Token
-    registriert; im Fehlerfall werden alle offenen Tasks abgebrochen und
-    abgewartet, erst danach wird die Ausnahme neu geworfen.
-    """
-    task_list = list(tasks)
-    if token is not None:
-        for task in task_list:
-            try:
-                token.register_task(task)
-            except Exception:
-                pass
-    try:
-        return await asyncio.gather(*task_list)
-    except BaseException:
-        for task in task_list:
-            if not task.done():
-                task.cancel()
-        await asyncio.gather(*task_list, return_exceptions=True)
-        raise
 
 def _boardroom_cancel_token(task_id: Optional[str] = None, fallback: Optional[str] = None):
-    """B3: Boardroom-Token IMMER als Kind des globalen 'boardroom'-Scopes.
-
-    Mit einer echten Task-ID wird ``task:<id>`` als Zwischenkind verdrahtet:
-    der globale Kill-Switch (``boardroom``) und ``cancel_scope('task:<id>')``
-    erreichen damit exakt denselben Debatten-Token. Ohne Task-ID bleibt das
-    Kind direkt unter ``boardroom``. ``get_token()`` erzeugt bewusst KEINEN
-    isolierten Root-Token mehr.
-    """
     from backend.cancellation import get_child_token, task_scope
 
-    raw = str(task_id or "").strip()
-    if raw.startswith("task:"):
-        raw = raw[5:]
-    if raw:
-        parent = get_child_token("boardroom", task_scope(raw))
-        return get_child_token(parent.scope, f"boardroom:{raw}")
-    scope = str(fallback or time.time_ns())
-    return get_child_token("boardroom", f"boardroom:{scope}")
+    return _boardroom_cancel_token_impl(
+        task_id=task_id, fallback=fallback,
+        get_child_token_fn=get_child_token, task_scope_fn=task_scope,
+    )
 
-def _boardroom_cancellation_guard(fn):
-    """
-    Wrappt den kompletten Debatten-Generator:
-    Eine asyncio.CancelledError (z. B. aus ``token.check()``) wird in EIN
-    finales ``cancelled``-Event uebersetzt und der Generator kehrt sauber
-    zurueck. Der Abbruch wird damit nicht still geschluckt, sondern dem
-    SSE-Consumer explizit gemeldet. B3: Reason + Scope des Tokens kommen mit,
-    damit der Nicht-Streaming-Pfad `cancelled` samt Beleg persistieren kann.
-    """
-    @functools.wraps(fn)
-    async def _wrapped(*args, **kwargs):
-        last_round = 0
-        token = kwargs.get("cancel_token")
-        if token is None:
-            token = next(
-                (a for a in args if hasattr(a, "cancelled") and hasattr(a, "scope")),
-                None,
-            )
-        try:
-            async for ev in fn(*args, **kwargs):
-                if isinstance(ev, dict) and isinstance(ev.get("round"), int):
-                    last_round = ev["round"]
-                yield ev
-        except asyncio.CancelledError:
-            reason = str(getattr(token, "reason", "") or "")
-            scope = str(getattr(token, "scope", "") or "boardroom")
-            yield {
-                "type": "cancelled",
-                "round": last_round,
-                "reason": reason,
-                "cancel_reason": reason,
-                "cancel_scope": scope,
-                "cancelled": True,
-                "content": "Debatte abgebrochen",
-            }
-            return
-    return _wrapped
 
 async def stream_boardroom_debate(
     task: str,
@@ -4024,107 +3414,9 @@ async def execute_with_self_correction(
     model: str = "deepseek/deepseek-chat",
     task_id: str = "",
 ) -> dict:
-    """
-    Pillar 2 / Self-Correction & Reflection Loop:
-    Führt Tool-Aufrufe oder Skripte aus. Bei Fehlern (Exit-Code != 0, Exception)
-    wird der Fehlertext an den Agenten zurückgespeist, damit dieser die Parameter/den Code
-    analysiert, korrigiert und bis zu 3-mal selbstständig neu versucht.
-    """
-    attempt = 1
-    current_args = dict(initial_args)
-    correction_history: list[Any] = []
-    
-    while attempt <= max_retries:
-        try:
-            if asyncio.iscoroutinefunction(execution_fn):
-                res = await execution_fn(current_args)
-            else:
-                res = await asyncio.to_thread(execution_fn, current_args)
-            
-            is_error = False
-            err_msg = ""
-            if isinstance(res, dict):
-                if res.get("status") in ("error", "failed") or (res.get("code") is not None and res.get("code") != 0):
-                    is_error = True
-                    err_msg = str(res.get("stderr") or res.get("message") or res.get("content") or "Unbekannter Fehler")
-            
-            if not is_error:
-                return {
-                    "status": "success",
-                    "attempts": attempt,
-                    "result": res,
-                    "corrections": correction_history
-                }
-            
-            if attempt == max_retries:
-                return {
-                    "status": "error",
-                    "attempts": attempt,
-                    "message": f"Selbstkorrektur nach {max_retries} Versuchen fehlgeschlagen: {err_msg}",
-                    "corrections": correction_history,
-                    "last_result": res
-                }
-                
-            reflection_prompt = (
-                f"[SELBSTKORREKTUR-REFLEXION - VERSUCH {attempt}/{max_retries}]\n"
-                f"Aufgabe: {task_description}\n"
-                f"Bisherige Parameter/Code:\n{json.dumps(current_args, ensure_ascii=False, indent=2)}\n\n"
-                f"FEHLER-AUSGABE:\n{err_msg[:1200]}\n\n"
-                f"Instruktion: Analysiere den Fehler präzise. Liefere als Antwort ein valides JSON-Objekt "
-                f"mit den korrigierten Parametern/Feldern, um diesen Fehler zu beheben."
-            )
-            
-            llm_res = await dispatch_to_omniroute_or_container(
-                agent_id=agent_id,
-                agent_name=agent_name,
-                prompt=reflection_prompt,
-                role=role,
-                system_prompt="Du bist ein Experte für Fehleranalyse und autonome Selbstkorrektur. Antworte ausschließlich mit JSON.",
-                model=model,
-                # D13/H-13-1: der Reflexions-Call muss dasselbe Ticket-Cap
-                # belasten wie der Haupt-Dispatch, sonst entstehen bis zu 3
-                # weitere, nicht zugeordnete kostenpflichtige Calls. `retry:`
-                # kennzeichnet die zaehlerbegrenzte Wiederholung desselben
-                # Agenten (kein A→B→A-Zyklus, aber ein budgetierter Hop).
-                task_id=task_id,
-                trajectory_reason=f"retry:{attempt}",
-            )
-            
-            content = llm_res.get("content", "")
-            if llm_res.get("status") in ("blocked", "error"):
-                # Audit 23.11.2026: ein blockierter Call (Budget/Concurrency/
-                # Egress) darf nicht 3× mit identischen Parametern wiederholt
-                # werden — das erzeugt nur weitere blockierte Calls.
-                return {
-                    "status": llm_res.get("status"),
-                    "error_code": llm_res.get("error_code", "SELF_CORRECTION_BLOCKED"),
-                    "message": str(llm_res.get("error") or "Selbstkorrektur blockiert"),
-                    "attempts": attempt,
-                    "corrections": correction_history,
-                }
-            try:
-                clean_json = content
-                if "```json" in clean_json:
-                    clean_json = clean_json.split("```json")[1].split("```")[0].strip()
-                elif "```" in clean_json:
-                    clean_json = clean_json.split("```")[1].split("```")[0].strip()
-                parsed = json.loads(clean_json)
-                if isinstance(parsed, dict):
-                    correction_history.append({"attempt": attempt, "error": err_msg, "correction": parsed})
-                    current_args.update(parsed)
-            except Exception:
-                correction_history.append({"attempt": attempt, "error": err_msg, "raw_response": content[:300]})
-                
-        except Exception as exc:
-            if attempt == max_retries:
-                return {
-                    "status": "error",
-                    "attempts": attempt,
-                    "message": f"Unerwarteter Ausführungsfehler: {str(exc)}",
-                    "corrections": correction_history
-                }
-            correction_history.append({"attempt": attempt, "exception": str(exc)})
-            
-        attempt += 1
-
-    return {"status": "error", "attempts": attempt, "corrections": correction_history}
+    """Pillar 2 / Self-Correction & Reflection Loop (delegiert an dispatch_boardroom_guards)."""
+    return await _execute_with_self_correction_impl(
+        agent_id, agent_name, task_description, execution_fn, initial_args,
+        dispatch_fn=dispatch_to_omniroute_or_container,
+        max_retries=max_retries, role=role, model=model, task_id=task_id,
+    )

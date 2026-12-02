@@ -195,7 +195,15 @@ def test_audit_and_receipt_errors_use_error_level(monkeypatch, tmp_path, caplog)
     import backend.execution_receipt_ledger as erl_mod
     import core_dispatcher
 
-    combined = _src("core_dispatcher.py") + "\n" + _src("archon/core/dispatch_budget_cache.py")
+    combined = "\n".join(
+        _src(rel)
+        for rel in (
+            "core_dispatcher.py",
+            "archon/core/dispatch_budget_cache.py",
+            "archon/core/dispatch_containers.py",
+            "archon/core/dispatch_silent_guards.py",
+        )
+    )
     for marker in (
         "Silent-Failure-Audit fehlgeschlagen",
         "Receipt fehlgeschlagen",

@@ -282,10 +282,12 @@ def test_w6_e_ci_has_hard_telegram_adapter_smoke_gate() -> None:
 
 def test_w6_e_backend_manifest_removed_and_root_lock_is_ssot() -> None:
     assert not (ROOT / "backend" / "requirements.txt").exists()
-    for name in ("Dockerfile", "backend/Dockerfile"):
-        text = _read(name)
-        assert "requirements.lock.txt" in text
-        assert "backend/requirements.txt" not in text
+    # P08 (10-03): das ungenutzte, ungehaertete backend/Dockerfile ist entfernt.
+    # Der Vertrag bleibt am einzigen echten Build-Ziel geprueft.
+    assert not (ROOT / "backend" / "Dockerfile").exists()
+    text = _read("Dockerfile")
+    assert "requirements.lock.txt" in text
+    assert "backend/requirements.txt" not in text
     assert "backend/requirements.txt" not in _read(".github/workflows/ci.yml")
 
 

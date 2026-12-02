@@ -315,6 +315,12 @@ services:
         limits:
           memory: 1024M
           cpus: "1.0"
+    # P08/10-05: Neben-Service-Haertung. Der Node-Router bindet 20128 (>1024)
+    # und braucht keine Kernel-Capability.
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
 
   # -------------------------------------------------------------
   # n8n WORKFLOW MESH (Optional Full Profile, Localhost-Bound)
@@ -376,6 +382,12 @@ services:
         limits:
           memory: 1536M
           cpus: "1.5"
+    # P08/10-05: n8n ist ein Node-Dienst auf 5678 (>1024), kein Kernel-Feature
+    # noetig. Der Image-Entrypoint laeuft bereits als `node`, nicht als root.
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
 
   # -------------------------------------------------------------
   # DOCKER SOCKET PROXY (Zero-Trust Read/Lifecycle ACL)
@@ -521,6 +533,11 @@ services:
         limits:
           memory: 3072M
           cpus: "2.5"
+    # P08/10-05: Gateway bindet 8642 (>1024); kein Kernel-Feature noetig.
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
 
   # -------------------------------------------------------------
   # HERMES DASHBOARD (Metrics & Trace on Port 9119)
@@ -557,6 +574,11 @@ services:
         limits:
           memory: 1024M
           cpus: "1.0"
+    # P08/10-05: Dashboard bindet 9120 auf Loopback (>1024), kein root noetig.
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
 
   hermes-dashboard-proxy:
     image: alpine/socat:1.8.0.1@sha256:87d88ff79bf42ca723fb360e9585c40e2923a2f4df9b9d148b127568ef6b99e7
@@ -575,6 +597,13 @@ services:
         limits:
           memory: 128M
           cpus: "0.2"
+    # P08/10-05: socat-Relay auf Loopback (9119) — als Nicht-root gestartet,
+    # braucht NET_BIND_SERVICE nicht (Port >1024).
+    user: "${SOCKET_PROXY_UID:-1000}:${SOCKET_PROXY_GID:-1000}"
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
 
   anything-llm:
     image: mintplexlabs/anythingllm:1.7.4@sha256:db45b3f9242b87e650e46081b81fb9004b88971c2e53cc85047200df7e110ee8
@@ -613,6 +642,11 @@ services:
         limits:
           memory: 2048M
           cpus: "2.0"
+    # P08/10-05: Node-Server auf 3001 (>1024), kein Kernel-Feature noetig.
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
 
   ollama-embed:
     image: ollama/ollama:0.5.7@sha256:7e672211886f8bd4448a98ed577e26c816b9e8b052112860564afaa2c105800e
@@ -634,6 +668,12 @@ services:
         limits:
           memory: 4096M
           cpus: "3.0"
+    # P08/10-05: nur Modell-Serve auf 11434 (>1024). GPU-/Kernel-Zugriff
+    # laeuft ueber Devices, nicht ueber Capabilities — cap_drop ALL ist safe.
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
 
   chroma:
     image: chromadb/chroma:0.6.3@sha256:e0e78dc7609a599b63c99753442c7d01b1d3d369ce0e3bf3e0540536fec4fa7a
@@ -659,6 +699,12 @@ services:
         limits:
           memory: 2048M
           cpus: "2.0"
+    # P08/10-05: Chroma bindet 8000 (>1024). Persistentes Volume unter
+    # /chroma/chroma wird beim First-Run per chown angelegt — der Image-
+    # Entrypoint laeuft als root, daher nur no-new-privileges als Mindest-
+    # haertung statt cap_drop ALL (sonst bricht der Volume-Init).
+    security_opt:
+      - "no-new-privileges:true"
 
   # Audit D10/D01: der frühere `archon-worker` war nur
   # `python -c "time.sleep(86400)"` — ein Platzhalter ohne Queue-Consumer.
@@ -714,6 +760,11 @@ services:
         limits:
           memory: 256M
           cpus: "0.5"
+    # P08/10-05: litestream liest/schreibt nur die Volumes; die Images laufen
+    # als root und brauchen datei-weise CHOWN (erstes Anlegen des Replikats).
+    # Deshalb kein cap_drop ALL — nur die no-new-privileges-Mindesthärtung.
+    security_opt:
+      - "no-new-privileges:true"
 
   # Audit D16/P1: OTel Collector (gRPC 4317 / HTTP 4318). Nur mit Profil
   # tracing/observability/all aktiv; Konfiguration aus config/otel-collector-config.yml.
@@ -757,6 +808,11 @@ services:
         limits:
           memory: 512M
           cpus: "0.5"
+    # P08/10-05: Collector bindet 4317/4318 (>1024) und liest nur Config.
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
 
   # H-16-2: zentraler Trace-Store. Der OTel-Collector exportiert OTLP/HTTP an
   # tempo:4318; Grafana fragt tempo:3200 ab. Nur mit tracing/observability-
@@ -812,6 +868,12 @@ services:
         limits:
           memory: 512M
           cpus: "0.5"
+    # P08/10-05: Tempo bindet 3200/4317/4318 (>1024). Das Entrypoint-Skript
+    # schreibt seine Config nach /tmp — als root, aber ohne setuid/setgid-Bedarf.
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
 
   # Audit D09/D10 (D-D8): das EOL-Langfuse-v2-Artefakt ist entfernt. Eine
   # v4-Migration braucht Worker/ClickHouse/Redis/S3 und wird nicht durch einen
@@ -849,6 +911,12 @@ services:
       # Re-Audit H7: ohne Flag verwirft Prometheus Exemplare (trace_id/span_id)
       # bereits beim Scrape; storage.exemplars in prometheus.yml allein reicht nicht.
       - "--enable-feature=exemplar-storage"
+    # P08/10-05: Prometheus bindet 9090 (>1024) und laeuft im Image als
+    # `nobody`; kein Kernel-Feature noetig.
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
     deploy:
       resources:
         limits:
@@ -900,6 +968,12 @@ services:
         exec /bin/alertmanager \
           --config.file=/etc/alertmanager/alertmanager.yml \
           --storage.path=/alertmanager
+    # P08/10-05: 9093 (>1024). Bewusst OHNE cap_drop ALL: das Entrypoint-
+    # Skript schreibt /etc/alertmanager/secrets/telegram_bot_token und setzt
+    # dort chmod 600 — als root braucht es dafuer FOWNER/DAC_OVERRIDE, ein
+    # Drop ohne Nachweis waere ein Start-Risiko fuer den Alarmpfad.
+    security_opt:
+      - "no-new-privileges:true"
     deploy:
       resources:
         limits:
@@ -932,6 +1006,11 @@ services:
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-}
       - GF_USERS_ALLOW_SIGN_UP=false
+    # P08/10-05: Grafana bindet 3000 (>1024). Das Image laeuft als
+    # grafana-UID (472); Volume-Chown beim First-Run bleibt ohne Cap-Drop
+    # unberuehrt, deshalb hier nur no-new-privileges (siehe P08-Test).
+    security_opt:
+      - "no-new-privileges:true"
     deploy:
       resources:
         limits:
@@ -951,6 +1030,11 @@ services:
       - "${ARCHON_BIND_IP:-127.0.0.1}:3002:3001"
     volumes:
       - uptime_kuma_data:/app/data
+    # P08/10-05: 3001 (>1024), Node-Dienst als Nicht-root im Image.
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
     deploy:
       resources:
         limits:
@@ -973,6 +1057,17 @@ services:
       - ./config/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+    # P08/10-05: Caddy bindet 80/443 und braucht deshalb NET_BIND_SERVICE —
+    # das ist die dokumentierte Minimal-Capability. SETUID/SETGID bleiben
+    # noetig, weil der Entrypoint auf den unprivilegierten caddy-User wechselt.
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - SETUID
+      - SETGID
     deploy:
       resources:
         limits:
@@ -996,6 +1091,12 @@ services:
       - AUTHELIA_JWT_SECRET=${AUTHELIA_JWT_SECRET:-}
       - AUTHELIA_SESSION_SECRET=${AUTHELIA_SESSION_SECRET:-}
       - AUTHELIA_STORAGE_KEY=${AUTHELIA_STORAGE_KEY:-}
+    # P08/10-05: 9091 (>1024). Das Image laeuft als authelia-UID (1000) und
+    # legt unter /config keine root-eigenen Dateien an.
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
     deploy:
       resources:
         limits:
@@ -1024,6 +1125,11 @@ services:
       - ./config/loki/loki-config.yml:/etc/loki/local-config.yaml:ro
       - loki_data:/loki
     command: -config.file=/etc/loki/local-config.yaml
+    # P08/10-05: 3100 (>1024), Image laeuft als loki-UID (10001).
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
     deploy:
       resources:
         limits:
@@ -1053,6 +1159,12 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+    # P08/10-05: 9080 (>1024). Promtail laeuft als root im Image, braucht aber
+    # nur Lese-Zugriff auf die Log-Mounts (ro) — kein Capability-Bedarf.
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
     deploy:
       resources:
         limits:
@@ -1078,6 +1190,10 @@ services:
       - MB_ANON_TRACKING_ENABLED=false
       - MB_SITE_NAME=Archon OS Business Intelligence
       - JAVA_OPTS=-Xmx512m
+    # P08/10-05: 3000 (>1024). Das Metabase-Image laeuft als root und legt
+    # den H2-Store auf dem Volume an — kein cap_drop, aber no-new-privileges.
+    security_opt:
+      - "no-new-privileges:true"
     deploy:
       resources:
         limits:
@@ -1100,6 +1216,10 @@ services:
     environment:
       - DOCUSEAL_DATABASE_URL=sqlite3:/data/docuseal.sqlite3
       - PORT=3000
+    # P08/10-05: 3000 (>1024). Das Image chownt /data beim Start (root) —
+    # deshalb nur no-new-privileges statt cap_drop ALL.
+    security_opt:
+      - "no-new-privileges:true"
     deploy:
       resources:
         limits:

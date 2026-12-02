@@ -44,7 +44,7 @@ services:
     # Build-Inputs: Dockerfile@sha256:f6f99202a6a039332bda76d8781999c504b4a5f70d7030d902c6bedb968de1a5
     # requirements.lock.txt@sha256:659d28a3cab5b8367eedae6e39b51404a3d4cb3b74f5a0ae5c60ad708244312a
     # F5d-PIN: lokal gebaut, kein Registry-Digest verifizierbar (M9-Nachmessung).
-    image: agent-os-container:v0.6.8
+    image: agent-os-container:v0.6.8.1
     container_name: ${ARCHON_CONTAINER_NAME:-ARCHON-OS}
     init: true
     restart: unless-stopped

@@ -30,11 +30,9 @@ _STRUCTURED_OUTPUT_SCHEMA_CTX: contextvars.ContextVar[Optional[Dict[str, Any]]] 
     "archon_structured_output_schema", default=None
 )
 
-
 def set_structured_output_schema(schema: Optional[Dict[str, Any]]) -> None:
     """Setzt das Pflichtfeld-Schema fuer den naechsten Dispatch (task-lokal)."""
     _STRUCTURED_OUTPUT_SCHEMA_CTX.set(dict(schema) if isinstance(schema, dict) else None)
-
 
 # D15/MED: kanonisches Minimalprofil fuer ad-hoc Rollen, die nicht in der
 # 72-Profile-SSOT stehen. Ohne Profil gibt es keine Negativabgrenzung und damit
@@ -54,7 +52,6 @@ _AD_HOC_ROLE_PROFILES: Dict[str, Dict[str, Any]] = {
     },
 }
 
-
 def _require_dispatch_profile(agent_id: str, prof: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Gibt das kanonische Profil zurueck oder blockiert unbekannte Rollen."""
     aid = str(agent_id or "").strip()
@@ -65,7 +62,6 @@ def _require_dispatch_profile(agent_id: str, prof: Optional[Dict[str, Any]] = No
         raise ValueError(f"UNKNOWN_AGENT_NO_PROFILE: {aid}")
     return candidate
 
-
 def _prompt_span_attributes(info: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """D16/MED: Prompt-Version/Hash/Canary an den echten llm-Span geben."""
     ref = dict(info or {})
@@ -74,7 +70,6 @@ def _prompt_span_attributes(info: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         "archon.prompt_hash": str(ref.get("prompt_hash") or ""),
         "archon.canary": bool(ref.get("is_canary") or ref.get("canary") or False),
     }
-
 
 def _dispatch_role_from_profile(prof: Optional[Dict[str, Any]], fallback: str = "Fach-Spezialist") -> str:
     """H15: die Rolle kommt aus der Profil-SSOT, nie aus der Fachdomaene.
@@ -85,7 +80,6 @@ def _dispatch_role_from_profile(prof: Optional[Dict[str, Any]], fallback: str = 
     """
     ref = prof if isinstance(prof, dict) else {}
     return str(ref.get("name") or ref.get("person_name") or ref.get("id") or fallback)
-
 
 def _dedupe_negative_scope(system_prompt: str, prof: Optional[Dict[str, Any]]) -> str:
     """M9/D15: genau EINE sprachpassende Negativabgrenzung im System-Prompt.
@@ -119,13 +113,11 @@ def _dedupe_negative_scope(system_prompt: str, prof: Optional[Dict[str, Any]]) -
     suffix = f"NEGATIVE_SCOPE (Strikt verboten): {chosen}"
     return f"{base}\n\n{suffix}" if base else suffix
 
-
 # M111: task-lokale Scheduling-Klasse (chat | background_dag | eval). Der
 # ContextVar ist bewusst NEU und beruehrt weder Prompt- noch Schema-Context.
 _SCHEDULING_CLASS_CTX: contextvars.ContextVar[str] = contextvars.ContextVar(
     "archon_dispatch_scheduling_class", default="chat"
 )
-
 
 def set_scheduling_class(value: str) -> str:
     """Setzt die Bulkhead-Klasse fuer nachfolgende Dispatches (task-lokal)."""
@@ -135,13 +127,11 @@ def set_scheduling_class(value: str) -> str:
     _SCHEDULING_CLASS_CTX.set(cls)
     return cls
 
-
 def current_scheduling_class() -> str:
     """Liefert die Bulkhead-Klasse des aktuellen Tasks."""
     from backend.scheduling_bulkheads import current_scheduling_class as _current
 
     return _current() or _SCHEDULING_CLASS_CTX.get()
-
 
 # Audit-Schreibpfade sind sync SQLite. Serialisiert ueber einen Thread-Lock und
 # aus dem Event-Loop via asyncio.to_thread ausgelagert (kein Event-Loop-Block).
@@ -150,7 +140,6 @@ _AUDIT_WRITE_LOCK = threading.Lock()
 # D07/MED (A9): fehlgeschlagene Task-Abbrueche sind keine Erfolge und duerfen
 # nicht still verschwinden. Prozess-lokal, kein Event-Replay (G-01/G-02).
 _FAILED_CANCELS: list = []
-
 
 def _record_failed_cancel(task_name: str, detail: str) -> Dict[str, Any]:
     """Persistiert einen gescheiterten cancel() inkl. signiertem Audit-Event.
@@ -187,7 +176,6 @@ def _record_failed_cancel(task_name: str, detail: str) -> Dict[str, Any]:
         logger.error("[Dispatcher] Cancel-Fehler nicht auditierbar: %s", audit_exc)
     return entry
 
-
 # D11: explizite Kürzungs-Marker statt stiller Slices in OTel-Spans.
 from backend.handoff_desk import mark_truncated as _mark_truncated  # noqa: E402
 
@@ -206,7 +194,6 @@ def _prompt_version_fallback(agent_id: str, model: str = "") -> Dict[str, Any]:
         "resolved": False,
     }
 
-
 _POLICY_VETO_ERROR_PREFIXES = (
     "ZERO_EGRESS",
     "EGRESS_",
@@ -223,7 +210,6 @@ _POLICY_VETO_ERROR_PREFIXES = (
     "SOUL_PIN_REFRESH_REQUIRED",
     "AUDIT_WRITE_FAILED",
 )
-
 
 def _attach_guardrail_result(res: dict) -> dict:
     """F21 (D14): Kanonischer Produzent fuer ``res['guardrail_result']`` am Dispatch-Chokepoint.
@@ -267,7 +253,6 @@ def _attach_guardrail_result(res: dict) -> dict:
     }
     return res
 
-
 def _with_prompt_info(res: dict, info: Optional[Dict[str, Any]] = None) -> dict:
     """Hängt effective_prompt_info/prompt_version_info und guardrail_result an JEDEN Return."""
     if not isinstance(res, dict):
@@ -285,6 +270,26 @@ def _with_prompt_info(res: dict, info: Optional[Dict[str, Any]] = None) -> dict:
     res.setdefault("prompt_version_info", ref)
     return res
 
+def _recheck_bandit_model(
+    agent_id: str, current_model: str, b_res: Dict[str, Any],
+) -> tuple:
+    """02-01: Bandit schreibt das Zielmodell um — erneuter Egress-/Allowlist-Check.
+
+    Rueckgabe ``(model, marker)``. Ablehnung heisst: beim vorher geprueften Modell
+    bleiben (``reverted``), nie still auf ein ungepruefte Cloud-Ziel wechseln.
+    """
+    from backend.dispatch_chokepoint import EgressDecision, recheck_after_model_change
+    prev = EgressDecision(allowed=True, provider="", model=str(current_model))
+    try:
+        rechecked = recheck_after_model_change(
+            previous=prev, candidate_provider=str(b_res.get("provider") or ""),
+            candidate_model=str(b_res["selected_model"]), agent_id=agent_id,
+        )
+    except Exception as rc_exc:
+        logger.error("[Dispatcher] Bandit-Modellwechsel nicht re-pruefbar — bleibt beim "
+                     "vorher geprueften Modell: %s", rc_exc)
+        return str(current_model), "reverted"
+    return rechecked.model, ("egress_ok" if rechecked.model != prev.model else "reverted")
 
 def _resolve_prompt_ref(agent_id: str, task_id: str = "", model: str = "") -> Dict[str, Any]:
     """Prompt-Ref aus der Registry fuer Pfade ohne Provider-Impl (Container)."""
@@ -306,14 +311,12 @@ def _resolve_prompt_ref(agent_id: str, task_id: str = "", model: str = "") -> Di
         logger.debug("[Dispatcher] Prompt-Ref (Container-Pfad) nicht verfuegbar: %s", pr_exc)
     return _prompt_version_fallback(agent_id, model)
 
-
 def _is_usable_cache_hit(hit: Any) -> bool:
     """D12/110: ein Treffer ohne Nutzlast ist ein Cache-Miss, kein Erfolg."""
     if not isinstance(hit, dict) or not hit.get("hit"):
         return False
     response = hit.get("response")
     return isinstance(response, str) and bool(response.strip())
-
 
 async def _audit_log_async(**kwargs: Any) -> Optional[dict]:
     """Audit-Nachweis aus dem Event-Loop auslagern (D11/D05: kein Sync-SQLite)."""
@@ -330,9 +333,7 @@ async def _audit_log_async(**kwargs: Any) -> Optional[dict]:
         logger.error("[Dispatcher] Audit-Schreibpfad fehlgeschlagen (fail-closed): %s", exc)
         raise RuntimeError(f"audit_write_failed: {exc}") from exc
 
-
 _SILENT_FAILURE_FLAG_PREFIXES = ("tool_loop", "token_spike", "effort_collapse")
-
 
 async def _block_on_detector_unavailable(
     res: dict,
@@ -383,7 +384,6 @@ async def _block_on_detector_unavailable(
 
     await asyncio.to_thread(_write_audit)
     return res
-
 
 async def _guard_silent_failures(res: dict, agent_id: str, task_id: str) -> dict:
     """D12: 'success' trotz versteckter Tool-/Token-Anomalien ist kein Erfolg.
@@ -500,7 +500,6 @@ async def _guard_silent_failures(res: dict, agent_id: str, task_id: str) -> dict
     await asyncio.to_thread(_write_audit)
     return res
 
-
 async def _provider_backoff(response=None, *, provider: str = "") -> None:
     """H1/06-06: Backoff nach 429/5xx — ``Retry-After`` wird respektiert.
 
@@ -532,7 +531,6 @@ async def _provider_backoff(response=None, *, provider: str = "") -> None:
     )
     await asyncio.sleep(delay + random.random() * 0.25)
 
-
 from archon.core.dispatch_budget_cache import (  # noqa: E402, I001 - INVARIANTS §3: bewusster später Re-Export/Patch-Punkt
     _DispClosingConn as _DispClosingConn,
     _audit_dispatch_failure_with_lock as _audit_dispatch_failure_with_lock,
@@ -556,13 +554,11 @@ OMNIROUTE_URL = os.getenv("OMNIROUTE_URL", "http://omniroute:20128/v1")
 OMNIROUTE_API_KEY = os.getenv("OMNIROUTE_API_KEY", "").strip()
 N8N_URL = os.getenv("N8N_URL", "http://n8n:5678")
 
-
 def refresh_cached_provider_keys() -> Dict[str, bool]:
     """Aktualisiert importzeitlich gecachte Provider-Keys nach Live-Rotation/Revoke ohne Neustart."""
     global OMNIROUTE_API_KEY
     OMNIROUTE_API_KEY = os.getenv("OMNIROUTE_API_KEY", "").strip()
     return {"omniroute_key_present": bool(OMNIROUTE_API_KEY)}
-
 
 def _get_omniroute_api_key() -> str:
     """Liefert den aktuellen OMNIROUTE_API_KEY dynamisch (Env -> Modul-Konstante -> Key-Cache)."""
@@ -771,7 +767,6 @@ def _clean_dispatch_output(text: Any, session_id: Optional[str] = None, is_local
     from backend.llm_kernel import finalize_llm_output
     return finalize_llm_output(text, session_id=session_id, is_local=is_local)
 
-
 def _gate_container_dispatch(agent_name: str, provider: str, model: str, prompt: str, url: str, *, system_prompt: str = "") -> dict:
     """Einheitliches Pre-Flight-Gate für Container-Dispatches (Compliance + DataClassifier + Zero-Egress)."""
     from backend.llm_egress_guard import (
@@ -875,7 +870,6 @@ def _gate_container_dispatch(agent_name: str, provider: str, model: str, prompt:
         or (provider or "").strip().lower() in ("local", "ollama", "lmstudio", "vllm")
     )
     return {**gate, "is_local": is_local_hop}
-
 
 async def _dispatch_to_container_endpoint(
     *,
@@ -1026,7 +1020,6 @@ async def _dispatch_to_container_endpoint(
             "content": f"Connection to {provider.capitalize()} failed: {str(e)}",
         })
 
-
 async def dispatch_to_hermes(agent_name: str, prompt: str, timeout: int = 30) -> dict:
     """Routet Anfragen physisch an den Hermes Agent (Port 9119)."""
     return await _dispatch_to_container_endpoint(
@@ -1044,7 +1037,6 @@ async def dispatch_to_hermes(agent_name: str, prompt: str, timeout: int = 30) ->
         timeout=timeout,
     )
 
-
 async def dispatch_to_odysseus(agent_name: str, prompt: str, timeout: int = 30) -> dict:
     """Routet Anfragen physisch an den Odysseus Agent (Port 7000)."""
     return await _dispatch_to_container_endpoint(
@@ -1058,7 +1050,6 @@ async def dispatch_to_odysseus(agent_name: str, prompt: str, timeout: int = 30) 
         extract_fn=lambda d: d.get("result") or d.get("response") or "",
         timeout=timeout,
     )
-
 
 async def dispatch_to_openclaw(agent_name: str, prompt: str, timeout: int = 30) -> dict:
     """Routet Anfragen physisch an OpenClaw."""
@@ -1082,6 +1073,10 @@ from archon.core.dispatch_parsing import (  # noqa: E402, I001 - INVARIANTS §3:
     parse_omniroute_response as parse_omniroute_response,
 )
 
+# 13-01/13-06: modulweiter Chokepoint — Tests patchen ihn hier, damit auch der
+# Container-Zweig deterministisch denselben Guard-Pfad nutzt.
+from backend.dispatch_chokepoint import guarded_dispatch as _guarded_dispatch  # noqa: E402, I001 - Patch-Punkt
+
 # Globaler Concurrency Throttle (Pillar 2 / Prozessmodell)
 # Drosselt gleichzeitige rechenintensive LLM-Tasks zum Schutz vor 99% CPU-Spitzen / Buffer Overflows
 MAX_CONCURRENT_AGENT_TASKS = int(os.getenv("MAX_CONCURRENT_AGENT_TASKS", "5"))
@@ -1091,7 +1086,6 @@ MAX_CONCURRENT_AGENT_TASKS = int(os.getenv("MAX_CONCURRENT_AGENT_TASKS", "5"))
 _TASK_SEMAPHORES: Any = weakref.WeakKeyDictionary()
 _DISPATCHER_HTTP_CLIENTS: Any = weakref.WeakKeyDictionary()
 
-
 def _get_task_semaphore() -> asyncio.Semaphore:
     loop = asyncio.get_running_loop()
     sem = _TASK_SEMAPHORES.get(loop)
@@ -1099,7 +1093,6 @@ def _get_task_semaphore() -> asyncio.Semaphore:
         sem = asyncio.Semaphore(MAX_CONCURRENT_AGENT_TASKS)
         _TASK_SEMAPHORES[loop] = sem
     return sem
-
 
 def _get_dispatcher_http_client() -> httpx.AsyncClient:
     loop = asyncio.get_running_loop()
@@ -1111,7 +1104,6 @@ def _get_dispatcher_http_client() -> httpx.AsyncClient:
         )
         _DISPATCHER_HTTP_CLIENTS[loop] = c
     return c
-
 
 async def close_dispatcher_clients() -> Dict[str, Any]:
     """Shutdown-Hook: alle gepoolten Clients kontrolliert schliessen.
@@ -1145,11 +1137,9 @@ async def close_dispatcher_clients() -> Dict[str, Any]:
         "remaining_clients": len(_DISPATCHER_HTTP_CLIENTS),
     }
 
-
 def _audit_dispatch_failure(action: str, detail: str, **extra: Any) -> None:
     """Call-Time-Wrapper: nutzt das Singleton _AUDIT_WRITE_LOCK auf core_dispatcher."""
     _audit_dispatch_failure_with_lock(_AUDIT_WRITE_LOCK, action, detail, **extra)
-
 
 def _mark_cache_store_failed(res: dict, detail: Any) -> None:
     """D12/M6: ein Cache-Schreibfehler darf nicht unsichtbar bleiben."""
@@ -1158,7 +1148,6 @@ def _mark_cache_store_failed(res: dict, detail: Any) -> None:
         detail,
     )
     res["cache_unverified"] = True
-
 
 def _mark_budget_settlement_failed(res: dict, detail: Any, agent_id: str = "system") -> None:
     """D12/M6: Settlement-Fehler nie als Erfolg quittieren.
@@ -1192,7 +1181,6 @@ def _mark_budget_settlement_failed(res: dict, detail: Any, agent_id: str = "syst
             "budget_ssot_pause_failed", str(ssot_exc), agent_id=agent_id
         )
 
-
 def _settle_confirmed(res: dict, settle_res: Any, agent_id: str = "") -> bool:
     """N02-F02: nur ein echtes ``status=settled`` gilt als abgerechnet.
 
@@ -1216,7 +1204,6 @@ def _settle_confirmed(res: dict, settle_res: Any, agent_id: str = "") -> bool:
     _mark_budget_settlement_failed(res, detail, agent_id=agent_id)
     return False
 
-
 async def _log_dispatcher_usage(agent_id: str, model: str, in_tok: int, out_tok: int, task_id: str = "") -> None:
     """Audit-/Budget-Logging nie direkt im Event-Loop."""
     try:
@@ -1225,7 +1212,6 @@ async def _log_dispatcher_usage(agent_id: str, model: str, in_tok: int, out_tok:
         )
     except Exception as exc:
         _audit_dispatch_failure("usage_log_failed", str(exc), stage="async_usage_log")
-
 
 def _log_dispatcher_usage_sync(agent_id: str, model: str, in_tok: int, out_tok: int, task_id: str = "") -> None:
     _log_dispatcher_usage_sync_impl(
@@ -1787,7 +1773,6 @@ async def dispatch_to_omniroute_or_container(
 from backend.llm_kernel import AUTO_MODEL_MAP, estimate_model_cost_usd as estimate_model_cost_usd  # noqa: E402, I001 - INVARIANTS §3: Re-Export
 # _OMNIROUTE_OPENROUTER_FALLBACK_MAP & _resolve_openrouter_fallback_model werden oben via `X as X` re-exportiert.
 
-
 async def _dispatch_to_omniroute_or_container_exec(
     agent_id: str,
     agent_name: str,
@@ -1829,7 +1814,6 @@ async def _dispatch_to_omniroute_or_container_exec(
             "detail": f"Keine Provider-Antwort binnen {budget}s.",
             "task_id": task_id,
         }
-
 
 def _build_dispatch_context_sync(
     prompt: str,
@@ -1930,7 +1914,9 @@ def _build_dispatch_context_sync(
             from backend.bandit_model_router import bandit_model_router
             b_res = bandit_model_router.select_best_model()
             if b_res.get("enabled") and b_res.get("selected_model"):
-                result["model"] = b_res["selected_model"]
+                result["model"], result["bandit_model_recheck"] = _recheck_bandit_model(
+                    agent_id, str(result["model"]), b_res
+                )
         except Exception as bn_err:
             logger.debug("[Dispatcher] Bandit-Router Auswahl uebersprungen: %s", bn_err)
 
@@ -1980,7 +1966,6 @@ def _build_dispatch_context_sync(
         logger.debug("[Dispatcher] Negativscope-Normalisierung uebersprungen: %s", neg_err)
 
     return result
-
 
 def _provider_payload_has_content(body: Any) -> bool:
     """N06-F02: nur eine geprüfte Nutzlast ist ein Provider-Erfolg.
@@ -2037,7 +2022,6 @@ def _provider_payload_has_content(body: Any) -> bool:
             return True
     return False
 
-
 def _classify_provider_hop(status_code: Any, body_text: Any) -> tuple[str, str]:
     """N06-F02: Breaker-Klasse + sichtbarer Grund, ohne Seiteneffekt."""
     try:
@@ -2056,7 +2040,6 @@ def _classify_provider_hop(status_code: Any, body_text: Any) -> tuple[str, str]:
     # 3xx und alle uebrigen 4xx (400/422 ...) sind fehlgeschlagene Hops.
     return "failure", "PROVIDER_HTTP_ERROR"
 
-
 def _record_provider_hop(breaker: Any, provider_id: str, status_code: Any, body_text: Any) -> tuple[str, str]:
     """Einziger Chokepoint fuer Provider-Breaker-Updates im Dispatcher."""
     outcome, reason = _classify_provider_hop(status_code, body_text)
@@ -2065,7 +2048,6 @@ def _record_provider_hop(breaker: Any, provider_id: str, status_code: Any, body_
     elif outcome == "success":
         breaker.record_success(provider_id)
     return outcome, reason
-
 
 def _chat_history_with_marker(history: Any, limit: int, *, artifact: str) -> list:
     """C12 (11-03): History-Kuerzung traegt IMMER einen sichtbaren dropped-Marker.
@@ -2105,7 +2087,6 @@ def _chat_history_with_marker(history: Any, limit: int, *, artifact: str) -> lis
             })
         return kept
 
-
 def _build_chat_history_turns(history: Any, limit: int, *, artifact: str) -> List[Dict[str, str]]:
     """C12 (11-03): gekuerzte History → Chat-Turns MIT sichtbarem dropped-Marker.
 
@@ -2126,7 +2107,6 @@ def _build_chat_history_turns(history: Any, limit: int, *, artifact: str) -> Lis
             turns.append({"role": r, "content": c})
     return turns
 
-
 def _is_compaction_summary_turn(msg: Any) -> bool:
     """N11-F04: kanonische Kompressions-Summaries im Dispatcher behalten.
 
@@ -2139,7 +2119,6 @@ def _is_compaction_summary_turn(msg: Any) -> bool:
     except Exception as exc:
         logger.debug("[Dispatcher] Kompressions-Marker-Prädikat nicht verfügbar: %s", exc)
         return False
-
 
 async def _dispatch_to_omniroute_or_container_impl(
     agent_id: str,
@@ -3037,68 +3016,66 @@ async def _dispatch_to_omniroute_or_container_impl(
         "provider_backpressure": bool(_fallback_plan.get("backpressure_active")),
     })
 
-async def dispatch_to_external_agent(
-    agent_id: str, 
-    agent_name: str, 
-    prompt: str, 
-    role: str = "Custom",
-    system_prompt: str = "",
-    model: str = "free-forever",
-    timeout: int = 30,
-    provider: str = "",
-    reasoning_level: str = "medium",
-    task_id: str = "",
-) -> dict:
-    """
-    Haupt-Dispatcher: Routet Anfragen primär an den Container und fällt nahtlos auf OmniRoute (Port 20128) zurück.
+# 13-01: die drei Container-Zweige sind identisch bis auf Provider und Callable.
+# Eine Tabelle statt drei Kopien — eine kuenftige Profil-ID kann so keinen Zweig
+# "vergessen" und Guards ueberspringen.
+_CONTAINER_BRANCHES = {
+    "hermes": "hermes-gateway", "odysseus": "odysseus-agent",
+    "openclaw": "openclaw-agent", "openclaw-docker": "openclaw-agent",
+}
 
-    P0-1: ``task_id`` war in den Zeilen 1258/1269/1280 referenziert, aber nicht
-    definiert — der Erfolgsfall der Container-Dispatches (hermes/odysseus/openclaw)
-    endete deshalb in einem NameError.
+async def _dispatch_container_branch(
+    agent_id: str, agent_name: str, prompt: str, model: str, timeout: int, task_id: str,
+) -> Optional[dict]:
+    """13-01: EIN Pfad fuer alle Container-Profile (kein ungeschuetzter Early-Return).
+
+    Laeuft durch ``guarded_dispatch``: Hop-Reserve (DEPTH/CYCLE), Token-/Budget-Cap
+    und Abschluss gelten fuer ``hermes`` genauso wie fuer jeden anderen Agenten.
+    ``None`` bedeutet: kein Container-Profil -> OmniRoute-Fallback.
     """
-    if agent_id == "hermes":
-        res = await dispatch_to_hermes(agent_name, prompt, timeout)
+    provider = _CONTAINER_BRANCHES.get(agent_id)
+    if provider is None:
+        return None
+    call = {"hermes": dispatch_to_hermes, "odysseus": dispatch_to_odysseus,
+            "openclaw": dispatch_to_openclaw}[agent_id.split("-")[0]]
+
+    async def _execute(_reservation: Any) -> dict:
+        res = await call(agent_name, prompt, timeout)
         if res.get("status") in ("success", "blocked"):
-            if isinstance(res, dict) and res.get("status") == "success" and res.get("content"):
+            if res.get("status") == "success" and res.get("content"):
                 res["content"] = _clean_dispatch_output(
-                    res["content"],
-                    session_id=task_id or agent_id,
+                    res["content"], session_id=task_id or agent_id,
                     is_local=(str(res.get("provider") or "").lower() == "local"),
                 )
             return _with_prompt_info(res, _resolve_prompt_ref(agent_id, task_id, model))
-    elif agent_id == "odysseus":
-        res = await dispatch_to_odysseus(agent_name, prompt, timeout)
-        if res.get("status") in ("success", "blocked"):
-            if isinstance(res, dict) and res.get("status") == "success" and res.get("content"):
-                res["content"] = _clean_dispatch_output(
-                    res["content"],
-                    session_id=task_id or agent_id,
-                    is_local=(str(res.get("provider") or "").lower() == "local"),
-                )
-            return _with_prompt_info(res, _resolve_prompt_ref(agent_id, task_id, model))
-    elif agent_id == "openclaw" or agent_id == "openclaw-docker":
-        res = await dispatch_to_openclaw(agent_name, prompt, timeout)
-        if res.get("status") in ("success", "blocked"):
-            if isinstance(res, dict) and res.get("status") == "success" and res.get("content"):
-                res["content"] = _clean_dispatch_output(
-                    res["content"],
-                    session_id=task_id or agent_id,
-                    is_local=(str(res.get("provider") or "").lower() == "local"),
-                )
-            return _with_prompt_info(res, _resolve_prompt_ref(agent_id, task_id, model))
-            
-    # Falls der spezifische Container-Endpoint fehlschlägt oder ein anderer Agent gewählt wurde, OmniRoute Gateway nutzen!
+        return res
+
+    return await _guarded_dispatch(
+        _execute, agent_id=agent_id, task_id=task_id,
+        reason=f"llm_call:{agent_id}", model=provider, provider=provider,
+    )
+
+async def dispatch_to_external_agent(
+    agent_id: str, agent_name: str, prompt: str, role: str = "Custom",
+    system_prompt: str = "", model: str = "free-forever", timeout: int = 30,
+    provider: str = "", reasoning_level: str = "medium", task_id: str = "",
+) -> dict:
+    """Haupt-Dispatcher: primär Container, nahtlos Fallback auf OmniRoute (Port 20128).
+
+    P0-1: ``task_id`` war referenziert, aber nicht definiert — der Erfolgsfall der
+    Container-Dispatches (hermes/odysseus/openclaw) endete deshalb in einem NameError.
+    """
+    # 13-01: Hop-Reserve/Budget-Cap/Settle laufen VOR jedem Container-Return.
+    container_res = await _dispatch_container_branch(
+        agent_id, agent_name, prompt, model, timeout, task_id
+    )
+    if container_res is not None:
+        return container_res
+    # Kein Container-Profil (oder Endpoint nicht zustaendig) -> OmniRoute Gateway.
     return await dispatch_to_omniroute_or_container(
-        agent_id=agent_id,
-        agent_name=agent_name,
-        prompt=prompt,
-        role=role,
-        system_prompt=system_prompt,
-        model=model,
-        provider=provider,
-        timeout=timeout,
-        reasoning_level=reasoning_level,
-        task_id=task_id,
+        agent_id=agent_id, agent_name=agent_name, prompt=prompt, role=role,
+        system_prompt=system_prompt, model=model, provider=provider, timeout=timeout,
+        reasoning_level=reasoning_level, task_id=task_id,
     )
 
 import copy  # noqa: E402, I001 - INVARIANTS §3: bewusster später Re-Export/Patch-Punkt
@@ -3119,18 +3096,14 @@ from archon.core.dispatcher_frameworks import (  # noqa: E402 - INVARIANTS §3: 
 CATEGORIZED_FRAMEWORKS = copy.deepcopy(DEFAULT_CATEGORIZED_FRAMEWORKS)
 CATEGORIZED_FRAMEWORKS_EN = copy.deepcopy(DEFAULT_CATEGORIZED_FRAMEWORKS_EN)
 
-
 def get_flat_framework_map(lang: str = "de") -> dict:
     return _build_flat_framework_map(CATEGORIZED_FRAMEWORKS, CATEGORIZED_FRAMEWORKS_EN, lang=lang)
-
 
 def _is_english_framework(name: str) -> bool:
     return _is_english_framework_impl(name, CATEGORIZED_FRAMEWORKS, CATEGORIZED_FRAMEWORKS_EN)
 
-
 def get_framework_info(name: str, lang: str = "") -> dict:
     return _resolve_framework_info(name, CATEGORIZED_FRAMEWORKS, CATEGORIZED_FRAMEWORKS_EN, lang=lang)
-
 
 def build_final_system_prompt(selected_framework_id: str, base_system_prompt: str = "", lang: str = "") -> str:
     """Compiles the final Boardroom system prompt (Call-Time-Injection fuer Patch-Punkte)."""
@@ -3148,7 +3121,6 @@ def _boardroom_tier(agent: dict) -> str:
     from backend.consensus_gate import _infer_tier
 
     return str(agent.get("tier") or _infer_tier(str(agent.get("id") or "")))
-
 
 def _boardroom_guardrail_result(res: dict) -> Dict[str, Any]:
     """D14/HIGH: strukturiertes Guardrail-Result aus dem Dispatch-Ergebnis.
@@ -3191,7 +3163,6 @@ def _boardroom_guardrail_result(res: dict) -> Dict[str, Any]:
         out["severity"] = out["severity"] or "high"
     return out
 
-
 async def _gather_with_cancellation(tasks, token=None):
     """Fan-out mit garantiertem Abbruch ALLER Geschwister (C3 / 07-01).
 
@@ -3217,7 +3188,6 @@ async def _gather_with_cancellation(tasks, token=None):
         await asyncio.gather(*task_list, return_exceptions=True)
         raise
 
-
 def _boardroom_cancel_token(task_id: Optional[str] = None, fallback: Optional[str] = None):
     """B3: Boardroom-Token IMMER als Kind des globalen 'boardroom'-Scopes.
 
@@ -3237,7 +3207,6 @@ def _boardroom_cancel_token(task_id: Optional[str] = None, fallback: Optional[st
         return get_child_token(parent.scope, f"boardroom:{raw}")
     scope = str(fallback or time.time_ns())
     return get_child_token("boardroom", f"boardroom:{scope}")
-
 
 def _boardroom_cancellation_guard(fn):
     """
@@ -3276,7 +3245,6 @@ def _boardroom_cancellation_guard(fn):
             }
             return
     return _wrapped
-
 
 async def stream_boardroom_debate(
     task: str,
@@ -3330,7 +3298,6 @@ async def stream_boardroom_debate(
     finally:
         if own_token:
             clear_scope(cancel_token.scope)  # type: ignore[union-attr]
-
 
 @_boardroom_cancellation_guard
 async def _stream_boardroom_debate_inner(
@@ -3940,7 +3907,6 @@ async def _stream_boardroom_debate_inner(
         "is_final_decision": has_final_decision,
         "evidence": consensus.get("evidence", []),
     }
-
 
 async def run_boardroom_debate(
     task: str,

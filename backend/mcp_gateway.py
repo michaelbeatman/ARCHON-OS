@@ -112,6 +112,15 @@ def bind_incoming_trace_context(headers: Dict[str, str]) -> None:
         logger.warning("[mcp_gateway] Inbound-Trace-Kontext nicht setzbar: %s", exc)
 
 
+def _close_quietly(conn: Optional[sqlite3.Connection]) -> None:
+    """Schliessen ist Best-Effort: ein Close-Fehler darf den HITL-Pfad nicht kippen."""
+    if conn is not None:
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
 def _scope_allows(granted_scopes: List[str], required_scope: str) -> bool:
     if not required_scope:
         return True
@@ -252,11 +261,7 @@ class ArchonMcpGateway:
                     f"HITL-Verbrauchsstatus nicht verifizierbar: {exc}"
                 ) from exc
             finally:
-                if conn is not None:
-                    try:
-                        conn.close()
-                    except Exception:
-                        pass
+                _close_quietly(conn)
 
     def _mark_hitl_consumed(self, approval_id: str, approval_engine: Any = None) -> None:
         """D04/M4: atomarer CAS-Verbrauch — genau ein Aufrufer darf gewinnen.
@@ -327,11 +332,7 @@ class ArchonMcpGateway:
                     f"HITL-Verbrauchseintrag nicht persistierbar: {exc}"
                 ) from exc
             finally:
-                if conn is not None:
-                    try:
-                        conn.close()
-                    except Exception:
-                        pass
+                _close_quietly(conn)
             # Erst nach erfolgreichem CAS in den Speicher-Cache.
             self._consumed_hitl_ids.add(approval_id)
 
@@ -372,19 +373,14 @@ class ArchonMcpGateway:
                     if isinstance(candidate, dict):
                         claims = candidate
                 except Exception as exc:
-                    logger.warning(
-                        "[mcp_gateway] Service-Token-Claims nicht verfizierbar (fail-closed): %s",
-                        exc,
-                    )
+                    logger.warning("[mcp_gateway] Service-Token-Claims nicht verfizierbar (fail-closed): %s", exc)
                     return False, None, "service_token_claims_unverified"
             if (
                 claims.get("verified") is not True
                 or claims.get("claims_verified", True) is not True
             ):
                 return False, None, "service_token_claims_unverified"
-            valid_scopes = {
-                "read_only", "kanban_rw", "agent_execute", "admin_full"
-            }
+            valid_scopes = {"read_only", "kanban_rw", "agent_execute", "admin_full"}
             granted = [
                 str(s).strip().lower()
                 for s in (claims.get("scopes") or [])
@@ -437,7 +433,6 @@ class ArchonMcpGateway:
     def get_tool_definitions(self) -> List[Dict[str, Any]]:
         from scripts.archon_mcp_server import ArchonMcpServer
         base_tools = ArchonMcpServer().get_tool_definitions()
-
         extra_tools = [
             {
                 "name": "archon__list_specialists",
@@ -508,6 +503,11 @@ class ArchonMcpGateway:
                 "hitlRequired": bool(policy.get("hitl", False)),
             }
         return all_tools
+
+    def get_capability_catalog(self) -> List[Dict[str, Any]]:
+        """P13: lesende Capability-Sicht (MCP + Scope-Map), keine Antwortaenderung."""
+        from backend.capability_registry import build_capability_catalog
+        return build_capability_catalog(self.get_tool_definitions(), TOOL_SECURITY_POLICY)
 
     # ------------------------------------------------------------------
     # Resources & Prompts

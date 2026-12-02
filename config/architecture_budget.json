@@ -827,7 +827,7 @@
       "backend/eu_ai_act_inventory.py": 741,
       "backend/eval_attestation.py": 424,
       "backend/eval_gates.py": 798,
-      "backend/eval_regression_runner.py": 198,
+      "backend/eval_regression_runner.py": 307,
       "backend/event_ledger.py": 1421,
       "backend/event_mesh.py": 1507,
       "backend/execution_receipt_ledger.py": 625,
@@ -1470,7 +1470,7 @@
       "backend/eval_attestation.py:FileDigest": 2,
       "backend/eval_attestation.py:_FileSpec": 0,
       "backend/eval_attestation.py:_GlobSpec": 0,
-      "backend/eval_regression_runner.py:EvalRegressionRunner": 2,
+      "backend/eval_regression_runner.py:EvalRegressionRunner": 4,
       "backend/eval_regression_runner.py:_ArchonClosingConn": 2,
       "backend/event_ledger.py:AnchorError": 0,
       "backend/event_ledger.py:AnchorRecord": 1,
@@ -1524,7 +1524,7 @@
       "backend/lossless_session_dag.py:LosslessIntegrityError": 0,
       "backend/map_reduce_executor.py:MapReduceExecutor": 4,
       "backend/map_reduce_executor.py:_ArchonClosingConn": 2,
-      "backend/mcp_gateway.py:ArchonMcpGateway": 18,
+      "backend/mcp_gateway.py:ArchonMcpGateway": 19,
       "backend/mcp_gateway.py:HITLReplayRejected": 0,
       "backend/mcp_gateway.py:HITLVerificationUnavailable": 0,
       "backend/mcp_gateway.py:McpSessionStore": 5,
@@ -1813,7 +1813,9 @@
       "mypy_scope_files": 528,
       "prod_modules": 392,
       "type_ignore_lines": 436
-    }
+    },
+    "p12_golden_set_2026-12-02": "P12: eval_regression_runner.py 198 -> 307 LOC / 2 -> 4 Methoden (sync_from_golden_set, evaluate_responses); Golden-Set-Auswertung liegt in backend/eval_golden_set.py. Datierter Ratchet, Ziel <= 340 LOC.",
+    "p13_capability_registry_2026-12-02": "P13: ArchonMcpGateway 18 -> 19 Methoden (get_capability_catalog, rein lesend) bei unveraenderten 1158 LOC; Katalog/Drift-Gate liegt in backend/capability_registry.py (220 LOC)."
   },
   "baseline_date": "2026-12-01",
   "head": "694226aa740658c9f241d29cf3c6a38630e4f11e",

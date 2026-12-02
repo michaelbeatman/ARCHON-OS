@@ -12,7 +12,6 @@ import asyncio
 import inspect
 import json
 import os
-import subprocess
 import sys
 import time
 import types
@@ -370,8 +369,9 @@ def test_r3_10_10_healthchecks_for_replication_and_logging_services():
 # ---------------------------------------------------------------------------
 def test_r3_16_01_probe_instruments_stream_and_send(monkeypatch):
     import backend.trace_context as tc
+    import backend.trace_hop_probe as thp
 
-    src = inspect.getsource(tc.install_production_hop_probe)
+    src = inspect.getsource(thp.install_production_hop_probe_impl)
     assert "stream" in src and "send" in src
 
     tid, sid = tc.new_ids()

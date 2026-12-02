@@ -543,10 +543,10 @@ def test_llm_egress_guard_fail_closed_and_mistral_not_local(monkeypatch):
 def test_audited_post_accepts_timeout():
     import inspect
 
-    import core_dispatcher as cd
+    from archon.core import dispatch_llm_transport as dlt
 
-    src = inspect.getsource(cd)
-    assert "timeout: float | None = None" in src
+    src = inspect.getsource(dlt)
+    assert "timeout: float | None = None" in src or "timeout: Optional[float] = None" in src
 
 
 def test_agent_router_preserves_anthropic_system_and_gates_before_url():

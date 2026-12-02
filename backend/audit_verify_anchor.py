@@ -13,7 +13,8 @@ import sqlite3
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from backend.audit_anchors import _allow_insecure_audit_dev, _is_production
-from backend.audit_crypto import _anchor_key_for_epoch, _anchor_known_keys
+from backend.audit_crypto import _anchor_key_for_epoch
+from backend.runtime_hooks import resolve_hook
 
 logger = logging.getLogger("backend.audit_log")
 
@@ -33,7 +34,7 @@ def _verify_external_anchor(
     prev_legacy_idx = -1
     id_to_hash = {int(r["id"]): str(r["current_hash"] or "") for r in rows}
     max_id = int(rows[-1]["id"]) if rows else 0
-    known_anchor_keys = _anchor_known_keys()
+    known_anchor_keys = resolve_hook("backend.audit_log", "_anchor_known_keys")()
     effective_max_id = max_id
     anchor_id_to_hash = dict(id_to_hash)
     live_head_hash = str(rows[-1]["current_hash"] or "") if rows else ""

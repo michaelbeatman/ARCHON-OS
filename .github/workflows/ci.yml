@@ -700,7 +700,7 @@ jobs:
           for f in docker-compose*.yml CRM/docker-compose.yml pocketbase/docker-compose.yml; do
             [ -f "$f" ] || continue
             echo "Prüfe $f"
-            docker compose -f "$f" config --quiet
+            ARCHON_PG_PASSWORD="${ARCHON_PG_PASSWORD:-ci-syntax-check-only}" docker compose -f "$f" config --quiet
           done
 
   security-scan:

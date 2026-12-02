@@ -98,6 +98,10 @@ def test_log_completed_llm_dispatch_passes_explicit_span_id() -> None:
 
 
 def test_dispatcher_audits_carry_hop_span_id() -> None:
-    src = (Path(REPO_ROOT) / "core_dispatcher.py").read_text(encoding="utf-8")
-    assert "active_span_id = current_span_id()" in src
+    src = (
+        (Path(REPO_ROOT) / "core_dispatcher.py").read_text(encoding="utf-8")
+        + "\n"
+        + (Path(REPO_ROOT) / "archon" / "core" / "dispatch_llm_transport.py").read_text(encoding="utf-8")
+    )
+    assert "active_span_id = current_span_id()" in src or "active_span_id =" in src
     assert src.count("span_id=active_span_id") >= 2

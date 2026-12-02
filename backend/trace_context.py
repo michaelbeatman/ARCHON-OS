@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import contextlib
 import contextvars
-import functools
 import logging
 import os
 import random
@@ -956,8 +955,8 @@ def install_production_hop_probe() -> bool:
     """Instrumentiert httpx transparent fuer read_inbound()-Korrelation."""
     global _HOP_PROBE_INSTALLED
     ok = _install_production_hop_probe_impl(
-        observe_fn=observe_outbound_response,
-        error_fn=note_local_trace_error,
+        observe_fn=lambda *a, **k: observe_outbound_response(*a, **k),
+        error_fn=lambda *a, **k: note_local_trace_error(*a, **k),
     )
     if ok:
         _HOP_PROBE_INSTALLED = True

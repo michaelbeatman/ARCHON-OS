@@ -127,9 +127,8 @@ def test_h4_settlement_error_pauses_role_in_ssot():
     """Soll (core_dispatcher.py:1104-1111): der Except-Pfad pausiert die Rolle
     in der SSOT via backend.role_budget_engine.set_role_budget_status().
     Der alte xfail-Handoff ist durch H4a erledigt und wird deshalb entfernt."""
-    import core_dispatcher as cd
 
-    src = (ROOT / "core_dispatcher.py").read_text(encoding="utf-8")
-    block = src[src.index("def _mark_budget_settlement_failed("):]
+    src = (ROOT / "archon" / "core" / "dispatch_helpers.py").read_text(encoding="utf-8")
+    block = src[src.index("def mark_budget_settlement_failed_impl("):]
     block = block[: block.index("\ndef ", 10)]
-    assert "set_role_budget_status(" in block
+    assert "set_role_status_fn(" in block and "paused_budget" in block

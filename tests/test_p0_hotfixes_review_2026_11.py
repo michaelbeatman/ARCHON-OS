@@ -5,7 +5,6 @@ Jeder Test deckt genau einen der kritischen, im Code belegten Fehler ab.
 from __future__ import annotations
 
 import inspect
-import os
 import sqlite3
 import sys
 from pathlib import Path
@@ -67,6 +66,8 @@ def test_p08_no_hardcoded_flat_rate_in_usage_log(tmp_path):
         (REPO_ROOT / "core_dispatcher.py").read_text(encoding="utf-8")
         + "\n"
         + (REPO_ROOT / "archon" / "core" / "dispatch_budget_cache.py").read_text(encoding="utf-8")
+        + "\n"
+        + (REPO_ROOT / "archon" / "core" / "dispatch_orchestrator.py").read_text(encoding="utf-8")
     )
     assert "estimate_model_cost_usd(model, in_tok, out_tok)" in combined
     assert "estimated_cost_eur=est_cost_eur" in combined
@@ -228,7 +229,7 @@ async def test_p05_self_healer_does_not_claim_repair_without_patch(tmp_path):
 
 async def test_p05_self_healer_writes_patch_only_with_optin(tmp_path):
     import core_dispatcher
-    from backend.task_self_healer import TaskSelfHealer, validate_affected_file
+    from backend.task_self_healer import TaskSelfHealer
 
     target = tmp_path / "broken.py"
     target.write_text("x = (\n", encoding="utf-8")

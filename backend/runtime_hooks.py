@@ -52,6 +52,15 @@ class LazyModuleProxy:
     def __getattr__(self, name: str) -> Any:
         return getattr(self._target(), name)
 
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name in ("_module_name", "_attr"):
+            object.__setattr__(self, name, value)
+            return
+        setattr(self._target(), name, value)
+
+    def __delattr__(self, name: str) -> None:
+        delattr(self._target(), name)
+
 
 def make_lazy_callable(module_name: str, attr: str) -> Callable[..., Any]:
     """Return a thin wrapper forwarding calls to ``resolve_hook(module_name, attr)``."""

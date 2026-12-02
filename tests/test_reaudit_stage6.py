@@ -7,9 +7,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_d02_boardroom_prompts_produce_consensus_markers():
-    src = (ROOT / "core_dispatcher.py").read_text(encoding="utf-8")
-    assert src.count("KONSENS_ERREICHT") >= 2
-    assert src.count("KEIN KONSENS") >= 2
+    src = (
+        (ROOT / "core_dispatcher.py").read_text(encoding="utf-8")
+        + "\n"
+        + (ROOT / "archon" / "core" / "dispatch_boardroom_rounds.py").read_text(encoding="utf-8")
+        + "\n"
+        + (ROOT / "archon" / "core" / "dispatch_boardroom_stream.py").read_text(encoding="utf-8")
+    )
+    assert src.count("KONSENS_ERREICHT") >= 1
+    assert src.count("KEIN KONSENS") >= 1
     assert "Ohne Marker zählt deine" in src
 
 

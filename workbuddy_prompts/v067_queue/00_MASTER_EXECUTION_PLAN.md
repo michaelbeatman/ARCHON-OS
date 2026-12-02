@@ -22,10 +22,10 @@ Dieser Ordner enthält **16 atomare, konfliktfrei geschnittene WorkBuddy-Prompts
 
 | Welle & Zeitfenster | Prompt | Thema / Audit-IDs | Modell-Empfehlung | Parallel erlaubt? | Status |
 |---|---|---|---|---|---|
-| **Welle A — Tag 1–2**<br>Fundament, Policy & Stille Fehler | [01_policy_as_code_yaml_loader.md](01_policy_as_code_yaml_loader.md) | `14-02/03/04` Policy-YAML laden + SHA-256 + `amount` | **Flash / DeepSeek OK** | Ja, parallel zu `02`, `03`, `04` | [ ] |
-| | [02_finish_reason_truncation_guard.md](02_finish_reason_truncation_guard.md) | `12-01` + `12-07` `finish_reason`-Guard & Anti-Slop-Fix | **Flash / DeepSeek OK** | Ja, parallel zu `01`, `03`, `04` | [ ] |
-| | [03_scheduler_ddl_and_backup_hardening.md](03_scheduler_ddl_and_backup_hardening.md) | `08-02` + `10-07` Scheduler-DDL raus aus Tick & Backup-Exit | **Flash / DeepSeek OK** | Ja, parallel zu `01`, `02`, `04` | [ ] |
-| | [04_dynamic_cloud_providers_and_restore_gate.md](04_dynamic_cloud_providers_and_restore_gate.md) | `04-03` + `03-02` + `07-01` Cloud-Provider, Restore-Pflichtmenge, Anchor | **Flash / DeepSeek OK** | Ja, parallel zu `01`, `02`, `03` | [ ] |
+| **Welle A — Tag 1–2**<br>Fundament, Policy & Stille Fehler | [01_policy_as_code_yaml_loader.md](01_policy_as_code_yaml_loader.md) | `14-02/03/04` Policy-YAML laden + SHA-256 + `amount` | **Flash / DeepSeek OK** | Ja, parallel zu `02`, `03`, `04` | [x] `d6ca6938` |
+| | [02_finish_reason_truncation_guard.md](02_finish_reason_truncation_guard.md) | `12-01` + `12-07` `finish_reason`-Guard & Anti-Slop-Fix | **Flash / DeepSeek OK** | Ja, parallel zu `01`, `03`, `04` | [x] `2135a3ad` |
+| | [03_scheduler_ddl_and_backup_hardening.md](03_scheduler_ddl_and_backup_hardening.md) | `08-02` + `10-07` Scheduler-DDL raus aus Tick & Backup-Exit | **Flash / DeepSeek OK** | Ja, parallel zu `01`, `02`, `04` | [x] `9f14a753` |
+| | [04_dynamic_cloud_providers_and_restore_gate.md](04_dynamic_cloud_providers_and_restore_gate.md) | `04-03` + `03-02` + `07-01` Cloud-Provider, Restore-Pflichtmenge, Anchor | **Flash / DeepSeek OK** | Ja, parallel zu `01`, `02`, `03` | [x] `dda94f06` |
 | **Welle B — Tag 3–4**<br>Security-Reste, Vault & Aufräumen | [05_vault_tenant_binding_and_viewer_guard.md](05_vault_tenant_binding_and_viewer_guard.md) | `03-03/04/05` Vault Tenant-Bindung & Viewer-Guard | **Flash / DeepSeek OK** | Ja, parallel zu `06`, `07`, `08` | [ ] |
 | | [06_audit_events_warrants_and_dispatch_errors.md](06_audit_events_warrants_and_dispatch_errors.md) | `05-01/02` + `04-02` Audit-Events für Warrants & Dispatch-Fehler | **Flash / DeepSeek OK** | Ja, parallel zu `05`, `07`, `08` | [ ] |
 | | [07_boardroom_caps_and_dag_validator_parity.md](07_boardroom_caps_and_dag_validator_parity.md) | `13-02` + `14-01` + `02-02/03/04` Boardroom-Caps & DAG-Parität | **Flash / DeepSeek OK** | Ja, parallel zu `05`, `06`, `08` | [ ] |

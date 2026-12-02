@@ -82,7 +82,6 @@ _PLACEHOLDER_VERSIONS = frozenset(
 # Hauptversion — darum getrennt von den Canary-Platzhaltern geprüft.
 _FABRICATED_PROMPT_VERSIONS = frozenset({"v1-static", "v1_static", "stable"})
 
-
 def _is_fabricated_prompt_version(value: Any) -> bool:
     return str(value or "").strip().lower() in _FABRICATED_PROMPT_VERSIONS
 
@@ -891,14 +890,14 @@ class ChainedAuditLog:
         company_id_val = str(safe_payload.get("company_id") or "").strip()
         if not company_id_val:
             try:
-                from backend.tenant_context import tenant_context
-                company_id_val = tenant_context.get_active_tenant_id() or "default"
+                from backend.runtime_hooks import resolve_hook
+                company_id_val = resolve_hook("backend.tenant_context", "tenant_context").get_active_tenant_id() or "default"
             except Exception:
                 company_id_val = "default"
         else:
             try:
-                from backend.tenant_context import sanitize_tenant_id
-                company_id_val = sanitize_tenant_id(company_id_val)
+                from backend.runtime_hooks import resolve_hook
+                company_id_val = resolve_hook("backend.tenant_context", "sanitize_tenant_id")(company_id_val)
             except Exception as exc:
                 logger.debug("Audit-Log: sanitize_tenant_id nicht verfuegbar: %s", exc)
 
@@ -1002,9 +1001,9 @@ class ChainedAuditLog:
             # Ledger-DB liegt in derselben Heimat wie diese Audit-DB und ist
             # damit bei tmp_path-Tests vollstaendig isoliert.
             try:
-                from backend.event_ledger import record_audit_event
+                from backend.runtime_hooks import resolve_hook
 
-                record_audit_event(
+                resolve_hook("backend.event_ledger", "record_audit_event")(
                     db_path=os.path.join(
                         os.path.dirname(os.path.abspath(self.db_path)), "event_ledger.db"
                     ),
@@ -1136,8 +1135,8 @@ class ChainedAuditLog:
         # nachschlagen, statt still "unknown" zu signieren.
         if not pv_raw or not cv_raw:
             try:
-                from backend.prompt_registry import prompt_registry
-                for v in prompt_registry.list_versions(str(agent_id or "default")):
+                from backend.runtime_hooks import resolve_hook
+                for v in resolve_hook("backend.prompt_registry", "prompt_registry").list_versions(str(agent_id or "default")):
                     if v.get("is_active"):
                         if not pv_raw:
                             pv_raw = str(v.get("version") or v.get("version_num") or "").strip()
@@ -1178,7 +1177,8 @@ class ChainedAuditLog:
         # Provenienz bleibt im signierten extra sichtbar.
         if blocked_proof and (_is_placeholder_version(pv_raw) or _is_placeholder_version(cv_raw)):
             try:
-                from backend.prompt_registry import prompt_registry
+                from backend.runtime_hooks import resolve_hook
+                prompt_registry = resolve_hook("backend.prompt_registry", "prompt_registry")
                 if isinstance(extra, dict):
                     extra = dict(extra)
                 for scope in (str(agent_id or "default"), "default"):
@@ -1842,8 +1842,8 @@ class ChainedAuditLog:
 
             if company_id and str(company_id).strip():
                 try:
-                    from backend.tenant_context import sanitize_tenant_id
-                    cid = sanitize_tenant_id(str(company_id).strip())
+                    from backend.runtime_hooks import resolve_hook
+                    cid = resolve_hook("backend.tenant_context", "sanitize_tenant_id")(str(company_id).strip())
                 except Exception:
                     cid = str(company_id).strip()
                 query += " AND company_id = ?"
@@ -1956,8 +1956,8 @@ class ChainedAuditLog:
             # seines aktiven Mandanten (Audit 23.11.2026).
             if company_id and str(company_id).strip() and "company_id" in getattr(self, "cols", set()):
                 try:
-                    from backend.tenant_context import sanitize_tenant_id
-                    cid = sanitize_tenant_id(str(company_id).strip())
+                    from backend.runtime_hooks import resolve_hook
+                    cid = resolve_hook("backend.tenant_context", "sanitize_tenant_id")(str(company_id).strip())
                 except Exception:
                     cid = str(company_id).strip()
                 sql = "SELECT * FROM audit_log WHERE company_id = ? ORDER BY id ASC"

@@ -40,12 +40,12 @@ def _cross_process_lock():
     fahren (das war die Ursache fuer stillen Sidecar-Datenverlust).
     """
     try:
-        from backend.process_lock import try_acquire_loop_lock
+        from backend.runtime_hooks import resolve_hook
+        lock = resolve_hook("backend.process_lock", "try_acquire_loop_lock")("kanban_meta", timeout=5.0)
     except Exception as exc:
         raise RuntimeError(
             f"[KanbanSidecar] Cross-Prozess-Lock nicht verfuegbar: {exc}"
         ) from exc
-    lock = try_acquire_loop_lock("kanban_meta", timeout=5.0)
     if lock is None:
         raise RuntimeError(
             "[KanbanSidecar] Sidecar wird von einem anderen Prozess geschrieben — "

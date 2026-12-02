@@ -22,14 +22,15 @@ from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
-from backend.audit_log import chained_audit_log, sanitize_llm_endpoint  # noqa: E402
-from backend.privacy_router import (  # noqa: E402
-    check_local_llm_status,
-    get_privacy_config,
-    is_sensitive_category,
-    route_sensitive_payload,
-    verify_zero_egress_config,
-)
+from backend.runtime_hooks import LazyModuleProxy, make_lazy_callable, resolve_hook  # noqa: E402
+
+chained_audit_log: Any = LazyModuleProxy("backend.audit_log", "chained_audit_log")
+sanitize_llm_endpoint = make_lazy_callable("backend.audit_log", "sanitize_llm_endpoint")
+check_local_llm_status = make_lazy_callable("backend.privacy_router", "check_local_llm_status")
+get_privacy_config = make_lazy_callable("backend.privacy_router", "get_privacy_config")
+is_sensitive_category = make_lazy_callable("backend.privacy_router", "is_sensitive_category")
+route_sensitive_payload = make_lazy_callable("backend.privacy_router", "route_sensitive_payload")
+verify_zero_egress_config = make_lazy_callable("backend.privacy_router", "verify_zero_egress_config")
 
 ZERO_EGRESS_WORKER_NET = "archon-worker-zero-egress_net"
 
@@ -105,8 +106,7 @@ def _proof_prompt_versions(agent_id: str = "") -> PromptProvenance:
     Registry-Eintrag vorliegt oder die Registry fehlschlaegt.
     """
     try:
-        from backend.prompt_registry import prompt_registry
-        for v in prompt_registry.list_versions(agent_id or "default"):
+        for v in resolve_hook("backend.prompt_registry", "prompt_registry").list_versions(agent_id or "default"):
             if v.get("is_active"):
                 pv = str(v.get("version") or v.get("version_num") or "").strip()
                 if not pv:
@@ -154,7 +154,7 @@ def _record_blocked_proof(
     # "egress-firewall://proof.local". Der signierte Proof darf das NICHT
     # übernehmen: echtes Ziel aus extra, Aufrufer-Parameter oder der
     # konfigurierten lokalen Route. Ohne jedes reale Ziel -> harter Fehler.
-    from backend.audit_log import _is_synthetic_egress_endpoint
+    _is_synthetic_egress_endpoint = resolve_hook("backend.audit_log", "_is_synthetic_egress_endpoint")
 
     real_intended = str(intended_url or "").strip()
     if _is_synthetic_egress_endpoint(target_endpoint) or (
@@ -854,8 +854,7 @@ def enforce_egress_firewall_for_url(
         return {"allowed": True, "blocked": False, "zone": zone, "reason": "local_or_internal_gateway"}
 
     try:
-        from backend.egress_firewall import egress_firewall
-        fw_res = egress_firewall.check_url(url, agent_id=agent_id or "agent-worker")
+        fw_res = resolve_hook("backend.egress_firewall", "egress_firewall").check_url(url, agent_id=agent_id or "agent-worker")
     except Exception as exc:
         # d05 F-02: auch dieser Fail-Closed-Block braucht einen signierten Proof.
         logger.error("[EgressGuard] Firewall-Check fehlgeschlagen (%s): %s", clean_ep, exc)
@@ -965,8 +964,7 @@ def _sanitize_text_for_egress(
             error_code="EGRESS_SANITIZATION_ERROR",
         )
     try:
-        from backend.pii_scrubber import pii_scrubber
-        scrub_res = pii_scrubber.scrub_text(current, session_id=session_id or "")
+        scrub_res = resolve_hook("backend.pii_scrubber", "pii_scrubber").scrub_text(current, session_id=session_id or "")
         if isinstance(scrub_res, dict):
             scrubbed = scrub_res.get("scrubbed_text") or scrub_res.get("text")
             if scrubbed and (scrub_res.get("scrubbed") or scrub_res.get("redactions_count", 0) > 0 or scrubbed != current):

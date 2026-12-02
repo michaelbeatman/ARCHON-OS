@@ -13,10 +13,20 @@ def _text(rel: str) -> str:
 
 
 def test_dispatch_audits_prompt_version():
-    text = _text("core_dispatcher.py")
-    ast.parse(text)
-    assert "prompt_version_info" in text
-    assert 'extra={"effective_prompt_info": prompt_version_info}' in text
+    sources = [
+        _text("core_dispatcher.py"),
+        _text("archon/core/dispatch_context_builder.py"),
+        _text("archon/core/dispatch_llm_prepare.py"),
+        _text("archon/core/dispatch_llm_transport.py"),
+    ]
+    for src in sources:
+        ast.parse(src)
+    combined = "\n".join(sources)
+    assert "prompt_version_info" in combined
+    assert (
+        'extra={"effective_prompt_info": prompt_version_info}' in combined
+        or 'extra={"effective_prompt_info": ctx.prompt_version_info}' in combined
+    )
 
 
 def test_context_compaction_marks_truncation():

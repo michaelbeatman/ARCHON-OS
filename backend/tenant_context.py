@@ -515,8 +515,8 @@ class TenantContextManager:
     def _get_corporate_manager(self):
         if self._corporate_mgr is not None:
             return self._corporate_mgr
-        from backend.corporate_manager import corporate_manager
-        return corporate_manager
+        from backend.runtime_hooks import resolve_hook
+        return resolve_hook("backend.corporate_manager", "corporate_manager")
 
     def get_active_company(self) -> Dict[str, Any]:
         mgr = self._get_corporate_manager()
@@ -619,10 +619,9 @@ class TenantContextManager:
             is_primary_prod = self._is_default_workspace and (tid in PRIMARY_TENANT_IDS)
 
             try:
-                from backend.db_consolidation import (
-                    is_consolidation_active,
-                    resolve_consolidated_domain,
-                )
+                from backend.runtime_hooks import resolve_hook
+                is_consolidation_active = resolve_hook("backend.db_consolidation", "is_consolidation_active")
+                resolve_consolidated_domain = resolve_hook("backend.db_consolidation", "resolve_consolidated_domain")
                 data_dir = self._data_root
                 if is_consolidation_active(data_dir):
                     dom_name = fname if fname in CONSOLIDATED_TENANT_DBS else resolve_consolidated_domain(fname)
@@ -700,8 +699,8 @@ class TenantContextManager:
 
         if self._is_default_workspace:
             try:
-                from backend.audit_log import chained_audit_log
-                chained_audit_log.record_event(
+                from backend.runtime_hooks import resolve_hook
+                resolve_hook("backend.audit_log", "chained_audit_log").record_event(
                     category="governance",
                     action="tenant_switched",
                     agent_id=actor,

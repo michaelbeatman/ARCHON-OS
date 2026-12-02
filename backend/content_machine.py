@@ -1907,8 +1907,8 @@ async def run_content_campaign_pipeline(
     dag_db_path: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Startet die Multi-Agenten-Content-Pipeline ueber `workflow_dag_runner` und speichert alle Kanal-Assets."""
-    from backend.workflow_dag_runner import run_workflow_dag
-
+    from backend.runtime_hooks import resolve_hook
+    run_workflow_dag = resolve_hook("backend.workflow_dag_runner", "run_workflow_dag")
     camp = get_campaign(campaign_id, db_path=db_path)
     if not camp:
         raise KeyError(f"Content-Kampagne '{campaign_id}' nicht gefunden.")

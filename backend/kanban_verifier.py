@@ -609,8 +609,8 @@ async def resolve_card_hitl_decision_verified(
 
     # 3) Echter Cross-Modell-Call (SSOT in operations_execution, inkl. Precheck).
     try:
-        from backend.operations_execution import _cross_model_verify_task_result
-
+        from backend.runtime_hooks import resolve_hook
+        _cross_model_verify_task_result = resolve_hook("backend.operations_execution", "_cross_model_verify_task_result")
         cross = await _cross_model_verify_task_result(
             task_id=task_id,
             result_text=ctx["result_text"],

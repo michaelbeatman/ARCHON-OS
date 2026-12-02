@@ -499,8 +499,8 @@ class OpenTelemetryTracer:
         Read-only: es werden keine Spans geschrieben und keine IDs erfunden.
         Die Einordnung der Hop-Korrelation liegt in ``backend.trace_bridge``.
         """
-        from backend.trace_bridge import causal_error_chain
-
+        from backend.runtime_hooks import resolve_hook
+        causal_error_chain = resolve_hook("backend.trace_bridge", "causal_error_chain")
         tree = self.get_trace_tree(str(trace_or_task_id or ""))
         return causal_error_chain(trace_or_task_id, tree=tree, tracer=self)
 

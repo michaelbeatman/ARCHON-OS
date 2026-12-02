@@ -51,11 +51,10 @@ async def _escalate_loop_lock_failure(name: str) -> None:
     except Exception as exc:
         logger.error("[ExclusiveLoop] HITL-Broadcast fehlgeschlagen: %s", exc)
     try:
-        from backend.dead_letter_queue import dead_letter_queue_manager as _dlq
+        from backend.runtime_hooks import resolve_hook
+        _dlq = resolve_hook("backend.dead_letter_queue", "dead_letter_queue_manager")
         result = await asyncio.to_thread(
-            _dlq.enqueue_task,
-            "loop_lock_unavailable",
-            "process_lock",
+            _dlq.enqueue_task, "loop_lock_unavailable", "process_lock",
             {"loop": str(name), "reason": "lock_unavailable"},
             idempotency_key=f"loop_lock_unavailable:{name}",
         )

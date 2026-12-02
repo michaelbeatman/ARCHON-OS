@@ -853,11 +853,11 @@ def _notify_new_free_tiers(new_models: List[Dict[str, Any]]) -> Optional[Dict[st
     if not new_models:
         return None
     try:
-        from backend.internet_watchdog import _submit_ceo_briefing
+        from backend.runtime_hooks import resolve_hook
+        _submit_ceo_briefing = resolve_hook("backend.internet_watchdog", "_submit_ceo_briefing")
     except Exception as exc:
         logger.warning("[FreeTierRadar] CEO-Briefing-Import fehlgeschlagen: %s", exc)
         return None
-
     tier_labels = {
         "fresh_drop": "FRISCHER DROP",
         "curated_promo": "AKTIONS-DEAL",

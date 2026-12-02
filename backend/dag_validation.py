@@ -245,9 +245,8 @@ def request_dag_replan(
     ein neuer run_id erbt den Zaehler ueber-root_ticket_id. Replan #3 liefert
     `replan_cap_reached` + `blocked` + Audit-Event.
     """
-    from backend.dag_resume import get_workflow_run
-
-    existing = get_workflow_run(run_id, db_path=db_path, tenant_id=tenant_id)
+    from backend.runtime_hooks import resolve_hook
+    existing = resolve_hook("backend.dag_resume", "get_workflow_run")(run_id, db_path=db_path, tenant_id=tenant_id)
     if not existing:
         return {"allowed": False, "reason": "run_not_found"}
     old_dag = existing.get("dag") or {}

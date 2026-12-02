@@ -306,11 +306,10 @@ def _builtin_executor(job_type: str) -> Optional[Callable[..., Any]]:
     if job_type == "webhook_delivery":
         def _redeliver(payload: Dict[str, Any], item: Dict[str, Any]) -> Dict[str, Any]:
             from backend import trace_context as tc
-            from backend.event_mesh import event_mesh
+            from backend.runtime_hooks import resolve_hook
+            event_mesh = resolve_hook("backend.event_mesh", "event_mesh")
             src: Dict[str, Any] = {k: (item.get(k) or payload.get(k) or "") for k in _TRACE_COLS}
             trace = _trace_fields(payload=src)
-            # Persistierten Kontext wiederherstellen; emit_outbound_event erzeugt
-            # daraus den Child-Span und injiziert traceparent/tracestate erneut.
             with tc.use_trace_context(
                 trace_id=trace["trace_id"],
                 span_id=trace["span_id"],

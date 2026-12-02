@@ -380,29 +380,29 @@ def _container_issue_receipt(**kw: Any) -> Any:
     return execution_receipt_ledger.issue_receipt(**kw)
 
 def _boardroom_circuit_breaker(debate_statements: List[Any]) -> Dict[str, Any]:
-    from backend.agent_router import router_instance
+    from backend.runtime_hooks import resolve_hook
+    router_instance = resolve_hook("backend.agent_router", "router_instance")
     window = max(8, int(router_instance.guard_window_size()))
     msgs = [{"role": "agent", "content": str(s.get("content", ""))} for s in debate_statements[-window:] if isinstance(s, dict)]
     return router_instance.check_loop_or_circuit_breaker(msgs)
 
 def _boardroom_resolve_consensus(debate_statements: List[Any], *, authority: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
-    from backend.consensus_gate import resolve_debate_consensus
-    return resolve_debate_consensus(debate_statements, authority=authority)
+    from backend.runtime_hooks import resolve_hook
+    return resolve_hook("backend.consensus_gate", "resolve_debate_consensus")(debate_statements, authority=authority)
 
 def _boardroom_kanban_conn() -> Any:
-    from backend.operations_api import _get_kanban_connection
-    return _get_kanban_connection()
+    from backend.runtime_hooks import resolve_hook
+    return resolve_hook("backend.operations_api", "_get_kanban_connection")()
 
 def _boardroom_tier(agent: dict) -> str:
-    from backend.consensus_gate import _infer_tier
-    return _bg.boardroom_tier(agent, infer_tier_fn=_infer_tier)
+    from backend.runtime_hooks import resolve_hook
+    return _bg.boardroom_tier(agent, infer_tier_fn=resolve_hook("backend.consensus_gate", "_infer_tier"))
 
 def _boardroom_guardrail_result(res: dict) -> Dict[str, Any]:
     return _bg.boardroom_guardrail_result(res, current_trace_id_fn=_pl.current_trace_id_leaf)
 
 def _boardroom_cancel_token(task_id: Optional[str] = None, fallback: Optional[str] = None):
     return _pl.boardroom_cancel_token_leaf(task_id=task_id, fallback=fallback, impl_fn=_bg.boardroom_cancel_token)
-
 
 # --- Public & Patched Dispatch Entry Points ---
 async def trigger_n8n_execution(

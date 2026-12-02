@@ -603,10 +603,10 @@ class CorporateManager:
         custom = dict(custom or {})
         active_cid = company.get("id") or "archon-systems"
 
-        # Falls entity_id oder document_id aus dem ERP übergeben wurde -> Live-Stammdaten auflösen
         if custom.get("entity_id") or custom.get("document_id"):
             try:
-                from backend.erp_manager import erp_manager
+                from backend.runtime_hooks import resolve_hook
+                erp_manager = resolve_hook("backend.erp_manager", "erp_manager")
                 if custom.get("document_id"):
                     doc = erp_manager.get_document(custom["document_id"], company_id=active_cid)
                     if doc:

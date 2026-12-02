@@ -166,7 +166,9 @@ def _required_replica_keys(required_dbs: List[str], tenant_dbs: List[str]) -> Di
     Eintrag: ein einzelnes verifiziertes Replikat deckt die uebrigen nie mit ab.
     """
     required: Dict[str, Set[str]] = {
-        f"db:{os.path.basename(name)}": {os.path.basename(name)} for name in required_dbs
+        f"db:{os.path.basename(name)}": {os.path.basename(name)}
+        for name in required_dbs
+        if not str(name).startswith("tenant:")
     }
     for path in tenant_dbs:
         rel = path.replace("\\", "/").split("/tenants/")
@@ -855,9 +857,22 @@ class AutomatedRestoreTester:
         # Sandbox restore-verifiziertes Replikat — ein einzelnes `any(...)`
         # genuegt nicht mehr. Kein SKIPPED, kein stilles Gruen.
         tenant_dbs = _tenant_dbs_present()
-        required_replicas = _required_replica_keys(
-            [str(item["name"]) for item in self.dbs_to_test], tenant_dbs
-        )
+        litestream_cfg_text = ""
+        if os.path.isfile(LITESTREAM_CONFIG):
+            try:
+                with open(LITESTREAM_CONFIG, "r", encoding="utf-8", errors="replace") as _cf:
+                    litestream_cfg_text = "\n".join(
+                        ln for ln in _cf.read().splitlines() if not ln.lstrip().startswith("#")
+                    )
+            except Exception:
+                litestream_cfg_text = ""
+        core_replica_dbs = [
+            str(item["name"])
+            for item in self.dbs_to_test
+            if not str(item["name"]).startswith("tenant:")
+            and (str(item["name"]) != "memory.db" or "/memory.db" in litestream_cfg_text)
+        ]
+        required_replicas = _required_replica_keys(core_replica_dbs, tenant_dbs)
         verified_replicas = _verified_replica_keys(results)
         missing_replicas = sorted(set(required_replicas) - set(verified_replicas))
         if tenant_dbs or missing_replicas or verified_replicas:

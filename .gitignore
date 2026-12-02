@@ -53,6 +53,7 @@ agent_workspace/
 **/*Vakanz*
 **/*Report*
 **/*report*
+!ui/src/views/showroom/ReportsPanel.tsx
 **/Bewerbung*/
 **/Bewerbungen*/
 **/*Lebensläufe*

@@ -16,6 +16,8 @@ import {
   type LogLevel,
   type LogStreamSubTab,
 } from "./shared";
+import { buildLogsPullPath } from "./logStreamEndpoint";
+import { useLiveLogStream } from "./useLiveLogStream";
 
 export function useLogStream(subTab: LogStreamSubTab) {
   const [selectedContainer, setSelectedContainer] = useState<string>("ARCHON-OS");
@@ -39,6 +41,29 @@ export function useLogStream(subTab: LogStreamSubTab) {
   const [copiedLineIndex, setCopiedLineIndex] = useState<number | null>(null);
 
   const terminalRef = useRef<HTMLDivElement | null>(null);
+
+  /**
+   * 01-01: Live-SSE gegen den echten Backend-Stream. Ergebnis wird direkt an
+   * `rawLogs` angehaengt; faellt der Stream aus, uebernimmt das 2.5s-Polling
+   * (unten) ohne Datenluecke, weil der naechste Poll den Vollstand liefert.
+   */
+  const appendLiveLine = useCallback((line: string) => {
+    setRawLogs((prev) => (prev ? `${prev}\n${line}` : line));
+    setLogsLoading(false);
+  }, []);
+
+  const buildLiveUrl = useCallback((): string | null => {
+    if (subTab !== "containers" && subTab !== "profiles") return null;
+    if (selectedContainer === "all") return null; // Multi-Stream wird gepollt
+    return buildLogsPullPath(subTab, selectedContainer, selectedProfileId, tailCount);
+  }, [subTab, selectedContainer, selectedProfileId, tailCount]);
+
+  const liveStream = useLiveLogStream({
+    enabled: !isPaused && (subTab === "containers" || subTab === "profiles"),
+    selectionKey: `${subTab}:${selectedContainer}:${selectedProfileId}:${isPaused ? "p" : "r"}`,
+    buildUrl: buildLiveUrl,
+    onLine: appendLiveLine,
+  });
 
   const fetchProfiles = useCallback(async (signal?: AbortSignal) => {
     setProfilesLoading(true);
@@ -67,12 +92,7 @@ export function useLogStream(subTab: LogStreamSubTab) {
     async (signal?: AbortSignal) => {
       if (subTab !== "containers" && subTab !== "profiles") return;
 
-      const url =
-        subTab === "containers"
-          ? selectedContainer === "all"
-            ? `/api/v1/container/all-logs?tail=${Math.min(tailCount, 80)}`
-            : `/api/v1/container/logs?container_name=${encodeURIComponent(selectedContainer)}&tail=${tailCount}`
-          : `/api/v1/hermes/profile-logs?profile_id=${encodeURIComponent(selectedProfileId || "default")}&tail=${tailCount}`;
+      const url = buildLogsPullPath(subTab, selectedContainer, selectedProfileId, tailCount);
 
       try {
         const data = await apiFetch<ContainerLogsResponse>(url, { signal, timeoutMs: 12000 });
@@ -108,6 +128,11 @@ export function useLogStream(subTab: LogStreamSubTab) {
   useEffect(() => {
     if (subTab !== "containers" && subTab !== "profiles") return;
     if (isPaused) return;
+    // 01-01: Im Live-Modus liefert SSE; Polling pausiert, damit kein Doppel-Fetch.
+    if (liveStream.mode === "live") {
+      setLogsLoading(false);
+      return;
+    }
 
     const controller = new AbortController();
     let timerId: number | null = null;
@@ -128,7 +153,22 @@ export function useLogStream(subTab: LogStreamSubTab) {
       controller.abort();
       if (timerId !== null) window.clearTimeout(timerId);
     };
-  }, [subTab, isPaused, fetchLogsOnce]);
+  }, [subTab, isPaused, fetchLogsOnce, liveStream.mode]);
+
+  /**
+   * Live-Zeilen puffern unbegrenzt — bei Dauerstream waere das ein DOM-Killer.
+   * Hier wird bei Ueberschreitung vorne abgeschnitten (Tail-Verhalten).
+   */
+  useEffect(() => {
+    if (liveStream.mode !== "live") return;
+    const MAX_LINES = 2500;
+    setRawLogs((prev) => {
+      if (!prev) return prev;
+      const lines = prev.split("\n");
+      if (lines.length <= MAX_LINES) return prev;
+      return lines.slice(lines.length - MAX_LINES).join("\n");
+    });
+  }, [liveStream.mode, liveStream.received]);
 
   const filteredLines = useMemo(() => {
     const lines = rawLogs.split("\n");
@@ -245,6 +285,11 @@ export function useLogStream(subTab: LogStreamSubTab) {
     handleTerminalScroll,
     handleCopyLine,
     handleDownloadLogs,
+    /** 01-01: Live-Status fuer Badge + manuellen Reconnect. */
+    liveMode: liveStream.mode,
+    liveReason: liveStream.reason,
+    liveReceived: liveStream.received,
+    reconnectLive: liveStream.reconnect,
   };
 }
 

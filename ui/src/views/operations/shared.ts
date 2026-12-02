@@ -174,10 +174,21 @@ export interface StatusBadgeMeta {
 }
 
 /**
- * Nur Zustaende, die sich visuell von der Spalte unterscheiden muessen —
- * also die Unter-Marker innerhalb einer Spalte (`ready`, `triage`, ...).
+ * Status-Abzeichen je Maschinen-Status (`KanbanTask.status`, lowercase).
+ *
+ * Zwei Ebenen, bewusst in einer Map:
+ * - Die kanonischen Kanban-Statuswerte des Backends (`todo`, `in_progress`,
+ *   `review`, `done`, `blocked`) — sie tragen die Spaltenfarbe auch dann,
+ *   wenn die Karte ausserhalb ihres Boards gerendert wird (Gantt, Suche).
+ * - Unter-Marker innerhalb einer Spalte (`ready`, `triage`, `scheduled`, ...),
+ *   die sich visuell von der Spalte unterscheiden muessen.
  */
 export const STATUS_BADGES: Record<string, StatusBadgeMeta> = {
+  todo: { key: "view.operations.status_todo", fallback: "To-Do", tone: "info" },
+  in_progress: { key: "view.operations.status_in_progress", fallback: "In Arbeit", tone: "accent" },
+  review: { key: "view.operations.status_review", fallback: "Review", tone: "warning" },
+  done: { key: "view.operations.status_done", fallback: "Erledigt", tone: "success" },
+  blocked: { key: "view.operations.status_blocked", fallback: "Blockiert", tone: "danger" },
   ready: { key: "ui.operations_kanban.ready_lightning", fallback: "⚡ bereit", tone: "info" },
   triage: { key: "view.operations.status_triage", fallback: "Triage", tone: "neutral" },
   scheduled: { key: "view.operations.status_scheduled", fallback: "Geplant", tone: "warning" },

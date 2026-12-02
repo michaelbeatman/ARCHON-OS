@@ -16,6 +16,13 @@ interface CommFeedTabProps {
   onCountChange?: (count: number) => void;
 }
 
+/**
+ * Auto-Refresh-Intervall des Funkverkehrs (Audit 01-02).
+ * Pausiert bei `document.hidden`, damit ein Hintergrund-Tab keine Requests
+ * verbrennt — beim Zurueckkehren wird sofort einmal nachgeladen.
+ */
+const COMM_REFRESH_INTERVAL_MS = 10_000;
+
 export function CommFeedTab({ onCountChange }: CommFeedTabProps) {
   const { t, lang } = useI18n();
 
@@ -31,33 +38,91 @@ export function CommFeedTab({ onCountChange }: CommFeedTabProps) {
   ]);
   const [commDraft, setCommDraft] = useState<string>("");
   const [commSending, setCommSending] = useState<boolean>(false);
+  const [commUpdatedAt, setCommUpdatedAt] = useState<Date | null>(null);
 
+  /**
+   * `silent` = Hintergrund-Refresh: kein Spinner, kein Error-Reset-Flackern.
+   * Ein fehlgeschlagener Auto-Refresh laesst die zuletzt guten Daten stehen.
+   */
   const fetchCommFeed = useCallback(
-    async (signal?: AbortSignal) => {
-      setCommLoading(true);
-      setCommError(null);
+    async (signal?: AbortSignal, silent = false) => {
+      if (!silent) {
+        setCommLoading(true);
+        setCommError(null);
+      }
       try {
         const data = await apiFetch<CommFeedResponse>("/api/operations/comm-feed", { signal });
         const items = Array.isArray(data.feed) ? data.feed : [];
         setCommFeed(items);
+        setCommError(null);
+        setCommUpdatedAt(new Date());
         onCountChange?.(items.length);
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
+        if (silent) return; // Auto-Refresh scheitert leise — Daten bleiben sichtbar
         setCommError(
           err instanceof ApiError
             ? `HTTP ${err.status}: ${err.message}`
             : "Kommunikations-Feed konnte nicht geladen werden.",
         );
       } finally {
-        setCommLoading(false);
+        if (!silent) setCommLoading(false);
       }
     },
     [onCountChange],
   );
 
+  /**
+   * 01-02: Auto-Refresh alle 10s. Läuft nur, wenn der Tab sichtbar ist;
+   * `visibilitychange` lädt bei Rückkehr sofort nach. Cleanup beim Unmount
+   * räumt Timer UND Listener ab.
+   */
+  useEffect(() => {
+    let timerId: number | null = null;
+    let controller: AbortController | null = null;
+
+    const stop = () => {
+      if (timerId !== null) {
+        window.clearInterval(timerId);
+        timerId = null;
+      }
+    };
+
+    const start = () => {
+      if (timerId !== null) return;
+      timerId = window.setInterval(() => {
+        if (document.hidden) return;
+        controller?.abort();
+        controller = new AbortController();
+        void fetchCommFeed(controller.signal, true);
+      }, COMM_REFRESH_INTERVAL_MS);
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        stop();
+        controller?.abort();
+        return;
+      }
+      start();
+      controller?.abort();
+      controller = new AbortController();
+      void fetchCommFeed(controller.signal, true);
+    };
+
+    if (!document.hidden) start();
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      stop();
+      controller?.abort();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [fetchCommFeed]);
+
+  /** Absender-Optionen kommen aus dem Org-Chart — einmalig pro Mount. */
   useEffect(() => {
     const controller = new AbortController();
-    void fetchCommFeed(controller.signal);
 
     apiFetch<OrgChartResponse>("/api/operations/org-chart", { signal: controller.signal })
       .then((org) => {
@@ -79,6 +144,13 @@ export function CommFeedTab({ onCountChange }: CommFeedTabProps) {
       })
       .catch(() => {});
 
+    return () => controller.abort();
+  }, []);
+
+  /** Erstes Laden — getrennt vom Intervall, damit es nicht im Timer hängt. */
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchCommFeed(controller.signal);
     return () => controller.abort();
   }, [fetchCommFeed]);
 
@@ -216,9 +288,24 @@ export function CommFeedTab({ onCountChange }: CommFeedTabProps) {
                 : `#${commChannel === "all" ? "all-stream" : commChannel} — Funkverkehr`}
             </span>
           </div>
-          <Button size="icon" variant="secondary" title="Feed aktualisieren" onClick={() => void fetchCommFeed()}>
-            <RefreshCw className={cn("w-3.5 h-3.5", commLoading && "animate-spin")} />
-          </Button>
+          <div className="flex items-center gap-2 shrink-0">
+            {commUpdatedAt && (
+              <span className="text-[10px] font-mono text-[var(--text-muted)] hidden sm:inline">
+                {commUpdatedAt.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+              </span>
+            )}
+            <Button
+              size="icon"
+              variant="secondary"
+              title="Feed aktualisieren (Auto-Refresh alle 10s)"
+              aria-label="Feed aktualisieren"
+              aria-busy={commLoading}
+              disabled={commLoading}
+              onClick={() => void fetchCommFeed()}
+            >
+              <RefreshCw className={cn("w-3.5 h-3.5", commLoading && "animate-spin")} />
+            </Button>
+          </div>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto archon-scroll bg-[var(--surface-canvas)] p-4 space-y-2.5 select-text">

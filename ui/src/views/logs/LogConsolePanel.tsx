@@ -6,6 +6,7 @@ import {
   Download,
   Pause,
   Play,
+  Radio,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -61,6 +62,17 @@ export function LogConsolePanel({ title, stream }: LogConsolePanelProps) {
           <h2 className="text-xs sm:text-sm font-mono font-bold truncate text-[var(--text-primary)]">
             {title}
           </h2>
+          {stream.liveMode === "live" && (
+            <Badge tone="success" title="SSE-Live-Stream aktiv">
+              <Radio className="w-3 h-3" />
+              SSE live
+            </Badge>
+          )}
+          {stream.liveMode === "polling" && stream.liveReason && (
+            <Badge tone="neutral" className="hidden md:inline-flex" title={stream.liveReason}>
+              Polling 2.5s
+            </Badge>
+          )}
           {stream.metrics && (
             <Badge tone="info" className="hidden md:inline-flex">
               <Cpu className="w-3 h-3" />

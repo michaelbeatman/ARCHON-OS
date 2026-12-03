@@ -651,10 +651,10 @@ jobs:
         run: pytest tests/ -q
 
       - name: Security-Guard Tests ausführen
-        run: python -m unittest tests/test_security_and_validation.py
+        run: pytest tests/test_security_and_validation.py -q
 
       - name: Router Tests ausführen
-        run: python -m unittest tests/test_jev_router.py
+        run: pytest tests/test_jev_router.py -q
 
       - name: Telegram-Adapter Smoke-Test (W6-D, HARTES GATE)
         # Verbindlicher Vertrag mit Partition W6-D: das Skript wird dort

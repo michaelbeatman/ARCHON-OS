@@ -22,7 +22,6 @@ import backend.operations_execution as exec_mod
 import backend.operations_kanban_crud as crud_mod
 import backend.operations_kanban_meta as meta_mod
 
-
 # ---------------------------------------------------------------------------
 # N14-F03: Statuswechsel mit Decision-Block umgeht den Decide-Chokepoint
 # ---------------------------------------------------------------------------
@@ -66,7 +65,7 @@ def test_decision_block_guard_unabhaengig_vom_status(monkeypatch, start_status):
             )
         )
     assert err.value.status_code == 409, err.value.detail
-    assert err.value.detail.get("code") == "decision_direct_patch_blocked", err.value.detail
+    assert isinstance(err.value.detail, dict) and err.value.detail.get("code") == "decision_direct_patch_blocked", err.value.detail
     assert calls == [], "kein DB-Update und kein Spawn ohne Decide"
 
 
@@ -218,7 +217,7 @@ def test_obsidian_persist_laeuft_im_worker_thread(monkeypatch):
 
     monkeypatch.setattr(exec_mod, "_persist_obsidian_final_sync", _record, raising=False)
     asyncio.run(
-        exec_mod._persist_obsidian_final(  # type: ignore[attr-defined]
+        exec_mod._persist_obsidian_final(
             task_id="t-obs",
             title="Test",
             assignee="coder",
@@ -238,7 +237,7 @@ def test_obsidian_reply_wird_gekappt(tmp_path, monkeypatch):
     end_dir = vault / "t-obs" / "03_Endprodukte"
     end_dir.mkdir(parents=True)
 
-    ok = exec_mod._persist_obsidian_final_sync(  # type: ignore[attr-defined]
+    ok = exec_mod._persist_obsidian_final_sync(
         task_id="t-obs",
         title="Test",
         assignee="coder",
@@ -248,6 +247,6 @@ def test_obsidian_reply_wird_gekappt(tmp_path, monkeypatch):
         rel_path="t-obs",
     )
     assert ok is True
-    text = (end_dir / "t-obs-Test.md").read_text(encoding="utf-8")
+    text = (end_dir / "t-obs-test.md").read_text(encoding="utf-8")
     assert "gekürzt" in text, text
     assert len(text) < 400, len(text)

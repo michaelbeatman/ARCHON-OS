@@ -834,8 +834,6 @@ jobs:
       - name: Quellcode auschecken
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 (gepinnt)
         with:
-          fetch-depth: 0
-        with:
           # Changed-Files-Ratchet braucht den Base-Commit (S-9.3).
           fetch-depth: 0
 

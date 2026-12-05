@@ -1038,7 +1038,6 @@ def _capture_mission_task_with_budget(
     return new_task
 
 
-@router.post("/api/chat/stream")
 def _effective_prompt_span_info(agent_id: str, task_id: str = "") -> Dict[str, Any]:
     """H19/H25: Registry-Version/Hash/Canary fuer den llm-Span (fail-closed)."""
     try:
@@ -1097,6 +1096,7 @@ def _sse_event_payload(frame: Dict[str, Any], correlation_id: str = "") -> Dict[
     return out
 
 
+@router.post("/api/chat/stream")
 async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # type: ignore[assignment]
     """
     Natives Chat-Streaming via Server-Sent Events (SSE).

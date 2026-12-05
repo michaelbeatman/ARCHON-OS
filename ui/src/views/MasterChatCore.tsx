@@ -14,7 +14,7 @@
  */
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChatCore, type ChatContext, type ChatProfile, type ChatSession } from "./ChatCore";
+import { ChatCore, type ChatContext, type ChatMessage, type ChatProfile, type ChatSession } from "./ChatCore";
 import { getChatProfiles } from "./chatProfiles";
 
 type Ctx = {
@@ -49,6 +49,86 @@ export function MasterChatCore({ viewId }: { viewId: string }) {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [sessionAktiv, setSessionAktiv] = useState<string | null>(null);
   const [ctx, setCtx] = useState<ChatContext | null>({ error: "Kontext wird geladen …" });
+  const [verlauf, setVerlauf] = useState<ChatMessage[] | null>(null);
+  const [streamt, setStreamt] = useState(false);
+
+  // Verlauf laden, sobald eine Session aktiv ist.
+  useEffect(() => {
+    if (viewId !== "operations" || !sessionAktiv) {
+      setVerlauf([]);
+      return;
+    }
+    let alive = true;
+    (async () => {
+      const r = await hole<{ messages?: { role?: string; content?: string; text?: string; ts?: string }[] }>(
+        `/api/chat/sessions/${encodeURIComponent(sessionAktiv)}/messages`,
+      );
+      if (!alive) return;
+      const lst = (r.data?.messages || []).map((m, i) => ({
+        id: i,
+        role: (m.role === "user" ? "user" : m.role === "assistant" ? "agent" : "system") as ChatMessage["role"],
+        text: m.content || m.text || "",
+        ts: m.ts,
+      }));
+      setVerlauf(lst.filter((m) => m.text));
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [viewId, sessionAktiv]);
+
+  // Senden: POST /api/chat/stream (SSE) — delta-Events in die Agenten-Blase,
+  // done liefert die (ggf. neue) session_id.
+  const senden = async (text: string) => {
+    if (!text.trim() || streamt) return;
+    const agentId = profilAktiv || "default";
+    const nutzer: ChatMessage = { role: "user", text };
+    const agent: ChatMessage = { role: "agent", text: "" };
+    setVerlauf((alt) => [...(alt || []), nutzer, agent]);
+    setStreamt(true);
+    try {
+      const r = await fetch("/api/chat/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+        body: JSON.stringify({ agent_id: agentId, message: text, session_id: sessionAktiv || undefined, mode: "direct" }),
+      });
+      if (!r.ok || !r.body) throw new Error(`HTTP ${r.status}`);
+      const reader = r.body.getReader();
+      const dec = new TextDecoder();
+      let puffer = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        puffer += dec.decode(value, { stream: true });
+        const frames = puffer.split("\n\n");
+        puffer = frames.pop() || "";
+        for (const frame of frames) {
+          const zeile = frame.split("\n").find((l) => l.startsWith("data: "));
+          if (!zeile) continue;
+          let ev: { type?: string; delta?: string; session_id?: string; error?: string };
+          try { ev = JSON.parse(zeile.slice(6)); } catch { continue; }
+          if (ev.type === "delta" && ev.delta) {
+            setVerlauf((alt) => {
+              const kopie = [...(alt || [])];
+              kopie[kopie.length - 1] = { ...agent, text: (kopie[kopie.length - 1]?.text || "") + ev.delta };
+              return kopie;
+            });
+          } else if (ev.type === "error") {
+            setVerlauf((alt) => [...(alt || []).slice(0, -1), { role: "system", text: `Fehler: ${ev.error}` }]);
+          } else if (ev.type === "done" && ev.session_id) {
+            setSessionAktiv(ev.session_id);
+            const se = await hole<{ sessions?: { id?: string; session_id?: string; title?: string }[] }>("/api/chat/sessions");
+            const sl = (se.data?.sessions || []).map((s) => ({ id: s.id || s.session_id || "", title: s.title }));
+            setSessions(sl);
+          }
+        }
+      }
+    } catch (e) {
+      setVerlauf((alt) => [...(alt || []).slice(0, -1), { role: "system", text: `Senden fehlgeschlagen: ${e instanceof Error ? e.message : "?"}` }]);
+    } finally {
+      setStreamt(false);
+    }
+  };
 
   // Ziel-Container: existiert erst im Chat-Substate (nach Tab-Klick + Lazy-Chunk).
   useEffect(() => {
@@ -136,10 +216,12 @@ export function MasterChatCore({ viewId }: { viewId: string }) {
       profiles={profile}
       sessions={sessions}
       activeSessionId={sessionAktiv}
-      messages={[]}
+      messages={verlauf}
       context={ctx}
+      onSend={senden}
       onSelectProfile={(id) => setProfilAktiv(id)}
       onSelectSession={(id) => setSessionAktiv(id)}
+      onNewSession={() => { setSessionAktiv(null); setVerlauf([]); }}
       onCompactContext={async () => {
         const r = await fetch("/api/chat/compact-session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
         if (!r.ok) console.warn("[MasterChatCore] Komprimierung fehlgeschlagen:", r.status);

@@ -1,0 +1,142 @@
+/* AUTOMATISCH ERZEUGT von scripts/build_runtime_parity.py
+ * Quelle: Laufzeit-Inline-Styles der klassischen UI, erfasst am 03.12.2026.
+ * Nicht von Hand bearbeiten - neu erzeugen statt editieren. */
+
+#view-addresses #addresses-global-header { border-width: 0px !important; }
+#view-addresses #addresses-main-title { font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; margin: 0px !important; }
+#view-addresses #cd-view-uebersicht { flex-direction: row; height: 100%; min-height: 0; }
+#view-addresses #cd-view-uebersicht > div:nth-of-type(1) { flex: 0 0 50%; max-width: 50%; width: 50%; height: 100%; min-height: 0; }
+#view-addresses #cd-view-uebersicht > div:nth-of-type(2) { flex: 0 0 50%; max-width: 50%; width: 50%; height: 100%; min-height: 0; flex-direction: column; }
+#view-agent-profiles #ap-main-title { font-size: 24px; font-weight: 500; line-height: 1.15; margin: 0; }
+#view-agent-profiles #agent-profiles-global-header > div:nth-of-type(2) > div:nth-of-type(1) { width: 110px; height: 110px; }
+#view-agent-profiles #agent-catalog-col { height: 100% !important; }
+#view-agent-profiles #btn-gateway-toggle-active { background-color: rgb(255, 255, 255) !important; color: rgb(15, 23, 42) !important; border: 1px solid rgb(15, 23, 42) !important; }
+#view-agent-profiles #prof-main-columns-container { max-height: calc(100% - 78px); }
+#view-agent-profiles #agent-tab-chat-input { max-height: 25vh; min-height: 48px; }
+#view-agent-profiles #pa-sop-callout { background-color: #ffffff !important; border: 2px solid #EF233C !important; color: #000000 !important; }
+#view-agent-profiles #pa-sop-callout > div:nth-of-type(1) > svg:nth-of-type(1) { color: #EF233C !important; stroke: #EF233C !important; }
+#view-agent-profiles #pa-inline-sop { color: #000000 !important; }
+#view-ai-mastermind #boardroom-global-header { border-width: 0px !important; }
+#view-ai-mastermind #boardroom-main-title { font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; margin: 0px !important; }
+#view-approval-policies #approvals-global-header { border-width: 0px !important; }
+#view-approval-policies #approvals-main-title { font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; margin: 0px !important; }
+#view-mission-control #mission-control-global-header { border-width: 0px !important; }
+#view-mission-control #mission-control-global-header > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) { align-items: flex-start; gap: 4px; width: fit-content; max-width: 100%; }
+#view-mission-control #mc-main-title { font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; margin: 0px !important; }
+#view-mission-control #mc-main-subtitle { margin-top: 2px; line-height: 1.2; }
+#view-mission-control #mc-catalog-col { height: 100% !important; }
+#view-mission-control #mc-main-area { height: 100% !important; }
+#view-mission-control #mc-bar-fleet { width: 4%; }
+#view-mission-control #mc-bar-tpm { width: 0%; }
+#view-mission-control #mc-bar-cost { width: 0%; }
+#view-mission-control #mc-bar-stability { width: 100%; }
+#view-mission-control #mc-bar-governance { width: 100%; }
+#view-mission-control #mc-view-cockpit > div:nth-of-type(2) { flex: 1 1 0%; min-height: 0; }
+#view-mission-control #mc-view-cockpit > div:nth-of-type(2) > div:nth-of-type(1) { height: 100%; min-height: 0; }
+#view-mission-control #mc-inspect-context-bar { width: 14%; }
+#view-mission-control #mc-view-cockpit > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(2) { flex: 1 1 0%; min-height: 0; }
+#view-mission-control #mc-kanban-col-todo { border: var(--kanban-col-border-width, 1px) solid var(--kanban-todo-border, #F3E8DE) !important; background-color: var(--kanban-todo-bg, rgba(243,232,222,0.10)) !important; }
+#view-mission-control #mc-kanban-col-todo > div:nth-of-type(1) { background: var(--kanban-todo-header, #F3E8DE) !important; color: var(--kanban-todo-text, #6b5d4f) !important; }
+#view-mission-control #mc-count-todo { background:#ffffff; color:#6b5d4f; }
+#view-mission-control #mc-col-todo { background-color: transparent !important; }
+#view-mission-control #mc-kanban-col-inprogress { border: var(--kanban-col-border-width, 1px) solid var(--kanban-in_progress-border, #EED65B) !important; background-color: var(--kanban-in_progress-bg, rgba(238,214,91,0.10)) !important; }
+#view-mission-control #mc-kanban-col-inprogress > div:nth-of-type(1) { background: var(--kanban-in_progress-header, #EED65B) !important; color: var(--kanban-in_progress-text, #6b5c10) !important; }
+#view-mission-control #mc-count-in_progress { background:#ffffff; color:#6b5c10; }
+#view-mission-control #mc-col-in_progress { background-color: transparent !important; }
+#view-mission-control #mc-kanban-col-review { border: var(--kanban-col-border-width, 1px) solid var(--kanban-review-border, #7CA982) !important; background-color: var(--kanban-review-bg, rgba(124,169,130,0.10)) !important; }
+#view-mission-control #mc-kanban-col-review > div:nth-of-type(1) { background: var(--kanban-review-header, #7CA982) !important; color: var(--kanban-review-text, #2f4a33) !important; }
+#view-mission-control #mc-count-review { background:#ffffff; color:#2f4a33; }
+#view-mission-control #mc-col-review { background-color: transparent !important; }
+#view-mission-control #mc-kanban-col-blocked { border: var(--kanban-col-border-width, 1px) solid var(--kanban-blocked-border, #C15C53) !important; background-color: var(--kanban-blocked-bg, rgba(193,92,83,0.10)) !important; }
+#view-mission-control #mc-kanban-col-blocked > div:nth-of-type(1) { background: var(--kanban-blocked-header, #C15C53) !important; color: var(--kanban-blocked-text, #ffffff) !important; }
+#view-mission-control #mc-count-blocked { background:#ffffff; color:#C15C53; }
+#view-mission-control #mc-col-blocked { background-color: transparent !important; }
+#view-mission-control #mc-kanban-col-done { border: var(--kanban-col-border-width, 1px) solid var(--kanban-done-border, #4A6D88) !important; background-color: var(--kanban-done-bg, rgba(74,109,136,0.10)) !important; }
+#view-mission-control #mc-kanban-col-done > div:nth-of-type(1) { background: var(--kanban-done-header, #4A6D88) !important; color: var(--kanban-done-text, #ffffff) !important; }
+#view-mission-control #mc-count-done { background:#ffffff; color:#4A6D88; }
+#view-mission-control #mc-col-done { background-color: transparent !important; }
+#view-mission-control #mc-view-cockpit > div:nth-of-type(2) > div:nth-of-type(2) { height: 100%; min-height: 0; }
+#view-finance #finance-global-header { border-width: 0px !important; }
+#view-finance #finance-main-title { font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; margin: 0px !important; }
+#view-guardian #guardian-global-header { border-width: 0px !important; }
+#view-guardian #guardian-main-title { font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; margin: 0px !important; }
+#view-guardian #concurrency-active-bar { width: 0%; }
+#view-inbox #inbox-global-header { border-width: 0px !important; }
+#view-inbox #inbox-main-title { font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; margin: 0px !important; }
+#view-items #items-global-header { border-width: 0px !important; }
+#view-items #items-main-title { font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; margin: 0px !important; }
+#view-library #library-global-header { border-width: 0px !important; }
+#view-library #library-main-title { font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; margin: 0px !important; }
+#view-log-stream #logstream-global-header { border-width: 0px !important; }
+#view-log-stream #logstream-main-title { font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; margin: 0px !important; }
+#view-log-stream #logside-btn-all { background-color: #ffffff !important; border: 1px solid #ef233c !important; }
+#view-log-stream #logside-btn-hermes { background-color: #ffffff !important; }
+#view-log-stream #logside-btn-ARCHON-OS { background-color: #ffffff !important; }
+#view-log-stream #logside-btn-Pocketbase-Media { background-color: #ffffff !important; }
+#view-log-stream #logside-btn-n8n { background-color: #ffffff !important; }
+#view-log-stream #logside-btn-omniroute { background-color: #ffffff !important; }
+#view-log-stream #logside-btn-docker-socket-proxy { background-color: #ffffff !important; }
+#view-log-stream #logside-btn-openmontage { background-color: #ffffff !important; }
+#view-log-stream #logside-prof-btn-custom_agent_1796343111902 { background-color: #ffffff !important; }
+#view-operations-erp #ops-erp-global-header { border-width: 0px !important; }
+#view-operations-erp #ops-erp-main-title { font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; margin: 0px !important; }
+#view-operations #operations-global-header { border-width: 0px !important; }
+#view-operations #operations-global-header > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) { align-items: flex-start; gap: 4px; width: fit-content; max-width: 100%; }
+#view-operations #ops-main-title { font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; margin: 0px !important; }
+#view-operations #ops-main-subtitle { margin-top: 2px; line-height: 1.2; }
+#view-operations #view-master-chat { height: 100%; width: 100%; }
+#view-operations #master-chat-mode-switch { width: 34px; height: 17px; }
+#view-operations #master-chat-switch-pill { width: 13px; height: 13px; }
+#view-operations #master-chat-input { max-height: 30vh; min-height: 40px; }
+#view-operations #ctx-panel-bar { width:0%; }
+#view-operations #master-chat-context-bar { width:0%; }
+#view-operations #btn-kanban-mode-board { background-color: #d42a2b; color: #ffffff; }
+#view-operations #ops-org-flow-container { background-image: radial-gradient(var(--border) 1.2px, transparent 1.2px); background-size: 20px 20px; background-attachment: local; }
+#view-operations #ops-org-flow-svg { min-width: 3200px; min-height: 4000px; width: 3200px; height: 4000px; z-index: 5; }
+#view-operations #ops-org-flow-nodes { min-width: 3200px; min-height: 4000px; width: 3200px; height: 4000px; z-index: 10; }
+#view-operations #ops-workflow-templates-mount { flex: 1 1 0%; min-height: 0px; flex-direction: column; overflow: hidden; background: var(--card); }
+#view-operations #automation-n8n-iframe { width: 100%; height: 100%; border: none; }
+#view-plugins div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > h1:nth-of-type(1) { font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; }
+#view-research #research-global-header { border-width: 0px !important; }
+#view-research #research-main-title { font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; margin: 0px !important; }
+#view-showroom #showroom-global-header { border-width: 0px !important; }
+#view-showroom #showroom-main-title { font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; margin: 0px !important; }
+#view-watchdog #watchdog-global-header { border-width: 0px !important; }
+#view-watchdog #watchdog-main-title { font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; margin: 0px !important; }
+#view-watchdog #watchdog-global-header > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > button:nth-of-type(2) { margin-top: -2px !important; }
+
+/* ---------------------------------------------------------------------------
+   Shell-Rahmen wie die klassische UI: der Body hat dort 4px Innenabstand
+   (oben/rechts/unten, links 0, weil die Sidebar bündig sitzt). OhneDiese 4px
+   sitzt die gesamte React-Ansicht 8px zu hoch und 8px zu breit — gemessen
+   über alle 17 Views (Offset Δ(0,8)).
+   --------------------------------------------------------------------------- */
+body {
+  padding: 4px 4px 4px 0;
+}
+
+/* Klassische UI hat um den Hauptbereich einen 4px-Innenrahmen
+   (#main-viewport-scroll padding: 4px 4px 4px 0), die Sidebar füllt den
+   Body-Inhaltsbereich (992px). Ohne diesen Rahmen sitzt jede View 4px
+   zu hoch/zu breit. */
+#root > div > main { padding: 4px 4px 4px 0 !important; }
+#root > div > aside { height: calc(100vh - 8px) !important; }
+
+/* Die klassische UI läuft nach dem Tab-Wechsel auf html{font-size:16px}.
+   Alle Tailwind-rem-Maße (text-xs, p-3, gap-2 …) hängen daran; mit 14px
+   schrumpft jede Schrift und jeder Abstand um 12,5 % — das war die Ursache
+   der flächendeckenden 80–93 %-Werte. */
+html { font-size: 16px !important; }
+
+/* Sidebar-Footer exakt wie klassisch: padding 4px 10px, 4px Abstand zwischen
+   den Zeilen (space-y-1), Icon-Zeile 26px, Rechtszeile 12px. Mit 3px/3.5px
+   war der Footer 13px zu kurz und die Navigation entsprechend zu hoch. */
+#archon-sidebar-footer { padding: 4px 10px !important; }
+#archon-sidebar-footer > * + * { margin-top: 4px !important; }
+#archon-sidebar-footer > div:nth-child(3) { height: 26px !important; }
+#archon-sidebar-footer > div:nth-child(4) { height: 12px !important; }
+
+/* Hinweis: `#view-agent-profiles > div:nth-child(2)` trägt inline bereits
+   height: calc(-80px + 100vh); eine Regel mit denselben Werten ändert nichts
+   (gemessen: beide 912px). Die Höhendifferenz zur klassischen Ansicht (575px)
+   kommt aus der Länge der Profilliste, nicht aus fehlendem CSS. */

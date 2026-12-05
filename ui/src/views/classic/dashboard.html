@@ -1,0 +1,408 @@
+<div id="view-mission-control" class="w-full max-w-full h-screen max-h-screen overflow-hidden flex flex-col shadcn-view" style="height: 100%; max-height: 100vh !important; display: flex; flex: 1 1 0%; min-height: 0px; overflow: hidden;">
+
+        <!-- ========================================================================= -->
+        <!-- 1. TOP-HEADER (80px FLUCHTLINIE, VOLLE BREITE, DURCHGEHEND)                -->
+        <!-- ========================================================================= -->
+        <div id="mission-control-global-header" data-archon-view-header="mission-control" class="h-[80px] min-h-[80px] max-h-[80px] w-full px-5 bg-[var(--card)] border-b border-[var(--border)] shrink-0 flex items-center justify-between relative overflow-visible archon-z-header" style="border-width: 0px !important;">
+          <!-- LINKSBÜNDIG: ÜBERSCHRIFT AUF LOGOHÖHE + HOCHGESTELLTES ? + KOMPAKTER UNTERTITEL -->
+          <div class="min-w-0 flex-1 pr-3">
+            <div class="min-w-0">
+            <div style="display: inline-flex; align-items: flex-start; gap: 4px; width: fit-content; max-width: 100%;">
+              <h2 data-i18n="ui.dashboard.title" id="mc-main-title" class="text-[var(--foreground)] tracking-tight truncate leading-none" style="font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; margin: 0px !important;" data-archon-styled="1">Dashboard</h2>
+              <button data-i18n-title="ui.dashboard.help_title" type="button" onclick="openContextHelp('mission_control')" title="Hilfe zum Dashboard" class="w-4 h-4 hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-sky-500 flex items-center justify-center transition cursor-pointer shrink-0 rounded-full self-start" style="margin-top: -2px !important;" data-archon-styled="1">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-help-circle w-3.5 h-3.5" data-lucide-rendered="help-circle"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>
+              </button>
+              <span data-i18n="ui.dashboard.badge_nominal" id="mc-total-badge" class="hidden" aria-hidden="true">Nominal</span>
+            </div>
+            <div data-i18n="ui.dashboard.subtitle" id="mc-main-subtitle" class="text-xs text-[var(--muted-foreground)] font-medium truncate" style="display: block; margin-top: 2px; line-height: 1.2;">Mission Control: Echtzeit-Telemetrie, Flottenlast, Token-Sparkline &amp; HITL-Freigaben</div>
+            </div>
+          </div>
+
+          <!-- RECHTSBÜNDIG: GLOBALER SYNC-BUTTON (ÄUSSERSTES ICON, OHNE RAND) -->
+          <div class="flex items-center gap-2 shrink-0">
+            <button data-i18n-title="ui.dashboard.refresh_title" type="button" onclick="window.syncActiveView ? window.syncActiveView(this) : fetchMissionControlData()" class="archon-global-sync-btn px-1.5 py-1 border-0 bg-transparent hover:opacity-80 transition cursor-pointer flex flex-col items-center justify-center gap-0.5 shrink-0" title="Telemetrie aktualisieren">
+              <img src="/static/img/sync_icon.png" alt="Sync" class="w-7 h-7 object-contain pointer-events-none">
+              <span class="font-bold uppercase pointer-events-none" style="font-size: 9px; line-height: 1; letter-spacing: 0.06em; color: #DE2A34;">SYNC</span>
+            </button>
+          </div>
+
+        <!-- Versteckte Kompatibilitätsanker für Skripte -->
+          <div class="hidden" aria-hidden="true">
+            <img id="mc-main-header-img" src="/static/img/cadre_icons/overview.png" alt="">
+            <div id="mc-main-header-avatar"></div>
+          </div>
+
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- 2. HAUPT-BEREICH UNTER DEM HEADER: KATALOG (LINKS) & ARBEITSBEREICH (RECHTS)-->
+        <!-- ========================================================================= -->
+        <div class="flex-1 min-h-0 flex gap-2.5 w-full overflow-hidden p-2.5 pt-3" style="height: calc(100vh - 80px); max-height: calc(100vh - 80px);">
+          
+          <!-- 1. MITTLERE SPALTE: MISSION CONTROL KATALOG (215px) -->
+          <div id="mc-catalog-col" class="w-[215px] min-w-[215px] max-w-[215px] h-full min-h-0 flex flex-col justify-between prof-panel-card p-2.5 bg-[var(--card)] border-0 rounded-2xl shadow-xs shrink-0 transition-all duration-200" style="height: 100% !important;">
+            
+            <!-- EXPANDED HEADER -->
+            <div id="mc-catalog-expanded-header" class="shrink-0 space-y-2">
+              <div class="flex items-center justify-between pb-1.5 border-b border-[var(--border)]">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-activity w-3.5 h-3.5 text-emerald-500 shrink-0" data-lucide-rendered="activity"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path></svg>
+                  <span data-i18n="ui.dashboard.catalog" class="text-xs font-mono font-bold uppercase tracking-wider text-[var(--foreground)]">Katalog</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="openContextHelp('mission_control')" title="Hilfe zu Operations" data-i18n-title="help.operations" class="w-6 h-6 rounded-md hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-sky-500 flex items-center justify-center transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-help-circle w-3.5 h-3.5" data-lucide-rendered="help-circle"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>
+                  </button>
+                  <button data-i18n-title="ui.dashboard.toggle_column" type="button" id="btn-mc-catalog-collapse" onclick="toggleMcCatalogCollapse()" class="h-6 px-2 rounded-md border border-[var(--border)] hover:bg-[var(--secondary)] text-[var(--foreground)] transition text-[10px] font-mono font-bold cursor-pointer shadow-2xs" title="Spalte ein-/ausklappen">
+                    ◀
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- COLLAPSED HEADER (Wenn auf 64px eingeklappt) -->
+            <div id="mc-catalog-collapsed-header" class="hidden flex flex-col items-center gap-2 pb-2 border-b border-[var(--border)] shrink-0 w-full">
+              <button data-i18n-title="ui.dashboard.expand_column" type="button" onclick="toggleMcCatalogCollapse()" class="w-full py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[var(--foreground)] transition text-xs font-mono font-bold flex items-center justify-center cursor-pointer shadow-xs" title="Spalte ausklappen">
+                ▶
+              </button>
+              <button data-i18n-title="ui.common.refresh_title" type="button" onclick="fetchMissionControlData(true)" class="p-2 rounded-xl border border-[var(--border)] hover:bg-[var(--secondary)] text-[var(--foreground)] transition flex items-center justify-center cursor-pointer shadow-xs" title="Aktualisieren">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-refresh-cw w-3.5 h-3.5 text-blue-500" data-lucide-rendered="refresh-cw"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
+              </button>
+              <button data-i18n-title="ui.dashboard.settings_title" type="button" onclick="openSystemSettingsModal()" class="p-2 rounded-xl border border-[var(--border)] hover:bg-[var(--secondary)] text-[var(--foreground)] transition flex items-center justify-center cursor-pointer shadow-xs" title="Einstellungen">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-settings w-3.5 h-3.5 text-[var(--foreground)]" data-lucide-rendered="settings"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              </button>
+            </div>
+
+            <!-- BODY: HÄLFTIG AKTIVE AGENTEN (50%) & HÄLFTIG AKTIVE AUFGABEN (50%) -->
+            <div id="mc-catalog-body" class="flex-1 flex flex-col min-h-0 py-1.5 overflow-hidden gap-1.5">
+              
+              <!-- OBERE HÄLFTE: AKTIVER AGENTEN-KADER (50%) -->
+              <div class="flex-1 flex flex-col min-h-0 overflow-hidden">
+                <div class="flex items-center justify-between pb-1.5 mb-1.5 border-b border-[var(--border)] shrink-0">
+                  <div class="flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-users w-3.5 h-3.5 text-black dark:text-white" data-lucide-rendered="users"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path d="M16 3.128a4 4 0 0 1 0 7.744"></path><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                    <h4 data-i18n="ui.dashboard.active_agents" class="text-xs font-semibold text-[var(--foreground)]">Aktive Agenten</h4>
+                  </div>
+                  <span class="text-[10px] text-[var(--muted-foreground)] font-mono">51 Profile</span>
+                </div>
+                <div id="mc-cadre-list" class="space-y-1 overflow-y-auto pr-0.5 custom-scrollbar flex-1 min-h-0">
+                  <!-- Dynamisch befüllt -->
+                </div>
+              </div>
+
+              <!-- TEILER -->
+              <div class="border-t border-[var(--border)] shrink-0 opacity-60"></div>
+
+              <!-- UNTERE HÄLFTE: AKTIVE AUFGABEN (50%) -->
+              <div class="flex-1 flex flex-col min-h-0 overflow-hidden">
+                <div class="flex items-center justify-between pb-1.5 mb-1.5 border-b border-[var(--border)] shrink-0">
+                  <div class="flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-activity w-3.5 h-3.5 text-black dark:text-white" data-lucide-rendered="activity"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path></svg>
+                    <h4 data-i18n="ui.dashboard.active_tasks" class="text-xs font-semibold text-[var(--foreground)]">Aktive Aufgaben</h4>
+                  </div>
+                  <span id="mc-active-count" class="text-[10px] px-2 py-0.2 rounded-full font-bold bg-[var(--secondary)] border border-[var(--border)] font-mono">0</span>
+                </div>
+                <div id="mc-active-list" class="space-y-1.5 overflow-y-auto pr-0.5 custom-scrollbar flex-1 min-h-0">
+                  <!-- Dynamisch befüllt -->
+                </div>
+              </div>
+
+            </div>
+
+            <!-- FOOTER STATUS & CONTROLS -->
+            <div id="mc-catalog-footer" class="pt-2 shrink-0 border-t border-[var(--border)] space-y-2">
+              <div class="flex items-center justify-between gap-1">
+                <div class="flex items-center gap-1 min-w-0">
+                  <!-- Zahnrad / Einstellungen -->
+                  <button data-i18n-title="ui.common.system_settings" type="button" onclick="openSystemSettingsModal()" class="w-7 h-7 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[var(--foreground)] flex items-center justify-center transition shadow-2xs cursor-pointer shrink-0" title="System-Einstellungen">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-settings w-3.5 h-3.5 text-[var(--foreground)]" data-lucide-rendered="settings"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  </button>
+                  <!-- Sync Button -->
+                  <button data-i18n-title="ui.common.refresh_title" type="button" onclick="fetchMissionControlData(true); if (typeof loadOperationsData === 'function') loadOperationsData(false);" class="h-7 px-2 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[var(--foreground)] text-[11px] font-mono font-medium flex items-center gap-1 transition shadow-2xs cursor-pointer shrink-0" title="Aktualisieren">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-refresh-cw w-3 h-3 text-blue-500" data-lucide-rendered="refresh-cw"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
+                    <span data-i18n="ui.dashboard.sync" class="text-[10.5px]">Sync</span>
+                  </button>
+                </div>
+                <!-- Pfeil / Collapse Button -->
+                <button data-i18n-title="ui.dashboard.toggle_column" type="button" id="btn-mc-catalog-collapse-bottom" onclick="toggleMcCatalogCollapse()" class="h-7 px-2 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] text-[var(--foreground)] transition text-xs font-mono font-bold cursor-pointer shadow-xs shrink-0" title="Spalte ein-/ausklappen">
+                  ◀
+                </button>
+              </div>
+
+              <div class="p-1.5 rounded-xl bg-[var(--secondary)]/30 border border-[var(--border)] flex items-center justify-between text-[9.5px] font-mono">
+                <span data-i18n="ui.dashboard.watchdog" class="text-[var(--muted-foreground)]">Watchdog</span>
+                <span class="font-bold text-emerald-500 flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span data-i18n="ui.dashboard.watchdog_interval">Nominal (30s)</span>
+                </span>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- 2. RECHTE HAUPT-SPALTE: SUB-VIEWS (COCKPIT, KANBAN, ORG, AUTOMATION, COMM) -->
+          <div id="mc-main-area" class="flex-1 h-full min-h-0 flex flex-col min-w-0 overflow-hidden" style="height: 100% !important;">
+            
+            <!-- SUB-VIEW 1: MISSION CONTROL COCKPIT (STARTSEITE) -->
+            <div id="mc-view-cockpit" class="flex-1 min-h-0 flex flex-col space-y-2 overflow-hidden">
+              
+              <!-- ZONE 1: 5 COMPACT SHADCN KPI METRIC CARDS -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 shrink-0 font-sans">
+                
+                <!-- KACHEL 1: FLOTTENLAST -->
+                <div onclick="openKpiDetailModal('fleet')" class="shadcn-card p-2.5 flex flex-col justify-between cursor-pointer hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors h-[72px]">
+                  <div class="flex items-center justify-between text-xs font-medium text-[var(--muted-foreground)]">
+                    <span data-i18n="ui.dashboard.fleet_load">Flottenlast</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-users w-3.5 h-3.5 text-black dark:text-white" data-lucide-rendered="users"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path d="M16 3.128a4 4 0 0 1 0 7.744"></path><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                  </div>
+                  <div class="flex items-baseline justify-between">
+                    <div id="mc-kpi-fleet" class="text-base font-bold tracking-tight text-[var(--foreground)]">0 / 51 Aktiv</div>
+                    <span id="mc-sub-fleet" class="text-[10px] text-[var(--muted-foreground)]">51 Profile</span>
+                  </div>
+                  <div class="w-full bg-[var(--secondary)] rounded-full h-1 overflow-hidden">
+                    <div id="mc-bar-fleet" class="h-1 rounded-full bg-zinc-900 dark:bg-zinc-100 transition-all duration-500" style="width: 4%;"></div>
+                  </div>
+                </div>
+                <!-- KACHEL 2: DURCHSATZ (TPM) -->
+                <div onclick="openKpiDetailModal('tpm')" class="shadcn-card p-2.5 flex flex-col justify-between cursor-pointer hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors h-[72px]">
+                  <div class="flex items-center justify-between text-xs font-medium text-[var(--muted-foreground)]">
+                    <span data-i18n="ui.dashboard.throughput">Durchsatz (TPM)</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-activity w-3.5 h-3.5 text-black dark:text-white" data-lucide-rendered="activity"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path></svg>
+                  </div>
+                  <div class="flex items-baseline justify-between">
+                    <div id="mc-kpi-tpm" class="text-base font-bold tracking-tight text-[var(--foreground)]">0 Tok/m</div>
+                    <span id="mc-sub-tpm" class="text-[10px] text-[var(--muted-foreground)]">Limit 2M</span>
+                  </div>
+                  <div class="w-full bg-[var(--secondary)] rounded-full h-1 overflow-hidden">
+                    <div id="mc-bar-tpm" class="h-1 rounded-full bg-zinc-900 dark:bg-zinc-100 transition-all duration-500" style="width: 0%;"></div>
+                  </div>
+                </div>
+                <!-- KACHEL 3: KOSTENWÄCHTER -->
+                <div onclick="openKpiDetailModal('cost')" class="shadcn-card p-2.5 flex flex-col justify-between cursor-pointer hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors h-[72px]">
+                  <div class="flex items-center justify-between text-xs font-medium text-[var(--muted-foreground)]">
+                    <span data-i18n="ui.dashboard.cost_guard">Kostenwächter</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-dollar-sign w-3.5 h-3.5 text-black dark:text-white" data-lucide-rendered="dollar-sign"><path d="M12 3v18"></path><path d="M17 5H9.5a1 1 0 000 7h5a1 1 0 010 7H6"></path></svg>
+                  </div>
+                  <div class="flex items-baseline justify-between">
+                    <div id="mc-kpi-cost" class="text-base font-bold tracking-tight text-[var(--foreground)]">$0.00</div>
+                    <span id="mc-sub-cost" class="text-[10px] text-[var(--muted-foreground)]">Limit $5.00</span>
+                  </div>
+                  <div class="w-full bg-[var(--secondary)] rounded-full h-1 overflow-hidden">
+                    <div id="mc-bar-cost" class="h-1 rounded-full bg-zinc-900 dark:bg-zinc-100 transition-all duration-500" style="width: 0%;"></div>
+                  </div>
+                </div>
+                <!-- KACHEL 4: STABILITÄT -->
+                <div onclick="openKpiDetailModal('stability')" class="shadcn-card p-2.5 flex flex-col justify-between cursor-pointer hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors h-[72px]">
+                  <div class="flex items-center justify-between text-xs font-medium text-[var(--muted-foreground)]">
+                    <span data-i18n="ui.dashboard.stability">Stabilität</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-shield-check w-3.5 h-3.5 text-black dark:text-white" data-lucide-rendered="shield-check"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>
+                  </div>
+                  <div class="flex items-baseline justify-between">
+                    <div id="mc-kpi-stability" class="text-base font-bold tracking-tight text-[var(--foreground)]">0.0% Fehler</div>
+                    <span id="mc-sub-stability" class="text-[10px] text-[var(--muted-foreground)]">100% nominal</span>
+                  </div>
+                  <div class="w-full bg-[var(--secondary)] rounded-full h-1 overflow-hidden">
+                    <div id="mc-bar-stability" class="h-1 rounded-full bg-zinc-900 dark:bg-zinc-100 transition-all duration-500" style="width: 100%;"></div>
+                  </div>
+                </div>
+                <!-- KACHEL 5: GOVERNANCE / APPROVAL GATE -->
+                <div id="mc-kpi-governance-card" onclick="onGovernanceCardClick()" class="shadcn-card p-2.5 flex flex-col justify-between cursor-pointer hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors h-[72px]">
+                  <div class="flex items-center justify-between text-xs font-medium text-[var(--muted-foreground)]">
+                    <span data-i18n="ui.dashboard.approval_gate" id="mc-kpi-governance-label">Approval Gate</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="mc-kpi-governance-icon" class="lucide lucide-shield w-3.5 h-3.5 text-black dark:text-white" data-lucide-rendered="shield"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path></svg>
+                  </div>
+                  <div class="flex items-baseline justify-between">
+                    <div id="mc-kpi-governance-count" class="text-base font-bold tracking-tight text-[var(--foreground)]">0 Ausstehend</div>
+                    <span id="mc-kpi-governance-subtext" class="text-[10px] text-[var(--muted-foreground)] truncate">Keine Sperren</span>
+                  </div>
+                  <div class="w-full bg-[var(--secondary)] rounded-full h-1 overflow-hidden">
+                    <div id="mc-bar-governance" class="h-1 rounded-full bg-zinc-900 dark:bg-zinc-100 transition-all duration-500" style="width: 100%;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ZONE 2 & 3 CONTAINER -->
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-2 flex-1 min-h-0 items-stretch overflow-hidden" style="flex: 1 1 0%; min-height: 0;">
+                
+                <!-- ZONE 2: HITL KANBAN & PROCESS (LINKE SEITE, 8 SPALTEN) -->
+                <div class="lg:col-span-8 flex flex-col space-y-2 min-h-0 h-full overflow-hidden" style="height: 100%; min-height: 0;">
+                  
+                  <!-- ACTIVE PROCESS INSPECTION BAR (Heartbeat, Parallelität, Kontext) -->
+                  <div id="mc-active-process-bar" class="w-full shadcn-card px-2 py-1 grid grid-cols-1 md:grid-cols-3 gap-1 items-center font-sans shrink-0">
+                    <!-- Slot A: Laufzeit & Heartbeat -->
+                    <div id="mc-inspect-slot-a" class="flex flex-col justify-center space-y-0.5 pr-2 border-b md:border-b-0 md:border-r border-[var(--border)] pb-1 md:pb-0">
+                      <div class="flex items-center gap-1.5">
+                        <span id="mc-inspect-heartbeat-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                        <span data-i18n="ui.dashboard.heartbeat" class="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Process Heartbeat</span>
+                      </div>
+                      <div id="mc-inspect-slot-a-text" class="text-xs font-semibold text-[var(--foreground)] truncate">
+                        Daemon nominal · Alle Worker auf Standby
+                      </div>
+                      <div data-i18n="ui.dashboard.watchdog_timeout" class="text-[9.5px] text-[var(--muted-foreground)] truncate">Watchdog Timeout: 120s · Auto-Recovery</div>
+                    </div>
+                    <!-- Slot B: Concurrency Slots -->
+                    <div id="mc-inspect-slot-b" class="flex flex-col justify-center space-y-0.5 px-0 md:px-2 border-b md:border-b-0 md:border-r border-[var(--border)] pb-1 md:pb-0">
+                      <div class="flex items-center justify-between">
+                        <span data-i18n="ui.dashboard.tool_concurrency" class="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Tool Concurrency</span>
+                        <span id="mc-inspect-slots-count" class="text-[10px] text-[var(--muted-foreground)]">0 / 10 Belegt</span>
+                      </div>
+                      <div id="mc-inspect-slots-list" class="flex items-center gap-1 overflow-x-auto custom-scrollbar pt-0.5">
+                        <span class="shadcn-badge shadcn-badge-outline text-[8.5px] shrink-0 flex items-center gap-1 py-0 px-1.5">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-search w-2.5 h-2.5 shadcn-muted" data-lucide-rendered="search"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg> web_search [0/5]
+                        </span>
+                        <span class="shadcn-badge shadcn-badge-outline text-[8.5px] shrink-0 flex items-center gap-1 py-0 px-1.5">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-code w-2.5 h-2.5 shadcn-muted" data-lucide-rendered="code"><path d="m16 18 6-6-6-6"></path><path d="m8 6-6 6 6 6"></path></svg> code_gen [0/2]
+                        </span>
+                        <span class="shadcn-badge shadcn-badge-outline text-[8.5px] shrink-0 flex items-center gap-1 py-0 px-1.5">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-book-open w-2.5 h-2.5 shadcn-muted" data-lucide-rendered="book-open"><path d="M12 5v16"></path><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"></path></svg> obsidian [1/3]
+                        </span>
+                      </div>
+                    </div>
+                    <!-- Slot C: Context Saturation -->
+                    <div id="mc-inspect-slot-c" class="flex flex-col justify-center space-y-0.5 pl-0 md:pl-2">
+                      <div class="flex items-center justify-between">
+                        <span data-i18n="ui.dashboard.context_pressure" class="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Max Kontext-Druck</span>
+                        <span id="mc-inspect-model-label" class="text-[var(--foreground)] font-semibold text-[10.5px]">deepseek-v4-flash: 18k / 128k</span>
+                      </div>
+                      <div class="w-full bg-[var(--secondary)] rounded-full h-1 overflow-hidden border border-[var(--border)]">
+                        <div id="mc-inspect-context-bar" class="h-1 rounded-full bg-zinc-700 dark:bg-zinc-300 transition-all duration-300" style="width: 14%;"></div>
+                      </div>
+                      <div class="flex items-center justify-between text-[9.5px] text-[var(--muted-foreground)]">
+                        <span id="mc-inspect-model-full" class="truncate max-w-[130px]">deepseek-v4-flash-0731</span>
+                        <span id="mc-inspect-context-buffer">110k Tokens Puffer</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- ROLLING TOKEN-AKTIVITÄTS-BAND -->
+                  <div class="w-full shadcn-card p-2 flex flex-col justify-between h-[88px] shrink-0 overflow-hidden font-sans">
+                    <div class="flex items-center justify-between text-[11px] shrink-0 mb-0.5">
+                      <div class="flex items-center gap-1.5">
+                        <span data-i18n="ui.dashboard.token_activity" class="font-semibold text-[var(--foreground)]">Token-Aktivität (15 Min.)</span>
+                      </div>
+                      <div class="flex items-center gap-2.5 text-[10.5px] text-[var(--muted-foreground)]">
+                        <span><span data-i18n="ui.dashboard.spark_avg">Ø:</span> <strong id="mc-sparkline-avg" class="text-[var(--foreground)] font-semibold">0.0k/m</strong></span>
+                        <span><span data-i18n="ui.dashboard.spark_peak">Peak:</span> <strong id="mc-sparkline-peak" class="text-[var(--foreground)] font-semibold">0.0k/m</strong></span>
+                      </div>
+                    </div>
+                    <div class="flex-1 w-full h-[50px]">
+                      <svg id="mc-token-sparkline" class="w-full h-[50px] text-zinc-800 dark:text-zinc-200" preserveAspectRatio="none" viewBox="0 0 300 64">
+                        <defs>
+                          <linearGradient id="sparklineGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="currentColor" stop-opacity="0.22"></stop>
+                            <stop offset="100%" stop-color="currentColor" stop-opacity="0.02"></stop>
+                          </linearGradient>
+                        </defs>
+                        <path id="mc-sparkline-area" d="" fill="url(#sparklineGrad)"></path>
+                        <path id="mc-sparkline-line" d="" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+                      </svg>
+                    </div>
+                  </div>
+
+                  <!-- KANBAN BOARD CONTAINER (MINI-VORSCHAU & FREIGABEN) -->
+                  <div class="shadcn-card p-2.5 flex flex-col flex-1 min-h-0 overflow-hidden">
+                    <div class="flex items-center justify-between pb-1.5 border-b border-[var(--border)] mb-1.5 shrink-0 font-sans">
+                      <div class="flex items-center gap-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-kanban w-3.5 h-3.5 text-black dark:text-white" data-lucide-rendered="kanban"><path d="M5 3v14"></path><path d="M12 3v8"></path><path d="M19 3v18"></path></svg>
+                        <h3 data-i18n="ui.board.workflow_board" class="text-xs font-semibold text-[var(--foreground)]">Workflow &amp; Approval Board</h3>
+                      </div>
+                      <span data-i18n="ui.board.hitl" class="text-[10px] text-[var(--muted-foreground)]">HITL-Freigabe</span>
+                    </div>
+                    <!-- 5-Spalten Kanban Grid (Kanban-Wahrheit, wie Operations) -->
+                    <div class="grid grid-cols-5 gap-1 flex-1 min-h-0 items-stretch overflow-hidden mt-1" style="flex: 1 1 0%; min-height: 0;">
+                      
+                      <!-- SPALTE 1: TO-DO -->
+                      <div id="mc-kanban-col-todo" class="mc-col-todo os-kanban-col rounded-lg p-1.5 flex flex-col h-full min-h-0 overflow-hidden border" style="border: var(--kanban-col-border-width, 1px) solid var(--kanban-todo-border, #F3E8DE) !important; background-color: var(--kanban-todo-bg, rgba(243,232,222,0.10)) !important;">
+                        <div class="flex items-center justify-between px-1.5 py-1 mb-1 shrink-0 font-sans rounded min-h-[32px]" style="background: var(--kanban-todo-header, #F3E8DE) !important; color: var(--kanban-todo-text, #6b5d4f) !important;">
+                          <div class="flex items-center gap-1.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-circle w-3.5 h-3.5" data-lucide-rendered="circle"><circle cx="12" cy="12" r="10"></circle></svg>
+                            <span data-i18n="ui.board.todo" class="font-semibold text-xs">To-Do</span>
+                          </div>
+                          <span id="mc-count-todo" class="text-[10px] px-2 py-0 rounded-full font-bold" style="background:#ffffff;color:#6b5d4f">0</span>
+                        </div>
+                        <div id="mc-col-todo" class="space-y-1.5 overflow-y-auto flex-1 min-h-0 pr-0.5 custom-scrollbar bg-transparent" style="background-color: transparent !important;">
+                          <!-- Dynamisch gerendert -->
+                        </div>
+                      </div>
+                      <!-- SPALTE 2: IN BEARBEITUNG -->
+                      <div id="mc-kanban-col-inprogress" class="mc-col-in_progress os-kanban-col rounded-lg p-1.5 flex flex-col h-full min-h-0 overflow-hidden border" style="border: var(--kanban-col-border-width, 1px) solid var(--kanban-in_progress-border, #EED65B) !important; background-color: var(--kanban-in_progress-bg, rgba(238,214,91,0.10)) !important;">
+                        <div class="flex items-center justify-between px-1.5 py-1 mb-1 shrink-0 font-sans rounded min-h-[32px]" style="background: var(--kanban-in_progress-header, #EED65B) !important; color: var(--kanban-in_progress-text, #6b5c10) !important;">
+                          <div class="flex items-center gap-1.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-play w-3.5 h-3.5" data-lucide-rendered="play"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>
+                            <span data-i18n="ui.board.in_progress" class="font-semibold text-xs">In Bearbeitung</span>
+                          </div>
+                          <span id="mc-count-in_progress" class="text-[10px] px-2 py-0 rounded-full font-bold" style="background:#ffffff;color:#6b5c10">0</span>
+                        </div>
+                        <div id="mc-col-in_progress" class="space-y-1.5 overflow-y-auto flex-1 min-h-0 pr-0.5 custom-scrollbar bg-transparent" style="background-color: transparent !important;">
+                          <!-- Dynamisch gerendert -->
+                        </div>
+                      </div>
+                      <!-- SPALTE 3: REVIEW & QA -->
+                      <div id="mc-kanban-col-review" class="mc-col-review os-kanban-col rounded-lg p-1.5 flex flex-col h-full min-h-0 overflow-hidden border" style="border: var(--kanban-col-border-width, 1px) solid var(--kanban-review-border, #7CA982) !important; background-color: var(--kanban-review-bg, rgba(124,169,130,0.10)) !important;">
+                        <div class="flex items-center justify-between px-1.5 py-1 mb-1 shrink-0 font-sans rounded min-h-[32px]" style="background: var(--kanban-review-header, #7CA982) !important; color: var(--kanban-review-text, #2f4a33) !important;">
+                          <div class="flex items-center gap-1.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-eye w-3.5 h-3.5" data-lucide-rendered="eye"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            <span data-i18n="ui.board.review" class="font-semibold text-xs">Review &amp; QA</span>
+                          </div>
+                          <span id="mc-count-review" class="text-[10px] px-2 py-0 rounded-full font-bold" style="background:#ffffff;color:#2f4a33">0</span>
+                        </div>
+                        <div id="mc-col-review" class="space-y-1.5 overflow-y-auto flex-1 min-h-0 pr-0.5 custom-scrollbar bg-transparent" style="background-color: transparent !important;">
+                          <!-- Dynamisch gerendert -->
+                        </div>
+                      </div>
+                      <!-- SPALTE 4: BLOCKIERT -->
+                      <div id="mc-kanban-col-blocked" class="mc-col-blocked os-kanban-col rounded-lg p-1.5 flex flex-col h-full min-h-0 overflow-hidden border" style="border: var(--kanban-col-border-width, 1px) solid var(--kanban-blocked-border, #C15C53) !important; background-color: var(--kanban-blocked-bg, rgba(193,92,83,0.10)) !important;">
+                        <div class="flex items-center justify-between px-1.5 py-1 mb-1 shrink-0 font-sans rounded min-h-[32px]" style="background: var(--kanban-blocked-header, #C15C53) !important; color: var(--kanban-blocked-text, #ffffff) !important;">
+                          <div class="flex items-center gap-1.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-alert-octagon w-3.5 h-3.5" data-lucide-rendered="alert-octagon"><path d="M12 16h.01"></path><path d="M12 8v4"></path><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"></path></svg>
+                            <span data-i18n="ui.board.blocked" class="font-semibold text-xs">Blockiert</span>
+                          </div>
+                          <span id="mc-count-blocked" class="text-[10px] px-2 py-0 rounded-full font-bold" style="background:#ffffff;color:#C15C53">0</span>
+                        </div>
+                        <div id="mc-col-blocked" class="space-y-1.5 overflow-y-auto flex-1 min-h-0 pr-0.5 custom-scrollbar bg-transparent" style="background-color: transparent !important;">
+                          <!-- Dynamisch gerendert -->
+                        </div>
+                      </div>
+                      <!-- SPALTE 5: ABGESCHLOSSEN -->
+                      <div id="mc-kanban-col-done" class="mc-col-done os-kanban-col rounded-lg p-1.5 flex flex-col h-full min-h-0 overflow-hidden border" style="border: var(--kanban-col-border-width, 1px) solid var(--kanban-done-border, #4A6D88) !important; background-color: var(--kanban-done-bg, rgba(74,109,136,0.10)) !important;">
+                        <div class="flex items-center justify-between px-1.5 py-1 mb-1 shrink-0 font-sans rounded min-h-[32px]" style="background: var(--kanban-done-header, #4A6D88) !important; color: var(--kanban-done-text, #ffffff) !important;">
+                          <div class="flex items-center gap-1.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-check-check w-3.5 h-3.5" data-lucide-rendered="check-check"><path d="M18 6 7 17l-5-5"></path><path d="m22 10-7.5 7.5L13 16"></path></svg>
+                            <span data-i18n="ui.board.done" class="font-semibold text-xs">Abgeschlossen</span>
+                          </div>
+                          <span id="mc-count-done" class="text-[10px] px-2 py-0 rounded-full font-bold" style="background:#ffffff;color:#4A6D88">0</span>
+                        </div>
+                        <div id="mc-col-done" class="space-y-1.5 overflow-y-auto flex-1 min-h-0 pr-0.5 custom-scrollbar bg-transparent" style="background-color: transparent !important;">
+                          <!-- Dynamisch gerendert -->
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- ZONE 3: LIVE-AUDIT & TELEMETRIE-STREAM (RECHTE SEITE, 4 SPALTEN, VOLLE HÖHE) -->
+                <div class="lg:col-span-4 flex flex-col min-h-0 h-full overflow-hidden font-sans" style="height: 100%; min-height: 0;">
+                  <div class="shadcn-card p-2.5 flex flex-col flex-1 min-h-0 overflow-hidden">
+                    <div class="flex items-center justify-between pb-1.5 border-b border-[var(--border)] mb-1.5 shrink-0">
+                      <div class="flex items-center gap-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-terminal w-3.5 h-3.5 text-black dark:text-white" data-lucide-rendered="terminal"><path d="M12 19h8"></path><path d="m4 17 6-6-6-6"></path></svg>
+                        <h3 data-i18n="ui.board.live_audit" class="text-xs font-semibold text-[var(--foreground)]">Live-Audit &amp; Telemetrie</h3>
+                      </div>
+                      <span data-i18n="ui.board.stream" class="text-[10px] font-mono text-[var(--muted-foreground)]">Stream</span>
+                    </div>
+                    <!-- Terminal Feed Container -->
+                    <div id="mc-audit-feed" class="flex-1 p-2 rounded-lg overflow-y-auto space-y-1 font-mono text-[11px] bg-[var(--secondary)] border border-[var(--border)] custom-scrollbar min-h-0">
+                      <!-- Dynamische Logs -->
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+            <!-- Subviews moved to Operations -->
+
+          </div>
+
+        </div>
+      </div>

@@ -1,0 +1,81 @@
+@import "./tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================================
+   App-Shell Grundlagen. Ausschliesslich Tokens, keine Rohfarben.
+   Eigene Klassennamen (archon-ui-*) — kollidiert nicht mit static/.
+   ========================================================================== */
+
+.archon-ui-root {
+  height: 100vh;
+  display: flex;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  background: var(--surface-app);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.archon-ui-root *,
+.archon-ui-root *::before,
+.archon-ui-root *::after {
+  box-sizing: border-box;
+}
+
+.archon-ui-root button {
+  font-family: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.archon-ui-root a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Eine View: Header + Inhalt, volle Hoehe, kein Doppel-Scroll */
+.archon-ui-view {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface-app);
+}
+
+.archon-ui-root img {
+  display: block;
+}
+
+/* Sichtbarer Fokus nur bei Tastaturbedienung */
+.archon-ui-root :focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Scrollbar wie in der klassischen UI (.custom-scrollbar) */
+.archon-ui-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.archon-ui-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.archon-ui-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+.archon-ui-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}

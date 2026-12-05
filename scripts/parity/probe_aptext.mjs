@@ -1,0 +1,20 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+const st=JSON.parse(fs.readFileSync("scripts/parity/session.json","utf8"));
+const b=await chromium.launch();
+const ctx=await b.newContext({viewport:{width:1600,height:1000},storageState:st});
+const p=await ctx.newPage();
+const t=()=>p.evaluate(()=>{
+  const v=document.getElementById('view-agent-profiles');
+  return v?(v.innerText||'').split('\n').map(x=>x.trim()).filter(Boolean):[];
+});
+await p.goto("http://localhost:8501/",{waitUntil:"domcontentloaded"}); await p.waitForTimeout(600);
+await p.evaluate(()=>window.setTab&&window.setTab('agent-profiles')); await p.waitForTimeout(3200);
+const a=await t();
+await p.goto("http://localhost:8501/app/agenten-kader?v="+Date.now(),{waitUntil:"domcontentloaded"}); await p.waitForTimeout(3600);
+const r=await t();
+const A=new Set(a),B=new Set(r);
+console.log("Zeilen klassisch/react:", a.length, r.length);
+console.log("nur klassisch:", JSON.stringify(a.filter(x=>!B.has(x)).slice(0,10)));
+console.log("nur react:", JSON.stringify(r.filter(x=>!A.has(x)).slice(0,10)));
+await b.close();

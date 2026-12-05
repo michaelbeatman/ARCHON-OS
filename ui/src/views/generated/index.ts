@@ -1,0 +1,26 @@
+// Zuordnung Route-Kennung -> generierte React-Komponente.
+// Die Komponenten sind echte JSX-Nachbauten des klassischen Markups
+// (siehe scripts/html_to_tsx.py), keine Einbettung.
+import { lazy, type ComponentType } from "react";
+
+export const GENERATED_VIEWS: Record<string, React.LazyExoticComponent<ComponentType>> = {
+  dashboard: lazy(() => import("./DashboardView").then((m) => ({ default: m.DashboardView }))),
+  operations: lazy(() => import("./OperationsView").then((m) => ({ default: m.OperationsView }))),
+  "master-chat": lazy(() => import("./MasterChatView").then((m) => ({ default: m.MasterChatView }))),
+  inbox: lazy(() => import("./InboxView").then((m) => ({ default: m.InboxView }))),
+  "agent-profiles": lazy(() => import("./AgentProfilesView").then((m) => ({ default: m.AgentProfilesView }))),
+  automation: lazy(() => import("./AutomationView").then((m) => ({ default: m.AutomationView }))),
+  showroom: lazy(() => import("./ShowroomView").then((m) => ({ default: m.ShowroomView }))),
+  watchdog: lazy(() => import("./WatchdogView").then((m) => ({ default: m.WatchdogView }))),
+  research: lazy(() => import("./ResearchView").then((m) => ({ default: m.ResearchView }))),
+  library: lazy(() => import("./LibraryView").then((m) => ({ default: m.LibraryView }))),
+  "ai-mastermind": lazy(() => import("./AiMastermindView").then((m) => ({ default: m.AiMastermindView }))),
+  addresses: lazy(() => import("./AddressesView").then((m) => ({ default: m.AddressesView }))),
+  items: lazy(() => import("./ItemsView").then((m) => ({ default: m.ItemsView }))),
+  "operations-erp": lazy(() => import("./OperationsErpView").then((m) => ({ default: m.OperationsErpView }))),
+  finance: lazy(() => import("./FinanceView").then((m) => ({ default: m.FinanceView }))),
+  plugins: lazy(() => import("./PluginsView").then((m) => ({ default: m.PluginsView }))),
+  "approval-policies": lazy(() => import("./ApprovalPoliciesView").then((m) => ({ default: m.ApprovalPoliciesView }))),
+  guardian: lazy(() => import("./GuardianView").then((m) => ({ default: m.GuardianView }))),
+  "log-stream": lazy(() => import("./LogStreamView").then((m) => ({ default: m.LogStreamView }))),
+};

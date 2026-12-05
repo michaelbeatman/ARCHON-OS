@@ -1,0 +1,14 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+const st=JSON.parse(fs.readFileSync("scripts/parity/session.json","utf8"));
+const b=await chromium.launch();
+const ctx=await b.newContext({viewport:{width:1600,height:1000},storageState:st});
+const p=await ctx.newPage();
+await p.goto("http://localhost:8501/",{waitUntil:"domcontentloaded"}); await p.waitForTimeout(700);
+await p.evaluate(()=>window.setTab&&window.setTab('log-stream')); await p.waitForTimeout(5000);
+const a=await p.evaluate(()=>{const t=document.getElementById('audit-log-table-body');return t?{rows:t.children.length, first:(t.children[0]?.innerText||'').replace(/\s+/g,' ').slice(0,80)}:null;});
+await p.goto("http://localhost:8501/app/telemetrie",{waitUntil:"domcontentloaded"}); await p.waitForTimeout(5500);
+const r=await p.evaluate(()=>{const t=document.getElementById('audit-log-table-body');return t?{rows:t.children.length, first:(t.children[0]?.innerText||'').replace(/\s+/g,' ').slice(0,80)}:null;});
+console.log("CLASSIC", JSON.stringify(a));
+console.log("REACT  ", JSON.stringify(r));
+await b.close();

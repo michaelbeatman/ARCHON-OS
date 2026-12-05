@@ -1,0 +1,61 @@
+/* Paritäts-Schicht
+ * Im Original setzt JavaScript (global_header_sync.js) diese Werte als
+ * Inline-Styles zur Laufzeit. Da im React-Nachbau kein Legacy-JS läuft,
+ * werden sie hier als CSS mit derselben Wirkung hinterlegt.
+ * Werte 1:1 aus der klassischen UI ausgelesen (03.12.2026).
+ */
+
+/* Ansichts-Titel: 28px/500, Zeilenhöhe 1.05, kein Außenabstand */
+[id$="-main-title"] {
+  font-size: 28px !important;
+  font-weight: 500 !important;
+  line-height: 1.05 !important;
+  margin: 0 !important;
+}
+
+/* Untertitel: eigene Zeile, 3px unter dem Titel */
+[id$="-main-subtitle"] {
+  display: block !important;
+  margin-top: 3px !important;
+  line-height: 1.2 !important;
+}
+
+/* Hilfs-Button "?" oben rechts am Titel */
+[id$="-global-header"] h2 ~ div > button,
+[id$="-global-header"] button[aria-label],
+[id$="-global-header"] button[title] {
+  margin-top: -2px !important;
+}
+
+/* Rahmenloser Ansichts-Header (im Original ebenfalls per Inline-Style gesetzt).
+ * Ohne diese Regel verschiebt die 1px-Rahmenlinie den Inhalt um genau 1px. */
+#root [id$="-global-header"] {
+  border-width: 0 !important;
+}
+
+/* Tailwind-Versionen: v4 setzt space-y/-x über margin-bottom/right,
+ * das Original (v3) über margin-top/left. Beides zusammen ergibt doppelte
+ * Abstände. Die v4-Seite wird neutralisiert, die Original-Regel bleibt. */
+[class*="space-y-"] > :not(:last-child),
+[class*="space-y-"] > :not([hidden]) ~ :not([hidden]) {
+  margin-bottom: 0 !important;
+}
+[class*="space-x-"] > :not(:last-child),
+[class*="space-x-"] > :not([hidden]) ~ :not([hidden]) {
+  margin-right: 0 !important;
+}
+
+/* Gerendete Zeilen ersetzen das leere Capture-Gerüst der Liste */
+#hermes-profiles-list > :not([data-agent-profiles-data]) {
+  display: none !important;
+}
+
+/* Capture-Platzhalter in den Datenlisten ausblenden, sobald echte Zeilen stehen
+ * (die Captures stammen aus dem ausgeloggten Zustand und zeigen 401-Texte). */
+#cd-ansprechpartner-list > :not([data-archon-datalist]),
+#mc-active-list > :not([data-archon-datalist]),
+#research-history-list > :not([data-archon-datalist]),
+#boardroom-history-list > :not([data-archon-datalist]),
+#approvals-policies-list > :not([data-archon-datalist]) {
+  display: none !important;
+}

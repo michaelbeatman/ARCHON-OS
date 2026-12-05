@@ -88,6 +88,29 @@ def api_get_hermes_profiles_route():
     return api_get_hermes_profiles()
 
 
+@router.get("/api/hermes/profiles/lean")
+def api_get_hermes_profiles_lean():
+    """Schlank fuer Chat-Pulldowns/Katalog: nur Kopfdaten, KEINE Prompt-Texte.
+
+    Die Vollversion (/api/hermes/profiles) ist ~1 MB (72 Profile mit vollem
+    Prompt-Text) und blockiert im Browser-Verbindungsstau bis zu Minuten.
+    Die Prompt-Koerper braucht nur der Editor — der holt sie gezielt.
+    """
+    full = api_get_hermes_profiles()
+    lean_keys = (
+        "id", "name", "name_en", "person_name", "callsign", "category", "category_en",
+        "description", "description_en", "avatar", "avatar_url", "status", "is_favorite",
+        "skills", "provider", "model", "reasoning_level", "current_task_id", "soul_mode",
+    )
+    out = []
+    for p in full:
+        if isinstance(p, dict):
+            out.append({k: p.get(k) for k in lean_keys if k in p})
+        else:
+            out.append(p)
+    return out
+
+
 @router.get("/api/agents/profiles")
 def api_get_agents_profiles():
     """Liefert die Agenten-Profile mit Runtime-Status (active/standby) aus agent_profiles.json."""

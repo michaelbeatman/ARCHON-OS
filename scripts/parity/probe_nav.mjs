@@ -1,0 +1,21 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+const BASE="http://localhost:8501";
+const st=JSON.parse(fs.readFileSync("scripts/parity/session.json","utf8"));
+const b=await chromium.launch();
+const ctx=await b.newContext({viewport:{width:1600,height:1000},storageState:st});
+const p=await ctx.newPage();
+const grab=()=>p.evaluate(()=>{
+  const btn=document.getElementById('nav-items') || [...document.querySelectorAll('aside button')].find(b=>/Artikel/.test(b.innerText));
+  if(!btn) return null;
+  const r=btn.getBoundingClientRect();
+  const spans=[...btn.querySelectorAll('span')].map(s=>{const k=s.getBoundingClientRect(); const cs=getComputedStyle(s); return [s.textContent.trim().slice(0,18), Math.round(k.height), cs.fontSize, cs.fontWeight];});
+  const cs=getComputedStyle(btn);
+  return {box:[Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)], pad:cs.padding, border:cs.borderTopWidth, inner: btn.innerHTML.replace(/<svg[\s\S]*?<\/svg>/,'[ICON]').replace(/\s+/g,' ').slice(0,500)};
+});
+await p.goto(BASE+"/",{waitUntil:"domcontentloaded"}); await p.waitForTimeout(700);
+await p.evaluate(()=>window.setTab&&window.setTab('items')); await p.waitForTimeout(3000);
+console.log("CLASSIC", JSON.stringify(await grab()));
+await p.goto(BASE+"/app/artikel",{waitUntil:"domcontentloaded"}); await p.waitForTimeout(3500);
+console.log("REACT  ", JSON.stringify(await grab()));
+await b.close();

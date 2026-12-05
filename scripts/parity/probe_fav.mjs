@@ -1,0 +1,20 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+const st=JSON.parse(fs.readFileSync("scripts/parity/session.json","utf8"));
+const b=await chromium.launch();
+const ctx=await b.newContext({viewport:{width:1600,height:1000},storageState:st});
+const p=await ctx.newPage();
+const res=[];
+p.on("response", r => { if(r.url().includes("/favorite")) res.push(r.status()+" "+r.url().replace("http://localhost:8501","")); });
+await p.goto("http://localhost:8501/app/agenten-kader?v="+Date.now(),{waitUntil:"domcontentloaded"}); await p.waitForTimeout(4000);
+const clicked = await p.evaluate(()=>{
+  const b=[...document.querySelectorAll('[data-legacy-click]')].find(x=>/toggleProfileFavorite/.test(x.getAttribute('data-legacy-click')||''));
+  if(!b) return null;
+  const a=b.getAttribute('data-legacy-click'); b.click(); return a;
+});
+await p.waitForTimeout(1500);
+const toast = await p.evaluate(()=>{const t=document.getElementById('archon-legacy-toast'); return t?t.textContent:null;});
+console.log("klick:", clicked);
+console.log("netz:", JSON.stringify(res));
+console.log("toast:", toast);
+await b.close();

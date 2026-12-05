@@ -1,0 +1,20 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+const st=JSON.parse(fs.readFileSync("scripts/parity/session.json","utf8"));
+const b=await chromium.launch();
+const ctx=await b.newContext({viewport:{width:1600,height:1000},storageState:st});
+const p=await ctx.newPage();
+const m=()=>p.evaluate(()=>{
+  const v=document.getElementById('view-agent-profiles');
+  if(!v) return null;
+  const kids=[...v.children].slice(0,4).map(c=>{const r=c.getBoundingClientRect(); const cs=getComputedStyle(c);
+    return {tag:c.tagName+(c.id?'#'+c.id:''), y:Math.round(r.y), h:Math.round(r.height), pad:cs.padding, mt:cs.marginTop};});
+  const hdr=v.querySelector('header');
+  return {kids, hdrY: hdr?Math.round(hdr.getBoundingClientRect().y):null};
+});
+await p.goto("http://localhost:8501/",{waitUntil:"domcontentloaded"}); await p.waitForTimeout(600);
+await p.evaluate(()=>window.setTab&&window.setTab('agent-profiles')); await p.waitForTimeout(3000);
+console.log("CLASSIC", JSON.stringify(await m()));
+await p.goto("http://localhost:8501/app/agenten-kader?v="+Date.now(),{waitUntil:"domcontentloaded"}); await p.waitForTimeout(3400);
+console.log("REACT  ", JSON.stringify(await m()));
+await b.close();

@@ -1,0 +1,11 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+const st=JSON.parse(fs.readFileSync("scripts/parity/session.json","utf8"));
+const b=await chromium.launch();
+const ctx=await b.newContext({viewport:{width:1600,height:1000},storageState:st});
+const p=await ctx.newPage();
+const logs=[]; p.on("console", m=>{ const t=m.text(); if(t.includes("[dash]")) logs.push(t); });
+await p.goto("http://localhost:8501/app/dashboard?v="+Date.now(),{waitUntil:"domcontentloaded"});
+await p.waitForTimeout(6000);
+console.log("logs:", JSON.stringify(logs));
+await b.close();

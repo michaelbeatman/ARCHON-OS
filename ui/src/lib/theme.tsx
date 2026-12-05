@@ -21,9 +21,8 @@ function readInitialTheme(): ThemeMode {
   } catch {
     // Ignore storage errors
   }
-  if (typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches) {
-    return "dark";
-  }
+  // Klassische UI ist immer hell — System-Darkmode wird NICHT uebernommen.
+  // (Abweichung wurde am 03.12.2026 beim Pixel-Abgleich festgestellt.)
   return "light";
 }
 

@@ -1,0 +1,123 @@
+/* ============================================================================
+   Archon OS — React-UI Design-Tokens
+   ----------------------------------------------------------------------------
+   Einzige Farbquelle der React-UI. Keine Rohfarben in Komponenten.
+
+   Die Werte sind 1:1 aus der klassischen UI uebernommen
+   (static/css/themes.css, Block "Theme Tokens CSS-Variablen"):
+     --page-bg        -> --surface-page
+     --sidebar-bg     -> --surface-sidebar
+     --card           -> --surface-card
+     --muted          -> --surface-muted
+     --background     -> --surface-app
+     --foreground     -> --text-primary
+     --muted-foreground -> --text-muted
+     --border / --border-strong, --accent, Radius- und Shadow-Werte analog.
+
+   Damit sehen App-Shell und klassische UI identisch aus, ohne dass
+   static/css/themes.css angefasst oder ueberschrieben wird.
+   ========================================================================== */
+
+:root {
+  /* Flaechen */
+  --surface-page: #f8fafc;
+  --surface-app: #ffffff;
+  --surface-sidebar: #ffffff;
+  --surface-card: #ffffff;
+  --surface-muted: #f4f4f5;
+  --surface-inset: #fafafa;
+
+  /* Text */
+  --text-primary: #09090b;
+  --text-secondary: #3f3f46;
+  --text-muted: #71717a;
+
+  /* Linien */
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+
+  /* Akzent */
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: #eef2ff;
+
+  /* Radien */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  /* Schatten */
+  --shadow-none: none;
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-tile: 0 4px 6px -1px rgba(0, 0, 0, 0.15), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+
+  /* Fokus */
+  --focus-ring: #38bdf8;
+
+  /* Schrift */
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-display: "Cinzel", serif;
+
+  /* Feste Shell-Masse (Spec) */
+  --sidebar-width: 200px;
+  --header-height: 80px;
+}
+
+/* Dark-Theme: identisch zu [data-theme="dark"] der klassischen UI. */
+[data-theme="dark"] {
+  --surface-page: #090d16;
+  --surface-app: #09090b;
+  --surface-sidebar: #090d16;
+  --surface-card: #121215;
+  --surface-muted: #27272a;
+  --surface-inset: #18181b;
+
+  --text-primary: #fafafa;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+
+  --border: #27272a;
+  --border-strong: #3f3f46;
+
+  --accent: #4f46e5;
+  --accent-hover: #ff4d6d;
+  --accent-soft: rgba(79, 70, 229, 0.14);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-tile: 0 4px 6px -1px rgba(255, 255, 255, 0.12), 0 2px 4px -2px rgba(255, 255, 255, 0.06);
+}
+
+/* ============================================================================
+   ABGLEICH AUF KLASSISCHE PALETTE (03.12.2026)
+   Werte 1:1 aus static/css/themes.css (:root). Ueberschreibt die React-Tokens,
+   damit beide UIs dieselben Farben zeigen. Kein Dark-Block — die klassische
+   UI ist hell; Dark kommt spaeter als eigene Theme-Variante.
+   ========================================================================== */
+:root {
+  --surface-page: #f8fafc;
+  --surface-card: #ffffff;
+  --surface-muted: #f4f4f5;
+  --surface-subtle: #ececee;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --text-label: #64748b;
+  --heading: #0f172a;
+  --border-subtle: #e2e8f0;
+  --border-default: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --accent-primary: #4F46E5;
+  --accent-primary-hover: #4338CA;
+  --accent-soft: #EEF2FF;
+  --accent-border: #C7D2FE;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
+  --ring-color: #4F46E5;
+}

@@ -1,0 +1,20 @@
+// Screenshot-Pass für Pixelparität: Operations/Org, Operations/Usecases, Plugins.
+import { chromium } from "playwright";
+import fs from "node:fs";
+const st = JSON.parse(fs.readFileSync("scripts/parity/session.json", "utf8"));
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 }, storageState: st });
+const p = await ctx.newPage();
+await p.goto("http://localhost:8501/app/operations?v=" + Date.now(), { waitUntil: "domcontentloaded", timeout: 90000 });
+await p.waitForTimeout(5000);
+await p.evaluate(() => document.getElementById("ops-subtab-org")?.click());
+await p.waitForTimeout(9000);
+await p.screenshot({ path: "scripts/parity/shot_org.png", clip: { x: 260, y: 0, width: 1340, height: 1000 } });
+await p.evaluate(() => document.getElementById("ops-subtab-usecase")?.click());
+await p.waitForTimeout(9000);
+await p.screenshot({ path: "scripts/parity/shot_usecases.png", clip: { x: 260, y: 0, width: 1340, height: 1000 } });
+await p.goto("http://localhost:8501/app/plugins?v=" + Date.now(), { waitUntil: "domcontentloaded", timeout: 90000 });
+await p.waitForTimeout(9000);
+await p.screenshot({ path: "scripts/parity/shot_plugins.png", clip: { x: 260, y: 0, width: 1340, height: 1000 } });
+console.log("3 Screenshots gespeichert");
+await b.close();

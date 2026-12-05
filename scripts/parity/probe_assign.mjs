@@ -1,0 +1,26 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+const st=JSON.parse(fs.readFileSync("scripts/parity/session.json","utf8"));
+const b=await chromium.launch();
+const ctx=await b.newContext({viewport:{width:1600,height:1000},storageState:st});
+const p=await ctx.newPage();
+let status=null; p.on("response", r=>{ if(r.url().includes("/kanban/bulk")) status=r.status(); });
+await p.goto("http://localhost:8501/app/operations?v="+Date.now(),{waitUntil:"domcontentloaded"}); await p.waitForTimeout(6000);
+const r = await p.evaluate(async()=>{
+  const host=document.getElementById('ops-kanban-columns-container-host');
+  if(!host) return {keinHost:true};
+  const sels=[...host.querySelectorAll('select')];
+  const profSel=sels.find(s=>s.options.length>2 && s.options[0].textContent.includes('Profil'));
+  if(!profSel) return {keinProfilSelect:true, selects:sels.map(s=>s.options.length)};
+  const opt=profSel.options[1];
+  profSel.value=opt.value; profSel.dispatchEvent(new Event('change',{bubbles:true}));
+  await new Promise(r=>setTimeout(r,200));
+  const cb=host.querySelector('input[type=checkbox]'); cb.click();
+  await new Promise(r=>setTimeout(r,200));
+  const btn=[...host.querySelectorAll('button')].find(b=>b.textContent.trim()==='Zuweisen');
+  btn.click();
+  await new Promise(r=>setTimeout(r,2500));
+  return {profil: opt.textContent, toast: document.getElementById('archon-kanban-toast')?.textContent};
+});
+console.log(JSON.stringify(r), "status:", status);
+await b.close();

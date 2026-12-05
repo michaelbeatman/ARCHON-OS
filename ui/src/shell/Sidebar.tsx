@@ -1,0 +1,602 @@
+import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
+import { Command, Cpu, Moon, Palette, Settings, Sun } from "lucide-react";
+import { DASHBOARD, NAV_PILLARS, type NavItem } from "../nav/navigation";
+import { scriptLaden } from "@/lib/classicScripts";
+
+const CssLiveStudio = lazy(() => import("@/views/CssLiveStudio").then((m) => ({ default: m.CssLiveStudio })));
+
+/* ---- Echtes klassisches CSS-Live-Studio nachladen --------------------------
+   Der React-Nachbau (CssLiveStudio.tsx) deckt nur den Kern ab — Nutzer-Befund:
+   „nur die Hülle". Für volle Parität laden wir die Original-Skripte on-demand
+   (Reihenfolge wichtig: lucide → Component-Design-Studio (cds*) → Studio) und
+   öffnen über window.toggleCssStudio(). DOMContentLoaded feuert bei Nachladen
+   nicht, daher archonStudioAutoInit() manuell (lädt gespeicherte Overrides). */
+type StudioWindow = Window & { toggleCssStudio?: () => void | Promise<void>; archonStudioAutoInit?: () => Promise<void> };
+
+let studioLade: Promise<boolean> | null = null;
+function ladeClassicStudio(): Promise<boolean> {
+  if (!studioLade) {
+    studioLade = (async () => {
+      try {
+        await scriptLaden("/static/vendor/lucide.min.js");
+        await scriptLaden("/static/js/component_design_studio.js");
+        await scriptLaden("/static/js/css_live_studio.js");
+        const w = window as StudioWindow;
+        if (typeof w.archonStudioAutoInit === "function") {
+          try { await w.archonStudioAutoInit(); } catch { /* Overrides optional */ }
+        }
+        return typeof w.toggleCssStudio === "function";
+      } catch {
+        return false;
+      }
+    })();
+  }
+  return studioLade;
+}
+
+const SystemSettingsModalView = lazy(() =>
+  import("@/views/generated/dialogs/SystemSettingsModalView").then((m) => ({
+    default: m.SystemSettingsModalView,
+  })),
+);
+
+const COLLAPSE_KEY = "archon_sidebar_collapsed";
+const HIDDEN_KEY = "archon_sidebar_hidden";
+const MONO =
+  '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+
+function readSet(key: string): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return new Set(Array.isArray(arr) ? arr.map(String) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function writeSet(key: string, value: Set<string>) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify([...value]));
+  } catch {
+    /* optional */
+  }
+}
+
+const dotStyle = (color: string): React.CSSProperties => ({
+  width: 6,
+  height: 6,
+  borderRadius: 999,
+  background: color,
+  flexShrink: 0,
+  display: "inline-block",
+});
+
+const iconBtn: React.CSSProperties = {
+  width: 23,
+  height: 23,
+  padding: 0,
+  borderRadius: 4,
+  background: "transparent",
+  border: 0,
+  cursor: "pointer",
+  color: "var(--foreground)",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+};
+
+const footerLink: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: 4,
+  padding: "2px 0",
+  fontSize: 10,
+  fontFamily: MONO,
+  color: "var(--muted-foreground)",
+  background: "transparent",
+  border: 0,
+  cursor: "pointer",
+};
+
+interface SidebarProps {
+  activePath: string;
+  onNavigate: (path: string) => void;
+}
+
+/**
+ * Sidebar — PIXEL-ABGLEICH gegen die klassische UI (static/index.html).
+ * Gemessene Referenz (1600x1000):
+ *   Breite 240px · Logo-Header 80px · Rahmen rechts 1px #e4e4e7
+ *   Nav-Padding 8.75px 7px 2px
+ *   Saeulen-Titel 9.5px JetBrains Mono / 700 / ls .475px / uppercase / .8 / #94a3b8
+ *   Eintrag 30px · padding 1px 7px · gap 8.75px · radius 6px · mb 1px
+ *   Titel 11.662px / 600 / 14px / #09090b · Untertitel 9.5px mono / 11.875px / #94a3b8
+ *   Icon 14px / stroke 2 / #000
+ *   Aktiv: bg #EEF2FF · #4F46E5 · Rahmen 1px #C7D2FE · Gewicht 600
+ */
+export function Sidebar({ activePath, onNavigate }: SidebarProps) {
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => readSet(COLLAPSE_KEY));
+  const [hidden, setHidden] = useState<Set<string>>(() => readSet(HIDDEN_KEY));
+  const [showSections, setShowSections] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [showStudio, setShowStudio] = useState(false);
+  const [health, setHealth] = useState<{ archon?: string; core?: string; local?: boolean; dsgvo?: boolean }>({});
+  const [healthStatus, setHealthStatus] = useState<"idle" | "ok" | "error">("idle");
+  const [killswitch, setKillswitch] = useState<string | null>(null);
+  const [dark, setDark] = useState<boolean>(
+    () => typeof document !== "undefined" && document.documentElement.classList.contains("dark"),
+  );
+
+  const toggleTheme = () => {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    try {
+      localStorage.setItem("archon_theme", next ? "dark" : "light");
+    } catch {
+      /* optional */
+    }
+  };
+
+  const refreshHealth = () => {
+    setHealthStatus("idle");
+    fetch("/api/system/health", { headers: { Accept: "application/json" } })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d) => {
+        setHealth({
+          archon: typeof d.version === "string" ? d.version : undefined,
+          core: typeof d.core_version === "string" ? d.core_version : undefined,
+          local: d.local_llm === true || d.llm_local === true,
+          dsgvo: d.dsgvo === true,
+        });
+        setKillswitch(typeof d.killswitch === "string" && d.killswitch ? d.killswitch : null);
+        setHealthStatus("ok");
+      })
+      .catch(() => setHealthStatus("error"));
+  };
+
+  // Alt+S öffnet das CSS-Live-Studio (wie im Original, css_live_studio.js:204).
+  // Ist das echte Classic-Studio geladen, hat ES den eigenen Alt+S-Listener —
+  // wir dürfen dann nicht zusätzlich togglen (sonst hebt sich das auf).
+  const studioOeffnen = useCallback(async () => {
+    const w = window as StudioWindow;
+    if (typeof w.toggleCssStudio === "function") {
+      setShowStudio(false); // React-Fallback schließen, falls offen
+      await w.toggleCssStudio();
+      return;
+    }
+    const ok = await ladeClassicStudio();
+    if (ok && typeof (window as StudioWindow).toggleCssStudio === "function") {
+      setShowStudio(false);
+      await (window as StudioWindow).toggleCssStudio!();
+      return;
+    }
+    setShowStudio((v) => !v); // Fallback: reduzierter React-Nachbau
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey && (e.key === "s" || e.key === "S" || e.code === "KeyS")) {
+        e.preventDefault();
+        if (typeof (window as StudioWindow).toggleCssStudio === "function") return; // Classic regelt selbst
+        void studioOeffnen();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [studioOeffnen]);
+
+  useEffect(() => {
+    refreshHealth();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => writeSet(COLLAPSE_KEY, collapsed), [collapsed]);
+  useEffect(() => writeSet(HIDDEN_KEY, hidden), [hidden]);
+
+  const pillars = useMemo(() => NAV_PILLARS.filter((p) => !hidden.has(p.id)), [hidden]);
+
+  const toggleCollapse = (id: string) => {
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+  const renderItem = (item: NavItem) => {
+    const active = activePath === item.path;
+    const Icon = item.icon;
+    return (
+      <button
+        key={item.id}
+        id={`nav-${item.id}`}
+        type="button"
+        onClick={() => onNavigate(item.path)}
+        title={item.subtitle}
+        style={{
+          width: "100%",
+          display: "flex",
+          alignItems: "center",
+          gap: "10px",
+          padding: "2px 8px",
+          marginBottom: 2,
+          borderRadius: 6,
+          border: active ? "2px solid #000000" : "1px solid transparent",
+          background: active ? "rgba(255,255,255,0.65)" : "transparent",
+          boxShadow: active
+            ? "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)"
+            : "none",
+          color: "#0f172a",
+          textAlign: "left",
+          cursor: "pointer",
+          transition: "background-color 150ms, color 150ms",
+        }}
+        onMouseEnter={(e) => {
+          if (!active) e.currentTarget.style.background = "#f4f4f5";
+        }}
+        onMouseLeave={(e) => {
+          if (!active) e.currentTarget.style.background = "transparent";
+        }}
+      >
+        <Icon size={16} strokeWidth={2} style={{ flexShrink: 0, color: "#000" }} />
+        <span style={{ minWidth: 0, flex: 1 }}>
+          <span
+            style={{
+              display: "block",
+              fontSize: "11.662px",
+              fontWeight: 600,
+              lineHeight: "14px",
+              color: "#09090b",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {item.title}
+          </span>
+          <span
+            style={{
+              display: "block",
+              fontSize: "9.5px",
+              fontFamily:
+                '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+              lineHeight: "11.875px",
+              color: "#94a3b8",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {item.subtitle}
+          </span>
+        </span>
+      </button>
+    );
+  };
+
+  return (
+    <aside
+      style={{
+        width: 240,
+        minWidth: 240,
+        maxWidth: 240,
+        height: "100vh",
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+        background: "#ffffff",
+        borderRight: "1px solid #e4e4e7",
+        flexShrink: 0,
+      }}
+    >
+      <div
+        onClick={() => onNavigate(DASHBOARD.path)}
+        title="Dashboard / Mission Control"
+        style={{
+          height: 80,
+          minHeight: 80,
+          maxHeight: 80,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          borderBottom: "1px solid #d4d4d8",
+          cursor: "pointer",
+          overflow: "hidden",
+        }}
+      >
+        <img
+          src="/static/archon_os_logo.png?v=2026120401"
+          alt="Archon OS"
+          style={{ width: "100%", height: "100%", objectFit: "contain" }}
+        />
+      </div>
+
+      <nav
+        aria-label="Hauptnavigation"
+        className="archon-scroll"
+        style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "8.75px 8px 2px" }}
+      >
+        {pillars.map((pillar, idx) => {
+          const open = !collapsed.has(pillar.id);
+          return (
+            <Fragment key={pillar.id}>
+              <button
+                type="button"
+                onClick={() => toggleCollapse(pillar.id)}
+                aria-expanded={open}
+                title={open ? "Sektion einklappen" : "Sektion ausklappen"}
+                style={{
+                  width: "100%",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 4,
+                  padding: "2px 8px",
+                  marginTop: idx > 0 ? 2 : 0,
+                  marginBottom: 2,
+                  background: "transparent",
+                  border: 0,
+                  cursor: "pointer",
+                  textAlign: "left",
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 8,
+                    lineHeight: "9px",
+                    color: "#94a3b8",
+                    transform: open ? "rotate(0deg)" : "rotate(-90deg)",
+                    transition: "transform 120ms",
+                    display: "inline-block",
+                    width: 8,
+                  }}
+                >
+                  ▼
+                </span>
+                <span
+                  style={{
+                    fontSize: "9.5px",
+                    fontFamily: MONO,
+                    fontWeight: 700,
+                    letterSpacing: "0.475px",
+                    textTransform: "uppercase",
+                    color: "#94a3b8",
+                    opacity: 0.8,
+                    userSelect: "none",
+                  }}
+                >
+                  {pillar.title}
+                </span>
+              </button>
+              {open && pillar.items.map(renderItem)}
+            </Fragment>
+          );
+        })}
+
+        <button
+          type="button"
+          onClick={() => setShowSections(true)}
+          style={{
+            marginTop: 8,
+            marginLeft: 7,
+            padding: 0,
+            background: "transparent",
+            border: 0,
+            cursor: "pointer",
+            fontSize: 9.5,
+            fontFamily: MONO,
+            color: "#94a3b8",
+            textDecoration: "underline",
+          }}
+        >
+          Sektionen ein-/ausblenden
+        </button>
+      </nav>
+
+      {/* Footer 1:1 nach Original: Kill-Switch-Pill, Statuszeile, Update-LEDs,
+          Icon-Leiste (Palette/Gateway/Settings/Hermes/Theme), Rechtliches */}
+      <div
+        id="archon-sidebar-footer"
+        style={{ padding: "3.5px 8.75px", borderTop: "1px solid #d4d4d8", marginTop: "auto" }}
+      >
+        {killswitch ? (
+          <div
+            id="sidebar-killswitch-alert"
+            style={{
+              padding: 8,
+              borderRadius: 12,
+              border: "1px solid rgba(244,63,94,0.5)",
+              background: "rgba(76,5,25,0.4)",
+              color: "#fda4af",
+              marginBottom: 4,
+              userSelect: "none",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 700, color: "#fb7185", minWidth: 0 }}>
+                <span style={{ width: 8, height: 8, borderRadius: 999, background: "#f43f5e", flexShrink: 0 }} />
+                <span style={{ fontFamily: MONO, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  KILL-SWITCH AKTIV
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSettings(true)}
+                style={{ padding: "2px 8px", borderRadius: 4, background: "#e11d48", color: "#fff", fontFamily: MONO, fontSize: 10, fontWeight: 700, border: 0, cursor: "pointer", flexShrink: 0 }}
+              >
+                Prüfen
+              </button>
+            </div>
+            <div style={{ fontSize: 9.5, color: "rgba(253,164,175,0.8)", fontFamily: MONO, marginTop: 2 }}>
+              {killswitch}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Mini-Statusleiste: Sync, Lokal, DSGVO */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px", marginBottom: 3, fontSize: 10, fontFamily: MONO, color: "var(--muted-foreground)" }}>
+          <button type="button" id="btn-sidebar-sync" onClick={refreshHealth} title="Live-Status synchronisieren & Telemetrie" style={footerLink}>
+            <span id="health-status-dot" style={dotStyle(healthStatus === "ok" ? "#22c55e" : healthStatus === "error" ? "#ef4444" : "#a1a1aa")} />
+            <span>Sync</span>
+          </button>
+          <button type="button" id="status-badge-local-llm" onClick={() => setShowSettings(true)} title="Lokal-LLM: Status" style={footerLink}>
+            <span id="dot-local-llm" style={dotStyle(health.local ? "#22c55e" : "#a1a1aa")} />
+            <span>Lokal</span>
+          </button>
+          <button type="button" id="status-badge-dsgvo" onClick={() => setShowSettings(true)} title="DSGVO-Konformität" style={footerLink}>
+            <span id="dot-dsgvo" style={dotStyle(health.dsgvo ? "#22c55e" : "#a1a1aa")} />
+            <span>DSGVO</span>
+          </button>
+        </div>
+
+        {/* Update-LEDs: Archon & Core mit Versionsnummer */}
+        <div id="sidebar-update-leds-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "0 4px", marginBottom: 3, fontSize: 10, fontFamily: MONO, color: "var(--muted-foreground)" }}>
+          <button
+            type="button"
+            id="sidebar-archon-version-row"
+            onClick={() => setShowSettings(true)}
+            title="Archon OS Update-Status"
+            style={{ ...footerLink, minWidth: 0 }}
+          >
+            <span id="dot-archon-update" style={dotStyle(health.archon ? "#22c55e" : "#a1a1aa")} />
+            <span>Archon</span>
+            <span id="sidebar-archon-version-text" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {health.archon || ""}
+            </span>
+          </button>
+          <button
+            type="button"
+            id="status-badge-update"
+            onClick={() => window.open(`http://${window.location.hostname || "localhost"}:9119`, "_blank", "noopener,noreferrer")}
+            title="Hermes Core-Update einsehen"
+            style={{ ...footerLink, minWidth: 0 }}
+          >
+            <span id="dot-update" style={dotStyle(health.core ? "#22c55e" : "#a1a1aa")} />
+            <span id="label-update-text">Core</span>
+            <span id="label-update-version" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {health.core || ""}
+            </span>
+          </button>
+        </div>
+
+        {/* Icon-Leiste: Palette, Gateway, Settings, Hermes [H], Theme */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4, paddingTop: 2 }}>
+          <button
+            type="button"
+            onClick={() => setShowSections(true)}
+            title="Befehlspalette & Schnellsuche (Strg + K)"
+            style={iconBtn}
+          >
+            <Command size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => window.open(`http://${window.location.hostname || "localhost"}:20128`, "_blank", "noopener,noreferrer")}
+            title="LLM Gateway (OmniRoute - Port 20128)"
+            style={iconBtn}
+          >
+            <Cpu size={14} />
+          </button>
+          <button type="button" id="btn-sidebar-settings" onClick={() => setShowSettings(true)} title="Systemsteuerung & Einstellungen" style={iconBtn}>
+            <Settings size={14} />
+          </button>
+          <button
+            type="button"
+            id="btn-sidebar-css-studio"
+            onClick={() => void studioOeffnen()}
+            title="CSS-Live-Studio (Alt+S)"
+            style={iconBtn}
+          >
+            <Palette size={14} />
+          </button>
+          <button type="button" id="btn-sidebar-theme" onClick={toggleTheme} title="Theme wechseln" style={iconBtn}>
+            {dark ? <Moon size={14} /> : <Sun size={14} />}
+          </button>
+        </div>
+
+        {/* Rechtliches + Sektionen */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 11, paddingTop: 0, fontSize: 9.5, lineHeight: 1, color: "var(--muted-foreground)" }}>
+          <a href="/api/legal/impressum" target="_blank" rel="noopener" className="hover:text-[var(--foreground)] transition" style={{ color: "inherit" }}>
+            Impressum
+          </a>
+          <span>·</span>
+          <a href="/api/legal/datenschutz" target="_blank" rel="noopener" className="hover:text-[var(--foreground)] transition" style={{ color: "inherit" }}>
+            Datenschutz
+          </a>
+          <span>·</span>
+          <button type="button" id="btn-sidebar-sections" onClick={() => setShowSections(true)} style={{ ...footerLink, fontSize: 9.5, padding: 0, lineHeight: 1 }} title="Sektionen ein-/ausblenden">
+            Sektionen
+          </button>
+        </div>
+      </div>
+
+      {showSections ? (
+        <div
+          onClick={() => setShowSections(false)}
+          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.35)", zIndex: 80, display: "flex", alignItems: "center", justifyContent: "center" }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: 420, maxWidth: "90vw", maxHeight: "80vh", overflow: "auto", background: "var(--card)", color: "var(--foreground)", border: "1px solid var(--border)", borderRadius: 12, boxShadow: "0 20px 40px rgba(0,0,0,0.2)", padding: 16 }}
+          >
+            <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Sektionen ein-/ausblenden</div>
+            <div style={{ fontSize: 11, fontFamily: MONO, color: "var(--muted-foreground)", marginBottom: 12 }}>
+              Das Grundsystem bleibt vollständig. Ausgeblendete Sektionen verschwinden nur aus der Navigation.
+            </div>
+            {NAV_PILLARS.map((p) => (
+              <label key={p.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 4px", fontSize: 12, cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={!hidden.has(p.id)}
+                  onChange={() =>
+                    setHidden((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(p.id)) next.delete(p.id);
+                      else next.add(p.id);
+                      return next;
+                    })
+                  }
+                />
+                <span style={{ flex: 1 }}>{p.title}</span>
+                <span style={{ fontSize: 9.5, fontFamily: MONO, color: "var(--muted-foreground)" }}>{p.items.length} Punkte</span>
+              </label>
+            ))}
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
+              <button type="button" onClick={() => setShowSections(false)} style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--secondary)", color: "inherit", fontSize: 12, cursor: "pointer" }}>
+                Schließen
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {showStudio ? (
+        <Suspense fallback={null}>
+          <CssLiveStudio onClose={() => setShowStudio(false)} />
+        </Suspense>
+      ) : null}
+
+      {showSettings ? (
+        <div
+          onClick={() => setShowSettings(false)}
+          style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,0.35)", overflow: "auto" }}
+        >
+          <div onClick={(e) => e.stopPropagation()}>
+            <Suspense fallback={null}>
+              <SystemSettingsModalView />
+            </Suspense>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowSettings(false)}
+            style={{ position: "fixed", top: 12, right: 12, zIndex: 95, padding: "6px 10px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--card)", color: "inherit", fontSize: 12, cursor: "pointer" }}
+          >
+            ✕ Schließen
+          </button>
+        </div>
+      ) : null}
+    </aside>
+  );
+}

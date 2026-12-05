@@ -1,157 +1,155 @@
-import { Suspense, useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Globe, Layers, Moon, Sun } from "lucide-react";
-import { cn } from "@/lib/cn";
-import { I18nProvider, SUPPORTED_LOCALES, useI18n, type LocaleCode } from "@/lib/i18n";
-import { ThemeProvider, useTheme } from "@/lib/theme";
-import { Badge, Button, Select, Skeleton } from "@/components/ui";
-import { APP_ROUTES, DEFAULT_ROUTE_PATH } from "@/views/registry";
+import { Suspense, memo, useCallback, useEffect, useMemo, useState } from "react";
+import { DASHBOARD, NAV_ITEMS } from "@/nav/navigation";
+import { Sidebar } from "@/shell/Sidebar";
+import { GENERATED_VIEWS } from "@/views/generated";
+import { SubStateSwitch } from "@/views/SubStateSwitch";
+import { AgentProfilesData } from "@/views/AgentProfilesData";
+import { DataLists } from "@/views/DataLists";
+import { AuditLogTable } from "@/views/AuditLogTable";
+import { installLegacyActions } from "@/lib/legacyActions";
+import { DialogHost } from "@/shell/DialogHost";
+import { KanbanBoard } from "@/views/KanbanBoard";
+import { ApprovalPoliciesData } from "@/views/ApprovalPoliciesData";
+import { CrmData } from "@/views/CrmData";
+import { BoardroomData } from "@/views/BoardroomData";
+import { MasterChatData } from "@/views/MasterChatData";
+import { MasterChatCore } from "@/views/MasterChatCore";
+import { AgentChatCore } from "@/views/AgentChatCore";
+import { OperationsData } from "@/views/OperationsData";
+import { InboxData } from "@/views/InboxData";
+import { LogStreamData } from "@/views/LogStreamData";
+import { AgentProfilesSubData } from "@/views/AgentProfilesSubData";
+import { FinanceData } from "@/views/FinanceData";
+import { GuardianData } from "@/views/GuardianData";
+import { LibraryData } from "@/views/LibraryData";
+import { ResearchData } from "@/views/ResearchData";
+import { ShowroomData } from "@/views/ShowroomData";
+import { WatchdogData } from "@/views/WatchdogData";
+import { PluginsData } from "@/views/PluginsData";
+import { useDomEpoch } from "@/lib/domEpoch";
+import { I18nProvider } from "@/lib/i18n";
+import { ThemeProvider } from "@/lib/theme";
 
 const BASE_PATH = "/app";
 
-function getRelativePath(): string {
+function currentPath(): string {
   const raw = window.location.pathname;
-  if (raw.startsWith(BASE_PATH)) {
-    const stripped = raw.slice(BASE_PATH.length) || "/";
-    return stripped === "/" ? DEFAULT_ROUTE_PATH : stripped.replace(/\/+$/, "");
-  }
-  return DEFAULT_ROUTE_PATH;
+  if (!raw.startsWith(BASE_PATH)) return DASHBOARD.path;
+  const stripped = raw.slice(BASE_PATH.length);
+  return stripped === "" || stripped === "/" ? DASHBOARD.path : stripped.replace(/\/+$/, "");
+}
+
+/**
+ * Datenschicht: alle Datenkomponenten gemeinsam — EIN Mount-Ort.
+ *
+ * key={domEpoch}: SubStateSwitch tauscht beim Tab-Klick die gesamte View-Wurzel
+ * gegen den erfassten Substate-Snapshot. Die Komponenten hier lösen ihre
+ * Portal-Ziele nur beim Mount auf — deshalb werden sie bei jedem Wurzel-Tausch
+ * frisch gemountet und docken an die Container des NEUEN Baums an
+ * („Mechanismus bleibt, Snapshots werden gefüllt“). DialogHost bewusst NICHT
+ * hier: offene Dialoge dürfen einen Tab-Wechsel überleben.
+ *
+ * Komponenten OHNE eigenes viewId-Gate (rendern aktiv los) werden hier per
+ * Bedingung nur in ihrer Ansicht gemountet; die mit Gate (Boardroom/Inbox/
+ * LogStream) entscheidet die Komponente selbst.
+ */
+function DataLayer({ viewId }: { viewId: string }) {
+  return (
+    <>
+      <AgentProfilesData />
+      <DataLists viewId={viewId} />
+      <AuditLogTable viewId={viewId} />
+      <KanbanBoard viewId={viewId} />
+      <ApprovalPoliciesData viewId={viewId} />
+      <CrmData viewId={viewId} />
+      <MasterChatData viewId={viewId} />
+      <MasterChatCore viewId={viewId} />
+      <OperationsData viewId={viewId} />
+      <BoardroomData viewId={viewId} />
+      <InboxData viewId={viewId} />
+      <LogStreamData viewId={viewId} />
+      {viewId === "agent-profiles" && <AgentProfilesSubData />}
+      <AgentChatCore />
+      {viewId === "finance" && <FinanceData />}
+      {viewId === "guardian" && <GuardianData />}
+      {viewId === "library" && <LibraryData />}
+      {viewId === "research" && <ResearchData />}
+      {viewId === "showroom" && <ShowroomData />}
+      {viewId === "watchdog" && <WatchdogData />}
+      {viewId === "plugins" && <PluginsData viewId={viewId} />}
+    </>
+  );
 }
 
 function AppShell() {
-  const { theme, toggleTheme } = useTheme();
-  const { lang, setLang, t } = useI18n();
-  const [routePath, setRoutePath] = useState<string>(getRelativePath);
+  const [path, setPath] = useState<string>(currentPath);
+  const domEpoch = useDomEpoch();
 
-  const navigate = useCallback((nextPath: string) => {
-    const normalized = nextPath.startsWith("/") ? nextPath : `/${nextPath}`;
-    const targetUrl = `${BASE_PATH}${normalized}`;
-    if (window.location.pathname !== targetUrl) {
-      window.history.pushState(null, "", targetUrl);
+  // Master Chat ist kein eigener Menüpunkt mehr, sondern ein Tab in Operations.
+  // Alte Links (/app/master-chat) werden dorthin umgeleitet.
+  useEffect(() => {
+    // Master Chat und Workflow-Engine sind Tabs von Operations, keine eigenen
+    // Menüpunkte. Alte Links werden dorthin umgeleitet.
+    if (path === "/master-chat" || path === "/workflow-engine") {
+      window.history.replaceState(null, "", `${BASE_PATH}/operations`);
+      setPath("/operations");
     }
-    setRoutePath(normalized);
+  }, [path]);
+
+  useEffect(() => {
+    const onPop = () => setPath(currentPath());
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
   }, []);
 
   useEffect(() => {
-    // Normalize /app or /app/ to /app/logs on initial mount
-    const current = window.location.pathname;
-    if (current === BASE_PATH || current === `${BASE_PATH}/`) {
-      window.history.replaceState(null, "", `${BASE_PATH}${DEFAULT_ROUTE_PATH}`);
-      setRoutePath(DEFAULT_ROUTE_PATH);
-    }
-    const onPopState = () => setRoutePath(getRelativePath());
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
+    installLegacyActions();
   }, []);
 
-  const activeRoute =
-    APP_ROUTES.find((r) => r.path === routePath) ?? APP_ROUTES[0];
-  const ActiveView = activeRoute?.component;
+  const navigate = useCallback((next: string) => {
+    const normalized = next.startsWith("/") ? next : `/${next}`;
+    window.history.pushState(null, "", `${BASE_PATH}${normalized}`);
+    setPath(normalized);
+  }, []);
+
+  const isDashboard = path === DASHBOARD.path || path === "/";
+  const navItem = NAV_ITEMS.find((i) => i.path === path);
+  const key = isDashboard ? "dashboard" : navItem?.id ?? "";
+  const View = GENERATED_VIEWS[key];
+  // Die statischen Views dürfen nicht neu rendern: ein Re-Render würde den
+  // Portal-Inhalt der Datenlisten und das ausgeblendete Capture-Gerüst
+  // zurücksetzen. memoisiert hält beides stabil.
+  const FrozenView = useMemo(
+    () => (View ? memo(View) : null),
+    [View],
+  );
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[var(--surface-canvas)] text-[var(--text-primary)]">
-      {/* Topbar */}
-      <header className="h-[var(--topbar-height)] shrink-0 px-4 bg-[var(--surface-card)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-[var(--radius-md)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] flex items-center justify-center shrink-0 shadow-[var(--shadow-xs)]">
-            <Layers className="w-4 h-4" />
+    <div
+      style={{
+        display: "flex",
+        height: "100vh",
+        overflow: "hidden",
+        background: "var(--page-bg, #f8fafc)",
+        fontFamily: "'Outfit', sans-serif",
+      }}
+    >
+      <Sidebar activePath={isDashboard ? DASHBOARD.path : path} onNavigate={navigate} />
+
+      <main style={{ flex: 1, minWidth: 0, height: "100vh", overflow: "hidden", display: "flex", flexDirection: "column" }}>
+        {View ? (
+          <Suspense fallback={<div style={{ padding: 24, fontSize: 13, color: "#94a3b8" }}>Ansicht wird geladen …</div>}>
+            <SubStateSwitch viewId={key} base={FrozenView ? <FrozenView /> : null} />
+            {/* Datengetriebene Nachzügler: bei View-Wurzel-Tausch frisch mounten */}
+            <DataLayer key={domEpoch} viewId={key} />
+            <DialogHost />
+          </Suspense>
+        ) : (
+          <div style={{ padding: 24, fontSize: 13, color: "#94a3b8" }}>
+            Für <code>{path}</code> liegt noch keine Ansicht vor.
           </div>
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-sm font-bold tracking-tight truncate">Archon OS</span>
-            <Badge tone="accent">Next UI</Badge>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1.5">
-            <Globe className="w-3.5 h-3.5 text-[var(--text-muted)] hidden sm:block" />
-            <Select
-              aria-label="Sprache wählen"
-              value={lang}
-              onChange={(e) => setLang(e.target.value as LocaleCode)}
-              className="font-mono"
-            >
-              {SUPPORTED_LOCALES.map((loc) => (
-                <option key={loc.code} value={loc.code}>
-                  {loc.code.toUpperCase()} — {loc.label}
-                </option>
-              ))}
-            </Select>
-          </div>
-
-          <Button
-            size="icon"
-            variant="secondary"
-            onClick={toggleTheme}
-            title={theme === "dark" ? "Light Mode aktivieren" : "Dark Mode aktivieren"}
-            aria-label="Theme umschalten"
-          >
-            {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </Button>
-
-          <a
-            href="/"
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-card)] hover:bg-[var(--surface-muted)] text-xs font-medium text-[var(--text-primary)] transition-colors no-underline"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Zurück zum klassischen UI</span>
-            <span className="sm:hidden">Klassisch</span>
-          </a>
-        </div>
-      </header>
-
-      {/* Body: Sidebar + Main Viewport */}
-      <div className="flex-1 min-h-0 flex overflow-hidden">
-        <aside className="w-52 lg:w-[var(--sidebar-width)] shrink-0 bg-[var(--surface-card)] border-r border-[var(--border-subtle)] p-2.5 flex flex-col min-h-0 overflow-hidden">
-          <nav aria-label="Navigation" className="flex-1 min-h-0 overflow-y-auto archon-scroll space-y-1 pr-0.5">
-            <div className="px-2.5 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Migrierte Views
-            </div>
-            {APP_ROUTES.map((route) => {
-              const active = activeRoute?.id === route.id;
-              return (
-                <button
-                  key={route.id}
-                  type="button"
-                  onClick={() => navigate(route.path)}
-                  className={cn(
-                    "w-full flex items-center gap-2.5 px-3 py-2 rounded-[var(--radius-md)] text-xs font-medium transition-colors cursor-pointer",
-                    active
-                      ? "bg-[var(--accent-soft)] text-[var(--accent-primary)] font-semibold border border-[var(--accent-primary)]/30"
-                      : "text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] border border-transparent",
-                  )}
-                >
-                  {route.icon}
-                  <span className="truncate">{t(route.labelKey, route.fallbackLabel)}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="shrink-0 mt-2 p-2.5 rounded-[var(--radius-md)] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] space-y-1">
-            <div className="font-mono font-semibold text-[var(--text-primary)]">
-              Strangler-Fig Mode
-            </div>
-            <p className="leading-snug m-0">
-              Parallelbetrieb zu <code className="font-mono">/</code>. Weitere Views folgen schrittweise.
-            </p>
-          </div>
-        </aside>
-
-        <main className="flex-1 min-w-0 min-h-0 p-3 overflow-hidden">
-          {ActiveView && (
-            <Suspense
-              fallback={
-                <div className="space-y-3 p-2">
-                  <Skeleton className="h-14 w-full" />
-                  <Skeleton className="h-64 w-full" />
-                </div>
-              }
-            >
-              <ActiveView />
-            </Suspense>
-          )}
-        </main>
-      </div>
+        )}
+      </main>
     </div>
   );
 }

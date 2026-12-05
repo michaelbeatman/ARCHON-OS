@@ -1,0 +1,28 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+const st=JSON.parse(fs.readFileSync("scripts/parity/session.json","utf8"));
+const b=await chromium.launch();
+const ctx=await b.newContext({viewport:{width:1600,height:1000},storageState:st});
+const p=await ctx.newPage();
+let status=null;
+p.on("response", async r=>{ if(r.url().includes("/kanban/bulk")) status=r.status(); });
+await p.goto("http://localhost:8501/app/operations?v="+Date.now(),{waitUntil:"domcontentloaded"}); await p.waitForTimeout(4500);
+const before = await p.evaluate(async()=>{const r=await fetch('/api/operations/kanban/tasks'); const d=await r.json(); return d.counts;});
+const act = await p.evaluate(async()=>{
+  const host=document.getElementById('ops-kanban-columns-container-host');
+  const cb=host?.querySelector('input[type=checkbox]');
+  if(!cb) return {keinCb:true};
+  cb.click();
+  await new Promise(r=>setTimeout(r,200));
+  const sel=host.querySelector('select'); sel.value='done'; sel.dispatchEvent(new Event('change',{bubbles:true}));
+  await new Promise(r=>setTimeout(r,200));
+  const btn=[...host.querySelectorAll('button')].find(b=>b.textContent.trim()==='Verschieben');
+  btn.click();
+  await new Promise(r=>setTimeout(r,3000));
+  return {toast: document.getElementById('archon-kanban-toast')?.textContent};
+});
+const after = await p.evaluate(async()=>{const r=await fetch('/api/operations/kanban/tasks'); const d=await r.json(); return d.counts;});
+console.log("vorher:", JSON.stringify(before));
+console.log("aktion:", JSON.stringify(act), "status:", status);
+console.log("nachher:", JSON.stringify(after));
+await b.close();

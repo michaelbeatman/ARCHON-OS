@@ -1,0 +1,26 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+const st=JSON.parse(fs.readFileSync("scripts/parity/session.json","utf8"));
+const b=await chromium.launch();
+const ctx=await b.newContext({viewport:{width:1600,height:1000},storageState:st});
+const p=await ctx.newPage();
+const posts=[]; p.on("request", r=>{ if(r.url().includes("/kanban/bulk")) posts.push(r.postData()); });
+await p.goto("http://localhost:8501/app/operations?v="+Date.now(),{waitUntil:"domcontentloaded"});
+await p.waitForTimeout(6000);
+const r = await p.evaluate(async()=>{
+  const h=document.getElementById('ops-kanban-columns-container-host');
+  const cb=h.querySelector('input[type=checkbox]'); cb.click();
+  await new Promise(r=>setTimeout(r,250));
+  const inp=h.querySelector('input[placeholder="Tag"]');
+  const setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;
+  setter.call(inp,'pruefung');
+  inp.dispatchEvent(new Event('input',{bubbles:true}));
+  await new Promise(r=>setTimeout(r,250));
+  const btn=[...h.querySelectorAll('button')].find(b=>b.textContent.trim()==='Tag setzen');
+  btn.click();
+  await new Promise(r=>setTimeout(r,3000));
+  return {toast: document.getElementById('archon-kanban-toast')?.textContent||null};
+});
+console.log("aktion:", JSON.stringify(r));
+console.log("posts:", JSON.stringify(posts));
+await b.close();

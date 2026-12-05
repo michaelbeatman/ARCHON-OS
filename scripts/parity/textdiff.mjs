@@ -1,0 +1,24 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+const BASE="http://localhost:8501";
+const st=JSON.parse(fs.readFileSync("scripts/parity/session.json","utf8"));
+const b=await chromium.launch();
+const ctx=await b.newContext({viewport:{width:1600,height:1000},storageState:st});
+const p=await ctx.newPage();
+const grab=(sel)=>p.evaluate((s)=>{
+  const el=document.querySelector(s); if(!el) return null;
+  return (el.innerText||'').replace(/[ \t]+/g,' ').split('\n').map(x=>x.trim()).filter(Boolean);
+},sel);
+await p.goto(BASE+"/",{waitUntil:"domcontentloaded"}); await p.waitForTimeout(700);
+await p.evaluate(()=>window.setTab&&window.setTab('items')); await p.waitForTimeout(3500);
+const a=await grab('#view-items');
+await p.goto(BASE+"/app/artikel",{waitUntil:"domcontentloaded"}); await p.waitForTimeout(4000);
+const r=await grab('#view-items');
+const set=new Set(r||[]);
+const onlyClassic=(a||[]).filter(x=>!set.has(x));
+const setA=new Set(a||[]);
+const onlyReact=(r||[]).filter(x=>!setA.has(x));
+console.log("CLASSIC Zeilen:", (a||[]).length, "REACT Zeilen:", (r||[]).length);
+console.log("nur klassisch:", JSON.stringify(onlyClassic.slice(0,12),null,1));
+console.log("nur react:", JSON.stringify(onlyReact.slice(0,12),null,1));
+await b.close();

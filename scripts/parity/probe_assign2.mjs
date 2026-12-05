@@ -1,0 +1,33 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+const st=JSON.parse(fs.readFileSync("scripts/parity/session.json","utf8"));
+const b=await chromium.launch();
+const ctx=await b.newContext({viewport:{width:1600,height:1000},storageState:st});
+const p=await ctx.newPage();
+const posts=[]; p.on("request", r=>{ if(r.url().includes("/kanban/bulk")) posts.push(r.postData()); });
+await p.goto("http://localhost:8501/app/operations?v="+Date.now(),{waitUntil:"domcontentloaded"}); await p.waitForTimeout(6000);
+const step1 = await p.evaluate(async()=>{
+  const host=document.getElementById('ops-kanban-columns-container-host');
+  const cb=host.querySelector('input[type=checkbox]');
+  cb.click();
+  await new Promise(r=>setTimeout(r,400));
+  const counter=document.getElementById('ops-kanban-bulk-count');
+  const txt=[...host.querySelectorAll('span')].map(s=>s.textContent).find(t=>/ausgewählt/.test(t||''));
+  return {checked: cb.checked, counter: counter?.textContent, txt};
+});
+const step2 = await p.evaluate(async()=>{
+  const host=document.getElementById('ops-kanban-columns-container-host');
+  const sels=[...host.querySelectorAll('select')];
+  const prof=sels.find(s=>s.options.length>5);
+  prof.value=prof.options[1].value; prof.dispatchEvent(new Event('change',{bubbles:true}));
+  await new Promise(r=>setTimeout(r,300));
+  const btn=[...host.querySelectorAll('button')].find(b=>b.textContent.includes('Zuweisen'));
+  const exists=!!btn; btn?.click();
+  await new Promise(r=>setTimeout(r,900));
+  return {btnExists: exists, toast: document.getElementById('archon-kanban-toast')?.textContent || null};
+});
+await p.waitForTimeout(1500);
+console.log("auswahl:", JSON.stringify(step1));
+console.log("zuweisen:", JSON.stringify(step2));
+console.log("posts:", JSON.stringify(posts));
+await b.close();

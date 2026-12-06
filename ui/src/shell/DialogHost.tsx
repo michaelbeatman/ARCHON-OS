@@ -40,8 +40,13 @@ export function DialogHost() {
         console.info("[dialog-host] kein Dialog für", detail?.name, "— Kandidaten:", keys.slice(0, 5));
       }
     };
+    const onClose = () => setKey(null);
     window.addEventListener("archon:open-dialog", onOpen as EventListener);
-    return () => window.removeEventListener("archon:open-dialog", onOpen as EventListener);
+    window.addEventListener("archon:close-dialog", onClose);
+    return () => {
+      window.removeEventListener("archon:open-dialog", onOpen as EventListener);
+      window.removeEventListener("archon:close-dialog", onClose);
+    };
   }, []);
 
   useEffect(() => {

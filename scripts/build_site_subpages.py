@@ -266,7 +266,7 @@ def _render_shell(
     asset_base = "../" * depth
     home_href = asset_base if lang == "en" else (asset_base + lang + "/")
     can_url = b + rel_path
-    og_img = b + "assets/img/og-card-" + lang + ".png"
+    og_img = b + "assets/social-preview.png"
     version, version_bare = _load_version()
 
     html_lang = LANGS.get(lang, (lang, lang))[0]
@@ -417,9 +417,13 @@ def _render_shell(
 <meta property="og:title" content="{_esc(title)}">
 <meta property="og:description" content="{_esc(description)}">
 <meta property="og:image" content="{og_img}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image:secure_url" content="{og_img}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="{_og_alt(lang)}">
+<meta name="twitter:image:width" content="1280">
+<meta name="twitter:image:height" content="640">
 <meta name="twitter:image:alt" content="{_og_alt(lang)}">
 <meta property="article:published_time" content="2026-11-28T00:00:00+01:00">
 <meta property="article:modified_time" content="2026-11-28T00:00:00+01:00">

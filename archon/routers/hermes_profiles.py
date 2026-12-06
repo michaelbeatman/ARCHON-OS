@@ -71,6 +71,10 @@ class ProfileStatusUpdate(BaseModel):
     status: Optional[str] = "active"
 
 
+class SetSoulModeRequest(BaseModel):
+    soul_mode: str
+
+
 class ProfileSaveRequest(BaseModel):
     """Profil-Payload ist bewusst durchreichig (viele optionale Legacy-Felder)."""
     model_config = ConfigDict(extra="allow")
@@ -252,6 +256,36 @@ def api_update_hermes_profile_status(request: Request, profile_id: str, body: Op
     action_text = "aktiviert" if new_status == "active" else "deaktiviert"
     add_ticker("Agenten-Kader", f"Agent '{agent_label}' {action_text}.")
     return {"status": "success", "profile_id": profile_id, "new_status": new_status}
+
+
+@router.post("/api/hermes/profiles/{profile_id}/soul-mode")
+def api_set_hermes_profile_soul_mode(request: Request, profile_id: str, req: SetSoulModeRequest):
+    """Setzt nur ``soul_mode`` — ohne save_profile() die restlichen Felder zu clobbern."""
+    require_admin_or_503(request)  # RBAC: Admin-Sache
+    if ".." in profile_id or "/" in profile_id or "\\" in profile_id:
+        raise HTTPException(status_code=400, detail="Ungueltige profile_id (Pfad-Traversal unzulaessig).")
+    try:
+        profile_id = safe_filename(profile_id)
+    except (PathJailError, ValueError) as e:
+        raise HTTPException(status_code=400, detail={"code": "profiles_invalid_profile_id", "params": {"error": str(e)}})
+
+    # UI-Pill "standard" entspricht dem gespeicherten SOUL_COMPACT-Modus.
+    mode_map = {"standard": "compact", "compact": "compact", "pro": "pro", "full": "full"}
+    raw_mode = (req.soul_mode or "").strip().lower()
+    new_mode = mode_map.get(raw_mode)
+    if not new_mode:
+        raise HTTPException(status_code=400, detail="soul_mode muss standard, pro oder full sein.")
+
+    roles_list = api_get_hermes_profiles()
+    prof = next((r for r in roles_list if r.get("id") == profile_id), None)
+    if not prof:
+        return JSONResponse(status_code=404, content={"status": "error", "message": f"Profil '{profile_id}' nicht gefunden."})
+
+    prof["soul_mode"] = new_mode
+    _DEPS["save_all_agent_profiles"](roles_list)
+    invalidate_hermes_profiles_cache()
+    add_ticker("Agenten-Kader", f"SOUL-Modus von '{profile_id}': {new_mode}.")
+    return {"status": "success", "profile_id": profile_id, "soul_mode": new_mode}
 
 
 @router.post("/api/hermes/profiles/{profile_id}/hire-paperclip")

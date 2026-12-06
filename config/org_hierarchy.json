@@ -1,78 +1,5 @@
 {
-  "updated_at": "2026-11-20T13:20:06.298683",
-  "tool_aliases": {
-    "FileSystem_MCP": "filesystem",
-    "Calculator": "execute_code",
-    "WebSearch": "web_search"
-  },
-  "aliases": {
-    "robert": "executive_decision_architect",
-    "ceo": "executive_decision_architect",
-    "apex": "default",
-    "dr. robert neumann": "system_architect_orchestrator",
-    "robert neumann": "system_architect_orchestrator",
-    "cloud_architect": "system_architect_orchestrator",
-    "system_architect": "system_architect_orchestrator",
-    "system-architect": "system_architect_orchestrator",
-    "hermes-orchestrator": "default",
-    "hermes_orchestrator": "default",
-    "lisa": "aggregation_lisa",
-    "synthese": "!UNKNOWN_AGENT!",
-    "aggregation": "!UNKNOWN_AGENT!",
-    "aggregator": "!UNKNOWN_AGENT!",
-    "cs-product-manager": "product_requirements_engineer",
-    "product-manager": "product_requirements_engineer",
-    "product_manager": "product_requirements_engineer",
-    "produktmanager": "product_requirements_engineer",
-    "product_owner": "product_requirements_engineer",
-    "product-owner": "product_requirements_engineer",
-    "requirements_engineer": "product_requirements_engineer",
-    "tobias": "product_requirements_engineer",
-    "tobias merz": "product_requirements_engineer",
-    "cs-frontend-engineer": "brand_uiux_director",
-    "frontend-engineer": "brand_uiux_director",
-    "frontend_engineer": "brand_uiux_director",
-    "frontend": "brand_uiux_director",
-    "designer": "brand_uiux_director",
-    "ui_designer": "brand_uiux_director",
-    "ux_designer": "brand_uiux_director",
-    "clara": "brand_uiux_director",
-    "clara moreau": "brand_uiux_director",
-    "cs-senior-engineer": "senior_fullstack_engineer",
-    "senior-engineer": "senior_fullstack_engineer",
-    "senior_engineer": "senior_fullstack_engineer",
-    "fullstack_engineer": "senior_fullstack_engineer",
-    "fullstack-engineer": "senior_fullstack_engineer",
-    "fullstack": "senior_fullstack_engineer",
-    "coder": "senior_fullstack_engineer",
-    "senior_coder": "senior_fullstack_engineer",
-    "niklas": "senior_fullstack_engineer",
-    "niklas dorn": "senior_fullstack_engineer",
-    "agile-product-owner": "agile_scrum_master",
-    "agile_product_owner": "agile_scrum_master",
-    "scrum_master": "agile_scrum_master",
-    "scrum-master": "agile_scrum_master",
-    "scrum": "agile_scrum_master",
-    "sarah": "agile_scrum_master",
-    "sarah lindemann": "agile_scrum_master",
-    "compliance": "compliance_gdpr_auditor",
-    "dsgvo": "compliance_gdpr_auditor",
-    "compliance_auditor": "compliance_gdpr_auditor",
-    "sabine": "compliance_gdpr_auditor",
-    "sabine becker": "compliance_gdpr_auditor",
-    "jurist": "commercial_jurist_contracts",
-    "vertragspruefer": "commercial_jurist_contracts",
-    "wirtschaftsjurist": "commercial_jurist_contracts",
-    "dr. maximilian von walden": "commercial_jurist_contracts",
-    "maximilian": "commercial_jurist_contracts",
-    "copywriter": "direct_response_copywriter",
-    "david stein": "direct_response_copywriter",
-    "david": "direct_response_copywriter",
-    "b2b": "b2b_outreach_specialist",
-    "outreach": "b2b_outreach_specialist",
-    "patrick": "b2b_outreach_specialist",
-    "patrick jensen": "b2b_outreach_specialist"
-  },
+  "updated_at": "2026-12-06T21:38:09.904281",
   "nodes": [
     {
       "id": "executive_decision_architect",
@@ -92,7 +19,9 @@
       "provider": "omniroute",
       "reasoning_level": "high",
       "is_approval_authority": true,
-      "approval_principal_ids": ["admin"]
+      "approval_principal_ids": [
+        "admin"
+      ]
     },
     {
       "id": "system_architect_orchestrator",
@@ -858,7 +787,7 @@
     },
     {
       "id": "default",
-      "x": 200,
+      "x": 340,
       "y": 20,
       "tier": 1,
       "supervisor_id": "executive_decision_architect",
@@ -867,7 +796,7 @@
       "role": "Hermes Orchestrator (Root)",
       "category": "1. Strategie, Führung & Lebensplanung",
       "avatar": "/static/avatars/hermes_default_avatar.png",
-      "model": "strict-free-tier-combo-Reasoning",
+      "model": "~google/gemini-flash-latest",
       "active_tasks": 0,
       "status": "active",
       "person_name": "Default",
@@ -892,8 +821,8 @@
     },
     {
       "id": "telegram_bot",
-      "x": 380,
-      "y": 20,
+      "x": 1280,
+      "y": 320,
       "tier": 3,
       "supervisor_id": "executive_decision_architect",
       "team_id": "team_growth",
@@ -1407,20 +1336,12 @@
       "to": "logistics_supply_chain_manager"
     },
     {
-      "from": "executive_decision_architect",
-      "to": "system_architect_orchestrator"
-    },
-    {
       "from": "gtm_launch_strategist",
       "to": "growth_hacker_lead"
     },
     {
       "from": "executive_decision_architect",
       "to": "pricing_discount_governor"
-    },
-    {
-      "from": "default",
-      "to": "executive_decision_architect"
     },
     {
       "from": "executive_decision_architect",
@@ -1505,6 +1426,14 @@
     {
       "from": "executive_decision_architect",
       "to": "founder"
+    },
+    {
+      "from": "default",
+      "to": "executive_decision_architect"
+    },
+    {
+      "from": "executive_decision_architect",
+      "to": "system_architect_orchestrator"
     }
   ],
   "canvas_width": 3200,

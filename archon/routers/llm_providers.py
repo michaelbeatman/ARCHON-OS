@@ -6,6 +6,7 @@ import json
 import os
 import re
 import time
+import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 
@@ -402,6 +403,53 @@ def get_llm_providers():
 # archon/routers/chat.py:50 unveraendert bleiben.
 
 
+def _omniroute_base() -> str:
+    raw = (os.environ.get("OMNIROUTE_URL") or "http://omniroute:20128/v1").strip().rstrip("/")
+    return raw[:-3] if raw.endswith("/v1") else raw
+
+
+@router.get('/api/llm-providers/models')
+def api_get_omniroute_models():
+    """Modellliste direkt aus OmniRoute (SSOT der aktiven Connections)."""
+    try:
+        with urllib.request.urlopen(f"{_omniroute_base()}/v1/models", timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        ids = sorted({str(m.get("id") or "") for m in data.get("data", []) if m.get("id")})
+        return {"status": "ok", "models": ids}
+    except Exception as exc:
+        return JSONResponse(status_code=502, content={"status": "error", "message": str(exc), "models": []})
+
+
+@router.get('/api/llm-providers/available')
+def api_get_available_providers():
+    """Provider aus Env-Keys UND OmniRoute-Connections (nur Namen, keine Secrets)."""
+    try:
+        keys = api_provider.collect_keys() or {}
+    except Exception:
+        keys = {}
+    key_to_provider = {
+        "OPENROUTER_API_KEY": "openrouter",
+        "GEMINI_API_KEY": "gemini",
+        "GOOGLE_API_KEY": "gemini",
+        "ANTHROPIC_API_KEY": "anthropic",
+        "OPENAI_API_KEY": "openai",
+        "DEEPSEEK_API_KEY": "deepseek",
+        "GROQ_API_KEY": "groq",
+        "MISTRAL_API_KEY": "mistral",
+    }
+    found = {"omniroute"}
+    found.update(name for env, name in key_to_provider.items() if keys.get(env))
+    try:
+        with urllib.request.urlopen(f"{_omniroute_base()}/api/providers", timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        for conn in data.get("connections", []):
+            if conn.get("isActive"):
+                found.add(str(conn.get("provider") or ""))
+    except Exception as exc:
+        logger.warning(f"[LLM-Providers] OmniRoute-Connections nicht lesbar: {exc}")
+    return {"status": "ok", "providers": sorted(found)}
+
+
 @router.get('/api/llm-providers/prices')
 def api_get_llm_prices_route(refresh: int = 0):
     """HTTP-Fassade: Fehlerstatus wird zum echten HTTP-Fehler, Body bleibt gleich."""
@@ -757,7 +805,11 @@ def api_save_privacy_routing(request: Request, payload: PrivacyRoutingRequest):
     require_admin_or_503(request)  # RBAC: Admin-Sache
     try:
         from backend.privacy_router import save_privacy_config
-        saved = save_privacy_config(payload.model_dump(exclude_none=True), operator="operator")
+
+        data = payload.model_dump(exclude_none=True)
+        # RBAC-geschuetzter Admin-Save: explizite false-Werte duerfen wirken.
+        data["allow_operator_disable"] = True
+        saved = save_privacy_config(data, operator="operator")
         return {"status": "ok", "config": saved}
     except Exception as e:
         logger.error(f"[privacy-routing] Error: {e}", exc_info=True)

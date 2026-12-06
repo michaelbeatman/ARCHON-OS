@@ -1277,7 +1277,7 @@ async function initMasterChat() {
               <i data-lucide="shield-alert" class="w-4 h-4 text-black dark:text-white"></i>
               <span>${chatT('ui.chat_engine.approval_waiting', 'Diese Mission wartet im Approval Gate auf Freigabe.')}</span>
             </div>
-            <button onclick="setTab('mission-control')" class="shadcn-btn-primary px-3 py-1 text-xs font-semibold rounded-md flex items-center gap-1.5 cursor-pointer shadow-xs transition shrink-0">
+            <button onclick="setTab('mission-control')" class="shadcn-btn-primary px-3 py-1 text-xs font-semibold rounded-md flex items-center gap-1.5 cursor-pointer shadow-xs transition shrink-0 os-btn-primary">
               <i data-lucide="shield" class="w-3.5 h-3.5"></i>
               <span>${chatT('ui.chat_engine.goto_approval', 'Zur Freigabe')}</span>
             </button>

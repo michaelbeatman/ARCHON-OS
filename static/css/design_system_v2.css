@@ -5,7 +5,7 @@
   --archon-radius-md: 0.75rem;
   --archon-radius-lg: 1rem;
   --archon-space-card: 1.25rem;
-  --archon-font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --archon-font-sans: "Outfit", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --archon-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* M97: Feste Modal-Größen. Maßstab ist das System Control Center (xl). */

@@ -54,12 +54,22 @@ def _get_llm_prices_locked(refresh: int = 0) -> Dict[str, Any]:
             with urllib.request.urlopen(req, timeout=5) as resp:
                 data = json.loads(resp.read().decode("utf-8")).get("data", [])
             formatted: Dict[str, Any] = {}
+            def _price_per_1m(raw: Any) -> float | None:
+                # OpenRouter nutzt negative Sentinels (z. B. -1) fuer
+                # "Preis unbekannt/dynamic" — nie als echten Preis durchreichen.
+                try:
+                    value = float(raw)
+                except (TypeError, ValueError):
+                    return None
+                if not (0 <= value <= 1000):
+                    return None
+                return round(value * 1000000, 6)
             for m in data:
                 pricing = m.get("pricing", {})
                 formatted[m["id"]] = {
                     "name": m.get("name") or m["id"],
-                    "prompt_1m": float(pricing.get("prompt", 0)) * 1000000,
-                    "completion_1m": float(pricing.get("completion", 0)) * 1000000,
+                    "prompt_1m": _price_per_1m(pricing.get("prompt", 0)),
+                    "completion_1m": _price_per_1m(pricing.get("completion", 0)),
                     "context_length": m.get("context_length", 0),
                 }
             _price_cache = formatted

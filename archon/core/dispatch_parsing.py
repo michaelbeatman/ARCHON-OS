@@ -26,10 +26,10 @@ _OMNIROUTE_OPENROUTER_FALLBACK_MAP: Dict[str, str] = {
     **AUTO_MODEL_MAP,
     "omniroute/best-coding": "deepseek/deepseek-chat",
     "omniroute/best-reasoning": "deepseek/deepseek-r1",
-    "omniroute/best-vision": "google/gemini-2.5-flash",
+    "omniroute/best-vision": "nvidia/nemotron-3.5-super-vl:free",
     "omniroute/best-fast": "openai/gpt-4o-mini",
-    "omniroute/best-free": "google/gemini-2.5-flash",
-    "omniroute/free-forever": "google/gemini-2.5-flash",
+    "omniroute/best-free": "google/gemma-4-31b-it:free",
+    "omniroute/free-forever": "google/gemma-4-31b-it:free",
     "omniroute/deepseek-coder": "deepseek/deepseek-chat",
 }
 

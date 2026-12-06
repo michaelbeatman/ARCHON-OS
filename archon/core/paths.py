@@ -34,7 +34,14 @@ from backend.platform_paths import (
 # --- Basisverzeichnisse Plattform & Host ------------------------------------
 OPT_DATA_DIR = HERMES_HOME
 HERMES_PROFILES_BASE = os.path.join(HERMES_HOME, "profiles")
-STATE_DB_PATH = os.path.join(HERMES_HOME, "state.db")
+# D05-Chat-Wiring: Chat-Sessions brauchen eine schreibbare SQLite-DB. Im
+# Container ist HERMES_HOME (/opt/data) ein Windows-Bind-Mount, auf dem SQLite
+# selbst ohne WAL nur I/O-Fehler wirft. Mit ARCHON_STATE_DB_PATH wird der Pfad
+# aufs beschreibbare Volume verlagert; ohne Env bleibt der Hermes-Ort.
+STATE_DB_PATH = (
+    os.environ.get("ARCHON_STATE_DB_PATH", "").strip()
+    or os.path.join(HERMES_HOME, "state.db")
+)
 KANBAN_DB_PATH = os.path.join(HERMES_HOME, "kanban.db")
 HERMES_CONFIG_YAML = os.path.join(HERMES_HOME, "config.yaml")
 

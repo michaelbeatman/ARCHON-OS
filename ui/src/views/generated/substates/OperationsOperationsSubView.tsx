@@ -20,42 +20,42 @@ export function OperationsOperationsSubView() {
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 h-full py-0.5 overflow-x-auto overflow-y-hidden custom-scrollbar">
             <button data-i18n-title="ui.ops.tab_title_operations" type="button" id="ops-subtab-projects" data-legacy-click="setOperationsTab('projects')" className="ops-header-tile active-cadre-tab flex flex-col items-center justify-between min-w-[56px] sm:min-w-[62px] h-[72px] py-1 px-0.5 bg-transparent border-0 shadow-none opacity-100 cursor-pointer select-none transition-transform hover:scale-105 duration-150" title="Operations (Projekt-Zentrale)">
               <div className="tile-icon-wrap active-tile w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5">
-                <img src="/static/img/cadre_icons/overview.png" alt="Operations" className="w-full h-full object-contain drop-shadow-xs pointer-events-none" />
+                <img src="/static/img/cadre_icons/overview.png" alt="Operations" className="w-full h-full object-contain drop-shadow-xs pointer-events-none" loading="lazy" decoding="async" />
               </div>
               <span data-i18n="ui.ops.tab_operations" className="ops-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-red-600 font-bold leading-none">Operations</span>
             </button>
             <button data-i18n-title="ui.ops.tab_title_master_chat" type="button" id="ops-subtab-chat" data-legacy-click="setOperationsTab('chat')" className="ops-header-tile flex flex-col items-center justify-between min-w-[56px] sm:min-w-[62px] h-[72px] py-1 px-0.5 bg-transparent border-0 shadow-none opacity-80 hover:opacity-100 cursor-pointer select-none transition-transform hover:scale-105 duration-150" title="Master Chat">
               <div className="tile-icon-wrap w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 relative">
-                <img src="/static/img/cadre_icons/chat.png" alt="Master Chat" className="w-full h-full object-contain drop-shadow-xs pointer-events-none" />
+                <img src="/static/img/cadre_icons/chat.png" alt="Master Chat" className="w-full h-full object-contain drop-shadow-xs pointer-events-none" loading="lazy" decoding="async" />
               </div>
               <span data-i18n="ui.ops.tab_master_chat" className="ops-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-[var(--foreground)] font-medium leading-none">Master Chat</span>
             </button>
             <button data-i18n-title="ui.ops.tab_title_kanban" type="button" id="ops-subtab-kanban" data-legacy-click="setOperationsTab('kanban')" className="ops-header-tile flex flex-col items-center justify-between min-w-[56px] sm:min-w-[62px] h-[72px] py-1 px-0.5 bg-transparent border-0 shadow-none opacity-80 hover:opacity-100 cursor-pointer select-none transition-transform hover:scale-105 duration-150" title="KANBAN">
               <div className="tile-icon-wrap w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 relative">
-                <img src="/static/img/cadre_icons/kanban.png?v=2026111113" alt="KANBAN" className="w-full h-full object-contain drop-shadow-xs pointer-events-none" />
+                <img src="/static/img/cadre_icons/kanban.png?v=2026111113" alt="KANBAN" className="w-full h-full object-contain drop-shadow-xs pointer-events-none" loading="lazy" decoding="async" />
                 <span id="ops-kanban-badge" className="absolute -top-1 -right-1 px-1.5 py-0.5 rounded-full text-[9px] bg-red-600 text-white font-mono font-bold leading-none hidden shadow-xs">0</span>
               </div>
               <span data-i18n="ui.ops.tab_kanban" className="ops-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-[var(--foreground)] font-medium leading-none">KANBAN</span>
             </button>
             <button data-i18n-title="ui.ops.tab_title_organisation" type="button" id="ops-subtab-org" data-legacy-click="setOperationsTab('org')" className="ops-header-tile flex flex-col items-center justify-between min-w-[56px] sm:min-w-[62px] h-[72px] py-1 px-0.5 bg-transparent border-0 shadow-none opacity-80 hover:opacity-100 cursor-pointer select-none transition-transform hover:scale-105 duration-150" title="Organisation">
               <div className="tile-icon-wrap w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 relative">
-                <img src="/static/img/cadre_icons/organisation.png?v=2026111113" alt="Organisation" className="w-full h-full object-contain drop-shadow-xs pointer-events-none" />
+                <img src="/static/img/cadre_icons/organisation.png?v=2026111113" alt="Organisation" className="w-full h-full object-contain drop-shadow-xs pointer-events-none" loading="lazy" decoding="async" />
               </div>
               <span data-i18n="ui.ops.tab_organisation" className="ops-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-[var(--foreground)] font-medium leading-none">Organisation</span>
             </button>
             <button type="button" id="ops-subtab-workflows" title="Workflows (Visueller DAG-Editor)" className="ops-header-tile flex flex-col items-center justify-between min-w-[56px] sm:min-w-[62px] h-[72px] py-1 px-0.5 bg-transparent border-0 shadow-none opacity-80 hover:opacity-100 cursor-pointer select-none transition-transform hover:scale-105 duration-150" data-legacy-click="setOperationsTab('workflows')">
       <div className="tile-icon-wrap w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 relative">
-        <img src="/static/img/cadre_icons/workflows.png?v=2026112045" alt="Workflows" className="w-full h-full object-contain drop-shadow-xs pointer-events-none" />
+        <img src="/static/img/cadre_icons/workflows.png?v=2026112045" alt="Workflows" className="w-full h-full object-contain drop-shadow-xs pointer-events-none" loading="lazy" decoding="async" />
       </div>
       <span className="ops-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-[var(--foreground)] font-medium leading-none">Workflows</span>
     </button><button data-i18n-title="ui.ops.tab_title_n8n" type="button" id="ops-subtab-automation" data-legacy-click="setOperationsTab('automation')" className="ops-header-tile flex flex-col items-center justify-between min-w-[56px] sm:min-w-[62px] h-[72px] py-1 px-0.5 bg-transparent border-0 shadow-none opacity-80 hover:opacity-100 cursor-pointer select-none transition-transform hover:scale-105 duration-150" title="n8n-Automation">
               <div className="tile-icon-wrap w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 relative">
-                <img src="/static/img/cadre_icons/n8n.png?v=2026111113" alt="n8n-Automation" className="w-full h-full object-contain drop-shadow-xs pointer-events-none" />
+                <img src="/static/img/cadre_icons/n8n.png?v=2026111113" alt="n8n-Automation" className="w-full h-full object-contain drop-shadow-xs pointer-events-none" loading="lazy" decoding="async" />
               </div>
               <span data-i18n="ui.ops.tab_n8n" className="ops-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-[var(--foreground)] font-medium leading-none">n8n-Automation</span>
             </button><button type="button" id="ops-subtab-calendar" title="Operations-Kalender" data-legacy-click="setOperationsTab('calendar')" className="ops-header-tile flex flex-col items-center justify-between min-w-[56px] sm:min-w-[62px] h-[72px] py-1 px-0.5 bg-transparent border-0 shadow-none opacity-80 hover:opacity-100 cursor-pointer select-none transition-transform hover:scale-105 duration-150">
       <div className="tile-icon-wrap w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 relative">
-        <img src="/static/img/cadre_icons/calendar.png?v=2026112045" alt="Kalender" className="w-full h-full object-contain drop-shadow-xs pointer-events-none" />
+        <img src="/static/img/cadre_icons/calendar.png?v=2026112045" alt="Kalender" className="w-full h-full object-contain drop-shadow-xs pointer-events-none" loading="lazy" decoding="async" />
       </div>
       <span className="ops-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-[var(--foreground)] font-medium leading-none">Kalender</span></button>
             <button data-i18n-title="ui.ops.tab_title_usecase" type="button" id="ops-subtab-usecase" data-legacy-click="setOperationsTab('usecase')" className="ops-header-tile flex flex-col items-center justify-between min-w-[56px] sm:min-w-[62px] h-[72px] py-1 px-0.5 bg-transparent border-0 shadow-none opacity-80 hover:opacity-100 cursor-pointer select-none transition-transform hover:scale-105 duration-150" title="Usecase-Katalog">
@@ -64,7 +64,7 @@ export function OperationsOperationsSubView() {
               </div>
               <span data-i18n="ui.ops.tab_usecase" className="ops-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-[var(--foreground)] font-medium leading-none">Usecases</span>
             </button>
-          <button type="button" className="archon-global-sync-btn px-1.5 py-1 border-0 bg-transparent hover:opacity-80 transition cursor-pointer flex flex-col items-center justify-center gap-0.5 shrink-0" title="Inhalte aktualisieren (Sync)" aria-label="Sync"><img src="/static/img/sync_icon.png" alt="Sync" className="w-7 h-7 object-contain pointer-events-none" /><span className="font-bold uppercase pointer-events-none" style={{ fontSize: '9px', lineHeight: '1', letterSpacing: '0.06em', color: '#DE2A34' }}>SYNC</span></button></div>
+          <button type="button" className="archon-global-sync-btn px-1.5 py-1 border-0 bg-transparent hover:opacity-80 transition cursor-pointer flex flex-col items-center justify-center gap-0.5 shrink-0" title="Inhalte aktualisieren (Sync)" aria-label="Sync"><img src="/static/img/sync_icon.png" alt="Sync" className="w-7 h-7 object-contain pointer-events-none" loading="lazy" decoding="async" /><span className="font-bold uppercase pointer-events-none" style={{ fontSize: '9px', lineHeight: '1', letterSpacing: '0.06em', color: '#DE2A34' }}>SYNC</span></button></div>
         </div>
         <div className="flex-1 min-h-0 flex flex-col w-full overflow-hidden p-2.5 pt-3" style={{ height: 'calc(100vh - 80px)', maxHeight: 'calc(100vh - 80px)' }}>
           <div id="ops-view-projects" className="flex-1 w-full h-full flex flex-col overflow-hidden bg-[var(--page-bg)] rounded-xl border border-[var(--border)]" style={{ display: 'flex' }}>
@@ -111,185 +111,7 @@ export function OperationsOperationsSubView() {
             </div>
           </div>
           <div id="ops-view-chat" className="hidden flex-1 w-full h-full flex flex-col overflow-hidden bg-[var(--background)] rounded-xl border border-[var(--border)]" style={{ display: 'none' }}>
-            <div id="view-master-chat" className="hidden flex-1 w-full h-full flex flex-row overflow-hidden bg-[var(--background)] text-[var(--foreground)]" style={{ height: '100%', width: '100%', display: 'none' }}>
-        <div id="master-chat-main-area" className="flex-1 flex flex-col overflow-hidden min-w-0 bg-[var(--background)]">
-          <div id="master-chat-header-bar" className="h-[76px] border-b border-[var(--border)] bg-[var(--card)] px-5 py-2 flex items-center gap-4 shrink-0">
-            <div id="master-chat-avatar-container" data-legacy-click="jumpToAgentProfile(currentMasterChatProfileId)" className="w-[50px] h-[50px] rounded-full border border-[var(--border)] overflow-hidden shrink-0 bg-[var(--secondary)] flex items-center justify-center cursor-pointer hover:border-zinc-950 dark:hover:border-zinc-50 transition duration-150 group" data-i18n-title="view.master_chat.title_avatar" title="Profil &amp; Einstellungen im Agenten-Kader öffnen">
-              <img id="master-chat-selected-avatar" src="/static/avatars/hermes_default_avatar.png" className="w-full h-full object-cover group-hover:opacity-90 transition" data-legacy-error="this.src='/static/avatars/avatar_001.jpg'" />
-            </div>
-            <div className="min-w-0 flex-1 flex flex-col justify-center space-y-1">
-              <div className="flex items-center justify-between gap-2 w-full">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <select id="master-chat-profile-select" data-legacy-change="onMasterChatProfileChanged(this.value)" className="bg-[var(--background)] border border-[var(--border)] rounded-md px-2.5 py-1 text-sm font-semibold text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-zinc-400 cursor-pointer font-sans max-w-[210px] sm:max-w-[240px] truncate">
-                  </select>
-                  <button type="button" data-legacy-click="openContextHelp('master_chat')" data-i18n-title="view.master_chat.title_help" title="Hilfe zum Master Chat" className="w-5 h-5 rounded-md hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-sky-500 flex items-center justify-center transition cursor-pointer shrink-0">
-                    <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-help-circle w-3.5 h-3.5" data-lucide-rendered="help-circle"><circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg>
-                  </button>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0" data-i18n-title="view.master_chat.title_soul" title="SOUL.md Experten-Tiefe umschalten (Standard ~3k | Pro ~6.8k inkl. Skill-Blaupausen | Full-SOUL ~17k)">
-                  <span className="hidden xl:inline-flex items-center gap-1 font-semibold text-[var(--foreground)] text-[10px] uppercase tracking-wide">
-                    <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-dna w-3 h-3 text-[var(--muted-foreground)]" data-lucide-rendered="dna"><path d="m10 16 1.5 1.5" /><path d="m14 8-1.5-1.5" /><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993" /><path d="m16.5 10.5 1 1" /><path d="m17 6-2.891-2.891" /><path d="M2 15c6.667-6 13.333 0 20-6" /><path d="m20 9 .891.891" /><path d="M3.109 14.109 4 15" /><path d="m6.5 12.5 1 1" /><path d="m7 18 2.891 2.891" /><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993" /></svg>
-                    <span data-i18n="view.master_chat.label_soul">SOUL:</span>
-                  </span>
-                  <div className="flex items-center rounded-md border border-[var(--border)] bg-[var(--secondary)] p-0.5 text-[10px] font-mono select-none shadow-2xs gap-0.5">
-                    <button type="button" id="master-chat-soul-btn-compact" data-legacy-click="switchGlobalOrAgentSoulMode('compact', true)" className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-bold transition-all bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 cursor-pointer whitespace-nowrap"><svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-zap w-3 h-3 shrink-0" data-lucide-rendered="zap"><path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z" /></svg><span data-i18n="view.master_chat.soul_compact">Standard (~3k)</span></button>
-                    <button type="button" id="master-chat-soul-btn-pro" data-legacy-click="switchGlobalOrAgentSoulMode('pro', true)" className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-all cursor-pointer whitespace-nowrap"><svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-target w-3 h-3 shrink-0" data-lucide-rendered="target"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></svg><span data-i18n="view.master_chat.soul_pro">Pro (~6.8k)</span></button>
-                    <button type="button" id="master-chat-soul-btn-full" data-legacy-click="switchGlobalOrAgentSoulMode('full', true)" className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-all cursor-pointer whitespace-nowrap"><svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-flame w-3 h-3 shrink-0" data-lucide-rendered="flame"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /></svg><span data-i18n="view.master_chat.soul_full">Full-SOUL</span></button>
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center justify-between gap-3 w-full">
-                <div className="flex items-center gap-2 min-w-0 flex-1">
-                  <span id="master-chat-profile-category" className="h-5 px-2 rounded-md font-mono text-[11px] font-medium bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] inline-flex items-center justify-center truncate max-w-[260px] shrink-0">1. Strategie</span>
-                  <div id="master-chat-profile-desc" className="text-xs text-[var(--muted-foreground)] truncate leading-relaxed">Zentrales Hermes-Basissystem mit Zugriff auf Container Tools</div>
-                </div>
-                <button type="button" id="master-chat-trust-btn" data-legacy-click="toggleMasterChatTrust(event)" className="px-2 py-1 rounded-lg border border-zinc-500/20 bg-zinc-500/10 text-zinc-400 font-mono text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer select-none hover:border-zinc-400 shadow-2xs shrink-0" data-i18n-title="view.master_chat.title_trust" title="Dual-LLM Quarantäne aktiv: Unprivilegiertes Modell isoliert externe Eingaben vor der Werkzeugausführung. Klick aktiviert Trusted-Modus [T].">
-                  <span id="master-chat-trust-dot" className="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
-                  <span>T</span>
-                  <span id="master-chat-trust-label" className="text-[10px] hidden md:inline">Quarantäne</span>
-                </button>
-                <div className="flex items-center gap-1.5 shrink-0 select-none cursor-pointer" data-legacy-click="toggleMasterChatModeSwitch()" data-i18n-title="view.master_chat.title_mode_switch" title="Zwischen Direkt-Dialog und Mission umschalten">
-                  <span id="master-chat-label-direct" data-i18n="view.master_chat.label_direct" className="text-[11px] font-mono font-bold transition-colors text-[var(--foreground)]">Direkt</span>
-                  <div id="master-chat-mode-switch" className="bg-zinc-900 dark:bg-zinc-100 rounded-full p-0.5 transition-colors duration-200 ease-in-out relative flex items-center" style={{ width: '34px', height: '17px' }}>
-                    <div id="master-chat-switch-pill" className="bg-white dark:bg-zinc-900 rounded-full shadow-sm transform transition-transform duration-200 ease-in-out" style={{ width: '13px', height: '13px', transform: 'translateX(0px)' }}></div>
-                  </div>
-                  <span id="master-chat-label-mission" data-i18n="view.master_chat.label_mission" className="text-[11px] font-mono font-medium transition-colors text-[var(--muted-foreground)]">Mission</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div id="master-chat-native-container" className="flex-1 flex flex-col overflow-hidden p-3 sm:p-4 bg-[var(--background)]">
-            <div id="master-chat-messages" className="flex-1 overflow-y-auto space-y-3.5 pr-2 font-sans custom-scrollbar"></div>
-            <div id="master-chat-attachment-bar" className="px-2.5 py-1.5 bg-[var(--secondary)] border border-[var(--border)] rounded-lg mb-2 flex flex-wrap items-center justify-between gap-1.5 text-xs hidden">
-            </div>
-            <div id="master-chat-input-wrapper" className="relative border-t border-[var(--border)] pt-3 mt-1 shrink-0 bg-[var(--background)]">
-              <div id="master-chat-input-card" className="border border-[var(--border)] rounded-xl p-2 bg-[var(--card)] shadow-xs focus-within:border-zinc-500 transition">
-                <div className="flex items-end gap-2">
-                  <input type="file" id="master-chat-file-input" multiple data-legacy-change="handleMasterChatFileSelected(event)" className="hidden" accept=".txt,.md,.pdf,.csv,.json,.png,.jpg,.jpeg,.py,.js,.html,.ts" />
-                  <button type="button" id="master-chat-attach-btn" data-legacy-click="document.getElementById('master-chat-file-input').click()" className="p-2 rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] bg-[var(--card)] transition shrink-0 cursor-pointer" data-i18n-title="view.master_chat.title_attach" title="Datei anhängen (PDF, TXT, CSV, MD, Bild)">
-                    <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-paperclip w-4 h-4 text-black dark:text-white" data-lucide-rendered="paperclip"><path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551" /></svg>
-                  </button>
-                  <button type="button" id="master-chat-screen-capture-btn" data-legacy-click="captureScreenForMasterChat()" className="p-2 rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] bg-[var(--card)] transition shrink-0 cursor-pointer" data-i18n-title="view.master_chat.title_screen_capture" title="Bildschirm- / Browser-Foto aufnehmen (Vision / Screenshot)">
-                    <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-camera w-4 h-4 text-black dark:text-white" data-lucide-rendered="camera"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" /><circle cx="12" cy="13" r="3" /></svg>
-                  </button>
-                  <button type="button" id="master-chat-mic-btn" data-legacy-click="toggleMasterChatDictation()" className="p-2 rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] bg-[var(--card)] transition shrink-0 cursor-pointer" data-i18n-title="view.master_chat.title_mic" title="Spracheingabe / Diktat starten (Mikrofon)">
-                    <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-mic w-4 h-4 text-black dark:text-white" data-lucide-rendered="mic"><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect x="9" y="2" width={6} height={13} rx="3" /></svg>
-                  </button>
-                  <button type="button" id="master-chat-sureprompts-btn" data-legacy-click="openSurePromptsModal('master')" className="p-2 rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] bg-[var(--card)] transition shrink-0 cursor-pointer" data-i18n-title="view.master_chat.title_sureprompts" title="Archon Prompt Studio (1.079 Vorlagen: Enterprise &amp; Fabric SOP)">
-                    <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-layers w-4 h-4 text-black dark:text-white" data-lucide-rendered="layers"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></svg>
-                  </button>
-                  <button type="button" id="master-chat-optimize-btn" data-legacy-click="optimizeMasterChatPrompt('master')" className="p-2 rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] bg-[var(--card)] transition shrink-0 cursor-pointer" data-i18n-title="view.master_chat.title_optimize" title="KI-Optimizer: Rohtext in professionellen 5-Felder-Prompt transformieren">
-                    <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-sparkles w-4 h-4 text-black dark:text-white" data-lucide-rendered="sparkles"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /><path d="M20 2v4" /><path d="M22 4h-4" /><circle cx="4" cy="20" r="2" /></svg>
-                  </button>
-                  <textarea id="master-chat-input" data-legacy-keydown="handleMasterChatInputKey(event)" data-legacy-input="autoResizeMasterChatInput(this)" data-legacy-paste="handleMasterChatInputPaste(event)" data-i18n-placeholder="view.master_chat.ph_input" placeholder="Nachricht an den Agenten eingeben (Enter zum Senden, Shift+Enter für Zeilenumbruch)..." rows={1} style={{ maxHeight: '30vh', minHeight: '40px' }} className="flex-1 bg-transparent border-none p-2 text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none resize-none font-sans leading-relaxed transition-all"></textarea>
-                  <button id="master-chat-send-btn" data-legacy-click="sendMasterChatMessage()" className="px-4 py-2 rounded-lg text-white dark:text-zinc-950 font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200">
-                    <span data-i18n="view.master_chat.action_send">Senden</span>
-                    <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-send w-3.5 h-3.5 text-white dark:text-zinc-950" data-lucide-rendered="send"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" /></svg>
-                  </button>
-                </div>
-              </div>
-              <div id="master-chat-context-panel" className="hidden absolute bottom-full left-2 mb-2 w-80 z-50 border border-[var(--border)] rounded-xl bg-[var(--card)] shadow-lg p-4 text-xs">
-                <div className="flex items-center justify-between mb-2">
-                  <span data-i18n="view.master_chat.ctx_panel_title" className="font-semibold text-[var(--foreground)]">Kontextfenster</span>
-                  <button type="button" data-legacy-click="toggleMasterChatContextPanel()" className="text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer text-sm leading-none" data-i18n-title="view.master_chat.ctx_close" title="Schließen">✕</button>
-                </div>
-                <div className="w-full h-2 rounded-full bg-[var(--border)] overflow-hidden mb-2">
-                  <div id="ctx-panel-bar" className="h-full bg-emerald-500 transition-all" style={{ width: '0%' }}></div>
-                </div>
-                <div className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11px] mb-3">
-                  <span data-i18n="view.master_chat.ctx_label_used" className="text-[var(--muted-foreground)]">Genutzt:</span><span id="ctx-panel-used" className="text-[var(--foreground)] text-right">—</span>
-                  <span data-i18n="view.master_chat.ctx_label_window" className="text-[var(--muted-foreground)]">Fenster:</span><span id="ctx-panel-max" className="text-[var(--foreground)] text-right">—</span>
-                  <span data-i18n="view.master_chat.ctx_label_messages" className="text-[var(--muted-foreground)]">Nachrichten:</span><span id="ctx-panel-count" className="text-[var(--foreground)] text-right">—</span>
-                  <span data-i18n="view.master_chat.ctx_label_compacted" className="text-[var(--muted-foreground)]">Verdichtet:</span><span id="ctx-panel-compacted" className="text-[var(--foreground)] text-right">—</span>
-                </div>
-                <button type="button" id="ctx-panel-compact-btn" data-legacy-click="compactMasterChatSession()" data-i18n="view.master_chat.ctx_action_compact_now" className="w-full rounded-md bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold py-1.5 cursor-pointer transition">Kontext jetzt komprimieren</button>
-                <div id="ctx-panel-result" className="mt-2 text-[10.5px] font-mono text-[var(--muted-foreground)] hidden"></div>
-              </div>
-              <div id="master-chat-footer-bar" className="mt-2 flex items-center justify-between text-[11px] font-mono px-1 gap-3 text-[var(--muted-foreground)]">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span data-i18n="view.master_chat.label_provider" className="font-semibold text-[var(--foreground)] text-[10.5px] uppercase tracking-wide">Provider:</span>
-                  <select id="master-chat-provider-select" data-legacy-change="onMasterChatProviderChanged(this.value)" className="bg-[var(--card)] border border-[var(--border)] rounded-md px-2 py-1 text-[11px] font-mono font-medium text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-zinc-400 cursor-pointer w-28">
-                    <option value="openrouter" selected>OpenRouter</option>
-                    <option value="google">Google AI (Gemini)</option>
-                    <option value="omniroute">OmniRoute</option>
-                    <option value="groq">Groq</option>
-                    <option value="openai">OpenAI</option>
-                    <option value="nvidia">NVIDIA NIM</option>
-                  </select>
-                  <button type="button" data-legacy-click="openPriceCatalogForMasterChat()" className="p-1 rounded-md bg-[var(--secondary)] hover:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-[var(--border)] cursor-pointer transition shrink-0 flex items-center justify-center shadow-2xs" data-i18n-title="view.master_chat.title_price_catalog" title="Preise &amp; Modell-Katalog öffnen">
-                    <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-circle-dollar-sign w-3.5 h-3.5" data-lucide-rendered="circle-dollar-sign"><circle cx="12" cy="12" r="10" /><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" /><path d="M12 18V6" /></svg>
-                  </button>
-                  <span data-i18n="view.master_chat.label_model" className="font-semibold text-[var(--foreground)] text-[10.5px] uppercase tracking-wide ml-1">Modell:</span>
-                  <div className="inline-flex items-center gap-1">
-                    <select id="master-chat-model-select" data-legacy-change="onMasterChatModelChanged(this.value)" className="bg-[var(--card)] border border-[var(--border)] rounded-md px-2 py-1 text-[11px] font-mono font-medium text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-zinc-400 cursor-pointer max-w-[220px] truncate">
-                      <option value="meta-llama/llama-3.3-70b-instruct" selected>meta-llama/llama-3.3-70b-instruct</option>
-                      <option value="anthropic/claude-3.7-sonnet">anthropic/claude-3.7-sonnet</option>
-                      <option value="deepseek/deepseek-v3">deepseek/deepseek-v3</option>
-                      <option value="openai/gpt-4o-mini">openai/gpt-4o-mini</option>
-                    </select>
-                  </div>
-                  <span id="master-chat-model-cost" className="text-[9.5px] text-amber-500 font-mono font-bold ml-1 bg-amber-500/10 px-1.5 py-0.5 rounded hidden"></span>
-                  <button type="button" id="master-chat-refresh-prices-btn" data-legacy-click="refreshMasterChatPrices(this)" className="p-1 rounded hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-emerald-500 transition cursor-pointer shrink-0 ml-0.5" data-i18n-title="view.master_chat.title_refresh_prices" title="Tokenpreise jetzt live aktualisieren">
-                    <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-rotate-cw w-3 h-3" data-lucide-rendered="rotate-cw"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /></svg>
-                  </button>
-                  <button type="button" id="master-chat-context-meter" data-legacy-click="toggleMasterChatContextPanel()" className="p-1 rounded-md bg-[var(--secondary)] hover:bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-[var(--border)] cursor-pointer transition shrink-0 flex items-center gap-1.5 ml-0.5" data-i18n-title="view.master_chat.ctx_title_meter" title="Kontextfenster: Füllstand anzeigen &amp; komprimieren">
-                    <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-gauge w-3.5 h-3.5" data-lucide-rendered="gauge"><path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg>
-                    <span className="w-14 h-1 rounded-full bg-[var(--border)] overflow-hidden inline-block align-middle"><span id="master-chat-context-bar" className="block h-full bg-emerald-500 transition-all" style={{ width: '0%' }}></span></span>
-                    <span id="master-chat-context-label" className="text-[10px] font-mono">—</span>
-                  </button>
-                </div>
-                <span id="master-chat-upload-indicator" className="text-[var(--foreground)] font-semibold truncate max-w-[240px]"></span>
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1">
-                      <span data-i18n="view.master_chat.label_reasoning" className="font-semibold text-[var(--foreground)] text-[10.5px] uppercase tracking-wide">🧠 Reasoning:</span>
-                      <select id="master-chat-reasoning-select" data-legacy-change="onMasterChatReasoningChange(this.value)" className="bg-[var(--card)] border border-[var(--border)] rounded-md px-2 py-1 text-[11px] font-mono font-medium text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-zinc-400 cursor-pointer" data-i18n-title="view.master_chat.title_reasoning" title="Denkzeit &amp; Reasoning-Budget steuern">
-                        <option data-i18n="view.master_chat.opt_reasoning_off" value="off">Aus (0 Tok)</option>
-                        <option data-i18n="view.master_chat.opt_reasoning_minimal" value="minimal">Minimal (~1k)</option>
-                        <option data-i18n="view.master_chat.opt_reasoning_low" value="low">Niedrig (~2k)</option>
-                        <option data-i18n="view.master_chat.opt_reasoning_medium" value="medium" selected>Mittel (~4k)</option>
-                        <option data-i18n="view.master_chat.opt_reasoning_high" value="high">Hoch (~8k)</option>
-                        <option data-i18n="view.master_chat.opt_reasoning_max" value="max">Maximal (~16k)</option>
-                      </select>
-                    </div>
-                    <span className="text-[var(--border)]">|</span>
-                    <div className="flex items-center gap-1.5">
-                      <span id="master-chat-current-status-badge" data-i18n="view.master_chat.status_online" className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">Online</span>
-                    </div>
-                  </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div id="master-chat-sessions-sidebar" className="w-72 sm:w-80 border-l border-[var(--border)] bg-[var(--card)] flex flex-col shrink-0 overflow-hidden">
-          <div id="master-chat-sidebar-header" className="h-[76px] border-b border-[var(--border)] bg-[var(--card)] px-3 py-2 flex flex-col justify-center gap-1.5 shrink-0">
-            <div id="master-chat-tabs-container" className="flex items-center gap-1.5">
-              <button type="button" id="master-chat-tab-agents" data-legacy-click="setMasterChatTab('agents')" className="flex-1 py-1.5 px-2 rounded-md text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer bg-[var(--secondary)] border border-[var(--border)] text-[var(--foreground)]">
-                <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-user w-3.5 h-3.5 text-black dark:text-white" data-lucide-rendered="user"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
-                <span data-i18n="view.master_chat.tab_agents">Agenten</span>
-                <span id="master-chat-agents-count" className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">0</span>
-              </button>
-              <button type="button" id="master-chat-tab-group" data-legacy-click="setMasterChatTab('group')" className="flex-1 py-1.5 px-2 rounded-md text-xs font-medium transition flex items-center justify-center gap-1.5 cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] border border-transparent">
-                <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-users w-3.5 h-3.5 text-black dark:text-white" data-lucide-rendered="users"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></svg>
-                <span data-i18n="view.master_chat.tab_group">Gruppe</span>
-                <span id="master-chat-group-count" className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)]">0</span>
-              </button>
-            </div>
-            <div id="master-chat-search-container" className="relative flex items-center">
-              <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-search w-3.5 h-3.5 text-[var(--muted-foreground)] absolute left-2.5 pointer-events-none" data-lucide-rendered="search"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>
-              <input type="text" id="master-chat-session-search" data-legacy-input="filterMasterChatSessions(this.value)" data-i18n-placeholder="view.master_chat.ph_session_search" placeholder="Sessions durchsuchen..." className="w-full bg-[var(--background)] border border-[var(--border)] rounded-md pl-8 pr-2.5 py-1 text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-1 focus:ring-zinc-400 font-sans transition" />
-            </div>
-          </div>
-          <div id="master-chat-sessions-list" className="flex-1 overflow-y-auto p-2 space-y-1.5 custom-scrollbar bg-[var(--card)]">
-            <div className="text-xs text-[var(--muted-foreground)] p-4 text-center italic">Lade Sessions...</div>
-          </div>
-          <div id="master-chat-sidebar-footer" className="p-3 border-t border-[var(--border)] bg-[var(--card)] shrink-0">
-            <button type="button" id="master-chat-new-btn" data-legacy-click="createNewMasterChatSession()" className="w-full py-2.5 px-3 rounded-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 hover:opacity-90 font-mono text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-[0.99]" data-i18n-title="view.master_chat.title_new_chat" title="Neuen Chat starten">
-              <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-plus w-4 h-4 text-white dark:text-zinc-900" data-lucide-rendered="plus"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
-              <span data-i18n="view.master_chat.action_new_chat">Neuer Chat</span>
-            </button>
-          </div>
-        </div>
-      </div>
+            
           </div>
         <main id="ops-view-kanban" className="hidden flex-1 w-full p-3 flex flex-col gap-2.5 min-h-0 overflow-hidden rounded-2xl border-0 bg-[var(--card)] shadow-xs" style={{ display: 'none' }}>
           <div id="ops-kanban-toolbar" className="flex items-center gap-2 shrink-0 flex-wrap">

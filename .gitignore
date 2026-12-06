@@ -99,11 +99,14 @@ _archive_legacy/
 test_logs.txt
 test_output.html
 *.png
-!site/assets/img/og-card-*.png
+!site/assets/social-preview.png
 !static/img/**
 !static/avatars/**
 !static/archon_os_logo.png
 !assets/**
+# Session-Cookies / Logs niemals committen
+scripts/parity/session.json
+scripts/parity/sessions_tmp.json
 run_pw*.js
 test_browser*.js
 test_dom.js

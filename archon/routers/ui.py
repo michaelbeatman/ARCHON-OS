@@ -226,8 +226,39 @@ def get_index_v2():
 
 
 @router.get("/")
-@router.get("/login")
 def get_index():
+    """Wurzel = klassische UI (Arbeitsstand).
+
+    03.12.2026: Die React-„Next UI" ist NICHT vollstaendig (18 von 36 Bereichen,
+    kein Dashboard/CRM/ERP). Sie bleibt unter /app als Vorschau erreichbar;
+    umgeschaltet wird erst, wenn alle Bereiche migriert und abgenommen sind.
+    """
+    return FileResponse(
+        os.path.join("static", "index.html"),
+        headers={
+            "Cache-Control": "no-cache, no-store, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+            "Expires": "0",
+        },
+    )
+
+
+@router.get("/legacy")
+@router.get("/legacy/{full_path:path}", include_in_schema=False)
+def get_legacy_index(full_path: str = ""):
+    """Klassische static/index.html als Fallback/Rueckweg."""
+    return FileResponse(
+        os.path.join("static", "index.html"),
+        headers={
+            "Cache-Control": "no-cache, no-store, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+            "Expires": "0",
+        },
+    )
+
+
+@router.get("/login")
+def get_login_index():
     return FileResponse(
         os.path.join("static", "index.html"),
         headers={

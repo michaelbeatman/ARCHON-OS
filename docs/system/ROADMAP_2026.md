@@ -31,6 +31,16 @@
 | **M122** | **Optionaler Secrets-Manager-Adapter (OpenBao / Vault)** | Mittel | Geplant | Optionale Auslagerung von Provider-Keys, HMAC- und Warrant-Schlüsseln in OpenBao/HashiCorp Vault statt lokaler `.env`/Key-Dateien |
 | **M123** | **Überarbeitung der Plugin-Sektion & Plugin-Architektur** | Sehr hoch | Geplant | Konsolidierte Plugin-Oberfläche & Architektur (Klärung Hermes-Plugins vs. Archon-Module, Discovery/Install/Config-UX, klare Grenzen zu Skills & MCP) |
 | **M124** | **CRM-Abgrenzung & Single-Source-of-Truth-Bereinigung** | Hoch | Teilweise umgesetzt (Phase 1 erledigt) | Phase 1 erledigt: Legacy-Next.js-`frontend/` (Port 3005) entfernt, CI/Tests auf React Next-UI (`ui/`) umgestellt, `/api/crm/*` als `deprecated` markiert (SSOT-Grenze über `scripts/archon_crm_mcp.py`). Phase 2 offen: Auslagerung von `CRM/` in eigenes privates Repo |
+| **M125** | **SCRUM-Mechanik im Projekt- & Task-System** | Mittel | Geplant | Sprint-Ziele, priorisiertes Backlog, Definition of Done & Retrospektiven als ergänzende Mechanik neben dem Kanban — auf der vorhandenen Multi-User-Fähigkeit aufbauend (Ausbau auf mehr Benutzer geplant). Konkrete Architektur (Datenmodell, Sichten, Meeting-/Retro-Workflow) erst nach Design-Klärung festlegen |
+| **M126** | **Archon-Module als Hermes-Agent-Plugins veröffentlichen** | Mittel | Geplant | Bestehende Module (AI-Boardroom, Free-Tier-Radar/Watchdog, weitere) als Plugin-Pakete für Hermes Agent bauen und veröffentlichen — als Promotions-Kanal für Archon OS (Publishing auf Plugin-Marktplatz/GitHub, Onboarding-Pfad "Plugin zuerst, Archon OS als Vollsystem"). Umfang, Reihenfolge und Plugin-Architektur (Hermes-Plugin-Spez vs. Archon-Modul-Grenzen, vgl. M123) erst nach Design-Klärung festlegen |
+| **M127** | **Startup-Wizard-Überarbeitung & GitHub-Pakete** | Mittel | Geplant | Setup-/Onboarding-Wizard komplett überarbeiten (moderner Erstlauf: Kern-Checks, Mandant/User, Module-Wahl, Demo-Modus) und daraus abgeleitet verteilbare Installations-/Demo-Pakete für GitHub bauen (Release-Pakete, One-Command-Setup, Demo-Mode wie ZERO-KEY). Wizard-Scope (Schritte, Reihenfolge,Skip-Logik) und Paket-Schnitt (Images vs. Skripte vs. Compose-Bundles) erst nach Design-Klärung festlegen |
+| **M128** | **Archon Desktop – Stufe A: Lokale Web-App (Solo-Modus)** | Mittel | Geplant | Vorstufe zur Desktop-App: signierter Windows-Installer mit Python-Embedded-Paket + App, uvicorn auf 127.0.0.1, Browser-Start (kein Docker, kein Webview). Solo-Modus als Feature-Flag (Auth/Tenant optional), LLM-Onboarding-Wizard, Code-Signing, Auto-Update, Backup/Restore. Beweist die wiederverwendbaren Bausteine für M129 |
+| **M129** | **Archon Desktop – Stufe B: Echte Windows-Desktop-App** | Hoch | Geplant | Tauri/Electron-Shell + Python-Sidecar + PocketBase-Sidecar + SQLite statt Volume-Stores; Hermes-Runtime als zweiter Sidecar (Prozess-Management, Ports, Crash-Recovery). Michas Tendenz: direkt Weg B. Entscheidung A-vs-B offen; Runtime-Interface-Design (eingebettet/docker/extern) erst nach Design-Klärung |
+| **M130** | **Mehrere Übersichtsansichten über oberes Icon-Tab-Menü** | Mittel | Geplant | Dashboard ist aus der Seitenleiste raus (03.12.2026) und liegt jetzt hinter dem Logo (F5 landet dort). Perspektivisch: oberes Icon-Tab-Menü im Header, über das mehrere Übersichtsansichten erreichbar sind (z. B. Cockpit, Flotten-/Agenten-Übersicht, System-Health, Kosten). Tab-Set, Rollen/Rechte und Verhältnis zum Logo-Einstieg erst nach Design-Klärung |
+| **M131** | **Live-Overlay-Abbau: Store-Regeln → Code/Bausteine, Store leeren** | Mittel | In Arbeit (Kern erledigt 03.12.2026) | Live-Store (`theme_live_overrides.json`) als vierte Styling-Wahrheit abschaffen: Regeln in `themes.css`/Bausteine/Varianten überführen, Store leeren. **Erledigt:** letzte 4 Store-Regeln (Settings-Studio-Layout) nach `themes.css` migriert, Store geleert, localStorage-Overlay geräumt (per `reset_all`). **Offen:** Alt-Bake-Block in `themes.css` (77 Regeln vom 21.11.) enthält Struktur-Selektoren ohne ID-Anker — schrittweise auf `os-*`/ID-Anker umziehen; `custom_studio.css`-Regeln (27.11., 5 Regeln) in `themes.css` konsolidieren |
+| **M132** | **Sprachassistenten-Anbindung („JARVIS“)** | Hoch | Geplant | Push-to-Talk & Wake-Word im UI, lokale STT (faster-whisper) + TTS, Gesprächs-Gateway auf denselben Agenten-Router wie der Telegram-Bot, Voice-Bestätigungen für HITL-Gates |
+| **M133** | **Weitere Kommunikationskanäle neben Telegram** | Hoch | Geplant | Kanal-Adapter-Architektur (ein normalisiertes Nachrichtenmodell, gemeinsame Approval-/Audit-Kette): Signal, Matrix, Slack/Discord, E-Mail, WhatsApp Business, generische Webhooks |
+| **M134** | **3D-CAD/Modellierung für Agenten über Forma (MCP)** | Mittel | Geplant | Forma als Werkzeug: deklaratives `Forma-Pipe`, wasserdichte CSG-Booleans, GLB/STEP/STL/SVG-Export, 4-View-Render ohne GPU — Anbindung als MCP-Server neben Blender, Agenten bauen Gehäuse/Halterungen/Ersatzteile selbst |
 
 ---
 
@@ -132,7 +142,91 @@
   - Interner Router `archon/routers/crm.py` im OpenAPI als `deprecated=True` markiert; offizielle Kontakt-SSOT-Brücke zum externen CRM ist `scripts/archon_crm_mcp.py`. ERP-Belegfluss (`erp_*.py`) und `CRM/` bleiben unverändert.
 - **Phase 2 (nach Prüfung):** Auslagerung des Verzeichnisses `CRM/` in ein eigenes privates Git-Repository (z. B. via `git subtree split`) und anschließendes Entfernen von `CRM/` sowie nach 30-Tage-Telemetrie-Gate (WP-7) ggf. endgültiger Rückbau ungenutzter `/api/crm/*`-Altendpunkte.
 
+### M125: SCRUM-Mechanik im Projekt- & Task-System (Geplant – Mittel)
+
+- **Ausgangslage (micha, 03.12.2026):** SCRUM soll als Mechanik **neben** dem Kanban-System ergänzt werden, nicht als Ersatz. Verbindlich übernommene Elemente: Sprint-Ziele, priorisiertes Backlog, Definition of Done, Retrospektiven. Grundlage ist die bereits vorhandene Multi-User-Fähigkeit; Ausbau auf deutlich mehr Benutzer ist in der Roadmap vorgesehen.
+- **Offen (Design-Klärung vor Umsetzung):** Datenmodell (Sprint/Backlog/DoD-Checklisten), Sichten im UI, Verhältnis Sprint ↔ Kanban-Task ↔ Workflow, Retro-Workflow und Berichte. Kein Architektur-Entwurf vor dieser Klärung.
+
+### M126: Archon-Module als Hermes-Agent-Plugins veröffentlichen (Geplant – Mittel)
+
+- **Ausgangslage (micha, 03.12.2026):** Bestehende Archon-Module — ausdrücklich genannt: AI-Boardroom, Free-Tier-Radar (Internet-Watchdog), weitere nach Auswahl — sollen als Plugin-Pakete für Hermes Agent gebaut und veröffentlicht werden. Doppeltes Ziel: (a) die Module eigenständig nutzbar machen, (b) Archon OS über die Plugins **promoten** (Onboarding-Pfad „Plugin zuerst, Archon OS als Vollsystem").
+- **Offen (Design-Klärung vor Umsetzung):** Plugin-Schnittstellen-Spez (Hermes-Plugin-Manifest vs. Archon-Modul-Code, Grenzen vgl. M123), Reihenfolge der Module, Backend-Anbindung der Plugins (lokal vs. Cloud-Endpoint), Lizenz/Distribution (GitHub/Marktplatz) und Promo-Material. Kein Architektur-Entwurf vor dieser Klärung.
+
+### M127: Startup-Wizard-Überarbeitung & GitHub-Pakete (Geplant – Mittel)
+
+- **Ausgangslage (micha, 03.12.2026):** Der bestehende Setup-/Onboarding-Wizard wird komplett überarbeitet (moderner Erstlauf: Kern-Checks, Mandant/User-Anlage, Modul-Auswahl, Demo-Modus-Zugang). Daraus abgeleitet: verteilbare Installations-/Demo-Pakete für GitHub (Release-Pakete, One-Command-Setup, Zero-Key-Demo als Einstieg).
+- **Offen (Design-Klärung vor Umsetzung):** Wizard-Scope (Schritte, Reihenfolge, Skip-Logik), Paket-Schnitt (Docker-Images vs. Skripte vs. Compose-Bundles), Verhältnis zu M126 (Plugins als weiterer Einstiegspfad). Kein Architektur-Entwurf vor dieser Klärung.
+
+### M128: Archon Desktop – Stufe A: Lokale Web-App (Geplant – Mittel)
+
+- **Ausgangslage (micha, 03.12.2026):** Hypothetische Anfrage „Archon als reine Windows-App für Solonutzer, ohne Multi-User, ohne technisches Verständnis" wurde als grundsätzlich machbar bewertet. Weg A als kleinste Vorstufe: **signierter Windows-Installer** mit Python-Embedded-Paket + App, uvicorn auf `127.0.0.1`, Start per Startmenü/Tray, UI im Browser. Kein Docker, kein Webview. Fühlt sich für den Nutzer wie eine App an.
+- **Enthält die wiederverwendbaren Desktop-Bausteine:** Solo-Modus als Feature-Flag (eine Codebasis, kein Fork; Auth-Gate/Tenants abschaltbar), LLM-Onboarding-Wizard für Laien (API-Keys abfragen, lokales Ollama automatisch erkennen — baut auf M127 auf), Code-Signing (Azure Trusted Signing ~10 €/Monat, alternativ EV-Zertifikat 300–500 €/Jahr — SmartScreen-Pflicht für die Zielgruppe), Auto-Update-Kanal, Backup/Restore.
+- **Bedingungen:** Docker-abhängige Funktionen (Agenten-Runtime, n8n, AnythingLLM, docker-socket-proxy) hinter eine Runtime-Schnittstelle legen oder für Stufe A ausklammern. Stores bleiben JSON/SQLite, Volumes werden `%APPDATA%`.
+- **Grobe Schätzung:** 3–5 Wochen (1 Entwickler, fokussiert). Große Unbekannte: Tiefe der Hermes-Runtime-Container-Kopplung im Archon-Code (in ~½ Tag messbar).
+- **Offen (Design-Klärung vor Umsetzung):** Solo-Modus-Schnitt (was bleibt von Auth/Mandanten?), Runtime-Interface (eingebettet/Docker/extern/nicht vorhanden), Feature-Umfang Stufe A vs. B, Free-vs-Bezahlt-Zielbild.
+
+### M129: Archon Desktop – Stufe B: Echte Windows-Desktop-App (Geplant – Hoch)
+
+- **Ausgangslage (micha, 03.12.2026):** Micha tendiert direkt zu Weg B (Entscheidung A-vs-B bleibt offen, fällt später). **Tauri/Electron-Shell** als Fenster + **Python-Sidecar** + **PocketBase-Sidecar** (Go-Binary bündelbar) + **SQLite statt Volume-Stores**; Hermes-Runtime als zweiter Python-Sidecar eingebettet — Prozess-Management, Portwahl, Crash-Recovery nötig. WebView2 ist auf Win10/11 vorinstalliert. Ziel: reine Windows-App für Solonutzer ohne technisches Verständnis, keine Multi-User-Variante.
+- **Bedingungen:** Alle aus M128 (Signing, Auto-Update, Backup, Solo-Modus, LLM-Wizard) plus Sidecar-Orchestrierung; ehrlicher Funktionsumfang — Multi-Tenant, Enterprise-Audit, Container-Monitoring entfallen oder werden optional („Connectors").
+- **Grobe Schätzung:** +6–10 Wochen ggü. M128; Vollparität incl. eingebetteter Agenten-Runtime + n8n/AnythingLLM-Connectors +2–3 Monate. Laufender Mehraufwand zwei Betriebsarten: ~15–20 %.
+- **Nicht empfohlen (verworfen):** Weg C — Docker Desktop hinterm Installer (WSL2-Zwang, vhdx-Wachstum, Support-Hölle für Laien).
+- **Offen (Design-Klärung vor Umsetzung):** Sidecar- vs. Single-Process-Architektur, Tauri vs. Electron (Größe/Memory), Update-Mechanik der Sidecars, Verhältnis zu M126/M127 (Plugin-/Wizard-Einstiege als Promo-Kanäle), Lizenz-/Vertriebsmodell.
+
+### M130: Mehrere Übersichtsansichten über oberes Icon-Tab-Menü (Geplant – Mittel)
+
+- **Ausgangslage (micha, 03.12.2026):** „Dashboard aus dem Menü raus und hinter das Logo legen" ist umgesetzt (Logo-Klick → Mission Control, F5 landet dort). Später sollen **weitere Übersichtsansichten über ein oberes Icon-Tab-Menü im Header** erreichbar sein.
+- **Offen (Design-Klärung vor Umsetzung):** Welche Übersichten (Kandidaten: Cockpit, Flotten-/Agenten-Übersicht, System-Health, Kosten/Budget)? Verhältnis zum Logo-Einstieg (Logo = Home, Tabs = Varianten?), Rollen/Rechte pro Tab, Persistenz des zuletzt gewählten Tabs, Verhalten auf schmalen Fenstern. Kein Architektur-Entwurf vor dieser Klärung.
+
+### M131: Live-Overlay-Abbau — Store-Regeln → Code/Bausteine, Store leeren (In Arbeit – Kern erledigt 03.12.2026)
+
+- **Herkunft der „Alt-Regeln" (belegt 03.12.2026, drei Schichten):**
+  1. **`static/css/themes.css`, aktiver Bake-Block ab Z. ~1657** („CSS Live Studio — Regeln fest übernommen 21.11.2026", 77 Regeln) — damals aus dem Store in Code überführt, Store geleert.
+  2. **`static/custom_studio.css`** (Bake vom 27.11.2026, 5 Regeln, u. a. `#system-settings-modal-card { width: 1382px }`).
+  3. **Server-Store `theme_live_overrides.json`** (zuletzt 4 Regeln, Settings-Studio-Layout) + localStorage-Kopie im Browser.
+  Zusätzlich zwei **inaktive** Archive als Kommentar in `themes.css` (`ARCHIVED-LIVE-STUDIO-RULES` 181 Deklarationen, `ARCHIVED-BAKED-OVERRIDES`) — reine Historie, keine Wirkung.
+- **Erledigt (03.12.2026):** Die 4 Store-Regeln nach `themes.css` migriert (Sektion „MIGRATION 03.12.2026"), Store auf `{rules:{}, reset_all:true, migration_version:2026120312}` gesetzt → Overlay und localStorage geräumt. Live verifiziert: Runtime-Styletag nur noch Header-Kommentar, `localStorage['archon_theme_live_overrides']` = null, migrierte Regel greift aus `themes.css`. Backups: `themes.css.bak_20261203`, `theme_live_overrides.json.bak_20261203` (im Container unter `/app/data/`).
+- **Offen:** (a) Der 77-Regel-Block enthält Struktur-Selektoren ohne ID-Anker (`div.px-6 > div.flex > div.w-9` etc.) — dieselbe Fehlerklasse wie die 265/283px-Fälle; schrittweise auf `os-*`/ID-Anker umziehen oder streichen. (b) `custom_studio.css` in `themes.css` konsolidieren (eine Datei = eine Wahrheit). (c) Studio-Schreibpfad: neue Live-Regeln sollen künftig bevorzugt als Baustein/Variante landen, nicht im Store.
+
 ---
+
+### M132: Sprachassistenten-Anbindung „JARVIS" (Geplant – Hoch)
+
+- **Ausgangslage (micha, 04.12.2026):** Der Telegram-Bot beweist, dass ein externer Kanal denselben Agenten-Router bedienen kann. Gewünscht ist dieselbe Anbindung als **Sprachassistent** — also sprechen statt tippen, mit Antwort in Sprache.
+- **Scope (Vorschlag, Stufen):**
+  1. **Push-to-Talk im UI** (Mikrofon-Button im Header, Aufnahme → STT → Chat-Eingabe) — kleinster Nutzen, keine neue Infrastruktur.
+  2. **Lokale STT/TTS**: `faster-whisper` (GPU/CPU) für Erkennung, `piper`/System-TTS für Antwort; DSGVO-konform ohne Cloud.
+  3. **Gesprächs-Gateway** (`backend/voice_gateway.py`): Session-Begriff, Dialog-Kontext, Unterbrechen (Barge-in), Timeout; Routing auf den bestehenden Agenten-Router mit denselben Policy-/Budget-Gates.
+  4. **Wake-Word** optional (`openWakeWord`) — bewusst unter einem Schalter, weil Dauer-Mikrofon ein Datenschutz-Thema ist.
+- **Harte Vorgaben:** Kein Kanal darf Gates umgehen — HITL-Freigaben bleiben bestätigungspflichtig, auch per Sprache (Ansage + „Freigeben"/„Ablehnen" als **zweiter** Bestätigungsschritt, nie allein durch die Erkennung).
+- **Offen (Klärung vor Bau):** Wo läuft STT (Client-Browser vs. Server)? Wie wird ein Sprecher einem Multi-User-Konto zugeordnet (Stimme ≠ Identität — Vorschlag: Konto-Login + Sprach-Bestätigung, keine Sprecher-Identifikation)? Braucht es eine eigene „JARVIS"-Stimme/Persona im SOUL-System?
+- **Abhängigkeit:** M133 (gemeinsames Kanal-Modell) — Voice ist ein Kanal unter mehreren, nicht ein Sonderfall.
+
+### M133: Weitere Kommunikationskanäle neben Telegram (Geplant – Hoch)
+
+- **Ausgangslage (micha, 04.12.2026):** Telegram ist heute der einzige externe Kanal. Gewünscht sind weitere Wege, ohne pro Kanal eine eigene Sonderlocke zu bauen.
+- **Architektur (Vorschlag):** Ein Normalisierungskern — eingehende Nachricht → `{channel, sender, text, attachments, reply_to}` → Agenten-Router → Antwort zurück über denselben Adapter. Jeder Adapter ist ein Plugin mit `send()`/`receive()`; Policy-, Budget- und Audit-Kette bleiben kanalunabhängig (dieselbe Event-Ledger-Spur wie Telegram).
+- **Kandidaten in Reihenfolge des Nutzens:** Signal (Signal-CLI/Matrix-Bridge, Datenschutz stark), Matrix (offener Föderations-Standard, self-hosted), Slack/Discord (Teams-Kontext), E-Mail (IMAP/SMTP, für Formulare und Belege), WhatsApp Business Cloud API (Reichweite, aber Meta-Abhängigkeit), generische Webhooks/HTTP (für Fremdsysteme).
+- **Harte Vorgaben:** Keine Secrets im Klartext (Kanal-Tokens über den Secrets-Adapter, M122); Rate-Limits und Zustell-Retry je Adapter; eingehende Anhänge laufen durch dieselbe Guard-/Scan-Kette wie Datei-Uploads.
+- **Offen (Klärung vor Bau):** Welche Kanäle sind „Mensch-zu-Agent" (Dialog) und welche „System-zu-Mensch" (nur Benachrichtigung)? Sollen Kanäle pro Mandant/User schaltbar sein (Multi-User, vgl. M95)?
+- **Abhängigkeit:** M95 (User-Kanäle) für die Zuordnung, M122 (Secrets) für Tokens, M132 (Voice) als erster neuer Adapter-Typ.
+
+### M134: 3D-CAD/Modellierung für Agenten über Forma (MCP) (Geplant – Mittel)
+
+- **Quelle (micha, 04.12.2026):** https://github.com/wrong-nebula/forma — MIT-Lizenz, 1,2 MB reines Rust.
+  „A 1.2 MB pure-Rust rewrite of headless Blender built for AI agents — 3D B-rep modeling engine, CLI, and MCP server."
+- **Warum relevant:** Archon erzeugt heute STL/3MF nur über Blender (Skill `blender-parametric-modeling`,
+  z. B. ReSpeaker-Gehäuse). Forma ersetzt den 953-MB-Stack durch 1,2 MB, liefert `eval/inspect/tx/export`
+  als **MCP-Tools (789 Tokens Schema)** und deterministische, wasserdichte Booleans — passend zum
+  Code-Mode-/MCP-Konzept (M109) und zum Werkzeug-Sandboxing.
+- **Belegte Werte (Herstellerangaben, README):** Cold-Start+GLB 16,9 ms statt 1.306,8 ms; Pass-Rate
+  95,5–100 % statt 79,1 %; 3,49× weniger Tokens; 2,16 MB RSS statt 223 MB. Eigene Verifikation steht aus.
+- **Scope (Vorschlag):** Forma als MCP-Server in die Tool-Registry aufnehmen (neben Blender), eigener
+  Sandbox-Egress-Eintrag, Artefakt-Ablage für `.glb/.step/.stl/.svg`, Vorschau über den 4-View-Renderer
+  im Showroom; Blender bleibt für Szenen/Animation.
+- **Offen (Klärung vor Bau):** Reicht die B-rep-Abdeckung für unsere Teile (Gewinde, Bohrbilder, Verrundungen)?
+  Wo läuft der Renderer (Server, CPU-only)? Wie werden Forma-Skripte versioniert (`.forma`-Datei je Bauteil im Repo)?
+- **Abhängigkeit:** M109 (Tool-Discovery), M113-nahe Sandbox-Regeln, M116 (signiertes Tool-Lockfile).
 
 ## Ideen-Pool (beobachten, noch nicht geplant)
 

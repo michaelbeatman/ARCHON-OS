@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import {
   Paperclip,
-  Camera,
   Mic,
+  Sparkles,
   Layers,
   Send,
   HelpCircle,
@@ -21,6 +21,9 @@ export type ChatProfile = {
   description?: string;
   avatar_url?: string;
   avatar?: string;
+  provider?: string;
+  model?: string;
+  soul_mode?: string;
 };
 export type ChatSession = { id: string; title?: string; updated_at?: string };
 export type ChatContext = {
@@ -38,12 +41,29 @@ type Props = {
   activeSessionId?: string | null;
   messages: ChatMessage[] | null;
   soulMode?: string;
+  quarantined?: boolean;
+  mode?: "direct" | "mission";
+  reasoning?: string;
   context?: ChatContext | null;
+  prices?: { input?: number; output?: number };
+  models?: string[];
+  providers?: string[];
+  onSelectProvider?: (provider: string) => void;
+  onSelectModel?: (model: string) => void;
+  onOpenPriceCatalog?: () => void;
+  onOptimizePrompt?: (text: string) => Promise<string>;
   onCompactContext?: () => void;
   onSend?: (text: string) => void;
   onSelectProfile?: (id: string) => void;
   onSelectSession?: (id: string) => void;
   onNewSession?: () => void;
+  onSelectSoul?: (id: string) => void;
+  onToggleMode?: (mode: "direct" | "mission") => void;
+  onSelectReasoning?: (v: string) => void;
+  onAttach?: (file: File) => void;
+  onPromptStudio?: () => void;
+  onQuarantine?: () => void;
+  onRefreshCosts?: () => void;
   sessionsPulldown?: boolean;
   compactFooter?: boolean;
   className?: string;
@@ -61,8 +81,9 @@ function formatTokens(n: number | null | undefined): string {
 }
 
 function formatMoney(n: number | null | undefined): string {
-  const v = typeof n === "number" && Number.isFinite(n) ? n : 0;
-  return `$${v.toFixed(2)}`;
+  // Ehrlich: ohne Preiseintrag "–", nie ein erfundenes $0.00.
+  if (typeof n !== "number" || !Number.isFinite(n)) return "–";
+  return `$${n.toFixed(2)}`;
 }
 
 export function ChatCore({
@@ -72,34 +93,52 @@ export function ChatCore({
   activeSessionId = null,
   messages,
   soulMode = "standard",
+  quarantined = false,
+  mode = "direct",
+  reasoning = "mittel",
   context = null,
+  prices,
+  models,
+  providers,
+  onSelectProvider,
+  onSelectModel,
+  onOpenPriceCatalog,
+  onOptimizePrompt,
   onCompactContext,
   onSend,
   onSelectProfile,
   onSelectSession,
   onNewSession,
+  onSelectSoul,
+  onToggleMode,
+  onSelectReasoning,
+  onAttach,
+  onPromptStudio,
+  onQuarantine,
+  onRefreshCosts,
   sessionsPulldown = true,
   compactFooter = false,
   className,
 }: Props) {
   const [input, setInput] = useState("");
+  const [recording, setRecording] = useState(false);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const displayName = profile?.person_name || profile?.name || "Agent";
   const avatarSrc = profile?.avatar_url || profile?.avatar || "/static/avatars/avatar_001.jpg";
   const category = profile?.category ?? "";
   const description = profile?.description ?? "";
+  const providerText = profile?.provider || "OmniRoute";
+  const modelText = profile?.model || "strict-free-tier-combo-Reasonin\u2026";
 
   const ctxPercent = typeof context?.percent === "number" ? Math.max(0, Math.min(100, context.percent)) : null;
   const ctxOver = ctxPercent !== null && ctxPercent > 80;
 
   const footer = useMemo(
-    () => ({
-      provider: "OmniRoute",
-      model: "strict-free-tier-combo-Reasonin\u2026",
-      reasoning: "Mittel",
-    }),
-    [],
+    () => ({ provider: providerText, model: modelText }),
+    [providerText, modelText],
   );
 
   const send = () => {
@@ -108,6 +147,34 @@ export function ChatCore({
     onSend(text);
     setInput("");
     inputRef.current?.focus();
+  };
+
+  const toggleMic = async () => {
+    if (recording) {
+      recorderRef.current?.stop();
+      setRecording(false);
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      window.alert("Sprachaufnahme wird von diesem Browser nicht unterstützt (HTTPS/localhost erforderlich).");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+      rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      rec.onstop = () => {
+        const file = new File(chunks, `diktat_${Date.now()}.webm`, { type: "audio/webm" });
+        onAttach?.(file);
+        stream.getTracks().forEach((t) => t.stop());
+      };
+      rec.start();
+      recorderRef.current = rec;
+      setRecording(true);
+    } catch {
+      window.alert("Mikrofon-Zugriff verweigert.");
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -180,21 +247,32 @@ export function ChatCore({
         >
           <HelpCircle className="h-4 w-4" />
         </button>
+        <button
+          type="button"
+          onClick={onPromptStudio}
+          title="Archon Prompt Studio öffnen"
+          className="flex h-8 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card)] px-2 text-[11px] font-semibold hover:bg-[var(--secondary)] transition"
+        >
+          <Layers className="h-3.5 w-3.5" /> Prompt Studio
+        </button>
         <div className="ml-auto flex items-center gap-1.5">
           <span className="text-[11px] font-mono text-[var(--muted-foreground)]">SOUL:</span>
           {SOUL_MODES.map((m) => {
             const active = soulMode === m.id;
             return (
-              <span
+              <button
                 key={m.id}
-                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                type="button"
+                onClick={() => onSelectSoul?.(m.id)}
+                title={`SOUL-Modus: ${m.label}`}
+                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold transition ${
                   active
                     ? "border-emerald-500/40 bg-emerald-100 text-emerald-700"
-                    : "border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)]"
+                    : "border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
                 }`}
               >
                 {m.label}
-              </span>
+              </button>
             );
           })}
         </div>
@@ -208,18 +286,30 @@ export function ChatCore({
           </span>
         )}
         <span className="min-w-0 flex-1 truncate text-[12px] text-[var(--muted-foreground)]">{description}</span>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--secondary)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--muted-foreground)]">
-          T Quarantäne
-        </span>
-        <span className="shrink-0 text-[11px] font-bold">Direkt</span>
-        <span
-          className="inline-flex h-4 w-8 shrink-0 items-center rounded-full bg-[var(--foreground)] px-0.5"
-          role="switch"
-          aria-checked={false}
+        <button
+          type="button"
+          onClick={() => onQuarantine?.()}
+          title="Agent in Quarantäne stellen / zurückholen"
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 font-mono text-[10px] transition ${
+            quarantined
+              ? "border-amber-500/50 bg-amber-100 text-amber-700"
+              : "border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+          }`}
         >
-          <span className="h-3 w-3 translate-x-0 rounded-full bg-[var(--card)]" />
-        </span>
-        <span className="shrink-0 text-[11px] text-[var(--muted-foreground)]">Mission</span>
+          {quarantined ? "\u26a0 In Quarantäne" : "T Quarantäne"}
+        </button>
+        <span className="shrink-0 text-[11px] font-bold">Direkt</span>
+        <button
+          type="button"
+          onClick={() => onToggleMode?.(mode === "direct" ? "mission" : "direct")}
+          role="switch"
+          aria-checked={mode === "mission"}
+          title={mode === "mission" ? "In Mission-Modus umschalten" : "In Direkt-Modus umschalten"}
+          className="inline-flex h-4 w-8 shrink-0 items-center rounded-full bg-[var(--foreground)] px-0.5"
+        >
+          <span className={`h-3 w-3 rounded-full bg-[var(--card)] transition-transform ${mode === "mission" ? "translate-x-4" : "translate-x-0"}`} />
+        </button>
+        <span className={`shrink-0 text-[11px] ${mode === "mission" ? "font-bold text-[var(--foreground)]" : "text-[var(--muted-foreground)]"}`}>Mission</span>
       </div>
 
       {/* Kontext-Zone — sitzt wie im Legacy-Chat OBEN (unter dem Kopf), kompakt
@@ -312,16 +402,40 @@ export function ChatCore({
 
       {/* Eingabeleiste */}
       <div className="mx-3 mb-2 flex items-center gap-2">
-        {[Paperclip, Camera, Mic, Layers].map((Icon, idx) => (
-          <button
-            key={idx}
-            type="button"
-            title="Anhang / Werkzeug"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)] transition"
-          >
-            <Icon className="h-4 w-4" />
-          </button>
-        ))}
+        <input
+          ref={fileRef}
+          type="file"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f && onAttach) onAttach(f);
+            e.target.value = "";
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          title="Datei anhängen"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)] transition"
+        >
+          <Paperclip className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => void toggleMic()}
+          title={recording ? "Aufnahme stoppen" : "Sprachnachricht aufnehmen"}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition ${recording ? "border-rose-500 bg-rose-100 text-rose-600" : "border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)]"}`}
+        >
+          <Mic className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={onPromptStudio}
+          title="Werkzeuge / Prompt Studio"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)] transition"
+        >
+          <Layers className="h-4 w-4" />
+        </button>
         <textarea
           ref={inputRef}
           value={input}
@@ -331,6 +445,18 @@ export function ChatCore({
           placeholder="Nachricht an den Agenten eingeben (Enter zum Senden, Shift+Enter für Zeilenumbruch)..."
           className="min-w-0 flex-1 resize-none rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
         />
+        <button
+          type="button"
+          title="Prompt mit KI optimieren"
+          onClick={async () => {
+            if (!input.trim() || !onOptimizePrompt) return;
+            const optimiert = await onOptimizePrompt(input);
+            if (optimiert) setInput(optimiert);
+          }}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)] transition"
+        >
+          <Sparkles className="h-4 w-4" />
+        </button>
         <button
           type="button"
           onClick={send}
@@ -346,32 +472,55 @@ export function ChatCore({
           <span className="font-mono text-[var(--muted-foreground)]">Provider:</span>
           <span className="relative">
             <select
-              defaultValue="omniroute"
+              value={footer.provider}
+              onChange={(e) => onSelectProvider?.(e.target.value)}
               className="h-7 appearance-none rounded-md border border-[var(--border)] bg-[var(--card)] pl-2 pr-6 font-mono cursor-pointer focus:outline-none"
             >
-              <option value="omniroute">{footer.provider}</option>
+              {footer.provider && !(providers ?? []).includes(footer.provider) && (
+                <option value={footer.provider}>{footer.provider}</option>
+              )}
+              {(providers ?? []).map((p) => (
+                <option key={p} value={p}>{p}</option>
+              ))}
             </select>
             <ChevronDown className="pointer-events-none absolute right-1 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--muted-foreground)]" />
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-100 px-1.5 py-0.5 text-emerald-700">
-            <DollarSign className="h-3 w-3" />
-          </span>
-          <span className="font-mono text-[var(--muted-foreground)]">Modell:</span>
-          <span className="relative">
-            <select
-              defaultValue="model-1"
-              className="h-7 appearance-none rounded-md border border-[var(--border)] bg-[var(--card)] pl-2 pr-6 font-mono cursor-pointer focus:outline-none"
-            >
-              <option value="model-1">{footer.model}</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-1 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--muted-foreground)]" />
-          </span>
-          <span className="font-mono text-[var(--muted-foreground)]">
-            ≈ Input: <span className="font-bold text-amber-500">{formatMoney(0)}</span> | Output:{" "}
-            <span className="font-bold text-amber-500">{formatMoney(0)}</span> /1M
           </span>
           <button
             type="button"
+            onClick={onOpenPriceCatalog ?? onRefreshCosts}
+            title="Preis-Katalog öffnen"
+            className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-100 px-1.5 py-0.5 text-emerald-700 hover:bg-emerald-200 transition"
+          >
+            <DollarSign className="h-3 w-3" />
+          </button>
+          <span className="font-mono text-[var(--muted-foreground)]">Modell:</span>
+          <span className="relative">
+            <select
+              value={footer.model}
+              onChange={(e) => onSelectModel?.(e.target.value)}
+              className="h-7 appearance-none rounded-md border border-[var(--border)] bg-[var(--card)] pl-2 pr-6 font-mono cursor-pointer focus:outline-none"
+            >
+              {footer.model && !(models ?? []).includes(footer.model) && (
+                <option value={footer.model}>{footer.model}</option>
+              )}
+              {(models ?? []).map((m) => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-1 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--muted-foreground)]" />
+          </span>
+          <button
+            type="button"
+            onClick={onRefreshCosts}
+            title="Preise für dieses Modell aktualisieren"
+            className="font-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition"
+          >
+            ≈ Input: <span className="font-bold text-amber-500">{formatMoney(prices?.input)}</span> | Output:{" "}
+            <span className="font-bold text-amber-500">{formatMoney(prices?.output)}</span> /1M
+          </button>
+          <button
+            type="button"
+            onClick={onRefreshCosts}
             title="Kosten aktualisieren"
             className="text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition"
           >
@@ -380,15 +529,15 @@ export function ChatCore({
           <span className="font-mono text-[var(--muted-foreground)]">REASONING:</span>
           <span className="relative">
             <select
-              defaultValue="mittel"
-              className="h-7 appearance-none rounded-md border border-[var(--border)] bg-[var(--card)] pl-2 pr-6 font-mono cursor-pointer focus:outline-none"
+              value={reasoning}
+              onChange={(e) => onSelectReasoning?.(e.target.value)}
+              className="h-7 appearance-none rounded-md border border-[var(--border)] bg-[var(--card)] pl-2 pr-6 font-mono cursor-pointer focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
             >
-              <option value="mittel">{footer.reasoning}</option>
+              <option value="aus">Aus</option>
+              <option value="mittel">Mittel</option>
+              <option value="hoch">Hoch</option>
             </select>
             <ChevronDown className="pointer-events-none absolute right-1 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--muted-foreground)]" />
-          </span>
-          <span className="ml-auto inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-100 px-2 py-0.5 font-mono text-emerald-700">
-            Online
           </span>
         </div>
       )}

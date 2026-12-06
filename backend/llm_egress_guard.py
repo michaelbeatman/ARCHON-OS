@@ -760,6 +760,12 @@ def enforce_egress_firewall_for_url(
         host_ip_raw = host_low[1:].split("]")[0]
     elif host_low.count(":") >= 2:
         host_ip_raw = host_low
+    elif host_low.count(":") == 1:
+        # Bugfix: sanitize_llm_endpoint liefert 'host:port' (nicht-default-Port).
+        # getaddrinfo('host:port') scheitert unabhaengig vom DNS -> fail-closed.
+        # Port abtrennen, nur der reine Hostname ist DNS-relevant.
+        host_low = host_low.split(":")[0]
+        host_ip_raw = host_low
     else:
         host_ip_raw = host_low.split(":")[0]
     import ipaddress as _ipaddr

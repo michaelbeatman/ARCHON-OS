@@ -2187,7 +2187,7 @@
                         <i data-lucide="shield-alert" class="w-4 h-4 text-black dark:text-white"></i>
                         <span>${profT('ui.agent_profiles.mission_approval_hint', 'Diese Mission wartet im Approval Gate auf Freigabe.')}</span>
                       </div>
-                      <button type="button" onclick="setTab('mission-control')" class="shadcn-btn-primary px-2.5 py-1 text-xs font-semibold rounded-md flex items-center gap-1.5 cursor-pointer shadow-xs transition shrink-0">
+                      <button type="button" onclick="setTab('mission-control')" class="shadcn-btn-primary px-2.5 py-1 text-xs font-semibold rounded-md flex items-center gap-1.5 cursor-pointer shadow-xs transition shrink-0 os-btn-primary">
                         <i data-lucide="shield" class="w-3.5 h-3.5"></i>
                         <span>${profT('ui.agent_profiles.mission_to_approval', 'Zur Freigabe')}</span>
                       </button>

@@ -201,7 +201,7 @@ def build_json_ld(lang: str, cat: dict[str, str], version_bare: str, base_url: s
     """Build localized @graph JSON-LD (WebSite, Organization, SoftwareApplication/SourceCode, FAQPage)."""
     b = (base_url or BASE_URL).rstrip("/") + "/"
     page_url = canonical(lang, b)
-    og_img = b + "assets/img/og-card-" + lang + ".png"
+    og_img = b + "assets/social-preview.png"
     html_lang = LANGS[lang][0]
 
     faq_entities = []
@@ -575,7 +575,7 @@ def render(template: str, lang: str, cat: dict[str, str], base_url: str | None =
         "LANG_OPTIONS": lang_options(lang),
         "DOC_HREF": doc_href(lang),
         "OG_LOCALE": OG_LOCALES.get(lang, "en_US"),
-        "OG_IMAGE_URL": b + "assets/img/og-card-" + lang + ".png",
+        "OG_IMAGE_URL": b + "assets/social-preview.png",
         "JSON_LD": build_json_ld(lang, cat, version_bare, b),
         "B2B_EXTRA_HTML": build_b2b_extra(lang),
         "DAVINCI_VERT_UNDERLAYER_SVG": build_davinci_vertical_underlayer_svg(),

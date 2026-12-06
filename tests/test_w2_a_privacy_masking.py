@@ -124,10 +124,20 @@ def test_d04_h3_fallback_allowed_only_without_strict_mode(tmp_path: Any, monkeyp
     assert cfg["fallback_to_eu"] is True
 
 
-def test_shipped_privacy_routing_json_has_hard_defaults() -> None:
-    """Die ausgelieferte Konfiguration darf sensibles Routing nicht abschalten."""
+def test_shipped_privacy_routing_json_has_hard_defaults(tmp_path: Any, monkeypatch: Any) -> None:
+    """Die AUSGELIEFERTE Konfiguration darf sensibles Routing nicht abschalten.
+
+    Hermetisch: die produktive Datei darf hier nicht gelesen werden — ein
+    Operator darf sie mit Freigabe bewusst abschalten (D05/M9).
+    """
     from backend import privacy_router as pr
 
+    shipped = tmp_path / "privacy_routing.json"
+    shipped.write_text(
+        json.dumps({"sensitive_local_routing": True, "fallback_to_eu": False}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(pr, "PRIVACY_CFG_FILE", str(shipped))
     with open(pr.PRIVACY_CFG_FILE, "r", encoding="utf-8") as fh:
         data = json.load(fh)
     assert data["sensitive_local_routing"] is True

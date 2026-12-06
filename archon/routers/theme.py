@@ -7,8 +7,10 @@ und Background-Uploads.
 """
 
 import asyncio
+import json
 import os
 import re
+import shutil
 import sys
 import time
 import datetime
@@ -395,3 +397,176 @@ async def api_upload_theme_background(request: Request, file: UploadFile = File(
             f.write(data)
     await asyncio.to_thread(_write_bg, dest, content)
     return {"status": "success", "url": f"/static/uploads/{fname}"}
+
+
+# =========================================================================
+# M4 2026-12-03 — TEXT-EDIT-IN-CODE (Design-Standard: kein Override, echte Datei)
+# Locate: Wo lebt ein Text? (Views, index.html, Locales de/en)
+# Replace: Gezielte Ersetzung in EINER gejailten Datei (Backup + atomar).
+# =========================================================================
+
+_TEXT_EDIT_ROOTS = ("static",)
+_TEXT_EDIT_VIEWS_DIR = os.path.join("static", "views")
+_TEXT_EDIT_LOCALES = {os.path.join("static", "locales", f) for f in ("de.json", "en.json")}
+
+
+def _text_edit_jailed_path(rel_path: str) -> Optional[str]:
+    """Nur static/index.html, static/views/*.html und die beiden Locale-Dateien."""
+    clean = str(rel_path or "").replace("\\", "/").lstrip("/").lstrip("./")
+    root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    allowed_dirs = (
+        os.path.join(root_dir, "static", "views"),
+        os.path.join(root_dir, "static", "locales"),
+        root_dir,
+    )
+    candidate = os.path.normpath(os.path.join(root_dir, clean))
+    ok = (
+        candidate == os.path.join(root_dir, "static", "index.html")
+        or os.path.dirname(candidate) == os.path.join(root_dir, "static", "views")
+        or candidate in {os.path.normpath(os.path.join(root_dir, p)) for p in _TEXT_EDIT_LOCALES}
+    )
+    if not ok:
+        return None
+    if not os.path.isfile(candidate):
+        return None
+    return candidate
+
+
+@router.post("/api/design/text-locate", dependencies=[_ArchonDepends(_check_admin)])
+def api_design_text_locate(payload: PassthroughBody = Body(...)):
+    body = as_payload(payload)
+    needle = str(body.get("needle") or "").strip()
+    if len(needle) < 2:
+        raise HTTPException(status_code=400, detail={"code": "text_needle_too_short", "params": {}})
+    root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    results = []
+
+    def _scan_file(rel_path: str, kind: str) -> None:
+        path = os.path.join(root_dir, rel_path)
+        if not os.path.isfile(path):
+            return
+        try:
+            text = open(path, "r", encoding="utf-8").read()
+        except OSError:
+            return
+        count = text.count(needle)
+        if count <= 0:
+            return
+        entry = {"file": rel_path.replace("\\", "/"), "kind": kind, "count": count}
+        if kind == "locale":
+            try:
+                data = json.loads(text)
+                keys = [k for k, v in data.items() if isinstance(v, str) and needle in v]
+                entry["keys"] = keys[:5]
+            except ValueError:
+                pass
+        results.append(entry)
+
+    def _run_scan() -> None:
+        idx_path = os.path.join(root_dir, "static", "index.html")
+        if os.path.isfile(idx_path) and needle in open(idx_path, "r", encoding="utf-8").read():
+            results.append({"file": "static/index.html", "kind": "view", "count": 1})
+        views_dir = os.path.join(root_dir, "static", "views")
+        if os.path.isdir(views_dir):
+            for name in sorted(os.listdir(views_dir)):
+                if name.endswith(".html"):
+                    _scan_file(f"static/views/{name}", "view")
+        for rel in ("static/locales/de.json", "static/locales/en.json"):
+            _scan_file(rel, "locale")
+
+    _run_scan()
+    return {"matches": results, "needle": needle}
+
+
+@router.post("/api/design/text-replace", dependencies=[_ArchonDepends(_check_admin)])
+def api_design_text_replace(payload: PassthroughBody = Body(...)):
+    body = as_payload(payload)
+    needle = str(body.get("needle") or "")
+    replacement = str(body.get("replacement") or "")
+    rel_path = str(body.get("file") or "")
+    if not needle or len(replacement) > 2000:
+        raise HTTPException(status_code=400, detail={"code": "text_edit_bad_payload", "params": {}})
+    path = _text_edit_jailed_path(rel_path)
+    if path is None:
+        raise HTTPException(status_code=400, detail={"code": "text_edit_path_denied", "params": {"file": rel_path}})
+
+    def _do_replace() -> Dict[str, Any]:
+        text = open(path, "r", encoding="utf-8").read()
+        count = text.count(needle)
+        if count == 0:
+            return {"status": "not_found", "count": 0}
+        if count > 1 and not bool(body.get("replace_all")):
+            return {"status": "ambiguous", "count": count}
+        backup = path + ".bak_textedit"
+        with open(backup, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        new_text = text.replace(needle, replacement) if bool(body.get("replace_all")) else text.replace(needle, replacement, 1)
+        tmp = path + ".tmp_textedit"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write(new_text)
+        os.replace(tmp, path)
+        return {"status": "success", "file": rel_path.replace("\\", "/"), "replaced": count if bool(body.get("replace_all")) else 1}
+
+    result = _do_replace()
+    return result
+
+@router.post("/api/design/studio-bake")
+async def api_design_studio_bake(request: Request):
+    """Uebernimmt ID-verankerte Live-Studio-Regeln dauerhaft in themes.css
+    und leert danach den Store (Zaehler zurueck auf 0).
+
+    Struktur-Selektoren ohne '#' werden verworfen: sie treffen nicht das
+    gepickte Element, sondern jedes Element mit gleichem Aufbau — die Ursache
+    fuer mitwandernde Aenderungen in fremden Ansichten.
+    """
+    _check_admin(request)
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="invalid json")
+    rules = (payload or {}).get("rules") or {}
+    if not isinstance(rules, dict):
+        raise HTTPException(status_code=400, detail="rules must be an object")
+
+    clean, skipped = {}, []
+    for sel, props in rules.items():
+        if not isinstance(props, dict) or not props:
+            continue
+        if "#" not in str(sel):
+            skipped.append(sel)
+            continue
+        clean[sel] = props
+
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    css_path = os.path.join(root, "static", "css", "themes.css")
+    if not os.path.isfile(css_path):
+        raise HTTPException(status_code=500, detail="themes.css not found")
+
+    stamp = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+    try:
+        shutil.copy2(css_path, css_path + ".bak_bake_" + stamp)
+    except Exception as exc:
+        print("[studio-bake] backup failed:", exc)
+
+    lines = ["", "/* ============================================================",
+             f"   UEBERNOMMEN AUS DEM LIVE-STUDIO {stamp}",
+             f"   {len(clean)} ID-verankerte Regeln.",
+             "   ============================================================ */"]
+    for sel, props in clean.items():
+        lines.append(f"{sel} {{")
+        for k, v in props.items():
+            val = str(v).replace(chr(92) + chr(39), chr(39))
+            lines.append(f"  {k}: {val};")
+        lines.append("}")
+    lines.append(f"/* === Ende Uebernahme {stamp} === */")
+
+    with open(css_path, "a", encoding="utf-8") as fh:
+        fh.write(chr(10).join(lines) + chr(10))
+
+    _save_json_delegate(_get_theme_live_file(), {
+        "rules": {}, "rawCss": "", "textOverrides": {}, "htmlOverrides": {},
+        "migration_version": stamp, "reset_all": False,
+        "updated_at": datetime.datetime.now().isoformat(timespec="seconds"),
+    })
+    return {"status": "success", "count": len(clean), "skipped": skipped,
+            "backup": "themes.css.bak_bake_" + stamp, "version": stamp}

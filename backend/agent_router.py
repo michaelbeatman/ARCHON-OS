@@ -1105,7 +1105,7 @@ class AgentRouter:
 
     async def _reserve_task_budget(
         self, agent_id: str, task_id: str, messages: List[Dict], model: str,
-        provider: str, max_tokens: int = 4096,
+        provider: str, max_tokens: int = 4096, trajectory_key: str = "",
     ) -> tuple:
         """D13/HIGH: taskbezogenes Budget-Gate auch im Chat-/Stream-Pfad."""
         est_in = max(100, sum(
@@ -1138,12 +1138,13 @@ class AgentRouter:
         # D13: kein `traj-`-Praefix als Voraussetzung — aus dem echten
         # task_id/session-Kontext wird eine stabile Trajectory abgeleitet.
         _hop_tid = ""
-        if str(task_id or "").strip():
+        _traj_root = str(trajectory_key or "").strip() or str(task_id or "").strip()
+        if _traj_root:
             try:
                 from backend.trajectory_budget import normalize_trajectory_id, reserve_hop
                 _hop_tid = normalize_trajectory_id(
-                    task_id if str(task_id).startswith("traj-") else None,
-                    root_ticket_id=str(task_id),
+                    _traj_root if _traj_root.startswith("traj-") else None,
+                    root_ticket_id=_traj_root,
                 )
                 _hop_reason = f"llm_call:{agent_id or 'default'}"
                 # W3-D-SSOT: allow_repeat=True ist kein Freibrief mehr, sondern
@@ -1726,6 +1727,7 @@ class AgentRouter:
         role: str = "",
         category: str = "",
         task_id: str = "",
+        trajectory_key: str = "",
     ) -> AsyncGenerator[str, None]:
         """D13: Budget-Gate + Flightlog-Guard + finally-release (Stream)."""
         tid = str(task_id or f"agent-router:{agent_id}")
@@ -1754,7 +1756,8 @@ class AgentRouter:
             return
         try:
             reservation, tokens, eur, hop_tid = await self._reserve_task_budget(
-                agent_id, tid, messages, model, provider, 4096
+                agent_id, tid, messages, model, provider, 4096,
+                trajectory_key=trajectory_key,
             )
         except BudgetExceededError as budget_err:
             yield f"ERROR: [Task Budget] {budget_err}"

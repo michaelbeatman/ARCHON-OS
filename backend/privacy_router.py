@@ -66,6 +66,12 @@ _STRENGTHENING_KEYS = (
     "block_crm_erp_prefetch_on_cloud",
 )
 
+# D05/M9: Von einem authentifizierten Admin-Save gesetzter Freigabeschalter.
+# Nur wenn dieser Schalter in settings.json -> zero_egress_governance steht,
+# duerfen die Haertungs-Booleans bewusst auf False gesetzt werden. Ohne ihn
+# bleibt der Strengthening-Only-Merge (Fail-Closed) unveraendert aktiv.
+OPERATOR_OVERRIDE_KEY = "allow_operator_disable"
+
 # D06/46: dieselbe harte Lokal-LLM-Allowlist wie im Admin-Endpoint
 # `archon/routers/llm_providers.py`. Keine client-kontrollierten Ports, keine
 # RFC1918-/Link-Local-Ziele (IMDS-Nachbarn wie 169.254.170.2 eingeschlossen).
@@ -143,11 +149,13 @@ def get_privacy_config() -> Dict[str, Any]:
             logger.warning(f"[PrivacyRouter] settings.json privacy-Block nicht lesbar: {exc}")
 
     has_explicit_local_url = False
+    routing_raw: Dict[str, Any] = {}
     if os.path.exists(PRIVACY_CFG_FILE):
         try:
             with open(PRIVACY_CFG_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 if isinstance(data, dict):
+                    routing_raw = data
                     has_explicit_local_url = bool(str(data.get("local_llm_url") or "").strip())
                     _apply_security_source(data)
                     for key, value in data.items():
@@ -174,6 +182,20 @@ def get_privacy_config() -> Dict[str, Any]:
     env_ze = (os.environ.get("PRIVACY_ZERO_EGRESS") or "").strip().lower()
     if env_ze in ("1", "true", "yes", "on"):
         merged["zero_egress_strict"] = True
+
+    # D05/M9: Ein authentifizierter Operator kann die Haertung bewusst
+    # abschalten. Die Freigabe liegt ausschliesslich in settings.json ->
+    # zero_egress_governance; eine harte ENV-Policy (PRIVACY_ZERO_EGRESS=true)
+    # bleibt davon unberuehrt.
+    if (
+        bool(gov_raw.get(OPERATOR_OVERRIDE_KEY))
+        and env_ze not in ("1", "true", "yes", "on")
+    ):
+        for key in _STRENGTHENING_KEYS:
+            if key in gov_raw:
+                merged[key] = bool(gov_raw[key])
+            elif key in routing_raw:
+                merged[key] = bool(routing_raw[key])
 
     # Invariante: Im strikten Zero-Egress-Modus darf kein einziger Call das Haus verlassen.
     if bool(merged.get("zero_egress_strict")):
@@ -236,12 +258,18 @@ def save_privacy_config(cfg: Dict[str, Any], operator: str = "operator") -> Dict
     D04-M3: Der signierte Audit-Eintrag wird **vor** jeder Datei-Mutation
     geschrieben. Schlägt er fehl, wird hart abgebrochen — eine sicherheits-
     relevante Änderung ohne Ketten-Eintrag darf niemals persistiert werden.
+
+    D05/M9: Mit ``allow_operator_disable=True`` im (RBAC-geschützten) Payload
+    dürfen explizite ``false``-Werte die Haertung bewusst aufheben; ohne diese
+    Freigabe greift weiterhin Strengthening-Only.
     """
+    cfg = dict(cfg)
+    operator_disable_allowed = bool(cfg.pop(OPERATOR_OVERRIDE_KEY, False))
     current = get_privacy_config()
     # Strengthening-Only auch beim Speichern: ein `false` in cfg darf die
-    # bereits aus den Quellen gehärteten Werte nicht aufweichen.
+    # bereits aus den Quellen gehärteten Werte nur mit Admin-Freigabe aufweichen.
     for key, value in cfg.items():
-        if key in _STRENGTHENING_KEYS and not bool(value):
+        if key in _STRENGTHENING_KEYS and not bool(value) and not operator_disable_allowed:
             continue
         current[key] = value
 
@@ -267,6 +295,7 @@ def save_privacy_config(cfg: Dict[str, Any], operator: str = "operator") -> Dict
                 "local_llm_url": current.get("local_llm_url"),
                 "local_llm_model": current.get("local_llm_model"),
                 "fallback_to_eu": bool(current.get("fallback_to_eu", False)),
+                "operator_disable_allowed": operator_disable_allowed,
                 "mistral_configured": bool(current.get("mistral_api_key")),
             },
         )
@@ -296,6 +325,8 @@ def save_privacy_config(cfg: Dict[str, Any], operator: str = "operator") -> Dict
                 ):
                     if key in current:
                         gov[key] = current[key]
+                if operator_disable_allowed:
+                    gov[OPERATOR_OVERRIDE_KEY] = True
                 sdata["zero_egress_governance"] = gov
                 new_sdata = sdata
         except Exception as sync_err:

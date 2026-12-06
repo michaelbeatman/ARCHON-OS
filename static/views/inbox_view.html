@@ -1,4 +1,4 @@
-<div id="view-inbox" class="hidden w-full max-w-full h-screen max-h-screen overflow-hidden flex flex-col select-none shadcn-view" style="min-height: 100dvh !important; max-height: none !important;">
+<div id="view-inbox" class="hidden w-full max-w-full h-screen max-h-screen overflow-hidden flex flex-col shadcn-view" style="min-height: 100dvh !important; max-height: none !important;">
 
   <!-- ========================================================================= -->
   <!-- 1. TOP-HEADER (80px FLUCHTLINIE, VOLLE BREITE, DURCHGEHEND: ELEMENT 2)       -->
@@ -149,29 +149,40 @@
         <span data-i18n="view.inbox.marker_label" class="text-[10px] text-[var(--muted-foreground)] uppercase tracking-wider hidden md:inline">Marker:</span>
         
         <!-- Rot: Prio 1 / Eskalation -->
-        <button type="button" id="inbox-color-filter-red" onclick="toggleInboxColorFilter('red')" class="w-5 h-5 rounded-full bg-red-500 hover:scale-125 transition-transform cursor-pointer border-2 border-transparent shadow-xs relative" data-i18n-title="view.inbox.color_red_title" title="Rot: Hohe Priorität / Sofort">
+        <button type="button" id="inbox-color-filter-red" onclick="toggleInboxColorFilter('red')" class="w-5 h-5 rounded-full bg-transparent hover:scale-110 transition-all cursor-pointer border-2 border-red-500 shadow-xs relative" data-i18n-title="view.inbox.color_red_title" title="Rot: Hohe Priorität / Sofort">
           <span data-i18n="view.inbox.color_red" class="sr-only">Rot</span>
         </button>
 
         <!-- Orange: In Bearbeitung -->
-        <button type="button" id="inbox-color-filter-orange" onclick="toggleInboxColorFilter('orange')" class="w-5 h-5 rounded-full bg-amber-500 hover:scale-125 transition-transform cursor-pointer border-2 border-transparent shadow-xs relative" data-i18n-title="view.inbox.color_orange_title" title="Orange: In Bearbeitung">
+        <button type="button" id="inbox-color-filter-orange" onclick="toggleInboxColorFilter('orange')" class="w-5 h-5 rounded-full bg-transparent hover:scale-110 transition-all cursor-pointer border-2 border-amber-500 shadow-xs relative" data-i18n-title="view.inbox.color_orange_title" title="Orange: In Bearbeitung">
           <span data-i18n="view.inbox.color_orange" class="sr-only">Orange</span>
         </button>
 
         <!-- Gelb: Review / Wichtig -->
-        <button type="button" id="inbox-color-filter-yellow" onclick="toggleInboxColorFilter('yellow')" class="w-5 h-5 rounded-full bg-yellow-400 hover:scale-125 transition-transform cursor-pointer border-2 border-transparent shadow-xs relative" data-i18n-title="view.inbox.color_yellow_title" title="Gelb: Review nötig">
+        <button type="button" id="inbox-color-filter-yellow" onclick="toggleInboxColorFilter('yellow')" class="w-5 h-5 rounded-full bg-transparent hover:scale-110 transition-all cursor-pointer border-2 border-yellow-500 shadow-xs relative" data-i18n-title="view.inbox.color_yellow_title" title="Gelb: Review nötig">
           <span data-i18n="view.inbox.color_yellow" class="sr-only">Gelb</span>
         </button>
 
         <!-- Grün: Erledigt / Freigabe -->
-        <button type="button" id="inbox-color-filter-green" onclick="toggleInboxColorFilter('green')" class="w-5 h-5 rounded-full bg-emerald-500 hover:scale-125 transition-transform cursor-pointer border-2 border-transparent shadow-xs relative" data-i18n-title="view.inbox.color_green_title" title="Grün: Erledigt / Freigegeben">
+        <button type="button" id="inbox-color-filter-green" onclick="toggleInboxColorFilter('green')" class="w-5 h-5 rounded-full bg-transparent hover:scale-110 transition-all cursor-pointer border-2 border-emerald-500 shadow-xs relative" data-i18n-title="view.inbox.color_green_title" title="Grün: Erledigt / Freigegeben">
           <span data-i18n="view.inbox.color_green" class="sr-only">Grün</span>
         </button>
 
         <!-- Blau: Info / Referenz -->
-        <button type="button" id="inbox-color-filter-blue" onclick="toggleInboxColorFilter('blue')" class="w-5 h-5 rounded-full bg-sky-500 hover:scale-125 transition-transform cursor-pointer border-2 border-transparent shadow-xs relative" data-i18n-title="view.inbox.color_blue_title" title="Blau: Information / Referenz">
+        <button type="button" id="inbox-color-filter-blue" onclick="toggleInboxColorFilter('blue')" class="w-5 h-5 rounded-full bg-transparent hover:scale-110 transition-all cursor-pointer border-2 border-sky-500 shadow-xs relative" data-i18n-title="view.inbox.color_blue_title" title="Blau: Information / Referenz">
           <span data-i18n="view.inbox.color_blue" class="sr-only">Blau</span>
         </button>
+
+        <!-- Pull-Down Variante (Wunsch 03.12.): Farbe direkt wählen -->
+        <select id="inbox-color-filter-select" onchange="toggleInboxColorFilter(this.value || null)" title="Marker-Filter im Pull-Down wählen" data-i18n-title="view.inbox.marker_select_title"
+          class="ml-1 h-6 px-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-[10px] font-mono text-[var(--foreground)] cursor-pointer focus:outline-none focus:border-zinc-500">
+          <option value="" data-i18n="view.inbox.marker_all">Marker: alle</option>
+          <option value="red">Rot</option>
+          <option value="orange">Orange</option>
+          <option value="yellow">Gelb</option>
+          <option value="green">Grün</option>
+          <option value="blue">Blau</option>
+        </select>
 
         <!-- Filter Aufheben (Zurücksetzen) -->
         <button data-i18n="view.inbox.reset_filter" type="button" id="inbox-color-filter-clear" onclick="toggleInboxColorFilter(null)" class="hidden ml-1 px-1.5 py-0.5 rounded text-[10px] border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer" data-i18n-title="view.inbox.reset_filter_title" title="Farbfilter aufheben">

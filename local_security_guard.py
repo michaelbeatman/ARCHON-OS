@@ -123,8 +123,10 @@ def _quarantine_injection_text(raw_text: str, source_id: str, digest: str) -> st
     import datetime
     import tempfile
 
-    root = str(os.environ.get("ARCHON_DATA_DIR", "") or "").strip() or os.path.dirname(
-        os.path.dirname(os.path.abspath(__file__))
+    # Diese Datei liegt im Repo-Root: zwei dirname() zeigen auf '/' (read-only).
+    # Ohne explizites ARCHON_DATA_DIR ist <repo>/data der beschreibbare Ort.
+    root = str(os.environ.get("ARCHON_DATA_DIR", "") or "").strip() or os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "data"
     )
     rel = os.path.join("quarantine", "prompt_injection", digest + ".json")
     target = os.path.join(root, rel)
@@ -403,7 +405,11 @@ def scan_prompt_injection(
                 data=data,
                 headers=headers
             )
-            with urllib.request.urlopen(req, timeout=3) as resp:
+            # Der Free-Tier-Combo laufen Retry-Ketten über mehrere Anbieter —
+            # 3 s waren immer ein Fail-Closed-Timeout. Konfigurierbar mit
+            # vernünftigem Default, fail-closed bleibt erhalten.
+            _classifier_timeout = float(os.environ.get("ARCHON_CLASSIFIER_TIMEOUT", "30"))
+            with urllib.request.urlopen(req, timeout=_classifier_timeout) as resp:
                 res = json.loads(resp.read().decode("utf-8"))
                 llm_reply = res.get("choices", [{}])[0].get("message", {}).get("content", "").strip().upper()
                 # F10a (D12): Exakte Token-Pruefung statt Substring-Match,
@@ -535,7 +541,8 @@ def validate_ai_output(
                 data=data,
                 headers=headers
             )
-            with urllib.request.urlopen(req, timeout=4) as resp:
+            _judge_timeout = float(os.environ.get("ARCHON_JUDGE_TIMEOUT", "30"))
+            with urllib.request.urlopen(req, timeout=_judge_timeout) as resp:
                 res = json.loads(resp.read().decode("utf-8"))
                 reply = res.get("choices", [{}])[0].get("message", {}).get("content", "").strip()
                 llm_assessment = reply

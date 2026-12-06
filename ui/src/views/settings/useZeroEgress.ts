@@ -146,14 +146,10 @@ export function useZeroEgress() {
     };
     try {
       await apiFetch(PRIVACY_ROUTING_API, { method: "POST", body: payload });
-      // Re-read instead of trusting the echo: the merge is strengthening-only, so
-      // a switch turned *off* may legitimately stay on.
+      // Re-read instead of trusting the echo: verify the effective merged config.
       await reload();
       setNotice(
-        t(
-          "view.settings.privacy_saved",
-          "Routing-Richtlinie gespeichert. Die Zusammenführung ist rein verstärkend — ein Abschalten kann serverseitig abgelehnt werden.",
-        ),
+        t("view.settings.privacy_saved", "Routing-Richtlinie gespeichert."),
       );
       return true;
     } catch (err) {

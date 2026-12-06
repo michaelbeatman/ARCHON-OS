@@ -243,6 +243,7 @@
         if (minPill) minPill.classList.add("hidden");
         if (btn) btn.classList.add("ring-2", "ring-indigo-500", "bg-indigo-500/30");
         setupStudioDraggable();
+        if (typeof setupStudioResize === "function") setupStudioResize();
         lucide.createIcons();
         if (studioSelectedElement) {
           updateStudioGizmoPosition();
@@ -372,6 +373,54 @@
         h.addEventListener("mousedown", (e) => onGizmoRadiusMouseDown(e, h.dataset.radius));
       });
     }
+    // =========================================================================
+    // M4 2026-12-03 — RASTER: Overlay (ein/aus, Farbe wählbar) + pixelweises
+    // Einrasten beim Verschieben/Größe-Ziehen. Global einstellbar (Standard 8px),
+    // Zustand in localStorage['archon_studio_grid'] — bewusst KEIN Theme-Token.
+    // =========================================================================
+    function studioGridState() {
+      try {
+        const raw = JSON.parse(localStorage.getItem("archon_studio_grid") || "{}");
+        return { enabled: !!raw.enabled, step: Math.max(2, parseInt(raw.step) || 8), color: raw.color || "rgba(99,102,241,0.35)" };
+      } catch (e) { return { enabled: false, step: 8, color: "rgba(99,102,241,0.35)" }; }
+    }
+    function studioSnap(v) {
+      const g = studioGridState();
+      return g.enabled ? Math.round(v / g.step) * g.step : v;
+    }
+    function ensureStudioGridOverlay() {
+      const g = studioGridState();
+      let ov = document.getElementById("archon-studio-grid-overlay");
+      if (!g.enabled) { if (ov) ov.remove(); return; }
+      if (!ov) {
+        ov = document.createElement("div");
+        ov.id = "archon-studio-grid-overlay";
+        ov.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:999989;";
+        document.body.appendChild(ov);
+      }
+      const c = g.color;
+      ov.style.backgroundImage =
+        `repeating-linear-gradient(0deg, ${c} 0, ${c} 1px, transparent 1px, transparent ${g.step}px),` +
+        `repeating-linear-gradient(90deg, ${c} 0, ${c} 1px, transparent 1px, transparent ${g.step}px)`;
+    }
+    window.toggleStudioGrid = function () {
+      const g = studioGridState(); g.enabled = !g.enabled;
+      localStorage.setItem("archon_studio_grid", JSON.stringify(g));
+      ensureStudioGridOverlay();
+      return g.enabled;
+    };
+    window.setStudioGridStep = function (n) {
+      const g = studioGridState(); g.step = Math.max(2, parseInt(n) || 8);
+      localStorage.setItem("archon_studio_grid", JSON.stringify(g));
+      ensureStudioGridOverlay();
+    };
+    window.setStudioGridColor = function (c) {
+      const g = studioGridState(); g.color = c || "rgba(99,102,241,0.35)";
+      localStorage.setItem("archon_studio_grid", JSON.stringify(g));
+      ensureStudioGridOverlay();
+    };
+    window.studioGridState = studioGridState;
+    window.ensureStudioGridOverlay = ensureStudioGridOverlay;
     // --- Move Position Handler (Drag & Drop) ---
     function onGizmoMoveMouseDown(e) {
       if (!studioSelectedElement) return;
@@ -392,8 +441,8 @@
       function onMouseMove(moveEvt) {
         const dx = moveEvt.clientX - startX;
         const dy = moveEvt.clientY - startY;
-        const newLeft = initLeft + dx;
-        const newTop = initTop + dy;
+        const newLeft = studioSnap(initLeft + dx);
+        const newTop = studioSnap(initTop + dy);
         if (computed.position === 'static') {
           el.style.position = 'relative';
         }
@@ -410,8 +459,8 @@
           if (computed.position === 'static') {
             onStudioPropChange('position', 'relative');
           }
-          onStudioPropChange('left', `${initLeft + dx}px`);
-          onStudioPropChange('top', `${initTop + dy}px`);
+          onStudioPropChange('left', `${studioSnap(initLeft + dx)}px`);
+          onStudioPropChange('top', `${studioSnap(initTop + dy)}px`);
         }
       }
       document.addEventListener("mousemove", onMouseMove);
@@ -432,10 +481,10 @@
         const dy = moveEvt.clientY - startY;
         let newW = startW;
         let newH = startH;
-        if (dir.includes('e')) newW = Math.max(16, startW + dx);
-        if (dir.includes('w')) newW = Math.max(16, startW - dx);
-        if (dir.includes('s')) newH = Math.max(16, startH + dy);
-        if (dir.includes('n')) newH = Math.max(16, startH - dy);
+        if (dir.includes('e')) newW = Math.max(16, studioSnap(startW + dx));
+        if (dir.includes('w')) newW = Math.max(16, studioSnap(startW - dx));
+        if (dir.includes('s')) newH = Math.max(16, studioSnap(startH + dy));
+        if (dir.includes('n')) newH = Math.max(16, studioSnap(startH - dy));
         el.style.width = `${newW}px`;
         el.style.height = `${newH}px`;
         updateStudioGizmoPosition();
@@ -447,10 +496,10 @@
         const dy = upEvt.clientY - startY;
         let newW = startW;
         let newH = startH;
-        if (dir.includes('e')) newW = Math.max(16, startW + dx);
-        if (dir.includes('w')) newW = Math.max(16, startW - dx);
-        if (dir.includes('s')) newH = Math.max(16, startH + dy);
-        if (dir.includes('n')) newH = Math.max(16, startH - dy);
+        if (dir.includes('e')) newW = Math.max(16, studioSnap(startW + dx));
+        if (dir.includes('w')) newW = Math.max(16, studioSnap(startW - dx));
+        if (dir.includes('s')) newH = Math.max(16, studioSnap(startH + dy));
+        if (dir.includes('n')) newH = Math.max(16, studioSnap(startH - dy));
         if (newW !== startW) onStudioPropChange('width', `${newW}px`);
         if (newH !== startH) onStudioPropChange('height', `${newH}px`);
       }
@@ -599,6 +648,89 @@
       selectStudioElement(target);
     }
     // Select Element and Generate Selector
+    // 03.12.2026: Zeigt im CSS-Live-Studio, zu welchem SYSTEM-Baustein das
+    // ausgewählte Element gehört — und erlaubt die Varianten-Kopie direkt hier
+    // (kein Umweg über Settings→DESIGN). Nutzt die Engine aus component_design_studio.js.
+    function updateStudioComponentBadge(el) {
+      let row = document.getElementById("st-system-component-row");
+      if (!row) {
+        const anchor = document.querySelector('[data-i18n="view.app_frame_studio.css_ziel"]');
+        const anchorRow = anchor ? anchor.closest("div") : null;
+        if (!anchorRow || !anchorRow.parentElement) return;
+        row = document.createElement("div");
+        row.id = "st-system-component-row";
+        row.className = "flex items-center gap-2 flex-wrap mt-1.5 text-[10px] font-mono text-zinc-400";
+        anchorRow.insertAdjacentElement("afterend", row);
+      }
+      let info = null;
+      try { if (typeof window.cdsDescribeElement === "function") info = window.cdsDescribeElement(el); } catch (e) {}
+      if (!info || !info.compId) {
+        row.innerHTML = '<span class="text-zinc-500">System-Baustein: <span class="text-zinc-400">keiner erkannt</span> (frei gestyltes oder dynamisches Element)</span>';
+        return;
+      }
+      const varTxt = info.variantClass ? ` <span class="text-zinc-500">·</span> Variante <b class="text-indigo-300">${info.variantClass}</b>` : "";
+      const scope = localStorage.getItem("archon_studio_edit_scope") || "element";
+      row.innerHTML =
+        `<span>System-Baustein: <b class="text-emerald-400">${info.compId}</b>${varTxt}</span>` +
+        `<label class="flex items-center gap-1 text-zinc-400" title="Legt fest, wohin Änderungen geschrieben werden: nur auf das gepickte Element (Live-Regel) oder in den Baustein (wirkt überall, wo die Klasse hängt)">Ziel:
+          <select id="st-edit-scope" class="h-5 px-1 rounded bg-zinc-900 border border-zinc-700 text-[10px] font-mono text-zinc-200 cursor-pointer">
+            <option value="element"${scope === "element" ? " selected" : ""}>nur dieses Element</option>
+            <option value="component"${scope === "component" ? " selected" : ""}>ganzer Baustein</option>
+          </select>
+        </label>` +
+        `<button type="button" id="st-make-variant-btn" class="px-2 py-0.5 rounded border border-indigo-500/50 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 font-bold cursor-pointer" title="Kopie dieses Bausteins als Variante anlegen und auf dieses Element anwenden">📋 Als Variante kopieren</button>` +
+        `<button type="button" id="st-apply-to-comp-btn" class="px-2 py-0.5 rounded border border-emerald-500/50 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-bold cursor-pointer" title="Aktuelle Live-Styles dieses Elements in den Basis-Zustand des Bausteins übernehmen (landet in design_themes.json, nicht im Store)">⬆ In Baustein übernehmen</button>`;
+      const scopeSel = document.getElementById("st-edit-scope");
+      if (scopeSel) scopeSel.onchange = function () { localStorage.setItem("archon_studio_edit_scope", this.value); };
+      const vb = document.getElementById("st-make-variant-btn");
+      if (vb) vb.onclick = function (ev) {
+        ev.stopPropagation();
+        if (typeof window.cdsVariantFromElement === "function") window.cdsVariantFromElement(el);
+      };
+      const ab = document.getElementById("st-apply-to-comp-btn");
+      if (ab) ab.onclick = async function (ev) {
+        ev.stopPropagation();
+        // Live-Regeln finden, die dieses Element treffen
+        const matched = [];
+        for (const [sel, props] of Object.entries(studioRules || {})) {
+          try { if (el.matches(sel)) matched.push({ sel, props }); } catch (e) {}
+        }
+        if (!matched.length) { alert('Für dieses Element gibt es keine gespeicherte Live-Regel. Nutze zuerst "Speichern" im Studio.'); return; }
+        if (!confirm(`Live-Styles (${matched.length} Regel(n)) in Baustein ${info.compId} übernehmen?\nDanach werden die Live-Regeln aus dem Store entfernt — es bleibt nur die Baustein-Definition.`)) return;
+        if (typeof window.cdsApplyPropsFromStudio !== "function") { alert("Baustein-Studio nicht geladen."); return; }
+        let total = 0;
+        for (const m of matched) { total += await window.cdsApplyPropsFromStudio(info.compId, m.props) || 0; }
+        // Store-Regeln entfernen
+        for (const m of matched) delete studioRules[m.sel];
+        try { applyStudioRulesToDOM(); } catch (e) {}
+        try { if (typeof saveStudioOverrides === "function") saveStudioOverrides(true); } catch (e) {}
+        alert(`✅ ${total} Eigenschaft(en) → Baustein ${info.compId}. ${matched.length} Live-Regel(n) aus dem Store entfernt.`);
+      };
+    }
+    window.updateStudioComponentBadge = updateStudioComponentBadge;
+
+    // 03.12.2026: Stabiler Selektor. Verankert am naechsten Vorfahren mit ID und
+    // beschreibt Geschwister ueber :nth-of-type. Damit entstehen keine Ketten wie
+    // "div.flex > div.flex > span.text-xs" mehr, die app-weit alles treffen.
+    function buildStableStudioSelector(el) {
+      const esc = (v) => (window.CSS && CSS.escape ? CSS.escape(v) : v);
+      const parts = [];
+      let cur = el, guard = 0;
+      while (cur && cur.nodeType === 1 && guard++ < 15) {
+        if (cur.id) { parts.unshift("#" + esc(cur.id)); return parts.join(" > "); }
+        let part = cur.tagName.toLowerCase();
+        const parent = cur.parentElement;
+        if (parent) {
+          const same = Array.from(parent.children).filter(c => c.tagName === cur.tagName);
+          if (same.length > 1) part += ":nth-of-type(" + (same.indexOf(cur) + 1) + ")";
+        }
+        parts.unshift(part);
+        if (!parent || parent === document.body) { parts.unshift("body"); break; }
+        cur = parent;
+      }
+      return parts.join(" > ");
+    }
+
     function selectStudioElement(el) {
       if (!el) return;
       if (el.tagName && ['path', 'circle', 'line', 'polygon', 'polyline', 'rect'].includes(el.tagName.toLowerCase())) {
@@ -610,6 +742,7 @@
       }
       studioSelectedElement = el;
       window.studioSelectedElement = el;
+      try { updateStudioComponentBadge(el); } catch (e) { console.warn("[Studio] Baustein-Badge:", e); }
       // Smart Selector Construction
       let selector = "";
       if (el.classList && el.classList.contains("archon-nav-item")) {
@@ -636,27 +769,7 @@
           } catch (err) {}
         }
         if (!foundUnique) {
-          // Construct hierarchy
-          let path = [];
-          let cur = el;
-          while (cur && cur !== document.body && path.length < 3) {
-            let part = cur.tagName.toLowerCase();
-            if (cur.id) {
-              part += `#${cur.id}`;
-              path.unshift(part);
-              break;
-            }
-            if (cur.className && typeof cur.className === 'string') {
-              const mainCls = cur.className.split(/\s+/).filter(c => c && !c.startsWith('live-') && !c.includes(':') && !c.includes('/') && !c.includes('[') && !c.includes(']'))[0];
-              if (mainCls) {
-                const escCls = window.CSS && CSS.escape ? CSS.escape(mainCls) : mainCls;
-                part += `.${escCls}`;
-              }
-            }
-            path.unshift(part);
-            cur = cur.parentElement;
-          }
-          selector = path.join(" > ");
+          selector = buildStableStudioSelector(el);
         }
       }
       studioSelectedSelector = selector;
@@ -664,6 +777,12 @@
       const tagBadge = document.getElementById("studio-element-tag-badge");
       if (selectorInput) selectorInput.value = selector;
       if (tagBadge) tagBadge.innerText = `<${el.tagName.toLowerCase()}>`;
+      // 03.12.2026: sichtbarer Hinweis, wenn der Selektor nicht eindeutig ist
+      try {
+        const hits = document.querySelectorAll(selector).length;
+        if (hits > 1) tagBadge.innerText = `<${el.tagName.toLowerCase()}> · ${hits} Treffer (global!)`;
+        if (hits > 1) tagBadge.style.color = "#f59e0b";
+      } catch (e) {}
       // Populate Visual Controls
       populateVisualControlsFromElement(el, selector);
       // Update Quick Action Buttons & Symbols state
@@ -946,11 +1065,57 @@
     // ==========================================
     // APPLY PROPERTY LIVE & RECOMPILE STYLESHEET
     // ==========================================
+    // M3 2026-12-03 — STUDIO-KOPPLUNG (Design-Standard docs/DESIGN_STANDARD_20261203.md):
+    // Studio-Aenderungen auf Elementen mit Baustein-Match schreiben direkt in die Baustein-Regel
+    // (component_design_studio: cdsSelectComponent + cdsSetProp), NICHT mehr in den Freiform-Store.
+    // Varianten-Klassen (-- im os-Namen) gewinnen vor dem Basis-Baustein. Nur Elemente OHNE
+    // echten Baustein-Match fallen noch auf den Legacy-Freiform-Pfad (wird in M4/M5 ausgeduennt).
+    function studioStrictComponentFromElement(el) {
+      if (!el || !(el instanceof Element)) return null;
+      if (typeof ARCHON_15_COMPONENTS === "undefined") return null;
+      if (el.closest("#system-settings-modal") || el.closest("#archon-15-component-studio")) return null;
+      for (let i = ARCHON_15_COMPONENTS.length - 1; i >= 0; i--) {
+        const comp = ARCHON_15_COMPONENTS[i];
+        const sel = comp.selectors && comp.selectors.normal;
+        if (!sel) continue;
+        try {
+          if (el.closest(sel)) return comp.id;
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function studioRouteToComponentEngine(property, value) {
+      if (typeof window.cdsSetProp !== "function" || typeof window.cdsSelectComponent !== "function") return false;
+      if (!studioSelectedElement || !(studioSelectedElement instanceof HTMLElement) || !studioSelectedElement.isConnected) return false;
+      const variantClass = Array.from(studioSelectedElement.classList).find(c => typeof c === "string" && c.startsWith("os-") && c.includes("--"));
+      let target = variantClass || null;
+      if (!target) target = studioStrictComponentFromElement(studioSelectedElement);
+      if (!target) return false;
+      try {
+        window.cdsSelectComponent(target);
+        window.cdsSetProp(property, value);
+        console.info(`[CSS-Studio] "${property}" → Baustein ${target} (gekoppelt, kein Freiform-Eintrag)`);
+        return true;
+      } catch (e) {
+        console.warn("[CSS-Studio] Kopplung fehlgeschlagen, Legacy-Pfad:", e);
+        return false;
+      }
+    }
+
     function onStudioPropChange(property, value) {
       if (!studioSelectedSelector) {
         alert(cssT("ui.css_live_studio.alert_no_target", "Bitte wähle zuerst ein CSS-Ziel aus oder klicke oben auf '🎯 Element Auswählen'!"));
         return;
       }
+      // M3-Kopplung: Baustein-Match? Dann Baustein-Regel statt Freiform-Store.
+      // 03.12.2026: Kopplung ist jetzt OPT-IN über den Ziel-Schalter im Studio
+      // (Standard: "element" = nur das gepickte Element). Vorher wurde jedes
+      // Element eines Bausteins stillschweigend als Baustein-Änderung verbucht
+      // — dadurch änderten sich fremde Elemente derselben Klasse mit.
+      const __scope = (localStorage.getItem("archon_studio_edit_scope") || "element");
+      const __routedToEngine = (__scope === "component") ? studioRouteToComponentEngine(property, value) : false;
+      if (!__routedToEngine) {
       if (!studioRules[studioSelectedSelector]) {
         studioRules[studioSelectedSelector] = {};
       }
@@ -977,6 +1142,7 @@
           studioSelectedElement.style.removeProperty(property);
         }
       }
+      } // Ende Legacy-Freiform-Pfad (M3-Kopplung: geroutete Aenderungen berspringen ihn)
       // Sync dual controls
       if (property === 'font-family') {
         ensureGoogleFontLoaded(value);
@@ -1018,10 +1184,12 @@
         const range = document.getElementById("st-range-border-radius");
         if (range && range !== document.activeElement) range.value = parseFloat(value) || 0;
       }
-      applyStudioRulesToDOM();
-      updateStudioActiveRulesCounters();
-      updateStudioGizmoPosition();
-      debounceAutoSave();
+      if (!__routedToEngine) {
+        applyStudioRulesToDOM();
+        updateStudioActiveRulesCounters();
+        updateStudioGizmoPosition();
+        debounceAutoSave();
+      }
     }
     function addCustomStudioProp() {
       const nameInput = document.getElementById("st-custom-prop-name");
@@ -1048,7 +1216,10 @@
       let cssText = "/* Archon CSS Live Studio Overrides */\n";
       for (const [sel, props] of Object.entries(studioRules)) {
         if (!props || Object.keys(props).length === 0) continue;
-        cssText += `${sel} {\n`;
+                // 03.12.2026: Selektoren ohne ID-Anker wirken app-weit und koppeln fremde
+        // Elemente — sie werden nicht mehr angewendet.
+        if (!String(sel).includes("#")) continue;
+cssText += `${sel} {\n`;
         for (const [p, v] of Object.entries(props)) {
           if (v !== undefined && v !== "") {
             const hasImportant = String(v).includes("!important");
@@ -1056,20 +1227,12 @@
           }
         }
         cssText += `}\n\n`;
-        // Direct DOM sync on all matching elements
-        try {
-          const matchedEls = document.querySelectorAll(sel);
-          matchedEls.forEach(el => {
-            if (el instanceof HTMLElement) {
-              for (const [p, v] of Object.entries(props)) {
-                if (v !== undefined && v !== "" && v !== 'none' && v !== 'inherit') {
-                  const cleanVal = String(v).replace('!important', '').trim();
-                  el.style.setProperty(p, cleanVal, 'important');
-                }
-              }
-            }
-          });
-        } catch (e) {}
+        // 03.12.2026: Inline-DOM-Sync ENTFERNT. Er war die Ursache für
+        // "Studio-Änderungen greifen nicht überall": Inline-!important klebt
+        // am Knoten (stärker als jede Stylesheet-Regel), wird bei View-
+        // Neuaufbau nicht neu gesetzt und überlebt Regel-Löschungen als
+        // Leiche. Das Stylesheet (#archon-live-custom-styles) matcht auch
+        // dynamisch erzeugte Elemente — es ist die einzige Quelle.
       }
       styleTag.innerHTML = cssText;
       const rawEditor = document.getElementById("studio-raw-css-editor");
@@ -1618,8 +1781,19 @@
       activeSaveAbortController = new AbortController();
       const signal = activeSaveAbortController.signal;
 
+            // 03.12.2026: nur ID-verankerte Regeln persistieren — Struktur-Selektoren
+      // werden endgueltig verworfen statt in den Store geschrieben.
+      const __cleanRules = {};
+      for (const [sel, props] of Object.entries(studioRules || {})) {
+        if (String(sel).includes("#")) __cleanRules[sel] = props;
+      }
+      if (Object.keys(__cleanRules).length !== Object.keys(studioRules || {}).length) {
+        console.warn("[Studio] Struktur-Selektoren verworfen:",
+          Object.keys(studioRules).filter(k2 => !String(k2).includes("#")).length);
+        studioRules = __cleanRules;
+      }
       const payload = {
-        rules: studioRules,
+        rules: __cleanRules,
         textOverrides: studioTextOverrides,
         htmlOverrides: studioHtmlOverrides
       };
@@ -1816,6 +1990,72 @@
     let isStudioDragging = false;
     let studioDragShiftX = 0;
     let studioDragShiftY = 0;
+    // 03.12.2026: Frei ziehbare Studio-Größe (Griff unten links), persistiert
+    // in localStorage['archon_studio_size']. Doppelklick auf den Griff = Standard.
+    function applySavedStudioSize() {
+      const studio = document.getElementById("archon-css-studio");
+      if (!studio) return;
+      try {
+        const s = JSON.parse(localStorage.getItem("archon_studio_size") || "null");
+        if (!s) { studio.style.removeProperty("width"); studio.style.removeProperty("height"); return; }
+        const maxW = window.innerWidth * 0.96, maxH = window.innerHeight * 0.92;
+        studio.style.width = Math.min(Math.max(s.w, 420), maxW) + "px";
+        studio.style.height = Math.min(Math.max(s.h, 260), maxH) + "px";
+      } catch (e) {}
+    }
+    function setupStudioResize() {
+      const studio = document.getElementById("archon-css-studio");
+      if (!studio) return;
+      applySavedStudioSize();
+      // 03.12.2026: Ecke + Kanten, je mit Achsen-Lock (data-axis = both|x|y)
+      const handles = ["studio-resize-grip", "studio-resize-left", "studio-resize-bottom"]
+        .map(id => document.getElementById(id)).filter(Boolean);
+      if (!handles.length) return;
+      handles.forEach((grip) => {
+        if (grip.dataset.resizeInit === "true") return;
+        grip.dataset.resizeInit = "true";
+        grip.style.touchAction = "none";
+        const axis = grip.dataset.axis || "both";
+        let resizing = false, startW = 0, startH = 0, startX = 0, startY = 0;
+        grip.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          resizing = true;
+          try { grip.setPointerCapture(e.pointerId); } catch (_) {}
+          const r = studio.getBoundingClientRect();
+          startW = r.width; startH = r.height; startX = e.clientX; startY = e.clientY;
+        });
+        grip.addEventListener("pointermove", (e) => {
+          if (!resizing) return;
+          e.preventDefault();
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          if (axis !== "y") {
+            const newW = Math.min(Math.max(420, startW - dx), window.innerWidth * 0.96);
+            studio.style.setProperty("width", newW + "px", "important");
+          }
+          if (axis !== "x") {
+            const newH = Math.min(Math.max(260, startH + dy), window.innerHeight * 0.92);
+            studio.style.setProperty("height", newH + "px", "important");
+          }
+        });
+        const stopResize = () => {
+          if (!resizing) return;
+          resizing = false;
+          const r = studio.getBoundingClientRect();
+          localStorage.setItem("archon_studio_size", JSON.stringify({ w: Math.round(r.width), h: Math.round(r.height) }));
+        };
+        grip.addEventListener("pointerup", stopResize);
+        grip.addEventListener("pointercancel", stopResize);
+        grip.addEventListener("dblclick", () => {
+          localStorage.removeItem("archon_studio_size");
+          studio.style.removeProperty("width");
+          studio.style.removeProperty("height");
+        });
+      });
+    }
+    window.setupStudioResize = setupStudioResize;
+
     function setupStudioDraggable() {
       const studio = document.getElementById("archon-css-studio");
       const handle = document.getElementById("studio-drag-header");
@@ -2051,3 +2291,34 @@ if (document.readyState === "loading") {
 // Spaetversuch, falls der erste Lauf im toten onload-Race landete
 setTimeout(() => { if (!archonStudioInitTried) window.archonStudioAutoInit(); }, 4000);
 
+// 03.12.2026: Live-Regeln dauerhaft in themes.css uebernehmen und den Zaehler
+// auf 0 setzen. Damit ueberleben Studio-Aenderungen ein Strg+F5.
+window.bakeStudioToCode = async function () {
+  const rules = {};
+  for (const [sel, props] of Object.entries(studioRules || {})) {
+    if (String(sel).includes("#") && props && Object.keys(props).length) rules[sel] = props;
+  }
+  const n = Object.keys(rules).length;
+  if (!n) { alert("Keine uebernehmbaren Live-Regeln vorhanden (nur ID-verankerte werden uebernommen)."); return; }
+  if (!confirm(n + " Live-Regeln dauerhaft in themes.css uebernehmen?" + NL + NL + "Danach steht der Zaehler auf 0 und die Regeln bleiben auch nach Strg+F5 erhalten.")) return;
+  try {
+    const res = await fetch("/api/design/studio-bake", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rules })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { alert("Fehler beim Uebernehmen: " + (data.detail || res.status)); return; }
+    studioRules = {};
+    studioTextOverrides = {};
+    studioHtmlOverrides = {};
+    localStorage.removeItem("archon_theme_live_overrides");
+    localStorage.removeItem("archon_theme_html_overrides");
+    try { applyStudioRulesToDOM(); } catch (e) {}
+    const link = document.querySelector('link[href*="themes.css"]');
+    if (link) link.href = link.href.split("?")[0] + "?v=" + Date.now();
+    let msg = "OK: " + data.count + " Regeln in themes.css uebernommen." + NL + "Backup: " + data.backup + NL + "Zaehler: 0";
+    if (data.skipped && data.skipped.length) msg += NL + NL + "Nicht uebernommen (ohne ID-Anker): " + data.skipped.length;
+    alert(msg);
+  } catch (e) { alert("Netzwerkfehler: " + e.message); }
+};

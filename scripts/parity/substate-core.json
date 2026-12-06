@@ -1,0 +1,1144 @@
+[
+  {
+    "view": "operations",
+    "rootId": "view-operations",
+    "baseTextLen": 876,
+    "tabTests": [
+      {
+        "tab": {
+          "id": "ops-subtab-projects",
+          "text": "Operations",
+          "role": "tab",
+          "dataTab": "operations",
+          "legacy": "setOperationsTab('projects')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-operations",
+        "textLenDelta": -623,
+        "textHead": "Operations Alle Projekte, Master Chat, Kanban & Workflows Operations Master Chat KANBAN Or",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "ops-subtab-chat",
+          "text": "Master Chat",
+          "role": "tab",
+          "dataTab": "master-chat",
+          "legacy": "setOperationsTab('chat')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-operations",
+        "textLenDelta": -113,
+        "textHead": "Master Console Zentraler Dialog & Direktinteraktion mit Agenten Operations Master Chat KAN",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "ops-subtab-kanban",
+          "text": "KANBAN",
+          "role": "tab",
+          "dataTab": "kanban",
+          "legacy": "setOperationsTab('kanban')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-operations",
+        "textLenDelta": -442,
+        "textHead": "KANBAN Aufgaben-Management, Sprints, WIP-Limits & Zuweisung Operations Master Chat KANBAN ",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "ops-subtab-org",
+          "text": "Organisation",
+          "role": "tab",
+          "dataTab": "organisation",
+          "legacy": "setOperationsTab('org')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-operations",
+        "textLenDelta": -443,
+        "textHead": "Organisation Ablaufdiagramm, Hierarchien & Kader-Struktur Operations Master Chat KANBAN Or",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "ops-subtab-workflows",
+          "text": "Workflows",
+          "role": "tab",
+          "dataTab": "workflows",
+          "legacy": "setOperationsTab('workflows')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-operations",
+        "textLenDelta": -683,
+        "textHead": "Workflows Visueller Multi-Agent Prozessablaufplan & DAG-Vorlagen Operations Master Chat KA",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "ops-subtab-automation",
+          "text": "n8n-Automation",
+          "role": "tab",
+          "dataTab": "n8n-automation",
+          "legacy": "setOperationsTab('automation')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-operations",
+        "textLenDelta": -661,
+        "textHead": "n8n-Automation Workflow-Engine, Webhook-Pipelines & Prozess-Ketten Operations Master Chat ",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "ops-subtab-calendar",
+          "text": "Kalender",
+          "role": "tab",
+          "dataTab": "kalender",
+          "legacy": "setOperationsTab('calendar')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-operations",
+        "textLenDelta": -238,
+        "textHead": "Kalender Termine, Fokusblöcke, Deadlines, Cron-Jobs & Google/Outlook/CalDAV-Sync Operation",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "ops-subtab-usecase",
+          "text": "Usecases",
+          "role": "tab",
+          "dataTab": "usecases",
+          "legacy": "setOperationsTab('usecase')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-operations",
+        "textLenDelta": -456,
+        "textHead": "Usecase-Katalog Hermes-Belege, deutsch übersetzt, mit Workflow-Starter Operations Master C",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      }
+    ]
+  },
+  {
+    "view": "addresses",
+    "rootId": "view-addresses",
+    "baseTextLen": 522,
+    "tabTests": [
+      {
+        "tab": {
+          "id": "crm-tab-btn-kontakte",
+          "text": "Kontakte",
+          "role": "tab",
+          "dataTab": "kontakte",
+          "legacy": "crmStudio.switchSubTab('kontakte')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-addresses",
+        "textLenDelta": -24,
+        "textHead": "Kontakte — CRM Adressstamm Mandant: archon-systems 5 von 5 Adressen SQLite Engine (WAL) Vo",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "crm-tab-btn-kunden",
+          "text": "Kunden",
+          "role": "tab",
+          "dataTab": "kunden",
+          "legacy": "crmStudio.switchSubTab('kunden')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-addresses",
+        "textLenDelta": -190,
+        "textHead": "Kundenstamm — Debitoren (10000+) Mandant: archon-systems 5 von 5 Adressen SQLite Engine (W",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "crm-tab-btn-lieferanten",
+          "text": "Lieferanten",
+          "role": "tab",
+          "dataTab": "lieferanten",
+          "legacy": "crmStudio.switchSubTab('lieferanten')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-addresses",
+        "textLenDelta": -188,
+        "textHead": "Lieferantenstamm — Kreditoren (70000+) Mandant: archon-systems 5 von 5 Adressen SQLite Eng",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "crm-tab-btn-nachrichten",
+          "text": "Nachrichten",
+          "role": "tab",
+          "dataTab": "nachrichten",
+          "legacy": "crmStudio.switchSubTab('nachrichten')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-addresses",
+        "textLenDelta": -79,
+        "textHead": "Alle Nachrichten — Multi-Channel Timeline Mandant: archon-systems 5 von 5 Adressen SQLite ",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "crm-tab-btn-kalender",
+          "text": "Kalender",
+          "role": "tab",
+          "dataTab": "kalender",
+          "legacy": "crmStudio.switchSubTab('kalender')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-addresses",
+        "textLenDelta": -212,
+        "textHead": "Kalender & Wiedervorlagen Mandant: archon-systems 5 von 5 Adressen SQLite Engine (WAL) Ter",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "crm-tab-btn-bericht",
+          "text": "Bericht",
+          "role": "tab",
+          "dataTab": "bericht",
+          "legacy": "crmStudio.switchSubTab('bericht')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": null,
+        "textLenDelta": -500,
+        "textHead": "Ansicht wird geladen …",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      }
+    ]
+  },
+  {
+    "view": "ai-mastermind",
+    "rootId": "view-ai-mastermind",
+    "baseTextLen": 183,
+    "tabTests": [
+      {
+        "tab": {
+          "id": "boardroom-subtab-overview",
+          "text": "Übersicht",
+          "role": "tab",
+          "dataTab": "uebersicht",
+          "legacy": "setBoardroomTab('overview')"
+        },
+        "textLenDelta": null,
+        "verdict": "Inhalt geschrumpft"
+      },
+      {
+        "tab": {
+          "id": "boardroom-subtab-debate",
+          "text": "Debatte",
+          "role": "tab",
+          "dataTab": "debatte",
+          "legacy": "setBoardroomTab('debate')"
+        },
+        "textLenDelta": null,
+        "verdict": "Inhalt geschrumpft"
+      },
+      {
+        "tab": {
+          "id": "boardroom-subtab-live",
+          "text": "Live",
+          "role": "tab",
+          "dataTab": "live",
+          "legacy": "setBoardroomTab('live')"
+        },
+        "textLenDelta": null,
+        "verdict": "Inhalt geschrumpft"
+      }
+    ]
+  },
+  {
+    "view": "agent-profiles",
+    "rootId": "view-agent-profiles",
+    "baseTextLen": 15083,
+    "tabTests": [
+      {
+        "tab": {
+          "id": "agent-tab-btn-overview",
+          "text": "Übersicht",
+          "role": "tab",
+          "dataTab": "uebersicht",
+          "legacy": "switchAgentCadreTab('overview')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-agent-profiles",
+        "textLenDelta": -13194,
+        "textHead": "Agentenkader Ändern Neuer Spezialist Spezial-Agent Rolle Übersicht Chat Operations Screen ",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "agent-tab-btn-chat",
+          "text": "Chat",
+          "role": "tab",
+          "dataTab": "chat",
+          "legacy": "switchAgentCadreTab('chat')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-agent-profiles",
+        "textLenDelta": -13866,
+        "textHead": "Agentenkader Ändern Neuer Spezialist Spezial-Agent Rolle Übersicht Chat Operations Screen ",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "agent-tab-btn-operations",
+          "text": "Operations",
+          "role": "tab",
+          "dataTab": "operations",
+          "legacy": "switchAgentCadreTab('operations')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-agent-profiles",
+        "textLenDelta": -14236,
+        "textHead": "Agentenkader Ändern Neuer Spezialist Spezial-Agent Rolle Übersicht Chat Operations Screen ",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "agent-tab-btn-botscreen",
+          "text": "Screen",
+          "role": "tab",
+          "dataTab": "screen",
+          "legacy": "switchAgentCadreTab('botscreen')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": null,
+        "textLenDelta": -15061,
+        "textHead": "Ansicht wird geladen …",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "agent-tab-btn-skills",
+          "text": "Fähigkeiten",
+          "role": "tab",
+          "dataTab": "faehigkeiten",
+          "legacy": "switchAgentCadreTab('skills')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-agent-profiles",
+        "textLenDelta": -13374,
+        "textHead": "Agentenkader Ändern Neuer Spezialist Spezial-Agent Rolle Übersicht Chat Operations Screen ",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "agent-tab-btn-soul",
+          "text": "SOUL",
+          "role": "tab",
+          "dataTab": "soul",
+          "legacy": "switchAgentCadreTab('soul')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-agent-profiles",
+        "textLenDelta": -14317,
+        "textHead": "Agentenkader Ändern Neuer Spezialist Spezial-Agent Rolle Übersicht Chat Operations Screen ",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "agent-tab-btn-personalakte",
+          "text": "Personalakte",
+          "role": "tab",
+          "dataTab": "personalakte",
+          "legacy": "switchAgentCadreTab('personalakte')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-agent-profiles",
+        "textLenDelta": -13354,
+        "textHead": "Agentenkader Ändern Neuer Spezialist Spezial-Agent Rolle Übersicht Chat Operations Screen ",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "agent-tab-btn-marketplace",
+          "text": "Marktplatz",
+          "role": "tab",
+          "dataTab": "marktplatz",
+          "legacy": "switchAgentCadreTab('marketplace')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-agent-profiles",
+        "textLenDelta": -14389,
+        "textHead": "Agentenkader Ändern Neuer Spezialist Spezial-Agent Rolle Übersicht Chat Operations Screen ",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      }
+    ]
+  },
+  {
+    "view": "items",
+    "rootId": "view-items",
+    "baseTextLen": 2031,
+    "tabTests": [
+      {
+        "tab": {
+          "id": "items-subtab-btn-all",
+          "text": "Alle",
+          "role": "tab",
+          "dataTab": "alle",
+          "legacy": "setItemsTypeFilter('all')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": null,
+        "textLenDelta": -2009,
+        "textHead": "Ansicht wird geladen …",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "items-subtab-btn-service",
+          "text": "Zeit/Service",
+          "role": "tab",
+          "dataTab": "zeit-service",
+          "legacy": "setItemsTypeFilter('service')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-items",
+        "textLenDelta": -567,
+        "textHead": "Artikel & Leistungen — Zeit & Consulting 2 von 5 Artikeln Stundensätze, Tagessätze & Werkv",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "items-subtab-btn-saas",
+          "text": "SaaS/Abo",
+          "role": "tab",
+          "dataTab": "saas-abo",
+          "legacy": "setItemsTypeFilter('saas')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-items",
+        "textLenDelta": -520,
+        "textHead": "Artikel & Leistungen — SaaS & Abonnements 2 von 5 Artikeln Wiederkehrende Monats- und Jahr",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "items-subtab-btn-product",
+          "text": "Produkte",
+          "role": "tab",
+          "dataTab": "produkte",
+          "legacy": "setItemsTypeFilter('product')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-items",
+        "textLenDelta": -729,
+        "textHead": "Artikel & Leistungen — Produkte & Hardware 1 von 5 Artikeln Physische Produkte, vorkonfigu",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      }
+    ]
+  },
+  {
+    "view": "approval-policies",
+    "rootId": "view-approval-policies",
+    "baseTextLen": 1532,
+    "tabTests": [
+      {
+        "tab": {
+          "id": "approvals-subtab-btn-finance",
+          "text": "Finanzen",
+          "role": "tab",
+          "dataTab": "finanzen",
+          "legacy": "setApprovalsSubTab('finance')"
+        },
+        "baseStillConnected": true,
+        "curRootIsBase": true,
+        "curRootId": "view-approval-policies",
+        "textLenDelta": 0,
+        "textHead": "Approval-Policies & Freigaberegeln 0 Ausstehend0 Ausstehend Schwellenwerte, 4-Augen-Prinzi",
+        "verdict": "Inhalt geschrumpft"
+      },
+      {
+        "tab": {
+          "id": "approvals-subtab-btn-autonomy",
+          "text": "Autonomie",
+          "role": "tab",
+          "dataTab": "autonomie",
+          "legacy": "setApprovalsSubTab('autonomy')"
+        },
+        "baseStillConnected": true,
+        "curRootIsBase": true,
+        "curRootId": "view-approval-policies",
+        "textLenDelta": -1076,
+        "textHead": "Approval-Policies & Freigaberegeln 0 Ausstehend0 Ausstehend Schwellenwerte, 4-Augen-Prinzi",
+        "verdict": "Inhalt geschrumpft"
+      },
+      {
+        "tab": {
+          "id": "approvals-subtab-btn-email",
+          "text": "E-Mail",
+          "role": "tab",
+          "dataTab": "e-mail",
+          "legacy": "setApprovalsSubTab('email')"
+        },
+        "baseStillConnected": true,
+        "curRootIsBase": true,
+        "curRootId": "view-approval-policies",
+        "textLenDelta": -140,
+        "textHead": "Approval-Policies & Freigaberegeln 0 Ausstehend0 Ausstehend Schwellenwerte, 4-Augen-Prinzi",
+        "verdict": "Inhalt geschrumpft"
+      },
+      {
+        "tab": {
+          "id": "approvals-subtab-btn-system",
+          "text": "System & IT",
+          "role": "tab",
+          "dataTab": "system-it",
+          "legacy": "setApprovalsSubTab('system')"
+        },
+        "baseStillConnected": true,
+        "curRootIsBase": true,
+        "curRootId": "view-approval-policies",
+        "textLenDelta": -123,
+        "textHead": "Approval-Policies & Freigaberegeln 0 Ausstehend0 Ausstehend Schwellenwerte, 4-Augen-Prinzi",
+        "verdict": "Inhalt geschrumpft"
+      },
+      {
+        "tab": {
+          "id": "approvals-subtab-compliance",
+          "text": "AI Act / GoBD",
+          "role": "tab",
+          "dataTab": "ai-act-gobd",
+          "legacy": null
+        },
+        "baseStillConnected": true,
+        "curRootIsBase": true,
+        "curRootId": "view-approval-policies",
+        "textLenDelta": 0,
+        "textHead": "Approval-Policies & Freigaberegeln 0 Ausstehend0 Ausstehend Schwellenwerte, 4-Augen-Prinzi",
+        "verdict": "Inhalt geschrumpft"
+      }
+    ]
+  },
+  {
+    "view": "research",
+    "rootId": "view-research",
+    "baseTextLen": 1378,
+    "tabTests": [
+      {
+        "tab": {
+          "id": "research-subtab-btn-labor",
+          "text": "Labor",
+          "role": "tab",
+          "dataTab": "labor",
+          "legacy": "switchResearchSubTab('labor')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-research",
+        "textLenDelta": 0,
+        "textHead": "Research Lab · Labor 6 aktiv Obsidian Sync Archiv: 0 Evidenzbasierte Multi-Engine Recherch",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "research-subtab-btn-dossiers",
+          "text": "Dossiers",
+          "role": "tab",
+          "dataTab": "dossiers",
+          "legacy": "switchResearchSubTab('dossiers')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-research",
+        "textLenDelta": -1008,
+        "textHead": "Research Lab · Dossier-Archiv 6 aktiv Obsidian Sync Archiv: 0 Gespeicherte Forschungsberic",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "research-subtab-btn-quellen",
+          "text": "Quellen",
+          "role": "tab",
+          "dataTab": "quellen",
+          "legacy": "switchResearchSubTab('quellen')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-research",
+        "textLenDelta": 2482,
+        "textHead": "Research Lab · Quellen & Engines 6 aktiv Obsidian Sync Archiv: 0 Multi-Engine Quellen (Duc",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      }
+    ]
+  },
+  {
+    "view": "log-stream",
+    "rootId": "view-log-stream",
+    "baseTextLen": 23780,
+    "tabTests": [
+      {
+        "tab": {
+          "id": "log-subtab-btn-containers",
+          "text": "Container",
+          "role": "tab",
+          "dataTab": "container",
+          "legacy": null
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-log-stream",
+        "textLenDelta": -23089,
+        "textHead": "Telemetrie & Logs — Container 8 Container Supervisor aktiv (60s) Live-Audit & Log-Streamin",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "log-subtab-btn-profiles",
+          "text": "Agenten",
+          "role": "tab",
+          "dataTab": "agenten",
+          "legacy": null
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-log-stream",
+        "textLenDelta": -23397,
+        "textHead": "Telemetrie & Logs — Agenten 1 Profile Supervisor aktiv (60s) Echtzeit-Ausgaben, SOUL-Direk",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "log-subtab-btn-audit",
+          "text": "Audit",
+          "role": "tab",
+          "dataTab": "audit",
+          "legacy": null
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-log-stream",
+        "textLenDelta": -23218,
+        "textHead": "Telemetrie & Logs — Audit-Trail Hash-Chain Supervisor aktiv (60s) Kryptografisch verkettet",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "log-subtab-btn-events",
+          "text": "Event-Bus",
+          "role": "tab",
+          "dataTab": "event-bus",
+          "legacy": null
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-log-stream",
+        "textLenDelta": -23518,
+        "textHead": "Telemetrie & Logs — Event-Bus Log Event-Bus Supervisor aktiv (60s) Zentrale Trigger-Histor",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "log-subtab-btn-comm",
+          "text": "Kommunikation",
+          "role": "tab",
+          "dataTab": "kommunikation",
+          "legacy": null
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-log-stream",
+        "textLenDelta": -23396,
+        "textHead": "Telemetrie & Logs — Kommunikation Live Supervisor aktiv (60s) Interne Multi-Agenten-Kommun",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      }
+    ]
+  },
+  {
+    "view": "inbox",
+    "rootId": "view-inbox",
+    "baseTextLen": 10239,
+    "tabTests": [
+      {
+        "tab": {
+          "id": "inbox-filter-all",
+          "text": "Übersicht",
+          "role": "tab",
+          "dataTab": "uebersicht",
+          "legacy": "setInboxCategoryFilter('all')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-inbox",
+        "textLenDelta": -9807,
+        "textHead": "Posteingang & Ereignis-Stream 0 Items Operative Triage: Webhooks, Interne Aufgaben, E-Mail",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "inbox-filter-webhook",
+          "text": "Webhooks",
+          "role": "tab",
+          "dataTab": "webhooks",
+          "legacy": "setInboxCategoryFilter('webhook')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-inbox",
+        "textLenDelta": -9797,
+        "textHead": "Webhooks & API Payload Inspektor 0 Items Eingehende JSON-Events, n8n-Trigger und System-We",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "inbox-filter-intern",
+          "text": "Intern",
+          "role": "tab",
+          "dataTab": "intern",
+          "legacy": "setInboxCategoryFilter('intern')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-inbox",
+        "textLenDelta": -9797,
+        "textHead": "Interne Meldungen & System-Status 0 Items Kernel, Watchdog-Alarme, Approval-Gates & Agente",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "inbox-filter-email",
+          "text": "E-Mail",
+          "role": "tab",
+          "dataTab": "e-mail",
+          "legacy": "setInboxCategoryFilter('email')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-inbox",
+        "textLenDelta": -9798,
+        "textHead": "E-Mail Postfach & Korrespondenz 0 Items Eingehende IMAP-Nachrichten mit Plain-/HTML-Vollan",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "inbox-filter-messenger",
+          "text": "Messenger",
+          "role": "tab",
+          "dataTab": "messenger",
+          "legacy": "setInboxCategoryFilter('messenger')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-inbox",
+        "textLenDelta": -9809,
+        "textHead": "Messenger & Bot Stream 0 Items Telegram-Nachrichten, Chat-Bots & interaktive Befehle Übers",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "inbox-filter-approvals",
+          "text": "Freigaben",
+          "role": "tab",
+          "dataTab": "freigaben",
+          "legacy": "setInboxCategoryFilter('approvals')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-inbox",
+        "textLenDelta": -9738,
+        "textHead": "E-Mail Freigabe-Queue & Revisionsprüfung 0 Items Human-in-the-Loop Freigabe für KI-generie",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      }
+    ]
+  },
+  {
+    "view": "library",
+    "rootId": "view-library",
+    "baseTextLen": 244,
+    "tabTests": [
+      {
+        "tab": {
+          "id": "library-tab-btn-rag",
+          "text": "AnythingLLM",
+          "role": "tab",
+          "dataTab": "anythingllm",
+          "legacy": "switchLibrarySubTab('rag')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-library",
+        "textLenDelta": 0,
+        "textHead": "Zentralbibliothek · AnythingLLM (RAG) Vault Aktiv AnythingLLM Neural Search, Vector Embedd",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "library-tab-btn-erfasser",
+          "text": "Erfasser",
+          "role": "tab",
+          "dataTab": "erfasser",
+          "legacy": "switchLibrarySubTab('erfasser')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-library",
+        "textLenDelta": 7084,
+        "textHead": "Zentralbibliothek · Dokumenten-Erfasser Vault Aktiv PDF-Upload, automatisches OCR, Markdow",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "library-tab-btn-vault",
+          "text": "Obsidian",
+          "role": "tab",
+          "dataTab": "obsidian",
+          "legacy": "switchLibrarySubTab('vault')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-library",
+        "textLenDelta": 204,
+        "textHead": "Zentralbibliothek · Obsidian Vault Vault Aktiv Direkter Dateibaum-Browser, Notiz-Inspektio",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      }
+    ]
+  },
+  {
+    "view": "finance",
+    "rootId": "view-finance",
+    "baseTextLen": 670,
+    "tabTests": [
+      {
+        "tab": {
+          "id": "finance-subtab-btn-receipts",
+          "text": "Belege",
+          "role": "tab",
+          "dataTab": "belege",
+          "legacy": "setFinanceSubTab('receipts')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-finance",
+        "textLenDelta": -73,
+        "textHead": "Rechnungswesen & Belege 0 Belege 0.00 EUR Vision-OCR-Belegextraktion, Telegram-Postfach, K",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "finance-subtab-btn-analytics",
+          "text": "Analytics",
+          "role": "tab",
+          "dataTab": "analytics",
+          "legacy": "setFinanceSubTab('analytics')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-finance",
+        "textLenDelta": -217,
+        "textHead": "Rechnungswesen & Belege 0 Belege 0.00 EUR Vision-OCR-Belegextraktion, Telegram-Postfach, K",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "finance-subtab-btn-contracts",
+          "text": "Verträge",
+          "role": "tab",
+          "dataTab": "vertraege",
+          "legacy": "setFinanceSubTab('contracts')"
+        },
+        "baseStillConnected": true,
+        "curRootIsBase": true,
+        "curRootId": "view-finance",
+        "textLenDelta": -352,
+        "textHead": "Rechnungswesen & Belege 0 Belege 0.00 EUR Vision-OCR-Belegextraktion, Telegram-Postfach, K",
+        "verdict": "Inhalt geschrumpft"
+      },
+      {
+        "tab": {
+          "id": "finance-subtab-btn-dunning",
+          "text": "Mahnwesen",
+          "role": "tab",
+          "dataTab": "mahnwesen",
+          "legacy": "setFinanceSubTab('dunning')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-finance",
+        "textLenDelta": -55,
+        "textHead": "Rechnungswesen & Belege 0 Belege 0.00 EUR Vision-OCR-Belegextraktion, Telegram-Postfach, K",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "finance-subtab-btn-treasury",
+          "text": "Treasury",
+          "role": "tab",
+          "dataTab": "treasury",
+          "legacy": "setFinanceSubTab('treasury')"
+        },
+        "baseStillConnected": true,
+        "curRootIsBase": true,
+        "curRootId": "view-finance",
+        "textLenDelta": -491,
+        "textHead": "Rechnungswesen & Belege 0 Belege 0.00 EUR Vision-OCR-Belegextraktion, Telegram-Postfach, K",
+        "verdict": "Inhalt geschrumpft"
+      }
+    ]
+  },
+  {
+    "view": "guardian",
+    "rootId": "view-guardian",
+    "baseTextLen": 989,
+    "tabTests": [
+      {
+        "tab": {
+          "id": "guard-subtab-btn-overview",
+          "text": "Übersicht",
+          "role": "tab",
+          "dataTab": "uebersicht",
+          "legacy": "setGuardianSubTab('overview')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-guardian",
+        "textLenDelta": -54,
+        "textHead": "Token Guard — Übersicht Wächter aktiv Inaktiv: -- Stand: --:--:-- Kostenkontrolle, Schleif",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "guard-subtab-btn-sessions",
+          "text": "0 Sessions",
+          "role": "tab",
+          "dataTab": "0-sessions",
+          "legacy": "setGuardianSubTab('sessions')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-guardian",
+        "textLenDelta": -496,
+        "textHead": "Token Guard — Session-Verbrauch Wächter aktiv Inaktiv: -- Stand: --:--:-- Detaillierte Ana",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "guard-subtab-btn-concurrency",
+          "text": "0 Drosselung",
+          "role": "tab",
+          "dataTab": "0-drosselung",
+          "legacy": "setGuardianSubTab('concurrency')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-guardian",
+        "textLenDelta": -48,
+        "textHead": "Token Guard — Task-Drosselung Wächter aktiv Inaktiv: -- Stand: --:--:-- Globaler Task-Dros",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      }
+    ]
+  },
+  {
+    "view": "watchdog",
+    "rootId": "view-watchdog",
+    "baseTextLen": 4077,
+    "tabTests": [
+      {
+        "tab": {
+          "id": "wd-basket-widget",
+          "text": "Korb: 0 / 3",
+          "role": null,
+          "dataTab": null,
+          "legacy": "switchWatchdogSubTab('basket')"
+        },
+        "baseStillConnected": true,
+        "curRootIsBase": true,
+        "curRootId": "view-watchdog",
+        "textLenDelta": -3682,
+        "textHead": "Internet-Watchdog — Korb Aktiv 30 Funde Korb: 0 / 3 Letzter Scan: 21:59 Token-freie, auton",
+        "verdict": "Inhalt geschrumpft"
+      },
+      {
+        "tab": {
+          "id": "watchdog-subtab-btn-radar",
+          "text": "Radar",
+          "role": "tab",
+          "dataTab": "radar",
+          "legacy": "switchWatchdogSubTab('radar')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-watchdog",
+        "textLenDelta": -3602,
+        "textHead": "Internet-Watchdog — Radar Aktiv 0 Funde Korb: 0 / 3 Letzter Scan: --:-- Token-freie, auton",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "watchdog-subtab-btn-freetier",
+          "text": "41 Free-Tier",
+          "role": "tab",
+          "dataTab": "41-free-tier",
+          "legacy": "switchWatchdogSubTab('freetier')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-watchdog",
+        "textLenDelta": -3154,
+        "textHead": "Internet-Watchdog — Free-Tier-Radar Aktiv 0 Funde Korb: 0 / 3 Letzter Scan: --:-- Live-Rad",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "watchdog-subtab-btn-basket",
+          "text": "Korb",
+          "role": "tab",
+          "dataTab": "korb",
+          "legacy": "switchWatchdogSubTab('basket')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-watchdog",
+        "textLenDelta": -3758,
+        "textHead": "Internet-Watchdog — Sammelkorb Aktiv 0 Funde Korb: 0 / 3 Letzter Scan: --:-- Multi-Fund-Bü",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "watchdog-subtab-btn-sources",
+          "text": "Quellen",
+          "role": "tab",
+          "dataTab": "quellen",
+          "legacy": "switchWatchdogSubTab('sources')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-watchdog",
+        "textLenDelta": -3777,
+        "textHead": "Internet-Watchdog — Quellen & Feeds Aktiv 0 Funde Korb: 0 / 3 Letzter Scan: --:-- Konfigur",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      },
+      {
+        "tab": {
+          "id": "watchdog-subtab-btn-settings",
+          "text": "Optionen",
+          "role": "tab",
+          "dataTab": "optionen",
+          "legacy": "switchWatchdogSubTab('settings')"
+        },
+        "baseStillConnected": false,
+        "curRootIsBase": false,
+        "curRootId": "view-watchdog",
+        "textLenDelta": -3264,
+        "textHead": "Internet-Watchdog — Optionen & Alarm Aktiv 0 Funde Korb: 0 / 3 Letzter Scan: --:-- Taktung",
+        "verdict": "SUBSTATE-TAUSCH (Basis ersetzt!)"
+      }
+    ]
+  },
+  {
+    "view": "showroom",
+    "rootId": "view-showroom",
+    "baseTextLen": 446,
+    "tabTests": [
+      {
+        "tab": {
+          "id": "showroom-tab-btn-all",
+          "text": "Explorer",
+          "role": "tab",
+          "dataTab": "explorer",
+          "legacy": "filterShowroomCategory('all')"
+        },
+        "baseStillConnected": true,
+        "curRootIsBase": true,
+        "curRootId": "view-showroom",
+        "textLenDelta": 0,
+        "textHead": "Showroom · Projekt-Explorer 0 Projekte Dateibaumstruktur nach Windows Explorer: Zwischenbe",
+        "verdict": "Inhalt geschrumpft"
+      },
+      {
+        "tab": {
+          "id": "showroom-tab-btn-berichte",
+          "text": "Berichte",
+          "role": "tab",
+          "dataTab": "berichte",
+          "legacy": "filterShowroomCategory('zwischenberichte')"
+        },
+        "baseStillConnected": true,
+        "curRootIsBase": true,
+        "curRootId": "view-showroom",
+        "textLenDelta": 14,
+        "textHead": "Showroom · Berichte (01) 6 Projekte Laufende Arbeitsberichte, Zwischenanalysen und Researc",
+        "verdict": "Inhalt geschrumpft"
+      },
+      {
+        "tab": {
+          "id": "showroom-tab-btn-medien",
+          "text": "Medien",
+          "role": "tab",
+          "dataTab": "medien",
+          "legacy": "filterShowroomCategory('medien')"
+        },
+        "baseStillConnected": true,
+        "curRootIsBase": true,
+        "curRootId": "view-showroom",
+        "textLenDelta": -10,
+        "textHead": "Showroom · Medien & Assets (02) 6 Projekte Diagramme, Screenshots, Visualisierungen, Audio",
+        "verdict": "Inhalt geschrumpft"
+      },
+      {
+        "tab": {
+          "id": "showroom-tab-btn-endprodukte",
+          "text": "Endprodukte",
+          "role": "tab",
+          "dataTab": "endprodukte",
+          "legacy": "filterShowroomCategory('endprodukte')"
+        },
+        "baseStillConnected": true,
+        "curRootIsBase": true,
+        "curRootId": "view-showroom",
+        "textLenDelta": 14,
+        "textHead": "Showroom · Endprodukte (03) 6 Projekte Fertiggestellte Dokumente, Berichte, Exports und Ar",
+        "verdict": "Inhalt geschrumpft"
+      },
+      {
+        "tab": {
+          "id": "showroom-tab-btn-apps",
+          "text": "Web-Apps",
+          "role": "tab",
+          "dataTab": "web-apps",
+          "legacy": "filterShowroomCategory('apps')"
+        },
+        "baseStillConnected": true,
+        "curRootIsBase": true,
+        "curRootId": "view-showroom",
+        "textLenDelta": -24,
+        "textHead": "Showroom · Web-Apps (04) 0 Projekte Lokale Web-Apps & Webshops aus agent_workspace/builds/",
+        "verdict": "Inhalt geschrumpft"
+      }
+    ]
+  },
+  {
+    "view": "dashboard",
+    "rootId": "view-mission-control",
+    "baseTextLen": 1961,
+    "tabTests": []
+  }
+]

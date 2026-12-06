@@ -55,9 +55,22 @@
               "gap": "10px",
               "font-weight": "500",
               "border-color": "#959697",
-              "border-width": "0px"
+              "border-width": "0px",
+              "padding-left": "0px",
+              "padding-right": "4px",
+              "padding-top": "4px",
+              "padding-bottom": "4px"
             },
-            "hover": {},
+            "hover": {
+              "width": "218px",
+              "height": "32px",
+              "padding-right": "4px",
+              "padding-left": "6px",
+              "padding-top": "4px",
+              "padding-bottom": "4px",
+              "left": "272px",
+              "top": "40px"
+            },
             "active": {}
           },
           "os-sidebar": {
@@ -79,7 +92,6 @@
               "border-width": "1px",
               "border-style": "solid",
               "border-radius": "8px",
-              "font-size": "13px",
               "font-weight": "500"
             },
             "hover": {
@@ -101,12 +113,18 @@
             "normal": {
               "background-color": "#ffffff",
               "color": "#09090b",
-              "border-color": "#8f8f8f",
+              "border-color": "#e2e8f0",
               "border-width": "1px",
               "border-style": "solid",
               "border-radius": "12px",
-              "font-size": "14px",
-              "gap": "0px"
+              "box-shadow": "none",
+              "animation": "none",
+              "padding-bottom": "0px",
+              "font-family": "\\'Outfit\\', sans-serif",
+              "height": "auto",
+              "font-size": "16px",
+              "padding-right": "2px",
+              "padding-left": "8px"
             },
             "hover": {},
             "active": {}
@@ -181,10 +199,12 @@
               "border-width": "1px",
               "border-style": "solid",
               "border-radius": "8px",
-              "font-weight": "600"
+              "font-weight": "600",
+              "box-shadow": "0 2px 8px -2px rgba(15, 23, 42, 0.05)"
             },
             "hover": {
-              "opacity": "0.9"
+              "opacity": "0.9",
+              "box-shadow": "0 2px 8px -2px rgba(15, 23, 42, 0.05)"
             },
             "active": {}
           },
@@ -282,6 +302,12 @@
             "normal": {},
             "hover": {},
             "active": {}
+          },
+          "os-workspace--v2": {
+            "extends": "os-workspace",
+            "normal": {},
+            "hover": {},
+            "active": {}
           }
         }
       },
@@ -354,7 +380,6 @@
               "border-width": "1px",
               "border-style": "solid",
               "border-radius": "8px",
-              "font-size": "13px",
               "font-weight": "500"
             },
             "hover": {
@@ -557,7 +582,8 @@
             "active": {}
           }
         }
-      }
+      },
+      "variant_assignments": {}
     }
   }
 }

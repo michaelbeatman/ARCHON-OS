@@ -24,6 +24,9 @@ _PRIVACY_SHARED_KEYS = (
     "block_crm_erp_prefetch_on_cloud", "local_llm_url", "local_llm_model",
     "worker_isolation_network", "sensitive_categories",
 )
+# Spiegel von backend.privacy_router.OPERATOR_OVERRIDE_KEY (kein Import,
+# damit der Layer-0-Hook-Zyklus nicht wieder eingefuehrt wird).
+OPERATOR_OVERRIDE_KEY = "allow_operator_disable"
 
 def _call_hook(slot: str, *args: Any, **kw: Any) -> Any:
     hook = _HOOKS.get(slot)
@@ -448,6 +451,14 @@ def save_autonomy_settings(updates: Dict[str, Any]) -> Dict[str, Any]:
             else:
                 current[key] = val
         if isinstance(current.get("zero_egress_governance"), dict):
+            gov_updates = normalized_updates.get("zero_egress_governance")
+            if isinstance(gov_updates, dict) and any(
+                key in gov_updates and not bool(gov_updates[key])
+                for key in _PRIVACY_SHARED_KEYS[:4]
+            ):
+                # RBAC-geschuetzter Admin-Save mit explizitem false: Freigabe
+                # an privacy_router mitgeben, sonst greift Fail-Closed erneut.
+                current["zero_egress_governance"][OPERATOR_OVERRIDE_KEY] = True
             # Unveränderbare GoBD-Invariante erzwingen
             current["zero_egress_governance"]["sha256_dispatch_audit_enforced"] = is_sha256_dispatch_audit_enforced()
             if current["zero_egress_governance"].get("zero_egress_strict"):

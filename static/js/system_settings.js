@@ -3513,3 +3513,15 @@ async function saveContextCompactorSettings() {
 
 window.loadContextCompactorSettings = loadContextCompactorSettings;
 window.saveContextCompactorSettings = saveContextCompactorSettings;
+
+/* 2026-12-03: Baustein-Studio — Vollbild an/aus (Markup-Gegenstueck:
+   #btn-settings-fullscreen, CSS-Klasse .settings-fullscreen in custom.css) */
+window.toggleSettingsFullscreen = function () {
+  const card = document.getElementById("system-settings-modal-card");
+  if (!card) return;
+  const on = card.classList.toggle("settings-fullscreen");
+  try {
+    if (typeof lucide !== "undefined") lucide.createIcons();
+  } catch (e) {}
+  return on;
+};

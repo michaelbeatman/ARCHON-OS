@@ -25,5 +25,5 @@ div#operations-global-header > div.flex > button.archon-global-sync-btn {
 }
 
 #system-settings-modal-card {
-  width: 1382px !important;
+  width: min(1382px, 96vw);
 }

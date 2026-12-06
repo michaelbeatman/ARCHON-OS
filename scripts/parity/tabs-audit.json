@@ -1,0 +1,446 @@
+[
+ {
+  "view": "dashboard",
+  "route": "/dashboard",
+  "anzahl": 0,
+  "tabs": []
+ },
+ {
+  "view": "operations",
+  "route": "/operations",
+  "anzahl": 4,
+  "tabs": [
+   {
+    "ziel": "ops-subtab-kanban",
+    "text": "0KANBAN",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": 181,
+    "danach": "KANBAN Aufgaben-Management, Sprints, WIP-Limits & Zuweisung Operations"
+   },
+   {
+    "ziel": "ops-subtab-automation",
+    "text": "n8n-Automation",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -38,
+    "danach": "n8n-Automation Workflow-Engine, Webhook-Pipelines & Prozess-Ketten Ope"
+   },
+   {
+    "ziel": "ops-subtab-calendar",
+    "text": "Kalender",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": 385,
+    "danach": "Kalender Termine, Fokusblöcke, Deadlines, Cron-Jobs & Google/Outlook/C"
+   },
+   {
+    "ziel": "ops-subtab-usecase",
+    "text": "Usecases",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": 167,
+    "danach": "Usecase-Katalog Hermes-Belege, deutsch übersetzt, mit Workflow-Starter"
+   }
+  ]
+ },
+ {
+  "view": "inbox",
+  "route": "/eingang",
+  "anzahl": 1,
+  "tabs": [
+   {
+    "ziel": "inbox-filter-approvals",
+    "text": "0Freigaben",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": 75,
+    "danach": "E-Mail Freigabe-Queue & Revisionsprüfung 0 Items Human-in-the-Loop Fre"
+   }
+  ]
+ },
+ {
+  "view": "agent-profiles",
+  "route": "/agenten-kader",
+  "anzahl": 4,
+  "tabs": [
+   {
+    "ziel": "agent-tab-btn-marketplace",
+    "text": "Marktplatz",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -8814,
+    "danach": "Agentenkader Ändern Neuer Spezialist Spezial-Agent Rolle Übersicht Cha"
+   },
+   {
+    "ziel": "tab-filter-active",
+    "text": "Aktiv (1)",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -4086,
+    "danach": "Agentenkader Ändern Neuer Spezialist Spezial-Agent Rolle Übersicht Cha"
+   },
+   {
+    "ziel": "tab-filter-favorites",
+    "text": "Favoriten (0)",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -6717,
+    "danach": "Agentenkader Ändern Neuer Spezialist Spezial-Agent Rolle Übersicht Cha"
+   },
+   {
+    "ziel": "tab-filter-all",
+    "text": "Alle (1)",
+    "geklickt": true,
+    "geaendert": false,
+    "delta": 0,
+    "danach": "Agentenkader Ändern Neuer Spezialist Spezial-Agent Rolle Übersicht Cha"
+   }
+  ]
+ },
+ {
+  "view": "showroom",
+  "route": "/showroom",
+  "anzahl": 1,
+  "tabs": [
+   {
+    "ziel": "showroom-tab-btn-apps",
+    "text": "Web-Apps",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -6,
+    "danach": "Showroom · Explorer 0 Projekte Dateibaumstruktur nach Windows Explorer"
+   }
+  ]
+ },
+ {
+  "view": "watchdog",
+  "route": "/internet-watchdog",
+  "anzahl": 5,
+  "tabs": [
+   {
+    "ziel": "wd-basket-widget",
+    "text": "Korb:0/3",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -106,
+    "danach": "Internet-Watchdog — Sammelkorb Aktiv 0 Funde Korb: 0 / 3 Letzter Scan:"
+   },
+   {
+    "ziel": "watchdog-subtab-btn-freetier",
+    "text": "0Free-Tier",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": 498,
+    "danach": "Internet-Watchdog — Free-Tier-Radar Aktiv 0 Funde Korb: 0 / 3 Letzter "
+   },
+   {
+    "ziel": "watchdog-subtab-btn-sources",
+    "text": "Quellen",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -125,
+    "danach": "Internet-Watchdog — Quellen & Feeds Aktiv 0 Funde Korb: 0 / 3 Letzter "
+   },
+   {
+    "ziel": "watchdog-subtab-btn-settings",
+    "text": "Optionen",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": 388,
+    "danach": "Internet-Watchdog — Optionen & Alarm Aktiv 0 Funde Korb: 0 / 3 Letzter"
+   },
+   {
+    "ziel": "watchdog-subtab-radar",
+    "text": "Radar-Feeds0◀▶Keine Quelle",
+    "geklickt": true,
+    "geaendert": false,
+    "delta": 0,
+    "danach": "Internet-Watchdog — Radar Aktiv 0 Funde Korb: 0 / 3 Letzter Scan: --:-"
+   }
+  ]
+ },
+ {
+  "view": "research",
+  "route": "/research-lab",
+  "anzahl": 2,
+  "tabs": [
+   {
+    "ziel": "research-subtab-btn-dossiers",
+    "text": "Dossiers",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -1040,
+    "danach": "Research Lab · Dossier-Archiv 6 aktiv Obsidian Sync Archiv: -- Gespeic"
+   },
+   {
+    "ziel": "research-subtab-labor",
+    "text": "Forschungsfrage oder Hypot",
+    "geklickt": true,
+    "geaendert": false,
+    "delta": 0,
+    "danach": "Research Lab · Labor 6 aktiv Obsidian Sync Archiv: -- Evidenzbasierte "
+   }
+  ]
+ },
+ {
+  "view": "library",
+  "route": "/zentralbibliothek",
+  "anzahl": 3,
+  "tabs": [
+   {
+    "ziel": "library-tab-btn-erfasser",
+    "text": "Erfasser",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": 886,
+    "danach": "Zentralbibliothek · Dokumenten-Erfasser Vault Aktiv PDF-Upload, automa"
+   },
+   {
+    "ziel": "library-tab-btn-vault",
+    "text": "Obsidian",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": 49,
+    "danach": "Zentralbibliothek · Obsidian Vault Vault Aktiv Direkter Dateibaum-Brow"
+   },
+   {
+    "ziel": "library-subtab-rag",
+    "text": "AnythingLLM Vektor-EngineP",
+    "geklickt": true,
+    "geaendert": false,
+    "delta": 0,
+    "danach": "Zentralbibliothek · AnythingLLM (RAG) Vault Aktiv AnythingLLM Neural S"
+   }
+  ]
+ },
+ {
+  "view": "ai-mastermind",
+  "route": "/ai-boardroom",
+  "anzahl": 0,
+  "tabs": []
+ },
+ {
+  "view": "items",
+  "route": "/artikel",
+  "anzahl": 2,
+  "tabs": [
+   {
+    "ziel": "items-subtab-btn-service",
+    "text": "Zeit/Service",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -567,
+    "danach": "Artikel & Leistungen — Zeit & Consulting 2 von 5 Artikeln Stundensätze"
+   },
+   {
+    "ziel": "items-subtab-btn-saas",
+    "text": "SaaS/Abo",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -520,
+    "danach": "Artikel & Leistungen — SaaS & Abonnements 2 von 5 Artikeln Wiederkehre"
+   }
+  ]
+ },
+ {
+  "view": "operations-erp",
+  "route": "/vorgaenge",
+  "anzahl": 0,
+  "tabs": []
+ },
+ {
+  "view": "finance",
+  "route": "/rechnungswesen",
+  "anzahl": 4,
+  "tabs": [
+   {
+    "ziel": "finance-subtab-btn-analytics",
+    "text": "Analytics",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -144,
+    "danach": "Rechnungswesen & Belege 0 Belege 0.00 EUR Vision-OCR-Belegextraktion, "
+   },
+   {
+    "ziel": "finance-subtab-btn-contracts",
+    "text": "Verträge",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -292,
+    "danach": "Rechnungswesen & Belege 0 Belege 0.00 EUR Vision-OCR-Belegextraktion, "
+   },
+   {
+    "ziel": "finance-subtab-btn-dunning",
+    "text": "Mahnwesen",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": 18,
+    "danach": "Rechnungswesen & Belege 0 Belege 0.00 EUR Vision-OCR-Belegextraktion, "
+   },
+   {
+    "ziel": "finance-subtab-btn-treasury",
+    "text": "Treasury",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -418,
+    "danach": "Rechnungswesen & Belege 0 Belege 0.00 EUR Vision-OCR-Belegextraktion, "
+   }
+  ]
+ },
+ {
+  "view": "plugins",
+  "route": "/plugins",
+  "anzahl": 1,
+  "tabs": [
+   {
+    "ziel": "plugin-subtab-registry",
+    "text": "Plugin-Ökosystem & MCP-Wer",
+    "geklickt": true,
+    "geaendert": false,
+    "delta": 0,
+    "danach": "Erweiterungen & Modul-Zentrale -- Hermes Spezial-Plugins nach Fachgebi"
+   }
+  ]
+ },
+ {
+  "view": "approval-policies",
+  "route": "/autonomie",
+  "anzahl": 4,
+  "tabs": [
+   {
+    "ziel": "approvals-subtab-btn-autonomy",
+    "text": "Autonomie",
+    "geklickt": true,
+    "geaendert": false,
+    "delta": 0,
+    "danach": "Approval-Policies & Freigaberegeln 0 Ausstehend Schwellenwerte, 4-Auge"
+   },
+   {
+    "ziel": "approvals-subtab-btn-email",
+    "text": "E-Mail",
+    "geklickt": true,
+    "geaendert": false,
+    "delta": 0,
+    "danach": "Approval-Policies & Freigaberegeln 0 Ausstehend Schwellenwerte, 4-Auge"
+   },
+   {
+    "ziel": "approvals-subtab-btn-system",
+    "text": "System & IT",
+    "geklickt": true,
+    "geaendert": false,
+    "delta": 0,
+    "danach": "Approval-Policies & Freigaberegeln 0 Ausstehend Schwellenwerte, 4-Auge"
+   },
+   {
+    "ziel": "approvals-subtab-compliance",
+    "text": "AI Act / GoBD",
+    "geklickt": true,
+    "geaendert": false,
+    "delta": 0,
+    "danach": "Approval-Policies & Freigaberegeln 0 Ausstehend Schwellenwerte, 4-Auge"
+   }
+  ]
+ },
+ {
+  "view": "guardian",
+  "route": "/token-guard",
+  "anzahl": 2,
+  "tabs": [
+   {
+    "ziel": "guard-subtab-btn-sessions",
+    "text": "0Sessions",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -913,
+    "danach": "Ansicht wird geladen …"
+   },
+   {
+    "ziel": "guard-subtab-btn-concurrency",
+    "text": "5Drosselung",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": 6,
+    "danach": "Token Guard — Task-Drosselung Wächter aktiv Inaktiv: -- Stand: --:--:-"
+   }
+  ]
+ },
+ {
+  "view": "log-stream",
+  "route": "/telemetrie",
+  "anzahl": 3,
+  "tabs": [
+   {
+    "ziel": "log-subtab-btn-profiles",
+    "text": "Agenten",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -309,
+    "danach": "Telemetrie & Logs — Agenten 1 Profile Supervisor aktiv (60s) Echtzeit-"
+   },
+   {
+    "ziel": "log-subtab-btn-events",
+    "text": "Event-Bus",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -430,
+    "danach": "Telemetrie & Logs — Event-Bus Log Event-Bus Supervisor aktiv (60s) Zen"
+   },
+   {
+    "ziel": "log-subtab-btn-comm",
+    "text": "Kommunikation",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -308,
+    "danach": "Telemetrie & Logs — Kommunikation Live Supervisor aktiv (60s) Interne "
+   }
+  ]
+ },
+ {
+  "view": "addresses",
+  "route": "/crm",
+  "anzahl": 5,
+  "tabs": [
+   {
+    "ziel": "crm-tab-btn-kunden",
+    "text": "Kunden",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -166,
+    "danach": "Kundenstamm — Debitoren (10000+) Mandant: archon-systems 5 von 5 Adres"
+   },
+   {
+    "ziel": "crm-tab-btn-lieferanten",
+    "text": "Lieferanten",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -164,
+    "danach": "Lieferantenstamm — Kreditoren (70000+) Mandant: archon-systems 5 von 5"
+   },
+   {
+    "ziel": "crm-tab-btn-nachrichten",
+    "text": "Nachrichten",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -55,
+    "danach": "Alle Nachrichten — Multi-Channel Timeline Mandant: archon-systems 5 vo"
+   },
+   {
+    "ziel": "crm-tab-btn-kalender",
+    "text": "Kalender",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -188,
+    "danach": "Kalender & Wiedervorlagen Mandant: archon-systems 5 von 5 Adressen SQL"
+   },
+   {
+    "ziel": "crm-tab-btn-bericht",
+    "text": "Bericht",
+    "geklickt": true,
+    "geaendert": true,
+    "delta": -221,
+    "danach": "Bericht — CRM Missionskontrolle Mandant: archon-systems 5 von 5 Adress"
+   }
+  ]
+ }
+]

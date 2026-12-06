@@ -326,8 +326,7 @@ async def api_ask_help_assistant(payload: PassthroughBody = Body(...)):
     candidates.extend([
         ("ollama", "qwen2.5:7b", True),
         ("omniroute", "auto", bool(all_keys.get("OMNIROUTE_API_KEY"))),
-        ("openrouter", "google/gemini-2.5-flash", bool(all_keys.get("OPENROUTER_API_KEY"))),
-        ("google", "gemini-2.5-flash", bool(all_keys.get("GEMINI_API_KEY") or all_keys.get("GOOGLE_API_KEY"))),
+        ("openrouter", "google/gemma-4-31b-it:free", bool(all_keys.get("OPENROUTER_API_KEY"))),
         ("groq", "llama-3.3-70b-versatile", bool(all_keys.get("GROQ_API_KEY"))),
         ("openai", "gpt-4o-mini", bool(all_keys.get("OPENAI_API_KEY"))),
     ])

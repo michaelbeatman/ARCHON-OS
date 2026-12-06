@@ -8,7 +8,7 @@
     <!-- LINKS: MODUL-TITEL ÜBER DEM 250px-KATALOG (REIN TYPOGRAFISCH) -->
     <div class="w-[250px] min-w-[250px] max-w-[250px] shrink-0 flex items-center pl-5 pr-3 border-r border-[var(--border)] h-full select-none">
       <div class="flex items-center gap-2">
-        <h2 class="text-base font-extrabold uppercase tracking-widest text-[var(--foreground)] font-mono truncate" data-i18n="view.agent_profiles.agentenkader">
+        <h2 id="ap-main-title" class="text-[var(--foreground)] tracking-tight truncate" style="font-size: 24px; font-weight: 500; line-height: 1.15; margin: 0;" data-i18n="view.agent_profiles.agentenkader">
           Agentenkader
         </h2>
         <button type="button" onclick="openContextHelp('kader')" title="Hilfe zum Agenten-Kader" class="w-5 h-5 rounded-md hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-sky-500 flex items-center justify-center transition cursor-pointer shrink-0" data-i18n-title="view.agent_profiles.title_hilfe_zum_agenten_kader">
@@ -28,7 +28,7 @@
           ondragover="handleAvatarDragOver(event)"
           ondragleave="handleAvatarDragLeave(event)"
           ondrop="handleAvatarDrop(event)"
-          class="w-[110px] h-[110px] rounded-full border-[3px] border-[#878787] shadow-md bg-[var(--secondary)] overflow-hidden cursor-pointer flex items-center justify-center relative hover:ring-2 hover:ring-foreground/20 transition group "
+          class="w-[110px] h-[110px] rounded-full border-[3px] border-[#878787] shadow-md bg-[var(--secondary)] overflow-hidden cursor-pointer flex items-center justify-center relative hover:ring-2 hover:ring-foreground/20 transition group"
           title="Klicken zum Auswählen, Bild hierher ziehen oder einfügen (Strg+V)"
          data-i18n-title="view.agent_profiles.title_klicken_zum_auswaehlen_bild_hierher">
           <img id="prof-edit-avatar-preview" src="/static/avatars/avatar_001.jpg" alt="Avatar" class="w-full h-full object-cover" onerror="this.src='/static/avatars/avatar_001.jpg'">

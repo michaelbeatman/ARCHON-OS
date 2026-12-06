@@ -44,7 +44,7 @@ services:
     # Build-Inputs: Dockerfile@sha256:f6f99202a6a039332bda76d8781999c504b4a5f70d7030d902c6bedb968de1a5
     # requirements.lock.txt@sha256:659d28a3cab5b8367eedae6e39b51404a3d4cb3b74f5a0ae5c60ad708244312a
     # F5d-PIN: lokal gebaut, kein Registry-Digest verifizierbar (M9-Nachmessung).
-    image: agent-os-container:v0.6.8.2
+    image: agent-os-container:v0.6.8.3
     container_name: ${ARCHON_CONTAINER_NAME:-ARCHON-OS}
     init: true
     restart: unless-stopped
@@ -72,6 +72,11 @@ services:
       - "host.docker.internal:host-gateway"
     environment:
       - ARCHON_LANGUAGE=${ARCHON_LANGUAGE:-en}
+      # Notausstieg Token-Guard (agent_router._budget_override): der Tages-
+      # Budget-Vergleich rechnet aktuell "inf von $2.00" (defekte Nummer in
+      # der Flugbuchhaltung) und blockt saemtliche Chat-Dispatche. bis die
+      # Kostenbuchung repariert ist: Override aktiv (User-Freigabe 05.12.).
+      - ARCHON_BUDGET_OVERRIDE=true
       # KRITISCH: auth_service._must_force_auth() liest diese Variablen.
       # Ohne Durchreichung glaubt die App im Container trotz 0.0.0.0-Bind
       # sie laufe lokal und bleibt unauthentifiziert offen.
@@ -122,6 +127,11 @@ services:
       - OMNIROUTE_URL=${OMNIROUTE_CONTAINER_URL:-http://omniroute:20128/v1}
       - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       - PRIVACY_ZERO_EGRESS=${PRIVACY_ZERO_EGRESS:-false}
+      # Chat-Sessions: HERMES_HOME (/opt/data) ist ein Windows-Bind-Mount und
+      # fuer SQLite-Schreibzugriffe read-only (WAL/I/O-Fehler). Der State-DB-
+      # Pfad ist deshalb per Env aufs beschreibbare archon_data-Volume gesetzt;
+      # Default ohne Env bleibt der Hermes-Ort (kein Verhalten Change).
+      - ARCHON_STATE_DB_PATH=${ARCHON_STATE_DB_PATH:-/app/data/state.db}
       # Zero-Trust Docker access strictly via allowlisted socket proxy (no raw docker.sock mount)
       - DOCKER_HOST=tcp://docker-socket-proxy:2375
       - HERMES_UPDATER_DOCKER_CLIENT=${HERMES_UPDATER_DOCKER_CLIENT:-1}
@@ -150,7 +160,10 @@ services:
       # H-16-2: echter Compose-Default — der App-Export geht an den lokalen
       # Collector im selben Netz. Ohne Wert war der Export faktisch aus.
       # Ueberschreibung nur bewusst ueber .env (z. B. externer Collector).
-      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+      # D05-Phase2: kein otel-collector im Stack -> der Export war reines
+      # DNS-Fail-Rauschen (153 Warnungen/5min). Leerer Endpoint = Tracer
+      # skippt den Export (SQLite-Tracing bleibt unangetastet).
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       # Audit D16/P1: Dienstname für OTel-Spans (Collector/ downstream)
       - OTEL_SERVICE_NAME=archon-os
       # H-16-2: der Collector exportiert per config an Tempo; der Status

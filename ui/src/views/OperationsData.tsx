@@ -62,7 +62,6 @@ export function OperationsData({ viewId }: { viewId: string }) {
   const [projekte, setProjekte] = useState<Projekt[] | null>(null);
   const [events, setEvents] = useState<Event[] | null>(null);
   const [sitzungen, setSitzungen] = useState<Sitzung[] | null>(null);
-  const [org, setOrg] = useState<OrgChart | null>(null);
   const [tpls, setTpls] = useState<Template[] | null>(null);
   const [usecases, setUsecases] = useState<Usecase[] | null>(null);
   const [ucTotal, setUcTotal] = useState(0);
@@ -71,23 +70,13 @@ export function OperationsData({ viewId }: { viewId: string }) {
   useEffect(() => {
     if (viewId !== "operations") return;
     let alive = true;
-    const ids = ["operations-projects-container", "master-chat-sessions-list", "ops-workflow-templates-mount", "uc-grid", "ops-org-live-strip"];
+    const ids = ["operations-projects-container", "master-chat-sessions-list", "ops-workflow-templates-mount", "uc-grid"];
     const find = () => {
       const gef: Record<string, HTMLElement> = {};
       ids.forEach((id) => {
         const el = document.getElementById(id);
         if (el) gef[id] = el;
       });
-      // Org-Streifen einmalig anlegen
-      const pane = document.getElementById("ops-view-org");
-      if (pane && !document.getElementById("ops-org-live-strip")) {
-        const strip = document.createElement("div");
-        strip.id = "ops-org-live-strip";
-        strip.setAttribute("data-archon-ops", "org");
-        pane.insertBefore(strip, pane.firstChild);
-      }
-      const strip = document.getElementById("ops-org-live-strip");
-      if (strip) gef["ops-org-live-strip"] = strip;
       if (!alive) return false;
       if (Object.keys(gef).length) setZiele(gef);
       return !!gef["operations-projects-container"];
@@ -111,6 +100,9 @@ export function OperationsData({ viewId }: { viewId: string }) {
       if (!alive) return;
       if (p.status !== 200) { setFehler(`Projekte: HTTP ${p.status}`); } else {
         setFehler(null);
+        document.querySelectorAll<HTMLElement>("#operations-projects-container > div").forEach((el) => {
+          if ((el.textContent || "").includes("Fehler beim Laden der Projekte")) el.remove();
+        });
         setProjekte([...(p.data?.in_progress || []), ...(p.data?.completed || [])]);
       }
       setEvents(e.data?.events || []);
@@ -119,6 +111,34 @@ export function OperationsData({ viewId }: { viewId: string }) {
     laden();
     const iv = window.setInterval(laden, 25000);
     return () => { alive = false; window.clearInterval(iv); };
+  }, [viewId]);
+
+  // Legacy-Handler `loadOperationsData()` löst dieselbe echte Ladewelle aus.
+  useEffect(() => {
+    if (viewId !== "operations") return;
+    const onRefresh = async () => {
+      const [p, e, s] = await Promise.all([
+        hole<{ total?: number; in_progress?: Projekt[]; completed?: Projekt[] }>("/api/operations/projects/overview"),
+        hole<{ events?: Event[] }>("/api/v2/workflows/events?limit=20"),
+        hole<{ sessions?: Sitzung[] }>("/api/chat/sessions"),
+      ]);
+      setProjekte([...(p.data?.in_progress || []), ...(p.data?.completed || [])]);
+      document.querySelectorAll<HTMLElement>("#operations-projects-container > div").forEach((el) => {
+        if ((el.textContent || "").includes("Fehler beim Laden der Projekte")) el.remove();
+      });
+      setEvents(e.data?.events || []);
+      setSitzungen(s.data?.sessions || []);
+      const [, t, u] = await Promise.all([
+        hole<OrgChart>("/api/operations/org-chart"),
+        hole<{ templates?: Template[] }>("/api/v2/workflows/templates"),
+        hole<{ total?: number; items?: Usecase[] }>("/api/usecases/query?limit=60"),
+      ]);
+      setTpls(t.data?.templates || []);
+      setUsecases(u.data?.items || []);
+      setUcTotal(u.data?.total || 0);
+    };
+    window.addEventListener("archon:operations-refresh", onRefresh);
+    return () => window.removeEventListener("archon:operations-refresh", onRefresh);
   }, [viewId]);
 
   useEffect(() => {
@@ -135,19 +155,6 @@ export function OperationsData({ viewId }: { viewId: string }) {
       ]);
       if (!alive) return;
       if (o.status === 200 && o.data) {
-        setOrg(o.data);
-        // Frozen-Kinder des Streifens (Capture enthält den Streifen samt
-        // „werden geladen …") verdecken, sobald echte Daten da sind —
-        // gleiches Muster wie ops-workflow-templates-mount.
-        const strip = document.getElementById("ops-org-live-strip");
-        if (strip && !strip.hasAttribute("data-archon-ops-org")) {
-          [...strip.children].forEach((k) => {
-            if (k.nodeType === 1 && !(k as HTMLElement).hasAttribute("data-archon-ops-org-live")) {
-              (k as HTMLElement).style.display = "none";
-            }
-          });
-          strip.setAttribute("data-archon-ops-org", "1");
-        }
       }
       if (t.status === 200) {
         setTpls(t.data?.templates || []);
@@ -267,7 +274,6 @@ export function OperationsData({ viewId }: { viewId: string }) {
   const sZiel = ziele["master-chat-sessions-list"];
   const wfZiel = ziele["ops-workflow-templates-mount"];
   const ucZiel = ziele["uc-grid"];
-  const orgZiel = ziele["ops-org-live-strip"];
 
   return (
     <>
@@ -320,31 +326,6 @@ export function OperationsData({ viewId }: { viewId: string }) {
             ))}
           </>,
           sZiel,
-        )}
-
-      {orgZiel &&
-        createPortal(
-          <div data-archon-ops-org-live="" style={{ padding: "10px 14px", borderBottom: "1px solid var(--border)", background: "var(--secondary)" }}>
-            <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--muted-foreground)" }}>
-              Org-Chart live · /api/operations/org-chart
-            </div>
-            {org === null && <div style={klein}>Organisationsdaten werden geladen …</div>}
-            {org && (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-                <span style={{ ...box, marginBottom: 0, fontWeight: 600, background: "var(--card)" }}>
-                  {org.tier1_executive?.chairman?.name || "CEO"}
-                  <span style={klein}> · {org.total_agents ?? "?"} Agenten</span>
-                </span>
-                {(org.teams || []).map((t) => (
-                  <span key={t.id || t.name} style={{ ...box, marginBottom: 0, background: "var(--card)" }}>
-                    {t.name || t.id}
-                    {t.lead?.name ? <span style={klein}> · Lead: {t.lead.name}</span> : null}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>,
-          orgZiel,
         )}
 
       {wfZiel &&

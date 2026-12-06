@@ -25,6 +25,12 @@ from archon.core.runtime import APP_ROOT
 _AUTH_PUBLIC_PREFIXES = (
     "/static/", "/static_v2/", "/api/auth/login", "/api/auth/status",
     "/docs", "/redoc", "/api/demo/",
+    # 03.12.2026: React-UI (Next UI) liegt jetzt auf "/". Ihre Assets und die
+    # SPA-Einstiegsseite sind reine Dateien (kein API) und muessen ohne Session
+    # laden koennen — sonst bekommt der Browser eine Login-Weiterleitung statt
+    # JavaScript. API-Aufrufe der SPA bleiben weiterhin auth-pflichtig.
+    # "/app" ohne Schraegstrich, damit auch die SPA-Wurzel selbst oeffentlich ist.
+    "/app",
 )
 
 # API-Pfade, die *unter* einem oeffentlichen Prefix liegen und deshalb wie

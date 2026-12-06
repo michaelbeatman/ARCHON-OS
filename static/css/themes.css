@@ -225,7 +225,7 @@ div#ops-kanban-columns-container > div.w-80 {
 }
 
 #mc-token-sparkline {
-  height: NaNpx !important;
+  height: auto !important;
   border-width: 1px !important;
   border-color: #b0b0b0 !important;
 }
@@ -1661,11 +1661,7 @@ div.p-3 > div.flex > button.px-2 {
    Spalten + Container) fest ENTFERNT (box-shadow: none).
    ============================================================ */
 
-/* Studio: div.flex > div.flex > div.w-9 */
-div.flex > div.flex > div.w-9 {
-  background-color: #1e9867 !important;
-  display: none !important;
-}
+
 
 /* Studio: #ops-task-trust-btn */
 #ops-task-trust-btn {
@@ -1724,21 +1720,11 @@ div#ops-kanban-toolbar > button.h-8 {
   background-color: #159768 !important;
 }
 
-/* Studio: div.p-3 > div.mt-1 > select.flex-1 */
-div.p-3 > div.mt-1 > select.flex-1 {
-  display: none !important;
-}
 
-/* Studio: div.p-3 > div.mt-1 > button.flex-1 */
-div.p-3 > div.mt-1 > button.flex-1 {
-  background-color: #159768 !important;
-  width: 140px !important;
-}
 
-/* Studio: div.group > div.p-3 > div.mt-1 */
-div.group > div.p-3 > div.mt-1 {
-  width: 30% !important;
-}
+
+
+
 
 /* Studio: div#ops-graph-canvas > div.relative > div.flex-1 */
 div#ops-graph-canvas > div.relative > div.flex-1 {
@@ -1761,53 +1747,29 @@ div#ops-view-projects > div.shrink-0 {
   border-width: 0px !important;
 }
 
-/* Studio: .ops-col-todo */
-.ops-col-todo {
-  box-shadow: none !important;
-}
 
-/* Studio: .ops-col-done */
-.ops-col-done {
-  box-shadow: none !important;
-}
 
-/* Studio: .ops-col-in_progress */
-.ops-col-in_progress {
-  box-shadow: none !important;
-}
+
+
+
 
 /* Studio: #ops-kanban-columns-container */
 #ops-kanban-columns-container {
   box-shadow: none !important;
 }
 
-/* Studio: .ops-col-review */
-.ops-col-review {
-  box-shadow: none !important;
-}
 
-/* Studio: .pl-2 */
-.pl-2 {
-  border-width: 0px !important;
-}
+
+
 
 /* Studio: div#ops-kanban-toolbar > div.ml-auto > div.flex */
 div#ops-kanban-toolbar > div.ml-auto > div.flex {
   box-shadow: inset 0 2px 6px rgba(0,0,0,0.2), inset 0 1px 2px rgba(0,0,0,0.15) !important;
 }
 
-/* Studio: div.flex > div.flex > div.w-84 */
-div.flex > div.flex > div.w-84 {
-  width: Auto !important;
-  height: auto !important;
-  box-shadow: none !important;
-}
 
-/* Studio: div.w-84 > div.relative > img.w-13 */
-div.w-84 > div.relative > img.w-13 {
-  width: 120px !important;
-  height: 120px !important;
-}
+
+
 
 /* Studio: div#ops-org-chart-container > div.flex */
 div#ops-org-chart-container > div.flex {
@@ -1856,11 +1818,7 @@ main#ops-view-org > div.px-4 > div.flex {
   margin-top: .5px !important;
 }
 
-/* Studio: aside.flex-shrink-0 > nav.flex-1 */
-aside.flex-shrink-0 > nav.flex-1 {
-  border-width: 0px !important;
-  border-color: #ffffff !important;
-}
+
 
 /* Studio: #sidebar-logo-img */
 #sidebar-logo-img {
@@ -1898,15 +1856,9 @@ div#boardroom-global-header > div.flex > button.w-8 {
   display: none !important;
 }
 
-/* Studio: div.px-6 > div.flex > div.w-9 */
-div.px-6 > div.flex > div.w-9 {
-  display: none !important;
-}
 
-/* Studio: div.px-6 > div.flex > button.px-3 */
-div.px-6 > div.flex > button.px-3 {
-  display: none !important;
-}
+
+
 
 /* Studio: #guard-refresh-btn */
 #guard-refresh-btn {
@@ -1918,10 +1870,7 @@ div.px-6 > div.flex > button.px-3 {
   display: none !important;
 }
 
-/* Studio: div.px-3 > div.flex > button.px-2\.5 */
-div.px-3 > div.flex > button.px-2\.5 {
-  color: #32343e !important;
-}
+
 
 /* Studio: #wf-blank-btn */
 #wf-blank-btn {
@@ -1933,28 +1882,16 @@ div.px-3 > div.flex > button.px-2\.5 {
   color: #13120b !important;
 }
 
-/* Studio: div.space-y-3 > div.p-3 > div */
-div.space-y-3 > div.p-3 > div {
-  color: #000000 !important;
-}
+
 
 /* Studio: #tr-open-passkey-settings */
 #tr-open-passkey-settings {
   color: #0b0b09 !important;
 }
 
-/* Studio: div.flex > div.flex > span.font-semibold */
-div.flex > div.flex > span.font-semibold {
-  font-size: 12px !important;
-}
 
-/* Studio: div.grid > div.flex > div.w-full */
-div.grid > div.flex > div.w-full {
-  padding-top: 2px !important;
-  padding-bottom: 2px !important;
-  padding-left: 2px !important;
-  padding-right: 2px !important;
-}
+
+
 
 /* Studio: #log-pane-profiles */
 #log-pane-profiles {
@@ -1998,10 +1935,7 @@ div#view-log-stream > div.flex-1 {
   margin-bottom: 4px !important;
 }
 
-/* Studio: .theme-sidebar */
-.theme-sidebar {
-  border-width: 0px !important;
-}
+
 
 /* Studio: #guard-subview-overview */
 #guard-subview-overview {
@@ -2070,11 +2004,7 @@ main#library-subtab-vault > div.h-full {
   box-shadow: none !important;
 }
 
-/* Studio: div.rounded-2xl > div.flex > span.font-mono */
-div.rounded-2xl > div.flex > span.font-mono {
-  font-family: \'Outfit\', sans-serif !important;
-  font-size: 14px !important;
-}
+
 
 /* Studio: div#research-subtab-labor > div.w-full */
 div#research-subtab-labor > div.w-full {
@@ -2115,3 +2045,559 @@ div#research-subtab-labor > div.w-full > div.rounded-2xl {
   box-shadow: none !important;
   transform: none !important;
 }
+
+/* ========================================================================= */
+/* FIX 2026-12-03 — INSEL-HOEHEN: 283px-ZWANGSSTRECKUNG AUFHEBEN               */
+/* ========================================================================= */
+/*
+ * Symptom: Viele Inseln waren alle exakt 283px hoch, obwohl sie "auto" sein
+ * muessen. Die 283px stehen NICHT im Code — sie sind das Ergebnis von
+ * CSS-Grid-Streckung: Grid-Container (z.B. .grid.grid-cols-5, .os-island-grid)
+ * verteilen per Default alle Kinder auf die Hoehe der groessten Zelle.
+ * Sichtbar wird das, weil die 5 KPI-Kacheln zusaetzlich h-[72px] (inline
+ * erzwungen) tragen und die Kanban-Spalten mit h-full/h-full min-h-0 laufen —
+ * dadurch entsteht pro Grid eine gemeinsame, krumme Zielhoehe.
+ *
+ * Regelwerk:
+ *   A) Grid-Container richten ihre Kinder oben aus und strecken nicht mehr.
+ *   B) Inseln, die KEINE explizite Hoehenklasse tragen, duerfen ihre
+ *      Inhaltshoehe behalten (height:auto).
+ *   C) Inseln MIT expliziter h-*-Klasse bleiben unangetastet.
+ *
+ * Bewusst mit Eltern-Praefix + :not() erhoeht, damit diese Regeln die alten
+ * Studio-Selektoren mit !important sicher schlagen.
+ */
+
+/* A) Keine vertikale Streckung in den Insel-Rastern ----------------------- */
+#view-mission-control .grid,
+#view-agent-profiles .grid,
+#view-inbox .grid,
+#view-library .grid,
+#view-showroom .grid,
+#view-research .grid,
+.grid.os-island-grid {
+  align-items: start !important;
+}
+
+/* B) Inseln ohne gewollte Hoehenbindung: Inhalt bestimmt die Hoehe ---------
+ *    Geschuetzt bleiben Inseln mit h-full / h-1\/2 / h-[Npx] (Boardroom,
+ *    Kanban, Log-Stream) — die brauchen ihre Elternhoehe.
+ *    h-0 dagegen ist in dieser App nur die "einklappen"-Variante des
+ *    Log-Streams; eine hoehenlose Insel soll dort NICHT auf 0 gezwungen
+ *    werden, sondern ihren Inhalt zeigen.
+ */
+.shadcn-card.os-island:not([class*="h-full"]):not([class*="h-1/2"]):not([class*="h-["]),
+.prof-panel-card.os-island:not([class*="h-full"]):not([class*="h-1/2"]):not([class*="h-["]),
+.theme-card.os-island:not([class*="h-full"]):not([class*="h-1/2"]):not([class*="h-["]),
+#view-showroom .os-island:not([class*="h-full"]):not([class*="h-1/2"]):not([class*="h-["]),
+#view-research .os-island:not([class*="h-full"]):not([class*="h-1/2"]):not([class*="h-["]),
+.os-island-grid > .os-island:not([class*="h-full"]):not([class*="h-1/2"]):not([class*="h-["]) {
+  align-self: start !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+
+/* ========================================================================= */
+/* M5 2026-12-03 - LEGACY-STUDIO-REGELN GEBACKEN (Store-Ruhestand)          */
+/* Herkunft: theme_live_overrides.json (CSS Live Studio, 49 Regeln).       */
+/* 1:1 uebernommen; !important-Doppelungen normalisiert. Die 6 Text-       */
+/* Overrides (kosmetisch) entfallen - M4 Markup ist ihr neuer Ort.         */
+/* Bei M4/M6 durch Token/Bausteine ersetzen und Block entfernen.           */
+/* ========================================================================= */
+
+div.flex > div.min-w-0 > h2.font-black {
+  display: none !important;
+}
+
+div#ops-view-usecase-content > div.shrink-0 {
+  border-width: 0px !important;
+}
+
+div#view-operations > div.flex-1 {
+  border-width: 0px !important;
+}
+
+#ops-view-usecase {
+  border-width: 0px !important;
+}
+
+div#uc-grid > article.border {
+  border-width: 1px !important;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1) !important;
+  border-color: #c2c2c2 !important;
+}
+
+div.flex-1 > div.h-full > div.shrink-0 {
+  box-shadow: none !important;
+  border-width: 0px !important;
+}
+
+div#watchdog-subtab-freetier > div.h-full {
+  height: auto !important;
+  line-height: 100% !important;
+  box-shadow: none !important;
+  border-width: 0px !important;
+}
+
+div.flex-1 > div.h-full > div.flex-1 {
+  line-height: 60% !important;
+  border-width: 0px !important;
+  box-shadow: none !important;
+}
+
+div#view-watchdog > div.flex-1 {
+  padding-left: 0px !important;
+  padding-top: 0px !important;
+  padding-right: 4px !important;
+  padding-bottom: 0px !important;
+}
+
+div#watchdog-subtab-freetier > div.flex-1 > div.p-2\.5 {
+  border-width: 0px !important;
+}
+
+div.flex-1 > div.flex-1 > div.flex-1 {
+  border-width: 0px !important;
+  padding-left: 6px !important;
+  box-shadow: none !important;
+}
+
+#wd-ft-models-list {
+  box-shadow: none !important;
+}
+
+div.flex-1 > div.flex-1 > div.h-full {
+  height: 100% !important;
+}
+
+div#watchdog-subtab-basket > div.p-3 {
+  height: auto !important;
+}
+
+div#watchdog-subtab-sources > div.p-3 {
+  height: auto !important;
+}
+
+div#wd-findings-stream-container > div.p-3 {
+  height: auto !important;
+  margin-top: 4px !important;
+  margin-bottom: 4px !important;
+}
+
+div#wd-sources-list > div.p-2 {
+  height: auto !important;
+}
+
+#watchdog-sources-body {
+  height: 100% !important;
+}
+
+#watchdog-sources-col {
+  height: auto !important;
+}
+
+div#watchdog-subtab-settings > div.p-4 {
+  height: auto !important;
+  border-width: 0px !important;
+}
+
+div#watchdog-main-area > div.p-2\.5 {
+  border-width: 0px !important;
+}
+
+div#showroom-catalog-col > div.shrink-0 {
+  height: auto !important;
+}
+
+#inbox-catalog-col {
+  box-shadow: none !important;
+}
+
+#agent-catalog-col {
+  box-shadow: none !important;
+  padding-right: 8px !important;
+  padding-left: 8px !important;
+  padding-bottom: 8px !important;
+  height: auto !important;
+}
+
+#prof-overview-kpi-footer {
+  height: auto !important;
+}
+
+#prof-col-stammdaten {
+  box-shadow: none !important;
+}
+
+.my-auto {
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.2), inset 0 1px 2px rgba(0,0,0,0.15) !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+}
+
+#agent-tab-chat-messages {
+  padding-right: 6px !important;
+  margin-top: 0px !important;
+  margin-bottom: 0px !important;
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+  background-color: #ffffff !important;
+}
+
+#agent-tab-input-card {
+  box-shadow: none !important;
+  border-width: 0px !important;
+}
+
+#agent-tab-status-indicator {
+  display: none !important;
+}
+
+#agent-tab-reasoning-select {
+  box-shadow: none !important;
+  width: 119px !important;
+}
+
+div#agent-tab-chat-footer > div.flex > span.font-semibold {
+  display: none !important;
+}
+
+button#agent-tab-send-btn > span {
+  color: #ffffff !important;
+  background-color: #000000 !important;
+}
+
+#catalog-expanded-header {
+  height: auto !important;
+}
+
+#hermes-profiles-list {
+  height: auto !important;
+}
+
+#mc-catalog-expanded-header {
+  height: auto !important;
+}
+
+div#mc-catalog-expanded-header > div.flex {
+  height: auto !important;
+}
+
+div.flex > div.flex > svg {
+  display: none !important;
+}
+
+#mc-active-process-bar {
+  height: auto !important;
+}
+
+div.flex > div.w-full > div.flex-1 {
+  height: auto !important;
+}
+
+div.grid > div.flex > div.shadcn-card {
+  height: auto !important;
+}
+
+#mc-catalog-col {
+  box-shadow: none !important;
+}
+
+#master-chat-header-bar {
+  height: auto !important;
+}
+
+#master-chat-tabs-container {
+  height: auto !important;
+}
+
+#master-chat-sidebar-header {
+  height: auto !important;
+}
+
+#master-chat-tab-agents {
+  height: auto !important;
+  padding-bottom: 6px !important;
+}
+
+button#master-chat-tab-agents > span {
+  height: auto !important;
+}
+
+#prof-projects-list {
+  height: auto !important;
+}
+
+#catalog-expanded-footer {
+  height: auto !important;
+}
+
+/* ============================================================
+   MIGRATION 03.12.2026 — Live-Overlay-Abbau (Roadmap M131)
+   Die letzten 4 Regeln aus dem Server-Store theme_live_overrides.json
+   (Settings→DESIGN-Panel-Layout) wurden hierher überführt.
+   Der Store ist danach geleert; einzige Quelle ist jetzt dieser Code.
+   ============================================================ */
+div#archon-15-component-studio > div.grid > div.border {
+  height: 729px !important;
+}
+div#archon-15-component-studio > div.border > div.flex {
+  display: none !important;
+}
+#system-settings-modal-content-area {
+  padding-bottom: 8.5px !important;
+}
+div#archon-15-component-studio > div.border {
+  padding-top: 4.5px !important;
+  padding-bottom: 4.5px !important;
+}
+/* === Ende MIGRATION 03.12.2026 === */
+
+/* ============================================================
+   MIGRATION 03.12.2026 (2) — Store → Code
+   39 ID-verankerte Regeln aus theme_live_overrides.json uebernommen.
+   Abstaende/Paddings bleiben 1:1 erhalten. Header-Regeln wurden
+   bewusst NICHT migriert (bleiben im Store, Stand ist abgenommen).
+   ============================================================ */
+div#archon-15-component-studio > div.grid > div.border {
+  height: 100%;
+}
+div#archon-15-component-studio > div.border > div.flex {
+  display: none !important;
+}
+#system-settings-modal-content-area {
+  padding-bottom: 8.5px;
+}
+div#archon-15-component-studio > div.border {
+  padding-top: 4.5px;
+  padding-bottom: 4.5px;
+  height: 145px;
+}
+div#view-mission-control > div.flex-1 {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+#mc-view-cockpit {
+  padding-left: 0px;
+}
+#archon-15-component-studio {
+  width: 100%;
+  height: auto;
+}
+div#mc-catalog-expanded-header > div.flex {
+  animation: none !important;
+}
+#cds-active-comp-selector {
+  width: 377px;
+}
+#cds-m2-info-panel {
+  width: 425px;
+}
+#cds-new-theme-name {
+  left: -136px;
+  top: 41px;
+}
+#cds-mode-light {
+  left: -70px;
+  top: 41px;
+}
+div#master-chat-footer-bar > div.flex > span.font-semibold {
+  font-family: 'Outfit', sans-serif;
+  font-weight: normal;
+  text-transform: none;
+  font-size: 10px;
+}
+#master-chat-provider-select {
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  padding-left: 4px;
+  padding-right: 4px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  width: 96px;
+}
+#master-chat-model-select {
+  font-size: 12px;
+  font-family: 'Outfit', sans-serif;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  padding-right: 4px;
+  padding-left: 4px;
+}
+#master-chat-model-cost {
+  color: #2e2d2d;
+  background-color: #ffffff;
+  font-size: 11px;
+}
+#llm-price-sort {
+  font-family: 'Outfit', sans-serif;
+}
+tbody#llm-price-table-body > tr.border-b > td.py-2\.5 {
+  font-family: 'Outfit', sans-serif;
+}
+#master-chat-refresh-prices-btn {
+  left: -6px;
+  top: 0px;
+}
+div#master-chat-footer-bar > div.flex > div.flex {
+  left: -102px;
+  top: -3px;
+}
+#master-chat-reasoning-select {
+  width: 86px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  padding-right: 4px;
+}
+#master-chat-current-status-badge {
+  left: 10px;
+  top: -11px;
+}
+#master-chat-context-meter {
+  left: 929px;
+  top: -34px;
+}
+div#master-chat-footer-bar > div.flex {
+  height: 23px;
+  left: -17px;
+  top: 0px;
+}
+#mc-active-process-bar {
+  padding-bottom: 4px;
+  padding-top: 4px;
+  padding-right: 4px;
+  padding-left: 4px;
+}
+#mc-inspect-slot-a {
+  border-width: 0px;
+}
+div#mc-inspect-slot-a > div.flex {
+  text-align: left;
+  border-width: 0px;
+}
+div#catalog-expanded-header > div.flex {
+  height: auto;
+}
+#prof-col-activity-feed {
+  padding-left: 4px;
+  padding-right: 4px;
+  padding-bottom: 4px;
+}
+#prof-col-stammdaten {
+  padding-right: 2px;
+  padding-left: 2px;
+  padding-bottom: 4px;
+}
+div#prof-col-activity-feed > div.prof-box-card > div.flex {
+  height: auto;
+}
+#prof-edit-model-cost {
+  background-color: #ffffff;
+  border-width: 0px;
+}
+#prof-edit-provider {
+  width: 200px;
+}
+#prof-edit-reasoning {
+  width: auto;
+}
+#agent-catalog-col {
+  height: auto;
+  padding-right: 2px;
+}
+#prof-main-columns-container {
+  margin-bottom: 4px;
+}
+div#prof-col-activity-feed > div.prof-box-card {
+  padding-bottom: 4px;
+  padding-left: px;
+}
+#prof-activity-log-terminal {
+  padding-left: 8px;
+}
+div#prof-col-stammdaten > div.flex > div.prof-box-card {
+  padding-bottom: 0px;
+}
+/* === Ende MIGRATION (2) 03.12.2026 === */
+/* Header-Titel: zuletzt im Store gesetzte Feinwerte, hier fest uebernommen */
+#mc-main-title { width: auto; }
+#ap-main-title { height: 54px; }
+
+/* ============================================================
+   MIGRATION 03.12.2026 (3) — Studio-Nachzug
+   17 neue ID-verankerte Regeln aus dem Live-Store uebernommen.
+   Werte 1:1, nur kaputte Quote-Escapes ('Outfit') repariert.
+   ============================================================ */
+div#catalog-expanded-header > div.grid {
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.2), inset 0 1px 2px rgba(0,0,0,0.15);
+  margin-right: 4px;
+}
+#profile-category-dropdown {
+  margin-right: 8px;
+}
+#mc-view-cockpit > div:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(1) > div > h3 {
+  height: auto;
+  font-size: 16px;
+}
+#mc-view-cockpit > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > div > h3 {
+  font-size: 16px;
+  height: auto;
+}
+#mc-catalog-expanded-header > div > div:nth-of-type(1) > span {
+  font-family: 'Outfit', sans-serif;
+}
+#mc-kanban-col-todo > div:nth-of-type(1) > div > span {
+  font-size: 15px;
+  font-weight: bold;
+}
+#mc-kanban-col-inprogress > div:nth-of-type(1) > div > span {
+  font-size: 15px;
+  font-weight: bold;
+}
+#mc-kanban-col-review > div:nth-of-type(1) > div > span {
+  font-size: 15px;
+  font-weight: bold;
+}
+#mc-kanban-col-blocked > div:nth-of-type(1) > div > span {
+  font-size: 15px;
+  font-weight: bold;
+}
+#mc-kanban-col-done > div:nth-of-type(1) > div > span {
+  font-size: 15px;
+  font-weight: bold;
+}
+#mc-count-done {
+  line-height: 14px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+#mc-count-blocked {
+  line-height: 14px;
+}
+#mc-count-review {
+  line-height: 14px;
+}
+#mc-count-in_progress {
+  line-height: 14px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+#mc-count-todo {
+  padding-left: 4px;
+  padding-right: 4px;
+  font-size: 10px;
+  line-height: 14px;
+}
+#mc-task-t-ead7f9 > div:nth-of-type(1) > h4 {
+  width: 100%;
+  font-size: 10px;
+}
+#mc-task-t-ead7f9 > div:nth-of-type(1) > span {
+  display: none !important;
+}
+/* === Ende MIGRATION (3) === */

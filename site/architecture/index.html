@@ -21,18 +21,22 @@
 <meta property="og:url" content="https://michaelbeatman.github.io/ARCHON-OS/architecture/">
 <meta property="og:title" content="Archon OS Architecture: PolicyEngine, BudgetBank &amp; Docker Stack">
 <meta property="og:description" content="Technical architecture of Archon OS: OmniRoute Zero-Egress, HMAC warrants, Atomic BudgetBank, Effect-Ledger, 3x SQLite WAL &amp; 8-container Docker stack.">
-<meta property="og:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-en.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Archon OS: Enterprise Multi-Agent OS, Zero-Egress, compliance depends on configuration">
-<meta name="twitter:image:alt" content="Archon OS: Enterprise Multi-Agent OS, Zero-Egress, compliance depends on configuration">
+<meta property="og:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/social-preview.png">
+<meta property="og:image:secure_url" content="https://michaelbeatman.github.io/ARCHON-OS/assets/social-preview.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Archon OS: enterprise multi-agent governance platform with default-deny RBAC, hard token budget caps and SHA-256 audit log, shown as a dark technical node architecture">
+<meta name="twitter:image:width" content="1280">
+<meta name="twitter:image:height" content="640">
+<meta name="twitter:image:alt" content="Archon OS: enterprise multi-agent governance platform with default-deny RBAC, hard token budget caps and SHA-256 audit log, shown as a dark technical node architecture">
 <meta property="article:published_time" content="2026-11-28T00:00:00+01:00">
 <meta property="article:modified_time" content="2026-11-28T00:00:00+01:00">
 <meta property="article:author" content="Michael Keller (Michael Beatman)">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Archon OS Architecture: PolicyEngine, BudgetBank &amp; Docker Stack">
 <meta name="twitter:description" content="Technical architecture of Archon OS: OmniRoute Zero-Egress, HMAC warrants, Atomic BudgetBank, Effect-Ledger, 3x SQLite WAL &amp; 8-container Docker stack.">
-<meta name="twitter:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-en.png">
+<meta name="twitter:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/social-preview.png">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -63,7 +67,7 @@
       "inLanguage": "en",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/architecture/",
       "dateModified": "2026-11-28",
-      "image": "https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-en.png",
+      "image": "https://michaelbeatman.github.io/ARCHON-OS/assets/social-preview.png",
       "author": {
         "@type": "Person",
         "name": "Michael Keller",
@@ -83,7 +87,7 @@
         "@type": "SoftwareApplication",
         "@id": "https://michaelbeatman.github.io/ARCHON-OS/architecture/#software",
         "name": "Archon OS",
-        "softwareVersion": "0.6.8.2"
+        "softwareVersion": "0.6.8.3"
       }
     }
   ]
@@ -190,7 +194,7 @@
       <img class="hand-avatar" src="../archon_hand.webp" width="40" height="40" alt="Archon OS" decoding="async">
       <span>
         <span class="brand-name">Archon OS</span>
-        <span class="tag">v0.6.8.2 &middot; Self-Hosted Agentic OS</span>
+        <span class="tag">v0.6.8.3 &middot; Self-Hosted Agentic OS</span>
       </span>
     </a>
     <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav" aria-label="Menu">Menu</button>
@@ -205,7 +209,7 @@
         <a href="../">Archon OS</a><span>/</span><span>Architecture &amp; Stack</span>
       </nav>
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>Architecture &amp; Stack &middot; v0.6.8.2</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>Architecture &amp; Stack &middot; v0.6.8.3</span></div>
         <h1>System architecture built for accountable multi-agent fleets.</h1>
         <p class="hero-lead">Archon OS decouples agent reasoning from governance, cost control, and external side effects. Every model and tool invocation clears deterministic safety gates backed by 3 consolidated SQLite WAL databases.</p>
   <aside class="feat" style="border-left:3px solid var(--emerald);padding:0.9rem 1rem;margin:1rem 0"><strong>Scope:</strong> This page describes technical mechanisms, not legal advice or a compliance guarantee. Whether processing is GDPR-compliant depends on your configuration and operation. The privacy notice for this static site is at <a href="../datenschutz/">Privacy</a>; it does not cover the self-hosted software.</aside>
@@ -219,7 +223,7 @@
 
   <div class="wrap">
     
-<p class="version-note">Release: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/config/version.json">v0.6.8.2</a> · deployed base image tag: <code>agent-os-container:v0.6.8.2</code>.</p>
+<p class="version-note">Release: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/config/version.json">v0.6.8.3</a> · deployed base image tag: <code>agent-os-container:v0.6.8.3</code>.</p>
 
 <h2 class="sec">Zero-Egress &amp; Governance Data Flow</h2>
 <div class="arch-box"><svg class="arch-flow-svg" viewBox="0 0 980 310" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Archon OS Zero-Egress Architecture Flow">

@@ -389,13 +389,140 @@ function cdsGetActiveModeBlock() {
 
 function cdsGetActiveProps() {
   const block = cdsGetActiveModeBlock();
-  if (!block.components[cdsSelectedComp]) {
-    block.components[cdsSelectedComp] = { normal: {}, hover: {}, active: {} };
+  const existing = block.components[cdsSelectedComp];
+  if (!existing) {
+    // M2: Varianten behalten ihre Vererbung auch beim ersten Prop-Edit
+    block.components[cdsSelectedComp] = cdsIsVariantId(cdsSelectedComp)
+      ? { extends: cdsVariantBaseId(cdsSelectedComp), normal: {}, hover: {}, active: {} }
+      : { normal: {}, hover: {}, active: {} };
   }
   return block.components[cdsSelectedComp][cdsSelectedState];
 }
 
 // Compiling and injecting the active theme + mode into a single clean <style id="archon-cds-compiled">
+// =========================================================================
+// M1 2026-12-03 — VARIANTEN + VERERBUNG (Design-Standard docs/DESIGN_STANDARD_20261203.md)
+// Schema: components["os-card--v2"] = { extends: "os-card", normal: {...}, hover: {...}, active: {...} }
+// Regeln: 1) Eine Varianten-ID enthaelt "--" und ihre extends-Quelle muss ein Basis-Baustein sein.
+//         2) Effektive Props pro Zustand = Merge(Basis-Props, Varianten-Props) — Variante gewinnt.
+//         3) Kompiliertes CSS: Basis-Regeln zuerst, danach Varianten-Regeln (Quellordnung gewinnt,
+//            gleiche !important-Kraft). Selektor einer Variante ist IMMER ihre eigene Klasse
+//            (".os-card--v2", ":hover", ".is-active") — nie Struktur-Selektoren (283px-Lektion).
+// =========================================================================
+
+function cdsIsVariantId(id) {
+  return typeof id === "string" && id.startsWith("os-") && id.includes("--");
+}
+
+function cdsVariantBaseId(id) {
+  return id.split("--")[0];
+}
+
+// Effektive Eigenschaften eines Bausteins inkl. Vererbungskette (Basis -> Variante)
+function cdsGetEffectiveProps(block, compId, state) {
+  const comps = (block && block.components) || {};
+  let chain = [];
+  let cur = compId;
+  let guard = 0;
+  while (cur && guard < 10) {
+    chain.unshift(cur);
+    const entry = comps[cur];
+    if (entry && entry.extends && cdsIsVariantId(cur)) {
+      cur = entry.extends;
+    } else {
+      break;
+    }
+    guard++;
+  }
+  const merged = {};
+  chain.forEach(id => {
+    const entry = comps[id] || {};
+    const props = entry[state] || {};
+    Object.entries(props).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v).trim() !== "") merged[k] = v;
+    });
+  });
+  return merged;
+}
+
+// Stamm-Basis einer (Varianten-)ID ueber die extends-Kette aufloesen
+function cdsVariantRootId(block, id) {
+  const comps = (block && block.components) || {};
+  let cur = id;
+  let guard = 0;
+  while (cdsIsVariantId(cur) && guard < 10) {
+    const entry = comps[cur];
+    if (entry && entry.extends) {
+      cur = entry.extends;
+    } else {
+      cur = cdsVariantBaseId(cur);
+    }
+    guard++;
+  }
+  return cur;
+}
+
+function cdsListVariants(block, baseId) {
+  const comps = (block && block.components) || {};
+  return Object.keys(comps).filter(id => cdsIsVariantId(id) && cdsVariantRootId(block, id) === baseId);
+}
+
+// Naechste freie Varianten-Nummer: os-card--v2, --v3, ...
+function cdsNextVariantName(block, baseId) {
+  const existing = cdsListVariants(block, baseId);
+  let n = 2;
+  while (existing.includes(`${baseId}--v${n}`)) n++;
+  return `${baseId}--v${n}`;
+}
+
+// Reiner CSS-Builder: Basis-Bausteine + Varianten (mit Vererbung)
+// Zweckentrennt von cdsApplyActiveThemeToDOM, damit er testbar ist (Node-Harness).
+function cdsBuildCompiledCss(block) {
+  const comps = (block && block.components) || {};
+  const cssChunks = ["/* Archon OS 15-Component Compiled Theme */\n"];
+
+  function pushRule(selector, props, gapTarget) {
+    const entries = Object.entries(props).filter(([_, v]) => v !== undefined && v !== null && String(v).trim() !== "");
+    const regularEntries = [];
+    entries.forEach(([k, v]) => {
+      if (k === "gap" && gapTarget) {
+        cssChunks.push(`${gapTarget} {\n  gap: ${v} !important;\n}\n`);
+      } else {
+        regularEntries.push([k, v]);
+      }
+    });
+    if (regularEntries.length > 0 && selector) {
+      cssChunks.push(`${selector} {`);
+      regularEntries.forEach(([k, v]) => {
+        cssChunks.push(`  ${k}: ${v} !important;`);
+      });
+      cssChunks.push(`}\n`);
+    }
+  }
+
+  // 3a. Basis-Bausteine (unverändertes Verhalten)
+  ARCHON_15_COMPONENTS.forEach(comp => {
+    const compStates = comps[comp.id] || {};
+    ["normal", "hover", "active"].forEach(st => {
+      if (comp.selectors && comp.selectors[st]) {
+        pushRule(comp.selectors[st], compStates[st] || {}, comp.selectors.gapTarget);
+      }
+    });
+  });
+
+  // 3b. Varianten (nach den Basis-Regeln — Quellordnung schlaegt bei gleicher !important-Kraft)
+  Object.keys(comps).filter(cdsIsVariantId).forEach(varId => {
+    const baseId = comps[varId].extends || cdsVariantBaseId(varId);
+    ["normal", "hover", "active"].forEach(st => {
+      const sel = st === "normal" ? `.${varId}` : st === "hover" ? `.${varId}:hover` : `.${varId}.is-active`;
+      pushRule(sel, cdsGetEffectiveProps(block, varId, st), null);
+    });
+    void baseId; // baseId nur ueber cdsGetEffectiveProps-Kette relevant
+  });
+
+  return cssChunks.join("\n");
+}
+
 function cdsApplyActiveThemeToDOM() {
   const theme = cdsGetActiveTheme();
   if (!theme) return;
@@ -457,34 +584,8 @@ function cdsApplyActiveThemeToDOM() {
     rootStyle.setProperty("--kanban-col-border-width", kColNormal["border-width"]);
   }
 
-  // 3. Build compiled CSS rules for the 15 components
-  const cssChunks = ["/* Archon OS 15-Component Compiled Theme */\n"];
-  ARCHON_15_COMPONENTS.forEach(comp => {
-    const compStates = block.components[comp.id] || {};
-    ["normal", "hover", "active"].forEach(st => {
-      const props = compStates[st] || {};
-      const entries = Object.entries(props).filter(([_, v]) => v !== undefined && v !== null && String(v).trim() !== "");
-      if (entries.length === 0) return;
-
-      // Special handling for gap on workspace or kanban-col
-      const regularEntries = [];
-      entries.forEach(([k, v]) => {
-        if (k === "gap" && comp.selectors.gapTarget) {
-          cssChunks.push(`${comp.selectors.gapTarget} {\n  gap: ${v} !important;\n}\n`);
-        } else {
-          regularEntries.push([k, v]);
-        }
-      });
-
-      if (regularEntries.length > 0 && comp.selectors[st]) {
-        cssChunks.push(`${comp.selectors[st]} {`);
-        regularEntries.forEach(([k, v]) => {
-          cssChunks.push(`  ${k}: ${v} !important;`);
-        });
-        cssChunks.push(`}\n`);
-      }
-    });
-  });
+  // 3. Build compiled CSS for components + variants (pure builder)
+  const nextCss = cdsBuildCompiledCss(block);
 
   let styleEl = document.getElementById("archon-cds-compiled");
   if (!styleEl) {
@@ -497,12 +598,13 @@ function cdsApplyActiveThemeToDOM() {
       document.head.appendChild(styleEl);
     }
   }
-  const nextCss = cssChunks.join("\n");
   if (styleEl.textContent !== nextCss) {
     styleEl.textContent = nextCss;
   }
 
   cdsUpdateLivePreview();
+  cdsRenderInfoPanel();
+  cdsApplyVariantAssignments();
 }
 
 // Switch between Light and Dark mode
@@ -566,6 +668,296 @@ function cdsSetKanbanColBgAlpha(colKey, hexColor, alphaPercent) {
 }
 
 // Reset only the currently selected component in current mode
+// M1: Varianten anlegen/umbenennen (UI-Anbindung folgt in M2; Funktionen sind store-basiert
+// und speichern ueber die vorhandene cdsScheduleSave-Pipeline).
+function cdsCreateVariant(baseCompId) {
+  const block = cdsGetActiveModeBlock();
+  if (!block || !ARCHON_15_COMPONENTS.some(c => c.id === baseCompId)) return null;
+  const varId = cdsNextVariantName(block, baseCompId);
+  block.components[varId] = { extends: baseCompId, normal: {}, hover: {}, active: {} };
+  cdsScheduleSave();
+  cdsApplyActiveThemeToDOM();
+  return varId;
+}
+
+function cdsRenameVariant(oldVarId, newVarId) {
+  const block = cdsGetActiveModeBlock();
+  if (!block || !cdsIsVariantId(oldVarId) || !cdsIsVariantId(newVarId)) return false;
+  if (block.components[newVarId]) return false;
+  const entry = block.components[oldVarId];
+  if (!entry) return false;
+  delete block.components[oldVarId];
+  block.components[newVarId] = entry;
+  // Kette auf anderen Varianten, die auf die alte zeigen
+  Object.values(block.components).forEach(e => { if (e && e.extends === oldVarId) e.extends = newVarId; });
+  cdsScheduleSave();
+  cdsApplyActiveThemeToDOM();
+  return true;
+}
+
+function cdsDeleteVariant(varId) {
+  const block = cdsGetActiveModeBlock();
+  if (!block || !cdsIsVariantId(varId) || !block.components[varId]) return false;
+  // Varianten, die diese Variante als Basis haben, fallen auf ihren Basis-Vorfahren zurueck
+  const fallback = block.components[varId].extends || cdsVariantBaseId(varId);
+  Object.values(block.components).forEach(e => { if (e && e.extends === varId) e.extends = fallback; });
+  delete block.components[varId];
+  cdsScheduleSave();
+  cdsApplyActiveThemeToDOM();
+  return true;
+}
+
+// =========================================================================
+// M2 2026-12-03 — STUDIO-UI: Identifikation, Kopieren (Variante), Usage-Map
+// =========================================================================
+
+// Letztes per Inspector angepickeltes Element + erkannter Baustein
+let cdsLastPickedElement = null;
+let cdsLastPickedCompId = null;
+
+// Zuweisungen Element-ID -> Varianten-Klasse (theme-weit, mode-unabhaengig)
+function cdsGetAssignments(theme) {
+  if (!theme) return {};
+  if (!theme.variant_assignments || typeof theme.variant_assignments !== "object") theme.variant_assignments = {};
+  return theme.variant_assignments;
+}
+
+// Zuweisungen beim Apply auf das DOM schreiben (nach Rollback alter Klassen)
+let cdsAppliedAssignmentClasses = [];
+
+// M2-Fix 2026-12-03: Views rendern DYNAMISCH nach der Init-Apply — Zuweisungen muessen
+// nach jedem DOM-Update neu gesichert werden (Debounce-MutationObserver).
+let _cdsAssignmentObserver = null;
+let _cdsAssignmentDebounce = null;
+
+function cdsEnsureAssignmentObserver() {
+  if (_cdsAssignmentObserver || typeof MutationObserver === "undefined") return;
+  _cdsAssignmentObserver = new MutationObserver(() => {
+    if (_cdsAssignmentDebounce) clearTimeout(_cdsAssignmentDebounce);
+    _cdsAssignmentDebounce = setTimeout(cdsApplyVariantAssignments, 250);
+  });
+  _cdsAssignmentObserver.observe(document.body, { childList: true, subtree: true });
+}
+
+function cdsApplyVariantAssignments() {
+  const theme = cdsGetActiveTheme();
+  if (!theme) return;
+  // Rollback der letzten Runde (Theme-/Modus-Wechsel, verwaiste IDs)
+  cdsAppliedAssignmentClasses.forEach(cls => {
+    document.querySelectorAll("." + CSS.escape(cls)).forEach(el => el.classList.remove(cls));
+  });
+  cdsAppliedAssignmentClasses = [];
+  const assigns = cdsGetAssignments(theme);
+  const block = cdsGetActiveModeBlock();
+  Object.entries(assigns).forEach(([elId, varId]) => {
+    const entry = block.components && block.components[varId];
+    if (!entry) return; // Variante im aktiven Mode nicht vorhanden -> keine Klasse
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.classList.add(varId);
+    cdsAppliedAssignmentClasses.push(varId);
+  });
+  cdsEnsureAssignmentObserver();
+}
+
+// Identifikation: Was ist dieses Element? (Baustein, Variante, ID-Anker)
+function cdsDescribeElement(el) {
+  if (!el || !(el instanceof Element)) return null;
+  const compId = cdsDetectComponentFromElement(el);
+  const variantClass = Array.from(el.classList).find(c => cdsIsVariantId(c)) || null;
+  return {
+    tag: el.tagName.toLowerCase(),
+    id: el.id || null,
+    compId: compId,
+    variantClass: variantClass,
+    anchored: !!(el.id && el.id.trim())
+  };
+}
+
+// Usage-Map: Wie viele Elemente tragen den Baustein/die Variante, gruppiert nach View
+function cdsUsageStats(compId) {
+  const block = cdsGetActiveModeBlock();
+  const isVar = cdsIsVariantId(compId);
+  let selector = null;
+  if (isVar) {
+    selector = "." + compId;
+  } else {
+    const comp = ARCHON_15_COMPONENTS.find(c => c.id === compId);
+    selector = comp && comp.selectors ? comp.selectors.normal : null;
+  }
+  const result = { total: 0, views: {}, selector: selector };
+  if (!selector) return result;
+  let els;
+  try { els = document.querySelectorAll(selector); } catch (e) { return result; }
+  result.total = els.length;
+  els.forEach(el => {
+    const viewEl = el.closest('[id^="view-"]');
+    const key = viewEl ? viewEl.id : "global";
+    result.views[key] = (result.views[key] || 0) + 1;
+  });
+  return result;
+}
+
+// Kopieren: Variante erstellen (+ optional auf das gepickelte Element anwenden)
+async function cdsUICopyVariant() {
+  const block = cdsGetActiveModeBlock();
+  let baseId = cdsSelectedComp;
+  if (cdsIsVariantId(baseId)) baseId = cdsVariantRootId(block, baseId);
+  if (!ARCHON_15_COMPONENTS.some(c => c.id === baseId)) return;
+  const varId = cdsCreateVariant(baseId);
+  if (!varId) return;
+
+  let appliedInfo = "";
+  const el = cdsLastPickedElement;
+  if (el && el instanceof Element && el.isConnected) {
+    el.classList.add(varId);
+    if (el.id && el.id.trim()) {
+      const theme = cdsGetActiveTheme();
+      cdsGetAssignments(theme)[el.id.trim()] = varId;
+      appliedInfo = ` & auf #${el.id.trim()} angewendet`;
+    } else {
+      appliedInfo = " & auf Element angewendet (LIVE — Element hat keine ID, nach F5 weg. IDs vergeben, dann dauerhaft)";
+    }
+  }
+  cdsApplyActiveThemeToDOM();
+  cdsSelectComponent(varId);
+  await cdsSaveToServer(false);
+  if (typeof showArchonToast === "function") {
+    showArchonToast(cdsT('ui.component_design_studio.variant_created', `Variante {id} erstellt${appliedInfo}`, { id: varId }), "success");
+  } else {
+    console.log(`[CDS] Variante ${varId} erstellt${appliedInfo}`);
+  }
+}
+
+// Variante umbenennen (UI-Eingabe via prompt)
+async function cdsUIRenameVariant() {
+  const block = cdsGetActiveModeBlock();
+  const oldId = cdsSelectedComp;
+  if (!cdsIsVariantId(oldId)) return;
+  const suggestion = oldId.split("--")[0] + "--";
+  const input = prompt(cdsT('ui.component_design_studio.rename_variant', 'Neuer Varianten-Name (Format: os-card--kpi):'), suggestion + cdsVariantBaseId(oldId).split("-").pop());
+  if (!input) return;
+  const newId = input.trim();
+  if (!cdsIsVariantId(newId)) {
+    alert(cdsT('ui.component_design_studio.rename_invalid', 'Name muss mit "os-<baustein>--" beginnen (z. B. os-card--kpi).'));
+    return;
+  }
+  const theme = cdsGetActiveTheme();
+  const assigns = cdsGetAssignments(theme);
+  Object.keys(assigns).forEach(k => { if (assigns[k] === oldId) assigns[k] = newId; });
+  const ok = cdsRenameVariant(oldId, newId);
+  if (!ok) {
+    alert(cdsT('ui.component_design_studio.rename_exists', 'Name bereits vergeben oder Umbenennen fehlgeschlagen.'));
+    return;
+  }
+  document.querySelectorAll("." + CSS.escape(oldId)).forEach(el => { el.classList.remove(oldId); el.classList.add(newId); });
+  cdsApplyActiveThemeToDOM();
+  cdsSelectComponent(newId);
+  await cdsSaveToServer(false);
+}
+
+// Variante loeschen (Elemente fallen auf den Basis-Baustein zurueck)
+async function cdsUIDeleteVariant() {
+  const varId = cdsSelectedComp;
+  if (!cdsIsVariantId(varId)) return;
+  if (!confirm(cdsT('ui.component_design_studio.delete_variant_confirm', `Variante ${varId} löschen? Elemente fallen auf den Basis-Baustein zurück.`))) return;
+  const theme = cdsGetActiveTheme();
+  const assigns = cdsGetAssignments(theme);
+  Object.keys(assigns).forEach(k => { if (assigns[k] === varId) delete assigns[k]; });
+  document.querySelectorAll("." + CSS.escape(varId)).forEach(el => el.classList.remove(varId));
+  cdsDeleteVariant(varId);
+  cdsSelectComponent(cdsVariantBaseId(varId));
+  await cdsSaveToServer(false);
+}
+
+// Info-Panel unter dem Selected-Header (Identifikation + Usage + Buttons)
+function cdsEnsureInfoPanel() {
+  const usageEl = document.getElementById("cds-active-comp-usage");
+  if (!usageEl) return null;
+  let panel = document.getElementById("cds-m2-info-panel");
+  if (!panel) {
+    panel = document.createElement("div");
+    panel.id = "cds-m2-info-panel";
+    panel.className = "mt-2 rounded-lg border border-[var(--border)] bg-[var(--card)] p-2 space-y-1.5";
+    const wrap = usageEl.closest("div");
+    if (wrap && wrap.parentElement) wrap.parentElement.insertBefore(panel, wrap.nextSibling);
+  }
+  return panel;
+}
+
+function cdsRenderInfoPanel() {
+  const panel = cdsEnsureInfoPanel();
+  if (!panel) return;
+  if (!cdsSelectedComp) {
+    panel.innerHTML = `<div class="text-[10px] font-mono text-[var(--muted-foreground)]">Wähle links einen Baustein aus der Liste — oder klicke unten „🎯 Element anklicken", um einen Baustein direkt im Workspace zu treffen.</div>`;
+    return;
+  }
+  const block = cdsGetActiveModeBlock();
+  const isVar = cdsIsVariantId(cdsSelectedComp);
+  const baseId = isVar ? cdsVariantRootId(block, cdsSelectedComp) : cdsSelectedComp;
+  const usage = cdsUsageStats(cdsSelectedComp);
+  const viewList = Object.entries(usage.views).slice(0, 6).map(([v, n]) => `${v.replace("view-", "")}: ${n}`).join(" · ");
+  const overrides = isVar ? Object.keys(block.components[cdsSelectedComp] || {}).filter(k => k !== "extends").reduce((a, k) => a + Object.keys(block.components[cdsSelectedComp][k] || {}).length, 0) : 0;
+  const desc = cdsLastPickedElement && cdsLastPickedElement.isConnected ? cdsDescribeElement(cdsLastPickedElement) : null;
+  const descLine = desc ? `<div class="text-[10px] font-mono text-[var(--muted-foreground)] truncate">🎯 ${desc.tag}${desc.id ? "#" + desc.id : ""} → Baustein <b>${desc.compId}</b>${desc.variantClass ? " · Variante: " + desc.variantClass : ""}${desc.anchored ? "" : " · ⚠ keine ID"}</div>` : "";
+  const varLine = isVar ? `<div class="text-[10px] text-[var(--muted-foreground)]">Erbt von <b>${baseId}</b> · ${overrides} Override(s)</div>` : "";
+  const usageLine = `<div class="text-[10px] text-[var(--muted-foreground)] truncate">Verwendung: <b>${usage.total}</b> Element(e)${viewList ? " — " + viewList : ""}</div>`;
+  const pickHint = (!cdsLastPickedElement || !cdsLastPickedElement.isConnected)
+    ? `<div class="text-[10px] text-amber-600 dark:text-amber-400">Noch kein Element gewählt — oben „🎯 Element anklicken", dann wird die Kopie direkt auf das getroffene Element angewendet.</div>`
+    : "";
+  const btnBase = `px-2 py-1 rounded-md border text-[10px] font-bold transition cursor-pointer`;
+  const editTextBtn = `<button type="button" onclick="cdsUIEditText()" class="${btnBase} border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10" title="Text des gepickten Elements direkt im Code bearbeiten (View-HTML bzw. Locale-JSON)">✏️ Text</button>`;
+  const buttons = isVar
+    ? `${editTextBtn}<button type="button" onclick="cdsUIRenameVariant()" class="${btnBase} border-[var(--border)] hover:bg-[var(--secondary)]">Umbenennen</button>
+       <button type="button" onclick="cdsUIDeleteVariant()" class="${btnBase} border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-500/10">Löschen</button>`
+    : `${editTextBtn}<button type="button" onclick="cdsUICopyVariant()" class="${btnBase} border-indigo-500/40 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20">📋 Kopieren → Variante${cdsLastPickedElement && cdsLastPickedElement.isConnected ? " + anwenden" : ""}</button>`;
+  panel.innerHTML = `${descLine}${varLine}${usageLine}${pickHint}<div class="flex items-center gap-1.5 flex-wrap">${buttons}</div>`;
+}
+
+// M4 2026-12-03 — TEXT-EDIT-IN-CODE: Text direkt in View-HTML bzw. Locale-JSON
+// schreiben (kein Override). Backend: /api/design/text-locate + /text-replace
+// (gejailt auf static/views, index.html, locales de/en; Backup + atomar).
+async function cdsUIEditText() {
+  const el = cdsLastPickedElement;
+  if (!el || !(el instanceof Element) || !el.isConnected) return;
+  const text = (el.textContent || "").trim();
+  if (text.length < 2) {
+    alert(cdsT('ui.component_design_studio.edit_text_empty', 'Element hat keinen editierbaren eigenen Text.'));
+    return;
+  }
+  const needle = text.slice(0, 120);
+  let loc;
+  try {
+    const res = await fetch("/api/design/text-locate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ needle }) });
+    loc = await res.json();
+  } catch (e) {
+    alert(cdsT('ui.component_design_studio.edit_text_locate_failed', 'Suche fehlgeschlagen: ') + e);
+    return;
+  }
+  const matches = (loc && loc.matches) || [];
+  if (!matches.length) {
+    alert(cdsT('ui.component_design_studio.edit_text_not_found', 'Text nicht im Code gefunden — vermutlich dynamisch generiert (JS-Template).') + `\n"${needle}"`);
+    return;
+  }
+  const list = matches.map(m => `• ${m.file}${m.keys && m.keys.length ? ` (Key: ${m.keys[0]})` : ""} — ${m.count}×`).join("\n");
+  const replacement = prompt(cdsT('ui.component_design_studio.edit_text_prompt', 'Text ersetzen in:\n') + list + "\n\n" + cdsT('ui.component_design_studio.edit_text_new', 'Neuer Text:'), text);
+  if (replacement === null || replacement.trim() === "" || replacement === text) return;
+  let okCount = 0;
+  for (const m of matches) {
+    try {
+      const res = await fetch("/api/design/text-replace", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ needle, replacement, file: m.file }) });
+      const r = await res.json();
+      if (r.status === "success") okCount++;
+      else if (r.status === "ambiguous") alert(`${m.file}: ${r.count} Treffer — mehrdeutig, bitte direkt im Code prüfen.`);
+    } catch (e) { console.warn("[CDS] text-replace fehlgeschlagen:", e); }
+  }
+  if (okCount > 0) {
+    el.textContent = replacement; // Live-Feedback; dauerhaft nach Reload aus der Datei
+    if (typeof showArchonToast === "function") showArchonToast(cdsT('ui.component_design_studio.edit_text_done', 'Text im Code ersetzt — nach Reload dauerhaft.'), "success");
+  }
+}
+window.cdsUIEditText = cdsUIEditText;
+
 function cdsResetCurrentComponent() {
   const block = cdsGetActiveModeBlock();
   block.components[cdsSelectedComp] = { normal: {}, hover: {}, active: {} };
@@ -770,14 +1162,34 @@ function cdsRenderUI() {
     ).join("");
   }
 
-  // 3. 15 Component List
+  // 3. Component List (Basis-Bausteine + eingerückte Varianten)
   const listEl = document.getElementById("cds-component-list");
   if (listEl) {
     const block = cdsGetActiveModeBlock();
+    const comps = block.components || {};
+    function variantRow(varId) {
+      const stObj = comps[varId] || {};
+      const count = Object.keys(stObj.normal || {}).length + Object.keys(stObj.hover || {}).length + Object.keys(stObj.active || {}).length;
+      const isSel = varId === cdsSelectedComp;
+      return `
+        <button type="button" onclick="cdsSelectComponent('${varId}')"
+          class="w-full text-left pl-6 pr-2.5 py-1.5 rounded-xl border transition flex items-center justify-between gap-2 cursor-pointer ${isSel ? "bg-[var(--secondary)] border-2 border-zinc-900 dark:border-zinc-100 font-bold shadow-sm" : "bg-[var(--card)] border-[var(--border)] border-dashed hover:bg-[var(--secondary)]/60"}">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[10px] font-mono shrink-0">↳</span>
+            <div class="truncate">
+              <div class="text-[11px] text-[var(--foreground)] truncate font-mono">${varId}</div>
+              <div class="text-[9px] text-[var(--muted-foreground)] truncate">Variante · erbt ${cdsVariantRootId(block, varId)}</div>
+            </div>
+          </div>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-full ${count > 0 ? "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 font-bold" : "text-[var(--muted-foreground)]"} shrink-0">${count}</span>
+        </button>
+      `;
+    }
     listEl.innerHTML = ARCHON_15_COMPONENTS.map(c => {
       const isSel = c.id === cdsSelectedComp;
       const stObj = (block.components && block.components[c.id]) || {};
       const count = Object.keys(stObj.normal || {}).length + Object.keys(stObj.hover || {}).length + Object.keys(stObj.active || {}).length;
+      const variants = cdsListVariants(block, c.id);
       return `
         <button type="button" onclick="cdsSelectComponent('${c.id}')"
           class="w-full text-left px-2.5 py-2 rounded-xl border transition flex items-center justify-between gap-2 cursor-pointer ${isSel ? "bg-[var(--secondary)] border-2 border-zinc-900 dark:border-zinc-100 font-bold shadow-sm" : "bg-[var(--card)] border-[var(--border)] hover:bg-[var(--secondary)]/60"}">
@@ -790,19 +1202,23 @@ function cdsRenderUI() {
           </div>
           <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-full ${count > 0 ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold" : "text-[var(--muted-foreground)]"} shrink-0">${count}</span>
         </button>
+        ${variants.map(variantRow).join("")}
       `;
     }).join("");
   }
 
   // 4. Selected Component Header & State Buttons
-  const activeCompObj = ARCHON_15_COMPONENTS.find(c => c.id === cdsSelectedComp) || ARCHON_15_COMPONENTS[0];
+  const block4 = cdsGetActiveModeBlock();
+  const isVarSel = cdsIsVariantId(cdsSelectedComp);
+  const baseCompObj = ARCHON_15_COMPONENTS.find(c => c.id === (isVarSel ? cdsVariantRootId(block4, cdsSelectedComp) : cdsSelectedComp)) || ARCHON_15_COMPONENTS[0];
+  const activeCompObj = baseCompObj;
   const titleEl = document.getElementById("cds-active-comp-title");
   const descEl = document.getElementById("cds-active-comp-desc");
   const selEl = document.getElementById("cds-active-comp-selector");
   const usageEl = document.getElementById("cds-active-comp-usage");
-  if (titleEl) titleEl.textContent = `${activeCompObj.num}. ${cdsT(cdsCompKey(activeCompObj.id, 'name'), activeCompObj.name)}`;
-  if (descEl) descEl.textContent = cdsT(cdsCompKey(activeCompObj.id, 'desc'), activeCompObj.desc);
-  if (selEl) selEl.textContent = activeCompObj.selectors[cdsSelectedState] || `.${activeCompObj.id}`;
+  if (titleEl) titleEl.textContent = isVarSel ? `${cdsSelectedComp} · Variante von ${activeCompObj.num}` : `${activeCompObj.num}. ${cdsT(cdsCompKey(activeCompObj.id, 'name'), activeCompObj.name)}`;
+  if (descEl) descEl.textContent = isVarSel ? cdsT(cdsCompKey(activeCompObj.id, 'desc'), activeCompObj.desc) : cdsT(cdsCompKey(activeCompObj.id, 'desc'), activeCompObj.desc);
+  if (selEl) selEl.textContent = isVarSel ? (cdsSelectedState === "normal" ? `.${cdsSelectedComp}` : cdsSelectedState === "hover" ? `.${cdsSelectedComp}:hover` : `.${cdsSelectedComp}.is-active`) : (activeCompObj.selectors[cdsSelectedState] || `.${activeCompObj.id}`);
   if (usageEl) usageEl.textContent = activeCompObj.where ? cdsT(cdsCompKey(activeCompObj.id, 'where'), activeCompObj.where) : cdsT('ui.component_design_studio.comp_usage_fallback', 'Systemweiter Baustein');
 
   ["normal", "hover", "active"].forEach(st => {
@@ -829,6 +1245,7 @@ function cdsRenderUI() {
 
   cdsSyncControlsFromState();
   cdsUpdateLivePreview();
+  cdsRenderInfoPanel();
   if (window.lucide) lucide.createIcons();
 }
 
@@ -1337,6 +1754,8 @@ function cdsOnInspectorClick(e) {
 
   const detectedCompId = cdsDetectComponentFromElement(e.target);
   if (detectedCompId) {
+    cdsLastPickedElement = e.target;
+    cdsLastPickedCompId = detectedCompId;
     cdsSelectComponent(detectedCompId);
     // Öffne das Studio / springe zum Tab falls Modal noch im Hintergrund
     if (typeof openSystemSettingsModal === "function") {
@@ -1348,6 +1767,41 @@ function cdsOnInspectorClick(e) {
 }
 
 window.initArchonComponentDesign = initArchonComponentDesign;
+// 03.12.2026: Für das CSS-Live-Studio — Baustein-Erkennung + Varianten-Kopie ohne Settings-Umweg
+window.cdsDescribeElement = cdsDescribeElement;
+window.cdsVariantFromElement = async function (el) {
+  if (!el || !(el instanceof Element)) { alert("Kein Element ausgewählt."); return; }
+  const d = cdsDescribeElement(el);
+  if (!d || !d.compId) { alert("Das Element gehört zu keinem System-Baustein (frei gestyltes Element)."); return; }
+  cdsLastPickedElement = el;
+  cdsSelectedComp = d.compId;
+  try { openSystemSettingsModal(); if (typeof switchSettingsTab === "function") switchSettingsTab("design"); } catch (e) {}
+  try { cdsRenderUI(); } catch (e) {}
+  await cdsUICopyVariant();
+};
+window.cdsOpenStudioWithElement = function (el) {
+  if (!el || !(el instanceof Element)) return;
+  const d = cdsDescribeElement(el);
+  if (!d || !d.compId) { alert("Das Element gehört zu keinem System-Baustein."); return; }
+  cdsLastPickedElement = el;
+  cdsSelectedComp = d.compId;
+  try { openSystemSettingsModal(); if (typeof switchSettingsTab === "function") switchSettingsTab("design"); } catch (e) {}
+  try { cdsRenderUI(); } catch (e) {}
+};
+// 03.12.2026: CSS-Live-Studio → Baustein. Übernimmt die Props einer Live-Regel
+// in den Basis-Zustand des Bausteins (design_themes.json) statt in den Store.
+window.cdsApplyPropsFromStudio = async function (compId, props) {
+  if (!compId || !props || typeof props !== "object") return false;
+  try { cdsSelectComponent(compId); cdsSelectState("normal"); } catch (e) {}
+  let n = 0;
+  for (const [p, v] of Object.entries(props)) {
+    if (v === undefined || v === null || v === "") continue;
+    cdsSetProp(p, String(v).replace(/!important/g, "").trim());
+    n++;
+  }
+  await cdsSaveToServer(false);
+  return n;
+};
 window.cdsRenderUI = cdsRenderUI;
 window.cdsSetMode = cdsSetMode;
 window.cdsSelectComponent = cdsSelectComponent;
@@ -1363,6 +1817,11 @@ window.cdsDeleteActiveTheme = cdsDeleteActiveTheme;
 window.cdsExportThemeJson = cdsExportThemeJson;
 window.cdsImportThemeJson = cdsImportThemeJson;
 window.cdsUploadBgImage = cdsUploadBgImage;
+window.cdsUICopyVariant = cdsUICopyVariant;
+window.cdsUIRenameVariant = cdsUIRenameVariant;
+window.cdsUIDeleteVariant = cdsUIDeleteVariant;
+window.cdsUsageStats = cdsUsageStats;
+window.cdsDescribeElement = cdsDescribeElement;
 window.cdsToggleInspectorMode = cdsToggleInspectorMode;
 
 

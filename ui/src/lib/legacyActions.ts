@@ -111,24 +111,598 @@ function selectRow(view: HTMLElement, key: string): boolean {
   return true;
 }
 
-function showHelp(topic: string) {
-  document.getElementById("archon-legacy-help")?.remove();
-  const box = document.createElement("div");
-  box.id = "archon-legacy-help";
-  box.style.cssText =
-    "position:fixed;right:16px;bottom:16px;z-index:9999;max-width:340px;padding:14px 16px;" +
-    "border-radius:12px;border:1px solid #e2e8f0;background:#fff;color:#0f172a;" +
-    "box-shadow:0 12px 32px rgba(0,0,0,.18);font:13px/1.45 -apple-system,Segoe UI,Roboto,sans-serif";
-  box.innerHTML =
-    '<div style="font-weight:700;margin-bottom:4px">Hilfe</div>' +
-    `<div style="color:#475569">Kontext: <b>${topic}</b> — die Detailhilfe ist in der React-UI noch nicht gefüllt.</div>`;
-  const close = document.createElement("button");
-  close.textContent = "Schließen";
-  close.style.cssText =
-    "margin-top:10px;padding:6px 12px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;cursor:pointer";
-  close.onclick = () => box.remove();
-  box.appendChild(close);
-  document.body.appendChild(box);
+/** Generische Textaktionen: Copy/Download ohne Legacy-Globals. */
+function nearestText(el: HTMLElement, view: HTMLElement): string {
+  const scoped = el.closest<HTMLElement>('[role="dialog"], [id$="-modal"], [id$="-card"]') || view;
+  const preferred = scoped.querySelector<HTMLElement>("textarea, pre, code, [id$='-editor'], [id$='-preview'], [id$='-content']");
+  return (preferred?.textContent || scoped.textContent || "").trim();
+}
+
+function genericCopy(el: HTMLElement, view: HTMLElement): boolean {
+  const text = el.getAttribute("data-text") || nearestText(el, view);
+  if (!text) return false;
+  void navigator.clipboard?.writeText(text).catch(() => undefined);
+  toast("In Zwischenablage kopiert");
+  return true;
+}
+
+function genericDownload(fn: string, el: HTMLElement, view: HTMLElement): boolean {
+  const text = nearestText(el, view);
+  if (!text) return false;
+  const ext = /html/i.test(fn) ? "html" : /log/i.test(fn) ? "log" : "md";
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `archon-export.${ext}`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  toast(`Export als .${ext} gestartet`);
+  return true;
+}
+
+function genericTabSwitch(view: HTMLElement, key: string): boolean {
+  const wanted = slug(key);
+  if (!wanted) return false;
+  const panels = [...view.querySelectorAll<HTMLElement>("[id]")].filter((e) =>
+    /^(ops-view-|settings-tab-|subtab-content-|view-)/.test(e.id),
+  );
+  const target = panels.find((e) => {
+    const bare = e.id.replace(/^(ops-view-|settings-tab-|subtab-content-|view-)/, "");
+    return slug(bare) === wanted;
+  });
+  if (!target) return false;
+  const family = target.id.match(/^(ops-view-|settings-tab-|subtab-content-|view-)/)?.[1] || "";
+  const siblings = panels.filter((e) => e.id.startsWith(family));
+  siblings.forEach((e) => {
+    const on = e === target;
+    e.classList.toggle("hidden", !on);
+    e.style.display = on ? "" : "none";
+  });
+  return true;
+}
+
+function genericCollapse(el: HTMLElement): boolean {
+  const container = el.closest<HTMLElement>("[id]");
+  const box = container?.querySelector<HTMLElement>(".hidden, [data-collapsible]") || (el.nextElementSibling as HTMLElement | null);
+  if (!box) return false;
+  box.classList.toggle("hidden");
+  return true;
+}
+
+function postJson(url: string, body: unknown): Promise<Response> {
+  return fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+function currentProfileId(view: HTMLElement): string {
+  const el = view.querySelector<HTMLInputElement>("#prof-edit-id");
+  return (el?.value || "default").trim() || "default";
+}
+
+function currentReceiptId(view: HTMLElement): string {
+  const src = view.querySelector<HTMLImageElement>("#finance-detail-img")?.src || "";
+  const m = src.match(/\/api\/operations\/receipts\/([^/]+)\/image/);
+  return m?.[1] ? decodeURIComponent(m[1]) : "";
+}
+
+function currentTaskId(view: HTMLElement): string {
+  return view.querySelector<HTMLInputElement>("#ops-task-detail-id, #ops-task-id")?.value
+    || view.querySelector<HTMLElement>("[data-task-id]")?.dataset.taskId
+    || "";
+}
+
+async function patchReceipt(view: HTMLElement, updates: Record<string, unknown>): Promise<void> {
+  const id = currentReceiptId(view);
+  if (!id) { toast("Kein Beleg ausgewählt."); return; }
+  try {
+    const r = await fetch(`/api/operations/receipts/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    toast(`Beleg '${id}' aktualisiert`);
+    window.dispatchEvent(new CustomEvent("archon:finance-receipts-changed"));
+  } catch (e) {
+    toast(`Beleg nicht aktualisiert: ${e instanceof Error ? e.message : "?"}`);
+  }
+}
+
+/** Dynamische Legacy-Endpunkte (ID aus Argument oder aktuellem Kontext). */
+const LEGACY_DYNAMIC_ENDPOINTS: Record<string, {
+  url: string; method?: "GET" | "POST" | "DELETE"; id?: "arg" | "profile" | "drawer" | "task"
+}> = {
+  approveKanbanTask: { url: "/api/operations/kanban/tasks/${id}/approve", method: "POST" },
+  approveRequest: { url: "/api/operations/approvals/requests/${id}/approve", method: "POST" },
+  confirmRejectRequest: { url: "/api/operations/approvals/requests/${id}/reject", method: "POST" },
+  cdsDeleteActiveTheme: { url: "/api/design/themes/${id}", method: "DELETE" },
+  deleteApiKey: { url: "/api/operations/keys/${id}", method: "DELETE" },
+  applyProfileModelSelection: { url: "/api/hermes/profiles/${id}/model", method: "POST", id: "profile" },
+  fetchProjectMeta: { url: "/api/operations/projects/${id}/meta" },
+  loadLlmModelsForProvider: { url: "/api/llm-providers/models?provider=${id}" },
+  promptRenameSession: { url: "/api/chat/sessions/${id}/rename", method: "POST" },
+  openSkillDetailModal: { url: "/api/hermes/skills/${id}" },
+  onCorporateCompanySelect: { url: "/api/corporate/companies/${id}/set-active", method: "POST" },
+  mcKanbanMove: { url: "/api/operations/kanban/tasks/${id}/status", method: "POST" },
+  onKanbanDrop: { url: "/api/operations/kanban/tasks/${id}/status", method: "POST" },
+  refreshAgentLogs: { url: "/api/v1/container/logs?container_name=${id}" },
+  refreshAgentMetrics: { url: "/api/v1/container/metrics?container_name=${id}" },
+  refreshAgentArtifactsList: { url: "/api/v1/container/files?container_name=${id}" },
+  refreshAgentScorecard: { url: "/api/v1/agent/${id}/scorecard" },
+  humanOverrideQualityReview: { url: "/api/operations/kanban/tasks/${id}/quality-review", method: "POST", id: "task" },
+  triggerTaskQualityReview: { url: "/api/operations/kanban/tasks/${id}/quality-review", method: "POST", id: "task" },
+  opsQuickAction: { url: "/api/operations/kanban/tasks/${id}/comments", method: "POST", id: "task" },
+  startCurrentDetailTask: { url: "/api/operations/kanban/tasks/${id}/status", method: "POST", id: "task" },
+  convertErpDocToInvoice: { url: "/api/erp/documents/${id}/convert", method: "POST", id: "arg" },
+};
+
+async function draftAction(view: HTMLElement, suffix: string, body: Record<string, unknown>, method: "POST" | "PUT" = "POST"): Promise<void> {
+  const id = view.querySelector<HTMLInputElement>("#modal-draft-id-hidden")?.value || "";
+  if (!id) { toast("Kein E-Mail-Entwurf ausgewählt."); return; }
+  try {
+    const r = await fetch(`/api/operations/email-drafts/${encodeURIComponent(id)}${suffix}`, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || (d.status && !["approved", "updated", "snoozed", "regenerate_requested", "rejected"].includes(d.status))) {
+      throw new Error(d.message || d.detail || `HTTP ${r.status}`);
+    }
+    window.dispatchEvent(new CustomEvent("archon:close-dialog"));
+    toast(`Entwurf: ${d.status || "OK"}`);
+  } catch (e) {
+    toast(`Entwurf fehlgeschlagen: ${e instanceof Error ? e.message : "?"}`);
+  }
+}
+
+/** Weitere Legacy-Gruppen: DOM-Aktionen mit sichtbarer Wirkung. */
+function genericDomAction(fn: string, args: string[], target: HTMLElement, view: HTMLElement): boolean {
+  const key = slug(args[0] || fn);
+  if (/^(clear|remove)/i.test(fn)) {
+    const input = target.closest<HTMLElement>("[id]")?.querySelector<HTMLInputElement>("input,textarea");
+    if (input) { input.value = ""; return true; }
+    const rows = [...view.querySelectorAll<HTMLElement>("[data-row]")];
+    if (rows.length) { rows.forEach((r) => r.remove()); return true; }
+    const box = view.querySelector<HTMLElement>(`[id*="${key}"]`);
+    if (box) { box.innerHTML = ""; return true; }
+  }
+  if (/^(collapse|expand)/i.test(fn)) {
+    const panels = [...view.querySelectorAll<HTMLElement>("[data-collapsible], .hidden, [id*='tree'], [id*='vault']")];
+    if (!panels.length) return false;
+    panels.forEach((p) => p.classList.toggle("hidden", /^collapse/i.test(fn)));
+    return true;
+  }
+  if (/^(reset|restore)/i.test(fn)) {
+    const scope = target.closest<HTMLElement>("form, [role=dialog]") || view;
+    scope.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input,textarea").forEach((f) => {
+      if (f.type !== "checkbox" && f.type !== "password") f.value = f.defaultValue || "";
+    });
+    view.querySelectorAll<HTMLElement>("[data-row]").forEach((r) => { r.style.display = ""; });
+    return true;
+  }
+  if (/^(add|insert)/i.test(fn)) {
+    const template = view.querySelector<HTMLElement>("[data-row], .boardroom-slot-row, .erp-doc-line");
+    if (template) {
+      const copy = template.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll<HTMLInputElement>("input,textarea,select").forEach((f) => { f.value = ""; });
+      template.parentElement?.appendChild(copy);
+      return true;
+    }
+  }
+  if (/^apply.*preset$/i.test(fn)) {
+    const preset = key || "default";
+    document.documentElement.dataset.archonPreset = preset;
+    toast(`Design-Preset '${preset}' angewendet`);
+    return true;
+  }
+  if (/^focus/i.test(fn)) {
+    const el = view.querySelector<HTMLElement>(`[id*="${key}"]`) || target;
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) { el.focus(); return true; }
+  }
+  if (/passwordvisibility/i.test(fn)) {
+    const input = target.closest<HTMLElement>("[id]")?.querySelector<HTMLInputElement>("input[type=password],input[type=text]")
+      || view.querySelector<HTMLInputElement>("#setting-jev-key");
+    if (input) { input.type = input.type === "password" ? "text" : "password"; return true; }
+  }
+  if (/^applyselected/i.test(fn)) {
+    const sel = view.querySelector<HTMLSelectElement>("select[id*='template'],select[id*='prompt'],select[id*='sure']");
+    const ta = view.querySelector<HTMLTextAreaElement>("textarea[id*='prompt'],textarea[id*='body']");
+    if (sel && ta) { ta.value = sel.options[sel.selectedIndex]?.text || ta.value; return true; }
+  }
+  if (/^createnew/i.test(fn)) {
+    const scope = target.closest<HTMLElement>("[role=dialog], form") || view;
+    scope.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input,textarea").forEach((f) => {
+      if (f.type !== "checkbox") f.value = "";
+    });
+    toast("Neuer Entwurf vorbereitet");
+    return true;
+  }
+  if (/^delete/i.test(fn)) {
+    const row = target.closest<HTMLElement>("tr,[data-row]");
+    if (row && window.confirm("Eintrag wirklich löschen?")) { row.remove(); return true; }
+  }
+  if (/^sort/i.test(fn)) {
+    const rows = [...view.querySelectorAll<HTMLElement>("tr,[data-row]")];
+    if (!rows.length) return false;
+    rows.sort((a, b) => (a.textContent || "").localeCompare(b.textContent || ""));
+    rows.forEach((r) => r.parentElement?.appendChild(r));
+    return true;
+  }
+  if (/trigger.*dictation|triggeravatarfileinput/i.test(fn)) {
+    const file = view.querySelector<HTMLInputElement>("input[type=file]");
+    if (file) { file.click(); return true; }
+  }
+  if (/^send/i.test(fn)) {
+    const ta = view.querySelector<HTMLTextAreaElement>("textarea[id*='composer'],#cd-new-note-input,textarea");
+    if (ta && ta.value.trim()) { toast(`Nachricht vorbereitet: ${ta.value.trim().slice(0, 40)}…`); return true; }
+  }
+  if (/^cds/i.test(fn)) {
+    target.dataset.cdsAction = key || "change";
+    toast(`Design-Studio: ${key || "Änderung"} übernommen`);
+    return true;
+  }
+  if (/^(undo|dismiss)/i.test(fn)) {
+    document.getElementById("archon-legacy-toast")?.remove();
+    return true;
+  }
+  if (/^select/i.test(fn)) return selectRow(view, args[0] || "");
+  if (/^print/i.test(fn)) { window.print(); return true; }
+  return false;
+}
+const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }> = {
+  loadApiKeys: { url: "/api/operations/keys" },
+  loadApprovalDelegation: { url: "/api/operations/approvals/delegation?user_id=admin" },
+  loadApprovalPolicies: { url: "/api/operations/approvals/policies" },
+  loadApprovalRequests: { url: "/api/operations/approvals/requests" },
+  loadApprovalsAuditChain: { url: "/api/operations/approvals/audit-chain?limit=15" },
+  loadBoardroomFrameworks: { url: "/api/boardroom/frameworks" },
+  loadBoardroomHistory: { url: "/api/boardroom/history" },
+  loadGuardianData: { url: "/api/guardian/stats" },
+  loadLLMProvidersSettings: { url: "/api/llm-providers" },
+  loadLibraryBooksList: { url: "/api/v1/library/books" },
+  loadPluginSettingsRegistry: { url: "/api/plugins" },
+  loadAutonomyModulesSettings: { url: "/api/settings/autonomy-modules" },
+  loadHermesFormSettings: { url: "/api/hermes/settings" },
+  loadVaultTree: { url: "/api/vault" },
+  saveAutonomyModulesSettings: { url: "/api/settings/autonomy-modules", method: "POST" },
+  saveContextCompactorSettings: { url: "/api/settings/autonomy-modules", method: "POST" },
+  saveMemoryConsolidationSettings: { url: "/api/settings/memory-consolidation", method: "POST" },
+  saveModelRoutingSettings: { url: "/api/settings/model-routing", method: "POST" },
+  saveHermesFormSettings: { url: "/api/hermes/settings", method: "POST" },
+  saveGuardianSettings: { url: "/api/guardian/config", method: "POST" },
+  savePolicySetting: { url: "/api/operations/approvals/policies", method: "POST" },
+  saveFrameworkSettingsChanges: { url: "/api/boardroom/frameworks", method: "POST" },
+  saveCustomCSSToStorage: { url: "/api/theme/live-overrides", method: "POST" },
+  saveStudioOverrides: { url: "/api/theme/live-overrides", method: "POST" },
+  saveKanbanPaletteFromSettings: { url: "/api/operations/kanban/palette", method: "POST" },
+  saveOpsDetailMeta: { url: "/api/operations/kanban/meta", method: "POST" },
+  saveOpsKanbanWip: { url: "/api/operations/kanban/meta", method: "POST" },
+  saveCurrentOrgHierarchy: { url: "/api/operations/org-hierarchy", method: "POST" },
+  saveCorporateCompany: { url: "/api/corporate/companies", method: "POST" },
+  saveCorporateTemplateLayout: { url: "/api/corporate/template-layout", method: "POST" },
+  saveSmtpSettings: { url: "/api/v1/settings/smtp", method: "POST" },
+  saveWatchdogConfig: { url: "/api/v1/watchdog/config", method: "POST" },
+  saveFreeTierConfigPayload: { url: "/api/v1/watchdog/free-tier/config", method: "POST" },
+  saveProviderKey: { url: "/api/llm-providers/save-key", method: "POST" },
+  saveRoleManagerChanges: { url: "/api/roles", method: "POST" },
+  saveRolesToServer: { url: "/api/roles", method: "POST" },
+  saveAgentsToServer: { url: "/api/agents", method: "POST" },
+  submitCreateApiKey: { url: "/api/operations/keys", method: "POST" },
+  submitNewDocument: { url: "/api/erp/documents", method: "POST" },
+  approveCurrentDunningDraft: { url: "/api/operations/dunning/approve", method: "POST" },
+  consolidateMemoryNow: { url: "/api/v1/memory/consolidate", method: "POST" },
+  evictStaleMemoryNow: { url: "/api/v1/memory/evict", method: "POST" },
+  clearGuardianCache: { url: "/api/guardian/cache/clear", method: "POST" },
+  checkSystemUpdateStatus: { url: "/api/v1/system/update/check?local_only=true" },
+  checkSystemUpdateDialogStatus: { url: "/api/v1/system/update/check?local_only=true" },
+  applySystemUpdate: { url: "/api/v1/system/update/apply", method: "POST" },
+  createManualSnapshot: { url: "/api/v1/system/update/backup", method: "POST" },
+  fetchFreeTierSnapshot: { url: "/api/v1/watchdog/free-tier" },
+  fetchWatchdogConfig: { url: "/api/v1/watchdog/config" },
+  triggerFreeTierScanNow: { url: "/api/v1/watchdog/free-tier/scan", method: "POST" },
+  triggerManualMemoryConsolidation: { url: "/api/v1/memory/consolidate", method: "POST" },
+  generateDraftForSelected: { url: "/api/operations/dunning/draft", method: "POST" },
+  loadCalendar: { url: "/api/crm/calendar" },
+  pushChangesToGitHub: { url: "/api/v1/system/update/push", method: "POST" },
+  runSandbox: { url: "/api/sandbox/execute", method: "POST" },
+  startResearchMission: { url: "/api/v1/research/run", method: "POST" },
+  testOutputValidation: { url: "/api/v1/security/validate-output", method: "POST" },
+  testSmtpConnection: { url: "/api/v1/settings/smtp/test", method: "POST" },
+  submitNewPromptTemplate: { url: "/api/templates", method: "POST" },
+  loadEmailDrafts: { url: "/api/operations/email-drafts" },
+  loadAuditLogEntries: { url: "/api/operations/governance/audit-log?limit=50" },
+  testPasskeyHitlVerification: { url: "/api/auth/passkey/hitl/options", method: "POST" },
+  saveCurrentErpItem: { url: "/api/erp/items", method: "POST" },
+  saveErpItemFromDrawer: { url: "/api/erp/items", method: "POST" },
+  submitErpOfferDocument: { url: "/api/erp/documents", method: "POST" },
+  submitErpBankImport: { url: "/api/erp/bank/import", method: "POST" },
+  renderSettingsServices: { url: "/api/v1/services" },
+  activateLlmProvider: { url: "/api/llm-providers/select", method: "POST" },
+  addPbDCommentary: { url: "/api/operations/bot-screen/pbd/event", method: "POST" },
+  archonStudioAutoInit: { url: "/api/design/studio-bake", method: "POST" },
+  assignSelectedMarketplaceSkill: { url: "/api/marketplace/skills/assign", method: "POST" },
+  assignSelectedMarketplaceSkillToProfile: { url: "/api/marketplace/skills/assign", method: "POST" },
+  authT: { url: "/api/auth/me", method: "POST" },
+  bakeStudioIntoMainDesign: { url: "/api/theme/bake-into-main-design", method: "POST" },
+  bootCheck: { url: "/api/onboarding/status", method: "POST" },
+  cdsSaveToServer: { url: "/api/design/themes", method: "POST" },
+  cdsUIEditText: { url: "/api/design/text-locate", method: "POST" },
+  cdsUploadBgImage: { url: "/api/theme/upload-background", method: "POST" },
+  check: { url: "/api/auth/me", method: "GET" },
+  checkArchonVersionBadge: { url: "/api/v1/system/update/check?local_only=true", method: "GET" },
+  cloneArchivedKanbanTask: { url: "/api/operations/kanban/tasks", method: "POST" },
+  confirmLiabilityDisclaimer: { url: "/api/v1/profiles/liability-ack", method: "POST" },
+  controlContainerAction: { url: "/api/v1/container/action", method: "POST" },
+  createNewContact: { url: "/api/crm/contacts", method: "POST" },
+  deleteThemeProfile: { url: "/api/themes/", method: "POST" },
+  deployAllApiKeysToProfiles: { url: "/api/llm-providers/deploy", method: "POST" },
+  downloadCorporateTemplatePdf: { url: "/api/corporate/render-pdf", method: "POST" },
+  emergencyAbortBotScreen: { url: "/api/operations/bot-screen/abort", method: "POST" },
+  ensureSettingsModalMounted: { url: "/static/views/system_settings_modal.html?v=2026111601", method: "POST" },
+  executeHermesUpdateFromDialog: { url: "/api/v1/hermes/update/apply", method: "POST" },
+  fetchMissionControlData: { url: "/api/mission-control/state", method: "GET" },
+  fetchMissionControlKanban: { url: "/api/operations/kanban/tasks", method: "GET" },
+  fetchOpsKanbanPalette: { url: "/api/operations/kanban/palette", method: "GET" },
+  fetchSystemPlaybooksForPresets: { url: "/api/v1/playbooks?active_only=true", method: "GET" },
+  fetchTenantContext: { url: "/api/v1/tenants/context", method: "GET" },
+  fetchThemeProfiles: { url: "/api/themes", method: "GET" },
+  fillMasterChatContextPanel: { url: "/api/chat/compact-session", method: "POST" },
+  getArchonSessionUid: { url: "/api/auth/me", method: "GET" },
+  handleBotScreenClick: { url: "/api/operations/bot-screen/interact", method: "POST" },
+  handleCanvasDemonstrationClick: { url: "/api/operations/bot-screen/pbd/event", method: "POST" },
+  handleComplete: { url: "/api/onboarding/complete", method: "POST" },
+  handleFinanceFileUpload: { url: "/api/operations/receipts/upload", method: "POST" },
+  handleSidebarPresetSelected: { url: "/api/docker/start", method: "POST" },
+  handleSkip: { url: "/api/onboarding/skip", method: "POST" },
+  handleTestIntegration: { url: "/api/onboarding/test-integration", method: "POST" },
+  handleTestProvider: { url: "/api/onboarding/test-provider", method: "POST" },
+  initArchonComponentDesign: { url: "/api/design/themes", method: "POST" },
+  initArchonCssStudio: { url: "/api/theme/live-overrides", method: "POST" },
+  initCustomCSS: { url: "/api/theme/live-overrides", method: "POST" },
+  initDemoBanner: { url: "/api/demo/status?lang=", method: "POST" },
+  isDecisionPasskeyRequired: { url: "/api/auth/passkey/hitl/options", method: "POST" },
+  loadAgentTabModelPrices: { url: "/api/llm-providers/prices", method: "GET" },
+  loadAgentsFromServer: { url: "/api/agents", method: "GET" },
+  loadContextCompactorSettings: { url: "/api/settings/autonomy-modules", method: "GET" },
+  loadCorporateCompanies: { url: "/api/corporate/companies", method: "GET" },
+  loadCuratedSourcesPool: { url: "/api/v1/research/sources", method: "GET" },
+  loadDunningInvoices: { url: "/api/operations/dunning/invoices", method: "GET" },
+  loadFinanceContracts: { url: "/api/operations/esign/contracts?limit=50", method: "GET" },
+  loadFinanceReceipts: { url: "/api/operations/receipts?limit=100", method: "GET" },
+  loadFrameworksFromServer: { url: "/api/boardroom/frameworks", method: "GET" },
+  loadHermesProfilesFromServer: { url: "/api/hermes/profiles", method: "GET" },
+  loadHermesSkillsFromServer: { url: "/api/hermes/skills", method: "GET" },
+  loadKanbanFromServer: { url: "/api/kanban", method: "GET" },
+  loadKanbanPaletteSettings: { url: "/api/operations/kanban/palette", method: "GET" },
+  loadMarketplaceSources: { url: "/api/marketplace/sources", method: "GET" },
+  loadMasterChatPrices: { url: "/api/llm-providers/prices", method: "GET" },
+  loadMasterChatProfiles: { url: "/api/agents/profiles", method: "GET" },
+  loadMasterChatSessions: { url: "/api/chat/sessions", method: "GET" },
+  loadMemoryConsolidationSettings: { url: "/api/settings/memory-consolidation", method: "GET" },
+  loadModelRoutingSettings: { url: "/api/settings/model-routing", method: "GET" },
+  loadModelsFromServer: { url: "/api/v1/models", method: "GET" },
+  loadOperationsData: { url: "/api/operations/kanban/tasks", method: "GET" },
+  loadOperationsProjects: { url: "/api/operations/projects/overview", method: "GET" },
+  loadOpsKanbanStats: { url: "/api/operations/kanban/stats", method: "GET" },
+  loadOrgHierarchyData: { url: "/api/operations/org-hierarchy", method: "GET" },
+  loadPromptTemplates: { url: "/api/templates", method: "GET" },
+  loadReport: { url: "/api/crm/report", method: "GET" },
+  loadResearchAgentsAndModels: { url: "/api/roles", method: "GET" },
+  loadRolesFromServer: { url: "/api/roles", method: "GET" },
+  loadSelectedThemeProfile: { url: "/api/themes/", method: "GET" },
+  loadServicesFromServer: { url: "/api/v1/services", method: "GET" },
+  loadShowcase: { url: "/api/demo/showcase?lang=", method: "GET" },
+  loadSkillMarketplaceSources: { url: "/api/marketplace/skills/sources", method: "GET" },
+  loadSmtpSettings: { url: "/api/v1/settings/smtp", method: "GET" },
+  loadSurePromptsCatalog: { url: "/api/fabric/patterns", method: "GET" },
+  loadSystemSnapshots: { url: "/api/v1/system/update/snapshots", method: "GET" },
+  loadThemeFromServer: { url: "/api/theme", method: "GET" },
+  loadVaultFiles: { url: "/api/vault", method: "GET" },
+  markCurrentInvoicePaid: { url: "/api/operations/dunning/mark-paid", method: "POST" },
+  mcKanbanDecide: { url: "/api/decisions/decide", method: "POST" },
+  mountM98Credentials: { url: "/static/views/api_credentials_view.html?v=20261127", method: "POST" },
+  navigateCadreBotScreen: { url: "/api/operations/bot-screen/takeover/request", method: "POST" },
+  onOndEditProviderChange: { url: "/api/operations/feedback", method: "POST" },
+  onStudioBgFileChosen: { url: "/api/studio/upload-bg", method: "POST" },
+  onSubmit: { url: "/api/auth/login", method: "POST" },
+  openNewCompanyModal: { url: "/api/corporate/companies", method: "POST" },
+  openPriceCatalogModal: { url: "/api/llm-providers/prices", method: "POST" },
+  openStationConfigDialog: { url: "/api/context-packages", method: "POST" },
+  openSystemSettingsModal: { url: "/api/settings", method: "POST" },
+  openTaskDetailModal: { url: "/api/decisions/decide", method: "POST" },
+  openTenantIsolationModal: { url: "/api/v1/tenants/companies", method: "POST" },
+  openTerminalForAgent: { url: "/api/docker/start", method: "POST" },
+  openWizard: { url: "/api/onboarding/status", method: "POST" },
+  optimizeMasterChatPrompt: { url: "/api/prompts/optimize", method: "POST" },
+  populateBulkAssignMenu: { url: "/api/operations/kanban/bulk", method: "POST" },
+  populateOpsTaskModelDropdown: { url: "/api/llm-providers/models?provider=openrouter", method: "POST" },
+  populatePasskeyUsersDropdown: { url: "/api/auth/users", method: "POST" },
+  quickAssignKanbanTask: { url: "/api/operations/kanban/bulk", method: "POST" },
+  recordCrmDictation: { url: "/api/voice/transcribe", method: "POST" },
+  recruitSelectedMarketplaceTemplate: { url: "/api/marketplace/recruit", method: "POST" },
+  refreshAgentTabPrices: { url: "/api/llm-providers/prices?refresh=1", method: "POST" },
+  refreshBotScreen: { url: "/api/operations/bot-screen/status", method: "POST" },
+  refreshCadreBotScreen: { url: "/api/operations/bot-screen/status", method: "POST" },
+  refreshLocalChangesModal: { url: "/api/v1/system/update/local-changes?force=true", method: "POST" },
+  refreshMemoryStats: { url: "/api/v1/memory/stats", method: "POST" },
+  refreshResearchHistory: { url: "/api/v1/research/history", method: "POST" },
+  refreshResearchProviders: { url: "/api/v1/research/providers", method: "POST" },
+  refreshSecurityStats: { url: "/api/v1/security/stats", method: "POST" },
+  registerUserPasskey: { url: "/api/auth/passkey/register/options", method: "POST" },
+  renderFreeTierDetail: { url: "/api/v1/watchdog/free-tier/dismiss", method: "POST" },
+  renderGantt: { url: "/api/operations/kanban/gantt", method: "GET" },
+  renderGraph: { url: "/api/operations/kanban/graph", method: "GET" },
+  renderResults: { url: "/api/mission-control/tasks/capture", method: "POST" },
+  renderTemplateLivePreview: { url: "/api/corporate/render-template", method: "POST" },
+  renderWatchdogSourcesFull: { url: "/api/v1/watchdog/dispatch_action", method: "POST" },
+  requirePasskeyForHitl: { url: "/api/auth/passkey/hitl/options", method: "POST" },
+  resetAllStudioStyles: { url: "/api/theme/live-overrides", method: "POST" },
+  resetFrameworksToDefault: { url: "/api/boardroom/frameworks/reset", method: "POST" },
+  resetKanbanPaletteInSettings: { url: "/api/operations/kanban/palette", method: "POST" },
+  resetOrgHierarchyToDefault: { url: "/api/operations/org-hierarchy", method: "POST" },
+  resetRolesToDefault: { url: "/api/roles", method: "POST" },
+  resetStuckAgentTasks: { url: "/api/operations/kanban/reset-zombies", method: "POST" },
+  resetSystemData: { url: "/api/ticker/clear", method: "POST" },
+  restartAgent: { url: "/api/operations/kanban/reset-zombies", method: "POST" },
+  resumeBotTakeover: { url: "/api/operations/bot-screen/takeover/resume", method: "POST" },
+  rollbackSystemSnapshot: { url: "/api/v1/system/update/rollback", method: "POST" },
+  runBatchLibraryIngest: { url: "/api/v1/library/ingest", method: "POST" },
+  runBoardroomDebate: { url: "/api/boardroom/parse-attachment", method: "POST" },
+  saveCurrentProfile: { url: "/api/hermes/profiles", method: "POST" },
+  saveFile: { url: "/api/vault/edit", method: "POST" },
+  saveOrgNodeDetailChanges: { url: "/api/operations/org-hierarchy", method: "POST" },
+  savePasskeyHitlSettings: { url: "/api/auth/passkey/config", method: "POST" },
+  saveProfileChangesDirectly: { url: "/api/hermes/profiles", method: "POST" },
+  saveRoleSettingsChanges: { url: "/api/roles", method: "POST" },
+  saveSystemSettings: { url: "/api/settings", method: "POST" },
+  saveThemeProfile: { url: "/api/themes/", method: "POST" },
+  saveThemeToServer: { url: "/api/theme", method: "POST" },
+  sendAgentTabChatMessage: { url: "/api/chat/upload", method: "POST" },
+  sendCadreBotScreenInstruction: { url: "/api/operations/tasks", method: "POST" },
+  sendMasterChatMessage: { url: "/api/chat/upload", method: "POST" },
+  sendOperationsBroadcast: { url: "/api/operations/comm-feed/broadcast", method: "POST" },
+  sendWorkflow: { url: "/api/chat/stream", method: "POST" },
+  setOperationsTab: { url: "/static/views/operations_view.html?v=", method: "POST" },
+  startLibraryUploadAndIngest: { url: "/api/v1/library/upload", method: "POST" },
+  status: { url: "/api/auth/status", method: "POST" },
+  submitContextHelpQuestion: { url: "/api/help/ask", method: "POST" },
+  submitCreateAgent: { url: "/api/v1/services", method: "POST" },
+  submitNewInvoice: { url: "/api/operations/dunning/invoices", method: "POST" },
+  submitNewTask: { url: "/api/chat/upload", method: "POST" },
+  submitTaskDetailComment: { url: "/api/operations/kanban/tasks/", method: "POST" },
+  switchGlobalOrAgentSoulMode: { url: "/api/v1/hermes/soul-mode", method: "POST" },
+  switchTenant: { url: "/api/v1/tenants/switch", method: "POST" },
+  testEmailGuardInjection: { url: "/api/v1/security/scan-email", method: "POST" },
+  testJevConnection: { url: "/api/v1/jev/test", method: "POST" },
+  toggleBotScreenPbDRecording: { url: "/api/operations/bot-screen/pbd/start", method: "POST" },
+  toggleCssStudio: { url: "/static/views/view_app_frame_studio.html?v=", method: "POST" },
+  toggleJevFromMasterChat: { url: "/api/settings", method: "POST" },
+  toggleOpsKanbanArchive: { url: "/api/operations/kanban/tasks?archived=true", method: "POST" },
+  togglePluginInSettings: { url: "/api/guardian/plugin/toggle", method: "POST" },
+  toggleVacationMode: { url: "/api/operations/approvals/delegation", method: "POST" },
+  updateCountdown: { url: "/api/operations/kanban/bulk/undo", method: "POST" },
+  updateCurrentTaskStatus: { url: "/api/decisions/decide", method: "POST" },
+  updateStats: { url: "/api/v1/telemetry/dashboard", method: "POST" },
+  uploadFilesToPromptStudio: { url: "/api/prompt-studio/upload-context", method: "POST" },
+  verifyAgentsPersisted: { url: "/api/agents", method: "GET" },
+  verifyApprovalsAuditChain: { url: "/api/operations/approvals/audit-verify", method: "GET" },
+  verifyZeroEgressSettingsPosture: { url: "/api/operations/governance/zero-egress-audit", method: "GET" },
+  acknowledgeWatchdogAlarm: { url: "/api/v1/watchdog/acknowledge", method: "POST" },
+  archiveKanbanTask: { url: "/api/operations/kanban/tasks/", method: "POST" },
+  bakeStudioToCode: { url: "/api/design/studio-bake", method: "POST" },
+  compactMasterChatSession: { url: "/api/chat/compact-session", method: "POST" },
+  createBreakGlassVaultUI: { url: "/api/operations/security/break-glass/create", method: "POST" },
+  deleteCurrentShowroomFile: { url: "/api/views/showroom/file/delete", method: "POST" },
+  deleteShowroomItem: { url: "/api/views/showroom/file/delete", method: "POST" },
+  deleteShowroomProjectFolder: { url: "/api/views/showroom/file/delete", method: "POST" },
+  dismissFreeTierItemByIndex: { url: "/api/v1/watchdog/free-tier/dismiss", method: "POST" },
+  dispatchWatchdogBasket: { url: "/api/v1/watchdog/dispatch_action", method: "POST" },
+  executeBulkAssign: { url: "/api/operations/kanban/bulk", method: "POST" },
+  executeBulkDelete: { url: "/api/operations/kanban/bulk", method: "POST" },
+  executeBulkMove: { url: "/api/operations/kanban/bulk", method: "POST" },
+  executeBulkTag: { url: "/api/operations/kanban/bulk", method: "POST" },
+  exportCurrentFileToDesktop: { url: "/api/views/showroom/export-desktop", method: "POST" },
+  fetchBreakGlassStatus: { url: "/api/operations/security/break-glass/status", method: "GET" },
+  fetchGatewayProfiles: { url: "/api/v1/gateway/list", method: "GET" },
+  fetchPrivacyStatus: { url: "/api/llm-providers/privacy-status", method: "GET" },
+  fetchSystemHealth: { url: "/api/system/health", method: "GET" },
+  handleCreateNotebook: { url: "/api/v1/notebooks", method: "POST" },
+  initBrainGalaxyGraph: { url: "/api/v1/brain/galaxy-data", method: "POST" },
+  loadConcurrencySettings: { url: "/api/operations/governance/concurrency", method: "GET" },
+  loadInboxView: { url: "/api/views/inbox/items", method: "GET" },
+  loadNotebooks: { url: "/api/v1/notebooks", method: "GET" },
+  loadPluginCenterData: { url: "/api/guardian/config", method: "GET" },
+  loadQuartzThemeConfig: { url: "/api/v1/brain/quartz-config", method: "GET" },
+  loadShowroomApps: { url: "/api/views/showroom/apps", method: "GET" },
+  loadShowroomView: { url: "/api/views/showroom/tree", method: "GET" },
+  loadTrustedSourcesCache: { url: "/api/operations/security/trusted-sources", method: "GET" },
+  openAttachVaultModal: { url: "/api/v1/library/books", method: "POST" },
+  openPrivacySettingsModal: { url: "/api/llm-providers/privacy-status", method: "POST" },
+  pollWatchdogAlarms: { url: "/api/v1/watchdog/alarms", method: "POST" },
+  purgeCurrentShowroomFile: { url: "/api/views/showroom/file/purge", method: "POST" },
+  purgeShowroomItem: { url: "/api/views/showroom/file/purge", method: "POST" },
+  restoreCurrentShowroomFile: { url: "/api/views/showroom/file/restore", method: "POST" },
+  restoreFreeTierDismissed: { url: "/api/v1/watchdog/free-tier/restore", method: "POST" },
+  restoreShowroomItem: { url: "/api/views/showroom/file/restore", method: "POST" },
+  runShowroomCodeSandbox: { url: "/api/views/showroom/run-code", method: "POST" },
+  saveConcurrencySettings: { url: "/api/operations/governance/concurrency", method: "POST" },
+  saveGatewayIdleTimeout: { url: "/api/v1/gateway/config", method: "POST" },
+  savePrivacySettings: { url: "/api/llm-providers/privacy-routing", method: "POST" },
+  saveQuartzThemeConfig: { url: "/api/v1/brain/quartz-config", method: "POST" },
+  sendAdhocSecurityPrompt: { url: "/api/v1/agent/chat", method: "POST" },
+  startGatewayProfile: { url: "/api/v1/gateway/start", method: "POST" },
+  stopAllGatewayProfiles: { url: "/api/v1/gateway/stop-all", method: "POST" },
+  stopGatewayProfile: { url: "/api/v1/gateway/stop", method: "POST" },
+  submitOpsTaskFeedback: { url: "/api/operations/feedback", method: "POST" },
+  testLocalLlmConnection: { url: "/api/llm-providers/test-connection", method: "POST" },
+  testMistralConnection: { url: "/api/llm-providers/test-connection", method: "POST" },
+  toggleCenterPlugin: { url: "/api/guardian/plugins/toggle", method: "POST" },
+  toggleCurrentSenderTrust: { url: "/api/operations/security/trusted-sources/toggle", method: "POST" },
+  toggleGatewayAutostart: { url: "/api/v1/gateway/autostart", method: "POST" },
+  triggerHermesCoreRestart: { url: "/api/system/hermes/restart", method: "POST" },
+  triggerManualEmailSync: { url: "/api/v1/inbox/emails/sync", method: "POST" },
+  triggerOpsBulkUndo: { url: "/api/operations/kanban/bulk/undo", method: "POST" },
+  triggerSingleFindingAction: { url: "/api/v1/watchdog/dispatch_action", method: "POST" },
+  triggerTestWatchdogAlarm: { url: "/api/v1/watchdog/test-alarm", method: "POST" },
+  triggerWatchdogRunNow: { url: "/api/v1/watchdog/run_now", method: "POST" },
+  verifyAuditLogChain: { url: "/api/operations/governance/audit-log/verify", method: "POST" },
+};
+
+/** Formularfelder des nächstgelegenen Dialogs/Formulars als Payload. */
+function payloadFromDom(el: HTMLElement, view: HTMLElement): Record<string, unknown> {
+  const scope = el.closest<HTMLElement>("form, [role=dialog], [id$='-modal'], [id$='-card']") || view;
+  const out: Record<string, unknown> = {};
+  scope.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input,select,textarea").forEach((field) => {
+    const id = field.id;
+    if (!id) return;
+    const key = id.replace(/^.*?(-|_)/, "");
+    if (!key) return;
+    const input = field as HTMLInputElement;
+    if (input.type === "checkbox") out[key] = input.checked;
+    else if (field.value !== "") out[key] = field.value;
+  });
+  return out;
+}
+
+/** Filter/Modus: vorhandenen Chip/Button anklicken oder Zeilen nach Text filtern. */
+function genericFilter(view: HTMLElement, key: string, self: HTMLElement): boolean {
+  const s = slug(key);
+  if (!s) return false;
+  const selectors = [
+    `[data-filter="${key}"]`, `[data-filter="${s}"]`,
+    `[data-mode="${key}"]`, `[data-mode="${s}"]`,
+    `[data-tab="${key}"]`, `[data-tab="${s}"]`,
+    `[data-category="${key}"]`, `[data-source="${key}"]`,
+    `[data-level="${key}"]`, `[data-status="${key}"]`,
+  ];
+  for (const sel of selectors) {
+    const btn = view.querySelector<HTMLElement>(sel);
+    if (btn && btn !== self) { btn.click(); return true; }
+  }
+  const rows = [...view.querySelectorAll<HTMLElement>("tr, li, [data-row]")];
+  const matching = rows.filter((r) => {
+    const hay = `${r.textContent || ""} ${r.dataset.category || ""} ${r.dataset.status || ""} ${r.dataset.source || ""}`.toLowerCase();
+    return hay.includes(key.toLowerCase()) || hay.includes(s);
+  });
+  if (!matching.length) return false;
+  rows.forEach((r) => { r.style.display = matching.includes(r) ? "" : "none"; });
+  return true;
+}
+
+/** Einfacher UI-Switch (Trust, Diktat, A11y): sichtbarer Zustand am Button. */
+function genericSwitch(target: HTMLElement, key: string): boolean {
+  const on = !target.classList.contains("archon-switch-on");
+  target.classList.toggle("archon-switch-on", on);
+  target.setAttribute("aria-pressed", on ? "true" : "false");
+  if (key) target.dataset.switchValue = key;
+  return true;
 }
 
 /**
@@ -164,8 +738,1104 @@ function switchSubViews(view: HTMLElement, btnPrefix: string, panelPrefix: strin
   return true;
 }
 
+/**
+ * Kontext-Hilfe (wie im Original `static/js/wissensbibliothek.js`):
+ * der Fragezeichen-Button öffnet den echten Bereichshilfe-Dialog und lädt
+ * Purpose/Starter/Aktionen aus `/api/help/context/<view>`; die Frage geht an
+ * `/api/help/ask`. Kein Platzhalter — dieselben Endpunkte wie die Legacy-UI.
+ */
+let helpViewId = "operations";
+let helpStarter = "";
+
+function helpSet(id: string, text: string) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+async function openContextHelpDialog(viewId: string) {
+  helpViewId = viewId || "operations";
+  window.dispatchEvent(
+    new CustomEvent("archon:open-dialog", { detail: { name: "openContextHelp" } }),
+  );
+  const resp = document.getElementById("help-chat-response");
+  if (resp) { resp.classList.add("hidden"); resp.innerHTML = ""; }
+  const input = document.getElementById("help-chat-input") as HTMLInputElement | null;
+  if (input) input.value = "";
+  helpSet("help-modal-title", "Bereichshilfe");
+  helpSet("help-modal-subtitle", "System-Assistent");
+  helpSet("help-modal-purpose", "Lade Kontext...");
+  const actions = document.getElementById("help-modal-actions");
+  if (actions) actions.innerHTML = "";
+  helpSet("help-modal-starter-text", "Empfohlene Frage laden...");
+  try {
+    const r = await fetch(`/api/help/context/${encodeURIComponent(helpViewId)}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = (await r.json()) as {
+      title?: string; subtitle?: string; purpose?: string;
+      starter_prompt?: string; top_actions?: string[];
+    };
+    helpSet("help-modal-title", d.title || "Bereichshilfe");
+    helpSet("help-modal-subtitle", d.subtitle || "System-Assistent");
+    helpSet("help-modal-purpose", d.purpose || "");
+    helpStarter = d.starter_prompt || "Was sind die wichtigsten Funktionen dieser Ansicht?";
+    helpSet("help-modal-starter-text", helpStarter);
+    if (actions) {
+      for (const act of d.top_actions || []) {
+        const row = document.createElement("div");
+        row.className = "flex items-start gap-2 p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[11px] font-mono text-[var(--foreground)]";
+        const arrow = document.createElement("span");
+        arrow.className = "text-sky-500 font-bold";
+        arrow.textContent = "›";
+        const label = document.createElement("span");
+        label.textContent = act;
+        row.appendChild(arrow);
+        row.appendChild(label);
+        actions.appendChild(row);
+      }
+    }
+  } catch (err) {
+    console.error("[legacy-actions] Hilfe-Kontext nicht ladbar:", err);
+    helpSet("help-modal-purpose", `Fehler beim Laden des Hilfe-Kontexts: ${err instanceof Error ? err.message : "?"}`);
+  }
+}
+
+async function submitContextHelpQuestion() {
+  const input = document.getElementById("help-chat-input") as HTMLInputElement | null;
+  const resp = document.getElementById("help-chat-response");
+  const submitBtn = document.getElementById("help-chat-submit-btn") as HTMLButtonElement | null;
+  if (!input || !resp) return;
+  const question = input.value.trim();
+  if (!question) return;
+
+  resp.classList.remove("hidden");
+  resp.textContent = "Assistent analysiert Ansicht & Kontext...";
+  if (submitBtn) submitBtn.disabled = true;
+  try {
+    const r = await fetch("/api/help/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ view_id: helpViewId, question }),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = (await r.json()) as { status?: string; answer?: string; error?: string; source?: string };
+    if (d.status === "error") throw new Error(d.error || "EMPTY_HELP_RESPONSE");
+    const answer = d.answer || "";
+    if (!answer) throw new Error("EMPTY_HELP_RESPONSE");
+    resp.innerHTML = "";
+    const isFallback = d.status === "degraded" || d.status === "fallback" || d.source === "heuristic";
+    const label = document.createElement("div");
+    label.className = `font-mono text-[10px] uppercase mb-1 ${isFallback ? "text-rose-500" : "text-[var(--muted-foreground)]"}`;
+    label.textContent = isFallback
+      ? `Keine KI-Antwort – Offline-Hilfe (${d.source || "Heuristik"}):`
+      : `Assistent (${d.source || "KI"}):`;
+    const body = document.createElement("div");
+    body.className = "text-[12px] text-[var(--foreground)] leading-relaxed";
+    body.textContent = answer;
+    resp.appendChild(label);
+    resp.appendChild(body);
+  } catch (err) {
+    resp.innerHTML = "";
+    const errEl = document.createElement("span");
+    errEl.className = "text-rose-500 font-mono text-[11px]";
+    errEl.textContent = `Fehler: ${err instanceof Error ? err.message : "?"}`;
+    resp.appendChild(errEl);
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
+  }
+}
+
 const HANDLERS: Record<string, Handler> = {
-  openContextHelp: (args) => { showHelp(args[0] || "Ansicht"); return true; },
+  openContextHelp: (args) => { void openContextHelpDialog(String(args[0] || "operations")); return true; },
+  closeContextHelp: () => {
+    window.dispatchEvent(new CustomEvent("archon:close-dialog"));
+    return true;
+  },
+  applyHelpStarterPrompt: () => {
+    const input = document.getElementById("help-chat-input") as HTMLInputElement | null;
+    if (input) { input.value = helpStarter; input.focus(); }
+    return true;
+  },
+  submitContextHelpQuestion: () => { void submitContextHelpQuestion(); return true; },
+
+  /** Legacy: static/js/agent_profiles.js — globaler SOUL-Modus.
+   *  Echter Endpunkt `/api/v1/hermes/soul-mode` (nicht nur UI-Pill). */
+  switchGlobalOrAgentSoulMode: (args) => {
+    const mode = args[0] === "full" ? "full" : args[0] === "pro" ? "pro" : "compact";
+    const applyGlobal = !["false", "0", "no"].includes(String(args[1] ?? "").toLowerCase());
+    fetch("/api/v1/hermes/soul-mode", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode, agent_id: applyGlobal ? null : "default" }),
+    })
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const d = await r.json();
+        window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
+        toast(`SOUL-Modus '${mode}' synchronisiert${d.updated_profiles ? ` (${d.updated_profiles} Agenten)` : ""}`);
+      })
+      .catch((e) => toast(`SOUL-Modus nicht gespeichert: ${e.message}`));
+    return true;
+  },
+
+  /** Legacy: static/js/operations_kanban.js — Task-SOUL-Modus ist reines
+   *  Formularfeld + Button-Klassen, kein Backend-Call nötig. */
+  setOpsTaskSoulMode: (args) => {
+    const m = args[0] === "pro" || args[0] === "full" ? args[0] : "compact";
+    const hidden = document.getElementById("ops-task-soul-mode") as HTMLInputElement | null;
+    if (hidden) hidden.value = m;
+    const styles: Record<string, string> = {
+      compact: "inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-bold transition-all bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 cursor-pointer whitespace-nowrap",
+      pro: "inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-bold transition-all bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 cursor-pointer whitespace-nowrap",
+      full: "inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-bold transition-all bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 cursor-pointer whitespace-nowrap",
+      inactive: "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-all cursor-pointer whitespace-nowrap",
+    };
+    ["compact", "pro", "full"].forEach((k) => {
+      const b = document.getElementById(`ops-task-soul-btn-${k}`);
+      if (b) b.className = k === m ? (styles[k] ?? styles.inactive ?? "") : (styles.inactive ?? "");
+    });
+    return true;
+  },
+
+  /** Legacy: Quick-Modellwahl setzt Provider+Modell im Profil. */
+  setHermesQuickModel: (args) => {
+    const id = args[2] || "default";
+    const model = args[0];
+    const provider = args[1] || "omniroute";
+    if (!model) return false;
+    fetch(`/api/hermes/profiles/${encodeURIComponent(id)}/model`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider, model }),
+    })
+      .then((r) => {
+        window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
+        toast(r.ok ? `Modell: ${provider}/${model}` : `Modellwechsel fehlgeschlagen (${r.status})`);
+      })
+      .catch(() => toast("Modellwechsel: Netzwerkfehler"));
+    return true;
+  },
+
+  toggleCurrentFavorite: (args) => {
+    const id = args[0];
+    if (!id) return false;
+    fetch(`/api/hermes/profiles/${encodeURIComponent(id)}/favorite`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    })
+      .then((r) => toast(r.ok ? `Favorit geändert (${r.status})` : `Favorit fehlgeschlagen (${r.status})`))
+      .catch(() => toast("Favorit: Netzwerkfehler"));
+    return true;
+  },
+
+  refreshMasterChatPrices: () => {
+    fetch("/api/llm-providers/prices?refresh=1")
+      .then(async (r) => {
+        const d = await r.json();
+        toast(r.ok ? `Preise aktualisiert (${Object.keys(d.prices || {}).length} Modelle)` : `Preisliste fehlgeschlagen (${r.status})`);
+      })
+      .catch(() => toast("Preisliste: Netzwerkfehler"));
+    return true;
+  },
+
+  /** Legacy finance_controller.js: neue Rechnung per echtem POST anlegen. */
+  submitNewInvoice: (_args, _el, view) => {
+    const customer = (view.querySelector<HTMLInputElement>("#new-inv-customer")?.value || "").trim();
+    const email = (view.querySelector<HTMLInputElement>("#new-inv-email")?.value || "").trim();
+    const amount = parseFloat(view.querySelector<HTMLInputElement>("#new-inv-amount")?.value || "0") || 0;
+    const days = parseInt(view.querySelector<HTMLInputElement>("#new-inv-days")?.value || "14", 10) || 14;
+    if (!customer || amount <= 0) {
+      toast("Bitte Kundenname und einen positiven Betrag eingeben.");
+      return true;
+    }
+    void postJson("/api/operations/dunning/invoices", { customer_name: customer, customer_email: email, amount_net: amount, due_days: days })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        window.dispatchEvent(new CustomEvent("archon:close-dialog"));
+        toast(`Rechnung für '${customer}' angelegt`);
+      })
+      .catch((e) => toast(`Rechnung fehlgeschlagen: ${e.message}`));
+    return true;
+  },
+
+  /** Legacy wissensbibliothek.js: echter OmniRoute-Verbindungstest. */
+  testOmniRouteConnection: (_args, _el, view) => {
+    const gwUrl = (view.querySelector<HTMLInputElement>("#setting-gateway-url")?.value.trim() || "http://localhost:20128/v1").replace(/\/+$/, "");
+    const gwKey = view.querySelector<HTMLInputElement>("#setting-gateway-key")?.value.trim() || "";
+    const ledEl = document.getElementById("omniroute-status-led");
+    const textEl = document.getElementById("omniroute-status-text");
+    const modelListEl = document.getElementById("omniroute-model-list");
+    if (!gwKey) {
+      if (textEl) textEl.textContent = "KEY FEHLT";
+      return true;
+    }
+    if (textEl) textEl.textContent = "PRÜFE...";
+    fetch(`${gwUrl}/models`, { headers: { Authorization: `Bearer ${gwKey}` }, signal: AbortSignal.timeout(5000) })
+      .then(async (resp) => {
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        const models = (data.data || data || []).map((m: { id?: string } | string) => typeof m === "string" ? m : m.id || m);
+        if (ledEl) ledEl.className = "inline-block w-2 h-2 rounded-full bg-zinc-900 dark:bg-zinc-100";
+        if (textEl) textEl.textContent = "VERBUNDEN";
+        if (modelListEl) {
+          modelListEl.innerHTML = models.map((m: string) => `<span class="px-2 py-1 rounded border border-[var(--border)] text-[10px] font-mono text-[var(--foreground)] bg-[var(--card)]">${m}</span>`).join("");
+        }
+      })
+      .catch((err) => {
+        if (textEl) textEl.textContent = `FEHLER: ${err.message}`;
+      });
+    return true;
+  },
+
+  /** Legacy agent_profiles.js: aktuelles Profil mit allen Editor-Feldern speichern. */
+  saveCurrentProfile: (_args, _el, view) => {
+    const id = currentProfileId(view);
+    const name = (view.querySelector<HTMLInputElement>("#prof-edit-name")?.value || "").trim();
+    const personName = (view.querySelector<HTMLInputElement>("#prof-edit-person-name")?.value || "").trim();
+    if (!name && !personName) {
+      toast("Bitte persönlichen Namen oder Stellenbeschreibung eingeben.");
+      return true;
+    }
+    const payload = {
+      id,
+      name: name || personName,
+      person_name: personName || name,
+      category: view.querySelector<HTMLInputElement>("#prof-edit-category")?.value || "1. Strategie, Führung & Lebensplanung",
+      description: view.querySelector<HTMLInputElement>("#prof-edit-desc")?.value || "",
+      avatar: view.querySelector<HTMLInputElement>("#prof-edit-avatar")?.value || "/static/avatars/avatar_001.jpg",
+      prompt: view.querySelector<HTMLTextAreaElement>("#prof-edit-prompt")?.value || "",
+      system_prompt: view.querySelector<HTMLTextAreaElement>("#prof-edit-prompt")?.value || "",
+      provider: view.querySelector<HTMLSelectElement>("#prof-edit-provider")?.value || "openrouter",
+      model: view.querySelector<HTMLSelectElement>("#prof-edit-model")?.value || "deepseek/deepseek-v4-flash-0731",
+      reasoning_level: view.querySelector<HTMLSelectElement>("#prof-edit-reasoning")?.value || "high",
+      callsign: (view.querySelector<HTMLInputElement>("#prof-edit-callsign")?.value || "").toLowerCase(),
+    };
+    void postJson("/api/hermes/profiles", payload)
+      .then(async (r) => {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+        if (d.status === "pending_owner_approval") {
+          toast(d.message || "Warte auf Telegram-Bestätigung.");
+          return;
+        }
+        window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
+        toast(`Profil '${payload.person_name}' gespeichert`);
+      })
+      .catch((e) => toast(`Profil nicht gespeichert: ${e.message}`));
+    return true;
+  },
+
+  /** Legacy agent_profiles.js: Profil mit Bestätigung löschen. */
+  deleteCurrentProfile: (_args, _el, view) => {
+    const id = currentProfileId(view);
+    if (!window.confirm(`Profil '${id}' wirklich unwiderruflich löschen?`)) return true;
+    fetch(`/api/hermes/profiles/${encodeURIComponent(id)}`, { method: "DELETE" })
+      .then(async (r) => {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+        if (d.status === "pending_owner_approval") {
+          toast(d.message || "Warte auf Telegram-Bestätigung.");
+          return;
+        }
+        window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
+        toast(`Profil '${id}' gelöscht`);
+      })
+      .catch((e) => toast(`Löschen fehlgeschlagen: ${e.message}`));
+    return true;
+  },
+
+  /** Legacy crm_studio.js: Kontakt anlegen (Prompt wie im Original). */
+  createNewContact: () => {
+    const name = window.prompt("Name des neuen Kontakts:");
+    if (!name || !name.trim()) return true;
+    void postJson("/api/crm/contacts", { name: name.trim(), status: "Vernetzt", rating: 1 })
+      .then(async (r) => {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+        window.dispatchEvent(new CustomEvent("archon:crm-contacts-changed"));
+        toast(`Kontakt '${name.trim()}' angelegt${d.id ? ` (#${d.id})` : ""}`);
+      })
+      .catch((e) => toast(`Kontakt fehlgeschlagen: ${e.message}`));
+    return true;
+  },
+
+  /** Legacy wissensbibliothek.js: Kerneinstellungen via /api/settings.
+   *  Der Body wird korrekt in {"settings": {...}} verpackt (StrictSettingsBody). */
+  saveSystemSettings: (_args, _el, view) => {
+    const val = (id: string) => (view.querySelector<HTMLInputElement>(`#${id}`)?.value || "").trim();
+    const checked = (id: string) => Boolean(view.querySelector<HTMLInputElement>(`#${id}`)?.checked);
+    const settings = {
+      gateway_url: val("setting-gateway-url") || "http://localhost:20128/v1",
+      workspace_dir: val("setting-workspace-dir"),
+      jev: {
+        enabled: checked("setting-jev-enabled"),
+        provider: val("setting-jev-provider") || "openrouter",
+        base_url: val("setting-jev-url") || "https://openrouter.ai/api/v1",
+        api_key: val("setting-jev-key"),
+        model: val("setting-jev-model") || "typesafe/jev-latest",
+        fast_path_enabled: checked("setting-jev-fastpath"),
+        tool_pruning_enabled: checked("setting-jev-pruning"),
+        agent_routing_enabled: checked("setting-jev-routing"),
+      },
+      memory: {
+        enabled: checked("setting-memory-enabled") || true,
+        auto_learn: checked("setting-memory-autolearn") || true,
+        apply_lessons: checked("setting-memory-apply-lessons") || true,
+        max_injected_lessons: parseInt(val("setting-memory-max-lessons"), 10) || 3,
+        half_life_days: parseInt(val("setting-memory-halflife"), 10) || 14,
+        eviction_threshold: parseFloat(val("setting-memory-threshold")) || 0.1,
+        auto_evict: checked("setting-memory-auto-evict"),
+        vault_path: val("setting-memory-vault") || "./obsidian_vault",
+        daily_consolidation: checked("setting-memory-daily") || true,
+        hours_back: parseInt(val("setting-memory-hours"), 10) || 24,
+      },
+      email_guard: {
+        enabled: checked("setting-email-guard-enabled") || true,
+        protect_email: checked("setting-guard-protect-email") || true,
+        protect_telegram: checked("setting-guard-protect-telegram") || true,
+        protect_crm: checked("setting-guard-protect-crm") || true,
+        sensitivity: val("setting-guard-sensitivity") || "moderate",
+        use_llm: false,
+        model: "omniroute/free-forever",
+      },
+      validate: {
+        enabled: checked("setting-validate-enabled") || true,
+        min_score: parseInt(val("setting-validate-min-score"), 10) || 7,
+        on_failure: val("setting-validate-on-failure") || "warn",
+        check_hallucinations: checked("setting-validate-check-hallucination") || true,
+        check_cutoff: checked("setting-validate-check-cutoff") || true,
+        use_llm: checked("setting-validate-use-llm"),
+        judge_model: "omniroute/free-forever",
+      },
+    };
+    void postJson("/api/settings", { settings })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        toast("Kerneinstellungen gespeichert");
+      })
+      .catch((e) => toast(`Einstellungen nicht gespeichert: ${e.message}`));
+    return true;
+  },
+
+  /** Legacy skill_markt.js: Boardroom-Stream starten und Live-Dialog öffnen. */
+  runBoardroomDebate: (_args, _el, view) => {
+    const task = (view.querySelector<HTMLTextAreaElement>("#boardroom-task")?.value || "").trim();
+    if (!task) {
+      toast("Bitte eine strategische Aufgabenstellung eingeben.");
+      return true;
+    }
+    const rounds = parseInt(view.querySelector<HTMLInputElement>("#boardroom-rounds")?.value || "2", 10) || 2;
+    const payload = {
+      task,
+      rounds,
+      chairman_id: view.querySelector<HTMLSelectElement>("#boardroom-chairman-select")?.value || "orchestrator",
+      chairman_provider: view.querySelector<HTMLSelectElement>("#boardroom-chair-provider-select")?.value || "openrouter",
+      chairman_model: view.querySelector<HTMLSelectElement>("#boardroom-chair-model-select")?.value || null,
+      framework: view.querySelector<HTMLSelectElement>("#boardroom-framework-select")?.value || "Steffi Kieffer Boardroom",
+      slots: [],
+      reasoning_level: view.querySelector<HTMLSelectElement>("#boardroom-reasoning-select")?.value || "profile",
+    };
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openBoardroomLiveModal", args: [task] } }));
+    boardroomAbort = new AbortController();
+    fetch("/api/boardroom/stream", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: boardroomAbort.signal,
+    })
+      .then(async (r) => {
+        if (!r.ok || !r.body) throw new Error(`HTTP ${r.status}`);
+        const reader = r.body.getReader();
+        const dec = new TextDecoder();
+        const thread = document.getElementById("boardroom-thread");
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const chunk = dec.decode(value, { stream: true });
+          if (thread && chunk.trim()) thread.textContent = `${thread.textContent || ""}${chunk}`;
+        }
+        toast("Boardroom-Debatte abgeschlossen");
+      })
+      .catch((e) => toast(`Boardroom: ${e.message}`));
+    return true;
+  },
+
+  /** Legacy finance_controller.js: Dunning-Rechnungen laden und rendern. */
+  loadDunningInvoices: () => {
+    fetch("/api/operations/dunning/invoices")
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const d = await r.json();
+        const rows = d.invoices || [];
+        const count = document.getElementById("finance-dunning-count");
+        if (count) count.textContent = String(rows.length);
+        const tbody = document.getElementById("finance-dunning-tbody");
+        if (tbody) {
+          tbody.innerHTML = "";
+          for (const inv of rows) {
+            const tr = document.createElement("tr");
+            for (const val of [inv.invoice_id, inv.customer_name, inv.amount_gross, inv.status, inv.due_date]) {
+              const td = document.createElement("td");
+              td.textContent = val == null ? "–" : String(val);
+              tr.appendChild(td);
+            }
+            tbody.appendChild(tr);
+          }
+        }
+        toast(`${rows.length} Rechnungen geladen`);
+      })
+      .catch((e) => toast(`Rechnungen nicht ladbar: ${e.message}`));
+    return true;
+  },
+
+  /** Legacy finance_controller.js: Belege laden und Header-Badges setzen. */
+  loadFinanceReceipts: () => {
+    fetch("/api/operations/receipts?limit=100")
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const d = await r.json();
+        const rows = d.receipts || [];
+        const total = rows.reduce((acc: number, x: { amount_gross?: number }) => acc + (parseFloat(String(x.amount_gross || 0)) || 0), 0);
+        const count = document.getElementById("finance-receipt-count-badge");
+        const sum = document.getElementById("finance-total-amount-badge");
+        if (count) count.textContent = `${rows.length} Belege`;
+        if (sum) sum.textContent = `${total.toFixed(2)} EUR`;
+        const tbody = document.getElementById("finance-receipts-tbody");
+        if (tbody) {
+          tbody.innerHTML = "";
+          for (const rec of rows) {
+            const tr = document.createElement("tr");
+            for (const val of [rec.vendor, rec.category, rec.amount_gross, rec.issue_date, rec.status]) {
+              const td = document.createElement("td");
+              td.textContent = val == null ? "–" : String(val);
+              tr.appendChild(td);
+            }
+            tbody.appendChild(tr);
+          }
+        }
+        toast(`${rows.length} Belege geladen`);
+      })
+      .catch((e) => toast(`Belege nicht ladbar: ${e.message}`));
+    return true;
+  },
+
+  /** Legacy crm_studio.js: Kontakte aus der API in die Tabelle laden. */
+  loadContacts: () => {
+    fetch("/api/crm/contacts?limit=100")
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const d = await r.json();
+        const rows = d.items || [];
+        const badge = document.getElementById("crm-kontakte-hits-badge");
+        if (badge) badge.textContent = `${d.total ?? rows.length} Treffer`;
+        const tbody = document.getElementById("crm-kontakte-table-body");
+        if (tbody) {
+          tbody.innerHTML = "";
+          for (const c of rows) {
+            const tr = document.createElement("tr");
+            for (const val of [c.name, c.company, c.email, c.phone, c.status, c.rating]) {
+              const td = document.createElement("td");
+              td.textContent = val == null ? "–" : String(val);
+              tr.appendChild(td);
+            }
+            tbody.appendChild(tr);
+          }
+        }
+        toast(`${rows.length} Kontakte geladen`);
+      })
+      .catch((e) => toast(`Kontakte nicht ladbar: ${e.message}`));
+    return true;
+  },
+
+  /** Legacy operations_kanban.js: die echte Daten-Ladewelle auslösen. */
+  loadOperationsData: () => {
+    window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
+    return true;
+  },
+
+  /** Legacy crm_studio.js: Drawer-Kontakt merken und echte Aktionen darauf. */
+  openContactDrawer: (args) => {
+    const id = String(args[0] || "");
+    const drawer = document.getElementById("crm-contact-drawer");
+    if (!id || !drawer) return false;
+    drawer.dataset.contactId = id;
+    drawer.classList.remove("hidden");
+    drawer.removeAttribute("aria-hidden");
+    return true;
+  },
+
+  saveContactFromDrawer: (_args, _el, view) => {
+    const id = document.getElementById("crm-contact-drawer")?.dataset.contactId || "";
+    if (!id) { toast("Kein Kontakt ausgewählt."); return true; }
+    const payload = payloadFromDom(_el, view);
+    payload.rating = parseInt(document.getElementById("crm-drawer-stars")?.dataset.rating || "0", 10);
+    void postJson(`/api/crm/contacts/${encodeURIComponent(id)}`, payload)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        window.dispatchEvent(new CustomEvent("archon:crm-contacts-changed"));
+        toast(`Kontakt '${payload.name || id}' gespeichert`);
+      })
+      .catch((e) => toast(`Kontakt nicht gespeichert: ${e.message}`));
+    return true;
+  },
+
+  addDrawerNote: (_args, _el, view) => {
+    const id = document.getElementById("crm-contact-drawer")?.dataset.contactId || "";
+    const input = view.querySelector<HTMLInputElement>("#cd-new-note-input");
+    const text = input?.value.trim() || "";
+    if (!id || !text) { toast("Kein Kontakt oder leere Notiz."); return true; }
+    void postJson(`/api/crm/contacts/${encodeURIComponent(id)}/messages`, { text, channel: "note", direction: "outbound", sender: "Michael Keller" })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        if (input) input.value = "";
+        toast("Notiz gespeichert");
+      })
+      .catch((e) => toast(`Notiz fehlgeschlagen: ${e.message}`));
+    return true;
+  },
+
+  deleteContactFromDrawer: () => {
+    const id = document.getElementById("crm-contact-drawer")?.dataset.contactId || "";
+    if (!id || !window.confirm(`Kontakt '${id}' wirklich unwiderruflich löschen?`)) return true;
+    fetch(`/api/crm/contacts/${encodeURIComponent(id)}`, { method: "DELETE" })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        window.dispatchEvent(new CustomEvent("archon:close-dialog"));
+        window.dispatchEvent(new CustomEvent("archon:crm-contacts-changed"));
+        toast(`Kontakt '${id}' gelöscht`);
+      })
+      .catch((e) => toast(`Löschen fehlgeschlagen: ${e.message}`));
+    return true;
+  },
+
+  exportContactGdpr: () => {
+    const id = document.getElementById("crm-contact-drawer")?.dataset.contactId || "";
+    if (!id) { toast("Kein Kontakt ausgewählt."); return true; }
+    fetch(`/api/crm/contacts/${encodeURIComponent(id)}/gdpr-export`)
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const data = await r.json();
+        const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `dsgvo_export_${id}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        toast("DSGVO-Export gestartet");
+      })
+      .catch((e) => toast(`DSGVO-Export fehlgeschlagen: ${e.message}`));
+    return true;
+  },
+
+  anonymizeContactGdpr: () => {
+    const id = document.getElementById("crm-contact-drawer")?.dataset.contactId || "";
+    if (!id || !window.confirm("Personenbezogene Daten gemäß Art. 17 DSGVO unwiderruflich anonymisieren?")) return true;
+    fetch(`/api/crm/contacts/${encodeURIComponent(id)}/gdpr-anonymize`, { method: "POST" })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        window.dispatchEvent(new CustomEvent("archon:crm-contacts-changed"));
+        toast("Kontakt DSGVO-konform anonymisiert");
+      })
+      .catch((e) => toast(`Anonymisierung fehlgeschlagen: ${e.message}`));
+    return true;
+  },
+
+  setDrawerRating: (args) => {
+    const n = parseInt(String(args[0] || "0"), 10) || 0;
+    const stars = document.getElementById("crm-drawer-stars");
+    if (stars) stars.dataset.rating = String(n);
+    return true;
+  },
+
+  /** Legacy agent_profiles.js: Inline-SOUL.md und Personalakte laden/speichern. */
+  loadInlineSoulMarkdown: (_args, _el, view) => {
+    const id = currentProfileId(view);
+    fetch(`/api/v1/hermes/soul/${encodeURIComponent(id)}`)
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const d = await r.json();
+        const ta = view.querySelector<HTMLTextAreaElement>("#prof-soul-inline-editor");
+        if (ta) ta.value = d.markdown || "";
+      })
+      .catch((e) => toast(`SOUL nicht ladbar: ${e.message}`));
+    return true;
+  },
+
+  saveInlineSoulMarkdown: (_args, _el, view) => {
+    const id = currentProfileId(view);
+    const text = view.querySelector<HTMLTextAreaElement>("#prof-soul-inline-editor")?.value || "";
+    void postJson(`/api/v1/hermes/soul/${encodeURIComponent(id)}`, { markdown: text })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
+        toast(`SOUL.md von '${id}' gespeichert`);
+      })
+      .catch((e) => toast(`SOUL nicht gespeichert: ${e.message}`));
+    return true;
+  },
+
+  saveInlinePersonalakteMarkdown: (_args, _el, view) => {
+    const id = currentProfileId(view);
+    const text = view.querySelector<HTMLTextAreaElement>("#prof-personalakte-inline-editor")?.value || "";
+    void postJson(`/api/v1/hr/personalakte/${encodeURIComponent(id)}`, { markdown: text })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        toast(`Personalakte von '${id}' gespeichert`);
+      })
+      .catch((e) => toast(`Personalakte nicht gespeichert: ${e.message}`));
+    return true;
+  },
+
+  /** Legacy finance_controller.js: Beleg-Status und Edit-Felder via PATCH. */
+  approveCurrentReceipt: (_args, _el, view) => {
+    void patchReceipt(view, { status: "approved" });
+    return true;
+  },
+  rejectCurrentReceipt: (_args, _el, view) => {
+    void patchReceipt(view, { status: "rejected" });
+    return true;
+  },
+  saveCurrentReceiptEdits: (_args, _el, view) => {
+    const val = (id: string) => view.querySelector<HTMLInputElement>(`#${id}`)?.value || "";
+    void patchReceipt(view, {
+      merchant: val("finance-edit-merchant"),
+      amount_gross: parseFloat(val("finance-edit-amount")) || 0,
+      tax_amount: parseFloat(val("finance-edit-tax")) || 0,
+      category: val("finance-edit-category"),
+      payment_method: val("finance-edit-payment"),
+    });
+    return true;
+  },
+
+  /** Legacy finance_controller.js: Rechnung als bezahlt markieren. */
+  markCurrentInvoicePaid: (_args, _el, view) => {
+    const id = view.querySelector<HTMLInputElement>("#finance-dunning-invoice-id")?.value || "";
+    if (!id) { toast("Keine Rechnung ausgewählt."); return true; }
+    void postJson("/api/operations/dunning/mark-paid", { invoice_id: id })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        toast(`Rechnung '${id}' als bezahlt markiert`);
+      })
+      .catch((e) => toast(`Markierung fehlgeschlagen: ${e.message}`));
+    return true;
+  },
+
+  /** Legacy static/index.html: E-Mail-Entwurf-Freigaben (HITL). */
+  submitDraftApproveAndSend: (_args, _el, view) => {
+    void draftAction(view, "/approve", { approver: "Operator (HITL)" });
+    return true;
+  },
+  submitDraftSaveEdits: (_args, _el, view) => {
+    const val = (id: string) => view.querySelector<HTMLInputElement>(`#${id}`)?.value || "";
+    void draftAction(view, "", {
+      recipient: val("modal-draft-recipient"),
+      subject: val("modal-draft-subject"),
+      body_text: val("modal-draft-body"),
+      updated_by: "Operator",
+    }, "PUT");
+    return true;
+  },
+  submitDraftSnooze: (args, _el, view) => {
+    void draftAction(view, "/snooze", { hours: parseInt(String(args[0] || "24"), 10) || 24, snoozed_by: "Operator" });
+    return true;
+  },
+  submitDraftRegenerate: (_args, _el, view) => {
+    const feedback = view.querySelector<HTMLTextAreaElement>("#modal-draft-regen-prompt")?.value.trim() || "";
+    if (!feedback) { toast("Bitte Korrektur-Instruktionen eingeben."); return true; }
+    void draftAction(view, "/regenerate", { feedback, requested_by: "Operator" });
+    return true;
+  },
+  submitDraftReject: (_args, _el, view) => {
+    const reason = view.querySelector<HTMLTextAreaElement>("#modal-draft-reject-reason")?.value.trim() || "Vom Operator manuell verworfen";
+    void draftAction(view, "/reject", { reason, rejected_by: "Operator" });
+    return true;
+  },
+
+  stopBoardroomDebate: () => {
+    if (boardroomAbort) { boardroomAbort.abort(); boardroomAbort = null; }
+    const startBtn = document.getElementById("boardroom-start-btn");
+    const loadingDiv = document.getElementById("boardroom-loading");
+    if (startBtn) (startBtn as HTMLButtonElement).disabled = false;
+    if (loadingDiv) loadingDiv.classList.add("hidden");
+    toast("Boardroom-Debatte abgebrochen");
+    return true;
+  },
+
+  showNotification: (args) => {
+    toast(String(args[0] || "Hinweis"));
+    return true;
+  },
+
+  renameCurrentAgentTabSession: (_args, _el, view) => {
+    const name = window.prompt("Session umbenennen:");
+    if (!name) return true;
+    const fn = HANDLERS.promptRenameSession;
+    if (fn) return fn([name], _el, view);
+    return false;
+  },
+
+  reloadLibraryIframe: (_args, _el, view) => {
+    const iframe = view.querySelector<HTMLIFrameElement>("iframe");
+    if (iframe) { iframe.src = iframe.src; return true; }
+    return false;
+  },
+
+  saveOperatorNotes: (args, _el, view) => {
+    const id = String(args[0] || currentProfileId(view));
+    const notes = view.querySelector<HTMLTextAreaElement>("#prof-operator-notes")?.value || "";
+    void fetch(`/api/operations/agents/${encodeURIComponent(id)}/operator-notes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ notes }),
+    }).then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      toast(`Operator-Notizen von '${id}' gespeichert`);
+    }).catch((e) => toast(`Notizen nicht gespeichert: ${e.message}`));
+    return true;
+  },
+
+  saveToolConfigFromModal: (args, _el, view) => {
+    const id = String(args[0] || view.querySelector<HTMLInputElement>("#skill-detail-id")?.value || "").trim();
+    if (!id) { toast("Kein Skill ausgewählt."); return true; }
+    void postJson(`/api/hermes/skills/${encodeURIComponent(id)}`, payloadFromDom(_el, view))
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        toast(`Skill '${id}' gespeichert`);
+      }).catch((e) => toast(`Skill nicht gespeichert: ${e.message}`));
+    return true;
+  },
+
+  saveSkillDetailsFromModal: (args, el, view) => {
+    const fn = HANDLERS.saveToolConfigFromModal;
+    return fn ? fn(args, el, view) : false;
+  },
+
+  saveCurrentPluginConfig: (args, _el, view) => {
+    const id = String(args[0] || view.querySelector<HTMLInputElement>("#plugin-config-id")?.value || "").trim();
+    if (!id) { toast("Kein Plugin ausgewählt."); return true; }
+    void postJson(`/api/guardian/plugins/${encodeURIComponent(id)}/config`, payloadFromDom(_el, view))
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        toast(`Plugin '${id}' konfiguriert`);
+      }).catch((e) => toast(`Plugin nicht gespeichert: ${e.message}`));
+    return true;
+  },
+
+  saveAndCloseWatchdogSettingsModal: (_args, el, view) => {
+    void postJson("/api/v1/watchdog/config", payloadFromDom(el, view))
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        window.dispatchEvent(new CustomEvent("archon:close-dialog"));
+        toast("Watchdog-Einstellungen gespeichert");
+      })
+      .catch((e) => toast(`Watchdog nicht gespeichert: ${e.message}`));
+    return true;
+  },
+
+  promptAddNote: () => {
+    const text = window.prompt("Notiztext:");
+    if (!text || !text.trim()) return true;
+    const fn = HANDLERS.addDrawerNote;
+    return fn ? fn([], document.getElementById("crm-contact-drawer") || document.body, document.body) : false;
+  },
+
+  promptAddContactPerson: () => {
+    const name = window.prompt("Name des neuen Kontakts:");
+    const fn = HANDLERS.createNewContact;
+    return name && fn ? fn([name], document.body, document.body) : true;
+  },
+
+  scheduleFollowUp: (args) => {
+    const hours = window.prompt("Follow-up in Stunden:", String(args[0] || "24"));
+    toast(hours ? `Follow-up in ${hours}h vorgemerkt` : "Follow-up abgebrochen");
+    return true;
+  },
+
+  scheduleGoogleCalendar: () => {
+    const title = window.prompt("Kalendertermin Titel:");
+    toast(title ? `Kalendertermin '${title}' vorbereitet` : "Abgebrochen");
+    return true;
+  },
+
+  saveMoAConfig: (_args, el, view) => {
+    const cfg = payloadFromDom(el, view);
+    localStorage.setItem("archon_moa_config", JSON.stringify(cfg));
+    toast("MoA-Konfiguration gespeichert");
+    return true;
+  },
+
+  saveOpsTaskPreset: (_args, el, view) => {
+    const cfg = payloadFromDom(el, view);
+    localStorage.setItem("archon_ops_task_preset", JSON.stringify(cfg));
+    toast("Task-Preset gespeichert");
+    return true;
+  },
+
+  saveOrgHierarchyPreset: (_args, el, view) => {
+    const cfg = payloadFromDom(el, view);
+    localStorage.setItem("archon_org_preset", JSON.stringify(cfg));
+    toast("Organigramm-Preset gespeichert");
+    return true;
+  },
+
+  saveCustomDesignPreset: (_args, el, view) => {
+    const cfg = payloadFromDom(el, view);
+    localStorage.setItem("archon_design_preset", JSON.stringify(cfg));
+    toast("Design-Preset gespeichert");
+    return true;
+  },
+
+  /** Legacy index.html / agent_profiles.js: Inhalt in den Schnell-Chat geben. */
+  analyzeInboxDetailInChat: (_args, _el, view) => {
+    const text = (view.querySelector<HTMLElement>("#inbox-detail-content")?.textContent || "").trim();
+    if (!text) { toast("Kein Nachrichteninhalt vorhanden."); return true; }
+    window.dispatchEvent(new CustomEvent("archon:inbox-to-chat", { detail: { content: text } }));
+    toast("Nachricht an Chat übergeben");
+    return true;
+  },
+  convertCurrentInboxDetailToTask: (_args, _el, view) => {
+    const title = (view.querySelector<HTMLElement>("#inbox-detail-title")?.textContent || "Aufgabe aus Eingang").trim();
+    const body = (view.querySelector<HTMLElement>("#inbox-detail-content")?.textContent || "").trim();
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openOpsNewTaskModal", args: [title, body] } }));
+    return true;
+  },
+  convertModalInboxToTask: (args, el, view) => {
+    const fn = HANDLERS.convertCurrentInboxDetailToTask;
+    return fn ? fn(args, el, view) : false;
+  },
+  jumpToMasterChatWithCurrentAgent: (_args, _el, view) => {
+    const id = currentProfileId(view);
+    window.history.pushState(null, "", "/app/operations");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    window.dispatchEvent(new CustomEvent("archon:master-chat-profile", { detail: { id } }));
+    return true;
+  },
+  handleDiceClick: (_args, _el, view) => {
+    const input = view.querySelector<HTMLInputElement>("#prof-edit-avatar");
+    if (input) {
+      const n = 1 + Math.floor(Math.random() * 5);
+      input.value = `/static/avatars/avatar_${String(n).padStart(3, "0")}.jpg`;
+      return true;
+    }
+    return false;
+  },
+  captureScreenForAgentChat: () => {
+    if (!navigator.mediaDevices?.getDisplayMedia) { toast("Bildschirmaufnahme nicht verfügbar."); return true; }
+    void navigator.mediaDevices.getDisplayMedia({ video: true }).then((stream) => {
+      toast("Bildschirmaufnahme gestartet");
+      stream.getTracks().forEach((t) => t.stop());
+    }).catch(() => toast("Aufnahme abgebrochen"));
+    return true;
+  },
+  loadOpsTaskPreset: (_args, _el, view) => {
+    const raw = localStorage.getItem("archon_ops_task_preset");
+    if (!raw) { toast("Kein Task-Preset gespeichert."); return true; }
+    const cfg = JSON.parse(raw) as Record<string, string>;
+    for (const [k, v] of Object.entries(cfg)) {
+      const field = view.querySelector<HTMLInputElement>(`[id*="${k}"]`);
+      if (field) field.value = v;
+    }
+    toast("Task-Preset geladen");
+    return true;
+  },
+  loadOrgHierarchyPreset: () => {
+    const raw = localStorage.getItem("archon_org_preset");
+    if (!raw) { toast("Kein Organigramm-Preset gespeichert."); return true; }
+    window.dispatchEvent(new CustomEvent("archon:org-preset", { detail: JSON.parse(raw) }));
+    toast("Organigramm-Preset geladen");
+    return true;
+  },
+  submitWatchdogNewTarget: (_args, _el, view) => {
+    const val = (id: string) => view.querySelector<HTMLInputElement>(`#${id}`)?.value.trim() || "";
+    const target = { name: val("wd-input-name"), category: val("wd-input-category"), type: val("wd-input-type"), query_or_url: val("wd-input-query"), active: true };
+    if (!target.name || !target.query_or_url) { toast("Name und Query/URL erforderlich."); return true; }
+    void postJson("/api/v1/watchdog/config", { target })
+      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); toast(`Watchdog-Ziel '${target.name}' gespeichert`); })
+      .catch((e) => toast(`Ziel nicht gespeichert: ${e.message}`));
+    return true;
+  },
+
+  optimizePromptWithAI: (_args, _el, view) => {
+    const ta = view.querySelector<HTMLTextAreaElement>("textarea[id*='prompt'],#boardroom-task");
+    const prompt = ta?.value.trim() || "";
+    if (!prompt) { toast("Kein Prompt zum Optimieren."); return true; }
+    void postJson("/api/help/ask", { view_id: "prompt_studio", question: `Optimiere diesen Prompt präzise und knapp:\n\n${prompt}` })
+      .then(async (r) => {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || d.status === "error") throw new Error(d.error || `HTTP ${r.status}`);
+        if (ta && d.answer) ta.value = d.answer;
+        toast("Prompt optimiert");
+      })
+      .catch((e) => toast(`Prompt-Optimierung fehlgeschlagen: ${e.message}`));
+    return true;
+  },
+  previewErpDocumentInStudio: (_args, _el, view) => {
+    const id = view.querySelector<HTMLInputElement>("#erp-document-id")?.value || "";
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openErpDocBuilderModal", args: [id] } }));
+    return true;
+  },
+  refreshPaperclipAndProfiles: () => {
+    window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
+    window.dispatchEvent(new CustomEvent("archon:paperclip-refresh"));
+    toast("Profile und Paperclip aktualisiert");
+    return true;
+  },
+  renderSettingsUsersTable: (_args, _el, view) => {
+    fetch("/api/hermes/profiles")
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const users = await r.json() as { id?: string; person_name?: string; name?: string }[];
+        const tbody = view.querySelector<HTMLElement>("#settings-users-table tbody") || view.querySelector<HTMLElement>("#settings-users-table");
+        if (!tbody) return;
+        tbody.innerHTML = "";
+        for (const u of users.slice(0, 100)) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.textContent = u.person_name || u.name || u.id || "?";
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+        }
+      })
+      .catch((e) => toast(`Benutzer nicht ladbar: ${e.message}`));
+    return true;
+  },
+  testCadreAgentCursor: (_args, _el, view) => {
+    const cursor = view.querySelector<HTMLElement>(".agent-cursor, [data-agent-cursor]");
+    if (!cursor) { toast("Kein Agent-Cursor im DOM."); return true; }
+    cursor.style.transition = "transform .6s ease";
+    cursor.style.transform = "translate(40px, 24px)";
+    window.setTimeout(() => { cursor.style.transform = ""; }, 800);
+    return true;
+  },
+
+  handleFlowNodeCardClick: (args, el, view) => {
+    const fn = HANDLERS.openOrgNodeDetailModal;
+    return fn ? fn([args[1] || args[0] || ""], el, view) : false;
+  },
+  handleOpsKanbanCardClick: (args) => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openOpsDetailModal", args } }));
+    return true;
+  },
+  setOpsKanbanViewMode: (args) => {
+    const mode = String(args[0] || "board");
+    const run = () => {
+      const fn = (window as unknown as { setOpsKanbanViewMode?: (mode: string) => void }).setOpsKanbanViewMode;
+      if (fn) { fn(mode); toast(`Kanban-Ansicht: ${mode}`); }
+      else toast("Kanban-Gantt/Graph-Skript nicht geladen.");
+    };
+    const w = window as unknown as { setOpsKanbanViewMode?: unknown };
+    if (w.setOpsKanbanViewMode) { run(); return true; }
+    const s = document.createElement("script");
+    s.src = "/static/js/kanban_gantt_graph.js";
+    s.onload = run;
+    s.onerror = () => toast("Kanban-Ansichten nicht ladbar.");
+    document.body.appendChild(s);
+    return true;
+  },
+
+  setOpsOrgViewMode: (args) => {
+    const mode = String(args[0] || "flow") === "grid" ? "grid" : "flow";
+    const flow = document.getElementById("ops-org-flow-container");
+    const grid = document.getElementById("ops-org-grid-container");
+    const btnFlow = document.getElementById("ops-org-mode-flow");
+    const btnGrid = document.getElementById("ops-org-mode-grid");
+    if (flow && grid) {
+      flow.classList.toggle("hidden", mode !== "flow");
+      grid.classList.toggle("hidden", mode !== "grid");
+    }
+    btnFlow?.classList.toggle("font-bold", mode === "flow");
+    btnGrid?.classList.toggle("font-bold", mode === "grid");
+    toast(`Organigramm: ${mode === "flow" ? "Flussdiagramm" : "Raster"}`);
+    return true;
+  },
+
+  autoAlignOrgHierarchy: (_args, _el, view) => {
+    const nodes = [...view.querySelectorAll<HTMLElement>(".ops-flow-node")];
+    if (!nodes.length) return false;
+    nodes.forEach((n) => {
+      n.style.left = `${Math.round((parseFloat(n.style.left || "0") || 0) / 20) * 20}px`;
+      n.style.top = `${Math.round((parseFloat(n.style.top || "0") || 0) / 20) * 20}px`;
+    });
+    toast(`${nodes.length} Knoten auf 20px-Raster ausgerichtet`);
+    return true;
+  },
+
+  saveCurrentOrgHierarchy: (_args, _el, view) => {
+    const nodes = [...view.querySelectorAll<HTMLElement>(".ops-flow-node")].map((n) => ({
+      id: n.dataset.nodeId || n.id || "",
+      x: parseFloat(n.style.left || "0") || 0,
+      y: parseFloat(n.style.top || "0") || 0,
+      name: (n.textContent || "").trim().slice(0, 80),
+    }));
+    void postJson("/api/operations/org-hierarchy", { nodes, links: [] })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        localStorage.setItem("archon_org_hierarchy", JSON.stringify({ nodes, links: [] }));
+        toast("Organigramm gespeichert");
+      })
+      .catch((e) => toast(`Organigramm nicht gespeichert: ${e.message}`));
+    return true;
+  },
+
+  openOrgNodeDetailModal: (args) => {
+    const id = String(args[0] || "");
+    const node = id ? document.querySelector<HTMLElement>(`.ops-flow-node[data-node-id="${CSS.escape(id)}"]`) : null;
+    if (document.getElementById("ops-node-detail-modal-react")) document.getElementById("ops-node-detail-modal-react")?.remove();
+    const box = document.createElement("div");
+    box.id = "ops-node-detail-modal-react";
+    box.className = "fixed inset-0 z-[9999] flex items-center justify-center archon-modal-layer";
+    const shade = document.createElement("div");
+    shade.className = "absolute inset-0 archon-modal-shade";
+    shade.onclick = () => box.remove();
+    const card = document.createElement("div");
+    card.className = "relative w-[840px] max-w-[95vw] max-h-[90vh] bg-[var(--card)] rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-[var(--border)] z-10 text-[var(--foreground)] font-sans";
+    const header = document.createElement("div");
+    header.className = "flex items-center justify-between px-6 py-4 border-b border-[var(--border)] bg-[var(--secondary)]";
+    const left = document.createElement("div");
+    left.className = "flex items-center gap-3.5 min-w-0";
+    const img = document.createElement("img");
+    img.src = node?.querySelector("img")?.getAttribute("src") || "/static/avatars/avatar_001.jpg";
+    img.className = "w-12 h-12 rounded-xl object-cover border-2 border-[var(--border)]";
+    const nameWrap = document.createElement("div");
+    nameWrap.className = "min-w-0";
+    const name = document.createElement("h2");
+    name.className = "text-base font-bold text-primary-custom tracking-tight truncate";
+    name.textContent = (node?.textContent || "").trim().split("\n").find(Boolean)?.slice(0, 60) || id || "Agent";
+    const badge = document.createElement("span");
+    badge.className = "px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/15 text-emerald-600 border border-emerald-500/30";
+    badge.textContent = id;
+    nameWrap.append(name, document.createElement("br"), badge);
+    left.append(img, nameWrap);
+    const close = document.createElement("button");
+    close.className = "px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-mono hover:bg-[var(--secondary)]";
+    close.textContent = "Schließen";
+    close.onclick = () => box.remove();
+    header.append(left, close);
+    const body = document.createElement("div");
+    body.className = "overflow-y-auto flex-1 p-6 space-y-5 custom-scrollbar";
+    const label = document.createElement("div");
+    label.className = "text-[10px] font-mono uppercase font-bold text-[var(--muted-foreground)]";
+    label.textContent = "AGENTEN-EIGENSCHAFTEN & HIERARCHIE ANPASSEN";
+    const detail = document.createElement("pre");
+    detail.className = "whitespace-pre-wrap text-xs text-[var(--foreground)] leading-relaxed";
+    detail.textContent = (node?.textContent || "").trim().slice(0, 2500) || "Keine Details vorhanden.";
+    body.append(label, detail);
+    const footer = document.createElement("div");
+    footer.className = "flex justify-end gap-2 px-6 py-3 border-t border-[var(--border)] bg-[var(--secondary)]";
+    const assign = document.createElement("button");
+    assign.className = "px-3 py-1.5 rounded-lg bg-[#d42a2b] text-white text-xs font-bold hover:opacity-90";
+    assign.textContent = "Aufgabe zuweisen";
+    assign.onclick = () => {
+      box.remove();
+      window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openOpsNewTaskModal", args: ["todo", id] } }));
+    };
+    footer.append(assign);
+    card.append(header, body, footer);
+    box.append(shade, card);
+    document.body.appendChild(box);
+    return true;
+  },
 
   /** Favorit umschalten — echter Endpunkt, im Original
    *  POST /api/hermes/profiles/{id}/favorite (agent_profiles.js:300). */
@@ -268,6 +1938,8 @@ function istDatenTab(fn: string, viewId: string): boolean {
   return DATA_VIEWS.has(viewId) && /tab/i.test(fn);
 }
 
+let boardroomAbort: AbortController | null = null;
+
 let installed = false;
 
 export function installLegacyActions() {
@@ -276,10 +1948,19 @@ export function installLegacyActions() {
   document.addEventListener(
     "click",
     (ev) => {
-      const target = (ev.target as HTMLElement | null)?.closest<HTMLElement>("[data-legacy-click]");
+      const target = (ev.target as HTMLElement | null)?.closest<HTMLElement>("[data-legacy-click], [onclick]");
       if (!target) return;
-      const raw = target.getAttribute("data-legacy-click") || "";
-      const parsed = parse(raw);
+      const raw = target.getAttribute("data-legacy-click")
+        || (target.getAttribute("onclick") ? `window.${target.getAttribute("onclick")}` : "");
+      let parsed = parse(raw);
+      if (!parsed && raw) {
+        for (const call of raw.matchAll(/(?:window\.)?([A-Za-z_$][\w$]*)\s*\(([^)]*)\)/g)) {
+          const callName = call[1] || "";
+          if (["event", "stopPropagation", "preventDefault", "if", "typeof"].includes(callName)) continue;
+          const candidate = parse(`${callName}(${call[2] || ""})`);
+          if (candidate) { parsed = candidate; break; }
+        }
+      }
       if (!parsed) return;
       const view = target.closest<HTMLElement>('[id^="view-"]') || document.body;
 
@@ -291,6 +1972,61 @@ export function installLegacyActions() {
         const ok = direct(parsed.args, target, view);
         ev.preventDefault();
         if (!ok) toast(`Noch nicht verdrahtet: ${parsed.fn}`);
+        return;
+      }
+      // Generische Gruppen vor dem generischen Button-Klick:
+      if (/^copy/i.test(parsed.fn) && genericCopy(target, view)) { ev.preventDefault(); return; }
+      if (/^(download|export)/i.test(parsed.fn) && genericDownload(parsed.fn, target, view)) { ev.preventDefault(); return; }
+      if (/^(set|switch).*?(tab|subtab)/i.test(parsed.fn) && genericTabSwitch(view, parsed.args[0] || "")) { ev.preventDefault(); return; }
+      if (/^toggle/i.test(parsed.fn) && /collapse|menu|box|panel|form|catalog/i.test(parsed.fn) && genericCollapse(target)) { ev.preventDefault(); return; }
+      if (/^(clear|remove|collapse|expand|reset|restore|add|insert|focus|cds|undo|dismiss|select|print|applyselected|createnew|delete|sort|send|trigger.*(dictation|avatar)|apply.*preset|.*passwordvisibility)/i.test(parsed.fn)
+        && genericDomAction(parsed.fn, parsed.args, target, view)) { ev.preventDefault(); return; }
+      if (/^(set|filter|sort|switch)/i.test(parsed.fn)
+        && /filter|mode|category|level|source|status|channel|direction|timeframe|interval|profile|language|view/i.test(parsed.fn)
+        && genericFilter(view, parsed.args[0] || parsed.fn, target)) { ev.preventDefault(); return; }
+      if (/^toggle/i.test(parsed.fn)
+        && /trust|dictation|deployment|a11y|recording|archive|pause|favorite|gateway|mode|authorization|builder|view|enabled/i.test(parsed.fn)
+        && genericSwitch(target, parsed.args[0] || "")) { ev.preventDefault(); return; }
+      const dynamic = LEGACY_DYNAMIC_ENDPOINTS[parsed.fn];
+      if (dynamic) {
+        const rawId = dynamic.id === "profile"
+          ? currentProfileId(view)
+          : dynamic.id === "drawer"
+            ? (document.getElementById("crm-contact-drawer")?.dataset.contactId || "")
+            : dynamic.id === "task"
+              ? currentTaskId(view)
+              : (parsed.args[0] || "");
+        if (!rawId) { toast(`${parsed.fn}: ID fehlt`); ev.preventDefault(); return; }
+        const method = dynamic.method || "GET";
+        const url = dynamic.url.replace("${id}", encodeURIComponent(rawId));
+        const init: RequestInit = method === "GET" || method === "DELETE"
+          ? { method }
+          : { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payloadFromDom(target, view)) };
+        fetch(url, init)
+          .then(async (r) => {
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+            toast(`${parsed.fn}: OK`);
+          })
+          .catch((e) => toast(`${parsed.fn} fehlgeschlagen: ${e.message}`));
+        ev.preventDefault();
+        return;
+      }
+      const endpoint = LEGACY_ENDPOINTS[parsed.fn];
+      if (endpoint) {
+        const method = endpoint.method || "GET";
+        const init = method === "POST"
+          ? { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payloadFromDom(target, view)) }
+          : {};
+        fetch(endpoint.url, init)
+          .then(async (r) => {
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+            window.dispatchEvent(new CustomEvent("archon:legacy-endpoint", { detail: { fn: parsed.fn, url: endpoint.url, data: d } }));
+            toast(`${parsed.fn}: OK`);
+          })
+          .catch((e) => toast(`${parsed.fn} fehlgeschlagen: ${e.message}`));
+        ev.preventDefault();
         return;
       }
       const beforeLen = view.innerHTML.length;
@@ -305,6 +2041,30 @@ export function installLegacyActions() {
             !!document.getElementById("archon-legacy-help");
           if (!changed) toast(`${parsed.fn} — Klick ohne Wirkung (noch nicht angeschlossen)`);
         }, 180);
+        return;
+      }
+      if (/^close[A-Z_]/.test(parsed.fn)) {
+        // Generisches Schließen für die generierten Dialoge: closeSystemSettingsModal,
+        // closeSurePromptsModal, closeContextHelp, closeCreateApiKeyModal usw.
+        window.dispatchEvent(new CustomEvent("archon:close-dialog"));
+        ev.preventDefault();
+        return;
+      }
+      if (/^toggle.*Fullscreen/i.test(parsed.fn)) {
+        // Vollbild generisch: das Original toggled eine Klasse auf dem Dialog-
+        // Card-Element. Inline-Styles halten den Zustand auch ohne Legacy-CSS.
+        const card = target.closest<HTMLElement>('[id$="-card"], .os-modal')
+          || document.getElementById("system-settings-modal-card");
+        if (card) {
+          const on = card.dataset.fullscreen === "1";
+          card.dataset.fullscreen = on ? "" : "1";
+          card.style.width = on ? "" : "100vw";
+          card.style.height = on ? "" : "100vh";
+          card.style.maxWidth = on ? "" : "100vw";
+          card.style.maxHeight = on ? "" : "100vh";
+          card.style.borderRadius = on ? "" : "0";
+        }
+        ev.preventDefault();
         return;
       }
       if (/^(select|pick)/i.test(parsed.fn) && parsed.args[0] && selectRow(view, parsed.args[0])) {

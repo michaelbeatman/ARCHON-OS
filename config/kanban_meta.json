@@ -2549,6 +2549,11 @@
       "depends_on": [
         "t-601b9d0e"
       ]
+    },
+    "t-ead7f9": {
+      "tags": [
+        "pruefung"
+      ]
     }
   },
   "wip": {},

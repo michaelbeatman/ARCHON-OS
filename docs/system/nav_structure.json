@@ -1,0 +1,136 @@
+{
+  "operative": [
+    {
+      "id": "nav-operations",
+      "tab": "operations",
+      "sub": "projects",
+      "label": "Operations",
+      "desc": "Projekte, Chat &amp; Kanban"
+    },
+    {
+      "id": "nav-master-chat",
+      "tab": "master-chat",
+      "sub": null,
+      "label": "Master Chat",
+      "desc": "Zentraler Dialog &amp; Agenten"
+    },
+    {
+      "id": "nav-inbox",
+      "tab": "inbox",
+      "sub": null,
+      "label": "Eingang",
+      "desc": "Triage & Intake"
+    },
+    {
+      "id": "nav-agent-profiles",
+      "tab": "agent-profiles",
+      "sub": null,
+      "label": "Agenten-Kader",
+      "desc": "Profile & Disposition"
+    },
+    {
+      "id": "nav-automation",
+      "tab": "automation",
+      "sub": null,
+      "label": "Workflow-Engine",
+      "desc": "n8n Automation"
+    },
+    {
+      "id": "nav-showroom",
+      "tab": "showroom",
+      "sub": null,
+      "label": "Showroom",
+      "desc": "Artefakte & Apps"
+    }
+  ],
+  "cognition": [
+    {
+      "id": "nav-watchdog",
+      "tab": "watchdog",
+      "sub": null,
+      "label": "Internet-Watchdog",
+      "desc": "Web-Radar &amp; Monitoring"
+    },
+    {
+      "id": "nav-research",
+      "tab": "research",
+      "sub": null,
+      "label": "Research Lab",
+      "desc": "Deep Search &amp; Wissensbeschaffung"
+    },
+    {
+      "id": "nav-library",
+      "tab": "library",
+      "sub": null,
+      "label": "Zentralbibliothek",
+      "desc": "AnythingLLM, Erfasser &amp; Vault"
+    },
+    {
+      "id": "nav-ai-mastermind",
+      "tab": "ai-mastermind",
+      "sub": null,
+      "label": "AI-Boardroom",
+      "desc": "C-Level Debatten &amp; Beschlüsse"
+    }
+  ],
+  "economy": [
+    {
+      "id": "nav-addresses",
+      "tab": "addresses",
+      "sub": null,
+      "label": "Adressen &amp; CRM",
+      "desc": "Kunden, Lieferanten &amp; Netz"
+    },
+    {
+      "id": "nav-items",
+      "tab": "items",
+      "sub": null,
+      "label": "Artikel &amp; Leistungen",
+      "desc": "Katalog, Preise &amp; Marge"
+    },
+    {
+      "id": "nav-operations-erp",
+      "tab": "operations-erp",
+      "sub": null,
+      "label": "Vorgänge &amp; Verträge",
+      "desc": "Angebote, Pipeline &amp; SLA"
+    },
+    {
+      "id": "nav-finance",
+      "tab": "finance",
+      "sub": null,
+      "label": "Rechnungswesen",
+      "desc": "Belege, OCR &amp; Mahnwesen"
+    }
+  ],
+  "infrastructure": [
+    {
+      "id": "nav-plugins",
+      "tab": "plugins",
+      "sub": null,
+      "label": "Plugins",
+      "desc": "Katalog &amp; Fachbereiche"
+    },
+    {
+      "id": "nav-approval-policies",
+      "tab": "approval-policies",
+      "sub": null,
+      "label": "Autonomie &amp; Freigaben",
+      "desc": "Schwellen, Regeln &amp; Module"
+    },
+    {
+      "id": "nav-guardian",
+      "tab": "guardian",
+      "sub": null,
+      "label": "Token Guard",
+      "desc": "Raten- & Budgetwächter"
+    },
+    {
+      "id": "nav-log-stream",
+      "tab": "log-stream",
+      "sub": null,
+      "label": "Telemetrie & Logs",
+      "desc": "Live-Audit"
+    }
+  ]
+}

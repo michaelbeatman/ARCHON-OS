@@ -582,20 +582,22 @@
         const sorted = [...inProgressTasks].sort((a, b) => (a.started_at || 0) - (b.started_at || 0));
         const longest = sorted[0];
         const nowSec = Date.now() / 1000;
-        const taskStart = longest.started_at || (nowSec - 30);
-        const timeSinceCall = Math.min(125, Math.max(4, Math.floor((nowSec - taskStart) % 45)));
+        const taskStart = longest.started_at || nowSec;
+        // 03.12.2026: vorher wurde die "Call-Zeit" per Modulo erfunden (% 45).
+        // Jetzt die ECHTE Laufzeit seit Task-Start; Hänger-Warnung ab 15 Min.
+        const elapsedSec = Math.max(0, Math.floor(nowSec - taskStart));
         const shortTitle = longest.title ? (longest.title.length > 22 ? longest.title.slice(0, 20) + '..' : longest.title) : 'Active Task';
-        if (timeSinceCall > 120) {
+        if (elapsedSec > 900) {
           if (dotA) dotA.className = "w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping shrink-0";
           if (textA) {
             textA.className = "truncate text-rose-500 font-bold text-[10px]";
-            textA.innerText = mcT('ui.mission_control_cockpit.inspect_warning', 'WARNUNG: Möglicher Hänger / Loop ({task})', { task: shortTitle });
+            textA.innerText = mcT('ui.mission_control_cockpit.inspect_warning', 'WARNUNG: Möglicher Hänger / Loop ({task})', { task: shortTitle }) + ` · ${Math.floor(elapsedSec/60)} min`;
           }
         } else {
           if (dotA) dotA.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0";
           if (textA) {
             textA.className = "truncate text-[var(--foreground)] font-medium text-[10.5px]";
-            textA.innerText = mcT('ui.mission_control_cockpit.inspect_last_call', '{task}: Letzter MCP-Call vor {seconds}s', { task: shortTitle, seconds: timeSinceCall });
+            textA.innerText = mcT('ui.mission_control_cockpit.inspect_last_call', '{task}: Letzter MCP-Call vor {seconds}s', { task: shortTitle, seconds: elapsedSec });
           }
         }
       } else {
@@ -605,32 +607,27 @@
           textA.innerText = mcT('ui.mission_control_cockpit.inspect_daemon_idle', 'Daemon nominal · Alle Worker auf Standby');
         }
       }
-      // Slot B: MCP- & Tool-Parallelität
-      const tc = (data && data.tool_concurrency) || {
-        slots_used: inProgressTasks.length > 0 ? 2 : 1,
-        slots_max: 10,
-        tools: [
-          { name: "web_search", used: inProgressTasks.length > 0 ? 1 : 0, max: 5, icon: "search" },
-          { name: "code_gen", used: inProgressTasks.length > 0 ? 1 : 0, max: 2, icon: "code" },
-          { name: "obsidian_sync", used: 0, max: 3, icon: "book-open" }
-        ]
-      };
+      // Slot B: MCP- & Tool-Parallelität — 03.12.2026: KEINE erfundenen Tools mehr.
+      // Ohne echte Telemetrie zeigen wir einen ehrlichen Leerzustand.
+      const tc = (data && data.tool_concurrency && Array.isArray(data.tool_concurrency.tools)) ? data.tool_concurrency : null;
       const slotsCountEl = document.getElementById("mc-inspect-slots-count");
-      if (slotsCountEl) slotsCountEl.innerText = mcT('ui.mission_control_cockpit.inspect_slots', '{used} / {max} Belegt', { used: tc.slots_used, max: tc.slots_max });
+      if (slotsCountEl) slotsCountEl.innerText = tc
+        ? mcT('ui.mission_control_cockpit.inspect_slots', '{used} / {max} Belegt', { used: tc.slots_used, max: tc.slots_max })
+        : mcT('ui.mission_control_cockpit.inspect_no_telemetry', 'Keine Tool-Telemetrie');
       const slotsListEl = document.getElementById("mc-inspect-slots-list");
-      if (slotsListEl && Array.isArray(tc.tools)) {
-        slotsListEl.innerHTML = tc.tools.map(t => `
+      if (slotsListEl) {
+        slotsListEl.innerHTML = tc && Array.isArray(tc.tools) ? tc.tools.map(t => `
           <span class="shadcn-badge ${t.used > 0 ? 'shadcn-badge-outline font-semibold text-[var(--foreground)]' : 'shadcn-badge-secondary'} text-[10px] shrink-0 flex items-center gap-1 font-mono">
             <i data-lucide="${t.icon || 'tool'}" class="w-3 h-3 shadcn-muted"></i> ${t.name} [${t.used}/${t.max}]
           </span>
-        `).join('');
+        `).join('') : `<span class="text-[10px] font-mono shadcn-muted">— Gateway liefert keine Tool-Slots (optional: Telemetrie anbinden)</span>`;
       }
-      // Slot C: Kontextfenster-Druck
+      // Slot C: Kontextfenster-Druck — 03.12.2026: KEIN Fake-Modell mehr ("Claude 3.7 58k/200k").
       const cp = (data && data.context_pressure) || {
-        model_label: "Claude 3.7: 58k / 200k (29%)",
-        model_full: "anthropic/claude-3.7-sonnet",
-        pct: 29,
-        buffer_str: "142k Tokens Puffer"
+        model_label: "—",
+        model_full: "—",
+        pct: 0,
+        buffer_str: "Keine Daten"
       };
       const cpLabel = document.getElementById("mc-inspect-model-label");
       const cpBar = document.getElementById("mc-inspect-context-bar");

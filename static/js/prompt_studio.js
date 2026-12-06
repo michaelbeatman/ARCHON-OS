@@ -1490,7 +1490,7 @@ Erstelle die Auswertung vollständig auf Deutsch, präzise gegliedert in Markdow
                         <i data-lucide="shield-alert" class="w-4 h-4 text-black dark:text-white"></i>
                         <span>${psT('ui.prompt_studio.mission_approval_hint', 'Diese Mission wartet im Approval Gate auf Freigabe.')}</span>
                       </div>
-                      <button onclick="setTab('mission-control')" class="shadcn-btn-primary px-3 py-1 text-xs font-semibold rounded-md flex items-center gap-1.5 cursor-pointer shadow-xs transition shrink-0">
+                      <button onclick="setTab('mission-control')" class="shadcn-btn-primary px-3 py-1 text-xs font-semibold rounded-md flex items-center gap-1.5 cursor-pointer shadow-xs transition shrink-0 os-btn-primary">
                         <i data-lucide="shield" class="w-3.5 h-3.5"></i>
                         <span>${psT('ui.prompt_studio.to_approval', 'Zur Freigabe')}</span>
                       </button>

@@ -242,40 +242,38 @@ export function KanbanBoard({ viewId }: { viewId: string }) {
                 </span>
                 <span style={{ fontFamily: "ui-monospace, monospace", color: "var(--muted-foreground)" }}>{items.length}</span>
               </div>
-              {items.map((t) => (
+              {items.map((t, idx) => (
                 <div
                   key={t.id}
-                  style={{
-                    display: "block",
-                    background: "var(--card)",
-                    border: selected.has(t.id) ? "2px solid #18181b" : "1px solid var(--border)",
-                    borderRadius: 8,
-                    padding: 8,
-                    fontSize: 11,
-                    cursor: "pointer",
-                  }}
+                  data-task-id={t.id}
+                  draggable
+                  className="group rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-indigo-500/40 hover:shadow-md transition-all duration-150 cursor-pointer overflow-hidden relative select-none"
+                  onClick={() => window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openOpsDetailModal", args: [t.id] } }))}
                 >
-                  <div style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
-                    <input
-                      type="checkbox"
-                      checked={selected.has(t.id)}
-                      onChange={() =>
-                        setSelected((prev) => {
-                          const next = new Set(prev);
-                          if (next.has(t.id)) next.delete(t.id);
-                          else next.add(t.id);
-                          return next;
-                        })
-                      }
-                      style={{ marginTop: 2 }}
-                    />
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 700, color: "var(--foreground)", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  <div className="p-3 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <h4 className="text-xs font-semibold text-primary-custom leading-snug line-clamp-2 flex-1 min-w-0">
                         {t.title || t.id}
-                      </div>
-                      <div style={{ color: "var(--muted-foreground)", fontFamily: "ui-monospace, monospace", fontSize: 10 }}>
-                        {t.assignee_name || t.assignee || "—"}
-                      </div>
+                      </h4>
+                      <input
+                        type="checkbox"
+                        className="kanban-card-checkbox w-4 h-4 rounded border border-[var(--border)] bg-[var(--background)] opacity-70 group-hover:opacity-100 shrink-0"
+                        checked={selected.has(t.id)}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={() =>
+                          setSelected((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(t.id)) next.delete(t.id);
+                            else next.add(t.id);
+                            return next;
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="flex items-center justify-between flex-wrap gap-1 text-[10px] font-mono">
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 shrink-0">#{idx + 1}</span>
+                      <span className="text-[9.5px] font-mono text-muted-custom opacity-75 shrink-0 select-all">{t.id}</span>
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-mono text-muted-custom bg-[var(--secondary)]/70 border border-[var(--border)] shrink-0">{t.assignee_name || t.assignee || "—"}</span>
                     </div>
                   </div>
                 </div>

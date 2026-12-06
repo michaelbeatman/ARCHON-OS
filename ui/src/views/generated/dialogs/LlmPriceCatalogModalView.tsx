@@ -1,7 +1,44 @@
 // Automatisch konvertiert aus dem klassischen Markup (static/index.html).
 // Struktur, Klassen und Inline-Styles sind unverändert -> identisches Rendering.
-// Noch nicht verdrahtete Aktionen stehen als data-legacy-* am Element.
+// Die Preisliste wird jetzt echt aus /api/llm-providers/prices geladen;
+// 「Verwenden」 setzt das Modell für die aktuelle Chat-Session.
+import { useEffect, useState } from "react";
+
+type PreisZeile = {
+  id: string;
+  name?: string;
+  prompt_1m?: number;
+  completion_1m?: number;
+  context_length?: number;
+};
+
 export function LlmPriceCatalogModalView() {
+  const [zeilen, setZeilen] = useState<PreisZeile[]>([]);
+  const [suchbegriff, setSuchbegriff] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/llm-providers/prices")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((d: { prices?: Record<string, PreisZeile> }) => {
+        if (!alive) return;
+        const rows = Object.entries(d.prices || {}).map(([id, v]) => ({ ...v, id }));
+        rows.sort((a, b) => (a.prompt_1m ?? 0) - (b.prompt_1m ?? 0));
+        setZeilen(rows);
+      })
+      .catch(() => { if (alive) setZeilen([]); });
+    return () => { alive = false; };
+  }, []);
+
+  const sichtbar = zeilen
+    .filter((z) => !suchbegriff || `${z.id} ${z.name || ""}`.toLowerCase().includes(suchbegriff.toLowerCase()))
+    .slice(0, 400);
+
+  const verwenden = (id: string) => {
+    window.dispatchEvent(new CustomEvent("archon:model-selected", { detail: { model: id } }));
+    window.dispatchEvent(new CustomEvent("archon:close-dialog"));
+  };
+
   return (
     <>
 <div id="llm-price-catalog-modal" role="dialog" aria-modal="true" className="hidden fixed inset-0 flex items-center justify-center p-4 archon-modal-layer archon-modal-shade" aria-hidden="true" aria-labelledby="llm-price-catalog-modal-heading-jb797">
@@ -27,7 +64,7 @@ export function LlmPriceCatalogModalView() {
               <div className="flex items-center gap-2 flex-wrap">
                 <div className="relative flex-1 min-w-[200px]">
                   <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-search w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] pointer-events-none" data-lucide-rendered="search"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>
-                  <input data-i18n-placeholder="ui.pricing.search_placeholder" type="text" id="llm-price-search" data-legacy-input="filterPriceModalTable()" placeholder="Modell durchsuchen (z.B. deepseek, claude, gpt-4o, flash, qwen)..." className="w-full bg-[var(--background)] border border-[var(--border)] rounded-xl pl-9 pr-8 py-1.5 text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100 font-medium shadow-2xs" />
+                  <input data-i18n-placeholder="ui.pricing.search_placeholder" type="text" id="llm-price-search" value={suchbegriff} onChange={(e) => setSuchbegriff(e.target.value)} placeholder="Modell durchsuchen (z.B. deepseek, claude, gpt-4o, flash, qwen)..." className="w-full bg-[var(--background)] border border-[var(--border)] rounded-xl pl-9 pr-8 py-1.5 text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100 font-medium shadow-2xs" />
                   <button data-i18n-title="ui.pricing.clear_search_title" type="button" data-legacy-click="document.getElementById('llm-price-search').value=''; filterPriceModalTable();" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-xs cursor-pointer p-0.5" title="Suchfeld leeren">✕</button>
                 </div>
                 <div data-i18n-title="ui.pricing.provider_title" className="flex items-center gap-1.5 shrink-0" title="Routing-Provider / Gateway auswählen (z. B. OpenRouter oder OmniRoute)">
@@ -77,6 +114,18 @@ export function LlmPriceCatalogModalView() {
                   </tr>
                 </thead>
                 <tbody id="llm-price-table-body" className="divide-y divide-[var(--border)]">
+                  {sichtbar.map((z) => (
+                    <tr key={z.id} className="text-[11px] text-[var(--foreground)]">
+                      <td className="py-2 px-3"><div className="font-semibold">{z.name || z.id}</div><div className="font-mono text-[10px] text-[var(--muted-foreground)] select-all">{z.id}</div></td>
+                      <td className="py-2 px-3 font-mono text-[10px]">{z.id.split("/")[0]}</td>
+                      <td className="py-2 px-3 font-mono text-[10px]">{z.context_length ? `${Math.round(z.context_length / 1000)}k` : "–"}</td>
+                      <td className="py-2 px-3 text-right font-mono text-[10px]">{typeof z.prompt_1m === "number" && z.prompt_1m >= 0 && z.prompt_1m <= 1000 ? `$${z.prompt_1m.toFixed(2)}` : "–"}</td>
+                      <td className="py-2 px-3 text-right font-mono text-[10px]">{typeof z.completion_1m === "number" && z.completion_1m >= 0 && z.completion_1m <= 1000 ? `$${z.completion_1m.toFixed(2)}` : "–"}</td>
+                      <td className="py-2 px-3 text-right">
+                        <button type="button" onClick={() => verwenden(z.id)} className="px-2 py-1 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[10px] font-bold hover:bg-emerald-500/25">Verwenden</button>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

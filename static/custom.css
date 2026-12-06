@@ -662,13 +662,26 @@ div.grid > div.flex > div.shadcn-card {
 
 #mission-control-header-bar,
 #inbox-header-bar,
-#ops-header-bar,
-#mc-catalog-expanded-header > div.flex,
-div#catalog-expanded-header > div.flex {
+#ops-header-bar {
   height: 72px !important;
   min-height: 72px !important;
   width: 100% !important;
 }
+
+/* 03.12.2026: Der Katalog-Kopf gehoert NICHT zu den Header-Bars — er wurde von
+   der Gruppe oben auf 72px gezwungen (zu viel Luft ueber und unter dem Text).
+   Jetzt inhaltsabhaengig. */
+#mc-catalog-expanded-header > div.flex,
+div#catalog-expanded-header > div.flex {
+  height: auto !important;
+  min-height: 0 !important;
+  width: 100% !important;
+}
+
+/* 03.12.2026: "Process Heartbeat" — Punkt hinter das Label, damit die
+   Ueberschrift buendig mit der Zeile darunter beginnt (vorher 16px Einzug). */
+#mc-inspect-slot-a > div:first-child { gap: 6px !important; }
+#mc-inspect-heartbeat-dot { order: 2; }
 
 #view-mission-control {
   padding-top: 0 !important;
@@ -750,7 +763,10 @@ div#master-chat-sessions-list > div.group {
   max-width: 100% !important;
 }
 
-/* Einheitliche Header-Typografie für alle 17 Ansichten */
+/* Header-Titel: nur Sichtbarkeit/Position erzwingen — Groesse, Gewicht und
+   Zeilenhoehe bleiben beim jeweiligen Header (Operations 28px/500, Dashboard
+   28px/500, Agentenkader 28px/500). Vorher stand hier font-size:18px !important,
+   das alle Inline-Groessen plattgemacht hat (und Unterlaengen abschnitt). */
 [id$="-global-header"] h2 {
   display: block !important;
   visibility: visible !important;
@@ -762,17 +778,9 @@ div#master-chat-sessions-list > div.group {
   max-width: 100% !important;
   color: var(--foreground) !important;
   font-family: inherit !important;
-  font-size: 18px !important;
-  font-weight: 800 !important;
-  line-height: 22px !important;
-  letter-spacing: -0.02em !important;
   text-transform: none !important;
   text-align: left !important;
   margin: 0 !important;
-  padding: 0 !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
 }
 
 /* Inline-Header Titel nicht zusammendrücken — Subtitel soll zuerst kürzen */
@@ -1537,7 +1545,8 @@ div#catalog-expanded-footer > div.grid > button.py-1\.5 {
 }
 
 div#catalog-expanded-header > div.flex {
-  height: 56px !important;
+  height: auto !important;
+  min-height: 0 !important;
 }
 
 div#hermes-profiles-list > div.prof-list-item {
@@ -1674,15 +1683,8 @@ div.shadcn-card > div.flex > span {
   font-size: 11px !important;
 }
 
-div.shrink-0 > div.flex > h2.text-base {
-  font-size: 18px !important;
-  line-height: 22px !important;
-  box-shadow: none !important;
-  width: auto !important;
-  position: static !important;
-  left: auto !important;
-  top: auto !important;
-}
+/* 03.12.2026: Struktur-Selektor entfernt (zwang die Agentenkader-Ueberschrift
+   app-weit auf 18px und zerschnitt sie). */
 
 div.shrink-0 > div.flex > span.w-2\.5 {
   display: none !important;
@@ -1825,7 +1827,7 @@ div#agent-pane-overview > div.prof-panel-card {
   position: fixed;
   top: 3.5rem;
   right: 1.5rem;
-  width: min(580px, 95vw);
+  width: min(940px, 95vw);
   height: min(84vh, calc(100vh - 4.5rem));
   max-height: calc(100vh - 4.5rem);
   z-index: 9999999;
@@ -1962,4 +1964,46 @@ button:active:not(:disabled),
     animation: none !important;
     transform: none !important;
   }
+}
+
+
+/* === SETTINGS-RESIZE 2026-12-03: Baustein-Studio ziehbar + Vollbild === */
+#system-settings-modal-card {
+  resize: both;
+  overflow: hidden;
+  min-width: 900px;
+  min-height: 480px;
+  max-width: 96vw;
+  max-height: 94vh;
+}
+#system-settings-modal-card.settings-fullscreen {
+  width: 98vw !important;
+  height: 96vh !important;
+  max-width: 98vw !important;
+  max-height: 96vh !important;
+}
+
+/* === CHAT-COMPOSER GERADE AUSGERICHTET 2026-12-03 ===
+   Icon-Buttons, Textarea und Senden-Button auf eine gemeinsame Unterkante (34px);
+   Fusszeile mit einheitlichen Feldhoehen. Nur IDs der Master-Chat-Leiste. */
+#master-chat-input-card { padding: 6px !important; }
+#master-chat-input-card > div { align-items: flex-end !important; gap: 6px !important; }
+#master-chat-input-card > div > button {
+  height: 34px !important; width: 34px !important; min-width: 34px !important;
+  padding: 0 !important; display: inline-flex !important;
+  align-items: center !important; justify-content: center !important;
+  border-radius: 8px !important;
+}
+#master-chat-input-card > div > button#master-chat-send-btn {
+  width: auto !important; min-width: 92px !important; padding: 0 14px !important;
+}
+#master-chat-input {
+  min-height: 34px !important; padding: 8px 4px !important; line-height: 18px !important;
+}
+#master-chat-footer-bar { gap: 10px !important; }
+#master-chat-footer-bar > div { gap: 8px !important; }
+#master-chat-footer-bar select { height: 26px !important; padding: 0 8px !important; }
+#master-chat-footer-bar > div > button {
+  height: 26px !important; min-width: 26px !important; display: inline-flex !important;
+  align-items: center !important; justify-content: center !important;
 }

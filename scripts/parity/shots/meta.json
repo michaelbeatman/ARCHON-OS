@@ -1,0 +1,138 @@
+[
+ {
+  "view": "operations",
+  "path": "/operations",
+  "okClassic": true,
+  "okReact": true,
+  "scrollable": true,
+  "height": 1004
+ },
+ {
+  "view": "inbox",
+  "path": "/eingang",
+  "okClassic": true,
+  "okReact": true,
+  "scrollable": true,
+  "height": 1004
+ },
+ {
+  "view": "agent-profiles",
+  "path": "/agenten-kader",
+  "okClassic": true,
+  "okReact": true,
+  "scrollable": true,
+  "height": 1004
+ },
+ {
+  "view": "showroom",
+  "path": "/showroom",
+  "okClassic": true,
+  "okReact": true,
+  "scrollable": true,
+  "height": 1004
+ },
+ {
+  "view": "watchdog",
+  "path": "/internet-watchdog",
+  "okClassic": true,
+  "okReact": true,
+  "scrollable": true,
+  "height": 1004
+ },
+ {
+  "view": "research",
+  "path": "/research-lab",
+  "okClassic": true,
+  "okReact": true,
+  "scrollable": true,
+  "height": 1004
+ },
+ {
+  "view": "library",
+  "path": "/zentralbibliothek",
+  "okClassic": true,
+  "okReact": true,
+  "scrollable": true,
+  "height": 1004
+ },
+ {
+  "view": "ai-mastermind",
+  "path": "/ai-boardroom",
+  "okClassic": true,
+  "okReact": true,
+  "scrollable": true,
+  "height": 1004
+ },
+ {
+  "view": "addresses",
+  "path": "/crm",
+  "okClassic": true,
+  "okReact": true,
+  "scrollable": true,
+  "height": 1004
+ },
+ {
+  "view": "items",
+  "path": "/artikel",
+  "okClassic": true,
+  "okReact": true,
+  "scrollable": true,
+  "height": 1004
+ },
+ {
+  "view": "operations-erp",
+  "path": "/vorgaenge",
+  "okClassic": true,
+  "okReact": true,
+  "scrollable": true,
+  "height": 1004
+ },
+ {
+  "view": "finance",
+  "path": "/rechnungswesen",
+  "okClassic": true,
+  "okReact": true,
+  "scrollable": true,
+  "height": 1004
+ },
+ {
+  "view": "plugins",
+  "path": "/plugins",
+  "okClassic": true,
+  "okReact": true,
+  "scrollable": true,
+  "height": 1004
+ },
+ {
+  "view": "approval-policies",
+  "path": "/autonomie",
+  "okClassic": true,
+  "okReact": true,
+  "scrollable": true,
+  "height": 1004
+ },
+ {
+  "view": "guardian",
+  "path": "/token-guard",
+  "okClassic": true,
+  "okReact": true,
+  "scrollable": true,
+  "height": 1004
+ },
+ {
+  "view": "log-stream",
+  "path": "/telemetrie",
+  "okClassic": true,
+  "okReact": true,
+  "scrollable": true,
+  "height": 1004
+ },
+ {
+  "view": "dashboard",
+  "path": "/dashboard",
+  "okClassic": true,
+  "okReact": true,
+  "scrollable": true,
+  "height": 1004
+ }
+]

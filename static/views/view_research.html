@@ -1,4 +1,4 @@
-<div id="view-research" class="hidden w-full max-w-full h-screen max-h-screen overflow-hidden flex flex-col select-none shadcn-view bg-[var(--background)] text-[var(--foreground)]" style="min-height: 100dvh !important; max-height: none !important;">
+<div id="view-research" class="hidden w-full max-w-full h-screen max-h-screen overflow-hidden flex flex-col shadcn-view bg-[var(--background)] text-[var(--foreground)]" style="min-height: 100dvh !important; max-height: none !important;">
 
   <!-- ========================================================================= -->
   <!-- 2-ELEMENT ARCHITEKTUR: CONTINUOUS 80px HEADER FÜR RESEARCH LAB            -->
@@ -99,7 +99,7 @@
       <div class="w-full lg:w-[42%] flex flex-col h-full gap-2.5 min-h-0 overflow-y-auto pr-1 custom-scrollbar">
         
         <!-- Karte 1: Forschungsfrage -->
-        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs flex flex-col os-island shrink-0">
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs flex flex-col shrink-0">
           <div class="flex items-center justify-between pb-2 border-b border-[var(--border)] mb-2.5">
             <span data-i18n="view.research.card_query" class="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Forschungsfrage oder Hypothese</span>
             <span data-i18n="view.research.tag_input" class="text-[10px] font-mono font-semibold text-[var(--foreground)]">Eingabe</span>
@@ -108,7 +108,7 @@
         </div>
 
         <!-- Karte 2: Lead Researcher & Sprachmodell -->
-        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs flex flex-col os-island shrink-0">
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs flex flex-col shrink-0">
           <div class="flex items-center justify-between pb-2 border-b border-[var(--border)] mb-2.5">
             <span data-i18n="view.research.card_agent" class="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Lead Researcher &amp; KI-Modell</span>
             <span data-i18n="view.research.tag_disposition" class="text-[10px] font-mono font-semibold text-[var(--foreground)]">Disposition</span>
@@ -144,7 +144,7 @@
         </div>
 
         <!-- Karte 3: Recherche-Profil -->
-        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs flex flex-col os-island shrink-0">
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs flex flex-col shrink-0">
           <div class="flex items-center justify-between pb-2 border-b border-[var(--border)] mb-2.5">
             <span data-i18n="view.research.card_profile" class="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Recherche-Profil</span>
             <span data-i18n="view.research.tag_method" class="text-[10px] font-mono text-[var(--muted-foreground)]">Methodik</span>
@@ -178,7 +178,7 @@
         </div>
 
         <!-- Karte 4: Quellen & Regeln -->
-        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs flex flex-col os-island shrink-0">
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs flex flex-col shrink-0">
           <div class="flex items-center justify-between pb-2 border-b border-[var(--border)] mb-2.5">
             <span data-i18n="view.research.card_rules" class="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Regeln &amp; Zielablage</span>
             <div class="flex items-center gap-1 text-xs font-mono">
@@ -213,7 +213,7 @@
       </div>
 
       <!-- Rechte Spalte: 58% Breite (Dossier & Evidenz Viewer) in voller Höhe! -->
-      <div class="w-full lg:w-[58%] rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs flex flex-col h-full min-h-0 os-island overflow-hidden">
+      <div class="w-full lg:w-[58%] rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs flex flex-col h-full min-h-0 overflow-hidden">
         
         <!-- Dossier Header Bar -->
         <div id="dossier-header-bar" class="flex items-center justify-between pb-2.5 border-b border-[var(--border)] mb-2.5 shrink-0 gap-2 flex-wrap">
@@ -264,7 +264,7 @@
     <div id="research-subtab-dossiers" class="hidden h-full min-h-0 flex flex-col lg:flex-row gap-2.5 w-full overflow-hidden">
       
       <!-- Linke Spalte: Archiv Liste & Suche (35%) -->
-      <div class="w-full lg:w-[35%] rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs flex flex-col h-full min-h-0 os-island overflow-hidden">
+      <div class="w-full lg:w-[35%] rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs flex flex-col h-full min-h-0 overflow-hidden">
         <div class="flex items-center justify-between pb-2.5 border-b border-[var(--border)] mb-2.5 shrink-0">
           <div class="flex items-center gap-1.5">
             <i data-lucide="archive" class="w-3.5 h-3.5 text-black dark:text-white"></i>
@@ -288,7 +288,7 @@
       </div>
 
       <!-- Rechte Spalte: Volltext Dossier-Inspektor (65%) -->
-      <div class="w-full lg:w-[65%] rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs flex flex-col h-full min-h-0 os-island overflow-hidden">
+      <div class="w-full lg:w-[65%] rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs flex flex-col h-full min-h-0 overflow-hidden">
         <div class="flex items-center justify-between pb-2.5 border-b border-[var(--border)] mb-2.5 shrink-0">
           <div class="flex items-center gap-2 min-w-0">
             <i data-lucide="file-text" class="w-4 h-4 text-sky-500 shrink-0"></i>
@@ -317,7 +317,7 @@ Wähle links ein archiviertes Dossier aus, um die Recherche-Ergebnisse und Quell
     <div id="research-subtab-quellen" class="hidden h-full min-h-0 flex flex-col gap-3 w-full overflow-y-auto pr-1 custom-scrollbar">
       
       <!-- Übersicht Suchmaschinen Grid -->
-      <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs flex flex-col os-island">
+      <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs flex flex-col">
         <div class="flex items-center justify-between pb-2.5 border-b border-[var(--border)] mb-3">
           <div class="flex items-center gap-2">
             <i data-lucide="search" class="w-4 h-4 text-black dark:text-white"></i>
@@ -398,7 +398,7 @@ Wähle links ein archiviertes Dossier aus, um die Recherche-Ergebnisse und Quell
 
       
       <!-- Kuratierter Quellen-Pool & Informationsquellen-Strategie (Meilenstein 12) -->
-      <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs flex flex-col os-island">
+      <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs flex flex-col">
         <div class="flex items-center justify-between pb-2.5 border-b border-[var(--border)] mb-3">
           <div class="flex items-center gap-2">
             <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i>
@@ -433,7 +433,7 @@ Wähle links ein archiviertes Dossier aus, um die Recherche-Ergebnisse und Quell
       </div>
 
       <!-- Triangulations-Regeln & Vault-Integration -->
-      <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs flex flex-col os-island">
+      <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs flex flex-col">
         <div class="flex items-center justify-between pb-2.5 border-b border-[var(--border)] mb-3">
           <div class="flex items-center gap-2">
             <i data-lucide="layers" class="w-4 h-4 text-black dark:text-white"></i>

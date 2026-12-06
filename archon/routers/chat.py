@@ -67,6 +67,34 @@ router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["
 
 _DEPS: Dict[str, Any] = {}
 
+# Quarantäne-Status pro Agent (Chat-Pill). Bewusst kleine Datei statt neuer
+# DB-Tabelle: die Info ist rein operativ und muss von UI + Stream gelesen werden.
+_CHAT_QUARANTINE_FILE = os.path.join(WORKSPACE_DIR, "data", "chat_quarantine.json")
+
+
+class ChatQuarantineRequest(BaseModel):
+    agent_id: str
+    quarantined: bool
+
+
+def _load_chat_quarantine() -> Dict[str, bool]:
+    try:
+        with open(_CHAT_QUARANTINE_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            return {str(k): bool(v) for k, v in data.items()}
+    except (OSError, ValueError):
+        pass
+    return {}
+
+
+def _save_chat_quarantine(state: Dict[str, bool]) -> None:
+    os.makedirs(os.path.dirname(_CHAT_QUARANTINE_FILE), exist_ok=True)
+    tmp = f"{_CHAT_QUARANTINE_FILE}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=2, ensure_ascii=False)
+    os.replace(tmp, _CHAT_QUARANTINE_FILE)
+
 
 def configure(
     create_decision: Optional[Callable[..., Any]] = None,
@@ -96,6 +124,7 @@ def _ensure_state_session(session_id: str, source: str = "quickchat", profile_na
     """Legt die Sitzung in state.db an, falls sie noch nicht existiert."""
     try:
         with _get_state_db() as conn:
+            _ensure_chat_schema(conn)
             row = conn.execute("SELECT id FROM sessions WHERE id = ?", (session_id,)).fetchone()
             if row:
                 return
@@ -181,6 +210,7 @@ def load_recent_chat_history_with_marker(
     """
     cap = max(1, int(limit))
     with _get_state_db() as conn:
+        _ensure_chat_schema(conn)
         total = int(conn.execute(
             "SELECT COUNT(*) FROM messages WHERE session_id = ? AND active = 1",
             (session_id,),
@@ -252,8 +282,52 @@ def _load_state_history(session_id: str, limit: int = 12) -> List[Dict[str, str]
         return []
 
 
+# Bruchstelle-Reparatur: die State-DB enthielt kein sessions/messages-Schema
+# (normal legt es der Hermes-Gateway an). Archon-Chats persistierten still in
+# Nichts -> leerer Sessions-Pulldown, "no such table". Idempotente DDL mit dem
+# Original-Schema (inkl. UNIQUE(title), das die IntegrityError-Fallbacks unten
+# voraussetzen).
+_CHAT_SCHEMA_DDL: tuple[str, ...] = (
+    """CREATE TABLE IF NOT EXISTS sessions (
+        id TEXT PRIMARY KEY,
+        source TEXT,
+        display_name TEXT,
+        title TEXT UNIQUE,
+        model TEXT,
+        profile_name TEXT,
+        started_at REAL,
+        message_count INTEGER DEFAULT 0,
+        last_activity_at REAL,
+        input_tokens INTEGER DEFAULT 0,
+        output_tokens INTEGER DEFAULT 0,
+        estimated_cost_usd REAL DEFAULT 0.0,
+        actual_cost_usd REAL DEFAULT 0.0
+    )""",
+    """CREATE TABLE IF NOT EXISTS messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id TEXT NOT NULL,
+        role TEXT NOT NULL,
+        content TEXT,
+        timestamp REAL,
+        token_count INTEGER,
+        active INTEGER DEFAULT 1,
+        compacted INTEGER DEFAULT 0
+    )""",
+    "CREATE INDEX IF NOT EXISTS idx_messages_session_id ON messages(session_id, id)",
+)
+
+
+def _ensure_chat_schema(conn: sqlite3.Connection) -> None:
+    for ddl in _CHAT_SCHEMA_DDL:
+        try:
+            conn.execute(ddl)
+        except Exception as e:
+            logger.debug(f"[Chat Schema] DDL ignoriert: {e}")
+
+
 def _ensure_session_exists(conn: sqlite3.Connection, session_id: str, profile_id: str, model: str, title: str):
     now = time.time()
+    _ensure_chat_schema(conn)
     cur = conn.cursor()
     cur.execute("SELECT id FROM sessions WHERE id = ?", (session_id,))
     if not cur.fetchone():
@@ -314,6 +388,7 @@ def _read_text_attachment_capped(
 def _save_message_to_db(session_id: str, role: str, content: str, token_count: Optional[int] = None):
     try:
         with _get_state_db() as conn:
+            _ensure_chat_schema(conn)
             now = time.time()
             conn.execute("""
                 INSERT INTO messages (
@@ -405,6 +480,7 @@ def _db_get_sessions(profile_id: Optional[str] = None) -> List[Dict[str, Any]]:
 
     # 2. Haupt-Datenbank (Root state.db)
     with _get_state_db() as conn:
+        _ensure_chat_schema(conn)
         conn.row_factory = sqlite3.Row
         if profile_id and profile_id.strip():
             pid = profile_id.strip()
@@ -483,6 +559,7 @@ def _db_get_session_messages(session_id: str) -> List[Dict[str, Any]]:
 
 def _db_rename_session(session_id: str, new_title: str) -> None:
     with _get_state_db() as conn:
+        _ensure_chat_schema(conn)
         cur = conn.cursor()
         cur.execute("UPDATE sessions SET title = ?, display_name = ? WHERE id = ?", (new_title, new_title, session_id))
         conn.commit()
@@ -510,6 +587,7 @@ def _db_init_session_and_message(session_id: str, agent_id: str, model: str, tit
 
 def _db_load_recent_chat_messages(session_id: str, limit: int = 50) -> List[Dict[str, Any]]:
     with _get_state_db() as conn:
+        _ensure_chat_schema(conn)
         conn.row_factory = sqlite3.Row
         rows = conn.execute("""
             SELECT role, content FROM messages
@@ -807,6 +885,25 @@ def api_rename_chat_session(request: Request, session_id: str, req: RenameSessio
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.get("/api/chat/quarantine")
+def api_chat_quarantine_status(request: Request):
+    """Liest den Quarantäne-Status aller Agenten (Chat-Pill)."""
+    return {"status": "success", "quarantine": _load_chat_quarantine()}
+
+
+@router.post("/api/chat/quarantine")
+def api_chat_quarantine_set(request: Request, body: ChatQuarantineRequest):
+    require_admin_or_503(request)
+    agent_id = re.sub(r"[^a-zA-Z0-9_\-]", "_", (body.agent_id or "").strip())
+    if not agent_id:
+        raise HTTPException(status_code=400, detail="agent_id fehlt.")
+    state = _load_chat_quarantine()
+    state[agent_id] = bool(body.quarantined)
+    _save_chat_quarantine(state)
+    add_ticker("Chat Quarantäne", f"Agent '{agent_id}': {'in Quarantäne' if body.quarantined else 'zurückgeholt'}.")
+    return {"status": "success", "agent_id": agent_id, "quarantined": bool(body.quarantined)}
+
+
 @router.post("/api/chat/upload")
 def api_chat_upload(request: Request, file: UploadFile = File(...)):
     """Empfängt Datei-Uploads und legt sie im Agent-Workspace (/projects/ bzw. ./agent_workspace) ab."""
@@ -814,7 +911,9 @@ def api_chat_upload(request: Request, file: UploadFile = File(...)):
     max_upload_bytes = int(os.environ.get("ARCHON_MAX_CHAT_UPLOAD_BYTES", str(25 * 1024 * 1024)))
     dest_path = None
     try:
-        target_dir = "/projects" if os.path.exists("/projects") else os.path.join(WORKSPACE_DIR, "uploads")
+        # /projects ist im Container read-only (nur /projects/builds ist gemountet).
+        # WORKSPACE_DIR/uploads ist beschreibbar UND bereits erlaubte Anhangswurzel.
+        target_dir = os.path.join(WORKSPACE_DIR, "uploads")
         os.makedirs(target_dir, exist_ok=True)
         
         safe_filename = re.sub(r'[^a-zA-Z0-9_\.\-]', '_', file.filename or "upload.bin")
@@ -1106,6 +1205,18 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
     user_msg = req.message.strip()
     session_id = req.session_id or f"mc_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}_{agent_id}"
     mode = (req.mode or "direct").lower()
+
+    # Quarantäne ist ein echter Sperrmechanismus, keine rein visuelle Pill.
+    try:
+        if _load_chat_quarantine().get(agent_id):
+            quarantined_msg = f"🛑 Agent '{agent_id}' ist in Quarantäne und nimmt keine Chats an."
+            async def _quarantined_sse():
+                yield "data: " + json.dumps(_sse_event_payload({"type": "blocked", "reason": "agent_quarantined"})) + "\n\n"
+                yield "data: " + json.dumps(_sse_event_payload({"type": "chunk", "content": quarantined_msg})) + "\n\n"
+                yield "data: " + json.dumps(_sse_event_payload({"type": "done"})) + "\n\n"
+            return StreamingResponse(_quarantined_sse(), media_type="text/event-stream")
+    except Exception as q_err:
+        logger.warning("[Chat] Quarantäne-Prüfung fehlgeschlagen: %s", q_err)
 
     if not user_msg:
         raise HTTPException(status_code=400, detail={"code": "chat_message_empty", "params": {}})
@@ -1632,7 +1743,15 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
                     # D13/HIGH: im Missionsmodus die echte Ticket-ID durchreichen,
                     # damit reserve_tokens() gegen dieselbe Trajectory (und damit
                     # dasselbe `max_tokens`) bucht wie das Task-Anlegen.
-                    task_id=mission_task_id or session_id,
+                    # Direct-Chat: KEINE session_id als task_id — dafuer gibt es
+                    # nie eine task_budget_allocations-Zeile (fail-closed ->
+                    # TASK_BUDGET_NOT_REGISTERED). Ohne Task-ID greift nur das
+                    # dokumentierte Rollen-Tagesbudget (kein hartes Ticket-Cap).
+                    task_id=mission_task_id or None,
+                    # Direct-Chat: stabile Budget-ID oben, aber eine frische
+                    # Trajectory pro Turn — sonst teilen sich alle Direct-Chats
+                    # dieselbe 3-Hop-Trajectory und sperren sich gegenseitig.
+                    trajectory_key=mission_task_id or f"chat-{uuid.uuid4().hex}",
                 ):
                     if chunk.startswith("ERROR: "):
                         provider_failed = True

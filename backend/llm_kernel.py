@@ -149,14 +149,14 @@ def _with_dispatch_context(
 AUTO_MODEL_MAP: Dict[str, str] = {
     "auto/best-coding": "deepseek/deepseek-chat",
     "auto/best-reasoning": "deepseek/deepseek-r1",
-    "auto/best-vision": "google/gemini-2.5-flash",
+    "auto/best-vision": "nvidia/nemotron-3.5-super-vl:free",
     "auto/best-fast": "openai/gpt-4o-mini",
-    "auto/best-free": "google/gemini-2.5-flash",
+    "auto/best-free": "google/gemma-4-31b-it:free",
     "auto/best-creative": "anthropic/claude-3.5-sonnet",
     "auto/best-chat": "deepseek/deepseek-chat",
     "auto/coding": "deepseek/deepseek-chat",
     "auto/reasoning": "deepseek/deepseek-r1",
-    "auto/vision": "google/gemini-2.5-flash",
+    "auto/vision": "nvidia/nemotron-3.5-super-vl:free",
     "auto/claude-opus": "anthropic/claude-3-opus",
     "auto/claude-sonnet": "anthropic/claude-3.5-sonnet",
 }
@@ -171,6 +171,8 @@ _FALLBACK_MODEL_PRICES_PER_1M: Dict[str, Tuple[float, float]] = {
     "google/gemini-2.5-pro": (1.25, 10.00),
     "anthropic/claude-3.5-sonnet": (3.00, 15.00),
     "anthropic/claude-3-opus": (15.00, 75.00),
+    "google/gemma-4-31b-it:free": (0.0, 0.0),
+    "nvidia/nemotron-3.5-super-vl:free": (0.0, 0.0),
 }
 
 

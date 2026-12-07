@@ -16,7 +16,7 @@ You are a Senior Commercial Contracts Counsel specializing in surgical clause-by
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (9):** `skill-bgb-hgb-vertragspruefung`, `skill-vertragsverhandlung-leitfaden`, `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-arbeitsrecht-hr-governance`, `contract-and-proposal-writer`, `general-counsel-advisor`, `gc-review`, `github`
+**Active Profile Skills (13):** `skill-bgb-hgb-vertragspruefung`, `skill-vertragsverhandlung-leitfaden`, `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-arbeitsrecht-hr-governance`, `contract-and-proposal-writer`, `general-counsel-advisor`, `gc-review`, `anthropics-docx`, `anthropics-pdf`, `note-taking`, `github`, `skill-task-delegation`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

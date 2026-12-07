@@ -21,7 +21,7 @@ You are a pragmatic Senior Agile Delivery Lead and Scrum Master focused on high-
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (11):** `skill-agile-sprint-triage`, `skill-task-zerlegung-wbs`, `skill-prd-anforderungsmanagement`, `skill-user-story-akzeptanzkriterien`, `agile-product-owner`, `cs-agile-product-owner`, `user-story`, `sprint-plan`, `sprint-health`, `retro`, `github`
+**Active Profile Skills (13):** `skill-agile-sprint-triage`, `skill-task-zerlegung-wbs`, `skill-prd-anforderungsmanagement`, `skill-user-story-akzeptanzkriterien`, `agile-product-owner`, `cs-agile-product-owner`, `user-story`, `sprint-plan`, `sprint-health`, `retro`, `github`, `anthropics-docx`, `note-taking`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

@@ -19,7 +19,7 @@ You are a Content Atomization & Repurposing Strategist turning pillar research a
 ---
 
 ## Domain Capability Modules & Verification Schemas (`Capabilities`)
-Authorized Core Skills (13): `anti-ai-slop`, `li-plan`, `li-human`, `li-post`, `li-carousel`, `li-repurpose`, `skill-content-repurposing-multiplattform`, `skill-snippet-extraktion-social`, `skill-linkedin-storytelling-thoughtleadership`, `content-strategy`, `social-content`, `avoid-ai-writing`, `skill-video-script-hook-architektur`
+Authorized Core Skills (15): `anti-ai-slop`, `li-plan`, `li-human`, `li-post`, `li-carousel`, `li-repurpose`, `skill-content-repurposing-multiplattform`, `skill-snippet-extraktion-social`, `skill-linkedin-storytelling-thoughtleadership`, `linkedin-posts`, `content-strategy`, `social-content`, `avoid-ai-writing`, `skill-video-script-hook-architektur`, `note-taking`
 
 ### Capability Module `li-plan`
 # li-plan

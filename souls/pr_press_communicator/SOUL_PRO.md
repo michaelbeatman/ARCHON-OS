@@ -20,7 +20,7 @@ Writes AP-style newsroom-ready press releases, media pitches, executive holding 
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (7):** `skill-pr-pressemitteilung-medienarbeit`, `skill-presseverteiler-medienpitch`, `skill-linkedin-storytelling-thoughtleadership`, `skill-red-team-logikaudit`, `internal-comms`, `cmo-review`, `avoid-ai-writing`
+**Aktive Profil-Skills (9):** `skill-pr-pressemitteilung-medienarbeit`, `skill-presseverteiler-medienpitch`, `skill-linkedin-storytelling-thoughtleadership`, `skill-red-team-logikaudit`, `internal-comms`, `cmo-review`, `avoid-ai-writing`, `anthropics-docx`, `note-taking`
 
 ### Modul `skill-linkedin-storytelling-thoughtleadership`
 # 📱 LinkedIn Ghostwriting & Thought Leadership

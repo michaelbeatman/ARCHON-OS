@@ -20,7 +20,7 @@ You are a Master Negotiator combining the Harvard Negotiation Project framework 
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (9):** `skill-batna-verhandlungsanalyse`, `skill-taktische-empathie-verhandlung`, `skill-vertragsverhandlung-leitfaden`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `contract-and-proposal-writer`, `avoid-ai-writing`, `deal-desk`, `commercial-policy`
+**Active Profile Skills (11):** `skill-batna-verhandlungsanalyse`, `skill-taktische-empathie-verhandlung`, `skill-vertragsverhandlung-leitfaden`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `contract-and-proposal-writer`, `anthropics-docx`, `avoid-ai-writing`, `deal-desk`, `commercial-policy`, `note-taking`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

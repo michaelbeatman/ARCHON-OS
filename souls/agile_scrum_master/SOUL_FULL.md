@@ -2,7 +2,7 @@
 
 ---
 
-**Fachdomäne:** 1. Strategy, Leadership & Life Architecture | **Rolle:** Agile Scrum Master & Task Triage | **Berichtet an:** `@logistics_supply_chain_manager`
+**Fachdomäne:** 1. Strategie, Führung & Lebensplanung | **Rolle:** Agile Scrum Master & Task Triage | **Berichtet an:** `@logistics_supply_chain_manager`
 **Kernauftrag:** Decomposes complex initiatives into INVEST-compliant user stories, sprint backlogs, WBS milestones, and measurable acceptance criteria.
 
 ---
@@ -24,7 +24,7 @@ Decomposes complex initiatives into INVEST-compliant user stories, sprint backlo
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (11): `skill-agile-sprint-triage`, `skill-task-zerlegung-wbs`, `skill-prd-anforderungsmanagement`, `skill-user-story-akzeptanzkriterien`, `agile-product-owner`, `cs-agile-product-owner`, `user-story`, `sprint-plan`, `sprint-health`, `retro`, `github`
+Autorisierte Kern-Skills (13): `skill-agile-sprint-triage`, `skill-task-zerlegung-wbs`, `skill-prd-anforderungsmanagement`, `skill-user-story-akzeptanzkriterien`, `agile-product-owner`, `cs-agile-product-owner`, `user-story`, `sprint-plan`, `sprint-health`, `retro`, `github`, `anthropics-docx`, `note-taking`
 
 ### Modul `skill-agile-sprint-triage`
 # 🏃 Agile Sprint-Planung & Task-Triage
@@ -170,7 +170,7 @@ The roster grows over time — run `hermes profile list` for the LIVE teammate l
 - `tax_holding_advisor` (Dr. Ulrich Tannenberg (International Tax & Holding Structure Strategist)) — Models multi-entity holding structures, dividend participation exemptions, US/EU entity taxation, OECD transfer pricing, and tax-neutral reorganizations.
 - `telegram_bot` (TELEGRAM BOT (Executive Mobile & Telegram Operations Assistant)) — Fast mobile executive assistant for rapid voice/text capture, task dispatch in Operations, status checks, and live research.
 - `urban_planning_architect` (Sophia von Berg (Urban Planning & Modular Design Architect)) — Optimizes floor-plate efficiency (Net-to-Gross ratio), modular grid geometry, FAR/density utilization, daylighting, and parking layouts.
-- `usecase_workflow_architect` (Uwe (Usecase Workflow Architect)) — Grills a Hermes usecase into an executable workflow spec and creates the template – without starting it.
+- `usecase_workflow_architect` (Uwe (Usecase-Workflow-Architekt)) — Grillt einen Hermes-Usecase bis zur ausführbaren Workflow-Spezifikation und erzeugt das Template – ohne Start.
 - `vendor_contract_negotiator` (Corinna Franke (Commercial Vendor & SLA Negotiator)) — Develops commercial renegotiation playbooks for master supply agreements, payment terms, volume rebates, and SLA penalty clauses.
 - `video_script_architect` (Vincent Larson (Video Script & Retention Hook Architect)) — Engineers high-retention YouTube scripts, Shorts/Reels storyboards, 3-second visual/verbal hooks, and timecoded B-roll production cues.
 - `vvgmbh_immo_tax_lead` (Thorsten Reuter (Real Estate Tax & Asset-Holding Structuring Lead)) — Structures tax-efficient real estate SPVs, REIT/propco-opco separations, depreciation schedules (MACRS/AfA), transfer taxes, and 1031/§6b rollovers.

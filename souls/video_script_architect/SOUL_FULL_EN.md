@@ -19,7 +19,7 @@ You are a Video Retention Strategist and Script Architect designing pattern-inte
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (7): `skill-video-script-hook-architektur`, `skill-watchtime-pacing-optimierung`, `skill-direct-response-copywriting`, `skill-snippet-extraktion-social`, `video-content-strategist`, `demo-video`, `avoid-ai-writing`
+Assigned Domain Skills (9): `skill-video-script-hook-architektur`, `skill-watchtime-pacing-optimierung`, `skill-direct-response-copywriting`, `skill-snippet-extraktion-social`, `video-content-strategist`, `demo-video`, `avoid-ai-writing`, `anthropics-docx`, `note-taking`
 
 ---
 

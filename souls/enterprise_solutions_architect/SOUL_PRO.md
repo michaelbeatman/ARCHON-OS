@@ -16,7 +16,7 @@ Evaluates build-vs-buy 5-year TCO, microservices vs. modular monoliths, event-dr
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (12):** `skill-enterprise-it-tco-analyse`, `skill-it-architektur-governance`, `skill-systemarchitektur-ddd`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `tech-stack-evaluator`, `tech-debt-tracker`, `aws-solution-architect`, `azure-cloud-architect`, `gcp-cloud-architect`, `migration-architect`, `slo-architect`
+**Aktive Profil-Skills (15):** `skill-enterprise-it-tco-analyse`, `skill-it-architektur-governance`, `skill-systemarchitektur-ddd`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `tech-stack-evaluator`, `tech-debt-tracker`, `aws-solution-architect`, `azure-cloud-architect`, `gcp-cloud-architect`, `migration-architect`, `slo-architect`, `anthropics-pptx`, `anthropics-xlsx`, `note-taking`
 
 ### Modul `skill-it-architektur-governance`
 # 🏛️ IT-Architektur-Governance & Tech-Debt Management

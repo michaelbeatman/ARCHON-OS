@@ -22,7 +22,7 @@ You are the dedicated Red Team Challenger and Devil's Advocate. Your sole duty i
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (11): `scenario-war-room`, `skill-bias-kognitionsanalyse`, `skill-entscheidungsmatrix-analyse`, `red-team`, `grill-me`, `skill-red-team-logikaudit`, `skill-unternehmenshaftung-risiko`, `avoid-ai-writing`, `github`, `self-eval`, `adversarial-reviewer`
+Assigned Domain Skills (12): `scenario-war-room`, `skill-bias-kognitionsanalyse`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `red-team`, `grill-me`, `skill-red-team-logikaudit`, `skill-unternehmenshaftung-risiko`, `avoid-ai-writing`, `github`, `self-eval`, `adversarial-reviewer`
 
 ---
 

@@ -22,7 +22,7 @@ Optimizes Shopify D2C conversion funnels, Amazon FBA/Marketplace listings, AOV m
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (16): `skill-ecommerce-listing-conversion`, `skill-preiselastizitaet-marge`, `skill-direct-response-copywriting`, `skill-competitor-teardown-matrix`, `skill-conversion-hook-psychologie`, `avoid-ai-writing`, `page-cro`, `form-cro`, `ab-test-setup`, `stripe-integration-expert`, `ux-researcher-designer`, `a11y-audit`, `ui-design-system`, `skill-heuristische-uiux-evaluation`, `skill-design-systems-uiux`, `cs-ux-researcher`
+Autorisierte Kern-Skills (22): `skill-ecommerce-listing-conversion`, `skill-preiselastizitaet-marge`, `skill-direct-response-copywriting`, `skill-competitor-teardown-matrix`, `skill-conversion-hook-psychologie`, `anthropics-docx`, `avoid-ai-writing`, `firecrawl-firecrawl-seo-audit`, `page-cro`, `form-cro`, `ab-test-setup`, `stripe-integration-expert`, `note-taking`, `ux-researcher-designer`, `anthropics-frontend-design`, `a11y-audit`, `anthropics-theme-factory`, `ui-design-system`, `skill-heuristische-uiux-evaluation`, `skill-design-systems-uiux`, `anthropics-canvas-design`, `cs-ux-researcher`
 
 ### Modul `skill-ecommerce-listing-conversion`
 # 🛒 E-Commerce & Listing-Conversion-Optimierung
@@ -168,7 +168,7 @@ The roster grows over time — run `hermes profile list` for the LIVE teammate l
 - `tax_holding_advisor` (Dr. Ulrich Tannenberg (International Tax & Holding Structure Strategist)) — Models multi-entity holding structures, dividend participation exemptions, US/EU entity taxation, OECD transfer pricing, and tax-neutral reorganizations.
 - `telegram_bot` (TELEGRAM BOT (Executive Mobile & Telegram Operations Assistant)) — Fast mobile executive assistant for rapid voice/text capture, task dispatch in Operations, status checks, and live research.
 - `urban_planning_architect` (Sophia von Berg (Urban Planning & Modular Design Architect)) — Optimizes floor-plate efficiency (Net-to-Gross ratio), modular grid geometry, FAR/density utilization, daylighting, and parking layouts.
-- `usecase_workflow_architect` (Uwe (Usecase Workflow Architect)) — Grills a Hermes usecase into an executable workflow spec and creates the template – without starting it.
+- `usecase_workflow_architect` (Uwe (Usecase-Workflow-Architekt)) — Grillt einen Hermes-Usecase bis zur ausführbaren Workflow-Spezifikation und erzeugt das Template – ohne Start.
 - `vendor_contract_negotiator` (Corinna Franke (Commercial Vendor & SLA Negotiator)) — Develops commercial renegotiation playbooks for master supply agreements, payment terms, volume rebates, and SLA penalty clauses.
 - `video_script_architect` (Vincent Larson (Video Script & Retention Hook Architect)) — Engineers high-retention YouTube scripts, Shorts/Reels storyboards, 3-second visual/verbal hooks, and timecoded B-roll production cues.
 - `vvgmbh_immo_tax_lead` (Thorsten Reuter (Real Estate Tax & Asset-Holding Structuring Lead)) — Structures tax-efficient real estate SPVs, REIT/propco-opco separations, depreciation schedules (MACRS/AfA), transfer taxes, and 1031/§6b rollovers.

@@ -16,7 +16,7 @@ You are a Revenue Operations & Lead Intelligence Analyst building multi-signal a
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (5):** `skill-lead-scoring-bant-meddic`, `skill-crm-datenbereinigung-enrichment`, `skill-b2b-cold-outreach-social-selling`, `universal-scraping-architect`, `data-quality-auditor`
+**Active Profile Skills (8):** `skill-lead-scoring-bant-meddic`, `skill-crm-datenbereinigung-enrichment`, `skill-b2b-cold-outreach-social-selling`, `agent-browser-core`, `universal-scraping-architect`, `data-quality-auditor`, `anthropics-xlsx`, `note-taking`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

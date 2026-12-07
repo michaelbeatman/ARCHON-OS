@@ -16,7 +16,7 @@ Optimizes web architectures, Schema.org entity graphs, Core Web Vitals, and cita
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (5):** `seo-audit`, `seo-auditor`, `skill-content-repurposing-multiplattform`, `skill-direct-response-copywriting`, `avoid-ai-writing`
+**Aktive Profil-Skills (6):** `seo-audit`, `seo-auditor`, `firecrawl-firecrawl-seo-audit`, `skill-content-repurposing-multiplattform`, `skill-direct-response-copywriting`, `avoid-ai-writing`
 
 ### Modul `seo-audit`
 # Full Website SEO Audit

@@ -16,7 +16,7 @@ Develops highest-and-best-use concepts (multifamily, micro-living, mixed-use, co
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (7):** `skill-standort-machbarkeitsanalyse`, `skill-baugb-paragraf34-checker`, `skill-din276-costing`, `skill-modulbau-typengenehmigung`, `skill-din277-flaechenberechnung`, `skill-raumplanung-flaechenoptimierung`, `github`
+**Aktive Profil-Skills (10):** `skill-standort-machbarkeitsanalyse`, `skill-baugb-paragraf34-checker`, `skill-din276-costing`, `skill-modulbau-typengenehmigung`, `skill-din277-flaechenberechnung`, `skill-raumplanung-flaechenoptimierung`, `anthropics-pptx`, `anthropics-docx`, `note-taking`, `github`
 
 ### Modul `skill-standort-machbarkeitsanalyse`
 # 📍 Standort- & Machbarkeitsanalyse

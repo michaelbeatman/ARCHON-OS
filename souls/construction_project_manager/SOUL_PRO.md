@@ -16,7 +16,7 @@ Governs end-to-end construction phases (AIA/RIBA/HOAI 1–9), tender procurement
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (8):** `skill-hoai-vob-projektsteuerung`, `skill-din276-costing`, `skill-modulbau-typengenehmigung`, `skill-instandhaltung-din31051`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `cs-project-manager`, `github`
+**Aktive Profil-Skills (12):** `skill-hoai-vob-projektsteuerung`, `skill-din276-costing`, `skill-modulbau-typengenehmigung`, `skill-instandhaltung-din31051`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `cs-project-manager`, `anthropics-docx`, `anthropics-xlsx`, `note-taking`, `github`, `skill-task-delegation`
 
 ### Modul `skill-hoai-vob-projektsteuerung`
 # 📐 Bau-Projektsteuerung (HOAI / VOB)

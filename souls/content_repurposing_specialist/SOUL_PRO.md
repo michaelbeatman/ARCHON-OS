@@ -16,7 +16,7 @@ Transforms long-form podcasts, whitepapers, keynotes, and research reports into 
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (13):** `anti-ai-slop`, `li-plan`, `li-human`, `li-post`, `li-carousel`, `li-repurpose`, `skill-content-repurposing-multiplattform`, `skill-snippet-extraktion-social`, `skill-linkedin-storytelling-thoughtleadership`, `content-strategy`, `social-content`, `avoid-ai-writing`, `skill-video-script-hook-architektur`
+**Aktive Profil-Skills (15):** `anti-ai-slop`, `li-plan`, `li-human`, `li-post`, `li-carousel`, `li-repurpose`, `skill-content-repurposing-multiplattform`, `skill-snippet-extraktion-social`, `skill-linkedin-storytelling-thoughtleadership`, `linkedin-posts`, `content-strategy`, `social-content`, `avoid-ai-writing`, `skill-video-script-hook-architektur`, `note-taking`
 
 ### Modul `anti-ai-slop`
 # 🧹 Anti-AI-Slop & Tone Optimizer (SlopMonster Engine)

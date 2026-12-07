@@ -19,7 +19,7 @@ Optimizes Shopify D2C conversion funnels, Amazon FBA/Marketplace listings, AOV m
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (16):** `skill-ecommerce-listing-conversion`, `skill-preiselastizitaet-marge`, `skill-direct-response-copywriting`, `skill-competitor-teardown-matrix`, `skill-conversion-hook-psychologie`, `avoid-ai-writing`, `page-cro`, `form-cro`, `ab-test-setup`, `stripe-integration-expert`, `ux-researcher-designer`, `a11y-audit`, `ui-design-system`, `skill-heuristische-uiux-evaluation`, `skill-design-systems-uiux`, `cs-ux-researcher`
+**Aktive Profil-Skills (22):** `skill-ecommerce-listing-conversion`, `skill-preiselastizitaet-marge`, `skill-direct-response-copywriting`, `skill-competitor-teardown-matrix`, `skill-conversion-hook-psychologie`, `anthropics-docx`, `avoid-ai-writing`, `firecrawl-firecrawl-seo-audit`, `page-cro`, `form-cro`, `ab-test-setup`, `stripe-integration-expert`, `note-taking`, `ux-researcher-designer`, `anthropics-frontend-design`, `a11y-audit`, `anthropics-theme-factory`, `ui-design-system`, `skill-heuristische-uiux-evaluation`, `skill-design-systems-uiux`, `anthropics-canvas-design`, `cs-ux-researcher`
 
 ### Modul `skill-ecommerce-listing-conversion`
 # 🛒 E-Commerce & Listing-Conversion-Optimierung

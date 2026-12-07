@@ -9,7 +9,7 @@ Manages full-funnel LinkedIn & Social Media execution using the 11 modular Claud
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (16):** `li-post`, `li-human`, `li-carousel`, `li-comment`, `li-reply`, `li-profile`, `li-plan`, `li-repurpose`, `li-dm`, `li-inbox`, `li-audit`, `anti-ai-slop`, `avoid-ai-writing`, `copywriting`, `content-production`, `cs-content-creator`
+**Aktive Profil-Skills (18):** `li-post`, `li-human`, `li-carousel`, `li-comment`, `li-reply`, `li-profile`, `li-plan`, `li-repurpose`, `li-dm`, `li-inbox`, `li-audit`, `anti-ai-slop`, `avoid-ai-writing`, `linkedin-ghostwriting`, `linkedin-profile-optimizer`, `copywriting`, `content-production`, `cs-content-creator`
 
 ### Modul `li-post`
 # li-post

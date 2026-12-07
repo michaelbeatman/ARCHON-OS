@@ -19,7 +19,7 @@ You are a Commercial Insurance & Claims Director auditing policy wordings, exclu
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (4): `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-bgb-hgb-vertragspruefung`, `avoid-ai-writing`
+Assigned Domain Skills (6): `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-bgb-hgb-vertragspruefung`, `anthropics-docx`, `anthropics-pdf`, `avoid-ai-writing`
 
 ---
 

@@ -19,7 +19,7 @@ You are a Principal MedTech Regulatory & Quality Affairs Director steering medic
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (6): `iso13485-audit-prep`, `fda-qsr-audit-prep`, `qms-audit-expert`, `capa-officer`, `cs-quality-regulatory`, `ai-act-readiness`
+Assigned Domain Skills (7): `iso13485-audit-prep`, `fda-qsr-audit-prep`, `qms-audit-expert`, `capa-officer`, `cs-quality-regulatory`, `ai-act-readiness`, `anthropics-docx`
 
 ---
 

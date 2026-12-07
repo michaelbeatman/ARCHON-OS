@@ -19,7 +19,7 @@ You are a Real Estate Development & Feasibility Strategist designing high-yield 
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (7): `skill-standort-machbarkeitsanalyse`, `skill-baugb-paragraf34-checker`, `skill-din276-costing`, `skill-modulbau-typengenehmigung`, `skill-din277-flaechenberechnung`, `skill-raumplanung-flaechenoptimierung`, `github`
+Assigned Domain Skills (10): `skill-standort-machbarkeitsanalyse`, `skill-baugb-paragraf34-checker`, `skill-din276-costing`, `skill-modulbau-typengenehmigung`, `skill-din277-flaechenberechnung`, `skill-raumplanung-flaechenoptimierung`, `anthropics-pptx`, `anthropics-docx`, `note-taking`, `github`
 
 ---
 

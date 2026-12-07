@@ -104,7 +104,7 @@ def test_h16_2_compose_tempo_service_volume_and_real_default():
     assert "otel_local_traces:/var/lib/otel" in services["otel-collector"]["volumes"]
     env = services["archon-os"]["environment"]
     assert ("OTEL_EXPORTER_OTLP_ENDPOINT="
-            "${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}") in env
+            "${OTEL_EXPORTER_OTLP_ENDPOINT:-}") in env
     assert ("ARCHON_OTEL_COLLECTOR_DOWNSTREAM="
             "${ARCHON_OTEL_COLLECTOR_DOWNSTREAM:-tempo}") in env
     env_example = _src(".env.example")

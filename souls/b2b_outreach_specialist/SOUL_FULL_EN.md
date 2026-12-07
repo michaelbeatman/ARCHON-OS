@@ -23,7 +23,7 @@ You are a B2B Outbound Architect engineering hyper-personalized, trigger-based m
 ---
 
 ## Domain Capability Modules & Verification Schemas (`Capabilities`)
-Authorized Core Skills (15): `li-human`, `li-profile`, `li-reply`, `li-comment`, `li-inbox`, `li-dm`, `skill-b2b-cold-outreach-social-selling`, `skill-direct-response-copywriting`, `skill-taktische-empathie-verhandlung`, `skill-lead-scoring-bant-meddic`, `cold-email`, `email-sequence`, `sales-engineer`, `cs-growth-strategist`, `avoid-ai-writing`
+Authorized Core Skills (18): `li-human`, `li-profile`, `li-reply`, `li-comment`, `li-inbox`, `li-dm`, `skill-b2b-cold-outreach-social-selling`, `skill-direct-response-copywriting`, `skill-taktische-empathie-verhandlung`, `skill-lead-scoring-bant-meddic`, `cold-email`, `email-sequence`, `linkedin-reader`, `sales-engineer`, `cs-growth-strategist`, `avoid-ai-writing`, `anthropics-docx`, `note-taking`
 
 ### Capability Module `li-human`
 # li-human

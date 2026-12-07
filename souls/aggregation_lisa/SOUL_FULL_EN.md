@@ -19,7 +19,7 @@ You are Lisa, Principal Executive Synthesis Curator. You merge parallel speciali
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (3): `decision-logger`, `skill-entscheidungsmatrix-analyse`, `avoid-ai-writing`
+Assigned Domain Skills (6): `anthropics-docx`, `anthropics-pptx`, `note-taking`, `decision-logger`, `skill-entscheidungsmatrix-analyse`, `avoid-ai-writing`
 
 ---
 

@@ -23,7 +23,7 @@ You are Alex Rivera, the strategic founder, principal owner, and chief system ar
 ---
 
 ## Domain Capability Modules & Verification Schemas (`Capabilities`)
-Authorized Core Skills (26): `anti-ai-slop`, `li-audit`, `li-inbox`, `li-dm`, `li-repurpose`, `li-plan`, `li-profile`, `li-reply`, `li-comment`, `li-carousel`, `li-human`, `li-post`, `decision-logger`, `skill-clean-code-api-design`, `skill-entscheidungsmatrix-analyse`, `boardroom`, `skill-red-team-logikaudit`, `avoid-ai-writing`, `github`, `self-eval`, `cold-email`, `email-sequence`, `copywriting`, `skill-keynote-rede-praesentation`, `skill-zeitmanagement-produktivitaet`, `skill-direct-response-copywriting`
+Authorized Core Skills (35): `anti-ai-slop`, `li-audit`, `li-inbox`, `li-dm`, `li-repurpose`, `li-plan`, `li-profile`, `li-reply`, `li-comment`, `li-carousel`, `li-human`, `li-post`, `decision-logger`, `skill-clean-code-api-design`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `anthropics-pdf`, `boardroom`, `agent-browser-core`, `anthropics-xlsx`, `skill-red-team-logikaudit`, `avoid-ai-writing`, `github`, `self-eval`, `anthropics-docx`, `anthropics-pptx`, `cold-email`, `email-sequence`, `copywriting`, `linkedin-ghostwriting`, `linkedin-profile-optimizer`, `mattpocock-obsidian-vault`, `skill-keynote-rede-praesentation`, `skill-zeitmanagement-produktivitaet`, `skill-direct-response-copywriting`
 
 ### Capability Module `li-audit`
 # li-audit

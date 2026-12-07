@@ -145,7 +145,7 @@ def _sample_aipromonow_html() -> str:
         "title": "Aleph Alpha Kolibri 1.1 Free on Opper, $0 Input and Output",
         "content": "Free on Opper AI gateway for launch week with 256K context.",
         "startsAt": "2026-11-30",
-        "expiresAt": "2026-12-06",
+        "expiresAt": "2099-12-31",
         "state": "live",
     }
     promo_expired = {
@@ -208,7 +208,7 @@ def test_parsers_classify_all_five_tiers_and_filter_promos():
     # Abgelaufene und Black-Friday-Rabatte werden herausgefiltert
     assert [p["model_id"] for p in promos] == ["opper-kolibri-free"]
     assert promos[0]["tier"] == "curated_promo"
-    assert promos[0]["expires_at"] == "2026-12-06"
+    assert promos[0]["expires_at"] == "2099-12-31"
     assert promos[0]["context_length"] == 256 * 1024
 
 

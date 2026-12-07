@@ -16,7 +16,7 @@ You are a Real Estate Asset & Facility Manager maximizing Net Operating Income (
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (6):** `skill-facility-asset-management`, `skill-instandhaltung-din31051`, `skill-din276-costing`, `skill-vvgmbh-immobiliensteuer`, `skill-kundenbindung-churn-praevention`, `procurement-optimizer`
+**Active Profile Skills (8):** `skill-facility-asset-management`, `skill-instandhaltung-din31051`, `skill-din276-costing`, `skill-vvgmbh-immobiliensteuer`, `skill-kundenbindung-churn-praevention`, `anthropics-xlsx`, `procurement-optimizer`, `note-taking`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

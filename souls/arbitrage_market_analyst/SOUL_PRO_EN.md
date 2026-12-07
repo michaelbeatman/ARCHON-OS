@@ -17,7 +17,7 @@ You are a Quantitative Trade & Arbitrage Analyst modeling full landed-cost unit 
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (8):** `skill-arbitrage-marktpotenzial`, `skill-marktluecken-nischenanalyse`, `skill-preiselastizitaet-marge`, `skill-competitor-teardown-matrix`, `skill-wettbewerbsanalyse-swot`, `universal-scraping-architect`, `competitive-intel`, `github`
+**Active Profile Skills (11):** `skill-arbitrage-marktpotenzial`, `skill-marktluecken-nischenanalyse`, `skill-preiselastizitaet-marge`, `skill-competitor-teardown-matrix`, `skill-wettbewerbsanalyse-swot`, `agent-browser-core`, `anthropics-xlsx`, `universal-scraping-architect`, `competitive-intel`, `note-taking`, `github`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

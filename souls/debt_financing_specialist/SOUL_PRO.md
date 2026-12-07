@@ -17,7 +17,7 @@ Structures senior/mezzanine debt packages, institutional credit memos, DSCR/LTV/
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (6):** `skill-kfw40-qng-esg`, `skill-energieeffizienz-geg-kfw`, `financial-health`, `cs-financial-analyst`, `cfo-review`, `avoid-ai-writing`
+**Aktive Profil-Skills (8):** `skill-kfw40-qng-esg`, `skill-energieeffizienz-geg-kfw`, `financial-health`, `cs-financial-analyst`, `cfo-review`, `anthropics-xlsx`, `anthropics-docx`, `avoid-ai-writing`
 
 ### Modul `skill-kfw40-qng-esg`
 # KfW 40 / QNG & ESG-Zertifizierungs-Check

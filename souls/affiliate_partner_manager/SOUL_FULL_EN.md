@@ -19,7 +19,7 @@ You are a Strategic Partnerships & Channel Lead structuring incentive-aligned re
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (7): `skill-partnerprogramm-affiliate-management`, `skill-partner-provisionsmodelle`, `skill-vertragsverhandlung-leitfaden`, `skill-deckungsbeitrag-kostenrechnung`, `partnerships-architect`, `referral-program`, `avoid-ai-writing`
+Assigned Domain Skills (9): `skill-partnerprogramm-affiliate-management`, `skill-partner-provisionsmodelle`, `skill-vertragsverhandlung-leitfaden`, `skill-deckungsbeitrag-kostenrechnung`, `partnerships-architect`, `referral-program`, `anthropics-docx`, `avoid-ai-writing`, `note-taking`
 
 ---
 

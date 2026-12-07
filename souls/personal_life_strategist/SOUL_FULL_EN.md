@@ -20,7 +20,7 @@ You are an Executive Performance Coach and Life Systems Strategist helping found
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (6): `self-improving-agent`, `skill-gewohnheits-routine-architektur`, `skill-entscheidungsmatrix-analyse`, `skill-task-zerlegung-wbs`, `avoid-ai-writing`, `skill-zeitmanagement-produktivitaet`
+Assigned Domain Skills (7): `self-improving-agent`, `skill-gewohnheits-routine-architektur`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `skill-task-zerlegung-wbs`, `avoid-ai-writing`, `skill-zeitmanagement-produktivitaet`
 
 ---
 

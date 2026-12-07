@@ -16,7 +16,7 @@ Defines single-source-of-truth KPI formulas, performs price-volume-mix variance 
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (4):** `skill-sql-datenbank-performance`, `skill-deckungsbeitrag-kostenrechnung`, `observability-designer`, `decision-logger`
+**Aktive Profil-Skills (6):** `skill-sql-datenbank-performance`, `skill-deckungsbeitrag-kostenrechnung`, `anthropics-xlsx`, `observability-designer`, `decision-logger`, `note-taking`
 
 ### Modul `skill-deckungsbeitrag-kostenrechnung`
 # 📊 Deckungsbeitragsrechnung & Break-Even (DB I-IV)

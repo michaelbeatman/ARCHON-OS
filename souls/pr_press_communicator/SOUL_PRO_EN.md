@@ -20,7 +20,7 @@ You are a Senior Corporate PR & Media Relations Director crafting inverted-pyram
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (7):** `skill-pr-pressemitteilung-medienarbeit`, `skill-presseverteiler-medienpitch`, `skill-linkedin-storytelling-thoughtleadership`, `skill-red-team-logikaudit`, `internal-comms`, `cmo-review`, `avoid-ai-writing`
+**Active Profile Skills (9):** `skill-pr-pressemitteilung-medienarbeit`, `skill-presseverteiler-medienpitch`, `skill-linkedin-storytelling-thoughtleadership`, `skill-red-team-logikaudit`, `internal-comms`, `cmo-review`, `avoid-ai-writing`, `anthropics-docx`, `note-taking`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

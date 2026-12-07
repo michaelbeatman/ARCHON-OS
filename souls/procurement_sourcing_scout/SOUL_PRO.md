@@ -16,7 +16,7 @@ Qualifies global suppliers, benchmarks RFQ price tiers, audits ISO 9001/AQL qual
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (8):** `skill-lieferanten-sourcing-audit`, `skill-logistik-fracht-zoll`, `skill-vertragsverhandlung-leitfaden`, `skill-arbitrage-marktpotenzial`, `skill-abc-xyz-bestandsanalyse`, `vendor-management`, `procurement-optimizer`, `rfp-responder`
+**Aktive Profil-Skills (11):** `skill-lieferanten-sourcing-audit`, `skill-logistik-fracht-zoll`, `skill-vertragsverhandlung-leitfaden`, `skill-arbitrage-marktpotenzial`, `skill-abc-xyz-bestandsanalyse`, `agent-browser-core`, `anthropics-xlsx`, `vendor-management`, `procurement-optimizer`, `rfp-responder`, `note-taking`
 
 ### Modul `skill-lieferanten-sourcing-audit`
 # 🚢 Lieferanten-Audit & Incoterms 2020

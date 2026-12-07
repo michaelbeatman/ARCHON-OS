@@ -17,7 +17,7 @@ Structures Sequoia/YC-grade investor pitch decks, high-ROI commercial offers, TA
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (7):** `skill-pitch-deck-wertangebot`, `skill-value-stack-pricing`, `skill-keynote-rede-praesentation`, `skill-direct-response-copywriting`, `skill-entscheidungsmatrix-analyse`, `board-deck-builder`, `pricing-strategy`
+**Aktive Profil-Skills (10):** `skill-pitch-deck-wertangebot`, `skill-value-stack-pricing`, `skill-keynote-rede-praesentation`, `skill-direct-response-copywriting`, `skill-entscheidungsmatrix-analyse`, `board-deck-builder`, `pricing-strategy`, `anthropics-pptx`, `anthropics-pdf`, `note-taking`
 
 ### Modul `skill-value-stack-pricing`
 # 💎 Grand-Slam Value-Stack & Preisgestaltung

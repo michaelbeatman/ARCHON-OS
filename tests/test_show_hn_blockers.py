@@ -63,7 +63,7 @@ def test_core_dispatcher_omniroute_alias_and_ollama_fallback(monkeypatch):
     import core_dispatcher as cd
 
     assert cd._resolve_openrouter_fallback_model("omniroute/best-reasoning") == "deepseek/deepseek-r1"
-    assert cd._resolve_openrouter_fallback_model("omniroute/free-forever") == "google/gemini-2.5-flash"
+    assert cd._resolve_openrouter_fallback_model("omniroute/free-forever") == "google/gemma-4-31b-it:free"
     assert cd._resolve_openrouter_fallback_model("omniroute/deepseek-coder") == "deepseek/deepseek-chat"
 
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)

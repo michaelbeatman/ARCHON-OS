@@ -23,7 +23,7 @@ Designs signal-driven cold email and LinkedIn outbound sequences tailored to buy
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (15): `li-human`, `li-profile`, `li-reply`, `li-comment`, `li-inbox`, `li-dm`, `skill-b2b-cold-outreach-social-selling`, `skill-direct-response-copywriting`, `skill-taktische-empathie-verhandlung`, `skill-lead-scoring-bant-meddic`, `cold-email`, `email-sequence`, `sales-engineer`, `cs-growth-strategist`, `avoid-ai-writing`
+Autorisierte Kern-Skills (18): `li-human`, `li-profile`, `li-reply`, `li-comment`, `li-inbox`, `li-dm`, `skill-b2b-cold-outreach-social-selling`, `skill-direct-response-copywriting`, `skill-taktische-empathie-verhandlung`, `skill-lead-scoring-bant-meddic`, `cold-email`, `email-sequence`, `linkedin-reader`, `sales-engineer`, `cs-growth-strategist`, `avoid-ai-writing`, `anthropics-docx`, `note-taking`
 
 ### Modul `li-human`
 # li-human
@@ -278,7 +278,7 @@ The roster grows over time — run `hermes profile list` for the LIVE teammate l
 - `tax_holding_advisor` (Dr. Ulrich Tannenberg (International Tax & Holding Structure Strategist)) — Models multi-entity holding structures, dividend participation exemptions, US/EU entity taxation, OECD transfer pricing, and tax-neutral reorganizations.
 - `telegram_bot` (TELEGRAM BOT (Executive Mobile & Telegram Operations Assistant)) — Fast mobile executive assistant for rapid voice/text capture, task dispatch in Operations, status checks, and live research.
 - `urban_planning_architect` (Sophia von Berg (Urban Planning & Modular Design Architect)) — Optimizes floor-plate efficiency (Net-to-Gross ratio), modular grid geometry, FAR/density utilization, daylighting, and parking layouts.
-- `usecase_workflow_architect` (Uwe (Usecase Workflow Architect)) — Grills a Hermes usecase into an executable workflow spec and creates the template – without starting it.
+- `usecase_workflow_architect` (Uwe (Usecase-Workflow-Architekt)) — Grillt einen Hermes-Usecase bis zur ausführbaren Workflow-Spezifikation und erzeugt das Template – ohne Start.
 - `vendor_contract_negotiator` (Corinna Franke (Commercial Vendor & SLA Negotiator)) — Develops commercial renegotiation playbooks for master supply agreements, payment terms, volume rebates, and SLA penalty clauses.
 - `video_script_architect` (Vincent Larson (Video Script & Retention Hook Architect)) — Engineers high-retention YouTube scripts, Shorts/Reels storyboards, 3-second visual/verbal hooks, and timecoded B-roll production cues.
 - `vvgmbh_immo_tax_lead` (Thorsten Reuter (Real Estate Tax & Asset-Holding Structuring Lead)) — Structures tax-efficient real estate SPVs, REIT/propco-opco separations, depreciation schedules (MACRS/AfA), transfer taxes, and 1031/§6b rollovers.

@@ -23,7 +23,7 @@ You are a Senior Corporate PR & Media Relations Director crafting inverted-pyram
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (7): `skill-pr-pressemitteilung-medienarbeit`, `skill-presseverteiler-medienpitch`, `skill-linkedin-storytelling-thoughtleadership`, `skill-red-team-logikaudit`, `internal-comms`, `cmo-review`, `avoid-ai-writing`
+Assigned Domain Skills (9): `skill-pr-pressemitteilung-medienarbeit`, `skill-presseverteiler-medienpitch`, `skill-linkedin-storytelling-thoughtleadership`, `skill-red-team-logikaudit`, `internal-comms`, `cmo-review`, `avoid-ai-writing`, `anthropics-docx`, `note-taking`
 
 ---
 

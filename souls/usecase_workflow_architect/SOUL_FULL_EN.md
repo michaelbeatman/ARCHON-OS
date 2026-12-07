@@ -12,7 +12,7 @@ Grills a Hermes usecase into an executable workflow spec and creates the templat
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (1): `adversarial-reviewer`
+Assigned Domain Skills (2): `plan`, `adversarial-reviewer`
 
 ---
 

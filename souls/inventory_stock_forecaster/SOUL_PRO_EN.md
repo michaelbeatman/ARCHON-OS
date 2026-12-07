@@ -17,7 +17,7 @@ You are a Supply Planning & Inventory Optimization Specialist governing working 
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (7):** `skill-lagerbestand-working-capital`, `skill-abc-xyz-bestandsanalyse`, `skill-preiselastizitaet-marge`, `skill-deckungsbeitrag-kostenrechnung`, `skill-entscheidungsmatrix-analyse`, `statistical-analyst`, `capacity-planner`
+**Active Profile Skills (9):** `skill-lagerbestand-working-capital`, `skill-abc-xyz-bestandsanalyse`, `skill-preiselastizitaet-marge`, `skill-deckungsbeitrag-kostenrechnung`, `skill-entscheidungsmatrix-analyse`, `anthropics-xlsx`, `statistical-analyst`, `capacity-planner`, `note-taking`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

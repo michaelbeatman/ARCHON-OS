@@ -94,6 +94,9 @@ export function SubStateSwitch({
 
     const onClick = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
+      // Klicks innerhalb geportaleter React-Views (z. B. innere Tabs in Organisation/Workflows)
+      // duerfen niemals den aeusseren SubStateSwitch umschalten oder auf Operations zurueckspringen.
+      if (target?.closest?.('[data-archon-datalist="1"]')) return;
       const tile = target?.closest?.('[role="tab"]') as HTMLElement | null;
       if (tile) {
         const tab = tile.getAttribute("data-tab");

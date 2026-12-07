@@ -11,17 +11,18 @@
  * Klick wäre dafür zu billig.
  */
 
-import React, { useCallback, useState } from "react";
-import { Building2, Network, RefreshCw, Save } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Building2, LayoutGrid, Network, RefreshCw, Save } from "lucide-react";
 import { Badge, Button, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type {
   OrgChartFullResponse,
   OrgHierarchyData,
+  OrgHierarchyNode,
   OrgHierarchySavePayload,
 } from "@/lib/api";
 import { Banner, ConfirmReset, ErrorBanner } from "./Feedback";
-import { HierarchyTree } from "./HierarchyTree";
+import { alignNodesToGrid, HierarchyTree } from "./HierarchyTree";
 import { TeamCards } from "./TeamCards";
 import type { OrgError } from "./errors";
 import type { TFn } from "./shared";
@@ -59,16 +60,21 @@ export function OrgHierarchyPanel({
   onSave,
   onReset,
 }: OrgHierarchyPanelProps) {
-  const [mode, setMode] = useState<HierarchyMode>("teams");
+  const [mode, setMode] = useState<HierarchyMode>("tree");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [draftNodes, setDraftNodes] = useState<OrgHierarchyNode[] | null>(null);
   const [confirmStep, setConfirmStep] = useState<"idle" | "armed">("idle");
   const [notice, setNotice] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
 
-  /** Speichert den aktuellen Server-Stand unverändert (Nodes/Links/Canvas). */
+  useEffect(() => {
+    setDraftNodes(hierarchyData?.nodes ?? null);
+  }, [hierarchyData]);
+
+  /** Speichert den aktuellen (ggf. per Drag-&-Drop geaenderten) Stand. */
   const handleSave = useCallback(async () => {
     if (!hierarchyData) return;
     const payload: OrgHierarchySavePayload = {
-      nodes: hierarchyData.nodes,
+      nodes: draftNodes ?? hierarchyData.nodes,
       links: hierarchyData.links,
       canvas_width: hierarchyData.canvas_width,
       canvas_height: hierarchyData.canvas_height,
@@ -118,16 +124,16 @@ export function OrgHierarchyPanel({
           className="inline-flex items-center gap-1 p-1 rounded-[var(--radius-md)] bg-[var(--surface-muted)] border border-[var(--border-subtle)]"
         >
           <ModeButton
-            active={mode === "teams"}
-            onClick={() => setMode("teams")}
-            icon={<Building2 className="w-3.5 h-3.5" />}
-            label={t("view.operations.org_mode_grid", "Kompakte Team-Karten")}
-          />
-          <ModeButton
             active={mode === "tree"}
             onClick={() => setMode("tree")}
             icon={<Network className="w-3.5 h-3.5" />}
             label={t("view.operations.org_mode_flow", "Interaktiver Flowchart-Baum")}
+          />
+          <ModeButton
+            active={mode === "teams"}
+            onClick={() => setMode("teams")}
+            icon={<Building2 className="w-3.5 h-3.5" />}
+            label={t("view.operations.org_mode_grid", "Kompakte Team-Karten")}
           />
         </div>
 
@@ -138,6 +144,19 @@ export function OrgHierarchyPanel({
         </Badge>
 
         <div className="flex-1" />
+
+        {mode === "tree" && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setDraftNodes((prev) => alignNodesToGrid(prev ?? hierarchyData?.nodes ?? []))}
+            disabled={!hierarchyData}
+            title="Alle Knoten sauber am 20px-Raster ausrichten"
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            Am Raster ausrichten
+          </Button>
+        )}
 
         <Button
           variant="secondary"
@@ -208,8 +227,10 @@ export function OrgHierarchyPanel({
           t={t}
           lang={lang}
           hierarchyData={hierarchyData}
+          nodesOverride={draftNodes}
           selectedId={selectedId}
           onSelect={setSelectedId}
+          onNodesChange={setDraftNodes}
         />
       )}
     </div>

@@ -438,4 +438,94 @@
     <loc>https://michaelbeatman.github.io/ARCHON-OS/llms-full.txt</loc>
     <lastmod>2026-11-28</lastmod>
   </url>
+  <url>
+    <loc>https://michaelbeatman.github.io/ARCHON-OS/enterprise-agent-os/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/enterprise-agent-os/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/enterprise-agent-os/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/enterprise-agent-os/"/>
+  </url>
+  <url>
+    <loc>https://michaelbeatman.github.io/ARCHON-OS/de/enterprise-agent-os/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/enterprise-agent-os/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/enterprise-agent-os/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/enterprise-agent-os/"/>
+  </url>
+  <url>
+    <loc>https://michaelbeatman.github.io/ARCHON-OS/zero-egress-alternative/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/zero-egress-alternative/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/zero-egress-alternative/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/zero-egress-alternative/"/>
+  </url>
+  <url>
+    <loc>https://michaelbeatman.github.io/ARCHON-OS/de/zero-egress-alternative/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/zero-egress-alternative/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/zero-egress-alternative/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/zero-egress-alternative/"/>
+  </url>
+  <url>
+    <loc>https://michaelbeatman.github.io/ARCHON-OS/crewai-langgraph-vs-archon/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/crewai-langgraph-vs-archon/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/crewai-langgraph-vs-archon/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/crewai-langgraph-vs-archon/"/>
+  </url>
+  <url>
+    <loc>https://michaelbeatman.github.io/ARCHON-OS/de/crewai-langgraph-vs-archon/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/crewai-langgraph-vs-archon/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/crewai-langgraph-vs-archon/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/crewai-langgraph-vs-archon/"/>
+  </url>
+  <url>
+    <loc>https://michaelbeatman.github.io/ARCHON-OS/n8n-dify-vs-archon/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/n8n-dify-vs-archon/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/n8n-dify-vs-archon/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/n8n-dify-vs-archon/"/>
+  </url>
+  <url>
+    <loc>https://michaelbeatman.github.io/ARCHON-OS/de/n8n-dify-vs-archon/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/n8n-dify-vs-archon/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/n8n-dify-vs-archon/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/n8n-dify-vs-archon/"/>
+  </url>
+  <url>
+    <loc>https://michaelbeatman.github.io/ARCHON-OS/erp-ai-agents/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/erp-ai-agents/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/erp-ai-agents/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/erp-ai-agents/"/>
+  </url>
+  <url>
+    <loc>https://michaelbeatman.github.io/ARCHON-OS/de/erp-ai-agents/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/erp-ai-agents/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/erp-ai-agents/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/erp-ai-agents/"/>
+  </url>
 </urlset>

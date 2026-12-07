@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Agents for ERP, Invoicing and GoBD | Archon OS</title>
+<meta name="description" content="Governed ERP chain from CRM to contract, invoice, ZUGFeRD and dunning with tenant isolation and GoBD evidence.">
+<link rel="canonical" href="https://michaelbeatman.github.io/ARCHON-OS/erp-ai-agents/">
+<link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/erp-ai-agents/">
+<link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/erp-ai-agents/">
+<link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="AI Agents for ERP, Invoicing and GoBD | Archon OS">
+<meta property="og:description" content="Governed ERP chain from CRM to contract, invoice, ZUGFeRD and dunning with tenant isolation and GoBD evidence.">
+<meta property="og:url" content="https://michaelbeatman.github.io/ARCHON-OS/erp-ai-agents/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AI Agents for ERP, Invoicing and GoBD | Archon OS">
+<meta name="twitter:description" content="Governed ERP chain from CRM to contract, invoice, ZUGFeRD and dunning with tenant isolation and GoBD evidence.">
+<style>
+:root{--bg:#07090c;--fg:#eef2f6;--muted:#9aa4b2;--card:#11161c;--line:#24303c;--accent:#d9b86a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:Segoe UI,Arial,sans-serif;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding:0 24px}header{border-bottom:1px solid var(--line);padding:22px 0;font-size:14px}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.hero{padding:80px 0 48px;border-bottom:1px solid var(--line)}
+h1{font-size:2.4rem;line-height:1.12;margin:0 0 18px;font-weight:500;max-width:760px}
+.lead{font-size:1.1rem;color:var(--muted);max-width:720px}
+section{padding:40px 0;border-bottom:1px solid var(--line)}
+h2{font-size:1.3rem;font-weight:600;margin:0 0 12px}p{color:var(--muted)}
+.faq h3{font-size:1rem;margin:24px 0 6px;color:var(--fg)}
+.cta{padding:56px 0;text-align:center}
+.btn{display:inline-block;border:1px solid var(--accent);color:var(--accent);padding:12px 22px;border-radius:6px;font-weight:600}
+footer{padding:28px 0;color:var(--muted);font-size:0.85rem}
+</style>
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://michaelbeatman.github.io/ARCHON-OS/#software",
+      "name": "Archon OS",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Docker amd64 / arm64",
+      "softwareVersion": "0.6.8.2",
+      "license": "https://opensource.org/licenses/MIT",
+      "url": "https://michaelbeatman.github.io/ARCHON-OS/",
+      "description": "Governed ERP chain from CRM to contract, invoice, ZUGFeRD and dunning with tenant isolation and GoBD evidence."
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://michaelbeatman.github.io/ARCHON-OS/erp-ai-agents/#faq",
+      "inLanguage": "en",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does Archon OS replace DATEV or my ERP?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It governs and connects ERP work around your system of record."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is ZUGFeRD supported?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. ZUGFeRD e-invoice generation is part of the ERP chain."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How are tenants separated?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Each tenant gets physically separated SQLite databases for ERP, Kanban, CRM, contracts and deals, with atomic number ranges."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is the ERP module final?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It is alpha and explicitly labelled as such in the honest status section."
+          }
+        }
+      ]
+    }
+  ]
+}</script>
+</head>
+<body>
+<div class="wrap">
+<header><a href="https://michaelbeatman.github.io/ARCHON-OS/">Archon OS</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/enterprise-agent-os/">Enterprise Agent Os</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/zero-egress-alternative/">Zero Egress Alternative</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/crewai-langgraph-vs-archon/">Crewai Langgraph Vs Archon</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/n8n-dify-vs-archon/">N8N Dify Vs Archon</a></header>
+<div class="hero"><h1>AI agents inside a governed ERP chain</h1><p class="lead">Archon OS connects CRM, contracts, invoicing, ZUGFeRD and dunning under one policy and audit layer. The ERP/CRM module is alpha and described honestly.</p></div>
+<section><h2>One chain, not isolated tools</h2><p>Addresses and CRM, articles and services, quotations and contracts, invoices and dunning share one governed workflow rather than separate spreadsheets.</p></section>
+<section><h2>Documents with evidence</h2><p>ZUGFeRD e-invoices, atomic number ranges and a GoBD procedural documentation export keep records reviewable.</p></section>
+<section><h2>Tenant separation</h2><p>Five physically separated SQLite databases per tenant — ERP, Kanban, CRM, contracts and deals — with atomic document number ranges.</p></section>
+<section><h2>Honest status</h2><p>The ERP/CRM module is alpha. Multi-user role enforcement is still being hardened. Specialist output supports decisions; it is not licensed accounting advice.</p></section>
+<section><h2>Frequently asked questions</h2><div class="faq"><h3>Does Archon OS replace DATEV or my ERP?</h3><p>No. It governs and connects ERP work around your system of record.</p></div>
+<div class="faq"><h3>Is ZUGFeRD supported?</h3><p>Yes. ZUGFeRD e-invoice generation is part of the ERP chain.</p></div>
+<div class="faq"><h3>How are tenants separated?</h3><p>Each tenant gets physically separated SQLite databases for ERP, Kanban, CRM, contracts and deals, with atomic number ranges.</p></div>
+<div class="faq"><h3>Is the ERP module final?</h3><p>No. It is alpha and explicitly labelled as such in the honest status section.</p></div></section>
+<div class="cta"><a class="btn" href="https://michaelbeatman.github.io/ARCHON-OS/">Back to landing page</a></div>
+<footer>MIT · self-hosted · pre-1.0 · decision support, not licensed advice</footer>
+</div>
+</body>
+</html>

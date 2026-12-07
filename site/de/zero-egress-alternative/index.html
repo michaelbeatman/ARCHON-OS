@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zero-Egress-Alternative für DSGVO-kritische KI | Archon OS</title>
+<meta name="description" content="Eine selbst gehostete Alternative für Teams, die Finance-, HR-, Vertrags- und CRM-Daten auf lokalen Modellen ohne Internet-Route halten müssen.">
+<link rel="canonical" href="https://michaelbeatman.github.io/ARCHON-OS/de/zero-egress-alternative/">
+<link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/zero-egress-alternative/">
+<link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/zero-egress-alternative/">
+<link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Zero-Egress-Alternative für DSGVO-kritische KI | Archon OS">
+<meta property="og:description" content="Eine selbst gehostete Alternative für Teams, die Finance-, HR-, Vertrags- und CRM-Daten auf lokalen Modellen ohne Internet-Route halten müssen.">
+<meta property="og:url" content="https://michaelbeatman.github.io/ARCHON-OS/de/zero-egress-alternative/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zero-Egress-Alternative für DSGVO-kritische KI | Archon OS">
+<meta name="twitter:description" content="Eine selbst gehostete Alternative für Teams, die Finance-, HR-, Vertrags- und CRM-Daten auf lokalen Modellen ohne Internet-Route halten müssen.">
+<style>
+:root{--bg:#07090c;--fg:#eef2f6;--muted:#9aa4b2;--card:#11161c;--line:#24303c;--accent:#d9b86a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:Segoe UI,Arial,sans-serif;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding:0 24px}header{border-bottom:1px solid var(--line);padding:22px 0;font-size:14px}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.hero{padding:80px 0 48px;border-bottom:1px solid var(--line)}
+h1{font-size:2.4rem;line-height:1.12;margin:0 0 18px;font-weight:500;max-width:760px}
+.lead{font-size:1.1rem;color:var(--muted);max-width:720px}
+section{padding:40px 0;border-bottom:1px solid var(--line)}
+h2{font-size:1.3rem;font-weight:600;margin:0 0 12px}p{color:var(--muted)}
+.faq h3{font-size:1rem;margin:24px 0 6px;color:var(--fg)}
+.cta{padding:56px 0;text-align:center}
+.btn{display:inline-block;border:1px solid var(--accent);color:var(--accent);padding:12px 22px;border-radius:6px;font-weight:600}
+footer{padding:28px 0;color:var(--muted);font-size:0.85rem}
+</style>
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://michaelbeatman.github.io/ARCHON-OS/#software",
+      "name": "Archon OS",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Docker amd64 / arm64",
+      "softwareVersion": "0.6.8.2",
+      "license": "https://opensource.org/licenses/MIT",
+      "url": "https://michaelbeatman.github.io/ARCHON-OS/",
+      "description": "Eine selbst gehostete Alternative für Teams, die Finance-, HR-, Vertrags- und CRM-Daten auf lokalen Modellen ohne Internet-Route halten müssen."
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://michaelbeatman.github.io/ARCHON-OS/de/zero-egress-alternative/#faq",
+      "inLanguage": "de",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Ist Zero-Egress ab Werk aktiv?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nein. Die Funktion ist implementiert, aber standardmäßig aus. Aktiviere privacy.zero_egress und stelle lokale Modelle oder EU-Anbieter bereit."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Welche Datenkategorien sind betroffen?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Finance, HR, Verträge und CRM sind die primären sensiblen Kategorien in der Routing-Policy."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Garantiert Zero-Egress DSGVO-Konformität?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nein. Es ist eine technische Maßnahme. Konformität hängt von Konfiguration, Betrieb und rechtlicher Bewertung ab."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Kann ich trotzdem Cloud-Modelle nutzen?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ja, für nicht sensible Workloads und für EU-Anbieter, sofern konfiguriert. Sensible Kategorien bleiben bei aktivem Fail-Closed-Routing lokal."
+          }
+        }
+      ]
+    }
+  ]
+}</script>
+</head>
+<body>
+<div class="wrap">
+<header><a href="https://michaelbeatman.github.io/ARCHON-OS/de/">Archon OS</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/de/enterprise-agent-os/">Enterprise Agent Os</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/de/crewai-langgraph-vs-archon/">Crewai Langgraph Vs Archon</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/de/n8n-dify-vs-archon/">N8N Dify Vs Archon</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/de/erp-ai-agents/">Erp Ai Agents</a></header>
+<div class="hero"><h1>Zero-Egress für Workloads, die drinnen bleiben müssen</h1><p class="lead">Archon OS routet sensible Kategorien auf lokale Modelle in einem isolierten Docker-Netz. Fail-closed gilt nur, wenn Zero-Egress aktiviert ist.</p></div>
+<section><h2>Sensible Kategorien zuerst</h2><p>Finance, HR, Verträge und CRM können ausschließlich auf lokale Modelle wie Ollama oder LM Studio geroutet werden. Bei aktiver Policy wird kein externer Anbieter kontaktiert.</p></section>
+<section><h2>Vier Ebenen, eine Grenze</h2><p>Routing-Policy, Netzwerkisolation, SSRF-sichere Egress-Kontrollen und Domain-Allowlists bilden die technische Grenze. Der Auslieferungszustand ist aus und muss konfiguriert werden.</p></section>
+<section><h2>Ehrliche Compliance-Einordnung</h2><p>Zero-Egress hilft bei Data-Residency-Anforderungen, macht ein System aber nicht automatisch konform. Konfiguration und Betrieb bleiben deine Verantwortung.</p></section>
+<section><h2>Belege statt Versprechen</h2><p>Jeder Dispatch wird in einem hash-verketteten Audit-Log mit Provider, Modell und Host erfasst. GoBD-Verfahrensdokumentation lässt sich mit einem Klick exportieren.</p></section>
+<section><h2>Häufige Fragen</h2><div class="faq"><h3>Ist Zero-Egress ab Werk aktiv?</h3><p>Nein. Die Funktion ist implementiert, aber standardmäßig aus. Aktiviere privacy.zero_egress und stelle lokale Modelle oder EU-Anbieter bereit.</p></div>
+<div class="faq"><h3>Welche Datenkategorien sind betroffen?</h3><p>Finance, HR, Verträge und CRM sind die primären sensiblen Kategorien in der Routing-Policy.</p></div>
+<div class="faq"><h3>Garantiert Zero-Egress DSGVO-Konformität?</h3><p>Nein. Es ist eine technische Maßnahme. Konformität hängt von Konfiguration, Betrieb und rechtlicher Bewertung ab.</p></div>
+<div class="faq"><h3>Kann ich trotzdem Cloud-Modelle nutzen?</h3><p>Ja, für nicht sensible Workloads und für EU-Anbieter, sofern konfiguriert. Sensible Kategorien bleiben bei aktivem Fail-Closed-Routing lokal.</p></div></section>
+<div class="cta"><a class="btn" href="https://michaelbeatman.github.io/ARCHON-OS/de/">Zur Landingpage</a></div>
+<footer>MIT · self-hosted · pre-1.0 · decision support, not licensed advice</footer>
+</div>
+</body>
+</html>

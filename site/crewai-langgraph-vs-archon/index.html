@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archon OS vs CrewAI and LangGraph | Governance Comparison</title>
+<meta name="description" content="Compare CrewAI, LangGraph and Archon OS on budget enforcement, approvals, auditability and self-hosted enterprise governance.">
+<link rel="canonical" href="https://michaelbeatman.github.io/ARCHON-OS/crewai-langgraph-vs-archon/">
+<link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/crewai-langgraph-vs-archon/">
+<link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/crewai-langgraph-vs-archon/">
+<link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Archon OS vs CrewAI and LangGraph | Governance Comparison">
+<meta property="og:description" content="Compare CrewAI, LangGraph and Archon OS on budget enforcement, approvals, auditability and self-hosted enterprise governance.">
+<meta property="og:url" content="https://michaelbeatman.github.io/ARCHON-OS/crewai-langgraph-vs-archon/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Archon OS vs CrewAI and LangGraph | Governance Comparison">
+<meta name="twitter:description" content="Compare CrewAI, LangGraph and Archon OS on budget enforcement, approvals, auditability and self-hosted enterprise governance.">
+<style>
+:root{--bg:#07090c;--fg:#eef2f6;--muted:#9aa4b2;--card:#11161c;--line:#24303c;--accent:#d9b86a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:Segoe UI,Arial,sans-serif;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding:0 24px}header{border-bottom:1px solid var(--line);padding:22px 0;font-size:14px}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.hero{padding:80px 0 48px;border-bottom:1px solid var(--line)}
+h1{font-size:2.4rem;line-height:1.12;margin:0 0 18px;font-weight:500;max-width:760px}
+.lead{font-size:1.1rem;color:var(--muted);max-width:720px}
+section{padding:40px 0;border-bottom:1px solid var(--line)}
+h2{font-size:1.3rem;font-weight:600;margin:0 0 12px}p{color:var(--muted)}
+.faq h3{font-size:1rem;margin:24px 0 6px;color:var(--fg)}
+.cta{padding:56px 0;text-align:center}
+.btn{display:inline-block;border:1px solid var(--accent);color:var(--accent);padding:12px 22px;border-radius:6px;font-weight:600}
+footer{padding:28px 0;color:var(--muted);font-size:0.85rem}
+</style>
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://michaelbeatman.github.io/ARCHON-OS/#software",
+      "name": "Archon OS",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Docker amd64 / arm64",
+      "softwareVersion": "0.6.8.2",
+      "license": "https://opensource.org/licenses/MIT",
+      "url": "https://michaelbeatman.github.io/ARCHON-OS/",
+      "description": "Compare CrewAI, LangGraph and Archon OS on budget enforcement, approvals, auditability and self-hosted enterprise governance."
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://michaelbeatman.github.io/ARCHON-OS/crewai-langgraph-vs-archon/#faq",
+      "inLanguage": "en",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is Archon OS a LangGraph wrapper?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It is a separate self-hosted operating layer with its own policy, budget, approval and audit mechanisms."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it replace CrewAI?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. CrewAI can still define agent collaboration; Archon OS governs execution and evidence."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the main difference?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Enforcement before execution: atomic budget reservations, signed warrants, human approvals and a tamper-evident log."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it only for developers?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It is aimed at operations, governance and ERP-oriented teams, while remaining developer-configurable."
+          }
+        }
+      ]
+    }
+  ]
+}</script>
+</head>
+<body>
+<div class="wrap">
+<header><a href="https://michaelbeatman.github.io/ARCHON-OS/">Archon OS</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/enterprise-agent-os/">Enterprise Agent Os</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/zero-egress-alternative/">Zero Egress Alternative</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/n8n-dify-vs-archon/">N8N Dify Vs Archon</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/erp-ai-agents/">Erp Ai Agents</a></header>
+<div class="hero"><h1>Orchestration is not the same as governance</h1><p class="lead">CrewAI and LangGraph are strong frameworks for building agent flows. Archon OS adds the enforcement layer: budgets before dispatch, warrants for tools, approvals and evidence.</p></div>
+<section><h2>Frameworks versus operating layer</h2><p>Use a framework to define agent logic. Use Archon OS when the same work must run under policy, budget and audit constraints.</p></section>
+<section><h2>Budgets are reserved, not observed</h2><p>BudgetBank reserves funds transactionally before execution. Post-hoc cost dashboards do not provide the same parallel-agent guarantee.</p></section>
+<section><h2>Approvals and audit trails</h2><p>Passkey HITL and HMAC-signed warrants gate privileged tools; a hash-chained log records every dispatch. This is an operations control layer, not a prompt feature.</p></section>
+<section><h2>When to combine them</h2><p>Archon OS can coexist with existing automation. Pick the tool that owns orchestration and let Archon OS own policy, evidence and ERP-facing controls.</p></section>
+<section><h2>Frequently asked questions</h2><div class="faq"><h3>Is Archon OS a LangGraph wrapper?</h3><p>No. It is a separate self-hosted operating layer with its own policy, budget, approval and audit mechanisms.</p></div>
+<div class="faq"><h3>Does it replace CrewAI?</h3><p>No. CrewAI can still define agent collaboration; Archon OS governs execution and evidence.</p></div>
+<div class="faq"><h3>What is the main difference?</h3><p>Enforcement before execution: atomic budget reservations, signed warrants, human approvals and a tamper-evident log.</p></div>
+<div class="faq"><h3>Is it only for developers?</h3><p>No. It is aimed at operations, governance and ERP-oriented teams, while remaining developer-configurable.</p></div></section>
+<div class="cta"><a class="btn" href="https://michaelbeatman.github.io/ARCHON-OS/">Back to landing page</a></div>
+<footer>MIT · self-hosted · pre-1.0 · decision support, not licensed advice</footer>
+</div>
+</body>
+</html>

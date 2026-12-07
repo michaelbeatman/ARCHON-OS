@@ -40,6 +40,15 @@
 - **AI Boardroom & Knowledge Base:** 80 structured multi-perspective decision frameworks across 9 categories, 832 Prompt Studio templates, 18 active skills (39 cataloged), 6 MCP servers, local Obsidian Markdown vault + AnythingLLM/ChromaDB vector RAG, and embedded n8n webhook automation.
 - **Self-Healing & Observability Stack:** `archon-autoheal` 24/7 `/livez` container recovery plus optional Docker Compose profiles for `Prometheus`, `Alertmanager`, `Grafana`, `Loki`/`Promtail`, `OTel`/`Tempo`, `Uptime Kuma`, `Caddy`/`Authelia` SSO, `Metabase` BI, and `DocuSeal` e-signature.
 
+## Detail pages
+
+- Enterprise Agent OS: https://michaelbeatman.github.io/ARCHON-OS/enterprise-agent-os/ — self-hosted governance before execution.
+- Zero-Egress Alternative: https://michaelbeatman.github.io/ARCHON-OS/zero-egress-alternative/ — local models for sensitive workloads; off by default.
+- vs. CrewAI and LangGraph: https://michaelbeatman.github.io/ARCHON-OS/crewai-langgraph-vs-archon/ — orchestration versus governance.
+- vs. n8n and Dify: https://michaelbeatman.github.io/ARCHON-OS/n8n-dify-vs-archon/ — automation versus governance.
+- AI Agents for ERP: https://michaelbeatman.github.io/ARCHON-OS/erp-ai-agents/ — CRM, contracts, invoicing, ZUGFeRD and dunning.
+- German versions live under https://michaelbeatman.github.io/ARCHON-OS/de/<slug>/ with reciprocal hreflang in sitemap.xml.
+
 ## Quick Start
 
 - Full stack (8 default containers, expandable to 24 with optional profiles): `git clone https://github.com/michaelbeatman/ARCHON-OS.git && cd ARCHON-OS && cp .env.example .env && docker compose up -d` (set `ARCHON_HEARTBEAT_WEBHOOK_URL` in `.env` first)

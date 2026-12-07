@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archon OS vs n8n and Dify | Automation vs Governance</title>
+<meta name="description" content="See how n8n and Dify automation compares with Archon OS policy-gated agent execution, approvals and ERP process control.">
+<link rel="canonical" href="https://michaelbeatman.github.io/ARCHON-OS/n8n-dify-vs-archon/">
+<link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/n8n-dify-vs-archon/">
+<link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/n8n-dify-vs-archon/">
+<link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Archon OS vs n8n and Dify | Automation vs Governance">
+<meta property="og:description" content="See how n8n and Dify automation compares with Archon OS policy-gated agent execution, approvals and ERP process control.">
+<meta property="og:url" content="https://michaelbeatman.github.io/ARCHON-OS/n8n-dify-vs-archon/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Archon OS vs n8n and Dify | Automation vs Governance">
+<meta name="twitter:description" content="See how n8n and Dify automation compares with Archon OS policy-gated agent execution, approvals and ERP process control.">
+<style>
+:root{--bg:#07090c;--fg:#eef2f6;--muted:#9aa4b2;--card:#11161c;--line:#24303c;--accent:#d9b86a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:Segoe UI,Arial,sans-serif;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding:0 24px}header{border-bottom:1px solid var(--line);padding:22px 0;font-size:14px}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.hero{padding:80px 0 48px;border-bottom:1px solid var(--line)}
+h1{font-size:2.4rem;line-height:1.12;margin:0 0 18px;font-weight:500;max-width:760px}
+.lead{font-size:1.1rem;color:var(--muted);max-width:720px}
+section{padding:40px 0;border-bottom:1px solid var(--line)}
+h2{font-size:1.3rem;font-weight:600;margin:0 0 12px}p{color:var(--muted)}
+.faq h3{font-size:1rem;margin:24px 0 6px;color:var(--fg)}
+.cta{padding:56px 0;text-align:center}
+.btn{display:inline-block;border:1px solid var(--accent);color:var(--accent);padding:12px 22px;border-radius:6px;font-weight:600}
+footer{padding:28px 0;color:var(--muted);font-size:0.85rem}
+</style>
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://michaelbeatman.github.io/ARCHON-OS/#software",
+      "name": "Archon OS",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Docker amd64 / arm64",
+      "softwareVersion": "0.6.8.2",
+      "license": "https://opensource.org/licenses/MIT",
+      "url": "https://michaelbeatman.github.io/ARCHON-OS/",
+      "description": "See how n8n and Dify automation compares with Archon OS policy-gated agent execution, approvals and ERP process control."
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://michaelbeatman.github.io/ARCHON-OS/n8n-dify-vs-archon/#faq",
+      "inLanguage": "en",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does Archon OS replace n8n?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It integrates with n8n webhooks and workflows; n8n remains useful for system-to-system automation."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can n8n trigger Archon OS?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Webhook nodes can trigger governed workflows, and n8n JSON can be imported into the workflow template library."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What about approvals?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Archon OS supports Passkey HITL and four-eyes gates instead of a simple click-to-approve step."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is this relevant outside IT?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Finance, procurement and compliance teams use it to control agent actions on contracts, invoices and budgets."
+          }
+        }
+      ]
+    }
+  ]
+}</script>
+</head>
+<body>
+<div class="wrap">
+<header><a href="https://michaelbeatman.github.io/ARCHON-OS/">Archon OS</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/enterprise-agent-os/">Enterprise Agent Os</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/zero-egress-alternative/">Zero Egress Alternative</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/crewai-langgraph-vs-archon/">Crewai Langgraph Vs Archon</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/erp-ai-agents/">Erp Ai Agents</a></header>
+<div class="hero"><h1>Automation moves work. Governance authorizes it.</h1><p class="lead">n8n and Dify are excellent for connecting systems. Archon OS adds the decision layer before an agent touches money, contracts or customer data.</p></div>
+<section><h2>Two different jobs</h2><p>Automation tools move payloads between services. Archon OS decides whether an action may run, with which budget and whose approval.</p></section>
+<section><h2>Human approvals that count</h2><p>Passkey HITL, time-bound warrants and a four-eyes Kanban gate make approvals cryptographic and traceable rather than a UI click.</p></section>
+<section><h2>ERP chain included</h2><p>CRM, contracts, invoicing, ZUGFeRD and dunning run as one governed chain, with tenant-separated databases and atomic document numbering.</p></section>
+<section><h2>Better together</h2><p>n8n webhooks and workflow templates are supported. Use n8n for plumbing and Archon OS for policy, evidence and ERP controls.</p></section>
+<section><h2>Frequently asked questions</h2><div class="faq"><h3>Does Archon OS replace n8n?</h3><p>No. It integrates with n8n webhooks and workflows; n8n remains useful for system-to-system automation.</p></div>
+<div class="faq"><h3>Can n8n trigger Archon OS?</h3><p>Yes. Webhook nodes can trigger governed workflows, and n8n JSON can be imported into the workflow template library.</p></div>
+<div class="faq"><h3>What about approvals?</h3><p>Archon OS supports Passkey HITL and four-eyes gates instead of a simple click-to-approve step.</p></div>
+<div class="faq"><h3>Is this relevant outside IT?</h3><p>Yes. Finance, procurement and compliance teams use it to control agent actions on contracts, invoices and budgets.</p></div></section>
+<div class="cta"><a class="btn" href="https://michaelbeatman.github.io/ARCHON-OS/">Back to landing page</a></div>
+<footer>MIT · self-hosted · pre-1.0 · decision support, not licensed advice</footer>
+</div>
+</body>
+</html>

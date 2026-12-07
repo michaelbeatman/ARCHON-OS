@@ -1684,7 +1684,9 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
             full_assistant_text += pill_text
             yield "data: " + json.dumps(_sse_event_payload({'type': 'delta', 'delta': pill_text}), ensure_ascii=False) + "\n\n"
 
+        from backend import trace_context as _stream_tctx
         from backend.agent_router import router_instance
+        from backend.otel_tracer import tracer as _stream_tracer
 
         # Delegate LLM execution to the Hardware Abstraction Layer (AgentRouter)
         # F-05: Ein Provider-Fehler wurde als erfolgreicher Turn verbucht — die
@@ -1699,8 +1701,6 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
         # synthetische ID — und genau EIN llm-Span pro Provider-Iteration
         # geschrieben (finally: record_span + end_trace genau einmal).
         from core_dispatcher import _prompt_span_attributes
-        from backend import trace_context as _stream_tctx
-        from backend.otel_tracer import tracer as _stream_tracer
 
         _stream_trace_id = str(_stream_tctx.current_trace_id() or "")
         if not _stream_trace_id:
@@ -1747,7 +1747,7 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
                     # nie eine task_budget_allocations-Zeile (fail-closed ->
                     # TASK_BUDGET_NOT_REGISTERED). Ohne Task-ID greift nur das
                     # dokumentierte Rollen-Tagesbudget (kein hartes Ticket-Cap).
-                    task_id=mission_task_id or None,
+                    task_id=mission_task_id or "",
                     # Direct-Chat: stabile Budget-ID oben, aber eine frische
                     # Trajectory pro Turn — sonst teilen sich alle Direct-Chats
                     # dieselbe 3-Hop-Trajectory und sperren sich gegenseitig.

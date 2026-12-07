@@ -3,9 +3,9 @@ laufenden ARCHON-OS aufrufen (Session-Cookie aus scripts/parity/session.json).
 Nur GET — keine schreibenden Aktionen."""
 import json
 import re
-from pathlib import Path
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 ROOT = Path("/app")
 la = (ROOT / "ui/src/lib/legacyActions.ts").read_text(encoding="utf-8")
@@ -14,7 +14,8 @@ cookie_file = ROOT / "scripts/parity/session.json"
 session = json.loads(cookie_file.read_text(encoding="utf-8"))
 cookie = next((c["value"] for c in session.get("cookies", []) if c["name"] == "archon_session"), "")
 
-ok, bad = [], []
+ok: list[tuple[str, str, int]] = []
+bad: list[tuple[str, str, int | str]] = []
 seen = set()
 for fn, url, method in entries:
     if (fn, url) in seen or (method or "GET") != "GET":

@@ -1,9 +1,9 @@
 """Extrahiert aus static/js/*.js pro Legacy-Funktion die echten fetch()-Ziele."""
-from pathlib import Path
 import re
+from pathlib import Path
 
 root = Path("/app/static/js")
-out = {}
+out: dict[str, tuple[str, list[str]]] = {}
 for p in root.glob("*.js"):
     text = p.read_text(encoding="utf-8", errors="ignore")
     starts = list(re.finditer(r"(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(", text))

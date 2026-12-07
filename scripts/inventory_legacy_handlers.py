@@ -1,10 +1,10 @@
 """Inventar der Legacy-Handler im React-Build: welche data-legacy-click-Funktionen
 existieren und welche haben in legacyActions.ts HANDLERS keinen Eintrag?"""
-from pathlib import Path
 import re
+from pathlib import Path
 
 root = Path("/app/ui/src")
-funcs = {}
+funcs: dict[str, set[str]] = {}
 for p in root.rglob("*.tsx"):
     text = p.read_text(encoding="utf-8")
     for m in re.finditer(r'data-legacy-click="([^"]+)"', text):
@@ -17,7 +17,7 @@ la = (root / "lib/legacyActions.ts").read_text(encoding="utf-8")
 handled = set(re.findall(r"^\s{2}([A-Za-z_][A-Za-z0-9_]*):\s*\(", la, re.M))
 print("HANDLERS-Eintraege:", ", ".join(sorted(handled)))
 print("\nFEHLENDE Handler (nach Haeufigkeit):")
-for fn in sorted(funcs, key=lambda f: (-len(funcs[f]), f)):
-    if fn not in handled:
-        print(f"{len(funcs[fn]):3d} {fn}")
+for fn_name in sorted(funcs, key=lambda f: (-len(funcs[f]), f)):
+    if fn_name not in handled:
+        print(f"{len(funcs[fn_name]):3d} {fn_name}")
 print("\nAlle Funktionen:", len(funcs))

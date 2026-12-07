@@ -11,9 +11,10 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
-from PIL import Image, ImageChops
 import numpy as np
+from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = ROOT / "scripts" / "parity" / "shots"
@@ -25,8 +26,8 @@ views = sorted({p.name.split("__")[0] for p in SHOTS.glob("*__classic.png")})
 if not views:
     sys.exit("keine Screenshots in scripts/parity/shots — erst shots.mjs laufen lassen")
 
-rows = []
-details = {}
+rows: list[dict[str, Any]] = []
+details: dict[str, list[dict[str, int]]] = {}
 
 for view in views:
     cp, rp = SHOTS / f"{view}__classic.png", SHOTS / f"{view}__react.png"
@@ -49,7 +50,7 @@ for view in views:
     SMALL = (max(1, a.width // 4), max(1, a.height // 4))
     an = np.asarray(a.convert("L").resize(SMALL), dtype=np.int16)
     bn = np.asarray(b.convert("L").resize(SMALL), dtype=np.int16)
-    best = (None, None, 1e18)
+    best: tuple[int, int, float] = (0, 0, 1e18)
     for dy in range(-3, 4):
         for dx in range(-3, 4):
             xs = slice(max(0, dx), an.shape[1] + min(0, dx))
@@ -72,7 +73,8 @@ for view in views:
     thresh = int(255 * TOL)
     mask = gray.point(lambda p: 255 if p > thresh else 0)
     internal = mask.getdata()
-    changed = sum(1 for p in internal if p)
+    np_mask = np.asarray(internal, dtype=bool)
+    changed = int(np_mask.sum())
     total = a.width * a.height
     parity = round(100 * (1 - changed / total), 1)
 
@@ -95,6 +97,7 @@ for view in views:
     # Hotspots auf 40px-Raster
     cells: dict[tuple[int, int], int] = {}
     px = mask.load()
+    assert px is not None, "Pixel-Zugriff auf Maske nicht verfuegbar"
     for y in range(0, a.height, 2):
         for x in range(0, a.width, 2):
             if px[x, y]:
@@ -114,13 +117,13 @@ for r in rows:
     if r.get("parity") is None:
         lines.append(f"| {r['view']} | n/a | – | {r.get('note','')} |")
         continue
-    hs = ", ".join(f"{d['x']},{d['y']}" for d in details.get(r["view"], [])[:3])
+    hs = ", ".join(f"{d['x']},{d['y']}" for d in details.get(str(r["view"]), [])[:3])
     off = r.get("offset") or [0, 0]
     pr = r.get("parity_right")
     lines.append(f"| {r['view']} | {r['parity']}% | {pr}% | {r['changed']} / {r['total']} | Δ({off[0]},{off[1]}) |")
 
 measured = [r for r in rows if r.get("parity") is not None]
-avg = round(sum(r["parity"] for r in measured) / max(1, len(measured)), 1)
+avg = round(sum(float(r["parity"]) for r in measured) / max(1, len(measured)), 1)
 lines += ["", f"Durchschnitt: **{avg}%** über {len(measured)} Ansichten.", ""]
 for view in views:
     if view not in details:

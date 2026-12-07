@@ -1,7 +1,7 @@
 """Restliste der Legacy-Handler, die noch echte Fachlogik brauchen."""
-from pathlib import Path
 import re
 from collections import defaultdict
+from pathlib import Path
 
 root = Path("/app/ui/src")
 funcs = defaultdict(set)
@@ -54,18 +54,18 @@ categories = [
     ("Laden/Aktualisieren", r"^(load|refresh|reload|fetch|render)"),
 ]
 
-remaining = defaultdict(list)
-for fn, paths in sorted(funcs.items()):
-    if fn in ("getElementById", "if", "stopPropagation"):
+remaining: dict[str, list[tuple[str, list[str]]]] = defaultdict(list)
+for fn_name, paths in sorted(funcs.items()):
+    if fn_name in ("getElementById", "if", "stopPropagation"):
         continue
-    if generic(fn):
+    if generic(fn_name):
         continue
     cat = "Sonstiges"
     for name, pattern in categories:
-        if re.match(pattern, fn, re.I):
+        if re.match(pattern, fn_name, re.I):
             cat = name
             break
-    remaining[cat].append((fn, sorted(paths)))
+    remaining[cat].append((fn_name, sorted(paths)))
 
 print("| Kategorie | Anzahl | Funktionen | Warum Fachlogik nötig |")
 print("|---|---:|---|---|")

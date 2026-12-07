@@ -1,7 +1,7 @@
 # Architektur-Budget 2026 — hartes Gate und Migrationsplan (D09 / W09)
 
 > Stand der Nachmessung: 02.12.2026, Arbeitsbaum nach Abschluss ALLER Fix-Wellen (M1–M8, IA/IB/IC, M9 zuletzt).
-> Finaler Mess-HEAD `c93a5f9700aa5b91ac3999bcf6d0a45afae5cf08` (unverändert, kein Commit); Version laut `config/version.json` v0.6.8.3.
+> Finaler Mess-HEAD `1543cad2c7ccf5a620f47efc8d8002c62395d93e` (unverändert, kein Commit); Version laut `config/version.json` v0.6.8.3.
 > Vorheriger Mess-HEAD: `eb119389e0dfde6ffa1a7956afd954b050557c14`; der Arbeitsbaum ist weiterhin nicht committet.
 > Grund: die ursprüngliche Tabelle beschrieb Monolithen, die am geprüften HEAD nicht mehr in dieser Größe existieren.
 > Messung: `python scripts/check_arch_boundaries.py --root . --budget config/architecture_budget.json --report`.

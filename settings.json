@@ -1,14 +1,384 @@
 {
-  "inbox_watcher": {
+  "internet_watchdog": {
     "enabled": true,
-    "watch_folder": "/app/agent_workspace/test_inbox_watch",
-    "processed_folder": "/app/agent_workspace/test_inbox_watch/processed",
-    "interval_seconds": 5,
-    "standup_enabled": true,
-    "standup_time": "08:00"
+    "interval_minutes": 30,
+    "auto_kanban_sync": false,
+    "auto_ideas_sync": true,
+    "basket_threshold": 3,
+    "priority_keywords": [
+      "KfW",
+      "Förderstopp",
+      "BauGB",
+      "GEG",
+      "Groq",
+      "Claude 3.7",
+      "Llama 4",
+      "AI Agent",
+      "n8n"
+    ],
+    "basket": [],
+    "channels": {
+      "telegram": false,
+      "kanban": false,
+      "content_ideas": true
+    },
+    "targets": [
+      {
+        "id": "target-bau",
+        "name": "KfW & Baurechts-Änderungen",
+        "category": "Markt & Bau",
+        "type": "search_feed",
+        "query_or_url": "BauGB OR GEG OR KfW Neubau",
+        "active": true,
+        "last_check": "2026-12-07T05:40:07.798725",
+        "last_status": "OK (8 Einträge)"
+      },
+      {
+        "id": "target-ki",
+        "name": "Model Releases & Frameworks",
+        "category": "Technologie & KI",
+        "type": "rss",
+        "query_or_url": "https://huggingface.co/blog/feed.xml",
+        "active": true,
+        "last_check": "2026-12-07T05:40:07.798725",
+        "last_status": "OK (8 Einträge)"
+      },
+      {
+        "id": "target-diff",
+        "name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "type": "rss",
+        "query_or_url": "https://news.ycombinator.com/rss",
+        "active": true,
+        "last_check": "2026-12-07T05:40:07.798725",
+        "last_status": "OK (8 Einträge)"
+      },
+      {
+        "id": "target-competitor",
+        "name": "Wettbewerber & Multi-Agenten-Trends",
+        "category": "Wettbewerb & Content-Ideen",
+        "type": "search_feed",
+        "query_or_url": "Multi-Agent Orchestration OR n8n AI Agent OR Claude Code Skills",
+        "active": true,
+        "last_check": "2026-12-07T05:40:07.798725",
+        "last_status": "OK (8 Einträge)"
+      }
+    ],
+    "last_run": "2026-12-07T05:40:07.798725",
+    "recent_findings": [
+      {
+        "id": "30dfd572cf916940",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "FreeCAD 26.3 released, moving to three releases a year",
+        "link": "https://github.com/FreeCAD/FreeCAD/releases/tag/26.3",
+        "published": "Mon, 07 Dec 2026 03:31:52 +0000",
+        "detected_at": "07.12.2026 04:39"
+      },
+      {
+        "id": "92e9155585b28ff7",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Pelican Ride – a 3D ASCII pelican on a bicycle, rendered in a single <pre>",
+        "link": "https://chetaslua.github.io/pelican-ride/",
+        "published": "Mon, 07 Dec 2026 03:41:28 +0000",
+        "detected_at": "07.12.2026 04:09"
+      },
+      {
+        "id": "bef8697f462925fa",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "I spent $715 trying to claim the Pangram bounty using the LessWrong corpus",
+        "link": "https://www.lesswrong.com/posts/JgPRrqnRHqENDmTCy/i-spent-usd715-trying-to-claim-the-pangram-bounty-using-the",
+        "published": "Mon, 07 Dec 2026 03:19:31 +0000",
+        "detected_at": "07.12.2026 04:09"
+      },
+      {
+        "id": "f8f6d7a0abad8230",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Hardware design rules you should never break",
+        "link": "https://predictabledesigns.com/hardware-design-rules-never-break/",
+        "published": "Thu, 03 Dec 2026 23:23:49 +0000",
+        "detected_at": "07.12.2026 04:09"
+      },
+      {
+        "id": "5ae1bce2db5664fb",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Sovereign Agents: The Pathway to Irreversible Loss of Control",
+        "link": "https://www.cnas.org/publications/reports/sovereign-agents",
+        "published": "Mon, 07 Dec 2026 03:10:45 +0000",
+        "detected_at": "07.12.2026 03:39"
+      },
+      {
+        "id": "b38117743dfac75a",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "The Arraylist That Never Moves",
+        "link": "https://shkhuz.github.io/blog/the-arraylist-that-never-moves.html",
+        "published": "Fri, 04 Dec 2026 09:11:26 +0000",
+        "detected_at": "07.12.2026 03:39"
+      },
+      {
+        "id": "54622fa47648e49e",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Anonymous Lean proof of resolution of singularities",
+        "link": "https://www.math.ias.edu/~bhatt/resolutions/index.html",
+        "published": "Mon, 07 Dec 2026 01:58:58 +0000",
+        "detected_at": "07.12.2026 02:39"
+      },
+      {
+        "id": "ebbc238db31e4aee",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "A Wave of Data Leaks in Japan Comes from a Single Marketing Tool",
+        "link": "https://unseen-japan.com/karte-data-leak-japan-banks/",
+        "published": "Sun, 06 Dec 2026 22:59:51 +0000",
+        "detected_at": "07.12.2026 02:09"
+      },
+      {
+        "id": "71a99c9ac1aa85ae",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "NSA weighing restrictions on AI-powered cryptography work",
+        "link": "https://www.reuters.com/world/us-nsa-weighing-restrictions-ai-powered-cryptography-work-2026-12-06/",
+        "published": "Sun, 06 Dec 2026 20:29:13 +0000",
+        "detected_at": "07.12.2026 01:09"
+      },
+      {
+        "id": "4f7c80beee10e5ff",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Data centers in space don't work",
+        "link": "https://postquantum.com/quantum-computing/quantum-ai-data-centers-space/",
+        "published": "Mon, 07 Dec 2026 00:02:37 +0000",
+        "detected_at": "07.12.2026 00:39"
+      },
+      {
+        "id": "d00b6a924e468d08",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "French chateau owner takes Google to court over fake reviews",
+        "link": "https://www.connexionfrance.com/news/french-chateau-owner-takes-google-to-court-over-fake-reviews/823140",
+        "published": "Sun, 06 Dec 2026 23:06:06 +0000",
+        "detected_at": "07.12.2026 00:09"
+      },
+      {
+        "id": "eb4ce07d3e94e29b",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Build a 100% Local Family Medical Companion on Mac with Google MedGemma 2",
+        "link": "https://ashutoshai.com/showcase/guides/local-family-medical-companion",
+        "published": "Sun, 06 Dec 2026 21:26:22 +0000",
+        "detected_at": "07.12.2026 00:09"
+      },
+      {
+        "id": "a6d997bfccc6e82f",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Open source firmware for MediaTek MT7601U USB WiFi cards",
+        "link": "https://github.com/matu6968/open-mt7601u-fw",
+        "published": "Sun, 06 Dec 2026 21:33:36 +0000",
+        "detected_at": "06.12.2026 23:09"
+      },
+      {
+        "id": "dd46bd28c589407c",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Show HN: German Enigma Machine Walkthrough",
+        "link": "https://raemond.com/enigma/",
+        "published": "Sun, 06 Dec 2026 21:36:50 +0000",
+        "detected_at": "06.12.2026 22:22"
+      },
+      {
+        "id": "6ff07028eca68f2f",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Quantization Everywhere with Rotated Fourier Surrogate",
+        "link": "https://arxiv.org/abs/2612.00568",
+        "published": "Wed, 02 Dec 2026 21:29:11 +0000",
+        "detected_at": "06.12.2026 22:22"
+      },
+      {
+        "id": "34928251beeafb40",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Lutnick Meddled in Nvidia Probes So Much That His Deputies Went to FBI",
+        "link": "https://newrepublic.com/post/218584/lutnick-intefered-nvidia-probes-deputies-fbi",
+        "published": "Sun, 06 Dec 2026 20:21:36 +0000",
+        "detected_at": "06.12.2026 21:22"
+      },
+      {
+        "id": "a1a39d25d6534de2",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Learnings from running an LLM honeypot network",
+        "link": "https://vectoral.com/blog/llm-honeypot-network",
+        "published": "Sun, 06 Dec 2026 20:02:17 +0000",
+        "detected_at": "06.12.2026 21:22"
+      },
+      {
+        "id": "30fedd9e708d7495",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Using Kindle Paperwhite first gen (5th gen) in 2026",
+        "link": "https://issei.space/blog/kindle-paperwhite-5th-gen-2026/",
+        "published": "Sun, 06 Dec 2026 16:38:31 +0000",
+        "detected_at": "06.12.2026 18:52"
+      },
+      {
+        "id": "864787f0d7714bc8",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "How fast can *you* break an elliptic curve?",
+        "link": "https://ecdlp.live/",
+        "published": "Sun, 06 Dec 2026 17:44:04 +0000",
+        "detected_at": "06.12.2026 18:21"
+      },
+      {
+        "id": "b1feb0de6e807a2b",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "I Randomly Started Caring About Coconut Water",
+        "link": "https://natewooding.com/blog/how-i-randomly-started-caring-about-coconut-water.html",
+        "published": "Tue, 01 Dec 2026 16:14:11 +0000",
+        "detected_at": "06.12.2026 18:21"
+      },
+      {
+        "id": "3b34a2d472e6f468",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Mid-conversation system instructions in the Gemini API",
+        "link": "https://blog.google/innovation-and-ai/technology/developers-tools/gemini-api-mid-conversation-updates/",
+        "published": "Sun, 06 Dec 2026 17:08:35 +0000",
+        "detected_at": "06.12.2026 18:21"
+      },
+      {
+        "id": "2a57063bc1a84f39",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Artie (YC S23) Is Hiring Senior/Staff Engineers and Enterprise AES",
+        "link": "https://artie.com/careers",
+        "published": "Sun, 06 Dec 2026 17:04:06 +0000",
+        "detected_at": "06.12.2026 17:21"
+      },
+      {
+        "id": "64a0f56cd429e50f",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Cracking the cryptogram in a Zürich law firm's window",
+        "link": "https://www.dogatekin.com/blog/zurich-cryptogram/",
+        "published": "Sun, 06 Dec 2026 16:20:37 +0000",
+        "detected_at": "06.12.2026 16:51"
+      },
+      {
+        "id": "b8f5df7955caaa11",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Local models are good enough now",
+        "link": "https://www.potluria.com/blog/local-models-are-good-enough-now",
+        "published": "Sun, 06 Dec 2026 12:32:50 +0000",
+        "detected_at": "06.12.2026 16:21"
+      },
+      {
+        "id": "18ef71d3b5b28ab2",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Tencent solves 65 unsolved math problems with open-weight models and traces",
+        "link": "https://hy.tencent.ai/research/hymath?langVersion=en",
+        "published": "Sun, 06 Dec 2026 16:04:41 +0000",
+        "detected_at": "06.12.2026 16:21"
+      },
+      {
+        "id": "e3c25a67ede60a60",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "How Hot Are Mitochondria?",
+        "link": "https://matthewleighton.substack.com/p/how-hot-are-mitochondria",
+        "published": "Tue, 01 Dec 2026 15:58:51 +0000",
+        "detected_at": "06.12.2026 16:21"
+      },
+      {
+        "id": "4519f95c9537e699",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "LLM UI Smells and How to Avoid Them",
+        "link": "https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb",
+        "published": "Sun, 06 Dec 2026 13:36:11 +0000",
+        "detected_at": "06.12.2026 16:21"
+      },
+      {
+        "id": "bec4ab16aa36aa98",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Mt. Gox still hasn't finished paying creditors, 12 years on",
+        "link": "https://blog.everstrike.io/mt-gox-repayment-timeline/",
+        "published": "Sun, 06 Dec 2026 14:28:54 +0000",
+        "detected_at": "06.12.2026 16:21"
+      },
+      {
+        "id": "2c8204b983fd3af9",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Snakes can cartwheel, hilarious new slow-motion footage shows",
+        "link": "https://www.sciencefocus.com/news/snakes-cartwheel-footage",
+        "published": "Tue, 01 Dec 2026 22:32:34 +0000",
+        "detected_at": "06.12.2026 11:55"
+      },
+      {
+        "id": "ea6467238799fcd2",
+        "target_id": "target-diff",
+        "target_name": "Webseiten- & Portalanalyse",
+        "category": "Web-Diff",
+        "title": "Evidence for the Tomb of Alexander the Great at Alexandria's Shallalat Gardens",
+        "link": "https://www.academia.edu/182065274/The_Sema_of_Alexandria_Archaeological_Architectural_and_Topographical_Evidence_for_the_Monumental_Mausoleum_at_the_Shallalat_Gardens",
+        "published": "Wed, 02 Dec 2026 13:18:58 +0000",
+        "detected_at": "06.12.2026 10:25"
+      }
+    ]
+  },
+  "github_sync": {
+    "is_master": true,
+    "allow_push": true,
+    "owner": "michaelbeatman"
+  },
+  "onboarding": {
+    "dismissed": true,
+    "dismissed_at": "2026-11-22T18:24:46Z"
   },
   "concurrency": {
-    "max_concurrent_agents": 5,
+    "max_concurrent_agents": 2,
     "queue_timeout_seconds": 60,
     "auto_deadlock_recovery": true,
     "stagnation_threshold_seconds": 45
@@ -17,13 +387,13 @@
     "loop_detection_enabled": true,
     "max_identical_turns": 5,
     "jaccard_similarity_threshold": 0.9,
-    "max_steps_per_task": 60,
+    "max_steps_per_task": 15,
     "budget_downgrade_threshold_pct": 80,
     "token_clipper_enabled": true
   },
   "task_self_healer": {
     "enabled": true,
-    "auto_git_rollback": true,
+    "auto_git_rollback": false,
     "max_attempts": 3,
     "escalation_model": "deepseek/deepseek-chat"
   },
@@ -32,7 +402,9 @@
     "memory_limit_mb": 512,
     "cpu_limit": 1,
     "timeout_seconds": 180,
-    "network_enabled": false
+    "network_enabled": false,
+    "zero_egress_worker_net": false,
+    "worker_network_name": "archon-worker-zero-egress_net"
   },
   "time_travel_snapshots": {
     "tracing_enabled": true,
@@ -59,6 +431,14 @@
     "max_turnaround_minutes": 60,
     "auto_reject_incomplete": true
   },
+  "inbox_watcher": {
+    "enabled": true,
+    "watch_folder": "/app/agent_workspace/test_inbox_watch",
+    "processed_folder": "/app/agent_workspace/test_inbox_watch/processed",
+    "interval_seconds": 5,
+    "standup_enabled": true,
+    "standup_time": "08:00"
+  },
   "fleet_and_hygiene": {
     "auto_container_restart": true,
     "secret_masking_enabled": true,
@@ -71,7 +451,7 @@
     "retention_days": 14,
     "archive_threshold_similarity": 0.92,
     "auto_prune_temporary_logs": true,
-    "last_run": "2026-10-24 07:41:00",
+    "last_run": null,
     "last_pruned_records_count": 0
   },
   "semantic_cache": {
@@ -92,37 +472,14 @@
     "fallback_model": "deepseek/deepseek-chat",
     "max_hedged_calls_per_minute": 20
   },
-  "self_evolving_tooling": {
-    "enabled": true,
-    "max_repair_iterations": 3,
-    "auto_sandbox_verification": true,
-    "auto_register_skills": true
-  },
-  "mcts_reasoning": {
-    "enabled": false,
-    "default_depth": 3,
-    "rollout_budget": 4,
-    "exploration_weight": 1.414,
-    "min_task_complexity_score": 75
-  },
-  "speculative_prefetcher": {
-    "enabled": true,
-    "ttl_seconds": 180,
-    "prefetch_crm": true,
-    "prefetch_erp": true,
-    "prefetch_learnings": true
-  },
-  "jit_persona_induction": {
-    "enabled": true,
-    "ephemeral_lifespan_minutes": 15,
-    "auto_purge_on_completion": true,
-    "allow_graduation_to_cadre": true
-  },
   "context_compactor": {
     "enabled": true,
     "trigger_token_threshold": 6000,
+    "auto_compact_pct": 85,
     "keep_recent_turns": 20,
-    "target_compression_ratio": 0.3
+    "target_compression_ratio": 0.3,
+    "validated": true,
+    "max_tokens": 7
   },
   "write_batcher": {
     "enabled": true,
@@ -147,8 +504,7 @@
     "enabled": true,
     "relevance_threshold": 0.45,
     "auto_query_rewrite": true,
-    "max_rewrite_attempts": 2,
-    "min_relevance_score": 0.45
+    "max_rewrite_attempts": 2
   },
   "core_memory_tier": {
     "enabled": true,
@@ -260,533 +616,79 @@
     "min_free_disk_gb": 2,
     "throttle_action": "pause_low_priority"
   },
-  "internet_watchdog": {
-    "enabled": true,
-    "interval_minutes": 30,
-    "auto_kanban_sync": false,
-    "basket_threshold": 3,
-    "priority_keywords": [
-      "Invest in Germany",
-      "Investitionsgipfel",
-      "Handelsabkommen",
-      "Freihandelsabkommen",
-      "Deutschlandfonds",
-      "Subvention",
-      "Halbleiter",
-      "Auslandsinvestition",
-      "Wirtschaftsgipfel",
-      "KfW",
-      "Förderstopp",
-      "BauGB",
-      "GEG",
-      "Groq",
-      "Claude",
-      "Llama"
-    ],
-    "basket": [],
-    "channels": {
-      "telegram": true,
-      "kanban": true
-    },
-    "targets": [
-      {
-        "id": "src-bundesregierung",
-        "name": "Bundesregierung (Presse & Gipfel)",
-        "category": "Investitionen & Geopolitik",
-        "type": "search_feed",
-        "query_or_url": "site:bundesregierung.de (\"Invest in Germany\" OR Investitionsgipfel OR Wirtschaftspolitik OR Außenwirtschaft)",
-        "active": true,
-        "last_check": "2026-11-04T20:04:04.524169",
-        "last_status": "OK (8 Einträge)"
-      },
-      {
-        "id": "src-bmwk",
-        "name": "BMWK (Wirtschaft & Industrie)",
-        "category": "Investitionen & Geopolitik",
-        "type": "search_feed",
-        "query_or_url": "BMWK OR \"Wirtschaftsministerium\" (Investition OR Förderung OR Industrie OR Handelsabkommen)",
-        "active": true,
-        "last_check": "2026-11-04T20:04:04.524169",
-        "last_status": "OK (8 Einträge)"
-      },
-      {
-        "id": "src-dihk",
-        "name": "DIHK (Außenwirtschaft & Handel)",
-        "category": "Investitionen & Geopolitik",
-        "type": "search_feed",
-        "query_or_url": "site:dihk.de (Außenwirtschaft OR Handelsabkommen OR Freihandelsabkommen OR Export)",
-        "active": true,
-        "last_check": "2026-11-04T20:04:04.524169",
-        "last_status": "OK (8 Einträge)"
-      },
-      {
-        "id": "src-gtai",
-        "name": "GTAI (Germany Trade & Invest)",
-        "category": "Investitionen & Geopolitik",
-        "type": "search_feed",
-        "query_or_url": "site:gtai.de OR \"Germany Trade and Invest\"",
-        "active": true,
-        "last_check": "2026-11-04T20:04:04.524169",
-        "last_status": "OK (8 Einträge)"
-      },
-      {
-        "id": "src-invest-radar",
-        "name": "High-Impact Investitions-Radar",
-        "category": "Investitionen & Geopolitik",
-        "type": "search_feed",
-        "query_or_url": "(\"Invest in Germany\" OR \"Investitionsgipfel\" OR \"Deutschlandfonds\" OR \"Freihandelsabkommen\") Deutschland",
-        "active": true,
-        "last_check": "2026-11-04T20:04:04.524169",
-        "last_status": "OK (8 Einträge)"
-      },
-      {
-        "id": "src-handelsblatt-top",
-        "name": "Handelsblatt (Top-Themen)",
-        "category": "Wirtschaft & Finanzen",
-        "type": "rss",
-        "query_or_url": "https://www.handelsblatt.com/contentexport/feed/top-themen",
-        "active": true,
-        "last_check": "2026-11-04T20:04:04.524169",
-        "last_status": "OK (8 Einträge)"
-      },
-      {
-        "id": "src-handelsblatt-politik",
-        "name": "Handelsblatt (Politik & Ökonomie)",
-        "category": "Wirtschaft & Finanzen",
-        "type": "rss",
-        "query_or_url": "https://www.handelsblatt.com/contentexport/feed/politik",
-        "active": true,
-        "last_check": "2026-11-04T20:04:04.524169",
-        "last_status": "OK (8 Einträge)"
-      },
-      {
-        "id": "src-bundesbank",
-        "name": "Deutsche Bundesbank (Presse & Daten)",
-        "category": "Wirtschaft & Finanzen",
-        "type": "search_feed",
-        "query_or_url": "site:bundesbank.de (Pressemitteilung OR Monatsbericht OR Konjunktur)",
-        "active": true,
-        "last_check": "2026-11-04T20:04:04.524169",
-        "last_status": "OK (8 Einträge)"
-      },
-      {
-        "id": "src-reuters",
-        "name": "Reuters Business (Globale Märkte)",
-        "category": "Wirtschaft & Finanzen",
-        "type": "search_feed",
-        "query_or_url": "Reuters (Wirtschaft OR Börse OR Konjunktur OR Notenbank)",
-        "active": true,
-        "last_check": "2026-11-04T20:04:04.524169",
-        "last_status": "OK (8 Einträge)"
-      },
-      {
-        "id": "src-finanzen-boerse",
-        "name": "Finanzen & Börse Radar (DAX & Ströme)",
-        "category": "Wirtschaft & Finanzen",
-        "type": "search_feed",
-        "query_or_url": "(site:finanzen.net OR site:boerse-online.de) (Investition OR DAX OR Zinsen)",
-        "active": true,
-        "last_check": "2026-11-04T20:04:04.524169",
-        "last_status": "OK (8 Einträge)"
-      },
-      {
-        "id": "src-heise",
-        "name": "Heise Online (IT-Leitmedium DACH)",
-        "category": "Technologie & KI",
-        "type": "rss",
-        "query_or_url": "https://www.heise.de/rss/heise-atom.xml",
-        "active": true,
-        "last_check": "2026-11-04T20:04:04.524169",
-        "last_status": "OK (8 Einträge)"
-      },
-      {
-        "id": "src-techcrunch",
-        "name": "TechCrunch (Startups & Tech-Infrastruktur)",
-        "category": "Technologie & KI",
-        "type": "rss",
-        "query_or_url": "https://techcrunch.com/feed/",
-        "active": true,
-        "last_check": "2026-11-04T20:04:04.524169",
-        "last_status": "OK (8 Einträge)"
-      },
-      {
-        "id": "src-arxiv-ai",
-        "name": "ArXiv AI (Wissenschaftliche CS-Preprints)",
-        "category": "Technologie & KI",
-        "type": "rss",
-        "query_or_url": "https://rss.arxiv.org/rss/cs.AI",
-        "active": true,
-        "last_check": "2026-11-04T20:04:04.524169",
-        "last_status": "OK (8 Einträge)"
-      },
-      {
-        "id": "src-tagesschau",
-        "name": "Tagesschau (Eilmeldungen & Politik)",
-        "category": "Politik & Wissenschaft",
-        "type": "rss",
-        "query_or_url": "https://www.tagesschau.de/xml/rss2/",
-        "active": true,
-        "last_check": "2026-11-04T20:04:04.524169",
-        "last_status": "OK (8 Einträge)"
-      },
-      {
-        "id": "src-spektrum",
-        "name": "Spektrum der Wissenschaft (Forschung & Fakten)",
-        "category": "Politik & Wissenschaft",
-        "type": "search_feed",
-        "query_or_url": "site:spektrum.de",
-        "active": true,
-        "last_check": "2026-11-04T20:04:04.524169",
-        "last_status": "OK (8 Einträge)"
-      }
-    ],
-    "last_run": "2026-11-04T20:04:04.524169",
-    "recent_findings": [
-      {
-        "id": "cbc9354749195144",
-        "target_id": "src-handelsblatt-politik",
-        "target_name": "Handelsblatt (Politik & Ökonomie)",
-        "category": "Wirtschaft & Finanzen",
-        "title": "+++ Ukraine-Krieg +++: Russische Angriffe machen ukrainischer Energieversorgung zu schaffen",
-        "link": "https://www.handelsblatt.com/politik/international/ukraine-russische-angriffe-machen-ukrainischer-energieversorgung-zu-schaffen/27982126.html",
-        "published": "Wed, 04 Nov 2026 19:48:00 GMT",
-        "detected_at": "04.11.2026 20:00"
-      },
-      {
-        "id": "59e41292865de6aa",
-        "target_id": "src-handelsblatt-politik",
-        "target_name": "Handelsblatt (Politik & Ökonomie)",
-        "category": "Wirtschaft & Finanzen",
-        "title": "+++ Bundespolitik +++: Schulze unterstützt Aigner als Bundespräsidentin",
-        "link": "https://www.handelsblatt.com/politik/deutschland/bundespolitik-schulze-unterstuetzt-aigner-als-bundespraesidentin/100137034.html",
-        "published": "Wed, 04 Nov 2026 19:40:00 GMT",
-        "detected_at": "04.11.2026 20:00"
-      },
-      {
-        "id": "dfbe2d43d3d76c30",
-        "target_id": "src-heise",
-        "target_name": "Heise Online (IT-Leitmedium DACH)",
-        "category": "Technologie & KI",
-        "title": "Viele Stunden am Schreibtisch? Hier nicht sparen: Der beste Bürostuhl im Test",
-        "link": "https://www.heise.de/bestenlisten/testsieger/viele-stunden-am-schreibtisch-hier-nicht-sparen-der-beste-buerostuhl-im-test/6le25ss?wt_mc=rss.red.ho.ho.atom.beitrag.beitrag",
-        "published": "2026-11-04T20:00:00+01:00",
-        "detected_at": "04.11.2026 19:33"
-      },
-      {
-        "id": "a7db5f3effa5edc9",
-        "target_id": "src-techcrunch",
-        "target_name": "TechCrunch (Startups & Tech-Infrastruktur)",
-        "category": "Technologie & KI",
-        "title": "Open source AI is booming. Hugging Face explains who profits.",
-        "link": "https://techcrunch.com/video/open-source-ai-is-booming-hugging-face-explains-who-profits/",
-        "published": "Wed, 04 Nov 2026 19:30:04 +0000",
-        "detected_at": "04.11.2026 19:33"
-      },
-      {
-        "id": "f9baa21328cbab64",
-        "target_id": "src-techcrunch",
-        "target_name": "TechCrunch (Startups & Tech-Infrastruktur)",
-        "category": "Technologie & KI",
-        "title": "DuckDuckGo pitches itself to schools amid backlash over Google’s AI policy",
-        "link": "https://techcrunch.com/2026/11/04/duckduckgo-pitches-itself-to-schools-amid-backlash-over-googles-ai-policy/",
-        "published": "Wed, 04 Nov 2026 19:29:52 +0000",
-        "detected_at": "04.11.2026 19:33"
-      },
-      {
-        "id": "32d40b506f20d2c4",
-        "target_id": "src-bundesbank",
-        "target_name": "Deutsche Bundesbank (Presse & Daten)",
-        "category": "Wirtschaft & Finanzen",
-        "title": "Tägliche Rendite der börsennotierten Bundeswertpapiere - Deutsche Bundesbank",
-        "link": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxOWENnM1lrYnZ1bGwzaU1yT212al8wOUVTUmdZU25TejE3N3RObEhkUXRkQlVzTkNPY040Zi10T2FNZmFpa2lDWlZuQ3hBN0NJUkZyR3FKcVlaNmN1MTExVDZORE9jaHc0TFpuRzNYRmQzeUFtdDI4bTMxeHhqNHlyLVlTOVVrRzc3bk1lR3BkYXBXOEhqRUZ6NTF5Y3hIeTlFREtRa1U0UE5ZWjRPOWRIZHFsekptSi1oWnNNaDNnLUowVlgwTmZ0UHRjdFI2NWNMNGlRd2JVbV9QRmxM?oc=5",
-        "published": "Tue, 03 Nov 2026 12:48:34 GMT",
-        "detected_at": "04.11.2026 18:33"
-      },
-      {
-        "id": "6619436a406084ab",
-        "target_id": "src-heise",
-        "target_name": "Heise Online (IT-Leitmedium DACH)",
-        "category": "Technologie & KI",
-        "title": "watchOS 27.3 Beta: Apple aktiviert erstmals umstrittene Audio-Intelligence-Tech",
-        "link": "https://www.heise.de/news/watchOS-27-3-Beta-Apple-aktiviert-erstmals-umstrittene-Audio-Intelligence-Tech-11511988.html?wt_mc=rss.red.ho.ho.atom.beitrag.beitrag",
-        "published": "2026-11-04T19:15:00+01:00",
-        "detected_at": "04.11.2026 18:33"
-      },
-      {
-        "id": "64040589fe1b9f8d",
-        "target_id": "src-techcrunch",
-        "target_name": "TechCrunch (Startups & Tech-Infrastruktur)",
-        "category": "Technologie & KI",
-        "title": "Waymo confirms it will split with Uber in January 2028",
-        "link": "https://techcrunch.com/2026/11/04/waymo-confirms-it-will-split-with-uber-in-january-2028/",
-        "published": "Wed, 04 Nov 2026 18:12:30 +0000",
-        "detected_at": "04.11.2026 18:33"
-      },
-      {
-        "id": "021604fd94c01162",
-        "target_id": "src-techcrunch",
-        "target_name": "TechCrunch (Startups & Tech-Infrastruktur)",
-        "category": "Technologie & KI",
-        "title": "‘You Can See Everything’ is getting an outer space release and it hasn’t even come out in Europe yet",
-        "link": "https://techcrunch.com/2026/11/04/you-can-see-everything-is-getting-an-outer-space-release-and-it-hasnt-even-come-out-in-europe-yet/",
-        "published": "Wed, 04 Nov 2026 18:10:11 +0000",
-        "detected_at": "04.11.2026 18:33"
-      },
-      {
-        "id": "3d70861ba4b27da7",
-        "target_id": "src-handelsblatt-top",
-        "target_name": "Handelsblatt (Top-Themen)",
-        "category": "Wirtschaft & Finanzen",
-        "title": "Rüstungsindustrie: Verzögerungen bei Aufträgen – Rheinmetall senkt Prognose",
-        "link": "https://www.handelsblatt.com/unternehmen/industrie/ruestungsindustrie-verzoegerungen-bei-auftraegen-rheinmetall-senkt-prognose/100267059.html",
-        "published": "Wed, 04 Nov 2026 17:46:34 GMT",
-        "detected_at": "04.11.2026 18:00"
-      },
-      {
-        "id": "12a0571837ee6736",
-        "target_id": "src-bundesbank",
-        "target_name": "Deutsche Bundesbank (Presse & Daten)",
-        "category": "Wirtschaft & Finanzen",
-        "title": "Mut zu mehr Europa - Deutsche Bundesbank",
-        "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTFBROWg3VVd5UmRib3pyRWF6WlpqNmlPbnlENldQYnNDamdEUGZ4Wlh5b3hpZGZXOTJSeDBEQ201QnJhRWVWdnhYZl83QTJJM1hfZmF6OGZwRW5TRGdMdzlGRUNpOEk3S0pEUVV2RjVCVnlSY08wS3dr?oc=5",
-        "published": "Tue, 03 Nov 2026 18:00:46 GMT",
-        "detected_at": "04.11.2026 18:00"
-      },
-      {
-        "id": "3201a7a3223e71fd",
-        "target_id": "src-heise",
-        "target_name": "Heise Online (IT-Leitmedium DACH)",
-        "category": "Technologie & KI",
-        "title": "EU-Abgeordnete stimmen für Aufweichung des Verbrenner-Aus",
-        "link": "https://www.heise.de/news/EU-Abgeordnete-stimmen-fuer-Aufweichung-des-Verbrenner-Aus-11512661.html?wt_mc=rss.red.ho.ho.atom.beitrag.beitrag",
-        "published": "2026-11-04T18:43:00+01:00",
-        "detected_at": "04.11.2026 18:00"
-      },
-      {
-        "id": "8f3af2610b84571c",
-        "target_id": "src-handelsblatt-top",
-        "target_name": "Handelsblatt (Top-Themen)",
-        "category": "Wirtschaft & Finanzen",
-        "title": "Mobilfunk: Telekom-Chef wirbt bei der Bundesregierung für Mega-Fusion",
-        "link": "https://www.handelsblatt.com/technik/it-internet/mobilfunk-telekom-chef-wirbt-bei-der-bundesregierung-fuer-mega-fusion/100265960.html",
-        "published": "Wed, 04 Nov 2026 17:21:01 GMT",
-        "detected_at": "04.11.2026 17:42"
-      },
-      {
-        "id": "f59afb50b1913b99",
-        "target_id": "src-handelsblatt-top",
-        "target_name": "Handelsblatt (Top-Themen)",
-        "category": "Wirtschaft & Finanzen",
-        "title": "Alterssicherung: Koalition verschiebt die neue Kapitalrente ins nächste Jahr",
-        "link": "https://www.handelsblatt.com/politik/deutschland/alterssicherung-koalition-verschiebt-die-neue-kapitalrente-ins-naechste-jahr/100267176.html",
-        "published": "Wed, 04 Nov 2026 16:16:32 GMT",
-        "detected_at": "04.11.2026 17:42"
-      },
-      {
-        "id": "2ec2ee248e8d01b8",
-        "target_id": "src-handelsblatt-politik",
-        "target_name": "Handelsblatt (Politik & Ökonomie)",
-        "category": "Wirtschaft & Finanzen",
-        "title": "Sicherheit: „Wir sind nicht vorbereitet“ – NRW will Infrastruktur gegen hybride Angriffe stärken",
-        "link": "https://www.handelsblatt.com/politik/deutschland/sicherheit-nrw-will-resilienz-gegen-hybride-angriffe-staerken/100267071.html",
-        "published": "Wed, 04 Nov 2026 17:31:19 GMT",
-        "detected_at": "04.11.2026 17:42",
-        "is_priority": true,
-        "matched_keywords": [
-          "geg"
-        ]
-      },
-      {
-        "id": "13ad99ddd8b70c46",
-        "target_id": "src-heise",
-        "target_name": "Heise Online (IT-Leitmedium DACH)",
-        "category": "Technologie & KI",
-        "title": "Saudi Aramco übernimmt knapp die Hälfte des KI-Unternehmens Humain",
-        "link": "https://www.heise.de/news/Saudi-Aramco-uebernimmt-knapp-die-Haelfte-des-KI-Unternehmens-Humain-11512647.html?wt_mc=rss.red.ho.ho.atom.beitrag.beitrag",
-        "published": "2026-11-04T18:32:00+01:00",
-        "detected_at": "04.11.2026 17:42"
-      },
-      {
-        "id": "c84c19a06b0675c3",
-        "target_id": "src-heise",
-        "target_name": "Heise Online (IT-Leitmedium DACH)",
-        "category": "Technologie & KI",
-        "title": "Tesla eröffnet Entwicklungszentrum in Berlin",
-        "link": "https://www.heise.de/news/Tesla-eroeffnet-Entwicklungszentrum-in-Berlin-11512643.html?wt_mc=rss.red.ho.ho.atom.beitrag.beitrag",
-        "published": "2026-11-04T18:26:00+01:00",
-        "detected_at": "04.11.2026 17:42"
-      },
-      {
-        "id": "fa8fe96f3241cfa3",
-        "target_id": "src-spektrum",
-        "target_name": "Spektrum der Wissenschaft (Forschung & Fakten)",
-        "category": "Politik & Wissenschaft",
-        "title": "Geschichten aus der Mathematik: John Nash und das Phantom von Fine Hall - Spektrum der Wissenschaft",
-        "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOT2VzS1JES2UyX1g2eWVpV0MyZE1Pc2J4NkNNVEhzWkVlblF3OFZFMWZIc1Bvc21Jb2J0T0RGZ1lRX3NqOU9TMlFsUzdXUWRkSFJUNmRaTjJCeXBuelhZMlJfTF9xd3FxWmpjTWZIM2U1Z3pweGYxZTlDRmRfVFFHdUtTTVJWdFluM1V4cUR3M1kwRWpBYU5r?oc=5",
-        "published": "Wed, 04 Nov 2026 10:24:51 GMT",
-        "detected_at": "04.11.2026 17:42"
-      },
-      {
-        "id": "e04ab44dbfcb70f9",
-        "target_id": "src-handelsblatt-top",
-        "target_name": "Handelsblatt (Top-Themen)",
-        "category": "Wirtschaft & Finanzen",
-        "title": "Börsen: Midterms lösen Erholungsrally in den USA aus – KI-Aktien fallen trotzdem",
-        "link": "https://www.handelsblatt.com/finanzen/maerkte/marktberichte/boersen-midterms-loesenerholungsrally-aus-ki-aktien-fallen-trotzdem/100265439.html",
-        "published": "Wed, 04 Nov 2026 17:11:15 GMT",
-        "detected_at": "04.11.2026 17:12"
-      },
-      {
-        "id": "49c05bf10445cacf",
-        "target_id": "src-handelsblatt-top",
-        "target_name": "Handelsblatt (Top-Themen)",
-        "category": "Wirtschaft & Finanzen",
-        "title": "Dax aktuell: Dax beendet Handel deutlich über 26.000-Punkte-Marke – Ölpreis fällt",
-        "link": "https://www.handelsblatt.com/finanzen/maerkte/marktberichte/dax-aktuell-dax-beendet-handel-deutlich-ueber-26.000-punkte-marke/100267175.html",
-        "published": "Wed, 04 Nov 2026 17:04:54 GMT",
-        "detected_at": "04.11.2026 17:12"
-      },
-      {
-        "id": "dedd448bad5b4daf",
-        "target_id": "src-techcrunch",
-        "target_name": "TechCrunch (Startups & Tech-Infrastruktur)",
-        "category": "Technologie & KI",
-        "title": "Sequoia hits rewind, undoing 20 years of expansion",
-        "link": "https://techcrunch.com/2026/11/04/sequoia-hits-rewind-undoing-20-years-of-expansion/",
-        "published": "Wed, 04 Nov 2026 17:11:15 +0000",
-        "detected_at": "04.11.2026 17:12"
-      },
-      {
-        "id": "4119b1cbb6048c6b",
-        "target_id": "src-handelsblatt-politik",
-        "target_name": "Handelsblatt (Politik & Ökonomie)",
-        "category": "Wirtschaft & Finanzen",
-        "title": "+++ US-Midterms +++: Vance: „Der Grund, weshalb wir verloren haben, ist der Krieg“",
-        "link": "https://www.handelsblatt.com/politik/international/us-midterms-vance-sieht-iran-krieg-als-grund-fuer-wahlniederlage/29669594.html",
-        "published": "Wed, 04 Nov 2026 16:40:00 GMT",
-        "detected_at": "04.11.2026 17:00"
-      },
-      {
-        "id": "a83c726edcab0704",
-        "target_id": "src-techcrunch",
-        "target_name": "TechCrunch (Startups & Tech-Infrastruktur)",
-        "category": "Technologie & KI",
-        "title": "I tried Apple’s Siri Recaps. They’re surprisingly useful — and a little unsettling",
-        "link": "https://techcrunch.com/2026/11/04/i-tried-apples-siri-recaps-theyre-surprisingly-useful-and-a-little-unsettling/",
-        "published": "Wed, 04 Nov 2026 16:51:35 +0000",
-        "detected_at": "04.11.2026 17:00"
-      },
-      {
-        "id": "8ec4a948e3ad6b87",
-        "target_id": "src-tagesschau",
-        "target_name": "Tagesschau (Eilmeldungen & Politik)",
-        "category": "Politik & Wissenschaft",
-        "title": "Kommentar zu den Midterms: Hoffentlich vermasseln sie es nicht",
-        "link": "https://www.tagesschau.de/kommentar/usa-midterms-120.html",
-        "published": "Wed, 04 Nov 2026 17:50:16 +0100",
-        "detected_at": "04.11.2026 17:00"
-      },
-      {
-        "id": "94e989b37315b154",
-        "target_id": "src-tagesschau",
-        "target_name": "Tagesschau (Eilmeldungen & Politik)",
-        "category": "Politik & Wissenschaft",
-        "title": "Nach Sieg bei den Midterms: Welche Optionen die Demokraten haben",
-        "link": "https://www.tagesschau.de/ausland/demokraten-optionen-100.html",
-        "published": "Wed, 04 Nov 2026 17:49:39 +0100",
-        "detected_at": "04.11.2026 17:00"
-      },
-      {
-        "id": "9d70837e27f9a9cb",
-        "target_id": "src-handelsblatt-top",
-        "target_name": "Handelsblatt (Top-Themen)",
-        "category": "Wirtschaft & Finanzen",
-        "title": "+++ US-Midterms +++: Vance: Iran-Krieg ist der Grund für Wahlniederlage der Republikaner bei den Midterms",
-        "link": "https://www.handelsblatt.com/politik/international/us-midterms-vance-sieht-iran-krieg-als-grund-fuer-wahlniederlage/29669594.html",
-        "published": "Wed, 04 Nov 2026 16:40:00 GMT",
-        "detected_at": "04.11.2026 16:42"
-      },
-      {
-        "id": "4f63af0ed5ff17ba",
-        "target_id": "src-heise",
-        "target_name": "Heise Online (IT-Leitmedium DACH)",
-        "category": "Technologie & KI",
-        "title": "iPhone Duo: Warum viele Apps noch nicht richtig angepasst sind",
-        "link": "https://www.heise.de/news/iPhone-Duo-Warum-viele-Apps-noch-nicht-richtig-angepasst-sind-11512597.html?wt_mc=rss.red.ho.ho.atom.beitrag.beitrag",
-        "published": "2026-11-04T17:36:00+01:00",
-        "detected_at": "04.11.2026 16:42"
-      },
-      {
-        "id": "4cc8702ee9378cec",
-        "target_id": "src-heise",
-        "target_name": "Heise Online (IT-Leitmedium DACH)",
-        "category": "Technologie & KI",
-        "title": "heise+ | So hackt sich Google mit KI selbst: Interview mit dem Leiter der Red Teams",
-        "link": "https://www.heise.de/hintergrund/So-hackt-sich-Google-mit-KI-selbst-Interview-mit-dem-Leiter-der-Red-Teams-11471434.html?wt_mc=rss.red.ho.ho.atom.beitrag_plus.beitrag_plus",
-        "published": "2026-11-04T17:30:00+01:00",
-        "detected_at": "04.11.2026 16:42"
-      },
-      {
-        "id": "8b29c1c3c818b6cc",
-        "target_id": "src-tagesschau",
-        "target_name": "Tagesschau (Eilmeldungen & Politik)",
-        "category": "Politik & Wissenschaft",
-        "title": "Jeder vierte Jugendliche bewegt sich laut WHO kaum",
-        "link": "https://www.tagesschau.de/wissen/gesundheit/kinder-jugendliche-bewegung-100.html",
-        "published": "Wed, 04 Nov 2026 17:37:10 +0100",
-        "detected_at": "04.11.2026 16:42"
-      },
-      {
-        "id": "1db0abad9ad24a4c",
-        "target_id": "src-tagesschau",
-        "target_name": "Tagesschau (Eilmeldungen & Politik)",
-        "category": "Politik & Wissenschaft",
-        "title": "Bund fördert Schwimmenlernen mit 20 Millionen Euro",
-        "link": "https://www.tagesschau.de/inland/foerderprogramm-bund-schwimmen-100.html",
-        "published": "Wed, 04 Nov 2026 17:29:29 +0100",
-        "detected_at": "04.11.2026 16:42"
-      }
-    ]
+  "notification_policy": {
+    "quiet_hours_enabled": true,
+    "quiet_hours_start": "22:00",
+    "quiet_hours_end": "07:00",
+    "timezone": "Europe/Berlin",
+    "allow_emergency_during_quiet": true,
+    "digest_enabled": true,
+    "digest_delivery_time": "08:00",
+    "min_severity": "low"
   },
-  "auth": {
+  "self_evolving_tooling": {
+    "enabled": true,
+    "max_repair_iterations": 3,
+    "auto_sandbox_verification": true,
+    "auto_register_skills": true
+  },
+  "mcts_reasoning": {
     "enabled": false,
-    "mode": "single_user",
-    "allow_guest_viewer": false
+    "default_depth": 3,
+    "rollout_budget": 4,
+    "exploration_weight": 1.414,
+    "min_task_complexity_score": 75
   },
-  "autonomy_governance": {
+  "speculative_prefetcher": {
     "enabled": true,
-    "general_actions": [
-      "browse_web",
-      "extract_data",
-      "fill_form",
-      "apply_job",
-      "submit_application",
-      "read_documents"
-    ],
-    "sensitive_actions": [
-      "purchase",
-      "pay",
-      "order",
-      "contract_sign",
-      "delete_account",
-      "transfer_funds"
-    ],
-    "prohibited_actions": [
-      "leak_credentials",
-      "system_wipe",
-      "disable_security"
-    ],
-    "authorized_controllers": [
-      "orchestrator",
-      "default",
-      "micha"
-    ]
+    "ttl_seconds": 180,
+    "prefetch_crm": true,
+    "prefetch_erp": true,
+    "prefetch_learnings": true
   },
-  "github_sync": {
-    "is_master": true,
-    "owner": "michaelbeatman",
-    "repo": "Agentic-Archon-Os",
-    "default_version_step": "subpatch",
-    "allow_push": true
-  }
+  "jit_persona_induction": {
+    "enabled": true,
+    "ephemeral_lifespan_minutes": 15,
+    "auto_purge_on_completion": true,
+    "allow_graduation_to_cadre": true
+  },
+  "zero_egress_governance": {
+    "zero_egress_strict": false,
+    "sensitive_local_routing": false,
+    "hard_block_on_local_offline": false,
+    "block_crm_erp_prefetch_on_cloud": true,
+    "local_llm_url": "http://127.0.0.1:11434/v1",
+    "local_llm_model": "auto/free",
+    "worker_isolation_network": "archon-worker-zero-egress_net",
+    "sensitive_categories": [
+      "finance",
+      "finanzen",
+      "receipts",
+      "buchhaltung",
+      "erp",
+      "invoices",
+      "contracts",
+      "verträge",
+      "vertraege",
+      "legal",
+      "crm",
+      "kunden",
+      "contacts",
+      "gdpr",
+      "dsgvo",
+      "personalakte",
+      "hr",
+      "confidential",
+      "strictly_confidential",
+      "vertraulich",
+      "geheim"
+    ],
+    "sha256_dispatch_audit_enforced": false,
+    "fallback_to_eu": false,
+    "allow_operator_disable": true
+  },
+  "privacy": {
+    "zero_egress": false
+  },
+  "soul_mode": "compact"
 }

@@ -202,6 +202,22 @@ def _get_conn(db_path: Optional[str] = None) -> sqlite3.Connection:
 
 
 _INITIALIZED_BUDGET_DBS: set = set()
+_PROFILES_BUDGET_CACHE: Dict[str, Any] = {"path": "", "mtime": -1, "by_id": {}}
+
+
+def _get_profile_budget_entry(aid: str) -> Optional[Dict[str, Any]]:
+    if not os.path.exists(PROFILES_FILE):
+        return None
+    try:
+        mtime = os.stat(PROFILES_FILE).st_mtime_ns
+        if _PROFILES_BUDGET_CACHE["path"] != PROFILES_FILE or _PROFILES_BUDGET_CACHE["mtime"] != mtime:
+            with open(PROFILES_FILE, "r", encoding="utf-8") as f:
+                by_id = {p.get("id"): p for p in json.load(f) if isinstance(p, dict) and p.get("id")}
+            _PROFILES_BUDGET_CACHE.update({"path": PROFILES_FILE, "mtime": mtime, "by_id": by_id})
+        return _PROFILES_BUDGET_CACHE["by_id"].get(aid)
+    except Exception as exc:
+        logger.debug(f"[RoleBudget] Konnte agent_profiles.json nicht lesen: {exc}")
+        return None
 
 
 def init_budget_tables(db_path: Optional[str] = None) -> None:
@@ -374,36 +390,20 @@ def get_role_budget_policy(agent_id: str, db_path: Optional[str] = None) -> Dict
                 "status": str(row["status"] or "active"),
             }
 
-    # 2. Check agent_profiles.json fields if present
-    if os.path.exists(PROFILES_FILE):
-        try:
-            with open(PROFILES_FILE, "r", encoding="utf-8") as f:
-                profiles = json.load(f)
-            prof = next((p for p in profiles if p.get("id") == aid), None)
-            if prof:
-                return {
-                    "agent_id": aid,
-                    "tier": defaults["tier"],
-                    "daily_token_budget": int(prof.get("daily_token_budget") or defaults["daily_token_budget"]),
-                    "daily_cost_limit_eur": float(
-                        prof.get("daily_cost_limit_eur")
-                        if prof.get("daily_cost_limit_eur") is not None
-                        else defaults["daily_cost_limit_eur"]
-                    ),
-                    "monthly_cost_limit_eur": float(
-                        prof.get("monthly_cost_limit_eur")
-                        if prof.get("monthly_cost_limit_eur") is not None
-                        else defaults["monthly_cost_limit_eur"]
-                    ),
-                    "hard_cap_enabled": bool(prof.get("hard_cap_enabled", True)),
-                    "auto_pause_on_exceed": bool(prof.get("auto_pause_on_exceed", True)),
-                }
-        except Exception as exc:
-            logger.debug(f"[RoleBudget] Konnte agent_profiles.json nicht lesen: {exc}")
+    # 2. Check agent_profiles.json fields if present (mtime-cached)
+    prof = _get_profile_budget_entry(aid)
+    if prof:
+        return {
+            "agent_id": aid,
+            "tier": defaults["tier"],
+            "daily_token_budget": int(prof.get("daily_token_budget") or defaults["daily_token_budget"]),
+            "daily_cost_limit_eur": float(prof["daily_cost_limit_eur"] if prof.get("daily_cost_limit_eur") is not None else defaults["daily_cost_limit_eur"]),
+            "monthly_cost_limit_eur": float(prof["monthly_cost_limit_eur"] if prof.get("monthly_cost_limit_eur") is not None else defaults["monthly_cost_limit_eur"]),
+            "hard_cap_enabled": bool(prof.get("hard_cap_enabled", True)),
+            "auto_pause_on_exceed": bool(prof.get("auto_pause_on_exceed", True)),
+        }
 
     return {"agent_id": aid, **defaults}
-
-
 def set_role_budget_policy(
     agent_id: str,
     daily_token_budget: Optional[int] = None,

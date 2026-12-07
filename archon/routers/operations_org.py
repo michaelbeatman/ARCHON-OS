@@ -113,12 +113,14 @@ def _get_ops_deps() -> OpsDeps:
 # =========================================================================
 # 2. ORG-CHART & TEAMS ENDPOINT
 # =========================================================================
-
-
-
+_ORG_CHART_CACHE: dict = {"ts": 0.0, "data": None}
 @router.get("/org-chart")
 def get_org_chart():
     """Gibt das vollständige hierarchische Organigramm mit den 3 Ebenen zurück."""
+    import time as _time
+    now = _time.monotonic()
+    if _ORG_CHART_CACHE["data"] is not None and now - _ORG_CHART_CACHE["ts"] < 5.0:
+        return _ORG_CHART_CACHE["data"]
     deps = _get_ops_deps()
     profiles = deps.load_profiles_map()
 
@@ -171,25 +173,16 @@ def get_org_chart():
     for t in TEAMS_DEFINITION:
         lead = _enrich(t["lead_id"], is_lead=True)  # type: ignore[arg-type]
         members = [_enrich(m_id) for m_id in t["members"] if m_id != t["lead_id"] and m_id in profiles]
-        teams.append({
-            "id": t["id"],
-            "name": t["name"],
-            "color": t["color"],
-            "lead": lead,
-            "member_count": len(members) + 1,
-            "members": members,
-        })
+        teams.append({"id": t["id"], "name": t["name"], "color": t["color"], "lead": lead, "member_count": len(members) + 1, "members": members})
 
-    return {
+    result = {
         "status": "success",
-        "tier1_executive": {
-            "chairman": chairman,
-            "orchestrator": orchestrator,
-            "title": "Unternehmensführung & System-Architektur",
-        },
+        "tier1_executive": {"chairman": chairman, "orchestrator": orchestrator, "title": "Unternehmensführung & System-Architektur"},
         "teams": teams,
         "total_agents": len(profiles),
     }
+    _ORG_CHART_CACHE.update({"ts": _time.monotonic(), "data": result})
+    return result
 
 
 # =========================================================================

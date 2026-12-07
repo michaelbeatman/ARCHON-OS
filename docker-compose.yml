@@ -46,6 +46,7 @@ services:
     # F5d-PIN: lokal gebaut, kein Registry-Digest verifizierbar (M9-Nachmessung).
     image: agent-os-container:v0.6.8.3
     container_name: ${ARCHON_CONTAINER_NAME:-ARCHON-OS}
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8501", "--no-access-log"]
     init: true
     restart: unless-stopped
     user: "${ARCHON_UID:-1000}:${ARCHON_GID:-1000}"

@@ -84,4 +84,4 @@ USER streamlituser
 
 EXPOSE 8501
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8501"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8501", "--no-access-log"]

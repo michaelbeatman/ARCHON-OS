@@ -1,5 +1,5 @@
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
-import { Command, Cpu, Moon, Palette, Settings, Sun } from "lucide-react";
+import { Activity, Cpu, Moon, Palette, Settings, Sun, X } from "lucide-react";
 import { DASHBOARD, NAV_PILLARS, type NavItem } from "../nav/navigation";
 import { scriptLaden } from "@/lib/classicScripts";
 
@@ -120,6 +120,10 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
   const [collapsed, setCollapsed] = useState<Set<string>>(() => readSet(COLLAPSE_KEY));
   const [hidden, setHidden] = useState<Set<string>>(() => readSet(HIDDEN_KEY));
   const [showSections, setShowSections] = useState(false);
+  const [showActiveAgents, setShowActiveAgents] = useState(false);
+  const [activeAgents, setActiveAgents] = useState<Array<{ id: string; status: string }>>([]);
+  const [agentsBusy, setAgentsBusy] = useState(false);
+  const [agentsError, setAgentsError] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showStudio, setShowStudio] = useState(false);
   const [health, setHealth] = useState<{ archon?: string; core?: string; local?: boolean; dsgvo?: boolean }>({});
@@ -128,6 +132,69 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
   const [dark, setDark] = useState<boolean>(
     () => typeof document !== "undefined" && document.documentElement.classList.contains("dark"),
   );
+
+  const refreshActiveAgents = useCallback(async () => {
+    try {
+      const r = await fetch("/api/v1/gateway/list", { headers: { Accept: "application/json" } });
+      if (!r.ok) return;
+      const d = await r.json();
+      const list = Array.isArray(d?.profiles) ? d.profiles : [];
+      setActiveAgents(
+        list
+          .filter((p: { id?: string; status?: string }) => p && p.id && p.status === "running")
+          .map((p: { id: string; status: string }) => ({ id: String(p.id), status: String(p.status) })),
+      );
+      setAgentsError(null);
+    } catch {
+      /* optional */
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshActiveAgents();
+    const iv = window.setInterval(() => {
+      void refreshActiveAgents();
+    }, 20000);
+    return () => window.clearInterval(iv);
+  }, [refreshActiveAgents]);
+
+  const stopAgentGateway = async (profileId: string) => {
+    setAgentsBusy(true);
+    setAgentsError(null);
+    try {
+      const r = await fetch("/api/v1/gateway/stop", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profile_id: profileId }),
+      });
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw new Error(d.detail || `HTTP ${r.status}`);
+      }
+      await refreshActiveAgents();
+    } catch (e) {
+      setAgentsError(e instanceof Error ? e.message : "Stop fehlgeschlagen");
+    } finally {
+      setAgentsBusy(false);
+    }
+  };
+
+  const stopAllAgentGateways = async () => {
+    setAgentsBusy(true);
+    setAgentsError(null);
+    try {
+      const r = await fetch("/api/v1/gateway/stop-all", { method: "POST" });
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw new Error(d.detail || `HTTP ${r.status}`);
+      }
+      await refreshActiveAgents();
+    } catch (e) {
+      setAgentsError(e instanceof Error ? e.message : "Stop-All fehlgeschlagen");
+    } finally {
+      setAgentsBusy(false);
+    }
+  };
 
   const toggleTheme = () => {
     const next = !dark;
@@ -485,11 +552,37 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4, paddingTop: 2 }}>
           <button
             type="button"
-            onClick={() => setShowSections(true)}
-            title="Befehlspalette & Schnellsuche (Strg + K)"
-            style={iconBtn}
+            id="btn-sidebar-active-agents"
+            onClick={() => {
+              setShowActiveAgents(true);
+              void refreshActiveAgents();
+            }}
+            title={`Aktive Agenten (${activeAgents.length}) anzeigen & schließen`}
+            style={{ ...iconBtn, position: "relative" }}
           >
-            <Command size={14} />
+            <Activity size={14} />
+            {activeAgents.length > 0 && (
+              <span
+                style={{
+                  position: "absolute",
+                  top: 1,
+                  right: 1,
+                  minWidth: 12,
+                  height: 12,
+                  padding: "0 3px",
+                  borderRadius: 999,
+                  background: "#10b981",
+                  color: "#ffffff",
+                  fontSize: 8.5,
+                  fontFamily: MONO,
+                  fontWeight: 700,
+                  lineHeight: "12px",
+                  textAlign: "center",
+                }}
+              >
+                {activeAgents.length}
+              </span>
+            )}
           </button>
           <button
             type="button"
@@ -531,6 +624,118 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
           </button>
         </div>
       </div>
+
+      {showActiveAgents ? (
+        <div
+          onClick={() => setShowActiveAgents(false)}
+          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.35)", zIndex: 80, display: "flex", alignItems: "center", justifyContent: "center" }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: 420, maxWidth: "90vw", maxHeight: "80vh", overflow: "auto", background: "var(--card)", color: "var(--foreground)", border: "1px solid var(--border)", borderRadius: 12, boxShadow: "0 20px 40px rgba(0,0,0,0.2)", padding: 16 }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
+              <div style={{ fontSize: 15, fontWeight: 600 }}>Aktive Agenten ({activeAgents.length})</div>
+              <button
+                type="button"
+                onClick={() => setShowActiveAgents(false)}
+                style={{ ...iconBtn, width: 24, height: 24 }}
+                title="Schließen"
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <div style={{ fontSize: 11, fontFamily: MONO, color: "var(--muted-foreground)", marginBottom: 12 }}>
+              Laufende Agenten-Gateways direkt einsehen und bei Bedarf schließen.
+            </div>
+            {agentsError && (
+              <div style={{ fontSize: 11, color: "#ef4444", fontFamily: MONO, marginBottom: 8 }}>{agentsError}</div>
+            )}
+            {activeAgents.length === 0 ? (
+              <div style={{ fontSize: 12, fontFamily: MONO, color: "var(--muted-foreground)", padding: "12px 0" }}>
+                Aktuell sind keine Agenten-Gateways aktiv.
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {activeAgents.map((a) => (
+                  <div
+                    key={a.id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 8,
+                      padding: "6px 10px",
+                      borderRadius: 8,
+                      border: "1px solid var(--border)",
+                      background: "var(--background)",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                      <span style={{ width: 8, height: 8, borderRadius: 999, background: "#10b981", flexShrink: 0 }} />
+                      <span style={{ fontSize: 12, fontFamily: MONO, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>
+                        {a.id}
+                      </span>
+                    </div>
+                    {a.id === "default" ? (
+                      <span style={{ fontSize: 10, fontFamily: MONO, color: "var(--muted-foreground)" }}>System</span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={agentsBusy}
+                        onClick={() => void stopAgentGateway(a.id)}
+                        style={{
+                          padding: "3px 8px",
+                          borderRadius: 6,
+                          border: "1px solid rgba(244,63,94,0.4)",
+                          background: "rgba(244,63,94,0.1)",
+                          color: "#e11d48",
+                          fontSize: 11,
+                          fontFamily: MONO,
+                          fontWeight: 600,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Schließen
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 14 }}>
+              {activeAgents.some((a) => a.id !== "default") ? (
+                <button
+                  type="button"
+                  disabled={agentsBusy}
+                  onClick={() => void stopAllAgentGateways()}
+                  style={{
+                    padding: "6px 12px",
+                    borderRadius: 8,
+                    border: "1px solid rgba(244,63,94,0.4)",
+                    background: "rgba(244,63,94,0.1)",
+                    color: "#e11d48",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  Alle schließen
+                </button>
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                onClick={() => setShowActiveAgents(false)}
+                style={{ padding: "6px 14px", borderRadius: 8, background: "#09090b", color: "#fff", border: 0, fontSize: 12, fontWeight: 500, cursor: "pointer" }}
+              >
+                Fertig
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {showSections ? (
         <div

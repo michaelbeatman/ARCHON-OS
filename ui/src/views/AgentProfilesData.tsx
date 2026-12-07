@@ -49,6 +49,7 @@ function statusLabel(status?: string): string {
 
 export function AgentProfilesData() {
   const [profiles, setProfiles] = useState<Profile[] | null>(null);
+  const [runningIds, setRunningIds] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<string | null>(null);
   const [container, setContainer] = useState<HTMLElement | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -93,7 +94,15 @@ export function AgentProfilesData() {
       const el = document.getElementById("hermes-profiles-list");
       if (el && alive) {
         el.setAttribute("data-archon-ap", "1");
-        setContainer(ensureHost(el));
+        const host = ensureHost(el);
+        host.className = "flex-1 overflow-y-auto space-y-2 my-2 pr-1 min-h-0 custom-scrollbar w-full";
+        host.style.display = "block";
+        host.style.flex = "1 1 0%";
+        host.style.minHeight = "0px";
+        host.style.height = "";
+        host.style.overflowY = "auto";
+        host.style.overflowX = "hidden";
+        setContainer(host);
         return true;
       }
       return false;
@@ -109,28 +118,39 @@ export function AgentProfilesData() {
     };
   }, []);
 
-  // Profile laden
+  // Profile + echte laufende Gateways einmalig laden (nicht bei jedem Klick auf ein Profil)
   useEffect(() => {
     if (!container) return;
     let alive = true;
     const ctl = new AbortController();
     (async () => {
       try {
-        const res = await fetch("/api/agents/profiles", { signal: ctl.signal });
-        if (!res.ok) {
-          if (alive) setError(res.status === 401 ? "Login erforderlich" : `Fehler ${res.status}`);
+        const [profRes, gwRes] = await Promise.all([
+          fetch("/api/agents/profiles", { signal: ctl.signal }),
+          fetch("/api/v1/gateway/list", { signal: ctl.signal }).catch(() => null),
+        ]);
+        if (!profRes.ok) {
+          if (alive) setError(profRes.status === 401 ? "Login erforderlich" : `Fehler ${profRes.status}`);
           return;
         }
-        const data = await res.json();
+        const data = await profRes.json();
         const list: Profile[] = Array.isArray(data) ? data : data.profiles || data.items || [];
+        const activeSet = new Set<string>();
+        if (gwRes && gwRes.ok) {
+          const gwData = await gwRes.json().catch(() => null);
+          const gwList = Array.isArray(gwData?.profiles) ? gwData.profiles : [];
+          for (const gw of gwList) {
+            if (gw && gw.id && gw.status === "running") activeSet.add(String(gw.id));
+          }
+        }
         if (!alive) return;
+        setRunningIds(activeSet);
         setProfiles(list);
         clearPlaceholder(container);
-        // Zähler in den Filter-Reitern nachziehen: das Capture zeigt "Alle (1)",
-        // "Favoriten (0)" als Stand der ausgeloggten Sitzung — echte Zähler
-        // stehen in #count-all / #count-active / #count-favorites.
         const fav = list.filter((x) => x.is_favorite).length;
-        const aktivCount = list.filter((x) => (x.status || x.runtime_status) === "active" || x.runtime_status === "running").length;
+        const aktivCount = list.filter(
+          (x) => activeSet.has(x.id) || x.runtime_status === "running" || Boolean(x.current_task_id),
+        ).length;
         const cnt = (id: string, n: number) => {
           const el = document.getElementById(id);
           if (el) el.textContent = String(n);
@@ -138,18 +158,8 @@ export function AgentProfilesData() {
         cnt("count-all", list.length);
         cnt("count-active", aktivCount);
         cnt("count-favorites", fav);
-        const view = document.getElementById("view-agent-profiles");
-        if (view) {
-          view.querySelectorAll("span,div,button").forEach((el) => {
-            if (el.children.length) return;
-            const t = (el.textContent || "").trim();
-            if (/^Alle \(\d+\)$/.test(t)) el.textContent = `Alle (${list.length})`;
-            else if (/^Favoriten \(\d+\)$/.test(t)) el.textContent = `Favoriten (${fav})`;
-            else if (/^Aktiv \(\d+\)$/.test(t)) el.textContent = `Aktiv (${aktivCount})`;
-          });
-        }
-        const first = list[0];
-        if (first && !selected) setSelected(first.id);
+        const first = list.find((x) => activeSet.has(x.id) || x.runtime_status === "running") || list[0];
+        if (first) setSelected((prev) => prev || first.id);
       } catch (e) {
         if (e instanceof DOMException && e.name === "AbortError") return;
         if (alive) setError(e instanceof Error ? e.message : "Netzwerkfehler");
@@ -159,7 +169,7 @@ export function AgentProfilesData() {
       alive = false;
       ctl.abort();
     };
-  }, [container, selected]);
+  }, [container]);
 
   // Auswahl -> Editorfelder füllen
   useEffect(() => {
@@ -207,15 +217,17 @@ export function AgentProfilesData() {
     return null;
   }
 
+  const isRunning = (p: Profile) =>
+    runningIds.has(p.id) || p.runtime_status === "running" || Boolean(p.current_task_id);
+
   const sichtbar = profiles.filter((p) => {
     if (filter === "favorites") return !!p.is_favorite;
-    if (filter === "active") {
-      const st = p.status || p.runtime_status;
-      return st === "active" || st === "running";
-    }
+    if (filter === "active") return isRunning(p);
     return true;
   });
-  const rows = sichtbar.map((p) => (
+  const rows = sichtbar.map((p) => {
+    const rowStatus = isRunning(p) ? "running" : p.status === "error" || p.runtime_status === "error" ? "error" : "idle";
+    return (
     <button
       key={p.id}
       type="button"
@@ -229,6 +241,8 @@ export function AgentProfilesData() {
             <img
               src={p.avatar_url || p.avatar}
               alt=""
+              loading="lazy"
+              decoding="async"
               className="w-8 h-8 rounded-full object-cover border border-[var(--border)]"
             />
           ) : (
@@ -244,8 +258,8 @@ export function AgentProfilesData() {
               {p.person_name || p.name || p.id}
             </span>
             <span className="flex items-center gap-1.5 text-[10px] text-[var(--muted-foreground)]">
-              <span className="w-2 h-2 rounded-full" style={{ background: ledColor(p.status || p.runtime_status) }} />
-              {statusLabel(p.status || p.runtime_status)}
+              <span className="w-2 h-2 rounded-full" style={{ background: ledColor(rowStatus) }} />
+              {statusLabel(rowStatus)}
             </span>
           </div>
           <div className="text-[11px] font-medium text-[var(--muted-foreground)] truncate">
@@ -254,11 +268,18 @@ export function AgentProfilesData() {
         </div>
       </div>
     </button>
-  ));
+    );
+  });
 
   return createPortal(
     <div data-agent-profiles-data="" style={{ display: "contents" }}>
-      {rows}
+      {rows.length > 0 ? rows : (
+        <div className="text-center py-6 px-2 text-xs text-[var(--muted-foreground)] font-mono">
+          {filter === "active"
+            ? "Aktuell keine laufenden Agenten. Nutze „Alle“, um alle Profile zu sehen."
+            : "Keine Profile in diesem Filter."}
+        </div>
+      )}
     </div>,
     container,
   );

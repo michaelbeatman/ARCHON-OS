@@ -1,38 +1,39 @@
 /**
- * WatchdogData — bindet den echten Legacy-Controller (watchdog_controller.js)
- * auf #view-watchdog an, inkl. Radar, Free-Tier-Katalog, Sammelkorb, Quellen & Optionen.
+ * WatchdogData — rendert die native React-Ansicht (WatchdogView) direkt in #view-watchdog.
  */
-import { useEffect } from "react";
-import { scriptLaden } from "@/lib/classicScripts";
+import { Suspense, lazy, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { clearPlaceholder } from "@/views/clearPlaceholder";
 
-type WatchdogWindow = Window & {
-  initWatchdogView?: () => void;
-};
+const WatchdogView = lazy(() =>
+  import("@/views/watchdog/WatchdogView").then((m) => ({ default: m.WatchdogView })),
+);
 
 export function WatchdogData() {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+
   useEffect(() => {
-    let active = true;
-
-    const mountWatchdog = () => {
-      const host = document.getElementById("view-watchdog");
-      if (!host || host.dataset.wdMounted === "1") return;
-      host.dataset.wdMounted = "1";
-      void scriptLaden("/static/js/watchdog_controller.js").then(() => {
-        if (!active) return;
-        const w = window as WatchdogWindow;
-        w.initWatchdogView?.();
-      });
+    const sync = () => {
+      const el = document.getElementById("view-watchdog");
+      if (el) {
+        clearPlaceholder(el);
+        setHost((prev) => (prev === el ? prev : el));
+      }
     };
-
-    mountWatchdog();
-    const obs = new MutationObserver(() => mountWatchdog());
+    sync();
+    const obs = new MutationObserver(() => sync());
     obs.observe(document.body, { childList: true, subtree: true });
-
-    return () => {
-      active = false;
-      obs.disconnect();
-    };
+    return () => obs.disconnect();
   }, []);
 
-  return null;
+  if (!host) return null;
+
+  return createPortal(
+    <div className="flex-1 min-h-0 flex flex-col w-full h-full overflow-hidden">
+      <Suspense fallback={<div className="p-6 text-xs font-mono text-[var(--text-muted)]">Lade Watchdog…</div>}>
+        <WatchdogView />
+      </Suspense>
+    </div>,
+    host,
+  );
 }

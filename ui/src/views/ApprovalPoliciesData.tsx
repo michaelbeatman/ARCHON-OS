@@ -1,37 +1,41 @@
 /**
- * ApprovalPoliciesData — lädt die originale Approval-Policy-Engine
- * (/static/js/approval_policies_controller.js) 1:1 in #approvals-tab-finance.
+ * ApprovalPoliciesData — rendert die native React-Ansicht (ApprovalPoliciesView)
+ * direkt in #view-approval-policies.
  */
-import { useEffect } from "react";
-import { scriptLaden } from "@/lib/classicScripts";
+import { Suspense, lazy, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { clearPlaceholder } from "@/views/clearPlaceholder";
 
-export function ApprovalPoliciesData({ viewId }: { viewId: string }) {
+const ApprovalPoliciesView = lazy(() =>
+  import("@/views/approvals/ApprovalPoliciesView").then((m) => ({ default: m.ApprovalPoliciesView })),
+);
+
+export function ApprovalPoliciesData({ viewId }: { viewId?: string }) {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+
   useEffect(() => {
-    if (viewId !== "approval-policies") return;
-    let alive = true;
-    const mountApprovals = async () => {
-      const host = document.getElementById("approvals-tab-finance");
-      if (!host || host.dataset.approvalsMounted === "1") return;
-      host.dataset.approvalsMounted = "1";
-      try {
-        await scriptLaden("/static/js/approval_policies_controller.js");
-      } catch {
-        return;
+    if (viewId && viewId !== "approval-policies") return;
+    const sync = () => {
+      const el = document.getElementById("view-approval-policies");
+      if (el) {
+        clearPlaceholder(el);
+        setHost((prev) => (prev === el ? prev : el));
       }
-      if (!alive) return;
-      const w = window as unknown as { initApprovalPoliciesView?: () => Promise<void> | void };
-      if (typeof w.initApprovalPoliciesView === "function") void w.initApprovalPoliciesView();
     };
-    void mountApprovals();
-    const obs = new MutationObserver(() => {
-      void mountApprovals();
-    });
+    sync();
+    const obs = new MutationObserver(() => sync());
     obs.observe(document.body, { childList: true, subtree: true });
-    return () => {
-      alive = false;
-      obs.disconnect();
-    };
+    return () => obs.disconnect();
   }, [viewId]);
 
-  return null;
+  if ((viewId && viewId !== "approval-policies") || !host) return null;
+
+  return createPortal(
+    <div className="flex-1 min-h-0 flex flex-col w-full h-full overflow-hidden">
+      <Suspense fallback={<div className="p-6 text-xs font-mono text-[var(--text-muted)]">Lade Freigaberichtlinien…</div>}>
+        <ApprovalPoliciesView />
+      </Suspense>
+    </div>,
+    host,
+  );
 }

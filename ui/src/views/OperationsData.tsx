@@ -19,11 +19,19 @@
  *                       unangetastet; Grid-Modus-Container sind modusabhängig
  *                       sichtbar/versteckt und deshalb KEIN Portal-Ziel).
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Archive, ArchiveRestore, FileCheck2, FileText, FolderOpen, ListChecks, MessageSquare, X } from "lucide-react";
-import { scriptLaden } from "@/lib/classicScripts";
 import { clearPlaceholder } from "@/views/clearPlaceholder";
+
+const OrgOperationsView = lazy(() => import("@/views/org/OrgOperationsView"));
+const CalendarView = lazy(() => import("@/views/calendar/CalendarView"));
+const WorkflowsView = lazy(() =>
+  import("@/views/workflows/WorkflowsView").then((m) => ({ default: m.WorkflowsView })),
+);
+const UsecaseCatalogView = lazy(() =>
+  import("@/views/usecases/UsecaseCatalogView").then((m) => ({ default: m.UsecaseCatalogView })),
+);
 
 type AssigneeObj = { id: string; person_name?: string; avatar_url?: string };
 type Projekt = {
@@ -108,14 +116,21 @@ export function OperationsData({ viewId }: { viewId: string }) {
   useEffect(() => {
     if (viewId !== "operations") return;
     let alive = true;
-    const ids = ["operations-projects-container", "master-chat-sessions-list"];
+    const ids = [
+      "operations-projects-container",
+      "master-chat-sessions-list",
+      "ops-view-org",
+      "ops-workflow-templates-mount",
+      "ops-view-usecase",
+      "ops-view-calendar",
+    ];
     const find = () => {
       if (!alive) return;
       const gef: Record<string, HTMLElement> = {};
       ids.forEach((id) => {
         const el = document.getElementById(id);
         if (el) {
-          if (id === "operations-projects-container") clearPlaceholder(el);
+          if (id !== "master-chat-sessions-list") clearPlaceholder(el);
           gef[id] = el;
         }
       });
@@ -250,114 +265,47 @@ export function OperationsData({ viewId }: { viewId: string }) {
     );
   }, [overview, projFilter, projQuery]);
 
-  // ---- Kalender & n8n-Automation: Original-Module nachladen ----------------
-  // Beide Subtabs sind im Classic 2.000+-Zeilen-JS-Module, die ihr UI selbst
-  // bauen (operations_calendar.js mountet in #ops-view-calendar; n8n ist ein
-  // Iframe auf /n8n-proxy/). /app liefert nur die leere Hülle — hier wird das
-  // Original on-demand geladen und angestoßen. Läuft pro Epoche (Tab-Klick);
-  // scriptLaden gleicht Doppel-Loads aus, dataset.calMounted Doppel-Mounts.
+  // ---- n8n-Automation: Iframe src setzen -----------------------------------
   useEffect(() => {
     if (viewId !== "operations") return;
-    let alive = true;
-    let kalenderVersuch = false;
-    const tipp = async () => {
-      // n8n: Capture-Iframe hat kein src — genau wie im Original setzen.
+    const syncN8n = () => {
       const fr = document.getElementById("automation-n8n-iframe") as HTMLIFrameElement | null;
-      if (fr) {
-        const ext = document.getElementById("n8n-external-link") as HTMLAnchorElement | null;
-        if (ext) ext.href = "/n8n-proxy/";
-        const loader = document.getElementById("n8n-loading-overlay");
-        if (!fr.src || fr.src === "about:blank" || !fr.src.includes("/n8n-proxy")) {
-          if (loader) loader.classList.remove("hidden");
-          fr.src = "/n8n-proxy/";
-          fr.addEventListener(
-            "load",
-            () => {
-              const l = document.getElementById("n8n-loading-overlay");
-              if (l) l.classList.add("hidden");
-            },
-            { once: true },
-          );
-        } else if (loader) {
-          loader.classList.add("hidden");
-        }
-      }
-      // Kalender: Modul einmalig laden, dann in den (evtl. frischen) Host mounten.
-      // ACHTUNG: Der erfasste JSX-Baum trägt data-cal-mounted="1" als FROZEN
-      // Capture-Attribut — daran darf sich nichts orientieren. Wir löschen das
-      // Fake-Flag, markieren mit calReal und lassen das Original frisch mounten
-      // (renderCalendarHostShell ersetzt das Capture-Markup komplett).
-      const host = document.getElementById("ops-view-calendar");
-      if (host && !host.dataset.calReal && !kalenderVersuch) {
-        kalenderVersuch = true;
-        try {
-          await scriptLaden("/static/js/operations_calendar.js");
-        } catch {
-          return;
-        }
-        if (!alive) return;
-        const fn = (window as { renderEmbeddedOperationsCalendar?: () => boolean }).renderEmbeddedOperationsCalendar;
-        if (typeof fn === "function") {
-          host.dataset.calReal = "1";
-          host.removeAttribute("data-cal-mounted");
-          fn();
-        }
-      }
-      // Organisation: Das Original rendert die Org-Chart-Kacheln erst per JS
-      // (renderOpsOrgFlowchart ← loadOrgHierarchyData ← operations_kanban.js).
-      // Der Capture liefert nur das leere Punkteraster. Gezielt NUR die
-      // Hierarchie laden — loadOperationsData() würde zusätzlich das Kanban-
-      // Board rendern (Duell mit KanbanBoard/OperationsData!). Marker auf dem
-      // Flow-Container verhindert Doppel-Init pro Host.
-      const orgHost = document.getElementById("ops-org-flow-container");
-      if (orgHost && !orgHost.dataset.opsOrgLoaded) {
-        orgHost.dataset.opsOrgLoaded = "1";
-        try {
-          await scriptLaden("/static/js/operations_kanban.js");
-        } catch {
-          return;
-        }
-        if (!alive) return;
-        const fn = (window as { loadOrgHierarchyData?: () => Promise<void> | void }).loadOrgHierarchyData;
-        if (typeof fn === "function") void fn();
-      }
-      const wfMount = document.getElementById("ops-workflow-templates-mount");
-      if (wfMount && wfMount.dataset.studioMounted !== "1") {
-        try {
-          await scriptLaden("/static/js/workflow_templates_studio.js");
-        } catch {
-          return;
-        }
-        if (!alive) return;
-        const fn = (window as { initWorkflowTemplatesStudio?: () => void }).initWorkflowTemplatesStudio;
-        if (typeof fn === "function") fn();
-      }
-      const ucHost = document.getElementById("ops-view-usecase");
-      if (ucHost && ucHost.dataset.ucMounted !== "1") {
-        ucHost.dataset.ucMounted = "1";
-        try {
-          await scriptLaden("/static/js/usecase_catalog.js");
-        } catch {
-          return;
-        }
-        if (!alive) return;
-        const fn = (window as { initUsecaseCatalogView?: () => Promise<void> | void }).initUsecaseCatalogView;
-        if (typeof fn === "function") void fn();
+      if (!fr) return;
+      const ext = document.getElementById("n8n-external-link") as HTMLAnchorElement | null;
+      if (ext) ext.href = "/n8n-proxy/";
+      const loader = document.getElementById("n8n-loading-overlay");
+      if (!fr.src || fr.src === "about:blank" || !fr.src.includes("/n8n-proxy")) {
+        if (loader) loader.classList.remove("hidden");
+        fr.src = "/n8n-proxy/";
+        fr.addEventListener(
+          "load",
+          () => {
+            const l = document.getElementById("n8n-loading-overlay");
+            if (l) l.classList.add("hidden");
+          },
+          { once: true },
+        );
+      } else if (loader) {
+        loader.classList.add("hidden");
       }
     };
-    void tipp();
-    const obs = new MutationObserver(() => { void tipp(); });
+    syncN8n();
+    const obs = new MutationObserver(() => syncN8n());
     obs.observe(document.body, { childList: true, subtree: true });
-    return () => {
-      alive = false;
-      obs.disconnect();
-    };
+    return () => obs.disconnect();
   }, [viewId]);
 
   if (viewId !== "operations") return null;
 
   const pZiel = ziele["operations-projects-container"];
   const sZiel = ziele["master-chat-sessions-list"];
+  const orgZiel = ziele["ops-view-org"];
+  const wfZiel = ziele["ops-workflow-templates-mount"];
+  const ucZiel = ziele["ops-view-usecase"];
+  const calZiel = ziele["ops-view-calendar"];
+  const fallbackNode = (
+    <div className="p-6 text-xs font-mono text-[var(--text-muted)]">Lade React-Ansicht…</div>
+  );
 
   return (
     <>
@@ -601,6 +549,46 @@ export function OperationsData({ viewId }: { viewId: string }) {
           </div>
         </div>
       )}
+
+      {orgZiel &&
+        createPortal(
+          <div className="flex-1 min-h-0 flex flex-col w-full h-full overflow-hidden">
+            <Suspense fallback={fallbackNode}>
+              <OrgOperationsView />
+            </Suspense>
+          </div>,
+          orgZiel,
+        )}
+
+      {wfZiel &&
+        createPortal(
+          <div className="flex-1 min-h-0 flex flex-col w-full h-full overflow-hidden">
+            <Suspense fallback={fallbackNode}>
+              <WorkflowsView />
+            </Suspense>
+          </div>,
+          wfZiel,
+        )}
+
+      {ucZiel &&
+        createPortal(
+          <div className="flex-1 min-h-0 flex flex-col w-full h-full overflow-hidden">
+            <Suspense fallback={fallbackNode}>
+              <UsecaseCatalogView />
+            </Suspense>
+          </div>,
+          ucZiel,
+        )}
+
+      {calZiel &&
+        createPortal(
+          <div className="flex-1 min-h-0 flex flex-col w-full h-full overflow-hidden">
+            <Suspense fallback={fallbackNode}>
+              <CalendarView />
+            </Suspense>
+          </div>,
+          calZiel,
+        )}
 
       {sZiel &&
         createPortal(

@@ -21,7 +21,7 @@ export function Tabs<T extends string>({ items, value, onChange, className }: Ta
     <div
       role="tablist"
       className={cn(
-        "inline-flex items-center gap-1 p-1 rounded-[var(--radius-md)] bg-[var(--surface-muted)] border border-[var(--border-subtle)]",
+        "os-tabs inline-flex items-center gap-1 p-1 rounded-[var(--radius-md)] bg-[var(--surface-muted)] border border-[var(--border-subtle)]",
         className,
       )}
     >
@@ -36,9 +36,9 @@ export function Tabs<T extends string>({ items, value, onChange, className }: Ta
             title={item.title}
             onClick={() => onChange(item.id)}
             className={cn(
-              "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-sm)] text-xs font-medium transition-all cursor-pointer select-none whitespace-nowrap",
+              "os-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-sm)] text-xs font-medium transition-all cursor-pointer select-none whitespace-nowrap",
               active
-                ? "bg-[var(--surface-card)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] border border-[var(--border-subtle)] font-semibold"
+                ? "is-active bg-[var(--surface-card)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] border border-[var(--border-subtle)] font-semibold"
                 : "text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent",
             )}
           >

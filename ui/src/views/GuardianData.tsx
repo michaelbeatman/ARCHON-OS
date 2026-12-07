@@ -1,38 +1,39 @@
 /**
- * GuardianData — bindet den echten Legacy-Controller (guardian.js) auf Token-Guard
- * (#guard-kpi-tokens) an, inkl. Stats, Tagesbudget, Plugins, Sessions & Drosselung.
+ * GuardianData — rendert die native React-Ansicht (GuardianView) direkt in #view-guardian.
  */
-import { useEffect } from "react";
-import { scriptLaden } from "@/lib/classicScripts";
+import { Suspense, lazy, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { clearPlaceholder } from "@/views/clearPlaceholder";
 
-type GuardianWindow = Window & {
-  loadGuardianData?: (isManual?: boolean) => Promise<void> | void;
-};
+const GuardianView = lazy(() =>
+  import("@/views/guardian/GuardianView").then((m) => ({ default: m.GuardianView })),
+);
 
 export function GuardianData() {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+
   useEffect(() => {
-    let active = true;
-
-    const mountGuardian = () => {
-      const host = document.getElementById("guard-kpi-tokens");
-      if (!host || host.dataset.guardMounted === "1") return;
-      host.dataset.guardMounted = "1";
-      void scriptLaden("/static/js/guardian.js").then(() => {
-        if (!active) return;
-        const w = window as GuardianWindow;
-        void w.loadGuardianData?.();
-      });
+    const sync = () => {
+      const el = document.getElementById("view-guardian");
+      if (el) {
+        clearPlaceholder(el);
+        setHost((prev) => (prev === el ? prev : el));
+      }
     };
-
-    mountGuardian();
-    const obs = new MutationObserver(() => mountGuardian());
+    sync();
+    const obs = new MutationObserver(() => sync());
     obs.observe(document.body, { childList: true, subtree: true });
-
-    return () => {
-      active = false;
-      obs.disconnect();
-    };
+    return () => obs.disconnect();
   }, []);
 
-  return null;
+  if (!host) return null;
+
+  return createPortal(
+    <div className="flex-1 min-h-0 flex flex-col w-full h-full overflow-hidden">
+      <Suspense fallback={<div className="p-6 text-xs font-mono text-[var(--text-muted)]">Lade Token Guard…</div>}>
+        <GuardianView />
+      </Suspense>
+    </div>,
+    host,
+  );
 }

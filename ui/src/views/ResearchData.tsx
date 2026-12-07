@@ -1,38 +1,39 @@
 /**
- * ResearchData — bindet den echten Legacy-Controller (research_lab.js)
- * auf das Research-Lab (#research-history-list) an.
+ * ResearchData — rendert die native React-Ansicht (ResearchLabView) direkt in #view-research.
  */
-import { useEffect } from "react";
-import { scriptLaden } from "@/lib/classicScripts";
+import { Suspense, lazy, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { clearPlaceholder } from "@/views/clearPlaceholder";
 
-type ResearchWindow = Window & {
-  loadResearchLab?: () => Promise<void> | void;
-};
+const ResearchLabView = lazy(() =>
+  import("@/views/research/ResearchLabView").then((m) => ({ default: m.ResearchLabView })),
+);
 
 export function ResearchData() {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+
   useEffect(() => {
-    let active = true;
-
-    const mountResearch = () => {
-      const host = document.getElementById("research-history-list");
-      if (!host || host.dataset.researchMounted === "1") return;
-      host.dataset.researchMounted = "1";
-      void scriptLaden("/static/js/research_lab.js").then(() => {
-        if (!active) return;
-        const w = window as ResearchWindow;
-        void w.loadResearchLab?.();
-      });
+    const sync = () => {
+      const el = document.getElementById("view-research");
+      if (el) {
+        clearPlaceholder(el);
+        setHost((prev) => (prev === el ? prev : el));
+      }
     };
-
-    mountResearch();
-    const obs = new MutationObserver(() => mountResearch());
+    sync();
+    const obs = new MutationObserver(() => sync());
     obs.observe(document.body, { childList: true, subtree: true });
-
-    return () => {
-      active = false;
-      obs.disconnect();
-    };
+    return () => obs.disconnect();
   }, []);
 
-  return null;
+  if (!host) return null;
+
+  return createPortal(
+    <div className="flex-1 min-h-0 flex flex-col w-full h-full overflow-hidden">
+      <Suspense fallback={<div className="p-6 text-xs font-mono text-[var(--text-muted)]">Lade Research Lab…</div>}>
+        <ResearchLabView />
+      </Suspense>
+    </div>,
+    host,
+  );
 }

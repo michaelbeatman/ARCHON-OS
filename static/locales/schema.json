@@ -102,7 +102,8 @@
         "settings_title",
         "hermes_dashboard_title",
         "theme_title",
-        "section"
+        "section",
+        "dashboard_tooltip"
       ],
       "properties": {
         "operations": {
@@ -288,6 +289,10 @@
         },
         "autonomy_desc": {
           "$ref": "#/definitions/message"
+        },
+        "dashboard_tooltip": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },

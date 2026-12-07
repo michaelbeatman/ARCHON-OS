@@ -517,7 +517,7 @@ export function AgentProfilesSubData() {
       if (search) url += `&search=${encodeURIComponent(search)}`;
       const { status, data } = await getJson<MarketItem[]>(url);
       if (!alive) return;
-      if (!data) {
+      if (!Array.isArray(data)) {
         const preview = document.getElementById("skill-market-preview") as HTMLTextAreaElement | null;
         if (preview) preview.value = fehlerText(status);
         return;
@@ -558,7 +558,7 @@ export function AgentProfilesSubData() {
       if (search) url += `&search=${encodeURIComponent(search)}`;
       const { status, data } = await getJson<MarketItem[]>(url);
       if (!alive) return;
-      if (!data) {
+      if (!Array.isArray(data)) {
         const preview = document.getElementById("market-template-preview") as HTMLTextAreaElement | null;
         if (preview) preview.value = fehlerText(status);
         return;
@@ -584,7 +584,7 @@ export function AgentProfilesSubData() {
 
       if (skillSrc) {
         const { data } = await getJson<MarketSource[]>("/api/marketplace/skills/sources");
-        if (data) fillOptions(skillSrc, data.map((s) => ({ value: s.id, label: s.name || s.id })));
+        if (Array.isArray(data)) fillOptions(skillSrc, data.map((s) => ({ value: s.id, label: s.name || s.id })));
         const fn = () => {
           void loadSkillItems(skillSrc.value, "");
         };
@@ -616,7 +616,7 @@ export function AgentProfilesSubData() {
 
       if (marketSrc) {
         const { data } = await getJson<MarketSource[]>("/api/marketplace/sources");
-        if (data) fillOptions(marketSrc, data.map((s) => ({ value: s.id, label: s.name || s.id })));
+        if (Array.isArray(data)) fillOptions(marketSrc, data.map((s) => ({ value: s.id, label: s.name || s.id })));
         const fn = () => {
           void loadTemplates(marketSrc.value, "");
         };
@@ -666,11 +666,13 @@ export function AgentProfilesSubData() {
     }
   }, [profiles, agentId, catalog, catalogStatus]);
 
-  const profil = (profiles || []).find((p) => p.id === agentId) || null;
-  const assigned = profil?.skills ?? [];
+  const safeProfiles = Array.isArray(profiles) ? profiles : [];
+  const safeCatalog = Array.isArray(catalog) ? catalog : [];
+  const profil = safeProfiles.find((p) => p.id === agentId) || null;
+  const assigned = Array.isArray(profil?.skills) ? profil.skills : [];
   const assignedSet = new Set(assigned);
 
-  const verfuegbar = (catalog || []).filter((s) => {
+  const verfuegbar = safeCatalog.filter((s) => {
     if (assignedSet.has(s.id)) return false;
     if (!skillFilter) return true;
     return `${s.name || ""} ${s.id} ${s.category || ""} ${s.description || ""}`.toLowerCase().includes(skillFilter);

@@ -234,7 +234,7 @@ const LEGACY_DYNAMIC_ENDPOINTS: Record<string, {
   refreshAgentLogs: { url: "/api/v1/container/logs?container_name=${id}" },
   refreshAgentMetrics: { url: "/api/v1/container/metrics?container_name=${id}" },
   refreshAgentArtifactsList: { url: "/api/v1/container/files?container_name=${id}" },
-  refreshAgentScorecard: { url: "/api/v1/agent/${id}/scorecard" },
+  refreshAgentScorecard: { url: "/api/operations/agents/${id}/scorecard" },
   humanOverrideQualityReview: { url: "/api/operations/kanban/tasks/${id}/quality-review", method: "POST", id: "task" },
   triggerTaskQualityReview: { url: "/api/operations/kanban/tasks/${id}/quality-review", method: "POST", id: "task" },
   opsQuickAction: { url: "/api/operations/kanban/tasks/${id}/comments", method: "POST", id: "task" },
@@ -977,7 +977,14 @@ const HANDLERS: Record<string, Handler> = {
         if (ledEl) ledEl.className = "inline-block w-2 h-2 rounded-full bg-zinc-900 dark:bg-zinc-100";
         if (textEl) textEl.textContent = "VERBUNDEN";
         if (modelListEl) {
-          modelListEl.innerHTML = models.map((m: string) => `<span class="px-2 py-1 rounded border border-[var(--border)] text-[10px] font-mono text-[var(--foreground)] bg-[var(--card)]">${m}</span>`).join("");
+          modelListEl.replaceChildren(
+            ...models.map((m: string) => {
+              const span = document.createElement("span");
+              span.className = "px-2 py-1 rounded border border-[var(--border)] text-[10px] font-mono text-[var(--foreground)] bg-[var(--card)]";
+              span.textContent = String(m);
+              return span;
+            }),
+          );
         }
       })
       .catch((err) => {

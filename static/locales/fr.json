@@ -58,7 +58,8 @@
     },
     "plugins_desc": "Modules, Routeur et Guardrails",
     "autonomy": "Modules d'autonomie",
-    "autonomy_desc": "36 sous-systèmes"
+    "autonomy_desc": "36 sous-systèmes",
+    "dashboard_tooltip": "Dashboard / Mission Control"
   },
   "common": {
     "save": "Enregistrer",
@@ -208,7 +209,8 @@
       "tab_keys_short": "CLÉS API",
       "tab_corporate_short": "CORPORATE",
       "tab_users_short": "UTILISATEURS",
-      "tab_update_short": "MISE À JOUR"
+      "tab_update_short": "MISE À JOUR",
+      "fullscreen_toggle": "Toggle fullscreen"
     },
     "keys": {
       "close_btn": "Fermer",
@@ -2276,7 +2278,17 @@
       "placeholder_z_b_all_0_2s_ease": "p. ex. all 0.2s ease",
       "placeholder_property_z_b_filter_transform": "Propriété (p. ex. filter, transform)",
       "placeholder_wert_z_b_scale_1_05": "Valeur (p. ex. scale(1.05))",
-      "placeholder_lucide_name_z_b_zap_bell_cpu": "Nom Lucide (p. ex. zap, bell, cpu)"
+      "placeholder_lucide_name_z_b_zap_bell_cpu": "Nom Lucide (p. ex. zap, bell, cpu)",
+      "title_grid_controls": "Grid: toggle overlay · color · step size (px). Snapping applies when moving or resizing.",
+      "title_grid_toggle": "Toggle grid overlay",
+      "grid_label": "Grid",
+      "title_grid_color": "Grid color",
+      "title_grid_step": "Grid step size in pixels (global, default 8)",
+      "title_bake_to_code": "Persist all live rules into themes.css (survives Ctrl+F5) and reset counter to 0",
+      "bake_to_code": "Bake to code",
+      "title_resize_both": "Drag to resize (both axes) · Double-click = default size",
+      "title_resize_width": "Resize width",
+      "title_resize_height": "Resize height"
     },
     "agent_profiles": {
       "agentenkader": "Cadre d'agents",
@@ -2973,7 +2985,9 @@
       "save": "Enregistrer",
       "save_title": "2. Enregistrer le texte et le destinataire",
       "approve_send": "Valider et envoyer",
-      "approve_title": "1. Valider et envoyer l'e-mail"
+      "approve_title": "1. Valider et envoyer l'e-mail",
+      "marker_select_title": "Filter by color marker",
+      "marker_all": "All markers"
     },
     "approval_policies": {
       "title": "Politiques d'approbation et règles de validation",

@@ -45,7 +45,10 @@ def main() -> None:
                 break
         if end is None:
             raise SystemExit(f"kein Ende fuer Block ab Zeile {start+1}")
-        name = START_RE.match(lines[start]).group(2)  # type: ignore[union-attr]
+        match = START_RE.match(lines[start])
+        if match is None:
+            raise SystemExit(f"kein gueltiger Start-Marker in Zeile {start+1}")
+        name = match.group(2)
         blocks.append((name, start, end))
 
     TABS_DIR.mkdir(parents=True, exist_ok=True)

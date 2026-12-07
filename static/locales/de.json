@@ -58,7 +58,8 @@
     },
     "plugins_desc": "Module, Router & Guardrails",
     "autonomy": "Autonomie-Module",
-    "autonomy_desc": "36 Subsysteme"
+    "autonomy_desc": "36 Subsysteme",
+    "dashboard_tooltip": "Dashboard / Mission Control"
   },
   "common": {
     "save": "Speichern",
@@ -208,7 +209,8 @@
       "tab_keys_short": "API-KEYS",
       "tab_corporate_short": "CORPORATE",
       "tab_users_short": "BENUTZER",
-      "tab_update_short": "UPDATE"
+      "tab_update_short": "UPDATE",
+      "fullscreen_toggle": "Vollbild an/aus"
     },
     "keys": {
       "close_btn": "Schließen",
@@ -2276,7 +2278,17 @@
       "placeholder_z_b_all_0_2s_ease": "z.B. all 0.2s ease",
       "placeholder_property_z_b_filter_transform": "Property (z.B. filter, transform)",
       "placeholder_wert_z_b_scale_1_05": "Wert (z.B. scale(1.05))",
-      "placeholder_lucide_name_z_b_zap_bell_cpu": "Lucide Name (z.B. zap, bell, cpu)"
+      "placeholder_lucide_name_z_b_zap_bell_cpu": "Lucide Name (z.B. zap, bell, cpu)",
+      "title_grid_controls": "Raster: Overlay ein/aus · Farbe · Schrittweite (px). Einrasten wirkt beim Verschieben/Größe-Ziehen.",
+      "title_grid_toggle": "Raster ein-/ausblenden",
+      "grid_label": "Raster",
+      "title_grid_color": "Rasterfarbe",
+      "title_grid_step": "Raster-Schrittweite in Pixeln (global, Standard 8)",
+      "title_bake_to_code": "Alle Live-Regeln dauerhaft in themes.css uebernehmen (ueberlebt Strg+F5) und den Zaehler auf 0 setzen",
+      "bake_to_code": "In Code uebernehmen",
+      "title_resize_both": "Größe ziehen (beide Achsen) · Doppelklick = Standardgröße",
+      "title_resize_width": "Breite ziehen",
+      "title_resize_height": "Höhe ziehen"
     },
     "agent_profiles": {
       "agentenkader": "Agentenkader",
@@ -2973,7 +2985,9 @@
       "save": "Speichern",
       "save_title": "2. Text & Empfänger speichern",
       "approve_send": "Freigeben & Senden",
-      "approve_title": "1. Freigeben & E-Mail absenden"
+      "approve_title": "1. Freigeben & E-Mail absenden",
+      "marker_select_title": "Nach Farbmarkierung filtern",
+      "marker_all": "Alle Markierungen"
     },
     "approval_policies": {
       "title": "Approval-Policies & Freigaberegeln",

@@ -22,6 +22,8 @@ import { useEffect, useState } from "react";
 let epoch = 0;
 let lastRoot: Element | null = null;
 let observer: MutationObserver | null = null;
+let observedTarget: Element | null = null;
+let checkScheduled = false;
 const listeners = new Set<() => void>();
 
 function currentRoot(): Element | null {
@@ -31,7 +33,15 @@ function currentRoot(): Element | null {
 }
 
 function check(): void {
-  const root = currentRoot();
+  checkScheduled = false;
+  const main = document.querySelector("#root main") || document.querySelector("main");
+  // Sobald <main> existiert, Observer vom breiten Fallback auf <main> verengen.
+  if (main && observer && observedTarget !== main) {
+    observer.disconnect();
+    observedTarget = main;
+    observer.observe(main, { childList: true, subtree: true });
+  }
+  const root = main ? main.querySelector('[id^="view-"]') : null;
   if (root && root !== lastRoot) {
     lastRoot = root;
     epoch += 1;
@@ -43,11 +53,13 @@ function ensureObserver(): void {
   if (observer || typeof document === "undefined") return;
   lastRoot = currentRoot();
   observer = new MutationObserver(() => {
-    // Mikrotask-Sammlung: mehrere Mutation-Batches eines React-Commits
-    // (unmount alt + mount neu) als EINEN Tausch werten.
+    // Mikrotask-Koaleszierung: maximal ein Check pro Commit-Batch.
+    if (checkScheduled) return;
+    checkScheduled = true;
     queueMicrotask(check);
   });
-  observer.observe(document.body, { childList: true, subtree: true });
+  observedTarget = document.querySelector("#root main") || document.querySelector("#root") || document.body;
+  observer.observe(observedTarget, { childList: true, subtree: true });
 }
 
 export function subscribeDomEpoch(cb: () => void): () => void {

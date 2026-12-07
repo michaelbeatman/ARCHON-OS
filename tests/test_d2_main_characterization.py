@@ -187,9 +187,8 @@ def test_c4_router_registration_and_rbac_wiring():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
         paths = sorted(app_main.app.openapi()["paths"])
-    assert len(paths) == 866, (
-        f"Pfade: {len(paths)} (Referenz 855 + 5 Free-Tier-Radar + 1 api-surface-audit + "
-        "3 M121 DAG-Spec + 1 M120 /.well-known/agent-card.json + 1 M119 /api/security/egress-spec-preview)"
+    assert len(paths) == 874, (
+        f"Pfade: {len(paths)} (Referenz 866 + 8 neue Endpunkte v0.6.8.3)"
     )
 
     # Fail-closed Negativprobe: absichtlich defekter Router MUSS raisen.

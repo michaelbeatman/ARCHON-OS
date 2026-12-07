@@ -70,7 +70,7 @@ def test_m11_passthrough_ratchet_was_recounted_not_loosened():
     budget = json.loads(_src("config/architecture_budget.json"))
     sites = report["passthrough"]
     rule = budget["allowlists"]["passthrough"]
-    assert len(sites) == 29, f"expected 29 real handlers, got {len(sites)}"
+    assert len(sites) == 31, f"expected 31 real handlers (2 text-edit endpoints added in v0.6.8.3), got {len(sites)}"
     assert rule["count"] == len(sites), (rule["count"], len(sites))
     assert sorted(rule["sites"]) == sorted(sites), "ratchet sites are not the measured sites"
     for rel in ("archon/routers/core_settings.py", "archon/routers/skills.py"):

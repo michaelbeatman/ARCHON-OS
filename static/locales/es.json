@@ -58,7 +58,8 @@
     },
     "plugins_desc": "Módulos, Router y Guardrails",
     "autonomy": "Módulos de autonomía",
-    "autonomy_desc": "36 subsistemas"
+    "autonomy_desc": "36 subsistemas",
+    "dashboard_tooltip": "Dashboard / Mission Control"
   },
   "common": {
     "save": "Guardar",
@@ -208,7 +209,8 @@
       "tab_keys_short": "CLAVES API",
       "tab_corporate_short": "CORPORATIVO",
       "tab_users_short": "USUARIOS",
-      "tab_update_short": "ACTUALIZAR"
+      "tab_update_short": "ACTUALIZAR",
+      "fullscreen_toggle": "Toggle fullscreen"
     },
     "keys": {
       "close_btn": "Cerrar",
@@ -2276,7 +2278,17 @@
       "placeholder_z_b_all_0_2s_ease": "p. ej. all 0.2s ease",
       "placeholder_property_z_b_filter_transform": "Propiedad (p. ej. filter, transform)",
       "placeholder_wert_z_b_scale_1_05": "Valor (p. ej. scale(1.05))",
-      "placeholder_lucide_name_z_b_zap_bell_cpu": "Nombre de Lucide (p. ej. zap, bell, cpu)"
+      "placeholder_lucide_name_z_b_zap_bell_cpu": "Nombre de Lucide (p. ej. zap, bell, cpu)",
+      "title_grid_controls": "Grid: toggle overlay · color · step size (px). Snapping applies when moving or resizing.",
+      "title_grid_toggle": "Toggle grid overlay",
+      "grid_label": "Grid",
+      "title_grid_color": "Grid color",
+      "title_grid_step": "Grid step size in pixels (global, default 8)",
+      "title_bake_to_code": "Persist all live rules into themes.css (survives Ctrl+F5) and reset counter to 0",
+      "bake_to_code": "Bake to code",
+      "title_resize_both": "Drag to resize (both axes) · Double-click = default size",
+      "title_resize_width": "Resize width",
+      "title_resize_height": "Resize height"
     },
     "agent_profiles": {
       "agentenkader": "Cuadro de agentes",
@@ -2973,7 +2985,9 @@
       "save": "Guardar",
       "save_title": "2. Guardar texto y destinatario",
       "approve_send": "Aprobar y enviar",
-      "approve_title": "1. Aprobar y enviar el correo"
+      "approve_title": "1. Aprobar y enviar el correo",
+      "marker_select_title": "Filter by color marker",
+      "marker_all": "All markers"
     },
     "approval_policies": {
       "title": "Políticas de aprobación y reglas de validación",

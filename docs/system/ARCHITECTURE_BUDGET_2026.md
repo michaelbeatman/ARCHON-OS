@@ -1,7 +1,7 @@
 # Architektur-Budget 2026 — hartes Gate und Migrationsplan (D09 / W09)
 
 > Stand der Nachmessung: 02.12.2026, Arbeitsbaum nach Abschluss ALLER Fix-Wellen (M1–M8, IA/IB/IC, M9 zuletzt).
-> Finaler Mess-HEAD `0774d3183689fe375c8bcb12e26965765c8033df` (unverändert, kein Commit); Version laut `config/version.json` v0.6.8.1.
+> Finaler Mess-HEAD `0774d3183689fe375c8bcb12e26965765c8033df` (unverändert, kein Commit); Version laut `config/version.json` v0.6.8.3.
 > Vorheriger Mess-HEAD: `eb119389e0dfde6ffa1a7956afd954b050557c14`; der Arbeitsbaum ist weiterhin nicht committet.
 > Grund: die ursprüngliche Tabelle beschrieb Monolithen, die am geprüften HEAD nicht mehr in dieser Größe existieren.
 > Messung: `python scripts/check_arch_boundaries.py --root . --budget config/architecture_budget.json --report`.
@@ -27,13 +27,13 @@ ein neues `# type: ignore`, ein neuer MyPy-Fehler oder eine neue Importkante ent
 
 | Ratchet | Audit (3b5eb764) | Jetzt | Hartes Limit / Ziel |
 |---|---:|---:|---|
-| Module > 400 LOC | 5 Monolithen | 156 Module (434 ratchetiert) | 400 LOC/Modul; Bestand nur bis ratchetierter Zeilenzahl |
+| Module > 400 LOC | 5 Monolithen | 158 Module (397 ratchetiert) | 400 LOC/Modul; Bestand nur bis ratchetierter Zeilenzahl |
 | Methoden > 30 pro Klasse | 42 / 59 | 0 Klassen (662 Legacy-Ratchets) | 30; Bestand nur bis ratchetierter Zahl |
 | `main.py` Router-Imports | 355 | 313 (sha256-Marker `7ab0edf…`) | 40 neu / Ziel 0; kein Wachstum, kein Austausch |
-| `PassthroughBody`-Handler | 32 | 29 | 0 neu / Ziel 0 |
+| `PassthroughBody`-Handler | 32 | 31 | 2 neu (Text-Edit-Endpunkte in v0.6.8.3) / Ziel 0 |
 | Zyklische Modulpaare | 49 | 29 | 0 neu; 0 auf Modulebene (hart) |
-| `# type: ignore` (TYPE_IGNORE-Ratchet, MyPy-Scope) | 274 | 359 Marker in 71 Dateien | 0 neu / Ziel 0 |
-| MyPy-Full-Run-Fehler | nicht gemessen | 23 echte Fehler / 11 Baseline-Keys / 577 Dateien (Core `archon/`, `backend/`, `utils/`, `main.py` = 0 Fehler) | 0 neu; Abnahme erst bei 0 |
+| `# type: ignore` (TYPE_IGNORE-Ratchet, MyPy-Scope) | 274 | 360 Marker in 72 Dateien | 0 neu / Ziel 0 |
+| MyPy-Full-Run-Fehler | nicht gemessen | 23 echte Fehler / 11 Baseline-Keys / 594 Dateien (Core `archon/`, `backend/`, `utils/`, `main.py` = 0 Fehler) | 0 neu; Abnahme erst bei 0 |
 
 Die Zahlen sind mit demselben Gate neu erzeugt worden, der sie prüft
 (`python scripts/check_arch_boundaries.py --report` bzw. `--emit-baseline`).
@@ -42,7 +42,7 @@ ein Rückgang ist immer erlaubt (Ratchet), ein Anstieg nie. Die 49 Audit-Zyklen 
 nicht als „aktuell“ ausgegeben, sondern als historischer Stand dokumentiert — die
 29 gerichteten Paare sind die Realität im finalen Arbeitsbaum (02.12.2026, v0.6.8.1-Welle nach Abbau von 578 auf 29).
 Die Emission der MyPy-Baseline rechnet mit demselben Scope wie der Ratchet
-(`allowlists.mypy_meta.scope_files` = 577 = Output von `--mypy-files`); seit 09-04 ist
+(`allowlists.mypy_meta.scope_files` = 594 = Output von `--mypy-files`); seit 09-04 ist
 dieser Abgleich in `ci.yml` fail-closed verdrahtet.
 Limits, Targets, der Router-Wert und die harte 0 für Modul-Ebenen-Zyklen blieben
 unverändert. Jede weitere Änderung an diesen Dateien ist ab jetzt rot.
@@ -77,13 +77,13 @@ bewusst unverändert).
    greift der Zeilen-Ratchet `value` (356) — ein Zuwachs ist auch dann rot. Dass
    das Repo-Budget den Marker wirklich trägt, sichert
    `tests/test_fix_h3_gates.py::test_n09_f01_router_import_ratchet_uses_markers_not_growth`.
-3. **Pydantic (70):** nur die 29 gelisteten Handler dürfen `PassthroughBody` nutzen.
-   `PassthroughBody` bleibt bewusst `extra="allow"` — 29 Konsumenten würden sonst brechen;
+3. **Pydantic (70):** nur die 31 gelisteten Handler dürfen `PassthroughBody` nutzen.
+   `PassthroughBody` bleibt bewusst `extra="allow"` — 31 Konsumenten würden sonst brechen;
    `archon/routers/_validated_body.py:20-22` ist daher unangetastet. Die beiden eigenen
    Endpunkte `archon/routers/autonomy_settings.py:99` (Model-Routing) und `:202`
    (Semantic Lookup) nutzen jetzt `ModelRoutingSaveRequest` / `SemanticLookupRequest`
    mit Pflichtfeldern und `extra="ignore"` über `TypedBody`. Fehlende Pflichtfelder ⇒ 422.
-4. **MyPy (71):** CI führt einen Full-Run über 547 git-getrackte Dateien aus
+4. **MyPy (71):** CI führt einen Full-Run über 594 git-getrackte Dateien aus
    (`root/*.py`, `backend/`, `archon/`, `scripts/`, `tools/`, `utils/`). Exit-Code und
    Pretty-Output werden an `check_arch_boundaries.py --mypy-output ... --mypy-exit ...`
    übergeben. Neue Fehler (Key `Datei|Code|Meldungspräfix`, zählend) und ein abnormaler
@@ -116,7 +116,7 @@ bewusst unverändert).
   Exit-Kriterium: `router_imports_main` < 355 (Ratchet sinkt), danach ≤ 40.
 - `archon/routers/context_help.py:263`: Schema auf `extra="ignore"` mit Pflichtfeldern;
   gehört Agent C, nur Handoff (siehe §5).
-- Weitere 29 Passthrough-Handler einzeln auf `TypedBody`-Schemas umstellen; pro Endpunkt
+- Weitere 31 Passthrough-Handler einzeln auf `TypedBody`-Schemas umstellen; pro Endpunkt
   ein Negativtest (422 bei fehlendem Pflichtfeld, 200 bei unbekanntem Feld).
   Exit-Kriterium: `passthrough.count` sinkt monoton bis 0.
 
@@ -133,7 +133,7 @@ Jede Etappe: LOC-Wert im Budget sinkt, `compileall`, `ruff`, gezielte Tests und 
 müssen grün bleiben. Ein „Umzug“ nur per Re-Export zählt nicht.
 
 ### Phase 4 — Typ- und Zyklusschuld abbauen (laufend)
-- 23 echte MyPy-Fehler (`mypy 2.4.1`, 547 Dateien, 6 Dateien mit Fehlern) einzeln beheben;
+- 23 echte MyPy-Fehler (`mypy 2.4.1`, 594 Dateien, 6 Dateien mit Fehlern) einzeln beheben;
   `--emit-baseline` listet 11 Keys, im Budget sind genau diese 11 Keys / 23 Fehler
   ratchetiert (`allowlists.mypy_meta.total_errors` = 23). Es gibt keinen unratchetierten
   Rest mehr; danach `mypy.ini:30` `disallow_untyped_defs` schrittweise für
@@ -180,7 +180,7 @@ müssen grün bleiben. Ein „Umzug“ nur per Re-Export zählt nicht.
 .venv/Scripts/python.exe -m pytest tests/test_open_domain09_boundaries.py tests/test_m10_docs_fixes.py -q --no-header
 
 # MyPy-Full-Run + Ratchet (CI)
-mypy --config-file mypy.ini <547 Dateien aus --mypy-files> > mypy_full.txt 2>&1; echo $? > mypy_full.exit
+mypy --config-file mypy.ini <594 Dateien aus --mypy-files> > mypy_full.txt 2>&1; echo $? > mypy_full.exit
 python scripts/check_arch_boundaries.py --root . --budget config/architecture_budget.json \
   --mypy-output mypy_full.txt --mypy-exit mypy_full.exit
 ```
@@ -208,7 +208,7 @@ und dem echten MyPy-Full-Run (`.venv/Scripts/mypy.exe --config-file mypy.ini`, D
 |---|---:|---|
 | Gerichtete Zyklenpaare / Module | 566 / 392 | Gate-Report, 0 Modul-Ebenen-Zyklen |
 | `# type: ignore` | 436 in 79 Dateien | Gate-Report; Summe der Pro-Datei-Ratchets (Budget-Metadaten korrigiert 437 → 436) |
-| `PassthroughBody`-Sites | 29 | Gate-Report |
+| `PassthroughBody`-Sites | 31 | Gate-Report |
 | LOC `archon/core/delegation.py` | 2112 | Gate-Report / `splitlines()` |
 | LOC `archon/core/orchestration.py` | 2317 | Gate-Report / `splitlines()` |
 | LOC `backend/audit_log.py` | 2487 | Gate-Report / `splitlines()` |
@@ -388,7 +388,7 @@ Vergleichsgrundlage noch Sichtbarkeit dafür. Jetzt gilt:
 ### 13.2 09-02 / 09-03 — fehlende Metadaten und falscher Widerspruch
 
 - `allowlists.mypy_meta` **fehlte** und wird jetzt gepflegt:
-  `scope_files` 547 (= `--mypy-files`), `files_with_errors` 6, `keys` 11,
+  `scope_files` 594 (= `--mypy-files`), `files_with_errors` 6, `keys` 11,
   `total_errors` 23, `mypy_version` 2.4.1.
 - `allowlists.type_ignores_meta` fehlte ebenfalls: `total` 385, `files` 75.
 - Der Eintrag `allowlists.mypy_errors.scope_files` war **kein MyPy-Key**, sondern ein
@@ -425,9 +425,9 @@ bei **gleicher** Zeilenzahl ⇒ Exit 1.
 | Klassen > 30 Methoden | 0 (662 Legacy-Ratchets) | Gate-Report |
 | `main.py` Router-Importzeilen | 356 (Marker `a6c4c198…`) | Gate-Report / `--emit-baseline` |
 | Gerichtete Zykluspaare / Modul-Ebenen-Zyklen | 573 / 0 | Gate-Report |
-| `PassthroughBody`-Sites | 29 | Gate-Report |
-| `# type: ignore` | 359 in 71 Dateien | Gate-Report; `type_ignores_meta` |
-| MyPy-Full-Run | 23 Fehler in 6 Dateien, 11 Keys, 547 geprüft | `mypy 2.4.1`, Exit 1 |
+| `PassthroughBody`-Sites | 31 | Gate-Report |
+| `# type: ignore` | 360 in 72 Dateien | Gate-Report; `type_ignores_meta` |
+| MyPy-Full-Run | 23 Fehler in 6 Dateien, 11 Keys, 594 geprüft | `mypy 2.4.1`, Exit 1 |
 | MyPy im Budget ratchetiert | 11 Keys / 23 Fehler | `mypy_meta.total_errors` |
 
 ### 13.5 API-Surface-Telemetrie (Read-Only-Snapshot)

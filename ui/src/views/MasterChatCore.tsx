@@ -69,6 +69,13 @@ function lookupPrice(map: Record<string, { prompt_1m?: number; completion_1m?: n
 
 /** Profil-Cache lebt jetzt in chatProfiles.ts (geteilt mit AgentChatCore). */
 
+// Modulweiter Kurzzeit-Cache verhindert Refetch-Stürme (inkl. 429) bei domEpoch-Remounts.
+const _MCC_TTL_MS = 30_000;
+let _cachedProviders: { ts: number; data: string[] } | null = null;
+let _cachedPrices: { ts: number; data: Record<string, { prompt_1m?: number; completion_1m?: number }> } | null = null;
+let _cachedModels: { ts: number; data: string[] } | null = null;
+let _cachedQuarantine: { ts: number; data: Record<string, boolean> } | null = null;
+
 export function MasterChatCore({ viewId }: { viewId: string }) {
   const [ziel, setZiel] = useState<HTMLElement | null>(null);
   const [profile, setProfile] = useState<ChatProfile[]>([]);
@@ -111,25 +118,48 @@ export function MasterChatCore({ viewId }: { viewId: string }) {
 
   // Provider mit echten Keys/Connections (nur Namen, keine Secrets).
   useEffect(() => {
+    if (viewId !== "operations") return;
+    if (_cachedProviders && Date.now() - _cachedProviders.ts < _MCC_TTL_MS) {
+      setProviders(_cachedProviders.data);
+      return;
+    }
     let alive = true;
     hole<{ providers?: string[] }>("/api/llm-providers/available", 9000).then((r) => {
-      if (alive && r.data?.providers) setProviders(r.data.providers);
+      if (alive && r.data?.providers) {
+        _cachedProviders = { ts: Date.now(), data: r.data.providers };
+        setProviders(r.data.providers);
+      }
     });
     return () => { alive = false; };
-  }, []);
+  }, [viewId]);
 
   // Modellliste + Preisliste aus der Preisliste (SSOT backend/llm_prices) —
   // wie im Original-Footer eine echte Auswahl statt einer Dummy-Option.
   useEffect(() => {
+    if (viewId !== "operations") return;
     let alive = true;
-    hole<{ prices?: Record<string, { prompt_1m?: number; completion_1m?: number }> }>("/api/llm-providers/prices", 9000).then((r) => {
-      if (alive && r.data?.prices) setPreisMap(r.data.prices);
-    });
-    hole<{ models?: string[] }>("/api/llm-providers/models", 15000).then((r) => {
-      if (alive && r.data?.models) setModelle(r.data.models);
-    });
+    if (_cachedPrices && Date.now() - _cachedPrices.ts < _MCC_TTL_MS) {
+      setPreisMap(_cachedPrices.data);
+    } else {
+      hole<{ prices?: Record<string, { prompt_1m?: number; completion_1m?: number }> }>("/api/llm-providers/prices", 9000).then((r) => {
+        if (alive && r.data?.prices) {
+          _cachedPrices = { ts: Date.now(), data: r.data.prices };
+          setPreisMap(r.data.prices);
+        }
+      });
+    }
+    if (_cachedModels && Date.now() - _cachedModels.ts < _MCC_TTL_MS) {
+      setModelle(_cachedModels.data);
+    } else {
+      hole<{ models?: string[] }>("/api/llm-providers/models", 15000).then((r) => {
+        if (alive && r.data?.models) {
+          _cachedModels = { ts: Date.now(), data: r.data.models };
+          setModelle(r.data.models);
+        }
+      });
+    }
     return () => { alive = false; };
-  }, []);
+  }, [viewId]);
 
   // Nach Mutations den Server-Stand nachladen (SSOT), damit UI und Backend
   // nicht auseinanderlaufen (SOUL-Befund: Klicks kamen an, UI blieb auf FULL).
@@ -147,9 +177,17 @@ export function MasterChatCore({ viewId }: { viewId: string }) {
 
   // Quarantäne-Status des Backends laden (dieselbe Quelle, die der Stream sperrt).
   useEffect(() => {
+    if (viewId !== "operations") return;
+    if (_cachedQuarantine && Date.now() - _cachedQuarantine.ts < _MCC_TTL_MS) {
+      setQuarantine(_cachedQuarantine.data);
+      return;
+    }
     let alive = true;
     hole<{ quarantine?: Record<string, boolean> }>("/api/chat/quarantine").then((r) => {
-      if (alive && r.data?.quarantine) setQuarantine(r.data.quarantine);
+      if (alive && r.data?.quarantine) {
+        _cachedQuarantine = { ts: Date.now(), data: r.data.quarantine };
+        setQuarantine(r.data.quarantine);
+      }
     });
     return () => { alive = false; };
   }, [viewId]);

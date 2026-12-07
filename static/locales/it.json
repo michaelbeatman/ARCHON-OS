@@ -58,7 +58,8 @@
     },
     "plugins_desc": "Moduli, Router e Guardrails",
     "autonomy": "Moduli di autonomia",
-    "autonomy_desc": "36 sottosistemi"
+    "autonomy_desc": "36 sottosistemi",
+    "dashboard_tooltip": "Dashboard / Mission Control"
   },
   "common": {
     "save": "Salva",
@@ -208,7 +209,8 @@
       "tab_keys_short": "CHIAVI API",
       "tab_corporate_short": "CORPORATE",
       "tab_users_short": "UTENTI",
-      "tab_update_short": "AGGIORNA"
+      "tab_update_short": "AGGIORNA",
+      "fullscreen_toggle": "Toggle fullscreen"
     },
     "keys": {
       "close_btn": "Chiudi",
@@ -2280,7 +2282,17 @@
       "placeholder_z_b_all_0_2s_ease": "es. all 0.2s ease",
       "placeholder_property_z_b_filter_transform": "Proprietà (es. filter, transform)",
       "placeholder_wert_z_b_scale_1_05": "Valore (es. scale(1.05))",
-      "placeholder_lucide_name_z_b_zap_bell_cpu": "Nome Lucide (es. zap, bell, cpu)"
+      "placeholder_lucide_name_z_b_zap_bell_cpu": "Nome Lucide (es. zap, bell, cpu)",
+      "title_grid_controls": "Grid: toggle overlay · color · step size (px). Snapping applies when moving or resizing.",
+      "title_grid_toggle": "Toggle grid overlay",
+      "grid_label": "Grid",
+      "title_grid_color": "Grid color",
+      "title_grid_step": "Grid step size in pixels (global, default 8)",
+      "title_bake_to_code": "Persist all live rules into themes.css (survives Ctrl+F5) and reset counter to 0",
+      "bake_to_code": "Bake to code",
+      "title_resize_both": "Drag to resize (both axes) · Double-click = default size",
+      "title_resize_width": "Resize width",
+      "title_resize_height": "Resize height"
     },
     "agent_profiles": {
       "agentenkader": "Roster agenti",
@@ -2977,7 +2989,9 @@
       "save": "Salva",
       "save_title": "2. Salva testo e destinatari",
       "approve_send": "Approva e invia",
-      "approve_title": "1. Approva e invia l'email"
+      "approve_title": "1. Approva e invia l'email",
+      "marker_select_title": "Filter by color marker",
+      "marker_all": "All markers"
     },
     "approval_policies": {
       "title": "Approval Policies e regole di approvazione",

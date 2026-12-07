@@ -202,9 +202,8 @@ def test_v3_broken_operations_import_fails_closed(
 def test_v4_real_app_pins_special_block_position() -> None:
     assert app_main._ROUTER_LOAD_ERRORS == [], "echte App darf keine Ladefehler haben"
     paths = _paths(app_main.app)
-    assert len(paths) == 866, (
-        f"Pfade: {len(paths)} (Referenz 855 + 5 Free-Tier-Radar + 1 api-surface-audit + "
-        "3 M121 DAG-Spec + 1 M120 /.well-known/agent-card.json + 1 M119 /api/security/egress-spec-preview)"
+    assert len(paths) == 874, (
+        f"Pfade: {len(paths)} (Referenz 866 + 8 neue Endpunkte v0.6.8.3)"
     )
     assert _is_subsequence(_ORDER_SENTINELS, paths), "Router-Reihenfolge gekippt"
 

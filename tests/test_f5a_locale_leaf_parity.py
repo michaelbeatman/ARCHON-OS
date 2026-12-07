@@ -25,10 +25,9 @@ REFERENCE_LANG = "de"
 LANGUAGES = (
     "de", "en", "es", "fr", "it", "ja", "ko", "nl", "pt", "ru", "zh",
 )
-# Messbeleg Free-Tier-Radar (01.12.2026): 5764 (M11) + 37 neue
-# view.watchdog.ft_*-Leaf-Keys = 5801. Gemessen mit load_flat("de") gegen
-# static/locales/de.json; en = 5801, ru = 5821 (20 CLDR-Zusatzformen).
-EXPECTED_REFERENCE_KEYS = 5801
+# Messbeleg v0.6.8.3 (07.12.2026): 5801 + 14 neue i18n-Leaf-Keys (Inbox-Marker,
+# Settings-Fullscreen, App-Frame-Studio Raster/Resize, Dashboard-Tooltip) = 5815.
+EXPECTED_REFERENCE_KEYS = 5815
 
 # Dokumentierte CLDR-Ausnahme: Russisch benötigt zusätzlich ``few``/``many``.
 # Diese 20 Blätter sind abschlossene Positivliste — jede neue Abweichung ist rot.

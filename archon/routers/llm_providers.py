@@ -423,6 +423,8 @@ def api_get_omniroute_models():
 @router.get('/api/llm-providers/available')
 def api_get_available_providers():
     """Provider aus Env-Keys UND OmniRoute-Connections (nur Namen, keine Secrets)."""
+    import api_provider  # lokal: kein Import-Zyklus auf Modulebene
+
     try:
         keys = api_provider.collect_keys() or {}
     except Exception:

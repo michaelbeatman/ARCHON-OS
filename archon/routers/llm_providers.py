@@ -24,12 +24,12 @@ from archon.routers._rbac import (
     require_session_actor,
 )
 from backend.credential_masking import mask_secret
-from utils.safe_http import safe_http_request
 from backend.llm_prices import (
     _get_llm_prices_impl,
     get_llm_prices,
     get_price_cache,
 )
+from utils.safe_http import safe_http_request
 
 # F1a: Preis-SSOT liegt in backend/ (backend/** darf archon.routers nicht
 # importieren). Re-Export haelt main.py:1093 / chat.py:50 unveraendert.

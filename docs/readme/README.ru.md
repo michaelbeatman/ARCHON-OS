@@ -15,7 +15,7 @@
 
 [🇬🇧 English](../../README.md) · [🇩🇪 Deutsch](../../README.de.md) · [🇪🇸 Español](../../README.es.md) · [🇫🇷 Français](../../README.fr.md) · [🇮🇹 Italiano](../../README.it.md) · [🇯🇵 日本語](../../README.ja.md) · [🇰🇷 한국어](../../README.ko.md) · [🇳🇱 Nederlands](../../README.nl.md) · [🇵🇹 Português](../../README.pt.md) · **🇷🇺 Русский** · [🇨🇳 中文](../../README.zh.md)
 
-[🌐 Живая Страница Входа](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 Протокол Установки Агента AI](../../INSTALL_AGENT.md) | [⚡ Демоверсия Нулевой Ключ](#option-c-instant-zero-key-read-only-demo-archon_demo_modetrue) | [📘 Руководства & PDF](#documentation--manuals-pdf) | [🗺️ Маршрут (M0–M113)](../system/ROADMAP_2026.md)
+[🌐 Живая Страница Входа](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 Протокол Установки Агента AI](../../INSTALL_AGENT.md) | [⚡ Демоверсия Нулевой Ключ](#option-c-instant-zero-key-read-only-demo-archon_demo_modetrue) | [📘 Руководства & PDF](#documentation--manuals-pdf) | [🗺️ Маршрут (M0–M138)](../system/ROADMAP_2026.md)
 
 </div>
 
@@ -71,7 +71,7 @@ Archon OS — это самохостируемое мультиагентное
 | **Полный список функций (PDF: v0.5.2.1 — см. CHANGELOG для v0.6.0.1)** | [**ARCHON_OS_FEATURE_LIST_2026_EN.pdf**](../system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf) | [ARCHON_OS_FEATURELISTE_2026.pdf](../system/ARCHON_OS_FEATURELISTE_2026.pdf) | Полный каталог модулей, двуязычное глобальное издание, режим живой демонстрации, мастер первого запуска, FinOps и безопасность |
 | **Бортовая комната AI: 80 фреймворков** | [**ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_RU.pdf**](../system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_RU.pdf) | [ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf](../system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf) | Все 80 структурированные методологии Decision Engine (EN & DE) и индекс |
 
-*Более технические и безопасные руководства:* [Системная архитектура и аудит](../system/SYSTEM_ARCHITEKTUR_UND_AUDIT_2026.md) · [Маршрут (M0–M113)](../system/ROADMAP_2026.md) · [Европейское законодательство о ИИ, GoBD PDF и руководство по мульти-тенинту (M43/M49)](../system/EU_AI_ACT_GOBD_COMPLIANCE_GUIDE.md) · [Руководство по функциям предприятия и игрокам](../system/ENTERPRISE_FEATURES_2026_GUIDE.md) · [Гuide к серверу MCP (`/mcp`)](../system/ARCHON_MCP_SERVER_GUIDE.md) · [Руководство по режиму живой демонстрации](../system/LIVE_DEMO_MODE_GUIDE.md) · [Руководство по первому запуску визарда](../system/FIRST_RUN_SETUP_WIZARD_GUIDE.md) · [Руководство по экосистеме и миграции](../system/ECOSYSTEM_AND_MIGRATION_GUIDE.md) · [Безопасность](../../SECURITY.md) · [Журнал изменений](../../CHANGELOG.md)
+*Более технические и безопасные руководства:* [Системная архитектура и аудит](../system/SYSTEM_ARCHITEKTUR_UND_AUDIT_2026.md) · [Маршрут (M0–M138)](../system/ROADMAP_2026.md) · [Европейское законодательство о ИИ, GoBD PDF и руководство по мульти-тенинту (M43/M49)](../system/EU_AI_ACT_GOBD_COMPLIANCE_GUIDE.md) · [Руководство по функциям предприятия и игрокам](../system/ENTERPRISE_FEATURES_2026_GUIDE.md) · [Гuide к серверу MCP (`/mcp`)](../system/ARCHON_MCP_SERVER_GUIDE.md) · [Руководство по режиму живой демонстрации](../system/LIVE_DEMO_MODE_GUIDE.md) · [Руководство по первому запуску визарда](../system/FIRST_RUN_SETUP_WIZARD_GUIDE.md) · [Руководство по экосистеме и миграции](../system/ECOSYSTEM_AND_MIGRATION_GUIDE.md) · [Безопасность](../../SECURITY.md) · [Журнал изменений](../../CHANGELOG.md)
 
 ---
 
@@ -226,7 +226,7 @@ ARCHON-OS/
 ├── scripts/                 # Bilingual SOUL & profile.yaml sync (sync_soul_modes.py), backups
 ├── plugins/                 # cost_guard, security_audit_hook, system_metrics, workflow_nodes
 ├── deploy/ecosystem/        # Self-hosting manifests & ecosystem integration guides
-├── docs/system/             # System Architecture, Roadmap (M0–M113) & PDFs
+├── docs/system/             # System Architecture, Roadmap (M0–M138) & PDFs
 ├── INSTALL_AGENT.md         # Structured onboarding guide for AI Coding Agents
 ├── setup.bat / setup.ps1    # Interactive 1-Click Installer for Windows
 ├── install.sh               # Interactive Multi-Arch Installer for Linux & macOS
@@ -240,7 +240,7 @@ ARCHON-OS/
 7: - **Руководство пользователя & компания (EN, PDF):** [docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf](../system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf) *(немецкий: [DE PDF](../system/ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf))*
 8: - **Полный список функций & каталог системы (PDF: v0.5.2.1 — см. CHANGELOG для v0.6.0.1, EN):** [docs/system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf](../system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf)
 9: - **Движок принятия решений & 80 рамок для совета (EN, PDF):** [docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf](../system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf)
-10: - **Подробный план развития (M0–M113):** [docs/system/ROADMAP_2026.md](../system/ROADMAP_2026.md)
+10: - **Подробный план развития (M0–M138):** [docs/system/ROADMAP_2026.md](../system/ROADMAP_2026.md)
 - **Руководство по режиму демонстрации в реальном времени (`ARCHON_DEMO_MODE`):** [docs/system/LIVE_DEMO_MODE_GUIDE.md](../system/LIVE_DEMO_MODE_GUIDE.md)
 - **Руководство по мастеру первоначальной настройки:** [docs/system/FIRST_RUN_SETUP_WIZARD_GUIDE.md](../system/FIRST_RUN_SETUP_WIZARD_GUIDE.md)
 - **Руководство по экосистеме и миграции:** [docs/system/ECOSYSTEM_AND_MIGRATION_GUIDE.md](../system/ECOSYSTEM_AND_MIGRATION_GUIDE.md)

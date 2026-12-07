@@ -7,7 +7,7 @@
 **創業者、チーム、専門家のためのセルフホスト型マルチエージェントオペレーティングシステム**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
-[![Release: v0.6.0.1](https://img.shields.io/badge/Release-v0.6.0.1-6366f1.svg)](../../CHANGELOG.md)
+[![Release: v0.6.9](https://img.shields.io/badge/Release-v0.6.9-6366f1.svg)](../../CHANGELOG.md)
 [![Agents: 72 Profiles](https://img.shields.io/badge/Profiles-72%20in%208%20Domains%20(EN%2FDE)-emerald.svg)](../../agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](../../prompt_studio_catalog.json)
 [![Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](../../Dockerfile)
@@ -15,7 +15,7 @@
 
 [🇬🇧 English](../../README.md) · [🇩🇪 Deutsch](../../README.de.md) · [🇪🇸 Español](../../README.es.md) · [🇫🇷 Français](../../README.fr.md) · [🇮🇹 Italiano](../../README.it.md) · **🇯🇵 日本語** · [🇰🇷 한국어](../../README.ko.md) · [🇳🇱 Nederlands](../../README.nl.md) · [🇵🇹 Português](../../README.pt.md) · [🇷🇺 Русский](../../README.ru.md) · [🇨🇳 中文](../../README.zh.md)
 
-[🌐 ライブランディングページ](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 AIエージェントインストールプロトコル](../../INSTALL_AGENT.md) | [⚡ ゼロキーライブデモ](#option-c-instant-zero-key-read-only-demo-archon_demo_modetrue) | [📘 マニュアル＆PDF](#documentation--manuals-pdf) | [🗺️ ロードマップ (M0–M113)](../system/ROADMAP_2026.md)
+[🌐 ライブランディングページ](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 AIエージェントインストールプロトコル](../../INSTALL_AGENT.md) | [⚡ ゼロキーライブデモ](#option-c-instant-zero-key-read-only-demo-archon_demo_modetrue) | [📘 マニュアル＆PDF](#documentation--manuals-pdf) | [🗺️ ロードマップ (M0–M138)](../system/ROADMAP_2026.md)
 
 </div>
 
@@ -71,7 +71,7 @@ Archon OSは、[Hermes Agent](https://github.com/NousResearch/hermes-agent) (Nou
 | **完全な機能リスト (PDF: v0.5.2.1 — v0.6.0.1 の CHANGELOG を参照)** | [**ARCHON_OS_FEATURE_LIST_2026_EN.pdf**](../system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf) | [ARCHON_OS_FEATURELISTE_2026.pdf](../system/ARCHON_OS_FEATURELISTE_2026.pdf) | 全モジュールカタログ、バイリンガルグローバル版、ライブデモモード、初回実行ウィザード、FinOpsおよびセキュリティ |
 | **AI Boardroom: 80 Frameworks** | [**ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf**](../system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf) | [ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf](../system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf) | 80種類の構造化された意思決定エンジン手法（英語・ドイツ語）およびインデックス |
 
-*その他の技術・セキュリティガイド:* [システムアーキテクチャと監査](../system/SYSTEM_ARCHITEKTUR_UND_AUDIT_2026.md) · [ロードマップ (M0–M113)](../system/ROADMAP_2026.md) · [EU AI Act、GoBD PDFおよびマルチテナントガイド (M43/M49)](../system/EU_AI_ACT_GOBD_COMPLIANCE_GUIDE.md) · [エンタープライズ機能とプレイブックガイド](../system/ENTERPRISE_FEATURES_2026_GUIDE.md) · [MCPサーバー (`/mcp`) ガイド](../system/ARCHON_MCP_SERVER_GUIDE.md) · [ライブデモモードガイド](../system/LIVE_DEMO_MODE_GUIDE.md) · [初回セットアップウィザードガイド](../system/FIRST_RUN_SETUP_WIZARD_GUIDE.md) · [エコシステムと移行ガイド](../system/ECOSYSTEM_AND_MIGRATION_GUIDE.md) · [セキュリティポリシー](../../SECURITY.md) · [変更履歴](../../CHANGELOG.md)
+*その他の技術・セキュリティガイド:* [システムアーキテクチャと監査](../system/SYSTEM_ARCHITEKTUR_UND_AUDIT_2026.md) · [ロードマップ (M0–M138)](../system/ROADMAP_2026.md) · [EU AI Act、GoBD PDFおよびマルチテナントガイド (M43/M49)](../system/EU_AI_ACT_GOBD_COMPLIANCE_GUIDE.md) · [エンタープライズ機能とプレイブックガイド](../system/ENTERPRISE_FEATURES_2026_GUIDE.md) · [MCPサーバー (`/mcp`) ガイド](../system/ARCHON_MCP_SERVER_GUIDE.md) · [ライブデモモードガイド](../system/LIVE_DEMO_MODE_GUIDE.md) · [初回セットアップウィザードガイド](../system/FIRST_RUN_SETUP_WIZARD_GUIDE.md) · [エコシステムと移行ガイド](../system/ECOSYSTEM_AND_MIGRATION_GUIDE.md) · [セキュリティポリシー](../../SECURITY.md) · [変更履歴](../../CHANGELOG.md)
 
 ---
 
@@ -226,7 +226,7 @@ ARCHON-OS/
 ├── scripts/                 # Bilingual SOUL & profile.yaml sync (sync_soul_modes.py), backups
 ├── plugins/                 # cost_guard, security_audit_hook, system_metrics, workflow_nodes
 ├── deploy/ecosystem/        # Self-hosting manifests & ecosystem integration guides
-├── docs/system/             # System Architecture, Roadmap (M0–M113) & PDFs
+├── docs/system/             # System Architecture, Roadmap (M0–M138) & PDFs
 ├── INSTALL_AGENT.md         # Structured onboarding guide for AI Coding Agents
 ├── setup.bat / setup.ps1    # Interactive 1-Click Installer for Windows
 ├── install.sh               # Interactive Multi-Arch Installer for Linux & macOS
@@ -240,7 +240,7 @@ ARCHON-OS/
 - **ユーザーおよび会社マニュアル (EN, PDF):** [docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf](../system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf) *(ドイツ語: [DE PDF](../system/ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf))*
 - **完全な機能リストおよびシステムカタログ (PDF: v0.5.2.1 — v0.6.0.1 の CHANGELOG を参照, EN):** [docs/system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf](../system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf)
 - **意思決定エンジンおよび80のボードルームフレームワーク (EN, PDF):** [docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf](../system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf)
-- **詳細ロードマップ (M0–M113):** [docs/system/ROADMAP_2026.md](../system/ROADMAP_2026.md)
+- **詳細ロードマップ (M0–M138):** [docs/system/ROADMAP_2026.md](../system/ROADMAP_2026.md)
 - **ライブデモモードガイド (`ARCHON_DEMO_MODE`):** [docs/system/LIVE_DEMO_MODE_GUIDE.md](../system/LIVE_DEMO_MODE_GUIDE.md)
 - **初回セットアップウィザードガイド:** [docs/system/FIRST_RUN_SETUP_WIZARD_GUIDE.md](../system/FIRST_RUN_SETUP_WIZARD_GUIDE.md)
 - **エコシステムおよび移行ガイド:** [docs/system/ECOSYSTEM_AND_MIGRATION_GUIDE.md](../system/ECOSYSTEM_AND_MIGRATION_GUIDE.md)

@@ -7,7 +7,7 @@
 **Système d'exploitation multi-agents auto-hébergé pour fondateurs, équipes et spécialistes de domaine**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
-[![Release: v0.6.0.1](https://img.shields.io/badge/Release-v0.6.0.1-6366f1.svg)](../../CHANGELOG.md)
+[![Release: v0.6.9](https://img.shields.io/badge/Release-v0.6.9-6366f1.svg)](../../CHANGELOG.md)
 [![Agents: 72 Profiles](https://img.shields.io/badge/Profiles-72%20in%208%20Domains%20(EN%2FDE)-emerald.svg)](../../agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](../../prompt_studio_catalog.json)
 [![Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](../../Dockerfile)
@@ -15,7 +15,7 @@
 
 [🇬🇧 English](../../README.md) · [🇩🇪 Deutsch](../../README.de.md) · [🇪🇸 Español](../../README.es.md) · **🇫🇷 Français** · [🇮🇹 Italiano](../../README.it.md) · [🇯🇵 日本語](../../README.ja.md) · [🇰🇷 한국어](../../README.ko.md) · [🇳🇱 Nederlands](../../README.nl.md) · [🇵🇹 Português](../../README.pt.md) · [🇷🇺 Русский](../../README.ru.md) · [🇨🇳 中文](../../README.zh.md)
 
-[🌐 Page d'accueil en direct](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 Protocole d'installation d'agent IA](../../INSTALL_AGENT.md) | [⚡ Démo en direct Zero-Key](#option-c-instant-zero-key-read-only-demo-archon_demo_modetrue) | [📘 Manuels et PDF](#documentation--manuals-pdf) | [🗺️ Feuille de route (M0–M113)](../system/ROADMAP_2026.md)
+[🌐 Page d'accueil en direct](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 Protocole d'installation d'agent IA](../../INSTALL_AGENT.md) | [⚡ Démo en direct Zero-Key](#option-c-instant-zero-key-read-only-demo-archon_demo_modetrue) | [📘 Manuels et PDF](#documentation--manuals-pdf) | [🗺️ Feuille de route (M0–M138)](../system/ROADMAP_2026.md)
 
 </div>
 
@@ -71,7 +71,7 @@ L'état de la version faisant autorité est [CHANGELOG.md](../../CHANGELOG.md). 
 | **Liste complète des fonctionnalités (PDF : v0.5.2.1 — voir CHANGELOG pour v0.6.0.1)** | [**ARCHON_OS_FEATURE_LIST_2026_EN.pdf**](../system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf) | [ARCHON_OS_FEATURELISTE_2026.pdf](../system/ARCHON_OS_FEATURELISTE_2026.pdf) | Catalogue complet des modules, édition mondiale bilingue, mode démo en direct, assistant de première configuration, FinOps et sécurité |
 | **AI Boardroom : 80 cadres** | [**ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf**](../system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf) | [ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf](../system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf) | L'ensemble des 80 méthodologies structurées de moteur de décision (EN & DE) et index |
 
-*Autres guides techniques et de sécurité :* [Architecture système et audit](../system/SYSTEM_ARCHITEKTUR_UND_AUDIT_2026.md) · [Feuille de route (M0–M113)](../system/ROADMAP_2026.md) · [EU AI Act, Guide PDF GoBD et multi-tenant (M43/M49)](../system/EU_AI_ACT_GOBD_COMPLIANCE_GUIDE.md) · [Guide des fonctionnalités et playbooks d'entreprise](../system/ENTERPRISE_FEATURES_2026_GUIDE.md) · [Guide du serveur MCP (`/mcp`)](../system/ARCHON_MCP_SERVER_GUIDE.md) · [Guide du mode démo en direct](../system/LIVE_DEMO_MODE_GUIDE.md) · [Guide de l'assistant de configuration initiale](../system/FIRST_RUN_SETUP_WIZARD_GUIDE.md) · [Guide de l'écosystème et de migration](../system/ECOSYSTEM_AND_MIGRATION_GUIDE.md) · [Politique de sécurité](../../SECURITY.md) · [Journal des modifications](../../CHANGELOG.md)
+*Autres guides techniques et de sécurité :* [Architecture système et audit](../system/SYSTEM_ARCHITEKTUR_UND_AUDIT_2026.md) · [Feuille de route (M0–M138)](../system/ROADMAP_2026.md) · [EU AI Act, Guide PDF GoBD et multi-tenant (M43/M49)](../system/EU_AI_ACT_GOBD_COMPLIANCE_GUIDE.md) · [Guide des fonctionnalités et playbooks d'entreprise](../system/ENTERPRISE_FEATURES_2026_GUIDE.md) · [Guide du serveur MCP (`/mcp`)](../system/ARCHON_MCP_SERVER_GUIDE.md) · [Guide du mode démo en direct](../system/LIVE_DEMO_MODE_GUIDE.md) · [Guide de l'assistant de configuration initiale](../system/FIRST_RUN_SETUP_WIZARD_GUIDE.md) · [Guide de l'écosystème et de migration](../system/ECOSYSTEM_AND_MIGRATION_GUIDE.md) · [Politique de sécurité](../../SECURITY.md) · [Journal des modifications](../../CHANGELOG.md)
 
 ---
 
@@ -226,7 +226,7 @@ ARCHON-OS/
 ├── scripts/                 # Bilingual SOUL & profile.yaml sync (sync_soul_modes.py), backups
 ├── plugins/                 # cost_guard, security_audit_hook, system_metrics, workflow_nodes
 ├── deploy/ecosystem/        # Self-hosting manifests & ecosystem integration guides
-├── docs/system/             # System Architecture, Roadmap (M0–M113) & PDFs
+├── docs/system/             # System Architecture, Roadmap (M0–M138) & PDFs
 ├── INSTALL_AGENT.md         # Structured onboarding guide for AI Coding Agents
 ├── setup.bat / setup.ps1    # Interactive 1-Click Installer for Windows
 ├── install.sh               # Interactive Multi-Arch Installer for Linux & macOS
@@ -240,7 +240,7 @@ ARCHON-OS/
 - **Manuel utilisateur et entreprise (EN, PDF) :** [docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf](../system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf) *(Allemand : [DE PDF](../system/ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf))*
 - **Liste complète des fonctionnalités et catalogue système (PDF : v0.5.2.1 — voir CHANGELOG pour v0.6.0.1, EN) :** [docs/system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf](../system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf)
 - **Moteur de décision et 80 cadres de salle de conseil (EN, PDF) :** [docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf](../system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf)
-- **Feuille de route détaillée (M0–M113) :** [docs/system/ROADMAP_2026.md](../system/ROADMAP_2026.md)
+- **Feuille de route détaillée (M0–M138) :** [docs/system/ROADMAP_2026.md](../system/ROADMAP_2026.md)
 - **Guide du mode de démonstration en direct (`ARCHON_DEMO_MODE`) :** [docs/system/LIVE_DEMO_MODE_GUIDE.md](../system/LIVE_DEMO_MODE_GUIDE.md)
 - **Guide de l'assistant de configuration initiale :** [docs/system/FIRST_RUN_SETUP_WIZARD_GUIDE.md](../system/FIRST_RUN_SETUP_WIZARD_GUIDE.md)
 - **Guide de l'écosystème et de migration :** [docs/system/ECOSYSTEM_AND_MIGRATION_GUIDE.md](../system/ECOSYSTEM_AND_MIGRATION_GUIDE.md)

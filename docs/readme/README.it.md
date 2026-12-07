@@ -7,7 +7,7 @@
 **Sistema Operativo Multi-Agente Self-Hosted per Fondatori, Team e Specialisti di Dominio**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
-[![Release: v0.6.0.1](https://img.shields.io/badge/Release-v0.6.0.1-6366f1.svg)](../../CHANGELOG.md)
+[![Release: v0.6.9](https://img.shields.io/badge/Release-v0.6.9-6366f1.svg)](../../CHANGELOG.md)
 [![Agents: 72 Profiles](https://img.shields.io/badge/Profiles-72%20in%208%20Domains%20(EN%2FDE)-emerald.svg)](../../agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](../../prompt_studio_catalog.json)
 [![Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](../../Dockerfile)
@@ -15,7 +15,7 @@
 
 [🇬🇧 English](../../README.md) · [🇩🇪 Deutsch](../../README.de.md) · [🇪🇸 Español](../../README.es.md) · [🇫🇷 Français](../../README.fr.md) · **🇮🇹 Italiano** · [🇯🇵 日本語](../../README.ja.md) · [🇰🇷 한국어](../../README.ko.md) · [🇳🇱 Nederlands](../../README.nl.md) · [🇵🇹 Português](../../README.pt.md) · [🇷🇺 Русский](../../README.ru.md) · [🇨🇳 中文](../../README.zh.md)
 
-[🌐 Pagina di destinazione live](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 Protocollo di installazione AI Agent](../../INSTALL_AGENT.md) | [⚡ Demo live Zero-Key](#option-c-instant-zero-key-read-only-demo-archon_demo_modetrue) | [📘 Manuali e PDF](#documentation--manuals-pdf) | [🗺️ Roadmap (M0–M113)](../system/ROADMAP_2026.md)
+[🌐 Pagina di destinazione live](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 Protocollo di installazione AI Agent](../../INSTALL_AGENT.md) | [⚡ Demo live Zero-Key](#option-c-instant-zero-key-read-only-demo-archon_demo_modetrue) | [📘 Manuali e PDF](#documentation--manuals-pdf) | [🗺️ Roadmap (M0–M138)](../system/ROADMAP_2026.md)
 
 </div>
 
@@ -71,7 +71,7 @@ Lo stato autorevole della release è [CHANGELOG.md](../../CHANGELOG.md). Princip
 | **Elenco completo delle funzionalità (PDF: v0.5.2.1 — vedi CHANGELOG per v0.6.0.1)** | [**ARCHON_OS_FEATURE_LIST_2026_EN.pdf**](../system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf) | [ARCHON_OS_FEATURELISTE_2026.pdf](../system/ARCHON_OS_FEATURELISTE_2026.pdf) | Catalogo completo dei moduli, Edizione globale bilingue, Modalità demo live, Configurazione guidata al primo avvio, FinOps e sicurezza |
 | **AI Boardroom: 80 Frameworks** | [**ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf**](../system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf) | [ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf](../system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf) | Tutte le 80 metodologie strutturate del Decision Engine (EN & DE) e indice |
 
-*Altre guide tecniche e di sicurezza:* [Architettura di sistema e audit](../system/SYSTEM_ARCHITEKTUR_UND_AUDIT_2026.md) · [Roadmap (M0–M113)](../system/ROADMAP_2026.md) · [Guida EU AI Act, GoBD PDF e Multi-Tenant (M43/M49)](../system/EU_AI_ACT_GOBD_COMPLIANCE_GUIDE.md) · [Guida alle funzionalità Enterprise e Playbook](../system/ENTERPRISE_FEATURES_2026_GUIDE.md) · [Guida al server MCP (`/mcp`)](../system/ARCHON_MCP_SERVER_GUIDE.md) · [Guida alla modalità Live Demo](../system/LIVE_DEMO_MODE_GUIDE.md) · [Guida alla procedura guidata di primo avvio](../system/FIRST_RUN_SETUP_WIZARD_GUIDE.md) · [Guida all'ecosistema e alla migrazione](../system/ECOSYSTEM_AND_MIGRATION_GUIDE.md) · [Policy di sicurezza](../../SECURITY.md) · [Registro delle modifiche](../../CHANGELOG.md)
+*Altre guide tecniche e di sicurezza:* [Architettura di sistema e audit](../system/SYSTEM_ARCHITEKTUR_UND_AUDIT_2026.md) · [Roadmap (M0–M138)](../system/ROADMAP_2026.md) · [Guida EU AI Act, GoBD PDF e Multi-Tenant (M43/M49)](../system/EU_AI_ACT_GOBD_COMPLIANCE_GUIDE.md) · [Guida alle funzionalità Enterprise e Playbook](../system/ENTERPRISE_FEATURES_2026_GUIDE.md) · [Guida al server MCP (`/mcp`)](../system/ARCHON_MCP_SERVER_GUIDE.md) · [Guida alla modalità Live Demo](../system/LIVE_DEMO_MODE_GUIDE.md) · [Guida alla procedura guidata di primo avvio](../system/FIRST_RUN_SETUP_WIZARD_GUIDE.md) · [Guida all'ecosistema e alla migrazione](../system/ECOSYSTEM_AND_MIGRATION_GUIDE.md) · [Policy di sicurezza](../../SECURITY.md) · [Registro delle modifiche](../../CHANGELOG.md)
 
 ---
 
@@ -226,7 +226,7 @@ ARCHON-OS/
 ├── scripts/                 # Bilingual SOUL & profile.yaml sync (sync_soul_modes.py), backups
 ├── plugins/                 # cost_guard, security_audit_hook, system_metrics, workflow_nodes
 ├── deploy/ecosystem/        # Self-hosting manifests & ecosystem integration guides
-├── docs/system/             # System Architecture, Roadmap (M0–M113) & PDFs
+├── docs/system/             # System Architecture, Roadmap (M0–M138) & PDFs
 ├── INSTALL_AGENT.md         # Structured onboarding guide for AI Coding Agents
 ├── setup.bat / setup.ps1    # Interactive 1-Click Installer for Windows
 ├── install.sh               # Interactive Multi-Arch Installer for Linux & macOS
@@ -240,7 +240,7 @@ ARCHON-OS/
 - **Manuale utente e aziendale (EN, PDF):** [docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf](../system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf) *(Tedesco: [DE PDF](../system/ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf))*
 - **Elenco completo delle funzionalità e catalogo di sistema (PDF: v0.5.2.1 — vedere CHANGELOG per v0.6.0.1, EN):** [docs/system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf](../system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf)
 - **Motore decisionale e 80 framework per sale riunioni (EN, PDF):** [docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf](../system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf)
-- **Roadmap dettagliata (M0–M113):** [docs/system/ROADMAP_2026.md](../system/ROADMAP_2026.md)
+- **Roadmap dettagliata (M0–M138):** [docs/system/ROADMAP_2026.md](../system/ROADMAP_2026.md)
 - **Guida alla modalità demo live (`ARCHON_DEMO_MODE`):** [docs/system/LIVE_DEMO_MODE_GUIDE.md](../system/LIVE_DEMO_MODE_GUIDE.md)
 - **Guida alla procedura guidata di configurazione iniziale:** [docs/system/FIRST_RUN_SETUP_WIZARD_GUIDE.md](../system/FIRST_RUN_SETUP_WIZARD_GUIDE.md)
 - **Guida all'ecosistema e alla migrazione:** [docs/system/ECOSYSTEM_AND_MIGRATION_GUIDE.md](../system/ECOSYSTEM_AND_MIGRATION_GUIDE.md)

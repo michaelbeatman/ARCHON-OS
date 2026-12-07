@@ -7,7 +7,7 @@
 **Self-Hosted Multi-Agent Operating System voor oprichters, teams & domeinspecialisten**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
-[![Release: v0.6.0.1](https://img.shields.io/badge/Release-v0.6.0.1-6366f1.svg)](../../CHANGELOG.md)
+[![Release: v0.6.9](https://img.shields.io/badge/Release-v0.6.9-6366f1.svg)](../../CHANGELOG.md)
 [![Agents: 72 Profiles](https://img.shields.io/badge/Profiles-72%20in%208%20Domains%20(EN%2FDE)-emerald.svg)](../../agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](../../prompt_studio_catalog.json)
 [![Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](../../Dockerfile)
@@ -15,7 +15,7 @@
 
 [🇬🇧 English](../../README.md) · [🇩🇪 Deutsch](../../README.de.md) · [🇪🇸 Español](../../README.es.md) · [🇫🇷 Français](../../README.fr.md) · [🇮🇹 Italiano](../../README.it.md) · [🇯🇵 日本語](../../README.ja.md) · [🇰🇷 한국어](../../README.ko.md) · **🇳🇱 Nederlands** · [🇵🇹 Português](../../README.pt.md) · [🇷🇺 Русский](../../README.ru.md) · [🇨🇳 中文](../../README.zh.md)
 
-[🌐 Live landingspagina](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 AI Agent Installatieprotocol](../../INSTALL_AGENT.md) | [⚡ Zero-Key Live Demo](#option-c-instant-zero-key-read-only-demo-archon_demo_modetrue) | [📘 Handleidingen & PDF's](#documentation--manuals-pdf) | [🗺️ Roadmap (M0–M113)](../system/ROADMAP_2026.md)
+[🌐 Live landingspagina](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 AI Agent Installatieprotocol](../../INSTALL_AGENT.md) | [⚡ Zero-Key Live Demo](#option-c-instant-zero-key-read-only-demo-archon_demo_modetrue) | [📘 Handleidingen & PDF's](#documentation--manuals-pdf) | [🗺️ Roadmap (M0–M138)](../system/ROADMAP_2026.md)
 
 </div>
 
@@ -71,7 +71,7 @@ De officiële release-status staat in [CHANGELOG.md](../../CHANGELOG.md). Belang
 | **Volledige Functielijst (PDF: v0.5.2.1 — zie CHANGELOG voor v0.6.0.1)** | [**ARCHON_OS_FEATURE_LIST_2026_EN.pdf**](../system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf) | [ARCHON_OS_FEATURELISTE_2026.pdf](../system/ARCHON_OS_FEATURELISTE_2026.pdf) | Volledige modulecatalogus, Tweetalige Global Edition, Live Demo-modus, First-Run Wizard, FinOps & Beveiliging |
 | **AI Boardroom: 80 Frameworks** | [**ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf**](../system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf) | [ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf](../system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf) | Alle 80 gestructureerde Decision Engine-methodologieën (EN & DE) & index |
 
-*Meer technische & beveiligingshandleidingen:* [Systeemarchitectuur & Audit](../system/SYSTEM_ARCHITEKTUR_UND_AUDIT_2026.md) · [Roadmap (M0–M113)](../system/ROADMAP_2026.md) · [EU AI Act, GoBD PDF & Multi-Tenant Gids (M43/M49)](../system/EU_AI_ACT_GOBD_COMPLIANCE_GUIDE.md) · [Enterprise Functies & Playbooks Gids](../system/ENTERPRISE_FEATURES_2026_GUIDE.md) · [MCP Server (`/mcp`) Gids](../system/ARCHON_MCP_SERVER_GUIDE.md) · [Live Demo Modus Gids](../system/LIVE_DEMO_MODE_GUIDE.md) · [Eerste Installatie Wizard Gids](../system/FIRST_RUN_SETUP_WIZARD_GUIDE.md) · [Ecosysteem & Migratie Gids](../system/ECOSYSTEM_AND_MIGRATION_GUIDE.md) · [Beveiligingsbeleid](../../SECURITY.md) · [Wijzigingslogboek](../../CHANGELOG.md)
+*Meer technische & beveiligingshandleidingen:* [Systeemarchitectuur & Audit](../system/SYSTEM_ARCHITEKTUR_UND_AUDIT_2026.md) · [Roadmap (M0–M138)](../system/ROADMAP_2026.md) · [EU AI Act, GoBD PDF & Multi-Tenant Gids (M43/M49)](../system/EU_AI_ACT_GOBD_COMPLIANCE_GUIDE.md) · [Enterprise Functies & Playbooks Gids](../system/ENTERPRISE_FEATURES_2026_GUIDE.md) · [MCP Server (`/mcp`) Gids](../system/ARCHON_MCP_SERVER_GUIDE.md) · [Live Demo Modus Gids](../system/LIVE_DEMO_MODE_GUIDE.md) · [Eerste Installatie Wizard Gids](../system/FIRST_RUN_SETUP_WIZARD_GUIDE.md) · [Ecosysteem & Migratie Gids](../system/ECOSYSTEM_AND_MIGRATION_GUIDE.md) · [Beveiligingsbeleid](../../SECURITY.md) · [Wijzigingslogboek](../../CHANGELOG.md)
 
 ---
 
@@ -226,7 +226,7 @@ ARCHON-OS/
 ├── scripts/                 # Bilingual SOUL & profile.yaml sync (sync_soul_modes.py), backups
 ├── plugins/                 # cost_guard, security_audit_hook, system_metrics, workflow_nodes
 ├── deploy/ecosystem/        # Self-hosting manifests & ecosystem integration guides
-├── docs/system/             # System Architecture, Roadmap (M0–M113) & PDFs
+├── docs/system/             # System Architecture, Roadmap (M0–M138) & PDFs
 ├── INSTALL_AGENT.md         # Structured onboarding guide for AI Coding Agents
 ├── setup.bat / setup.ps1    # Interactive 1-Click Installer for Windows
 ├── install.sh               # Interactive Multi-Arch Installer for Linux & macOS
@@ -240,7 +240,7 @@ ARCHON-OS/
 - **Gebruikers- & Bedrijfshandleiding (EN, PDF):** [docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf](../system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf) *(Duits: [DE PDF](../system/ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf))*
 - **Volledige lijst met functies & Systeemcatalogus (PDF: v0.5.2.1 — zie CHANGELOG voor v0.6.0.1, EN):** [docs/system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf](../system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf)
 - **Besluitvormingsengine & 80 Boardroom Frameworks (EN, PDF):** [docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf](../system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf)
-- **Gedetailleerde roadmap (M0–M113):** [docs/system/ROADMAP_2026.md](../system/ROADMAP_2026.md)
+- **Gedetailleerde roadmap (M0–M138):** [docs/system/ROADMAP_2026.md](../system/ROADMAP_2026.md)
 - **Handleiding voor Live Demo-modus (`ARCHON_DEMO_MODE`):** [docs/system/LIVE_DEMO_MODE_GUIDE.md](../system/LIVE_DEMO_MODE_GUIDE.md)
 - **Handleiding voor de installatiewizard bij eerste gebruik:** [docs/system/FIRST_RUN_SETUP_WIZARD_GUIDE.md](../system/FIRST_RUN_SETUP_WIZARD_GUIDE.md)
 - **Ecosysteem- & Migratiehandleiding:** [docs/system/ECOSYSTEM_AND_MIGRATION_GUIDE.md](../system/ECOSYSTEM_AND_MIGRATION_GUIDE.md)

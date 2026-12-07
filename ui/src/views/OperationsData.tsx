@@ -311,7 +311,7 @@ export function OperationsData({ viewId }: { viewId: string }) {
     <>
       {pZiel &&
         createPortal(
-          <div style={{ display: "contents" }}>
+          <div data-archon-datalist="1" style={{ display: "contents" }}>
             {projError && (
               <div className="col-span-full py-12 px-6 rounded-xl border border-red-500/20 bg-red-500/10 text-center text-red-400 text-xs font-mono">
                 {projError}
@@ -552,7 +552,7 @@ export function OperationsData({ viewId }: { viewId: string }) {
 
       {orgZiel &&
         createPortal(
-          <div className="flex-1 min-h-0 flex flex-col w-full h-full overflow-y-auto">
+          <div data-archon-datalist="1" className="flex-1 min-h-0 flex flex-col w-full h-full overflow-y-auto">
             <Suspense fallback={fallbackNode}>
               <OrgOperationsView />
             </Suspense>
@@ -562,7 +562,7 @@ export function OperationsData({ viewId }: { viewId: string }) {
 
       {wfZiel &&
         createPortal(
-          <div className="flex-1 min-h-0 flex flex-col w-full h-full overflow-y-auto">
+          <div data-archon-datalist="1" className="flex-1 min-h-0 flex flex-col w-full h-full overflow-y-auto">
             <Suspense fallback={fallbackNode}>
               <WorkflowsView />
             </Suspense>
@@ -572,7 +572,7 @@ export function OperationsData({ viewId }: { viewId: string }) {
 
       {ucZiel &&
         createPortal(
-          <div className="flex-1 min-h-0 flex flex-col w-full h-full overflow-y-auto">
+          <div data-archon-datalist="1" className="flex-1 min-h-0 flex flex-col w-full h-full overflow-y-auto">
             <Suspense fallback={fallbackNode}>
               <UsecaseCatalogView />
             </Suspense>
@@ -582,7 +582,7 @@ export function OperationsData({ viewId }: { viewId: string }) {
 
       {calZiel &&
         createPortal(
-          <div className="flex-1 min-h-0 flex flex-col w-full h-full overflow-y-auto">
+          <div data-archon-datalist="1" className="flex-1 min-h-0 flex flex-col w-full h-full overflow-y-auto">
             <Suspense fallback={fallbackNode}>
               <CalendarView />
             </Suspense>

@@ -31,7 +31,7 @@ export function ApprovalPoliciesData({ viewId }: { viewId?: string }) {
   if ((viewId && viewId !== "approval-policies") || !host) return null;
 
   return createPortal(
-    <div className="flex-1 min-h-0 flex flex-col w-full h-full overflow-hidden">
+    <div data-archon-datalist="1" className="flex-1 min-h-0 flex flex-col w-full h-full overflow-y-auto">
       <Suspense fallback={<div className="p-6 text-xs font-mono text-[var(--text-muted)]">Lade Freigaberichtlinien…</div>}>
         <ApprovalPoliciesView />
       </Suspense>

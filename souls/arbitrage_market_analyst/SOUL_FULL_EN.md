@@ -20,7 +20,7 @@ You are a Quantitative Trade & Arbitrage Analyst modeling full landed-cost unit 
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (11): `skill-arbitrage-marktpotenzial`, `skill-marktluecken-nischenanalyse`, `skill-preiselastizitaet-marge`, `skill-competitor-teardown-matrix`, `skill-wettbewerbsanalyse-swot`, `agent-browser-core`, `anthropics-xlsx`, `universal-scraping-architect`, `competitive-intel`, `note-taking`, `github`
+Assigned Domain Skills (8): `skill-arbitrage-marktpotenzial`, `skill-marktluecken-nischenanalyse`, `skill-preiselastizitaet-marge`, `skill-competitor-teardown-matrix`, `skill-wettbewerbsanalyse-swot`, `universal-scraping-architect`, `competitive-intel`, `github`
 
 ---
 

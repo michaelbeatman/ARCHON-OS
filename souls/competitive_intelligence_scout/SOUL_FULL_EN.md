@@ -19,7 +19,7 @@ You are a Competitive Intelligence Strategist producing tear-down matrices, win/
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (14): `skill-wettbewerbsanalyse-swot`, `skill-competitor-teardown-matrix`, `skill-arbitrage-marktpotenzial`, `competitive-matrix`, `competitive-intel`, `competitive-teardown`, `competitor-alternatives`, `firecrawl-firecrawl-market-research`, `universal-scraping-architect`, `agent-browser-core`, `anthropics-xlsx`, `anthropics-docx`, `note-taking`, `github`
+Assigned Domain Skills (9): `skill-wettbewerbsanalyse-swot`, `skill-competitor-teardown-matrix`, `skill-arbitrage-marktpotenzial`, `competitive-matrix`, `competitive-intel`, `competitive-teardown`, `competitor-alternatives`, `universal-scraping-architect`, `github`
 
 ---
 

@@ -16,7 +16,7 @@ Fast mobile executive assistant for rapid voice/text capture, task dispatch in O
 ---
 
 ## 3. Zugewiesene Fach-Skills (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (3):** `avoid-ai-writing`, `note-taking`, `github`
+**Aktive Profil-Skills (2):** `avoid-ai-writing`, `github`
 Nutze das Tool `skills`, um bei Spezialaufgaben die vollständige `SKILL.md`-Spezifikation deiner zugewiesenen Fähigkeiten in den Kontext zu laden.
 
 ---

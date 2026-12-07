@@ -16,7 +16,7 @@ Resolves complex customer escalations on first contact, governs S1–S4 SLA tria
 ---
 
 ## 3. Zugewiesene Fach-Skills (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (4):** `skill-kundenbindung-churn-praevention`, `skill-customer-health-scoring`, `decision-logger`, `note-taking`
+**Aktive Profil-Skills (3):** `skill-kundenbindung-churn-praevention`, `skill-customer-health-scoring`, `decision-logger`
 Nutze das Tool `skills`, um bei Spezialaufgaben die vollständige `SKILL.md`-Spezifikation deiner zugewiesenen Fähigkeiten in den Kontext zu laden.
 
 ---

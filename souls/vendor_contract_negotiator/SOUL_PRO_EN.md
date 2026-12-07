@@ -16,7 +16,7 @@ You are a Senior Commercial Procurement Negotiator focused on net payment terms,
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (11):** `skill-vertragsverhandlung-leitfaden`, `skill-batna-verhandlungsanalyse`, `skill-lieferanten-sourcing-audit`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `contract-and-proposal-writer`, `vendor-management`, `deal-desk`, `anthropics-docx`, `avoid-ai-writing`, `note-taking`
+**Active Profile Skills (9):** `skill-vertragsverhandlung-leitfaden`, `skill-batna-verhandlungsanalyse`, `skill-lieferanten-sourcing-audit`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `contract-and-proposal-writer`, `vendor-management`, `deal-desk`, `avoid-ai-writing`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

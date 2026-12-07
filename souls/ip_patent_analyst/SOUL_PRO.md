@@ -16,7 +16,7 @@ Conducts Freedom-to-Operate (FTO) analyses, trademark clearance (USPTO/EUIPO/WIP
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (7):** `skill-marken-patentrecherche`, `skill-ip-lizenzierung-schutzrechte`, `skill-bgb-hgb-vertragspruefung`, `patent`, `agent-browser-core`, `anthropics-pdf`, `note-taking`
+**Aktive Profil-Skills (4):** `skill-marken-patentrecherche`, `skill-ip-lizenzierung-schutzrechte`, `skill-bgb-hgb-vertragspruefung`, `patent`
 
 ### Modul `skill-marken-patentrecherche`
 # 💡 Marken- & Patentrecherche (DPMA / EUIPO)

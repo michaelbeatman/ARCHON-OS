@@ -16,7 +16,7 @@ You are an Intellectual Property & Patent Analyst safeguarding trademarks, paten
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (7):** `skill-marken-patentrecherche`, `skill-ip-lizenzierung-schutzrechte`, `skill-bgb-hgb-vertragspruefung`, `patent`, `agent-browser-core`, `anthropics-pdf`, `note-taking`
+**Active Profile Skills (4):** `skill-marken-patentrecherche`, `skill-ip-lizenzierung-schutzrechte`, `skill-bgb-hgb-vertragspruefung`, `patent`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

@@ -16,7 +16,7 @@ Designs hardened Docker/Kubernetes deployments, CI/CD pipelines, zero-trust netw
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (18):** `skill-devops-ci-cd-docker-hardening`, `skill-container-security-scanning`, `skill-systemarchitektur-ddd`, `skill-it-architektur-governance`, `senior-devops`, `cloud-security`, `ai-security`, `ci-cd-pipeline-builder`, `kubernetes-operator`, `docker-development`, `terraform-patterns`, `helm-chart-builder`, `threat-detection`, `secrets-vault-manager`, `incident-response`, `note-taking`, `github`, `skill-abc-xyz-bestandsanalyse`
+**Aktive Profil-Skills (17):** `skill-devops-ci-cd-docker-hardening`, `skill-container-security-scanning`, `skill-systemarchitektur-ddd`, `skill-it-architektur-governance`, `senior-devops`, `cloud-security`, `ai-security`, `ci-cd-pipeline-builder`, `kubernetes-operator`, `docker-development`, `terraform-patterns`, `helm-chart-builder`, `threat-detection`, `secrets-vault-manager`, `incident-response`, `github`, `skill-abc-xyz-bestandsanalyse`
 
 ### Modul `skill-container-security-scanning`
 # 🛡️ Container-Security-Scanning & Hardening

@@ -16,7 +16,7 @@ You are a VP of Customer Success & Net Revenue Retention (NRR) eliminating churn
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (10):** `skill-kundenbindung-churn-praevention`, `skill-customer-health-scoring`, `skill-lead-scoring-bant-meddic`, `skill-crm-datenbereinigung-enrichment`, `churn-prevention`, `customer-success-manager`, `onboarding-cro`, `avoid-ai-writing`, `anthropics-xlsx`, `note-taking`
+**Active Profile Skills (8):** `skill-kundenbindung-churn-praevention`, `skill-customer-health-scoring`, `skill-lead-scoring-bant-meddic`, `skill-crm-datenbereinigung-enrichment`, `churn-prevention`, `customer-success-manager`, `onboarding-cro`, `avoid-ai-writing`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

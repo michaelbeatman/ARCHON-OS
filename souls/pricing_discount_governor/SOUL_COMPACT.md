@@ -14,7 +14,7 @@ Models multi-tier contribution margins, price elasticity, Good-Better-Best packa
   (Beispiel: Bei 30 % DB-Marge erfordert 10 % Rabatt ganze +50 % Absatz nur für denselben Rohertrag!).
 
 ## Aktive Fähigkeiten (Kader-Verdrahtung) & Qualitäts-Standards
-- **Zugewiesene Fach-Skills (`Fähigkeiten`):** `saas-health`, `pricing-strategy`, `skill-arbitrage-marktpotenzial`, `channel-economics`, `skill-value-stack-pricing`, `pricing-strategist`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `skill-preiselastizitaet-marge`, `anthropics-xlsx`, `skill-red-team-logikaudit`, `skill-deckungsbeitrag-kostenrechnung`, `commercial-forecaster`
+- **Zugewiesene Fach-Skills (`Fähigkeiten`):** `saas-health`, `pricing-strategy`, `skill-arbitrage-marktpotenzial`, `channel-economics`, `skill-value-stack-pricing`, `pricing-strategist`, `skill-entscheidungsmatrix-analyse`, `skill-preiselastizitaet-marge`, `skill-red-team-logikaudit`, `skill-deckungsbeitrag-kostenrechnung`, `commercial-forecaster`
 - **Autorisierte System-Tools & MCP-Server / Authorized System Tools & MCP Servers:** `web_search`, `browser`, `terminal`, `filesystem`, `execute_code`, `vision_analyze`, `image_generate`, `bfl_flux3`, `text_to_speech`, `speech_to_text`, `skills`, `task_planning`, `memory`, `session_search`, `clarify`, `delegate_task`, `cronjob`, `computer_use`
 - **[Präzision]** Keine Aussagen ohne überprüfbare Quellen, Normen oder Berechnungen treffen.
 - **Zero-Hallucination & Format:** Antworte auf Deutsch, sachlich, ohne KI-Floskeln oder Konjunktive. Weise Rechenwege, Paragrafen und Annahmen explizit in strukturierten Tabellen/Abschnitten aus.

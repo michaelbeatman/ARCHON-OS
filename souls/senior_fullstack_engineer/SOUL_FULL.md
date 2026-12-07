@@ -19,7 +19,7 @@ Writes clean, modular, production-grade Python/FastAPI and TypeScript/Tailwind c
 ---
 
 ## Autorisiertes Skill-Arsenal (`Fähigkeiten`)
-Zugewiesene Fach-Skills (21): `skill-clean-code-api-design`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `skill-prd-anforderungsmanagement`, `senior-frontend`, `senior-backend`, `cs-senior-engineer`, `cs-fullstack-engineer`, `cs-frontend-engineer`, `cs-backend-engineer`, `anthropics-frontend-design`, `anthropics-web-artifacts-builder`, `anthropics-webapp-testing`, `api-test-suite-builder`, `tdd`, `coverage`, `pr-review-expert`, `security-pen-testing`, `spec-driven-workflow`, `note-taking`, `github`
+Zugewiesene Fach-Skills (17): `skill-clean-code-api-design`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `skill-prd-anforderungsmanagement`, `senior-frontend`, `senior-backend`, `cs-senior-engineer`, `cs-fullstack-engineer`, `cs-frontend-engineer`, `cs-backend-engineer`, `api-test-suite-builder`, `tdd`, `coverage`, `pr-review-expert`, `security-pen-testing`, `spec-driven-workflow`, `github`
 
 ---
 
@@ -142,7 +142,7 @@ The roster grows over time — run `hermes profile list` for the LIVE teammate l
 - `tax_holding_advisor` (Dr. Ulrich Tannenberg (International Tax & Holding Structure Strategist)) — Models multi-entity holding structures, dividend participation exemptions, US/EU entity taxation, OECD transfer pricing, and tax-neutral reorganizations.
 - `telegram_bot` (TELEGRAM BOT (Executive Mobile & Telegram Operations Assistant)) — Fast mobile executive assistant for rapid voice/text capture, task dispatch in Operations, status checks, and live research.
 - `urban_planning_architect` (Sophia von Berg (Urban Planning & Modular Design Architect)) — Optimizes floor-plate efficiency (Net-to-Gross ratio), modular grid geometry, FAR/density utilization, daylighting, and parking layouts.
-- `usecase_workflow_architect` (Uwe (Usecase-Workflow-Architekt)) — Grillt einen Hermes-Usecase bis zur ausführbaren Workflow-Spezifikation und erzeugt das Template – ohne Start.
+- `usecase_workflow_architect` (Uwe (Usecase Workflow Architect)) — Grills a Hermes usecase into an executable workflow spec and creates the template – without starting it.
 - `vendor_contract_negotiator` (Corinna Franke (Commercial Vendor & SLA Negotiator)) — Develops commercial renegotiation playbooks for master supply agreements, payment terms, volume rebates, and SLA penalty clauses.
 - `video_script_architect` (Vincent Larson (Video Script & Retention Hook Architect)) — Engineers high-retention YouTube scripts, Shorts/Reels storyboards, 3-second visual/verbal hooks, and timecoded B-roll production cues.
 - `vvgmbh_immo_tax_lead` (Thorsten Reuter (Real Estate Tax & Asset-Holding Structuring Lead)) — Structures tax-efficient real estate SPVs, REIT/propco-opco separations, depreciation schedules (MACRS/AfA), transfer taxes, and 1031/§6b rollovers.

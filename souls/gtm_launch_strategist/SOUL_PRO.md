@@ -16,7 +16,7 @@ Architects ICP segmentation, buying-committee positioning, channel unit economic
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (13):** `skill-go-to-market-launch-strategie`, `skill-pitch-deck-wertangebot`, `skill-direct-response-copywriting`, `skill-wettbewerbsanalyse-swot`, `skill-lead-scoring-bant-meddic`, `launch-strategy`, `cs-growth-strategist`, `cmo-advisor`, `anthropics-pptx`, `anthropics-docx`, `note-taking`, `github`, `skill-task-delegation`
+**Aktive Profil-Skills (9):** `skill-go-to-market-launch-strategie`, `skill-pitch-deck-wertangebot`, `skill-direct-response-copywriting`, `skill-wettbewerbsanalyse-swot`, `skill-lead-scoring-bant-meddic`, `launch-strategy`, `cs-growth-strategist`, `cmo-advisor`, `github`
 
 ### Modul `skill-direct-response-copywriting`
 # ✍️ Direct-Response & Conversion-Copywriting

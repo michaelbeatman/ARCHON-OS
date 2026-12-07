@@ -18,7 +18,7 @@ Evaluates manufacturing processes, mass/energy balances, P&IDs, Lean Six Sigma (
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (7):** `capa-officer`, `qms-audit-expert`, `skill-instandhaltung-din31051`, `skill-lieferanten-sourcing-audit`, `anthropics-xlsx`, `anthropics-docx`, `avoid-ai-writing`
+**Aktive Profil-Skills (5):** `capa-officer`, `qms-audit-expert`, `skill-instandhaltung-din31051`, `skill-lieferanten-sourcing-audit`, `avoid-ai-writing`
 
 ### Modul `skill-lieferanten-sourcing-audit`
 # 🚢 Lieferanten-Audit & Incoterms 2020

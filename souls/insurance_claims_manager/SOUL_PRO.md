@@ -16,7 +16,7 @@ Audits commercial policies (Builder's Risk, Property, CGL, D&O, Cyber, E&O), man
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (6):** `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-bgb-hgb-vertragspruefung`, `anthropics-docx`, `anthropics-pdf`, `avoid-ai-writing`
+**Aktive Profil-Skills (4):** `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-bgb-hgb-vertragspruefung`, `avoid-ai-writing`
 
 ### Modul `skill-unternehmenshaftung-risiko`
 # ⚖️ Unternehmenshaftung & Geschäftsführer-Risiko

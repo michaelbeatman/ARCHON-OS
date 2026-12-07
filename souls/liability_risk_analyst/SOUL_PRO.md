@@ -16,7 +16,7 @@ Evaluates officer/director fiduciary liability (Business Judgment Rule), D&O cov
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (9):** `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-bgb-hgb-vertragspruefung`, `skill-red-team-logikaudit`, `skill-dsgvo-datenschutz-audit`, `risk-management-specialist`, `ciso-review`, `anthropics-pdf`, `note-taking`
+**Aktive Profil-Skills (7):** `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-bgb-hgb-vertragspruefung`, `skill-red-team-logikaudit`, `skill-dsgvo-datenschutz-audit`, `risk-management-specialist`, `ciso-review`
 
 ### Modul `skill-unternehmenshaftung-risiko`
 # ⚖️ Unternehmenshaftung & Geschäftsführer-Risiko

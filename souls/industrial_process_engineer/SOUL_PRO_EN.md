@@ -18,7 +18,7 @@ You are a Principal Process & Mechanical Engineer optimizing industrial unit ope
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (7):** `capa-officer`, `qms-audit-expert`, `skill-instandhaltung-din31051`, `skill-lieferanten-sourcing-audit`, `anthropics-xlsx`, `anthropics-docx`, `avoid-ai-writing`
+**Active Profile Skills (5):** `capa-officer`, `qms-audit-expert`, `skill-instandhaltung-din31051`, `skill-lieferanten-sourcing-audit`, `avoid-ai-writing`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

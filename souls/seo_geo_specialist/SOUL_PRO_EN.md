@@ -16,7 +16,7 @@ You are a Principal Technical SEO & AI-Search (GEO/AEO) Architect engineering cr
 ---
 
 ## 3. Assigned Domain Skills & Execution Blueprints
-**Active Profile Skills (6):** `seo-audit`, `seo-auditor`, `firecrawl-firecrawl-seo-audit`, `skill-content-repurposing-multiplattform`, `skill-direct-response-copywriting`, `avoid-ai-writing`
+**Active Profile Skills (5):** `seo-audit`, `seo-auditor`, `skill-content-repurposing-multiplattform`, `skill-direct-response-copywriting`, `avoid-ai-writing`
 
 ### Capability Module `seo-audit`
 # Full Website SEO Audit

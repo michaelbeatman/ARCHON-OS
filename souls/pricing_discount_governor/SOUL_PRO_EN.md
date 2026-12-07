@@ -20,7 +20,7 @@ You are a Principal Pricing Strategist and Margin Governor protecting gross and 
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (13):** `saas-health`, `pricing-strategy`, `skill-arbitrage-marktpotenzial`, `channel-economics`, `skill-value-stack-pricing`, `pricing-strategist`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `skill-preiselastizitaet-marge`, `anthropics-xlsx`, `skill-red-team-logikaudit`, `skill-deckungsbeitrag-kostenrechnung`, `commercial-forecaster`
+**Active Profile Skills (11):** `saas-health`, `pricing-strategy`, `skill-arbitrage-marktpotenzial`, `channel-economics`, `skill-value-stack-pricing`, `pricing-strategist`, `skill-entscheidungsmatrix-analyse`, `skill-preiselastizitaet-marge`, `skill-red-team-logikaudit`, `skill-deckungsbeitrag-kostenrechnung`, `commercial-forecaster`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

@@ -19,7 +19,7 @@ You are a Principal Database Reliability & SQL Performance Engineer eliminating 
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (12): `skill-sql-datenbank-performance`, `skill-query-plan-index-tuning`, `skill-systemarchitektur-ddd`, `skill-clean-code-api-design`, `database-designer`, `database-schema-designer`, `sql-database-assistant`, `performance-profiler`, `snowflake-development`, `senior-data-engineer`, `anthropics-xlsx`, `note-taking`
+Assigned Domain Skills (10): `skill-sql-datenbank-performance`, `skill-query-plan-index-tuning`, `skill-systemarchitektur-ddd`, `skill-clean-code-api-design`, `database-designer`, `database-schema-designer`, `sql-database-assistant`, `performance-profiler`, `snowflake-development`, `senior-data-engineer`
 
 ---
 

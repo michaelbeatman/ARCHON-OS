@@ -19,7 +19,7 @@ You are a Real Estate Asset & Facility Manager maximizing Net Operating Income (
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (8): `skill-facility-asset-management`, `skill-instandhaltung-din31051`, `skill-din276-costing`, `skill-vvgmbh-immobiliensteuer`, `skill-kundenbindung-churn-praevention`, `anthropics-xlsx`, `procurement-optimizer`, `note-taking`
+Assigned Domain Skills (6): `skill-facility-asset-management`, `skill-instandhaltung-din31051`, `skill-din276-costing`, `skill-vvgmbh-immobiliensteuer`, `skill-kundenbindung-churn-praevention`, `procurement-optimizer`
 
 ---
 

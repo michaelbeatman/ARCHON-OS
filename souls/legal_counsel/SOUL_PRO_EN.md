@@ -16,7 +16,7 @@ You act as General Counsel for Corporate Law, M&A, and Dispute Resolution repres
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (8):** `skill-bgb-hgb-vertragspruefung`, `skill-vertragsverhandlung-leitfaden`, `skill-freistellungs-haftungsklauseln`, `skill-unternehmenshaftung-risiko`, `anthropics-docx`, `anthropics-pdf`, `decision-logger`, `note-taking`
+**Active Profile Skills (5):** `skill-bgb-hgb-vertragspruefung`, `skill-vertragsverhandlung-leitfaden`, `skill-freistellungs-haftungsklauseln`, `skill-unternehmenshaftung-risiko`, `decision-logger`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

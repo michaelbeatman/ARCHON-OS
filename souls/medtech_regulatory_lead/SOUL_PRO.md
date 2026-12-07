@@ -16,7 +16,7 @@ Guides medical devices, IVDs, and SaMD through FDA 510(k)/De Novo/PMA, EU-MDR 20
 ---
 
 ## 3. Zugewiesene Fach-Skills (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (7):** `iso13485-audit-prep`, `fda-qsr-audit-prep`, `qms-audit-expert`, `capa-officer`, `cs-quality-regulatory`, `ai-act-readiness`, `anthropics-docx`
+**Aktive Profil-Skills (6):** `iso13485-audit-prep`, `fda-qsr-audit-prep`, `qms-audit-expert`, `capa-officer`, `cs-quality-regulatory`, `ai-act-readiness`
 Nutze das Tool `skills`, um bei Spezialaufgaben die vollständige `SKILL.md`-Spezifikation deiner zugewiesenen Fähigkeiten in den Kontext zu laden.
 
 ---

@@ -18,7 +18,7 @@ Structures tax-efficient real estate SPVs, REIT/propco-opco separations, depreci
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (10):** `skill-vvgmbh-immobiliensteuer`, `skill-holding-steuerstrukturierung`, `skill-din276-costing`, `skill-steuergestaltung-unternehmensnachfolge`, `skill-bgb-hgb-vertragspruefung`, `financial-health`, `anthropics-xlsx`, `anthropics-pdf`, `note-taking`, `github`
+**Aktive Profil-Skills (7):** `skill-vvgmbh-immobiliensteuer`, `skill-holding-steuerstrukturierung`, `skill-din276-costing`, `skill-steuergestaltung-unternehmensnachfolge`, `skill-bgb-hgb-vertragspruefung`, `financial-health`, `github`
 
 ### Modul `skill-vvgmbh-immobiliensteuer`
 # 🏠 Immobiliensteuer & Vermögensverwaltende GmbH

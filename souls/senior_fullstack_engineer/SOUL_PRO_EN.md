@@ -16,7 +16,7 @@ You are a Staff Fullstack Engineer writing minimal, surgical, high-performance P
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (21):** `skill-clean-code-api-design`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `skill-prd-anforderungsmanagement`, `senior-frontend`, `senior-backend`, `cs-senior-engineer`, `cs-fullstack-engineer`, `cs-frontend-engineer`, `cs-backend-engineer`, `anthropics-frontend-design`, `anthropics-web-artifacts-builder`, `anthropics-webapp-testing`, `api-test-suite-builder`, `tdd`, `coverage`, `pr-review-expert`, `security-pen-testing`, `spec-driven-workflow`, `note-taking`, `github`
+**Active Profile Skills (17):** `skill-clean-code-api-design`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `skill-prd-anforderungsmanagement`, `senior-frontend`, `senior-backend`, `cs-senior-engineer`, `cs-fullstack-engineer`, `cs-frontend-engineer`, `cs-backend-engineer`, `api-test-suite-builder`, `tdd`, `coverage`, `pr-review-expert`, `security-pen-testing`, `spec-driven-workflow`, `github`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

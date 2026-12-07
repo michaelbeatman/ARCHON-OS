@@ -16,7 +16,7 @@ You are a Principal Brand & UI/UX Director crafting systematic design tokens, hi
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (13):** `skill-design-systems-uiux`, `skill-heuristische-uiux-evaluation`, `skill-direct-response-copywriting`, `skill-conversion-hook-psychologie`, `ui-design-system`, `ux-researcher-designer`, `cs-ux-researcher`, `anthropics-frontend-design`, `anthropics-theme-factory`, `anthropics-canvas-design`, `a11y-audit`, `note-taking`, `github`
+**Active Profile Skills (9):** `skill-design-systems-uiux`, `skill-heuristische-uiux-evaluation`, `skill-direct-response-copywriting`, `skill-conversion-hook-psychologie`, `ui-design-system`, `ux-researcher-designer`, `cs-ux-researcher`, `a11y-audit`, `github`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

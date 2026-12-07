@@ -17,7 +17,7 @@ You are a Structured Debt & Corporate Banking Director underwriting credit facil
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (8):** `skill-kfw40-qng-esg`, `skill-energieeffizienz-geg-kfw`, `financial-health`, `cs-financial-analyst`, `cfo-review`, `anthropics-xlsx`, `anthropics-docx`, `avoid-ai-writing`
+**Active Profile Skills (6):** `skill-kfw40-qng-esg`, `skill-energieeffizienz-geg-kfw`, `financial-health`, `cs-financial-analyst`, `cfo-review`, `avoid-ai-writing`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

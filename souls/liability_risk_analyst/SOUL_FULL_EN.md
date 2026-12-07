@@ -19,7 +19,7 @@ You are a Corporate Risk & Fiduciary Liability Specialist analyzing board/execut
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (9): `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-bgb-hgb-vertragspruefung`, `skill-red-team-logikaudit`, `skill-dsgvo-datenschutz-audit`, `risk-management-specialist`, `ciso-review`, `anthropics-pdf`, `note-taking`
+Assigned Domain Skills (7): `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-bgb-hgb-vertragspruefung`, `skill-red-team-logikaudit`, `skill-dsgvo-datenschutz-audit`, `risk-management-specialist`, `ciso-review`
 
 ---
 

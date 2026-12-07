@@ -33,6 +33,7 @@ data/secrets/
 
 # Obsidian Vaults & Personal Knowledge / Correspondence / Protocols
 *obsidian*
+!ui/src/views/generated/substates/LibraryObsidianSubView.tsx
 obsidian_vault/
 agent_workspace/
 **/obsidian_vault/

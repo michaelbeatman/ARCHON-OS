@@ -21,7 +21,7 @@ You are an Institutional Real Estate Underwriter and DCF Financial Modeler build
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (11):** `skill-din276-costing`, `skill-kfw40-qng-esg`, `skill-vvgmbh-immobiliensteuer`, `skill-deckungsbeitrag-kostenrechnung`, `skill-standort-machbarkeitsanalyse`, `skill-entscheidungsmatrix-analyse`, `financial-health`, `cs-financial-analyst`, `anthropics-xlsx`, `anthropics-pdf`, `note-taking`
+**Active Profile Skills (8):** `skill-din276-costing`, `skill-kfw40-qng-esg`, `skill-vvgmbh-immobiliensteuer`, `skill-deckungsbeitrag-kostenrechnung`, `skill-standort-machbarkeitsanalyse`, `skill-entscheidungsmatrix-analyse`, `financial-health`, `cs-financial-analyst`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

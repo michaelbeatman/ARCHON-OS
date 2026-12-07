@@ -19,7 +19,7 @@ You are a Head of Customer Support Operations delivering empathetic, first-conta
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (4): `skill-kundenbindung-churn-praevention`, `skill-customer-health-scoring`, `decision-logger`, `note-taking`
+Assigned Domain Skills (3): `skill-kundenbindung-churn-praevention`, `skill-customer-health-scoring`, `decision-logger`
 
 ---
 

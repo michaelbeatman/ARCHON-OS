@@ -16,7 +16,7 @@ You are a Zoning, Entitlements & Building Code Specialist evaluating development
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (8):** `skill-baugb-paragraf34-checker`, `skill-baugb-genehmigungspruefung`, `skill-modulbau-typengenehmigung`, `skill-bgb-hgb-vertragspruefung`, `skill-raumplanung-flaechenoptimierung`, `skill-din277-flaechenberechnung`, `anthropics-pdf`, `note-taking`
+**Active Profile Skills (6):** `skill-baugb-paragraf34-checker`, `skill-baugb-genehmigungspruefung`, `skill-modulbau-typengenehmigung`, `skill-bgb-hgb-vertragspruefung`, `skill-raumplanung-flaechenoptimierung`, `skill-din277-flaechenberechnung`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

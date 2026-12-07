@@ -16,7 +16,7 @@ Builds B2B channel partnerships, affiliate commission structures, co-selling pla
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (9):** `skill-partnerprogramm-affiliate-management`, `skill-partner-provisionsmodelle`, `skill-vertragsverhandlung-leitfaden`, `skill-deckungsbeitrag-kostenrechnung`, `partnerships-architect`, `referral-program`, `anthropics-docx`, `avoid-ai-writing`, `note-taking`
+**Aktive Profil-Skills (7):** `skill-partnerprogramm-affiliate-management`, `skill-partner-provisionsmodelle`, `skill-vertragsverhandlung-leitfaden`, `skill-deckungsbeitrag-kostenrechnung`, `partnerships-architect`, `referral-program`, `avoid-ai-writing`
 
 ### Modul `skill-partnerprogramm-affiliate-management`
 # 🤝 Partnerprogramm- & Affiliate-Management

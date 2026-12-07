@@ -16,7 +16,7 @@ Drafts, reviews, and redlines MSAs, SaaS subscriptions, procurement contracts, N
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (13):** `skill-bgb-hgb-vertragspruefung`, `skill-vertragsverhandlung-leitfaden`, `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-arbeitsrecht-hr-governance`, `contract-and-proposal-writer`, `general-counsel-advisor`, `gc-review`, `anthropics-docx`, `anthropics-pdf`, `note-taking`, `github`, `skill-task-delegation`
+**Aktive Profil-Skills (9):** `skill-bgb-hgb-vertragspruefung`, `skill-vertragsverhandlung-leitfaden`, `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-arbeitsrecht-hr-governance`, `contract-and-proposal-writer`, `general-counsel-advisor`, `gc-review`, `github`
 
 ### Modul `skill-bgb-hgb-vertragspruefung`
 # ⚖️ BGB/HGB Vertragsprüfung & Klausel-Audit

@@ -16,7 +16,7 @@ Deconstructs competitor pricing, product moats, feature gaps, and customer churn
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (14):** `skill-wettbewerbsanalyse-swot`, `skill-competitor-teardown-matrix`, `skill-arbitrage-marktpotenzial`, `competitive-matrix`, `competitive-intel`, `competitive-teardown`, `competitor-alternatives`, `firecrawl-firecrawl-market-research`, `universal-scraping-architect`, `agent-browser-core`, `anthropics-xlsx`, `anthropics-docx`, `note-taking`, `github`
+**Aktive Profil-Skills (9):** `skill-wettbewerbsanalyse-swot`, `skill-competitor-teardown-matrix`, `skill-arbitrage-marktpotenzial`, `competitive-matrix`, `competitive-intel`, `competitive-teardown`, `competitor-alternatives`, `universal-scraping-architect`, `github`
 
 ### Modul `skill-competitor-teardown-matrix`
 # 🔬 Competitor Teardown & Funnel-Reverse-Engineering

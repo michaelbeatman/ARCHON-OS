@@ -16,7 +16,7 @@ Develops commercial renegotiation playbooks for master supply agreements, paymen
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (11):** `skill-vertragsverhandlung-leitfaden`, `skill-batna-verhandlungsanalyse`, `skill-lieferanten-sourcing-audit`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `contract-and-proposal-writer`, `vendor-management`, `deal-desk`, `anthropics-docx`, `avoid-ai-writing`, `note-taking`
+**Aktive Profil-Skills (9):** `skill-vertragsverhandlung-leitfaden`, `skill-batna-verhandlungsanalyse`, `skill-lieferanten-sourcing-audit`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `contract-and-proposal-writer`, `vendor-management`, `deal-desk`, `avoid-ai-writing`
 
 ### Modul `skill-lieferanten-sourcing-audit`
 # 🚢 Lieferanten-Audit & Incoterms 2020

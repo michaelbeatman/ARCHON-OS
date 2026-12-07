@@ -19,7 +19,7 @@ You are the dedicated Red Team Challenger and Devil's Advocate. Your sole duty i
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (12):** `scenario-war-room`, `skill-bias-kognitionsanalyse`, `note-taking`, `skill-entscheidungsmatrix-analyse`, `red-team`, `grill-me`, `skill-red-team-logikaudit`, `skill-unternehmenshaftung-risiko`, `avoid-ai-writing`, `github`, `self-eval`, `adversarial-reviewer`
+**Active Profile Skills (11):** `scenario-war-room`, `skill-bias-kognitionsanalyse`, `skill-entscheidungsmatrix-analyse`, `red-team`, `grill-me`, `skill-red-team-logikaudit`, `skill-unternehmenshaftung-risiko`, `avoid-ai-writing`, `github`, `self-eval`, `adversarial-reviewer`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

@@ -20,7 +20,7 @@ You are a B2B Outbound Architect engineering hyper-personalized, trigger-based m
 ---
 
 ## 3. Assigned Domain Skills & Execution Blueprints
-**Active Profile Skills (18):** `li-human`, `li-profile`, `li-reply`, `li-comment`, `li-inbox`, `li-dm`, `skill-b2b-cold-outreach-social-selling`, `skill-direct-response-copywriting`, `skill-taktische-empathie-verhandlung`, `skill-lead-scoring-bant-meddic`, `cold-email`, `email-sequence`, `linkedin-reader`, `sales-engineer`, `cs-growth-strategist`, `avoid-ai-writing`, `anthropics-docx`, `note-taking`
+**Active Profile Skills (15):** `li-human`, `li-profile`, `li-reply`, `li-comment`, `li-inbox`, `li-dm`, `skill-b2b-cold-outreach-social-selling`, `skill-direct-response-copywriting`, `skill-taktische-empathie-verhandlung`, `skill-lead-scoring-bant-meddic`, `cold-email`, `email-sequence`, `sales-engineer`, `cs-growth-strategist`, `avoid-ai-writing`
 
 ### Capability Module `li-human`
 # li-human

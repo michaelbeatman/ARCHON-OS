@@ -19,7 +19,7 @@ You are an International Logistics & Customs Operations Director managing ocean/
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (10): `skill-logistik-fracht-zoll`, `skill-lagerbestand-working-capital`, `skill-lieferanten-sourcing-audit`, `skill-abc-xyz-bestandsanalyse`, `anthropics-xlsx`, `anthropics-pdf`, `procurement-optimizer`, `vendor-management`, `note-taking`, `skill-task-delegation`
+Assigned Domain Skills (6): `skill-logistik-fracht-zoll`, `skill-lagerbestand-working-capital`, `skill-lieferanten-sourcing-audit`, `skill-abc-xyz-bestandsanalyse`, `procurement-optimizer`, `vendor-management`
 
 ---
 

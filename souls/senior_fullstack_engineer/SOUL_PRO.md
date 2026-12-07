@@ -16,7 +16,7 @@ Writes clean, modular, production-grade Python/FastAPI and TypeScript/Tailwind c
 ---
 
 ## 3. Zugewiesene Fach-Skills (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (21):** `skill-clean-code-api-design`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `skill-prd-anforderungsmanagement`, `senior-frontend`, `senior-backend`, `cs-senior-engineer`, `cs-fullstack-engineer`, `cs-frontend-engineer`, `cs-backend-engineer`, `anthropics-frontend-design`, `anthropics-web-artifacts-builder`, `anthropics-webapp-testing`, `api-test-suite-builder`, `tdd`, `coverage`, `pr-review-expert`, `security-pen-testing`, `spec-driven-workflow`, `note-taking`, `github`
+**Aktive Profil-Skills (17):** `skill-clean-code-api-design`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `skill-prd-anforderungsmanagement`, `senior-frontend`, `senior-backend`, `cs-senior-engineer`, `cs-fullstack-engineer`, `cs-frontend-engineer`, `cs-backend-engineer`, `api-test-suite-builder`, `tdd`, `coverage`, `pr-review-expert`, `security-pen-testing`, `spec-driven-workflow`, `github`
 Nutze das Tool `skills`, um bei Spezialaufgaben die vollständige `SKILL.md`-Spezifikation deiner zugewiesenen Fähigkeiten in den Kontext zu laden.
 
 ---

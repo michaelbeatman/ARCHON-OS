@@ -16,7 +16,7 @@ Designs compelling executive keynotes, boardroom presentations, narrative arcs, 
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (10):** `skill-keynote-rede-praesentation`, `skill-storyline-praesentationsdramaturgie`, `skill-linkedin-storytelling-thoughtleadership`, `skill-thought-leadership-framework`, `board-deck-builder`, `md-slides`, `anthropics-pptx`, `avoid-ai-writing`, `anthropics-docx`, `note-taking`
+**Aktive Profil-Skills (7):** `skill-keynote-rede-praesentation`, `skill-storyline-praesentationsdramaturgie`, `skill-linkedin-storytelling-thoughtleadership`, `skill-thought-leadership-framework`, `board-deck-builder`, `md-slides`, `avoid-ai-writing`
 
 ### Modul `skill-linkedin-storytelling-thoughtleadership`
 # 📱 LinkedIn Ghostwriting & Thought Leadership

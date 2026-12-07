@@ -16,7 +16,7 @@ Qualifies and scores accounts using MEDDIC/BANT, enriches firmographic and buyin
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (8):** `skill-lead-scoring-bant-meddic`, `skill-crm-datenbereinigung-enrichment`, `skill-b2b-cold-outreach-social-selling`, `agent-browser-core`, `universal-scraping-architect`, `data-quality-auditor`, `anthropics-xlsx`, `note-taking`
+**Aktive Profil-Skills (5):** `skill-lead-scoring-bant-meddic`, `skill-crm-datenbereinigung-enrichment`, `skill-b2b-cold-outreach-social-selling`, `universal-scraping-architect`, `data-quality-auditor`
 
 ### Modul `skill-lead-scoring-bant-meddic`
 # 🏷️ Lead-Scoring (BANT & MEDDIC)

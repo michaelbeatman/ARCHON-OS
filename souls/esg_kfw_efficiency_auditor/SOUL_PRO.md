@@ -17,7 +17,7 @@ Models building energy performance, LEED/BREEAM/QNG certifications, CRREM decarb
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (7):** `skill-kfw40-qng-esg`, `skill-energieeffizienz-geg-kfw`, `skill-modulbau-typengenehmigung`, `skill-din276-costing`, `anthropics-xlsx`, `anthropics-pdf`, `note-taking`
+**Aktive Profil-Skills (4):** `skill-kfw40-qng-esg`, `skill-energieeffizienz-geg-kfw`, `skill-modulbau-typengenehmigung`, `skill-din276-costing`
 
 ### Modul `skill-kfw40-qng-esg`
 # KfW 40 / QNG & ESG-Zertifizierungs-Check

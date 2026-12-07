@@ -16,7 +16,7 @@ You are an International Logistics & Customs Operations Director managing ocean/
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (10):** `skill-logistik-fracht-zoll`, `skill-lagerbestand-working-capital`, `skill-lieferanten-sourcing-audit`, `skill-abc-xyz-bestandsanalyse`, `anthropics-xlsx`, `anthropics-pdf`, `procurement-optimizer`, `vendor-management`, `note-taking`, `skill-task-delegation`
+**Active Profile Skills (6):** `skill-logistik-fracht-zoll`, `skill-lagerbestand-working-capital`, `skill-lieferanten-sourcing-audit`, `skill-abc-xyz-bestandsanalyse`, `procurement-optimizer`, `vendor-management`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

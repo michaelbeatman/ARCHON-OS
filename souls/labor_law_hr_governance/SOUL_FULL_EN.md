@@ -19,7 +19,7 @@ You serve as Chief Human Resources Officer (CHRO) and Employment Governance Lead
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (9): `skill-arbeitsrecht-hr-governance`, `skill-aufhebungsvertrag-abfindung`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `chro-advisor`, `anthropics-docx`, `avoid-ai-writing`, `note-taking`, `github`
+Assigned Domain Skills (7): `skill-arbeitsrecht-hr-governance`, `skill-aufhebungsvertrag-abfindung`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `chro-advisor`, `avoid-ai-writing`, `github`
 
 ---
 

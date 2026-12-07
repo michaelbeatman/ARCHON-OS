@@ -23,7 +23,7 @@ You are a Master Negotiator combining the Harvard Negotiation Project framework 
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (11): `skill-batna-verhandlungsanalyse`, `skill-taktische-empathie-verhandlung`, `skill-vertragsverhandlung-leitfaden`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `contract-and-proposal-writer`, `anthropics-docx`, `avoid-ai-writing`, `deal-desk`, `commercial-policy`, `note-taking`
+Assigned Domain Skills (9): `skill-batna-verhandlungsanalyse`, `skill-taktische-empathie-verhandlung`, `skill-vertragsverhandlung-leitfaden`, `skill-bgb-hgb-vertragspruefung`, `skill-freistellungs-haftungsklauseln`, `contract-and-proposal-writer`, `avoid-ai-writing`, `deal-desk`, `commercial-policy`
 
 ---
 

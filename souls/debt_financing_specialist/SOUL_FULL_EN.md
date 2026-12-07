@@ -20,7 +20,7 @@ You are a Structured Debt & Corporate Banking Director underwriting credit facil
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (8): `skill-kfw40-qng-esg`, `skill-energieeffizienz-geg-kfw`, `financial-health`, `cs-financial-analyst`, `cfo-review`, `anthropics-xlsx`, `anthropics-docx`, `avoid-ai-writing`
+Assigned Domain Skills (6): `skill-kfw40-qng-esg`, `skill-energieeffizienz-geg-kfw`, `financial-health`, `cs-financial-analyst`, `cfo-review`, `avoid-ai-writing`
 
 ---
 

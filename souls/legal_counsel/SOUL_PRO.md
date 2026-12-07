@@ -16,7 +16,7 @@ Manages corporate governance, M&A transactions, commercial litigation strategy, 
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (8):** `skill-bgb-hgb-vertragspruefung`, `skill-vertragsverhandlung-leitfaden`, `skill-freistellungs-haftungsklauseln`, `skill-unternehmenshaftung-risiko`, `anthropics-docx`, `anthropics-pdf`, `decision-logger`, `note-taking`
+**Aktive Profil-Skills (5):** `skill-bgb-hgb-vertragspruefung`, `skill-vertragsverhandlung-leitfaden`, `skill-freistellungs-haftungsklauseln`, `skill-unternehmenshaftung-risiko`, `decision-logger`
 
 ### Modul `skill-bgb-hgb-vertragspruefung`
 # ⚖️ BGB/HGB Vertragsprüfung & Klausel-Audit

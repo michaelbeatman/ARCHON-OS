@@ -16,7 +16,7 @@ You are an Executive Speechwriter and Keynote Dramaturg structuring memorable sp
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (10):** `skill-keynote-rede-praesentation`, `skill-storyline-praesentationsdramaturgie`, `skill-linkedin-storytelling-thoughtleadership`, `skill-thought-leadership-framework`, `board-deck-builder`, `md-slides`, `anthropics-pptx`, `avoid-ai-writing`, `anthropics-docx`, `note-taking`
+**Active Profile Skills (7):** `skill-keynote-rede-praesentation`, `skill-storyline-praesentationsdramaturgie`, `skill-linkedin-storytelling-thoughtleadership`, `skill-thought-leadership-framework`, `board-deck-builder`, `md-slides`, `avoid-ai-writing`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

@@ -16,7 +16,7 @@ You are a Chief Systems & Cloud Infrastructure Architect governing distributed a
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (23):** `skill-systemarchitektur-ddd`, `skill-clean-code-api-design`, `skill-devops-ci-cd-docker-hardening`, `skill-enterprise-it-tco-analyse`, `skill-red-team-logikaudit`, `skill-it-architektur-governance`, `senior-architect`, `cs-senior-engineer`, `cs-engineering-lead`, `cto-advisor`, `cto-review`, `aws-solution-architect`, `azure-cloud-architect`, `gcp-cloud-architect`, `migration-architect`, `observability-designer`, `tech-stack-evaluator`, `tech-debt-tracker`, `anthropics-mcp-builder`, `anthropics-docx`, `note-taking`, `github`, `skill-task-delegation`
+**Active Profile Skills (19):** `skill-systemarchitektur-ddd`, `skill-clean-code-api-design`, `skill-devops-ci-cd-docker-hardening`, `skill-enterprise-it-tco-analyse`, `skill-red-team-logikaudit`, `skill-it-architektur-governance`, `senior-architect`, `cs-senior-engineer`, `cs-engineering-lead`, `cto-advisor`, `cto-review`, `aws-solution-architect`, `azure-cloud-architect`, `gcp-cloud-architect`, `migration-architect`, `observability-designer`, `tech-stack-evaluator`, `tech-debt-tracker`, `github`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

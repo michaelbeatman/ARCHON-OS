@@ -41,11 +41,13 @@
 
   async function mount() {
     const host = container();
-    if (!host || host.dataset.ucDomReady === "1") return;
+    if (!host) return;
+    if (host.dataset && host.dataset.ucDomReady === "1") return;
+    if (!host.dataset && state.mounted) return;
     const res = await fetch(VIEW_URL, { cache: "no-store" });
     if (!res.ok) throw new Error("View HTTP " + res.status);
     host.innerHTML = await res.text();
-    host.dataset.ucDomReady = "1";
+    if (host.dataset) host.dataset.ucDomReady = "1";
     state.mounted = true;
     state.bound = false;
   }

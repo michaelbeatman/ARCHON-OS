@@ -2072,6 +2072,7 @@ export function installLegacyActions() {
       const raw = target.getAttribute("data-legacy-click")
         || (target.getAttribute("onclick") ? `window.${target.getAttribute("onclick")}` : "");
       let parsed = parse(raw);
+      if (parsed && ["if", "typeof", "void"].includes(parsed.fn)) parsed = null;
       if (!parsed && raw) {
         for (const call of raw.matchAll(/(?:window\.)?([A-Za-z_$][\w$]*)\s*\(([^)]*)\)/g)) {
           const callName = call[1] || "";

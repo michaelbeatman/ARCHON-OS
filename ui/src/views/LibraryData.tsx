@@ -251,18 +251,19 @@ export function LibraryData() {
 
   useEffect(() => {
     let alive = true;
+    const ctl = new AbortController();
 
     (async () => {
       setBooksStatus("loading");
       try {
-        const res = await fetch("/api/v1/library/books");
+        const res = await fetch("/api/v1/library/books", { signal: ctl.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (!alive) return;
         setBooks(Array.isArray(data?.books) ? data.books : []);
         setBooksStatus("ok");
       } catch (e) {
-        if (!alive) return;
+        if (!alive || (e instanceof DOMException && e.name === "AbortError")) return;
         setBooksStatus("error");
         setBooksError(e instanceof Error ? e.message : "Netzwerkfehler");
       }
@@ -271,7 +272,7 @@ export function LibraryData() {
     (async () => {
       setTreeStatus("loading");
       try {
-        const res = await fetch("/api/views/library/vault/tree");
+        const res = await fetch("/api/views/library/vault/tree", { signal: ctl.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (!alive) return;
@@ -281,7 +282,7 @@ export function LibraryData() {
         const counts = countTree(nodes);
         setText("vault-tree-count-label", `${counts.files} Notizen in ${counts.dirs} Ordnern`);
       } catch (e) {
-        if (!alive) return;
+        if (!alive || (e instanceof DOMException && e.name === "AbortError")) return;
         setTreeStatus("error");
         setTreeError(e instanceof Error ? e.message : "Netzwerkfehler");
         setText("vault-tree-count-label", "Fehler");
@@ -290,6 +291,7 @@ export function LibraryData() {
 
     return () => {
       alive = false;
+      ctl.abort();
     };
   }, []);
 

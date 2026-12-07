@@ -110,9 +110,10 @@ export function AgentProfilesData() {
   useEffect(() => {
     if (!container) return;
     let alive = true;
+    const ctl = new AbortController();
     (async () => {
       try {
-        const res = await fetch("/api/agents/profiles");
+        const res = await fetch("/api/agents/profiles", { signal: ctl.signal });
         if (!res.ok) {
           if (alive) setError(res.status === 401 ? "Login erforderlich" : `Fehler ${res.status}`);
           return;
@@ -147,11 +148,13 @@ export function AgentProfilesData() {
         const first = list[0];
         if (first && !selected) setSelected(first.id);
       } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
         if (alive) setError(e instanceof Error ? e.message : "Netzwerkfehler");
       }
     })();
     return () => {
       alive = false;
+      ctl.abort();
     };
   }, [container, selected]);
 

@@ -211,20 +211,31 @@ export function WatchdogData() {
     }
   };
 
-  const reloadFt = async (): Promise<void> => {
+  const reloadFt = async (signal?: AbortSignal): Promise<void> => {
     setFtError(null);
     try {
-      const data = await loadJson<FreeTierSnapshot>(WD_FREE);
+      const data = await loadJson<FreeTierSnapshot>(WD_FREE, signal ? { signal } : undefined);
       setFt(data);
     } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return;
       setFtError(errText(WD_FREE, e));
     }
   };
 
   useEffect(() => {
     if (!root) return;
-    void reloadCfg();
-    void reloadFt();
+    const ctl = new AbortController();
+    void loadJson<WatchdogConfig>(WD_CONFIG, { signal: ctl.signal })
+      .then((data) => {
+        setCfg(data);
+        setCfgError(null);
+      })
+      .catch((e) => {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+        setCfgError(errText(WD_CONFIG, e));
+      });
+    void reloadFt(ctl.signal);
+    return () => ctl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [root]);
 

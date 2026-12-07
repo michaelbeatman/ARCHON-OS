@@ -122,14 +122,16 @@ export function ResearchData() {
 
   useEffect(() => {
     let alive = true;
+    const ctl = new AbortController();
 
     (async () => {
       try {
-        const res = await fetch("/api/v1/research/providers");
+        const res = await fetch("/api/v1/research/providers", { signal: ctl.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (alive) setProviders(Array.isArray(data?.providers) ? data.providers : []);
-      } catch {
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
         if (alive) setProviders(null);
       }
     })();
@@ -137,7 +139,7 @@ export function ResearchData() {
     (async () => {
       setHistoryStatus("loading");
       try {
-        const res = await fetch("/api/v1/research/history");
+        const res = await fetch("/api/v1/research/history", { signal: ctl.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (!alive) return;
@@ -145,7 +147,7 @@ export function ResearchData() {
         setHistoryStatus("ok");
         setHistoryError("");
       } catch (e) {
-        if (!alive) return;
+        if (!alive || (e instanceof DOMException && e.name === "AbortError")) return;
         setHistoryStatus("error");
         setHistoryError(e instanceof Error ? e.message : "Netzwerkfehler");
       }
@@ -154,7 +156,7 @@ export function ResearchData() {
     (async () => {
       setSourcesStatus("loading");
       try {
-        const res = await fetch("/api/v1/research/sources");
+        const res = await fetch("/api/v1/research/sources", { signal: ctl.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (!alive) return;
@@ -162,7 +164,7 @@ export function ResearchData() {
         setSourcesStatus("ok");
         setSourcesError("");
       } catch (e) {
-        if (!alive) return;
+        if (!alive || (e instanceof DOMException && e.name === "AbortError")) return;
         setSourcesStatus("error");
         setSourcesError(e instanceof Error ? e.message : "Netzwerkfehler");
       }
@@ -170,6 +172,7 @@ export function ResearchData() {
 
     return () => {
       alive = false;
+      ctl.abort();
     };
   }, []);
 

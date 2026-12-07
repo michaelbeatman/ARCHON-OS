@@ -70,9 +70,12 @@ export function AuditLogTable({ viewId }: { viewId: string }) {
   useEffect(() => {
     if (!tbody) return;
     let alive = true;
+    let ctl = new AbortController();
     const load = async () => {
+      ctl.abort();
+      ctl = new AbortController();
       try {
-        const res = await fetch(API, { headers: { Accept: "application/json" } });
+        const res = await fetch(API, { headers: { Accept: "application/json" }, signal: ctl.signal });
         if (!res.ok) {
           if (alive) setError(res.status === 401 ? "Login erforderlich" : `Fehler ${res.status}`);
           return;
@@ -87,6 +90,7 @@ export function AuditLogTable({ viewId }: { viewId: string }) {
           setError(null);
         }
       } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
         if (alive) setError(e instanceof Error ? e.message : "Netzwerkfehler");
       }
     };
@@ -94,6 +98,7 @@ export function AuditLogTable({ viewId }: { viewId: string }) {
     const iv = window.setInterval(load, 15000);
     return () => {
       alive = false;
+      ctl.abort();
       window.clearInterval(iv);
     };
   }, [tbody]);

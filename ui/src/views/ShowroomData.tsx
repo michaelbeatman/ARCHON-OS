@@ -155,8 +155,9 @@ export function ShowroomData() {
   /* ---------------- Baum + Apps laden ---------------- */
   useEffect(() => {
     let alive = true;
+    const ctl = new AbortController();
     setStatus("loading");
-    apiFetch<ShowroomTreeResponse>("/api/views/showroom/tree", { timeoutMs: 20000 })
+    apiFetch<ShowroomTreeResponse>("/api/views/showroom/tree", { timeoutMs: 20000, signal: ctl.signal })
       .then((data) => {
         if (!alive) return;
         const list = Array.isArray(data?.tree) ? data.tree : [];
@@ -165,27 +166,31 @@ export function ShowroomData() {
         setFehler(null);
       })
       .catch((e) => {
-        if (!alive) return;
+        if (!alive || (e instanceof DOMException && e.name === "AbortError")) return;
         setStatus("error");
         setFehler(fehlerText(e));
       });
     return () => {
       alive = false;
+      ctl.abort();
     };
   }, [reloadKey]);
 
   useEffect(() => {
     let alive = true;
+    const ctl = new AbortController();
     setAppsFehler(null);
-    apiFetch<ShowroomAppsResponse>("/api/views/showroom/apps", { timeoutMs: 15000 })
+    apiFetch<ShowroomAppsResponse>("/api/views/showroom/apps", { timeoutMs: 15000, signal: ctl.signal })
       .then((data) => {
         if (alive) setApps(Array.isArray(data?.apps) ? data.apps : []);
       })
       .catch((e) => {
-        if (alive) setAppsFehler(fehlerText(e));
+        if (!alive || (e instanceof DOMException && e.name === "AbortError")) return;
+        setAppsFehler(fehlerText(e));
       });
     return () => {
       alive = false;
+      ctl.abort();
     };
   }, [reloadKey]);
 

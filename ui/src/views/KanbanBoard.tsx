@@ -86,9 +86,12 @@ export function KanbanBoard({ viewId }: { viewId: string }) {
     };
   }, [viewId]);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/operations/kanban/tasks", { headers: { Accept: "application/json" } });
+      const res = await fetch("/api/operations/kanban/tasks", {
+        headers: { Accept: "application/json" },
+        signal,
+      });
       if (!res.ok) {
         setError(res.status === 401 ? "Login erforderlich" : `Fehler ${res.status}`);
         return;
@@ -97,21 +100,27 @@ export function KanbanBoard({ viewId }: { viewId: string }) {
       setColumns((data.columns || {}) as Record<string, Task[]>);
       setError(null);
     } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return;
       setError(e instanceof Error ? e.message : "Netzwerkfehler");
     }
   }, []);
 
   useEffect(() => {
     if (!container) return;
-    load();
+    const ctl = new AbortController();
+    void load(ctl.signal);
     // Profile für die Zuweisung (gleiche Quelle wie die Profilliste)
-    fetch("/api/hermes/profiles", { headers: { Accept: "application/json" } })
+    fetch("/api/hermes/profiles", { headers: { Accept: "application/json" }, signal: ctl.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d) => {
         const list = Array.isArray(d) ? d : d.profiles || d.items || [];
         setProfiles(list.map((x: { id: string; name?: string }) => ({ id: x.id, name: x.name })));
       })
-      .catch(() => setProfiles([]));
+      .catch((e) => {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+        setProfiles([]);
+      });
+    return () => ctl.abort();
   }, [container, load]);
 
   // Zähler in der vorhandenen Bulk-Leiste mitführen

@@ -130,9 +130,10 @@ function ListRows({ entry, container }: { entry: Entry; container: HTMLElement }
 
   useEffect(() => {
     let alive = true;
+    const ctl = new AbortController();
     (async () => {
       try {
-        const res = await fetch(entry.endpoint);
+        const res = await fetch(entry.endpoint, { signal: ctl.signal });
         if (!res.ok) {
           if (alive) setError(res.status === 401 ? "Login erforderlich" : `Fehler ${res.status}`);
           return;
@@ -157,11 +158,13 @@ function ListRows({ entry, container }: { entry: Entry; container: HTMLElement }
           }
         }
       } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
         if (alive) setError(e instanceof Error ? e.message : "Netzwerkfehler");
       }
     })();
     return () => {
       alive = false;
+      ctl.abort();
     };
   }, [entry]);
 

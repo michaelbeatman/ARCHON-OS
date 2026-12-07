@@ -66,20 +66,25 @@ export function ApprovalPoliciesData({ viewId }: { viewId: string }) {
   useEffect(() => {
     if (viewId !== "approval-policies") return;
     let alive = true;
+    let ctl = new AbortController();
     const laden = () => {
-      fetch("/api/operations/approvals/policies", { headers: { Accept: "application/json" } })
+      ctl.abort();
+      ctl = new AbortController();
+      const { signal } = ctl;
+      fetch("/api/operations/approvals/policies", { headers: { Accept: "application/json" }, signal })
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
         .then((d) => {
           if (!alive) return;
           setPolicies(Array.isArray(d?.policies) ? d.policies : []);
           setFehler(null);
         })
-        .catch((e: Error) => {
-          if (!alive) return;
-          setFehler(`Regeln nicht ladbar (${e.message})`);
+        .catch((e: unknown) => {
+          if (!alive || (e instanceof DOMException && e.name === "AbortError")) return;
+          const msg = e instanceof Error ? e.message : String(e);
+          setFehler(`Regeln nicht ladbar (${msg})`);
           setPolicies([]);
         });
-      fetch("/api/operations/approvals/requests", { headers: { Accept: "application/json" } })
+      fetch("/api/operations/approvals/requests", { headers: { Accept: "application/json" }, signal })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           if (!alive) return;
@@ -91,6 +96,7 @@ export function ApprovalPoliciesData({ viewId }: { viewId: string }) {
     const iv = window.setInterval(laden, 30000);
     return () => {
       alive = false;
+      ctl.abort();
       window.clearInterval(iv);
     };
   }, [viewId]);

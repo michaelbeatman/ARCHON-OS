@@ -72,20 +72,25 @@ export function OperationsData({ viewId }: { viewId: string }) {
     let alive = true;
     const ids = ["operations-projects-container", "master-chat-sessions-list", "ops-workflow-templates-mount", "uc-grid"];
     const find = () => {
+      if (!alive) return;
       const gef: Record<string, HTMLElement> = {};
       ids.forEach((id) => {
         const el = document.getElementById(id);
         if (el) gef[id] = el;
       });
-      if (!alive) return false;
-      if (Object.keys(gef).length) setZiele(gef);
-      return !!gef["operations-projects-container"];
+      setZiele((prev) => {
+        const prevKeys = Object.keys(prev);
+        const nextKeys = Object.keys(gef);
+        if (prevKeys.length === nextKeys.length && nextKeys.every((k) => prev[k] === gef[k])) {
+          return prev;
+        }
+        return gef;
+      });
     };
-    if (!find()) {
-      const iv = window.setInterval(() => { if (find()) window.clearInterval(iv); }, 250);
-      window.setTimeout(() => window.clearInterval(iv), 8000);
-    }
-    return () => { alive = false; };
+    find();
+    const obs = new MutationObserver(() => find());
+    obs.observe(document.body, { childList: true, subtree: true });
+    return () => { alive = false; obs.disconnect(); };
   }, [viewId]);
 
   useEffect(() => {
@@ -257,14 +262,11 @@ export function OperationsData({ viewId }: { viewId: string }) {
       }
     };
     void tipp();
-    const iv = window.setInterval(tipp, 500);
-    // 30 s statt 8 s: Der Org-Flow-Container existiert erst im Substate (nach
-    // Tab-Klick + Lazy-Chunk) — das Fenster muss den Klick abdecken dürfen.
-    const to = window.setTimeout(() => window.clearInterval(iv), 30000);
+    const obs = new MutationObserver(() => { void tipp(); });
+    obs.observe(document.body, { childList: true, subtree: true });
     return () => {
       alive = false;
-      window.clearInterval(iv);
-      window.clearTimeout(to);
+      obs.disconnect();
     };
   }, [viewId]);
 

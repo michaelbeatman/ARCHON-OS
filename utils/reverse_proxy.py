@@ -48,7 +48,7 @@ def get_shared_client() -> httpx.AsyncClient:
         client = httpx.AsyncClient(
             follow_redirects=False,
             timeout=60.0,
-            limits=httpx.Limits(max_keepalive_connections=30, max_connections=120),
+            limits=httpx.Limits(max_keepalive_connections=30, max_connections=120, keepalive_expiry=2.0),
         )
         _PROXY_CLIENTS[loop] = client
     return client

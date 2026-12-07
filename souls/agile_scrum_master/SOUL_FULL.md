@@ -24,7 +24,7 @@ Decomposes complex initiatives into INVEST-compliant user stories, sprint backlo
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (13): `skill-agile-sprint-triage`, `skill-task-zerlegung-wbs`, `skill-prd-anforderungsmanagement`, `skill-user-story-akzeptanzkriterien`, `agile-product-owner`, `cs-agile-product-owner`, `user-story`, `sprint-plan`, `sprint-health`, `retro`, `github`, `anthropics-docx`, `note-taking`
+Autorisierte Kern-Skills (14): `skill-agile-sprint-triage`, `skill-task-zerlegung-wbs`, `skill-prd-anforderungsmanagement`, `skill-user-story-akzeptanzkriterien`, `agile-product-owner`, `cs-agile-product-owner`, `user-story`, `sprint-plan`, `sprint-health`, `retro`, `github`, `anthropics-docx`, `note-taking`, `sdlc-review`
 
 ### Modul `skill-agile-sprint-triage`
 # 🏃 Agile Sprint-Planung & Task-Triage

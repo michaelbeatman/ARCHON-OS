@@ -11,8 +11,42 @@ Du baust aus einem Hermes-Usecase einen ausführbaren Archon-Workflow – aber n
 
 ---
 
-## Autorisiertes Skill-Arsenal (`Fähigkeiten`)
-Zugewiesene Fach-Skills (2): `plan`, `adversarial-reviewer`
+## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
+Autorisierte Kern-Skills (3): `plan`, `adversarial-reviewer`, `n8n-automation-mesh`
+
+### Modul `n8n-automation-mesh`
+# n8n Automation Mesh Skill
+
+Dieses Skill bindet die lokale n8n-Automatisierungs-Engine über das Model Context Protocol (MCP) in das Archon OS Mesh ein. Es stellt Agenten spezialisierte Werkzeuge für Recherche, Kommunikation, Dokumentenerstellung und CRM-Sync bereit, ohne dass Agenten direkte Administrationsrechte auf n8n benötigen.
+
+## Verfügbare MCP-Werkzeuge
+
+### 1. `mcp__n8n__extract_article`
+Extrahiert sauberen, werbefreien Fließtext oder Markdown von Webseiten, Stellenausschreibungen oder Dokumentationsseiten.
+- **Webhook:** `POST /webhook/archon-extract-article`
+- **Parameter:**
+  - `url` (string, Pflicht): Zieladresse der Webseite.
+  - `format` (string, optional): `"markdown"` (Standard), `"text"` oder `"html"`.
+  - `include_metadata` (bool, optional): Titel, Autor, Datum miterfassen.
+
+### 2. `mcp__n8n__dispatch_message`
+Verschickt Nachrichten oder Benachrichtigungen über verschiedene Kanäle (E-Mail, Telegram, Slack, Teams).
+- **Webhook:** `POST /webhook/archon-dispatch-message`
+- **Parameter:**
+  - `channel` (string, Pflicht): `"email"`, `"telegram"`, `"slack"`, `"teams"`
+  - `recipient` (string, Pflicht): E-Mail-Adresse, Chat-ID oder Channel
+  - `subject` (string, optional): Betreffzeile
+  - `body` (string, Pflicht): Nachrichtentext (Text oder Markdown)
+  - `attachments` (array, optional): Dateipfade oder URLs von Anhängen
+
+### 3. `mcp__n8n__render_document`
+Kompiliert HTML oder Markdown in fertige PDFs oder Office-Dokumente (z. B. Bewerbungsunterlagen, Lebensläufe, Berichte).
+- **Webhook:** `POST /webhook/archon-render-document`
+- **Parameter:**
+  - `content` (string, Pflicht): Quelltext in HTML oder Markdown
+  - `document_type` (string, optional): `"pdf"` (Standard) oder `"docx"`
+  - `title` (string, optional): Dokumenttitel
+*(... gekürzt aus SKILL.md)*
 
 ---
 

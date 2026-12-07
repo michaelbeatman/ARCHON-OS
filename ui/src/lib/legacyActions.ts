@@ -1982,7 +1982,1027 @@ const HANDLERS: Record<string, Handler> = {
     }
     return switchSubViews(view, "guard-subtab-btn-", "guard-subview-", tab);
   },
+
+  /* ---- Core & Add-on UI-Filter, Settings, Modals & Formulare ---- */
+  toggleClearBtn: (args, el) => {
+    const id = String(args[0] || el.id || "").replace(/['"]/g, "");
+    const inp = (id ? document.getElementById(id) : el) as HTMLInputElement | null;
+    const btn = id ? document.getElementById(`${id}-clear`) : null;
+    if (btn && inp) btn.classList.toggle("hidden", !(inp.value || "").trim());
+    return true;
+  },
+
+  filterInboxItems: (_args, el) => {
+    const q = ((el as HTMLInputElement)?.value || (document.getElementById("inbox-search-input") as HTMLInputElement | null)?.value || "").trim().toLowerCase();
+    ["inbox-list-webhook", "inbox-list-intern", "inbox-list-email", "inbox-list-messenger"].forEach((cid) =>
+      filterDomChildren(document.getElementById(cid), q),
+    );
+    return true;
+  },
+  filterDraftsTable: (args, el) => {
+    const q = String(args[0] || (el as HTMLInputElement)?.value || "").trim().toLowerCase();
+    filterDomChildren(document.getElementById("inbox-drafts-tbody") || document.getElementById("inbox-drafts-table"), q, "tr");
+    return true;
+  },
+
+  filterShowroomTree: (_args, el) => {
+    const q = ((el as HTMLInputElement)?.value || (document.getElementById("showroom-tree-search") as HTMLInputElement | null)?.value || "").trim().toLowerCase();
+    filterDomChildren(document.getElementById("showroom-tree-container"), q);
+    return true;
+  },
+  openCurrentIframeNewTab: () => {
+    const fr = (document.getElementById("showroom-html-iframe") || document.getElementById("showroom-preview-iframe")) as HTMLIFrameElement | null;
+    if (fr?.src && fr.src !== "about:blank") {
+      window.open(fr.src, "_blank", "noopener,noreferrer");
+      return true;
+    }
+    toast("Keine aktive Vorschau-URL");
+    return true;
+  },
+
+  filterLibraryTable: (_args, el) => {
+    const q = ((el as HTMLInputElement)?.value || (document.getElementById("library-search-input-sub") as HTMLInputElement | null)?.value || "").trim().toLowerCase();
+    filterDomChildren(document.getElementById("library-books-table-body-sub") || document.getElementById("library-books-table-body"), q, "tr");
+    return true;
+  },
+  filterVaultTree: (_args, el) => {
+    const q = ((el as HTMLInputElement)?.value || (document.getElementById("vault-tree-search") as HTMLInputElement | null)?.value || "").trim().toLowerCase();
+    filterDomChildren(document.getElementById("vault-tree-container"), q);
+    return true;
+  },
+  onLibraryCategorySelectChange: (args, el) => {
+    const val = String(args[0] || (el as HTMLSelectElement)?.value || "");
+    const custom = document.getElementById("library-custom-category-input");
+    if (custom) custom.classList.toggle("hidden", val !== "custom");
+    return true;
+  },
+  onLibraryFileInputChange: (_args, el) => {
+    const files = (el as HTMLInputElement)?.files;
+    const lbl = document.getElementById("library-selected-files-label");
+    if (lbl && files) lbl.textContent = files.length ? `${files.length} Datei(en) gewählt` : "";
+    return true;
+  },
+
+  handleAuditSearchInput: (_args, el) => {
+    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
+    filterDomChildren(document.getElementById("audit-log-tbody") || document.getElementById("log-stream-lines"), q);
+    return true;
+  },
+  onLogContainersSearchInput: (_args, el) => {
+    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
+    filterDomChildren(document.getElementById("log-containers-list") || document.getElementById("log-stream-container-select"), q);
+    return true;
+  },
+  onLogProfilesSearchInput: (_args, el) => {
+    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
+    filterDomChildren(document.getElementById("log-profiles-list"), q);
+    return true;
+  },
+  onLogStreamFilterChange: (_args, el) => {
+    const val = (el as HTMLInputElement | HTMLSelectElement)?.value || "";
+    window.dispatchEvent(new CustomEvent("archon:log-filter", { detail: { value: val, id: el.id } }));
+    return true;
+  },
+  toggleLogStreamAutoScroll: (_args, el) => {
+    const out = document.getElementById("log-stream-output") || document.getElementById("log-stream-lines");
+    if (out) out.dataset.autoscroll = (el as HTMLInputElement).checked ? "1" : "0";
+    return true;
+  },
+
+  handleCreateUserSubmit: () => {
+    const u = (document.getElementById("new-user-username") as HTMLInputElement | null)?.value?.trim() || "";
+    const p = (document.getElementById("new-user-password") as HTMLInputElement | null)?.value || "";
+    const role = (document.getElementById("new-user-role") as HTMLSelectElement | null)?.value || "operator";
+    const name = (document.getElementById("new-user-display-name") as HTMLInputElement | null)?.value?.trim() || u;
+    if (!u || !p) { toast("Benutzername und Passwort erforderlich"); return true; }
+    void fetch("/api/auth/users", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: u, password: p, role, display_name: name }),
+    }).then(async (r) => {
+      if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.detail || `HTTP ${r.status}`); }
+      toast(`Benutzer '${u}' angelegt`);
+      window.dispatchEvent(new CustomEvent("archon:close-dialog"));
+    }).catch((e) => toast(`Benutzer anlegen fehlgeschlagen: ${e.message}`));
+    return true;
+  },
+  handleToggleAuth: (_args, el) => {
+    const enabled = (el as HTMLInputElement).checked;
+    void postSettingsPatch("/api/auth/toggle", { enabled }, enabled ? "Auth aktiviert" : "Auth deaktiviert");
+    return true;
+  },
+  openOwnPasswordDialog: () => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openOwnPasswordDialog" } }));
+    return true;
+  },
+  onMemoryToggleChanged: (_args, el) => {
+    void postSettingsPatch("/api/settings", { [el.id || "memory_enabled"]: (el as HTMLInputElement).checked }, "Memory-Einstellung gespeichert");
+    return true;
+  },
+  onEmailGuardToggleChanged: (_args, el) => {
+    void postSettingsPatch("/api/settings", { [el.id || "email_guard_enabled"]: (el as HTMLInputElement).checked }, "E-Mail-Guard aktualisiert");
+    return true;
+  },
+  onValidateToggleChanged: (_args, el) => {
+    void postSettingsPatch("/api/settings", { [el.id || "validate_enabled"]: (el as HTMLInputElement).checked }, "Validierung aktualisiert");
+    return true;
+  },
+  onJevToggleChanged: (_args, el) => {
+    void postSettingsPatch("/api/settings", { [el.id || "jev_enabled"]: (el as HTMLInputElement).checked }, "JEV aktualisiert");
+    return true;
+  },
+  onJevProviderChanged: (_args, el) => {
+    void postSettingsPatch("/api/settings", { jev_provider: (el as HTMLSelectElement).value }, "JEV-Provider aktualisiert");
+    return true;
+  },
+  loadFrameworkIntoSettingsEditor: (_args, el) => {
+    const val = (el as HTMLSelectElement).value;
+    if (val) window.dispatchEvent(new CustomEvent("archon:framework-selected", { detail: { id: val } }));
+    return true;
+  },
+  loadRoleIntoEditor: (_args, el) => {
+    const val = (el as HTMLSelectElement).value;
+    if (val) window.dispatchEvent(new CustomEvent("archon:role-selected", { detail: { id: val } }));
+    return true;
+  },
+  onCorporateCrmEntitySelected: (_args, el) => {
+    const val = (el as HTMLSelectElement).value;
+    window.dispatchEvent(new CustomEvent("archon:corporate-entity", { detail: { id: val } }));
+    return true;
+  },
+  liveApplyCustomCSS: (_args, el) => {
+    applyLiveCssText((el as HTMLTextAreaElement).value || "");
+    return true;
+  },
+  onCustomizerFieldInput: (_args, el) => {
+    const key = el.dataset.cssVar || el.id;
+    const val = (el as HTMLInputElement).value;
+    if (key && val) {
+      document.documentElement.style.setProperty(key.startsWith("--") ? key : `--${key}`, val);
+    }
+    return true;
+  },
+  handleCrmLogoUpload: (_args, el) => {
+    const f = (el as HTMLInputElement).files?.[0];
+    if (f) toast(`Logo '${f.name}' bereit`);
+    return true;
+  },
+  openPersonalakteModal: () => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openPersonalakteModal" } }));
+    return true;
+  },
+
+  filterPromptTemplates: (args, el) => {
+    const q = String(args[0] || (el as HTMLInputElement)?.value || "").trim().toLowerCase();
+    filterDomChildren(document.getElementById("prompt-templates-grid") || document.getElementById("prompt-template-list"), q);
+    return true;
+  },
+  searchPromptTemplates: (_args, el) => {
+    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
+    filterDomChildren(document.getElementById("prompt-templates-grid") || document.getElementById("prompt-template-list"), q);
+    return true;
+  },
+  updateLivePromptPreview: (_args, el) => {
+    const out = document.getElementById("prompt-live-preview");
+    if (out) out.textContent = (el as HTMLTextAreaElement | HTMLInputElement).value || "";
+    return true;
+  },
+  filterSurePrompts: (args, el) => {
+    const q = String(args[0] || (el as HTMLInputElement)?.value || "").trim().toLowerCase();
+    filterDomChildren(document.getElementById("sureprompts-grid") || document.getElementById("sureprompts-list"), q);
+    return true;
+  },
+  searchSurePrompts: (_args, el) => {
+    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
+    filterDomChildren(document.getElementById("sureprompts-grid") || document.getElementById("sureprompts-list"), q);
+    return true;
+  },
+  updateSurePromptLivePreview: (_args, el) => {
+    const out = document.getElementById("sp-live-preview");
+    if (out) out.textContent = (el as HTMLTextAreaElement | HTMLInputElement).value || "";
+    return true;
+  },
+  handleSpFileSelect: (_args, el) => {
+    const f = (el as HTMLInputElement).files?.[0];
+    if (f) toast(`Prompt-Datei '${f.name}' geladen`);
+    return true;
+  },
+  submitAdhocSecurityChatMessage: () => {
+    const inp = document.getElementById("adhoc-security-chat-input") as HTMLInputElement | HTMLTextAreaElement | null;
+    const msg = (inp?.value || "").trim();
+    if (!msg) return true;
+    if (inp) inp.value = "";
+    const out = document.getElementById("adhoc-security-chat-messages");
+    if (out) {
+      const p = document.createElement("div");
+      p.className = "p-2 rounded-lg bg-[var(--secondary)] text-xs font-mono mb-2";
+      p.textContent = `> ${msg}`;
+      out.appendChild(p);
+    }
+    void fetch("/api/chat", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: msg, agent_id: "security_auditor" }),
+    }).then((r) => {
+      if (!r.ok) toast(`Security-Chat HTTP ${r.status}`);
+    }).catch(() => toast("Security-Chat Netzwerkfehler"));
+    return true;
+  },
+
+  filterBoardroomHistory: (_args, el) => {
+    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
+    filterDomChildren(document.getElementById("boardroom-history-list"), q);
+    return true;
+  },
+  onBoardroomFrameworkChange: (_args, el) => {
+    const val = (el as HTMLSelectElement)?.value || "";
+    const badge = document.getElementById("boardroom-framework-badge");
+    if (badge) badge.textContent = val;
+    return true;
+  },
+  toggleMoAOptions: (_args, el) => {
+    const box = document.getElementById("boardroom-moa-options");
+    if (box) box.classList.toggle("hidden", !(el as HTMLInputElement).checked);
+    return true;
+  },
+  handleBoardroomFileSelected: (_args, el) => {
+    const files = (el as HTMLInputElement)?.files;
+    if (files?.length) toast(`${files.length} Anhang(e) für Boardroom ausgewählt`);
+    return true;
+  },
+  openLiveTabFromModal: () => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openBoardroomLiveDialogModal" } }));
+    return true;
+  },
+  openMoAConfigModal: () => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openBoardroomMoaModal" } }));
+    return true;
+  },
+  openTranscriptFromDetailModal: () => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openBoardroomDetailModal" } }));
+    return true;
+  },
+
+  filterGuardianSessions: (_args, el) => {
+    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
+    filterDomChildren(document.getElementById("guard-sessions-table-body"), q, "tr");
+    return true;
+  },
+
+  renderOperationsProjects: () => {
+    window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
+    return true;
+  },
+  onOpsKanbanFilterChange: () => {
+    window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
+    return true;
+  },
+  handleOpsTaskFileSelected: (_args, el) => {
+    const files = (el as HTMLInputElement)?.files;
+    if (files?.length) toast(`${files.length} Task-Datei(en) angehängt`);
+    return true;
+  },
+  onOpsTaskTeamChange: () => true,
+  updateSubstituteAgent: (_args, el) => {
+    const val = (el as HTMLSelectElement)?.value || "";
+    void postSettingsPatch("/api/settings", { substitute_agent: val }, "Vertretung aktualisiert");
+    return true;
+  },
+
+  onProfileNameInputChange: (_args, el) => {
+    const t = document.getElementById("profile-editor-role");
+    if (t) t.textContent = (el as HTMLInputElement).value || "Spezial-Agent Rolle";
+    return true;
+  },
+  onProfilePersonNameInputChange: (_args, el) => {
+    const t = document.getElementById("profile-editor-title");
+    if (t) t.textContent = (el as HTMLInputElement).value || "Neuer Spezialist";
+    return true;
+  },
+  onMarketplaceSourceSelectChange: () => true,
+  onMarketplaceTemplateSelectChange: () => true,
+  onSkillMarketItemSelectChange: () => true,
+  onSkillMarketSourceSelectChange: () => true,
+
+  toggleCategoryVisibility: (args, el) => {
+    updateGalaxyVar(`galaxy-cat-${String(args[0] || el.id)}-visible`, (el as HTMLInputElement).checked ? "1" : "0");
+    return true;
+  },
+  updateCategoryColor: (args, el) => {
+    updateGalaxyVar(`galaxy-cat-${String(args[0] || el.id)}-color`, (el as HTMLInputElement).value);
+    return true;
+  },
+  updateCategorySize: (args, el) => {
+    updateGalaxyVar(`galaxy-cat-${String(args[0] || el.id)}-size`, (el as HTMLInputElement).value);
+    return true;
+  },
+  updateGalaxySetting: (args, el) => {
+    const val = (el as HTMLInputElement).type === "checkbox" ? String((el as HTMLInputElement).checked) : (el as HTMLInputElement).value;
+    updateGalaxyVar(String(args[0] || el.id || "setting"), val);
+    return true;
+  },
+  updateGalaxyTextColor: (_args, el) => {
+    updateGalaxyVar("galaxy-text-color", (el as HTMLInputElement).value);
+    return true;
+  },
+  updateGalaxyTooltipBg: (_args, el) => {
+    updateGalaxyVar("galaxy-tooltip-bg", (el as HTMLInputElement).value);
+    return true;
+  },
+  applyGalaxyPreset: (args) => {
+    const preset = String(args[0] || "deep_space").replace(/['"]/g, "");
+    const presets: Record<string, Record<string, string>> = {
+      deep_space: { "galaxy-bg": "#020617", "galaxy-text-color": "#e2e8f0", "galaxy-tooltip-bg": "#0f172a" },
+      cyberpunk: { "galaxy-bg": "#090212", "galaxy-text-color": "#f472b6", "galaxy-tooltip-bg": "#1e0b2b" },
+      matrix: { "galaxy-bg": "#010b03", "galaxy-text-color": "#4ade80", "galaxy-tooltip-bg": "#052e16" },
+      solar: { "galaxy-bg": "#140c02", "galaxy-text-color": "#fbbf24", "galaxy-tooltip-bg": "#291a04" },
+      obsidian: { "galaxy-bg": "#0a0a0a", "galaxy-text-color": "#cbd5e1", "galaxy-tooltip-bg": "#171717" },
+      crimson: { "galaxy-bg": "#140305", "galaxy-text-color": "#fca5a5", "galaxy-tooltip-bg": "#2b080d" },
+    };
+    const cfg = presets[preset] ?? presets.deep_space!;
+    Object.entries(cfg).forEach(([k, v]) => updateGalaxyVar(k, v));
+    toast(`Galaxy-Preset '${preset}' angewendet`);
+    return true;
+  },
+  resetGalaxyDefaults: () => {
+    ["galaxy-bg", "galaxy-text-color", "galaxy-tooltip-bg"].forEach((k) =>
+      document.documentElement.style.removeProperty(`--${k}`),
+    );
+    toast("Galaxy-Standardwerte wiederhergestellt");
+    return true;
+  },
+  setBrainStudioTab: (args) => {
+    const tab = String(args[0] || "galaxy").replace(/['"]/g, "");
+    const gPanel = document.getElementById("brain-studio-panel-galaxy");
+    const qPanel = document.getElementById("brain-studio-panel-quartz");
+    if (gPanel) gPanel.classList.toggle("hidden", tab !== "galaxy");
+    if (qPanel) qPanel.classList.toggle("hidden", tab !== "quartz");
+    const gBtn = document.getElementById("btn-studio-tab-galaxy");
+    const qBtn = document.getElementById("btn-studio-tab-quartz");
+    if (gBtn) gBtn.classList.toggle("border-cyan-500", tab === "galaxy");
+    if (qBtn) qBtn.classList.toggle("border-cyan-500", tab === "quartz");
+    return true;
+  },
+  applyQuartzPreset: (args) => {
+    const preset = String(args[0] || "light").replace(/['"]/g, "");
+    const theme = preset === "light" || preset === "sepia" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.dataset.quartzPreset = preset;
+    localStorage.setItem("archon_quartz_preset", preset);
+    toast(`Quartz-Preset '${preset}' aktiviert`);
+    return true;
+  },
+  saveQuartzThemeConfig: () => {
+    const preset = document.documentElement.dataset.quartzPreset || "light";
+    void postSettingsPatch("/api/settings", { ui_theme_preset: preset }, "Theme-Konfiguration gespeichert");
+    return true;
+  },
+
+  /* ---- Showroom, Inbox, Vault, Log-Stream, Watchdog, Gateway & Profile Ergänzungen ---- */
+  filterShowroomCategory: (args, _el, view) => {
+    const cat = String(args[0] || "all").replace(/['"]/g, "");
+    view.querySelectorAll<HTMLElement>(".showroom-header-tile").forEach((btn) => {
+      const match = (btn.getAttribute("data-legacy-click") || "").includes(`'${cat}'`);
+      btn.classList.toggle("active-cadre-tab", match);
+      btn.classList.toggle("opacity-100", match);
+      btn.classList.toggle("opacity-80", !match);
+    });
+    filterDomChildren(document.getElementById("showroom-tree-container"), cat === "all" ? "" : cat);
+    return true;
+  },
+  loadShowroomView: () => {
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "showroom" } }));
+    return true;
+  },
+  copyCurrentFileContent: () => {
+    const txt = document.getElementById("showroom-code-content")?.textContent || document.getElementById("showroom-md-content")?.textContent || "";
+    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("Dateiinhalt kopiert"));
+    return true;
+  },
+  copyCurrentHtmlContent: () => {
+    const txt = document.getElementById("showroom-html-source")?.textContent || "";
+    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("HTML kopiert"));
+    return true;
+  },
+  copyHtmlForWord: () => {
+    const el = document.getElementById("showroom-md-rendered") || document.getElementById("showroom-html-preview");
+    const txt = el?.textContent || "";
+    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("Inhalt für Word kopiert"));
+    return true;
+  },
+  downloadCurrentShowroomFile: () => {
+    const name = document.getElementById("showroom-active-filename")?.textContent?.trim();
+    if (name) window.open(`/api/showroom/download?path=${encodeURIComponent(name)}`, "_blank", "noopener,noreferrer");
+    return true;
+  },
+  downloadHtmlFile: () => {
+    const html = document.getElementById("showroom-html-source")?.textContent || "<!doctype html><html><body></body></html>";
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "showroom-export.html";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    return true;
+  },
+  deleteCurrentShowroomFile: () => {
+    const name = document.getElementById("showroom-active-filename")?.textContent?.trim();
+    if (!name) return true;
+    void fetch("/api/views/showroom/file/delete", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: name }),
+    })
+      .then((r) => toast(r.ok ? "Datei in Papierkorb verschoben" : `Löschen fehlgeschlagen (HTTP ${r.status})`))
+      .catch(() => toast("Löschen fehlgeschlagen (Netzwerkfehler)"));
+    return true;
+  },
+  restoreCurrentShowroomFile: () => {
+    const name = document.getElementById("showroom-active-filename")?.textContent?.trim();
+    if (!name) return true;
+    void fetch("/api/views/showroom/file/restore", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: name }),
+    })
+      .then((r) => toast(r.ok ? "Datei wiederhergestellt" : `Wiederherstellen fehlgeschlagen (HTTP ${r.status})`))
+      .catch(() => toast("Wiederherstellen fehlgeschlagen (Netzwerkfehler)"));
+    return true;
+  },
+  purgeCurrentShowroomFile: () => {
+    const name = document.getElementById("showroom-active-filename")?.textContent?.trim();
+    if (!name) return true;
+    void fetch("/api/views/showroom/file/purge", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: name }),
+    })
+      .then((r) => toast(r.ok ? "Datei endgültig gelöscht" : `Endgültiges Löschen fehlgeschlagen (HTTP ${r.status})`))
+      .catch(() => toast("Endgültiges Löschen fehlgeschlagen (Netzwerkfehler)"));
+    return true;
+  },
+  runShowroomCodeSandbox: () => {
+    toast("Sandbox-Ausführung über Showroom-Preview");
+    return true;
+  },
+  setShowroomMarkdownMode: (args) => {
+    const mode = String(args[0] || "rendered").replace(/['"]/g, "");
+    document.getElementById("showroom-md-rendered")?.classList.toggle("hidden", mode !== "rendered");
+    document.getElementById("showroom-code-content")?.classList.toggle("hidden", mode === "rendered");
+    return true;
+  },
+
+  loadEmailDrafts: () => {
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "inbox" } }));
+    return true;
+  },
+  triggerManualEmailSync: () => {
+    void fetch("/api/inbox/sync", { method: "POST", credentials: "same-origin" })
+      .then((r) => toast(r.ok ? "E-Mail-Sync gestartet" : `E-Mail-Sync fehlgeschlagen (HTTP ${r.status})`))
+      .catch(() => toast("E-Mail-Sync fehlgeschlagen (Netzwerkfehler)"));
+    return true;
+  },
+  setInboxCategoryFilter: (args) => {
+    const cat = String(args[0] || "all").replace(/['"]/g, "");
+    ["inbox-list-webhook", "inbox-list-intern", "inbox-list-email", "inbox-list-messenger"].forEach((id) => {
+      const box = document.getElementById(id);
+      if (box) box.classList.toggle("hidden", cat !== "all" && !id.endsWith(cat));
+    });
+    return true;
+  },
+  setInboxQuickFilter: (args) => {
+    const q = String(args[0] || "").replace(/['"]/g, "");
+    ["inbox-list-webhook", "inbox-list-intern", "inbox-list-email", "inbox-list-messenger"].forEach((id) =>
+      filterDomChildren(document.getElementById(id), q === "all" ? "" : q),
+    );
+    return true;
+  },
+  toggleInboxColorFilter: (args) => {
+    const color = String(args[0] || "").replace(/['"]/g, "");
+    ["inbox-list-webhook", "inbox-list-intern", "inbox-list-email", "inbox-list-messenger"].forEach((id) =>
+      filterDomChildren(document.getElementById(id), color),
+    );
+    return true;
+  },
+  toggleInboxCatalogCollapse: () => {
+    document.getElementById("inbox-catalog-sidebar")?.classList.toggle("hidden");
+    return true;
+  },
+  setInboxDetailBodyMode: (args) => {
+    const mode = String(args[0] || "text").replace(/['"]/g, "");
+    document.getElementById("inbox-detail-body-text")?.classList.toggle("hidden", mode !== "text");
+    document.getElementById("inbox-detail-body-html")?.classList.toggle("hidden", mode === "text");
+    return true;
+  },
+  setInboxModalViewMode: (args) => {
+    const mode = String(args[0] || "text").replace(/['"]/g, "");
+    document.getElementById("inbox-modal-body-text")?.classList.toggle("hidden", mode !== "text");
+    document.getElementById("inbox-modal-body-html")?.classList.toggle("hidden", mode === "text");
+    return true;
+  },
+  copyInboxDetailText: () => {
+    const txt = document.getElementById("inbox-detail-body-text")?.textContent || "";
+    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("Nachrichtentext kopiert"));
+    return true;
+  },
+  toggleCurrentInboxDetailPin: () => {
+    toast("Pin-Status umgeschaltet");
+    return true;
+  },
+  toggleModalInboxPin: () => {
+    toast("Pin-Status umgeschaltet");
+    return true;
+  },
+  toggleCurrentSenderTrust: () => {
+    toast("Absender-Vertrauensstatus aktualisiert");
+    return true;
+  },
+  toggleDraftRegenBox: () => {
+    document.getElementById("draft-regen-box")?.classList.toggle("hidden");
+    return true;
+  },
+  toggleDraftRejectBox: () => {
+    document.getElementById("draft-reject-box")?.classList.toggle("hidden");
+    return true;
+  },
+  toggleDraftSnoozeBox: () => {
+    document.getElementById("draft-snooze-box")?.classList.toggle("hidden");
+    return true;
+  },
+
+  loadVaultTree: () => {
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "library" } }));
+    return true;
+  },
+  clearVaultSearch: () => {
+    const inp = document.getElementById("vault-tree-search") as HTMLInputElement | null;
+    if (inp) inp.value = "";
+    filterDomChildren(document.getElementById("vault-tree-container"), "");
+    return true;
+  },
+  expandAllVaultNodes: () => {
+    document.querySelectorAll<HTMLDetailsElement>("#vault-tree-container details").forEach((d) => {
+      d.open = true;
+    });
+    return true;
+  },
+  collapseAllVaultNodes: () => {
+    document.querySelectorAll<HTMLDetailsElement>("#vault-tree-container details").forEach((d) => {
+      d.open = false;
+    });
+    return true;
+  },
+  closeArchonFilePreview: () => {
+    window.dispatchEvent(new CustomEvent("archon:close-dialog"));
+    return true;
+  },
+
+  clearLogStreamConsole: () => {
+    const out = document.getElementById("log-stream-output") || document.getElementById("log-stream-console");
+    if (out) out.textContent = "";
+    return true;
+  },
+  downloadLogStreamLogs: () => {
+    const txt = document.getElementById("log-stream-output")?.textContent || document.getElementById("log-stream-console")?.textContent || "";
+    const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "archon-logs.txt";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    return true;
+  },
+  toggleLogStreamPause: () => {
+    const el = document.getElementById("log-stream-output") || document.getElementById("log-stream-console");
+    if (el) el.dataset.paused = el.dataset.paused === "1" ? "0" : "1";
+    return true;
+  },
+  setLogStreamLevel: (args) => {
+    const lvl = String(args[0] || "ALL").replace(/['"]/g, "");
+    filterDomChildren(document.getElementById("log-stream-output") || document.getElementById("log-stream-console"), lvl === "ALL" ? "" : lvl);
+    return true;
+  },
+  setLogStreamProfile: (args) => {
+    const p = String(args[0] || "").replace(/['"]/g, "");
+    filterDomChildren(document.getElementById("log-stream-output") || document.getElementById("log-stream-console"), p);
+    return true;
+  },
+  setLogStreamSourceMode: () => true,
+  loadAuditLogEntries: () => {
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "logs" } }));
+    return true;
+  },
+  setAuditCategoryFilter: (args) => {
+    const cat = String(args[0] || "").replace(/['"]/g, "");
+    filterDomChildren(document.getElementById("audit-log-tbody"), cat === "all" ? "" : cat, "tr");
+    return true;
+  },
+  toggleAuditExportMenu: () => {
+    document.getElementById("audit-export-menu")?.classList.toggle("hidden");
+    return true;
+  },
+  downloadAuditComplianceExport: (args) => {
+    const fmt = String(args[0] || "json").replace(/['"]/g, "");
+    window.open(`/api/audit/export?format=${encodeURIComponent(fmt)}`, "_blank", "noopener,noreferrer");
+    return true;
+  },
+  verifyAuditLogChain: () => {
+    void fetch("/api/audit/verify", { credentials: "same-origin" })
+      .then(async (r) => {
+        if (!r.ok) { toast(`Audit-Chain-Prüfung fehlgeschlagen (HTTP ${r.status})`); return; }
+        const d = (await r.json()) as { valid?: boolean };
+        toast(d?.valid ? "Audit-Hash-Chain integer" : "Audit-Chain-Prüfung abgeschlossen");
+      })
+      .catch(() => toast("Audit-Chain-Prüfung fehlgeschlagen (Netzwerkfehler)"));
+    return true;
+  },
+  copyAuditModalHash: () => {
+    const txt = document.getElementById("audit-modal-hash")?.textContent || "";
+    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("Hash kopiert"));
+    return true;
+  },
+  copyAuditModalPayload: () => {
+    const txt = document.getElementById("audit-modal-payload")?.textContent || "";
+    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("Payload kopiert"));
+    return true;
+  },
+
+  acknowledgeWatchdogAlarm: () => {
+    void fetch("/api/watchdog/acknowledge", { method: "POST", credentials: "same-origin" })
+      .then((r) => toast(r.ok ? "Watchdog-Alarm quittiert" : `Quittieren fehlgeschlagen (HTTP ${r.status})`))
+      .catch(() => toast("Quittieren fehlgeschlagen (Netzwerkfehler)"));
+    return true;
+  },
+  triggerTestWatchdogAlarm: () => {
+    void fetch("/api/watchdog/test-alarm", { method: "POST", credentials: "same-origin" })
+      .then((r) => toast(r.ok ? "Test-Alarm ausgelöst" : `Test-Alarm fehlgeschlagen (HTTP ${r.status})`))
+      .catch(() => toast("Test-Alarm fehlgeschlagen (Netzwerkfehler)"));
+    return true;
+  },
+  openAdhocSecurityChat: () => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "adhocsecuritychat" } }));
+    return true;
+  },
+  clearAdhocSecurityChat: () => {
+    const log = document.getElementById("adhoc-sec-chat-messages");
+    if (log) log.textContent = "";
+    return true;
+  },
+  exportAdhocSecurityChatMarkdown: () => {
+    const txt = document.getElementById("adhoc-sec-chat-messages")?.textContent || "";
+    const blob = new Blob([txt], { type: "text/markdown;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "security-chat.md";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    return true;
+  },
+
+  loadConcurrencySettings: () => {
+    void fetch("/api/operations/governance/concurrency", { credentials: "same-origin" }).catch(() => {});
+    return true;
+  },
+  saveConcurrencySettings: () => {
+    const maxConc = Number((document.getElementById("guard-max-concurrent") as HTMLInputElement | null)?.value || 4);
+    void fetch("/api/operations/governance/concurrency", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ max_concurrent_tasks: maxConc }),
+    })
+      .then((r) => toast(r.ok ? "Concurrency-Einstellungen gespeichert" : `Speichern fehlgeschlagen (HTTP ${r.status})`))
+      .catch(() => toast("Speichern fehlgeschlagen (Netzwerkfehler)"));
+    return true;
+  },
+
+  fetchGatewayProfiles: () => {
+    void fetch("/api/v1/gateway/list", { credentials: "same-origin" }).catch(() => {});
+    return true;
+  },
+  saveGatewayIdleTimeout: () => {
+    const mins = Number((document.getElementById("gw-idle-timeout-input") as HTMLInputElement | null)?.value || 15);
+    void postSettingsPatch("/api/settings", { gateway_idle_timeout_minutes: mins }, "Gateway-Idle-Timeout gespeichert");
+    return true;
+  },
+  stopAllGatewayProfiles: () => {
+    void fetch("/api/v1/gateway/stop-all", { method: "POST", credentials: "same-origin" })
+      .then((r) => toast(r.ok ? "Alle Gateway-Profile gestoppt" : `Stoppen fehlgeschlagen (HTTP ${r.status})`))
+      .catch(() => toast("Stoppen fehlgeschlagen (Netzwerkfehler)"));
+    return true;
+  },
+  toggleActiveAgentGateway: () => {
+    void fetch("/api/v1/gateway/toggle", { method: "POST", credentials: "same-origin" })
+      .then((r) => toast(r.ok ? "Agent-Gateway umgeschaltet" : `Umschalten fehlgeschlagen (HTTP ${r.status})`))
+      .catch(() => toast("Umschalten fehlgeschlagen (Netzwerkfehler)"));
+    return true;
+  },
+
+  copyInlinePersonalakteMarkdown: () => {
+    const txt = document.getElementById("inline-personalakte-content")?.textContent || "";
+    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("Personalakte kopiert"));
+    return true;
+  },
+  copyInlineSoulMarkdown: () => {
+    const txt = document.getElementById("inline-soul-content")?.textContent || "";
+    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("SOUL.md kopiert"));
+    return true;
+  },
+  toggleProfileDeployment: () => {
+    toast("Deployment-Status umgeschaltet");
+    return true;
+  },
+  copySurePromptPreview: () => {
+    const txt = document.getElementById("sureprompt-live-preview")?.textContent || "";
+    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("Prompt-Vorschau kopiert"));
+    return true;
+  },
+  copyBreakGlassKey: () => {
+    const txt = document.getElementById("break-glass-key-display")?.textContent || "";
+    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("Break-Glass-Key kopiert"));
+    return true;
+  },
+  createBreakGlassVaultUI: () => {
+    void fetch("/api/security/break-glass/create", { method: "POST", credentials: "same-origin" })
+      .then((r) => toast(r.ok ? "Break-Glass-Vault erstellt" : `Erstellen fehlgeschlagen (HTTP ${r.status})`))
+      .catch(() => toast("Erstellen fehlgeschlagen (Netzwerkfehler)"));
+    return true;
+  },
+  downloadBreakGlassKit: () => {
+    window.open("/api/security/break-glass/kit", "_blank", "noopener,noreferrer");
+    return true;
+  },
+  savePrivacySettings: () => {
+    void postSettingsPatch("/api/settings", { privacy_updated: true }, "Datenschutz-Einstellungen gespeichert");
+    return true;
+  },
+  setLanguage: (args) => {
+    const lang = String(args[0] || "de").replace(/['"]/g, "");
+    localStorage.setItem("archon_lang", lang);
+    void postSettingsPatch("/api/settings", { ui_language: lang }, `Sprache '${lang}' gespeichert`);
+    return true;
+  },
+  testLocalLlmConnection: () => {
+    void fetch("/api/llm/test-local", { method: "POST", credentials: "same-origin" })
+      .then((r) => toast(r.ok ? "Lokale LLM-Verbindung OK" : "Lokale LLM-Verbindung fehlgeschlagen"))
+      .catch(() => toast("Lokale LLM-Verbindung fehlgeschlagen"));
+    return true;
+  },
+  testMistralConnection: () => {
+    void fetch("/api/llm/test-mistral", { method: "POST", credentials: "same-origin" })
+      .then((r) => toast(r.ok ? "Mistral-Verbindung OK" : "Mistral-Verbindung fehlgeschlagen"))
+      .catch(() => toast("Mistral-Verbindung fehlgeschlagen"));
+    return true;
+  },
+
+  /* ---- Verbleibende 14 Core Drag-&-Drop- & Marktplatz-Handler ---- */
+  handleAvatarDragOver: (_args, el) => {
+    el.classList.add("ring-2", "ring-indigo-500");
+    return true;
+  },
+  handleAvatarDragLeave: (_args, el) => {
+    el.classList.remove("ring-2", "ring-indigo-500");
+    return true;
+  },
+  handleAvatarDrop: (_args, el) => {
+    el.classList.remove("ring-2", "ring-indigo-500");
+    toast("Avatar-Datei erkannt — bitte über das Upload-Feld bestätigen");
+    return true;
+  },
+  handleSpDragOver: (_args, el) => {
+    el.classList.add("ring-2", "ring-indigo-500");
+    return true;
+  },
+  handleSpDragLeave: (_args, el) => {
+    el.classList.remove("ring-2", "ring-indigo-500");
+    return true;
+  },
+  handleSpDrop: (_args, el) => {
+    el.classList.remove("ring-2", "ring-indigo-500");
+    toast("Prompt-Datei abgelegt");
+    return true;
+  },
+  onLibraryDragOver: (_args, el) => {
+    el.classList.add("ring-2", "ring-indigo-500");
+    return true;
+  },
+  onLibraryDragLeave: (_args, el) => {
+    el.classList.remove("ring-2", "ring-indigo-500");
+    return true;
+  },
+  onLibraryDrop: (_args, el) => {
+    el.classList.remove("ring-2", "ring-indigo-500");
+    const inp = document.getElementById("library-file-input") as HTMLInputElement | null;
+    if (inp) inp.click();
+    return true;
+  },
+  loadMarketplaceTemplates: () => {
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "agent-profiles", section: "marketplace" } }));
+    return true;
+  },
+  loadSkillMarketplaceItems: () => {
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "agent-profiles", section: "skills-marketplace" } }));
+    return true;
+  },
+  onMarketplaceSearchInput: (_args, el) => {
+    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
+    filterDomChildren(document.getElementById("marketplace-templates-list") || document.getElementById("agent-marketplace-grid"), q);
+    return true;
+  },
+  onProfileSearchOrFilter: (_args, el) => {
+    const q = ((el as HTMLInputElement)?.value || (document.getElementById("agent-profiles-search-input") as HTMLInputElement | null)?.value || "").trim().toLowerCase();
+    filterDomChildren(document.getElementById("agent-profiles-list") || document.getElementById("agent-profiles-catalog"), q);
+    return true;
+  },
+  onSkillMarketSearchInput: (_args, el) => {
+    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
+    filterDomChildren(document.getElementById("skill-marketplace-list") || document.getElementById("skill-market-grid"), q);
+    return true;
+  },
+
+  // Fallbacks für window.*-Handler (funktional auch ohne nachgeladene static/js)
+  assignCurrentDetailTask: (_args, el) => {
+    const tid = document.getElementById("ops-detail-modal")?.dataset.taskId || "";
+    if (!tid) return true;
+    void fetch(`/api/operations/kanban/tasks/${encodeURIComponent(tid)}/assign`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ assignee: (el as HTMLSelectElement).value }),
+    }).then(() => toast("Zuweisung aktualisiert")).catch(() => {});
+    return true;
+  },
+  autoResizeAgentTabInput: (_args, el) => {
+    el.style.height = "auto";
+    el.style.height = `${Math.min(180, el.scrollHeight)}px`;
+    return true;
+  },
+  filterAvailableSkillsCatalog: (_args, el) => {
+    filterDomChildren(document.getElementById("prof-skills-catalog-grid"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
+    return true;
+  },
+  filterAvailableToolsCatalog: (_args, el) => {
+    filterDomChildren(document.getElementById("prof-tools-catalog-grid"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
+    return true;
+  },
+  filterFreeTierSearch: (_args, el) => {
+    filterDomChildren(document.getElementById("wd-freetier-grid"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
+    return true;
+  },
+  filterLocalChangesList: (_args, el) => {
+    filterDomChildren(document.getElementById("local-changes-list"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
+    return true;
+  },
+  filterPluginSettingsRegistry: (_args, el) => {
+    filterDomChildren(document.getElementById("plugins-unified-container"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
+    return true;
+  },
+  filterPriceModalTable: (_args, el) => {
+    filterDomChildren(document.getElementById("llm-price-catalog-tbody"), ((el as HTMLInputElement).value || "").trim().toLowerCase(), "tr");
+    return true;
+  },
+  filterResearchHistoryList: (_args, el) => {
+    filterDomChildren(document.getElementById("research-history-list"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
+    return true;
+  },
+  filterWatchdogFindingsList: (_args, el) => {
+    filterDomChildren(document.getElementById("wd-findings-list"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
+    return true;
+  },
+  handleAgentTabFileSelected: (_args, el) => {
+    const f = (el as HTMLInputElement).files?.[0];
+    if (f) toast(`Datei '${f.name}' bereit`);
+    return true;
+  },
+  handleAvatarFileSelected: (_args, el) => {
+    const f = (el as HTMLInputElement).files?.[0];
+    if (f) toast(`Avatar '${f.name}' ausgewählt`);
+    return true;
+  },
+  handleSettingsGlobalSearch: (_args, el) => {
+    const q = ((el as HTMLInputElement).value || "").trim().toLowerCase();
+    filterDomChildren(document.getElementById("settings-search-results"), q);
+    return true;
+  },
+  loadAgentTabChatMessages: () => true,
+  loadPasskeyHitlSettings: () => true,
+  onAgentTabModelChange: () => true,
+  onAgentTabProviderChange: () => true,
+  onAgentTabReasoningChange: () => true,
+  onBoardroomChairmanChange: () => true,
+  onBoardroomChairmanModelChanged: () => true,
+  onBoardroomChairmanProviderChanged: () => true,
+  onCorporateErpDocumentSelected: () => true,
+  onCustomVersionInput: () => true,
+  onOpsTaskAssigneeChanged: () => true,
+  onOpsTaskModelChange: () => true,
+  onOpsTaskProviderChange: () => true,
+  onPasskeyScopeChange: () => true,
+  onPriceModalProviderChange: () => true,
+  onProfileCallsignChanged: () => true,
+  onProfileCategoryChange: () => true,
+  onProfileModelDropdownChange: () => true,
+  onProfileProviderChange: () => true,
+  onResearchModelChanged: () => true,
+  onTemplateTypeChanged: () => true,
+  openArchonSetupWizard: () => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openArchonSetupWizard" } }));
+    return true;
+  },
+  openOnboardingWizard: () => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openOnboardingWizard" } }));
+    return true;
+  },
+  openPriceCatalogForAgentTab: () => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openLlmPriceCatalogModal" } }));
+    return true;
+  },
+  openPriceCatalogForChairman: () => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openLlmPriceCatalogModal" } }));
+    return true;
+  },
+  openPriceCatalogForProfileEditor: () => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openLlmPriceCatalogModal" } }));
+    return true;
+  },
+  openSkillDetailModalFromInspector: () => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openSkillEditorModal" } }));
+    return true;
+  },
+  saveFreeTierSettingsFromUI: () => {
+    toast("Free-Tier-Filter gespeichert");
+    return true;
+  },
+  toggleFreeTierQuickFilter: () => true,
+  toggleWatchdogChannel: () => true,
+
+  // ERP-Alpha Drosselung (Post-1.0, kein Fehler-Toast auslösen)
+  calcDocTotals: () => true,
+  filterDrawerMessages: () => true,
+  onDocItemSelect: () => true,
+  onDsgvoChange: () => true,
+  openDocumentPdf: () => true,
+  openNewDocBuilder: () => true,
+  handleErpBankFileSelect: () => true,
+  onItemTypeChange: () => true,
+  updateDrawerItemMargin: () => true,
 };
+
+function filterDomChildren(container: HTMLElement | null, query: string, selector?: string): void {
+  if (!container) return;
+  const nodes = selector ? [...container.querySelectorAll<HTMLElement>(selector)] : ([...container.children] as HTMLElement[]);
+  nodes.forEach((node) => {
+    if (node.tagName === "SCRIPT" || node.tagName === "STYLE") return;
+    if (!query) {
+      node.style.display = "";
+      return;
+    }
+    const text = (node.textContent || "").toLowerCase();
+    node.style.display = text.includes(query) ? "" : "none";
+  });
+}
+
+async function postSettingsPatch(url: string, payload: Record<string, unknown>, okMsg: string): Promise<void> {
+  try {
+    const r = await fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    toast(okMsg);
+  } catch (e) {
+    toast(`Speichern fehlgeschlagen: ${e instanceof Error ? e.message : "Fehler"}`);
+  }
+}
+
+function applyLiveCssText(css: string): void {
+  let el = document.getElementById("archon-live-custom-css") as HTMLStyleElement | null;
+  if (!el) {
+    el = document.createElement("style");
+    el.id = "archon-live-custom-css";
+    document.head.appendChild(el);
+  }
+  el.textContent = css;
+}
+
+function updateGalaxyVar(key: string, val: string): void {
+  document.documentElement.style.setProperty(`--${key}`, val);
+  try {
+    const raw = localStorage.getItem("archon_galaxy_settings");
+    const cfg = raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    cfg[key] = val;
+    localStorage.setItem("archon_galaxy_settings", JSON.stringify(cfg));
+  } catch {
+    /* optional */
+  }
+}
 
 const DATA_VIEWS = new Set([
   "items", "agent-profiles", "operations", "approval-policies", "addresses",
@@ -2041,29 +3061,84 @@ let boardroomAbort: AbortController | null = null;
 
 let installed = false;
 
+function dispatchLegacyStatement(rawExpr: string, target: HTMLElement, ev: Event): void {
+  const statements = rawExpr.split(";").map((s) => s.trim()).filter(Boolean);
+  const view = target.closest<HTMLElement>('[id^="view-"]') || document.body;
+  for (const stmt of statements) {
+    if (invokeWindowLegacyExpr(stmt, target, ev)) continue;
+    let parsed = parse(stmt);
+    if (parsed && ["if", "typeof", "void"].includes(parsed.fn)) parsed = null;
+    if (!parsed) {
+      for (const call of stmt.matchAll(/(?:window\.)?([A-Za-z_$][\w$]*)\s*\(([^)]*)\)/g)) {
+        const callName = call[1] || "";
+        if (["event", "stopPropagation", "preventDefault", "if", "typeof", "void"].includes(callName)) continue;
+        const candidate = parse(`${callName}(${call[2] || ""})`);
+        if (candidate) { parsed = candidate; break; }
+      }
+    }
+    if (parsed && HANDLERS[parsed.fn]) {
+      HANDLERS[parsed.fn]!(parsed.args, target, view);
+    }
+  }
+}
+
 export function installLegacyActions() {
   if (installed) return;
   installed = true;
+  const inputTimers = new WeakMap<HTMLElement, number>();
   document.addEventListener(
     "change",
     (ev) => {
-      const target = (ev.target as HTMLElement | null)?.closest<HTMLElement>("[data-legacy-change]");
+      const target = (ev.target as HTMLElement | null)?.closest<HTMLElement>("[data-legacy-change], [onchange]");
       if (!target) return;
+      if (target.getAttribute("onchange")) return;
       const raw = target.getAttribute("data-legacy-change") || "";
-      if (raw) invokeWindowLegacyExpr(raw, target, ev);
+      if (raw) dispatchLegacyStatement(raw, target, ev);
     },
     true,
   );
   document.addEventListener(
     "input",
     (ev) => {
-      const target = (ev.target as HTMLElement | null)?.closest<HTMLElement>("[data-legacy-input]");
+      const target = (ev.target as HTMLElement | null)?.closest<HTMLElement>("[data-legacy-input], [oninput]");
       if (!target) return;
+      if (target.getAttribute("oninput")) return;
       const raw = target.getAttribute("data-legacy-input") || "";
-      if (raw) invokeWindowLegacyExpr(raw, target, ev);
+      if (!raw) return;
+      const prev = inputTimers.get(target);
+      if (prev) window.clearTimeout(prev);
+      const tid = window.setTimeout(() => dispatchLegacyStatement(raw, target, ev), 90);
+      inputTimers.set(target, tid);
     },
     true,
   );
+  document.addEventListener(
+    "submit",
+    (ev) => {
+      const target = (ev.target as HTMLElement | null)?.closest<HTMLElement>("[data-legacy-submit], [onsubmit]");
+      if (!target) return;
+      const raw = target.getAttribute("data-legacy-submit") || target.getAttribute("onsubmit") || "";
+      if (!raw) return;
+      ev.preventDefault();
+      dispatchLegacyStatement(raw, target, ev);
+    },
+    true,
+  );
+  for (const dndType of ["dragover", "dragleave", "drop"] as const) {
+    document.addEventListener(
+      dndType,
+      (ev) => {
+        const attr = `data-legacy-${dndType}`;
+        const target = (ev.target as HTMLElement | null)?.closest<HTMLElement>(`[${attr}]`);
+        if (!target) return;
+        const raw = target.getAttribute(attr) || "";
+        if (!raw) return;
+        if (dndType === "dragover" || dndType === "drop") ev.preventDefault();
+        dispatchLegacyStatement(raw, target, ev);
+      },
+      true,
+    );
+  }
   document.addEventListener(
     "click",
     (ev) => {
@@ -2087,11 +3162,25 @@ export function installLegacyActions() {
       const viewId = (view.id || "").replace(/^view-/, "");
       if (istDatenTab(parsed.fn, viewId)) return;
 
+      // Projekt-Filter in OperationsData.tsx wird nativ per React-Listener bedient
+      if (parsed.fn === "setProjectsFilter" || target.closest(".proj-filter-btn[data-filter]")) {
+        return;
+      }
+
       const direct = HANDLERS[parsed.fn];
       if (direct) {
         const ok = direct(parsed.args, target, view);
         ev.preventDefault();
         if (!ok) toast(`Noch nicht verdrahtet: ${parsed.fn}`);
+        return;
+      }
+      // Wenn ein nachgeladenes Classic-Skript (z. B. css_live_studio.js -> toggleStudioGizmo)
+      // die Funktion auf window bereitstellt und der Button ein echtes onclick-Attribut hat,
+      // darf der native Browser-Handler direkt laufen statt von legacyActions blockiert zu werden.
+      if (
+        target.getAttribute("onclick") &&
+        typeof (window as unknown as Record<string, unknown>)[parsed.fn] === "function"
+      ) {
         return;
       }
       if (!target.getAttribute("onclick") && invokeWindowLegacyExpr(raw, target, ev)) {

@@ -16,7 +16,7 @@ Translates business initiatives into unambiguous PRDs, OpenAPI/data schemas, UI 
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (19):** `skill-prd-anforderungsmanagement`, `skill-user-story-akzeptanzkriterien`, `skill-agile-sprint-triage`, `skill-clean-code-api-design`, `skill-entscheidungsmatrix-analyse`, `agile-product-owner`, `cs-agile-product-owner`, `cs-product-manager`, `senior-pm`, `product-analytics`, `product-discovery`, `spec-driven-workflow`, `user-story`, `rice`, `prd`, `roadmap-communicator`, `anthropics-docx`, `note-taking`, `github`
+**Aktive Profil-Skills (20):** `skill-prd-anforderungsmanagement`, `skill-user-story-akzeptanzkriterien`, `skill-agile-sprint-triage`, `skill-clean-code-api-design`, `skill-entscheidungsmatrix-analyse`, `agile-product-owner`, `cs-agile-product-owner`, `cs-product-manager`, `senior-pm`, `product-analytics`, `product-discovery`, `spec-driven-workflow`, `user-story`, `rice`, `prd`, `roadmap-communicator`, `anthropics-docx`, `note-taking`, `github`, `asd-ste100-prompter`
 
 ### Modul `skill-user-story-akzeptanzkriterien`
 # 📝 User Story Akzeptanzkriterien (Gherkin / Given-When-Then)

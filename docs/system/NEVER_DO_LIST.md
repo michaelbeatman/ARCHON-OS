@@ -23,8 +23,8 @@ werden.
 - **Geltender Zustand:** SQLite bleibt die Datenbank. Die Konsolidierung
   28 → 3 Domänen-DBs plus physisch isolierte Mandanten-DBs ist die
   endgültige Architektur.
-- **Regel:** Keine PostgreSQL-Container, keine DSN-Konfiguration, kein
-  Migrationstool, keine Empfehlung in Audits oder Roadmaps.
+- **Regel:** Keine verpflichtende PostgreSQL-Migration fuer das Standard-Self-Hosting. SQLite bleibt die Default-SSOT.
+- **Klarstellung (`v0.6.8.1`, 07.12.2026):** Das nachtraeglich eingefuehrte Multi-Worker-Overlay (`backend/db_backend.py` + `docker-compose.scale.yml` Profile `postgres`) ist ein rein optionales **Opt-in-Scale-Profil** fuer groessere Multi-Worker-Cluster und aendert nichts daran, dass SQLite WAL die verbindliche Default-Architektur bleibt.
 
 ---
 

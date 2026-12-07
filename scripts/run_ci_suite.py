@@ -74,10 +74,11 @@ def main():
         ("4. Security-Guard Unit-Tests", [py, "-m", "unittest", "tests/test_security_and_validation.py"]),
         ("5. Router Unit-Tests", [py, "-m", "unittest", "tests/test_jev_router.py"]),
         ("6. End-to-End Lifecycle & MCP", [py, "-m", "unittest", "tests/test_e2e_lifecycle.py"]),
-        ("7. Frontend Build (Next.js)", ["npm", "--prefix", "frontend", "run", "build"]),
-        ("8. pip-audit (bekannte CVEs)", [py, "-m", "pip_audit", "-r", "requirements.lock.txt"]),
-        ("9. bandit (SAST, HIGH)", ["bandit", "-q", "-lll", "-r", "main.py", "core_dispatcher.py", "backend", "archon", "-x", "tests,scripts"]),
-        ("10. Docker-Compose Validierung", ["docker", "compose", "config", "--quiet"])
+        ("7. Profil-SSOT & Landingpage-Parität", [py, "scripts/sync_profile_ssot.py", "--check", "--allow-missing-hermes"]),
+        ("8. Landingpage i18n-Check", [py, "scripts/build_site_i18n.py", "--check"]),
+        ("9. pip-audit (bekannte CVEs)", [py, "-m", "pip_audit", "-r", "requirements.lock.txt"]),
+        ("10. bandit (SAST, HIGH)", ["bandit", "-q", "-lll", "-r", "main.py", "core_dispatcher.py", "backend", "archon", "-x", "tests,scripts"]),
+        ("11. Docker-Compose Validierung", ["docker", "compose", "config", "--quiet"])
     ]
 
     results = []

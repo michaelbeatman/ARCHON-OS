@@ -6,7 +6,7 @@ Wird von Exception-Handler und Routern für server-seitige Lokalisierung genutzt
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 
-SUPPORTED_LANGUAGES = {"de", "en", "es", "fr", "pt", "ru", "ja", "ko", "zh"}
+SUPPORTED_LANGUAGES = {"de", "en", "es", "fr", "it", "nl", "pt", "ru", "ja", "ko", "zh"}
 
 
 class LocaleMiddleware(BaseHTTPMiddleware):

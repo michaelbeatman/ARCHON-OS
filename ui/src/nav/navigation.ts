@@ -37,6 +37,8 @@ export interface NavItem {
 export interface NavPillar {
   id: string;
   title: string;
+  badge?: string;
+  moduleId?: string;
   items: NavItem[];
 }
 
@@ -112,6 +114,8 @@ export const NAV_PILLARS: NavPillar[] = [
   {
     id: "wirtschaft",
     title: "Wirtschaft & ERP",
+    badge: "ALPHA",
+    moduleId: "erp_alpha",
     items: [
       {
         id: "addresses",

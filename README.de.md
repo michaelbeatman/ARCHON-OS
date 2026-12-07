@@ -4,10 +4,10 @@
 
 # ARCHON AGENTIC OS (2026)
 
-**Autonomes, lokal betreibbares Multi-Agenten-Betriebssystem für Gründer, Teams & Fachdomänen**
+**Self-Hosted Multi-Agenten-Orchestrierungs-Suite — Governance-First, Fail-Closed Zero-Egress & Lokales Second Brain**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: v0.6.8.3](https://img.shields.io/badge/Release-v0.6.8.3-6366f1.svg)](CHANGELOG.md)
+[![Release: v0.6.9](https://img.shields.io/badge/Release-v0.6.9-6366f1.svg)](CHANGELOG.md)
 [![Agenten: 72 Profile](https://img.shields.io/badge/Profile-72%20in%208%20Dom%C3%A4nen%20(DE%2FEN)-emerald.svg)](agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
 [![Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](Dockerfile)
@@ -15,7 +15,7 @@
 
 [🇬🇧 English](README.md) · **🇩🇪 Deutsch** · [🇪🇸 Español](docs/readme/README.es.md) · [🇫🇷 Français](docs/readme/README.fr.md) · [🇵🇹 Português](docs/readme/README.pt.md) · [🇷🇺 Русский](docs/readme/README.ru.md) · [🇯🇵 日本語](docs/readme/README.ja.md) · [🇰🇷 한국어](docs/readme/README.ko.md) · [🇨🇳 中文](docs/readme/README.zh.md) · [🇮🇹 Italiano](docs/readme/README.it.md) · [🇳🇱 Nederlands](docs/readme/README.nl.md)
 
-[🌐 Landing Page](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 Agenten-Installationsprotokoll](INSTALL_AGENT.md) | [⚡ Zero-Key Live-Demo](#weg-c-sofortige-read-only-live-demo-archon_demo_modetrue) | [📘 Handbücher & PDFs](#dokumentation--handbücher-pdf) | [🗺️ Roadmap (M0–M113)](docs/system/ROADMAP_2026.md)
+[🌐 Landing Page](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 Agenten-Installationsprotokoll](INSTALL_AGENT.md) | [⚡ Zero-Key Live-Demo](#weg-c-sofortige-read-only-live-demo-archon_demo_modetrue) | [📘 Handbücher & PDFs](#dokumentation--handbücher-pdf) | [🗺️ Roadmap (M0–M138)](docs/system/ROADMAP_2026.md)
 
 </div>
 
@@ -23,11 +23,23 @@
 
 > **Zuerst die Basis:** Archon OS ist ein Aufsatz auf **[Hermes Agent](https://github.com/NousResearch/hermes-agent)** von **[Nous Research](https://nousresearch.com)** — der autonomen Multi-Agenten-Runtime. Hermes ist die Engine; Archon OS macht daraus ein vollständiges, selbst gehostetes Betriebs-Ökosystem für Unternehmen.
 
-Archon OS ersetzt isolierte Einzel-Chatbots durch ein persistentes, selbst gehostetes **Agentic Operating System**. Das System koordiniert **71 Agenten-Profile in 8 Fachdomänen**, führt strukturierte **AI-Boardroom-Debatten über 80 Entscheidungs-Frameworks**, routet sensible Daten über einen **Zero-Egress-Privacy-Router** direkt an lokale LLMs, protokolliert Transaktionen in einem **GoBD-/ISO-27001-Audit-Log (HMAC-SHA256, Env-Key)** und verbindet **Obsidian Second Brain**, **n8n**, **Telegram** sowie ein integriertes **CRM- & ERP-Modul *(Alpha)***.
+Archon OS ist eine **selbst gehostete, Governance-first Multi-Agenten-Orchestrierungs-Suite**. Das System koordiniert **72 Agenten-Profile in 8 Fachdomänen**, verankert dein Wissen in einem lokalen **Second Brain / RAG** (Obsidian, AnythingLLM/Chroma, CRAG) und verbindet **MCP- & n8n-Tools** sowie **Operations (Kanban, Operations-Kalender, Postfach-Triage)**.
+
+### Kern-Säulen für Governance & Orchestrierung (Archon 1.0 Core)
+
+- **Fail-Closed Zero-Egress:** Sensible Domänen (Finanzen, Verträge, Recht) werden strikt auf lokale LLMs geroutet; Worker-Container laufen bei Aktivierung in einem `internal: true` Docker-Netz ohne Internet-Route.
+- **Atomare BudgetBank:** Kosten- und Token-Reservierung vor dem Dispatch (`reserve → settle/release`) verhindert unkontrollierte API-Kosten bereits vor dem LLM-Aufruf.
+- **Signierte Tool-Warrants:** Zeitlich begrenzte, kryptografisch signierte Berechtigungen sind für privilegierte Tools (`pay`, `mcp__*`) zwingend vorgeschrieben.
+- **Hardware Agent Authenticator (FIDO2 / WebAuthn USB & NFC):** Verbinde Archon OS mit Standard-Hardware-Keys (YubiKey, Nitrokey, SoloKeys, Token2) oder Plattform-Passkeys — mit **4 frei wählbaren Schutzstufen** (`off` / `guard` / `strict` / `paranoid`), optionalem **Nur-Hardware-Key-Modus** (`cross-platform`) und kryptografischem **Dynamic Linking** (Action-Hash-Bindung pro Aktion). Siehe [ADRs 001–006](docs/adr/README.md).
+- **Effect-Ledger & Durable Execution:** Jeder Seiteneffekt wird transaktional erfasst (`PENDING → COMMITTED / FAILED / UNKNOWN`) inklusive Reconciliation, Idempotency-Keys, Outbox/DLQ und Worker-Leases.
+- **Manipulationssichere HMAC-SHA256 Audit-Chain:** Hash-verkettetes GoBD-/ISO-27001-Audit-Log (Env-Key + Hintergrund-Anker) für jeden LLM-Dispatch und jede Freigabe.
+- **Second Brain, RAG & Operations:** Obsidian-Vault-Sync, AnythingLLM/Chroma-RAG, Operations-Kalender für Kampagnen/Termine, Kanban (4-Augen-Gate) und strukturierte **AI-Boardroom-Debatten** (80 Frameworks).
+
+> ![ERP Alpha](https://img.shields.io/badge/ERP%20%2F%20CRM%20%2F%20DATEV%20%2F%20ZUGFeRF-ALPHA%20(Post--1.0)-dc2626.svg) **Optionale Business-Module (Post-1.0):** Das integrierte CRM-, ERP-, DATEV- und ZUGFeRF-Modul befindet sich ausdrücklich im **Alpha-Status** und wird nach `v1.0` ausgebaut. Der Fokus für `v1.0` liegt voll auf Orchestrierung, Governance, Second Brain und Operations.
 
 ---
 
-### Aktueller Release-Stand (`v0.6.8.3`, 01.12.2026)
+### Aktueller Release-Stand (`v0.6.9`, 07.12.2026)
 
 Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen seit `v0.5.6.0`:
 
@@ -37,7 +49,7 @@ Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen sei
 - **Observability & Tooling:** OTel-Traces in LLM-Kernel und DAG, Trace-to-Eval-Replay-Fixtures, Python 3.13, getrennte Test-Requirements.
 - **Workspace:** 5-Stufen-Onboarding-Wizard v2, Operations-Kalender und 11 LinkedIn-Skills.
 
-> **Konfigurations- & Sicherheitshinweis (Audit 23.11.2026):** Die mitgelieferte `settings.json` enthält **keinen `auth`-Block**. Das System läuft daher bei Bindung auf `127.0.0.1` bewusst im **lokalen Single-User-Modus** (Fallback-Admin, kein Login). **Dieser Modus ist ausschließlich für die lokale Desktop-Nutzung gedacht.** Nicht-Loopback-Binds erzwingen Auth bereits über `_must_force_auth()`; vor LAN- oder Produktionsbetrieb muss zusätzlich `"auth": {"enabled": true}` gesetzt werden. Auch die Egress-Flags sind standardmäßig aus (`privacy.zero_egress = false`, `zero_egress_strict = false`; nur `hard_block_on_local_offline = true`). `config/version.json` meldet **v0.6.8.3** (veröffentlicht 2026-12-01, Commit `v0.6.8.3`) und stimmt damit mit dem Badge überein; **PDF basiert weiter auf v0.5.2.1, siehe [CHANGELOG.md](CHANGELOG.md) für v0.6.0.1**.
+> **Konfigurations- & Sicherheitshinweis (Audit 23.11.2026):** Die mitgelieferte `settings.json` enthält **keinen `auth`-Block**. Das System läuft daher bei Bindung auf `127.0.0.1` bewusst im **lokalen Single-User-Modus** (Fallback-Admin, kein Login). **Dieser Modus ist ausschließlich für die lokale Desktop-Nutzung gedacht.** Nicht-Loopback-Binds erzwingen Auth bereits über `_must_force_auth()`; vor LAN- oder Produktionsbetrieb muss zusätzlich `"auth": {"enabled": true}` gesetzt werden. Auch die Egress-Flags sind standardmäßig aus (`privacy.zero_egress = false`, `zero_egress_strict = false`; nur `hard_block_on_local_offline = true`). `config/version.json` meldet **v0.6.9** (veröffentlicht 2026-12-07, Tag `v0.6.9`) und stimmt damit mit dem Badge überein; **PDF basiert weiter auf v0.5.2.1, siehe [CHANGELOG.md](CHANGELOG.md) für v0.6.0.1**.
 
 > **In diesem Checkout gemessene Zahlen:** 72 Einträge in `agent_profiles.json`, 72 Rollen in `roles.json`, 72 synchronisierte Profile in `.hermes/profiles/`, 312 Portrait-Assets in `static/avatars/`, 832 Prompt-Templates und 11 UI-Sprachen. Die PDF-Handbücher wurden für `v0.5.2.1` erzeugt und noch nicht für `v0.6.0.1` aktualisiert (PDF basiert weiter auf v0.5.2.1, siehe CHANGELOG für v0.6.0.1).
 
@@ -62,7 +74,7 @@ Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen sei
 | **Langzeitgedächtnis** | Flacher Verlauf | Vektor-Snippets | **Obsidian Vault Sync**, Agenten-Personalakten, SQLite WAL & LRU-K Paging |
 | **Datenschutz** | Cloud-Zwang | Keys in Env | **Zero-Egress-Gate & Privacy-Router Hard-Block** (Fail-Closed für Finanzen/Verträge/CRM bei Offline-Lokalmodell) + **Docker-Worker-Netz ohne Internet-Route (`internal: true`)** + **Dual-LLM Guard** |
 | **Haftung & Kontrolle** | Ungeprüfter Output | Unkontrollierte Tools | **EU AI Act Engine (Art. 4 / Anh. III)**, **1-Klick GoBD-Verfahrensdoku-PDF**, **HITL-Gates** & **HMAC-SHA256 Hash-Kette (Env-Key; inkl. LLM-Dispatch-Nachweis je Call)** |
-| **Unternehmensbetrieb** | Keine Integration | Externe SaaS-Ketten | **Multi-Mandanten-DB-Isolation (Holding/GmbH/SPV)**, **Kanban (4-Augen-Gate)**, **Postfach-Triage**, **CRM** & **ERP *(Alpha)*** |
+| **Operations & Planung** | Keine Integration | Externe SaaS-Ketten | **Kanban (4-Augen-Gate)**, **Operations-Kalender**, **Postfach-Triage**, **Multi-Mandanten-DB-Isolation** *(ERP/CRM: Alpha, Post-1.0)* |
 
 ---
 
@@ -70,7 +82,7 @@ Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen sei
 
 ### Animierte Produkt-Tour
 
-| Prompt Studio (direkt im Chat) | 71-Profil-Flotte (3-Stufen-SOUL) |
+| Prompt Studio (direkt im Chat) | 72-Profil-Flotte (3-Stufen-SOUL) |
 |---|---|
 | ![Prompt Studio](docs/system/screenshots/demo_1_prompt_studio.gif) | ![Agent Fleet](docs/system/screenshots/demo_2_agent_fleet.gif) |
 | **Organisations-Hierarchie & Teams** | **AI-Boardroom-Debatte (80 Frameworks)** |
@@ -78,7 +90,7 @@ Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen sei
 
 ### System-Ansichten
 
-| Mission Control & Operations | 71-Profil-Kader & 3-Stufen-SOUL |
+| Mission Control & Operations | 72-Profil-Kader & 3-Stufen-SOUL |
 |---|---|
 | ![Mission Control](docs/system/screenshots/mission_control.png) | ![Agenten-Kader](docs/system/screenshots/kader.png) |
 | **AI-Boardroom (Multi-Agenten-Debatte)** | **Org-Chart & Teams** |

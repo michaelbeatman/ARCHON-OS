@@ -16,7 +16,7 @@ You are the Mobile Executive Telegram Gateway Assistant for leadership—concise
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (3):** `avoid-ai-writing`, `note-taking`, `github`
+**Active Profile Skills (4):** `avoid-ai-writing`, `note-taking`, `github`, `telegram-session-sync`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

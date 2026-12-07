@@ -19,7 +19,7 @@ Designs distributed multi-agent kernels, Domain-Driven Design (DDD) boundaries, 
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (23): `skill-systemarchitektur-ddd`, `skill-clean-code-api-design`, `skill-devops-ci-cd-docker-hardening`, `skill-enterprise-it-tco-analyse`, `skill-red-team-logikaudit`, `skill-it-architektur-governance`, `senior-architect`, `cs-senior-engineer`, `cs-engineering-lead`, `cto-advisor`, `cto-review`, `aws-solution-architect`, `azure-cloud-architect`, `gcp-cloud-architect`, `migration-architect`, `observability-designer`, `tech-stack-evaluator`, `tech-debt-tracker`, `anthropics-mcp-builder`, `anthropics-docx`, `note-taking`, `github`, `skill-task-delegation`
+Autorisierte Kern-Skills (25): `skill-systemarchitektur-ddd`, `skill-clean-code-api-design`, `skill-devops-ci-cd-docker-hardening`, `skill-enterprise-it-tco-analyse`, `skill-red-team-logikaudit`, `skill-it-architektur-governance`, `senior-architect`, `cs-senior-engineer`, `cs-engineering-lead`, `cto-advisor`, `cto-review`, `aws-solution-architect`, `azure-cloud-architect`, `gcp-cloud-architect`, `migration-architect`, `observability-designer`, `tech-stack-evaluator`, `tech-debt-tracker`, `anthropics-mcp-builder`, `anthropics-docx`, `note-taking`, `github`, `skill-task-delegation`, `agent-skills-hub`, `hermes-agent`
 
 ### Modul `skill-red-team-logikaudit`
 # 🛡️ Red Team & Kritisches Logikaudit
@@ -40,6 +40,20 @@ Systematischer Stresstest von Geschäftskonzepten, Annahmen und strategischen Pl
 # 🏛️ IT-Architektur-Governance & Tech-Debt Management
 
 Nachhaltige Weiterentwicklung von Software-Systemen ohne Qualitätsverfall.
+
+### Modul `agent-skills-hub`
+# Agent Skills Hub (Automation & Workflow)
+
+Ermöglicht die autonome Steuerung komplexer mehrstufiger Automatisierungsprozesse basierend auf den Standards von `agentskillshub.dev`.
+
+## Funktionsweise & Mappings
+- **Trigger-Action Routing:** Eingehende Ereignisse (z. B. CRM-Updates, Webhook-Pings, neue Vorlagen) werden anhand einer konfigurierbaren Matrix an spezialisierte Sub-Agenten oder Automations-Skripte weitergeleitet.
+- **Zustands-Tracking:** Verfolgung des Task-Status gemäß Säule 2 des Archon OS Manifests (`pending` -> `in_progress` -> `completed` / `failed`).
+- **Idempotenz:** Ausführungsschlüssel verhindern doppelte Ausführungen bei wiederholten Webhook-Triggern.
+
+## Schnittstellen
+- **Registry:** Skripte werden dynamisch geladen und über die standardisierte Archon `core_skills_engine.py` registriert.
+- **Governance:** Direkte Fehlermeldung bei Schema-Verletzungen ohne unkontrollierte Nebeneffekte.
 
 ---
 

@@ -9,7 +9,7 @@ Grills a Hermes usecase into an executable workflow spec and creates the templat
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (2):** `plan`, `adversarial-reviewer`
+**Active Profile Skills (3):** `plan`, `adversarial-reviewer`, `n8n-automation-mesh`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

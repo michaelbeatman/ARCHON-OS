@@ -2030,13 +2030,18 @@
         title: 'Decision Engine · Live-Debatte',
         subtitle: 'Transkription, Runden-Ablauf & finale Konsens-Synthese',
         img: '/static/img/cadre_icons/live.png'
+      },
+      warroom: {
+        title: 'Decision Engine · War-Room Stresstest',
+        subtitle: 'Pre-Mortem Simulation mit 3 gegnerischen Rollen & fail-closed HITL-Gate',
+        img: '/static/img/cadre_icons/debate.png'
       }
     };
 
     function setBoardroomTab(tab) {
       if (!tab) tab = 'overview';
       currentBoardroomTab = tab;
-      const tabs = ['overview', 'debate', 'live'];
+      const tabs = ['overview', 'debate', 'live', 'warroom'];
 
       const meta = BOARDROOM_HEADER_META[tab] || BOARDROOM_HEADER_META.overview;
       const titleEl = document.getElementById('boardroom-main-title');
@@ -2077,6 +2082,8 @@
         loadBoardroomHistory();
       } else if (tab === 'debate') {
         if (!categorizedFrameworksData) loadBoardroomFrameworks();
+      } else if (tab === 'warroom') {
+        if (typeof window.initBoardroomWarRoom === 'function') window.initBoardroomWarRoom();
       }
 
       if (window.lucide) window.lucide.createIcons();

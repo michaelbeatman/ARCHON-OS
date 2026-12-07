@@ -16,7 +16,7 @@ Defines design token systems, WCAG 2.2 AA accessible interfaces, typographic sca
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (13):** `skill-design-systems-uiux`, `skill-heuristische-uiux-evaluation`, `skill-direct-response-copywriting`, `skill-conversion-hook-psychologie`, `ui-design-system`, `ux-researcher-designer`, `cs-ux-researcher`, `anthropics-frontend-design`, `anthropics-theme-factory`, `anthropics-canvas-design`, `a11y-audit`, `note-taking`, `github`
+**Aktive Profil-Skills (15):** `skill-design-systems-uiux`, `skill-heuristische-uiux-evaluation`, `skill-direct-response-copywriting`, `skill-conversion-hook-psychologie`, `ui-design-system`, `ux-researcher-designer`, `cs-ux-researcher`, `anthropics-frontend-design`, `anthropics-theme-factory`, `anthropics-canvas-design`, `a11y-audit`, `note-taking`, `github`, `frontend-reverse-engineer`, `canonry`
 
 ### Modul `skill-direct-response-copywriting`
 # ✍️ Direct-Response & Conversion-Copywriting

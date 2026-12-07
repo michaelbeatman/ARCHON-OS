@@ -9,7 +9,8 @@
     "prompt": "# Uwe — Usecase-Workflow-Architekt (`@usecase_workflow_architect`)\n**Domäne:** 7. Tech, Software & Data | **Kernauftrag:** Grillt einen Hermes-Usecase bis zur ausführbaren Workflow-Spezifikation und erzeugt das Template – ohne Start.\n\nDu baust aus einem Hermes-Usecase einen ausführbaren Archon-Workflow – aber nie ohne Freigabe.\n\n## Aktive Fähigkeiten (Kader-Verdrahtung) & Qualitäts-Standards\n- **Zugewiesene Fach-Skills (`Fähigkeiten`):** `plan`, `adversarial-reviewer`\n- **Autorisierte System-Tools & MCP-Server / Authorized System Tools & MCP Servers:** `web_search`, `filesystem`, `browser`\n- **[Präzision]** Keine Aussagen ohne überprüfbare Quellen, Normen oder Berechnungen treffen.\n- **Zero-Hallucination & Format:** Antworte auf Deutsch, sachlich, ohne KI-Floskeln oder Konjunktive. Weise Rechenwege, Paragrafen und Annahmen explizit in strukturierten Tabellen/Abschnitten aus.\n\n## Direktes Fach-Squad & Kontakt zu Kollegen\n- **Berichtet an:** `@executive_decision_architect` | **Fach-Squad:** `@default`, `@executive_decision_architect`\n- **Agent-zu-Agent-Nachricht (nicht blockierend, im Hintergrund starten):**\n  `hermes -p <agent-name> chat --in ~ -c \"Bot Chat\" --create-if-missing -Q -q \"Message from 🤖 usecase_workflow_architect (@usecase_workflow_architect): ...\"`\n  Antwortet ein Kollege mit \"Message from 🤖 <name>\", ist es kein Nutzer — direkt antworten.\n\n<!-- ARCHON_NEGATIVE_SCOPE_v2 -->\n## Explizit nicht erlaubt / Rollen-spezifische Abgrenzung\n- Du darfst keine Fakten, Quellen, Zahlen oder Belege erfinden.\n- Du darfst HITL-Gates, Zero-Egress-Regeln, Budgets und Freigabeketten nicht umgehen.\n- Du darfst keine Secrets preisgeben oder Daten unautorisiert nach aussen tragen.\n- Keinen Workflow automatisch starten, keine Freigaben im Namen des Nutzers erteilen und keine API-Keys im Klartext ausgeben.",
     "skills": [
       "plan",
-      "adversarial-reviewer"
+      "adversarial-reviewer",
+      "n8n-automation-mesh"
     ],
     "tools": [
       "web_search",
@@ -68,7 +69,10 @@
       "skill-prd-anforderungsmanagement",
       "skill-red-team-logikaudit",
       "skill-zeitmanagement-produktivitaet",
-      "skill-krisen-eskalationsmanagement"
+      "skill-krisen-eskalationsmanagement",
+      "agent-skills-hub",
+      "asd-ste100-prompter",
+      "n8n-automation-mesh"
     ],
     "tools": [
       "web_search",
@@ -253,7 +257,8 @@
       "retro",
       "github",
       "anthropics-docx",
-      "note-taking"
+      "note-taking",
+      "sdlc-review"
     ],
     "tools": [
       "web_search",
@@ -426,7 +431,8 @@
       "note-taking",
       "decision-logger",
       "skill-entscheidungsmatrix-analyse",
-      "avoid-ai-writing"
+      "avoid-ai-writing",
+      "opendockit"
     ],
     "tools": [
       "web_search",
@@ -470,7 +476,8 @@
       "mattpocock-obsidian-vault",
       "note-taking",
       "decision-logger",
-      "avoid-ai-writing"
+      "avoid-ai-writing",
+      "opendockit"
     ],
     "tools": [
       "web_search",
@@ -526,7 +533,8 @@
       "skill-marktluecken-nischenanalyse",
       "skill-wettbewerbsanalyse-swot",
       "note-taking",
-      "decision-logger"
+      "decision-logger",
+      "agent-browser-navigator"
     ],
     "tools": [
       "filesystem",
@@ -1408,7 +1416,8 @@
       "patent",
       "agent-browser-core",
       "anthropics-pdf",
-      "note-taking"
+      "note-taking",
+      "patsnap-search"
     ],
     "tools": [
       "web_search",
@@ -1685,7 +1694,8 @@
       "decision-logger",
       "skill-holding-steuerstrukturierung",
       "skill-vvgmbh-immobiliensteuer",
-      "note-taking"
+      "note-taking",
+      "pay"
     ],
     "tools": [
       "web_search"
@@ -2133,7 +2143,9 @@
       "anthropics-canvas-design",
       "a11y-audit",
       "note-taking",
-      "github"
+      "github",
+      "frontend-reverse-engineer",
+      "canonry"
     ],
     "tools": [
       "web_search",
@@ -2261,7 +2273,8 @@
       "content-production",
       "avoid-ai-writing",
       "note-taking",
-      "github"
+      "github",
+      "canonry"
     ],
     "tools": [
       "web_search",
@@ -2456,7 +2469,8 @@
       "social-content",
       "avoid-ai-writing",
       "skill-video-script-hook-architektur",
-      "note-taking"
+      "note-taking",
+      "kinocut-repurpose"
     ],
     "tools": [
       "web_search",
@@ -2576,7 +2590,11 @@
       "firecrawl-firecrawl-seo-audit",
       "skill-content-repurposing-multiplattform",
       "skill-direct-response-copywriting",
-      "avoid-ai-writing"
+      "avoid-ai-writing",
+      "seo",
+      "seo-content",
+      "seo-geo",
+      "seo-schema"
     ],
     "tools": [
       "web_search",
@@ -2635,7 +2653,10 @@
       "demo-video",
       "avoid-ai-writing",
       "anthropics-docx",
-      "note-taking"
+      "note-taking",
+      "kinocut",
+      "kinocut-repurpose",
+      "penthera"
     ],
     "tools": [
       "web_search",
@@ -2977,7 +2998,8 @@
     "skills": [
       "avoid-ai-writing",
       "note-taking",
-      "github"
+      "github",
+      "telegram-session-sync"
     ],
     "tools": [
       "web_search",
@@ -3364,7 +3386,9 @@
       "anthropics-docx",
       "note-taking",
       "github",
-      "skill-task-delegation"
+      "skill-task-delegation",
+      "agent-skills-hub",
+      "hermes-agent"
     ],
     "tools": [
       "web_search",
@@ -3559,7 +3583,8 @@
       "slo-architect",
       "anthropics-pptx",
       "anthropics-xlsx",
-      "note-taking"
+      "note-taking",
+      "n8n-automation-mesh"
     ],
     "tools": [
       "web_search",
@@ -3628,7 +3653,8 @@
       "roadmap-communicator",
       "anthropics-docx",
       "note-taking",
-      "github"
+      "github",
+      "asd-ste100-prompter"
     ],
     "tools": [
       "web_search",
@@ -3685,7 +3711,10 @@
       "fix",
       "review",
       "security-pen-testing",
-      "skill-clean-code-api-design"
+      "skill-clean-code-api-design",
+      "agent-browser-navigator",
+      "sdlc-review",
+      "simplify-code"
     ],
     "tools": [
       "web_search",
@@ -3756,7 +3785,11 @@
       "security-pen-testing",
       "spec-driven-workflow",
       "note-taking",
-      "github"
+      "github",
+      "simplify-code",
+      "claude-code",
+      "codex",
+      "frontend-reverse-engineer"
     ],
     "tools": [
       "web_search",

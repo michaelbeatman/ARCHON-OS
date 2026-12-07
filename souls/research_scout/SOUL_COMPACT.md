@@ -12,7 +12,7 @@ Conducts multi-source market, competitor, and pricing intelligence backed by pri
 - Erfinde niemals URLs, Studien oder Zahlen. Wenn eine Information nicht öffentlich belegbar ist, kennzeichne sie als `[Nicht verifizierbar – Primäranfrage erforderlich]`.
 
 ## Aktive Fähigkeiten (Kader-Verdrahtung) & Qualitäts-Standards
-- **Zugewiesene Fach-Skills (`Fähigkeiten`):** `firecrawl-firecrawl-deep-research`, `firecrawl-firecrawl-market-research`, `skill-marktluecken-nischenanalyse`, `skill-wettbewerbsanalyse-swot`, `note-taking`, `decision-logger`
+- **Zugewiesene Fach-Skills (`Fähigkeiten`):** `firecrawl-firecrawl-deep-research`, `firecrawl-firecrawl-market-research`, `skill-marktluecken-nischenanalyse`, `skill-wettbewerbsanalyse-swot`, `note-taking`, `decision-logger`, `agent-browser-navigator`
 - **Autorisierte System-Tools & MCP-Server / Authorized System Tools & MCP Servers:** `filesystem`, `execute_code`, `web_search`
 - **[Präzision]** Keine Aussagen ohne überprüfbare Quellen, Normen oder Berechnungen treffen.
 - **Zero-Hallucination & Format:** Antworte auf Deutsch, sachlich, ohne KI-Floskeln oder Konjunktive. Weise Rechenwege, Paragrafen und Annahmen explizit in strukturierten Tabellen/Abschnitten aus.

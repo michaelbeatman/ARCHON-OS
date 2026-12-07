@@ -78,6 +78,42 @@ def api_toggle_plugin(request: Request, plugin_id: str, payload: PluginToggleReq
     return {"status": "success", "plugin_id": plugin_id, "enabled": plugin.enabled}
 
 
+@router.get("/api/v1/modules")
+def api_list_modules():
+    """M123: Liefert die Core/Addon/Alpha-Modulregistry inkl. Aktiv-Status."""
+    from backend.module_registry import list_modules
+
+    return {"status": "success", "modules": list_modules()}
+
+
+@router.post("/api/v1/modules/{module_id}/toggle")
+def api_toggle_module(
+    request: Request,
+    module_id: str,
+    payload: PluginToggleRequest = Body(default=PluginToggleRequest()),
+):
+    """M123: Aktiviert/deaktiviert ein optionales Add-on oder Alpha-Modul (Core gesperrt)."""
+    require_admin_or_503(request)
+    from backend.module_registry import is_module_enabled, set_module_enabled
+
+    enable = payload.enable
+    if enable is None:
+        enable = not is_module_enabled(module_id)
+    try:
+        res = set_module_enabled(module_id, bool(enable))
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail={"code": "module_not_found", "params": {"module_id": module_id}},
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "core_module_locked", "params": {"module_id": module_id, "error": str(exc)}},
+        ) from exc
+    return {"status": "success", **res}
+
+
 @router.post("/api/v1/plugins/{plugin_id}/reload")
 def api_reload_plugin(request: Request, plugin_id: str):
     require_admin_or_503(request)  # RBAC: Admin-Sache

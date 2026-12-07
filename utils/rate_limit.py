@@ -80,6 +80,23 @@ STRICT_PREFIXES: Tuple[str, ...] = (
     "/api/v2/workflows/dag/run",
 )
 
+# LLM- und DAG-triggerende Pfade: nur Schreib-/Dispatch-Methoden (POST/PUT/PATCH/DELETE)
+# loesen bezahlte Modell-Calls oder Runs aus. Reine Lesezugriffe (z. B. GET /api/chat/sessions,
+# GET /api/chat/context-status, GET /api/v2/workflows/dag/runs) laufen im Standard-Bucket (600/min),
+# damit normale UI-Tab-Wechsel nicht in HTTP 429 laufen.
+STRICT_WRITE_ONLY_PREFIXES: Tuple[str, ...] = (
+    "/api/chat",
+    "/api/v1/chat",
+    "/api/quickchat",
+    "/api/research",
+    "/api/v1/research",
+    "/api/prompts/optimize",
+    "/api/v1/security/scan-email",
+    "/api/v1/security/validate-output",
+    "/api/boardroom/run",
+    "/api/v2/workflows/dag/run",
+)
+
 # Muss immer antworten bzw. wird nicht als "Nutzung" gezaehlt.
 EXEMPT_PREFIXES: Tuple[str, ...] = (
     "/health",
@@ -234,7 +251,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return False
 
     @staticmethod
-    def _strict(path: str) -> bool:
+    def _strict(path: str, method: str = "POST") -> bool:
+        if method in ("GET", "HEAD") and any(path.startswith(p) for p in STRICT_WRITE_ONLY_PREFIXES):
+            return False
         return any(path.startswith(p) for p in STRICT_PREFIXES)
 
     @staticmethod
@@ -286,7 +305,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if request.method == "OPTIONS" or self._exempt(path, request.method):
             return await call_next(request)
 
-        strict = self._strict(path)
+        strict = self._strict(path, request.method)
         limit = self.strict_limit if strict else self.default_limit
         # Zweiter Bucket-Key neben der IP: Session/Token. Sonst konnten
         # mehrere Sessions hinter einer NAT-IP die LLM-Limits gemeinsam

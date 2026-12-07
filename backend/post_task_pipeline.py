@@ -532,6 +532,67 @@ def execute_post_task_pipeline(task: dict) -> Dict[str, Any]:
     # 3. Learning extrahieren
     learning_res = extract_and_record_learning(task, file_stem)
 
+    # 3b. M137 Hot-Path: Epistemic-Hygiene-Check nach Vault-Schreibvorgang (fail-safe)
+    epistemic_res: Optional[Dict[str, Any]] = None
+    try:
+        from backend.epistemic_hygiene import scan_vault_epistemic_hygiene
+
+        vault_target = str(file_info.get("project_dir") or get_vault_dir())
+        epistemic_res = scan_vault_epistemic_hygiene(vault_path=vault_target)
+        if epistemic_res.get("conflict_count", 0) > 0 or epistemic_res.get("stale_count", 0) > 0:
+            logger.warning(
+                "[PostTaskPipeline] Epistemic-Hygiene-Warnung fuer '%s': %d Konflikte, %d veraltete Eintraege",
+                raw_title,
+                epistemic_res.get("conflict_count", 0),
+                epistemic_res.get("stale_count", 0),
+            )
+    except Exception as exc:
+        logger.debug("[PostTaskPipeline] Epistemic-Hygiene-Check uebersprungen: %s", exc)
+
+    # 3c. M137 Hot-Path: Vault-Hygiene / MOC-Index automatisch auffrischen (fail-safe)
+    vault_hygiene_res: Optional[Dict[str, Any]] = None
+    if task.get("refresh_vault_index", True):
+        try:
+            from backend.vault_hygiene import generate_vault_index_and_hygiene
+
+            vault_hygiene_res = generate_vault_index_and_hygiene()
+        except Exception as exc:
+            logger.debug("[PostTaskPipeline] Vault-Hygiene-Check uebersprungen: %s", exc)
+
+    # 3d. M137 Hot-Path: Skill-Synthesizer fuer wiederkehrende Tool-Ketten (>= 3 Tools)
+    skill_proposal_res: Optional[Dict[str, Any]] = None
+    tools_used = task.get("tools_used") or task.get("tool_chain") or []
+    if isinstance(tools_used, list) and len(tools_used) >= 3 and task.get("propose_skill", True):
+        try:
+            from backend.skill_synthesizer import skill_synthesizer
+
+            skill_proposal_res = skill_synthesizer.propose_new_skill(
+                agent_id=agent_id,
+                skill_name=f"auto_{slugify(raw_title, max_len=32)}",
+                trigger_intent=raw_title,
+                workflow_description=str(task.get("result_summary") or raw_title)[:400],
+                tools_used=[str(t) for t in tools_used],
+            )
+        except Exception as exc:
+            logger.debug("[PostTaskPipeline] Skill-Synthesizer uebersprungen: %s", exc)
+
+    # 3e. M137 Hot-Path: SLA-Uebergabevertrag pruefen, falls sla_contract_id am Task haengt
+    sla_validation_res: Optional[Dict[str, Any]] = None
+    sla_contract_id = str(task.get("sla_contract_id") or "").strip()
+    if sla_contract_id:
+        try:
+            from backend.sla_contract_enforcer import sla_contract_enforcer
+
+            delivery_payload = {
+                "title": raw_title,
+                "summary": str(task.get("result_summary") or ""),
+                "final_doc_path": final_path,
+                **(task.get("delivery_payload") if isinstance(task.get("delivery_payload"), dict) else {}),
+            }
+            sla_validation_res = sla_contract_enforcer.validate_delivery(sla_contract_id, delivery_payload)
+        except Exception as exc:
+            logger.debug("[PostTaskPipeline] SLA-Validierung uebersprungen: %s", exc)
+
     # C21: Paperclip-No-Op entfernt (siehe Docstring) — kein Schein-Schritt mehr.
 
     # 4. E-Mail prüfen und versenden
@@ -574,5 +635,9 @@ Archon OS Autonomous Engine
         "project_dir": file_info["project_dir"],
         "file_stem": file_stem,
         "learning": learning_res,
+        "epistemic_hygiene": epistemic_res,
+        "vault_hygiene": vault_hygiene_res,
+        "skill_proposal": skill_proposal_res,
+        "sla_validation": sla_validation_res,
         "email": email_res
     }

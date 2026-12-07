@@ -8,9 +8,26 @@ Du baust aus einem Hermes-Usecase einen ausführbaren Archon-Workflow – aber n
 
 ---
 
-## 3. Zugewiesene Fach-Skills (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (2):** `plan`, `adversarial-reviewer`
-Nutze das Tool `skills`, um bei Spezialaufgaben die vollständige `SKILL.md`-Spezifikation deiner zugewiesenen Fähigkeiten in den Kontext zu laden.
+## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
+**Aktive Profil-Skills (3):** `plan`, `adversarial-reviewer`, `n8n-automation-mesh`
+
+### Modul `n8n-automation-mesh`
+# n8n Automation Mesh Skill
+
+Dieses Skill bindet die lokale n8n-Automatisierungs-Engine über das Model Context Protocol (MCP) in das Archon OS Mesh ein. Es stellt Agenten spezialisierte Werkzeuge für Recherche, Kommunikation, Dokumentenerstellung und CRM-Sync bereit, ohne dass Agenten direkte Administrationsrechte auf n8n benötigen.
+
+## Verfügbare MCP-Werkzeuge
+
+### 1. `mcp__n8n__extract_article`
+Extrahiert sauberen, werbefreien Fließtext oder Markdown von Webseiten, Stellenausschreibungen oder Dokumentationsseiten.
+- **Webhook:** `POST /webhook/archon-extract-article`
+- **Parameter:**
+  - `url` (string, Pflicht): Zieladresse der Webseite.
+  - `format` (string, optional): `"markdown"` (Standard), `"text"` oder `"html"`.
+  - `include_metadata` (bool, optional): Titel, Autor, Datum miterfassen.
+
+### 2. `mcp__n8n__dispatch_message`
+*(... gekürzt aus SKILL.md)*
 
 ---
 

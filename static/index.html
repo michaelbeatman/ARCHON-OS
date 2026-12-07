@@ -58,8 +58,8 @@
       };
     })();
   </script>
-  <!-- Chart.js for Guardian Token & Cost Trends -->
-  <script src="/static/vendor/chart.umd.min.js"></script>
+  <!-- Chart.js for Guardian Token & Cost Trends (deferred: not needed for initial paint) -->
+  <script src="/static/vendor/chart.umd.min.js" defer></script>
   <!-- Marked.js for fast local Markdown rendering -->
   <script src="/static/marked.min.js"></script>
   <!-- DOMPurify: Sanitizer fuer alle Markdown->HTML-Pfade (D-04, XSS im App-Origin) -->
@@ -1550,6 +1550,20 @@
               <span data-i18n="ui.boardroom.tab_live" class="boardroom-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-[var(--muted-foreground)] font-medium leading-none">Live</span>
             </button>
 
+            <!-- 4. Kachel: War-Room Stresstest (M137) -->
+            <button data-i18n-title="ui.boardroom.tab_title_warroom"
+              type="button"
+              id="boardroom-subtab-warroom"
+              onclick="setBoardroomTab('warroom')"
+              class="boardroom-header-tile flex flex-col items-center justify-between min-w-[56px] sm:min-w-[62px] h-[72px] py-1 px-0.5 bg-transparent border-0 shadow-none opacity-80 hover:opacity-100 cursor-pointer select-none transition-transform hover:scale-105 duration-150"
+              title="Virtueller War-Room &amp; Pre-Mortem Stresstest"
+            >
+              <div class="tile-icon-wrap w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 relative rounded-xl bg-rose-500/10 border border-rose-500/25">
+                <i data-lucide="shield-alert" class="w-6 h-6 text-rose-500 pointer-events-none"></i>
+              </div>
+              <span data-i18n="ui.boardroom.tab_warroom" class="boardroom-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-[var(--muted-foreground)] font-medium leading-none">War-Room</span>
+            </button>
+
             <!-- Hilfe Icon Button -->
             <button data-i18n-title="ui.boardroom.help_title" type="button" onclick="openContextHelp('boardroom')" title="Hilfe zum AI Mastermind Boardroom" class="w-8 h-8 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-sky-500 flex items-center justify-center transition cursor-pointer shadow-xs ml-1">
               <i data-lucide="help-circle" class="w-4 h-4"></i>
@@ -1833,6 +1847,76 @@
                 </div>
                 <p data-i18n="ui.boardroom.empty_title" class="text-xs font-bold text-[var(--foreground)]">Noch keine Boardroom-Debatte aktiv</p>
                 <p data-i18n="ui.boardroom.empty_hint" class="text-[11px] text-[var(--muted-foreground)] mt-1 max-w-sm">Wähle im Tab "Debatte" die Methodik &amp; Agenten, formuliere die Aufgabe und klicke auf "Starten".</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- ========================================================================= -->
+          <!-- TAB 4: WAR-ROOM & PRE-MORTEM STRESSTEST (M137) -->
+          <!-- ========================================================================= -->
+          <div id="boardroom-view-warroom" class="hidden h-full min-h-0 flex flex-col lg:flex-row gap-3 w-full overflow-hidden">
+            <!-- Linke Spalte: Eingabe + Historie -->
+            <div class="w-full lg:w-[420px] shrink-0 flex flex-col gap-3 min-h-0 overflow-hidden">
+              <div class="prof-panel-card p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-xl flex flex-col gap-2.5 shadow-xs">
+                <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="shield-alert" class="w-4 h-4 text-rose-500"></i>
+                    <h3 class="text-xs font-bold font-mono uppercase tracking-wider text-[var(--foreground)]">Pre-Mortem Stresstest</h3>
+                  </div>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">3 Gegner-Rollen</span>
+                </div>
+                <p class="text-[11px] text-[var(--muted-foreground)] leading-snug">
+                  Prüft deinen Entwurf vor Freigabe durch 3 gegnerische Rollen (Kritischer Großkunde, Offensiver Pentester, Strenger Compliance-Auditor). Bei hohem Risiko wird fail-closed ein HITL-Block ausgelöst.
+                </p>
+                <div class="space-y-2">
+                  <div>
+                    <label for="warroom-topic" class="block text-[10px] font-mono uppercase font-bold text-[var(--muted-foreground)] mb-1">Thema / Vorhaben</label>
+                    <input id="warroom-topic" type="text" placeholder="z. B. Rollout Zero-Egress-Gateway v1.0" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none focus:border-rose-500" />
+                  </div>
+                  <div>
+                    <label for="warroom-proposal" class="block text-[10px] font-mono uppercase font-bold text-[var(--muted-foreground)] mb-1">Entwurf / Entscheidungs-Vorschlag</label>
+                    <textarea id="warroom-proposal" rows="5" placeholder="Beschreibe Architektur, Rollout-Plan, Vertragsbedingungen oder Sicherheitsannahmen..." class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none focus:border-rose-500 resize-none custom-scrollbar"></textarea>
+                  </div>
+                  <div>
+                    <label for="warroom-task-id" class="block text-[10px] font-mono uppercase font-bold text-[var(--muted-foreground)] mb-1">Optionale Kanban Task-ID (für HITL-Block)</label>
+                    <input id="warroom-task-id" type="text" placeholder="Optional, z. B. task-42" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono text-[var(--foreground)] focus:outline-none focus:border-rose-500" />
+                  </div>
+                </div>
+                <button id="warroom-run-btn" type="button" onclick="runBoardroomWarRoom()" class="w-full py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-mono font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-xs">
+                  <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+                  <span>War-Room Simulation starten</span>
+                </button>
+              </div>
+
+              <!-- Historie -->
+              <div class="flex-1 min-h-0 prof-panel-card p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl flex flex-col shadow-xs overflow-hidden">
+                <div class="flex items-center justify-between border-b border-[var(--border)] pb-1.5 mb-2 shrink-0">
+                  <span class="text-[11px] font-mono font-bold uppercase text-[var(--foreground)]">Vergangene Stresstests</span>
+                  <button type="button" onclick="initBoardroomWarRoom()" class="text-[10px] font-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Aktualisieren</button>
+                </div>
+                <div id="warroom-history-list" class="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1 custom-scrollbar text-xs">
+                  <p class="text-[11px] text-[var(--muted-foreground)]">Lade Historie...</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Rechte Spalte: Ergebnis & 3 Gutachten -->
+            <div class="flex-1 min-h-0 prof-panel-card p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-xl flex flex-col shadow-xs overflow-hidden">
+              <div class="flex items-center justify-between border-b border-[var(--border)] pb-2 mb-2.5 shrink-0">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="scale" class="w-4 h-4 text-amber-500"></i>
+                  <h3 class="text-xs font-bold font-mono uppercase tracking-wider text-[var(--foreground)]">War-Room Auswertung &amp; Gegner-Gutachten</h3>
+                </div>
+                <span id="warroom-risk-badge" class="hidden text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border"></span>
+              </div>
+              <div id="warroom-result-panel" class="flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar space-y-3">
+                <div class="h-full flex flex-col items-center justify-center text-center p-6 text-[var(--muted-foreground)]">
+                  <div class="w-12 h-12 rounded-full bg-[var(--background)] border border-[var(--border)] flex items-center justify-center mb-3">
+                    <i data-lucide="shield-alert" class="w-6 h-6 text-rose-500"></i>
+                  </div>
+                  <p class="text-xs font-bold text-[var(--foreground)]">Noch keine War-Room-Simulation gestartet</p>
+                  <p class="text-[11px] text-[var(--muted-foreground)] mt-1 max-w-md">Gib links ein Thema und deinen Entwurf ein oder wähle einen vergangenen Stresstest aus der Historie.</p>
+                </div>
               </div>
             </div>
           </div>
@@ -2166,45 +2250,29 @@ print('Ausführung erfolgreich!')</textarea>
   <script src="/static/js/component_design_studio.js?v=2026120313"></script>
   <script src="/static/js/command_palette.js?v=2026111113"></script>
   <script>
-    // Coalesce lucide.createIcons() calls within 35ms so multiple synchronous calls only scan the DOM once
-    if (window.lucide && typeof window.lucide.createIcons === "function" && !window.lucide.__coalesced) {
-      const _origCreateIcons = window.lucide.createIcons.bind(window.lucide);
-      let _lucideTimer = null;
-      window.lucide.createIcons = function(opts) {
-        if (opts && opts.nodes) return _origCreateIcons(opts);
-        if (_lucideTimer) clearTimeout(_lucideTimer);
-        _lucideTimer = setTimeout(() => {
-          _lucideTimer = null;
-          _origCreateIcons();
-        }, 35);
-      };
-      window.lucide.__coalesced = true;
-    }
     document.addEventListener('DOMContentLoaded', function () {
       try { if (typeof initCustomCSS === 'function') initCustomCSS(); }
       catch (e) { console.warn('[CustomCSS] Start-Anwendung fehlgeschlagen:', e); }
     });
   </script>
+  <script src="/static/js/archon_lazy_loader.js?v=2026120701"></script>
   <script src="/static/js/mission_control_cockpit.js?v=2026120311"></script>
-  <script src="/static/js/research_lab.js?v=2026112201"></script>
+  <!-- Lazy-loaded on demand via archon_lazy_loader.js: research_lab.js, css_live_studio.js, finance_controller.js, prompt_studio.js, watchdog_controller.js, erp_studio.js, crm_studio.js -->
   <script src="/static/js/operations_kanban.js?v=2026112903"></script>
-  <script src="/static/js/kanban_gantt_graph.js?v=2026112032"></script>
-  <script src="/static/js/passkey_hitl.js?v=2026112901"></script>
+  <script src="/static/js/kanban_gantt_graph.js?v=2026112032" defer></script>
+  <script src="/static/js/passkey_hitl.js?v=2026112901" defer></script>
   <script src="/static/js/sidebar_v2.js?v=2026111901"></script>
-  <script src="/static/js/enterprise_calendar_ui.js?v=2026111901"></script>
-  <script src="/static/js/v2_capabilities_panel.js?v=2026112110"></script>
+  <script src="/static/js/enterprise_calendar_ui.js?v=2026111901" defer></script>
+  <script src="/static/js/v2_capabilities_panel.js?v=2026112110" defer></script>
   <script src="/static/js/global_header_sync.js?v=2026112019"></script>
   <script src="/static/js/operations_projects.js?v=2026112201"></script>
-  <script src="/static/js/appshell_architect.js?v=2026111113"></script>
-  <script src="/static/js/css_live_studio.js?v=2026120328"></script>
-  <script src="/static/js/guardian.js?v=2026111113"></script>
-  <script src="/static/js/finance_controller.js?v=2026112047"></script>
+  <script src="/static/js/appshell_architect.js?v=2026111113" defer></script>
+  <script src="/static/js/guardian.js?v=2026111113" defer></script>
   <script src="/static/js/treasury_studio.js?v=2026112202" defer></script>
-  <script src="/static/js/approval_policies_controller.js?v=2026112010"></script>
-  <script src="/static/js/prompt_studio.js?v=2026112801"></script>
-  <script src="/static/js/wissensbibliothek.js?v=2026112802"></script>
-  <script src="/static/js/skill_markt.js?v=2026112901"></script>
-  <script src="/static/js/usecase_catalog.js?v=2026112908"></script>
+  <script src="/static/js/approval_policies_controller.js?v=2026112010" defer></script>
+  <script src="/static/js/wissensbibliothek.js?v=2026112802" defer></script>
+  <script src="/static/js/skill_markt.js?v=2026112901" defer></script>
+  <script src="/static/js/usecase_catalog.js?v=2026112908" defer></script>
   <script>
     // =========================================================================
     // 🔔 ARCHON OS GLOBAL NOTIFICATION / TOAST SYSTEM
@@ -12535,7 +12603,7 @@ ${logExcerpt}
 </div>
 
 <div id="system-settings-mount"></div>
-<script src="/static/js/watchdog_controller.js?v=2026111113"></script>
+<!-- watchdog_controller.js is lazy-loaded via archon_lazy_loader.js -->
 
 <!-- ===== ARCHON systemweites Datei-Preview (klickbare Pfade, 11.10.2026) ===== -->
 <style>
@@ -13757,9 +13825,8 @@ ${logExcerpt}
     </div>
   </div>
 
-  <script src="/static/js/corporate_controller.js?v=2026113001"></script>
-  <script src="/static/erp_studio.js?v=2026111113"></script>
-  <script src="/static/js/crm_studio.js?v=2026112801"></script>
+  <script src="/static/js/corporate_controller.js?v=2026113001" defer></script>
+  <!-- erp_studio.js & crm_studio.js are lazy-loaded via archon_lazy_loader.js -->
   <script src="/static/js/demo_banner.js?v=2026112801" defer></script>
   <script src="/static/js/onboarding_wizard.js?v=2026111903" defer></script>
   <script src="/static/js/tenant_switcher.js?v=20261116b" defer></script>

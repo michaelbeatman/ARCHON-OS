@@ -18,7 +18,8 @@
     "soul_mode": "compact",
     "skills": [
       "plan",
-      "adversarial-reviewer"
+      "adversarial-reviewer",
+      "n8n-automation-mesh"
     ],
     "status": "active",
     "tools": [
@@ -74,7 +75,10 @@
       "skill-prd-anforderungsmanagement",
       "skill-red-team-logikaudit",
       "skill-zeitmanagement-produktivitaet",
-      "skill-krisen-eskalationsmanagement"
+      "skill-krisen-eskalationsmanagement",
+      "agent-skills-hub",
+      "asd-ste100-prompter",
+      "n8n-automation-mesh"
     ],
     "status": "active",
     "tools": [
@@ -250,7 +254,8 @@
       "retro",
       "github",
       "anthropics-docx",
-      "note-taking"
+      "note-taking",
+      "sdlc-review"
     ],
     "status": "active",
     "tools": [
@@ -414,7 +419,8 @@
       "note-taking",
       "decision-logger",
       "skill-entscheidungsmatrix-analyse",
-      "avoid-ai-writing"
+      "avoid-ai-writing",
+      "opendockit"
     ],
     "status": "deprecated",
     "tools": [
@@ -455,7 +461,8 @@
       "mattpocock-obsidian-vault",
       "note-taking",
       "decision-logger",
-      "avoid-ai-writing"
+      "avoid-ai-writing",
+      "opendockit"
     ],
     "status": "active",
     "tools": [
@@ -508,7 +515,8 @@
       "skill-marktluecken-nischenanalyse",
       "skill-wettbewerbsanalyse-swot",
       "note-taking",
-      "decision-logger"
+      "decision-logger",
+      "agent-browser-navigator"
     ],
     "status": "active",
     "tools": [
@@ -1341,7 +1349,8 @@
       "patent",
       "agent-browser-core",
       "anthropics-pdf",
-      "note-taking"
+      "note-taking",
+      "patsnap-search"
     ],
     "status": "standby",
     "tools": [
@@ -1603,7 +1612,8 @@
       "decision-logger",
       "skill-holding-steuerstrukturierung",
       "skill-vvgmbh-immobiliensteuer",
-      "note-taking"
+      "note-taking",
+      "pay"
     ],
     "status": "active",
     "tools": [
@@ -2027,7 +2037,9 @@
       "anthropics-canvas-design",
       "a11y-audit",
       "note-taking",
-      "github"
+      "github",
+      "frontend-reverse-engineer",
+      "canonry"
     ],
     "status": "active",
     "tools": [
@@ -2149,7 +2161,8 @@
       "content-production",
       "avoid-ai-writing",
       "note-taking",
-      "github"
+      "github",
+      "canonry"
     ],
     "status": "standby",
     "tools": [
@@ -2335,7 +2348,8 @@
       "social-content",
       "avoid-ai-writing",
       "skill-video-script-hook-architektur",
-      "note-taking"
+      "note-taking",
+      "kinocut-repurpose"
     ],
     "status": "standby",
     "tools": [
@@ -2449,7 +2463,11 @@
       "firecrawl-firecrawl-seo-audit",
       "skill-content-repurposing-multiplattform",
       "skill-direct-response-copywriting",
-      "avoid-ai-writing"
+      "avoid-ai-writing",
+      "seo",
+      "seo-content",
+      "seo-geo",
+      "seo-schema"
     ],
     "status": "active",
     "tools": [
@@ -2505,7 +2523,10 @@
       "demo-video",
       "avoid-ai-writing",
       "anthropics-docx",
-      "note-taking"
+      "note-taking",
+      "kinocut",
+      "kinocut-repurpose",
+      "penthera"
     ],
     "status": "active",
     "tools": [
@@ -2829,7 +2850,8 @@
     "skills": [
       "avoid-ai-writing",
       "note-taking",
-      "github"
+      "github",
+      "telegram-session-sync"
     ],
     "status": "active",
     "tools": [
@@ -3195,7 +3217,9 @@
       "anthropics-docx",
       "note-taking",
       "github",
-      "skill-task-delegation"
+      "skill-task-delegation",
+      "agent-skills-hub",
+      "hermes-agent"
     ],
     "status": "active",
     "tools": [
@@ -3381,7 +3405,8 @@
       "slo-architect",
       "anthropics-pptx",
       "anthropics-xlsx",
-      "note-taking"
+      "note-taking",
+      "n8n-automation-mesh"
     ],
     "status": "standby",
     "tools": [
@@ -3447,7 +3472,8 @@
       "roadmap-communicator",
       "anthropics-docx",
       "note-taking",
-      "github"
+      "github",
+      "asd-ste100-prompter"
     ],
     "status": "standby",
     "tools": [
@@ -3501,7 +3527,10 @@
       "fix",
       "review",
       "security-pen-testing",
-      "skill-clean-code-api-design"
+      "skill-clean-code-api-design",
+      "agent-browser-navigator",
+      "sdlc-review",
+      "simplify-code"
     ],
     "status": "active",
     "tools": [
@@ -3569,7 +3598,11 @@
       "security-pen-testing",
       "spec-driven-workflow",
       "note-taking",
-      "github"
+      "github",
+      "simplify-code",
+      "claude-code",
+      "codex",
+      "frontend-reverse-engineer"
     ],
     "status": "standby",
     "tools": [

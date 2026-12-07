@@ -105,7 +105,7 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.6.8.3",
+      "softwareVersion": "0.6.9",
       "dateModified": "2026-11-28",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/de/",
@@ -137,7 +137,7 @@
         "AI BoardroomEntscheidungen laufen als isolierte Multi-Perspektiven-Debatten mit Kritiker-Kreuzverhör und Synthese, über 80 Frameworks von OKR bis Pre-Mortem.",
         "Zero-Egress & DSGVOFinanz-, HR-, Vertrags- und CRM-Daten bleiben auf lokalen Modellen in einem isolierten Docker-Netz ohne Internet-Route. Fail-closed, wenn aktiviert – Zero-Egress ist derzeit standardmäßig aus und lässt sich mit lokaler KI oder EU-Anbietern aktivieren.",
         "Atomic BudgetBank & signierte WarrantsToken- und Kostenbudgets werden transaktional vor der Ausführung reserviert (BEGIN IMMEDIATE). Privilegierte Tools erfordern zeitlich begrenzte HMAC-SHA256-Warrants.",
-        "Passkey / WebAuthn HITL (pro Nutzer)Nachdem ein Nutzer einen Passkey registriert hat (config/passkey_hitl.json), erfordern Hochrisiko-Freigaben (Zahlungen, Budget-Überschreitungen, destruktive Aktionen) eine kryptografische Signatur via Windows Hello, Touch ID oder Hardware-Passkey. Ohne Registrierung ist die Funktion für diesen Nutzer aus – vor dem Produktiveinsatz aktivieren.",
+        "Hardware Agent Authenticator (FIDO2 / USB & NFC)Verbinde Archon OS mit Standard-FIDO2-Hardware-Keys (YubiKey, Nitrokey, SoloKeys, Token2 per USB/NFC) oder Plattform-Passkeys (Windows Hello, Touch ID). Mit 4 Schutzstufen (off, guard, strict, paranoid), optionalem Nur-Hardware-Key-Modus (cross-platform) und kryptografischem Dynamic Linking auf den exakten Action-Hash.",
         "Keine doppelten AktionenExterne Effekte werden vor dem Senden gespeichert und nach einem Absturz abgeglichen. Eine Zahlung wird nicht zweimal ausgeführt.",
         "Audit-Log, EU AI Act & GoBDEine HMAC-SHA256 hash-gekettete Kette protokolliert jeden Dispatch (Provider, Modell, Host) manipulationssicher, ergänzt um ein EU-AI-Act-Risikoregister und den 1-Klick-Export der GoBD-Verfahrensdokumentation."
       ],
@@ -360,7 +360,7 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.8.3 &middot; Zero-Egress &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.9 &middot; Zero-Egress &middot; MIT Open Source</span></div>
         <h1>Ein DSGVO-konformes Multi-Agenten-Betriebssystem mit Zero-Egress-Funktion, entwickelt für Unternehmen - und für Dich.</h1>
         <p class="hero-lead">72 KI-Spezialisten erledigen Aufgaben in deinem Betrieb – mit hartem Budget-Limit, Passkey-Freigabe und manipulationssicherem Audit-Log. Ein Chatbot antwortet; Archon OS führt aus. Zero-Egress ist vollständig implementiert.</p>
         <div class="btnrow">
@@ -371,11 +371,11 @@
         </div>
         <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
-          <span class="badge">v0.6.8.3 &middot; pre-1.0</span>
+          <span class="badge">v0.6.9 &middot; pre-1.0</span>
           <span class="badge">DSGVO &amp; EU AI Act: konformer Betrieb konfigurationsabhängig</span>
           <span class="badge">72 Spezialisten · 8 Domänen</span>
           <span class="badge">80 Entscheidungs-Frameworks</span>
-          <span class="badge">Passkey-Freigabe (HITL)</span>
+          <span class="badge">FIDO2 Hardware-Keys (USB/NFC)</span>
           <span class="badge">SHA-256 Event-Chain</span>
           <span class="badge">Atomare BudgetBank</span>
           <span class="badge">Zero-Egress lokales Routing</span>
@@ -525,7 +525,7 @@
       <div class="feat"><h3>24/7 Überwachung</h3><p>Ein Heartbeat meldet Stillstand sofort (<code>/livez</code> antwortet mit 503) und startet hängende Dienste automatisch neu. Ein externer Watchdog schlägt zusätzlich Alarm.</p></div>
       <div class="feat"><h3>IP-gepinntes SSRF &amp; Fail-Closed Auth</h3><p>IP-gepinntes SSRF-Blocking (DNS-Rebinding-sicher) mit striktem 3xx-Redirect-Stopp, fail-closed Auth-Gate mit gescopten Tokens &amp; IP-Lockout, gedeckelten Uploads, Pydantic-Input-Grenzen, Prompt-Injection-Quarantäne und verteilten Trace-IDs.</p></div>
       <div class="feat"><h3>Telegram, E-Mail &amp; CRM</h3><p>Eingehende E-Mails und Telegram-Nachrichten in Kanban-Tasks triagieren, Kontakte synchronisieren sowie Angebote und Verträge in einem Workspace verwalten.</p></div>
-      <div class="feat"><h3>Passkey / WebAuthn HITL (pro Nutzer)</h3><p>Nachdem ein Nutzer einen Passkey registriert hat (<code>config/passkey_hitl.json</code>), erfordern Hochrisiko-Freigaben (Zahlungen, Budget-Überschreitungen, destruktive Aktionen) eine kryptografische Signatur via Windows Hello, Touch ID oder Hardware-Passkey. Ohne Registrierung ist die Funktion für diesen Nutzer aus – vor dem Produktiveinsatz aktivieren.</p></div>
+      <div class="feat"><h3>Hardware Agent Authenticator (FIDO2 / USB &amp; NFC)</h3><p>Verbinde Archon OS mit Standard-FIDO2-Hardware-Keys (<strong>YubiKey, Nitrokey, SoloKeys, Token2</strong> per USB/NFC) oder Plattform-Passkeys (Windows Hello, Touch ID). Mit <strong>4 Schutzstufen</strong> (<code>off</code>, <code>guard</code>, <code>strict</code>, <code>paranoid</code>), optionalem <strong>Nur-Hardware-Key-Modus</strong> (<code>cross-platform</code>) und kryptografischem <strong>Dynamic Linking</strong> auf den exakten Action-Hash.</p></div>
       <div class="feat"><h3>Atomic BudgetBank &amp; signierte Warrants</h3><p>Token- und Kostenbudgets werden transaktional vor der Ausführung reserviert (<code>BEGIN IMMEDIATE</code>). Privilegierte Tools erfordern zeitlich begrenzte HMAC-SHA256-Warrants.</p></div>
       <div class="feat"><h3>Keine doppelten Aktionen</h3><p>Externe Effekte werden vor dem Senden gespeichert und nach einem Absturz abgeglichen. Eine Zahlung wird nicht zweimal ausgeführt.</p></div>
       <div class="feat"><h3>Autoheal, Chroma &amp; Litestream</h3><p>8 Standard-Container: <code>archon-autoheal</code> startet hängende Dienste über <code>/livez</code> neu, <code>ChromaDB</code> liefert lokales Vektor-RAG, <code>Litestream</code> repliziert SQLite WAL.</p></div>

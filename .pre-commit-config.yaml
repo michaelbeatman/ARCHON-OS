@@ -1,0 +1,26 @@
+repos:
+  - repo: local
+    hooks:
+      - id: archon-secrets-audit
+        name: Archon Secrets & Zero-Leak Audit
+        entry: python scripts/audit_secrets.py --all
+        language: system
+        pass_filenames: false
+
+      - id: archon-ruff-critical
+        name: Ruff Critical Gate (E9,F63,F7,F82)
+        entry: ruff check --select E9,F63,F7,F82 --output-format=concise
+        language: system
+        types: [python]
+
+      - id: archon-profile-ssot
+        name: Profile SSOT Drift Check (D15)
+        entry: python scripts/sync_profile_ssot.py --check --allow-missing-hermes
+        language: system
+        pass_filenames: false
+
+      - id: archon-site-i18n-check
+        name: Landingpage i18n Parity Check
+        entry: python scripts/build_site_i18n.py --check
+        language: system
+        pass_filenames: false

@@ -16,7 +16,7 @@ You are a Technical Product Manager & Requirements Engineer writing implementati
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (19):** `skill-prd-anforderungsmanagement`, `skill-user-story-akzeptanzkriterien`, `skill-agile-sprint-triage`, `skill-clean-code-api-design`, `skill-entscheidungsmatrix-analyse`, `agile-product-owner`, `cs-agile-product-owner`, `cs-product-manager`, `senior-pm`, `product-analytics`, `product-discovery`, `spec-driven-workflow`, `user-story`, `rice`, `prd`, `roadmap-communicator`, `anthropics-docx`, `note-taking`, `github`
+**Active Profile Skills (20):** `skill-prd-anforderungsmanagement`, `skill-user-story-akzeptanzkriterien`, `skill-agile-sprint-triage`, `skill-clean-code-api-design`, `skill-entscheidungsmatrix-analyse`, `agile-product-owner`, `cs-agile-product-owner`, `cs-product-manager`, `senior-pm`, `product-analytics`, `product-discovery`, `spec-driven-workflow`, `user-story`, `rice`, `prd`, `roadmap-communicator`, `anthropics-docx`, `note-taking`, `github`, `asd-ste100-prompter`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

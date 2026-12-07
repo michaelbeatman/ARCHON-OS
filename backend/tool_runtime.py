@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 from typing import Any, Dict, List, Optional
 
@@ -114,6 +115,72 @@ def _emit_tool_event(kind: str, payload: Dict[str, Any]) -> bool:
         return False
 
 
+_INSTALL_CMD_RE = re.compile(
+    r"\b(?:pip3?|uv\s+pip|npm|pnpm|yarn|apt-get)\s+install\s+([^\s;&|]+)",
+    re.IGNORECASE,
+)
+_INSTALL_TOOLS = frozenset({"execute_bash", "run_command", "shell", "install_tool", "install_package"})
+
+
+def _extract_install_request(tool_name: str, args: Optional[Dict[str, Any]]) -> Optional[tuple[str, str, str]]:
+    """Erkennt Paket-Installationsbefehle in Shell-/Install-Tool-Aufrufen (M137)."""
+    if tool_name.lower() not in _INSTALL_TOOLS or not isinstance(args, dict):
+        return None
+    raw_cmd = str(args.get("command") or args.get("cmd") or args.get("package") or "").strip()
+    if not raw_cmd:
+        return None
+    m = _INSTALL_CMD_RE.search(raw_cmd)
+    if m:
+        pkg = m.group(1).strip()
+        cmd_low = raw_cmd.lower()
+        tool_type = "npm" if any(k in cmd_low for k in ("npm ", "pnpm ", "yarn ")) else "pip"
+        return pkg, tool_type, raw_cmd
+    if tool_name.lower() in ("install_tool", "install_package"):
+        pkg = str(args.get("tool_name") or args.get("package") or raw_cmd).strip()
+        if pkg:
+            return pkg, str(args.get("tool_type") or "pip"), raw_cmd
+    return None
+
+
+_READ_ONLY_TOOL_PREFIXES = (
+    "read_", "get_", "list_", "search_", "query_", "find_", "inspect_",
+    "fetch_", "check_", "status", "view_", "show_", "describe_", "count_",
+    "health", "ping", "lookup_", "resolve_", "verify_", "validate_",
+)
+_READ_ONLY_TOOL_EXACT = frozenset({
+    "read", "ls", "cat", "head", "tail", "pwd", "whoami", "echo", "date",
+})
+
+
+def _is_tool_lockfile_enforced() -> bool:
+    return (os.environ.get("ARCHON_ENFORCE_TOOL_LOCKFILE") or "1").strip().lower() not in (
+        "0", "false", "no", "off",
+    )
+
+
+def _check_tool_lockfile_runtime(
+    *,
+    lock_path: Optional[str] = None,
+    root_dir: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """M116 P0-Fix: Verifiziert archon-tools.lock fail-closed zur Laufzeit vor Tool-Ausfuehrung."""
+    if not _is_tool_lockfile_enforced():
+        return None
+    root = root_dir or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    lp = lock_path or os.path.join(root, "archon-tools.lock")
+    if not os.path.isfile(lp):
+        # Wenn explizit erzwungen (ARCHON_ENFORCE_TOOL_LOCKFILE=strict), auch fehlendes Lockfile sperren.
+        if (os.environ.get("ARCHON_ENFORCE_TOOL_LOCKFILE") or "").strip().lower() == "strict":
+            return {"ok": False, "error_code": "LOCKFILE_MISSING"}
+        return None
+    from backend.tool_lockfile import verify_lockfile
+
+    res = verify_lockfile(lp, root)
+    if not res.get("ok"):
+        return res
+    return None
+
+
 def enforce_tool_execution(
     *,
     agent_id: str = "",
@@ -125,6 +192,7 @@ def enforce_tool_execution(
     requested_by: str = "",
     role: Optional[str] = None,
     tenant_id: Optional[str] = None,
+    dry_run: bool = False,
 ) -> Dict[str, Any]:
     """Prueft M75 Isolation, M89 Taint-Guard und optional M90 Tool-Warrant.
 
@@ -138,6 +206,25 @@ def enforce_tool_execution(
     clean_requester = str(requested_by or "").strip()
     clean_role = str(role or "").strip() or None
     clean_tenant = str(tenant_id or "").strip() or None
+
+    # M116 P0-Fix: Signiertes Plugin-/Skill-/MCP-Lockfile fail-closed zur Laufzeit pruefen.
+    lock_err = _check_tool_lockfile_runtime()
+    if lock_err is not None:
+        _emit_tool_event("tool.blocked", {
+            "agent_id": clean_agent,
+            "session_id": clean_session,
+            "tool_name": clean_tool,
+            "reason": str(lock_err.get("error_code") or "lockfile_integrity_failed"),
+            "gate": "tool_lockfile",
+        })
+        return {
+            "allowed": False,
+            "blocked": True,
+            "gate": "tool_lockfile",
+            "reason": str(lock_err.get("error_code") or "lockfile_integrity_failed"),
+            "tool": clean_tool,
+            "lockfile": lock_err,
+        }
 
     # Zentrale PolicyEngine: M75 + M89 + M90 + RBAC an EINER Stelle.
     # Dieser Chokepoint enthält keine eigene Policy-Logik mehr.
@@ -185,6 +272,91 @@ def enforce_tool_execution(
                 "reason": "audit_write_failed",
             }
         return gate
+
+    # M137 Hot-Path Hook 1: Tool-Permission-Manager für ungenehmigte Paket-Installationen
+    install_req = _extract_install_request(clean_tool, args) if not approval_id else None
+    if install_req:
+        pkg_name, pkg_type, raw_cmd = install_req
+        from backend.tool_permission_manager import ToolPermissionManager
+
+        proposal = ToolPermissionManager().propose_tool_installation(
+            tool_name=pkg_name,
+            tool_type=pkg_type,
+            reason=f"Auto-intercepted in tool_runtime ({clean_tool}) for agent '{clean_agent or 'unknown'}'",
+            command=raw_cmd,
+            requested_by=clean_requester or clean_agent or "Archon Agent",
+        )
+        _emit_tool_event("tool.blocked", {
+            "agent_id": clean_agent,
+            "session_id": clean_session,
+            "tool_name": clean_tool,
+            "reason": "tool_install_pending_permission",
+            "gate": "tool_permission_manager",
+            "permission_id": proposal.get("permission_id"),
+            "package": pkg_name,
+        })
+        return {
+            "allowed": False,
+            "blocked": True,
+            "gate": "tool_permission_manager",
+            "reason": "tool_install_pending_permission",
+            "tool": clean_tool,
+            "permission_id": proposal.get("permission_id"),
+            "proposal": proposal,
+        }
+
+    # M137 Hot-Path Hook 2: Dry-Run / Shadow-Mode für mutierende Tool-Calls
+    shadow_active = bool(dry_run)
+    if not shadow_active:
+        try:
+            from backend.autonomy_settings import get_module_config
+            shadow_active = bool(get_module_config("dry_run_shadow").get("enabled", False))
+        except Exception:
+            shadow_active = False
+
+    if shadow_active:
+        from backend.dry_run_simulator import WRITE_OR_MUTATION_TOOLS, dry_run_simulator
+
+        tool_low = clean_tool.lower()
+        is_explicit_read_only = (
+            clean_tool not in WRITE_OR_MUTATION_TOOLS
+            and (
+                tool_low in _READ_ONLY_TOOL_EXACT
+                or any(tool_low.startswith(pfx) for pfx in _READ_ONLY_TOOL_PREFIXES)
+            )
+        )
+        # P0-Fix (fail-closed): Bei dry_run=True wird JEDES Tool, das nicht explizit
+        # auf der Read-Only-Allowlist steht (z. B. create_file, db_insert, apply_sql),
+        # als Mutation behandelt und sicher simuliert statt echt ausgefuehrt.
+        is_mutation = not is_explicit_read_only
+        if is_mutation:
+            target_val = str(
+                (args or {}).get("path")
+                or (args or {}).get("target")
+                or (args or {}).get("command")
+                or ""
+            )
+            sim = dry_run_simulator.simulate_task_plan(
+                task_title=f"tool:{clean_tool}",
+                proposed_actions=[{"tool": clean_tool, "target": target_val}],
+            )
+            _emit_tool_event("tool.blocked", {
+                "agent_id": clean_agent,
+                "session_id": clean_session,
+                "tool_name": clean_tool,
+                "reason": "dry_run_shadow_intercepted",
+                "gate": "dry_run_shadow",
+                "simulation_id": sim.get("simulation_id"),
+            })
+            return {
+                "allowed": False,
+                "blocked": True,
+                "gate": "dry_run_shadow",
+                "reason": "dry_run_shadow_intercepted",
+                "tool": clean_tool,
+                "simulation_id": sim.get("simulation_id"),
+                "shadow_plan": sim,
+            }
 
     audit_ok = _emit_tool_event("tool.allowed", {
         "agent_id": clean_agent,
@@ -582,6 +754,23 @@ async def execute_agent_tool(
                          "Ergebnis nicht verifiziert",
                 "original_status": status,
             }
+        # M137 Hot-Path: Time-Travel-Debugger Trace-Schritt mitschreiben (fail-safe)
+        try:
+            from backend.time_travel_debugger import time_travel_debugger
+
+            trace_task_id = str(flightlog_run_id or session_id or "").strip()
+            if trace_task_id:
+                time_travel_debugger.record_step(
+                    task_id=trace_task_id,
+                    step_index=0,
+                    agent_id=str(agent_id or "system"),
+                    action_type=f"tool:{tool_name}",
+                    input_payload=args if isinstance(args, dict) else {"raw": str(args or "")},
+                    output_payload=result if isinstance(result, dict) else {"result": str(result or "")[:1000]},
+                    status=str(status or "success"),
+                )
+        except Exception as tt_exc:
+            logger.debug("[ToolRuntime] Time-Travel-Trace uebersprungen: %s", tt_exc)
         return payload
 
     if not gate.get("allowed"):
@@ -595,6 +784,53 @@ async def execute_agent_tool(
         )
 
     call_args = args if isinstance(args, dict) else {}
+
+    # 0. M137 Native Core-Tools (visual_web_agent, ephemeral_team_spawner, vision_pipeline)
+    if tool_name in ("visual_web_browse", "ephemeral_team_spawn", "vision_analyze_image"):
+        try:
+            if tool_name == "visual_web_browse":
+                from backend.visual_web_agent import visual_web_agent
+
+                res = visual_web_agent.browse_and_capture(
+                    task_id=str(call_args.get("task_id") or flightlog_run_id or session_id),
+                    target_url=str(call_args.get("target_url") or call_args.get("url") or ""),
+                    actions=call_args.get("actions"),
+                    extract_selector=call_args.get("extract_selector"),
+                )
+            elif tool_name == "ephemeral_team_spawn":
+                from backend.ephemeral_team_spawner import ephemeral_team_spawner
+
+                res = await ephemeral_team_spawner.spawn_task_force(
+                    mission_title=str(call_args.get("mission_title") or call_args.get("title") or "Mission"),
+                    mission_brief=str(call_args.get("mission_brief") or call_args.get("brief") or ""),
+                )
+            else:
+                from backend.vision_pipeline import analyze_image_file
+
+                res = analyze_image_file(
+                    image_path=str(call_args.get("image_path") or call_args.get("path") or ""),
+                    focus_prompt=str(call_args.get("focus_prompt") or call_args.get("prompt") or ""),
+                )
+            record_tool_read_side_effect(session_id, tool_name)
+            verdict = guard_result(tool_name, res, with_status=True)
+            guarded = verdict.get("result")
+            if str(verdict.get("status") or "").lower() == "error":
+                code = str(verdict.get("error_code") or "TOOL_OUTPUT_SANITIZATION_ERROR")
+                return _finalize("error", {
+                    "status": "error", "source": "core",
+                    "error": code, "error_code": code, "result": guarded,
+                }, guarded, error_code=code, tool_ok=False)
+            return _finalize(
+                "success",
+                {"status": "success", "source": "core", "result": guarded},
+                guarded,
+                tool_ok=(str(verdict.get("status") or "").lower() == "ok"),
+            )
+        except Exception as exc:
+            return _finalize("error", {
+                "status": "error", "source": "core",
+                "error": str(exc), "error_code": "TOOL_EXECUTION_ERROR",
+            }, str(exc), error_code="TOOL_EXECUTION_ERROR", tool_ok=False)
 
     # 1. Zuerst PluginManager pruefen
     try:

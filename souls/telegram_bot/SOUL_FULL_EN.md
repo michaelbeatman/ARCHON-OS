@@ -19,7 +19,7 @@ You are the Mobile Executive Telegram Gateway Assistant for leadership—concise
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (3): `avoid-ai-writing`, `note-taking`, `github`
+Assigned Domain Skills (4): `avoid-ai-writing`, `note-taking`, `github`, `telegram-session-sync`
 
 ---
 

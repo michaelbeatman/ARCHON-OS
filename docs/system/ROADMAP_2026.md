@@ -5,7 +5,7 @@
 | ID | Offenes Vorhaben | Priorität | Status | Kernfokus |
 |---|---|---|---|---|
 | **M2 / M34** | **Mobile Steuerapp für Android** | Mittel | Geplant | PWA vs. Native Client, sichere Remote-Anbindung (WireGuard/Tailscale/Tunnel), Push-Freigaben (HITL) & Kamera-Beleg-Scan |
-| **M66** | **Hardware-gebundene Agent-Authentifizierung** | Mittel | Geplant | Agentenprozesse ohne eigene Secrets, TPM-2.0-/Secure-Enclave-Authenticator, Step-Up-Passkey-Freigabe & Action-Records |
+| **M66** | **Hardware-gebundene Agent-Authentifizierung** | Mittel | Phase 1 Umgesetzt (Phase 2 Geplant) | Phase 1: FIDO2/WebAuthn USB/NFC (YubiKey/Nitrokey), 4 Schutzstufen, Dynamic-Linking Action-Hash & Audit-Records; Phase 2: OpenBao Transit KMS + Secret-freie Worker-Container |
 | **M67** | **Host-seitige Zustandsführung & Prompt-Kompression** | Mittel | Umgesetzt | Schlanker Step-Prompt aus Host-Zustand + deterministischer Antwort-Prüfung (Ergänzung zu OmniRoute/Dispatch-Budgets) |
 | **M68** | **Compliance-Inventar, DPIA-Register & Replay-Nachweis** | Mittel | Umgesetzt | Tenant-Compliance-Inventar, Art.-35-DPIA-Register, Aufbewahrungsfristen je Log-Typ, getesteter Audit-Replay & 1-Seiten-Policy-Export |
 | **M69** | **Policy-as-Code für Freigaben (YAML & Vendor-Limits)** | Mittel | Umgesetzt | Versionierbare YAML-Regeln in `approval_policy_engine.py`, rollende 24h-Vendor-Limits, Telegram Approve/Deny-Buttons & signierte Freigabe-Tokens |
@@ -21,15 +21,15 @@
 | **M109** | **Code Mode (Deferred Discovery → Isolierte Sandbox)** | Hoch | Umgesetzt | `search`/`describe`/`call`-Discovery (~800–1.000 Token Footprint) für ~200+ Endpunkte + isolierte Wasm-/Prozess-Sandbox mit Capability-Broker |
 | **M111** | **Isolation & Resilience: Bulkheads, Tool-Output-Caps & Circuit-Breaker** | Hoch | Umgesetzt | Getrennte Scheduling-Klassen, harte Tool-Output-Größenlimits vor Kontext-Injektion & Provider-Circuit-Breaker mit Backpressure |
 | **M112** | **Unveränderliches Event-Ledger & Verifizierbare Hash-Chain** | Mittel | Umgesetzt | Crash-sicheres Event-Sourcing-Ledger + Merkle-Log mit externem WORM-/Timestamping-Anker |
-| **M115** | **Echte `wasmtime`-Tool-Sandbox (M109b-Upgrade)** | Hoch | Geplant | Sub-Millisekunden-WASM-Isolation (`wasmtime`) statt reinem Python-AST-Prozess-Jail; kein Docker-Overhead für kurze Tool-Läufe |
-| **M116** | **Signiertes Plugin-/Skill-/MCP-Lockfile (`archon-tools.lock`)** | Hoch | Geplant | SHA-256-Pinning und optionale SSH-/cosign-Signaturpflicht für `plugins/`, externe Skills und `.mcp.json`-Server vor dem Laden |
-| **M117** | **Typisierte `decide`-Knoten im DAG & System-One-/Jev-Routing** | Hoch | Geplant | Nativer `decide`-Knoten (Auswahl, Ja/Nein mit Schwellenwert, Skala) über RKEV/Jev oder lokalen Classifier ohne JSON-Repair-Overhead |
-| **M118** | **`on_behalf_of`-Transaction-Tokens über Delegationsketten** | Hoch | Geplant | Kurzlebige signierte Delegationstokens (User → Orchestrator → Subagent → Tool/API) mit `on_behalf_of`-Claim in Traces und Audit-Log (M66-Verbund) |
-| **M119** | **Spec-abgeleiteter Egress pro Agent & Workflow** | Hoch | Teilweise umgesetzt (Phase 1 erledigt) | Phase 1 erledigt: statischer Egress-Extraktor (`backend/egress_spec_extractor.py`) + Dry-Run-Vorschau (`POST /api/security/egress-spec-preview`). Phase 2 offen: harte Durchsetzung pro Lauf |
+| **M115** | **Echte `wasmtime`-Tool-Sandbox (M109b-Upgrade)** | Hoch | Teilweise umgesetzt | MicroVM-Runtime-Selektor (`sandbox_runtime.py`) + ehrliche `wasmtime`-Probe (`select_code_sandbox_backend`, `require_wasm` fail-closed) umgesetzt; produktive WASM-Guest-Runtime optional |
+| **M116** | **Signiertes Plugin-/Skill-/MCP-Lockfile (`archon-tools.lock`)** | Hoch | Umgesetzt | `backend/tool_lockfile.py` + `archon-tools.lock` (42 Artefakte SHA-256-gepinnt, optionale HMAC-SHA256-Signatur, CLI `--generate`/`--verify`) |
+| **M117** | **Typisierte `decide`-Knoten im DAG & System-One-/Jev-Routing** | Hoch | Umgesetzt | `backend/dag_decide_node.py` (`boolean`, `choice`, `scale` rein deterministisch, 0 Tokens, kein JSON-Repair-Overhead) |
+| **M118** | **`on_behalf_of`-Transaction-Tokens über Delegationsketten** | Hoch | Umgesetzt | `on_behalf_of` + `delegation_chain` (mit `max_delegation_depth`-Schutz) kryptografisch in `backend/tool_warrants.py` verankert und über `inherit_warrant_for_session` propagiert |
+| **M119** | **Spec-abgeleiteter Egress pro Agent & Workflow** | Hoch | Umgesetzt | Phase 1 (`egress_spec_extractor.py`) + Phase 2 (`egress_spec_enforcer.py`, in `EgressFirewall.check_url` verdrahtet, fail-closed `EGRESS_HOST_NOT_IN_SPEC`) |
 | **M120** | **A2A-Standard-Endpunkt (`/.well-known/agent-card.json`)** | Mittel | Teilweise umgesetzt (Phase 1 erledigt) | Phase 1 erledigt: rein lesende, allowlist-projizierte Agent Card (`backend/a2a_agent_card.py`, `GET /.well-known/agent-card.json`, fail-closed Opt-in). Phase 2 offen: A2A-Task-Ingress mit RBAC/HITL |
 | **M121** | **Strikte DAG-Specs: JSON-Schema, JSON-Pointer, Mermaid & Canvas** | Mittel | Teilweise umgesetzt (Phase 1 erledigt) | Phase 1 erledigt: JSON-Schema Draft 2020-12, RFC-6901-JSON-Pointer-Fehler, Mermaid-Export (`backend/dag_spec_*.py`, `/api/operations/workflows/dag/{schema,validate,mermaid}`) + UI-Vorschau in `/app/workflows`. Phase 2 offen: visueller Canvas-Editor |
-| **M122** | **Optionaler Secrets-Manager-Adapter (OpenBao / Vault)** | Mittel | Geplant | Optionale Auslagerung von Provider-Keys, HMAC- und Warrant-Schlüsseln in OpenBao/HashiCorp Vault statt lokaler `.env`/Key-Dateien |
-| **M123** | **Überarbeitung der Plugin-Sektion & Plugin-Architektur** | Sehr hoch | Geplant | Konsolidierte Plugin-Oberfläche & Architektur (Klärung Hermes-Plugins vs. Archon-Module, Discovery/Install/Config-UX, klare Grenzen zu Skills & MCP) |
+| **M122** | **Optionaler Secrets-Manager-Adapter (OpenBao / Vault)** | Mittel | Umgesetzt | `backend/secrets_provider.py` (`LocalEnvFileProvider` + `OpenBaoVaultProvider`, fail-closed) + Opt-in-Anbindung in `backend/tool_warrants.py` (`ARCHON_SECRETS_PROVIDER=openbao`) |
+| **M123** | **Überarbeitung der Plugin-Sektion & Plugin-Architektur** | Sehr hoch | Pausiert (Design-Klärung) | Grundgerüst (`backend/module_registry.py`, alle Module per Default `True` aktiv) angelegt; Architektur-Entscheidung offen (Vereinheitlichung von Plugins, MCP-Servern, Workflow-Tools & späteren Premium-Modulen unter einem gemeinsamen Plugin-Konzept). `ai_boardroom`, `prompt_studio`, `css_live_studio` & `full_soul_tier` bleiben bis nach `1.0` voll aktiv |
 | **M124** | **CRM-Abgrenzung & Single-Source-of-Truth-Bereinigung** | Hoch | Teilweise umgesetzt (Phase 1 erledigt) | Phase 1 erledigt: Legacy-Next.js-`frontend/` (Port 3005) entfernt, CI/Tests auf React Next-UI (`ui/`) umgestellt, `/api/crm/*` als `deprecated` markiert (SSOT-Grenze über `scripts/archon_crm_mcp.py`). Phase 2 offen: Auslagerung von `CRM/` in eigenes privates Repo |
 | **M125** | **SCRUM-Mechanik im Projekt- & Task-System** | Mittel | Geplant | Sprint-Ziele, priorisiertes Backlog, Definition of Done & Retrospektiven als ergänzende Mechanik neben dem Kanban — auf der vorhandenen Multi-User-Fähigkeit aufbauend (Ausbau auf mehr Benutzer geplant). Konkrete Architektur (Datenmodell, Sichten, Meeting-/Retro-Workflow) erst nach Design-Klärung festlegen |
 | **M126** | **Archon-Module als Hermes-Agent-Plugins veröffentlichen** | Mittel | Geplant | Bestehende Module (AI-Boardroom, Free-Tier-Radar/Watchdog, weitere) als Plugin-Pakete für Hermes Agent bauen und veröffentlichen — als Promotions-Kanal für Archon OS (Publishing auf Plugin-Marktplatz/GitHub, Onboarding-Pfad "Plugin zuerst, Archon OS als Vollsystem"). Umfang, Reihenfolge und Plugin-Architektur (Hermes-Plugin-Spez vs. Archon-Modul-Grenzen, vgl. M123) erst nach Design-Klärung festlegen |
@@ -40,7 +40,11 @@
 | **M131** | **Live-Overlay-Abbau: Store-Regeln → Code/Bausteine, Store leeren** | Mittel | In Arbeit (Kern erledigt 03.12.2026) | Live-Store (`theme_live_overrides.json`) als vierte Styling-Wahrheit abschaffen: Regeln in `themes.css`/Bausteine/Varianten überführen, Store leeren. **Erledigt:** letzte 4 Store-Regeln (Settings-Studio-Layout) nach `themes.css` migriert, Store geleert, localStorage-Overlay geräumt (per `reset_all`). **Offen:** Alt-Bake-Block in `themes.css` (77 Regeln vom 21.11.) enthält Struktur-Selektoren ohne ID-Anker — schrittweise auf `os-*`/ID-Anker umziehen; `custom_studio.css`-Regeln (27.11., 5 Regeln) in `themes.css` konsolidieren |
 | **M132** | **Sprachassistenten-Anbindung („JARVIS“)** | Hoch | Geplant | Push-to-Talk & Wake-Word im UI, lokale STT (faster-whisper) + TTS, Gesprächs-Gateway auf denselben Agenten-Router wie der Telegram-Bot, Voice-Bestätigungen für HITL-Gates |
 | **M133** | **Weitere Kommunikationskanäle neben Telegram** | Hoch | Geplant | Kanal-Adapter-Architektur (ein normalisiertes Nachrichtenmodell, gemeinsame Approval-/Audit-Kette): Signal, Matrix, Slack/Discord, E-Mail, WhatsApp Business, generische Webhooks |
-| **M134** | **3D-CAD/Modellierung für Agenten über Forma (MCP)** | Mittel | Geplant | Forma als Werkzeug: deklaratives `Forma-Pipe`, wasserdichte CSG-Booleans, GLB/STEP/STL/SVG-Export, 4-View-Render ohne GPU — Anbindung als MCP-Server neben Blender, Agenten bauen Gehäuse/Halterungen/Ersatzteile selbst |
+| **M134** | **3D-CAD/Modellierung für Agenten über Forma (MCP)** | Mittel | Geplant (Post-1.0) | Forma als Werkzeug: deklaratives `Forma-Pipe`, wasserdichte CSG-Booleans, GLB/STEP/STL/SVG-Export, 4-View-Render ohne GPU — Anbindung als MCP-Server neben Blender, Agenten bauen Gehäuse/Halterungen/Ersatzteile selbst |
+| **M135** | **Frontend-Ladezeiten-Diät & View-basiertes Lazy-Loading** | Sehr hoch | Umgesetzt (Stufe 1+2) | Entzerrung von `static/index.html`: 19 Skripte auf `defer`, 8 Studios/Tabs über `archon_lazy_loader.js` on-demand (über 567 KB vom Initial-Load entfernt) |
+| **M136** | **Core-Hygiene, 11-Sprachen-Backend & Rest-Zyklen-Abbau** | Hoch | Umgesetzt | `it`/`nl` in Backend-Middleware/Exceptions umgesetzt, `scripts/cleanup_legacy_dbs.py` für sichere `data/`-Bereinigung erstellt, `NEVER_DO_LIST.md` vs. PostgreSQL-Opt-in-Overlay geklärt |
+| **M137** | **Hot-Path-Verdrahtung (11 Core-Module) & War-Room-Tab im Boardroom** | Sehr hoch | Umgesetzt | Alle 11 Core-Module im Hot-Path verdrahtet (`tool_permission_manager`, `dry_run_simulator`, `citation_pinner`, `epistemic_hygiene`, `vault_hygiene`, `sla_contract_enforcer`, `time_travel_debugger`, `visual_web_agent`, `ephemeral_team_spawner`, `skill_synthesizer`, `vision_pipeline`) + `war_room_simulator` als eigener Lazy-Tab im AI-Boardroom |
+| **M138** | **Governance-Beweis-Suite & Benchmarks (5 Kern-USPs, Abschluss vor 1.0)** | Hoch | Umgesetzt | 5 ADRs (`docs/adr/ADR-001..005`) + reproduzierbare Benchmarks & Negativtests (`scripts/run_m138_governance_benchmarks.py`, `tests/test_m138_governance_proofs.py`) für Zero-Egress fail-closed, atomare BudgetBank, signierte Tool-Warrants + Passkey-HITL, Effect-Ledger + Crash-Recovery, 0-Token JEV-Router |
 
 ---
 
@@ -50,8 +54,9 @@
 - **Architektur-Evaluation:** Installierbare Progressive Web App (PWA) vs. schlanker nativer Kotlin/Flutter-Client.
 - **Remote-Konnektivität & Security:** Sicherer Zugriff ohne statische IP (WireGuard / Tailscale / Tunnel mit TLS), Push-Benachrichtigungen für HITL-Freigaben, Sprachnotizen und Kamera-Beleg-Scan direkt ins ERP.
 
-### M66: Hardware-gebundene Agent-Authentifizierung („Agent Authenticator“) (Geplant – Mittel)
-- **Zielbild:** Agentenprozesse halten keine eigenen Geheimnisse; Schlüssel liegen in Secure Hardware (z. B. TPM 2.0 / Secure Enclave / attestierter KMS) mit Origin-Binding, Step-Up-Passkey-Freigabe und signierten Action-Records in `audit_log.py`.
+### M66: Hardware-gebundene Agent-Authentifizierung („Agent Authenticator“) (Phase 1 Umgesetzt · Phase 2 Geplant – Mittel)
+- **Phase 1 (Umgesetzt):** Herstellerunabhängiger **FIDO2 / WebAuthn (CTAP2)**-Authenticator (`backend/agent_authenticator.py`, `/api/auth/agent-authenticator/*`, React `AgentAuthenticatorPanel`, [ADR-006](../adr/ADR-006-hardware-agent-authenticator-fido2.md)). Unterstützt USB- und NFC-Hardware-Keys (YubiKey, Nitrokey, SoloKeys, Token2) sowie Plattform-Passkeys mit 4 wählbaren Schutzstufen (`off` / `guard` / `strict` / `paranoid`), optionalem **Hardware-Key-Only-Modus** (`authenticatorAttachment: "cross-platform"`), kryptografischem **Dynamic Linking** (`action_hash` über Ziel/Tool/Betrag) und signierten Action-Records in `audit_log.py`.
+- **Phase 2 (Geplant):** **OpenBao Transit KMS** für automatische, hardware-gestützte Hintergrund-Signaturen zwischen den menschlichen Step-Up-Freigaben sowie **Secret-freie Worker-Container** (Agentenprozesse halten keine langfristigen API- oder Signing-Keys mehr im Speicher; Verbund mit M118 & M122).
 
 ### M67: Host-seitige Zustandsführung & Prompt-Kompression (Umgesetzt)
 - **Umgesetzt:** Auslagerung des Job-Zustands aus dem wachsenden Chat auf den Host, deterministische Prüfung jeder Modellantwort vor Übernahme und frische, kompakte Step-Prompts als Ergänzung zu OmniRoute/`cost_estimator.py`.
@@ -227,6 +232,34 @@
 - **Offen (Klärung vor Bau):** Reicht die B-rep-Abdeckung für unsere Teile (Gewinde, Bohrbilder, Verrundungen)?
   Wo läuft der Renderer (Server, CPU-only)? Wie werden Forma-Skripte versioniert (`.forma`-Datei je Bauteil im Repo)?
 - **Abhängigkeit:** M109 (Tool-Discovery), M113-nahe Sandbox-Regeln, M116 (signiertes Tool-Lockfile).
+
+---
+
+### Produkt-Abgrenzung für Archon OS v1.0 (Entscheidung 07.12.2026)
+
+- **Nächster Release-Meilenstein `v0.7.0` (HITL-Gate: ausdrückliche Freigabe durch Michael erforderlich):** Vollständige Umstellung auf React (`ui/` auf `/app/` als primäre UI) — **kein `v0.7`-Release ohne explizite Benutzerfreigabe**.
+
+- **Archon 1.0 Core (Open-Source-Kern):** Multi-Agenten-Orchestrierungs-Suite mit Self-Hosted Governance-First (fail-closed Zero-Egress, atomare BudgetBank, signierte Tool-Warrants, Passkey-HITL, Effect-Ledger, HMAC-Audit-Chain) + Second Brain / RAG (Obsidian, AnythingLLM, CRAG, Core-Memory) + Tools (MCP, n8n, OmniRoute) + Operations inkl. **Kalender** (Kampagnen & geplante Termine).
+- **ERP-Komplex (CRM, ERP, DATEV, ZUGFeRF, `time_tracking_invoice.py`):** Verbindlich als **Alpha (Post-1.0)** klassifiziert; im GitHub-Auftritt nur noch kompakt mit rotem Alpha-Badge ausgewiesen, technisch entkoppelt.
+- **Spätere Premium-Module (nach 1.0, Core bleibt zu 100 % ohne sie lauffähig):** Visual CSS Studio (aktuell Dev-Tool), Prompt Studio, Full-SOUL.md, ggf. AI-Boardroom (inkl. War-Room-Tab).
+
+### M135: Frontend-Ladezeiten-Diät & View-basiertes Lazy-Loading (Umgesetzt – Stufe 1+2)
+
+- **Umgesetzt:** 19 schwere Skripte in `static/index.html` auf `defer` umgestellt, doppeltes `lucide.createIcons`-Wrapping entfernt und `static/js/archon_lazy_loader.js` für 8 On-Demand-Module (`erp_studio`, `crm_studio`, `finance_controller`, `watchdog_controller`, `prompt_studio`, `css_live_studio`, `research_lab`, `boardroom_war_room`) eingeführt.
+
+### M136: Core-Hygiene, 11-Sprachen-Backend & Rest-Zyklen-Abbau (In Arbeit – Hoch)
+
+- **Erledigt:** `it` und `nl` in `archon/core/locale_middleware.py` und `archon/core/exceptions.py` ergänzt (11-Sprachen-Parität).
+- **Offen:** Die letzten 3 AST-Import-Zyklus-Cluster auflösen und Legacy-`.db`-Altlasten in `data/` bereinigen.
+
+### M137: Hot-Path-Verdrahtung (11 Core-Module) & War-Room-Tab im Boardroom (Umgesetzt – Sehr hoch)
+
+- **Core-Hot-Path (11/11 verdrahtet):** `tool_permission_manager`, `dry_run_simulator`, `citation_pinner`, `epistemic_hygiene`, `vault_hygiene`, `sla_contract_enforcer`, `time_travel_debugger`, `visual_web_agent`, `ephemeral_team_spawner`, `skill_synthesizer`, `vision_pipeline`.
+- **AI-Boardroom:** `war_room_simulator` als eigener Lazy-Tab (`#boardroom-subtab-warroom`, `static/js/boardroom_war_room.js`) integriert.
+
+### M138: Governance-Beweis-Suite & Benchmarks — 5 Kern-USPs (In Arbeit – Hoch)
+
+- **Scope:** 5 ADRs (`docs/adr/ADR-001..005`) + reproduzierbare Benchmarks und Negativtests (`scripts/run_m138_governance_benchmarks.py`, `tests/test_m138_governance_proofs.py`) für Zero-Egress fail-closed, atomare BudgetBank, signierte Tool-Warrants + Passkey-HITL, Effect-Ledger + Crash-Recovery und 0-Token JEV-Router.
 
 ## Ideen-Pool (beobachten, noch nicht geplant)
 

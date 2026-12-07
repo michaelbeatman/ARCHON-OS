@@ -4,10 +4,10 @@
 
 # ARCHON OS - AGENTIC OPERATING SYSTEM
 
-**Self-Hosted Multi-Agent Operating System for Founders, Teams & Domain Specialists**
+**Self-Hosted Multi-Agent Orchestration Suite — Governance-First, Fail-Closed Zero-Egress & Local Second Brain**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: v0.6.8.3](https://img.shields.io/badge/Release-v0.6.8.3-6366f1.svg)](CHANGELOG.md)
+[![Release: v0.6.9](https://img.shields.io/badge/Release-v0.6.9-6366f1.svg)](CHANGELOG.md)
 [![Agents: 72 Profiles](https://img.shields.io/badge/Profiles-72%20in%208%20Domains%20(EN%2FDE)-emerald.svg)](agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
 [![Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](Dockerfile)
@@ -15,7 +15,7 @@
 
 **🇬🇧 English** · [🇩🇪 Deutsch](README.de.md) · [🇪🇸 Español](docs/readme/README.es.md) · [🇫🇷 Français](docs/readme/README.fr.md) · [🇵🇹 Português](docs/readme/README.pt.md) · [🇷🇺 Русский](docs/readme/README.ru.md) · [🇯🇵 日本語](docs/readme/README.ja.md) · [🇰🇷 한국어](docs/readme/README.ko.md) · [🇨🇳 中文](docs/readme/README.zh.md) · [🇮🇹 Italiano](docs/readme/README.it.md) · [🇳🇱 Nederlands](docs/readme/README.nl.md)
 
-[🌐 Live Landing Page](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 AI Agent Install Protocol](INSTALL_AGENT.md) | [⚡ Zero-Key Live Demo](#option-c-instant-zero-key-read-only-demo-archon_demo_modetrue) | [📘 Manuals & PDFs](#documentation--manuals-pdf) | [🗺️ Roadmap (M0–M113)](docs/system/ROADMAP_2026.md)
+[🌐 Live Landing Page](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 AI Agent Install Protocol](INSTALL_AGENT.md) | [⚡ Zero-Key Live Demo](#option-c-instant-zero-key-read-only-demo-archon_demo_modetrue) | [📘 Manuals & PDFs](#documentation--manuals-pdf) | [🗺️ Roadmap (M0–M138)](docs/system/ROADMAP_2026.md)
 
 </div>
 
@@ -23,20 +23,24 @@
 
 ## What is Archon OS?
 
-Archon OS is a self-hosted multi-agent workspace built on [Hermes Agent](https://github.com/NousResearch/hermes-agent) (Nous Research). It runs on your own server and orchestrates **71 agent profiles** (system/meta and domain specialists in `agent_profiles.json`) across 8 domains — tax, law, procurement, sales, software, real estate, medicine, strategy. Each profile has a 3-tier `SOUL.md` prompt (Compact / Pro / Full), so agents only spend tokens when their domain is actually needed.
+Archon OS is a **self-hosted, governance-first multi-agent orchestration suite** built on [Hermes Agent](https://github.com/NousResearch/hermes-agent) (Nous Research). It runs on your own server and orchestrates **72 agent profiles** across 8 domains — backed by a local **Second Brain / RAG**, **MCP & n8n tools**, and **Operations (Kanban, Calendar, Inbox)**.
 
-What that means in practice:
+### Core Governance & Orchestration Pillars (Archon 1.0 Core)
 
-- **Structured decisions, not one-shot answers.** An AI Boardroom runs isolated multi-perspective debates with a critique prompt and synthesis across 80 frameworks (OKR, Pre-Mortem, Six Thinking Hats, …).
-- **Cost control per model and per task.** OmniRoute routes each request to local (Ollama, LM Studio) or cloud providers and attributes cost before dispatch (`cost_estimator.py` checks budgets).
-- **Data sovereignty.** Zero-Egress routing **can be enabled** to keep finance, contract and CRM work on local models; worker containers run in an `internal: true` Docker network without an internet route **once enabled**. Shipped default: `privacy.zero_egress = false`. Enable in `settings.json` before relying on it.
-- **Tamper-evident audit trail.** An HMAC-SHA256 hash-chained audit log (external anchor + startup key check) records every dispatch, including provider, model and host.
-- **Your documents.** An Obsidian vault plus AnythingLLM/Chroma RAG indexes your library locally.
-- **Business operations.** Kanban with four-eyes approval gates, email triage, CRM, and an ERP suite (offers, contracts, invoices, receivables) — **alpha**.
+- **Fail-Closed Zero-Egress:** Sensitive domains (finance, contracts, legal) can be forced strictly onto local LLMs; worker containers run in an `internal: true` Docker network with no internet route once enabled (`privacy.zero_egress`).
+- **Atomic BudgetBank & Cost Control:** Pre-dispatch token/cost reservation (`reserve → settle/release`) via OmniRoute and `cost_estimator.py` prevents runaway agent spend before an LLM call is dispatched.
+- **Signed Tool Warrants:** Time-limited, cryptographically signed warrants are mandatory for privileged tools (`pay`, `mcp__*`), backed by granular RBAC and path-jails.
+- **Hardware Agent Authenticator (FIDO2 / WebAuthn USB & NFC):** Bind Archon OS to standard third-party hardware security keys (YubiKey, Nitrokey, SoloKeys, Token2) or platform passkeys with **4 user-selectable protection tiers** (`off` / `guard` / `strict` / `paranoid`), optional **Hardware-Key-Only** enforcement (`cross-platform`), and **Dynamic Linking** (cryptographic SHA-256 action-hash binding). See [ADRs 001–006](docs/adr/README.md).
+- **Effect Ledger & Durable Execution:** Every side-effect is tracked (`PENDING → COMMITTED / FAILED / UNKNOWN`) with mandatory reconciliation, idempotency keys, outbox/DLQ, and worker leases/heartbeats.
+- **Tamper-Evident HMAC-SHA256 Audit Chain:** Hash-chained audit log (env key + background anchor) recording every LLM dispatch (provider, model, host) and approval decision.
+- **Second Brain, RAG & Operations:** Obsidian Vault sync, AnythingLLM/Chroma hybrid RAG (CRAG, Core Memory), MCP/n8n tool mesh, Kanban (4-eyes gate), and the Operations Calendar for campaigns and scheduled runs.
+- **Structured Multi-Agent Debates:** AI Boardroom across 80 decision frameworks (OKR, Pre-Mortem, Six Thinking Hats, …) with isolated perspectives, critic review, and synthesis.
 
-**Pre-1.0, and we say that up front:** interfaces and config keys change between releases, the ERP/CRM module is alpha, and multi-user role enforcement is still being hardened. If that works for you, issues and PRs are welcome.
+> ![ERP Alpha](https://img.shields.io/badge/ERP%20%2F%20CRM%20%2F%20DATEV%20%2F%20ZUGFeRF-ALPHA%20(Post--1.0)-dc2626.svg) **Optional Business Modules (Post-1.0):** The integrated CRM, ERP, DATEV, and ZUGFeRF modules are strictly **Alpha** and scheduled for post-1.0 delivery. Archon 1.0 focuses on the multi-agent orchestration, governance, Second Brain, and operations core.
 
-### Current Release State (`v0.6.8.3`, 2026-12-01)
+**Pre-1.0, and we say that up front:** interfaces and config keys may still evolve before `v1.0`, the ERP/CRM suite is Alpha, and multi-user role enforcement is continuously hardened. Issues and PRs are welcome.
+
+### Current Release State (`v0.6.9`, 2026-12-07)
 
 The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions since `v0.5.6.0`:
 
@@ -47,13 +51,13 @@ The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions s
 - **Observability & tooling:** OTel traces in the LLM kernel and DAG, trace-to-eval replay fixtures, Python 3.13, split test requirements.
 - **Workspace:** 5-step onboarding wizard v2, operations calendar and 11 LinkedIn skills.
 
-> **Configuration & security note (audit 23.11.2026):** the shipped `settings.json` has **no `auth` block at all**. The system therefore runs in an intentional **local single-user mode** (fallback admin, no login) when bound to `127.0.0.1`. **This mode is for local desktop use only.** Non-loopback binds already force auth via `_must_force_auth()`, but you must add `"auth": {"enabled": true}` before any LAN or production exposure. Egress flags are also off by default (`privacy.zero_egress = false`, `zero_egress_strict = false`; only `hard_block_on_local_offline = true`). `config/version.json` reports **v0.6.8.3**; the PDF manual still targets v0.5.2.1 — *PDF basiert weiter auf v0.5.2.1, siehe [CHANGELOG.md](CHANGELOG.md) für v0.6.0.1*.
+> **Configuration & security note (audit 23.11.2026):** the shipped `settings.json` has **no `auth` block at all**. The system therefore runs in an intentional **local single-user mode** (fallback admin, no login) when bound to `127.0.0.1`. **This mode is for local desktop use only.** Non-loopback binds already force auth via `_must_force_auth()`, but you must add `"auth": {"enabled": true}` before any LAN or production exposure. Egress flags are also off by default (`privacy.zero_egress = false`, `zero_egress_strict = false`; only `hard_block_on_local_offline = true`). `config/version.json` reports **v0.6.9**; the PDF manual still targets v0.5.2.1 — *PDF basiert weiter auf v0.5.2.1, siehe [CHANGELOG.md](CHANGELOG.md) für v0.6.0.1*.
 
 > **Counts measured in this checkout:** 72 entries in `agent_profiles.json`, 72 roles in `roles.json`, 72 synced profiles in `.hermes/profiles/`, 312 portrait assets in `static/avatars/`, 832 prompt templates and 11 UI locales. The PDF manuals were generated for `v0.5.2.1` and have not yet been regenerated for `v0.6.0.1` — see [CHANGELOG.md](CHANGELOG.md) for v0.6.0.1.
 
 ### Product Tour
 
-| Prompt Studio (opened in chat) | 71-Profile Agent Fleet (3-tier SOUL) |
+| Prompt Studio (opened in chat) | 72-Profile Agent Fleet (3-tier SOUL) |
 |---|---|
 | ![Prompt Studio](docs/system/screenshots/demo_1_prompt_studio.gif) | ![Agent Fleet](docs/system/screenshots/demo_2_agent_fleet.gif) |
 | **Org Hierarchy & Teams** | **AI Boardroom Debate (80 frameworks)** |
@@ -79,18 +83,18 @@ The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions s
 
 | Capability | Classic AI Chat | Single "Super-Agent" | **Archon Agentic OS** |
 |---|---|---|---|
-| **Agent Roster** | 1 generic assistant | 1 generalist with tool plugins | **71 distinct profiles** (`agent_profiles.json`) with **3-tier `SOUL.md`** (`Compact` / `Pro` / `Full`) |
+| **Agent Roster** | 1 generic assistant | 1 generalist with tool plugins | **72 distinct profiles** (`agent_profiles.json`) with **3-tier `SOUL.md`** (`Compact` / `Pro` / `Full`) |
 | **Strategic Decisions** | One-shot answer | Iterative tool loop | **AI Boardroom**: isolated multi-perspective debate, critique prompt & synthesis across **80 frameworks** |
 | **Long-Term Memory** | Flat chat history | Vector store snippets | **Obsidian Vault sync**, per-agent HR scorecards (`Personalakten/`), WAL SQLite DBs & LRU-K paging |
 | **Privacy & Egress** | All data to cloud APIs | API keys in runtime env | **Zero-Egress Gate & Privacy-Router Hard-Block** (fail-closed for finance/contracts/CRM when local LLM is offline) + **`internal: true` Worker Network (no internet route)** + **Dual-LLM Guard** |
 | **Governance & Liability** | Blind output | Unchecked tool calls | **EU AI Act Engine (Art. 4 / Annex III)**, **1-Click GoBD Procedural PDF**, **HITL Gates** & **HMAC-SHA256 Audit Chain (Env-Key; incl. per-call LLM-Dispatch provider/model/host proof)** |
-| **Business Ops** | None | External SaaS integrations | **Multi-Tenant SQLite Isolation (Holding/GmbH/SPV)**, **Kanban (4-eyes gate)**, **Email Triage**, **CRM** & **ERP *(Alpha)*** |
+| **Operations & Scheduling** | None | External SaaS integrations | **Kanban (4-eyes gate)**, **Operations Calendar**, **Email Triage**, **Multi-Tenant SQLite Isolation** *(ERP/CRM: Alpha, Post-1.0)* |
 
 ---
 
 ## System Preview
 
-| Mission Control & Operations | 71-Profile Fleet & 3-Tier SOUL |
+| Mission Control & Operations | 72-Profile Fleet & 3-Tier SOUL |
 |---|---|
 | ![Mission Control](docs/system/screenshots/mission_control.png) | ![Agenten-Kader](docs/system/screenshots/kader.png) |
 | **AI Boardroom (Multi-Agent Debate)** | **Org-Chart & Teams** |

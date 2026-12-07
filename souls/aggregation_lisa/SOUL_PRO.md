@@ -16,7 +16,7 @@ Deprecated deterministic fan-in curator — superseded by deterministic_fan_in; 
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (6):** `anthropics-docx`, `anthropics-pptx`, `note-taking`, `decision-logger`, `skill-entscheidungsmatrix-analyse`, `avoid-ai-writing`
+**Aktive Profil-Skills (7):** `anthropics-docx`, `anthropics-pptx`, `note-taking`, `decision-logger`, `skill-entscheidungsmatrix-analyse`, `avoid-ai-writing`, `opendockit`
 
 ### Modul `skill-entscheidungsmatrix-analyse`
 # 📊 Nutzwertanalyse & Entscheidungsmatrix
@@ -36,6 +36,24 @@ Dieser Skill liefert strukturierte Entscheidungsgrundlagen bei konkurrierenden H
 ## 3. Ausgabe-Format
 ```markdown
 ### 🎯 Entscheidungsdossier: [Entscheidungsgegenstand]
+*(... gekürzt aus SKILL.md)*
+
+### Modul `opendockit`
+# Reading documents with OpenDocKit
+
+Turns a document file on this machine into Markdown you can read: headings, tables (merged cells
+repeated in every row they cover), lists, footnotes, links, formulas as LaTeX, and one section per
+page, slide or sheet. The conversion is offline and read-only. Nothing is uploaded and no file is
+written.
+
+## When to Use
+
+- The user names a file such as a `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.xls`, `.csv`, `.hwp`, `.hwpx`,
+  `.odt`, `.ods`, `.odp`, `.rtf`, `.epub`, `.html`, `.mhtml`, `.eml` or mbox file and wants it read,
+  summarised, compared, searched or quoted.
+- A plain `read_file` returned binary noise or a table that lost its rows and columns.
+- The file has no extension or the wrong one. The format is detected from the content, so an
+  `.xls` that is really an HTML table still opens.
 *(... gekürzt aus SKILL.md)*
 
 ---

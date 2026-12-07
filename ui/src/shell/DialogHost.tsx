@@ -18,6 +18,11 @@ const normalize = (s: string) =>
 
 const ALIASES: Record<string, string> = {
   avatarlibrary: "avatarpicker",
+  moaconfig: "boardroommoa",
+  pricecatalogforagenttab: "llmpricecatalog",
+  pricecatalogforchairman: "llmpricecatalog",
+  pricecatalogforprofileeditor: "llmpricecatalog",
+  skilldetailfrominspector: "skilleditor",
 };
 
 interface AvatarMeta {

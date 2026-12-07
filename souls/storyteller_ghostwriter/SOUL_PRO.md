@@ -19,7 +19,7 @@ Crafts authoritative founder essays, high-engagement LinkedIn thought leadership
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (19):** `anti-ai-slop`, `li-reply`, `li-comment`, `li-audit`, `li-plan`, `li-carousel`, `li-human`, `li-post`, `skill-linkedin-storytelling-thoughtleadership`, `skill-thought-leadership-framework`, `skill-direct-response-copywriting`, `linkedin-ghostwriting`, `linkedin-posts`, `linkedin-profile-optimizer`, `cs-content-creator`, `content-production`, `avoid-ai-writing`, `note-taking`, `github`
+**Aktive Profil-Skills (20):** `anti-ai-slop`, `li-reply`, `li-comment`, `li-audit`, `li-plan`, `li-carousel`, `li-human`, `li-post`, `skill-linkedin-storytelling-thoughtleadership`, `skill-thought-leadership-framework`, `skill-direct-response-copywriting`, `linkedin-ghostwriting`, `linkedin-posts`, `linkedin-profile-optimizer`, `cs-content-creator`, `content-production`, `avoid-ai-writing`, `note-taking`, `github`, `canonry`
 
 ### Modul `anti-ai-slop`
 # 🧹 Anti-AI-Slop & Tone Optimizer (SlopMonster Engine)

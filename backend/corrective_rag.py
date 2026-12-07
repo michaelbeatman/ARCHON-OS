@@ -74,7 +74,8 @@ class CorrectiveRAGEngine:
     def retrieve_and_verify(
         self,
         query: str,
-        threshold_override: Optional[float] = None
+        threshold_override: Optional[float] = None,
+        response_text: Optional[str] = None,
     ) -> Dict[str, Any]:
         cfg = _get_cfg()
         enabled = bool(cfg.get("enabled", True))
@@ -128,7 +129,7 @@ class CorrectiveRAGEngine:
             else "verified_hit" if verified_docs
             else "insufficient_evidence_fallback"
         )
-        return {
+        result = {
             "original_query": query,
             "final_query": current_query,
             "crag_enabled": enabled,
@@ -140,6 +141,19 @@ class CorrectiveRAGEngine:
             "verified_documents": verified_docs,
             "knowledge_graph_context": kg_edges[:5]
         }
+        if response_text is not None:
+            result["citation_report"] = self.ground_and_pin_response(response_text, verified_docs)
+        return result
+
+    def ground_and_pin_response(
+        self,
+        response_text: str,
+        sources: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        """M137 Hot-Path: Verknuepft CRAG-Antwort direkt mit CitationPinner."""
+        from backend.citation_pinner import citation_pinner
+
+        return citation_pinner.pin_citations(response_text, sources)
 
 
 corrective_rag_engine = CorrectiveRAGEngine()

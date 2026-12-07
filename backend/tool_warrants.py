@@ -43,6 +43,20 @@ _AMOUNT_TOOL_MARKERS = (
 
 
 def _get_warrant_secret(key_file: Optional[str] = None) -> str:
+    # M122: Optionales externes KMS (OpenBao/Vault), falls ARCHON_SECRETS_PROVIDER aktiv.
+    # P0-Fix (fail-closed): bei explizit gewaehltem KMS darf KEIN stiller Fallback auf
+    # einen lokal generierten Signing-Key erfolgen.
+    provider_name = (os.environ.get("ARCHON_SECRETS_PROVIDER") or "").strip().lower()
+    if provider_name in ("openbao", "vault"):
+        from backend.secrets_provider import get_secrets_provider
+
+        kms_sec = get_secrets_provider().get_secret("ARCHON_WARRANT_SECRET")
+        if kms_sec and len(kms_sec.strip()) >= 32:
+            return kms_sec.strip()
+        raise RuntimeError(
+            f"[ToolWarrants] KMS-Provider '{provider_name}' aktiv, aber ARCHON_WARRANT_SECRET "
+            "fehlt oder ist kuerzer als 32 Zeichen (fail-closed, kein lokaler Fallback)."
+        )
     env_sec = (os.environ.get("ARCHON_WARRANT_SECRET") or "").strip()
     if env_sec:
         return env_sec
@@ -153,13 +167,14 @@ def inherit_warrant_for_session(
     allowed_tools: Optional[List[str]] = None,
     constraints: Optional[Dict[str, Any]] = None,
     ttl_seconds: int = 900,
+    delegated_actor: Optional[str] = None,
 ) -> str:
-    """D11/W3-C: Warrant des Parents an die Kind-Session vererben.
+    """D11/W3-C + M118: Warrant des Parents an die Kind-Session vererben.
 
     Gibt die ``warrant_id`` des neu ausgestellten, an die Kind-Session
     gebundenen Warrants zurueck (wird signiert in der Delegationsuebergabe
-    mitgefuehrt). Ohne Parent-Warrant bleibt die ID leer — das Kind erhaelt
-    keine stillen Zusatzrechte.
+    mitgefuehrt). Propagiert ``on_behalf_of`` unveraenderlich und erweitert
+    die ``delegation_chain``.
     """
     source = latest_warrant_payload_for_session(source_session_id)
     if not source:
@@ -167,11 +182,17 @@ def inherit_warrant_for_session(
     tools = list(allowed_tools or source.get("allowed_tools") or [])
     if not tools:
         return ""
+    parent_obo = str(source.get("on_behalf_of") or "").strip() or None
+    parent_chain = list(source.get("delegation_chain") or [])
+    hop = str(delegated_actor or target_session_id).strip()
+    next_chain = [*parent_chain, hop] if (parent_obo or parent_chain or delegated_actor) else None
     inherited = issue_warrant(
         str(target_session_id),
         tools,
         dict(constraints or source.get("constraints") or {}),
         ttl_seconds=ttl_seconds,
+        on_behalf_of=parent_obo,
+        delegation_chain=next_chain,
     )
     register_warrant(inherited)
     return str(inherited["payload"]["warrant_id"])
@@ -183,12 +204,14 @@ def issue_warrant(
     constraints: Optional[Dict[str, Any]] = None,
     ttl_seconds: int = 900,
     secret: Optional[str] = None,
+    on_behalf_of: Optional[str] = None,
+    delegation_chain: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     # Harte Obergrenze: ein Aufrufer konnte frueher beliebig lange
     # Super-Warrants ausstellen (ttl_seconds ohne Limit).
     ttl_seconds = max(1, min(int(ttl_seconds or 900), 900))
     now = time.time()
-    payload = {
+    payload: Dict[str, Any] = {
         "warrant_id": f"war-{secrets.token_hex(6)}",
         "session_id": session_id,
         "allowed_tools": sorted(set(allowed_tools)),
@@ -196,6 +219,10 @@ def issue_warrant(
         "issued_at": round(now, 3),
         "expires_at": round(now + max(1, int(ttl_seconds)), 3),
     }
+    if on_behalf_of:
+        payload["on_behalf_of"] = str(on_behalf_of).strip()
+    if delegation_chain:
+        payload["delegation_chain"] = [str(x).strip() for x in delegation_chain if str(x).strip()]
     sig = _sign_payload(payload, secret or _get_warrant_secret())
     return {"payload": payload, "signature": sig}
 
@@ -327,7 +354,25 @@ def verify_warrant_for_call(
             if not any(_path_in_prefix(norm_p, pr) for pr in prefs if pr):
                 return {"allowed": False, "reason": f"Pfad '{norm_p}' ausserhalb der Warrant-Prefixes."}
 
-    return {"allowed": True, "warrant_id": payload.get("warrant_id"), "tool": tool_name}
+    # M118: Delegationstiefe pruefen und on_behalf_of + delegation_chain durchreichen
+    chain = list(payload.get("delegation_chain") or [])
+    max_depth = int(constraints.get("max_delegation_depth", 8))
+    if len(chain) > max_depth:
+        return {
+            "allowed": False,
+            "reason": f"Delegationstiefe ({len(chain)}) ueberschreitet Limit ({max_depth}).",
+        }
+
+    result: Dict[str, Any] = {
+        "allowed": True,
+        "warrant_id": payload.get("warrant_id"),
+        "tool": tool_name,
+    }
+    if payload.get("on_behalf_of"):
+        result["on_behalf_of"] = payload["on_behalf_of"]
+    if chain:
+        result["delegation_chain"] = chain
+    return result
 
 
 set_warrant_verifier(verify_warrant_for_call)

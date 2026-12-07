@@ -116,19 +116,26 @@ def register_late_routers(
     ``load_errors`` ist dieselbe Liste wie ``main._ROUTER_LOAD_ERRORS``.
     """
     try:
-        from archon.routers.crm import router as _crm_router
-        app.include_router(_crm_router)
-    except Exception as _e_crm:
-        logger.warning(f"[Router] crm nicht geladen: {_e_crm}")
+        from backend.module_registry import is_module_enabled as _is_mod_enabled
+    except Exception:
+        def _is_mod_enabled(_mod_id: str) -> bool:
+            return True
 
-        load_errors.append("crm: " + str(_e_crm))
-    try:
-        from archon.routers.erp import router as _erp_router
-        app.include_router(_erp_router)
-    except Exception as _e_erp:
-        logger.warning(f"[Router] erp nicht geladen: {_e_erp}")
+    if _is_mod_enabled("erp_alpha"):
+        try:
+            from archon.routers.crm import router as _crm_router
+            app.include_router(_crm_router)
+        except Exception as _e_crm:
+            logger.warning(f"[Router] crm nicht geladen: {_e_crm}")
 
-        load_errors.append("erp: " + str(_e_erp))
+            load_errors.append("crm: " + str(_e_crm))
+        try:
+            from archon.routers.erp import router as _erp_router
+            app.include_router(_erp_router)
+        except Exception as _e_erp:
+            logger.warning(f"[Router] erp nicht geladen: {_e_erp}")
+
+            load_errors.append("erp: " + str(_e_erp))
     try:
         from archon.routers.corporate import router as _corporate_router
         app.include_router(_corporate_router)

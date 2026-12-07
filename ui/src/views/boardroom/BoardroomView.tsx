@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertOctagon, Gavel, History as HistoryIcon, Layers, PlayCircle } from "lucide-react";
+import { AlertOctagon, Gavel, History as HistoryIcon, Layers, PlayCircle, ShieldAlert } from "lucide-react";
 import { Badge, Button, Tabs } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
@@ -20,12 +20,13 @@ import { HistoryPanel } from "./HistoryPanel";
 import { LiveFeed } from "./LiveFeed";
 import { SetupForm } from "./SetupForm";
 import { VerdictCard, downloadTranscript } from "./VerdictCard";
+import { WarRoomTab } from "./WarRoomTab";
 import { useBoardroomDebate } from "./useBoardroomDebate";
 import { useBoardroomFrameworks } from "./useBoardroomFrameworks";
 import { useBoardroomHistory } from "./useBoardroomHistory";
 import { useBoardroomInputs } from "./useBoardroomInputs";
 
-type BoardroomTab = "debate" | "history" | "frameworks";
+type BoardroomTab = "debate" | "history" | "frameworks" | "warroom";
 
 export function BoardroomView() {
   const { t, lang } = useI18n();
@@ -62,6 +63,11 @@ export function BoardroomView() {
         id: "frameworks" as const,
         label: t("ui.boardroom.frameworks", "Decision Frameworks"),
         icon: <Layers className="w-3.5 h-3.5" />,
+      },
+      {
+        id: "warroom" as const,
+        label: t("ui.boardroom.tab_warroom", "War-Room"),
+        icon: <ShieldAlert className="w-3.5 h-3.5" />,
       },
     ],
     [t, history.items.length],
@@ -249,6 +255,8 @@ export function BoardroomView() {
           />
         </div>
       )}
+
+      {tab === "warroom" && <WarRoomTab />}
     </div>
   );
 }

@@ -18,8 +18,24 @@ You are a Chief Systems & Cloud Infrastructure Architect governing distributed a
 
 ---
 
-## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (23): `skill-systemarchitektur-ddd`, `skill-clean-code-api-design`, `skill-devops-ci-cd-docker-hardening`, `skill-enterprise-it-tco-analyse`, `skill-red-team-logikaudit`, `skill-it-architektur-governance`, `senior-architect`, `cs-senior-engineer`, `cs-engineering-lead`, `cto-advisor`, `cto-review`, `aws-solution-architect`, `azure-cloud-architect`, `gcp-cloud-architect`, `migration-architect`, `observability-designer`, `tech-stack-evaluator`, `tech-debt-tracker`, `anthropics-mcp-builder`, `anthropics-docx`, `note-taking`, `github`, `skill-task-delegation`
+## Domain Capability Modules & Verification Schemas (`Capabilities`)
+Authorized Core Skills (25): `skill-systemarchitektur-ddd`, `skill-clean-code-api-design`, `skill-devops-ci-cd-docker-hardening`, `skill-enterprise-it-tco-analyse`, `skill-red-team-logikaudit`, `skill-it-architektur-governance`, `senior-architect`, `cs-senior-engineer`, `cs-engineering-lead`, `cto-advisor`, `cto-review`, `aws-solution-architect`, `azure-cloud-architect`, `gcp-cloud-architect`, `migration-architect`, `observability-designer`, `tech-stack-evaluator`, `tech-debt-tracker`, `anthropics-mcp-builder`, `anthropics-docx`, `note-taking`, `github`, `skill-task-delegation`, `agent-skills-hub`, `hermes-agent`
+
+### Capability Module `hermes-agent`
+# Hermes Agent
+
+Hermes Agent is an open-source AI agent framework by Nous Research that runs in your terminal, a native desktop app, messaging platforms, and IDEs. It's in the same category as Claude Code (Anthropic), Codex (OpenAI), and OpenClaw — autonomous coding and task-execution agents that use tool calling to interact with your system. Hermes works with any LLM provider (OpenRouter, Anthropic, OpenAI, Google, DeepSeek, xAI, local models, and 20+ others) and runs on Linux, macOS, Windows, and WSL.
+
+What makes Hermes different:
+
+- **Self-improving through skills** — Hermes learns from experience by saving reusable procedures as skills that load into future sessions.
+- **Persistent memory across sessions** — remembers who you are, your preferences, environment details, and lessons learned. Pluggable memory backends.
+- **Multi-platform gateway** — the same agent runs on Telegram, Discord, Slack, WhatsApp, iMessage, Signal, Matrix, Teams, Email, and a dozen more platforms with full tool access, not just chat.
+- **Many surfaces** — the same agent core drives the CLI, the Ink TUI, a native Electron desktop app, a web dashboard, and an ACP server for IDEs (VS Code / Zed / JetBrains).
+- **Provider-agnostic** — swap models and providers mid-workflow; credential pools rotate across multiple API keys automatically.
+- **Profiles** — run multiple independent Hermes instances with isolated configs, sessions, skills, and memory.
+- **Extensible & themeable** — plugins, MCP servers, custom tools, webhook triggers, cron scheduling, skins that theme every surface, desktop UI plugins, TUI widgets, and pet mascots.
+*(... truncated from SKILL.md)*
 
 ---
 

@@ -105,7 +105,7 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.6.8.3",
+      "softwareVersion": "0.6.9",
       "dateModified": "2026-11-28",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/",
@@ -137,7 +137,7 @@
         "AI BoardroomDecisions run as isolated multi-perspective debates with critic cross-examination and synthesis, across 80 frameworks from OKR to Pre-Mortem.",
         "Zero-Egress & GDPR / DSGVOFinance, HR, contract, and CRM data stays on local models inside an isolated Docker network with no internet route. Fails closed when enabled - Zero-Egress is off by default and can be activated with local models or EU-based providers.",
         "Atomic BudgetBank & Signed WarrantsToken and cost budgets are reserved transactionally before execution (BEGIN IMMEDIATE). Privileged tools require time-bound HMAC-SHA256 warrants.",
-        "Passkey / WebAuthn HITL (per user)Once a user registers a passkey (config/passkey_hitl.json), high-risk approvals (payments, budget overruns, destructive actions) require a cryptographic signature via Windows Hello, Touch ID or a hardware passkey. Without registration the feature is off for that user — enable it before relying on it in production.",
+        "Hardware Agent Authenticator (FIDO2 / USB & NFC)Bind Archon OS to standard third-party FIDO2 hardware keys (YubiKey, Nitrokey, SoloKeys, Token2 via USB/NFC) or platform passkeys (Windows Hello, Touch ID). Choose from 4 protection tiers (off, guard, strict, paranoid), optional Hardware-Key-Only enforcement (cross-platform), and cryptographic Dynamic Linking binding every approval to the exact action hash.",
         "No duplicate actionsExternal effects are recorded before dispatch and reconciled after a crash. A payment is not executed twice.",
         "Audit Log, EU AI Act & GoBDAn HMAC-SHA256 hash-chained log records every dispatch (provider, model, host) tamper-evidently, paired with an EU AI Act risk registry and 1-click GoBD procedural documentation export."
       ],
@@ -360,7 +360,7 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.8.3 &middot; Zero-Egress &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.9 &middot; Zero-Egress &middot; MIT Open Source</span></div>
         <h1>A GDPR-compliant multi-agent operating system with Zero-Egress capability, built for business - and for you.</h1>
         <p class="hero-lead">72 specialist agents get work done in your operation - with hard budget caps, passkey approvals and a tamper-evident audit log. A chatbot answers; Archon OS executes. Zero-Egress is fully implemented.</p>
         <div class="btnrow">
@@ -371,11 +371,11 @@
         </div>
         <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
-          <span class="badge">v0.6.8.3 &middot; pre-1.0</span>
+          <span class="badge">v0.6.9 &middot; pre-1.0</span>
           <span class="badge">GDPR / EU AI Act: compliance depends on configuration</span>
           <span class="badge">72 specialists · 8 domains</span>
           <span class="badge">80 decision frameworks</span>
-          <span class="badge">Passkey HITL approvals</span>
+          <span class="badge">FIDO2 Hardware Keys (USB/NFC)</span>
           <span class="badge">SHA-256 event chain</span>
           <span class="badge">Atomic BudgetBank</span>
           <span class="badge">Zero-Egress local routing</span>
@@ -525,7 +525,7 @@
       <div class="feat"><h3>24/7 monitoring</h3><p>A heartbeat reports a stall immediately (<code>/livez</code> returns 503) and restarts hung services. An external watchdog raises an additional alarm.</p></div>
       <div class="feat"><h3>IP-Pinned SSRF &amp; Fail-Closed Auth</h3><p>IP-pinned SSRF blocking (DNS-rebinding safe) with strict 3xx redirect stops, fail-closed Auth-Gate with scoped tokens &amp; IP lockout, capped uploads, Pydantic input bounds, Dual-LLM prompt-injection quarantine, and distributed trace IDs.</p></div>
       <div class="feat"><h3>Telegram, Email &amp; CRM</h3><p>Triage incoming emails and Telegram messages into Kanban tasks, sync contacts, and manage quotes and contracts in one workspace.</p></div>
-      <div class="feat"><h3>Passkey / WebAuthn HITL (per user)</h3><p>Once a user registers a passkey (<code>config/passkey_hitl.json</code>), high-risk approvals (payments, budget overruns, destructive actions) require a cryptographic signature via Windows Hello, Touch ID or a hardware passkey. Without registration the feature is off for that user — enable it before relying on it in production.</p></div>
+      <div class="feat"><h3>Hardware Agent Authenticator (FIDO2 / USB &amp; NFC)</h3><p>Bind Archon OS to standard third-party FIDO2 hardware keys (<strong>YubiKey, Nitrokey, SoloKeys, Token2</strong> via USB/NFC) or platform passkeys (Windows Hello, Touch ID). Choose from <strong>4 protection tiers</strong> (<code>off</code>, <code>guard</code>, <code>strict</code>, <code>paranoid</code>), optional <strong>Hardware-Key-Only</strong> enforcement (<code>cross-platform</code>), and cryptographic <strong>Dynamic Linking</strong> binding every approval to the exact action hash.</p></div>
       <div class="feat"><h3>Atomic BudgetBank &amp; Signed Warrants</h3><p>Token and cost budgets are reserved transactionally before execution (<code>BEGIN IMMEDIATE</code>). Privileged tools require time-bound HMAC-SHA256 warrants.</p></div>
       <div class="feat"><h3>No duplicate actions</h3><p>External effects are recorded before dispatch and reconciled after a crash. A payment is not executed twice.</p></div>
       <div class="feat"><h3>Autoheal, Chroma &amp; Litestream</h3><p>8 default containers: <code>archon-autoheal</code> restarts stalled services via <code>/livez</code>, <code>ChromaDB</code> runs local vector RAG, and <code>Litestream</code> replicates SQLite WAL.</p></div>

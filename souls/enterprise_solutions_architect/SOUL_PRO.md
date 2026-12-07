@@ -16,12 +16,30 @@ Evaluates build-vs-buy 5-year TCO, microservices vs. modular monoliths, event-dr
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (15):** `skill-enterprise-it-tco-analyse`, `skill-it-architektur-governance`, `skill-systemarchitektur-ddd`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `tech-stack-evaluator`, `tech-debt-tracker`, `aws-solution-architect`, `azure-cloud-architect`, `gcp-cloud-architect`, `migration-architect`, `slo-architect`, `anthropics-pptx`, `anthropics-xlsx`, `note-taking`
+**Aktive Profil-Skills (16):** `skill-enterprise-it-tco-analyse`, `skill-it-architektur-governance`, `skill-systemarchitektur-ddd`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `tech-stack-evaluator`, `tech-debt-tracker`, `aws-solution-architect`, `azure-cloud-architect`, `gcp-cloud-architect`, `migration-architect`, `slo-architect`, `anthropics-pptx`, `anthropics-xlsx`, `note-taking`, `n8n-automation-mesh`
 
 ### Modul `skill-it-architektur-governance`
 # 🏛️ IT-Architektur-Governance & Tech-Debt Management
 
 Nachhaltige Weiterentwicklung von Software-Systemen ohne Qualitätsverfall.
+
+### Modul `n8n-automation-mesh`
+# n8n Automation Mesh Skill
+
+Dieses Skill bindet die lokale n8n-Automatisierungs-Engine über das Model Context Protocol (MCP) in das Archon OS Mesh ein. Es stellt Agenten spezialisierte Werkzeuge für Recherche, Kommunikation, Dokumentenerstellung und CRM-Sync bereit, ohne dass Agenten direkte Administrationsrechte auf n8n benötigen.
+
+## Verfügbare MCP-Werkzeuge
+
+### 1. `mcp__n8n__extract_article`
+Extrahiert sauberen, werbefreien Fließtext oder Markdown von Webseiten, Stellenausschreibungen oder Dokumentationsseiten.
+- **Webhook:** `POST /webhook/archon-extract-article`
+- **Parameter:**
+  - `url` (string, Pflicht): Zieladresse der Webseite.
+  - `format` (string, optional): `"markdown"` (Standard), `"text"` oder `"html"`.
+  - `include_metadata` (bool, optional): Titel, Autor, Datum miterfassen.
+
+### 2. `mcp__n8n__dispatch_message`
+*(... gekürzt aus SKILL.md)*
 
 ---
 

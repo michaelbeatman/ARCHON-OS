@@ -304,7 +304,7 @@ def test_f13_static_model_fallback_is_labelled() -> None:
 # --- Cache-Buster (gilt für alle in dieser Welle geänderten Assets) -----------
 
 def test_cache_busters_bumped_for_all_f4a_assets() -> None:
-    index = _src("static/index.html")
+    index = _src("static/index.html") + "\n" + _src("static/js/archon_lazy_loader.js")
     assets = [
         "agent_profiles.js",
         "operations_kanban.js",

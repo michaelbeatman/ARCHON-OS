@@ -22,12 +22,43 @@ Conducts multi-source market, competitor, and pricing intelligence backed by pri
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (6): `firecrawl-firecrawl-deep-research`, `firecrawl-firecrawl-market-research`, `skill-marktluecken-nischenanalyse`, `skill-wettbewerbsanalyse-swot`, `note-taking`, `decision-logger`
+Autorisierte Kern-Skills (7): `firecrawl-firecrawl-deep-research`, `firecrawl-firecrawl-market-research`, `skill-marktluecken-nischenanalyse`, `skill-wettbewerbsanalyse-swot`, `note-taking`, `decision-logger`, `agent-browser-navigator`
 
 ### Modul `skill-marktluecken-nischenanalyse`
 # 🎯 Marktlücken- & Nischen-Scouting
 
 Finden unbesetzter Marktsegmente mit hoher Zahlungsbereitschaft und geringer Wettbewerbsintensität.
+
+### Modul `agent-browser-navigator`
+# Agent Browser Navigator (Interaktive Desktop-Steuerung)
+
+Dieses Skill verleiht ausgewählten Spezialisten (Robert, Alexander Richter / default, Research Analysten, HR/Recruiting-Agenten) die Fähigkeit, über den virtuellen Bot-Screen im Agentenkader Webseiten zu bedienen, Portale zu durchsuchen und Arbeitsschritte auszuführen.
+
+## Berechtigte Rollen
+- `orchestrator` (Robert)
+- `default` (Alexander Richter / Executive Decision Architect)
+- `founder` (System-Administrator)
+- `recruiter_talent_scout` (Karriere & Bewerbungs-Agent)
+- `research_deep_analyst` (Deep Research Spezialist)
+
+## Dreistufige Autonomie-Governance (Branchenstandard)
+
+### 1. Generelle Aktionen (Vollautonom)
+Diese Operationen darf der Agent nach Freigabe des Benutzers selbstständig und ohne Rückfrage ausführen:
+- Webseiten aufrufen, Navigieren, Links anklicken, Scrollen.
+- Daten, Profile, Angebote und Dokumente extrahieren und strukturieren.
+- Suchfelder und Filter bedienen.
+- **Bewerbungen einreichen / Formulare absenden:** Ausfüllen von Formularen, Hochladen von Lebensläufen und Absenden von Bewerbungen, sofern die Daten im Profil hinterlegt sind.
+
+### 2. Sensible Aktionen (Human-in-the-Loop Pflicht)
+Sobald eine Aktion finanzielle, rechtliche oder irreversible Konsequenzen hat, **stoppt der Agent automatisch** und fordert über das HITL-System eine Freigabe:
+- **Bestellungen & Einkäufe:** Warenkorb auschecken, Kaufverträge abschließen.
+- **Zahlungen & Überweisungen:** Eingabe von Kreditkartendaten, PayPal-Autorisierung, SEPA-Lastschriften.
+- **Konto- & Profillöschungen:** Löschen von Benutzerkonten oder dauerhaften Datenbanken.
+- **Vertragsunterzeichnungen:** Verbindliche Unterschriften oder Kündigungen.
+
+### 3. Verbotene Aktionen (Strict Ban)
+*(... gekürzt aus SKILL.md)*
 
 ---
 

@@ -18,8 +18,148 @@ You are a Staff Fullstack Engineer writing minimal, surgical, high-performance P
 
 ---
 
-## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (21): `skill-clean-code-api-design`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `skill-prd-anforderungsmanagement`, `senior-frontend`, `senior-backend`, `cs-senior-engineer`, `cs-fullstack-engineer`, `cs-frontend-engineer`, `cs-backend-engineer`, `anthropics-frontend-design`, `anthropics-web-artifacts-builder`, `anthropics-webapp-testing`, `api-test-suite-builder`, `tdd`, `coverage`, `pr-review-expert`, `security-pen-testing`, `spec-driven-workflow`, `note-taking`, `github`
+## Domain Capability Modules & Verification Schemas (`Capabilities`)
+Authorized Core Skills (25): `skill-clean-code-api-design`, `skill-sql-datenbank-performance`, `skill-devops-ci-cd-docker-hardening`, `skill-prd-anforderungsmanagement`, `senior-frontend`, `senior-backend`, `cs-senior-engineer`, `cs-fullstack-engineer`, `cs-frontend-engineer`, `cs-backend-engineer`, `anthropics-frontend-design`, `anthropics-web-artifacts-builder`, `anthropics-webapp-testing`, `api-test-suite-builder`, `tdd`, `coverage`, `pr-review-expert`, `security-pen-testing`, `spec-driven-workflow`, `note-taking`, `github`, `simplify-code`, `claude-code`, `codex`, `frontend-reverse-engineer`
+
+### Capability Module `simplify-code`
+# Simplify Code — Parallel Review & Cleanup
+
+Review your recent code changes with four focused reviewers running in
+parallel, aggregate their findings, and apply the fixes worth applying.
+
+**This is a cleanup pass, not a bug hunt.** You are improving the quality of
+code that already works — removing duplication, flattening needless
+complexity, cutting waste, and deepening band-aid fixes. Do not go hunting
+for correctness bugs here; that's what `requesting-code-review` is for.
+
+**Core principle:** Four narrow reviewers beat one broad reviewer. Each one
+deeply searches the codebase for a single class of problem — reuse, quality,
+efficiency, altitude — without diluting its attention across all four. They
+run concurrently, so you pay the latency of one review, not four.
+
+## When to Use
+
+Trigger this skill when the user says any of:
+
+- "simplify" / "simplify my changes" / "simplify these changes"
+- "review my code" / "review my recent changes" / "clean up my changes"
+- "/simplify" (if they're carrying the Claude Code habit over)
+
+Optional modifiers the user may add — honor them:
+
+- **Focus:** "simplify focus on efficiency" → run only the efficiency reviewer
+  (or weight the aggregation toward it). Recognized focuses: `reuse`,
+  `quality` (also accepts `simplification`), `efficiency`, `altitude`.
+- **Dry run:** "simplify but don't change anything" / "just report" → run the
+  four reviewers, present findings, apply NOTHING. Ask before applying.
+- **Scope:** "simplify the last commit" / "simplify staged" / "simplify
+  src/foo.py" → narrow the diff source accordingly (see Phase 1).
+
+Do NOT auto-run this after every edit or tack it onto the end of unrelated
+tasks. It costs four subagents' worth of tokens — invoke it only when the
+user explicitly asks.
+
+## The Process
+*(... truncated from SKILL.md)*
+
+### Capability Module `claude-code`
+# Claude Code — Hermes Orchestration Guide
+
+Delegate coding tasks to [Claude Code](https://code.claude.com/docs/en/cli-reference) (Anthropic's autonomous coding agent CLI) via the Hermes terminal. Claude Code v2.x can read files, write code, run shell commands, spawn subagents, and manage git workflows autonomously.
+
+## Prerequisites
+
+- **Install:** `npm install -g @anthropic-ai/claude-code`
+- **Auth:** run `claude` once to log in (browser OAuth for Pro/Max, or set `ANTHROPIC_API_KEY`)
+- **Console auth:** `claude auth login --console` for API key billing
+- **SSO auth:** `claude auth login --sso` for Enterprise
+- **Check status:** `claude auth status` (JSON) or `claude auth status --text` (human-readable)
+- **Health check:** `claude doctor` — checks auto-updater and installation health
+- **Version check:** `claude --version` (requires v2.x+)
+- **Update:** `claude update` or `claude upgrade`
+
+## Two Orchestration Modes
+
+Hermes interacts with Claude Code in two fundamentally different ways. Choose based on the task.
+
+### Mode 1: Print Mode (`-p`) — Non-Interactive (PREFERRED for most tasks)
+
+Print mode runs a one-shot task, returns the result, and exits. No PTY needed. No interactive prompts. This is the cleanest integration path.
+
+```
+terminal(command="claude -p 'Add error handling to all API calls in src/' --allowedTools 'Read,Edit' --max-turns 10", workdir="/path/to/project", timeout=120)
+```
+
+**When to use print mode:**
+- One-shot coding tasks (fix a bug, add a feature, refactor)
+- CI/CD automation and scripting
+- Structured data extraction with `--json-schema`
+- Piped input processing (`cat file | claude -p "analyze this"`)
+- Any task where you don't need multi-turn conversation
+*(... truncated from SKILL.md)*
+
+### Capability Module `codex`
+# Codex CLI
+
+Delegate coding tasks to [Codex](https://github.com/openai/codex) via the Hermes terminal. Codex is OpenAI's autonomous coding agent CLI.
+
+## When to use
+
+- Building features
+- Refactoring
+- PR reviews
+- Batch issue fixing
+
+Requires the codex CLI and a git repository.
+
+## Prerequisites
+
+- Codex installed: `npm install -g @openai/codex`
+- OpenAI auth configured: either `OPENAI_API_KEY` or Codex OAuth credentials
+  from the Codex CLI login flow
+- **Must run inside a git repository** — Codex refuses to run outside one
+- Use `pty=true` in terminal calls — Codex is an interactive terminal app
+
+For Hermes itself, `model.provider: openai-codex` uses Hermes-managed Codex
+OAuth from `~/.hermes/auth.json` after `hermes auth add openai-codex`. For the
+standalone Codex CLI, a valid CLI OAuth session may live under
+`~/.codex/auth.json`; do not treat a missing `OPENAI_API_KEY` alone as proof
+that Codex auth is missing.
+
+## One-Shot Tasks
+
+```
+terminal(command="codex exec 'Add dark mode toggle to settings'", workdir="~/project", pty=true)
+```
+
+For scratch work (Codex needs a git repo):
+```
+terminal(command="cd $(mktemp -d) && git init && codex exec 'Build a snake game in Python'", pty=true)
+```
+
+## Background Mode (Long Tasks)
+
+```
+# Start in background with PTY
+terminal(command="codex exec --sandbox workspace-write 'Refactor the auth module'", workdir="~/project", background=true, pty=true)
+# Returns session_id
+
+# Monitor progress
+process(action="poll", session_id="<id>")
+process(action="log", session_id="<id>")
+
+# Send input if Codex asks a question
+process(action="submit", session_id="<id>", data="yes")
+
+# Kill if needed
+process(action="kill", session_id="<id>")
+```
+
+## Key Flags
+
+| Flag | Effect |
+|------|--------|
+*(... truncated from SKILL.md)*
 
 ---
 

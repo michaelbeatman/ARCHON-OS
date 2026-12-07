@@ -119,6 +119,7 @@ interface SidebarProps {
 export function Sidebar({ activePath, onNavigate }: SidebarProps) {
   const [collapsed, setCollapsed] = useState<Set<string>>(() => readSet(COLLAPSE_KEY));
   const [hidden, setHidden] = useState<Set<string>>(() => readSet(HIDDEN_KEY));
+  const [disabledModules, setDisabledModules] = useState<Set<string>>(() => new Set());
   const [showSections, setShowSections] = useState(false);
   const [showActiveAgents, setShowActiveAgents] = useState(false);
   const [activeAgents, setActiveAgents] = useState<Array<{ id: string; status: string }>>([]);
@@ -257,13 +258,32 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
 
   useEffect(() => {
     refreshHealth();
+    fetch("/api/v1/modules", { headers: { Accept: "application/json" } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const list = Array.isArray(d?.modules) ? d.modules : [];
+        const off = new Set<string>();
+        for (const m of list) {
+          if (m && typeof m.id === "string" && m.enabled === false) off.add(m.id);
+        }
+        setDisabledModules(off);
+      })
+      .catch(() => {
+        /* optional */
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => writeSet(COLLAPSE_KEY, collapsed), [collapsed]);
   useEffect(() => writeSet(HIDDEN_KEY, hidden), [hidden]);
 
-  const pillars = useMemo(() => NAV_PILLARS.filter((p) => !hidden.has(p.id)), [hidden]);
+  const pillars = useMemo(
+    () =>
+      NAV_PILLARS.filter(
+        (p) => !hidden.has(p.id) && (!p.moduleId || !disabledModules.has(p.moduleId)),
+      ),
+    [hidden, disabledModules],
+  );
 
   const toggleCollapse = (id: string) => {
     setCollapsed((prev) => {
@@ -436,6 +456,27 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
                 >
                   {pillar.title}
                 </span>
+                {pillar.badge && (
+                  <span
+                    title="Diese Sektion befindet sich noch im Aufbau (Alpha / Post-1.0)"
+                    style={{
+                      marginLeft: 4,
+                      padding: "1.5px 5px",
+                      borderRadius: 4,
+                      fontSize: "8px",
+                      fontFamily: MONO,
+                      fontWeight: 700,
+                      letterSpacing: "0.4px",
+                      textTransform: "uppercase",
+                      background: "#dc2626",
+                      color: "#ffffff",
+                      lineHeight: 1.1,
+                      userSelect: "none",
+                    }}
+                  >
+                    {pillar.badge}
+                  </span>
+                )}
               </button>
               {open && pillar.items.map(renderItem)}
             </Fragment>

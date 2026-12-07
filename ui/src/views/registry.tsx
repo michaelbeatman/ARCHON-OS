@@ -1,5 +1,7 @@
 import React, { lazy } from "react";
 import {
+  Activity,
+  BookOpen,
   BookOpenText,
   FolderTree,
   Gavel,
@@ -12,6 +14,7 @@ import {
   Microscope,
   Network,
   Radar,
+  Scale,
   Settings,
   ShieldCheck,
   ShieldHalf,
@@ -52,6 +55,10 @@ const MasterChatView = lazy(() => import("@/views/chat/MasterChatView"));
 const BoardroomView = lazy(() => import("@/views/boardroom/BoardroomView"));
 const SystemSettingsView = lazy(() => import("@/views/settings/SystemSettingsView"));
 const WorkflowsView = lazy(() => import("@/views/workflows/WorkflowsView"));
+const MissionControlView = lazy(() => import("@/views/dashboard/MissionControlView"));
+const N8nAutomationView = lazy(() => import("@/views/automation/N8nAutomationView"));
+const PlaybooksView = lazy(() => import("@/views/playbooks/PlaybooksView"));
+const EuAiActView = lazy(() => import("@/views/compliance/EuAiActView"));
 
 export interface AppRouteDefinition {
   id: string;
@@ -206,6 +213,38 @@ export const APP_ROUTES: ReadonlyArray<AppRouteDefinition> = [
     fallbackLabel: "Workflows & Automationen",
     icon: <Workflow className="w-4 h-4" />,
     component: WorkflowsView,
+  },
+  {
+    id: "dashboard",
+    path: "/dashboard",
+    labelKey: "nav.dashboard",
+    fallbackLabel: "Mission Control",
+    icon: <Activity className="w-4 h-4" />,
+    component: MissionControlView,
+  },
+  {
+    id: "automation",
+    path: "/automation",
+    labelKey: "nav.automation",
+    fallbackLabel: "n8n Automation",
+    icon: <Workflow className="w-4 h-4" />,
+    component: N8nAutomationView,
+  },
+  {
+    id: "playbooks",
+    path: "/playbooks",
+    labelKey: "nav.playbooks",
+    fallbackLabel: "Playbooks-Studio",
+    icon: <BookOpen className="w-4 h-4" />,
+    component: PlaybooksView,
+  },
+  {
+    id: "compliance",
+    path: "/compliance",
+    labelKey: "nav.compliance",
+    fallbackLabel: "EU AI Act & GoBD",
+    icon: <Scale className="w-4 h-4" />,
+    component: EuAiActView,
   },
 ];
 

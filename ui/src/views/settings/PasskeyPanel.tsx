@@ -12,6 +12,7 @@ import { Fingerprint, KeyRound, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import { Badge, Button, Input, Select } from "@/components/ui";
 import { ConfirmDialog } from "@/views/credentials/ConfirmDialog";
 import { Banner, Busy, CheckRow, ErrorBanner, Field, LoadingBlock, Panel } from "./SettingsKit";
+import { AgentAuthenticatorPanel } from "./AgentAuthenticatorPanel";
 import { isWebAuthnSupported } from "./webauthn";
 import type { UsePasskeyConfig } from "./usePasskeyConfig";
 import { PASSKEY_CATEGORIES, type AuthUser, type PasskeyCredential, type TFn } from "./shared";
@@ -259,6 +260,8 @@ export function PasskeyPanel({
           </div>
         </div>
       )}
+
+      <AgentAuthenticatorPanel />
 
       {pendingRemoval && (
         <ConfirmDialog

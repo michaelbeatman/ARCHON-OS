@@ -19,7 +19,7 @@ Optimizes web architectures, Schema.org entity graphs, Core Web Vitals, and cita
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (6): `seo-audit`, `seo-auditor`, `firecrawl-firecrawl-seo-audit`, `skill-content-repurposing-multiplattform`, `skill-direct-response-copywriting`, `avoid-ai-writing`
+Autorisierte Kern-Skills (10): `seo-audit`, `seo-auditor`, `firecrawl-firecrawl-seo-audit`, `skill-content-repurposing-multiplattform`, `skill-direct-response-copywriting`, `avoid-ai-writing`, `seo`, `seo-content`, `seo-geo`, `seo-schema`
 
 ### Modul `seo-audit`
 # Full Website SEO Audit
@@ -56,6 +56,24 @@ Verkaufstexte, die messbare Handlungen und Conversions auslösen.
 1. **Problem:** Den brennenden Schmerzpunkt des Kunden präzise ansprechen.
 2. **Agitate:** Die Konsequenzen des Nicht-Handelns emotional und finanziell verdeutlichen.
 3. **Solve:** Das eigene Angebot als einzig logische Lösung positionieren.
+
+### Modul `seo`
+# Hermes SEO
+
+Use this hub when a request covers several SEO areas or the user asks for a full audit. For a single area, load its matching `hermes-seo:seo-*` skill directly. The package contains 26 workflow skills and 19 specialist role skills.
+
+## Runtime and references
+
+Run offline bundled utilities through `hermes seo run <script.py>` using Hermes `terminal`. Run credentialed utilities through the native `hermes_seo_run` tool with exactly `script`, `args`, and optional `extension` fields; never put credential values in `args`. First run `hermes seo doctor --json`; if the managed environment is missing, tell the user and wait for explicit setup intent before `hermes seo setup`. The runtime keeps dependencies and browser data in Hermes plugin data storage, while credentials remain in the active profile vault. Never call bundled scripts with a bare Python interpreter.
+
+`hermes_seo_run` starts its subprocess from the Hermes host plugin process. It
+does not inherit a Docker terminal's filesystem or network isolation, and file
+arguments may reach host paths visible to Hermes. Inspect those arguments and
+request user approval before paid, external, or mutating operations. The skill
+must request approval; the tool does not enforce that policy.
+
+Read a bundled reference with `skill_view(name="hermes-seo:<skill>", file_path="references/<file>.md")`, using the skill that owns the file. Do not assume a fixed `~/.hermes` path.
+*(... gekürzt aus SKILL.md)*
 
 ---
 

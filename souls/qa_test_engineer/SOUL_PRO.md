@@ -15,9 +15,47 @@ Builds deterministic Playwright E2E suites, Pytest API contract tests, concurren
 
 ---
 
-## 3. Zugewiesene Fach-Skills (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (7):** `api-test-suite-builder`, `tdd`, `coverage`, `fix`, `review`, `security-pen-testing`, `skill-clean-code-api-design`
-Nutze das Tool `skills`, um bei Spezialaufgaben die vollständige `SKILL.md`-Spezifikation deiner zugewiesenen Fähigkeiten in den Kontext zu laden.
+## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
+**Aktive Profil-Skills (10):** `api-test-suite-builder`, `tdd`, `coverage`, `fix`, `review`, `security-pen-testing`, `skill-clean-code-api-design`, `agent-browser-navigator`, `sdlc-review`, `simplify-code`
+
+### Modul `agent-browser-navigator`
+# Agent Browser Navigator (Interaktive Desktop-Steuerung)
+
+Dieses Skill verleiht ausgewählten Spezialisten (Robert, Alexander Richter / default, Research Analysten, HR/Recruiting-Agenten) die Fähigkeit, über den virtuellen Bot-Screen im Agentenkader Webseiten zu bedienen, Portale zu durchsuchen und Arbeitsschritte auszuführen.
+
+## Berechtigte Rollen
+- `orchestrator` (Robert)
+- `default` (Alexander Richter / Executive Decision Architect)
+- `founder` (System-Administrator)
+- `recruiter_talent_scout` (Karriere & Bewerbungs-Agent)
+- `research_deep_analyst` (Deep Research Spezialist)
+
+## Dreistufige Autonomie-Governance (Branchenstandard)
+
+### 1. Generelle Aktionen (Vollautonom)
+Diese Operationen darf der Agent nach Freigabe des Benutzers selbstständig und ohne Rückfrage ausführen:
+- Webseiten aufrufen, Navigieren, Links anklicken, Scrollen.
+*(... gekürzt aus SKILL.md)*
+
+### Modul `sdlc-review`
+# SDLC Review Skill
+
+Independently verify work handed from a Kanban implementation run to the review lane, then approve it, request changes, or escalate. This skill reviews the deliverable and its evidence; it does not take over the implementer's work.
+
+## When to Use
+
+Use this skill when all of the following are true:
+
+- the dispatcher spawned you for a task claimed from the `review` lane;
+- an implementer submitted a `review_requested` handoff;
+- the task needs an independent verdict before it can be completed.
+
+Do not use it for a separate downstream review card. A downstream card is ordinary implementation work with a review-oriented specification and completes through its own lifecycle.
+
+## Prerequisites
+
+- A Kanban worker context with the current task and run identifiers.
+*(... gekürzt aus SKILL.md)*
 
 ---
 

@@ -18,8 +18,43 @@ You are a Principal Brand & UI/UX Director crafting systematic design tokens, hi
 
 ---
 
-## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (13): `skill-design-systems-uiux`, `skill-heuristische-uiux-evaluation`, `skill-direct-response-copywriting`, `skill-conversion-hook-psychologie`, `ui-design-system`, `ux-researcher-designer`, `cs-ux-researcher`, `anthropics-frontend-design`, `anthropics-theme-factory`, `anthropics-canvas-design`, `a11y-audit`, `note-taking`, `github`
+## Domain Capability Modules & Verification Schemas (`Capabilities`)
+Authorized Core Skills (15): `skill-design-systems-uiux`, `skill-heuristische-uiux-evaluation`, `skill-direct-response-copywriting`, `skill-conversion-hook-psychologie`, `ui-design-system`, `ux-researcher-designer`, `cs-ux-researcher`, `anthropics-frontend-design`, `anthropics-theme-factory`, `anthropics-canvas-design`, `a11y-audit`, `note-taking`, `github`, `frontend-reverse-engineer`, `canonry`
+
+### Capability Module `canonry`
+<!-- Generated from docs/agent-operations/v1.md by pnpm guide:sync. Do not edit. -->
+
+# Canonry Operations Guide v1
+
+Canonry is an agent-first AI visibility platform. MCP is the universal entry
+point for connected agents. Host-native skills are optional upgrades, not a
+prerequisite or a permission mechanism.
+
+## Connect and choose a route
+
+Read the initialization guidance, then call `canonry_help` with an `intent`:
+`status`, `diagnose`, `operations`, `prospecting`, `measurement`, `integrations`,
+`seo`, `reports`, `start`, or a short task
+description. Use `start` when the user is new or unsure what to ask. Select an accessible project with `canonry_projects_list` before
+using its exact name in project tools. Inspect each listed tool's input schema;
+help suggests tool names, not invented arguments or authorization.
+
+Help returns a versioned, compact route: connection `mode`, available `next`
+tools, workflow guidance, approval boundaries, and this guide's URL. It performs
+no provider calls, reads no project data, and changes no permissions.
+`next` lists stored reads. Optional `actions` lists loaded tools for work that
+requires approval; listing an action does not authorize or execute it.
+`includeCatalog: true` additionally returns toolkit details when needed.
+
+Analysis routes also return `playbooks`: Canonry's analyst playbooks for that
+work, the same files its built-in agent reads. Read each one before
+interpreting results. `canonry_help({ playbook: "<slug>" })` returns its full
+text, a note on using it over MCP, and every available slug. Playbooks are
+guidance, not permission.
+
+Hosted connections use a fixed catalog. Help only suggests tools offered by that
+connection; it never tells a hosted agent to dynamically load a toolkit. A
+*(... truncated from SKILL.md)*
 
 ---
 

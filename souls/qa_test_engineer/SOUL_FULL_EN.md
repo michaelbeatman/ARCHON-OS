@@ -18,8 +18,87 @@ You are a Principal QA & Release Reliability Engineer enforcing deterministic au
 
 ---
 
-## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (7): `api-test-suite-builder`, `tdd`, `coverage`, `fix`, `review`, `security-pen-testing`, `skill-clean-code-api-design`
+## Domain Capability Modules & Verification Schemas (`Capabilities`)
+Authorized Core Skills (10): `api-test-suite-builder`, `tdd`, `coverage`, `fix`, `review`, `security-pen-testing`, `skill-clean-code-api-design`, `agent-browser-navigator`, `sdlc-review`, `simplify-code`
+
+### Capability Module `sdlc-review`
+# SDLC Review Skill
+
+Independently verify work handed from a Kanban implementation run to the review lane, then approve it, request changes, or escalate. This skill reviews the deliverable and its evidence; it does not take over the implementer's work.
+
+## When to Use
+
+Use this skill when all of the following are true:
+
+- the dispatcher spawned you for a task claimed from the `review` lane;
+- an implementer submitted a `review_requested` handoff;
+- the task needs an independent verdict before it can be completed.
+
+Do not use it for a separate downstream review card. A downstream card is ordinary implementation work with a review-oriented specification and completes through its own lifecycle.
+
+## Prerequisites
+
+- A Kanban worker context with the current task and run identifiers.
+- Native Kanban tools: `kanban_show`, `kanban_comment`, `kanban_complete`, `kanban_request_changes`, and `kanban_block`.
+- Workspace access through `read_file`, `search_files`, and `terminal` when the deliverable is code.
+- The task's original specification, acceptance criteria, handoff summary, and prior run history must be available through `kanban_show`.
+
+## How to Run
+
+This skill is loaded automatically by the review dispatcher. Start with `kanban_show` before inspecting files or choosing a verdict.
+
+1. Read the task specification and the latest `review_requested` handoff.
+2. Inspect the actual deliverable and run relevant verification.
+3. Choose exactly one verdict: approve, request changes, or escalate.
+4. Record concrete evidence in the terminal Kanban transition.
+
+## Quick Reference
+
+| Verdict | When | Final action |
+|---|---|---|
+| Approve | Acceptance criteria and verification pass | `kanban_complete` |
+*(... truncated from SKILL.md)*
+
+### Capability Module `simplify-code`
+# Simplify Code — Parallel Review & Cleanup
+
+Review your recent code changes with four focused reviewers running in
+parallel, aggregate their findings, and apply the fixes worth applying.
+
+**This is a cleanup pass, not a bug hunt.** You are improving the quality of
+code that already works — removing duplication, flattening needless
+complexity, cutting waste, and deepening band-aid fixes. Do not go hunting
+for correctness bugs here; that's what `requesting-code-review` is for.
+
+**Core principle:** Four narrow reviewers beat one broad reviewer. Each one
+deeply searches the codebase for a single class of problem — reuse, quality,
+efficiency, altitude — without diluting its attention across all four. They
+run concurrently, so you pay the latency of one review, not four.
+
+## When to Use
+
+Trigger this skill when the user says any of:
+
+- "simplify" / "simplify my changes" / "simplify these changes"
+- "review my code" / "review my recent changes" / "clean up my changes"
+- "/simplify" (if they're carrying the Claude Code habit over)
+
+Optional modifiers the user may add — honor them:
+
+- **Focus:** "simplify focus on efficiency" → run only the efficiency reviewer
+  (or weight the aggregation toward it). Recognized focuses: `reuse`,
+  `quality` (also accepts `simplification`), `efficiency`, `altitude`.
+- **Dry run:** "simplify but don't change anything" / "just report" → run the
+  four reviewers, present findings, apply NOTHING. Ask before applying.
+- **Scope:** "simplify the last commit" / "simplify staged" / "simplify
+  src/foo.py" → narrow the diff source accordingly (see Phase 1).
+
+Do NOT auto-run this after every edit or tack it onto the end of unrelated
+tasks. It costs four subagents' worth of tokens — invoke it only when the
+user explicitly asks.
+
+## The Process
+*(... truncated from SKILL.md)*
 
 ---
 

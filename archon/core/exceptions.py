@@ -35,7 +35,7 @@ def get_client_language(request: Request) -> str:
     return "de"
 
 
-SUPPORTED_LANGUAGES = {"de", "en", "es", "fr", "pt", "ru", "ja", "ko", "zh"}
+SUPPORTED_LANGUAGES = {"de", "en", "es", "fr", "it", "nl", "pt", "ru", "ja", "ko", "zh"}
 
 
 def _trace_context() -> str:

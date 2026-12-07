@@ -15,9 +15,26 @@ Fast mobile executive assistant for rapid voice/text capture, task dispatch in O
 
 ---
 
-## 3. Zugewiesene Fach-Skills (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (3):** `avoid-ai-writing`, `note-taking`, `github`
-Nutze das Tool `skills`, um bei Spezialaufgaben die vollständige `SKILL.md`-Spezifikation deiner zugewiesenen Fähigkeiten in den Kontext zu laden.
+## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
+**Aktive Profil-Skills (4):** `avoid-ai-writing`, `note-taking`, `github`, `telegram-session-sync`
+
+### Modul `telegram-session-sync`
+# Telegram Session Sync & Repair Skill
+
+Dieses Skill diagnostiziert, synchronisiert und entstört die Telegram-Kommunikation zwischen dem Telegram-Bot (@Beatman_bot / Profil `telegram_bot`), dem Hermes Gateway-Daemon und der Archon OS Web-Benutzeroberfläche.
+
+## Wann dieses Skill verwendet wird
+- Wenn Telegram-Nachrichten auf dem Smartphone ankommen, aber im Archon OS Chat/Agenten-Profil nicht sichtbar sind.
+- Wenn der Eindruck von „2 verschiedenen Sessions“ oder Session-Splitting entsteht.
+- Wenn das Hermes Telegram-Gateway auf `fatal` oder `disconnected` steht.
+- Wenn neue Nachrichten im UI nicht synchronisiert werden oder phantom-leere Sprechblasen auftreten.
+
+---
+
+## Architektur & Hintergrund
+
+1. **Multi-Profile-Datenbank-Architektur von Hermes:**
+*(... gekürzt aus SKILL.md)*
 
 ---
 

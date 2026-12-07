@@ -19,12 +19,31 @@ Conducts multi-source market, competitor, and pricing intelligence backed by pri
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (6):** `firecrawl-firecrawl-deep-research`, `firecrawl-firecrawl-market-research`, `skill-marktluecken-nischenanalyse`, `skill-wettbewerbsanalyse-swot`, `note-taking`, `decision-logger`
+**Aktive Profil-Skills (7):** `firecrawl-firecrawl-deep-research`, `firecrawl-firecrawl-market-research`, `skill-marktluecken-nischenanalyse`, `skill-wettbewerbsanalyse-swot`, `note-taking`, `decision-logger`, `agent-browser-navigator`
 
 ### Modul `skill-marktluecken-nischenanalyse`
 # 🎯 Marktlücken- & Nischen-Scouting
 
 Finden unbesetzter Marktsegmente mit hoher Zahlungsbereitschaft und geringer Wettbewerbsintensität.
+
+### Modul `agent-browser-navigator`
+# Agent Browser Navigator (Interaktive Desktop-Steuerung)
+
+Dieses Skill verleiht ausgewählten Spezialisten (Robert, Alexander Richter / default, Research Analysten, HR/Recruiting-Agenten) die Fähigkeit, über den virtuellen Bot-Screen im Agentenkader Webseiten zu bedienen, Portale zu durchsuchen und Arbeitsschritte auszuführen.
+
+## Berechtigte Rollen
+- `orchestrator` (Robert)
+- `default` (Alexander Richter / Executive Decision Architect)
+- `founder` (System-Administrator)
+- `recruiter_talent_scout` (Karriere & Bewerbungs-Agent)
+- `research_deep_analyst` (Deep Research Spezialist)
+
+## Dreistufige Autonomie-Governance (Branchenstandard)
+
+### 1. Generelle Aktionen (Vollautonom)
+Diese Operationen darf der Agent nach Freigabe des Benutzers selbstständig und ohne Rückfrage ausführen:
+- Webseiten aufrufen, Navigieren, Links anklicken, Scrollen.
+*(... gekürzt aus SKILL.md)*
 
 ---
 

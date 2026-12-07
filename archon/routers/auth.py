@@ -815,3 +815,115 @@ def api_passkey_hitl_verify(request: Request, payload: PasskeyHitlVerifyRequest 
         return {"status": "success", "proof": proof}
     except Exception as exc:
         raise HTTPException(status_code=403, detail=str(exc))
+
+
+class AgentAuthPolicyRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    profile: Optional[str] = None
+    hardware_key_only: Optional[bool] = None
+    challenge_ttl_seconds: Optional[int] = None
+    extra_categories: Optional[List[str]] = None
+
+
+class AgentAuthChallengeRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    agent_id: str = "agent"
+    on_behalf_of: str = ""
+    action_category: str = "destructive_actions"
+    tool_name: str = ""
+    target: str = ""
+    payload_hash: str = ""
+
+
+class AgentAuthVerifyRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    challenge_id: str
+    signed_action_hash: str
+    credential_id: str = ""
+    authenticator_attachment: str = "cross-platform"
+    signature_hex: str = ""
+
+
+@router.get("/api/auth/agent-authenticator/policy")
+def api_get_agent_authenticator_policy():
+    """M66 Phase 1: Liefert das aktive FIDO2/Hardware-Schutzprofil (off/guard/strict/paranoid)."""
+    from backend.agent_authenticator import get_authenticator_policy
+
+    return {"status": "success", "policy": get_authenticator_policy()}
+
+
+@router.post("/api/auth/agent-authenticator/policy")
+def api_save_agent_authenticator_policy(
+    request: Request,
+    payload: AgentAuthPolicyRequest = Body(...),
+):
+    """M66 Phase 1: Speichert Schutz-Stufe & USB/NFC Hardware-Key-Zwang (Admin-geschuetzt)."""
+    from archon.routers._rbac import require_admin_or_503
+    from backend.agent_authenticator import save_authenticator_policy
+
+    require_admin_or_503(request)
+    try:
+        updated = save_authenticator_policy(
+            profile=payload.profile,
+            hardware_key_only=payload.hardware_key_only,
+            challenge_ttl_seconds=payload.challenge_ttl_seconds,
+            extra_categories=payload.extra_categories,
+        )
+        return {"status": "success", "policy": updated}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/auth/agent-authenticator/challenge")
+def api_create_agent_authenticator_challenge(
+    request: Request,
+    payload: AgentAuthChallengeRequest = Body(...),
+):
+    """M66 Phase 1: Erzeugt eine aktionsgebundene FIDO2/Dynamic-Linking-Challenge (Admin-geschuetzt)."""
+    from archon.routers._rbac import require_admin_or_503
+    from backend.agent_authenticator import create_action_challenge
+
+    actor_obj = require_admin_or_503(request)
+    verified_actor = ""
+    if isinstance(actor_obj, dict):
+        verified_actor = str(
+            actor_obj.get("username") or actor_obj.get("user_id") or actor_obj.get("sub") or ""
+        ).strip()
+    elif isinstance(actor_obj, str):
+        verified_actor = actor_obj.strip()
+
+    _, origin = _request_rp_id_and_origin(request)
+    challenge = create_action_challenge(
+        agent_id=payload.agent_id,
+        on_behalf_of=verified_actor or payload.on_behalf_of,
+        action_category=payload.action_category,
+        tool_name=payload.tool_name,
+        target=payload.target,
+        payload_hash=payload.payload_hash,
+        origin=origin,
+    )
+    return {"status": "success", **challenge}
+
+
+@router.post("/api/auth/agent-authenticator/verify")
+def api_verify_agent_authenticator_action(
+    request: Request,
+    payload: AgentAuthVerifyRequest = Body(...),
+):
+    """M66 Phase 1: Verifiziert die aktionsgebundene Hardware-Signatur & schreibt Audit-Record (Admin-geschuetzt)."""
+    from archon.routers._rbac import require_admin_or_503
+    from backend.agent_authenticator import verify_and_record_action
+
+    require_admin_or_503(request)
+    _, origin = _request_rp_id_and_origin(request)
+    res = verify_and_record_action(
+        challenge_id=payload.challenge_id,
+        signed_action_hash=payload.signed_action_hash,
+        credential_id=payload.credential_id,
+        authenticator_attachment=payload.authenticator_attachment,
+        signature_hex=payload.signature_hex,
+        origin=origin,
+    )
+    if not res.get("verified"):
+        raise HTTPException(status_code=403, detail=res)
+    return {"status": "success", **res}

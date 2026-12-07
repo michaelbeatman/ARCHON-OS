@@ -18,8 +18,41 @@ Fast mobile executive assistant for rapid voice/text capture, task dispatch in O
 
 ---
 
-## Autorisiertes Skill-Arsenal (`Fähigkeiten`)
-Zugewiesene Fach-Skills (3): `avoid-ai-writing`, `note-taking`, `github`
+## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
+Autorisierte Kern-Skills (4): `avoid-ai-writing`, `note-taking`, `github`, `telegram-session-sync`
+
+### Modul `telegram-session-sync`
+# Telegram Session Sync & Repair Skill
+
+Dieses Skill diagnostiziert, synchronisiert und entstört die Telegram-Kommunikation zwischen dem Telegram-Bot (@Beatman_bot / Profil `telegram_bot`), dem Hermes Gateway-Daemon und der Archon OS Web-Benutzeroberfläche.
+
+## Wann dieses Skill verwendet wird
+- Wenn Telegram-Nachrichten auf dem Smartphone ankommen, aber im Archon OS Chat/Agenten-Profil nicht sichtbar sind.
+- Wenn der Eindruck von „2 verschiedenen Sessions“ oder Session-Splitting entsteht.
+- Wenn das Hermes Telegram-Gateway auf `fatal` oder `disconnected` steht.
+- Wenn neue Nachrichten im UI nicht synchronisiert werden oder phantom-leere Sprechblasen auftreten.
+
+---
+
+## Architektur & Hintergrund
+
+1. **Multi-Profile-Datenbank-Architektur von Hermes:**
+   - Web- und Master-Chat-Sessions liegen standardmäßig in der Root-Datenbank: `~/.hermes/state.db` (im Container gemountet unter `/opt/data/state.db`).
+   - Das autonome Profil `telegram_bot` besitzt eine **eigene, isolierte SQLite-Datenbank**:
+     `~/.hermes/profiles/telegram_bot/state.db` (bzw. `/opt/data/profiles/telegram_bot/state.db`).
+   - Alle echten Telegram-Nachrichten (über Long-Polling via Hermes-Agent) landen primär in dieser Profil-Datenbank.
+
+2. **Gefahr von Session-Splitting:**
+   - Wenn im Archon OS Web-UI eine Nachricht an `telegram_bot` geschickt wurde, erstellte das Backend früher eine gleichnamige Session in der Root-Datenbank.
+   - Dadurch entstanden zwei Instanzen derselben Session-ID. Suchte das Backend in der Root-DB zuerst, wurden die echten Handy-Nachrichten der Profil-DB maskiert.
+   - **Lösung:** `_find_db_for_session()` in `main.py` priorisiert immer die Datenbank mit der höheren Nachrichtenanzahl und neuester Aktivität.
+
+---
+
+## Befehle & Werkzeuge
+
+### 1. Diagnose & Prüfung ausführen
+*(... gekürzt aus SKILL.md)*
 
 ---
 

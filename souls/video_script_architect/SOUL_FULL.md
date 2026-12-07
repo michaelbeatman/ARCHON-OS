@@ -19,7 +19,7 @@ Engineers high-retention YouTube scripts, Shorts/Reels storyboards, 3-second vis
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (9): `skill-video-script-hook-architektur`, `skill-watchtime-pacing-optimierung`, `skill-direct-response-copywriting`, `skill-snippet-extraktion-social`, `video-content-strategist`, `demo-video`, `avoid-ai-writing`, `anthropics-docx`, `note-taking`
+Autorisierte Kern-Skills (12): `skill-video-script-hook-architektur`, `skill-watchtime-pacing-optimierung`, `skill-direct-response-copywriting`, `skill-snippet-extraktion-social`, `video-content-strategist`, `demo-video`, `avoid-ai-writing`, `anthropics-docx`, `note-taking`, `kinocut`, `kinocut-repurpose`, `penthera`
 
 ### Modul `skill-watchtime-pacing-optimierung`
 # ⏱️ Video-Pacing & Watchtime-Optimierung

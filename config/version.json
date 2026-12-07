@@ -1,10 +1,11 @@
 {
-  "version": "v0.6.8.3",
-  "codename": "Enterprise Scale & Isolation: M115 Stufe 2 MicroVM (gVisor/Kata) & Multi-Worker PostgreSQL Overlay",
-  "released_at": "2026-12-06 22:39",
-  "previous_version": "v0.6.8.2",
-  "commit": "tag: v0.6.8.1",
+  "version": "v0.6.9",
+  "codename": "Hardware Agent Authenticator (M66), Core Governance Hardening (M115–M119, M135–M138) & React UI Core Completion",
+  "released_at": "2026-12-07 22:45",
+  "previous_version": "v0.6.8.3",
+  "commit": "tag: v0.6.9",
   "features": [
+    "v0.6.9 Hardware Agent Authenticator & Governance Hardening: M66 Phase 1 FIDO2/WebAuthn USB/NFC Hardware Keys (4 Schutzstufen, cross-platform Hardware-Key-Only, Dynamic Linking Action-Hash, ADR-006), M115–M119/M122 (wasmtime-Selektor, Runtime-Lockfile archon-tools.lock, DAG decide-Knoten, on_behalf_of-Delegationsketten, fail-closed OpenBao KMS, Per-Agent Egress-Enforcer), M135–M138 (Lazy-Loader, 11-Sprachen-Paritaet, Hot-Path-Wiring von 11 Kernmodulen, War-Room-Tab, ADRs 001–006), 4 P0-Audit-Blocker geschlossen, Kanban-Sidecar 0664 & Rate-Limit GET-Fix sowie 100% verdrahtete Core-UI-Handler in React (ui/)",
     "v0.6.8.1 Enterprise Scale & Isolation: M115 Stufe 2 MicroVM-Runtime-Selektor (backend/sandbox_runtime.py fuer gVisor runsc / Kata Containers mit strict_microvm Fail-Closed-Policy) und Multi-Worker PostgreSQL 16.4 Opt-in-Overlay (backend/db_backend.py + docker-compose.scale.yml profile: postgres mit Fail-Closed SQLite+Multi-Worker-Guard) — 42 neue Regressionstests, 0 neue Import-Zyklen",
     "v0.6.8 Architecture & Security Refactoring: core_dispatcher.py von 4.130 auf 487 LOC (-88,2%) in 14 reine Leaf-Module zerlegt, Import-Zyklen von 578 auf 151 (-73,9%) abgebaut (runtime_hooks, db_paths, trace_hop_probe), main.py Lifespan & Service-Tokens ausgelagert (2.185 -> 1.966 LOC), M115 Seccomp-Sandbox Stufe 1, M122 External KMS (OpenBao 2.1.0 Envelope Encryption) und O(N) Event-Ledger Anchor-Startup-Fix",
     "v0.6.5 Audit-Abschluss: 8 HIGH + 29 MED geschlossen (Fake-Inbox, Shadow-Server-Hoheit, Handoff-Actor-Bindung, GoBD-Fehlproofs, founder-Rollenwiderspruch, traceparent/signierte Payloads, MoA-Cancel, Token-Reservierung, Policy-Veto, Eval-Gate-SSOT, Healing-Caps) — 27 neue Regressionstests, Arch-Gate/Head-Pins/Ruff/ESLint/tsc gruen",

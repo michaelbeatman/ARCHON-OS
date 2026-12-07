@@ -148,7 +148,14 @@ class EgressFirewall:
     def __init__(self):
         _init_db()
 
-    def check_url(self, target_url: str, agent_id: str = "agent-worker") -> Dict[str, Any]:
+    def check_url(
+        self,
+        target_url: str,
+        agent_id: str = "agent-worker",
+        *,
+        spec_allowed_hosts: Optional[List[str]] = None,
+        workflow_id: str = "",
+    ) -> Dict[str, Any]:
         tenant_id = _active_tenant_id()
         cfg = _get_cfg()
         enabled = bool(cfg.get("enabled", True))
@@ -245,6 +252,20 @@ class EgressFirewall:
                     allowed = True
                     reason = f"Autorisiert über Allowlist-Eintrag '{dom}'."
                     break
+
+        # M119 Phase 2: Harte per-Agent/Workflow-Spec-Durchsetzung (kann nur weiter einschraenken, nie lockern)
+        if allowed and spec_allowed_hosts is not None:
+            from backend.egress_spec_enforcer import enforce_egress_for_run
+
+            spec_check = enforce_egress_for_run(
+                target_url,
+                allowed_hosts=spec_allowed_hosts,
+                agent_id=agent_id,
+                workflow_id=workflow_id,
+            )
+            if not spec_check.get("allowed"):
+                allowed = False
+                reason = str(spec_check.get("reason") or "M119 Egress-Spec-Verletzung")
 
         now_iso = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         with sqlite3.connect(DB_PATH, timeout=15.0, factory=_ArchonClosingConn) as conn:

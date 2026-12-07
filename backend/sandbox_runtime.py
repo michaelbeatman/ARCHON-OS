@@ -218,3 +218,26 @@ def build_runtime_docker_flags(selection: RuntimeProbeResult) -> List[str]:
     if runtime in MICROVM_RUNTIMES:
         return [f"--runtime={runtime}"]
     return []
+
+
+def detect_wasmtime_available() -> bool:
+    """M115: Prueft ehrlich, ob ``wasmtime`` im aktuellen Python-Environment importierbar ist."""
+    import importlib.util
+
+    return importlib.util.find_spec("wasmtime") is not None
+
+
+def select_code_sandbox_backend(*, require_wasm: bool = False) -> Dict[str, Any]:
+    """M115: Waehlt ``wasmtime`` wenn vorhanden, sonst ehrlich ``process_jail`` (oder fail-closed)."""
+    has_wasm = detect_wasmtime_available()
+    if has_wasm:
+        return {"backend": "wasmtime", "wasm_available": True, "reason": "wasmtime_detected"}
+    if require_wasm:
+        raise SandboxRuntimeUnavailableError(
+            "M115 strict wasm policy aktiv, aber 'wasmtime' ist nicht installiert."
+        )
+    return {
+        "backend": "process_jail",
+        "wasm_available": False,
+        "reason": "wasmtime_not_installed_fallback_process_jail",
+    }

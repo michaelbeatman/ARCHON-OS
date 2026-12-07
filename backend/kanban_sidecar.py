@@ -103,6 +103,12 @@ def _write_atomic(meta):
             json.dump(meta, f, indent=2, ensure_ascii=False)
             f.flush()
             os.fsync(f.fileno())
+        try:
+            # mkstemp erzeugt 0600 — bei Host/Container-UID-Wechsel (root vs. streamlituser)
+            # fuehrte das zu Errno 13 Permission denied und HTTP 503 auf /kanban/tasks.
+            os.chmod(tmp, 0o664)
+        except OSError:
+            pass
         os.replace(tmp, KANBAN_META_FILE)
         try:
             dir_fd = os.open(os.path.dirname(KANBAN_META_FILE), os.O_RDONLY)

@@ -4307,4 +4307,5 @@
     window.loadOrgHierarchyData = loadOrgHierarchyData;
     window.renderOpsOrgFlowchart = renderOpsOrgFlowchart;
     window.renderOperationsOrgChart = renderOperationsOrgChart;
+    window.setOpsOrgViewMode = setOpsOrgViewMode;
 

@@ -2618,20 +2618,28 @@
   function injectStudioShell() {
     ensureWorkflowsTabButton();
     const container = document.getElementById("ops-view-workflows");
-    if (!container || document.getElementById("ops-workflow-templates-mount")) return;
+    let mount = document.getElementById("ops-workflow-templates-mount");
+    if (!container && !mount) return;
+    if (mount && mount.dataset.studioMounted === "1") return;
 
-    const mount = document.createElement("div");
-    mount.id = "ops-workflow-templates-mount";
-    mount.style.cssText = "flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:var(--card);";
-    container.appendChild(mount);
+    if (!mount && container) {
+      mount = document.createElement("div");
+      mount.id = "ops-workflow-templates-mount";
+      mount.style.cssText = "flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:var(--card);";
+      container.appendChild(mount);
+    }
+    if (mount) mount.dataset.studioMounted = "1";
 
-    window.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape" && (_connectFromId || _connectMode)) {
-        _connectFromId = null;
-        _connectMode = false;
-        renderAll();
-      }
-    });
+    if (!window._wfStudioEscBound) {
+      window._wfStudioEscBound = true;
+      window.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape" && (_connectFromId || _connectMode)) {
+          _connectFromId = null;
+          _connectMode = false;
+          renderAll();
+        }
+      });
+    }
 
     loadAgentsList();
     loadTemplates();
@@ -2885,6 +2893,7 @@
   });
   if (document.body) _logObserver.observe(document.body, { childList: true, subtree: true });
 
+  window.initWorkflowTemplatesStudio = injectStudioShell;
   window.openWorkflowTemplatesStudio = function () {
     injectStudioShell();
     if (typeof window.setOperationsTab === "function") window.setOperationsTab("workflows");

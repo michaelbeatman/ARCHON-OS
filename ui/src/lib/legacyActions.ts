@@ -1747,13 +1747,42 @@ const HANDLERS: Record<string, Handler> = {
     const grid = document.getElementById("ops-org-grid-container");
     const btnFlow = document.getElementById("ops-org-mode-flow");
     const btnGrid = document.getElementById("ops-org-mode-grid");
-    if (flow && grid) {
-      flow.classList.toggle("hidden", mode !== "flow");
-      grid.classList.toggle("hidden", mode !== "grid");
+    const activeCls = "px-3 py-1 rounded-lg font-bold transition flex items-center gap-1.5 cursor-pointer bg-[var(--card)] text-primary-custom shadow-xs border border-[var(--border)]";
+    const idleCls = "px-3 py-1 rounded-lg font-medium transition flex items-center gap-1.5 cursor-pointer text-muted-custom hover:text-primary-custom";
+    if (btnFlow) btnFlow.className = mode === "flow" ? activeCls : idleCls;
+    if (btnGrid) btnGrid.className = mode === "grid" ? activeCls : idleCls;
+    if (flow) flow.classList.toggle("hidden", mode !== "flow");
+    if (grid) grid.classList.toggle("hidden", mode !== "grid");
+    const w = window as unknown as {
+      setOpsOrgViewMode?: (m: string) => void;
+      renderOperationsOrgChart?: (d: unknown) => void;
+    };
+    if (typeof w.setOpsOrgViewMode === "function") {
+      w.setOpsOrgViewMode(mode);
     }
-    btnFlow?.classList.toggle("font-bold", mode === "flow");
-    btnGrid?.classList.toggle("font-bold", mode === "grid");
-    toast(`Organigramm: ${mode === "flow" ? "Flussdiagramm" : "Raster"}`);
+    if (mode === "grid") {
+      const chart = document.getElementById("ops-org-chart-container");
+      if (chart && chart.children.length === 0) {
+        const loadAndRender = () => {
+          fetch("/api/operations/org-chart", { credentials: "include" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => {
+              if (d && typeof w.renderOperationsOrgChart === "function") {
+                w.renderOperationsOrgChart(d);
+              }
+            })
+            .catch(() => {});
+        };
+        if (typeof w.renderOperationsOrgChart === "function") {
+          loadAndRender();
+        } else {
+          const s = document.createElement("script");
+          s.src = "/static/js/operations_kanban.js";
+          s.onload = loadAndRender;
+          document.body.appendChild(s);
+        }
+      }
+    }
     return true;
   },
 

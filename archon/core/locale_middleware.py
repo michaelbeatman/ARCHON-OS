@@ -14,11 +14,11 @@ class LocaleMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next):
         path = request.url.path
-        if path.startswith("/static/"):
+        if path.startswith("/static/") or path.startswith("/assets/"):
             request.state.lang = "de"
             response = await call_next(request)
             if not path.startswith("/static/avatars/") and "cache-control" not in response.headers:
-                if "v" in request.query_params or path.startswith("/static/vendor/"):
+                if "v" in request.query_params or path.startswith("/static/vendor/") or path.startswith("/assets/"):
                     response.headers["Cache-Control"] = "public, max-age=86400"
                 else:
                     response.headers["Cache-Control"] = "public, max-age=300"

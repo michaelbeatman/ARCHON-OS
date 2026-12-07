@@ -26,13 +26,6 @@ import { scriptLaden } from "@/lib/classicScripts";
 type Projekt = { id?: string; name?: string; title?: string; status?: string; updated_at?: string; created_at?: string };
 type Event = { id?: string; source?: string; event_type?: string; created_at?: string; ts?: string };
 type Sitzung = { id?: string; session_id?: string; title?: string; updated_at?: string };
-type OrgChart = {
-  tier1_executive?: { chairman?: { name?: string; category?: string } };
-  teams?: { id?: string; name?: string; color?: string; lead?: { name?: string } }[];
-  total_agents?: number;
-};
-type Template = { id?: string; title?: string; category?: string; description?: string; schedule_hint?: string };
-type Usecase = { id?: string; name?: string; category?: string; job_to_be_done?: string };
 
 async function hole<T>(url: string, ms = 8000): Promise<{ status: number; data: T | null }> {
   const ctl = new AbortController();
@@ -62,9 +55,6 @@ export function OperationsData({ viewId }: { viewId: string }) {
   const [projekte, setProjekte] = useState<Projekt[] | null>(null);
   const [events, setEvents] = useState<Event[] | null>(null);
   const [sitzungen, setSitzungen] = useState<Sitzung[] | null>(null);
-  const [tpls, setTpls] = useState<Template[] | null>(null);
-  const [usecases, setUsecases] = useState<Usecase[] | null>(null);
-  const [ucTotal, setUcTotal] = useState(0);
   const [fehler, setFehler] = useState<string | null>(null);
 
   useEffect(() => {
@@ -133,60 +123,9 @@ export function OperationsData({ viewId }: { viewId: string }) {
       });
       setEvents(e.data?.events || []);
       setSitzungen(s.data?.sessions || []);
-      const [, t, u] = await Promise.all([
-        hole<OrgChart>("/api/operations/org-chart"),
-        hole<{ templates?: Template[] }>("/api/v2/workflows/templates"),
-        hole<{ total?: number; items?: Usecase[] }>("/api/usecases/query?limit=60"),
-      ]);
-      setTpls(t.data?.templates || []);
-      setUsecases(u.data?.items || []);
-      setUcTotal(u.data?.total || 0);
     };
     window.addEventListener("archon:operations-refresh", onRefresh);
     return () => window.removeEventListener("archon:operations-refresh", onRefresh);
-  }, [viewId]);
-
-  useEffect(() => {
-    if (viewId !== "operations") return;
-    let alive = true;
-    // Zweite, unabhängige Lade-Welle (Handoff-Fallstrick 4: kein einziges
-    // Promise.all über alles — ein langsamer Endpunkt darf die schnellen
-    // Daten nicht blockieren).
-    const laden2 = async () => {
-      const [o, t, u] = await Promise.all([
-        hole<OrgChart>("/api/operations/org-chart"),
-        hole<{ templates?: Template[] }>("/api/v2/workflows/templates"),
-        hole<{ total?: number; items?: Usecase[] }>("/api/usecases/query?limit=60"),
-      ]);
-      if (!alive) return;
-      if (o.status === 200 && o.data) {
-      }
-      if (t.status === 200) {
-        setTpls(t.data?.templates || []);
-        // Capture-Fehlermeldung im Mount verdecken (einmalig, idempotent).
-        // WICHTIG: kein clearPlaceholder() — das würde auch das eigene Portal-
-        // Div verdecken (das bereits mit dem Ladetext gerendert hat). Gezielt
-        // nur unmarkierte Kinder verstecken.
-        const mount = document.getElementById("ops-workflow-templates-mount");
-        if (mount && !mount.hasAttribute("data-archon-ops-wf")) {
-          [...mount.children].forEach((k) => {
-            if (k.nodeType === 1 && !(k as HTMLElement).hasAttribute("data-archon-ops-wf-portal")) {
-              (k as HTMLElement).style.display = "none";
-            }
-          });
-          mount.setAttribute("data-archon-ops-wf", "1");
-        }
-      }
-      if (u.status === 200) {
-        setUsecases(u.data?.items || []);
-        setUcTotal(u.data?.total || 0);
-        const cnt = document.getElementById("uc-count");
-        if (cnt) cnt.textContent = `${(u.data?.items || []).length} / ${u.data?.total ?? 0} Einträge`;
-      }
-    };
-    laden2();
-    const iv2 = window.setInterval(laden2, 20000);
-    return () => { alive = false; window.clearInterval(iv2); };
   }, [viewId]);
 
   // ---- Kalender & n8n-Automation: Original-Module nachladen ----------------
@@ -260,6 +199,29 @@ export function OperationsData({ viewId }: { viewId: string }) {
         const fn = (window as { loadOrgHierarchyData?: () => Promise<void> | void }).loadOrgHierarchyData;
         if (typeof fn === "function") void fn();
       }
+      const wfMount = document.getElementById("ops-workflow-templates-mount");
+      if (wfMount && wfMount.dataset.studioMounted !== "1") {
+        try {
+          await scriptLaden("/static/js/workflow_templates_studio.js");
+        } catch {
+          return;
+        }
+        if (!alive) return;
+        const fn = (window as { initWorkflowTemplatesStudio?: () => void }).initWorkflowTemplatesStudio;
+        if (typeof fn === "function") fn();
+      }
+      const ucGrid = document.getElementById("uc-grid");
+      if (ucGrid && ucGrid.dataset.ucMounted !== "1") {
+        ucGrid.dataset.ucMounted = "1";
+        try {
+          await scriptLaden("/static/js/usecase_catalog.js");
+        } catch {
+          return;
+        }
+        if (!alive) return;
+        const fn = (window as { initUsecaseCatalogView?: () => Promise<void> | void }).initUsecaseCatalogView;
+        if (typeof fn === "function") void fn();
+      }
     };
     void tipp();
     const obs = new MutationObserver(() => { void tipp(); });
@@ -274,8 +236,6 @@ export function OperationsData({ viewId }: { viewId: string }) {
 
   const pZiel = ziele["operations-projects-container"];
   const sZiel = ziele["master-chat-sessions-list"];
-  const wfZiel = ziele["ops-workflow-templates-mount"];
-  const ucZiel = ziele["uc-grid"];
 
   return (
     <>
@@ -328,64 +288,6 @@ export function OperationsData({ viewId }: { viewId: string }) {
             ))}
           </>,
           sZiel,
-        )}
-
-      {wfZiel &&
-        createPortal(
-          <div data-archon-ops-wf-portal="" style={{ padding: 14, overflowY: "auto" }}>
-            <div style={{ ...klein, marginBottom: 8, textTransform: "uppercase", letterSpacing: ".06em" }}>
-              Workflow-Vorlagen · /api/v2/workflows/templates
-            </div>
-            {tpls === null && <div style={klein}>Vorlagen werden geladen …</div>}
-            {tpls && tpls.length === 0 && <div style={klein}>Keine Workflow-Vorlagen vorhanden.</div>}
-            {(tpls || []).map((t, i) => (
-              <div key={t.id || i} style={box}>
-                <div style={{ fontSize: 12, fontWeight: 600 }}>{t.title || t.id || "Vorlage"}</div>
-                <div style={klein}>
-                  {t.category || "—"}
-                  {t.schedule_hint ? ` · Takt: ${t.schedule_hint}` : ""}
-                </div>
-                {t.description ? (
-                  <div style={{ ...klein, marginTop: 3 }}>{t.description}</div>
-                ) : null}
-              </div>
-            ))}
-          </div>,
-          wfZiel,
-        )}
-
-      {ucZiel &&
-        createPortal(
-          <>
-            {usecases === null && (
-              <div className="col-span-full text-xs text-[var(--muted-foreground)] font-mono border border-[var(--border)] rounded-lg p-4">
-                Usecase-Katalog wird geladen …
-              </div>
-            )}
-            {usecases && usecases.length === 0 && (
-              <div className="col-span-full text-xs text-[var(--muted-foreground)] font-mono border border-[var(--border)] rounded-lg p-4">
-                Keine Einträge.
-              </div>
-            )}
-            {(usecases || []).map((u, i) => (
-              <div
-                key={u.id || i}
-                style={{ border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px", background: "var(--card)" }}
-              >
-                <div style={{ fontSize: 12, fontWeight: 600 }}>{u.name || u.id}</div>
-                <div style={klein}>{u.category || "—"}</div>
-                {u.job_to_be_done ? (
-                  <div style={{ ...klein, marginTop: 4 }}>{u.job_to_be_done.slice(0, 140)}</div>
-                ) : null}
-              </div>
-            ))}
-            {usecases && usecases.length > 0 && (
-              <div className="col-span-full" style={klein}>
-                {usecases.length} von {ucTotal || usecases.length} Einträgen (Limit 60)
-              </div>
-            )}
-          </>,
-          ucZiel,
         )}
     </>
   );

@@ -5,7 +5,8 @@
 // Namen gegen die Dialog-Registry auf, entfernt das Capture-`hidden` und zeigt
 // den Dialog in einer Overlay-Ebene. Schließen per Backdrop, ✕ oder Escape.
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { DIALOG_COMPONENTS } from "@/views/generated/dialogs";
 
 const normalize = (s: string) =>
@@ -15,6 +16,146 @@ const normalize = (s: string) =>
     .replace(/modalview|dialogview|view|modal|dialog/g, "")
     .replace(/[^a-z0-9]+/g, "");
 
+const ALIASES: Record<string, string> = {
+  avatarlibrary: "avatarpicker",
+};
+
+interface AvatarMeta {
+  id: string;
+  filename: string;
+  url: string;
+  color_group?: string;
+  color_name?: string;
+}
+
+function AvatarLibraryContent({ seq }: { seq: number }) {
+  const [items, setItems] = useState<AvatarMeta[]>([]);
+  const [color, setColor] = useState<string>("all");
+  const [gridHost, setGridHost] = useState<HTMLElement | null>(null);
+  const [filterHost, setFilterHost] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const find = () => {
+      const g = document.getElementById("avatar-library-grid");
+      const f = document.getElementById("avatar-color-filters");
+      if (g && f && alive) {
+        setGridHost(g);
+        setFilterHost(f);
+        return true;
+      }
+      return false;
+    };
+    if (find()) return;
+    const iv = window.setInterval(() => {
+      if (find()) window.clearInterval(iv);
+    }, 50);
+    const to = window.setTimeout(() => window.clearInterval(iv), 3000);
+    return () => {
+      alive = false;
+      window.clearInterval(iv);
+      window.clearTimeout(to);
+    };
+  }, [seq]);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/static/avatars/avatars_metadata.json")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => {
+        if (alive && Array.isArray(d)) setItems(d);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const colors = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const a of items) {
+      if (a.color_group && !map.has(a.color_group)) {
+        map.set(a.color_group, a.color_name || a.color_group);
+      }
+    }
+    return [...map.entries()];
+  }, [items]);
+
+  const visible = useMemo(
+    () => (color === "all" ? items : items.filter((a) => a.color_group === color)),
+    [items, color],
+  );
+
+  const pickAvatar = (url: string) => {
+    const hidden = document.getElementById("prof-edit-avatar") as HTMLInputElement | null;
+    if (hidden) hidden.value = url;
+    const preview = document.getElementById("prof-edit-avatar-preview") as HTMLImageElement | null;
+    if (preview) preview.src = url;
+    window.dispatchEvent(new CustomEvent("archon:close-dialog"));
+  };
+
+  return (
+    <>
+      {filterHost &&
+        createPortal(
+          <div style={{ display: "contents" }}>
+            <button
+              type="button"
+              onClick={() => setColor("all")}
+              className={`px-2.5 py-1 rounded-lg border cursor-pointer transition shrink-0 ${
+                color === "all"
+                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 border-transparent font-bold"
+                  : "bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:bg-[var(--secondary)]"
+              }`}
+            >
+              Alle ({items.length})
+            </button>
+            {colors.map(([g, label]) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => setColor(g)}
+                className={`px-2.5 py-1 rounded-lg border cursor-pointer transition shrink-0 ${
+                  color === g
+                    ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 border-transparent font-bold"
+                    : "bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:bg-[var(--secondary)]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>,
+          filterHost,
+        )}
+      {gridHost &&
+        createPortal(
+          <div style={{ display: "contents" }}>
+            {visible.map((a) => (
+              <button
+                key={a.id || a.filename}
+                type="button"
+                onClick={() => pickAvatar(a.url)}
+                className="group flex flex-col items-center gap-1.5 p-2 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-indigo-500 hover:shadow-md transition cursor-pointer"
+              >
+                <img
+                  src={a.url}
+                  alt={a.filename}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-20 h-20 rounded-full object-cover border border-[var(--border)] group-hover:scale-105 transition"
+                />
+                <span className="text-[10px] font-mono text-[var(--muted-foreground)] truncate max-w-full">
+                  {a.id}
+                </span>
+              </button>
+            ))}
+          </div>,
+          gridHost,
+        )}
+    </>
+  );
+}
+
 export function DialogHost() {
   const [key, setKey] = useState<string | null>(null);
   const [seq, setSeq] = useState(0);
@@ -23,7 +164,8 @@ export function DialogHost() {
   useEffect(() => {
     const onOpen = (ev: Event) => {
       const detail = (ev as CustomEvent<{ name?: string }>).detail;
-      const wanted = normalize(detail?.name || "");
+      const rawWanted = normalize(detail?.name || "");
+      const wanted = ALIASES[rawWanted] || rawWanted;
       if (!wanted) return;
       const keys = Object.keys(DIALOG_COMPONENTS);
       // 1:1, dann Teiltreffer in beide Richtungen
@@ -101,6 +243,7 @@ export function DialogHost() {
           <Suspense fallback={null}>
             <Comp />
           </Suspense>
+          {key === "avatarpicker" && <AvatarLibraryContent seq={seq} />}
         </div>
       </div>
       <button

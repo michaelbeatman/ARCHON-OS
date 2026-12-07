@@ -243,6 +243,10 @@ export function AgentProfilesData() {
               alt=""
               loading="lazy"
               decoding="async"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = "/static/avatars/hermes_default_avatar.png";
+              }}
               className="w-8 h-8 rounded-full object-cover border border-[var(--border)]"
             />
           ) : (

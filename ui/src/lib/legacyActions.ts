@@ -1952,12 +1952,36 @@ const HANDLERS: Record<string, Handler> = {
    * (#finance-view-<key>), das Original blendet sie um. Der generische
    * Klick-Fallback findet hier kein Ziel und bliebe wirkungslos.
    */
-  setFinanceSubTab: (args, _el, view) =>
-    switchSubViews(view, "finance-subtab-btn-", "finance-view-", args[0] || ""),
+  setFinanceSubTab: (args, _el, view) => {
+    const tab = String(args[0] || "").replace(/['"]/g, "");
+    const w = window as unknown as { setFinanceSubTab?: (t: string) => void };
+    if (typeof w.setFinanceSubTab === "function") {
+      w.setFinanceSubTab(tab);
+      return true;
+    }
+    return switchSubViews(view, "finance-subtab-btn-", "finance-view-", tab);
+  },
+
+  setApprovalsSubTab: (args) => {
+    const tab = String(args[0] || "").replace(/['"]/g, "");
+    const w = window as unknown as { setApprovalsSubTab?: (t: string) => void };
+    if (typeof w.setApprovalsSubTab === "function") {
+      w.setApprovalsSubTab(tab);
+      return true;
+    }
+    return false;
+  },
 
   /** Dasselbe für Token Guard (#guard-subview-<key>). */
-  setGuardianSubTab: (args, _el, view) =>
-    switchSubViews(view, "guard-subtab-btn-", "guard-subview-", args[0] || ""),
+  setGuardianSubTab: (args, _el, view) => {
+    const tab = String(args[0] || "").replace(/['"]/g, "");
+    const w = window as unknown as { setGuardianSubTab?: (t: string) => void };
+    if (typeof w.setGuardianSubTab === "function") {
+      w.setGuardianSubTab(tab);
+      return true;
+    }
+    return switchSubViews(view, "guard-subtab-btn-", "guard-subview-", tab);
+  },
 };
 
 const DATA_VIEWS = new Set([
@@ -1967,11 +1991,50 @@ const DATA_VIEWS = new Set([
 ]);
 
 /** Tab-Klicks in Ansichten mit eigener Datenkomponente wertet die Komponente
- *  selbst aus (Panels ein-/ausblenden). Der Klickbus darf sie deshalb weder
- *  quittieren noch mit „noch nicht verdrahtet" quittieren — das war für den
- *  Nutzer nicht unterscheidbar von „nichts passiert". */
+ *  selbst aus (Panels ein-/ausblenden). Wenn jedoch ein expliziter Handler oder
+ *  eine geladene Legacy-JS-Funktion auf window existiert, darf der Klick
+ *  durchgereicht werden. */
 function istDatenTab(fn: string, viewId: string): boolean {
+  if (HANDLERS[fn]) return false;
+  const w = window as unknown as Record<string, unknown>;
+  if (typeof w[fn] === "function") return false;
   return DATA_VIEWS.has(viewId) && /tab/i.test(fn);
+}
+
+function resolveLegacyArg(rawArg: string, target: HTMLElement, ev: Event): unknown {
+  const s = rawArg.trim();
+  if (s === "this") return target;
+  if (s === "this.value") return (target as HTMLInputElement).value;
+  if (s === "this.checked") return (target as HTMLInputElement).checked;
+  if (s === "event") return ev;
+  if (s === "true") return true;
+  if (s === "false") return false;
+  if (s === "null") return null;
+  if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+  return s.replace(/^['"]|['"]$/g, "");
+}
+
+function invokeWindowLegacyExpr(raw: string, target: HTMLElement, ev: Event): boolean {
+  const cleaned = raw.replace(/^\s*if\s*\([^)]*\)\s*/i, "").trim();
+  const m = cleaned.match(/^(?:window\.)?([A-Za-z_$][\w$.]*)\s*\(([^)]*)\)/);
+  if (!m || !m[1]) return false;
+  const path = m[1].split(".");
+  const w = window as unknown as Record<string, unknown>;
+  let ctx: unknown = w;
+  for (let i = 0; i < path.length - 1; i++) {
+    const seg = path[i];
+    if (!seg || !ctx || typeof ctx !== "object") return false;
+    ctx = (ctx as Record<string, unknown>)[seg];
+  }
+  const fnName = path[path.length - 1] || "";
+  const fn = fnName && ctx && typeof ctx === "object" ? (ctx as Record<string, unknown>)[fnName] : undefined;
+  if (typeof fn !== "function") return false;
+  const argsRaw = (m[2] || "").trim();
+  const args = argsRaw
+    ? argsRaw.split(",").map((a) => resolveLegacyArg(a, target, ev))
+    : [];
+  (fn as (...a: unknown[]) => unknown).apply(ctx, args);
+  return true;
 }
 
 let boardroomAbort: AbortController | null = null;
@@ -1981,6 +2044,26 @@ let installed = false;
 export function installLegacyActions() {
   if (installed) return;
   installed = true;
+  document.addEventListener(
+    "change",
+    (ev) => {
+      const target = (ev.target as HTMLElement | null)?.closest<HTMLElement>("[data-legacy-change]");
+      if (!target) return;
+      const raw = target.getAttribute("data-legacy-change") || "";
+      if (raw) invokeWindowLegacyExpr(raw, target, ev);
+    },
+    true,
+  );
+  document.addEventListener(
+    "input",
+    (ev) => {
+      const target = (ev.target as HTMLElement | null)?.closest<HTMLElement>("[data-legacy-input]");
+      if (!target) return;
+      const raw = target.getAttribute("data-legacy-input") || "";
+      if (raw) invokeWindowLegacyExpr(raw, target, ev);
+    },
+    true,
+  );
   document.addEventListener(
     "click",
     (ev) => {
@@ -2008,6 +2091,10 @@ export function installLegacyActions() {
         const ok = direct(parsed.args, target, view);
         ev.preventDefault();
         if (!ok) toast(`Noch nicht verdrahtet: ${parsed.fn}`);
+        return;
+      }
+      if (!target.getAttribute("onclick") && invokeWindowLegacyExpr(raw, target, ev)) {
+        ev.preventDefault();
         return;
       }
       // Generische Gruppen vor dem generischen Button-Klick:

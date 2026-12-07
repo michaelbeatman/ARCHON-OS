@@ -40,11 +40,14 @@
   }
 
   async function mount() {
-    if (state.mounted || !container()) return;
+    const host = container();
+    if (!host || host.dataset.ucDomReady === "1") return;
     const res = await fetch(VIEW_URL, { cache: "no-store" });
     if (!res.ok) throw new Error("View HTTP " + res.status);
-    container().innerHTML = await res.text();
+    host.innerHTML = await res.text();
+    host.dataset.ucDomReady = "1";
     state.mounted = true;
+    state.bound = false;
   }
 
   async function loadSources() {

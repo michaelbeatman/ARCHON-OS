@@ -52,29 +52,32 @@ export function AgentProfilesData() {
   const [selected, setSelected] = useState<string | null>(null);
   const [container, setContainer] = useState<HTMLElement | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | "active" | "favorites">("all");
+  const [filter, setFilter] = useState<"all" | "active" | "favorites">("active");
 
-  // Filter aus den Tab-Knöpfen (setProfileTabFilter) entgegennehmen.
-  // Direkter Capture-Listener auf den Button-IDs: der generische Legacy-Bus
-  // („set*Filter → Chip klicken") löst diese Schalter nicht auf — deshalb
-  // binde ich hier selbst. Überlebt Epoche-Remounts (document-level).
   useEffect(() => {
     const AKTIV = "py-1 px-1.5 rounded-lg text-[10.5px] font-bold font-mono transition text-center cursor-pointer shadow-xs bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] truncate";
     const INAKTIV = "py-1 px-1.5 rounded-lg text-[10.5px] font-medium font-mono transition text-center cursor-pointer bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] border border-transparent truncate";
+    const applyFilter = (key: "all" | "active" | "favorites") => {
+      setFilter(key);
+      ([["tab-filter-active", "active"], ["tab-filter-favorites", "favorites"], ["tab-filter-all", "all"]] as const).forEach(([bid, k]) => {
+        const b = document.getElementById(bid);
+        if (b) {
+          b.className = k === key ? AKTIV : INAKTIV;
+          b.style.background = "";
+          b.style.color = "";
+        }
+      });
+    };
     const klick = (e: MouseEvent) => {
       const t = (e.target as HTMLElement | null)?.closest?.("#tab-filter-active,#tab-filter-favorites,#tab-filter-all") as HTMLElement | null;
       if (!t) return;
       const key = t.id === "tab-filter-active" ? "active" : t.id === "tab-filter-favorites" ? "favorites" : "all";
-      setFilter(key);
-      ([["tab-filter-active", "active"], ["tab-filter-favorites", "favorites"], ["tab-filter-all", "all"]] as const).forEach(([bid, k]) => {
-        const b = document.getElementById(bid);
-        if (b) b.className = k === key ? AKTIV : INAKTIV;
-      });
+      applyFilter(key);
     };
     document.addEventListener("click", klick, true);
     const h = (e: Event) => {
       const k = (e as CustomEvent<string>).detail;
-      if (k === "all" || k === "active" || k === "favorites") setFilter(k);
+      if (k === "all" || k === "active" || k === "favorites") applyFilter(k);
     };
     window.addEventListener("archon-profile-filter", h as EventListener);
     return () => {

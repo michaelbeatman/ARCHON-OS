@@ -54,7 +54,7 @@ def test_f19_architecture_budget_doc_matches_gate():
     assert f"{gt400} Module" in src, gt400
     # M9 Final: die Doku spiegelt den stabilen Arbeitsbaum-HEAD und die mit
     # demselben Gate neu emittierten Ratchets (Quelle: Budget + Gate-Scan).
-    head = "e46af281795048247cfdb692260b4b2c28239998"
+    head = "adb6c045f0fd21188d2e2e10552f1cecfecb2ba9"
     assert budget["head"].startswith(head)
     assert f"HEAD `{head}`" in src
     assert "Vorheriger Mess-HEAD: `eb119389e0dfde6ffa1a7956afd954b050557c14`" in src

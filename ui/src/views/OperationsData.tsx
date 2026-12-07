@@ -210,9 +210,9 @@ export function OperationsData({ viewId }: { viewId: string }) {
         const fn = (window as { initWorkflowTemplatesStudio?: () => void }).initWorkflowTemplatesStudio;
         if (typeof fn === "function") fn();
       }
-      const ucGrid = document.getElementById("uc-grid");
-      if (ucGrid && ucGrid.dataset.ucMounted !== "1") {
-        ucGrid.dataset.ucMounted = "1";
+      const ucHost = document.getElementById("ops-view-usecase");
+      if (ucHost && ucHost.dataset.ucMounted !== "1") {
+        ucHost.dataset.ucMounted = "1";
         try {
           await scriptLaden("/static/js/usecase_catalog.js");
         } catch {

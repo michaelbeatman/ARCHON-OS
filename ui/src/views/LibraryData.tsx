@@ -26,8 +26,9 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { scriptLaden } from "@/lib/classicScripts";
 import { ensureHost } from "@/views/clearPlaceholder";
-import type { LibraryBookEntry, VaultNode } from "@/lib/api";
+import type { VaultNode } from "@/lib/api";
 
 type Status = "idle" | "loading" | "ok" | "error";
 
@@ -57,49 +58,6 @@ function useHost(id: string): HTMLElement | null {
   return host;
 }
 
-/**
- * Tabellenkörper braucht einen echten <tbody> als Geschwister — ein <div>-Host
- * würde das Tabellenlayout zerlegen. Der Original-tbody bleibt verborgen.
- */
-function useTbodyHost(id: string): HTMLTableSectionElement | null {
-  const [host, setHost] = useState<HTMLTableSectionElement | null>(null);
-
-  useEffect(() => {
-    setHost(null);
-    const find = () => {
-      const el = document.getElementById(id);
-      if (!el || el.tagName !== "TBODY") return false;
-      const hostId = `${id}-host`;
-      let tbody = document.getElementById(hostId) as HTMLTableSectionElement | null;
-      if (!tbody) {
-        tbody = document.createElement("tbody");
-        tbody.id = hostId;
-        tbody.setAttribute("data-archon-host", id);
-        el.parentElement?.insertBefore(tbody, el.nextSibling);
-      }
-      (el as HTMLElement).style.display = "none";
-      setHost(tbody);
-      return true;
-    };
-    if (find()) return;
-    const iv = window.setInterval(() => {
-      if (find()) window.clearInterval(iv);
-    }, 250);
-    const to = window.setTimeout(() => window.clearInterval(iv), 8000);
-    return () => {
-      window.clearInterval(iv);
-      window.clearTimeout(to);
-    };
-  }, [id]);
-
-  return host;
-}
-
-/**
- * Text eines Capture-Elements nachziehen. Schreibt in den vorhandenen
- * Textknoten statt in `textContent` — Ersetzen würde den Knoten zerstören,
- * den React beim Unmount entfernen will.
- */
 function setText(id: string, text: string): void {
   const el = document.getElementById(id);
   if (!el) return;
@@ -111,19 +69,6 @@ function setText(id: string, text: string): void {
   if (only && only.nodeType === Node.TEXT_NODE) {
     if (only.nodeValue !== text) only.nodeValue = text;
   }
-}
-
-function categoryLabel(cat: string): string {
-  const c = (cat || "").toLowerCase();
-  if (c.includes("cannabis") || c.includes("hanf")) return "🌿 Cannabis & Agrar";
-  if (c.includes("betriebswirtschaft") || c.includes("finanz")) return "💼 BWL & Finanzen";
-  if (c.includes("projektmanagement") || c.includes("scrum")) return "📋 Projektmanagement";
-  if (c.includes("immo") || c.includes("modul")) return "🏗️ Immo & Modulbau";
-  if (c.includes("recht") || c.includes("steuer") || c.includes("gesetz")) return "⚖️ Recht & Steuern";
-  if (c.includes("strategie") || c.includes("markt")) return "📈 Strategie";
-  if (c.includes("tech") || c.includes("software")) return "💻 Tech & KI";
-  if (c.includes("notebook")) return "✨ Synthesen";
-  return cat || "Ohne Kategorie";
 }
 
 function countTree(nodes: VaultNode[]): { files: number; dirs: number } {
@@ -229,16 +174,28 @@ function VaultTree({
 /* --------------------------- Hauptkomponente --------------------------- */
 
 export function LibraryData() {
-  const tbodyHost = useTbodyHost("library-books-table-body-sub");
-  const filterHost = useHost("library-category-filter-container-sub");
   const treeHost = useHost("vault-tree-container");
 
-  const [books, setBooks] = useState<LibraryBookEntry[] | null>(null);
-  const [booksStatus, setBooksStatus] = useState<Status>("idle");
-  const [booksError, setBooksError] = useState<string>("");
-  const [cat, setCat] = useState<string>("ALL");
-  const [search, setSearch] = useState<string>("");
-  const [preview, setPreview] = useState<{ relPath: string; content: string | null; error: string | null } | null>(null);
+  useEffect(() => {
+    let active = true;
+    const mountLibraryBooks = () => {
+      const tbody = document.getElementById("library-books-table-body-sub") || document.getElementById("library-books-table-body");
+      if (!tbody || tbody.dataset.wbMounted === "1") return;
+      tbody.dataset.wbMounted = "1";
+      void scriptLaden("/static/js/wissensbibliothek.js").then(() => {
+        if (!active) return;
+        const w = window as Window & { loadLibraryBooksList?: () => Promise<void> | void };
+        void w.loadLibraryBooksList?.();
+      });
+    };
+    mountLibraryBooks();
+    const obs = new MutationObserver(() => mountLibraryBooks());
+    obs.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      active = false;
+      obs.disconnect();
+    };
+  }, []);
 
   const [tree, setTree] = useState<VaultNode[] | null>(null);
   const [treeStatus, setTreeStatus] = useState<Status>("idle");
@@ -252,22 +209,6 @@ export function LibraryData() {
   useEffect(() => {
     let alive = true;
     const ctl = new AbortController();
-
-    (async () => {
-      setBooksStatus("loading");
-      try {
-        const res = await fetch("/api/v1/library/books", { signal: ctl.signal });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (!alive) return;
-        setBooks(Array.isArray(data?.books) ? data.books : []);
-        setBooksStatus("ok");
-      } catch (e) {
-        if (!alive || (e instanceof DOMException && e.name === "AbortError")) return;
-        setBooksStatus("error");
-        setBooksError(e instanceof Error ? e.message : "Netzwerkfehler");
-      }
-    })();
 
     (async () => {
       setTreeStatus("loading");
@@ -298,58 +239,12 @@ export function LibraryData() {
   /* --------------------- Suche / Filter (Capture-Inputs) --------------------- */
 
   useEffect(() => {
-    const input = document.getElementById("library-search-input-sub") as HTMLInputElement | null;
-    if (!input) return;
-    const onInput = () => setSearch(input.value || "");
-    input.addEventListener("input", onInput);
-    return () => input.removeEventListener("input", onInput);
-  }, [tbodyHost]);
-
-  useEffect(() => {
     const input = document.getElementById("vault-tree-search") as HTMLInputElement | null;
     if (!input) return;
     const onInput = () => setTreeFilter((input.value || "").trim().toLowerCase());
     input.addEventListener("input", onInput);
     return () => input.removeEventListener("input", onInput);
   }, [treeHost]);
-
-  /* ----------------------------- Zähler ----------------------------- */
-
-  useEffect(() => {
-    if (booksStatus !== "ok" || !books) return;
-    setText("lib-hub-books-count-sub", `${books.length} Dokumente & Werke`);
-  }, [books, booksStatus]);
-
-  const categories = useMemo<Array<{ cat: string; count: number }>>(() => {
-    const map = new Map<string, number>();
-    (books ?? []).forEach((b) => {
-      const key = b.category || "04_Allgemein";
-      map.set(key, (map.get(key) ?? 0) + 1);
-    });
-    return [...map.entries()]
-      .map(([c, count]) => ({ cat: c, count }))
-      .sort((a, b) => a.cat.localeCompare(b.cat));
-  }, [books]);
-
-  /* ----------------------------- Werk-Vorschau ----------------------------- */
-
-  const openPreview = async (book: LibraryBookEntry) => {
-    setPreview({ relPath: book.rel_path, content: null, error: null });
-    try {
-      const res = await fetch(
-        `/api/v1/library/book-content?rel_path=${encodeURIComponent(book.rel_path)}`,
-      );
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      if (typeof data?.content !== "string") throw new Error("Antwort ohne Inhalt");
-      setPreview((prev) =>
-        prev && prev.relPath === book.rel_path ? { ...prev, content: data.content } : prev,
-      );
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "Netzwerkfehler";
-      setPreview((prev) => (prev && prev.relPath === book.rel_path ? { ...prev, error: msg } : prev));
-    }
-  };
 
   /* ----------------------------- Vault-Datei ----------------------------- */
 
@@ -375,18 +270,6 @@ export function LibraryData() {
 
   /* ----------------------------- Ableitungen ----------------------------- */
 
-  const sichtbareBuecher = (books ?? []).filter((b) => {
-    if (cat !== "ALL" && (b.category || "04_Allgemein") !== cat) return false;
-    const q = search.toLowerCase().trim();
-    if (!q) return true;
-    return (
-      b.title.toLowerCase().includes(q) ||
-      b.filename.toLowerCase().includes(q) ||
-      b.rel_path.toLowerCase().includes(q) ||
-      b.category.toLowerCase().includes(q)
-    );
-  });
-
   const gefilterterBaum = useMemo(
     () => filterTree(tree ?? [], treeFilter),
     [tree, treeFilter],
@@ -403,139 +286,6 @@ export function LibraryData() {
   /* ----------------------------- Render ----------------------------- */
 
   const portals: Array<{ host: HTMLElement; node: ReactNode }> = [];
-
-  if (tbodyHost) {
-    portals.push({
-      host: tbodyHost,
-      node: (
-        <>
-          {booksStatus === "error" && (
-            <tr>
-              <td colSpan={5} className="py-6 text-center text-xs text-rose-400">
-                Bibliothek konnte nicht geladen werden ({booksError})
-              </td>
-            </tr>
-          )}
-          {booksStatus === "loading" && (
-            <tr>
-              <td colSpan={5} className="py-6 text-center text-xs text-[var(--muted-foreground)]">
-                Lade Werke...
-              </td>
-            </tr>
-          )}
-          {booksStatus === "ok" && sichtbareBuecher.length === 0 && (
-            <tr>
-              <td colSpan={5} className="py-8 text-center text-xs text-[var(--muted-foreground)]">
-                Keine Dokumente in dieser Kategorie gefunden.
-              </td>
-            </tr>
-          )}
-          {sichtbareBuecher.map((b) => {
-            const pages = b.total_pages || 1;
-            const sizeKb = Math.round((b.size_bytes || 0) / 1024);
-            return (
-              <tr key={b.rel_path} className="hover:bg-[var(--secondary)] transition-colors">
-                <td className="py-3 px-3">
-                  <div className="font-bold text-xs flex items-center gap-2 text-[var(--foreground)]">
-                    <span className="shrink-0">{b.is_index ? "📖" : "📄"}</span>
-                    <span className="truncate max-w-[280px]" title={b.title}>
-                      {b.title}
-                    </span>
-                  </div>
-                  <div className="text-[10px] text-[var(--muted-foreground)] font-mono mt-0.5 truncate max-w-[280px]">
-                    {b.filename}
-                  </div>
-                </td>
-                <td className="py-3 px-3">
-                  <span className="px-2 py-0.5 rounded text-[10px] bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] font-mono">
-                    {categoryLabel(b.category)}
-                  </span>
-                </td>
-                <td className="py-3 px-3 text-[var(--muted-foreground)] text-xs">
-                  {pages} Seite(n) <span className="text-[10px] opacity-70">({sizeKb} KB)</span>
-                </td>
-                <td className="py-3 px-3">
-                  <span className="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] text-[10px] font-bold inline-flex items-center gap-1 w-max">
-                    {b.ocr_used ? "OCR Scan" : "Markdown"}
-                  </span>
-                </td>
-                <td className="py-3 px-3 text-right">
-                  <button
-                    type="button"
-                    onClick={() => void openPreview(b)}
-                    className="px-2.5 py-1 rounded-lg bg-[var(--secondary)] hover:bg-[var(--border)] text-[var(--foreground)] text-xs font-medium border border-[var(--border)] transition inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    {preview?.relPath === b.rel_path ? "Schließen" : "Vorschau"}
-                  </button>
-                </td>
-              </tr>
-            );
-          })}
-          {preview && (
-            <tr>
-              <td colSpan={5} className="p-0">
-                <div className="m-2 p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-mono whitespace-pre-wrap break-words max-h-80 overflow-y-auto">
-                  <div className="text-[10px] text-[var(--muted-foreground)] mb-1">
-                    {preview.relPath}
-                  </div>
-                  {preview.error && (
-                    <div className="text-rose-500">
-                      Dokument konnte nicht geladen werden ({preview.error})
-                    </div>
-                  )}
-                  {!preview.error && preview.content === null && (
-                    <div className="text-[var(--muted-foreground)]">Lade Dokumentinhalt...</div>
-                  )}
-                  {preview.content !== null && preview.content}
-                </div>
-              </td>
-            </tr>
-          )}
-        </>
-      ),
-    });
-  }
-
-  if (filterHost) {
-    portals.push({
-      host: filterHost,
-      node: (
-        <div data-library-filters="" className="flex flex-wrap items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setCat("ALL")}
-            className={`lib-filter-btn px-2.5 py-0.5 rounded-full transition cursor-pointer ${
-              cat === "ALL"
-                ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 font-bold"
-                : "bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-80"
-            }`}
-          >
-            Alle ({books?.length ?? 0})
-          </button>
-          {categories.map((c) => (
-            <button
-              key={c.cat}
-              type="button"
-              onClick={() => setCat(c.cat)}
-              className={`lib-filter-btn px-2.5 py-0.5 rounded-full transition cursor-pointer flex items-center gap-1 ${
-                cat === c.cat
-                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 font-bold"
-                  : "bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-80"
-              }`}
-            >
-              <span>{categoryLabel(c.cat)}</span>
-              <span className="opacity-75">({c.count})</span>
-            </button>
-          ))}
-          {booksStatus === "error" && (
-            <span className="text-rose-500 text-[10px] font-mono px-2">
-              Kategorien nicht verfügbar
-            </span>
-          )}
-        </div>
-      ),
-    });
-  }
 
   if (treeHost) {
     portals.push({

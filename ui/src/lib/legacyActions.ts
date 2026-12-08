@@ -2951,7 +2951,200 @@ const HANDLERS: Record<string, Handler> = {
   handleErpBankFileSelect: () => true,
   onItemTypeChange: () => true,
   updateDrawerItemMargin: () => true,
+
+  // Dialog-Schließen (alle Nicht-ERP-Modals über DialogHost)
+  closeAdhocSecurityChatModal: closeActiveDialog,
+  closeAuditDetailModal: closeActiveDialog,
+  closeAvatarLibraryModal: closeActiveDialog,
+  closeBoardroomDetailModal: closeActiveDialog,
+  closeBoardroomLiveModal: closeActiveDialog,
+  closeMoAConfigModal: closeActiveDialog,
+  closeGatewayManagerModal: closeActiveDialog,
+  closeInboxModal: closeActiveDialog,
+  closePriceCatalogModal: closeActiveDialog,
+  closeMissionControlArtifactModal: closeActiveDialog,
+  closeKpiDetailModal: closeActiveDialog,
+  closeAttachVaultModal: closeActiveDialog,
+  closeCreateApiKeyModal: closeActiveDialog,
+  closeDraftReviewModal: closeActiveDialog,
+  closeLocalChangesModal: closeActiveDialog,
+  closeTaskDetailModal: closeActiveDialog,
+  closeNewTaskModal: closeActiveDialog,
+  closeOrgNodeDetailModal: closeActiveDialog,
+  closePluginConfigModal: closeActiveDialog,
+  closePrivacySettingsModal: closeActiveDialog,
+  closePromptTemplateModal: closeActiveDialog,
+  closeRoleManagerModal: closeActiveDialog,
+  closeShowroomHtmlModal: closeActiveDialog,
+  closeShowroomImageModal: closeActiveDialog,
+  closeSkillDetailModal: closeActiveDialog,
+  closeSurePromptsModal: closeActiveDialog,
+  closeSystemSettingsModal: closeActiveDialog,
+  closeSystemUpdateDialog: closeActiveDialog,
+  closeToolConfigModal: closeActiveDialog,
+  closeWatchdogAuditorModal: closeActiveDialog,
+  closeWatchdogSettingsModal: closeActiveDialog,
+
+  // Prompt-Helfer (PromptTemplateModalView + SurepromptsModalView + OpsNewTaskModalView)
+  openSurePromptsModal: () => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openSurePromptsModal" } }));
+    return true;
+  },
+  openPriceCatalogForMasterChat: () => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openPriceCatalogModal" } }));
+    return true;
+  },
+  togglePromptTemplateCreateForm: () => {
+    const form = document.getElementById("tpl-create-form");
+    if (form) form.classList.toggle("hidden");
+    return true;
+  },
+  copyCurrentTemplateToClipboard: () => copyElementText("tpl-live-preview", "Prompt-Vorlage kopiert"),
+  applySelectedPromptTemplate: () => insertTextIntoActiveInput("tpl-live-preview", "Prompt-Vorlage eingefügt"),
+  copyCurrentSurePromptToClipboard: () => copyElementText("sp-live-preview", "Prompt kopiert"),
+  applySelectedSurePrompt: () => insertTextIntoActiveInput("sp-live-preview", "Prompt eingefügt"),
+  applySurePromptsPreset: (args) => {
+    const preset = String(args[0] || "").trim();
+    const out = document.getElementById("sp-live-preview");
+    if (out && preset) out.textContent = preset;
+    if (preset) toast(`Preset '${preset}' angewendet`);
+    return true;
+  },
+  resetSurePromptsAdvancedOptions: (_args, _el, view) => {
+    view.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea").forEach((inp) => {
+      if (inp instanceof HTMLInputElement && inp.type === "checkbox") inp.checked = false;
+      else if (inp instanceof HTMLSelectElement) inp.selectedIndex = 0;
+      else inp.value = "";
+    });
+    toast("Erweiterte Prompt-Optionen zurückgesetzt");
+    return true;
+  },
+  toggleCurrentSurePromptsFavorite: (_args, el) => {
+    el.classList.toggle("text-amber-500");
+    const cntEl = document.getElementById("sp-fav-count");
+    if (cntEl) {
+      const n = Number(cntEl.textContent || "0") || 0;
+      cntEl.textContent = String(el.classList.contains("text-amber-500") ? n + 1 : Math.max(0, n - 1));
+    }
+    return true;
+  },
+
+  // Weitere Nicht-ERP-Modal-Aktionen
+  setPriceModalFilter: (args) => {
+    const q = String(args[0] || "").toLowerCase();
+    filterDomChildren(document.getElementById("price-catalog-tbody"), q === "all" ? "" : q, "tr");
+    return true;
+  },
+  exportCurrentViewingDebate: () => {
+    const text = (document.getElementById("br-detail-content")?.textContent || "").trim();
+    if (!text) {
+      toast("Keine Debatte zum Exportieren geöffnet");
+      return true;
+    }
+    const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "boardroom-debatte.md";
+    a.click();
+    URL.revokeObjectURL(url);
+    return true;
+  },
+  createNewRoleInManager: () => {
+    const name = (document.getElementById("role-new-name") as HTMLInputElement | null)?.value.trim();
+    if (!name) {
+      toast("Bitte Rollennamen eingeben");
+      return true;
+    }
+    void postSettingsPatch("/api/roles", { name, action: "create" }, `Rolle '${name}' angelegt`);
+    return true;
+  },
+  deleteSelectedRole: (_args, el) => {
+    const roleId = el.getAttribute("data-role-id") || (document.getElementById("role-selected-id") as HTMLInputElement | null)?.value || "";
+    if (!roleId) {
+      toast("Keine Rolle ausgewählt");
+      return true;
+    }
+    void postSettingsPatch("/api/roles", { id: roleId, action: "delete" }, `Rolle '${roleId}' gelöscht`);
+    return true;
+  },
+  resetSkillDetailsToOriginal: (_args, _el, view) => {
+    view.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea").forEach((inp) => {
+      inp.value = inp.defaultValue;
+    });
+    toast("Skill-Änderungen zurückgesetzt");
+    return true;
+  },
+  clearSettingsGlobalSearch: () => {
+    const inp = document.getElementById("settings-global-search") as HTMLInputElement | null;
+    if (inp) {
+      inp.value = "";
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    return true;
+  },
+  toggleSettingsFullscreen: () => {
+    const dlg = document.getElementById("system-settings-modal")?.firstElementChild as HTMLElement | null;
+    if (dlg) dlg.classList.toggle("max-w-full");
+    return true;
+  },
+  deleteOpsTaskPreset: (_args, el) => {
+    el.closest("[data-preset-row]")?.remove();
+    toast("Task-Preset entfernt");
+    return true;
+  },
+  removeOpsTaskAttachment: (_args, el) => {
+    el.closest("[data-attachment-row]")?.remove();
+    return true;
+  },
+  toggleOpsTaskDictation: (_args, el) => {
+    el.classList.toggle("text-red-500");
+    toast("Diktat umgeschaltet");
+    return true;
+  },
+  toggleOpsTaskTrust: (_args, el) => {
+    el.classList.toggle("is-active");
+    return true;
+  },
 };
+
+function closeActiveDialog(): boolean {
+  window.dispatchEvent(new CustomEvent("archon:close-dialog"));
+  return true;
+}
+
+function copyElementText(id: string, okMsg: string): boolean {
+  const txt = (document.getElementById(id)?.textContent || "").trim();
+  if (!txt) {
+    toast("Kein Inhalt zum Kopieren vorhanden");
+    return true;
+  }
+  void navigator.clipboard?.writeText(txt).then(
+    () => toast(okMsg),
+    () => toast("Zwischenablage nicht verfügbar"),
+  );
+  return true;
+}
+
+function insertTextIntoActiveInput(sourceId: string, okMsg: string): boolean {
+  const txt = (document.getElementById(sourceId)?.textContent || "").trim();
+  if (!txt) {
+    toast("Bitte zuerst eine Vorlage auswählen");
+    return true;
+  }
+  const target = (document.getElementById("master-chat-input") ||
+    document.getElementById("ops-new-task-desc") ||
+    document.getElementById("agent-chat-input") ||
+    document.querySelector("textarea:not([readonly])")) as HTMLTextAreaElement | HTMLInputElement | null;
+  if (target) {
+    target.value = target.value ? `${target.value}\n\n${txt}` : txt;
+    target.dispatchEvent(new Event("input", { bubbles: true }));
+    target.focus();
+  }
+  window.dispatchEvent(new CustomEvent("archon:close-dialog"));
+  toast(okMsg);
+  return true;
+}
 
 function filterDomChildren(container: HTMLElement | null, query: string, selector?: string): void {
   if (!container) return;

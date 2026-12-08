@@ -71,6 +71,16 @@ body,
   background-color: var(--border-strong);
 }
 
+/* Schutz gegen Legacy-themes.css line-height: 60% / fixe Hoehen in nativen React-Portalen */
+[data-archon-datalist="1"],
+[data-archon-datalist="1"] .archon-scroll {
+  line-height: 1.45 !important;
+}
+[data-archon-datalist="1"] .os-card {
+  height: auto !important;
+  line-height: 1.45;
+}
+
 /* Determinate <progress> in token colours (no inline styles needed). */
 .library-upload-progress {
   appearance: none;

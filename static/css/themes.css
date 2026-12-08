@@ -2141,7 +2141,6 @@ div#watchdog-subtab-freetier > div.h-full {
 }
 
 div.flex-1 > div.h-full > div.flex-1 {
-  line-height: 60% !important;
   border-width: 0px !important;
   box-shadow: none !important;
 }

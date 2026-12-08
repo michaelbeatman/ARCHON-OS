@@ -113,7 +113,7 @@ export function GuardianView() {
         </div>
       </Card>
 
-      <div className="flex-1 min-h-0 archon-scroll overflow-y-auto pb-4 space-y-3">
+      <div className="flex-1 min-h-0 archon-scroll overflow-y-auto px-4 pb-4 space-y-3">
         {guardian.error && <ErrorBanner error={guardian.error} t={t} />}
 
         {guardian.loading && !guardian.stats ? (

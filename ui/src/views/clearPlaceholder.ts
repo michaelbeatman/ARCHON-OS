@@ -7,7 +7,8 @@ export function clearPlaceholder(container: HTMLElement): void {
     } else if (node.nodeType === Node.ELEMENT_NODE) {
       const el = node as HTMLElement;
       if (!el.hasAttribute("data-archon-datalist") && !el.hasAttribute("data-agent-profiles-data")) {
-        el.style.display = "none";
+        el.style.setProperty("display", "none", "important");
+        el.setAttribute("aria-hidden", "true");
       }
     }
   });

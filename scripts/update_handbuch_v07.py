@@ -14,10 +14,11 @@ streng nach den Regeln in docs/system/MANUAL_TRANSLATION_GUIDE.md:
 import os
 import re
 import sys
+
 import docx
-from docx.shared import Inches, Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
+from docx.shared import Inches, Pt
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")

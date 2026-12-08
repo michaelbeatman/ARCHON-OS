@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import sys
+
 import docx
 
 if hasattr(sys.stdout, "reconfigure"):

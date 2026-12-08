@@ -67,23 +67,26 @@ def load_dotenv(path: str = ".env") -> dict:
 
 
 def build_system_prompt(target_lang_name: str) -> str:
-    return f"""You are a senior technical translator converting Archon OS v0.5.1 German software documentation into natural, concise {target_lang_name}.
+    return f"""You are a senior technical translator converting Archon OS v0.7.0 German software documentation into natural, concise {target_lang_name}.
 
 STRICT RULES:
 1. Input is a JSON object mapping string integer keys ("0", "1", ...) to German segments.
 2. Output MUST be ONLY a valid JSON object with the exact same keys mapped to translations.
 3. Preserve leading/trailing whitespace if present.
-4. NEVER translate code paths, file names, URLs, CLI commands, ports, env variables, JSON keys, roles (`admin`, `operator`, `viewer`), identifiers (`company_id`, `v0.5.1`, `break_glass_vault.enc`), or standard acronyms (`RBAC`, `TLS`, `AES`, `PBKDF2-HMAC-SHA256`, `Argon2id`, `SHA-256`, `RAG`, `CRM`, `ERP`, `DATEV`, `MCP`, `API`, `OKR`).
-5. Keep product module names recognizable (`Archon OS`, `Mission Control`, `Decision Engine`, `Showroom`, `Research Lab`, `Token Guard`, `System Control Center`, `Hermes Core`, `OmniRoute`, `AnythingLLM`, `ChromaDB`, `PocketBase`, `Obsidian`, `n8n`, `Caddy`, `Authelia`).
-6. For English outputs follow these exact fixed translations:
+4. NEVER translate code paths, file names, URLs, CLI commands, ports, env variables, JSON keys, roles (`admin`, `operator`, `viewer`), identifiers (`company_id`, `v0.7.0`, `break_glass_vault.enc`, `ops.db`, `business.db`, `memory.db`, `archon-tools.lock`, `SOUL_COMPACT.md`, `SOUL_PRO.md`, `SOUL_FULL.md`), or standard acronyms (`RBAC`, `TLS`, `AES`, `PBKDF2-HMAC-SHA256`, `Argon2id`, `SHA-256`, `FIDO2`, `WebAuthn`, `HITL`, `RAG`, `CRM`, `ERP`, `DATEV`, `MCP`, `API`, `DAG`, `OKR`).
+5. Keep product module names recognizable (`Archon OS`, `Mission Control`, `AI Boardroom`, `Decision Engine`, `Showroom`, `Research Lab`, `Token Guard`, `System Control Center`, `Hermes Core`, `OmniRoute`, `AnythingLLM`, `ChromaDB`, `Obsidian`, `n8n`, `Caddy`, `Authelia`, `Hardware Agent Authenticator`).
+6. Keep product counts and alpha markers accurate: 72 specialist profiles, 80 AI Boardroom frameworks, and `Wirtschaft & ERP (alpha)` -> `Business & ERP (alpha)`.
+7. For English outputs follow these exact fixed translations:
    - Operative Steuerung -> Control & Operations
    - Kognition & Wissen -> Cognition & Knowledge
-   - Wirtschaft & ERP -> Business & ERP
+   - Wirtschaft & ERP (alpha) -> Business & ERP (alpha)
    - Infrastruktur & Governance -> Infrastructure & Governance
    - Agenten-Kader -> Specialist Fleet
    - Zentralbibliothek -> Central Library
    - Posteingang & Ereignis-Stream -> Inbox & Event Triage
+   - Budget-Kontrolle -> Budget Control
    - Lokales Privacy-Routing -> Zero-Egress Privacy Routing
+   - Hardware Agent Authenticator -> Hardware Agent Authenticator
    - DSGVO -> GDPR | Abb. -> Fig.
 """
 

@@ -1,9 +1,9 @@
 # ARCHON AGENTIC OS 2026
 ## Offizielles System-Handbuch, Modul-Referenz & Praxisführer
 
-> **System-Version:** v0.6.9 (Hardware Agent Authenticator M66, Governance Hardening M115–M119 / M135–M138 & React UI Core)  
+> **System-Version:** v0.7.0 (Hardware Agent Authenticator M66, Governance Hardening M115–M119 / M135–M138 & React UI Core)  
 > **Klassifizierung:** Intern / Streng Vertraulich (GoBD, EU AI Act & ISO 27001 konform)  
-> **Stand:** 07. Dezember 2026  
+> **Stand:** 08. Dezember 2026  
 > **Geltungsbereich:** Gesamtes Archon OS Ökosystem (72 Agenten-Profile, 3 konsolidierte Domänen-Datenbanken `ops.db`/`business.db`/`memory.db`, Workflow-DAG-Engine, React-19-UI `ui/` unter `/app/`, Daemon-Kernel, FIDO2/WebAuthn Hardware Agent Authenticator M66, Zero-Egress & Governance-ADRs 001–006)
 
 ---
@@ -33,7 +33,7 @@
   - 3.5 Soul
   - 3.6 Personalakte
   - 3.7 Marktplatz
-  - 3.8 Der vollständige Flotten-Kader: Alle 57 Spezialisten nach Fachdomänen
+  - 3.8 Der vollständige Flotten-Kader: Alle 72 Spezialisten nach Fachdomänen
 - **4. Showroom**
   - 4.1 Explorer
   - 4.2 Berichte
@@ -260,7 +260,7 @@ Der Agenten-Kader ist die Personalabteilung und das operative Einstellungszentru
 - Import und Export vorkonfigurierter Rollen-Pakete als portable JSON/Markdown-Dateien.
 - Schnelle Erweiterung des Kaders bei Erschließung neuer Geschäftsbereiche.
 
-### 3.8 Der vollständige Flotten-Kader: Alle 57 Spezialisten nach Fachdomänen
+### 3.8 Der vollständige Flotten-Kader: Alle 72 Spezialisten nach Fachdomänen
 
 Das Gesamtsystem umfasst 57 spezialisierte Rollenprofile, die nach den 7 strategischen Kernbereichen gegliedert und nach dem EU AI Act klassifiziert sind:
 

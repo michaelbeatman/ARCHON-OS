@@ -25,9 +25,11 @@ Translate descriptive prose into natural technical English, **but keep code path
 | Kognition & Wissen | Cognition & Knowledge | Pillar 2 |
 | Wirtschaft & ERP *(alpha)* | Business & ERP *(alpha)* | Pillar 3 — keep `alpha` marker |
 | Infrastruktur & Governance | Infrastructure & Governance | Pillar 4 |
-| Agenten-Kader (72 Profile) | Specialist Fleet (71 Profiles) | Keep 8 + 5b domain numbering |
+| Agenten-Kader (72 Profile) | Specialist Fleet (72 Profiles) | Keep 8 + 5b domain numbering |
 | 3-Stufen-SOUL-Mechanik | 3-Tier SOUL Architecture | Keep `SOUL_COMPACT.md`, `SOUL_PRO.md`, `SOUL_FULL.md` |
-| AI-Boardroom (55 Frameworks) | AI Boardroom (55 Frameworks) | Keep 4-phase structure (+ optional MoA) |
+| AI-Boardroom (80 Frameworks) | AI Boardroom (80 Frameworks) | Keep 4-phase structure (+ optional MoA) |
+| Budget-Kontrolle (Token Guard & Org) | Budget Control (Token Guard & Org) | Role limits & Concurrency throttle |
+| Hardware Agent Authenticator (M66) | Hardware Agent Authenticator (M66) | FIDO2/WebAuthn USB & NFC signing |
 | Eingang / Triage | Inbox & Event Triage | View #2 |
 | Zentralbibliothek / Wissensvault | Central Library & Obsidian Vault | Keep `Personalakten/` / file paths exact |
 | Freigabe-Gate (HITL) | Human-in-the-Loop (HITL) Approval Gate | Keep `[T]` trusted badge naming |
@@ -40,7 +42,7 @@ Translate descriptive prose into natural technical English, **but keep code path
 
 | Section | Focus | Status |
 |---|---|---|
-| **Vorwort & `( ? )` Guide** | System philosophy, 4 pillars, context help | Cleaned (`v0.6.0-rc1`) |
+| **Vorwort & `( ? )` Guide** | System philosophy, 4 pillars, context help | Updated (`v0.7.0`) |
 | **0. Installationshinweise** | Hardware, DAU Installer (`setup.bat`/`install.sh`), `INSTALL_AGENT.md` | Updated |
 | **1. – 19. Hauptkapitel** | All 19 UI views, 72 profiles in 8 domains, ERP *(Alpha)*, Guardian, Control Center | Clean master |
 | **Anhang I – IV** | Practical use cases, full glossary, 55 frameworks, Security & Compliance guides | Clean master |

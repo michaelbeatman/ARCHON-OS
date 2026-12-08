@@ -1,0 +1,113 @@
+/**
+ * Lädt gespeicherte CSS-Live-Studio-Overrides (/api/theme/live-overrides + localStorage)
+ * direkt beim App-Start, sodass gespeicherte Design-Anpassungen nach F5 / Reload
+ * sofort wieder aktiv sind (auch ohne dass das Studio-Panel geöffnet wird).
+ */
+
+interface LiveOverridesPayload {
+  rules?: Record<string, Record<string, string>>;
+  rawCss?: string;
+  raw_css?: string;
+  customCss?: string;
+  migration_version?: string;
+  reset_all?: boolean;
+}
+
+function buildCssFromRules(rules?: Record<string, Record<string, string>>): string {
+  if (!rules || typeof rules !== "object") return "";
+  const chunks: string[] = [];
+  for (const [selector, props] of Object.entries(rules)) {
+    if (!selector || !props || typeof props !== "object") continue;
+    const decls: string[] = [];
+    for (const [prop, val] of Object.entries(props)) {
+      if (!prop || val == null || val === "") continue;
+      const cleanVal = String(val).includes("!important") ? String(val) : `${val} !important`;
+      decls.push(`  ${prop}: ${cleanVal};`);
+    }
+    if (decls.length > 0) {
+      chunks.push(`${selector} {\n${decls.join("\n")}\n}`);
+    }
+  }
+  return chunks.join("\n");
+}
+
+function injectStyleTag(id: string, css: string): void {
+  let el = document.getElementById(id) as HTMLStyleElement | null;
+  if (!css.trim()) {
+    if (el) el.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement("style");
+    el.id = id;
+    document.head.appendChild(el);
+  }
+  el.textContent = css;
+}
+
+function ensureCustomStudioLink(version?: string): void {
+  let link = document.getElementById("archon-custom-studio-css") as HTMLLinkElement | null;
+  const href = version
+    ? `/static/css/custom_studio.css?v=${encodeURIComponent(version)}`
+    : "/static/css/custom_studio.css";
+  if (!link) {
+    link = document.createElement("link");
+    link.id = "archon-custom-studio-css";
+    link.rel = "stylesheet";
+    link.href = href;
+    document.head.appendChild(link);
+  } else if (version) {
+    link.href = href;
+  }
+}
+
+export async function applySavedStudioOverrides(): Promise<void> {
+  // 1. Sofort aus localStorage anwenden (kein Flash)
+  let localRules: Record<string, Record<string, string>> = {};
+  try {
+    const raw = localStorage.getItem("archon_theme_live_overrides");
+    if (raw) {
+      const parsed = JSON.parse(raw) as LiveOverridesPayload;
+      if (parsed?.rules) localRules = parsed.rules;
+      const localRaw = parsed?.rawCss || parsed?.raw_css || parsed?.customCss || "";
+      injectStyleTag("archon-studio-live-rules", [buildCssFromRules(localRules), localRaw].filter(Boolean).join("\n"));
+    }
+  } catch {
+    /* ignore corrupt localStorage */
+  }
+
+  // 2. Server-Stand abgleichen (/api/theme/live-overrides)
+  try {
+    const res = await fetch("/api/theme/live-overrides", { headers: { Accept: "application/json" } });
+    if (!res.ok) return;
+    const data = (await res.json()) as LiveOverridesPayload;
+    if (!data) return;
+
+    if (data.migration_version) {
+      ensureCustomStudioLink(data.migration_version);
+    }
+
+    const serverRules = data.rules && typeof data.rules === "object" ? data.rules : {};
+    const serverRaw = data.rawCss || data.raw_css || data.customCss || "";
+    const serverCount = Object.values(serverRules).reduce((acc, obj) => acc + Object.keys(obj || {}).length, 0);
+
+    if (data.reset_all && serverCount === 0 && !serverRaw) {
+      injectStyleTag("archon-studio-live-rules", "");
+      try {
+        localStorage.removeItem("archon_theme_live_overrides");
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+
+    const merged: Record<string, Record<string, string>> = { ...localRules };
+    for (const [sel, props] of Object.entries(serverRules)) {
+      merged[sel] = { ...(merged[sel] || {}), ...props };
+    }
+    const combinedCss = [buildCssFromRules(merged), serverRaw].filter(Boolean).join("\n");
+    injectStyleTag("archon-studio-live-rules", combinedCss);
+  } catch {
+    /* server offline — localStorage bleibt aktiv */
+  }
+}

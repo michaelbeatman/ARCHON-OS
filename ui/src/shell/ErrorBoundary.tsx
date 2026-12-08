@@ -16,6 +16,24 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     return { error };
   }
 
+  componentDidCatch(error: Error): void {
+    const msg = error?.message || String(error);
+    const isChunkMismatch =
+      /Failed to fetch dynamically imported module|Importing a module script failed|ChunkLoadError/i.test(msg);
+    if (isChunkMismatch) {
+      try {
+        const key = "archon_chunk_reload_once";
+        const last = Number(sessionStorage.getItem(key) || "0");
+        if (Date.now() - last > 15_000) {
+          sessionStorage.setItem(key, String(Date.now()));
+          window.location.reload();
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
   componentDidUpdate(prevProps: ErrorBoundaryProps): void {
     if (prevProps.resetKey !== this.props.resetKey && this.state.error) {
       this.setState({ error: null });

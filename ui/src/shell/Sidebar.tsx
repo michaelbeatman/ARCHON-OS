@@ -1,7 +1,9 @@
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, Cpu, Moon, Palette, Settings, Sun, X } from "lucide-react";
 import { DASHBOARD, NAV_PILLARS, type NavItem } from "../nav/navigation";
+import { applySavedStudioOverrides } from "@/lib/applyStudioOverrides";
 import { scriptLaden } from "@/lib/classicScripts";
+import { SidebarIdentityBar } from "./SidebarIdentityBar";
 
 const CssLiveStudio = lazy(() => import("@/views/CssLiveStudio").then((m) => ({ default: m.CssLiveStudio })));
 
@@ -258,6 +260,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
 
   useEffect(() => {
     refreshHealth();
+    void applySavedStudioOverrides();
     fetch("/api/v1/modules", { headers: { Accept: "application/json" } })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -509,6 +512,9 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
         id="archon-sidebar-footer"
         style={{ padding: "3.5px 8.75px", borderTop: "1px solid #d4d4d8", marginTop: "auto" }}
       >
+        {/* Firma / Mandant & Benutzer / Rolle 1:1 wie im Original */}
+        <SidebarIdentityBar onOpenSettings={() => setShowSettings(true)} />
+
         {killswitch ? (
           <div
             id="sidebar-killswitch-alert"
@@ -570,8 +576,8 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
           >
             <span id="dot-archon-update" style={dotStyle(health.archon ? "#22c55e" : "#a1a1aa")} />
             <span>Archon</span>
-            <span id="sidebar-archon-version-text" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {health.archon || ""}
+            <span id="sidebar-archon-version-text" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: "#e11d48", fontWeight: 600 }}>
+              {health.archon || "v0.6.9"}
             </span>
           </button>
           <button
@@ -583,8 +589,8 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
           >
             <span id="dot-update" style={dotStyle(health.core ? "#22c55e" : "#a1a1aa")} />
             <span id="label-update-text">Core</span>
-            <span id="label-update-version" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {health.core || ""}
+            <span id="label-update-version" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: "#e11d48", fontWeight: 600 }}>
+              {health.core || "v0.23.6"}
             </span>
           </button>
         </div>

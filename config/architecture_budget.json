@@ -392,7 +392,7 @@
       "backend/platform_paths.py": 57,
       "backend/playbooks_engine.py": 419,
       "backend/plugin_manager.py": 583,
-      "backend/post_task_pipeline.py": 645,
+      "backend/post_task_pipeline.py": 644,
       "backend/precedent_log.py": 224,
       "backend/privacy_router.py": 884,
       "backend/process_lock.py": 206,
@@ -1244,7 +1244,7 @@
       "keys": 11,
       "measured_with": "full-run ueber --mypy-files (identischer Scope wie CI)",
       "mypy_version": "2.4.1",
-      "scope_files": 602,
+      "scope_files": 603,
       "total_errors": 23
     },
     "passthrough": {

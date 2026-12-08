@@ -262,7 +262,7 @@ def update_docx():
     if "1.3a Budgets & Concurrency (Organisations-Budgetkontrolle)" not in all_text:
         anchor = None
         for idx, p in enumerate(paras):
-            if p.style.name == "Heading 2" and ("1.3b Visuelle Workflows" in p.text or "1.4 n8n" in p.text) and idx > 0:
+            if p.style is not None and p.style.name == "Heading 2" and ("1.3b Visuelle Workflows" in p.text or "1.4 n8n" in p.text) and idx > 0:
                 anchor = paras[idx - 1]
                 break
         if anchor is not None:

@@ -6,7 +6,7 @@ import type { BadgeTone } from "@/components/ui";
 export const WATCHDOG_BASE = "/api/v1/watchdog";
 export const FREE_TIER_BASE = `${WATCHDOG_BASE}/free-tier`;
 
-export type WatchdogSubTab = "radar" | "freetier" | "basket" | "sources";
+export type WatchdogSubTab = "radar" | "freetier" | "basket" | "sources" | "options";
 export type TierFilter = "all" | FreeTierTier;
 
 export const TIER_FILTERS: ReadonlyArray<{ id: TierFilter; i18nKey: string; fallback: string }> = [

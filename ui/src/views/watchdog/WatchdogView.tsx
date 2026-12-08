@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ListFilter, Radar, RefreshCw, ShoppingBag, Zap } from "lucide-react";
+import { HelpCircle, ListFilter, Radar, RefreshCw, ShoppingBag, Sliders, Zap } from "lucide-react";
 import {
   ApiError,
   apiFetch,
@@ -19,6 +19,7 @@ import { BasketTab } from "@/views/watchdog/BasketTab";
 import { FreeTierTab } from "@/views/watchdog/FreeTierTab";
 import { RadarTab, type NewTargetDraft } from "@/views/watchdog/RadarTab";
 import { SourcesTab } from "@/views/watchdog/SourcesTab";
+import { OptionsTab } from "@/views/watchdog/OptionsTab";
 import {
   FREE_TIER_BASE,
   WATCHDOG_BASE,
@@ -399,15 +400,31 @@ export function WatchdogView() {
       {
         id: "sources",
         label: t("view.watchdog.tab_sources", "Quellen"),
-        title: t("view.watchdog.title_tab_sources", "Radar-Quellen, RSS-Feeds & Optionen"),
+        title: t("view.watchdog.title_tab_sources", "Radar-Quellen & RSS-Feeds"),
         icon: <ListFilter className="w-3.5 h-3.5" />,
         badge: targets.length || undefined,
+      },
+      {
+        id: "options",
+        label: t("view.watchdog.tab_options", "Optionen"),
+        title: t("view.watchdog.title_tab_options", "Watchdog-Optionen & Alarm"),
+        icon: <Sliders className="w-3.5 h-3.5" />,
       },
     ],
     [t, findings.length, counts, basket.length, targets.length],
   );
 
   const headerEnabled = config?.enabled !== false;
+  const headerTitleSuffix =
+    subTab === "freetier"
+      ? t("view.watchdog.title_suffix_freetier", "Free-Tier-Radar")
+      : subTab === "basket"
+        ? t("view.watchdog.title_suffix_basket", "Sammelkorb")
+        : subTab === "sources"
+          ? t("view.watchdog.title_suffix_sources", "Radar-Quellen")
+          : subTab === "options"
+            ? t("view.watchdog.title_suffix_options", "Optionen")
+            : t("view.watchdog.tab_radar", "Radar");
 
   return (
     <div className="flex flex-col h-full min-h-0 gap-3">
@@ -415,8 +432,16 @@ export function WatchdogView() {
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-base font-bold tracking-tight text-[var(--text-primary)]">
-              {t("nav.watchdog", "Internet Watchdog")}
+              {t("nav.watchdog", "Internet-Watchdog")} — {headerTitleSuffix}
             </h1>
+            <button
+              type="button"
+              data-legacy-click="openContextHelp('watchdog')"
+              title={t("view.watchdog.title_help", "Hilfe zum Internet-Watchdog")}
+              className="w-5 h-5 rounded-full inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--status-info)] hover:bg-[var(--surface-muted)] transition-colors cursor-pointer shrink-0"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+            </button>
             <button
               type="button"
               onClick={() => void persistConfig({ enabled: !headerEnabled })}
@@ -460,10 +485,15 @@ export function WatchdogView() {
             </span>
           </div>
           <p className="text-xs text-[var(--text-muted)] mt-0.5 truncate">
-            {t(
-              "view.watchdog.subtitle",
-              "Token-freie, autonome Dauerüberwachung für Markt, Bau, KI und Wettbewerbs-Quellen",
-            )}
+            {subTab === "freetier"
+              ? t(
+                  "view.watchdog.ft_subtitle",
+                  "Live-Radar für frische Drops, Codename-Tests & Aktions-Deals (OpenCode Zen, Vercel, Kilo, AIPromoNow, OpenRouter)",
+                )
+              : t(
+                  "view.watchdog.subtitle",
+                  "Token-freie, autonome Dauerüberwachung für Markt, Bau, KI und Wettbewerbs-Quellen",
+                )}
           </p>
         </div>
 
@@ -570,19 +600,24 @@ export function WatchdogView() {
 
       {subTab === "sources" && (
         <SourcesTab
-          config={config}
           targets={targets}
-          saving={saving}
-          keywordDraft={keywordDraft}
-          thresholdDraft={thresholdDraft}
-          onKeywordDraftChange={setKeywordDraft}
-          onThresholdDraftChange={setThresholdDraft}
           onOpenAddSource={() => {
             setSubTab("radar");
             setAddFormOpen(true);
           }}
           onToggleTarget={handleToggleTarget}
           onDeleteTarget={handleDeleteTarget}
+        />
+      )}
+
+      {subTab === "options" && (
+        <OptionsTab
+          config={config}
+          saving={saving}
+          keywordDraft={keywordDraft}
+          thresholdDraft={thresholdDraft}
+          onKeywordDraftChange={setKeywordDraft}
+          onThresholdDraftChange={setThresholdDraft}
           onSaveAdvanced={handleSaveAdvanced}
           onSelectInterval={(minutes) => void persistConfig({ interval_minutes: minutes })}
           onToggleChannel={handleToggleChannel}

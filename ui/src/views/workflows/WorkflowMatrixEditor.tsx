@@ -22,6 +22,7 @@ import {
   type MatrixEdge,
   type MatrixNode,
 } from "./WorkflowInspectorPanel";
+import { WorkflowPresetBrowserModal } from "./WorkflowPresetBrowserModal";
 
 const GRID = 20;
 const NODE_W = 216;
@@ -349,37 +350,14 @@ export function WorkflowMatrixEditor({
             <span>Neu</span>
           </button>
 
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setOpenMenu((v) => !v)}
-              className="px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] hover:bg-[var(--surface-muted)] text-xs font-medium flex items-center gap-1.5 cursor-pointer"
-            >
-              <FolderOpen className="w-3.5 h-3.5 text-amber-500" />
-              <span>Öffnen</span>
-            </button>
-            {openMenu && (
-              <div className="absolute left-0 top-full mt-1 z-40 w-80 max-h-72 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-xl p-1.5 space-y-0.5">
-                {templates.length === 0 ? (
-                  <div className="p-2 text-xs text-[var(--text-muted)]">Keine Vorlagen gefunden.</div>
-                ) : (
-                  templates.map((tpl) => (
-                    <button
-                      key={tpl.id}
-                      type="button"
-                      onClick={() => handleLoadTemplate(tpl)}
-                      className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--surface-muted)] text-xs cursor-pointer"
-                    >
-                      <div className="font-semibold text-[var(--text-primary)] truncate">{tpl.title}</div>
-                      <div className="text-[10px] font-mono text-[var(--text-muted)] truncate">
-                        {tpl.id} · {(tpl.nodes || []).length} Stationen
-                      </div>
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={() => setOpenMenu(true)}
+            className="px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] hover:bg-[var(--surface-muted)] text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+          >
+            <FolderOpen className="w-3.5 h-3.5 text-amber-500" />
+            <span>Öffnen</span>
+          </button>
 
           <button
             type="button"
@@ -606,6 +584,16 @@ export function WorkflowMatrixEditor({
         onAddStation={(it) => addStation(it)}
         onOpenImport={onOpenImport}
       />
+
+      {openMenu && (
+        <WorkflowPresetBrowserModal
+          templates={templates}
+          activeId={wfId}
+          onSelect={handleLoadTemplate}
+          onOpenImport={onOpenImport}
+          onClose={() => setOpenMenu(false)}
+        />
+      )}
     </div>
   );
 }

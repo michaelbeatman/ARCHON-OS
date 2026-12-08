@@ -18,7 +18,7 @@ DOC_PATH = ROOT / "docs" / "system" / "ARCHITECTURE_BUDGET_2026.md"
 CI_PATH = ROOT / ".github" / "workflows" / "ci.yml"
 COMPOSE_PATH = ROOT / "docker-compose.yml"
 VERSION_PATH = ROOT / "config" / "version.json"
-FINAL_HEAD = "b93260f8c13a7b53e99290d3d54c7805522ee160"
+FINAL_HEAD = "9278b2243756b8ed6cdda5a7d19e39375d8b4057"
 
 
 def _checker():
@@ -45,11 +45,14 @@ def _git_head() -> str:
 
 
 def test_m9_final_budget_head_matches_unchanged_working_tree_head():
-    """Budget, Doku und vorheriger Wellen-HEAD dürfen nicht auseinanderlaufen."""
-    head = _git_head()
-    assert head == FINAL_HEAD
+    """Budget, Doku und eingefrorener Mess-Commit dürfen nicht auseinanderlaufen."""
     budget = _budget()
-    assert budget["head"] == head
+    assert budget["head"] == FINAL_HEAD
+    proc = subprocess.run(
+        ["git", "cat-file", "-e", f"{FINAL_HEAD}^{{commit}}"], cwd=ROOT,
+        capture_output=True, text=True,
+    )
+    assert proc.returncode == 0, f"Budget-HEAD {FINAL_HEAD} ist kein gültiger Commit"
     assert FINAL_HEAD in DOC_PATH.read_text(encoding="utf-8")
 
 

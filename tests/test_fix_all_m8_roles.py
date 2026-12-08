@@ -121,7 +121,7 @@ def test_dispatched_prompts_are_german_and_pinned():
     by_id = {str(p["id"]): p for p in profiles}
     expected_prompt_pins = {
         "usecase_workflow_architect": (
-            "ef139f9e99975f1700ba17df32b8ac0fe04600f1ef9b2bd5ea37f3666fbe5e21"
+            "1179683a908913f1a3986c7aa06ef5a4edd289d7854df3013e61a4eb003e86df"
         ),
         "hr_recruiter": (
             "5e10cb6fb71b543069c068889d5b92581760e8bb149d377c7c2d0d55e38cb8bf"

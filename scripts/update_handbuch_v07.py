@@ -19,7 +19,8 @@ from docx.shared import Inches, Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 
-sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCX_PATH = os.path.join(ROOT, "docs", "system", "ARCHON_OS_SYSTEM_HANDBUCH_2026.docx")

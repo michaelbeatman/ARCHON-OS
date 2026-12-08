@@ -1861,41 +1861,41 @@
                 <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
                   <div class="flex items-center gap-2">
                     <i data-lucide="shield-alert" class="w-4 h-4 text-rose-500"></i>
-                    <h3 class="text-xs font-bold font-mono uppercase tracking-wider text-[var(--foreground)]">Pre-Mortem Stresstest</h3>
+                    <h3 data-i18n="ui.boardroom.warroom_title" class="text-xs font-bold font-mono uppercase tracking-wider text-[var(--foreground)]">Pre-Mortem Stresstest</h3>
                   </div>
-                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">3 Gegner-Rollen</span>
+                  <span data-i18n="ui.boardroom.warroom_badge_roles" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">3 Gegner-Rollen</span>
                 </div>
-                <p class="text-[11px] text-[var(--muted-foreground)] leading-snug">
+                <p data-i18n="ui.boardroom.warroom_desc" class="text-[11px] text-[var(--muted-foreground)] leading-snug">
                   Prüft deinen Entwurf vor Freigabe durch 3 gegnerische Rollen (Kritischer Großkunde, Offensiver Pentester, Strenger Compliance-Auditor). Bei hohem Risiko wird fail-closed ein HITL-Block ausgelöst.
                 </p>
                 <div class="space-y-2">
                   <div>
-                    <label for="warroom-topic" class="block text-[10px] font-mono uppercase font-bold text-[var(--muted-foreground)] mb-1">Thema / Vorhaben</label>
-                    <input id="warroom-topic" type="text" placeholder="z. B. Rollout Zero-Egress-Gateway v1.0" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none focus:border-rose-500" />
+                    <label data-i18n="ui.boardroom.warroom_topic_label" for="warroom-topic" class="block text-[10px] font-mono uppercase font-bold text-[var(--muted-foreground)] mb-1">Thema / Vorhaben</label>
+                    <input data-i18n-placeholder="ui.boardroom.warroom_topic_ph" id="warroom-topic" type="text" placeholder="z. B. Rollout Zero-Egress-Gateway v1.0" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none focus:border-rose-500" />
                   </div>
                   <div>
-                    <label for="warroom-proposal" class="block text-[10px] font-mono uppercase font-bold text-[var(--muted-foreground)] mb-1">Entwurf / Entscheidungs-Vorschlag</label>
-                    <textarea id="warroom-proposal" rows="5" placeholder="Beschreibe Architektur, Rollout-Plan, Vertragsbedingungen oder Sicherheitsannahmen..." class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none focus:border-rose-500 resize-none custom-scrollbar"></textarea>
+                    <label data-i18n="ui.boardroom.warroom_proposal_label" for="warroom-proposal" class="block text-[10px] font-mono uppercase font-bold text-[var(--muted-foreground)] mb-1">Entwurf / Entscheidungs-Vorschlag</label>
+                    <textarea data-i18n-placeholder="ui.boardroom.warroom_proposal_ph" id="warroom-proposal" rows="5" placeholder="Beschreibe Architektur, Rollout-Plan, Vertragsbedingungen oder Sicherheitsannahmen..." class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none focus:border-rose-500 resize-none custom-scrollbar"></textarea>
                   </div>
                   <div>
-                    <label for="warroom-task-id" class="block text-[10px] font-mono uppercase font-bold text-[var(--muted-foreground)] mb-1">Optionale Kanban Task-ID (für HITL-Block)</label>
-                    <input id="warroom-task-id" type="text" placeholder="Optional, z. B. task-42" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono text-[var(--foreground)] focus:outline-none focus:border-rose-500" />
+                    <label data-i18n="ui.boardroom.warroom_task_label" for="warroom-task-id" class="block text-[10px] font-mono uppercase font-bold text-[var(--muted-foreground)] mb-1">Optionale Kanban Task-ID (für HITL-Block)</label>
+                    <input data-i18n-placeholder="ui.boardroom.warroom_task_ph" id="warroom-task-id" type="text" placeholder="Optional, z. B. task-42" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono text-[var(--foreground)] focus:outline-none focus:border-rose-500" />
                   </div>
                 </div>
                 <button id="warroom-run-btn" type="button" onclick="runBoardroomWarRoom()" class="w-full py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-mono font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-xs">
                   <i data-lucide="flame" class="w-3.5 h-3.5"></i>
-                  <span>War-Room Simulation starten</span>
+                  <span data-i18n="ui.boardroom.warroom_run_btn">War-Room Simulation starten</span>
                 </button>
               </div>
 
               <!-- Historie -->
               <div class="flex-1 min-h-0 prof-panel-card p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl flex flex-col shadow-xs overflow-hidden">
                 <div class="flex items-center justify-between border-b border-[var(--border)] pb-1.5 mb-2 shrink-0">
-                  <span class="text-[11px] font-mono font-bold uppercase text-[var(--foreground)]">Vergangene Stresstests</span>
-                  <button type="button" onclick="initBoardroomWarRoom()" class="text-[10px] font-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Aktualisieren</button>
+                  <span data-i18n="ui.boardroom.warroom_history_title" class="text-[11px] font-mono font-bold uppercase text-[var(--foreground)]">Vergangene Stresstests</span>
+                  <button data-i18n="ui.boardroom.warroom_refresh_btn" type="button" onclick="initBoardroomWarRoom()" class="text-[10px] font-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Aktualisieren</button>
                 </div>
                 <div id="warroom-history-list" class="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1 custom-scrollbar text-xs">
-                  <p class="text-[11px] text-[var(--muted-foreground)]">Lade Historie...</p>
+                  <p data-i18n="ui.boardroom.warroom_history_loading" class="text-[11px] text-[var(--muted-foreground)]">Lade Historie...</p>
                 </div>
               </div>
             </div>
@@ -1905,7 +1905,7 @@
               <div class="flex items-center justify-between border-b border-[var(--border)] pb-2 mb-2.5 shrink-0">
                 <div class="flex items-center gap-2">
                   <i data-lucide="scale" class="w-4 h-4 text-amber-500"></i>
-                  <h3 class="text-xs font-bold font-mono uppercase tracking-wider text-[var(--foreground)]">War-Room Auswertung &amp; Gegner-Gutachten</h3>
+                  <h3 data-i18n="ui.boardroom.warroom_result_title" class="text-xs font-bold font-mono uppercase tracking-wider text-[var(--foreground)]">War-Room Auswertung &amp; Gegner-Gutachten</h3>
                 </div>
                 <span id="warroom-risk-badge" class="hidden text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border"></span>
               </div>
@@ -1914,8 +1914,8 @@
                   <div class="w-12 h-12 rounded-full bg-[var(--background)] border border-[var(--border)] flex items-center justify-center mb-3">
                     <i data-lucide="shield-alert" class="w-6 h-6 text-rose-500"></i>
                   </div>
-                  <p class="text-xs font-bold text-[var(--foreground)]">Noch keine War-Room-Simulation gestartet</p>
-                  <p class="text-[11px] text-[var(--muted-foreground)] mt-1 max-w-md">Gib links ein Thema und deinen Entwurf ein oder wähle einen vergangenen Stresstest aus der Historie.</p>
+                  <p data-i18n="ui.boardroom.warroom_empty_title" class="text-xs font-bold text-[var(--foreground)]">Noch keine War-Room-Simulation gestartet</p>
+                  <p data-i18n="ui.boardroom.warroom_empty_desc" class="text-[11px] text-[var(--muted-foreground)] mt-1 max-w-md">Gib links ein Thema und deinen Entwurf ein oder wähle einen vergangenen Stresstest aus der Historie.</p>
                 </div>
               </div>
             </div>

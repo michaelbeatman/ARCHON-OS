@@ -47,10 +47,10 @@ const HIDDEN_KEY = "archon_sidebar_hidden";
 const MONO =
   '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 
-function readSet(key: string): Set<string> {
+function readSet(key: string, defaultValues: readonly string[] = []): Set<string> {
   try {
     const raw = window.localStorage.getItem(key);
-    if (!raw) return new Set();
+    if (!raw) return new Set(defaultValues);
     const arr = JSON.parse(raw);
     return new Set(Array.isArray(arr) ? arr.map(String) : []);
   } catch {
@@ -120,7 +120,7 @@ interface SidebarProps {
  */
 export function Sidebar({ activePath, onNavigate }: SidebarProps) {
   const [collapsed, setCollapsed] = useState<Set<string>>(() => readSet(COLLAPSE_KEY));
-  const [hidden, setHidden] = useState<Set<string>>(() => readSet(HIDDEN_KEY));
+  const [hidden, setHidden] = useState<Set<string>>(() => readSet(HIDDEN_KEY, ["wirtschaft"]));
   const [disabledModules, setDisabledModules] = useState<Set<string>>(() => new Set());
   const [showSections, setShowSections] = useState(false);
   const [showActiveAgents, setShowActiveAgents] = useState(false);

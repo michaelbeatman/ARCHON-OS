@@ -111,7 +111,7 @@ MODULE_CATALOG: Dict[str, Dict[str, Any]] = {
     "erp_alpha": {
         "name": "ERP, CRM, DATEV & ZUGFeRF (Alpha)",
         "tier": "alpha",
-        "default_enabled": False,
+        "default_enabled": True,
         "can_disable": True,
         "description": "Post-1.0 Alpha-Suite: Adressen/CRM, Artikel, Angebote/Rechnungen, DATEV, ZUGFeRF & Treasury.",
         "routers": ["crm", "erp"],

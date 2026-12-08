@@ -35,14 +35,14 @@ def test_addon_and_alpha_modules_toggle_persistently(tmp_path, monkeypatch):
     monkeypatch.delenv("ARCHON_ENABLED_MODULES", raising=False)
     settings = str(tmp_path / "settings.json")
 
-    assert is_module_enabled("erp_alpha", settings_path=settings) is False
-    res = set_module_enabled("erp_alpha", True, settings_path=settings)
-    assert res["enabled"] is True
     assert is_module_enabled("erp_alpha", settings_path=settings) is True
-
-    res2 = set_module_enabled("erp_alpha", False, settings_path=settings)
-    assert res2["enabled"] is False
+    res = set_module_enabled("erp_alpha", False, settings_path=settings)
+    assert res["enabled"] is False
     assert is_module_enabled("erp_alpha", settings_path=settings) is False
+
+    res2 = set_module_enabled("erp_alpha", True, settings_path=settings)
+    assert res2["enabled"] is True
+    assert is_module_enabled("erp_alpha", settings_path=settings) is True
 
 
 def test_modules_api_list_and_locked_core_guard(tmp_path, monkeypatch):

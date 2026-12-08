@@ -13,6 +13,7 @@ streng nach den Regeln in docs/system/MANUAL_TRANSLATION_GUIDE.md:
 """
 import os
 import re
+import shutil
 import sys
 
 import docx
@@ -116,9 +117,10 @@ def insert_image_after(ref_p, img_path: str, caption: str, width_in: float = 6.4
 
 
 def update_docx():
-    if not os.path.exists(BACKUP_PATH):
+    if os.path.exists(BACKUP_PATH):
+        shutil.copy2(BACKUP_PATH, DOCX_PATH)
+    else:
         os.makedirs(os.path.dirname(BACKUP_PATH), exist_ok=True)
-        import shutil
         shutil.copy2(DOCX_PATH, BACKUP_PATH)
         print(f"Backup angelegt: {BACKUP_PATH}")
 
@@ -185,7 +187,30 @@ def update_docx():
 
     print(f"Ersetzte Screenshots im Master-Word: {replaced_imgs}")
 
-    # 3. Neue v0.7.0-Unterkapitel idempotent einfügen (nur falls noch nicht vorhanden)
+    # 3. Neue v0.7.0-Unterkapitel idempotent in exakter Topbar-Reihenfolge einfügen
+    paras = doc.paragraphs
+
+    # 3a-pre. Master Chat (1.1b) direkt vor 1.2 Kanban
+    if "1.1b Master Chat (Master Console)" not in "\n".join(p.text for p in paras):
+        anchor = None
+        for idx, p in enumerate(paras):
+            if p.style is not None and p.style.name == "Heading 2" and "1.2 Kanban" in p.text and idx > 0:
+                anchor = paras[idx - 1]
+                break
+        if anchor is not None:
+            p = insert_paragraph_after(anchor, "1.1b Master Chat (Master Console)", style="Heading 2")
+            p = insert_paragraph_after(
+                p,
+                "Der Master Chat ist die zentrale Dialog- und Direktinteraktions-Konsole für alle 72 Spezialisten. "
+                "Über die Kopfzeile lassen sich Agent, Session, SOUL-Stufe (Standard ~3k / Pro ~6,8k / Full-SOUL), "
+                "Direkt-/Missions-Modus sowie Provider, Modell und Reasoning-Tiefe (inkl. Prompt-Studio-Anbindung) umschalten.",
+            )
+            mc_shot = os.path.join(SHOTS_DIR, "02b_operations_masterchat.png")
+            if os.path.exists(mc_shot):
+                p = insert_image_after(p, mc_shot, "Abb.: Operations — Reiter „Master Chat“ (Master Console mit 3-Stufen-SOUL & Provider-Routing)")
+            print("  [ADDED] Kapitel 1.1b Master Chat")
+
+    # 3a00. Organisation -> Kompakte Team-Karten (04b_operations_org_teams.png)
     paras = doc.paragraphs
     all_text = "\n".join(p.text for p in paras)
 
@@ -284,6 +309,57 @@ def update_docx():
             if os.path.exists(modal_shot):
                 p = insert_image_after(p, modal_shot, "Abb.: Workflow Preset-Browser-Modal mit Kategorien, Stations-Vorschau und n8n-Import")
             print("  [ADDED] Kapitel 1.3b Visuelle Workflows & Preset-Browser")
+
+    # 3a-post. Kalender (1.4b) & Usecases (1.4c) direkt NACH 1.4 n8n Automatisierung und VOR 1.5 Kommunikation
+    paras = doc.paragraphs
+    if "1.4b Operations-Kalender" not in "\n".join(p.text for p in paras):
+        anchor = None
+        for idx, p in enumerate(paras):
+            if p.style is not None and p.style.name == "Heading 2" and "1.5 Kommunikation" in p.text and idx > 0:
+                anchor = paras[idx - 1]
+                break
+        if anchor is not None:
+            p = insert_paragraph_after(anchor, "1.4b Operations-Kalender (Termine, Fokusblöcke & Cron-Sync)", style="Heading 2")
+            p = insert_paragraph_after(
+                p,
+                "Direkt nach der n8n-Automatisierung folgt in der Operations-Leiste der Operations-Kalender. "
+                "Er bündelt eigene Termine, Kanban-Fristen, Workflow-Läufe, n8n-Crons, ERP-Fälligkeiten sowie externe "
+                "ICS-/CalDAV-/Google- und Outlook-Feeds in Monats- und Listenansicht inklusive Quick-Add und Fokuszeit-Finder.",
+            )
+            cal_shot = os.path.join(SHOTS_DIR, "07b_operations_calendar.png")
+            if os.path.exists(cal_shot):
+                p = insert_image_after(p, cal_shot, "Abb.: Operations — Reiter „Kalender“ mit Ebenen-Filter, Fokuszeit-Finder & Cron-Terminen")
+            p = insert_paragraph_after(p, "1.4c Usecase-Katalog (Hermes-Belege & Workflow-Starter)", style="Heading 2")
+            p = insert_paragraph_after(
+                p,
+                "Der Usecase-Katalog (letzter Hauptreiter vor Sync) verwaltet kuratierte Automatisierungs-Use-Cases, "
+                "Scout-Shortlists, Quellen und Qualitätsbewertungen mit direktem Übergang in den visuellen Workflow-Editor.",
+            )
+            uc_shot = os.path.join(SHOTS_DIR, "07c_operations_usecases.png")
+            if os.path.exists(uc_shot):
+                p = insert_image_after(p, uc_shot, "Abb.: Operations — Reiter „Usecases“ (Hermes Usecase-Katalog mit Quellen & Shortlist)")
+            print("  [ADDED] Kapitel 1.4b Kalender & 1.4c Usecases nach 1.4 n8n")
+
+    # 3a-plugins. Plugins & Erweiterungs-Zentrale direkt vor 14.1 Finanzen
+    paras = doc.paragraphs
+    if "14.0 Plugins & Modul-Zentrale" not in "\n".join(p.text for p in paras):
+        anchor = None
+        for idx, p in enumerate(paras):
+            if p.style is not None and p.style.name == "Heading 2" and "14.1 Finanzen" in p.text and idx > 0:
+                anchor = paras[idx - 1]
+                break
+        if anchor is not None:
+            p = insert_paragraph_after(anchor, "14.0 Plugins & Modul-Zentrale (Säule 4: Infrastruktur & Governance)", style="Heading 2")
+            p = insert_paragraph_after(
+                p,
+                "Die Plugin- und Modul-Zentrale listet alle aktiven Core- und Erweiterungs-Module nach Fachgebieten "
+                "(Governance & FinOps, Security & Compliance, Infrastruktur) und erlaubt das gezielte Aktivieren und Prüfen "
+                "der kryptografisch in archon-tools.lock verankerten Manifeste.",
+            )
+            pl_shot = os.path.join(SHOTS_DIR, "19_plugins_catalog.png")
+            if os.path.exists(pl_shot):
+                p = insert_image_after(p, pl_shot, "Abb.: Infrastruktur & Governance — „Plugins“ (Erweiterungen & Modul-Zentrale)")
+            print("  [ADDED] Kapitel 14.0 Plugins & Modul-Zentrale")
 
     # 3b. Token Guard — Budget-Kontrolle & Erweiterungen unter Kapitel 15
     paras = doc.paragraphs

@@ -37,8 +37,9 @@ const PROFILES_LIST = Array.isArray(RAW_PROFILES)
   : Object.values(RAW_PROFILES || {});
 
 function buildDemoOrgChart() {
-  const tier1 = [];
   const teamMap = new Map();
+  let chairman = null;
+  let orchestrator = null;
   for (const p of PROFILES_LIST) {
     const id = p.id || p.agent_id || "";
     if (!id) continue;
@@ -47,30 +48,38 @@ function buildDemoOrgChart() {
       id,
       name: p.name || p.role_name || id,
       person_name: p.person_name || p.name || id,
-      role_name: p.role_name || p.name || id,
+      role: p.role_name || p.name || id,
       category: cat,
-      avatar_url: p.avatar_url || "",
-      tier: p.tier || (id === "default" || id.includes("ceo") || id.includes("chief") ? 1 : 3),
+      avatar: p.avatar_url || null,
       status: "active",
-      open_tasks: id === "default" ? 2 : id.includes("chief") ? 3 : 0,
+      active_tasks: id === "default" ? 2 : id.includes("chief") ? 3 : 0,
       model: p.model || "ollama/qwen2.5:32b",
+      provider: "ollama",
+      token_utilization_pct: 18,
     };
-    if (tier1.length < 3 && (id === "default" || id.includes("ceo") || id.includes("telegram") || id.includes("chief"))) {
-      tier1.push(entry);
-    }
+    if (!chairman && (id.includes("ceo") || id.includes("executive_decision"))) chairman = entry;
+    if (!orchestrator && id === "default") orchestrator = entry;
     if (!teamMap.has(cat)) teamMap.set(cat, []);
     teamMap.get(cat).push(entry);
   }
-  const teams = Array.from(teamMap.entries()).slice(0, 6).map(([cat, agents], i) => ({
+  const allEntries = Array.from(teamMap.values()).flat();
+  if (!chairman) chairman = allEntries[0] || { id: "ceo", name: "CEO", role: "CEO", status: "active" };
+  if (!orchestrator) orchestrator = allEntries[1] || chairman;
+  const teams = Array.from(teamMap.entries()).slice(0, 6).map(([cat, members], i) => ({
     id: `team_${i + 1}`,
     name: cat,
-    lead: agents[0] || null,
-    agents,
+    lead: members[0] || chairman,
+    member_count: members.length,
+    members,
   }));
   return {
     status: "ok",
     total_agents: PROFILES_LIST.length || 72,
-    tier1_executive: tier1,
+    tier1_executive: {
+      title: "Tier 1: Executive Board & Architektur-Apex",
+      chairman,
+      orchestrator,
+    },
     teams,
   };
 }
@@ -556,6 +565,42 @@ async function installDemoRoutes(page) {
     }
     if (p === "/api/guardian/stats") return json(DEMO_GUARDIAN_STATS);
     if (p === "/api/guardian/config") return json(DEMO_GUARDIAN_CONFIG);
+    if (p === "/api/usecases/query") {
+      return json({
+        status: "ok",
+        total: 4,
+        items: [
+          { id: "uc-1", title: "Automatisierte Ausschreibungs-Analyse & Kalkulation (CNC)", name: "Automatisierte Ausschreibungs-Analyse & Kalkulation (CNC)", name_de: "Automatisierte Ausschreibungs-Analyse & Kalkulation (CNC)", source: "hermes-scout", category: "Vertrieb & ERP", rating: 5, score: 94, status: "shortlist", summary: "Zerlegt Lastenhefte in Leistungsverzeichnisse, prüft Margen und erstellt Angebots-Entwürfe.", problem_de: "Zerlegt Lastenhefte in Leistungsverzeichnisse, prüft Margen und erstellt Angebots-Entwürfe." },
+          { id: "uc-2", title: "GoBD-Beleg-OCR & Passkey-Zahlungsfreigabe", name: "GoBD-Beleg-OCR & Passkey-Zahlungsfreigabe", name_de: "GoBD-Beleg-OCR & Passkey-Zahlungsfreigabe", source: "hermes-scout", category: "Finanzen & Compliance", rating: 5, score: 92, status: "shortlist", summary: "Liest Eingangsrechnungen per OCR aus, kontiert automatisch und erzwingt M66 Hardware-Key-Signatur.", problem_de: "Liest Eingangsrechnungen per OCR aus, kontiert automatisch und erzwingt M66 Hardware-Key-Signatur." },
+          { id: "uc-3", title: "Wöchentliche Wettbewerbs- & Patent-Überwachung", name: "Wöchentliche Wettbewerbs- & Patent-Überwachung", name_de: "Wöchentliche Wettbewerbs- & Patent-Überwachung", source: "hermes-scout", category: "Research & Radar", rating: 4, score: 87, status: "shortlist", summary: "Kombiniert Watchdog-Radar mit Deep Research Dossiers und AI-Boardroom Synthese.", problem_de: "Kombiniert Watchdog-Radar mit Deep Research Dossiers und AI-Boardroom Synthese." },
+          { id: "uc-4", title: "Zero-Egress Vertragsprüfung (NDAs & Rahmenverträge)", name: "Zero-Egress Vertragsprüfung (NDAs & Rahmenverträge)", name_de: "Zero-Egress Vertragsprüfung (NDAs & Rahmenverträge)", source: "hermes-scout", category: "Legal", rating: 5, score: 91, status: "shortlist", summary: "Prüft Haftungsobergrenzen und DSGVO-AVVs ausschließlich auf lokalen Ollama-Modellen.", problem_de: "Prüft Haftungsobergrenzen und DSGVO-AVVs ausschließlich auf lokalen Ollama-Modellen." },
+        ],
+      });
+    }
+    if (p === "/api/v1/plugins") {
+      return json({
+        status: "ok",
+        plugins: [
+          { id: "cost_guard", name: "Token Cost Guard & Hard-Cap", category: "Governance & FinOps", version: "0.7.0", enabled: true, description: "Überwacht Tages-/Monatsbudgets pro Rolle und drosselt Endlosschleifen automatisch." },
+          { id: "security_audit_hook", name: "GoBD & ISO 27001 Audit Hook", category: "Security & Compliance", version: "0.7.0", enabled: true, description: "Protokolliert jeden Tool-Call kryptografisch verkettet per SHA-256." },
+          { id: "system_metrics", name: "System- & Container-Telemetrie", category: "Infrastruktur", version: "0.7.0", enabled: true, description: "Erfasst CPU, RAM, SQLite-WAL-Größen und Agenten-Latenzen in Echtzeit." },
+          { id: "hardware_auth_m66", name: "Hardware Agent Authenticator (M66)", category: "Security & Compliance", version: "0.7.0", enabled: true, description: "FIDO2/WebAuthn USB & NFC Signaturzwang für destruktive Agenten-Aktionen." },
+        ],
+      });
+    }
+    if (p === "/api/usecases/sources") {
+      return json({ status: "ok", sources: [{ id: "hermes-scout", name: "Hermes Usecase Scout", enabled: true, count: 4 }] });
+    }
+    if (p === "/api/v1/calendar/events") {
+      return json({
+        status: "ok",
+        events: [
+          { id: "ev-1", title: "Boardroom: Benelux Go/No-Go Review", start: "2026-12-08T10:00:00", end: "2026-12-08T11:30:00", kind: "boardroom", owner: "Jonson (CEO)" },
+          { id: "ev-2", title: "ISO 27001 Audit-Vorbereitung (SHA-256 Chain)", start: "2026-12-09T14:00:00", end: "2026-12-09T15:00:00", kind: "compliance", owner: "Dr. Robert Neumann" },
+          { id: "ev-3", title: "Cron: Wöchentliche Content-Pipeline", start: "2026-12-10T08:00:00", end: "2026-12-10T08:30:00", kind: "workflow", owner: "Katharina Völker" },
+        ],
+      });
+    }
     if (p === "/api/v2/workflows/templates") return json({ status: "ok", templates: DEMO_WORKFLOW_TEMPLATES });
     if (p === "/api/v2/workflows/node-plugins") return json({ status: "ok", plugins: [] });
     if (p === "/api/v2/workflows/dag/runs") return json({ status: "ok", runs: [] });
@@ -585,6 +630,15 @@ const SHOTS = [
   { id: "01_dashboard", url: "/app/dashboard", waitMs: 1200 },
   { id: "02_operations_projects", url: "/app/operations", waitMs: 1300 },
   {
+    id: "02b_operations_masterchat",
+    url: "/app/operations",
+    action: async (page) => {
+      await page.locator("#ops-subtab-chat").click();
+      await page.waitForFunction(() => !document.body.innerText.includes("Ansicht wird geladen"), { timeout: 12000 }).catch(() => {});
+    },
+    waitMs: 1200,
+  },
+  {
     id: "03_operations_kanban",
     url: "/app/operations",
     action: async (page) => {
@@ -601,12 +655,32 @@ const SHOTS = [
     waitMs: 1600,
   },
   {
+    id: "04b_operations_org_teams",
+    url: "/app/operations",
+    action: async (page) => {
+      await page.locator("#ops-subtab-org").click();
+      await page.waitForTimeout(1000);
+      await page.locator("button:visible:has-text('Kompakte Team-Karten')").first().click();
+    },
+    waitMs: 1200,
+  },
+  {
     id: "05_operations_org_budgets",
     url: "/app/operations",
     action: async (page) => {
       await page.locator("#ops-subtab-org").click();
       await page.waitForTimeout(1000);
       await page.locator("button:has-text('Budgets')").first().click();
+    },
+    waitMs: 1200,
+  },
+  {
+    id: "05b_operations_org_projects",
+    url: "/app/operations",
+    action: async (page) => {
+      await page.locator("#ops-subtab-org").click();
+      await page.waitForTimeout(1000);
+      await page.locator("button:visible:has-text('Projekt-Zentrale')").first().click();
     },
     waitMs: 1200,
   },
@@ -627,6 +701,24 @@ const SHOTS = [
       await page.locator("button:visible:has-text('Öffnen')").first().click();
     },
     waitMs: 1000,
+  },
+  {
+    id: "07b_operations_calendar",
+    url: "/app/operations",
+    action: async (page) => {
+      await page.locator("#ops-subtab-calendar").click();
+      await page.waitForFunction(() => !document.body.innerText.includes("Ansicht wird geladen"), { timeout: 12000 }).catch(() => {});
+    },
+    waitMs: 1500,
+  },
+  {
+    id: "07c_operations_usecases",
+    url: "/app/operations",
+    action: async (page) => {
+      await page.locator("#ops-subtab-usecase").click();
+      await page.waitForFunction(() => !document.body.innerText.includes("Ansicht wird geladen"), { timeout: 12000 }).catch(() => {});
+    },
+    waitMs: 1200,
   },
   { id: "08_inbox_overview", url: "/app/eingang", waitMs: 1200 },
   { id: "09_kader_overview", url: "/app/agenten-kader", waitMs: 1300 },

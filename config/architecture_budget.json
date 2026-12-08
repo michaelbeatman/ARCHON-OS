@@ -95,7 +95,7 @@
       "archon/middleware/__init__.py": 5,
       "archon/middleware/auth_gate.py": 332,
       "archon/middleware/auth_policy.py": 102,
-      "archon/routers/__init__.py": 447,
+      "archon/routers/__init__.py": 448,
       "archon/routers/_rbac.py": 218,
       "archon/routers/_validated_body.py": 80,
       "archon/routers/agent_chat.py": 331,

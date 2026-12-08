@@ -115,11 +115,12 @@ def register_late_routers(
     ``_assert_router_health``. Reihenfolge = Pfad-Praezedenz (INVARIANTS #7).
     ``load_errors`` ist dieselbe Liste wie ``main._ROUTER_LOAD_ERRORS``.
     """
+    _is_mod_enabled: Any
     try:
         from backend.module_registry import is_module_enabled
         _is_mod_enabled = is_module_enabled
     except Exception:
-        def _fallback_mod_enabled(_mod_id: str, _tenant_id: str | None = None) -> bool:
+        def _fallback_mod_enabled(_mod_id: str, _settings_path: str | None = None) -> bool:
             return True
         _is_mod_enabled = _fallback_mod_enabled
 

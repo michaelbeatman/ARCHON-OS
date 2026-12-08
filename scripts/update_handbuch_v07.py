@@ -60,6 +60,8 @@ SCREENSHOT_MAP = [
 # Text-Ersetzungen in Runs (bewahrt Formatierung!)
 TEXT_REPLACEMENTS = [
     (re.compile(r"\bv0\.[56]\.\d+(?:-rc\d+)?(?:\.\d+)?\b"), "v0.7.0"),
+    (re.compile(r"\b11\.\s*November\s*2026\b"), "Dezember 2026"),
+    (re.compile(r"\b0[78]\.\s*Dezember\s*2026\b"), "Dezember 2026"),
     (re.compile(r"\b55\s+(Entscheidungs-Frameworks|Frameworks|Boardroom-Frameworks)\b"), r"80 \1"),
     (re.compile(r"\b(57|71)\s+(Spezialisten|Agenten-Profile|Agenten|Profile)\b"), r"72 \2"),
 ]
@@ -141,15 +143,24 @@ def update_docx():
         for row in tbl.rows:
             for cell in row.cells:
                 apply_repls(cell.paragraphs)
-    print(f"Text-Runs auf v0.7.0 / 72 Profile / 80 Frameworks aktualisiert: {repl_count}")
+    for sec in doc.sections:
+        apply_repls(sec.header.paragraphs)
+        apply_repls(sec.footer.paragraphs)
+    # Fallback falls Datum über mehrere Runs gesplittet ist
+    for p in doc.paragraphs:
+        for old_d in ("11. November 2026", "08. Dezember 2026", "07. Dezember 2026"):
+            if old_d in p.text:
+                p.text = p.text.replace(old_d, "Dezember 2026")
+                repl_count += 1
+    print(f"Text-Runs auf v0.7.0 / Dezember 2026 / 72 Profile / 80 Frameworks aktualisiert: {repl_count}")
 
     # 2. Bestehende Screenshots durch neue Demo-Screenshots ersetzen
     cur_h1, cur_h2 = "", ""
     replaced_imgs = 0
     used_keys = set()
     for p in doc.paragraphs:
-        st = p.style.name
-        if st == "Heading 1" and p.text.strip():
+        st = p.style.name if p.style is not None else ""
+        if p.style is not None and p.style.name == "Heading 1" and p.text.strip():
             cur_h1 = p.text.strip()
             cur_h2 = ""
         elif st == "Heading 2" and p.text.strip():
@@ -177,11 +188,78 @@ def update_docx():
     paras = doc.paragraphs
     all_text = "\n".join(p.text for p in paras)
 
+    # 3a00. Organisation -> Kompakte Team-Karten (04b_operations_org_teams.png)
+    if "Kompakte Team-Karten (72 Spezialisten nach Fachdomänen)" not in all_text:
+        anchor = None
+        for idx, p in enumerate(paras):
+            if p.style is not None and p.style.name == "Heading 2" and ("1.3a Budgets" in p.text or "1.3b Visuelle" in p.text or "1.4 n8n" in p.text) and idx > 0:
+                anchor = paras[idx - 1]
+                break
+        if anchor is not None:
+            p = insert_paragraph_after(anchor, "1.3.1 Kompakte Team-Karten (72 Spezialisten nach Fachdomänen)", style="Heading 2")
+            p = insert_paragraph_after(
+                p,
+                "Neben dem interaktiven Flowchart-Baum bietet die Organisations-Ansicht den Umschalter auf „Kompakte Team-Karten“. "
+                "Alle 72 Spezialisten werden nach Fachbereichen und Tier-Stufen gruppiert, inklusive Live-Status, offener Aufgaben "
+                "und direktem Budget-Indikator pro Rolle.",
+            )
+            teams_shot = os.path.join(SHOTS_DIR, "04b_operations_org_teams.png")
+            if os.path.exists(teams_shot):
+                p = insert_image_after(p, teams_shot, "Abb.: Organisation — Kompakte Team-Karten über alle 72 Spezialisten nach Fachdomänen (v0.7.0)")
+            print("  [ADDED] Kapitel 1.3.1 Kompakte Team-Karten")
+
+    # 3a01. Organisation -> Projekt-Zentrale & Output-Economics (05b_operations_org_projects.png)
+    paras = doc.paragraphs
+    all_text = "\n".join(p.text for p in paras)
+    if "Projekt-Zentrale & Output-Economics" not in all_text:
+        anchor = None
+        for idx, p in enumerate(paras):
+            if p.style is not None and p.style.name == "Heading 2" and ("1.3b Visuelle" in p.text or "1.4 n8n" in p.text) and idx > 0:
+                anchor = paras[idx - 1]
+                break
+        if anchor is not None:
+            p = insert_paragraph_after(anchor, "1.3.2 Projekt-Zentrale & Output-Economics", style="Heading 2")
+            p = insert_paragraph_after(
+                p,
+                "Der dritte Organisations-Reiter „Projekt-Zentrale“ bündelt sämtliche laufenden und abgeschlossenen Projekte "
+                "mit Fortschrittsbalken, zuständigem Lead-Agenten, Output-Economics-Kennzahlen (abgeschlossene Tasks, Tokens, "
+                "geschätzte vs. tatsächliche Kosten) sowie direkter Datei- und Berichtsvorschau.",
+            )
+            proj_shot = os.path.join(SHOTS_DIR, "05b_operations_org_projects.png")
+            if os.path.exists(proj_shot):
+                p = insert_image_after(p, proj_shot, "Abb.: Organisation — Reiter „Projekt-Zentrale“ mit Output-Economics und Projekt-Karten (v0.7.0)")
+            print("  [ADDED] Kapitel 1.3.2 Projekt-Zentrale & Output-Economics")
+
+    # 3a0. Organisation -> Budgets & Concurrency (05_operations_org_budgets.png)
+    paras = doc.paragraphs
+    all_text = "\n".join(p.text for p in paras)
+    if "1.3a Budgets & Concurrency (Organisations-Budgetkontrolle)" not in all_text:
+        anchor = None
+        for idx, p in enumerate(paras):
+            if p.style.name == "Heading 2" and ("1.3b Visuelle Workflows" in p.text or "1.4 n8n" in p.text) and idx > 0:
+                anchor = paras[idx - 1]
+                break
+        if anchor is not None:
+            p = insert_paragraph_after(anchor, "1.3a Budgets & Concurrency (Organisations-Budgetkontrolle)", style="Heading 2")
+            p = insert_paragraph_after(
+                p,
+                "Direkt neben dem interaktiven Organigramm steuert der Reiter „Budgets & Concurrency“ die "
+                "Budget-Grenzen pro Agenten-Rolle (tägliches Token-Kontingent, Tages- und Monats-Kostenlimit in EUR "
+                "mit verbindlichem Hard-Cap und Auto-Pause) sowie den globalen Asyncio-Semaphore-Concurrency-Throttle "
+                "(1–20 parallele Tasks). Dieselbe Budget-Kontrolle steht zusätzlich als eigener Reiter direkt im Token Guard bereit.",
+            )
+            org_b_shot = os.path.join(SHOTS_DIR, "05_operations_org_budgets.png")
+            if os.path.exists(org_b_shot):
+                p = insert_image_after(p, org_b_shot, "Abb.: Organisation — Reiter „Budgets & Concurrency“ mit Rollen-Budgets und Concurrency-Throttle (v0.7.0)")
+            print("  [ADDED] Kapitel 1.3a Budgets & Concurrency in Organisation")
+
     # 3a. Visuelle Workflows & Preset-Browser unter Kapitel 1 (vor 1.4 n8n)
+    paras = doc.paragraphs
+    all_text = "\n".join(p.text for p in paras)
     if "Visuelle Workflows & Preset-Browser (Matrix-Canvas)" not in all_text:
         anchor = None
         for idx, p in enumerate(paras):
-            if p.style.name == "Heading 2" and "1.4 n8n" in p.text and idx > 0:
+            if p.style is not None and p.style.name == "Heading 2" and "1.4 n8n" in p.text and idx > 0:
                 anchor = paras[idx - 1]
                 break
         if anchor is not None:
@@ -211,7 +289,7 @@ def update_docx():
     if "15.4 Budget-Kontrolle (Rollen-Budgets & Concurrency)" not in "\n".join(p.text for p in paras):
         anchor = None
         for idx, p in enumerate(paras):
-            if p.style.name == "Heading 1" and "16. Telemetrie" in p.text and idx > 0:
+            if p.style is not None and p.style.name == "Heading 1" and "16. Telemetrie" in p.text and idx > 0:
                 anchor = paras[idx - 1]
                 break
         if anchor is not None:
@@ -227,12 +305,32 @@ def update_docx():
                 p = insert_image_after(p, tg_shot, "Abb.: Token Guard — Reiter „Budget-Kontrolle“ mit Rollen-Budgets und Concurrency-Throttle (v0.7.0)")
             print("  [ADDED] Kapitel 15.4 Budget-Kontrolle im Token Guard")
 
+    # 3b2. Token Guard — Erweiterungen & Module (24_tokenguard_plugins.png)
+    paras = doc.paragraphs
+    if "15.5 Erweiterungen & Module (Token Guard Plugins)" not in "\n".join(p.text for p in paras):
+        anchor = None
+        for idx, p in enumerate(paras):
+            if p.style is not None and p.style.name == "Heading 1" and "16. Telemetrie" in p.text and idx > 0:
+                anchor = paras[idx - 1]
+                break
+        if anchor is not None:
+            p = insert_paragraph_after(anchor, "15.5 Erweiterungen & Module (Token Guard Plugins)", style="Heading 2")
+            p = insert_paragraph_after(
+                p,
+                "Im Reiter „Erweiterungen & Module“ werden Schutz- und Effizienz-Plugins wie der Schleifen- & Endlos-Wächter, "
+                "der semantische Prompt-Cache, der Zero-Egress Privacy Filter und die Atomic BudgetBank zentral aktiviert und konfiguriert.",
+            )
+            tg_p_shot = os.path.join(SHOTS_DIR, "24_tokenguard_plugins.png")
+            if os.path.exists(tg_p_shot):
+                p = insert_image_after(p, tg_p_shot, "Abb.: Token Guard — Reiter „Erweiterungen & Module“ (v0.7.0)")
+            print("  [ADDED] Kapitel 15.5 Erweiterungen & Module im Token Guard")
+
     # 3c. Hardware Agent Authenticator (M66) & Governance Hardening (M115-M138) unter Kapitel 17.5
     paras = doc.paragraphs
     if "Hardware Agent Authenticator (M66 — FIDO2/WebAuthn USB & NFC)" not in "\n".join(p.text for p in paras):
         anchor = None
         for idx, p in enumerate(paras):
-            if p.style.name == "Heading 2" and "17.6 Methodiken" in p.text and idx > 0:
+            if p.style is not None and p.style.name == "Heading 2" and "17.6 Methodiken" in p.text and idx > 0:
                 anchor = paras[idx - 1]
                 break
         if anchor is not None:
@@ -265,4 +363,3 @@ def update_markdown():
 
 if __name__ == "__main__":
     update_docx()
-    update_markdown()

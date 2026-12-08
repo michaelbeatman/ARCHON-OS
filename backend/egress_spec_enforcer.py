@@ -83,7 +83,7 @@ def enforce_egress_for_run(
             "workflow_id": workflow_id,
         }
         if raise_on_block:
-            raise EgressSpecViolationError(res["reason"], host="", error_code=res["error_code"])
+            raise EgressSpecViolationError(str(res["reason"]), host="", error_code=str(res["error_code"]))
         return res
 
     base_host = norm.split(":", 1)[0]

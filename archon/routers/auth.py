@@ -883,7 +883,8 @@ def api_create_agent_authenticator_challenge(
     from archon.routers._rbac import require_admin_or_503
     from backend.agent_authenticator import create_action_challenge
 
-    actor_obj = require_admin_or_503(request)
+    require_admin_or_503(request)
+    actor_obj = getattr(request.state, "user", None) or getattr(request.state, "auth_user", None)
     verified_actor = ""
     if isinstance(actor_obj, dict):
         verified_actor = str(
@@ -900,7 +901,7 @@ def api_create_agent_authenticator_challenge(
         tool_name=payload.tool_name,
         target=payload.target,
         payload_hash=payload.payload_hash,
-        origin=origin,
+        origin=str(origin or ""),
     )
     return {"status": "success", **challenge}
 
@@ -922,7 +923,7 @@ def api_verify_agent_authenticator_action(
         credential_id=payload.credential_id,
         authenticator_attachment=payload.authenticator_attachment,
         signature_hex=payload.signature_hex,
-        origin=origin,
+        origin=str(origin or ""),
     )
     if not res.get("verified"):
         raise HTTPException(status_code=403, detail=res)

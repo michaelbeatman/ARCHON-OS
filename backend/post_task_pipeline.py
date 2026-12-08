@@ -583,12 +583,14 @@ def execute_post_task_pipeline(task: dict) -> Dict[str, Any]:
         try:
             from backend.sla_contract_enforcer import sla_contract_enforcer
 
+            raw_dp = task.get("delivery_payload")
+            extra_dp = raw_dp if isinstance(raw_dp, dict) else {}
             delivery_payload = {
                 "title": raw_title,
                 "summary": str(task.get("result_summary") or ""),
                 "final_doc_path": final_path,
-                **(task.get("delivery_payload") if isinstance(task.get("delivery_payload"), dict) else {}),
             }
+            delivery_payload.update(extra_dp)
             sla_validation_res = sla_contract_enforcer.validate_delivery(sla_contract_id, delivery_payload)
         except Exception as exc:
             logger.debug("[PostTaskPipeline] SLA-Validierung uebersprungen: %s", exc)

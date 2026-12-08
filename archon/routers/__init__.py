@@ -116,10 +116,12 @@ def register_late_routers(
     ``load_errors`` ist dieselbe Liste wie ``main._ROUTER_LOAD_ERRORS``.
     """
     try:
-        from backend.module_registry import is_module_enabled as _is_mod_enabled
+        from backend.module_registry import is_module_enabled
+        _is_mod_enabled = is_module_enabled
     except Exception:
-        def _is_mod_enabled(_mod_id: str) -> bool:
+        def _fallback_mod_enabled(_mod_id: str) -> bool:
             return True
+        _is_mod_enabled = _fallback_mod_enabled
 
     if _is_mod_enabled("erp_alpha"):
         try:

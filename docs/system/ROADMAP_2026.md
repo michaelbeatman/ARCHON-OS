@@ -45,6 +45,9 @@
 | **M136** | **Core-Hygiene, 11-Sprachen-Backend & Rest-Zyklen-Abbau** | Hoch | Umgesetzt | `it`/`nl` in Backend-Middleware/Exceptions umgesetzt, `scripts/cleanup_legacy_dbs.py` für sichere `data/`-Bereinigung erstellt, `NEVER_DO_LIST.md` vs. PostgreSQL-Opt-in-Overlay geklärt |
 | **M137** | **Hot-Path-Verdrahtung (11 Core-Module) & War-Room-Tab im Boardroom** | Sehr hoch | Umgesetzt | Alle 11 Core-Module im Hot-Path verdrahtet (`tool_permission_manager`, `dry_run_simulator`, `citation_pinner`, `epistemic_hygiene`, `vault_hygiene`, `sla_contract_enforcer`, `time_travel_debugger`, `visual_web_agent`, `ephemeral_team_spawner`, `skill_synthesizer`, `vision_pipeline`) + `war_room_simulator` als eigener Lazy-Tab im AI-Boardroom |
 | **M138** | **Governance-Beweis-Suite & Benchmarks (5 Kern-USPs, Abschluss vor 1.0)** | Hoch | Umgesetzt | 5 ADRs (`docs/adr/ADR-001..005`) + reproduzierbare Benchmarks & Negativtests (`scripts/run_m138_governance_benchmarks.py`, `tests/test_m138_governance_proofs.py`) für Zero-Egress fail-closed, atomare BudgetBank, signierte Tool-Warrants + Passkey-HITL, Effect-Ledger + Crash-Recovery, 0-Token JEV-Router |
+| **M139** | **Operations-Projekt-Index (SQLite + Pagination + FTS5 für 40.000+ Projekte)** | Hoch | Geplant (vor v1.0) | Indizierte Projekt-Metadaten in `ops.db` statt synchronem Obsidian-Vault-Scan, serverseitige Pagination (`limit`/`offset`) & FTS5-Suche, Lazy-Load der Vault-Dateien erst beim Öffnen |
+| **M140** | **PostgreSQL-Produktions-Backend für Multi-User-Betrieb** | Hoch | Geplant (kurz vor v1.0) | Ausbau des optionalen `v0.6.8.1` PostgreSQL-Overlays (`backend/db_backend.py` + `docker-compose.scale.yml`) für echte parallele Multi-User-/Multi-Worker-Schreiblast (SQLite WAL bleibt lokaler Single-User-Standard) |
+| **M141** | **Optionales Coroutine-Replay im Durable Execution Kernel** | Niedrig | Geplant (Post-1.0) | Optionales Event-Sourcing & deterministisches Schritt-Replay für sehr lange Agenten-Loops als Erweiterung zu den bestehenden DAG-Checkpoints & Effect-Ledger |
 
 ---
 
@@ -257,9 +260,23 @@
 - **Core-Hot-Path (11/11 verdrahtet):** `tool_permission_manager`, `dry_run_simulator`, `citation_pinner`, `epistemic_hygiene`, `vault_hygiene`, `sla_contract_enforcer`, `time_travel_debugger`, `visual_web_agent`, `ephemeral_team_spawner`, `skill_synthesizer`, `vision_pipeline`.
 - **AI-Boardroom:** `war_room_simulator` als eigener Lazy-Tab (`#boardroom-subtab-warroom`, `static/js/boardroom_war_room.js`) integriert.
 
-### M138: Governance-Beweis-Suite & Benchmarks — 5 Kern-USPs (In Arbeit – Hoch)
+### M138: Governance-Beweis-Suite & Benchmarks — 5 Kern-USPs (Umgesetzt – Hoch)
 
 - **Scope:** 5 ADRs (`docs/adr/ADR-001..005`) + reproduzierbare Benchmarks und Negativtests (`scripts/run_m138_governance_benchmarks.py`, `tests/test_m138_governance_proofs.py`) für Zero-Egress fail-closed, atomare BudgetBank, signierte Tool-Warrants + Passkey-HITL, Effect-Ledger + Crash-Recovery und 0-Token JEV-Router.
+
+### M139: Operations-Projekt-Index für 40.000+ Projekte (Geplant vor v1.0 – Hoch)
+
+- **Zielbild:** Auch nach Monaten Produktivbetrieb mit zehntausenden Haupt- und Teilprojekten lädt Operations in `< 20 ms` statt synchron über alle Obsidian-Ordner zu laufen.
+- **Bausteine:** SQLite-Metadaten-Index in `ops.db` (Titel, Status, Lead, Fortschritt, `primary_document`), serverseitige Pagination (`?limit=50&offset=0&status=...&q=...`) mit FTS5-Suche, Event-getriebene Aktualisierung aus `post_task_pipeline.py` (kein 25s-Full-Scan) und Lazy-Load der eigentlichen Vault-Dateien erst beim Öffnen einer Projekt-Card.
+
+### M140: PostgreSQL-Produktions-Backend für Multi-User-Betrieb (Geplant kurz vor v1.0 – Hoch)
+
+- **Zielbild:** Vollwertiger Multi-User- und Multi-Worker-Betrieb ohne SQLite-Single-Writer-Engpass, während SQLite WAL für lokale Single-User-Installationen Standard bleibt.
+- **Bausteine:** Ausbau von `backend/db_backend.py` und `docker-compose.scale.yml` (`profile: postgres`), konsistente Migrationen/Schema-Parität für `ops`/`business`/`memory`, parallele Mandanten-Schemas sowie automatisierte Multi-Worker-Lasttests.
+
+### M141: Optionales Coroutine-Replay im Durable Execution Kernel (Geplant Post-1.0 – Niedrig)
+
+- **Zielbild:** Optionale Event-Sourcing-/Replay-Schicht nach `v1.0` für sehr lange Einzel-Agenten-Loops, die eine exakte Wiederaufnahme mitten innerhalb eines laufenden Schrittes ohne doppelte Side-Effects erlaubt (ergänzend zu den bestehenden DAG-Checkpoints und dem Effect-Ledger).
 
 ## Ideen-Pool (beobachten, noch nicht geplant)
 

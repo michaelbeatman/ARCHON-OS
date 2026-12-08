@@ -468,8 +468,12 @@ def test_workflow_node_plugins_vst_discovery_and_execution(tmp_path, monkeypatch
     assert wnp.get_workflow_node_plugin("elevenlabs_custom")["third_party"] is True  # type: ignore[index]
 
     # 3. Upstream-Template-Aufloesung + FFmpeg Dry-Run im DAG-Runner
-    # Cross-test Isolation: fruehere Tests duerfen keinen globalen dry_run_shadow-State leaken.
-    monkeypatch.setattr("backend.autonomy_settings.get_module_config", lambda _section: {})
+    # Cross-test Isolation: fruehere Tests duerfen keinen globalen Runtime-State
+    # (dry_run_shadow, audit_log, session_taint, lockfile) in diesen Plugin-Test leaken.
+    monkeypatch.setattr(
+        "backend.tool_runtime.enforce_tool_execution",
+        lambda **_kw: {"allowed": True, "blocked": False, "tool": "node_plugin:ffmpeg"},
+    )
 
     async def _run_ffmpeg():
         with patch("backend.workflow_dag_runner._update_kanban_task_status"):

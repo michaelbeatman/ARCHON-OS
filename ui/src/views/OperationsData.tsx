@@ -67,7 +67,7 @@ type ProjectsOverview = {
 type Sitzung = { id?: string; session_id?: string; title?: string; updated_at?: string };
 type ProjFilter = "all" | "in_progress" | "completed" | "planned" | "archived";
 
-async function hole<T>(url: string, ms = 8000): Promise<{ status: number; data: T | null }> {
+async function hole<T>(url: string, ms = 20000): Promise<{ status: number; data: T | null }> {
   const ctl = new AbortController();
   const to = window.setTimeout(() => ctl.abort(), ms);
   try {
@@ -110,8 +110,38 @@ export function OperationsData({ viewId }: { viewId: string }) {
   const [projError, setProjError] = useState<string | null>(null);
   const [projFilter, setProjFilter] = useState<ProjFilter>("all");
   const [projQuery, setProjQuery] = useState("");
-  const [detailProj, setDetailProj] = useState<{ project: Projekt; tab: "overview" | "files" } | null>(null);
+  const [detailProj, setDetailProj] = useState<{ project: Projekt; tab: "overview" | "files" | "report" } | null>(null);
+  const [reportState, setReportState] = useState<{ path: string; loading: boolean; content: string; error: string | null } | null>(null);
   const [sitzungen, setSitzungen] = useState<Sitzung[] | null>(null);
+
+  const openProjectReport = useCallback(async (proj: Projekt) => {
+    setDetailProj({ project: proj, tab: "report" });
+    const docPath = (proj.primary_document || "").trim();
+    if (!docPath) {
+      setReportState({ path: "", loading: false, content: "", error: "Kein Hauptdokument für dieses Projekt hinterlegt." });
+      return;
+    }
+    setReportState({ path: docPath, loading: true, content: "", error: null });
+    try {
+      const r = await fetch(`/api/operations/vault/file?path=${encodeURIComponent(docPath)}`, {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+      });
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw new Error(d.detail || `HTTP ${r.status}`);
+      }
+      const d = (await r.json()) as { content?: string; text?: string };
+      setReportState({ path: docPath, loading: false, content: d.content ?? d.text ?? "", error: null });
+    } catch (e) {
+      setReportState({
+        path: docPath,
+        loading: false,
+        content: "",
+        error: e instanceof Error ? e.message : "Bericht konnte nicht geladen werden.",
+      });
+    }
+  }, []);
 
   useEffect(() => {
     if (viewId !== "operations") return;
@@ -149,13 +179,26 @@ export function OperationsData({ viewId }: { viewId: string }) {
     return () => { alive = false; obs.disconnect(); };
   }, [viewId]);
 
-  const loadProjects = useCallback(async () => {
+  const loadProjects = useCallback(async (forceRefresh = false) => {
+    const url = forceRefresh ? "/api/operations/projects/overview?refresh=1" : "/api/operations/projects/overview";
     const [p, s] = await Promise.all([
-      hole<ProjectsOverview>("/api/operations/projects/overview"),
+      hole<ProjectsOverview>(url),
       hole<{ sessions?: Sitzung[] }>("/api/chat/sessions"),
     ]);
     if (p.status !== 200 || !p.data) {
-      setProjError(p.status === 401 ? "Nicht angemeldet (HTTP 401)" : `Fehler beim Laden der Projekte: HTTP ${p.status}`);
+      // Bereits geladene Projekte bei transientem Abort/Timeout (HTTP 0) nicht loeschen!
+      setOverview((prev) => {
+        if (!prev) {
+          setProjError(
+            p.status === 401
+              ? "Nicht angemeldet (HTTP 401)"
+              : p.status === 0
+                ? "Zeitüberschreitung beim Laden der Projekte — bitte Sync klicken."
+                : `Fehler beim Laden der Projekte: HTTP ${p.status}`,
+          );
+        }
+        return prev;
+      });
     } else {
       setProjError(null);
       setOverview(p.data);
@@ -169,19 +212,17 @@ export function OperationsData({ viewId }: { viewId: string }) {
       setBadge("badge-count-plan", (p.data.planned || []).length);
       setBadge("badge-count-arch", (p.data.archived || []).length);
     }
-    setSitzungen(s.data?.sessions || []);
+    if (s.data?.sessions) setSitzungen(s.data.sessions);
   }, []);
 
   useEffect(() => {
     if (viewId !== "operations") return;
-    void loadProjects();
-    const iv = window.setInterval(() => void loadProjects(), 25000);
-    return () => window.clearInterval(iv);
+    void loadProjects(false);
   }, [viewId, loadProjects]);
 
   useEffect(() => {
     if (viewId !== "operations") return;
-    const onRefresh = () => { void loadProjects(); };
+    const onRefresh = () => { void loadProjects(true); };
     window.addEventListener("archon:operations-refresh", onRefresh);
     return () => window.removeEventListener("archon:operations-refresh", onRefresh);
   }, [viewId, loadProjects]);
@@ -214,7 +255,7 @@ export function OperationsData({ viewId }: { viewId: string }) {
       if (syncBtn) {
         ev.preventDefault();
         ev.stopPropagation();
-        void loadProjects();
+        void loadProjects(true);
       }
     };
 
@@ -241,7 +282,7 @@ export function OperationsData({ viewId }: { viewId: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ archived: !proj.archived }),
       });
-      if (r.ok) void loadProjects();
+      if (r.ok) void loadProjects(true);
     } catch {
       /* optional */
     }
@@ -451,7 +492,7 @@ export function OperationsData({ viewId }: { viewId: string }) {
                             type="button"
                             onClick={(ev) => {
                               ev.stopPropagation();
-                              window.open(`/api/views/showroom/file-content?path=${encodeURIComponent(p.primary_document!)}`, "_blank", "noopener");
+                              void openProjectReport(p);
                             }}
                             className={
                               p.has_html_report
@@ -518,6 +559,15 @@ export function OperationsData({ viewId }: { viewId: string }) {
               >
                 Dateien
               </button>
+              {detailProj.project.primary_document && (
+                <button
+                  type="button"
+                  onClick={() => void openProjectReport(detailProj.project)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${detailProj.tab === "report" ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "border border-[var(--border)]"}`}
+                >
+                  Bericht
+                </button>
+              )}
             </div>
             {detailProj.tab === "overview" ? (
               <div className="space-y-2 text-xs">
@@ -527,6 +577,27 @@ export function OperationsData({ viewId }: { viewId: string }) {
                   <p className="text-[var(--muted-foreground)] whitespace-pre-wrap">{detailProj.project.description}</p>
                 )}
               </div>
+            ) : detailProj.tab === "report" ? (
+              <div className="space-y-2 text-xs">
+                {reportState?.path && (
+                  <div className="text-[10.5px] font-mono text-[var(--muted-foreground)] truncate" title={reportState.path}>
+                    Vault: {reportState.path}
+                  </div>
+                )}
+                {reportState?.loading && (
+                  <div className="py-8 text-center font-mono text-[var(--muted-foreground)]">Lade Bericht aus dem Obsidian-Vault…</div>
+                )}
+                {reportState?.error && (
+                  <div className="p-3 rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 font-mono">
+                    {reportState.error}
+                  </div>
+                )}
+                {!reportState?.loading && !reportState?.error && (
+                  <pre className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[12px] leading-relaxed whitespace-pre-wrap font-sans max-h-[58vh] overflow-y-auto">
+                    {reportState?.content || "Bericht ist leer."}
+                  </pre>
+                )}
+              </div>
             ) : (
               <div className="space-y-2 text-xs font-mono">
                 <div>Zwischenberichte: {detailProj.project.files_summary?.zwischenberichte ?? 0}</div>
@@ -534,14 +605,13 @@ export function OperationsData({ viewId }: { viewId: string }) {
                 <div>Endprodukte: {detailProj.project.files_summary?.endprodukte ?? 0}</div>
                 {detailProj.project.primary_document && (
                   <div className="pt-2">
-                    <a
-                      href={`/api/views/showroom/file-content?path=${encodeURIComponent(detailProj.project.primary_document)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sky-500 hover:underline"
+                    <button
+                      type="button"
+                      onClick={() => void openProjectReport(detailProj.project)}
+                      className="text-sky-500 hover:underline cursor-pointer"
                     >
-                      Hauptdokument öffnen ({detailProj.project.primary_document})
-                    </a>
+                      Hauptdokument im Viewer öffnen ({detailProj.project.primary_document})
+                    </button>
                   </div>
                 )}
               </div>

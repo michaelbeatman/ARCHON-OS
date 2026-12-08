@@ -843,11 +843,28 @@ def _save_projects_meta(data: Dict) -> None:
     _save_projects_meta_impl(_PROJECTS_META_FILE, data)
 
 
+_PROJECTS_OVERVIEW_CACHE: Dict[str, Any] = {"ts": 0.0, "data": None}
+_PROJECTS_OVERVIEW_TTL_S = 30.0
+
+
+def invalidate_projects_overview_cache() -> None:
+    _PROJECTS_OVERVIEW_CACHE["ts"] = 0.0
+    _PROJECTS_OVERVIEW_CACHE["data"] = None
+
+
 @router.get("/projects/overview")
-def get_projects_overview():
+def get_projects_overview(refresh: bool = Query(False)):
     """Liefert die konsolidierte Projekt-Zentrale fuer Operations:
-    Laufende, abgeschlossene und geplante Projekte mit Unteraufgaben, Status und Direktlinks zu HTML-Berichten."""
-    return _build_projects_overview(_build_projects_deps())
+    Laufende, abgeschlossene und geplante Projekte mit Unteraufgaben, Status und Direktlinks zu HTML-Berichten.
+    Gepuffert fuer 30s (sofortige Rueckkehr ohne wiederholten Vault-Scan; ?refresh=1 erzwingt Neuladen)."""
+    now = time.time()
+    cached = _PROJECTS_OVERVIEW_CACHE.get("data")
+    if not refresh and cached is not None and (now - float(_PROJECTS_OVERVIEW_CACHE.get("ts") or 0.0)) < _PROJECTS_OVERVIEW_TTL_S:
+        return cached
+    data = _build_projects_overview(_build_projects_deps())
+    _PROJECTS_OVERVIEW_CACHE["ts"] = now
+    _PROJECTS_OVERVIEW_CACHE["data"] = data
+    return data
 
 
 @router.get("/projects/{project_id}/meta")

@@ -8,7 +8,7 @@ import type { I18nParams } from "@/lib/i18n";
 
 export type TFn = (key: string, fallback?: string, params?: I18nParams) => string;
 
-export type WorkflowsTabId = "templates" | "runs" | "schedule";
+export type WorkflowsTabId = "studio" | "templates" | "runs" | "schedule";
 
 export interface WorkflowsTabDef {
   id: WorkflowsTabId;
@@ -19,6 +19,13 @@ export interface WorkflowsTabDef {
 }
 
 export const WORKFLOWS_TABS: ReadonlyArray<WorkflowsTabDef> = [
+  {
+    id: "studio",
+    labelKey: "view.workflows.tab_studio",
+    labelFallback: "Matrix-Editor",
+    hintFallback:
+      "Visueller Multi-Agent Prozessablaufplan: Bausteine per Drag & Drop auf die Matrix ziehen, Stationen verknüpfen, konfigurieren & starten.",
+  },
   {
     id: "templates",
     labelKey: "view.workflows.tab_templates",
@@ -42,7 +49,7 @@ export const WORKFLOWS_TABS: ReadonlyArray<WorkflowsTabDef> = [
   },
 ];
 
-export const DEFAULT_WORKFLOWS_TAB: WorkflowsTabId = "templates";
+export const DEFAULT_WORKFLOWS_TAB: WorkflowsTabId = "studio";
 
 /** Run/node/event statuses that allow a resume attempt. */
 export const RESUMABLE_RUN_STATUSES: ReadonlyArray<string> = ["paused", "suspended", "failed"];

@@ -16,13 +16,14 @@
  */
 
 import { useMemo, useState } from "react";
-import { CalendarClock, Layers, ListChecks } from "lucide-react";
+import { CalendarClock, Layers, ListChecks, Workflow } from "lucide-react";
 import { Tabs } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { ConfirmDialog } from "@/views/credentials/ConfirmDialog";
 import { useWorkflowTemplates } from "./useWorkflowTemplates";
 import { useWorkflowRuns } from "./useWorkflowRuns";
 import { useWorkflowSchedules } from "./useWorkflowSchedules";
+import { WorkflowMatrixEditor } from "./WorkflowMatrixEditor";
 import { TemplatesTab } from "./TemplatesTab";
 import { RunsTab } from "./RunsTab";
 import { ScheduleTab } from "./ScheduleTab";
@@ -51,6 +52,7 @@ export function WorkflowsView() {
 
   const [runTarget, setRunTarget] = useState<WorkflowTemplate | null>(null);
   const [detailTarget, setDetailTarget] = useState<WorkflowTemplate | null>(null);
+  const [studioTemplate, setStudioTemplate] = useState<WorkflowTemplate | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [emitOpen, setEmitOpen] = useState(false);
   const [scheduleEditor, setScheduleEditor] = useState<{ open: boolean; schedule: WorkflowSchedule | null }>({
@@ -65,7 +67,9 @@ export function WorkflowsView() {
         label: t(tab.labelKey, tab.labelFallback),
         title: t(tab.labelKey, tab.labelFallback),
         icon:
-          tab.id === "templates" ? (
+          tab.id === "studio" ? (
+            <Workflow className="w-3.5 h-3.5" />
+          ) : tab.id === "templates" ? (
             <Layers className="w-3.5 h-3.5" />
           ) : tab.id === "runs" ? (
             <ListChecks className="w-3.5 h-3.5" />
@@ -125,13 +129,29 @@ export function WorkflowsView() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+        {active === "studio" && (
+          <WorkflowMatrixEditor
+            templates={templates.templates}
+            initialTemplate={studioTemplate}
+            scheduleCount={schedules.schedules.length}
+            onReloadTemplates={templates.reload}
+            onRunTemplate={(tpl) => setRunTarget(tpl)}
+            onOpenImport={() => setImportOpen(true)}
+            onOpenSchedules={() => setActive("schedule")}
+            onOpenTemplatesTab={() => setActive("templates")}
+          />
+        )}
+
         {active === "templates" && (
           <TemplatesTab
             state={templates}
             onRun={(tpl) => setRunTarget(tpl)}
             onDelete={(template) => setPending({ kind: "delete-template", template })}
             onImport={() => setImportOpen(true)}
-            onEdit={(tpl) => setDetailTarget(tpl)}
+            onEdit={(tpl) => {
+              setStudioTemplate(tpl);
+              setActive("studio");
+            }}
           />
         )}
 

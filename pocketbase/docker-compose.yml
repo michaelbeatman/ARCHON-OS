@@ -9,7 +9,7 @@ services:
     # :latest durch versionsgebundenen Tag aus config/version.json ersetzt;
     # Build-Inputs: frontend/Dockerfile@sha256:2bd9604dc96491f61745043087ed16f67f4cffacc3c6839749461f1fc463df05
     # frontend/package-lock.json@sha256:61fbff6343c343d214d139cf8f862bc0e668a8ac0f5de827bbb1de1a3c05a939
-    image: crm-frontend:v0.6.8.3
+    image: crm-frontend:v0.6.9
     container_name: CRM
     restart: unless-stopped
     ports:

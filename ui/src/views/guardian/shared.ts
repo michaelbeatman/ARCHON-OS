@@ -10,7 +10,7 @@ export type TFn = (key: string, fallback?: string, params?: I18nParams) => strin
 /* Sub-tabs (mirrors `setGuardianSubTab` in static/js/guardian.js)            */
 /* -------------------------------------------------------------------------- */
 
-export type GuardianSubTab = "overview" | "limits" | "plugins";
+export type GuardianSubTab = "overview" | "budgets" | "limits" | "plugins";
 
 export interface SubTabDef {
   id: GuardianSubTab;
@@ -27,6 +27,13 @@ export const SUB_TABS: ReadonlyArray<SubTabDef> = [
     labelFallback: "Übersicht",
     titleKey: "ui.guardian.header_overview_title",
     titleFallback: "Token Guard — Übersicht",
+  },
+  {
+    id: "budgets",
+    labelKey: "view.guardian.tab_budgets",
+    labelFallback: "Budget-Kontrolle",
+    titleKey: "ui.guardian.header_budgets_title",
+    titleFallback: "Token Guard — Rollen-Budgets & Concurrency",
   },
   {
     id: "limits",

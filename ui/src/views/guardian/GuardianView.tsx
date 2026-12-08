@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { CacheClearCard } from "@/views/guardian/CacheClearCard";
 import { ErrorBanner } from "@/views/guardian/Feedback";
+import { GuardianBudgetsPanel } from "@/views/guardian/GuardianBudgetsPanel";
 import { GuardianConfigPanel } from "@/views/guardian/GuardianConfigPanel";
 import { GuardianOverviewPanel } from "@/views/guardian/GuardianOverviewPanel";
 import { GuardianPluginsPanel } from "@/views/guardian/GuardianPluginsPanel";
@@ -159,6 +160,8 @@ export function GuardianView() {
             </div>
           </div>
         )}
+
+        {subTab === "budgets" && <GuardianBudgetsPanel />}
 
         {subTab === "limits" && (
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-3 items-start">

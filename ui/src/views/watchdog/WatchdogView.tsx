@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { HelpCircle, ListFilter, Radar, RefreshCw, ShoppingBag, Sliders, Zap } from "lucide-react";
+import { HelpCircle, RefreshCw, ShoppingBag } from "lucide-react";
 import {
   ApiError,
   apiFetch,
@@ -14,7 +14,7 @@ import {
 } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
-import { Badge, Button, Card, Tabs, type TabItem } from "@/components/ui";
+import { Badge, Button, CadreTileTabs, Card, type CadreTileItem } from "@/components/ui";
 import { BasketTab } from "@/views/watchdog/BasketTab";
 import { FreeTierTab } from "@/views/watchdog/FreeTierTab";
 import { RadarTab, type NewTargetDraft } from "@/views/watchdog/RadarTab";
@@ -370,20 +370,20 @@ export function WatchdogView() {
     }
   }, []);
 
-  const subTabItems = useMemo<ReadonlyArray<TabItem<WatchdogSubTab>>>(
+  const subTabItems = useMemo<CadreTileItem<WatchdogSubTab>[]>(
     () => [
       {
         id: "radar",
         label: t("view.watchdog.tab_radar", "Radar"),
         title: t("view.watchdog.title_tab_radar", "Web-Radar & Funde-Triage"),
-        icon: <Radar className="w-3.5 h-3.5" />,
+        iconSrc: "/static/img/cadre_icons/watchdog_radar.png",
         badge: findings.length || undefined,
       },
       {
         id: "freetier",
         label: t("view.watchdog.ft_tab_label", "Free-Tier"),
         title: t("view.watchdog.ft_title_tab", "Free-Tier-Radar (Stealth-Promos & 0-$-Modelle)"),
-        icon: <Zap className="w-3.5 h-3.5" />,
+        iconSrc: "/static/img/cadre_icons/live.png",
         badge:
           (counts.fresh_drop ?? 0) +
             (counts.curated_promo ?? 0) +
@@ -394,21 +394,21 @@ export function WatchdogView() {
         id: "basket",
         label: t("view.watchdog.tab_basket", "Korb"),
         title: t("view.watchdog.title_tab_basket", "Sammelkorb & Content-Synthese"),
-        icon: <ShoppingBag className="w-3.5 h-3.5" />,
+        iconSrc: "/static/img/cadre_icons/watchdog_basket.png",
         badge: basket.length || undefined,
       },
       {
         id: "sources",
         label: t("view.watchdog.tab_sources", "Quellen"),
         title: t("view.watchdog.title_tab_sources", "Radar-Quellen & RSS-Feeds"),
-        icon: <ListFilter className="w-3.5 h-3.5" />,
+        iconSrc: "/static/img/cadre_icons/watchdog_sources.png",
         badge: targets.length || undefined,
       },
       {
         id: "options",
         label: t("view.watchdog.tab_options", "Optionen"),
-        title: t("view.watchdog.title_tab_options", "Watchdog-Optionen & Alarm"),
-        icon: <Sliders className="w-3.5 h-3.5" />,
+        title: t("view.watchdog.title_tab_options", "Taktung, Alarm-Keywords & Kanäle"),
+        iconSrc: "/static/img/cadre_icons/watchdog_settings.png",
       },
     ],
     [t, findings.length, counts, basket.length, targets.length],
@@ -498,7 +498,7 @@ export function WatchdogView() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <Tabs items={subTabItems} value={subTab} onChange={setSubTab} />
+          <CadreTileTabs items={subTabItems} value={subTab} onChange={setSubTab} />
           <Button
             size="sm"
             variant="secondary"
@@ -513,7 +513,7 @@ export function WatchdogView() {
             <RefreshCw className={cn("w-3.5 h-3.5", (scanning || freeTierScanning) && "animate-spin")} />
             {subTab === "freetier"
               ? t("view.watchdog.ft_live_scan", "Live-Scan")
-              : t("ui.watchdog_controller.scan_button", "Prüfen")}
+              : t("view.watchdog.scan_btn", "Scan")}
           </Button>
         </div>
       </Card>

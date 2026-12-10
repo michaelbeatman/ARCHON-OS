@@ -5,7 +5,7 @@ Quelle: agent_profiles.json (SSOT). Ziel: souls/<id>/SOUL_{COMPACT,PRO,FULL}.md
 sowie die englischen Varianten *_EN.md und SOUL.md (aktive Stufe = compact).
 Runtime-Verzeichnisse (.hermes/profiles, data/hermes_profiles) sind Caches.
 
-AKZEPTIERTE ZAHL (User-Entscheidung 2026-11-24, erweitert 2026-11-29 mit v0.6.4): 504 Artefakte = 72 Profile x 7
+AKZEPTIERTE ZAHL (User-Entscheidung 2026-11-24, erweitert 2026-12-10): 511 Artefakte = 73 Profile x 7
 (je 3 Tier-Dateien DE + 3 Tier-Dateien EN + SOUL.md). Die frueheren 511/490
 Zahlen aus Welle 0 (73 bzw. 70 Profile) sind ueberholt: `micha` und `alpha`
 wurden bewusst entfernt, `linkedin_social_media_specialist` ist nicht Teil
@@ -50,7 +50,7 @@ import sync_soul_modes as ssm  # noqa: E402
 OUT = ROOT / "souls"
 MANIFEST = OUT / "manifest.json"
 TIERS = (("COMPACT", ssm.build_compact_soul), ("PRO", ssm.build_pro_soul), ("FULL", ssm.build_full_soul))
-EXPECTED_ARTIFACT_COUNT = 504  # 72 Profile x 7 (inkl. usecase_workflow_architect seit v0.6.4)
+EXPECTED_ARTIFACT_COUNT = 511  # 73 Profile x 7 (inkl. career_application_strategist)
 MIN_DISTINCT_NEGATIVE_SCOPES = 60  # D15: Präsenz allein ist kein "rollenspezifisch".
 _PREFIX_RE = re.compile(r"^Als .*?\([a-z0-9_]+\)\s*", re.DOTALL)
 _HITL_RE = re.compile(r"HITL|4-Augen|menschliche Freigabe", re.IGNORECASE)

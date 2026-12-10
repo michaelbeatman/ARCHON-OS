@@ -33,7 +33,7 @@ def test_d15_roles_match_ssot_prompts(tmp_path):
     assert not problems, problems
     inventory = json.loads((ROOT / "data" / "eu_ai_act_inventory.json").read_text(encoding="utf-8"))
     entries = inventory if isinstance(inventory, list) else inventory.get("items", inventory.get("inventory", []))
-    assert len(entries) == 72
+    assert len(entries) == 73
     assert all(e.get("soul_hash_source") == SOUL_HASH_SOURCE for e in entries)
     assert all(compute_live_soul_sha256(e["agent_id"]) == e["soul_sha256"] for e in entries)
 
@@ -54,7 +54,7 @@ def test_d15_inventory_has_71_entries():
     data = json.loads((ROOT / "data" / "eu_ai_act_inventory.json").read_text(encoding="utf-8"))
     entries = data if isinstance(data, list) else data.get("items", data.get("inventory", []))
     ids = [e.get("agent_id") for e in entries if isinstance(e, dict)]
-    assert len(ids) == 72
+    assert len(ids) == 73
     assert "micha" not in ids and "alpha" not in ids
 
 

@@ -92,7 +92,9 @@
       "provider": "omniroute",
       "reasoning_level": "high",
       "is_approval_authority": true,
-      "approval_principal_ids": ["admin"]
+      "approval_principal_ids": [
+        "admin"
+      ]
     },
     {
       "id": "system_architect_orchestrator",
@@ -1230,6 +1232,22 @@
       "active_tasks": 0,
       "status": "active",
       "person_name": "Dr. rer. nat. Hannah Lindholm",
+      "provider": "omniroute"
+    },
+    {
+      "id": "career_application_strategist",
+      "x": 220,
+      "y": 1280,
+      "tier": 3,
+      "team_id": "team_strategy",
+      "name": "Executive Career & Bewerbungs-Stratege",
+      "role": "1. Strategie, Führung & Lebensplanung",
+      "category": "1. Strategie, Führung & Lebensplanung",
+      "avatar": "/static/avatars/avatar_205.jpg",
+      "model": "strict-free-tier-combo-Reasoning",
+      "active_tasks": 0,
+      "status": "active",
+      "person_name": "Annika Richter",
       "provider": "omniroute"
     }
   ],

@@ -90,6 +90,12 @@ _VETO_RE = re.compile(
 # No "_": the marker itself contains one, and it is part of the word boundary.
 _DECORATION = " \t`*>|-+#"
 _TRAILING = " \t`*:.,;!?"
+# A line may label the marker ("Veto: DESK_VETO") — the label is optional.
+_VETO_LABEL_RE = re.compile(r"^(?:VETO)\s*[:\-–—]\s*", re.IGNORECASE)
+# ... but an explicit negation before the marker must never read as a veto.
+_VETO_NEGATION_RE = re.compile(
+    r"^(?:KEIN|KEINE|KEINEN|NICHT|OHNE|NO|NOT|NEVER)(?![A-Z0-9_ÄÖÜß])", re.IGNORECASE
+)
 
 
 def parse_ticket_block(synthesis: Any) -> Optional[TicketBlock]:
@@ -113,12 +119,16 @@ def parse_ticket_block(synthesis: Any) -> Optional[TicketBlock]:
 def detect_skeptic_veto(content: Any) -> bool:
     """True if any line consists of nothing but the ``DESK_VETO`` marker.
 
-    A standalone line (``DESK_VETO``, ``- \`DESK_VETO\``, ``**DESK_VETO**``)
-    counts; a marker mentioned inside a sentence does not. Negations such as
+    A standalone line (``DESK_VETO``, ``- DESK_VETO``, ``**DESK_VETO**``)
+    counts, and so does the same marker behind an explicit ``Veto:`` label;
+    a marker mentioned inside a sentence does not. Negations such as
     ``KEIN DESK_VETO`` are therefore never a veto.
     """
     for raw_line in str(content or "").splitlines():
         line = raw_line.strip().strip(_DECORATION).rstrip(_TRAILING)
+        if _VETO_NEGATION_RE.match(line):
+            continue
+        line = _VETO_LABEL_RE.sub("", line).strip(_DECORATION).rstrip(_TRAILING)
         if _VETO_RE.fullmatch(line.upper()):
             return True
     return False

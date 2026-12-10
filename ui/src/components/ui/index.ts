@@ -1,5 +1,6 @@
 export { Badge, type BadgeProps, type BadgeTone } from "./Badge";
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from "./Button";
+export { CadreTileTabs, type CadreTileItem, type CadreTileTabsProps } from "./CadreTileTabs";
 export { Card, CardContent, CardHeader, CardTitle } from "./Card";
 export { DataTable, type DataColumn, type DataTableProps } from "./DataTable";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";

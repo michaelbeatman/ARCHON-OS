@@ -269,7 +269,7 @@ def test_inventory_consistency_with_71_profiles():
 
     profiles = json.loads((Path(BASE_DIR) / "agent_profiles.json").read_text(encoding="utf-8"))
     profile_ids = {p["id"] for p in profiles}
-    assert len(profile_ids) == 72
+    assert len(profile_ids) == 73
     assert HIGH_RISK_AGENT_IDS <= profile_ids
     assert TRANSPARENCY_AGENT_IDS <= profile_ids  # keine erfundenen IDs mehr
     for fake in ("performance_ads_media_buyer", "content_marketing_strategist",
@@ -277,7 +277,7 @@ def test_inventory_consistency_with_71_profiles():
         assert fake not in TRANSPARENCY_AGENT_IDS
 
     inv = eu_ai_act_inventory_manager.get_inventory()
-    assert len(inv) == 72
+    assert len(inv) == 73
     by_id = {x["agent_id"]: x for x in inv}
     for aid in ("founder", "crisis_escalation_lead"):
         assert by_id[aid]["risk_tier"] == "HIGH_RISK"

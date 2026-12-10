@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# ruff: noqa: F811  (imported fixtures desk_env/client are re-used as parameters)
 """Trading Desk — paper-only guard & request validation (SPEC §1, §3).
 
 The schema has no way to express an order: every order-shaped key inside
@@ -11,9 +12,8 @@ import ast
 import asyncio
 
 import pytest
-from fastapi import APIRouter
-
 import test_trading_desk_support as td
+from fastapi import APIRouter
 from test_trading_desk_support import USER_TEXT, client, desk_env  # noqa: F401
 
 ROUTES = ("/api/boardroom/run", "/api/boardroom/stream")
@@ -109,8 +109,9 @@ def test_desk_validation_rejects_before_any_dispatcher_call(client, desk_env, ro
 
 
 @pytest.mark.parametrize("ticker", ["BTC/USD", "A" * 24, "BTC-USDT", "ETH_USDC:PERP"])
-def test_valid_desk_request_is_accepted(client, desk_env, ticker):
+def test_valid_desk_request_is_accepted(client, desk_env, monkeypatch, ticker):
     """Positive control: a schema-conform desk reaches the dispatcher exactly once."""
+    td.install_run(monkeypatch, desk_env, synthesis=td.synthesis_with(td.ticket_block()))
     res = client.post("/api/boardroom/run", json=_body(
         "/api/boardroom/run",
         chairman_id="orchestrator",  # alias of the default — allowed

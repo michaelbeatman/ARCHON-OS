@@ -8,7 +8,7 @@
  * arrive in the `start` frame's `desk.roster` and are rendered verbatim.
  */
 
-import type { BudgetPreset, BudgetStage } from "./contracts";
+import { BUDGET_PRESETS, type BudgetPreset, type BudgetStage, type TranslateFn } from "./contracts";
 
 /* -------------------------------------------------------------------------- *
  * Request — `TradingDeskContext` (nested model, `extra="forbid"`)
@@ -58,46 +58,45 @@ export interface DeskBudgetPreset extends BudgetPreset {
   id: BudgetStage;
 }
 
-const BUDGET_BY_ID: Record<BudgetStage, DeskBudgetPreset> = {
+/** Presets without `id` — the id is the map key, added by `deskBudgetPreset`. */
+type DeskBudgetSeed = Omit<DeskBudgetPreset, "id">;
+
+/** Only the desk hint text differs from the shared preset; the rest is derived. */
+const DESK_BUDGET_HINTS: Record<BudgetStage, Pick<DeskBudgetSeed, "hintKey" | "hintFallback">> = {
   free: {
-    labelKey: "view.boardroom.budget_free",
-    fallback: "Sparsam",
     hintKey: "ui.boardroom.desk_budget_free_hint",
     hintFallback: "Eine Runde, kein zusätzliches Reasoning.",
-    reasoning: "off",
-    rounds: 1,
   },
   cheap: {
-    labelKey: "view.boardroom.budget_cheap",
-    fallback: "Günstig",
     hintKey: "ui.boardroom.desk_budget_cheap_hint",
     hintFallback: "Eine Runde, minimales Reasoning.",
-    reasoning: "minimal",
-    rounds: 1,
   },
   balanced: {
-    labelKey: "view.boardroom.budget_balanced",
-    fallback: "Ausgewogen",
     hintKey: "ui.boardroom.desk_budget_balanced_hint",
     hintFallback: "Zwei Runden, Reasoning aus dem Profil.",
-    reasoning: "profile",
-    rounds: 2,
   },
   premium: {
-    labelKey: "view.boardroom.budget_premium",
-    fallback: "Gründlich",
     hintKey: "ui.boardroom.desk_budget_premium_hint",
     hintFallback: "Zwei Runden mit hohem Reasoning — beim Desk auf zwei Runden begrenzt.",
-    reasoning: "high",
-    rounds: 2,
   },
 };
 
+/**
+ * The shared presets with the desk clamp applied — no second copy of
+ * `labelKey`/`reasoning`/`rounds` (SPEC §7: rounds ≤ 2, `premium` 3 → 2).
+ */
+const BUDGET_BY_ID = Object.fromEntries(
+  BUDGET_PRESETS.map(({ id, ...preset }) => [
+    id,
+    { ...preset, rounds: Math.min(preset.rounds, DESK_ROUNDS_MAX), ...DESK_BUDGET_HINTS[id] },
+  ]),
+) as Record<BudgetStage, DeskBudgetSeed>;
+
 export const DESK_BUDGET_PRESETS: ReadonlyArray<DeskBudgetPreset> = [
-  BUDGET_BY_ID.free,
-  BUDGET_BY_ID.cheap,
-  BUDGET_BY_ID.balanced,
-  BUDGET_BY_ID.premium,
+  deskBudgetPreset("free"),
+  deskBudgetPreset("cheap"),
+  deskBudgetPreset("balanced"),
+  deskBudgetPreset("premium"),
 ];
 
 export function deskBudgetPreset(id: BudgetStage): DeskBudgetPreset {
@@ -123,6 +122,8 @@ export interface DeskRosterEntry {
 export interface DeskStartBlock {
   preset: string;
   paper_only: boolean;
+  /** Server-authored honesty statement (SPEC §4a) — authoritative over UI copy. */
+  disclaimer: string;
   ticker: string;
   timeframe: string;
   mode: string;
@@ -137,6 +138,21 @@ export interface DeskStartBlock {
 export type DeskTicketStatus = "ok" | "unparsed";
 export type DeskDecision = "GO_PAPER" | "WATCHLIST" | "NO_TRADE";
 export type DeskBias = "long" | "short" | "no_trade";
+
+/** Badge tone for `desk_ticket.decision` — the single source for both cards. */
+export function deskDecisionTone(decision: string | null | undefined): "success" | "warning" | "neutral" {
+  if (decision === "GO_PAPER") return "success";
+  if (decision === "WATCHLIST") return "warning";
+  return "neutral";
+}
+
+/** Localised label for `desk_ticket.decision`, or `null` when there is none. */
+export function deskDecisionLabel(decision: string | null | undefined, t: TranslateFn): string | null {
+  if (decision === "GO_PAPER") return t("ui.boardroom.desk_decision_go", "GO (Paper)");
+  if (decision === "WATCHLIST") return t("ui.boardroom.desk_decision_watchlist", "Watchlist");
+  if (decision === "NO_TRADE") return t("ui.boardroom.desk_decision_no_trade", "No Trade");
+  return null;
+}
 
 export interface DeskTicket {
   status: DeskTicketStatus;
@@ -213,6 +229,7 @@ export function parseDeskStart(value: unknown): DeskStartBlock | null {
   return {
     preset: str(block.preset),
     paper_only: bool(block.paper_only, true),
+    disclaimer: str(block.disclaimer),
     ticker: str(block.ticker),
     timeframe: str(block.timeframe),
     mode: str(block.mode),
@@ -233,13 +250,17 @@ export function parseDeskTicket(value: unknown): DeskTicket | null {
   if (!status) return null;
   const decision = oneOf(row.decision, DECISIONS);
   if (!decision) return null;
-  const zone = Array.isArray(row.entry_zone) ? row.entry_zone.map(num) : null;
+  const rawZone = Array.isArray(row.entry_zone) && row.entry_zone.length === 2
+    ? row.entry_zone.map(num)
+    : null;
+  const zoneLow = rawZone ? rawZone[0] : null;
+  const zoneHigh = rawZone ? rawZone[1] : null;
   return {
     status,
     decision,
     bias: oneOf(row.bias, BIASES),
     entry_zone:
-      zone && zone.length === 2 && zone[0] !== null && zone[1] !== null ? [zone[0], zone[1]] : null,
+      typeof zoneLow === "number" && typeof zoneHigh === "number" ? [zoneLow, zoneHigh] : null,
     invalidation: num(row.invalidation),
     targets: Array.isArray(row.targets)
       ? row.targets.map(num).filter((entry): entry is number => entry !== null)
@@ -266,7 +287,7 @@ export function parseDeskHistoryContext(value: unknown): { ticker: string; timef
 }
 
 /** History entries of the desk, including redacted tombstones. */
-export function isDeskHistoryItem(item: { desk_preset?: unknown }): boolean {
+export function isDeskHistoryItem(item: { [key: string]: unknown }): boolean {
   return item.desk_preset === DESK_PRESET;
 }
 

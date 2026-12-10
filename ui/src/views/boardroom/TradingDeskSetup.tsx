@@ -30,6 +30,10 @@ export interface TradingDeskSetupProps {
   isParsing: boolean;
   attachmentError: string | null;
   isRunning: boolean;
+  /** `start.desk.disclaimer` — authoritative notice text once the run is live. */
+  disclaimer?: string;
+  /** `start.desk.data_source` — authoritative notice text once the run is live. */
+  dataSource?: string;
   onParseFile: (file: File) => void;
   onClearAttachment: () => void;
   onStart: (payload: BoardroomRequestPayload) => void;
@@ -46,6 +50,8 @@ export function TradingDeskSetup({
   isParsing,
   attachmentError,
   isRunning,
+  disclaimer,
+  dataSource,
   onParseFile,
   onClearAttachment,
   onStart,
@@ -260,7 +266,7 @@ export function TradingDeskSetup({
         </p>
       </div>
 
-      <TradingDeskNotice t={t} />
+      <TradingDeskNotice t={t} disclaimer={disclaimer} dataSource={dataSource} />
 
       <div className="flex items-center gap-2">
         <Button variant="primary" size="sm" onClick={submit} disabled={isRunning}>

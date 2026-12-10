@@ -4,16 +4,22 @@
  * with the shared element-only markdown renderer, so no HTML ever reaches the
  * DOM. Consensus / no-consensus frames are visually distinct from a normal
  * contribution because they change the outcome, not the argument.
+ *
+ * The shell (empty state, running footer, tail-follow) is shared with the
+ * Trading Desk: a caller may pass `renderTurn` to supply its own card and
+ * `renderBeforeTurn` to inject a separator. Without those props the rendering
+ * is exactly the standard debate feed.
  */
 
-import { useEffect, useMemo, useRef } from "react";
+import { Fragment, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { CheckCircle2, CircleDashed, Gavel, MessageSquare, ShieldAlert, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { BoardroomTurn } from "./contracts";
 import { MarkdownBody } from "./BoardroomKit";
 
-const TURN_ICON = {
+/** Turn kind → icon. Shared so a custom `renderTurn` keeps the same glyphs. */
+export const TURN_ICON = {
   agent: MessageSquare,
   critique: ShieldAlert,
   consensus: CheckCircle2,
@@ -22,7 +28,7 @@ const TURN_ICON = {
   error: XCircle,
 } as const;
 
-function turnTone(turn: BoardroomTurn): "accent" | "warning" | "success" | "danger" | "neutral" {
+export function turnTone(turn: BoardroomTurn): "accent" | "warning" | "success" | "danger" | "neutral" {
   switch (turn.kind) {
     case "consensus":
       return "success";
@@ -86,19 +92,27 @@ function TurnCard({ turn }: { turn: BoardroomTurn }) {
   );
 }
 
+export interface LiveFeedProps {
+  turns: ReadonlyArray<BoardroomTurn>;
+  isRunning: boolean;
+  placeholder: string;
+  emptyTitle: string;
+  emptyHint: string;
+  /** Optional card per turn. Defaults to the built-in `TurnCard`. */
+  renderTurn?: (turn: BoardroomTurn) => ReactNode;
+  /** Optional node rendered before a turn — e.g. a round separator. */
+  renderBeforeTurn?: (turn: BoardroomTurn, index: number) => ReactNode;
+}
+
 export function LiveFeed({
   turns,
   isRunning,
   placeholder,
   emptyTitle,
   emptyHint,
-}: {
-  turns: ReadonlyArray<BoardroomTurn>;
-  isRunning: boolean;
-  placeholder: string;
-  emptyTitle: string;
-  emptyHint: string;
-}) {
+  renderTurn,
+  renderBeforeTurn,
+}: LiveFeedProps) {
   const endRef = useRef<HTMLDivElement | null>(null);
   const count = turns.length;
 
@@ -122,8 +136,11 @@ export function LiveFeed({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
-      {turns.map((turn) => (
-        <TurnCard key={turn.id} turn={turn} />
+      {turns.map((turn, index) => (
+        <Fragment key={turn.id}>
+          {renderBeforeTurn?.(turn, index)}
+          {renderTurn ? renderTurn(turn) : <TurnCard turn={turn} />}
+        </Fragment>
       ))}
       {isRunning && (
         <div className="flex items-center gap-1.5 px-1 text-[10.5px] font-mono text-[var(--text-muted)]">

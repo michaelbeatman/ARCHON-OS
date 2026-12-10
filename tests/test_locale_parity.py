@@ -1042,7 +1042,8 @@ INDEX_HTML_RANGES_DONE = (
     (11000, 11999),     # Paket 3: Prompt-Vorlagen-Editor, Archon Prompt Studio, Watchdog-Auditor,
                         #          Ad-hoc-Sicherheitskanal, Brain-Theme-Studio
     (12000, 12999),     # Paket 4: Quartz-Pane, Plugin-Konfiguration, Bereichshilfe, Datei-Preview
-    (13000, 14000),     # Paket 4: Datenschutz-/LLM-Modal, Hermes-Core-Update-Dialog
+    (13000, 14046),     # Paket 4+5: Datenschutz-/LLM-Modal, Hermes-Core-Update-Dialog,
+                        #           Trading-Desk-Panel (Boardroom, Paper-only)
 )
 
 INDEX_HTML_RANGES_PENDING = ()

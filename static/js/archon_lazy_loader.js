@@ -53,6 +53,10 @@
       src: "/static/js/boardroom_war_room.js?v=2026120701",
       exports: ["initBoardroomWarRoom", "runBoardroomWarRoom"],
     },
+    boardroom_trading_desk: {
+      src: "/static/js/boardroom_trading_desk.js?v=2026121001",
+      exports: ["initBoardroomTradingDesk", "runBoardroomTradingDesk", "stopBoardroomTradingDesk"],
+    },
   };
 
   const _inFlight = {};

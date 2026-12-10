@@ -594,7 +594,9 @@ def inspect_worker_network_isolation(network_name: str = ZERO_EGRESS_WORKER_NET)
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
         if proc.returncode != 0:
-            return {
+            from backend.docker_network_probe import inspect_network_via_list
+            # Engine-API 1.55+: inspect-Endpoint weg -> Liste als Quelle (Fail-Closed bleibt).
+            return inspect_network_via_list(network_name) or {
                 "network_name": network_name,
                 "exists": False,
                 "internal_no_internet_route": False,

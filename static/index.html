@@ -1564,6 +1564,20 @@
               <span data-i18n="ui.boardroom.tab_warroom" class="boardroom-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-[var(--muted-foreground)] font-medium leading-none">War-Room</span>
             </button>
 
+            <!-- 5. Kachel: Trading Desk (6 Agenten, Paper-only) -->
+            <button data-i18n-title="ui.boardroom.tab_title_desk"
+              type="button"
+              id="boardroom-subtab-desk"
+              onclick="setBoardroomTab('desk')"
+              class="boardroom-header-tile flex flex-col items-center justify-between min-w-[56px] sm:min-w-[62px] h-[72px] py-1 px-0.5 bg-transparent border-0 shadow-none opacity-80 hover:opacity-100 cursor-pointer select-none transition-transform hover:scale-105 duration-150"
+              title="Trading Desk &amp; Paper-Analyse"
+            >
+              <div class="tile-icon-wrap w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 relative rounded-xl bg-amber-500/10 border border-amber-500/25">
+                <i data-lucide="candlestick-chart" class="w-6 h-6 text-amber-500 pointer-events-none"></i>
+              </div>
+              <span data-i18n="ui.boardroom.tab_desk" class="boardroom-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-[var(--muted-foreground)] font-medium leading-none">Trading Desk</span>
+            </button>
+
             <!-- Hilfe Icon Button -->
             <button data-i18n-title="ui.boardroom.help_title" type="button" onclick="openContextHelp('boardroom')" title="Hilfe zum AI Mastermind Boardroom" class="w-8 h-8 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-sky-500 flex items-center justify-center transition cursor-pointer shadow-xs ml-1">
               <i data-lucide="help-circle" class="w-4 h-4"></i>
@@ -1916,6 +1930,130 @@
                   </div>
                   <p data-i18n="ui.boardroom.warroom_empty_title" class="text-xs font-bold text-[var(--foreground)]">Noch keine War-Room-Simulation gestartet</p>
                   <p data-i18n="ui.boardroom.warroom_empty_desc" class="text-[11px] text-[var(--muted-foreground)] mt-1 max-w-md">Gib links ein Thema und deinen Entwurf ein oder wähle einen vergangenen Stresstest aus der Historie.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ========================================================================= -->
+          <!-- TAB 5: TRADING DESK (6 Agenten, PAPER-ONLY) -->
+          <!-- ========================================================================= -->
+          <div id="boardroom-view-desk" class="hidden h-full min-h-0 flex flex-col lg:flex-row gap-3 w-full overflow-hidden">
+            <!-- Linke Spalte: Setup + Historie -->
+            <div class="w-full lg:w-[420px] shrink-0 flex flex-col gap-3 min-h-0 overflow-y-auto lg:overflow-hidden pr-1 custom-scrollbar">
+              <div class="prof-panel-card p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-xl flex flex-col gap-2.5 shadow-xs">
+                <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="candlestick-chart" class="w-4 h-4 text-amber-500"></i>
+                    <h3 data-i18n="ui.boardroom.desk_setup_title" class="text-xs font-bold font-mono uppercase tracking-wider text-[var(--foreground)]">Trading Desk Setup</h3>
+                  </div>
+                  <span data-i18n="ui.boardroom.desk_paper_only" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">Nur Paper</span>
+                </div>
+                <div id="desk-notice" class="p-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-[10.5px] leading-snug text-amber-700 dark:text-amber-300">
+                  <p data-i18n="ui.boardroom.desk_notice_title" class="font-mono font-bold uppercase mb-0.5">Hinweis zur Datenquelle</p>
+                  <p data-i18n="ui.boardroom.desk_notice_data">Es ist keine Live-Marktdatenquelle angebunden. Ticker, Zeitrahmen, Modus, Notiz und Anhang sind deine Eingaben; jeder Kurs, jedes Level, jedes Verhältnis und jede Wahrscheinlichkeit im Ergebnis ist eine modellgenerierte Schätzung, keine Marktdaten.</p>
+                  <p data-i18n="ui.boardroom.desk_notice_paper" class="font-bold mt-1">Nur Paper-Analyse: es wird keine Order ausgeführt. Keine Anlageberatung.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label data-i18n="ui.boardroom.desk_ticker_label" for="desk-ticker" class="block text-[10px] font-mono uppercase font-bold text-[var(--muted-foreground)] mb-1">Ticker / Asset</label>
+                    <input data-i18n-placeholder="ui.boardroom.desk_ticker_placeholder" id="desk-ticker" type="text" maxlength="24" placeholder="BTC/USD" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono text-[var(--foreground)] focus:outline-none focus:border-amber-500" />
+                  </div>
+                  <div>
+                    <label data-i18n="ui.boardroom.desk_timeframe_label" for="desk-timeframe" class="block text-[10px] font-mono uppercase font-bold text-[var(--muted-foreground)] mb-1">Zeitrahmen</label>
+                    <select id="desk-timeframe" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono text-[var(--foreground)] focus:outline-none focus:border-amber-500">
+                      <option value="5m" data-i18n="ui.boardroom.desk_tf_5m">5m</option>
+                      <option value="15m" data-i18n="ui.boardroom.desk_tf_15m" selected>15m</option>
+                      <option value="1h" data-i18n="ui.boardroom.desk_tf_1h">1h</option>
+                      <option value="4h" data-i18n="ui.boardroom.desk_tf_4h">4h</option>
+                      <option value="1d" data-i18n="ui.boardroom.desk_tf_1d">1d</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label data-i18n="ui.boardroom.desk_mode_label" for="desk-mode" class="block text-[10px] font-mono uppercase font-bold text-[var(--muted-foreground)] mb-1">Modus</label>
+                    <select id="desk-mode" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none focus:border-amber-500">
+                      <option value="paper_analysis" data-i18n="ui.boardroom.desk_mode_paper" selected>Paper-Analyse</option>
+                      <option value="scenario_stress_test" data-i18n="ui.boardroom.desk_mode_scenario">Szenario-Stresstest</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label data-i18n="ui.boardroom.desk_budget_label" for="desk-budget" class="block text-[10px] font-mono uppercase font-bold text-[var(--muted-foreground)] mb-1">Budget</label>
+                    <select id="desk-budget" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono text-[var(--foreground)] focus:outline-none focus:border-amber-500">
+                      <option value="free" data-i18n="ui.boardroom.desk_budget_free" selected>Free</option>
+                      <option value="cheap" data-i18n="ui.boardroom.desk_budget_cheap">Cheap</option>
+                      <option value="balanced" data-i18n="ui.boardroom.desk_budget_balanced">Balanced</option>
+                      <option value="premium" data-i18n="ui.boardroom.desk_budget_premium">Premium</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label data-i18n="ui.boardroom.desk_note_label" for="desk-note" class="block text-[10px] font-mono uppercase font-bold text-[var(--muted-foreground)] mb-1">Aufgabe / Kontext</label>
+                  <textarea data-i18n-placeholder="ui.boardroom.desk_question_placeholder" id="desk-note" rows="4" placeholder="Beschreibe die Situation und deine Frage — z. B. welches Setup du im Kopf hast und welche Daten du bereits kennst." class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none focus:border-amber-500 resize-none custom-scrollbar"></textarea>
+                </div>
+                <div>
+                  <label for="desk-attachment" class="block text-[10px] font-mono uppercase font-bold text-[var(--muted-foreground)] mb-1">
+                    <span data-i18n="ui.boardroom.desk_attachment_label">Anhang (optional, Text/CSV)</span>
+                  </label>
+                  <input id="desk-attachment" type="file" accept=".txt,.md,.csv,.json,.log,text/plain,text/csv,application/json" class="w-full text-[11px] text-[var(--muted-foreground)] file:mr-2 file:px-2 file:py-1 file:rounded-md file:border-0 file:bg-[var(--secondary)] file:text-[var(--foreground)] file:font-mono file:text-[10px] file:cursor-pointer cursor-pointer" />
+                  <div id="desk-attachment-status" class="text-[10px] font-mono text-[var(--muted-foreground)] mt-1"></div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button id="desk-run-btn" type="button" onclick="runBoardroomTradingDesk()" class="flex-1 py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-mono font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-xs">
+                    <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                    <span data-i18n="ui.boardroom.desk_run_btn">Desk-Session starten</span>
+                  </button>
+                  <button id="desk-stop-btn" type="button" onclick="stopBoardroomTradingDesk()" disabled class="py-2 px-3 rounded-lg border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                    <i data-lucide="square" class="w-3.5 h-3.5"></i>
+                    <span data-i18n="ui.boardroom.stop">Stopp</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Historie (desk_preset === "trading_desk") -->
+              <div class="flex-1 min-h-[160px] prof-panel-card p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl flex flex-col shadow-xs overflow-hidden">
+                <div class="flex items-center justify-between border-b border-[var(--border)] pb-1.5 mb-2 shrink-0">
+                  <span data-i18n="ui.boardroom.desk_history_title" class="text-[11px] font-mono font-bold uppercase text-[var(--foreground)]">Vergangene Desk-Sessions</span>
+                  <button data-i18n="ui.boardroom.warroom_refresh_btn" type="button" onclick="initBoardroomTradingDesk()" class="text-[10px] font-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Aktualisieren</button>
+                </div>
+                <div id="desk-history-list" class="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1 custom-scrollbar text-xs">
+                  <p data-i18n="ui.boardroom.warroom_history_loading" class="text-[11px] text-[var(--muted-foreground)]">Lade Historie...</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Rechte Spalte: Live-Feed + Ticket -->
+            <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-3 overflow-hidden">
+              <div class="flex-[3] min-h-0 prof-panel-card p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl flex flex-col shadow-xs overflow-hidden">
+                <div class="flex items-center justify-between border-b border-[var(--border)] pb-2 mb-2 shrink-0">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="radio" class="w-4 h-4 text-amber-500"></i>
+                    <h3 data-i18n="ui.boardroom.desk_arena_title" class="text-xs font-bold font-mono uppercase tracking-wider text-[var(--foreground)]">Desk-Arena / Seat-Beiträge</h3>
+                  </div>
+                  <span id="desk-roster-strip" class="flex items-center gap-1 flex-wrap justify-end"></span>
+                </div>
+                <div id="desk-feed" class="flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar space-y-2">
+                  <div class="h-full flex flex-col items-center justify-center text-center p-6 text-[var(--muted-foreground)]">
+                    <div class="w-12 h-12 rounded-full bg-[var(--background)] border border-[var(--border)] flex items-center justify-center mb-3">
+                      <i data-lucide="candlestick-chart" class="w-6 h-6 text-amber-500"></i>
+                    </div>
+                    <p data-i18n="ui.boardroom.desk_feed_empty_title" class="text-xs font-bold text-[var(--foreground)]">Noch keine Trading-Desk-Session</p>
+                    <p data-i18n="ui.boardroom.desk_feed_empty_hint" class="text-[11px] text-[var(--muted-foreground)] mt-1 max-w-md">Ticker, Zeitrahmen und Frage links eingeben und die Session starten.</p>
+                  </div>
+                </div>
+              </div>
+              <div class="flex-[2] min-h-0 prof-panel-card p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl flex flex-col shadow-xs overflow-hidden">
+                <div class="flex items-center justify-between border-b border-[var(--border)] pb-2 mb-2 shrink-0">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="receipt-text" class="w-4 h-4 text-amber-500"></i>
+                    <h3 data-i18n="ui.boardroom.desk_ticket_title" class="text-xs font-bold font-mono uppercase tracking-wider text-[var(--foreground)]">Trade-Ticket</h3>
+                  </div>
+                  <span id="desk-ticket-decision" class="hidden text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border"></span>
+                </div>
+                <div id="desk-ticket" class="flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar space-y-2">
+                  <div class="h-full flex flex-col items-center justify-center text-center p-4 text-[var(--muted-foreground)]">
+                    <p data-i18n="ui.boardroom.desk_ticket_none_title" class="text-xs font-bold text-[var(--foreground)]">Kein Ticket in diesem Lauf</p>
+                    <p data-i18n="ui.boardroom.desk_ticket_none_hint" class="text-[11px] text-[var(--muted-foreground)] mt-1 max-w-md">Der Lauf endete ohne strukturiertes Ticket. Die Debatte im Feed bleibt vollständig lesbar.</p>
+                  </div>
                 </div>
               </div>
             </div>

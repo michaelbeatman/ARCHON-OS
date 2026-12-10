@@ -320,7 +320,7 @@ def test_f13_batcher_has_hard_buffer_cap(monkeypatch):
 
 
 def test_f13_failed_batches_are_spooled(monkeypatch, tmp_path):
-    mod = importlib.import_module("backend.async_write_batcher")
+    importlib.import_module("backend.async_write_batcher")
     assert "_spool_failed_events" in _src("backend/async_write_batcher.py"), "no durable spool for failed batches"
     assert "failed_events" in _src("backend/async_write_batcher.py")
 
@@ -393,7 +393,7 @@ def test_f26_word_manual_uses_profile_count():
     assert "_PROFILE_COUNT" in src, "document generator hardcodes the role count"
     assert "alle 54 Spezialisten-Profile" not in src
     assert "54 Autonome Spezialisten-Rollen" not in src
-    assert len(profiles) == 72
+    assert len(profiles) == 73
 
 
 # ---------------------------------------------------------------- F27 OTel attributes

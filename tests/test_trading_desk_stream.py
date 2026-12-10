@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# ruff: noqa: F811  (imported fixture desk_env is re-used as a parameter)
 """Trading Desk — B. SSE event structure & ticket rules (SPEC §4).
 
 Drives ``api_stream_boardroom`` directly with a stubbed
@@ -7,15 +8,19 @@ Drives ``api_stream_boardroom`` directly with a stubbed
 from __future__ import annotations
 
 import pytest
-
 import test_trading_desk_support as td
 from test_trading_desk_support import (  # noqa: F401  (fixtures)
-    LABELS, SEATS, TICKER, TICKET_KEYS, USER_TEXT, desk_env,
+    LABELS,
+    SEATS,
+    TICKER,
+    TICKET_KEYS,
+    USER_TEXT,
+    desk_env,
 )
 
 REAL_FRAME_SEQUENCE = (
     ["start", "chairman_init", "round_start"] + ["agent_response"] * 5
-    + ["critique", "final_synthesis", "done"]
+    + ["consensus_reached", "critique", "final_synthesis", "done"]
 )
 
 
@@ -288,8 +293,11 @@ def test_rr_consistency(desk_env, monkeypatch, fields, computed, consistent):
     td.install_stream(monkeypatch, desk_env, synthesis=td.synthesis_with(td.ticket_block(**fields)))
     ticket = td.ticket_of(td.run_stream(td.request(USER_TEXT, desk=td.desk())))
 
+    # ``fields`` are overrides on the default block; the effective rr may be the default.
+    effective_rr = {"rr": 2.0}
+    effective_rr.update(fields)
     assert ticket["status"] == "ok"
-    assert ticket["rr_model"] == fields["rr"]
+    assert ticket["rr_model"] == effective_rr["rr"]
     if computed is None:
         assert ticket["rr_computed"] is None
     else:

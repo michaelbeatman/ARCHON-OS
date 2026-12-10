@@ -1,7 +1,37 @@
-// Automatisch konvertiert aus dem klassischen Markup (static/index.html).
-// Struktur, Klassen und Inline-Styles sind unverändert -> identisches Rendering.
-// Noch nicht verdrahtete Aktionen stehen als data-legacy-* am Element.
+// AI Boardroom (route `ai-mastermind`).
+//
+// Structure is the 1:1 conversion of the classic markup (`static/index.html`),
+// with one React-owned addition: a fourth tile "Trading Desk"
+// (`boardroom-subtab-desk` / `boardroom-view-desk`).
+//
+// Why the sub-tabs are React state here: the classic tabs call
+// `window.setBoardroomTab`, which only knows overview|debate|live|warroom and
+// only toggles elements that exist in the classic DOM. The React subtree is a
+// separate instance, so the generator styles ("hidden" panels) would leave the
+// desk unclickable. `SubStateSwitch` swaps the whole view root when a tab is
+// clicked, so mounting `TradingDeskMount` while the "overview" panel is on
+// screen is stable.
+import { useEffect, useState } from "react";
+import type { BoardroomSubTab } from "@/views/boardroom/TradingDeskMount";
+import { TradingDeskMount } from "@/views/boardroom/TradingDeskMount";
+
 export function AiMastermindView() {
+  const [subTab, setSubTab] = useState<BoardroomSubTab>("overview");
+
+  // Deep link: `/app/ai-mastermind#desk` opens the desk directly.
+  useEffect(() => {
+    if (window.location.hash === "#desk") setSubTab("desk");
+  }, []);
+
+  const tabClass = (id: BoardroomSubTab) =>
+    `boardroom-header-tile flex flex-col items-center justify-between min-w-[56px] sm:min-w-[62px] h-[72px] py-1 px-0.5 bg-transparent border-0 shadow-none cursor-pointer select-none transition-transform hover:scale-105 duration-150 ${
+      subTab === id ? "active-cadre-tab opacity-100" : "opacity-80 hover:opacity-100"
+    }`;
+  const labelClass = (id: BoardroomSubTab) =>
+    `boardroom-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap leading-none ${
+      subTab === id ? "text-red-600 font-bold" : "text-[var(--muted-foreground)] font-medium"
+    }`;
+
   return (
     <>
 <div id="view-ai-mastermind" className="w-full max-w-full h-screen max-h-screen overflow-hidden flex flex-col shadcn-view bg-[var(--background)] text-[var(--foreground)]" style={{ height: '100%', maxHeight: '100vh', display: 'flex', flex: '1 1 0%', minHeight: '0px', overflow: 'hidden' }}>
@@ -13,33 +43,39 @@ export function AiMastermindView() {
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 data-i18n="ui.boardroom.title" id="boardroom-main-title" className="sm:text-lg text-[var(--foreground)] tracking-tight leading-none truncate" data-archon-styled="1" style={{ fontSize: '28px', fontWeight: '500', lineHeight: '1.05', margin: '0px' }}>Decision Engine · Übersicht</h2>
+                <h2 data-i18n="ui.boardroom.title" id="boardroom-main-title" className="sm:text-lg text-[var(--foreground)] tracking-tight leading-none truncate" data-archon-styled="1" style={{ fontSize: '28px', fontWeight: '500', lineHeight: '1.05', margin: '0px' }}>{subTab === "desk" ? "Decision Engine · Trading Desk" : "Decision Engine · Übersicht"}</h2>
                 <button data-i18n-title="ui.boardroom.help_title" type="button" data-legacy-click="openContextHelp('boardroom')" title="Hilfe zum AI Mastermind Boardroom" className="hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-sky-500 flex items-center justify-center transition cursor-pointer shrink-0 w-4 h-4 rounded-full self-start" data-archon-styled="1" style={{ marginTop: '-2px' }}>
                   <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-help-circle w-3.5 h-3.5" data-lucide-rendered="help-circle"><circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg>
                 </button>
                 <span id="boardroom-total-badge" className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 shrink-0">Bereit</span>
               </div>
-              <p data-i18n="ui.boardroom.subtitle" id="boardroom-main-subtitle" className="text-xs font-semibold text-[var(--muted-foreground)] truncate mt-1">Historie, frühere Debatten &amp; strategische Konsens-Ergebnisse</p>
+              <p data-i18n="ui.boardroom.subtitle" id="boardroom-main-subtitle" className="text-xs font-semibold text-[var(--muted-foreground)] truncate mt-1">{subTab === "desk" ? "Nur Paper-Analyse — keine Orderausführung, keine Anlageberatung" : "Historie, frühere Debatten & strategische Konsens-Ergebnisse"}</p>
             </div>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button data-i18n-title="ui.boardroom.tab_title_overview" type="button" id="boardroom-subtab-overview" data-legacy-click="setBoardroomTab('overview')" className="boardroom-header-tile active-cadre-tab flex flex-col items-center justify-between min-w-[56px] sm:min-w-[62px] h-[72px] py-1 px-0.5 bg-transparent border-0 shadow-none opacity-100 cursor-pointer select-none transition-transform hover:scale-105 duration-150" title="Übersicht &amp; Historie">
-              <div className="tile-icon-wrap active-tile w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 relative">
+            <button data-i18n-title="ui.boardroom.tab_title_overview" type="button" id="boardroom-subtab-overview" data-legacy-click="setBoardroomTab('overview')" onClick={() => setSubTab("overview")} className={tabClass("overview")} title="Übersicht &amp; Historie">
+              <div className={`tile-icon-wrap w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 relative${subTab === "overview" ? " active-tile" : ""}`}>
                 <img src="/static/img/cadre_icons/overview.png" alt="Übersicht" className="w-10 h-10 sm:w-11 sm:h-11 object-contain drop-shadow-xs pointer-events-none" />
               </div>
-              <span data-i18n="ui.boardroom.tab_overview" className="boardroom-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-red-600 font-bold leading-none">Übersicht</span>
+              <span data-i18n="ui.boardroom.tab_overview" className={labelClass("overview")}>Übersicht</span>
             </button>
-            <button data-i18n-title="ui.boardroom.tab_title_method" type="button" id="boardroom-subtab-debate" data-legacy-click="setBoardroomTab('debate')" className="boardroom-header-tile flex flex-col items-center justify-between min-w-[56px] sm:min-w-[62px] h-[72px] py-1 px-0.5 bg-transparent border-0 shadow-none opacity-80 hover:opacity-100 cursor-pointer select-none transition-transform hover:scale-105 duration-150" title="Methodik &amp; Debatten-Konfiguration">
-              <div className="tile-icon-wrap w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 relative">
+            <button data-i18n-title="ui.boardroom.tab_title_method" type="button" id="boardroom-subtab-debate" data-legacy-click="setBoardroomTab('debate')" onClick={() => setSubTab("debate")} className={tabClass("debate")} title="Methodik &amp; Debatten-Konfiguration">
+              <div className={`tile-icon-wrap w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 relative${subTab === "debate" ? " active-tile" : ""}`}>
                 <img src="/static/img/cadre_icons/debate.png" alt="Debatte" className="w-10 h-10 sm:w-11 sm:h-11 object-contain drop-shadow-xs pointer-events-none" data-legacy-error="this.onerror=null; this.src='/static/img/cadre_icons/operations.png';" />
               </div>
-              <span data-i18n="ui.boardroom.tab_debate" className="boardroom-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-[var(--muted-foreground)] font-medium leading-none">Debatte</span>
+              <span data-i18n="ui.boardroom.tab_debate" className={labelClass("debate")}>Debatte</span>
             </button>
-            <button data-i18n-title="ui.boardroom.tab_title_live" type="button" id="boardroom-subtab-live" data-legacy-click="setBoardroomTab('live')" className="boardroom-header-tile flex flex-col items-center justify-between min-w-[56px] sm:min-w-[62px] h-[72px] py-1 px-0.5 bg-transparent border-0 shadow-none opacity-80 hover:opacity-100 cursor-pointer select-none transition-transform hover:scale-105 duration-150" title="Live Transkription &amp; Arena">
-              <div className="tile-icon-wrap w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 relative">
+            <button data-i18n-title="ui.boardroom.tab_title_live" type="button" id="boardroom-subtab-live" data-legacy-click="setBoardroomTab('live')" onClick={() => setSubTab("live")} className={tabClass("live")} title="Live Transkription &amp; Arena">
+              <div className={`tile-icon-wrap w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 relative${subTab === "live" ? " active-tile" : ""}`}>
                 <img src="/static/img/cadre_icons/live.png" alt="Live" className="w-10 h-10 sm:w-11 sm:h-11 object-contain drop-shadow-xs pointer-events-none" data-legacy-error="this.onerror=null; this.src='/static/img/cadre_icons/chat.png';" />
               </div>
-              <span data-i18n="ui.boardroom.tab_live" className="boardroom-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-[var(--muted-foreground)] font-medium leading-none">Live</span>
+              <span data-i18n="ui.boardroom.tab_live" className={labelClass("live")}>Live</span>
+            </button>
+            <button data-i18n-title="ui.boardroom.tab_desk" type="button" id="boardroom-subtab-desk" data-legacy-click="setBoardroomTab('desk')" onClick={() => setSubTab("desk")} className={tabClass("desk")} title="Trading Desk">
+              <div className={`tile-icon-wrap w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 relative${subTab === "desk" ? " active-tile" : ""}`}>
+                <img src="/static/img/cadre_icons/operations.png" alt="Trading Desk" className="w-10 h-10 sm:w-11 sm:h-11 object-contain drop-shadow-xs pointer-events-none" />
+              </div>
+              <span data-i18n="ui.boardroom.tab_desk" className={labelClass("desk")}>Trading Desk</span>
             </button>
             <button data-i18n-title="ui.boardroom.help_title" type="button" data-legacy-click="openContextHelp('boardroom')" title="Hilfe zum AI Mastermind Boardroom" className="w-8 h-8 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-sky-500 flex items-center justify-center transition cursor-pointer shadow-xs ml-1">
               <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" className="lucide lucide-help-circle w-4 h-4" data-lucide-rendered="help-circle"><circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg>
@@ -47,7 +83,7 @@ export function AiMastermindView() {
           <button type="button" className="archon-global-sync-btn px-1.5 py-1 border-0 bg-transparent hover:opacity-80 transition cursor-pointer flex flex-col items-center justify-center gap-0.5 shrink-0" title="Inhalte aktualisieren (Sync)" aria-label="Sync"><img src="/static/img/sync_icon.png" alt="Sync" className="w-7 h-7 object-contain pointer-events-none" /><span className="font-bold uppercase pointer-events-none" style={{ fontSize: '9px', lineHeight: '1', letterSpacing: '0.06em', color: '#DE2A34' }}>SYNC</span></button></div>
         </div>
         <div className="flex-1 min-h-0 w-full p-2 overflow-hidden relative">
-          <div id="boardroom-view-overview" className="h-full min-h-0 flex flex-col p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-xs overflow-hidden">
+          <div id="boardroom-view-overview" className={`h-full min-h-0 flex-col p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-xs overflow-hidden${subTab === "overview" ? " flex" : " hidden"}`}>
             <div className="flex items-center justify-between pb-2.5 border-b border-[var(--border)] shrink-0 gap-3">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 inline-block"></span>
@@ -67,7 +103,7 @@ export function AiMastermindView() {
             <div id="boardroom-history-list" className="flex-1 min-h-0 overflow-y-auto space-y-2.5 mt-2.5 pr-1 custom-scrollbar">
             </div>
           </div>
-          <div id="boardroom-view-debate" className="hidden h-full min-h-0 flex flex-col lg:flex-row gap-2.5 w-full overflow-hidden">
+          <div id="boardroom-view-debate" className={`h-full min-h-0 flex-col lg:flex-row gap-2.5 w-full overflow-hidden${subTab === "debate" ? " flex" : " hidden"}`}>
             <div className="w-full lg:w-[75%] flex flex-col h-full gap-2.5 min-h-0">
               <div className="h-1/2 flex flex-col min-h-0 prof-panel-card p-3 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-xs">
                 <div className="flex items-center justify-between pb-1.5 border-b border-[var(--border)] shrink-0">
@@ -207,7 +243,7 @@ export function AiMastermindView() {
               </div>
             </div>
           </div>
-          <div id="boardroom-view-live" className="hidden h-full min-h-0 flex flex-col prof-panel-card p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-xs overflow-hidden">
+          <div id="boardroom-view-live" className={`h-full min-h-0 flex-col prof-panel-card p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-xs overflow-hidden${subTab === "live" ? " flex" : " hidden"}`}>
             <div className="flex items-center justify-between pb-2 border-b border-[var(--border)] shrink-0 gap-2 flex-wrap">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse inline-block"></span>
@@ -240,6 +276,9 @@ export function AiMastermindView() {
                 <p data-i18n="ui.boardroom.empty_hint" className="text-[11px] text-[var(--muted-foreground)] mt-1 max-w-sm">Wähle im Tab "Debatte" die Methodik &amp; Agenten, formuliere die Aufgabe und klicke auf "Starten".</p>
               </div>
             </div>
+          </div>
+          <div id="boardroom-view-desk" className={`h-full min-h-0 flex-col overflow-hidden${subTab === "desk" ? " flex" : " hidden"}`}>
+            <TradingDeskMount />
           </div>
         </div>
         <div id="boardroom-live-dialog-modal" role="dialog" aria-modal="true" className="hidden fixed inset-0 flex items-center justify-center p-4 archon-modal-layer archon-modal-shade" aria-hidden="true" aria-labelledby="boardroom-live-dialog-modal-heading-pmlbg">

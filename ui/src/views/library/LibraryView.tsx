@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookText, Brain, Database, FolderTree, RefreshCw } from "lucide-react";
-import { Badge, Button, Tabs, type TabItem } from "@/components/ui";
+import { Database, RefreshCw } from "lucide-react";
+import { Badge, Button, CadreTileTabs, type CadreTileItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { BooksCatalogPanel } from "./BooksCatalogPanel";
@@ -29,19 +29,17 @@ export default function LibraryView() {
 
   const fileCount = useMemo(() => countFiles(vault.tree), [vault.tree]);
 
-  const tabs = useMemo<TabItem<LibraryTab>[]>(
+  const tabs = useMemo<CadreTileItem<LibraryTab>[]>(
     () =>
       SUB_TABS.map((entry) => ({
         id: entry.id,
         label: tf(entry.labelKey, entry.labelFallback),
-        icon:
-          entry.id === "vault" ? (
-            <FolderTree className="h-3.5 w-3.5" />
-          ) : entry.id === "books" ? (
-            <BookText className="h-3.5 w-3.5" />
-          ) : (
-            <Brain className="h-3.5 w-3.5" />
-          ),
+        iconSrc:
+          entry.id === "vault"
+            ? "/static/img/cadre_icons/library_vault.png"
+            : entry.id === "books"
+              ? "/static/img/cadre_icons/library_erfasser.png"
+              : "/static/img/cadre_icons/library_rag.png",
         badge:
           entry.id === "vault"
             ? fileCount || undefined
@@ -84,7 +82,7 @@ export default function LibraryView() {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <Tabs items={tabs} value={tab} onChange={setTab} />
+          <CadreTileTabs items={tabs} value={tab} onChange={setTab} />
           <Button
             variant="secondary"
             size="sm"

@@ -1,9 +1,9 @@
 {
-  "version": "v0.7.0",
+  "version": "v0.6.9.1",
   "codename": "Hardware Agent Authenticator (M66), Core Governance Hardening (M115–M119, M135–M138) & React UI Core Completion",
   "released_at": "2026-12-10",
   "previous_version": "v0.6.9",
-  "commit": "tag: v0.7.0",
+  "commit": "tag: v0.6.9.1",
   "features": [
     "v0.6.9 Hardware Agent Authenticator & Governance Hardening: M66 Phase 1 FIDO2/WebAuthn USB/NFC Hardware Keys (4 Schutzstufen, cross-platform Hardware-Key-Only, Dynamic Linking Action-Hash, ADR-006), M115–M119/M122 (wasmtime-Selektor, Runtime-Lockfile archon-tools.lock, DAG decide-Knoten, on_behalf_of-Delegationsketten, fail-closed OpenBao KMS, Per-Agent Egress-Enforcer), M135–M138 (Lazy-Loader, 11-Sprachen-Paritaet, Hot-Path-Wiring von 11 Kernmodulen, War-Room-Tab, ADRs 001–006), 4 P0-Audit-Blocker geschlossen, Kanban-Sidecar 0664 & Rate-Limit GET-Fix sowie 100% verdrahtete Core-UI-Handler in React (ui/)",
     "v0.6.8.1 Enterprise Scale & Isolation: M115 Stufe 2 MicroVM-Runtime-Selektor (backend/sandbox_runtime.py fuer gVisor runsc / Kata Containers mit strict_microvm Fail-Closed-Policy) und Multi-Worker PostgreSQL 16.4 Opt-in-Overlay (backend/db_backend.py + docker-compose.scale.yml profile: postgres mit Fail-Closed SQLite+Multi-Worker-Guard) — 42 neue Regressionstests, 0 neue Import-Zyklen",

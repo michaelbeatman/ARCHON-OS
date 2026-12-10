@@ -2035,13 +2035,18 @@
         title: 'Decision Engine · War-Room Stresstest',
         subtitle: 'Pre-Mortem Simulation mit 3 gegnerischen Rollen & fail-closed HITL-Gate',
         img: '/static/img/cadre_icons/debate.png'
+      },
+      desk: {
+        title: 'Decision Engine · Trading Desk (Paper)',
+        subtitle: '6-Agenten-Paper-Analyse ohne Marktdaten & ohne Orderausführung',
+        img: '/static/img/cadre_icons/live.png'
       }
     };
 
     function setBoardroomTab(tab) {
       if (!tab) tab = 'overview';
       currentBoardroomTab = tab;
-      const tabs = ['overview', 'debate', 'live', 'warroom'];
+      const tabs = ['overview', 'debate', 'live', 'warroom', 'desk'];
 
       const meta = BOARDROOM_HEADER_META[tab] || BOARDROOM_HEADER_META.overview;
       const titleEl = document.getElementById('boardroom-main-title');
@@ -2084,6 +2089,8 @@
         if (!categorizedFrameworksData) loadBoardroomFrameworks();
       } else if (tab === 'warroom') {
         if (typeof window.initBoardroomWarRoom === 'function') window.initBoardroomWarRoom();
+      } else if (tab === 'desk') {
+        if (typeof window.initBoardroomTradingDesk === 'function') window.initBoardroomTradingDesk();
       }
 
       if (window.lucide) window.lucide.createIcons();

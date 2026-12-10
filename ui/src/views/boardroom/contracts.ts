@@ -300,6 +300,9 @@ export function isRedacted(item: BoardroomHistoryItem): boolean {
   return item.redacted === true;
 }
 
+/** Minimal shape of the i18n `t` function; keeps contract modules React-free. */
+export type TranslateFn = (key: string, fallback?: string, params?: Record<string, string | number>) => string;
+
 /* -------------------------------------------------------------------------- *
  * Participant selection
  * -------------------------------------------------------------------------- */

@@ -5,7 +5,8 @@ Thin router-layer shim between ``archon/routers/boardroom.py`` and the leaf
 modules ``backend.trading_desk`` / ``backend.trading_desk_ticket``:
 
 - maps ``TradingDeskRequestError`` -> HTTP 422 and ``TradingDeskProfileError``
-  -> HTTP 503 (server misconfiguration — never a silent profile fallback),
+  -> HTTP 422 (a non-resolvable role id is an explicit error — never a silent
+  profile fallback),
 - seats the fixed roster (validation happens before any LLM call),
 - builds the ``desk`` block of the ``start`` frame and the ``desk_ticket`` of
   the ``done`` frame / the ``/run`` result,
@@ -29,7 +30,7 @@ from backend.trading_desk import (
     TradingDeskProfileError,
     TradingDeskRequestError,
     apply_desk_mandates,
-    compose_desk_task,
+    compose_task,
     desk_history_block,
     desk_slot_payloads,
     desk_start_block,
@@ -51,7 +52,6 @@ __all__ = [
     "desk_history_fields",
     "desk_prepare",
     "desk_run_fields",
-    "desk_task",
 ]
 
 
@@ -66,15 +66,17 @@ def desk_prepare(
     except TradingDeskRequestError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except TradingDeskProfileError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    # Re-validate so the payloads become the router's own typed slot items.
-    return req.model_validate({**req.model_dump(), "slots": desk_slot_payloads()})
-
-
-def desk_task(req: Any) -> str:
-    """Task handed to the dispatcher: the composed desk task, or the request's own."""
-    desk = getattr(req, "desk", None)
-    return req.task if desk is None else compose_task(req.task, desk)
+        # 500-frei, aber explizit: eine nicht aufloesbare Rollen-ID ist ein
+        # Konfigurationsfehler, kein stiller Fallback auf ein Fremdprofil.
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    payload = req.model_dump()
+    payload["slots"] = desk_slot_payloads()
+    payload["task"] = compose_task(req.task, req.desk)
+    prepared = req.model_validate(payload)
+    # Der Aufrufer haelt die Original-Instanz: Task + Slots muessen dort
+    # ankommen, damit Dispatcher, Vault und Historie den Desk-Task sehen.
+    req.task, req.slots = prepared.task, prepared.slots
+    return req
 
 
 def desk_finalize(
@@ -110,7 +112,9 @@ class DeskStreamAnnotator:
         self._skeptic_id = skeptic_agent_id()
         self._ledger = SkepticLedger()
 
-    def __call__(self, ev: Dict[str, Any]) -> None:
+    def __call__(
+        self, ev: Dict[str, Any], perspectives: Optional[Dict[str, Any]] = None
+    ) -> None:
         if self._desk is None or not isinstance(ev, dict):
             return
         kind = str(ev.get("type") or "")
@@ -120,6 +124,11 @@ class DeskStreamAnnotator:
             if str(ev.get("agent_id") or "").strip().lower() == self._skeptic_id:
                 self._ledger.observe(ev.get("content"))
         elif kind == "done":
+            # Der Veto-Ledger ist klebrig ueber alle Runden; die vom Router
+            # gesammelten Perspektiven sind der Fallback, falls kein
+            # ``agent_response``-Frame des Skeptikers gesehen wurde.
+            if perspectives:
+                self._ledger.observe(perspectives.get(self._skeptic_id, ""))
             ev["desk_ticket"] = _ticket(
                 ev.get("synthesis"),
                 ev.get("is_final_decision"),

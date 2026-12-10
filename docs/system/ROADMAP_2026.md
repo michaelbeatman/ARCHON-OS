@@ -48,6 +48,7 @@
 | **M139** | **Operations-Projekt-Index (SQLite + Pagination + FTS5 für 40.000+ Projekte)** | Hoch | Geplant (vor v1.0) | Indizierte Projekt-Metadaten in `ops.db` statt synchronem Obsidian-Vault-Scan, serverseitige Pagination (`limit`/`offset`) & FTS5-Suche, Lazy-Load der Vault-Dateien erst beim Öffnen |
 | **M140** | **PostgreSQL-Produktions-Backend für Multi-User-Betrieb** | Hoch | Geplant (kurz vor v1.0) | Ausbau des optionalen `v0.6.8.1` PostgreSQL-Overlays (`backend/db_backend.py` + `docker-compose.scale.yml`) für echte parallele Multi-User-/Multi-Worker-Schreiblast (SQLite WAL bleibt lokaler Single-User-Standard) |
 | **M141** | **Optionales Coroutine-Replay im Durable Execution Kernel** | Niedrig | Geplant (Post-1.0) | Optionales Event-Sourcing & deterministisches Schritt-Replay für sehr lange Agenten-Loops als Erweiterung zu den bestehenden DAG-Checkpoints & Effect-Ledger |
+| **M142** | **Multimodales SVG-/Code-Media-Modul für Workflows (`Qwen-SVG`)** | Mittel | Geplant (Post-1.0) | Einbindung von `QwenLM/Qwen-SVG` als Workflow-Baustein für editierbare Vektorgrafiken, SVG-Animationen (`CodeImage`/`CodeVideo`/`CodeLanguage`/`CodeAudio`), Showroom-Vorschau & strengen SVG-Sanitizer (kein ungeprüftes Inline-JS) |
 
 ---
 
@@ -277,6 +278,17 @@
 ### M141: Optionales Coroutine-Replay im Durable Execution Kernel (Geplant Post-1.0 – Niedrig)
 
 - **Zielbild:** Optionale Event-Sourcing-/Replay-Schicht nach `v1.0` für sehr lange Einzel-Agenten-Loops, die eine exakte Wiederaufnahme mitten innerhalb eines laufenden Schrittes ohne doppelte Side-Effects erlaubt (ergänzend zu den bestehenden DAG-Checkpoints und dem Effect-Ledger).
+
+### M142: Multimodales SVG-/Code-Media-Modul für Workflows (`Qwen-SVG`) (Geplant Post-1.0 – Mittel)
+
+- **Quelle (micha, 10.12.2026):** https://github.com/QwenLM/Qwen-SVG
+- **Kernprinzip:** Einheitliche Code-Repräsentation für **CodeImage** (`<path>`, `<linearGradient>`), **CodeVideo** (`<animateTransform>`), **CodeLanguage** (`<text>`/`<path>`) und **CodeAudio** (`<cosine>`/`<band>`) in einer einzigen, menschlich les- und editierbaren SVG-Datei.
+- **Workflow-Integration (`Task → Workflow → Agent → Gate → Artefakt`):**
+  - Neuer Workflow-Baustein / Tool-Adapter für automatische Erzeugung und Nachbearbeitung von Diagrammen, UI-Illustrationen, animierten Produkt-Walkthroughs und Erklär-Grafiken direkt aus Agenten-Workflows.
+  - Übergabe in den **Showroom** als editierbares `.svg`-Artefakt (plus optionaler Raster-Export nach `.png` / `.mp4`).
+- **Sicherheits- & Governance-Vorgaben:**
+  - Strikter **SVG-Sanitizer** vor jeder Vorschau/Auslieferung (keine ungeprüften `<script>`-Blöcke oder Event-Handler wie `onload`/`onclick` im gerenderten SVG; Audio-Decodierung nur über eine explizit gehärtete Player-Komponente).
+  - Einbindung über `module_registry.py` (M123), Egress-Guard (M119, lokales/konfiguriertes Modell-Routing über OmniRoute) und BudgetBank-Limits.
 
 ## Ideen-Pool (beobachten, noch nicht geplant)
 

@@ -232,6 +232,7 @@ def client(admin_rbac_bypass):
     """HTTP surface of the boardroom router only — never imports ``main``."""
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
+
     import archon.routers.boardroom as br
 
     app = FastAPI()
@@ -320,13 +321,31 @@ def install_stream(
         yield {"type": "round_start", "round": 1, "max_rounds": kwargs["max_rounds"]}
         for agent in seats:
             yield _agent_frame(agent, _seat_contents(agents, contents)[agent["id"]])
-        yield _critique_frame()
         if tail is not None:
+            # Circuit-Breaker wird zu Rundenbeginn geprueft: die naechste Runde
+            # startet, dann bricht der Producer ab (statt Synthese/Done).
+            if kwargs["max_rounds"] > 1:
+                yield {"type": "round_start", "round": 2, "max_rounds": kwargs["max_rounds"]}
             for item in tail:
                 if isinstance(item, BaseException):
                     raise item
                 yield item
             return
+        # Rundenausgang wie in dispatch_boardroom_stream: Konsens oder kein
+        # Konsens wird VOR Critique/Synthese als eigener Frame gemeldet.
+        if str(verdict).upper().startswith("CONSENSUS_REACHED"):
+            yield {
+                "type": "consensus_reached", "round": 1, "verdict": verdict,
+                "content": "Konsens in Runde 1 erzielt.", "yes_votes": len(seats),
+                "total_votes": len(seats), "required_votes": 1, "evidence": [],
+            }
+        else:
+            yield {
+                "type": "no_consensus", "round": kwargs["max_rounds"], "verdict": verdict,
+                "veto_by": None,
+                "content": "Kein Konsens nach der letzten Debattenrunde — Eskalation an HITL.",
+            }
+        yield _critique_frame()
         for frame in _lead_frames(chair, synthesis, verdict, is_final):
             yield frame
 
@@ -350,7 +369,22 @@ def install_run(
         chair = agents[0]
         texts = _seat_contents(agents, contents)
         events = [_agent_frame(a, texts[a["id"]]) for a in agents[1:]]
-        events.append(_critique_frame())
+        if not cancelled:
+            # run_boardroom_debate_impl collects every frame except
+            # start/round_start/done; a cancelled run stops before critique.
+            if str(verdict).upper().startswith("CONSENSUS_REACHED"):
+                events.append({"type": "consensus_reached", "round": 1, "verdict": verdict,
+                               "content": "Konsens in Runde 1 erzielt.", "evidence": []})
+            else:
+                events.append({"type": "no_consensus", "round": kwargs["max_rounds"],
+                               "verdict": verdict, "veto_by": None, "content": "Kein Konsens."})
+            events.append(_critique_frame())
+            events.append({
+                "type": "final_synthesis", "agent_id": chair["id"], "agent_name": chair["name"],
+                "role": chair.get("role", "Orchestrator"),
+                "model": chair.get("model") or "deepseek/deepseek-chat", "content": synthesis,
+                "consensus_status": verdict, "is_final_decision": is_final,
+            })
         result = {
             "status": "incomplete", "task": kwargs["task"], "framework": kwargs["framework"],
             "chairman": chair, "max_rounds": kwargs["max_rounds"], "events": events,

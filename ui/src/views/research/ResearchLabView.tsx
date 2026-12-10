@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { Microscope, RefreshCw } from "lucide-react";
-import { Badge, Button, Card, Tabs, type TabItem } from "@/components/ui";
+import { Badge, Button, CadreTileTabs, Card, type CadreTileItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { ResearchRunRequest } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -45,12 +45,18 @@ export function ResearchLabView() {
     setDraft((prev) => ({ ...prev, ...next }));
   }, []);
 
-  const tabs = useMemo<ReadonlyArray<TabItem<ResearchSubTab>>>(
+  const tabs = useMemo<CadreTileItem<ResearchSubTab>[]>(
     () =>
       SUB_TABS.map((def) => ({
         id: def.id,
         label: t(def.labelKey, def.labelFallback),
         title: t(def.titleKey, def.titleFallback),
+        iconSrc:
+          def.id === "dossiers"
+            ? "/static/img/cadre_icons/research_dossiers.png"
+            : def.id === "quellen"
+              ? "/static/img/cadre_icons/research_quellen.png"
+              : "/static/img/cadre_icons/research_labor.png",
         badge:
           def.id === "dossiers" && lab.dossierHistory.length
             ? lab.dossierHistory.length
@@ -149,7 +155,7 @@ export function ResearchLabView() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <Tabs items={tabs} value={subTab} onChange={setSubTab} />
+          <CadreTileTabs items={tabs} value={subTab} onChange={setSubTab} />
           <Button
             size="sm"
             variant="secondary"

@@ -14,9 +14,9 @@ this module places orders, exports data or calls a broker.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, NamedTuple, Optional, Tuple
+from typing import Any, Dict, List, Literal, NamedTuple, Optional, Tuple
 
-from pydantic import BaseModel, ConfigDict, Field, Literal
+from pydantic import BaseModel, ConfigDict, Field
 
 DESK_PRESET = "trading_desk"
 DESK_DATA_SOURCE = "user_context_only"
@@ -207,10 +207,11 @@ def validate_desk_request(req: Any, roles: List[Dict[str, Any]]) -> None:
 
 
 def desk_slot_payloads() -> List[Dict[str, str]]:
-    """The fixed desk roster as slot payloads (the router builds the agents)."""
+    """The five participant seats as slot payloads (the chairman is the lead)."""
     return [
         {"role_name": seat.label, "profile_id": seat.profile_id}
         for seat in DESK_ROSTER.values()
+        if seat.seat != "lead"
     ]
 
 

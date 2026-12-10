@@ -53,6 +53,7 @@ def configure(**deps: Any) -> None:
 
 from copy import deepcopy as _deepcopy  # noqa: E402
 
+from archon.routers import boardroom_desk as _desk  # noqa: E402
 from archon.routers._validated_body import PassthroughBody, as_payload  # noqa: E402
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
@@ -102,6 +103,7 @@ class BoardroomRequest(BaseModel):
     # B3: optionale Kanban-Task-ID — wenn gesetzt, wird der Cancel-Token als
     # Kind von 'task:<id>' (selbst Kind von 'boardroom') verdrahtet.
     task_id: Optional[str] = None
+    desk: Optional[_desk.TradingDeskContext] = None
 
 def load_boardroom_history():
     hist = _load_json(BOARDROOM_HISTORY_FILE, None)
@@ -227,7 +229,7 @@ async def _archive_cancelled_boardroom(
         "vault_file": "",
         "cancel_reason": reason,
         "cancel_scope": scope,
-        "_actor_id": actor_id,
+        "_actor_id": actor_id, **_desk.desk_history_fields(req, None),
     }
     try:
         await asyncio.to_thread(
@@ -334,7 +336,11 @@ def api_delete_boardroom_history_item(request: Request, item_id: str):
         h["redacted"] = True
         h["redacted_at"] = _boardroom_utc_now()
         h["redacted_by"] = actor
-        for key in ("task", "transcript", "synthesis", "slots", "vault_file"):
+        # storm_panel haelt rohe Seat-Texte (Levels) + Desk-Task — sonst ueberlebt der Ticker.
+        for key in (
+            "task", "transcript", "synthesis", "slots", "vault_file",
+            "desk_ticket", "desk", "storm_panel",
+        ):
             h.pop(key, None)
     if not found:
         raise HTTPException(status_code=404, detail="Debatte nicht gefunden")
@@ -633,6 +639,7 @@ async def _run_no_consensus_storm_panel(
 
 
 def _prepare_boardroom_agents(req: BoardroomRequest):
+    req = _desk.desk_prepare(req, _DEPS["load_roles"])
     roles = _DEPS["load_roles"]()
     # D14: case-normalisierte Map — Vergleich und Lookup nutzen exakt denselben
     # Key, damit "Lead" und "lead" nicht auseinanderfallen.
@@ -761,7 +768,7 @@ def _prepare_boardroom_agents(req: BoardroomRequest):
                    f"Runden = {_calls} Agenten-Calls (max. {MAX_DEBATE_AGENTS - 1} Slots, "
                    f"{MAX_AGENT_CALLS} Calls).",
         )
-    return chairman_agent, all_debate_agents
+    return _desk.desk_finalize(req, chairman_agent, all_debate_agents)
 
 
 def _escalate_boardroom_no_consensus(
@@ -1026,6 +1033,8 @@ async def api_run_boardroom(req: BoardroomRequest, request: Request = None):  # 
         })
         return res
 
+    res.update(_desk.desk_run_fields(req, res))
+
     # D14/MED: Konsens deterministisch aus dem Verdict ableiten und die
     # Synthese vor jeder Archivierung bereinigen. Eine Prompt-Directive allein
     # haelt ein nicht konformes Modell nicht von einer Final Decision ab.
@@ -1111,6 +1120,7 @@ async def api_run_boardroom(req: BoardroomRequest, request: Request = None):  # 
                 # in ein Metadatenfeld des Dispatch-Ergebnisses.
                 "cancel_reason": str(res.get("cancel_reason") or ""),
                 "cancel_scope": str(res.get("cancel_scope") or "") if _debate_status == "cancelled" else "",
+                **_desk.desk_history_fields(req, res),
             }
             from archon.routers._rbac import get_session_actor
             hist_entry["_actor_id"] = get_session_actor(request, fallback="boardroom-service")
@@ -1121,7 +1131,7 @@ async def api_run_boardroom(req: BoardroomRequest, request: Request = None):  # 
                 _persist_boardroom_result_sync, hist_entry,
                 actor_id=str(hist_entry["_actor_id"]),
                 task=req.task, framework=req.framework,
-                dispatch_workflow=bool(_is_final_decision),
+                dispatch_workflow=bool(_is_final_decision) and getattr(req, "desk", None) is None,
                 workflow_summary=str(res.get("synthesis", "")),
                 consensus_status=_consensus_status or "NO_CONSENSUS",
                 escalate=not _is_final_decision,
@@ -1157,6 +1167,7 @@ async def api_stream_boardroom(req: BoardroomRequest, request: Request):
         # NO_CONSENSUS-STORM-Panel nicht mit leeren Belegen arbeitet.
         running_perspectives: Dict[str, str] = {}
         cancelled_handled = False
+        _desk_annotator = _desk.DeskStreamAnnotator(req, all_debate_agents)
 
         async def _archive_cancelled_once(reason: str, content: str) -> Dict[str, Any]:
             """Killswitch-Terminalpfad: genau ein Archiv-Eintrag + Frame."""
@@ -1199,6 +1210,7 @@ async def api_stream_boardroom(req: BoardroomRequest, request: Request):
                 cancel_token=cancel_token,
             ):
                 ev_type = str(ev.get("type") or "")
+                _desk_annotator(ev, running_perspectives)
                 if ev_type == "cancelled":
                     # D07/HIGH: Terminal-Event VOR cancel_token.check() an den
                     # Client liefern — der geworfene CancelledError verschluckt
@@ -1309,6 +1321,7 @@ async def api_stream_boardroom(req: BoardroomRequest, request: Request):
                             "vault_file": vault_file_name,
                             "cancel_reason": str(cancel_token.reason or "") if cancel_token.cancelled else "",
                             "cancel_scope": cancel_token.scope if cancel_token.cancelled else "",
+                            **_desk.desk_history_fields(req, ev),
                         }
                         from archon.routers._rbac import get_session_actor
                         hist_entry["_actor_id"] = get_session_actor(request, fallback="boardroom-service")

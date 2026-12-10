@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# ruff: noqa: F811  (imported fixtures desk_env/client are re-used as parameters)
 """Trading Desk — D. cancel handling (SPEC §4b end, §5).
 
 A cancelled desk run yields exactly one ``cancelled`` frame, no ``done`` frame,
@@ -10,7 +11,6 @@ import asyncio
 import inspect
 
 import pytest
-
 import test_trading_desk_support as td
 from test_trading_desk_support import TICKER, USER_TEXT, client, desk_env  # noqa: F401  (fixtures)
 
@@ -53,7 +53,7 @@ def test_dispatcher_cancelled_frame_yields_one_cancel_and_one_entry(desk_env, mo
     _assert_single_terminal_cancel(desk_env, frames)
     assert [f["type"] for f in frames] == (
         ["start", "chairman_init", "round_start"] + ["agent_response"] * 5
-        + ["critique", "cancelled"]
+        + ["round_start", "cancelled"]
     )
     assert td.audit_actions(desk_env).count("decision_saved") == 1
 
@@ -80,8 +80,12 @@ def test_global_kill_switch_stops_a_running_desk_debate(desk_env, monkeypatch, a
     }
     td.install_stream(monkeypatch, desk_env, synthesis=td.synthesis_with(td.ticket_block()))
     again = td.run_stream(td.request(USER_TEXT, desk=td.desk()))
-    assert td.one(again, "done")["decision_status"] == "approved"
     assert [f["type"] for f in again].count("cancelled") == 0
+    # The fresh run completes normally: final verdict on the frame, approved in the archive.
+    assert td.one(again, "done")["consensus_verdict"] == "CONSENSUS_REACHED"
+    latest = desk_env.read_history()[0]
+    assert latest["decision_status"] == "approved"
+    assert latest["desk_preset"] == "trading_desk"
 
 
 def test_cancelled_error_after_kill_archives_exactly_once(desk_env, monkeypatch, admin_rbac_bypass):

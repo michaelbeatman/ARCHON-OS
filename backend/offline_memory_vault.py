@@ -230,6 +230,12 @@ def load_or_create_vault_key(
     # gefassten Rechten weiterverwendet werden. Die Korrektur gilt fuer beide
     # Lese-Pfade (Existenz-Check und O_EXCL-Verlierer).
     def _use_existing(existing_path: str, raw: bytes) -> bytes:
+        # Reparatur fuer Alt-Dateien, die im Windows-Textmodus geschrieben
+        # wurden (ohne O_BINARY): Jedes 0x0A im Key wurde zu 0x0D 0x0A
+        # expandiert (33+ Bytes). Rechtmaessige Binaer-Keys sind exakt 32
+        # Bytes; bei >32 Bytes den CRLF-Schaden rueckgaengig machen.
+        if 32 < len(raw) < 128:
+            raw = raw.replace(b"\r\n", b"\n")
         if len(raw) < 32:
             raise RuntimeError(f"Vault-Key ungueltig: {existing_path}")
         try:
@@ -243,22 +249,35 @@ def load_or_create_vault_key(
 
     if os.path.exists(path):
         with open(path, "rb") as f:
-            return _use_existing(path, f.read().strip())
+            # Kein .strip(): Der Key ist binaer (32 Zufallsbytes) — ein
+            # fuehrendes/auslaufendes Byte im Whitespace-Bereich (0x09-0x0D,
+            # 0x20) wuerde sonst entfernt und den Schluessel verkuerzen bzw.
+            # verschieben (CI-Flake "Vault-Key ungueltig").
+            return _use_existing(path, f.read())
     # KRITISCH: zwei parallel startende Prozesse lesen beide "kein Key" und
     # ueberschreiben sich gegenseitig -> kreuzweise verschluesselter Vault,
     # dauerhaft unlesbar. O_EXCL macht die Erzeugung atomar; der Verlierer
     # liest den bereits geschriebenen Key.
     key = secrets.token_bytes(32)
     try:
-        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        # O_BINARY ist auf Windows Pflicht: ohne das Flag schreibt os.open
+        # im Textmodus und expandiert 0x0A -> 0x0D 0x0A im Binaer-Key.
+        fd = os.open(
+            path,
+            os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0),
+            0o600,
+        )
         try:
-            os.write(fd, key)
+            view = memoryview(key)
+            while view:
+                written = os.write(fd, view)
+                view = view[written:]
             os.fsync(fd)
         finally:
             os.close(fd)
     except FileExistsError:
         with open(path, "rb") as f:
-            existing = f.read().strip()
+            existing = f.read()
         return _use_existing(path, existing)
     try:
         os.chmod(path, 0o600)

@@ -324,3 +324,31 @@ def test_default_primary_can_store_and_recall(tmp_path, monkeypatch):
     assert any(
         h["content"] == "Geheimnis des Default-Mandanten" for h in hits
     )
+
+
+def test_vault_key_with_edge_whitespace_bytes_roundtrips(tmp_path, monkeypatch):
+    """Regression (CI-Flake): Binär-Key darf an den Raendern keine
+    Whitespace-Bytes (0x20/0x0A) haben, die ein .strip() entfernt —
+    sonst wird der Key verkuerzt/verschoben ("Vault-Key ungueltig")."""
+    monkeypatch.delenv("COMPARTMENT_VAULT_KEY", raising=False)
+    key_path = tmp_path / "compartment.key"
+    raw = b" \n" + b"k" * 28 + b"\n "
+    assert len(raw) == 32
+    key_path.write_bytes(raw)
+    key_path.chmod(0o600)
+    loaded = ovm.load_or_create_vault_key(key_path=str(key_path))
+    assert loaded == raw
+
+
+def test_vault_key_textmode_crlf_expansion_repaired(tmp_path, monkeypatch):
+    """Regression: Windows-Textmodus (fehlendes O_BINARY) expandierte 0x0A
+    im Binaer-Key zu 0x0D 0x0A (33+ Bytes in der Datei). Beim Lesen wird
+    der Schaden rueckgaengig gemacht, damit Alt-Vaults lesbar bleiben."""
+    monkeypatch.delenv("COMPARTMENT_VAULT_KEY", raising=False)
+    key_path = tmp_path / "compartment.key"
+    original = b"ab\ncd" + b"k" * 26 + b"\n"
+    assert len(original) == 32
+    key_path.write_bytes(original.replace(b"\n", b"\r\n"))
+    key_path.chmod(0o600)
+    loaded = ovm.load_or_create_vault_key(key_path=str(key_path))
+    assert loaded == original

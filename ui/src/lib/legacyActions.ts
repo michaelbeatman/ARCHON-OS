@@ -121,8 +121,7 @@ function nearestText(el: HTMLElement, view: HTMLElement): string {
 function genericCopy(el: HTMLElement, view: HTMLElement): boolean {
   const text = el.getAttribute("data-text") || nearestText(el, view);
   if (!text) return false;
-  void navigator.clipboard?.writeText(text).catch(() => undefined);
-  toast("In Zwischenablage kopiert");
+  void copyTextReliable(text, "In Zwischenablage kopiert");
   return true;
 }
 
@@ -248,6 +247,107 @@ function persistBoardroomChairman(view: HTMLElement): void {
   };
   try { localStorage.setItem("archon:boardroom-chairman", JSON.stringify(cfg)); } catch { /* ignore */ }
   window.dispatchEvent(new CustomEvent("archon:boardroom-chairman", { detail: cfg }));
+}
+
+/**
+ * Text zuverlässig in die Zwischenablage kopieren: Clipboard-API, sonst
+ * textarea-ExecCommand-Fallback. Toast nur bei echtem Erfolg.
+ */
+async function copyTextReliable(text: string, okMsg: string): Promise<void> {
+  const clean = String(text || "").trim();
+  if (!clean) {
+    toast("Kein Text zum Kopieren gefunden.");
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(clean);
+    toast(okMsg);
+    return;
+  } catch { /* Fallback unten. */ }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = clean;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    if (ok) {
+      toast(okMsg);
+      return;
+    }
+  } catch { /* ignore */ }
+  toast("Kopieren nicht möglich (Browser-Berechtigung).");
+}
+
+/** Ausgewählte Kanban-Task-IDs aus den Checkboxen der Ansicht lesen. */
+function selectedKanbanTaskIds(view: HTMLElement): string[] {
+  const ids = new Set<string>();
+  view.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked').forEach((cb) => {
+    const holder = cb.closest<HTMLElement>("[data-task-id]");
+    const id = cb.dataset.taskId || holder?.dataset.taskId || (cb.value && cb.value !== "on" ? cb.value : "");
+    if (id) ids.add(id);
+  });
+  return [...ids];
+}
+
+/** Kanban-Mehrfachaktion über die echte Bulk-API ausführen (mit Undo-Toast). */
+function postKanbanBulk(
+  view: HTMLElement,
+  action: "move" | "assign" | "tag" | "delete",
+  payload: Record<string, unknown>,
+  okMsg: string,
+): void {
+  const taskIds = selectedKanbanTaskIds(view);
+  if (!taskIds.length) {
+    toast("Keine Aufgaben ausgewählt.");
+    return;
+  }
+  void postJson("/api/operations/kanban/bulk", { task_ids: taskIds, action, payload })
+    .then(async (r) => {
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+      const token = String(d.undo_token || "");
+      const undoBox = document.getElementById("ops-kanban-undo-toast");
+      if (undoBox) {
+        if (token) undoBox.dataset.undoToken = token;
+        undoBox.classList.remove("hidden");
+        const msgEl = document.getElementById("ops-kanban-undo-msg");
+        if (msgEl) msgEl.textContent = okMsg;
+      }
+      const bar = document.getElementById("ops-kanban-bulk-toolbar");
+      if (bar) bar.classList.add("hidden");
+      view.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked').forEach((cb) => { cb.checked = false; });
+      window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
+      toast(okMsg);
+    })
+    .catch((e) => toast(`Bulk-Aktion fehlgeschlagen: ${(e as Error).message}`));
+}
+
+/** Inbox-Pin in der Capture-Ansicht umschalten (DOM + localStorage + Event). */
+function toggleInboxPin(el: HTMLElement, view: HTMLElement): void {
+  const scope = el.closest<HTMLElement>('[data-item-id], [data-message-id], [id^="inbox-detail"], [id^="inbox-modal"]') || view;
+  const itemId = scope.dataset.itemId || scope.dataset.messageId || scope.id || "current";
+  let pins: Record<string, boolean> = {};
+  try { pins = JSON.parse(localStorage.getItem("archon:inbox-pins") || "{}") as Record<string, boolean>; } catch { pins = {}; }
+  const next = !pins[itemId];
+  pins[itemId] = next;
+  try { localStorage.setItem("archon:inbox-pins", JSON.stringify(pins)); } catch { /* ignore */ }
+  scope.dataset.pinned = next ? "1" : "0";
+  el.setAttribute("aria-pressed", next ? "true" : "false");
+  window.dispatchEvent(new CustomEvent("archon:inbox-pin", { detail: { id: itemId, pinned: next } }));
+  toast(next ? "Nachricht angepinnt" : "Pin entfernt");
+}
+
+/** Genau ein Bulk-Untermenü öffnen, die anderen schließen. */
+function toggleBulkMenu(menuId: string): void {
+  ["ops-bulk-move-menu", "ops-bulk-assign-menu", "ops-bulk-tag-menu"].forEach((id) => {
+    const m = document.getElementById(id);
+    if (!m) return;
+    if (id === menuId) m.classList.toggle("hidden");
+    else m.classList.add("hidden");
+  });
 }
 
 /** Ops-Task-Formularentwurf (Assignee/Modell/Provider/Team) lokal sichern. */
@@ -2144,16 +2244,71 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  /** Bulk-Aktionen im Kanban: Endpunkt ist bekannt
-   *  (POST /api/operations/kanban/bulk mit {action, task_ids, payload}),
-   *  aber die React-Ansicht hat noch KEINE Auswahl-Checkboxen — deshalb
-   *  ehrlich melden statt eine leere Liste zu schicken. */
-  executeBulkMove: () => {
-    toast("Bulk-Verschieben: Auswahl-UI im Kanban fehlt noch");
+  /** Bulk-Aktionen im Kanban über die echte Bulk-API
+   *  (POST /api/operations/kanban/bulk mit {action, task_ids, payload}).
+   *  Auswahl = angehakten Task-Checkboxen der Ansicht. */
+  executeBulkMove: (args, _el, view) => {
+    const status = String(args?.[0] || "todo").replace(/['"]/g, "");
+    postKanbanBulk(view, "move", { status }, `Aufgaben nach '${status}' verschoben`);
     return true;
   },
-  executeBulkTag: () => {
-    toast("Bulk-Tagging: Auswahl-UI im Kanban fehlt noch");
+  executeBulkAssign: (_args, el, view) => {
+    const fromMenu = (el as HTMLElement)?.dataset?.assignee || (el as HTMLElement)?.textContent?.trim().split(/\s+/)[0] || "";
+    postKanbanBulk(view, "assign", { assignee: fromMenu }, `Aufgaben zugewiesen: ${fromMenu}`);
+    return true;
+  },
+  executeBulkDelete: (_args, _el, view) => {
+    postKanbanBulk(view, "delete", {}, "Ausgewählte Aufgaben archiviert");
+    return true;
+  },
+  executeBulkTag: (args, _el, view) => {
+    const mode = String(args?.[0] || "add").replace(/['"]/g, "");
+    const tagInput = view.querySelector<HTMLInputElement>("#ops-bulk-tag-input") || (document.getElementById("ops-bulk-tag-input") as HTMLInputElement | null);
+    const tag = (tagInput?.value || "").trim();
+    if (mode === "add" && !tag) {
+      toast("Bitte zuerst einen Tag eingeben.");
+      tagInput?.focus();
+      return true;
+    }
+    postKanbanBulk(view, "tag", { tag, tag_mode: mode }, mode === "remove" ? `Tag '${tag}' entfernt` : `Tag '${tag}' hinzugefügt`);
+    return true;
+  },
+  toggleOpsBulkMoveMenu: () => { toggleBulkMenu("ops-bulk-move-menu"); return true; },
+  toggleOpsBulkAssignMenu: () => { toggleBulkMenu("ops-bulk-assign-menu"); return true; },
+  toggleOpsBulkTagMenu: () => { toggleBulkMenu("ops-bulk-tag-menu"); return true; },
+  clearOpsKanbanSelection: (_args, _el, view) => {
+    view.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked').forEach((cb) => { cb.checked = false; });
+    document.getElementById("ops-kanban-bulk-toolbar")?.classList.add("hidden");
+    const count = document.getElementById("ops-kanban-bulk-count");
+    if (count) count.textContent = "0 markiert";
+    return true;
+  },
+  dismissOpsUndoToast: () => {
+    document.getElementById("ops-kanban-undo-toast")?.classList.add("hidden");
+    return true;
+  },
+  triggerOpsBulkUndo: () => {
+    const box = document.getElementById("ops-kanban-undo-toast");
+    const token = box?.dataset.undoToken || "";
+    if (!token) {
+      toast("Kein Undo-Token vorhanden (Aktion abgelaufen?).");
+      return true;
+    }
+    void postJson("/api/operations/kanban/bulk/undo", { undo_token: token })
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        box?.classList.add("hidden");
+        if (box) box.dataset.undoToken = "";
+        window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
+        toast("Bulk-Aktion rückgängig gemacht");
+      })
+      .catch((e) => toast(`Undo fehlgeschlagen: ${(e as Error).message}`));
+    return true;
+  },
+  undoLastOrgLayout: () => {
+    window.dispatchEvent(new CustomEvent("archon:org-layout-undo"));
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "operations", section: "org" } }));
+    toast("Letzte Layout-Änderung wird zurückgesetzt");
     return true;
   },
   setItemsTypeFilter: (args, _el, view) => {
@@ -2400,9 +2555,24 @@ const HANDLERS: Record<string, Handler> = {
     }
     return true;
   },
-  handleCrmLogoUpload: (_args, el) => {
-    const f = (el as HTMLInputElement).files?.[0];
-    if (f) toast(`Logo '${f.name}' bereit`);
+  handleCrmLogoUpload: (_args, el, view) => {
+    const f = (el as HTMLInputElement)?.files?.[0];
+    if (!f) return true;
+    if (!f.type.startsWith("image/")) {
+      toast("Bitte eine Bilddatei als Logo auswählen.");
+      return true;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const url = String(reader.result || "");
+      if (!url) return;
+      view.querySelectorAll<HTMLImageElement>('img[id*="logo" i], [data-crm-logo-preview]').forEach((img) => { img.src = url; });
+      (el as HTMLInputElement).dataset.logoName = f.name;
+      try { localStorage.setItem("archon:crm-logo-name", f.name); } catch { /* ignore */ }
+      toast(`Logo '${f.name}' übernommen`);
+    };
+    reader.onerror = () => toast("Logo-Datei konnte nicht gelesen werden.");
+    reader.readAsDataURL(f);
     return true;
   },
   openPersonalakteModal: () => {
@@ -2441,8 +2611,24 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
   handleSpFileSelect: (_args, el) => {
-    const f = (el as HTMLInputElement).files?.[0];
-    if (f) toast(`Prompt-Datei '${f.name}' geladen`);
+    const f = (el as HTMLInputElement)?.files?.[0];
+    if (!f) return true;
+    void (async () => {
+      try {
+        if (f.size > 512 * 1024) {
+          toast(`Prompt-Datei '${f.name}' ist zu groß (max. 512 KB).`);
+          return;
+        }
+        const text = await f.text();
+        const preview = document.getElementById("sp-live-preview");
+        if (preview) preview.textContent = text;
+        const area = document.querySelector<HTMLTextAreaElement>("#sp-prompt-input, #sureprompt-input, textarea[id*='sp-']");
+        if (area) area.value = text;
+        toast(`Prompt-Datei '${f.name}' geladen (${text.split(/\r?\n/).length} Zeilen)`);
+      } catch (e) {
+        toast(`Prompt-Datei nicht lesbar: ${(e as Error).message}`);
+      }
+    })();
     return true;
   },
   submitAdhocSecurityChatMessage: () => {
@@ -2484,9 +2670,19 @@ const HANDLERS: Record<string, Handler> = {
     if (box) box.classList.toggle("hidden", !(el as HTMLInputElement).checked);
     return true;
   },
-  handleBoardroomFileSelected: (_args, el) => {
+  handleBoardroomFileSelected: (_args, el, view) => {
     const files = (el as HTMLInputElement)?.files;
-    if (files?.length) toast(`${files.length} Anhang(e) für Boardroom ausgewählt`);
+    if (!files?.length) return true;
+    const names = [...files].map((f) => f.name);
+    (el as HTMLInputElement).dataset.attachmentNames = names.join(", ");
+    const composer = view.querySelector<HTMLTextAreaElement>("textarea[id*='boardroom'][id*='input'], #boardroom-input, #boardroom-chat-input")
+      || view.querySelector<HTMLTextAreaElement>("textarea");
+    if (composer) {
+      const marks = names.map((n) => `[Anhang: ${n}]`).join(" ");
+      composer.value = `${composer.value}${composer.value && !composer.value.endsWith(" ") ? " " : ""}${marks} `;
+      composer.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    toast(`${names.length} Anhang(e) für Boardroom übernommen: ${names.slice(0, 3).join(", ")}`);
     return true;
   },
   openLiveTabFromModal: () => {
@@ -2502,6 +2698,106 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
+  setGuardianTimeframe: (args, _el, view) => {
+    const tf = String(args?.[0] || "all").replace(/['"]/g, "");
+    view.querySelectorAll<HTMLElement>('[id^="guard-tf-btn-"]').forEach((b) => {
+      const on = b.id === `guard-tf-btn-${tf}`;
+      b.style.background = on ? "var(--card)" : "transparent";
+      b.style.color = on ? "var(--foreground)" : "";
+      b.style.boxShadow = on ? "0 1px 2px rgba(0,0,0,.08)" : "";
+    });
+    view.dataset.guardianTimeframe = tf;
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "guardian", section: tf } }));
+    return true;
+  },
+  filterGuardianProfiles: (_args, el, view) => {
+    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
+    const target = view.querySelector<HTMLElement>("#guard-profiles-list, #guard-profiles-table-body, #guard-profile-list")
+      || document.getElementById("guard-sessions-table-body");
+    if (target) filterDomChildren(target, q, target.id === "guard-sessions-table-body" ? "tr" : undefined);
+    return true;
+  },
+  sortGuardianSessions: (args, _el, view) => {
+    const key = String(args?.[0] || "total_tokens").replace(/['"]/g, "");
+    const colIndex: Record<string, number> = {
+      session_id: 0, profile: 1, model: 2, calls: 3, input_tokens: 4, output_tokens: 5,
+      cache_tokens: 6, total_tokens: 7, cost: 8, last_seen_ts: 9,
+    };
+    const idx = colIndex[key] ?? 7;
+    const tbody = view.querySelector<HTMLElement>("#guard-sessions-table-body") || document.getElementById("guard-sessions-table-body");
+    if (!tbody) return false;
+    const dir = tbody.dataset.sortDir === "asc" ? "desc" : "asc";
+    tbody.dataset.sortDir = dir;
+    tbody.dataset.sortKey = key;
+    const numeric = ["calls", "input_tokens", "output_tokens", "cache_tokens", "total_tokens", "cost"].includes(key);
+    const rows = [...tbody.querySelectorAll<HTMLElement>("tr")];
+    rows.sort((a, b) => {
+      const av = a.children[idx]?.textContent?.trim() || "";
+      const bv = b.children[idx]?.textContent?.trim() || "";
+      const cmp = numeric
+        ? (parseFloat(av.replace(/[^0-9.\-]/g, "")) || 0) - (parseFloat(bv.replace(/[^0-9.\-]/g, "")) || 0)
+        : av.localeCompare(bv, "de");
+      return dir === "asc" ? cmp : -cmp;
+    });
+    rows.forEach((r) => tbody.appendChild(r));
+    return true;
+  },
+  selectResearchProfile: (args, _el, view) => {
+    const mode = String(args?.[0] || "deep").replace(/['"]/g, "");
+    view.querySelectorAll<HTMLElement>(".research-prof-btn, [id^='prof-btn-']").forEach((b) => {
+      const on = b.id === `prof-btn-${mode}`;
+      b.style.borderColor = on ? "var(--foreground)" : "";
+      b.style.background = on ? "var(--secondary)" : "";
+    });
+    view.dataset.researchProfile = mode;
+    const stat = view.querySelector<HTMLElement>("#research-stat-profile");
+    if (stat) stat.textContent = mode;
+    try { localStorage.setItem("archon:research-profile", mode); } catch { /* ignore */ }
+    window.dispatchEvent(new CustomEvent("archon:research-profile", { detail: { profile: mode } }));
+    return true;
+  },
+  copyDossierMarkdown: (_args, _el, view) => {
+    const scope = view || document.body;
+    const textEl = scope.querySelector<HTMLElement>("#dossier-text-view, #dossier-content-area, #research-dossier-markdown");
+    const area = textEl instanceof HTMLTextAreaElement ? textEl.value : textEl?.textContent || "";
+    void copyTextReliable(area, "Dossier-Markdown kopiert");
+    return true;
+  },
+  sendDossierToBoardroom: (_args, _el, view) => {
+    const scope = view || document.body;
+    const textEl = scope.querySelector<HTMLElement>("#dossier-text-view, #dossier-content-area");
+    const text = (textEl?.textContent || "").trim();
+    if (!text) {
+      toast("Kein Dossier vorhanden, das übergeben werden könnte.");
+      return true;
+    }
+    try { localStorage.setItem("archon:boardroom-dossier", text); } catch { /* ignore */ }
+    window.dispatchEvent(new CustomEvent("archon:dossier-to-boardroom", { detail: { text } }));
+    window.history.pushState(null, "", "/app/ai-mastermind");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    toast("Dossier als Entscheidungsvorlage an den Boardroom übergeben");
+    return true;
+  },
+  filterResearchSourcesPool: (args, _el, view) => {
+    const cat = String(args?.[0] || "all").replace(/['"]/g, "");
+    view.querySelectorAll<HTMLElement>('[id^="rf-cat-"]').forEach((b) => {
+      const on = b.id === `rf-cat-${cat}` || (cat === "all" && b.id === "rf-cat-all");
+      b.style.background = on ? "" : "transparent";
+      b.style.color = on ? "" : "";
+      b.classList.toggle("bg-zinc-900", on);
+      b.classList.toggle("text-white", on);
+    });
+    const grid = view.querySelector<HTMLElement>("#research-curated-sources-grid") || document.getElementById("research-curated-sources-grid");
+    if (grid) {
+      filterDomChildren(grid, cat === "all" ? "" : cat.toLowerCase());
+      const badge = document.getElementById("research-sources-count-badge");
+      if (badge) {
+        const visible = [...grid.children].filter((c) => (c as HTMLElement).style.display !== "none").length;
+        badge.textContent = `${visible} Verifizierte Quellen`;
+      }
+    }
+    return true;
+  },
   filterGuardianSessions: (_args, el) => {
     const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
     filterDomChildren(document.getElementById("guard-sessions-table-body"), q, "tr");
@@ -2516,9 +2812,18 @@ const HANDLERS: Record<string, Handler> = {
     window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
     return true;
   },
-  handleOpsTaskFileSelected: (_args, el) => {
+  handleOpsTaskFileSelected: (_args, el, view) => {
     const files = (el as HTMLInputElement)?.files;
-    if (files?.length) toast(`${files.length} Task-Datei(en) angehängt`);
+    if (!files?.length) return true;
+    const names = [...files].map((f) => f.name);
+    (el as HTMLInputElement).dataset.attachmentNames = names.join(", ");
+    const desc = view.querySelector<HTMLTextAreaElement>("#ops-task-desc, #ops-task-description, textarea[id*='task-desc']")
+      || document.querySelector<HTMLTextAreaElement>("#ops-task-desc, #ops-task-description");
+    if (desc) {
+      const marks = names.map((n) => `[Anhang: ${n}]`).join("\n");
+      desc.value = `${desc.value}${desc.value && !desc.value.endsWith("\n") ? "\n" : ""}${marks}`;
+    }
+    toast(`${names.length} Task-Datei(en) angehängt: ${names.slice(0, 3).join(", ")}`);
     return true;
   },
   onOpsTaskTeamChange: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
@@ -2651,18 +2956,18 @@ const HANDLERS: Record<string, Handler> = {
   },
   copyCurrentFileContent: () => {
     const txt = document.getElementById("showroom-code-content")?.textContent || document.getElementById("showroom-md-content")?.textContent || "";
-    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("Dateiinhalt kopiert"));
+    if (txt) void copyTextReliable(txt, "Dateiinhalt kopiert");
     return true;
   },
   copyCurrentHtmlContent: () => {
     const txt = document.getElementById("showroom-html-source")?.textContent || "";
-    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("HTML kopiert"));
+    if (txt) void copyTextReliable(txt, "HTML kopiert");
     return true;
   },
   copyHtmlForWord: () => {
     const el = document.getElementById("showroom-md-rendered") || document.getElementById("showroom-html-preview");
     const txt = el?.textContent || "";
-    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("Inhalt für Word kopiert"));
+    if (txt) void copyTextReliable(txt, "Inhalt für Word kopiert");
     return true;
   },
   downloadCurrentShowroomFile: () => {
@@ -2780,19 +3085,33 @@ const HANDLERS: Record<string, Handler> = {
   },
   copyInboxDetailText: () => {
     const txt = document.getElementById("inbox-detail-body-text")?.textContent || "";
-    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("Nachrichtentext kopiert"));
+    if (txt) void copyTextReliable(txt, "Nachrichtentext kopiert");
     return true;
   },
-  toggleCurrentInboxDetailPin: () => {
-    toast("Pin-Status umgeschaltet");
+  toggleCurrentInboxDetailPin: (_args, el, view) => {
+    toggleInboxPin(el, view);
     return true;
   },
-  toggleModalInboxPin: () => {
-    toast("Pin-Status umgeschaltet");
+  toggleModalInboxPin: (_args, el, view) => {
+    toggleInboxPin(el, view);
     return true;
   },
-  toggleCurrentSenderTrust: () => {
-    toast("Absender-Vertrauensstatus aktualisiert");
+  toggleCurrentSenderTrust: (_args, el, view) => {
+    const scope = el.closest<HTMLElement>('[id^="inbox-"], [role="dialog"]') || view;
+    const senderEl = scope.querySelector<HTMLElement>("[data-sender], [data-sender-email], [data-sender-name]");
+    const sender = senderEl?.dataset.sender || senderEl?.dataset.senderEmail || senderEl?.dataset.senderName || scope.querySelector<HTMLElement>("[id*='sender']")?.textContent?.trim() || "";
+    if (!sender) {
+      toast("Kein Absender in der Detailansicht gefunden.");
+      return true;
+    }
+    let trusted: string[] = [];
+    try { trusted = JSON.parse(localStorage.getItem("archon:inbox-trusted-senders") || "[]") as string[]; } catch { trusted = []; }
+    const on = !trusted.includes(sender);
+    trusted = on ? [...trusted, sender] : trusted.filter((s) => s !== sender);
+    try { localStorage.setItem("archon:inbox-trusted-senders", JSON.stringify(trusted)); } catch { /* ignore */ }
+    scope.dataset.senderTrusted = on ? "1" : "0";
+    window.dispatchEvent(new CustomEvent("archon:inbox-sender-trust", { detail: { sender, trusted: on } }));
+    toast(on ? `Absender ${sender} als vertrauenswürdig markiert` : `Vertrauen für ${sender} entfernt`);
     return true;
   },
   toggleDraftRegenBox: () => {
@@ -2907,12 +3226,12 @@ const HANDLERS: Record<string, Handler> = {
   },
   copyAuditModalHash: () => {
     const txt = document.getElementById("audit-modal-hash")?.textContent || "";
-    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("Hash kopiert"));
+    if (txt) void copyTextReliable(txt, "Hash kopiert");
     return true;
   },
   copyAuditModalPayload: () => {
     const txt = document.getElementById("audit-modal-payload")?.textContent || "";
-    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("Payload kopiert"));
+    if (txt) void copyTextReliable(txt, "Payload kopiert");
     return true;
   },
 
@@ -2989,26 +3308,52 @@ const HANDLERS: Record<string, Handler> = {
 
   copyInlinePersonalakteMarkdown: () => {
     const txt = document.getElementById("inline-personalakte-content")?.textContent || "";
-    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("Personalakte kopiert"));
+    if (txt) void copyTextReliable(txt, "Personalakte kopiert");
     return true;
   },
   copyInlineSoulMarkdown: () => {
     const txt = document.getElementById("inline-soul-content")?.textContent || "";
-    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("SOUL.md kopiert"));
+    if (txt) void copyTextReliable(txt, "SOUL.md kopiert");
     return true;
   },
-  toggleProfileDeployment: () => {
-    toast("Deployment-Status umgeschaltet");
+  toggleProfileDeployment: (args, el, view) => {
+    const id = String(args?.[0] || currentProfileId(view)).replace(/['"]/g, "");
+    if (!id || id === "default") {
+      toast("Kein Profil ausgewählt.");
+      return true;
+    }
+    void (async () => {
+      try {
+        const r0 = await fetch("/api/hermes/profiles/lean");
+        let next = "inactive";
+        if (r0.ok) {
+          const d0 = await r0.json().catch(() => null);
+          const list: Array<Record<string, unknown>> = Array.isArray(d0) ? d0 : (d0?.profiles || []) as Array<Record<string, unknown>>;
+          const prof = list.find((x) => x.id === id);
+          const cur = String(prof?.status || "active");
+          next = cur === "inactive" ? "active" : "inactive";
+        }
+        const r = await postJson(`/api/hermes/profiles/${encodeURIComponent(id)}/status`, { status: next });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+        window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
+        const label = (el as HTMLElement).textContent || "";
+        if (/inaktiv|offline/i.test(label)) (el as HTMLElement).textContent = (el as HTMLElement).textContent.replace(/Inaktiv|Offline/gi, "Aktiv");
+        toast(next === "active" ? `Profil '${id}' aktiviert` : `Profil '${id}' deaktiviert`);
+      } catch (e) {
+        toast(`Deployment-Status nicht geändert: ${(e as Error).message}`);
+      }
+    })();
     return true;
   },
   copySurePromptPreview: () => {
     const txt = document.getElementById("sureprompt-live-preview")?.textContent || "";
-    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("Prompt-Vorschau kopiert"));
+    if (txt) void copyTextReliable(txt, "Prompt-Vorschau kopiert");
     return true;
   },
   copyBreakGlassKey: () => {
     const txt = document.getElementById("break-glass-key-display")?.textContent || "";
-    if (txt) void navigator.clipboard?.writeText(txt).then(() => toast("Break-Glass-Key kopiert"));
+    if (txt) void copyTextReliable(txt, "Break-Glass-Key kopiert");
     return true;
   },
   createBreakGlassVaultUI: () => {
@@ -3176,9 +3521,32 @@ const HANDLERS: Record<string, Handler> = {
     filterDomChildren(document.getElementById("wd-findings-list"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
     return true;
   },
-  handleAgentTabFileSelected: (_args, el) => {
-    const f = (el as HTMLInputElement).files?.[0];
-    if (f) toast(`Datei '${f.name}' bereit`);
+  handleAgentTabFileSelected: (_args, el, view) => {
+    const files = (el as HTMLInputElement)?.files;
+    if (!files?.length) return true;
+    void (async () => {
+      const ta = view.querySelector<HTMLTextAreaElement>('[id="agent-tab-chat-input"]')
+        || document.querySelector<HTMLTextAreaElement>('[id="agent-tab-chat-input"]');
+      const names: string[] = [];
+      for (const f of [...files]) {
+        names.push(f.name);
+        if (ta && f.size <= 512 * 1024 && /^(text\/|application\/json)/.test(f.type)) {
+          try {
+            const text = await f.text();
+            ta.value = `${ta.value}${ta.value && !ta.value.endsWith("\n") ? "\n" : ""}--- ${f.name} ---\n${text.slice(0, 8000)}\n`;
+          } catch { /* Anhangsname bleibt als Marker unten. */ }
+        }
+      }
+      if (ta) {
+        for (const n of names) {
+          if (!ta.value.includes(`[Anhang: ${n}]`)) {
+            ta.value = `${ta.value}${ta.value && !ta.value.endsWith(" ") ? " " : ""}[Anhang: ${n}] `;
+          }
+        }
+        ta.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      toast(`${names.length} Datei(en) angehängt: ${names.slice(0, 3).join(", ")}`);
+    })();
     return true;
   },
   handleAvatarFileSelected: (_args, el, view) => {
@@ -3400,8 +3768,49 @@ const HANDLERS: Record<string, Handler> = {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openSkillEditorModal" } }));
     return true;
   },
-  saveFreeTierSettingsFromUI: () => {
-    toast("Free-Tier-Filter gespeichert");
+  saveFreeTierSettingsFromUI: (_args, _el, view) => {
+    const scope = view || document.body;
+    const interval = parseInt(scope.querySelector<HTMLSelectElement>("#wd-ft-interval-select")?.value || "", 10);
+    const payload: Record<string, unknown> = {};
+    if (Number.isFinite(interval) && interval >= 15) payload.interval_minutes = interval;
+    const notify = scope.querySelector<HTMLInputElement>("#wd-ft-cfg-notify");
+    if (notify) payload.notify_on_new = notify.checked;
+    const excl = scope.querySelector<HTMLInputElement>("#wd-ft-cfg-excl-shared");
+    if (excl) payload.notify_exclude_shared_pool = excl.checked;
+    void postJson("/api/v1/watchdog/free-tier/config", payload)
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        try { localStorage.setItem("archon:watchdog-free-tier-config", JSON.stringify(payload)); } catch { /* ignore */ }
+        toast("Free-Tier-Einstellungen gespeichert");
+      })
+      .catch((e) => toast(`Free-Tier-Einstellungen nicht gespeichert: ${(e as Error).message}`));
+    return true;
+  },
+  setFreeTierFilter: (args, _el, view) => {
+    const tier = String(args?.[0] || "all").replace(/['"]/g, "");
+    view.querySelectorAll<HTMLElement>(".wd-ft-tier-btn, [data-ft-tier]").forEach((b) => {
+      const on = (b.getAttribute("data-ft-tier") || "") === tier;
+      b.style.background = on ? "var(--secondary)" : "transparent";
+      b.style.color = on ? "var(--foreground)" : "";
+    });
+    const grid = view.querySelector<HTMLElement>("#wd-findings-list, #wd-ft-results, #free-tier-results") || document.getElementById("wd-findings-list");
+    if (grid) {
+      [...grid.children].forEach((child) => {
+        const el = child as HTMLElement;
+        const cardTier = el.dataset.tier || el.dataset.ftTier || el.dataset.category || "";
+        const labels: Record<string, string[]> = {
+          fresh_drop: ["fresh", "frisch"],
+          curated_promo: ["promo", "aktions"],
+          codename_test: ["codename"],
+          gateway_exclusive: ["gateway", "exklusiv"],
+          shared_pool: ["shared"],
+        };
+        const text = `${cardTier} ${el.textContent || ""}`.toLowerCase();
+        const on = tier === "all" || (labels[tier] || [tier]).some((needle) => text.includes(needle));
+        el.style.display = on ? "" : "none";
+      });
+    }
+    view.dataset.freeTierFilter = tier;
     return true;
   },
   toggleFreeTierQuickFilter: (_args, el, view) => {
@@ -3489,6 +3898,109 @@ const HANDLERS: Record<string, Handler> = {
   },
   updateDrawerItemMargin: () => { updateMarginDisplay("drw-itm-vk", "drw-itm-ek", "drw-itm-margin-text", "euroSign"); return true; },
   updateLiveItemMargin: () => { updateMarginDisplay("erp-itm-vk", "erp-itm-ek", "erp-itm-margin-display", "eur"); return true; },
+  selectErpItem: (args, _el, view) => {
+    const key = String(args?.[0] || "").replace(/['"]/g, "");
+    const box = view.querySelector<HTMLElement>("#erp-items-list-container") || document.getElementById("erp-items-list-container");
+    if (!box) return false;
+    const rows = [...box.children].filter((c) => c instanceof HTMLElement) as HTMLElement[];
+    const num = parseInt(key.replace(/\D/g, ""), 10);
+    const row = rows.find((r) => r.textContent?.includes(key)) || (Number.isFinite(num) && num > 0 ? rows[num - 1] : undefined);
+    rows.forEach((r) => { r.style.outline = ""; r.style.outlineOffset = ""; });
+    if (row) {
+      row.style.outline = "2px solid #4f46e5";
+      row.style.outlineOffset = "-2px";
+      box.dataset.selectedItem = key;
+      row.dataset.selectedItem = key;
+    }
+    return true;
+  },
+  openErpItemDrawer: (args, _el, view) => {
+    const key = String(args?.[0] || "").replace(/['"]/g, "");
+    const drawer = view.querySelector<HTMLElement>("#erp-item-drawer") || document.getElementById("erp-item-drawer");
+    if (!drawer) return false;
+    const box = view.querySelector<HTMLElement>("#erp-items-list-container") || document.getElementById("erp-items-list-container");
+    const rows = box ? ([...box.children].filter((c) => c instanceof HTMLElement) as HTMLElement[]) : [];
+    const num = parseInt(key.replace(/\D/g, ""), 10);
+    const row = rows.find((r) => r.textContent?.includes(key)) || (Number.isFinite(num) && num > 0 ? rows[num - 1] : undefined);
+    if (row) {
+      const spans = [...row.querySelectorAll<HTMLElement>("span")];
+      const sku = spans.find((s) => /ART-/.test(s.textContent || ""))?.textContent?.trim() || "";
+      const title = row.querySelector<HTMLElement>(".font-bold.truncate, span.truncate")?.textContent?.trim() || "";
+      const noEl = drawer.querySelector<HTMLElement>("#erp-item-drawer-no");
+      if (noEl) noEl.textContent = sku;
+      const titleEl = drawer.querySelector<HTMLElement>("#erp-item-drawer-title");
+      if (titleEl && title) titleEl.textContent = title;
+      const noInput = drawer.querySelector<HTMLInputElement>("#drw-itm-no");
+      if (noInput && sku) noInput.value = sku;
+      const titleInput = drawer.querySelector<HTMLInputElement>("#drw-itm-title");
+      if (titleInput && title) titleInput.value = title;
+    }
+    drawer.classList.remove("hidden");
+    drawer.removeAttribute("aria-hidden");
+    return true;
+  },
+  closeErpItemDrawer: (_args, _el, view) => {
+    const drawer = view.querySelector<HTMLElement>("#erp-item-drawer") || document.getElementById("erp-item-drawer");
+    if (drawer) {
+      drawer.classList.add("hidden");
+      drawer.setAttribute("aria-hidden", "true");
+    }
+    return true;
+  },
+  switchItemDrawerTab: (args, _el, view) => {
+    const tab = String(args?.[0] || "stammdaten").replace(/['"]/g, "");
+    view.querySelectorAll<HTMLElement>('[id^="itm-view-"]').forEach((p) => {
+      p.classList.toggle("hidden", p.id !== `itm-view-${tab}`);
+    });
+    view.querySelectorAll<HTMLElement>('[id^="itm-tabbtn-"]').forEach((b) => {
+      const on = b.id === `itm-tabbtn-${tab}`;
+      b.style.background = on ? "" : "transparent";
+      b.style.color = on ? "" : "";
+      b.classList.toggle("bg-zinc-900", on);
+      b.classList.toggle("text-white", on);
+    });
+    return true;
+  },
+  createNewErpItem: (_args, _el, view) => {
+    const drawer = view.querySelector<HTMLElement>("#erp-item-drawer") || document.getElementById("erp-item-drawer");
+    if (!drawer) return false;
+    drawer.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea").forEach((f) => {
+      if (f.type !== "checkbox") f.value = "";
+    });
+    const titleEl = drawer.querySelector<HTMLElement>("#erp-item-drawer-title");
+    if (titleEl) titleEl.textContent = "Neuer Artikel";
+    drawer.classList.remove("hidden");
+    drawer.removeAttribute("aria-hidden");
+    HANDLERS.switchItemDrawerTab?.(["stammdaten"], _el, view);
+    return true;
+  },
+  deleteCurrentErpItem: (_args, _el, view) => {
+    const drawer = view.querySelector<HTMLElement>("#erp-item-drawer") || document.getElementById("erp-item-drawer");
+    const no = drawer?.querySelector<HTMLInputElement>("#drw-itm-no")?.value?.trim() || "";
+    if (!drawer || !window.confirm(`Artikel '${no || "aktuell"}' wirklich löschen (archivieren)?`)) return true;
+    void (async () => {
+      try {
+        if (no) {
+          const r = await postJson("/api/erp/items", { id: no, item_no: no, status: "archived" });
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        }
+        const box = view.querySelector<HTMLElement>("#erp-items-list-container") || document.getElementById("erp-items-list-container");
+        const rows = box ? ([...box.children].filter((c) => c instanceof HTMLElement) as HTMLElement[]) : [];
+        const row = rows.find((r) => (r.textContent || "").includes(no) && no) || rows.find((r) => r.style.outline);
+        row?.remove();
+        drawer.classList.add("hidden");
+        drawer.setAttribute("aria-hidden", "true");
+        if (box) {
+          const badge = document.getElementById("erp-items-count-badge");
+          if (badge) badge.textContent = `${box.children.length} von ${box.children.length} Artikeln`;
+        }
+        toast(`Artikel '${no || "aktuell"}' archiviert`);
+      } catch (e) {
+        toast(`Artikel nicht gelöscht: ${(e as Error).message}`);
+      }
+    })();
+    return true;
+  },
   onErpItemsSearchInput: (_args, el) => {
     const inputEl = (el as HTMLInputElement) || (document.getElementById("erp-items-search") as HTMLInputElement | null);
     const q = (inputEl?.value || "").trim().toLowerCase();

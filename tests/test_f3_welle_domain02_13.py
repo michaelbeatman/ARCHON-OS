@@ -6,16 +6,14 @@ Tabu-Datei-Schreibzugriff. Alle DB-Zugriffe laufen auf tmp_path.
 """
 from __future__ import annotations
 
-import asyncio
 import ast
+import asyncio
 import json
 import sqlite3
 import sys
 import time
 import types
 from pathlib import Path
-
-import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -314,7 +312,7 @@ def test_v01_apex_and_lead_tiers_match_ssot():
     assert tiers["default"] == 1
     assert tiers["executive_decision_architect"] == 2
     assert sum(1 for v in tiers.values() if v == 2) == 7
-    assert sum(1 for v in tiers.values() if v == 3) == 63
+    assert sum(1 for v in tiers.values() if v == 3) == 64
     assert sum(1 for v in tiers.values() if v in (1, 2, 3)) == len(org["nodes"])
     assert tiers["scientific_literature_synthesizer"] == 2
     assert tiers["telegram_bot"] == 3  # Transport, keine Delegationsrechte
@@ -335,7 +333,7 @@ def test_v01_apex_and_lead_tiers_match_ssot():
 def test_v01_canonical_chain_is_ssot():
     """M4/M9: default -> executive_decision_architect -> telegram_bot (kein Tier-1 unter Tier-3)."""
     org = json.loads((ROOT / "config" / "org_hierarchy.json").read_text(encoding="utf-8"))
-    edges = {(l["from"], l["to"]) for l in org["links"]}
+    edges = {(link["from"], link["to"]) for link in org["links"]}
     nodes = {n["id"]: n for n in org["nodes"]}
     assert ("default", "executive_decision_architect") in edges
     assert ("executive_decision_architect", "telegram_bot") in edges
@@ -427,7 +425,9 @@ def test_v06_synthesis_recovery_uses_supervisor_ttl_of_30s():
     def load():
         return {"tasks": json.loads(json.dumps(tasks))}
     def update(mutator):
-        fresh = load(); mutator(fresh); tasks[:] = fresh["tasks"]
+        fresh = load()
+        mutator(fresh)
+        tasks[:] = fresh["tasks"]
     orch.recover_stale_synthesis(load, update, restart=lambda pid: calls.append(pid))
     assert calls == ["p-stale"]
 

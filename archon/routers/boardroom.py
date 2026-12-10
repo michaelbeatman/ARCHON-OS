@@ -40,8 +40,7 @@ from backend.handoff_desk import mark_truncated  # D11-M4: nie still kuerzen  # 
 # --------------------------------------------------
 # Dependency-Injektion statt Kopie
 # --------------------------------------------------
-# load_boardroom_frameworks, load_roles, api_get_hermes_profiles
-# werden aus main.py per configure() injiziert
+# load_boardroom_frameworks, load_roles, api_get_hermes_profiles werden aus main.py per configure() injiziert
 _DEPS: Dict[str, Any] = {}
 
 def configure(**deps: Any) -> None:

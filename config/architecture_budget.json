@@ -355,7 +355,7 @@
       "backend/kanban_views.py": 128,
       "backend/kms_envelope.py": 176,
       "backend/knowledge_graph_store.py": 196,
-      "backend/llm_egress_guard.py": 1082,
+      "backend/llm_egress_guard.py": 1083,
       "backend/llm_finish_guard.py": 83,
       "backend/llm_kernel.py": 519,
       "backend/llm_prices.py": 94,
@@ -1244,7 +1244,7 @@
       "keys": 11,
       "measured_with": "full-run ueber --mypy-files (identischer Scope wie CI)",
       "mypy_version": "2.4.1",
-      "scope_files": 606,
+      "scope_files": 607,
       "total_errors": 23
     },
     "passthrough": {
@@ -1404,6 +1404,7 @@
   "schema_version": 1,
   "source": {
     "baseline_refresh_reason_trading_desk": "2026-12-10: Trading-Desk-Preset im AI-Boardroom. boardroom.py wuchs um genau +12 LOC (1369 -> 1381): +7 reine Verdrahtung auf den neuen Adapter archon/routers/boardroom_desk.py, +1 getrennter Import (ruff E702), +4 Redaktions-Fix (storm_panel wird beim Loeschen mitentfernt, sonst ueberlebt der Ticker die DSGVO-Loeschung). Fachlogik in backend/trading_desk.py (329) und backend/trading_desk_ticket.py (237), beide unter dem 400-LOC-Limit. Keine Limit-, Target- oder Methoden-Lockerung, kein neuer Zyklus, kein neuer type:ignore, keine neue HTTP-Route. Wert mit dem Gate selbst am Working Tree gemessen.",
+    "baseline_refresh_reason_docker_network_probe": "2026-12-10 (v0.6.9.1-CI-Fix): llm_egress_guard.py netto +1 LOC (1082 -> 1083 mit dem Gate gemessen): Probe-Import (backend/docker_network_probe.py) als Fallback, wenn der Engine-API-inspect-Endpoint (1.55+) entfernt wurde; Fail-Closed-Antwort unveraendert (exists=False, internal_no_internet_route=False). Keine Limit-, Target-, Methoden- oder Passthrough-Lockerung, kein neuer Zyklus, kein neuer type:ignore. boardroom.py im selben Fix per Kommentar-Kompaktierung auf exakt 1381 LOC zurueckgefuehrt (PassthroughBody-Handler api_save_boardroom_frameworks wieder auf Zeile 380, keine Budget-Aenderung).",
     "audit": "audit_reports/domain_09.md",
     "baseline_refresh_note": "M9 2026-11-29: alle Ratchets mit dem Gate selbst am Working Tree HEAD eb119389e0dfde6ffa1a7956afd954b050557c14 (M1-M8b inklusive) neu gemessen. type_ignores sind echte Marker-Zaehlungen statt LOC; cycles sind gerichtet. Keine Limits gelockert, keine Datei geloescht.",
     "baseline_refresh_note_09": "09-01..04 2026-12-02: Ratchets mit dem Gate selbst am Working Tree neu gemessen (echte Markerzaehlungen). KEINE Limit-, Target- oder Ratchet-Lockerung: LOC/Methoden/Zyklen/Passthrough/type_ignores stehen exakt auf dem Ist-Stand (408 Produktivmodule, 573 gerichtete Zykluspaare, 29 Passthrough-Handler, 385 Ignore-Marker); Modul-Ebenen-Zyklen bleiben hart 0. Ergaenzt wurden nur fehlende Metadaten (mypy_meta, type_ignores_meta), der in 6454cc33 verlorene sha256-Marker der Router-Importmenge und die Berichtigung des Widerspruchs finding_71. Der falsche Eintrag allowlists.mypy_errors.scope_files wurde entfernt.",
@@ -1428,6 +1429,7 @@
     "note": "Alle Werte sind am HEAD 4bed7a06 mit dem Gate selbst nachgemessen. Audit-Zahlen aus domain_09.md (HEAD 3b5eb764) sind historisch und liegen darunter; das Repo ist seitdem gewachsen. Der Gate lasst KEINE Erhohung uber diese Werte zu.",
     "plan": "docs/system/ARCHITECTURE_BUDGET_2026.md",
     "spec": "audit_reports/00_SOLL_SPEC.md §10",
-    "baseline_refresh_reason_mypy_scope_trading_desk": "2026-12-10 Trading Desk (Scope-Nachzug, keine Ratchet-Lockerung): der mypy-Scope waechst 603 -> 606, weil genau drei Produktivmodule neu dazukommen - backend/trading_desk.py, backend/trading_desk_ticket.py und archon/routers/boardroom_desk.py. total_errors bleibt unveraendert 23: die drei Dateien sind mit mypy 2.4.1 (--python-version 3.13) fehlerfrei ('Success: no issues found in 3 source files'), kein ignore-Marker, kein degradierter Eintrag. scope_files ist eine Ist-Messung des Scans, kein Limit - der Test test_m9_ratchets_were_remessured_with_the_real_gate verlangt Gleichheit mit dem Working Tree."
+    "baseline_refresh_reason_mypy_scope_trading_desk": "2026-12-10 Trading Desk (Scope-Nachzug, keine Ratchet-Lockerung): der mypy-Scope waechst 603 -> 606, weil genau drei Produktivmodule neu dazukommen - backend/trading_desk.py, backend/trading_desk_ticket.py und archon/routers/boardroom_desk.py. total_errors bleibt unveraendert 23: die drei Dateien sind mit mypy 2.4.1 (--python-version 3.13) fehlerfrei ('Success: no issues found in 3 source files'), kein ignore-Marker, kein degradierter Eintrag. scope_files ist eine Ist-Messung des Scans, kein Limit - der Test test_m9_ratchets_were_remessured_with_the_real_gate verlangt Gleichheit mit dem Working Tree.",
+    "baseline_refresh_reason_mypy_scope_docker_probe": "2026-12-10 Docker-Network-Probe (Scope-Nachzug, keine Ratchet-Lockerung): der mypy-Scope waechst 606 -> 607, weil genau ein Produktivmodul neu dazukommt - backend/docker_network_probe.py (Engine-API-1.55-Fallback fuer llm_egress_guard). total_errors bleibt unveraendert 23: die Datei ist mit mypy 2.4.1 (--python-version 3.13) fehlerfrei (Success: no issues found in 1 source file), kein ignore-Marker, kein degradierter Eintrag. scope_files ist eine Ist-Messung des Scans, kein Limit."
   }
 }

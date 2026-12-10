@@ -13,7 +13,7 @@
  * Feldnamen aus static/js/agent_profiles.js (renderHermesProfilesList):
  *   id, name, category, person_name, skills[], is_favorite, runtime_status
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { clearPlaceholder, ensureHost } from "@/views/clearPlaceholder";
 
@@ -281,11 +281,11 @@ export function AgentProfilesData() {
     };
   }, [container]);
 
-  // Auswahl -> Editorfelder füllen
-  useEffect(() => {
-    if (!selected) return;
-    const p = (profiles || []).find((x) => x.id === selected);
-    if (!p) return;
+  // Auswahl -> Editorfelder füllen. Als Funktion, damit der Remount-Sync
+  // (Substate-Wechsel wie SOUL-Tab) dieselben Felder erneut befüllen kann:
+  // Beim Tab-Wechsel mountet die Capture-Unteransicht frisch (leere
+  // #prof-edit-id, Capture-Titel), ohne dass sich `selected` ändert.
+  const applyEditorFields = useCallback((p: Profile) => {
     const set = (id: string, value: string) => {
       const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null;
       if (el) el.value = value;
@@ -319,7 +319,36 @@ export function AgentProfilesData() {
     }
     const head = document.getElementById("profile-editor-id-tag");
     if (head) head.textContent = p.id;
-  }, [selected, profiles]);
+  }, []);
+
+  useEffect(() => {
+    if (!selected) return;
+    const p = (profiles || []).find((x) => x.id === selected);
+    if (p) applyEditorFields(p);
+  }, [selected, profiles, applyEditorFields]);
+
+  // Remount-Sync: Nach einem Substate-Wechsel (z. B. SOUL-Tab) sind die
+  // Editorfelder im frisch gemounteten Capture leer/falsch. Sobald das DOM
+  // nicht mehr zum gewählten Profil passt, Felder erneut befüllen.
+  // (Während der Nutzer im Namensfeld tippt, nicht dazwischenfahren.)
+  useEffect(() => {
+    if (!selected || !profiles?.length) return;
+    const p = profiles.find((x) => x.id === selected);
+    if (!p) return;
+    const check = () => {
+      const idEl = document.getElementById("prof-edit-id") as HTMLInputElement | null;
+      if (!idEl) return;
+      const titleEl = document.getElementById("profile-editor-title");
+      const expectedTitle = p.person_name || p.name || p.id;
+      const typingName = document.activeElement?.id === "prof-edit-person-name";
+      if (idEl.value !== p.id || (!typingName && titleEl && titleEl.textContent !== expectedTitle)) {
+        applyEditorFields(p);
+      }
+    };
+    check();
+    const iv = window.setInterval(check, 700);
+    return () => window.clearInterval(iv);
+  }, [selected, profiles, applyEditorFields]);
 
   if (!container || !profiles) {
     if (container && error) {

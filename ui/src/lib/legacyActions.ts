@@ -1270,23 +1270,81 @@ const HANDLERS: Record<string, Handler> = {
   },
   submitContextHelpQuestion: () => { void submitContextHelpQuestion(); return true; },
 
-  /** Legacy: static/js/agent_profiles.js — globaler SOUL-Modus.
-   *  Echter Endpunkt `/api/v1/hermes/soul-mode` (nicht nur UI-Pill). */
-  switchGlobalOrAgentSoulMode: (args) => {
+  /** Legacy: static/js/agent_profiles.js — SOUL-Modus global oder pro Agent.
+   *  Backend (hr.py, F23): global/HIGH_RISK ohne refresh_soul_pin → fail-closed
+   *  HTTP 403 SOUL_PIN_REFRESH_REQUIRED. Flow: erst ohne Pin versuchen, bei
+   *  diesem 403 Owner-Bestätigung einholen und mit refresh_soul_pin + Review-
+   *  Notiz wiederholen (statt dem Nutzer nur "HTTP 403" zu zeigen). */
+  switchGlobalOrAgentSoulMode: (args, _el, view) => {
     const mode = args[0] === "full" ? "full" : args[0] === "pro" ? "pro" : "compact";
     const applyGlobal = !["false", "0", "no"].includes(String(args[1] ?? "").toLowerCase());
-    fetch("/api/v1/hermes/soul-mode", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode, agent_id: applyGlobal ? null : "default" }),
-    })
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const d = await r.json();
+    const agentId = applyGlobal ? null : currentProfileId(view);
+    const statusEl = view.querySelector<HTMLElement>("#prof-soul-save-status") || document.getElementById("prof-soul-save-status");
+    if (statusEl) statusEl.textContent = "Schalte SOUL-Modus um …";
+
+    const markPills = () => {
+      const suffix: Record<string, string> = { compact: "compact", pro: "pro", full: "full" };
+      ["prof-overview-soul-btn-", "agent-chat-soul-btn-", "prof-soul-mode-btn-"].forEach((prefix) => {
+        Object.entries(suffix).forEach(([m, suf]) => {
+          const btn = view.querySelector<HTMLElement>(`#${prefix}${suf}`) || document.getElementById(`${prefix}${suf}`);
+          if (!btn) return;
+          const on = m === mode;
+          btn.style.fontWeight = on ? "700" : "400";
+          btn.style.opacity = on ? "1" : "0.75";
+          btn.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+      });
+    };
+
+    const attempt = async (refreshPin: boolean): Promise<boolean> => {
+      const r = await fetch("/api/v1/hermes/soul-mode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode,
+          agent_id: agentId,
+          refresh_soul_pin: refreshPin,
+          guardrail_review_note: refreshPin ? "Owner-Bestätigung im Agentenkader (SOUL-Pill) nach Guardrail-Review" : "",
+        }),
+      });
+      const d = await r.json().catch(() => ({} as Record<string, unknown>));
+      if (r.ok) {
+        if (typeof d.agent_markdown === "string" && d.agent_markdown) {
+          const ta = view.querySelector<HTMLTextAreaElement>("#prof-soul-inline-editor") || document.getElementById("prof-soul-inline-editor") as HTMLTextAreaElement | null;
+          if (ta) ta.value = d.agent_markdown;
+        }
+        if (statusEl) statusEl.textContent = "Synchronisiert";
+        markPills();
         window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
-        toast(`SOUL-Modus '${mode}' synchronisiert${d.updated_profiles ? ` (${d.updated_profiles} Agenten)` : ""}`);
-      })
-      .catch((e) => toast(`SOUL-Modus nicht gespeichert: ${e.message}`));
+        toast(
+          applyGlobal
+            ? `Alle Agenten auf SOUL-Modus '${mode}' umgeschaltet${d.updated_profiles ? ` (${d.updated_profiles} Agenten)` : ""}`
+            : `Agent '${agentId}' auf SOUL-Modus '${mode}' umgeschaltet`,
+        );
+        return true;
+      }
+      const detail = (d as { detail?: { code?: string; detail?: string } }).detail;
+      if (r.status === 403 && detail?.code === "SOUL_PIN_REFRESH_REQUIRED" && !refreshPin) {
+        const scopeText = applyGlobal ? "global für ALLE Agenten" : `für Agent '${agentId}' (HIGH_RISK)`;
+        const ok = window.confirm(
+          `SOUL-Tier-Wechsel ${scopeText} auf '${mode}' ändert den SOUL-Hash und erfordert eine PIN-Aktualisierung nach Guardrail-Review.\n\nWirklich mit PIN-Refresh umschalten?`,
+        );
+        if (!ok) {
+          if (statusEl) statusEl.textContent = "Abgebrochen (PIN-Refresh erforderlich)";
+          toast("SOUL-Modus nicht geändert (PIN-Refresh abgelehnt).");
+          return true;
+        }
+        return attempt(true);
+      }
+      if (statusEl) statusEl.textContent = "Fehler";
+      toast(`SOUL-Modus nicht gespeichert: ${detail?.detail || `HTTP ${r.status}`}`);
+      return true;
+    };
+
+    void attempt(false).catch((e) => {
+      if (statusEl) statusEl.textContent = "Fehler";
+      toast(`SOUL-Modus nicht gespeichert: ${(e as Error).message}`);
+    });
     return true;
   },
 

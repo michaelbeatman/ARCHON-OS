@@ -236,7 +236,10 @@ const EMPTY_CLS = "text-[10px] text-[var(--muted-foreground)] font-mono italic p
 
 export function AgentProfilesSubData() {
   const [hosts, setHosts] = useState<Partial<Record<PanelKey, HTMLElement>>>({});
-  const [agentId, setAgentId] = useState("default");
+  // Kein "default"-Startwert: Erst wenn #prof-edit-id den gewählten Agenten
+  // meldet, laden SOUL/Personalakte/Scorecard. (Früher lud der SOUL-Tab
+  // beim Öffnen wegen des Startwerts die SOUL.md von "default".)
+  const [agentId, setAgentId] = useState("");
 
   const [profiles, setProfiles] = useState<Profile[] | null>(null);
   const [catalog, setCatalog] = useState<SkillDef[] | null>(null);
@@ -352,6 +355,7 @@ export function AgentProfilesSubData() {
 
   // --- SOUL ---------------------------------------------------------------
   useEffect(() => {
+    if (!agentId) return;
     let alive = true;
     (async () => {
       const { status, data } = await getJson<SoulPayload>(`/api/v1/hermes/soul/${encodeURIComponent(agentId)}`);
@@ -387,6 +391,7 @@ export function AgentProfilesSubData() {
 
   // --- Personalakte --------------------------------------------------------
   useEffect(() => {
+    if (!agentId) return;
     let alive = true;
     (async () => {
       const { status, data } = await getJson<AktePayload>(`/api/v1/hr/personalakte/${encodeURIComponent(agentId)}`);
@@ -426,6 +431,7 @@ export function AgentProfilesSubData() {
 
   // --- Scorecard -----------------------------------------------------------
   useEffect(() => {
+    if (!agentId) return;
     let alive = true;
     (async () => {
       const { data } = await getJson<{ scorecard?: Scorecard }>(
@@ -463,6 +469,7 @@ export function AgentProfilesSubData() {
 
   // --- Aktivitäts-Log (mit Refresh) ---------------------------------------
   useEffect(() => {
+    if (!agentId) return;
     let alive = true;
     const load = async () => {
       const { status, data } = await getJson<ActivityPayload>(

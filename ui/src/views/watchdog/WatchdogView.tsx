@@ -436,7 +436,9 @@ export function WatchdogView() {
             </h1>
             <button
               type="button"
-              data-legacy-click="openContextHelp('watchdog')"
+              onClick={() =>
+                window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openContextHelp" } }))
+              }
               title={t("view.watchdog.title_help", "Hilfe zum Internet-Watchdog")}
               className="w-5 h-5 rounded-full inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--status-info)] hover:bg-[var(--surface-muted)] transition-colors cursor-pointer shrink-0"
             >

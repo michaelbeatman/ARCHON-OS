@@ -10,7 +10,7 @@ import time
 from typing import List, Optional
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from pathlib import Path
 from pydantic import BaseModel
 
@@ -227,20 +227,15 @@ def get_index_v2():
 
 @router.get("/")
 def get_index():
-    """Wurzel = klassische UI (Arbeitsstand).
+    """Wurzel leitet auf die React-UI unter /app um (M145 Batch 5, 10.12.2026).
 
-    03.12.2026: Die React-„Next UI" ist NICHT vollstaendig (18 von 36 Bereichen,
-    kein Dashboard/CRM/ERP). Sie bleibt unter /app als Vorschau erreichbar;
-    umgeschaltet wird erst, wenn alle Bereiche migriert und abgenommen sind.
+    Die klassische Shell bleibt als dokumentierter Rückweg unter /legacy
+    erreichbar (statt stillschweigend entfernt zu werden). Der frühere
+    03.12.2026-Vorbehalt („React unvollständig") ist überholt: alle Bereiche
+    sind als generierte React-Views vorhanden; verbleibende Legacy-Schuld
+    (Aktionsbus/Classic-Skripte) wird per Roadmap M145 abgebaut.
     """
-    return FileResponse(
-        os.path.join("static", "index.html"),
-        headers={
-            "Cache-Control": "no-cache, no-store, must-revalidate, max-age=0",
-            "Pragma": "no-cache",
-            "Expires": "0",
-        },
-    )
+    return RedirectResponse(url="/app", status_code=302)
 
 
 @router.get("/legacy")

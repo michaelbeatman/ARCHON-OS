@@ -393,6 +393,165 @@ function patchProfileTools(view: HTMLElement, tool: string, add: boolean): void 
   })();
 }
 
+let financeReceiptsCache: Array<Record<string, unknown>> | null = null;
+let dunningInvoicesCache: Array<Record<string, unknown>> | null = null;
+
+function financeBadge(status: string): { text: string; cls: string } {
+  if (status === "approved") return { text: "Freigegeben", cls: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" };
+  if (status === "rejected") return { text: "Abgelehnt", cls: "bg-rose-500/10 text-rose-500 border-rose-500/20" };
+  return { text: "Offen", cls: "bg-amber-500/10 text-amber-500 border-amber-500/20" };
+}
+
+function dunningBadge(inv: Record<string, unknown>): { text: string; cls: string } {
+  const st = String(inv.status || "");
+  if (st === "paid") return { text: "Bezahlt", cls: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" };
+  if (st === "dunning_1") return { text: "Erinnerung (1)", cls: "bg-amber-500/15 text-amber-500 border-amber-500/30" };
+  if (st === "dunning_2") return { text: "Mahnung (2)", cls: "bg-orange-500/15 text-orange-500 border-orange-500/30" };
+  if (st === "dunning_3") return { text: "Letzte Mahnung (3)", cls: "bg-rose-500/15 text-rose-500 border-rose-500/30" };
+  if (inv.is_overdue) return { text: `${String(inv.overdue_days || 0)}d Überfällig`, cls: "bg-amber-500/20 text-amber-600 border-amber-500/30" };
+  return { text: "Offen", cls: "bg-slate-500/10 text-[var(--muted-foreground)]" };
+}
+
+function badgeEl(b: { text: string; cls: string }): HTMLSpanElement {
+  const s = document.createElement("span");
+  s.className = `px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${b.cls}`;
+  s.textContent = b.text;
+  return s;
+}
+
+function renderFinanceReceiptsFallback(): void {
+  const tbody = document.getElementById("finance-receipts-tbody");
+  if (!tbody) return;
+  const search = (document.getElementById("finance-search-input") as HTMLInputElement | null)?.value.toLowerCase().trim() || "";
+  const catFilter = (document.getElementById("finance-category-filter") as HTMLSelectElement | null)?.value || "ALL";
+  const statusFilter = (document.getElementById("finance-status-filter") as HTMLSelectElement | null)?.value || "ALL";
+  const all = financeReceiptsCache || [];
+  const filtered = all.filter((r) => {
+    const hit = !search
+      || String(r.merchant || "").toLowerCase().includes(search)
+      || String(r.category || "").toLowerCase().includes(search)
+      || String(r.receipt_id || "").toLowerCase().includes(search);
+    return hit && (catFilter === "ALL" || r.category === catFilter) && (statusFilter === "ALL" || r.status === statusFilter);
+  });
+  const countEl = document.getElementById("finance-filtered-count");
+  if (countEl) countEl.textContent = String(filtered.length);
+  tbody.textContent = "";
+  if (!filtered.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 6;
+    td.className = "py-8 text-center text-xs text-[var(--muted-foreground)]";
+    td.textContent = "Keine passenden Belege gefunden.";
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+  filtered.forEach((r) => {
+    const tr = document.createElement("tr");
+    tr.className = "hover:bg-[var(--secondary)]/40 cursor-pointer transition";
+    const cells: Array<[string, string]> = [
+      [String(r.receipt_date || "-"), "py-2.5 px-3 font-mono text-[11px] whitespace-nowrap text-[var(--muted-foreground)]"],
+      [String(r.merchant || "Unbekannter Händler"), "py-2.5 px-3 font-semibold text-[var(--foreground)] truncate max-w-[160px]"],
+    ];
+    cells.forEach(([txt, cls]) => {
+      const td = document.createElement("td");
+      td.className = cls;
+      td.textContent = txt;
+      tr.appendChild(td);
+    });
+    const catTd = document.createElement("td");
+    catTd.className = "py-2.5 px-3";
+    const catSpan = document.createElement("span");
+    catSpan.className = "px-2 py-0.5 rounded bg-[var(--secondary)] text-[10px] font-medium text-[var(--foreground)]";
+    catSpan.textContent = String(r.category || "Sonstiges");
+    catTd.appendChild(catSpan);
+    tr.appendChild(catTd);
+    const amtTd = document.createElement("td");
+    amtTd.className = "py-2.5 px-3 text-right font-mono font-bold text-[var(--foreground)] whitespace-nowrap";
+    amtTd.textContent = `${(parseFloat(String(r.amount_gross)) || 0).toFixed(2)} ${String(r.currency || "EUR")}`;
+    tr.appendChild(amtTd);
+    const stTd = document.createElement("td");
+    stTd.className = "py-2.5 px-3 whitespace-nowrap";
+    stTd.appendChild(badgeEl(financeBadge(String(r.status || ""))));
+    tr.appendChild(stTd);
+    const srcTd = document.createElement("td");
+    srcTd.className = "py-2.5 px-3 text-center text-[var(--muted-foreground)]";
+    srcTd.textContent = String(r.source || "-");
+    tr.appendChild(srcTd);
+    tr.addEventListener("click", () => {
+      const setVal = (id: string, v: string) => {
+        const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null;
+        if (el) el.value = v;
+      };
+      setVal("finance-edit-merchant", String(r.merchant || ""));
+      setVal("finance-edit-amount", String(parseFloat(String(r.amount_gross)) || 0));
+      setVal("finance-edit-tax", String(parseFloat(String(r.tax_amount)) || 0));
+      setVal("finance-edit-category", String(r.category || "Sonstiges"));
+      setVal("finance-edit-payment", String(r.payment_method || "Unbekannt"));
+      setVal("finance-edit-date", String(r.receipt_date || ""));
+      const img = document.getElementById("finance-detail-img") as HTMLImageElement | null;
+      if (img && r.receipt_id) img.src = `/api/operations/receipts/${encodeURIComponent(String(r.receipt_id))}/image`;
+      document.getElementById("finance-detail-empty")?.classList.add("hidden");
+      document.getElementById("finance-detail-content")?.classList.remove("hidden");
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+function renderDunningFallback(): void {
+  const tbody = document.getElementById("finance-dunning-tbody");
+  if (!tbody) return;
+  const search = (document.getElementById("finance-dunning-search") as HTMLInputElement | null)?.value.toLowerCase().trim() || "";
+  const filter = (document.getElementById("finance-dunning-filter") as HTMLSelectElement | null)?.value || "ALL";
+  const filtered = (dunningInvoicesCache || []).filter((inv) => {
+    const hit = !search
+      || String(inv.invoice_id || "").toLowerCase().includes(search)
+      || String(inv.customer_name || "").toLowerCase().includes(search);
+    if (filter === "ALL") return hit;
+    if (filter === "overdue") return hit && Boolean(inv.is_overdue);
+    return hit && inv.status === filter;
+  });
+  tbody.textContent = "";
+  if (!filtered.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 6;
+    td.className = "py-8 text-center text-xs text-[var(--muted-foreground)]";
+    td.textContent = "Keine passenden Ausgangsrechnungen gefunden.";
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+  filtered.forEach((inv) => {
+    const tr = document.createElement("tr");
+    tr.className = "hover:bg-[var(--secondary)]/40 cursor-pointer transition";
+    const mk = (txt: string, cls: string) => {
+      const td = document.createElement("td");
+      td.className = cls;
+      td.textContent = txt;
+      tr.appendChild(td);
+      return td;
+    };
+    mk(String(inv.invoice_id || "-"), "py-2.5 px-3 font-mono font-bold text-sky-500 whitespace-nowrap");
+    mk(String(inv.customer_name || "-"), "py-2.5 px-3 font-semibold text-[var(--foreground)] truncate max-w-[140px]");
+    mk(String(inv.due_date || "-"), "py-2.5 px-3 font-mono text-[11px] whitespace-nowrap text-[var(--muted-foreground)]");
+    mk(`${(parseFloat(String(inv.amount_gross)) || 0).toFixed(2)} EUR`, "py-2.5 px-3 text-right font-mono font-bold text-[var(--foreground)] whitespace-nowrap");
+    const stTd = document.createElement("td");
+    stTd.className = "py-2.5 px-3 whitespace-nowrap";
+    stTd.appendChild(badgeEl(dunningBadge(inv)));
+    tr.appendChild(stTd);
+    const actTd = document.createElement("td");
+    actTd.className = "py-2.5 px-3 text-right";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "px-2 py-1 rounded bg-[var(--secondary)] hover:bg-[var(--border)] text-[10.5px] font-semibold text-[var(--foreground)]";
+    btn.textContent = "Mahnung →";
+    actTd.appendChild(btn);
+    tr.appendChild(actTd);
+    tbody.appendChild(tr);
+  });
+}
+
 /** Ops-Task-Formularentwurf (Assignee/Modell/Provider/Team) lokal sichern. */
 function persistOpsTaskDraft(view: HTMLElement): void {
   const grab = (id: string): string =>
@@ -2714,6 +2873,84 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
+  setBoardroomTab: (args, _el, view) => {
+    const tab = String(args?.[0] || "").replace(/['"]/g, "");
+    if (genericTabSwitch(view, tab)) return true;
+    let switched = false;
+    view.querySelectorAll<HTMLElement>("[id]").forEach((p) => {
+      if (/(pane|view|content|panel)/i.test(p.id) && p.id.toLowerCase().includes(tab.toLowerCase())) {
+        p.classList.remove("hidden");
+        p.style.display = "";
+        switched = true;
+      } else if (/(pane|view|content|panel)/i.test(p.id) && /boardroom/i.test(p.id)) {
+        p.classList.add("hidden");
+      }
+    });
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "ai-mastermind", section: tab } }));
+    return switched;
+  },
+  copyBoardroomTranscript: (_args, _el, view) => {
+    const scope = view || document.body;
+    const text = scope.querySelector<HTMLElement>("#boardroom-thread, #boardroom-messages, #boardroom-transcript, #br-detail-content")?.textContent || "";
+    void copyTextReliable(text, "Boardroom-Transkript kopiert");
+    return true;
+  },
+  downloadBoardroomTranscript: (_args, _el, view) => {
+    const scope = view || document.body;
+    const text = (scope.querySelector<HTMLElement>("#boardroom-thread, #boardroom-messages, #boardroom-transcript, #br-detail-content")?.textContent || "").trim();
+    if (!text) {
+      toast("Kein Transkript zum Exportieren vorhanden.");
+      return true;
+    }
+    const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "boardroom-transkript.md";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast("Transkript exportiert");
+    return true;
+  },
+  toggleBoardroomDictation: (_args, el, view) => {
+    const btn = el as HTMLElement;
+    const SR = (window as unknown as Record<string, unknown>).SpeechRecognition
+      || (window as unknown as Record<string, unknown>).webkitSpeechRecognition;
+    if (!SR) {
+      toast("Spracherkennung in diesem Browser nicht verfügbar.");
+      return true;
+    }
+    if (btn.dataset.recording === "1") {
+      btn.dataset.recording = "0";
+      btn.style.color = "";
+      return true;
+    }
+    try {
+      const rec = new (SR as new () => { lang: string; interimResults: boolean; onresult: ((e: Event) => void) | null; onerror: ((e: Event) => void) | null; start: () => void })();
+      rec.lang = "de-DE";
+      rec.interimResults = false;
+      rec.onresult = (e: Event) => {
+        const res = e as unknown as { results: ArrayLike<ArrayLike<{ transcript: string }>> };
+        const text = res.results?.[0]?.[0]?.transcript || "";
+        const ta = view.querySelector<HTMLTextAreaElement>("#boardroom-input, #boardroom-chat-input, textarea[id*='boardroom']")
+          || view.querySelector<HTMLTextAreaElement>("textarea");
+        if (ta && text) {
+          ta.value = `${ta.value}${ta.value && !ta.value.endsWith(" ") ? " " : ""}${text}`;
+          ta.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      };
+      rec.onerror = () => { btn.dataset.recording = "0"; btn.style.color = ""; };
+      rec.start();
+      btn.dataset.recording = "1";
+      btn.style.color = "#dc2626";
+      toast("Boardroom-Diktat läuft … erneut klicken zum Stoppen.");
+    } catch {
+      toast("Spracherkennung konnte nicht gestartet werden.");
+    }
+    return true;
+  },
   filterBoardroomHistory: (_args, el) => {
     const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
     filterDomChildren(document.getElementById("boardroom-history-list"), q);
@@ -2864,6 +3101,38 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
+  renderFinanceReceipts: () => {
+    // Fallback-Renderer, falls finance_controller.js (Classic) nicht geladen ist.
+    // Ist das Classic-Skript da, hat invokeWindowLegacyExpr bereits gerendert.
+    void (async () => {
+      if (!financeReceiptsCache) {
+        try {
+          const r = await fetch("/api/operations/receipts?limit=100");
+          if (r.ok) {
+            const d = await r.json().catch(() => null);
+            financeReceiptsCache = Array.isArray(d) ? d : (d?.receipts || d?.items || []) as Array<Record<string, unknown>>;
+          }
+        } catch { /* Render unten zeigt leere Liste. */ }
+      }
+      renderFinanceReceiptsFallback();
+    })();
+    return true;
+  },
+  renderDunningInvoices: () => {
+    void (async () => {
+      if (!dunningInvoicesCache) {
+        try {
+          const r = await fetch("/api/operations/dunning/invoices");
+          if (r.ok) {
+            const d = await r.json().catch(() => null);
+            dunningInvoicesCache = Array.isArray(d) ? d : (d?.invoices || d?.items || []) as Array<Record<string, unknown>>;
+          }
+        } catch { /* Render unten zeigt leere Liste. */ }
+      }
+      renderDunningFallback();
+    })();
+    return true;
+  },
   renderOperationsProjects: () => {
     window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
     return true;
@@ -3210,6 +3479,49 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
+  setLibraryCategoryFilter: (args, _el, view) => {
+    const cat = String(args?.[0] || "all").replace(/['"]/g, "");
+    const grid = view.querySelector<HTMLElement>("#library-books-grid, #library-grid, #wd-findings-list") || document.getElementById("library-books-grid");
+    if (grid) {
+      [...grid.children].forEach((child) => {
+        const el = child as HTMLElement;
+        const c = el.dataset.category || el.dataset.cat || "";
+        const on = cat === "all" || !c || c === cat || (el.textContent || "").toLowerCase().includes(cat.toLowerCase());
+        el.style.display = on ? "" : "none";
+      });
+    }
+    view.dataset.libraryCategory = cat;
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "library", section: cat } }));
+    return true;
+  },
+  switchLibrarySubTab: (args, _el, view) => {
+    const tab = String(args?.[0] || "").replace(/['"]/g, "");
+    if (genericTabSwitch(view, tab)) return true;
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "library", section: tab } }));
+    return true;
+  },
+  clearLibrarySelectedFiles: (_args, _el, view) => {
+    let cleared = 0;
+    view.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked').forEach((cb) => { cb.checked = false; cleared += 1; });
+    view.dataset.selectedFiles = "";
+    toast(cleared ? `${cleared} Auswahl(en) aufgehoben` : "Keine Auswahl vorhanden.");
+    return true;
+  },
+  switchCommChannel: (args, _el, view) => {
+    const channel = String(args?.[0] || "all").replace(/['"]/g, "");
+    const box = view.querySelector<HTMLElement>("#log-stream-output, #log-stream-console") || document.getElementById("log-stream-output");
+    if (box) {
+      box.dataset.commChannel = channel;
+      [...box.children].forEach((child) => {
+        const el = child as HTMLElement;
+        const c = el.dataset.channel || el.dataset.commChannel || "";
+        const on = channel === "all" || !c || c === channel || (el.textContent || "").toLowerCase().includes(channel.toLowerCase());
+        el.style.display = on ? "" : "none";
+      });
+    }
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "log-stream", section: `comm-${channel}` } }));
+    return true;
+  },
   loadVaultTree: () => {
     window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "library" } }));
     return true;

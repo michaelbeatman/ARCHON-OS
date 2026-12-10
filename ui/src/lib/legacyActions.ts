@@ -199,6 +199,103 @@ function applyAvatarUrl(view: HTMLElement, url: string): void {
   });
 }
 
+/**
+ * Stabile Avatar-URL ohne Cache-Buster (Ersatz für withAvatarRevision aus
+ * dem Classic): `?v=`-Anhänge verhindern Browser-Cache-Treffer.
+ */
+function cleanAvatarUrl(url?: string): string {
+  if (!url || url.startsWith("data:") || url.startsWith("blob:")) {
+    return url || "/static/avatars/avatar_001.jpg";
+  }
+  return url.split("?")[0] ?? url;
+}
+
+/** Margen-Anzeige aus VK/EK-Feldern schreiben (Items-Editoren). */
+function updateMarginDisplay(vkId: string, ekId: string, outId: string, style: "eur" | "euroSign"): void {
+  const vk = parseFloat((document.getElementById(vkId) as HTMLInputElement | null)?.value || "0") || 0;
+  const ek = parseFloat((document.getElementById(ekId) as HTMLInputElement | null)?.value || "0") || 0;
+  const out = document.getElementById(outId);
+  if (!out) return;
+  const margin = vk - ek;
+  const pct = vk > 0 ? (margin / vk) * 100 : 0;
+  const amt = margin.toFixed(2);
+  const p = pct.toFixed(1);
+  out.textContent = style === "eur" ? `${amt} EUR (${p}%)` : `${amt} € (${p}%)`;
+  out.style.color = margin < 0 ? "#dc2626" : "";
+}
+
+/** CRM-Belegsummen (netto/brutto) aus Artikelpreis × Menge schreiben. */
+function calcDocTotalsIn(scope: HTMLElement): void {
+  const price = parseFloat(scope.querySelector<HTMLSelectElement>("#cd-doc-item-select")?.value || "180") || 0;
+  const qty = parseFloat(scope.querySelector<HTMLInputElement>("#cd-doc-qty")?.value || "1") || 0;
+  const net = price * qty;
+  const gross = net * 1.19;
+  const fmt = (n: number) => `${n.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+  const netEl = scope.querySelector<HTMLElement>("#cd-doc-sum-net");
+  if (netEl) netEl.textContent = fmt(net);
+  const grossEl = scope.querySelector<HTMLElement>("#cd-doc-sum-gross");
+  if (grossEl) grossEl.textContent = fmt(gross);
+}
+
+/** Boardroom-Vorsitzende-Konfiguration lokal sichern + Event für Native-Teile. */
+function persistBoardroomChairman(view: HTMLElement): void {
+  const pick = (id: string): string =>
+    view.querySelector<HTMLSelectElement>(`#${id}`)?.value || "";
+  const cfg = {
+    chairman: pick("boardroom-chairman-select"),
+    provider: pick("boardroom-chair-provider-select"),
+    model: pick("boardroom-chair-model-select"),
+  };
+  try { localStorage.setItem("archon:boardroom-chairman", JSON.stringify(cfg)); } catch { /* ignore */ }
+  window.dispatchEvent(new CustomEvent("archon:boardroom-chairman", { detail: cfg }));
+}
+
+/** Ops-Task-Formularentwurf (Assignee/Modell/Provider/Team) lokal sichern. */
+function persistOpsTaskDraft(view: HTMLElement): void {
+  const grab = (id: string): string =>
+    view.querySelector<HTMLSelectElement>(`#${id}`)?.value
+    || view.querySelector<HTMLInputElement>(`#${id}`)?.value || "";
+  const draft = {
+    assignee: grab("ops-task-assignee"),
+    model: grab("ops-task-model"),
+    provider: grab("ops-task-provider"),
+    team: grab("ops-task-team"),
+  };
+  try { localStorage.setItem("archon:ops-task-draft", JSON.stringify(draft)); } catch { /* ignore */ }
+}
+
+/**
+ * Provider/Modell/Reasoning eines Profils sofort speichern (Backend:
+ * POST /api/hermes/profiles/{id}/model). Werte kommen aus den Editor-
+ * Selects (#prof-edit-* bzw. #agent-tab-*), Overrides haben Vorrang.
+ */
+function postProfileModelSelection(
+  view: HTMLElement,
+  overrides: { provider?: string; model?: string; reasoning_level?: string },
+): void {
+  const id = currentProfileId(view);
+  const read = (sel: string): string =>
+    (view.querySelector<HTMLSelectElement>(sel)?.value || document.querySelector<HTMLSelectElement>(sel)?.value || "").trim();
+  const provider = (overrides.provider || read("#prof-edit-provider") || read("#agent-tab-provider-select") || "openrouter").toLowerCase();
+  const model = overrides.model || read("#prof-edit-model") || read("#agent-tab-model-select");
+  const reasoning = overrides.reasoning_level || read("#prof-edit-reasoning") || read("#agent-tab-reasoning-select");
+  if (!model || model === "__CUSTOM__") {
+    toast("Bitte ein Modell auswählen (eigenes Modell unten eintragen).");
+    return;
+  }
+  void postJson(`/api/hermes/profiles/${encodeURIComponent(id)}/model`, {
+    provider,
+    model,
+    reasoning_level: reasoning || undefined,
+  })
+    .then(async (r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
+      toast(`Modell gespeichert: ${provider}/${model}`);
+    })
+    .catch((e) => toast(`Modell nicht gespeichert: ${(e as Error).message}`));
+}
+
 function currentReceiptId(view: HTMLElement): string {
   const src = view.querySelector<HTMLImageElement>("#finance-detail-img")?.src || "";
   const m = src.match(/\/api\/operations\/receipts\/([^/]+)\/image/);
@@ -1706,6 +1803,87 @@ const HANDLERS: Record<string, Handler> = {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openAvatarLibraryModal" } }));
     return true;
   },
+  createNewProfileDraft: () => {
+    // Native Umsetzung in AgentProfilesData (Editor leeren + Fokus aufs Namensfeld).
+    window.dispatchEvent(new CustomEvent("archon:profile-new-draft"));
+    genericTabSwitch(document.body, "overview");
+    return true;
+  },
+  toggleCatalogCollapse: (_args, _el, view) => {
+    const col = view.querySelector<HTMLElement>('[id="agent-catalog-col"]') || document.getElementById("agent-catalog-col");
+    if (!col) return false;
+    const collapsed = col.dataset.collapsed === "1";
+    const next = !collapsed;
+    col.dataset.collapsed = next ? "1" : "0";
+    col.style.width = next ? "68px" : "250px";
+    col.style.minWidth = next ? "68px" : "250px";
+    col.style.maxWidth = next ? "68px" : "250px";
+    view.querySelectorAll<HTMLElement>('[id="catalog-expanded-header"], [id="catalog-expanded-footer"]').forEach((e) => e.classList.toggle("hidden", next));
+    view.querySelectorAll<HTMLElement>('[id="catalog-collapsed-header"]').forEach((e) => e.classList.toggle("hidden", !next));
+    return true;
+  },
+  triggerAvatarFileInput: (_args, _el, view) => {
+    (view.querySelector<HTMLInputElement>('[id="prof-avatar-file-input"]') || document.getElementById("prof-avatar-file-input"))?.click();
+    return true;
+  },
+  switchAgentCadreTab: (args, _el, view) => {
+    // SubStateSwitch (React) tauscht ggf. die ganze Ansicht; hier nur die
+    // Pane im Basis-View synchron halten, falls kein Substate greift.
+    genericTabSwitch(view, String(args?.[0] || "").replace(/['"]/g, ""));
+    return true;
+  },
+  toggleAgentTabDictation: (_args, el) => {
+    const btn = el as HTMLElement;
+    const SR = (window as unknown as Record<string, unknown>).SpeechRecognition
+      || (window as unknown as Record<string, unknown>).webkitSpeechRecognition;
+    if (!SR) {
+      toast("Spracherkennung in diesem Browser nicht verfügbar.");
+      return true;
+    }
+    const active = btn.dataset.recording === "1";
+    if (active) {
+      btn.dataset.recording = "0";
+      btn.style.color = "";
+      return true;
+    }
+    try {
+      const rec = new (SR as new () => { lang: string; interimResults: boolean; onresult: ((e: Event) => void) | null; onerror: ((e: Event) => void) | null; start: () => void })();
+      rec.lang = "de-DE";
+      rec.interimResults = false;
+      rec.onresult = (e: Event) => {
+        const res = e as unknown as { results: ArrayLike<ArrayLike<{ transcript: string }>> };
+        const text = res.results?.[0]?.[0]?.transcript || "";
+        const ta = document.querySelector<HTMLTextAreaElement>('[id="agent-tab-chat-input"]');
+        if (ta && text) {
+          ta.value = `${ta.value}${ta.value && !ta.value.endsWith(" ") ? " " : ""}${text}`;
+          ta.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      };
+      rec.onerror = () => { btn.dataset.recording = "0"; btn.style.color = ""; };
+      rec.start();
+      btn.dataset.recording = "1";
+      btn.style.color = "#dc2626";
+      toast("Diktat läuft … erneut klicken zum Stoppen.");
+    } catch {
+      toast("Spracherkennung konnte nicht gestartet werden.");
+    }
+    return true;
+  },
+  toggleAgentTabModeSwitch: (_args, el, view) => {
+    const sw = (el as HTMLElement)?.id === "agent-tab-mode-flat-switch"
+      ? (el as HTMLElement)
+      : view.querySelector<HTMLElement>('[id="agent-tab-mode-flat-switch"]');
+    if (!sw) return false;
+    const next = sw.dataset.mode === "mission" ? "direct" : "mission";
+    sw.dataset.mode = next;
+    [...sw.children].forEach((child, i) => {
+      const on = (next === "mission" && i === 1) || (next === "direct" && i === 0);
+      (child as HTMLElement).style.opacity = on ? "1" : "0.55";
+      (child as HTMLElement).style.fontWeight = on ? "700" : "400";
+    });
+    try { localStorage.setItem("archon:agent-tab-mode", next); } catch { /* ignore */ }
+    return true;
+  },
   captureScreenForAgentChat: () => {
     if (!navigator.mediaDevices?.getDisplayMedia) { toast("Bildschirmaufnahme nicht verfügbar."); return true; }
     void navigator.mediaDevices.getDisplayMedia({ video: true }).then((stream) => {
@@ -2343,7 +2521,7 @@ const HANDLERS: Record<string, Handler> = {
     if (files?.length) toast(`${files.length} Task-Datei(en) angehängt`);
     return true;
   },
-  onOpsTaskTeamChange: () => true,
+  onOpsTaskTeamChange: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
   updateSubstituteAgent: (_args, el) => {
     const val = (el as HTMLSelectElement)?.value || "";
     void postSettingsPatch("/api/settings", { substitute_agent: val }, "Vertretung aktualisiert");
@@ -2360,10 +2538,26 @@ const HANDLERS: Record<string, Handler> = {
     if (t) t.textContent = (el as HTMLInputElement).value || "Neuer Spezialist";
     return true;
   },
-  onMarketplaceSourceSelectChange: () => true,
-  onMarketplaceTemplateSelectChange: () => true,
-  onSkillMarketItemSelectChange: () => true,
-  onSkillMarketSourceSelectChange: () => true,
+  onMarketplaceSourceSelectChange: () => {
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "agent-profiles", section: "marketplace" } }));
+    return true;
+  },
+  onMarketplaceTemplateSelectChange: (_args, el) => {
+    const sel = el as HTMLSelectElement;
+    if (sel) sel.dataset.selectedTemplate = sel.value || "";
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "agent-profiles", section: "marketplace" } }));
+    return true;
+  },
+  onSkillMarketItemSelectChange: (_args, el) => {
+    const sel = el as HTMLSelectElement;
+    if (sel) sel.dataset.selectedSkill = sel.value || "";
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "agent-profiles", section: "skills-marketplace" } }));
+    return true;
+  },
+  onSkillMarketSourceSelectChange: () => {
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "agent-profiles", section: "skills-marketplace" } }));
+    return true;
+  },
 
   toggleCategoryVisibility: (args, el) => {
     updateGalaxyVar(`galaxy-cat-${String(args[0] || el.id)}-visible`, (el as HTMLInputElement).checked ? "1" : "0");
@@ -2671,7 +2865,18 @@ const HANDLERS: Record<string, Handler> = {
     filterDomChildren(document.getElementById("log-stream-output") || document.getElementById("log-stream-console"), p);
     return true;
   },
-  setLogStreamSourceMode: () => true,
+  setLogStreamSourceMode: (args, _el, view) => {
+    const mode = String(args?.[0] || "containers").replace(/['"]/g, "");
+    view.querySelectorAll<HTMLElement>('[id^="log-subtab-btn-"]').forEach((b) => {
+      const on = b.id === `log-subtab-btn-${mode}`;
+      b.classList.toggle("active-cadre-tab", on);
+      b.classList.toggle("opacity-100", on);
+      b.classList.toggle("opacity-80", !on);
+    });
+    (document.getElementById("log-stream-output") || document.getElementById("log-stream-console"))?.setAttribute("data-source-mode", mode);
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "log-stream", section: mode } }));
+    return true;
+  },
   loadAuditLogEntries: () => {
     window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "logs" } }));
     return true;
@@ -2976,9 +3181,36 @@ const HANDLERS: Record<string, Handler> = {
     if (f) toast(`Datei '${f.name}' bereit`);
     return true;
   },
-  handleAvatarFileSelected: (_args, el) => {
-    const f = (el as HTMLInputElement).files?.[0];
-    if (f) toast(`Avatar '${f.name}' ausgewählt`);
+  handleAvatarFileSelected: (_args, el, view) => {
+    const f = (el as HTMLInputElement)?.files?.[0];
+    if (!f) return true;
+    if (!f.type.startsWith("image/")) {
+      toast("Bitte eine gültige Bilddatei auswählen.");
+      return true;
+    }
+    if (f.size > 10 * 1024 * 1024) {
+      toast("Bilddatei ist zu groß (max. 10 MB).");
+      return true;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      if (!dataUrl) return;
+      applyAvatarUrl(view, dataUrl);
+      const id = currentProfileId(view);
+      void postJson(`/api/hermes/profiles/${encodeURIComponent(id)}/avatar`, { image: dataUrl })
+        .then(async (r) => {
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+          const url = String(d.avatar_url || d.avatar || d.url || "");
+          if (url) applyAvatarUrl(view, url);
+          window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
+          toast(`Avatar '${f.name}' gespeichert`);
+        })
+        .catch((e) => toast(`Avatar-Vorschau gesetzt, Upload fehlgeschlagen: ${(e as Error).message}`));
+    };
+    reader.onerror = () => toast("Bilddatei konnte nicht gelesen werden.");
+    reader.readAsDataURL(f);
     return true;
   },
   handleSettingsGlobalSearch: (_args, el) => {
@@ -2986,27 +3218,164 @@ const HANDLERS: Record<string, Handler> = {
     filterDomChildren(document.getElementById("settings-search-results"), q);
     return true;
   },
-  loadAgentTabChatMessages: () => true,
-  loadPasskeyHitlSettings: () => true,
-  onAgentTabModelChange: () => true,
-  onAgentTabProviderChange: () => true,
-  onAgentTabReasoningChange: () => true,
-  onBoardroomChairmanChange: () => true,
-  onBoardroomChairmanModelChanged: () => true,
-  onBoardroomChairmanProviderChanged: () => true,
-  onCorporateErpDocumentSelected: () => true,
-  onCustomVersionInput: () => true,
-  onOpsTaskAssigneeChanged: () => true,
-  onOpsTaskModelChange: () => true,
-  onOpsTaskProviderChange: () => true,
-  onPasskeyScopeChange: () => true,
-  onPriceModalProviderChange: () => true,
-  onProfileCallsignChanged: () => true,
-  onProfileCategoryChange: () => true,
-  onProfileModelDropdownChange: () => true,
-  onProfileProviderChange: () => true,
-  onResearchModelChanged: () => true,
-  onTemplateTypeChanged: () => true,
+  loadAgentTabChatMessages: (args, el) => {
+    const rawId = (el as HTMLSelectElement)?.value || String(args?.[0] || "").replace(/['"]/g, "");
+    const sessionId = rawId.trim();
+    if (!sessionId) return true;
+    const containers = document.querySelectorAll<HTMLElement>('[id="agent-tab-chat-messages"]');
+    containers.forEach((c) => { c.textContent = "Lade Nachrichtenverlauf …"; });
+    void (async () => {
+      try {
+        const r = await fetch(`/api/chat/sessions/${encodeURIComponent(sessionId)}/messages`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const data = await r.json().catch(() => null);
+        const msgs: Array<Record<string, unknown>> = Array.isArray(data?.messages) ? data.messages : [];
+        containers.forEach((c) => {
+          c.textContent = "";
+          if (!msgs.length) {
+            const empty = document.createElement("div");
+            empty.className = "text-center text-xs text-[var(--muted-foreground)] py-10 italic";
+            empty.textContent = "Noch keine Nachrichten in dieser Sitzung.";
+            c.appendChild(empty);
+            return;
+          }
+          msgs.forEach((m) => {
+            const row = document.createElement("div");
+            row.className = m.role === "user" ? "flex justify-end mb-2" : "flex justify-start mb-2";
+            const bubble = document.createElement("div");
+            bubble.className = "max-w-[80%] px-3 py-2 rounded-xl text-xs whitespace-pre-wrap break-words " +
+              (m.role === "user" ? "bg-zinc-900 text-white" : "bg-[var(--secondary)] text-[var(--foreground)]");
+            bubble.textContent = String(m.content || "");
+            row.appendChild(bubble);
+            c.appendChild(row);
+          });
+          c.scrollTop = c.scrollHeight;
+        });
+      } catch (e) {
+        containers.forEach((c) => { c.textContent = `Nachrichten nicht geladen: ${(e as Error).message}`; });
+      }
+    })();
+    return true;
+  },
+  loadPasskeyHitlSettings: (args, el) => {
+    const uid = String((el as HTMLSelectElement)?.value || args?.[0] || "admin").replace(/['"]/g, "") || "admin";
+    void (async () => {
+      try {
+        const r = await fetch(`/api/auth/passkey/config?user_id=${encodeURIComponent(uid)}`);
+        if (!r.ok) return;
+        const cfg = await r.json().catch(() => null);
+        if (!cfg) return;
+        const enEl = document.getElementById("passkey-hitl-enabled") as HTMLInputElement | null;
+        if (enEl) enEl.checked = !!cfg.enabled;
+        const scEl = document.getElementById("passkey-hitl-scope") as HTMLSelectElement | null;
+        if (scEl) scEl.value = cfg.scope || "all";
+        const box = document.getElementById("passkey-categories-box");
+        if (box) {
+          const isSel = (cfg.scope || "all") === "selected";
+          box.style.opacity = isSel ? "1" : "0.45";
+          box.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach((cb) => { cb.disabled = !isSel; });
+        }
+        const cats = cfg.categories || {};
+        ["payments", "project_start", "budget_overrun", "destructive_actions"].forEach((k) => {
+          const cb = document.getElementById(`passkey-cat-${k}`) as HTMLInputElement | null;
+          if (cb) cb.checked = cats[k] !== false;
+        });
+        window.dispatchEvent(new CustomEvent("archon:passkey-config", { detail: cfg }));
+      } catch { /* Native PasskeyPanel bleibt maßgeblich. */ }
+    })();
+    return true;
+  },
+  onAgentTabModelChange: (args, _el, view) => {
+    const model = String(args?.[0] || "").replace(/['"]/g, "");
+    postProfileModelSelection(view, model && model !== "__CUSTOM__" ? { model } : {});
+    return true;
+  },
+  onAgentTabProviderChange: (args, _el, view) => {
+    const provider = String(args?.[0] || "").replace(/['"]/g, "");
+    postProfileModelSelection(view, provider ? { provider } : {});
+    return true;
+  },
+  onAgentTabReasoningChange: (args, _el, view) => {
+    const reasoning = String(args?.[0] || "").replace(/['"]/g, "");
+    postProfileModelSelection(view, reasoning ? { reasoning_level: reasoning } : {});
+    return true;
+  },
+  onBoardroomChairmanChange: (_args, _el, view) => { persistBoardroomChairman(view); return true; },
+  onBoardroomChairmanModelChanged: (_args, _el, view) => { persistBoardroomChairman(view); return true; },
+  onBoardroomChairmanProviderChanged: (_args, _el, view) => { persistBoardroomChairman(view); return true; },
+  onCorporateErpDocumentSelected: (_args, el) => {
+    const sel = el as HTMLSelectElement;
+    if (sel) sel.dataset.selectedDocument = sel.value || "";
+    return true;
+  },
+  onCustomVersionInput: (_args, el) => {
+    const inp = el as HTMLInputElement;
+    if (inp) inp.value = inp.value.replace(/[^0-9A-Za-z.\-_]/g, "");
+    return true;
+  },
+  onOpsTaskAssigneeChanged: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
+  onOpsTaskModelChange: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
+  onOpsTaskProviderChange: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
+  onPasskeyScopeChange: (_args, el) => {
+    const sel = el as HTMLSelectElement;
+    try { if (sel) localStorage.setItem("archon:passkey-scope", sel.value || ""); } catch { /* ignore */ }
+    return true;
+  },
+  onPriceModalProviderChange: (_args, el) => {
+    const sel = el as HTMLSelectElement;
+    const provider = sel?.value || "";
+    const out = document.querySelector<HTMLElement>('[id*="price"][id*="model"], [data-price-model]');
+    if (out) out.textContent = provider ? `Provider: ${provider}` : "";
+    return true;
+  },
+  onProfileCallsignChanged: (_args, el) => {
+    const inp = el as HTMLInputElement;
+    if (inp) inp.value = inp.value.trim().toLowerCase();
+    return true;
+  },
+  onProfileCategoryChange: (args, el, view) => {
+    const cat = (el as HTMLSelectElement)?.value || String(args?.[0] || "").replace(/['"]/g, "");
+    view.querySelectorAll<HTMLElement>('[id="profile-editor-cat-tag"]').forEach((t) => { t.textContent = cat; });
+    return true;
+  },
+  onProfileModelDropdownChange: (args, _el, view) => {
+    const model = String(args?.[0] || "").replace(/['"]/g, "");
+    postProfileModelSelection(view, model && model !== "__CUSTOM__" ? { model } : {});
+    return true;
+  },
+  onProfileProviderChange: (args, el, view) => {
+    const provider = (el as HTMLSelectElement)?.value || String(args?.[0] || "").replace(/['"]/g, "");
+    postProfileModelSelection(view, provider ? { provider } : {});
+    return true;
+  },
+  onResearchModelChanged: (args, el) => {
+    const val = (el as HTMLSelectElement)?.value || String(args?.[0] || "").replace(/['"]/g, "");
+    const stat = document.getElementById("research-stat-model");
+    if (stat) stat.textContent = val;
+    const badge = document.getElementById("dossier-model-badge");
+    if (badge) badge.textContent = `MODELL: ${val.toUpperCase()}`;
+    try { localStorage.setItem("archon:research-model", val); } catch { /* ignore */ }
+    return true;
+  },
+  onTemplateTypeChanged: (args, el) => {
+    const val = (el as HTMLSelectElement)?.value || String(args?.[0] || "").replace(/['"]/g, "");
+    const commercial = ["invoice", "offer", "order_confirmation", "dunning"].includes(val);
+    document.getElementById("tmpl-controls-letter")?.classList.toggle("hidden", commercial);
+    document.getElementById("tmpl-controls-invoice")?.classList.toggle("hidden", !commercial);
+    document.getElementById("tmpl-controls-dunning")?.classList.toggle("hidden", val !== "dunning");
+    const w = window as unknown as Record<string, unknown>;
+    if (typeof w.loadCorporateTemplateLayout === "function") {
+      void (w.loadCorporateTemplateLayout as (v: string) => Promise<void>)(val)
+        .then(() => {
+          if (typeof w.renderTemplateLivePreview === "function") return (w.renderTemplateLivePreview as () => Promise<void>)();
+          return undefined;
+        })
+        .catch(() => {});
+    } else {
+      window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "settings", section: "corporate-template" } }));
+    }
+    return true;
+  },
   openArchonSetupWizard: () => {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openArchonSetupWizard" } }));
     return true;
@@ -3035,19 +3404,104 @@ const HANDLERS: Record<string, Handler> = {
     toast("Free-Tier-Filter gespeichert");
     return true;
   },
-  toggleFreeTierQuickFilter: () => true,
-  toggleWatchdogChannel: () => true,
+  toggleFreeTierQuickFilter: (_args, el, view) => {
+    const hideShared = (el as HTMLInputElement)?.checked ?? false;
+    view.querySelectorAll<HTMLElement>("tr, [data-row]").forEach((row) => {
+      const shared = /shared/i.test(row.textContent || "");
+      if (shared) row.style.display = hideShared ? "none" : "";
+    });
+    try { localStorage.setItem("archon:watchdog-hide-shared", hideShared ? "1" : "0"); } catch { /* ignore */ }
+    return true;
+  },
+  toggleWatchdogChannel: (args, el) => {
+    const channel = String(args?.[0] || (el as HTMLInputElement)?.id || "").replace(/['"]/g, "");
+    const checked = (el as HTMLInputElement)?.checked ?? false;
+    try { localStorage.setItem(`archon:watchdog-channel:${channel}`, checked ? "1" : "0"); } catch { /* ignore */ }
+    window.dispatchEvent(new CustomEvent("archon:watchdog-channel", { detail: { channel, enabled: checked } }));
+    return true;
+  },
 
-  // ERP-Alpha Drosselung (Post-1.0, kein Fehler-Toast auslösen)
-  calcDocTotals: () => true,
-  filterDrawerMessages: () => true,
-  onDocItemSelect: () => true,
-  onDsgvoChange: () => true,
-  openDocumentPdf: () => true,
-  openNewDocBuilder: () => true,
-  handleErpBankFileSelect: () => true,
-  onItemTypeChange: () => true,
-  updateDrawerItemMargin: () => true,
+  // CRM-Dokumenten-Summen (Fallback, falls crm_studio.js nicht geladen ist;
+  // das Classic-Skript exponiert dieselben Funktionen als window.crmStudio.*)
+  calcDocTotals: (_args, _el, view) => {
+    calcDocTotalsIn(view || document.body);
+    return true;
+  },
+  filterDrawerMessages: (args, _el, view) => {
+    const ch = String(args?.[0] || "all").replace(/['"]/g, "");
+    const scope = view || document.body;
+    const rows = scope.querySelectorAll<HTMLElement>("[data-drawer-msg-channel], [data-msg-channel]");
+    let any = false;
+    rows.forEach((r) => {
+      any = true;
+      const c = r.dataset.drawerMsgChannel || r.dataset.msgChannel || "";
+      r.style.display = ch === "all" || !c || c === ch ? "" : "none";
+    });
+    if (!any) filterDomChildren(scope.querySelector<HTMLElement>("#cd-drawer-messages, #drawer-messages"), ch === "all" ? "" : ch);
+    return true;
+  },
+  onDocItemSelect: (_args, _el, view) => {
+    calcDocTotalsIn(view || document.body);
+    return true;
+  },
+  onDsgvoChange: (_args, el, view) => {
+    const sel = el as HTMLSelectElement;
+    const basis = sel?.value || "";
+    view.querySelectorAll<HTMLElement>('[id="drw-dsgvo-legal-basis"]').forEach((s) => { (s as HTMLSelectElement).dataset.legalBasis = basis; });
+    try { localStorage.setItem("archon:crm-dsgvo-basis", basis); } catch { /* ignore */ }
+    return true;
+  },
+  openDocumentPdf: (args) => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openErpDocBuilderModal", args } }));
+    return true;
+  },
+  openNewDocBuilder: (args) => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openErpDocBuilderModal", args } }));
+    return true;
+  },
+  handleErpBankFileSelect: (_args, el) => {
+    const file = (el as HTMLInputElement)?.files?.[0];
+    if (!file) return true;
+    void (async () => {
+      try {
+        if (file.size > 1024 * 1024) {
+          toast(`Datei '${file.name}' ist zu groß (> 1 MB) für den Direkt-Import.`);
+          return;
+        }
+        const text = await file.text();
+        const ta = document.getElementById("erp-bank-raw-input") as HTMLTextAreaElement | null;
+        if (ta) ta.value = text;
+        const lines = text.split(/\r?\n/).filter(Boolean).length;
+        toast(`Bankdatei '${file.name}' geladen (${lines} Zeilen)`);
+      } catch (e) {
+        toast(`Bankdatei nicht lesbar: ${(e as Error).message}`);
+      }
+    })();
+    return true;
+  },
+  onItemTypeChange: (_args, el) => {
+    const type = (el as HTMLSelectElement)?.value || "";
+    document.querySelectorAll<HTMLElement>('[id="drw-itm-type"]').forEach((s) => { s.dataset.itemType = type; });
+    const unit = document.getElementById("drw-itm-unit") as HTMLSelectElement | null;
+    if (unit && type === "service") unit.value = "Std.";
+    if (unit && type === "product") unit.value = "Stk.";
+    return true;
+  },
+  updateDrawerItemMargin: () => { updateMarginDisplay("drw-itm-vk", "drw-itm-ek", "drw-itm-margin-text", "euroSign"); return true; },
+  updateLiveItemMargin: () => { updateMarginDisplay("erp-itm-vk", "erp-itm-ek", "erp-itm-margin-display", "eur"); return true; },
+  onErpItemsSearchInput: (_args, el) => {
+    const inputEl = (el as HTMLInputElement) || (document.getElementById("erp-items-search") as HTMLInputElement | null);
+    const q = (inputEl?.value || "").trim().toLowerCase();
+    const box = document.getElementById("erp-items-list-container");
+    filterDomChildren(box, q);
+    if (box) {
+      const kids = [...box.children].filter((c) => c instanceof HTMLElement);
+      const visible = kids.filter((c) => (c as HTMLElement).style.display !== "none").length;
+      const badge = document.getElementById("erp-items-count-badge");
+      if (badge) badge.textContent = `${visible} von ${kids.length} Artikeln`;
+    }
+    return true;
+  },
 
   // Dialog-Schließen (alle Nicht-ERP-Modals über DialogHost)
   closeAdhocSecurityChatModal: closeActiveDialog,
@@ -3375,6 +3829,9 @@ function dispatchLegacyStatement(rawExpr: string, target: HTMLElement, ev: Event
 export function installLegacyActions() {
   if (installed) return;
   installed = true;
+  // Inline-`onerror`-Ausdrücke der Captures rufen withAvatarRevision(...)
+  // als Window-Funktion auf (z. B. Avatar-Vorschau-Fallback).
+  (window as unknown as Record<string, unknown>).withAvatarRevision = cleanAvatarUrl;
   const inputTimers = new WeakMap<HTMLElement, number>();
   document.addEventListener(
     "change",

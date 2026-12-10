@@ -150,6 +150,37 @@ export function AgentProfilesData() {
     };
   }, []);
 
+  // „Neu“-Button: Editor auf einen leeren Entwurf zurücksetzen (nativ).
+  useEffect(() => {
+    const onNewDraft = () => {
+      setSelected(null);
+      const set = (id: string, value: string) => {
+        const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null;
+        if (el) el.value = value;
+      };
+      set("prof-edit-id", `custom_agent_${Date.now()}`);
+      set("prof-edit-person-name", "");
+      set("prof-edit-name", "");
+      set("prof-edit-callsign", "");
+      set("prof-edit-desc", "");
+      set("prof-edit-prompt", "Du bist ein erfahrener Spezialist in Archon OS. Deine Aufgabe ist es, Aufgaben präzise und lösungsorientiert auszuführen.");
+      set("prof-edit-avatar", "/static/avatars/avatar_001.jpg");
+      const avImg = document.getElementById("prof-edit-avatar-preview") as HTMLImageElement | null;
+      if (avImg) avImg.src = "/static/avatars/avatar_001.jpg";
+      const titleEl = document.getElementById("profile-editor-title");
+      if (titleEl) titleEl.textContent = "Neuer Spezialist";
+      const roleEl = document.getElementById("profile-editor-role");
+      if (roleEl) roleEl.textContent = "Spezial-Agent Rolle";
+      const tagEl = document.getElementById("profile-editor-id-tag");
+      if (tagEl) tagEl.textContent = `id: custom_agent_${Date.now()}`;
+      window.setTimeout(() => {
+        document.getElementById("prof-edit-person-name")?.focus();
+      }, 60);
+    };
+    window.addEventListener("archon:profile-new-draft", onNewDraft);
+    return () => window.removeEventListener("archon:profile-new-draft", onNewDraft);
+  }, []);
+
   // Nach dem Speichern (Legacy-Handler dispatcht das Event) Liste auffrischen.
   useEffect(() => {
     const reload = () => {

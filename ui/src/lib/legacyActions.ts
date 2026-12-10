@@ -350,6 +350,49 @@ function toggleBulkMenu(menuId: string): void {
   });
 }
 
+/** Tool-Zuweisung eines Profils echt speichern (Bestand laden, Tools ändern, POST). */
+function patchProfileTools(view: HTMLElement, tool: string, add: boolean): void {
+  const cleanTool = String(tool || "").trim();
+  if (!cleanTool) return;
+  const id = currentProfileId(view);
+  void (async () => {
+    try {
+      const r0 = await fetch("/api/agents/profiles");
+      if (!r0.ok) throw new Error(`Profile laden fehlgeschlagen (HTTP ${r0.status})`);
+      const d0 = await r0.json().catch(() => null);
+      const list: Array<Record<string, unknown>> = Array.isArray(d0) ? d0 : (d0?.profiles || d0?.items || []) as Array<Record<string, unknown>>;
+      const existing = list.find((x) => x.id === id);
+      if (!existing) throw new Error("Profil nicht gefunden.");
+      const tools = Array.isArray(existing.tools) ? [...existing.tools] as string[] : [];
+      const next = add
+        ? (tools.includes(cleanTool) ? tools : [...tools, cleanTool])
+        : tools.filter((t) => t !== cleanTool);
+      if (next.length === tools.length && add === tools.includes(cleanTool)) {
+        toast(add ? `Tool '${cleanTool}' ist bereits zugewiesen.` : `Tool '${cleanTool}' war nicht zugewiesen.`);
+        return;
+      }
+      const payload = {
+        ...existing,
+        id,
+        tools: next,
+        prompt: view.querySelector<HTMLTextAreaElement>("#prof-edit-prompt")?.value || existing.prompt || "",
+        system_prompt: existing.system_prompt || existing.prompt || "",
+      };
+      const r = await postJson("/api/hermes/profiles", payload);
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+      if (d.status === "pending_owner_approval") {
+        toast(d.message || "Tool-Änderung wartet auf Telegram-Bestätigung.");
+        return;
+      }
+      window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
+      toast(add ? `Tool '${cleanTool}' zugewiesen` : `Tool '${cleanTool}' entfernt`);
+    } catch (e) {
+      toast(`Tool-Änderung nicht gespeichert: ${(e as Error).message}`);
+    }
+  })();
+}
+
 /** Ops-Task-Formularentwurf (Assignee/Modell/Provider/Team) lokal sichern. */
 function persistOpsTaskDraft(view: HTMLElement): void {
   const grab = (id: string): string =>
@@ -1787,15 +1830,32 @@ const HANDLERS: Record<string, Handler> = {
     return name && fn ? fn([name], document.body, document.body) : true;
   },
 
-  scheduleFollowUp: (args) => {
-    const hours = window.prompt("Follow-up in Stunden:", String(args[0] || "24"));
-    toast(hours ? `Follow-up in ${hours}h vorgemerkt` : "Follow-up abgebrochen");
+  scheduleFollowUp: (_args, _el, view) => {
+    // Wie im Classic (crm_studio.js): Datum abfragen, Feld setzen, Kontakt speichern.
+    const dateStr = window.prompt("Follow-Up Termin planen (JJJJ-MM-TT):", new Date().toISOString().slice(0, 10));
+    if (!dateStr) return true;
+    const field = view.querySelector<HTMLInputElement>("#cd-naechster-termin") || document.getElementById("cd-naechster-termin") as HTMLInputElement | null;
+    if (field) field.value = dateStr;
+    const crm = (window as unknown as Record<string, unknown>).crmStudio as { saveContactFromDrawer?: () => void } | undefined;
+    if (crm && typeof crm.saveContactFromDrawer === "function") {
+      crm.saveContactFromDrawer();
+      toast(`Follow-up für ${dateStr} eingetragen und gespeichert`);
+    } else if (field) {
+      toast(`Folgetermin ${dateStr} gesetzt – bitte Kontakt über „Speichern“ sichern`);
+    } else {
+      toast("Kein Termin-Feld in der Kontaktansicht gefunden.");
+    }
     return true;
   },
 
-  scheduleGoogleCalendar: () => {
-    const title = window.prompt("Kalendertermin Titel:");
-    toast(title ? `Kalendertermin '${title}' vorbereitet` : "Abgebrochen");
+  scheduleGoogleCalendar: (_args, _el, view) => {
+    // Wie im Classic: Google-Kalender-TEMPLATE-URL im neuen Tab öffnen.
+    const nameEl = view.querySelector<HTMLElement>("#cd-drawer-name, #drw-contact-name, [data-contact-name]");
+    const contactName = nameEl?.textContent?.trim() || "";
+    const titleInput = contactName ? null : window.prompt("Kalendertermin Titel:");
+    if (!contactName && !titleInput) return true;
+    const title = encodeURIComponent(contactName ? `Meeting mit ${contactName}` : String(titleInput));
+    window.open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}`, "_blank", "noopener,noreferrer");
     return true;
   },
 
@@ -3024,8 +3084,31 @@ const HANDLERS: Record<string, Handler> = {
       .catch(() => toast("Endgültiges Löschen fehlgeschlagen (Netzwerkfehler)"));
     return true;
   },
-  runShowroomCodeSandbox: () => {
-    toast("Sandbox-Ausführung über Showroom-Preview");
+  runShowroomCodeSandbox: (_args, _el, view) => {
+    const code = (view.querySelector<HTMLElement>("#showroom-code-content") || document.getElementById("showroom-code-content"))?.textContent || "";
+    if (!code.trim()) {
+      toast("Kein Code im Editor – bitte zuerst eine Datei öffnen.");
+      return true;
+    }
+    const filename = (view.querySelector<HTMLElement>("#showroom-active-filename")?.textContent || "").trim();
+    const ext = filename.split(".").pop()?.toLowerCase() || "";
+    const language = ext === "js" || ext === "ts" ? "javascript" : ext === "sh" || ext === "bash" ? "bash" : "python";
+    const out = view.querySelector<HTMLElement>("#showroom-sandbox-output") || document.getElementById("showroom-sandbox-output");
+    if (out) out.textContent = "Sandbox läuft …";
+    void postJson("/api/views/showroom/run-code", { code, language, filepath: filename || undefined })
+      .then(async (r) => {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+        const stdout = String(d.stdout || d.output || "");
+        const stderr = String(d.stderr || d.error || "");
+        const exit = d.exit_code ?? d.returncode;
+        if (out) out.textContent = `${stdout}${stderr ? `\n[stderr]\n${stderr}` : ""}${exit !== undefined ? `\n[exit ${exit}]` : ""}`.trim() || "(keine Ausgabe)";
+        toast(typeof exit === "number" && exit !== 0 ? `Sandbox beendet mit Exit ${exit}` : "Sandbox-Lauf abgeschlossen");
+      })
+      .catch((e) => {
+        if (out) out.textContent = `Fehler: ${(e as Error).message}`;
+        toast(`Sandbox-Lauf fehlgeschlagen: ${(e as Error).message}`);
+      });
     return true;
   },
   setShowroomMarkdownMode: (args) => {
@@ -3314,6 +3397,79 @@ const HANDLERS: Record<string, Handler> = {
   copyInlineSoulMarkdown: () => {
     const txt = document.getElementById("inline-soul-content")?.textContent || "";
     if (txt) void copyTextReliable(txt, "SOUL.md kopiert");
+    return true;
+  },
+  addToolToProfileById: (args, _el, view) => { patchProfileTools(view, String(args?.[0] || "").replace(/['"]/g, ""), true); return true; },
+  removeToolFromProfile: (args, _el, view) => { patchProfileTools(view, String(args?.[0] || "").replace(/['"]/g, ""), false); return true; },
+  createNewAgentChatSession: (_args, _el, view) => {
+    const messages = view.querySelector<HTMLElement>("#agent-tab-chat-messages") || document.getElementById("agent-tab-chat-messages");
+    if (messages) messages.textContent = "";
+    const sel = view.querySelector<HTMLSelectElement>("#agent-chat-session-select");
+    if (sel) sel.selectedIndex = 0;
+    const input = view.querySelector<HTMLTextAreaElement>("#agent-tab-chat-input");
+    if (input) { input.value = ""; input.focus(); }
+    toast("Neue Sitzung – sie wird mit der ersten Nachricht erstellt.");
+    return true;
+  },
+  toggleInlinePersonalakteView: (args, _el, view) => {
+    const mode = String(args?.[0] || "dossier").replace(/['"]/g, "");
+    const dossier = view.querySelector<HTMLElement>('[id*="personalakte"][id*="dossier"], #inline-personalakte-content');
+    const raw = view.querySelector<HTMLElement>('[id*="personalakte"][id*="raw"], #inline-personalakte-raw');
+    if (dossier && raw) {
+      dossier.classList.toggle("hidden", mode !== "dossier");
+      raw.classList.toggle("hidden", mode !== "raw");
+    }
+    const btnD = view.querySelector<HTMLElement>("#btn-pa-inline-dossier");
+    const btnR = view.querySelector<HTMLElement>("#btn-pa-inline-raw");
+    if (btnD) btnD.style.background = mode === "dossier" ? "var(--card)" : "transparent";
+    if (btnR) btnR.style.background = mode === "raw" ? "var(--card)" : "transparent";
+    view.dataset.personalakteView = mode;
+    return true;
+  },
+  switchMarketplaceTab: (args, _el, view) => {
+    const tab = String(args?.[0] || "talent").replace(/['"]/g, "");
+    const talentBtn = view.querySelector<HTMLElement>("#tab-market-talent");
+    const skillBtn = view.querySelector<HTMLElement>("#tab-market-skill");
+    if (talentBtn) { talentBtn.style.background = tab === "talent" ? "var(--card)" : "transparent"; talentBtn.style.fontWeight = tab === "talent" ? "700" : "500"; }
+    if (skillBtn) { skillBtn.style.background = tab === "skill" ? "var(--card)" : "transparent"; skillBtn.style.fontWeight = tab === "skill" ? "700" : "500"; }
+    const talentPane = view.querySelector<HTMLElement>("#agent-marketplace-grid")?.closest<HTMLElement>("[id]")?.parentElement || view.querySelector<HTMLElement>("#marketplace-templates-list");
+    const skillPane = view.querySelector<HTMLElement>("#skill-marketplace-grid, #skill-marketplace-list");
+    if (talentPane && skillPane) {
+      talentPane.classList.toggle("hidden", tab !== "talent");
+      skillPane.classList.toggle("hidden", tab !== "skill");
+    }
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "agent-profiles", section: tab === "skill" ? "skills-marketplace" : "marketplace" } }));
+    return true;
+  },
+  toggleBotScreenAgentAuthorization: (_args, el, view) => {
+    const btn = el as HTMLElement;
+    const on = btn.dataset.authorized !== "1";
+    btn.dataset.authorized = on ? "1" : "0";
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.style.background = on ? "#166534" : "";
+    btn.style.color = on ? "#fff" : "";
+    try { localStorage.setItem("archon:botscreen-agent-auth", on ? "1" : "0"); } catch { /* ignore */ }
+    window.dispatchEvent(new CustomEvent("archon:botscreen-auth", { detail: { authorized: on } }));
+    toast(on ? "BotScreen-Agentensteuerung autorisiert" : "BotScreen-Agentensteuerung gesperrt");
+    void view;
+    return true;
+  },
+  toggleCadreBotScreenA11y: (_args, el) => {
+    const btn = el as HTMLElement;
+    const on = btn.dataset.a11yPruning !== "1";
+    btn.dataset.a11yPruning = on ? "1" : "0";
+    btn.style.background = on ? "rgba(16,185,129,.15)" : "";
+    try { localStorage.setItem("archon:botscreen-a11y-pruning", on ? "1" : "0"); } catch { /* ignore */ }
+    window.dispatchEvent(new CustomEvent("archon:botscreen-a11y", { detail: { enabled: on } }));
+    toast(on ? "a11y Observation Pruning aktiv" : "a11y Observation Pruning aus");
+    return true;
+  },
+  openLiabilityDisclaimerModal: (args) => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openLiabilityDisclaimerModal", args } }));
+    return true;
+  },
+  openToolConfigModalFromInspector: (args) => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openToolConfigModal", args } }));
     return true;
   },
   toggleProfileDeployment: (args, el, view) => {
@@ -3813,6 +3969,77 @@ const HANDLERS: Record<string, Handler> = {
     view.dataset.freeTierFilter = tier;
     return true;
   },
+  toggleWatchdogGlobalEnabled: (_args, el, view) => {
+    const pill = (el as HTMLElement).id === "wd-status-pill" ? (el as HTMLElement) : view.querySelector<HTMLElement>("#wd-status-pill") || (el as HTMLElement);
+    const currentlyOn = pill.dataset.enabled ? pill.dataset.enabled === "1" : !/aus|inaktiv|off/i.test(pill.textContent || "");
+    const next = !currentlyOn;
+    pill.dataset.enabled = next ? "1" : "0";
+    pill.style.background = next ? "" : "rgba(244,63,94,.12)";
+    pill.style.color = next ? "" : "#e11d48";
+    pill.style.borderColor = next ? "" : "rgba(244,63,94,.4)";
+    void postJson("/api/v1/watchdog/config", { enabled: next })
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        toast(next ? "Watchdog aktiviert" : "Watchdog deaktiviert");
+      })
+      .catch((e) => toast(`Watchdog-Status nicht gespeichert: ${(e as Error).message}`));
+    return true;
+  },
+  setWatchdogInterval: (args, _el, view) => {
+    const minutes = parseInt(String(args?.[0] || "").replace(/['"]/g, ""), 10);
+    if (!Number.isFinite(minutes) || minutes < 1) return true;
+    view.querySelectorAll<HTMLElement>(".wd-interval-btn").forEach((b) => {
+      const on = b.dataset.interval === String(minutes);
+      b.style.background = on ? "var(--secondary)" : "";
+      b.style.borderColor = on ? "var(--foreground)" : "";
+      b.style.fontWeight = on ? "700" : "";
+    });
+    void postJson("/api/v1/watchdog/config", { interval_minutes: minutes })
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        toast(`Watchdog-Intervall: ${minutes} Min. gespeichert`);
+      })
+      .catch((e) => toast(`Intervall nicht gespeichert: ${(e as Error).message}`));
+    return true;
+  },
+  clearBoardroomThread: (_args, _el, view) => {
+    if (!window.confirm("Boardroom-Transkript wirklich leeren?")) return true;
+    view.querySelectorAll<HTMLElement>("#boardroom-thread, #boardroom-messages, #boardroom-transcript, #boardroom-chat-feed").forEach((c) => { c.textContent = ""; });
+    window.dispatchEvent(new CustomEvent("archon:boardroom-clear-thread"));
+    toast("Boardroom-Transkript geleert");
+    return true;
+  },
+  addBoardroomCustomSlot: (_args, _el, view) => {
+    const name = window.prompt("Name des neuen Boardroom-Slots:");
+    if (!name || !name.trim()) return true;
+    const chairCard = view.querySelector<HTMLElement>(".boardroom-chair-card");
+    const container = view.querySelector<HTMLElement>("#boardroom-slots-list, #boardroom-slots, [id*='slots-list']")
+      || chairCard?.parentElement || null;
+    if (!container || !chairCard) {
+      toast("Keine Slot-Liste in dieser Ansicht gefunden.");
+      return true;
+    }
+    const copy = chairCard.cloneNode(true) as HTMLElement;
+    copy.dataset.customSlot = "1";
+    const label = copy.querySelector<HTMLElement>("span");
+    if (label) label.textContent = name.trim().toUpperCase();
+    container.appendChild(copy);
+    try {
+      const saved = JSON.parse(localStorage.getItem("archon:boardroom-custom-slots") || "[]") as string[];
+      saved.push(name.trim());
+      localStorage.setItem("archon:boardroom-custom-slots", JSON.stringify(saved));
+    } catch { /* ignore */ }
+    toast(`Slot '${name.trim()}' hinzugefügt`);
+    return true;
+  },
+  resetBoardroomFrameworkDefaults: (_args, _el, view) => {
+    view.querySelectorAll<HTMLElement>("[data-custom-slot]").forEach((s) => s.remove());
+    view.querySelectorAll<HTMLSelectElement>("#boardroom-chairman-select, #boardroom-chair-model-select, #boardroom-chair-provider-select").forEach((s) => { s.selectedIndex = 0; });
+    try { localStorage.removeItem("archon:boardroom-custom-slots"); } catch { /* ignore */ }
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "ai-mastermind", section: "frameworks" } }));
+    toast("Boardroom-Konstellation auf Framework-Ursprung zurückgesetzt");
+    return true;
+  },
   toggleFreeTierQuickFilter: (_args, el, view) => {
     const hideShared = (el as HTMLInputElement)?.checked ?? false;
     view.querySelectorAll<HTMLElement>("tr, [data-row]").forEach((row) => {
@@ -3886,6 +4113,103 @@ const HANDLERS: Record<string, Handler> = {
         toast(`Bankdatei nicht lesbar: ${(e as Error).message}`);
       }
     })();
+    return true;
+  },
+  switchErpOpsSubTab: (args, _el, view) => {
+    const tab = String(args?.[0] || "offers").replace(/['"]/g, "");
+    view.querySelectorAll<HTMLElement>('[id^="ops-erp-view-"]').forEach((p) => {
+      const on = p.id === `ops-erp-view-${tab}`;
+      p.classList.toggle("hidden", !on);
+      if (on) p.style.display = "";
+    });
+    view.querySelectorAll<HTMLElement>('[id^="ops-erp-subtab-btn-"]').forEach((b) => {
+      const on = b.id === `ops-erp-subtab-btn-${tab}`;
+      b.classList.toggle("active-cadre-tab", on);
+      b.classList.toggle("opacity-100", on);
+      b.classList.toggle("opacity-80", !on);
+    });
+    return true;
+  },
+  setTab: (args, _el, view) => {
+    const tab = String(args?.[0] || "").replace(/['"]/g, "");
+    const map: Record<string, string> = { addresses: "offers", corporate: "contracts" };
+    const pane = map[tab] || tab;
+    if (view.querySelector(`#ops-erp-view-${pane}`)) {
+      HANDLERS.switchErpOpsSubTab?.([pane], _el, view);
+      return true;
+    }
+    return genericTabSwitch(view, tab);
+  },
+  switchCorporateSubTab: (args, _el, view) => {
+    const tab = String(args?.[0] || "templates").replace(/['"]/g, "");
+    view.querySelectorAll<HTMLElement>('[id*="corporate-"][id*="templates"], [id*="tmpl-"]').forEach((p) => {
+      p.classList.toggle("hidden", !p.id.includes(tab));
+    });
+    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "operations-erp", section: `corporate-${tab}` } }));
+    return true;
+  },
+  addErpDocBuilderLine: (_args, _el, view) => {
+    const box = view.querySelector<HTMLElement>("#erp-doc-lines-builder") || document.getElementById("erp-doc-lines-builder");
+    const template = box?.querySelector<HTMLElement>(".erp-builder-line");
+    if (!box || !template) return false;
+    const copy = template.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll<HTMLInputElement>("input").forEach((i) => { i.value = "1"; });
+    box.appendChild(copy);
+    copy.querySelector<HTMLInputElement>(".erp-line-qty")?.focus();
+    return true;
+  },
+  remove: (_args, el) => {
+    const line = (el as HTMLElement).closest<HTMLElement>(".erp-builder-line");
+    if (line) {
+      line.remove();
+      return true;
+    }
+    return false;
+  },
+  resetErpOfferBuilder: (_args, _el, view) => {
+    const box = view.querySelector<HTMLElement>("#erp-doc-lines-builder") || document.getElementById("erp-doc-lines-builder");
+    const scope = box?.closest<HTMLElement>("[id]")?.parentElement || view;
+    scope.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea").forEach((f) => {
+      if (f.type !== "checkbox") f.value = "";
+    });
+    scope.querySelectorAll<HTMLSelectElement>("select").forEach((s) => { s.selectedIndex = 0; });
+    const lines = box ? [...box.querySelectorAll<HTMLElement>(".erp-builder-line")] : [];
+    lines.slice(1).forEach((l) => l.remove());
+    const firstQty = lines[0]?.querySelector<HTMLInputElement>(".erp-line-qty");
+    if (firstQty) firstQty.value = "1";
+    toast("Angebots-Builder zurückgesetzt");
+    return true;
+  },
+  selectErpAddress: (args, _el, view) => {
+    const id = String(args?.[0] || "").replace(/['"]/g, "");
+    const sel = view.querySelector<HTMLSelectElement>("#erp-doc-entity-select") || document.getElementById("erp-doc-entity-select") as HTMLSelectElement | null;
+    if (sel && id) sel.value = id;
+    HANDLERS.switchErpOpsSubTab?.(["offers"], _el, view);
+    return true;
+  },
+  downloadErpXRechnungXml: (args) => {
+    const docId = String(args?.[0] || "").replace(/['"]/g, "");
+    if (!docId) { toast("Keine Beleg-ID für XRechnung-Export."); return true; }
+    window.open(`/api/erp/documents/${encodeURIComponent(docId)}/xrechnung.xml`, "_blank", "noopener,noreferrer");
+    return true;
+  },
+  downloadErpZugferdPdf: (args) => {
+    const docId = String(args?.[0] || "").replace(/['"]/g, "");
+    if (!docId) { toast("Keine Beleg-ID für ZUGFeRD-Export."); return true; }
+    window.open(`/api/erp/documents/${encodeURIComponent(docId)}/zugferd.pdf`, "_blank", "noopener,noreferrer");
+    return true;
+  },
+  exportErpDatevCsv: () => {
+    window.open("/api/erp/export/datev.csv", "_blank", "noopener,noreferrer");
+    toast("DATEV-Export wird heruntergeladen");
+    return true;
+  },
+  openDocumentInTemplateEditor: (args) => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openErpDocBuilderModal", args } }));
+    return true;
+  },
+  openErpBankImportModal: () => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openErpBankImportModal" } }));
     return true;
   },
   onItemTypeChange: (_args, el) => {
@@ -4119,16 +4443,67 @@ const HANDLERS: Record<string, Handler> = {
       toast("Bitte Rollennamen eingeben");
       return true;
     }
-    void postSettingsPatch("/api/roles", { name, action: "create" }, `Rolle '${name}' angelegt`);
+    void (async () => {
+      try {
+        const r0 = await fetch("/api/roles");
+        if (!r0.ok) throw new Error(`Rollen laden fehlgeschlagen (HTTP ${r0.status})`);
+        const d0 = await r0.json().catch(() => null);
+        const roles: Array<Record<string, unknown>> = Array.isArray(d0) ? d0 : (d0?.roles || []) as Array<Record<string, unknown>>;
+        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || `custom_role_${Date.now()}`;
+        if (roles.some((x) => x.id === slug)) {
+          toast(`Rolle '${slug}' existiert bereits.`);
+          return;
+        }
+        roles.push({
+          id: slug,
+          name,
+          person_name: name,
+          category: "1. Strategie, Führung & Lebensplanung",
+          description: "",
+          prompt: `Du bist ${name} in Archon OS.`,
+          system_prompt: `Du bist ${name} in Archon OS.`,
+          skills: [],
+          tools: [],
+          status: "active",
+          avatar: "/static/avatars/avatar_001.jpg",
+          avatar_url: "/static/avatars/avatar_001.jpg",
+        });
+        const r = await postJson("/api/roles", roles);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "settings", section: "roles" } }));
+        toast(`Rolle '${name}' angelegt`);
+      } catch (e) {
+        toast(`Rolle nicht angelegt: ${(e as Error).message}`);
+      }
+    })();
     return true;
   },
   deleteSelectedRole: (_args, el) => {
-    const roleId = el.getAttribute("data-role-id") || (document.getElementById("role-selected-id") as HTMLInputElement | null)?.value || "";
+    const roleId = el.getAttribute("data-role-id") || el.dataset?.roleId || (document.getElementById("role-selected-id") as HTMLInputElement | null)?.value || "";
     if (!roleId) {
       toast("Keine Rolle ausgewählt");
       return true;
     }
-    void postSettingsPatch("/api/roles", { id: roleId, action: "delete" }, `Rolle '${roleId}' gelöscht`);
+    if (!window.confirm(`Rolle '${roleId}' wirklich löschen? Diese Rolle wird aus der SSOT entfernt.`)) return true;
+    void (async () => {
+      try {
+        const r0 = await fetch("/api/roles");
+        if (!r0.ok) throw new Error(`Rollen laden fehlgeschlagen (HTTP ${r0.status})`);
+        const d0 = await r0.json().catch(() => null);
+        const roles: Array<Record<string, unknown>> = Array.isArray(d0) ? d0 : (d0?.roles || []) as Array<Record<string, unknown>>;
+        const next = roles.filter((x) => x.id !== roleId);
+        if (next.length === roles.length) {
+          toast(`Rolle '${roleId}' nicht gefunden.`);
+          return;
+        }
+        const r = await postJson("/api/roles", next);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "settings", section: "roles" } }));
+        toast(`Rolle '${roleId}' gelöscht`);
+      } catch (e) {
+        toast(`Rolle nicht gelöscht: ${(e as Error).message}`);
+      }
+    })();
     return true;
   },
   resetSkillDetailsToOriginal: (_args, _el, view) => {

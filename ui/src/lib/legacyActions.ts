@@ -185,6 +185,20 @@ function currentProfileId(view: HTMLElement): string {
   return (el?.value || "default").trim() || "default";
 }
 
+let avatarPoolCache: string[] | null = null;
+
+/** Avatar-URL in Hidden-Feld UND Vorschau schreiben (Dice/Reset/Bibliothek). */
+function applyAvatarUrl(view: HTMLElement, url: string): void {
+  const clean = url.split("?")[0] ?? url;
+  view.querySelectorAll<HTMLInputElement>('[id="prof-edit-avatar"]').forEach((i) => {
+    i.value = clean;
+  });
+  view.querySelectorAll<HTMLImageElement>('[id="prof-edit-avatar-preview"]').forEach((img) => {
+    img.loading = "eager";
+    img.src = clean;
+  });
+}
+
 function currentReceiptId(view: HTMLElement): string {
   const src = view.querySelector<HTMLImageElement>("#finance-detail-img")?.src || "";
   const m = src.match(/\/api\/operations\/receipts\/([^/]+)\/image/);
@@ -1002,21 +1016,41 @@ const HANDLERS: Record<string, Handler> = {
       toast("Bitte persönlichen Namen oder Stellenbeschreibung eingeben.");
       return true;
     }
+    // Bestand laden: ohne Skills/Tools/Prompt-Fallback würde das Backend
+    // Fähigkeiten leeren bzw. den Prompt nur aus SOUL.md rekonstruieren.
+    void (async () => {
+    let existing: Record<string, unknown> | null = null;
+    try {
+      const r0 = await fetch("/api/agents/profiles");
+      if (r0.ok) {
+        const d0 = await r0.json().catch(() => null);
+        const list: Array<Record<string, unknown>> = Array.isArray(d0) ? d0 : (d0?.profiles || d0?.items || []) as Array<Record<string, unknown>>;
+        existing = list.find((x) => x.id === id) || null;
+      }
+    } catch { /* Best-Effort: Editor-Werte genügen für neue Profile. */ }
+    const promptVal = view.querySelector<HTMLTextAreaElement>("#prof-edit-prompt")?.value
+      || String(existing?.prompt || existing?.system_prompt || "");
+    const avatarVal = view.querySelector<HTMLInputElement>("#prof-edit-avatar")?.value
+      || String(existing?.avatar || "/static/avatars/avatar_001.jpg");
     const payload = {
       id,
+      old_id: id,
       name: name || personName,
       person_name: personName || name,
-      category: view.querySelector<HTMLInputElement>("#prof-edit-category")?.value || "1. Strategie, Führung & Lebensplanung",
-      description: view.querySelector<HTMLInputElement>("#prof-edit-desc")?.value || "",
-      avatar: view.querySelector<HTMLInputElement>("#prof-edit-avatar")?.value || "/static/avatars/avatar_001.jpg",
-      prompt: view.querySelector<HTMLTextAreaElement>("#prof-edit-prompt")?.value || "",
-      system_prompt: view.querySelector<HTMLTextAreaElement>("#prof-edit-prompt")?.value || "",
-      provider: view.querySelector<HTMLSelectElement>("#prof-edit-provider")?.value || "openrouter",
-      model: view.querySelector<HTMLSelectElement>("#prof-edit-model")?.value || "deepseek/deepseek-v4-flash-0731",
-      reasoning_level: view.querySelector<HTMLSelectElement>("#prof-edit-reasoning")?.value || "high",
+      category: view.querySelector<HTMLInputElement>("#prof-edit-category")?.value || String(existing?.category || "1. Strategie, Führung & Lebensplanung"),
+      description: view.querySelector<HTMLInputElement>("#prof-edit-desc")?.value || String(existing?.description || ""),
+      avatar: avatarVal,
+      avatar_url: avatarVal,
+      prompt: promptVal,
+      system_prompt: promptVal,
+      provider: view.querySelector<HTMLSelectElement>("#prof-edit-provider")?.value || String(existing?.provider || "openrouter"),
+      model: view.querySelector<HTMLSelectElement>("#prof-edit-model")?.value || String(existing?.model || "deepseek/deepseek-v4-flash-0731"),
+      reasoning_level: view.querySelector<HTMLSelectElement>("#prof-edit-reasoning")?.value || String(existing?.reasoning_level || "high"),
       callsign: (view.querySelector<HTMLInputElement>("#prof-edit-callsign")?.value || "").toLowerCase(),
+      skills: Array.isArray(existing?.skills) ? existing.skills : [],
+      tools: Array.isArray(existing?.tools) ? existing.tools : [],
     };
-    void postJson("/api/hermes/profiles", payload)
+    return postJson("/api/hermes/profiles", payload)
       .then(async (r) => {
         const d = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
@@ -1024,10 +1058,13 @@ const HANDLERS: Record<string, Handler> = {
           toast(d.message || "Warte auf Telegram-Bestätigung.");
           return;
         }
+        const titleEl = view.querySelector<HTMLElement>('[id="profile-editor-title"]');
+        if (titleEl) titleEl.textContent = payload.person_name;
         window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
         toast(`Profil '${payload.person_name}' gespeichert`);
       })
       .catch((e) => toast(`Profil nicht gespeichert: ${e.message}`));
+    })();
     return true;
   },
 
@@ -1619,13 +1656,55 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
   handleDiceClick: (_args, _el, view) => {
-    const input = view.querySelector<HTMLInputElement>("#prof-edit-avatar");
-    if (input) {
-      const n = 1 + Math.floor(Math.random() * 5);
-      input.value = `/static/avatars/avatar_${String(n).padStart(3, "0")}.jpg`;
-      return true;
-    }
-    return false;
+    void (async () => {
+      let pool: string[] = avatarPoolCache || [];
+      if (!pool.length) {
+        try {
+          const r = await fetch("/static/avatars/avatars_metadata.json");
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const meta = await r.json();
+          pool = (Array.isArray(meta) ? meta : [])
+            .map((m: unknown) => (typeof m === "string" ? m : (m as { url?: string })?.url))
+            .filter((u): u is string => Boolean(u));
+          if (pool.length) avatarPoolCache = pool;
+        } catch { pool = []; }
+      }
+      if (!pool.length) {
+        pool = Array.from({ length: 300 }, (_, i) => `/static/avatars/avatar_${String(i + 1).padStart(3, "0")}.jpg`);
+      }
+      applyAvatarUrl(view, pool[Math.floor(Math.random() * pool.length)] || "/static/avatars/avatar_001.jpg");
+    })();
+    return true;
+  },
+  resetAvatarToDefault: (_args, _el, view) => {
+    const id = currentProfileId(view);
+    void (async () => {
+      let url = id === "default" || id === "hermes_default"
+        ? "/static/avatars/hermes_default_avatar.png"
+        : "/static/avatars/avatar_001.jpg";
+      try {
+        const r = await fetch("/api/hermes/profiles/lean");
+        if (r.ok) {
+          const d = await r.json().catch(() => null);
+          const list: Array<Record<string, unknown>> = Array.isArray(d) ? d : (d?.profiles || []) as Array<Record<string, unknown>>;
+          const prof = list.find((x) => x.id === id);
+          const cand = [prof?.avatar, prof?.avatar_url].find(
+            (u): u is string => typeof u === "string" && Boolean(u) && !u.includes("dicebear"),
+          );
+          if (cand) url = cand;
+        }
+      } catch { /* Fallback bleibt. */ }
+      applyAvatarUrl(view, url);
+    })();
+    return true;
+  },
+  focusProfileNameInput: (_args, _el, view) => {
+    view.querySelector<HTMLInputElement>('[id="prof-edit-person-name"]')?.focus();
+    return true;
+  },
+  openAvatarLibraryModal: () => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openAvatarLibraryModal" } }));
+    return true;
   },
   captureScreenForAgentChat: () => {
     if (!navigator.mediaDevices?.getDisplayMedia) { toast("Bildschirmaufnahme nicht verfügbar."); return true; }
@@ -2815,8 +2894,26 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
   onProfileSearchOrFilter: (_args, el) => {
-    const q = ((el as HTMLInputElement)?.value || (document.getElementById("agent-profiles-search-input") as HTMLInputElement | null)?.value || "").trim().toLowerCase();
-    filterDomChildren(document.getElementById("agent-profiles-list") || document.getElementById("agent-profiles-catalog"), q);
+    const input = ((el as HTMLInputElement) || document.getElementById("profile-search-input")) as HTMLInputElement | null;
+    const q = (input?.value || "").trim().toLowerCase();
+    // Native React-Filter in AgentProfilesData übernimmt (State statt DOM-Tricks).
+    window.dispatchEvent(new CustomEvent("archon-profile-search", { detail: q }));
+    return true;
+  },
+  filterProfilesByCategory: (_args, el) => {
+    const cat = String((el as HTMLSelectElement)?.value || "all");
+    window.dispatchEvent(new CustomEvent("archon-profile-category", { detail: cat }));
+    return true;
+  },
+  clearSearchInput: (args, _el) => {
+    const id = String(args?.[0] || "profile-search-input").replace(/['"]/g, "");
+    const inp = document.getElementById(id) as HTMLInputElement | null;
+    if (inp) {
+      inp.value = "";
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+      document.getElementById(`${id}-clear`)?.classList.add("hidden");
+    }
+    window.dispatchEvent(new CustomEvent("archon-profile-search", { detail: "" }));
     return true;
   },
   onSkillMarketSearchInput: (_args, el) => {

@@ -47,6 +47,26 @@ function statusLabel(status?: string): string {
   return "Offline";
 }
 
+/** Cache-Busting-Query (`?v=…`) abschneiden: stabile URL = Browser-Cache trifft. */
+function stripCacheBust(url: string): string {
+  return url.split("?")[0] ?? url;
+}
+
+/**
+ * Avatar-URL eines Profils wie im Classic (`getProfileAvatarUrl`):
+ * lokale Datei bevorzugt, externe DiceBear-Platzhalter nie laden
+ * (langsam/Zero-Egress-Konflikt), sonst stabiler Fallback.
+ */
+function resolveAvatar(p: Profile): string {
+  const local = [p.avatar, p.avatar_url].find(
+    (u) => u && !u.includes("dicebear") && !u.startsWith("data:"),
+  );
+  if (local) return stripCacheBust(local);
+  return p.id === "default" || p.id === "hermes_default"
+    ? "/static/avatars/hermes_default_avatar.png"
+    : "/static/avatars/avatar_001.jpg";
+}
+
 export function AgentProfilesData() {
   const [profiles, setProfiles] = useState<Profile[] | null>(null);
   const [runningIds, setRunningIds] = useState<Set<string>>(new Set());
@@ -54,6 +74,8 @@ export function AgentProfilesData() {
   const [container, setContainer] = useState<HTMLElement | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "active" | "favorites">("active");
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState<string>("all");
 
   useEffect(() => {
     const AKTIV = "py-1 px-1.5 rounded-lg text-[10.5px] font-bold font-mono transition text-center cursor-pointer shadow-xs bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] truncate";
@@ -85,6 +107,63 @@ export function AgentProfilesData() {
       document.removeEventListener("click", klick, true);
       window.removeEventListener("archon-profile-filter", h as EventListener);
     };
+  }, []);
+
+  // Native Verdrahtung (kein Legacy-Aktionsbus nötig): Suche, Domäne und
+  // Namensfelder der generierten Basis-Ansicht direkt auf React-State/DOM
+  // spiegeln. CustomEvents bleiben als Brücke für Alt-Handler gefangen.
+  useEffect(() => {
+    const onInput = (e: Event) => {
+      const t = e.target as HTMLElement | null;
+      if (!t) return;
+      if (t.id === "profile-search-input") {
+        setSearch((t as HTMLInputElement).value.trim().toLowerCase());
+      } else if (t.id === "prof-edit-person-name") {
+        const el = document.getElementById("profile-editor-title");
+        if (el) el.textContent = (t as HTMLInputElement).value.trim() || "Neuer Spezialist";
+      } else if (t.id === "prof-edit-name") {
+        const el = document.getElementById("profile-editor-role");
+        if (el) el.textContent = (t as HTMLInputElement).value.trim() || "Spezial-Agent Rolle";
+      }
+    };
+    const onChange = (e: Event) => {
+      const t = e.target as HTMLElement | null;
+      if (t?.id === "profile-category-dropdown") {
+        setCategory((t as HTMLSelectElement).value || "all");
+      }
+    };
+    const onSearchEvent = (e: Event) => {
+      setSearch(String((e as CustomEvent<string>).detail || "").trim().toLowerCase());
+    };
+    const onCategoryEvent = (e: Event) => {
+      setCategory(String((e as CustomEvent<string>).detail || "all"));
+    };
+    document.addEventListener("input", onInput, true);
+    document.addEventListener("change", onChange, true);
+    window.addEventListener("archon-profile-search", onSearchEvent as EventListener);
+    window.addEventListener("archon-profile-category", onCategoryEvent as EventListener);
+    return () => {
+      document.removeEventListener("input", onInput, true);
+      document.removeEventListener("change", onChange, true);
+      window.removeEventListener("archon-profile-search", onSearchEvent as EventListener);
+      window.removeEventListener("archon-profile-category", onCategoryEvent as EventListener);
+    };
+  }, []);
+
+  // Nach dem Speichern (Legacy-Handler dispatcht das Event) Liste auffrischen.
+  useEffect(() => {
+    const reload = () => {
+      fetch("/api/agents/profiles")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data) return;
+          const list: Profile[] = Array.isArray(data) ? data : data.profiles || data.items || [];
+          if (list.length) setProfiles(list);
+        })
+        .catch(() => {});
+    };
+    window.addEventListener("archon:profiles-changed", reload);
+    return () => window.removeEventListener("archon:profiles-changed", reload);
   }, []);
 
   // Container suchen (erscheint erst nach dem React-Render der Basis-Ansicht)
@@ -185,19 +264,23 @@ export function AgentProfilesData() {
     set("prof-edit-name", p.name || "");
     set("prof-edit-callsign", p.id);
     set("prof-edit-desc", p.desc || p.description || "");
+    // Kopfzeile synchron halten: Titel/Rolle/Kategorie des gewählten Profils.
+    // (Früher blieb hier der Capture-Default „Neuer Spezialist“ stehen.)
+    const titleEl = document.getElementById("profile-editor-title");
+    if (titleEl) titleEl.textContent = p.person_name || p.name || p.id;
+    const roleEl = document.getElementById("profile-editor-role");
+    if (roleEl) roleEl.textContent = p.name || "Spezial-Agent Rolle";
+    const catTagEl = document.getElementById("profile-editor-cat-tag");
+    if (catTagEl && p.category) catTagEl.textContent = p.category;
     // Avatar springt mit: Preview-<img> + verstecktes URL-Feld setzen
     // (Fallback-Regeln wie getProfileAvatarUrl im Classic).
-    const avUrl =
-      p.avatar && !p.avatar.includes("dicebear")
-        ? p.avatar
-        : p.avatar_url && !p.avatar_url.includes("dicebear")
-          ? p.avatar_url
-          : p.id === "default" || p.id === "hermes_default"
-            ? "/static/avatars/hermes_default_avatar.png"
-            : "/static/avatars/avatar_001.jpg";
+    const avUrl = resolveAvatar(p);
     set("prof-edit-avatar", avUrl);
     const avImg = document.getElementById("prof-edit-avatar-preview") as HTMLImageElement | null;
-    if (avImg) avImg.src = avUrl;
+    if (avImg) {
+      avImg.loading = "eager";
+      avImg.src = avUrl;
+    }
     const cat = document.getElementById("prof-edit-category") as HTMLSelectElement | null;
     if (cat && p.category) {
       const opt = [...cat.options].find((o) => o.textContent?.trim() === p.category);
@@ -221,8 +304,16 @@ export function AgentProfilesData() {
     runningIds.has(p.id) || p.runtime_status === "running" || Boolean(p.current_task_id);
 
   const sichtbar = profiles.filter((p) => {
-    if (filter === "favorites") return !!p.is_favorite;
-    if (filter === "active") return isRunning(p);
+    if (filter === "favorites" && !p.is_favorite) return false;
+    if (filter === "active" && !isRunning(p)) return false;
+    if (category !== "all" && p.category !== category) return false;
+    if (search) {
+      const haystack = [p.person_name, p.name, p.id, p.category, p.desc, p.description]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(search)) return false;
+    }
     return true;
   });
   const rows = sichtbar.map((p) => {
@@ -237,21 +328,20 @@ export function AgentProfilesData() {
     >
       <div className="flex items-center gap-3">
         <div className="relative shrink-0">
-          {p.avatar_url || p.avatar ? (
-            <img
-              src={p.avatar_url || p.avatar}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              onError={(e) => {
-                e.currentTarget.onerror = null;
-                e.currentTarget.src = "/static/avatars/hermes_default_avatar.png";
-              }}
-              className="w-8 h-8 rounded-full object-cover border border-[var(--border)]"
-            />
-          ) : (
-            <div className="w-8 h-8 rounded-full bg-[var(--secondary)] border border-[var(--border)]" />
-          )}
+          <img
+            src={resolveAvatar(p)}
+            alt=""
+            width={32}
+            height={32}
+            loading="lazy"
+            decoding="async"
+            fetchPriority="low"
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = "/static/avatars/hermes_default_avatar.png";
+            }}
+            className="w-8 h-8 rounded-full object-cover border border-[var(--border)]"
+          />
         </div>
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex items-center justify-between gap-1">
@@ -279,9 +369,11 @@ export function AgentProfilesData() {
     <div data-agent-profiles-data="" style={{ display: "contents" }}>
       {rows.length > 0 ? rows : (
         <div className="text-center py-6 px-2 text-xs text-[var(--muted-foreground)] font-mono">
-          {filter === "active"
-            ? "Aktuell keine laufenden Agenten. Nutze „Alle“, um alle Profile zu sehen."
-            : "Keine Profile in diesem Filter."}
+          {search
+            ? `Keine Profile für „${search}“.`
+            : filter === "active"
+              ? "Aktuell keine laufenden Agenten. Nutze „Alle“, um alle Profile zu sehen."
+              : "Keine Profile in diesem Filter."}
         </div>
       )}
     </div>,

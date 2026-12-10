@@ -1,0 +1,6 @@
+# Lokales Master-Dev-Override (in .gitignore — Produktivserver nutzen nur docker-compose.yml).
+# Ermöglicht Live-Code-Sync und GitHub-Push direkt aus der System-Update-UI.
+services:
+  archon-os:
+    volumes:
+      - ./:/app

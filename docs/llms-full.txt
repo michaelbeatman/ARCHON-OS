@@ -7,10 +7,10 @@
 - Source Code (MIT License): https://github.com/michaelbeatman/ARCHON-OS
 - Author: Michael Keller (Michael Beatman) — https://github.com/michaelbeatman | https://www.linkedin.com/in/michael-keller-a43b6611b/
 - Contact: archon.os.system@gmail.com
-- Current Release: v0.6.9 (pre-1.0, Docker amd64 / arm64)
-- Updated: 2026-11-28
+- Current Release: v0.7.0 (pre-1.0, Docker amd64 / arm64)
+- Updated: 2026-12-10
 - Full text reference (EN): https://michaelbeatman.github.io/ARCHON-OS/llms-full.txt
-- Preferred citation: Archon OS (v0.6.9), Michael Keller, https://michaelbeatman.github.io/ARCHON-OS/ (retrieved 2026-12-07 22:45)
+- Preferred citation: Archon OS (v0.7.0), Michael Keller, https://michaelbeatman.github.io/ARCHON-OS/ (retrieved 2026-12-10)
 
 ## Indexable HTML Guides & Directories
 
@@ -57,7 +57,7 @@
 
 ### hero.headline
 
-A GDPR-compliant multi-agent operating system with Zero-Egress capability, built for business - and for you.
+A GDPR-capable multi-agent operating system with Zero-Egress (compliance depends on configuration), built for business - and for you.
 
 ### hero.subline
 
@@ -94,4 +94,4 @@ Built for regulated environmentsProcurement: supplier comparisons and contract d
 
 ### status.text
 
-Pre-1.0. Interfaces and config keys change between releases. The ERP/CRM module is alpha, multi-user role enforcement is still being hardened, and specialist output is decision support, not licensed advice. Issues and PRs are welcome. Authentication: the shipped settings.json has no auth block; on 127.0.0.1 Archon OS runs as a local single-user. Set auth.enabled = true before LAN or production use.
+Pre-1.0. Interfaces and config keys change between releases. The ERP/CRM module is alpha, multi-user role enforcement is still being hardened, and specialist output is decision support, not licensed advice. Issues and PRs are welcome. Authentication: the software ships without an auth block in settings.json. The delivered Compose configuration, however, sets ARCHON_REQUIRE_AUTH=true and ENVIRONMENT=production - a login is required (default admin admin, initial password in data/.archon_initial_admin_password). A deliberately auth-free local setup requires ARCHON_REQUIRE_AUTH=false and ENVIRONMENT=development on 127.0.0.1.

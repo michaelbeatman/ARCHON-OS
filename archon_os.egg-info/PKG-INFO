@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: archon-os
-Version: 0.6.8.2
+Version: 0.6.9
 Summary: Archon OS - lokale Agenten-, Operations- und ERP-Plattform
 Requires-Python: >=3.13
 License-File: LICENSE

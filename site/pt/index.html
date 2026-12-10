@@ -105,8 +105,8 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.6.9",
-      "dateModified": "2026-11-28",
+      "softwareVersion": "0.7.0",
+      "dateModified": "2026-12-10",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/pt/",
       "codeRepository": "https://github.com/michaelbeatman/ARCHON-OS",
@@ -360,8 +360,8 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.9 &middot; Zero-Egress &middot; MIT Open Source</span></div>
-        <h1>Um sistema operativo multiagente conforme ao RGPD com função Zero-Egress, desenvolvido para empresas - e para você.</h1>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.0 &middot; Zero-Egress &middot; MIT Open Source</span></div>
+        <h1>Um sistema operativo multiagente apto ao RGPD com função Zero-Egress (conformidade depende da configuração), desenvolvido para empresas - e para você.</h1>
         <p class="hero-lead">O Archon OS transforma o Hermes Agent num Sistema Operativo Agentístico cuja conformidade depende da configuração: 72 perfis especialistas em 8 domínios, roteamento local Zero-Egress fail-closed, limites de custo Atomic BudgetBank, aprovações com Passkey WebAuthn, debates estruturados no AI Boardroom e um registo de auditoria SHA-256 pronto para GoBD. Os seus documentos, o seu cofre Obsidian, os seus modelos. O Zero-Egress está implementado.</p>
         <div class="btnrow">
           <a class="btn" href="#install">Início rápido</a>
@@ -371,7 +371,7 @@
         </div>
         <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
-          <span class="badge">v0.6.9 &middot; pre-1.0</span>
+          <span class="badge">v0.7.0 &middot; pre-1.0</span>
           <span class="badge">RGPD e EU AI Act: conformidade depende da configuração</span>
           <span class="badge">72 especialistas · 8 domínios</span>
           <span class="badge">80 frameworks de decisão</span>
@@ -610,7 +610,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <h2 class="sec">Porquê o Archon OS?</h2>
     <div class="governance-showcase" data-reveal>
       <div class="governance-copy">
-        <p><strong>Construído para responsabilidade e conformidade RGPD, não para demos de brincadeira.</strong> Ao contrário das bibliotecas de encadeamento de prompts que delegam limites de custo, saída de dados e fronteiras de conformidade a código colado à medida, o Archon OS aplica de origem o roteamento local Zero-Egress fail-closed, reservas Atomic BudgetBank, aprovações com Passkey WebAuthn, documentação EU AI Act / GoBD e trilhas de auditoria SHA-256 - sobre 3 bases de dados SQLite WAL consolidadas (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). O Zero-Egress está desativado por padrão e deve ser ativado com modelos locais. O Zero-Egress está implementado, mas é entregue desativado e deve ser ativado com modelos locais.</p>
+        <p><strong>Construído para responsabilidade e conformidade RGPD, não para demos de brincadeira.</strong> Ao contrário das bibliotecas de encadeamento de prompts que delegam limites de custo, saída de dados e fronteiras de conformidade a código colado à medida, o Archon OS integra o roteamento local Zero-Egress fail-closed, reservas Atomic BudgetBank, aprovações com Passkey WebAuthn, documentação EU AI Act / GoBD e trilhas de auditoria SHA-256 - sobre 3 bases de dados SQLite WAL consolidadas (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). O Zero-Egress está desativado por padrão e deve ser ativado com modelos locais. O Zero-Egress está implementado, mas é entregue desativado e deve ser ativado com modelos locais.</p>
         <ul class="governance-pillars">
           <li><strong>I. POLICY ENGINE</strong> &middot; Default-Deny e Warrants HMAC-SHA256</li>
           <li><strong>II. PASSKEY LOCK</strong> &middot; Aprovação WebAuthn / Windows Hello / Touch ID</li>
@@ -762,7 +762,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     </section>
 
     <h2 class="sec" id="status">Estado honesto</h2>
-    <p class="status" data-reveal>Pré-1.0. Interfaces e chaves de configuração mudam entre versões. O módulo ERP/CRM é alpha, a aplicação de funções multiusuário ainda está a ser reforçada e o resultado dos especialistas é apoio à decisão, não aconselhamento licenciado. Issues e PRs são bem-vindos. Autenticação: o <code>settings.json</code> entregue não tem bloco <code>auth</code>; em <code>127.0.0.1</code> o Archon OS corre como utilizador único local. Defina <code>auth.enabled = true</code> antes de LAN ou produção.</p>
+    <p class="status" data-reveal>Pré-1.0. Interfaces e chaves de configuração mudam entre versões. O módulo ERP/CRM é alpha, a aplicação de funções multiusuário ainda está a ser reforçada e o resultado dos especialistas é apoio à decisão, não aconselhamento licenciado. Issues e PRs são bem-vindos. Autenticação: o software é entregue sem bloco <code>auth</code> em <code>settings.json</code>, mas o Compose entregue define <code>ARCHON_REQUIRE_AUTH=true</code> e <code>ENVIRONMENT=production</code>: é necessário login (admin <code>admin</code>, palavra-passe inicial em <code>data/.archon_initial_admin_password</code>).</p>
 
     <h2 class="sec">Documentação (11 idiomas)</h2>
     <div class="table-wrap" data-reveal>
@@ -792,7 +792,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <a href="../datenschutz/">Privacidade</a>
     <span>As marcas pertencem aos respetivos proprietários.</span>
     <span class="footer-visual-note">As ilustrações decorativas foram geradas por IA com o Google Gemini (Nano Banana). As vistas do sistema são capturas reais da interface do Archon OS com dados de demonstração; os nomes de terceiros permanecem propriedade dos respetivos titulares. Details: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">créditos de imagem e visuais IA</a>.</span>
-    <span class="footer-cmd-note">Nota: <code>example.invalid</code> é um marcador; substitua-o antes de iniciar.</span>
+    <span class="footer-cmd-note"><p class="hero-cmd-hint">Antes da produção, defina <code>ARCHON_HEARTBEAT_WEBHOOK_URL</code> em <code>.env</code> com um destinatário real.</p></span>
     <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">Créditos de imagem e visuais IA</a>
     <a href="../llms.txt">llms.txt</a> · <a href="../llms-full.txt">llms-full.txt</a>
     <a href="https://devhub.best/projects/archon-os?utm_source=badge" target="_blank" rel="noopener noreferrer" class="footer-badge"><img src="https://r2.direasy-multi-tenant.focusapps.app/uploads/616d0b1a-3979-4b8c-94d1-b4f1fedd3ead/1783239702078/53yqmim54zv/featured-on-light.svg" alt="Featured on DevHub" style="height:32px;width:auto;vertical-align:middle"></a>

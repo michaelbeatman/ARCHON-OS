@@ -35,6 +35,7 @@ tests/test_b10_path_constants.py
 tests/test_b2_restart_stop_start.py
 tests/test_block4_legal_compliance.py
 tests/test_block5_infra_frontend.py
+tests/test_boardroom_war_room_tab.py
 tests/test_cluster3_hardening.py
 tests/test_container_metrics_states.py
 tests/test_contract_manager.py
@@ -44,6 +45,7 @@ tests/test_core_a3_orchestration_limits.py
 tests/test_core_a4_persistence_resolver.py
 tests/test_corporate_manager.py
 tests/test_critical_hardening.py
+tests/test_d05_operator_privacy_override.py
 tests/test_d11_handoff_hardening.py
 tests/test_d1_executor_characterization.py
 tests/test_d2_include_sequence.py
@@ -216,6 +218,7 @@ tests/test_m10_docs_fixes.py
 tests/test_m10_runtime_fixes.py
 tests/test_m111_resilience.py
 tests/test_m112_event_ledger.py
+tests/test_m115_m119_m136_core.py
 tests/test_m119_egress_spec_extractor.py
 tests/test_m11_badge_timeout.py
 tests/test_m11_slot_release.py
@@ -224,6 +227,9 @@ tests/test_m11_typed_bodies.py
 tests/test_m11_v2_expand.py
 tests/test_m120_agent_card.py
 tests/test_m121_dag_spec_tools.py
+tests/test_m123_module_registry.py
+tests/test_m137_hotpath_wiring.py
+tests/test_m138_governance_proofs.py
 tests/test_m1_integrity.py
 tests/test_m29_template_editor.py
 tests/test_m2_db_and_number_ranges.py
@@ -245,6 +251,7 @@ tests/test_m51_squad_packs.py
 tests/test_m56_archon_version_badge.py
 tests/test_m5_authority_boardroom_panel.py
 tests/test_m5_freigabe_and_consensus.py
+tests/test_m66_agent_authenticator.py
 tests/test_m67_host_state.py
 tests/test_m68_compliance.py
 tests/test_m69_policy_as_code.py
@@ -331,6 +338,7 @@ tests/test_p0_audit_hmac_downgrade.py
 tests/test_p0_auth_hardening.py
 tests/test_p0_hotfixes_review_2026_11.py
 tests/test_p0_http_error_status.py
+tests/test_p0_system_audit_blockers.py
 tests/test_p0_truthful_mechanics.py
 tests/test_p0_welle_b.py
 tests/test_p10_tracing_and_proxy.py

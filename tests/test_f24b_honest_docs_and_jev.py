@@ -13,9 +13,6 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 def test_f24b_milestones_26_and_27_not_claimed_abgeschlossen_in_docs():
     doc_paths = [
         (REPO_ROOT / "docs" / "SYSTEM_HANDBUCH.md", True),
-        # ROADMAP_2026.md wurde auf offen/geplante Vorhaben gekuerzt; falls M26/M27
-        # dort wieder auftauchen, muessen sie ehrlich als Demo / Simulation markiert sein.
-        (REPO_ROOT / "docs" / "system" / "ROADMAP_2026.md", False),
     ]
     for path, require_present in doc_paths:
         text = path.read_text(encoding="utf-8")

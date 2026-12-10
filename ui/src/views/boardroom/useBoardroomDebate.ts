@@ -26,6 +26,7 @@ import {
   type BoardroomResult,
   type BoardroomTurn,
 } from "./contracts";
+import type { DeskStartBlock } from "./tradingDeskContracts";
 import { linesToSignals } from "./stream";
 
 export type DebatePhase = "idle" | "running" | "done" | "cancelled" | "error";
@@ -44,6 +45,8 @@ export interface DebateState {
   task: string | null;
   framework: string | null;
   chairman: string | null;
+  /** `desk` block of the `start` frame — `null` for a normal debate. */
+  desk: DeskStartBlock | null;
 }
 
 const INITIAL: DebateState = {
@@ -58,6 +61,7 @@ const INITIAL: DebateState = {
   task: null,
   framework: null,
   chairman: null,
+  desk: null,
 };
 
 function toBoardroomError(err: unknown): BoardroomError {
@@ -162,6 +166,7 @@ export function useBoardroomDebate(): UseBoardroomDebate {
                 framework: signal.framework ?? payload.framework ?? null,
                 chairman: signal.chairman ?? null,
                 maxRounds: signal.maxRounds ?? payload.rounds,
+                desk: signal.desk,
               });
               break;
             case "round_start":

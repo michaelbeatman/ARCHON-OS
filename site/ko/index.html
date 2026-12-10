@@ -105,8 +105,8 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.6.9",
-      "dateModified": "2026-11-28",
+      "softwareVersion": "0.7.0",
+      "dateModified": "2026-12-10",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/ko/",
       "codeRepository": "https://github.com/michaelbeatman/ARCHON-OS",
@@ -360,8 +360,8 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.9 &middot; Zero-Egress &middot; MIT Open Source</span></div>
-        <h1>Zero-Egress 기능을 갖춘 GDPR 준수 멀티 에이전트 운영체제, 비즈니스와 당신을 위해 개발.</h1>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.0 &middot; Zero-Egress &middot; MIT Open Source</span></div>
+        <h1>Zero-Egress 기능을 갖춘 GDPR 대응 멀티 에이전트 운영체제(준수 여부는 구성에 따라 다름), 비즈니스와 당신을 위해 개발.</h1>
         <p class="hero-lead">Archon OS는 Hermes Agent를 GDPR 준수 여부는 구성에 따라 달라지는 에이전트 운영체제로 확장합니다: 8개 도메인의 72개 전문가 프로필, 페일 클로즈 로컬 Zero-Egress 라우팅, Atomic BudgetBank 비용 상한, WebAuthn 패스키 승인, 구조화된 AI Boardroom 토론, GoBD 대응 SHA-256 감사 로그. 당신의 문서, 당신의 Obsidian Vault, 당신의 모델. Zero-Egress는 구현되었습니다.</p>
         <div class="btnrow">
           <a class="btn" href="#install">빠른 시작</a>
@@ -371,7 +371,7 @@
         </div>
         <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
-          <span class="badge">v0.6.9 &middot; pre-1.0</span>
+          <span class="badge">v0.7.0 &middot; pre-1.0</span>
           <span class="badge">GDPR / EU AI Act: 설정에 따른 준수 운영</span>
           <span class="badge">72 전문가 · 8개 도메인</span>
           <span class="badge">80개 의사결정 프레임워크</span>
@@ -610,7 +610,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <h2 class="sec">왜 Archon OS인가?</h2>
     <div class="governance-showcase" data-reveal>
       <div class="governance-copy">
-        <p><strong>장난감 데모가 아니라 상업적 책임과 GDPR 준수를 위해 만들어졌습니다.</strong> 비용 상한, 데이터 유출, 컴플라이언스 경계를 맞춤 접착 코드에 맡기는 프롬프트 체이닝 라이브러리와 달리, Archon OS는 페일 클로즈 로컬 Zero-Egress 라우팅, Atomic BudgetBank 예약, WebAuthn 패스키 승인, EU AI Act / GoBD 문서화, SHA-256 감사 추적을 기본으로 강제합니다 - 3개의 통합 SQLite WAL 데이터베이스(<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>) 위에서. Zero-Egress는 기본값이 꺼져 있으며 로컬 모델로 활성화해야 합니다. Zero-Egress는 구현되었지만 기본값이 꺼져 있습니다. 로컬 모델로 활성화하세요.</p>
+        <p><strong>장난감 데모가 아니라 상업적 책임과 GDPR 준수를 위해 만들어졌습니다.</strong> 비용 상한, 데이터 유출, 컴플라이언스 경계를 맞춤 접착 코드에 맡기는 프롬프트 체이닝 라이브러리와 달리, Archon OS는 페일 클로즈 로컬 Zero-Egress 라우팅, Atomic BudgetBank 예약, WebAuthn 패스키 승인, EU AI Act / GoBD 문서화, SHA-256 감사 추적을 통합합니다 - 3개의 통합 SQLite WAL 데이터베이스(<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>) 위에서. Zero-Egress는 기본값이 꺼져 있으며 로컬 모델로 활성화해야 합니다. Zero-Egress는 구현되었지만 기본값이 꺼져 있습니다. 로컬 모델로 활성화하세요.</p>
         <ul class="governance-pillars">
           <li><strong>I. POLICY ENGINE</strong> &middot; Default-Deny 및 HMAC-SHA256 영장</li>
           <li><strong>II. PASSKEY LOCK</strong> &middot; WebAuthn / Windows Hello / Touch ID 승인</li>
@@ -762,7 +762,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     </section>
 
     <h2 class="sec" id="status">솔직한 상태</h2>
-    <p class="status" data-reveal>Pre-1.0. 인터페이스와 설정 키는 릴리스마다 바뀝니다. ERP/CRM 모듈은 alpha이며, 다중 사용자 역할 강제는 아직 보강 중이고, 전문가 출력은 의사결정 지원이지 공인된 자문이 아닙니다. 이슈와 PR을 환영합니다. 인증: 제공되는 <code>settings.json</code>에 <code>auth</code> 블록이 없습니다. <code>127.0.0.1</code>에서는 로컬 단일 사용자로 실행됩니다. LAN/운영 전에 <code>auth.enabled = true</code>를 설정하세요.</p>
+    <p class="status" data-reveal>Pre-1.0. 인터페이스와 설정 키는 릴리스마다 바뀝니다. ERP/CRM 모듈은 alpha이며, 다중 사용자 역할 강제는 아직 보강 중이고, 전문가 출력은 의사결정 지원이지 공인된 자문이 아닙니다. 이슈와 PR을 환영합니다. 인증: 소프트웨어는 <code>settings.json</code>에 <code>auth</code> 블록 없이 제공되지만, 제공된 Compose는 <code>ARCHON_REQUIRE_AUTH=true</code>와 <code>ENVIRONMENT=production</code>을 설정하므로 로그인이 필요합니다(관리자 <code>admin</code>, 초기 비밀번호는 <code>data/.archon_initial_admin_password</code>).</p>
 
     <h2 class="sec">문서 (11개 언어)</h2>
     <div class="table-wrap" data-reveal>
@@ -792,7 +792,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <a href="../datenschutz/">개인정보 처리방침</a>
     <span>상표는 각각의 소유자에게 속합니다.</span>
     <span class="footer-visual-note">장식 일러스트는 Google Gemini (Nano Banana)로 AI 생성되었습니다. 시스템 화면은 데모 데이터가 포함된 Archon OS UI의 실제 스크린샷입니다. 타사 이름은 각 권리자에게 속합니다. Details: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">이미지 출처 및 AI 생성 이미지</a>.</span>
-    <span class="footer-cmd-note">참고: <code>example.invalid</code>는 자리표시자입니다. 시작 전에 교체하세요.</span>
+    <span class="footer-cmd-note"><p class="hero-cmd-hint">운영 전에 <code>.env</code>의 <code>ARCHON_HEARTBEAT_WEBHOOK_URL</code>에 실제 수신자를 설정하세요.</p></span>
     <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">이미지 출처 및 AI 생성 이미지</a>
     <a href="../llms.txt">llms.txt</a> · <a href="../llms-full.txt">llms-full.txt</a>
     <a href="https://devhub.best/projects/archon-os?utm_source=badge" target="_blank" rel="noopener noreferrer" class="footer-badge"><img src="https://r2.direasy-multi-tenant.focusapps.app/uploads/616d0b1a-3979-4b8c-94d1-b4f1fedd3ead/1783239702078/53yqmim54zv/featured-on-light.svg" alt="Featured on DevHub" style="height:32px;width:auto;vertical-align:middle"></a>

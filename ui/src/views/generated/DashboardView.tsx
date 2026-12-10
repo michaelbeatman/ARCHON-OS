@@ -39,7 +39,7 @@ const css = `
     font-size:17px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
   .iconbtn:hover{background:var(--sand)}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  .shell-inner{display:flex;gap:16px;padding:16px 24px 24px;max-width:1440px;margin:0 auto;align-items:stretch;width:100%}
+  .shell-inner{display:flex;gap:16px;padding:16px 24px 24px;max-width:1440px;margin:0 auto;align-items:stretch;width:100%;flex:1;min-height:0}
   .katalog{width:215px;min-width:215px;background:var(--karte);border-radius:16px;padding:16px 12px 12px;
     display:flex;flex-direction:column;gap:8px;transition:width .18s ease,min-width .18s ease}
   .eingeklappt .katalog{width:64px;min-width:64px}
@@ -60,7 +60,7 @@ const css = `
   .watchdog .ok{color:var(--moos-dunkel);display:flex;align-items:center;gap:6px}
   .puls{width:8px;height:8px;border-radius:50%;background:var(--moos);animation:puls 2s infinite}
   @keyframes puls{0%,100%{opacity:1}50%{opacity:.35}}
-  .inhalt{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px;overflow:hidden}
+  .inhalt{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:16px}
   .karte{background:var(--karte);border-radius:var(--radius);padding:16px;min-width:0}
   .zone1-kopf{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
   .zone1-kopf h2{margin:0;font-size:14px}
@@ -95,12 +95,12 @@ const css = `
   .token-kopf strong{font-size:12px}
   .token-kopf span{color:var(--muted);font-size:11px}
   .band{width:100%;height:48px;display:block}
-  .grid12{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
-  .kanban{grid-column:span 8;background:var(--karte);border-radius:var(--radius);padding:16px}
+  .grid12{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;flex:1;min-height:280px;align-items:stretch}
+  .kanban{grid-column:span 8;background:var(--karte);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column}
   .audit{grid-column:span 4;background:var(--karte);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;min-height:280px}
   .kanban h2,.audit h2{margin:0 0 2px;font-size:13px}
   .sub{font-size:11px;color:var(--muted);margin:0 0 12px}
-  .spalten{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;min-width:0}
+  .spalten{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;min-width:0;flex:1;align-items:stretch}
   .spalte{border-radius:10px;padding:8px;min-height:150px;min-width:0}
   .spalte h3{margin:0 0 8px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;
     display:flex;justify-content:space-between;align-items:center;border-radius:6px;padding:4px 8px}
@@ -121,7 +121,6 @@ const css = `
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--tinte);color:#fff;
     font-size:13px;font-weight:600;border-radius:10px;padding:10px 20px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50}
   .toast.zeigen{opacity:1;transform:translateX(-50%) translateY(0)}
-  .hinweis{font-size:11px;color:var(--muted);padding:0 24px 24px;max-width:1440px;margin:0 auto}
   @media (max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.kanban{grid-column:span 12}.audit{grid-column:span 12}.process{grid-template-columns:1fr}}
 `;
 
@@ -501,11 +500,6 @@ export function DashboardView() {
           </div>
         </main>
       </div>
-
-      <footer className="hinweis">
-        Kopie als Best-Practice-Umbau des alten Designs (static/index.html, View #view-mission-control). Alle
-        Zahlen, Gates und Feed-Zeilen sind Demo-Werte. Originale unter static/ und ui/src wurden nicht verändert.
-      </footer>
 
       <div id="toast" className={toast ? "toast zeigen" : "toast"} role="status" aria-live="polite">
         {toast}

@@ -105,8 +105,8 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.6.9",
-      "dateModified": "2026-11-28",
+      "softwareVersion": "0.7.0",
+      "dateModified": "2026-12-10",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/ru/",
       "codeRepository": "https://github.com/michaelbeatman/ARCHON-OS",
@@ -360,9 +360,9 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.9 &middot; Zero-Egress &middot; MIT Open Source</span></div>
-        <h1>Соответствующая GDPR мультиагентная операционная система с функцией Zero-Egress, разработанная для бизнеса - и для вас.</h1>
-        <p class="hero-lead">Archon OS превращает Hermes Agent в агентную операционную систему, соответствующую GDPR: 72 профилей специалистов в 8 доменах, отказоустойчивая локальная маршрутизация Zero-Egress, лимиты затрат Atomic BudgetBank, подтверждения через Passkey WebAuthn, структурированные дебаты AI Boardroom и журнал аудита SHA-256, готовый к GoBD. Ваши документы, ваш хранилище Obsidian, ваши модели. Zero-Egress реализован.</p>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.0 &middot; Zero-Egress &middot; MIT Open Source</span></div>
+        <h1>Мультиагентная операционная система с поддержкой GDPR и Zero-Egress (соответствие зависит от конфигурации), созданная для бизнеса - и для вас.</h1>
+        <p class="hero-lead">Archon OS превращает Hermes Agent в агентную операционную систему с поддержкой GDPR (соответствие зависит от конфигурации): 72 профилей специалистов в 8 доменах, отказоустойчивая локальная маршрутизация Zero-Egress, лимиты затрат Atomic BudgetBank, подтверждения через Passkey WebAuthn, структурированные дебаты AI Boardroom и журнал аудита SHA-256, готовый к GoBD. Ваши документы, ваш хранилище Obsidian, ваши модели. Zero-Egress реализован.</p>
         <div class="btnrow">
           <a class="btn" href="#install">Быстрый старт</a>
           <button type="button" class="btn copy-btn-hero" data-copy-cmd="" aria-label="Копировать" title="Скопировать команду установки">Копировать</button>
@@ -371,7 +371,7 @@
         </div>
         <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
-          <span class="badge">v0.6.9 &middot; pre-1.0</span>
+          <span class="badge">v0.7.0 &middot; pre-1.0</span>
           <span class="badge">GDPR и EU AI Act: соответствие зависит от конфигурации</span>
           <span class="badge">72 специалист · 8 доменов</span>
           <span class="badge">80 фреймворков решений</span>
@@ -610,7 +610,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <h2 class="sec">Почему Archon OS?</h2>
     <div class="governance-showcase" data-reveal>
       <div class="governance-copy">
-        <p><strong>Создана для коммерческой ответственности и соответствия GDPR, а не для игрушечных демо.</strong> В отличие от библиотек цепочек промптов, которые оставляют лимиты затрат, утечку данных и границы соответствия на произвольный клей-код, Archon OS из коробки обеспечивает локальную маршрутизацию Zero-Egress fail-closed, резервирования Atomic BudgetBank, согласования через Passkey WebAuthn, документацию EU AI Act / GoBD и аудиторские следы SHA-256 — на 3 консолидированных базах SQLite WAL (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress по умолчанию выключен и должен быть включён с локальными моделями. Zero-Egress реализован, но по умолчанию выключен и требует локальных моделей.</p>
+        <p><strong>Создана для коммерческой ответственности и соответствия GDPR, а не для игрушечных демо.</strong> В отличие от библиотек цепочек промптов, которые оставляют лимиты затрат, утечку данных и границы соответствия на произвольный клей-код, Archon OS включает локальную маршрутизацию Zero-Egress fail-closed, резервирования Atomic BudgetBank, согласования через Passkey WebAuthn, документацию EU AI Act / GoBD и аудиторские следы SHA-256 — на 3 консолидированных базах SQLite WAL (<code>ops.db</code>, <code>business.db</code>, <code>memory.db</code>). Zero-Egress по умолчанию выключен и должен быть включён с локальными моделями. Zero-Egress реализован, но по умолчанию выключен и требует локальных моделей.</p>
         <ul class="governance-pillars">
           <li><strong>I. POLICY ENGINE</strong> &middot; Default-Deny и HMAC-SHA256 ордера</li>
           <li><strong>II. PASSKEY LOCK</strong> &middot; Подтверждение WebAuthn / Windows Hello / Touch ID</li>
@@ -762,7 +762,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     </section>
 
     <h2 class="sec" id="status">Честный статус</h2>
-    <p class="status" data-reveal>Pre-1.0. Интерфейсы и ключи конфигурации меняются между релизами. Модуль ERP/CRM — alpha, принудительное применение ролей для нескольких пользователей ещё укрепляется, а вывод специалистов — поддержка принятия решений, не лицензированная консультация. Issues и PR приветствуются. Аутентификация: в поставляемом <code>settings.json</code> нет блока <code>auth</code>; на <code>127.0.0.1</code> Archon OS работает как локальный однопользовательский режим. Установите <code>auth.enabled = true</code> перед использованием в ЛВС или в работе.</p>
+    <p class="status" data-reveal>Pre-1.0. Интерфейсы и ключи конфигурации меняются между релизами. Модуль ERP/CRM — alpha, принудительное применение ролей для нескольких пользователей ещё укрепляется, а вывод специалистов — поддержка принятия решений, не лицензированная консультация. Issues и PR приветствуются. Аутентификация: ПО поставляется без блока <code>auth</code> в <code>settings.json</code>, однако поставляемый Compose задаёт <code>ARCHON_REQUIRE_AUTH=true</code> и <code>ENVIRONMENT=production</code> — требуется вход (admin <code>admin</code>, начальный пароль в <code>data/.archon_initial_admin_password</code>).</p>
 
     <h2 class="sec">Документация (11 языков)</h2>
     <div class="table-wrap" data-reveal>
@@ -792,7 +792,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <a href="../datenschutz/">Конфиденциальность</a>
     <span>Товарные знаки принадлежат их владельцам.</span>
     <span class="footer-visual-note">Декоративные иллюстрации созданы с помощью ИИ Google Gemini (Nano Banana). Системные виды — реальные снимки интерфейса Archon OS с демонстрационными данными; названия третьих лиц остаются собственностью их владельцев. Details: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">источники изображений и ИИ-визуалы</a>.</span>
-    <span class="footer-cmd-note">Внимание: <code>example.invalid</code> — заполнитель; замените его перед запуском.</span>
+    <span class="footer-cmd-note"><p class="hero-cmd-hint">Перед использованием в работе задайте <code>ARCHON_HEARTBEAT_WEBHOOK_URL</code> в <code>.env</code> с реальным получателем.</p></span>
     <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">Источники изображений и ИИ-визуалы</a>
     <a href="../llms.txt">llms.txt</a> · <a href="../llms-full.txt">llms-full.txt</a>
     <a href="https://devhub.best/projects/archon-os?utm_source=badge" target="_blank" rel="noopener noreferrer" class="footer-badge"><img src="https://r2.direasy-multi-tenant.focusapps.app/uploads/616d0b1a-3979-4b8c-94d1-b4f1fedd3ead/1783239702078/53yqmim54zv/featured-on-light.svg" alt="Featured on DevHub" style="height:32px;width:auto;vertical-align:middle"></a>

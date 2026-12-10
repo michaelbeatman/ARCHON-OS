@@ -105,8 +105,8 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.6.9",
-      "dateModified": "2026-11-28",
+      "softwareVersion": "0.7.0",
+      "dateModified": "2026-12-10",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/",
       "codeRepository": "https://github.com/michaelbeatman/ARCHON-OS",
@@ -360,8 +360,8 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.9 &middot; Zero-Egress &middot; MIT Open Source</span></div>
-        <h1>A GDPR-compliant multi-agent operating system with Zero-Egress capability, built for business - and for you.</h1>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.0 &middot; Zero-Egress &middot; MIT Open Source</span></div>
+        <h1>A GDPR-capable multi-agent operating system with Zero-Egress (compliance depends on configuration), built for business - and for you.</h1>
         <p class="hero-lead">72 specialist agents get work done in your operation - with hard budget caps, passkey approvals and a tamper-evident audit log. A chatbot answers; Archon OS executes. Zero-Egress is fully implemented.</p>
         <div class="btnrow">
           <a class="btn" href="#install">Install in 3 steps</a>
@@ -371,7 +371,7 @@
         </div>
         <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
-          <span class="badge">v0.6.9 &middot; pre-1.0</span>
+          <span class="badge">v0.7.0 &middot; pre-1.0</span>
           <span class="badge">GDPR / EU AI Act: compliance depends on configuration</span>
           <span class="badge">72 specialists · 8 domains</span>
           <span class="badge">80 decision frameworks</span>
@@ -762,7 +762,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     </section>
 
     <h2 class="sec" id="status">Honest status</h2>
-    <p class="status" data-reveal>Pre-1.0. Interfaces and config keys change between releases. The ERP/CRM module is alpha, multi-user role enforcement is still being hardened, and specialist output is decision support, not licensed advice. Issues and PRs are welcome. Authentication: the shipped <code>settings.json</code> has no <code>auth</code> block; on <code>127.0.0.1</code> Archon OS runs as a local single-user. Set <code>auth.enabled = true</code> before LAN or production use.</p>
+    <p class="status" data-reveal>Pre-1.0. Interfaces and config keys change between releases. The ERP/CRM module is alpha, multi-user role enforcement is still being hardened, and specialist output is decision support, not licensed advice. Issues and PRs are welcome. Authentication: the software ships without an <code>auth</code> block in <code>settings.json</code>. The delivered Compose configuration, however, sets <code>ARCHON_REQUIRE_AUTH=true</code> and <code>ENVIRONMENT=production</code> - a login is required (default admin <code>admin</code>, initial password in <code>data/.archon_initial_admin_password</code>). A deliberately auth-free local setup requires <code>ARCHON_REQUIRE_AUTH=false</code> and <code>ENVIRONMENT=development</code> on <code>127.0.0.1</code>.</p>
 
     <h2 class="sec">Documentation (11 Languages)</h2>
     <div class="table-wrap" data-reveal>
@@ -792,7 +792,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <a href="datenschutz/">Privacy</a>
     <span>Trademarks are the property of their respective owners.</span>
     <span class="footer-visual-note">The decorative illustrations were AI-generated with Google Gemini (Nano Banana). The system views are real screenshots of the Archon OS UI containing demo data; third-party company and product names remain the property of their respective owners. Details: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">image credits &amp; AI-generated visuals</a>.</span>
-    <span class="footer-cmd-note">Note: <code>example.invalid</code> is a placeholder — replace it with your own webhook receiver before starting.</span>
+    <span class="footer-cmd-note"><p class="hero-cmd-hint">Before production use, set <code>ARCHON_HEARTBEAT_WEBHOOK_URL</code> in <code>.env</code> to a real recipient.</p></span>
     <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">Image credits &amp; AI-generated visuals</a>
     <a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a>
     <a href="https://devhub.best/projects/archon-os?utm_source=badge" target="_blank" rel="noopener noreferrer" class="footer-badge"><img src="https://r2.direasy-multi-tenant.focusapps.app/uploads/616d0b1a-3979-4b8c-94d1-b4f1fedd3ead/1783239702078/53yqmim54zv/featured-on-light.svg" alt="Featured on DevHub" style="height:32px;width:auto;vertical-align:middle"></a>

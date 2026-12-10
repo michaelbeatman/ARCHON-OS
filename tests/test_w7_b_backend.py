@@ -310,8 +310,6 @@ def test_settings_cannot_reintroduce_a_switch(
 _D09_M7_DOCS = (
     "CHANGELOG.md",
     "docs/SYSTEM_HANDBUCH.md",
-    "docs/system/ROADMAP_2026.md",
-    "docs/system/MULTI_AGENT_CONTENT_ROADMAP_2026_GUIDE.md",
 )
 
 

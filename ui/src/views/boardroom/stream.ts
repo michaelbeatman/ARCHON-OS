@@ -11,6 +11,7 @@
 
 import { createLineBuffer, parseDataLine, type StreamFrame } from "@/views/chat/streamParser";
 import { ZERO_EGRESS_MARKER, type BoardroomResult, type BoardroomTurn } from "./contracts";
+import { parseDeskStart, parseDeskTicket, type DeskStartBlock } from "./tradingDeskContracts";
 
 /** Extra fields the boardroom frames carry on top of the shared shape. */
 export interface BoardroomFrame extends StreamFrame {
@@ -20,6 +21,10 @@ export interface BoardroomFrame extends StreamFrame {
   agent_name?: string;
   role?: string;
   tier?: string;
+
+  // start (desk runs only) / done (desk runs only) — read via tradingDeskContracts
+  desk?: unknown;
+  desk_ticket?: unknown;
 
   // consensus_reached / no_consensus
   yes_votes?: number;
@@ -50,7 +55,7 @@ export interface BoardroomFrame extends StreamFrame {
 
 /** What the caller observes while consuming the stream. */
 export type BoardroomSignal =
-  | { kind: "start"; task?: string; framework?: string; chairman?: string; maxRounds?: number }
+  | { kind: "start"; task?: string; framework?: string; chairman?: string; maxRounds?: number; desk: DeskStartBlock | null }
   | { kind: "round_start"; round: number; maxRounds?: number }
   | { kind: "turn"; turn: BoardroomTurn }
   | { kind: "done"; result: BoardroomResult }
@@ -83,6 +88,7 @@ export function frameToSignal(frame: BoardroomFrame): BoardroomSignal {
         framework: text(frame.framework) || undefined,
         chairman: text(frame.chairman) || undefined,
         maxRounds: num(frame.max_rounds),
+        desk: parseDeskStart(frame.desk),
       };
 
     case "round_start":
@@ -176,6 +182,7 @@ export function frameToSignal(frame: BoardroomFrame): BoardroomSignal {
           critique: text(frame.critique) || undefined,
           isFinalDecision:
             typeof frame.is_final_decision === "boolean" ? frame.is_final_decision : undefined,
+          deskTicket: parseDeskTicket(frame.desk_ticket) ?? undefined,
         },
       };
 
@@ -209,7 +216,10 @@ export function linesToSignals(lines: ReadonlyArray<string>): BoardroomSignal[] 
     const frame = parseDataLine(line) as BoardroomFrame | null;
     if (!frame) continue;
     const signal = frameToSignal(frame);
-    if (signal.kind !== "noise") out.push(signal);
+    if (signal.kind === "noise") continue;
+    // Arrival time for every turn kind, stamped once here.
+    if (signal.kind === "turn") signal.turn.receivedAt = new Date().toISOString();
+    out.push(signal);
   }
   return out;
 }

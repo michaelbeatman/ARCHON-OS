@@ -8,6 +8,7 @@
  */
 
 import type { AgentProfile } from "@/lib/api";
+import type { DeskTicket, TradingDeskContext } from "./tradingDeskContracts";
 
 /* -------------------------------------------------------------------------- *
  * Endpoints (consume only — never modify the backend)
@@ -55,6 +56,8 @@ export interface BoardroomRequestPayload {
   slots?: BoardroomSlotItem[];
   use_moa?: boolean;
   task_id?: string;
+  /** Trading Desk only (SPEC §1). Absent ⇒ byte-identical to a normal debate. */
+  desk?: TradingDeskContext;
 }
 
 /** Mirrors the backend bounds: `rounds: int = Field(2, ge=1, le=6)`. */
@@ -202,8 +205,11 @@ export const ATTACHMENT_MAX_CHARS = 30_000;
  * | `moa_start` / `moa_ref_done` | partial metadata                              |
  * | `done`           | transcript, synthesis, consensus_status, consensus_verdict,  |
  * |                  | consensus_reached, veto_by, critique, is_final_decision, evidence |
+ * |                  | + `desk_ticket` (desk runs only)                               |
  * | `error`          | content — e.g. "Keine aktiven Agenten …"                     |
  * | `cancelled`      | content, cancel_reason, decision_status, round               |
+ *
+ * Desk runs add `desk` to the `start` frame — see `tradingDeskContracts.ts`.
  */
 
 /** One rendered turn in the live feed. */
@@ -211,6 +217,8 @@ export interface BoardroomTurn {
   id: string;
   kind: "agent" | "critique" | "consensus" | "no_consensus" | "system" | "error";
   round?: number;
+  /** ISO time at which the frame reached the client (set in `stream.ts`). */
+  receivedAt?: string;
   agentId?: string;
   agentName?: string;
   role?: string;
@@ -235,6 +243,8 @@ export interface BoardroomResult {
   vetoBy?: string;
   critique?: string;
   isFinalDecision?: boolean;
+  /** `desk_ticket` of the `done` frame — present for desk runs only. */
+  deskTicket?: DeskTicket;
 }
 
 /* -------------------------------------------------------------------------- *

@@ -51,7 +51,7 @@ REPO_URL = "https://github.com/michaelbeatman/ARCHON-OS"
 REPO_BLOB = REPO_URL + "/blob/main/"
 LINKEDIN_URL = "https://www.linkedin.com/in/michael-keller-a43b6611b/"
 CONTACT_EMAIL = "archon.os.system@gmail.com"
-LASTMOD = "2026-11-28"
+LASTMOD = "2026-12-10"
 
 # code -> (html lang, native label, og:locale)
 LANGS: dict[str, tuple[str, str]] = {
@@ -718,10 +718,6 @@ def _qa_pair(text: str) -> str:
 
 def build_llms_txt(base_url: str, version: str) -> str:
     b = base_url.rstrip("/") + "/"
-    # Zitation folgt der Versions-SSOT (config/version.json) statt einer
-    # hart gepinnten, veralteten Release-Version.
-    release = json.loads(VERSION_FILE.read_text(encoding="utf-8"))
-    released_at = release["released_at"]
     return f"""# Archon OS
 
 > Archon OS is a self-hosted, MIT-licensed Agentic Operating System (multi-agent enterprise suite) built on Hermes Agent. Fail-closed Zero-Egress local LLM routing is fully implemented and can be enabled in production with local models or EU-based providers (off by default in the running deployment), atomic pre-dispatch token budget reservations, WebAuthn Passkey human-in-the-loop approvals (per-user opt-in), crash-safe Effect-Ledger execution, and a SHA-256 hash-chained audit log on your own Docker server.
@@ -734,7 +730,7 @@ def build_llms_txt(base_url: str, version: str) -> str:
 - Current Release: {version} (pre-1.0, Docker amd64 / arm64)
 - Updated: {LASTMOD}
 - Full text reference (EN): {b}llms-full.txt
-- Preferred citation: Archon OS ({version}), Michael Keller, {b} (retrieved {released_at})
+- Preferred citation: Archon OS ({version}), Michael Keller, {b} (retrieved {LASTMOD})
 
 ## Indexable HTML Guides & Directories
 

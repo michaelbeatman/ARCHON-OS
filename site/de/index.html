@@ -105,8 +105,8 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.6.9",
-      "dateModified": "2026-11-28",
+      "softwareVersion": "0.7.0",
+      "dateModified": "2026-12-10",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/de/",
       "codeRepository": "https://github.com/michaelbeatman/ARCHON-OS",
@@ -360,8 +360,8 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.6.9 &middot; Zero-Egress &middot; MIT Open Source</span></div>
-        <h1>Ein DSGVO-konformes Multi-Agenten-Betriebssystem mit Zero-Egress-Funktion, entwickelt für Unternehmen - und für Dich.</h1>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.0 &middot; Zero-Egress &middot; MIT Open Source</span></div>
+        <h1>Ein DSGVO-fähiges Multi-Agenten-Betriebssystem mit Zero-Egress-Funktion (konformer Betrieb konfigurationsabhängig), entwickelt für Unternehmen - und für Dich.</h1>
         <p class="hero-lead">72 KI-Spezialisten erledigen Aufgaben in deinem Betrieb – mit hartem Budget-Limit, Passkey-Freigabe und manipulationssicherem Audit-Log. Ein Chatbot antwortet; Archon OS führt aus. Zero-Egress ist vollständig implementiert.</p>
         <div class="btnrow">
           <a class="btn" href="#install">In 3 Schritten installieren</a>
@@ -371,7 +371,7 @@
         </div>
         <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
-          <span class="badge">v0.6.9 &middot; pre-1.0</span>
+          <span class="badge">v0.7.0 &middot; pre-1.0</span>
           <span class="badge">DSGVO &amp; EU AI Act: konformer Betrieb konfigurationsabhängig</span>
           <span class="badge">72 Spezialisten · 8 Domänen</span>
           <span class="badge">80 Entscheidungs-Frameworks</span>
@@ -762,7 +762,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     </section>
 
     <h2 class="sec" id="status">Ehrlicher Status</h2>
-    <p class="status" data-reveal>Pre-1.0. Interfaces und Config-Keys ändern sich zwischen Releases. Das ERP/CRM-Modul ist Alpha, die Mehrbenutzer-Rollendurchsetzung wird noch gehärtet, und Spezialisten-Output ist Entscheidungsunterstützung, keine lizenzierte Beratung. Issues und PRs sind willkommen. Authentisierung: Die ausgelieferte <code>settings.json</code> enthält keinen <code>auth</code>-Block; auf <code>127.0.0.1</code> läuft Archon OS als lokaler Single-User. Vor LAN-/Produktivbetrieb <code>auth.enabled = true</code> setzen.</p>
+    <p class="status" data-reveal>Pre-1.0. Interfaces und Config-Keys ändern sich zwischen Releases. Das ERP/CRM-Modul ist Alpha, die Mehrbenutzer-Rollendurchsetzung wird noch gehärtet, und Spezialisten-Output ist Entscheidungsunterstützung, keine lizenzierte Beratung. Issues und PRs sind willkommen. Authentisierung: Die Software liefert keinen <code>auth</code>-Block in der <code>settings.json</code>. Die ausgelieferte Compose-Konfiguration setzt jedoch <code>ARCHON_REQUIRE_AUTH=true</code> und <code>ENVIRONMENT=production</code> – ein Login ist erforderlich (Standard-Admin <code>admin</code>, Initialpasswort in <code>data/.archon_initial_admin_password</code>). Ein bewusst auth-freier Lokalbetrieb ist nur mit <code>ARCHON_REQUIRE_AUTH=false</code> und <code>ENVIRONMENT=development</code> auf <code>127.0.0.1</code> möglich.</p>
 
     <h2 class="sec">Dokumentation (11 Sprachen)</h2>
     <div class="table-wrap" data-reveal>
@@ -792,7 +792,7 @@ docker compose -f docker-compose.demo.yml up --build -d
     <a href="../datenschutz/">Datenschutz</a>
     <span>Marken gehören ihren jeweiligen Inhabern.</span>
     <span class="footer-visual-note">Die Dekor-Grafiken wurden mit Google Gemini (Nano Banana) KI-generiert. Die Systemansichten sind echte Screenshots der Archon OS Oberfläche mit Demo-Daten; Firmen- und Produktnamen Dritter bleiben Eigentum ihrer respective Inhaber. Details: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">Bildnachweise &amp; KI-Visuals</a>.</span>
-    <span class="footer-cmd-note">Hinweis: <code>example.invalid</code> ist ein Platzhalter – vor dem Start durch deinen eigenen Webhook-Empfänger ersetzen.</span>
+    <span class="footer-cmd-note"><p class="hero-cmd-hint">Vor dem Produktivbetrieb <code>ARCHON_HEARTBEAT_WEBHOOK_URL</code> in <code>.env</code> auf einen echten Empfänger setzen.</p></span>
     <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md#8-website-visual-assets">Bildnachweise &amp; KI-Visuals</a>
     <a href="../llms.txt">llms.txt</a> · <a href="../llms-full.txt">llms-full.txt</a>
     <a href="https://devhub.best/projects/archon-os?utm_source=badge" target="_blank" rel="noopener noreferrer" class="footer-badge"><img src="https://r2.direasy-multi-tenant.focusapps.app/uploads/616d0b1a-3979-4b8c-94d1-b4f1fedd3ead/1783239702078/53yqmim54zv/featured-on-light.svg" alt="Featured on DevHub" style="height:32px;width:auto;vertical-align:middle"></a>

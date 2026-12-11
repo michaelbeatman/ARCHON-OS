@@ -295,7 +295,7 @@ def save_profile(profile_data: Dict[str, Any], *,
     if "skills" in profile_data:
         assigned_skills = list(profile_data.get("skills") or [])
     else:  # Teil-Save ohne Skills-Feld: Bestand behalten statt alles zu wipen
-        _best = next((p for p in api_get_hermes_profiles() if p.get("id") == p_id), {})
+        _best: Dict[str, Any] = next((p for p in api_get_hermes_profiles() if p.get("id") == p_id), {})
         assigned_skills = list(_best.get("skills") or [])
     provider_val = profile_data.get("provider", "openrouter")
     model_val = profile_data.get("model", "deepseek/deepseek-v4-flash-0731")

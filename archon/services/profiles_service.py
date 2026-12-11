@@ -31,7 +31,7 @@ from archon.core.profiles import (
     materialize_data_uri_avatar,
     resolve_avatar_file,
 )
-from archon.core.runtime import APP_ROOT, MEMORY_DIR, add_ticker, logger
+from archon.core.runtime import APP_ROOT, add_ticker, logger
 
 
 class _ArchonClosingConn(sqlite3.Connection):
@@ -292,7 +292,11 @@ def save_profile(profile_data: Dict[str, Any], *,
                                f"Antworte dort: 'Erlauben {gate['id']}' oder 'Verbieten {gate['id']}'."}
     assigned_tools = profile_data.get("tools", DEFAULT_HERMES_TOOLS)
     profile_data["tools"] = assigned_tools
-    assigned_skills = profile_data.get("skills", [])
+    if "skills" in profile_data:
+        assigned_skills = list(profile_data.get("skills") or [])
+    else:  # Teil-Save ohne Skills-Feld: Bestand behalten statt alles zu wipen
+        _best = next((p for p in api_get_hermes_profiles() if p.get("id") == p_id), {})
+        assigned_skills = list(_best.get("skills") or [])
     provider_val = profile_data.get("provider", "openrouter")
     model_val = profile_data.get("model", "deepseek/deepseek-v4-flash-0731")
     reasoning_val = str(profile_data.get("reasoning_level") or "high").strip().lower()
@@ -477,38 +481,13 @@ def save_profile(profile_data: Dict[str, Any], *,
             except Exception as env_err:
                 logger.debug(f"[Profiles] Profil-.env fuer {p_id} nicht gesetzt: {env_err}")
 
-            # Skills synchronisieren (inkl. Entfernen abgewählter Skills aus dem Profil-Ordner)
-            skills_sub = os.path.join(target_pdir, "skills")
-            if os.path.exists(skills_sub):
-                assigned_set = set(assigned_skills) | {s.replace("skill-", "") for s in assigned_skills} | {f"skill-{s}" for s in assigned_skills}
-                for existing_entry in os.listdir(skills_sub):
-                    if existing_entry.startswith("."):
-                        continue
-                    entry_base = os.path.splitext(existing_entry)[0]
-                    if existing_entry not in assigned_set and entry_base not in assigned_set:
-                        full_entry = os.path.join(skills_sub, existing_entry)
-                        try:
-                            if os.path.isdir(full_entry):
-                                shutil.rmtree(full_entry, ignore_errors=True)
-                            else:
-                                os.unlink(full_entry)
-                        except Exception as exc:
-                            logger.debug(f"Skill-Eintrag {full_entry} konnte nicht entfernt werden: {exc}")
-            global_skills_dir = os.path.join(MEMORY_DIR, "hermes_skills")
-            if not os.path.exists(global_skills_dir):
-                global_skills_dir = os.path.expanduser("~/.hermes/skills")
-            if os.path.exists(global_skills_dir):
-                for sk_id in assigned_skills:
-                    sk_src = os.path.join(global_skills_dir, sk_id)
-                    sk_dst = os.path.join(skills_sub, sk_id)
-                    if os.path.exists(sk_src) and not os.path.exists(sk_dst):
-                        try:
-                            if os.path.isdir(sk_src):
-                                shutil.copytree(sk_src, sk_dst)
-                            else:
-                                shutil.copy2(sk_src, sk_dst)
-                        except Exception as e:
-                            logger.warning(f"Error copying skill {sk_id}: {e}")
+            # Skills synchronisieren (Index-basiert, inkl. Pruning; Fehler
+            # duerfen das Speichern nie brechen).
+            try:
+                from scripts.sync_profile_ssot import sync_profile_skills
+                sync_profile_skills(target_pdir, assigned_skills)
+            except Exception as sk_err:
+                logger.debug(f"[Profiles] Skill-Sync fuer {p_id} fehlgeschlagen: {sk_err}")
         except Exception as e:
             logger.error(f"[Profiles] Error writing profile to {p_base}: {e}")
 

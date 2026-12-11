@@ -4138,7 +4138,8 @@
     "skills": [
       "decision-logger",
       "note-taking",
-      "anthropics-docx"
+      "anthropics-docx",
+      "bewerbungs-protokoll"
     ],
     "tools": [
       "web_search"

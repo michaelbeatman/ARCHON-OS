@@ -1,11 +1,5 @@
-"""D09/H-09-2: neutraler Skill-Datei-Index ohne HTTP-Schicht.
-
-Frueher lag ``build_skills_file_index`` in ``archon/routers/skills.py`` und wurde
-von ``archon/core/profiles.py`` importiert. Damit verletzte archon.core die
-Invariante #2 (kein Router-Import) und backend.operations_enrichment haengte
-transitiv an archon.routers. Der Index ist reine Dateisystem-Logik und gehoert
-deshalb in archon.core; der Router re-exportiert die Funktion nur noch.
-"""
+"""D09/H-09-2: neutraler Skill-Datei-Index ohne HTTP-Schicht (reine
+Dateisystem-Logik in archon.core; der Router re-exportiert die Funktion)."""
 from __future__ import annotations
 
 import functools
@@ -55,7 +49,7 @@ def _serialized(lock: threading.Lock):
 
 
 def get_all_skill_search_roots():
-    return [
+    roots = [
         os.path.join(APP_ROOT, "antigravity_complete_skills_package"),
         os.path.join(APP_ROOT, "templates", "skills"),
         os.path.join(APP_ROOT, ".agents", "skills"),
@@ -74,6 +68,11 @@ def get_all_skill_search_roots():
         os.path.join(MEMORY_DIR, "hermes_skills"),
         "/app/skills",
     ]
+    # Hermes-Desktop-App (Windows): eigenes Home unter %LOCALAPPDATA%\hermes —
+    # ohne diesen Root fehlen Desktop-only-Skills im Archon-Katalog.
+    if os.environ.get("LOCALAPPDATA"):
+        roots.append(os.path.join(os.environ["LOCALAPPDATA"], "hermes", "skills"))
+    return roots
 
 
 @_serialized(_SKILL_INDEX_LOCK)

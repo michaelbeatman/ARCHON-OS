@@ -3930,7 +3930,8 @@
     "skills": [
       "decision-logger",
       "note-taking",
-      "anthropics-docx"
+      "anthropics-docx",
+      "bewerbungs-protokoll"
     ],
     "status": "active",
     "tools": [

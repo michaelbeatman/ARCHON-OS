@@ -74,6 +74,36 @@ def test_ensure_profile_env_file_writes_provider_key_and_preserves_existing(tmp_
     assert "OPENROUTER_API_KEY" not in env3
 
 
+def test_sync_profile_skills_copies_nested_skill_and_prunes(tmp_path, monkeypatch):
+    """Index-basierter Skill-Sync: verschachtelte Skills (Kategorieordner)
+    werden gefunden und kopiert; nicht zugewiesene Eintraege gepruned;
+    Dotfiles (Bundled-Manifest) bleiben unberuehrt."""
+    import archon.core.skill_index as skill_index
+    import scripts.sync_profile_ssot as sso
+
+    src_skill = tmp_path / "cat" / "bewerbungs-protokoll"
+    src_skill.mkdir(parents=True)
+    (src_skill / "SKILL.md").write_text("# Bewerbungs-Protokoll\n", encoding="utf-8")
+    monkeypatch.setattr(
+        skill_index, "build_skills_file_index",
+        lambda force=False: {"bewerbungs-protokoll": str(src_skill / "SKILL.md")},
+    )
+
+    pdir = tmp_path / "prof"
+    skills_sub = pdir / "skills"
+    skills_sub.mkdir(parents=True)
+    (skills_sub / ".bundled_manifest").write_text("x", encoding="utf-8")
+    stale = skills_sub / "stale-skill"
+    stale.mkdir()
+    (stale / "SKILL.md").write_text("old", encoding="utf-8")
+
+    copied = sso.sync_profile_skills(str(pdir), ["bewerbungs-protokoll"])
+    assert copied == 1
+    assert (skills_sub / "bewerbungs-protokoll" / "SKILL.md").exists()
+    assert not stale.exists()
+    assert (skills_sub / ".bundled_manifest").exists()
+
+
 def test_p1_validator_reports_ssot_drift(tmp_path):
     """Der Pre-Flight-Validator muss Drift als Fehler melden (M9: Soul-SSOT)."""
     from backend.config_validator import ConfigValidator

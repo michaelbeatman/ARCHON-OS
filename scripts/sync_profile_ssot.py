@@ -245,6 +245,43 @@ def ensure_profile_env_file(
     return True
 
 
+def sync_profile_skills(pdir: str, assigned: List[str]) -> int:
+    """Profil-Skills spiegeln: Nicht-zugewiesene Einträge entfernen, fehlende
+    zugewiesene Skills per Skill-Index (rekursiv, inkl. verschachtelter
+    Kategorie-Ordner wie autonomous-ai-agents/<id>) in den Profilordner
+    kopieren. Rueckgabe: Anzahl neu kopierter Skills."""
+    skills_sub = os.path.join(pdir, "skills")
+    os.makedirs(skills_sub, exist_ok=True)
+    assigned_set = set(assigned) | {s.replace("skill-", "") for s in assigned} | {f"skill-{s}" for s in assigned}
+    for entry in sorted(os.listdir(skills_sub)):
+        if entry.startswith("."):
+            continue
+        if entry not in assigned_set and os.path.splitext(entry)[0] not in assigned_set:
+            full = os.path.join(skills_sub, entry)
+            try:
+                shutil.rmtree(full, ignore_errors=True) if os.path.isdir(full) else os.unlink(full)
+            except OSError:
+                pass
+    try:
+        from archon.core.skill_index import build_skills_file_index
+        index = build_skills_file_index()
+    except Exception:
+        index = {}
+    copied = 0
+    for sk_id in assigned:
+        dst = os.path.join(skills_sub, sk_id)
+        if os.path.exists(dst):
+            continue
+        src_file = index.get(sk_id)
+        if src_file and os.path.exists(src_file):
+            try:
+                shutil.copytree(os.path.dirname(src_file), dst)
+                copied += 1
+            except OSError:
+                pass
+    return copied
+
+
 def sync() -> Dict[str, Any]:
     """Regeneriert alle abgeleiteten Artefakte aus agent_profiles.json."""
     before = detect_drift()
@@ -274,6 +311,7 @@ def sync() -> Dict[str, Any]:
             created_dirs.append(pid)
         _write_profile_yaml(pdir, prof)
         ensure_profile_env_file(pdir, prof.get("provider"))
+        sync_profile_skills(pdir, list(prof.get("skills") or []))
         soul = os.path.join(pdir, "SOUL.md")
         if not os.path.exists(soul):
             with open(soul, "w", encoding="utf-8") as fh:

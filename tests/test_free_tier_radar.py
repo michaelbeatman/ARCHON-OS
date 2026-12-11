@@ -12,7 +12,6 @@ from fastapi.testclient import TestClient
 
 from backend import free_tier_radar as ftr
 
-
 # Relative Testdaten: Die Tier-Klassifikation haengt am Alter zum Scan-
 # Zeitpunkt (fresh_drop <= 14 Tage). Feste Kalenderdaten altern aus der
 # Fresh-Grenze heraus (Zeitbombe, z. B. 2026-11-26 am 2026-12-11).

@@ -1,19 +1,8 @@
 # -*- coding: utf-8 -*-
-"""
-backend/offline_memory_vault.py
-===============================
-Meilenstein 79: Lokaler verschluesselter Offline-Memory-Vault
-(compartment-Pattern als Zero-Egress-Ergaenzung zu Obsidian).
-
-Eigenschaften:
-- 100 % offline, kein API-Key, kein Netzwerkzugriff
-- AEAD-Authentifizierte Verschluesselung (SHA-256-CTR + HMAC-SHA256 EtM)
-  fuer Inhalt und lokale Hybrid-Suchvektoren in SQLite WAL
-
-Batch C: Agent-Memory-Scope (private/shared/project/global) mit ACL und TTL.
-Die Scope-Konstanten spiegeln bewusst die kanonischen Werte aus
-backend.core_memory_manager (kein Import, um dessen DB-Init beim Import zu vermeiden).
-"""
+"""backend/offline_memory_vault.py — Meilenstein 79: lokaler verschluesselter
+Offline-Memory-Vault (100 % offline, AEAD in SQLite WAL). Batch C: Scope
+(private/shared/project/global) mit ACL/TTL; Scope-Konstanten gespiegelt aus
+core_memory_manager (kein Import, um dessen DB-Init beim Import zu vermeiden)."""
 
 from __future__ import annotations
 
@@ -47,11 +36,8 @@ SCOPE_PROJECT = "project"
 SCOPE_GLOBAL = "global"
 VALID_MEMORY_SCOPES = (SCOPE_PRIVATE, SCOPE_SHARED, SCOPE_PROJECT, SCOPE_GLOBAL)
 
-# D03/L1 (W1-D): "default" ist eine gueltige Primaermandanten-ID
-# (tenant_context.PRIMARY_TENANT_IDS) und wird hier bewusst zugelassen. Die
-# Isolation bleibt erhalten: eigene Vault-DB, eigener Key und eigenes AAD
-# ("default|<namespace>") — kein gemeinsamer Vault, kein Fallback auf einen
-# fremden Mandanten. Nur echte Platzhalter werden fail-closed abgelehnt.
+# D03/L1: "default" ist gueltige Primaermandanten-ID (eigene DB/Key/AAD,
+# kein Fallback auf Fremdmandanten); nur Platzhalter werden abgelehnt.
 try:
     from backend.tenant_context import PRIMARY_TENANT_IDS as _PRIMARY_TENANT_IDS
 except Exception:  # pragma: no cover - Modul wird standalone importiert
@@ -230,10 +216,8 @@ def load_or_create_vault_key(
     # gefassten Rechten weiterverwendet werden. Die Korrektur gilt fuer beide
     # Lese-Pfade (Existenz-Check und O_EXCL-Verlierer).
     def _use_existing(existing_path: str, raw: bytes) -> bytes:
-        # Reparatur fuer Alt-Dateien, die im Windows-Textmodus geschrieben
-        # wurden (ohne O_BINARY): Jedes 0x0A im Key wurde zu 0x0D 0x0A
-        # expandiert (33+ Bytes). Rechtmaessige Binaer-Keys sind exakt 32
-        # Bytes; bei >32 Bytes den CRLF-Schaden rueckgaengig machen.
+        # Alt-Dateien im Windows-Textmodus (ohne O_BINARY) haben expandierte
+        # CRLF (33+ Bytes); rechtmaessige Binaer-Keys sind exakt 32 Bytes.
         if 32 < len(raw) < 128:
             raw = raw.replace(b"\r\n", b"\n")
         if len(raw) < 32:
@@ -249,10 +233,8 @@ def load_or_create_vault_key(
 
     if os.path.exists(path):
         with open(path, "rb") as f:
-            # Kein .strip(): Der Key ist binaer (32 Zufallsbytes) — ein
-            # fuehrendes/auslaufendes Byte im Whitespace-Bereich (0x09-0x0D,
-            # 0x20) wuerde sonst entfernt und den Schluessel verkuerzen bzw.
-            # verschieben (CI-Flake "Vault-Key ungueltig").
+            # Kein .strip(): Binaer-Key — Whitespace-Randbytes wuerden sonst
+            # den Schluessel verkuerzen bzw. verschieben (CI-Flake).
             return _use_existing(path, f.read())
     # KRITISCH: zwei parallel startende Prozesse lesen beide "kein Key" und
     # ueberschreiben sich gegenseitig -> kreuzweise verschluesselter Vault,
@@ -260,8 +242,7 @@ def load_or_create_vault_key(
     # liest den bereits geschriebenen Key.
     key = secrets.token_bytes(32)
     try:
-        # O_BINARY ist auf Windows Pflicht: ohne das Flag schreibt os.open
-        # im Textmodus und expandiert 0x0A -> 0x0D 0x0A im Binaer-Key.
+        # O_BINARY (Windows): sonst expandiert der Textmodus 0x0A -> 0x0D 0x0A.
         fd = os.open(
             path,
             os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0),

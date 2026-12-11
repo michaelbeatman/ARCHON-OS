@@ -22,7 +22,7 @@ import json
 import os
 import shutil
 import sys
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if WORKSPACE_DIR not in sys.path:
@@ -179,6 +179,72 @@ def _write_profile_yaml(pdir: str, prof: Dict[str, Any]) -> None:
         yaml.safe_dump(payload, fh, allow_unicode=True, sort_keys=False)
 
 
+# Provider -> zugehoerige Env-Schluessel, die Hermes pro Profil isoliert
+# liest (_scoped_key_env: kein "Borgen" fremder Profil-Keys, kein globaler
+# Fallback). Ohne diese Datei scheitert ein Profil schon bei der Provider-
+# Aufloesung ("No LLM provider configured"), bevor ein Modell antwortet.
+PROVIDER_ENV_KEYS: Dict[str, List[str]] = {
+    "omniroute": ["OMNIROUTE_API_KEY"],
+    "openrouter": ["OPENROUTER_API_KEY"],
+    "anthropic": ["ANTHROPIC_API_KEY"],
+    "openai": ["OPENAI_API_KEY"],
+    "deepseek": ["DEEPSEEK_API_KEY"],
+    "google": ["GOOGLE_API_KEY", "GEMINI_API_KEY"],
+    "gemini": ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
+    "groq": ["GROQ_API_KEY"],
+    "mistral": ["MISTRAL_API_KEY"],
+    "nvidia": ["NVIDIA_API_KEY"],
+    "opencode": ["OPENCODE_GO_API_KEY", "OPENCODE_ZEN_API_KEY"],
+    "opencode-go": ["OPENCODE_GO_API_KEY"],
+    "opencode-zen": ["OPENCODE_ZEN_API_KEY"],
+}
+_ALL_PROVIDER_KEYS = sorted({k for keys in PROVIDER_ENV_KEYS.values() for k in keys})
+
+
+def ensure_profile_env_file(
+    pdir: str,
+    provider: Optional[str] = None,
+    source: Optional[Dict[str, str]] = None,
+) -> bool:
+    """Trägt die zum Provider gehörenden Schlüssel aus der Umgebung in die
+    profil-eigene ``.env`` ein (fehlende ergänzen, vorhandene nie überschreiben).
+
+    ``source`` erlaubt Backfills aus einer .env-Datei (Repo/Desktop), statt
+    nur aus os.environ. Werte werden nie geloggt. Rueckgabe: Datei aktiv.
+    """
+    vals = dict(os.environ)
+    if source:
+        vals.update({k: v for k, v in source.items() if v})
+    wanted = PROVIDER_ENV_KEYS.get(str(provider or "").strip().lower()) or _ALL_PROVIDER_KEYS
+    to_add = {k: vals[k] for k in wanted if vals.get(k) and "\n" not in vals[k] and "\r" not in vals[k]}
+    if not to_add:
+        return False
+    env_path = os.path.join(pdir, ".env")
+    existing_names = set()
+    prefix = ""
+    if os.path.exists(env_path):
+        with open(env_path, "r", encoding="utf-8", errors="ignore") as fh:
+            content = fh.read()
+        prefix = content if content.endswith("\n") or not content else content + "\n"
+        for line in content.splitlines():
+            stripped = line.strip()
+            if stripped and not stripped.startswith("#") and "=" in stripped:
+                existing_names.add(stripped.split("=", 1)[0].strip().removeprefix("export ").strip())
+    missing = {k: v for k, v in to_add.items() if k not in existing_names}
+    if not missing and os.path.exists(env_path):
+        return True
+    header = prefix or "# Archon: Provider-Schluessel (vom Server uebernommen, nicht committen)\n"
+    with open(env_path, "w", encoding="utf-8") as fh:
+        fh.write(header)
+        for key in sorted(missing):
+            fh.write(f"{key}={missing[key]}\n")
+    try:
+        os.chmod(env_path, 0o600)
+    except OSError:
+        pass
+    return True
+
+
 def sync() -> Dict[str, Any]:
     """Regeneriert alle abgeleiteten Artefakte aus agent_profiles.json."""
     before = detect_drift()
@@ -207,6 +273,7 @@ def sync() -> Dict[str, Any]:
         if not os.path.exists(os.path.join(pdir, "profile.yaml")):
             created_dirs.append(pid)
         _write_profile_yaml(pdir, prof)
+        ensure_profile_env_file(pdir, prof.get("provider"))
         soul = os.path.join(pdir, "SOUL.md")
         if not os.path.exists(soul):
             with open(soul, "w", encoding="utf-8") as fh:

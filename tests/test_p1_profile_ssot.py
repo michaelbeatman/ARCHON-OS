@@ -8,8 +8,6 @@ import shutil
 import sys
 from pathlib import Path
 
-import pytest
-
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -44,6 +42,36 @@ def test_p1_profile_ssot_is_consistent():
             if p.is_dir() and not p.name.startswith(".")
         }
         assert disk == ssot
+
+
+def test_ensure_profile_env_file_writes_provider_key_and_preserves_existing(tmp_path):
+    """Hermes liest Provider-Keys strikt pro Profil (.env im Profilordner):
+    fehlende Schluessel werden aus der Quelle ergaenzt, vorhandene nie
+    ueberschrieben oder dupliziert."""
+    import scripts.sync_profile_ssot as sso
+
+    pdir = tmp_path / "prof"
+    pdir.mkdir()
+    source = {"OPENROUTER_API_KEY": "sk-test-123", "OMNIROUTE_API_KEY": "omni-xyz"}
+    assert sso.ensure_profile_env_file(str(pdir), "openrouter", source) is True
+    env = (pdir / ".env").read_text(encoding="utf-8")
+    assert "OPENROUTER_API_KEY=sk-test-123" in env
+    assert "OMNIROUTE_API_KEY" not in env  # nur der Provider-Schluessel
+
+    # Vorhandener (nutzereditierter) Wert bleibt, fehlender wird ergaenzt.
+    (pdir / ".env").write_text("OPENROUTER_API_KEY=sk-custom\n", encoding="utf-8")
+    assert sso.ensure_profile_env_file(str(pdir), "openrouter", source) is True
+    env2 = (pdir / ".env").read_text(encoding="utf-8")
+    assert "OPENROUTER_API_KEY=sk-custom" in env2
+    assert env2.count("OPENROUTER_API_KEY=") == 1
+
+    # OmniRoute-Profil bekommt nur seinen Proxy-Key.
+    pdir2 = tmp_path / "prof2"
+    pdir2.mkdir()
+    assert sso.ensure_profile_env_file(str(pdir2), "omniroute", source) is True
+    env3 = (pdir2 / ".env").read_text(encoding="utf-8")
+    assert "OMNIROUTE_API_KEY=omni-xyz" in env3
+    assert "OPENROUTER_API_KEY" not in env3
 
 
 def test_p1_validator_reports_ssot_drift(tmp_path):

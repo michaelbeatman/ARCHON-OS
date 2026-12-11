@@ -1,23 +1,38 @@
-"""Fachlogik der Hermes-Profil-Verwaltung: Profil speichern und loeschen.
+"""Fachlogik der Hermes-Profil-Verwaltung (extrahiert aus dem Router, P2).
 
-Extrahiziert aus ``archon/routers/hermes_profiles.py`` (P2, Gate-Approve-Defekt).
-Dieser Service kennt **keine** HTTP-Schicht: kein ``Request``, kein ``Body``,
-kein ``require_admin_or_503``.
-
-Autorisierung passiert ausserhalb:
-
-* HTTP-Pfad  -> ``require_admin_or_503(request)`` als erste Zeile im Router.
-* Gate-Pfad  -> die Gate-Entscheidung in ``main.py``, die hier zusaetzlich
-  durch ``_verify_gate()`` fail-closed nachgeprueft wird.
-
-Fehler werden als Domaenenexceptions gemeldet. Der Router uebersetzt sie in
-dieselben HTTP-Antworten (Statuscode + ``detail``-Text) wie vor der Extraktion.
-
-Zyklusfrei: importiert nur ``archon.core.*``, niemals ``main``.
-"""
+Keine HTTP-Schicht (Autorisierung ausserhalb: Router bzw. Gate in main.py,
+hier zusaetzlich fail-closed via ``_verify_gate()``). Fehler als
+Domaenenexceptions; der Router uebersetzt sie in die bisherigen Antworten.
+Zyklusfrei: nur ``archon.core.*`` (Lazy-Imports in scripts.* wie bisher)."""
 
 from __future__ import annotations
+
+import datetime
+import math
+import os
+import re
+import shutil
 import sqlite3
+from typing import Any, Callable, Dict, List, Literal, Optional
+
+import yaml
+from pydantic import BaseModel
+
+from archon.core.config import config
+from archon.core.paths import OPT_DATA_DIR
+from archon.core.permissions import create_permission_gate as _create_permission_gate
+from archon.core.permissions import load_permission_gates as _load_permission_gates
+from archon.core.profiles import (
+    DEFAULT_HERMES_TOOLS,
+    api_get_hermes_profiles,
+    create_rolling_backup,
+    get_hermes_profiles_base_dirs,
+    invalidate_hermes_profiles_cache,
+    materialize_data_uri_avatar,
+    resolve_avatar_file,
+)
+from archon.core.runtime import APP_ROOT, MEMORY_DIR, add_ticker, logger
+
 
 class _ArchonClosingConn(sqlite3.Connection):
     def __enter__(self) -> "_ArchonClosingConn":
@@ -29,30 +44,6 @@ class _ArchonClosingConn(sqlite3.Connection):
         finally:
             self.close()
         return False
-
-import datetime
-import json
-import math
-import os
-import re
-import shutil
-from typing import Any, Callable, Dict, List, Literal, Optional
-
-import yaml
-from pydantic import BaseModel
-
-from archon.core.config import config
-from archon.core.paths import OPT_DATA_DIR
-from archon.core.runtime import APP_ROOT, MEMORY_DIR, add_ticker, logger
-from archon.core.permissions import (
-    create_permission_gate as _create_permission_gate,
-    load_permission_gates as _load_permission_gates,
-)
-from archon.core.profiles import (
-    DEFAULT_HERMES_TOOLS, api_get_hermes_profiles, create_rolling_backup,
-    get_hermes_profiles_base_dirs, invalidate_hermes_profiles_cache,
-    materialize_data_uri_avatar, resolve_avatar_file,
-)
 
 __all__ = [
     "GateNotApproved", "ProfileProtectedError", "ProfileValidationError",
@@ -100,9 +91,7 @@ def _server_min_eval_score() -> float:
     return min(100.0, max(_EVAL_GATE_MIN_PASS_SCORE, configured))
 
 
-# ---------------------------------------------------------------------------
 # Domaenenfehler — der Router uebersetzt sie in HTTP-Antworten
-# ---------------------------------------------------------------------------
 
 class ProfilesServiceError(Exception):
     """Basisklasse aller fachlichen Fehler dieses Service."""
@@ -167,9 +156,7 @@ def agent_profiles_json_path() -> str:
     return os.path.join(APP_ROOT, "agent_profiles.json")
 
 
-# ---------------------------------------------------------------------------
 # Schema
-# ---------------------------------------------------------------------------
 
 class AgentProfileValidationSchema(BaseModel):
     id: str
@@ -254,6 +241,7 @@ def save_profile(profile_data: Dict[str, Any], *,
     if _delegation_eval_gate_required():
         try:
             import asyncio
+
             from backend.eval_gates import run_evaluation
             eval_res = asyncio.run(run_evaluation(
                 "profile", p_id,
@@ -480,6 +468,15 @@ def save_profile(profile_data: Dict[str, Any], *,
                 except Exception as cfg_err:
                     logger.warning(f"[Profiles] Could not sync config.yaml for {p_id}: {cfg_err}")
 
+            # Profil-.env mit Provider-Schluessel befuellen (Hermes liest
+            # Keys strikt pro Profil; ohne Datei scheitert die Provider-
+            # Aufloesung). Fehler duerfen das Speichern nie brechen.
+            try:
+                from scripts.sync_profile_ssot import ensure_profile_env_file
+                ensure_profile_env_file(target_pdir, provider_val)
+            except Exception as env_err:
+                logger.debug(f"[Profiles] Profil-.env fuer {p_id} nicht gesetzt: {env_err}")
+
             # Skills synchronisieren (inkl. Entfernen abgewählter Skills aus dem Profil-Ordner)
             skills_sub = os.path.join(target_pdir, "skills")
             if os.path.exists(skills_sub):
@@ -559,7 +556,9 @@ def save_profile(profile_data: Dict[str, Any], *,
 
     # Synchronisiere Avatar in avatars.db für Hermes WebUI
     try:
-        import sqlite3, hashlib, time
+        import hashlib
+        import sqlite3
+        import time
         avatars_db_path = os.path.expanduser("~/.hermes/webui/avatars.db")
         if not os.path.exists(avatars_db_path):
             avatars_db_path = os.path.join(OPT_DATA_DIR, "webui", "avatars.db")

@@ -12,7 +12,7 @@ Applicant-side career strategist for job deconstruction, ATS-safe impact CVs, ze
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (3): `decision-logger`, `note-taking`, `anthropics-docx`
+Assigned Domain Skills (4): `decision-logger`, `note-taking`, `anthropics-docx`, `bewerbungs-protokoll`
 
 ---
 

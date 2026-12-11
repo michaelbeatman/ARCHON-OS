@@ -9,7 +9,7 @@ Applicant-side career strategist for job deconstruction, ATS-safe impact CVs, ze
 ---
 
 ## 3. Zugewiesene Fach-Skills (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (3):** `decision-logger`, `note-taking`, `anthropics-docx`
+**Aktive Profil-Skills (4):** `decision-logger`, `note-taking`, `anthropics-docx`, `bewerbungs-protokoll`
 Nutze das Tool `skills`, um bei Spezialaufgaben die vollständige `SKILL.md`-Spezifikation deiner zugewiesenen Fähigkeiten in den Kontext zu laden.
 
 ---

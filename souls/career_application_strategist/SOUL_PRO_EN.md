@@ -9,7 +9,7 @@ Applicant-side career strategist for job deconstruction, ATS-safe impact CVs, ze
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (3):** `decision-logger`, `note-taking`, `anthropics-docx`
+**Active Profile Skills (4):** `decision-logger`, `note-taking`, `anthropics-docx`, `bewerbungs-protokoll`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

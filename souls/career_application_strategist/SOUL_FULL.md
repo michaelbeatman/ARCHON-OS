@@ -12,7 +12,7 @@ Applicant-side career strategist for job deconstruction, ATS-safe impact CVs, ze
 ---
 
 ## Autorisiertes Skill-Arsenal (`Fähigkeiten`)
-Zugewiesene Fach-Skills (3): `decision-logger`, `note-taking`, `anthropics-docx`
+Zugewiesene Fach-Skills (4): `decision-logger`, `note-taking`, `anthropics-docx`, `bewerbungs-protokoll`
 
 ---
 

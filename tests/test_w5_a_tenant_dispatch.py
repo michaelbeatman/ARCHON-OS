@@ -199,7 +199,12 @@ def test_secondary_tenant_outbox_is_delivered_in_scheduler_cycle(monkeypatch, tw
 
     idem = "w5a-b-outbox-1"
     url = "http://webhook.example.test/hook"
-    now = "2026-11-27T00:00:00"
+    # Dynamisch statt festes Datum: Die Retention im selben Zyklus loescht
+    # delivered-Zeilen aelter als 14 Tage — ein fixes Datum wuerde die
+    # frisch gelieferte Zeile sofort wieder entfernen (Zeitbombe).
+    from datetime import datetime, timezone
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
     with sqlite3.connect(paths["tenant-b"]) as conn:
         conn.execute(
             "INSERT INTO effect_ledger "

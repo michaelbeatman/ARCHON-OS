@@ -13,6 +13,16 @@ from fastapi.testclient import TestClient
 from backend import free_tier_radar as ftr
 
 
+# Relative Testdaten: Die Tier-Klassifikation haengt am Alter zum Scan-
+# Zeitpunkt (fresh_drop <= 14 Tage). Feste Kalenderdaten altern aus der
+# Fresh-Grenze heraus (Zeitbombe, z. B. 2026-11-26 am 2026-12-11).
+_SAMPLE_NOW = datetime.datetime.now(tz=datetime.timezone.utc)
+
+
+def _days_ago(days: int) -> str:
+    return (_SAMPLE_NOW - datetime.timedelta(days=days)).strftime("%Y-%m-%d")
+
+
 def _sample_opencode_payload() -> Dict[str, Any]:
     return {
         "object": "list",
@@ -21,7 +31,7 @@ def _sample_opencode_payload() -> Dict[str, Any]:
                 "id": "seaglass-alpha-free",
                 "name": "Seaglass Alpha Free",
                 "description": "Stealth reasoning model, free for a limited time",
-                "release_date": "2026-11-26",
+                "release_date": _days_ago(5),
                 "open_weights": False,
                 "limit": {"context": 1048576, "output": 131072},
                 "capabilities": {"tools": {"supported": True}, "reasoning": {"supported": True}},
@@ -33,7 +43,7 @@ def _sample_opencode_payload() -> Dict[str, Any]:
                 "id": "iceman-free",
                 "name": "Iceman Free",
                 "description": "Stealth model, free for a limited time",
-                "release_date": "2026-11-06",
+                "release_date": _days_ago(25),
                 "limit": {"context": 262144, "output": 131072},
                 "capabilities": {"tools": {"supported": True}, "reasoning": {"supported": True}},
                 "cost": {"text": {"input": {"price": 0}, "output": {"price": 0}}},
@@ -42,7 +52,7 @@ def _sample_opencode_payload() -> Dict[str, Any]:
                 "id": "hy4-flash-free",
                 "name": "Hy4 flash Free",
                 "description": "Tencent lower-cost Hy4 tier for everyday agent tasks",
-                "release_date": "2026-11-16",
+                "release_date": _days_ago(15),
                 "open_weights": False,
                 "limit": {"context": 1048576, "output": 65536},
                 "capabilities": {"tools": {"supported": True}, "reasoning": {"supported": True}},
@@ -171,7 +181,7 @@ def _sample_aipromonow_html() -> str:
 
 
 def test_parsers_classify_all_five_tiers_and_filter_promos():
-    now_dt = datetime.datetime(2026, 12, 1, tzinfo=datetime.timezone.utc)
+    now_dt = _SAMPLE_NOW
 
     oc = ftr.parse_opencode_zen_models(_sample_opencode_payload(), now_dt)
     assert len(oc) == 3

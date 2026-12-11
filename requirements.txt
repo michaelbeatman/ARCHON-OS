@@ -25,7 +25,9 @@ edge-tts>=7.0.0,<8.0.0
 cryptography>=50.0.0,<51.0.0  # PYSEC-2026-3552/3553/3554 in 47.x
 psutil>=5.9.0,<8.0.0
 # Performance & Serialisierung
-orjson>=3.10.0,<4.0.0
+# orjson entfernt (2026-12-11): PYSEC-2026-4403..4406 (CVE-2026-111182/
+# 111186/111189/120506) betreffen alle Versionen bis 3.13.0, kein Fix
+# verfuegbar — und die Dependency wurde vom Code nie importiert.
 # H-16-1 (W4-A): BEWUSST kein OTel-SDK (`opentelemetry-sdk` /
 # `opentelemetry-exporter-otlp-proto-http`). Archon nutzt W3C Trace Context +
 # lokalen SQLite-Span-Recorder und baut den OTLP/HTTP-Payload selbst. Ein SDK

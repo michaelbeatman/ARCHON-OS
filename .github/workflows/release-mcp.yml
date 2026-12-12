@@ -192,7 +192,15 @@ jobs:
   publish-npm:
     name: Publish to npm
     needs: [build, publish-pypi]
-    if: (startsWith(github.ref, 'refs/tags/v') || inputs.publish_npm) && vars.NPM_PUBLISH == 'true'
+    # always(): publish-pypi is skipped on a pypi-less run, and a skipped
+    # dependency blocks this job by default. The explicit result checks below
+    # keep the ordering guarantee (npm after PyPI) without that side effect.
+    if: |
+      always()
+      && needs.build.result == 'success'
+      && (needs.publish-pypi.result == 'success' || needs.publish-pypi.result == 'skipped')
+      && (startsWith(github.ref, 'refs/tags/v') || inputs.publish_npm)
+      && vars.NPM_PUBLISH == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -1,22 +1,21 @@
 """Router fuer Live UI Editor und Design Studio (Text Replacement, HTML Freeze)."""
 from __future__ import annotations
-from fastapi import Depends as _ArchonDepends
-from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 
 import asyncio
 import logging
 import os
 import time
+from pathlib import Path
 from typing import List, Optional
 from urllib.parse import quote
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi import Depends as _ArchonDepends
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
-
-from pathlib import Path
 from pydantic import BaseModel
 
 from archon.core.constants import STUDIO_BG_UPLOAD_DIR
+from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 
 logger = logging.getLogger("archon.routers.ui")
 

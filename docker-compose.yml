@@ -126,6 +126,9 @@ services:
       - NVIDIA_API_KEY=${NVIDIA_API_KEY:-}
       - OMNIROUTE_API_KEY=${OMNIROUTE_API_KEY:-}
       - ARCHON_SERVICE_TOKEN=${ARCHON_SERVICE_TOKEN:-}
+      # RAG-Sync (archon/routers/brain.py); Wert in Host-.env setzen
+      # (Key aus der AnythingLLM-UI, 127.0.0.1:3001). Leer = fail-closed aus.
+      - ANYTHINGLLM_API_KEY=${ANYTHINGLLM_API_KEY:-}
       - OBSIDIAN_VAULT_PATH=${OBSIDIAN_VAULT_PATH:-/opt/data/obsidian}
       - POCKETBASE_ENABLED=${POCKETBASE_ENABLED:-false}
       - OMNIROUTE_URL=${OMNIROUTE_CONTAINER_URL:-http://omniroute:20128/v1}
@@ -272,6 +275,11 @@ services:
       # ist uneingeschraenkt lesbar und wird live indiziert.
       - ${ARCHON_CLI_SKILLS_DIR:-./.hermes/skills}:/home/streamlituser/.hermes/skills:ro
       - ${ARCHON_DESKTOP_HERMES_DIR:-./.hermes}:/opt/hermes-appdata/hermes:ro
+      # 2026-12-12 Audit: .agents/skills (li-*/seo-*/kinocut/pay-Familien)
+      # und das Antigravity-Skill-Paket fehlen im Image, obwohl
+      # skill_index.py beide Roots fuehrt — als RO-Mounts nachreichen.
+      - ./.agents/skills:/app/.agents/skills:ro
+      - ./antigravity_complete_skills_package:/app/antigravity_complete_skills_package:ro
       - ${ARCHON_OBSIDIAN_DIR:-./obsidian_vault}:/opt/data/obsidian
     healthcheck:
       # Audit D10 + P0-Followup: /livez statt /health — Antigravitys

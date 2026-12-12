@@ -94,6 +94,8 @@ _modifizierter Muell*
 backups/
 LinkedIn-backup/
 .hermes/
+# Interne Distributions-/Ideen-Dokumente (nicht veröffentlichen, nur lokal)
+distribution-intern/
 _archive_legacy/
 
 # Test Artifacts & Screenshots

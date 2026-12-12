@@ -1440,20 +1440,6 @@ async function gwPost(path: string, body: Record<string, unknown>, okMsg: string
 
 // Audit B/C (12.12.2026): Classic-Skripte bei Bedarf nachladen und die
 // Window-Funktion aufrufen (Muster wie Kanban-Lazyload). Übergang bis D.
-function ensureWindowFn(src: string, fnName: string, args: unknown[]): void {
-  const w = window as unknown as Record<string, unknown>;
-  const run = () => {
-    const f = w[fnName];
-    if (typeof f === "function") (f as (...a: unknown[]) => void)(...args);
-  };
-  if (typeof w[fnName] === "function") { run(); return; }
-  const s = document.createElement("script");
-  s.src = src;
-  s.onload = run;
-  s.onerror = () => toast("Skript konnte nicht geladen werden.");
-  document.body.appendChild(s);
-}
-
 type AuthMgrLike = Record<string, (...a: unknown[]) => unknown>;
 
 function withAuthManager(run: (m: AuthMgrLike) => void): void {
@@ -1636,7 +1622,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
   // handleErpBankFileSelect: Bestand weiter unten (mit Größen-Guard) gilt.
-  loadErpBankTransactions: () => { void erpLoadBankTransactions(); return true; },
   submitErpBankImport: () => {
     void (async () => {
       const content = erpVal("erp-bank-raw-input").trim();
@@ -1779,22 +1764,10 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
   // Passkey-Familie (static/js/passkey_hitl.js, Lazy-Load bei erstem Aufruf — D-Kandidat)
-  savePasskeyHitlSettings: () => { ensureWindowFn("/static/js/passkey_hitl.js", "savePasskeyHitlSettings", []); return true; },
-  // loadPasskeyHitlSettings: Bestand weiter unten (voller Port inkl. Event) gilt.
-  registerUserPasskey: () => { ensureWindowFn("/static/js/passkey_hitl.js", "registerUserPasskey", []); return true; },
-  testPasskeyHitlVerification: () => { ensureWindowFn("/static/js/passkey_hitl.js", "testPasskeyHitlVerification", []); return true; },
-  deleteUserPasskey: (args) => { ensureWindowFn("/static/js/passkey_hitl.js", "deleteUserPasskey", args); return true; },
-  // AuthManager-Familie (static/js/auth_manager.js, Lazy-Load — D-Kandidat)
   "authManager.handleCreateUserSubmit": (_a, el) => {
     withAuthManager((m) => m.handleCreateUserSubmit?.({ preventDefault: () => {}, target: el } as unknown));
     return true;
   },
-  "authManager.renderSettingsUsersTable": () => { withAuthManager((m) => m.renderSettingsUsersTable?.()); return true; },
-  "authManager.openPasswordDialog": (args) => { withAuthManager((m) => m.openPasswordDialog?.(args)); return true; },
-  "authManager.handleRoleChange": (args, el) => { withAuthManager((m) => m.handleRoleChange?.(args, el)); return true; },
-  "authManager.handleDeleteUser": (args) => { withAuthManager((m) => m.handleDeleteUser?.(args)); return true; },
-
-  /* ---- Audit A: Brain-Theme-Close + Privacy-Modal (Port aus static/index.html) ---- */
   closeBrainThemeStudioModal: () => {
     const m = document.getElementById("brain-theme-studio-modal");
     if (m) { m.classList.add("hidden"); m.setAttribute("aria-hidden", "true"); }
@@ -3279,15 +3252,6 @@ const HANDLERS: Record<string, Handler> = {
       toast(`Benutzer '${u}' angelegt`);
       window.dispatchEvent(new CustomEvent("archon:close-dialog"));
     }).catch((e) => toast(`Benutzer anlegen fehlgeschlagen: ${e.message}`));
-    return true;
-  },
-  "authManager.handleToggleAuth": (_args, el) => {
-    const enabled = (el as HTMLInputElement).checked;
-    void postSettingsPatch("/api/auth/toggle", { enabled }, enabled ? "Auth aktiviert" : "Auth deaktiviert");
-    return true;
-  },
-  "authManager.openOwnPasswordDialog": () => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openOwnPasswordDialog" } }));
     return true;
   },
   onMemoryToggleChanged: (_args, el) => {
@@ -4784,34 +4748,6 @@ const HANDLERS: Record<string, Handler> = {
     }
     return true;
   },
-  loadPasskeyHitlSettings: (args, el) => {
-    const uid = String((el as HTMLSelectElement)?.value || args?.[0] || "admin").replace(/['"]/g, "") || "admin";
-    void (async () => {
-      try {
-        const r = await fetch(`/api/auth/passkey/config?user_id=${encodeURIComponent(uid)}`);
-        if (!r.ok) return;
-        const cfg = await r.json().catch(() => null);
-        if (!cfg) return;
-        const enEl = document.getElementById("passkey-hitl-enabled") as HTMLInputElement | null;
-        if (enEl) enEl.checked = !!cfg.enabled;
-        const scEl = document.getElementById("passkey-hitl-scope") as HTMLSelectElement | null;
-        if (scEl) scEl.value = cfg.scope || "all";
-        const box = document.getElementById("passkey-categories-box");
-        if (box) {
-          const isSel = (cfg.scope || "all") === "selected";
-          box.style.opacity = isSel ? "1" : "0.45";
-          box.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach((cb) => { cb.disabled = !isSel; });
-        }
-        const cats = cfg.categories || {};
-        ["payments", "project_start", "budget_overrun", "destructive_actions"].forEach((k) => {
-          const cb = document.getElementById(`passkey-cat-${k}`) as HTMLInputElement | null;
-          if (cb) cb.checked = cats[k] !== false;
-        });
-        window.dispatchEvent(new CustomEvent("archon:passkey-config", { detail: cfg }));
-      } catch { /* Native PasskeyPanel bleibt maßgeblich. */ }
-    })();
-    return true;
-  },
   onAgentTabModelChange: (args, _el, view) => {
     const model = String(args?.[0] || "").replace(/['"]/g, "");
     postProfileModelSelection(view, model && model !== "__CUSTOM__" ? { model } : {});
@@ -4843,11 +4779,6 @@ const HANDLERS: Record<string, Handler> = {
   onOpsTaskAssigneeChanged: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
   onOpsTaskModelChange: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
   onOpsTaskProviderChange: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
-  onPasskeyScopeChange: (_args, el) => {
-    const sel = el as HTMLSelectElement;
-    try { if (sel) localStorage.setItem("archon:passkey-scope", sel.value || ""); } catch { /* ignore */ }
-    return true;
-  },
   onPriceModalProviderChange: (_args, el) => {
     const sel = el as HTMLSelectElement;
     const provider = sel?.value || "";

@@ -60,7 +60,7 @@ export function ApprovalPoliciesView() {
           <img src="/static/img/cadre_icons/approval_system.png" alt="System &amp; IT" className="w-full h-full object-contain drop-shadow-xs pointer-events-none" />
         </div>
         <span data-i18n="view.approval_policies.tab_system" className="approvals-tab-label text-[10px] font-mono tracking-tight text-center whitespace-nowrap text-[var(--muted-foreground)] font-medium leading-none">System &amp; IT</span>
-      </button><button type="button" id="approvals-subtab-compliance" title="EU AI Act &amp; GoBD Verfahrensdokumentation (M49)" className="approvals-header-tile flex flex-col items-center justify-between min-w-[56px] sm:min-w-[66px] h-[72px] py-1 px-0.5 bg-transparent border-0 shadow-none opacity-85 hover:opacity-100 cursor-pointer select-none transition-transform hover:scale-105 duration-150">
+      </button><button type="button" id="approvals-subtab-compliance" data-legacy-click="setApprovalsSubTab('compliance')" title="EU AI Act &amp; GoBD Verfahrensdokumentation (M49)" className="approvals-header-tile flex flex-col items-center justify-between min-w-[56px] sm:min-w-[66px] h-[72px] py-1 px-0.5 bg-transparent border-0 shadow-none opacity-85 hover:opacity-100 cursor-pointer select-none transition-transform hover:scale-105 duration-150">
       <div className="tile-icon-wrap w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center mb-0.5 relative">
     <svg width={30} height={30} viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />

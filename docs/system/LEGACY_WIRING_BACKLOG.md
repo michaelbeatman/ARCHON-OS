@@ -1,0 +1,127 @@
+# Legacy-Wiring-Backlog (Audit 12.12.2026)
+
+Zweck: Arbeitsliste für den geordneten Abbau der Legacy-Verdrahtung (M145-Fortsetzung)
+und für Nachbauten mit Antigravity. Design-ReThink/Theme erst danach (User-Entscheidung
+12.12.2026). Klasse D (Abschaltung) wird **vor** Umsetzung erneut besprochen.
+
+Methode: mechanischer Abgleich aller `data-legacy-*`-Referenzen in `ui/src` gegen
+Bus-Handler (`legacyActions.ts`), geladene Classic-Skripte und Backend-Endpunkte
+(Skripte lokal: `.hermes/legacy_audit.py`, `.hermes/legacy_audit2.py`).
+„Offen“ heißt: kein echter Handler gefunden bzw. nur generisches Fallback-Verhalten.
+Vor jedem Nachbau per Klick in `/app` verifizieren (einige Views sind nativ ersetzt).
+
+## Erledigt in dieser Runde (nicht erneut anfassen)
+
+- **Gateway-Manager**: echte Ports (`open/close/fetch/start/stop/toggleAutostart/
+  stopAll/saveIdleTimeout/toggleActive`) mit Render + Widget-Update; flache
+  Vorab-Handler ersetzt. Backend: `/api/v1/gateway/{list,start,stop,autostart,
+  stop-all,config}` (`archon/routers/gateway.py`).
+- **ERP**: `saveErpItemFromDrawer`, `saveCurrentErpItem`, `submitErpOfferDocument`,
+  `open/closeErpBankImportModal`, `submitErpBankImport`, `loadErpBankTransactions`
+  als Bus-Ports aus `static/erp_studio.js` (POSTs mit Erfolgsprüfung; D-16-Honest-
+  Fehlerpfad beim Beleg). `handleErpBankFileSelect` Bestand (Größen-Guard) gilt.
+- **Privacy-Modal**: Open-Port inkl. Privacy-Status-Fill (`/api/llm-providers/
+  privacy-status`); Close über DialogHost-Alias.
+- **Brain-Theme-Close**, **Approvals-Subtab-Fallback** (`switchSubViews`).
+- **SYNC-Buttons**: Verdrahtung für Mission-Control (`fetchMissionControlData`),
+  Operations/Kanban (`archon:operations-refresh`), Agenten (`archon:profiles-changed`).
+- **B**: Passkey-Familie (`passkey_hitl.js`, Lazy-Load), AuthManager-Familie
+  (`auth_manager.js`, Lazy-Load, nur die 4 referenzierten Methoden),
+  `verifyZeroEgressSettingsPosture` + ContextCompactor Load/Save als Ports.
+- **C**: `switchResearchSubTab`, `setDesignSubTab` als echte Handler
+  (`switchSubViews` statt Namens-Heuristik).
+- **Agenten-Chat-Send**: echter Port (`POST /api/chat/stream`, SSE-Deltas,
+  User-Bubble mit Resend, Copy/Speaker-Aktionen, Retry-Handler,
+  `speakAgentMessage`). Bus-Konventionen: Anhänge werden vom Bestand in den
+  Text inliniert (kein Upload-Flow mehr), Bubbles im Load-Render-Stil,
+  Streaming als Klartext (kein Markdown).
+
+## A-Rest: Attrappen / fehlendes Markup (Antigravity-Nachbau)
+
+1. **Approvals-Compliance-Panel**: Button ist verdrahtet
+   (`setApprovalsSubTab('compliance')`), aber `#approvals-tab-compliance`
+   existiert im Markup nicht → ehrlicher Toast. Panel (EU AI Act/GoBD) bauen.
+2. **DashboardView ist eine Demo-Komponente**: Ansicht-Trio
+   (Cockpit/Kanban/Audit) ohne Panels/Handler; Sync/Hilfe/Settings sind
+   Demo-Toasts. Echte Dashboard-Komponente ist Redesign-Entscheidung.
+3. **Inbox-Analyze-Button** (`inbox-modal-analyze-btn`): Classic bindet
+   `onclick → dispatch_to_quickchat(payload)` beim Öffnen (static/index.html
+   Z.4859, Payload-State `currentInboxModalPayload`). In React fehlt die
+   Payload-Übergabe (InboxData → Bus). Als CustomEvent (`archon:inbox-analyze`
+   mit Payload) oder Handler mit DOM-Reading umsetzen.
+4. **SYNC für übrige Views**: dispatcht nur `archon:view-sync` (ohne Listener)
+   + ehrlichen Toast. Zentrale Sync-Registry in App/Data-Komponenten nötig.
+5. **Brain-Theme-Studio**: nur Close verdrahtet; übrige Studio-Aktionen
+   (`setBrainStudioTab` u. a.) in dieser Runde nicht auditiert → prüfen.
+6. **Gateway-Widget-Optik**: funktional portiert, aber ohne Lucide-Icons/
+   Klassen-Parität zum Classic (Text statt Icons).
+
+## B-Rest: nur in nicht geladenen Classic-Dateien definiert
+
+Laufzeit heute: Totklick bzw. „Noch nicht verdrahtet“-Toast, außer wo unten
+„generisch abgedeckt“ steht.
+
+- **Settings-Editor-Familien** (`system_settings.js`, nicht geladen):
+  Model-Routing-Editor (`load/saveModelRoutingSettings`, `renderModelRoutingRows`,
+  `add/remove/collectModelRouteRow`), Autonomie-Module
+  (`load/saveAutonomyModulesSettings` — Save-Handler-Existenz im Bus prüfen),
+  `populatePasskeyUsersDropdown` (nur Dynamic-Endpoint, füllt Select nicht),
+  `requirePasskeyForHitl`/`isDecisionPasskeyRequired` (nur Dynamic-Einträge).
+- **Approval-Policies-Saves**: `savePolicySetting` (8×) aus
+  `approval_policies_controller.js` — Handler-Existenz/Dynamic-Abdeckung prüfen,
+  sonst Port auf die Settings-API.
+- **Agenten-BotScreen/PbD/Marketplace** (`agent_profiles.js`, `skill_markt.js`,
+  `prompt_studio.js`): `navigateCadreBotScreen`, `sendCadreBotScreenInstruction`,
+  `toggleCadreBotScreenFullscreen`, `toggleBotScreenPbDRecording`,
+  `emergencyAbortBotScreen`, `addPbDCommentary`, `insertAgentTabPromptTemplate`,
+  `optimizeMasterChatPrompt`, `recruitSelectedMarketplaceTemplate`,
+  `assignSelectedMarketplaceSkillToProfile`, `refreshCadreBotScreen`.
+  Großer UI-Block — eigene Runde mit Antigravity (BotScreen-Interaktion).
+- **Watchdog-Generiertansichten**: obsolet, `App.tsx` rendert native
+  `WatchdogData`. Nicht verdrahten — in D löschen.
+- **Chat-Polish** (nach Send-Port): Markdown-Rendering statt Klartext,
+  User-Bubble-Edit (`editUserChatMessage`), Avatar/Name/Fancy-Cards wie im
+  Classic (`appendAgentTabMessageBubble`), Dictation-Stop beim Senden ist
+  verdrahtet, Attachment-Upload-Flow (`/api/chat/upload`) bewusst durch
+  Bus-Inlining ersetzt.
+
+## C-Rest: generische Namens-Heuristiken (falsch verdrahtet)
+
+Dispatch-Reihenfolge in `installLegacyActions`: HANDLERS → Window-Funktion →
+`invokeWindowLegacyExpr` (Window-Eval) → Namens-Heuristiken (`genericCopy`,
+`genericDownload`, `genericTabSwitch`, `genericCollapse`, `genericDomAction`,
+`genericFilter`, `genericSwitch`) → Dynamic-Endpoints.
+
+- Jede Aktion, die nur über eine Heuristik „funktioniert“, bei Bus-Abbau durch
+  einen echten Handler ersetzen (Kandidaten: `switchWatchdogSubTab`-Familie in
+  toten Captures, weitere `set*Tab`-Namen ohne Handler).
+- Zeilen-/Button-Finden per Sichttext (`findTarget`/`selectRow` mit
+  `innerText`-Slug) ist i18n- und wortlautempfindlich — durch stabile
+  IDs/Data-Attribute ersetzen.
+- **Design-Studio-Freeze** (`/api/v1/ui/save-text-replacements`,
+  `/api/v1/ui/save-full-html` in `archon/routers/ui.py`) schreibt
+  `static/index.html`, die nur noch unter `/legacy`/`/v2`/`/login` ausgeliefert
+  wird — in D deaktivieren oder aufs React-Markup umlenken (Design-Entscheidung).
+
+## D-Blocker (Abschaltung — erst nach Rücksprache!)
+
+- 6.333 `data-legacy-*`-Elemente in 162 Dateien (generierte Views/Substates/
+  Dialogs sind die Live-Markup-Oberfläche via Barrels in `App.tsx`,
+  `SubStateSwitch`, `DialogHost`); Substates sind 8–10-fache Capture-Duplikate.
+- Bus `ui/src/lib/legacyActions.ts` (~5.600 Zeilen) inkl. Window-Eval-Pfad.
+- Live geladene Classic-Skripte zur Laufzeit: `crm_studio.js`,
+  `finance_controller.js`, `treasury_studio.js` (CRM/Finance 1:1),
+  `component_design_studio.js` + `css_live_studio.js` (Sidebar/Design-Studio),
+  `kanban_gantt_graph.js` + `operations_kanban.js` (Operations, lazy),
+  `erp_studio.js` **nicht** geladen,
+  neu B: `passkey_hitl.js` + `auth_manager.js` (lazy bei erstem Aufruf).
+- Routen auf Classic-Shell: `/legacy`, `/legacy/{path}`, `/v2`, `/login`
+  → `static/index.html`; `/hud`, `/mobile` → eigene statische Dateien.
+- Login ist noch die Classic-Shell — für D auf React-Login/Redirect umstellen.
+
+## Verifikation je Baustein
+
+1. Klick in `/app` auf die konkrete Schaltfläche (kein Toast „Noch nicht verdrahtet“).
+2. Netzwerk: erwarteter Endpunkt mit korrektem Payload (DevTools/Container-Log).
+3. `npm run build` in `ui/` (tsc + vite) muss grün sein; danach Image-Rebuild
+   (`docker compose build archon-os`) + Recreate, Bundle-Stichprobe per grep.

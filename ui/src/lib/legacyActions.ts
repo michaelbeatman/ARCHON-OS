@@ -977,7 +977,7 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   saveSystemSettings: { url: "/api/settings", method: "POST" },
   saveThemeProfile: { url: "/api/themes/", method: "POST" },
   saveThemeToServer: { url: "/api/theme", method: "POST" },
-  sendAgentTabChatMessage: { url: "/api/chat/upload", method: "POST" },
+  // sendAgentTabChatMessage: echter Handler weiter unten (Audit B/C), kein Dynamic-Fallback mehr.
   sendCadreBotScreenInstruction: { url: "/api/operations/tasks", method: "POST" },
   sendMasterChatMessage: { url: "/api/chat/upload", method: "POST" },
   sendOperationsBroadcast: { url: "/api/operations/comm-feed/broadcast", method: "POST" },
@@ -1257,6 +1257,217 @@ async function submitContextHelpQuestion() {
   }
 }
 
+// ---- Audit A (12.12.2026): Gateway-Manager + ERP-Ports ----
+// Originale: static/index.html (Gateway-Manager-Engine ab Z.8610) und
+// static/erp_studio.js (Items/Belege/Bank). ERP-State (allItems/allEntities)
+// wird durch frische Fetches ersetzt statt Classic-Modulstate nachzubauen.
+let gwProfilesData: Array<Record<string, unknown>> = [];
+let gwIdleTimeout = 30;
+let erpCompanyIdCache = "";
+let agentTabGenerating = false;
+
+function erpCompanyId(): string {
+  const sel = document.getElementById("corp-company-select") as HTMLSelectElement | null;
+  if (sel?.value) erpCompanyIdCache = sel.value;
+  return erpCompanyIdCache || "archon-systems";
+}
+
+function erpEsc(v: unknown): string {
+  const m: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  return String(v ?? "").replace(/[&<>"']/g, (c) => m[c] || c);
+}
+
+function erpVal(id: string): string {
+  const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+  return el?.value ?? "";
+}
+
+function erpChk(id: string): boolean {
+  return Boolean((document.getElementById(id) as HTMLInputElement | null)?.checked);
+}
+
+async function erpFetchList(url: string): Promise<Array<Record<string, unknown>>> {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) return [];
+    const raw: unknown = await r.json().catch(() => ({}));
+    const arr = Array.isArray(raw) ? raw : (raw as { items?: unknown } | null)?.items;
+    if (!Array.isArray(arr)) return [];
+    return arr.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null);
+  } catch {
+    return [];
+  }
+}
+
+function erpNextItemNo(items: Array<Record<string, unknown>>, current: string): string {
+  if (current.trim()) return current.trim();
+  const maxNo = items.reduce((m, i) => Math.max(m, parseInt(String(i.item_no || "").replace(/\D+/g, ""), 10) || 1000), 1000);
+  return `ART-${maxNo + 1}`;
+}
+
+function erpRefresh(): void {
+  window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
+  window.dispatchEvent(new CustomEvent("archon:erp-refresh"));
+}
+
+async function erpLoadBankTransactions(): Promise<void> {
+  const box = document.getElementById("erp-bank-tx-list");
+  if (!box) return;
+  const txs = await erpFetchList(`/api/erp/bank/transactions?company_id=${encodeURIComponent(erpCompanyId())}`);
+  if (!txs.length) {
+    box.innerHTML = `<div class="text-[11px] text-[var(--muted-foreground)] p-3 text-center">Noch keine Bankumsätze importiert.</div>`;
+    return;
+  }
+  box.innerHTML = txs
+    .map((tx) => {
+      const badgeCls =
+        tx.match_status === "paid_applied"
+          ? "bg-emerald-500/15 text-emerald-600"
+          : tx.match_status === "matched"
+            ? "bg-amber-500/15 text-amber-600"
+            : "bg-slate-500/15 text-[var(--muted-foreground)]";
+      return `
+            <div class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/30 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-mono font-bold">${erpEsc(tx.booking_date)}</span>
+                  <span class="font-bold truncate">${erpEsc(tx.counterparty_name || "-")}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${badgeCls}">${erpEsc(tx.match_status)}${tx.matched_doc_number ? " · " + erpEsc(tx.matched_doc_number) : ""}</span>
+                </div>
+                <div class="text-[10.5px] text-[var(--muted-foreground)] truncate">${erpEsc(tx.remittance_info || "")}</div>
+              </div>
+              <div class="text-right font-mono font-black shrink-0">${Number(tx.amount || 0).toFixed(2)} ${erpEsc(tx.currency || "EUR")}</div>
+            </div>`;
+    })
+    .join("");
+}
+
+function gwUpdateWidget(view?: HTMLElement): void {
+  const badge = document.getElementById("gateway-widget-status-badge");
+  const nameEl = document.getElementById("gateway-widget-current-profile");
+  const stateEl = document.getElementById("gateway-widget-profile-state");
+  const toggleBtn = document.getElementById("btn-gateway-toggle-active") as HTMLButtonElement | null;
+  const running = gwProfilesData.filter((p) => p.status === "running").length;
+  if (badge) badge.textContent = `${running} Aktiv`;
+  const activePid = currentProfileId(view ?? document.body);
+  if (nameEl) nameEl.textContent = activePid;
+  const obj = gwProfilesData.find((p) => p.id === activePid);
+  const isRunning = obj?.status === "running";
+  if (stateEl) {
+    stateEl.innerHTML = isRunning
+      ? '<span style="color:#10b981;font-weight:700">● Läuft</span>'
+      : '<span style="color:#94a3b8">○ Gestoppt</span>';
+  }
+  if (toggleBtn) {
+    if (activePid === "default") {
+      toggleBtn.disabled = true;
+      toggleBtn.textContent = "Master Aktiv";
+    } else {
+      toggleBtn.disabled = false;
+      toggleBtn.textContent = isRunning ? "Stoppen" : "Starten";
+    }
+  }
+}
+
+function gwRenderTable(): void {
+  const container = document.getElementById("gw-profiles-list-container");
+  const summary = document.getElementById("gw-modal-summary");
+  if (!container) return;
+  const runningCount = gwProfilesData.filter((p) => p.status === "running").length;
+  if (summary) summary.textContent = `${runningCount} aktiv · ${gwProfilesData.length} Profile total`;
+  const stopAll = document.getElementById("gw-btn-stop-all") as HTMLButtonElement | null;
+  if (stopAll) {
+    stopAll.disabled = runningCount <= 1;
+    stopAll.classList.toggle("opacity-50", runningCount <= 1);
+  }
+  container.innerHTML = "";
+  if (!gwProfilesData.length) {
+    container.innerHTML = `<div class="py-8 text-center text-xs text-slate-400 font-mono">Keine Profile gefunden.</div>`;
+    return;
+  }
+  for (const p of gwProfilesData) {
+    const id = String(p.id || "");
+    const isRunning = p.status === "running";
+    const isDefault = id === "default";
+    const auto = Boolean(p.autostart) || isDefault;
+    const safeId = id.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    const row = document.createElement("div");
+    row.className = `grid grid-cols-[1fr_auto_auto_auto] items-center gap-3 px-3 py-2 rounded-xl transition ${
+      isRunning ? "bg-emerald-50/80 border border-emerald-200" : "bg-slate-50 border border-slate-200 hover:border-slate-300"
+    }`;
+    row.innerHTML = `
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full shrink-0 ${isRunning ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)] animate-pulse" : "bg-slate-300"}"></span>
+        <span class="text-xs font-semibold truncate ${isRunning ? "text-slate-900 font-bold" : "text-slate-700"} font-mono">${erpEsc(id)}${isDefault ? '<span class="ml-1.5 text-[9px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200">MASTER</span>' : ""}</span>
+      </div>
+      <div class="w-20 text-center"><span class="inline-block text-[10px] font-bold font-mono px-2 py-0.5 rounded-full ${isRunning ? "bg-emerald-100 text-emerald-800 border border-emerald-200" : "bg-slate-200 text-slate-700"}">${isRunning ? "Running" : "Stopped"}</span></div>
+      <div class="w-20 flex justify-center"><button type="button" ${isDefault ? "disabled" : `data-legacy-click="toggleGatewayAutostart('${safeId}', ${!p.autostart})"`} class="relative w-8 h-4 rounded-full transition-colors ${auto ? "bg-indigo-600" : "bg-slate-300"} ${isDefault ? "opacity-50 cursor-default" : "cursor-pointer"}"><span class="absolute top-0.5 left-0.5 w-3 h-3 bg-white rounded-full transition-transform ${auto ? "translate-x-4" : "translate-x-0"}"></span></button></div>
+      <div class="w-24 flex justify-center">${isDefault ? '<span class="text-[10px] text-slate-400 font-mono italic">immer aktiv</span>' : isRunning ? `<button type="button" data-legacy-click="stopGatewayProfile('${safeId}')" class="px-2.5 py-0.5 rounded text-[10px] font-bold font-mono transition cursor-pointer shadow-xs hover:bg-rose-50" style="background-color:#ffffff !important;color:#e11d48 !important;border:1px solid #e11d48 !important;">Stop</button>` : `<button type="button" data-legacy-click="startGatewayProfile('${safeId}')" class="px-2.5 py-0.5 rounded text-[10px] font-bold font-mono transition cursor-pointer shadow-xs hover:bg-emerald-50" style="background-color:#ffffff !important;color:#059669 !important;border:1px solid #059669 !important;">Start</button>`}</div>`;
+    container.appendChild(row);
+  }
+}
+
+async function gwFetchProfiles(view?: HTMLElement): Promise<void> {
+  const icon = document.getElementById("gw-refresh-icon");
+  icon?.classList.add("animate-spin");
+  try {
+    const r = await fetch("/api/v1/gateway/list");
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = (await r.json().catch(() => ({}))) as { profiles?: unknown; idle_timeout_minutes?: number };
+    gwProfilesData = Array.isArray(d.profiles) ? (d.profiles as Array<Record<string, unknown>>) : [];
+    gwIdleTimeout = typeof d.idle_timeout_minutes === "number" ? d.idle_timeout_minutes : 30;
+    const idle = document.getElementById("gw-idle-timeout-input") as HTMLInputElement | null;
+    if (idle) idle.value = String(gwIdleTimeout);
+    gwRenderTable();
+    gwUpdateWidget(view);
+  } catch (e) {
+    toast(`Gateway-Profile konnten nicht geladen werden: ${(e as Error).message}`);
+  } finally {
+    icon?.classList.remove("animate-spin");
+  }
+}
+
+async function gwPost(path: string, body: Record<string, unknown>, okMsg: string): Promise<void> {
+  try {
+    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    toast(okMsg);
+    await gwFetchProfiles();
+  } catch (e) {
+    toast(`Fehler: ${(e as Error).message}`);
+  }
+}
+
+// Audit B/C (12.12.2026): Classic-Skripte bei Bedarf nachladen und die
+// Window-Funktion aufrufen (Muster wie Kanban-Lazyload). Übergang bis D.
+function ensureWindowFn(src: string, fnName: string, args: unknown[]): void {
+  const w = window as unknown as Record<string, unknown>;
+  const run = () => {
+    const f = w[fnName];
+    if (typeof f === "function") (f as (...a: unknown[]) => void)(...args);
+  };
+  if (typeof w[fnName] === "function") { run(); return; }
+  const s = document.createElement("script");
+  s.src = src;
+  s.onload = run;
+  s.onerror = () => toast("Skript konnte nicht geladen werden.");
+  document.body.appendChild(s);
+}
+
+type AuthMgrLike = Record<string, (...a: unknown[]) => unknown>;
+
+function withAuthManager(run: (m: AuthMgrLike) => void): void {
+  const get = (): AuthMgrLike | undefined =>
+    (window as unknown as { authManager?: AuthMgrLike }).authManager;
+  const cur = get();
+  if (cur) { run(cur); return; }
+  const s = document.createElement("script");
+  s.src = "/static/js/auth_manager.js";
+  s.onload = () => { const m = get(); if (m) run(m); };
+  s.onerror = () => toast("Auth-Skript konnte nicht geladen werden.");
+  document.body.appendChild(s);
+}
+
 const HANDLERS: Record<string, Handler> = {
   openContextHelp: (args) => { void openContextHelpDialog(String(args[0] || "operations")); return true; },
   closeContextHelp: () => {
@@ -1269,6 +1480,370 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
   submitContextHelpQuestion: () => { void submitContextHelpQuestion(); return true; },
+
+  /* ---- Audit A (12.12.2026): Gateway-Manager (Port aus static/index.html) ---- */
+  openGatewayManagerModal: (_a, _el, view) => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openGatewayManagerModal" } }));
+    const m = document.getElementById("gateway-manager-modal");
+    if (m) { m.classList.remove("hidden"); m.removeAttribute("aria-hidden"); }
+    void gwFetchProfiles(view);
+    return true;
+  },
+  // closeGatewayManagerModal: DialogHost-Alias weiter unten gilt.
+  fetchGatewayProfiles: (_a, _el, view) => { void gwFetchProfiles(view); return true; },
+  startGatewayProfile: (args) => { void gwPost("/api/v1/gateway/start", { profile_id: String(args[0] || "") }, "Gateway gestartet."); return true; },
+  stopGatewayProfile: (args) => { void gwPost("/api/v1/gateway/stop", { profile_id: String(args[0] || "") }, "Gateway gestoppt."); return true; },
+  toggleGatewayAutostart: (args) => { void gwPost("/api/v1/gateway/autostart", { profile_id: String(args[0] || ""), autostart: String(args[1]) === "true" }, "Autostart aktualisiert."); return true; },
+  stopAllGatewayProfiles: () => { void (async () => { try { const r = await fetch("/api/v1/gateway/stop-all", { method: "POST" }); if (!r.ok) throw new Error(`HTTP ${r.status}`); toast("Alle Gateways gestoppt (außer Default)."); await gwFetchProfiles(); } catch (e) { toast(`Fehler: ${(e as Error).message}`); } })(); return true; },
+  saveGatewayIdleTimeout: () => { void (async () => { const v = parseInt(erpVal("gw-idle-timeout-input"), 10); if (Number.isNaN(v) || v < 1) { toast("Ungültige Minutenangabe"); return; } await gwPost("/api/v1/gateway/config", { idle_timeout_minutes: v }, "Idle-Timeout gespeichert."); })(); return true; },
+  toggleActiveAgentGateway: (_a, _el, view) => { void (async () => { const pid = currentProfileId(view); if (pid === "default") return; await gwFetchProfiles(view); const obj = gwProfilesData.find((p) => p.id === pid); const running = obj?.status === "running"; await gwPost(running ? "/api/v1/gateway/stop" : "/api/v1/gateway/start", { profile_id: pid }, running ? "Gateway gestoppt." : "Gateway gestartet."); })(); return true; },
+
+  /* ---- Audit A: ERP Items/Belege/Bank (Port aus static/erp_studio.js) ---- */
+  saveErpItemFromDrawer: (_a, _el, view) => {
+    void (async () => {
+      const cid = erpCompanyId();
+      const drawer = view.querySelector<HTMLElement>("#erp-item-drawer") || document.getElementById("erp-item-drawer");
+      const itmId = drawer?.dataset.itemId || erpVal("drw-itm-id") || `itm-${Date.now()}`;
+      const items = await erpFetchList(`/api/erp/items?company_id=${encodeURIComponent(cid)}&item_type=all`);
+      const entities = await erpFetchList(`/api/erp/entities?company_id=${encodeURIComponent(cid)}`);
+      const itemNo = erpNextItemNo(items, erpVal("drw-itm-no"));
+      const vk = parseFloat(erpVal("drw-itm-vk") || "0");
+      const ek = parseFloat(erpVal("drw-itm-ek") || "0");
+      const marginEur = Number((vk - ek).toFixed(2));
+      const suppId = erpVal("drw-itm-supplier") || null;
+      const suppEnt = entities.find((e) => String(e.id) === suppId);
+      const payload = {
+        company_id: cid,
+        id: itmId,
+        item_no: itemNo,
+        item_type: erpVal("drw-itm-type") || "service",
+        ean: erpVal("drw-itm-ean"),
+        title: erpVal("drw-itm-title") || "Neue Leistung",
+        description: erpVal("drw-itm-desc"),
+        category: erpVal("drw-itm-category") || "Consulting",
+        unit: erpVal("drw-itm-unit") || "Std.",
+        billing_interval: erpVal("drw-itm-interval") || "one_off",
+        sales_price_net: vk,
+        purchase_price_net: ek,
+        margin_eur: marginEur,
+        margin_pct: vk > 0 ? Number(((marginEur / vk) * 100).toFixed(1)) : 0.0,
+        tax_rate_pct: parseFloat(erpVal("drw-itm-tax") || "19"),
+        account_no: erpVal("drw-itm-account"),
+        supplier_entity_id: suppId,
+        supplier_name: suppEnt ? String(suppEnt.display_name || suppEnt.name || "") : "",
+        track_inventory: erpChk("drw-itm-track-inv") ? 1 : 0,
+        stock_qty: parseFloat(erpVal("drw-itm-stock") || "0"),
+        min_stock_qty: parseFloat(erpVal("drw-itm-min-stock") || "5"),
+        warehouse_bin: erpVal("drw-itm-bin"),
+        seats_limit: erpVal("drw-itm-seats"),
+        cancel_period_months: parseFloat(erpVal("drw-itm-cancel-months") || "3"),
+        seniority_level: erpVal("drw-itm-seniority") || "senior",
+      };
+      let r: Response;
+      try {
+        r = await fetch("/api/erp/items", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      } catch (e) {
+        toast(`Artikel konnte nicht gespeichert werden (Server nicht erreichbar).`);
+        return;
+      }
+      if (!r.ok) { toast(`Artikel konnte nicht gespeichert werden (HTTP ${r.status}).`); return; }
+      if (drawer) { drawer.classList.add("hidden"); drawer.setAttribute("aria-hidden", "true"); }
+      erpRefresh();
+      toast(`Artikel gespeichert: ${payload.item_no} · ${payload.title}`);
+    })();
+    return true;
+  },
+  saveCurrentErpItem: () => {
+    void (async () => {
+      const cid = erpCompanyId();
+      const itmId = erpVal("erp-itm-id") || `itm-${Date.now()}`;
+      const items = await erpFetchList(`/api/erp/items?company_id=${encodeURIComponent(cid)}&item_type=all`);
+      const entities = await erpFetchList(`/api/erp/entities?company_id=${encodeURIComponent(cid)}`);
+      const itemNo = erpNextItemNo(items, erpVal("erp-itm-no"));
+      const vk = parseFloat(erpVal("erp-itm-vk") || "0");
+      const ek = parseFloat(erpVal("erp-itm-ek") || "0");
+      const marginEur = Number((vk - ek).toFixed(2));
+      const suppId = erpVal("erp-itm-supplier") || null;
+      const suppEnt = entities.find((e) => String(e.id) === suppId);
+      const payload = {
+        company_id: cid,
+        id: itmId,
+        item_no: itemNo,
+        item_type: erpVal("erp-itm-type") || "service",
+        title: erpVal("erp-itm-title") || "Neue Leistung",
+        description: erpVal("erp-itm-desc"),
+        category: erpVal("erp-itm-category") || "Consulting",
+        unit: erpVal("erp-itm-unit") || "Std.",
+        billing_interval: erpVal("erp-itm-interval") || "one_off",
+        sales_price_net: vk,
+        purchase_price_net: ek,
+        margin_eur: marginEur,
+        margin_pct: vk > 0 ? Number(((marginEur / vk) * 100).toFixed(1)) : 0.0,
+        tax_rate_pct: parseFloat(erpVal("erp-itm-tax") || "19"),
+        supplier_entity_id: suppId,
+        supplier_name: suppEnt ? String(suppEnt.display_name || suppEnt.name || "") : "",
+        track_inventory: erpChk("erp-itm-track-inv") ? 1 : 0,
+        stock_qty: parseFloat(erpVal("erp-itm-stock") || "0"),
+      };
+      let r: Response;
+      try {
+        r = await fetch("/api/erp/items", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      } catch {
+        toast(`Artikel konnte nicht gespeichert werden (Server nicht erreichbar).`);
+        return;
+      }
+      if (!r.ok) { toast(`Artikel konnte nicht gespeichert werden (HTTP ${r.status}).`); return; }
+      erpRefresh();
+      toast(`Artikel gespeichert: ${payload.item_no} · ${payload.title}`);
+    })();
+    return true;
+  },
+  submitErpOfferDocument: () => {
+    void (async () => {
+      const cid = erpCompanyId();
+      const docType = erpVal("erp-doc-type") || "offer";
+      const entityId = erpVal("erp-doc-entity-select");
+      if (!entityId) { toast("Bitte zuerst einen Kunden/Geschäftspartner auswählen."); return; }
+      const items = await erpFetchList(`/api/erp/items?company_id=${encodeURIComponent(cid)}&item_type=all`);
+      const lines: Array<Record<string, unknown>> = [];
+      document.querySelectorAll<HTMLElement>(".erp-builder-line").forEach((row) => {
+        const itemId = (row.querySelector(".erp-line-item-select") as HTMLSelectElement | null)?.value;
+        const qty = parseFloat((row.querySelector(".erp-line-qty") as HTMLInputElement | null)?.value || "1");
+        const itm = items.find((x) => String(x.id) === itemId);
+        if (itm) lines.push({ item_id: itemId, title: String(itm.title || ""), quantity: qty });
+      });
+      let resp: Response;
+      try {
+        resp = await fetch("/api/erp/documents", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ company_id: cid, doc_type: docType, status: docType === "invoice" ? "booked" : "sent", entity_id: entityId, notes: erpVal("erp-doc-notes"), lines }),
+        });
+      } catch {
+        toast("Beleg konnte nicht angelegt werden — der Server war nicht erreichbar.");
+        return;
+      }
+      if (!resp.ok) { toast(`Beleg konnte nicht angelegt werden (HTTP ${resp.status}). Es wurde nichts gebucht.`); return; }
+      erpRefresh();
+      toast("Beleg angelegt.");
+    })();
+    return true;
+  },
+  // openErpBankImportModal: Bestand weiter unten (DialogHost-Event) gilt.
+  closeErpBankImportModal: () => {
+    const m = document.getElementById("erp-bank-import-modal");
+    if (m) m.classList.add("hidden");
+    return true;
+  },
+  // handleErpBankFileSelect: Bestand weiter unten (mit Größen-Guard) gilt.
+  loadErpBankTransactions: () => { void erpLoadBankTransactions(); return true; },
+  submitErpBankImport: () => {
+    void (async () => {
+      const content = erpVal("erp-bank-raw-input").trim();
+      if (!content) return;
+      const sumBox = document.getElementById("erp-bank-import-summary");
+      try {
+        const resp = await fetch("/api/erp/bank/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ company_id: erpCompanyId(), content, format: "auto", auto_mark_paid: erpChk("erp-bank-auto-paid") }),
+        });
+        const res = (await resp.json().catch(() => ({}))) as Record<string, unknown>;
+        if (!resp.ok) {
+          if (sumBox) { sumBox.classList.remove("hidden"); sumBox.textContent = String(res.detail || `HTTP ${resp.status}`); }
+          return;
+        }
+        if (sumBox) {
+          sumBox.classList.remove("hidden");
+          sumBox.textContent = `Import: ${Number(res.imported || 0)} neu (${Number(res.duplicates_skipped || 0)} Duplikate übersprungen) · OPOS-Treffer: ${Number(res.matched || 0)} · Auto-bezahlt: ${Number(res.auto_paid || 0)}`;
+        }
+        await erpLoadBankTransactions();
+        erpRefresh();
+      } catch {
+        if (sumBox) { sumBox.classList.remove("hidden"); sumBox.textContent = "Import fehlgeschlagen (Server nicht erreichbar)."; }
+      }
+    })();
+    return true;
+  },
+
+  /* ---- Audit B/C (12.12.2026): Subtab-Schalter + Settings-Ports + Lazy-Classics ---- */
+  switchResearchSubTab: (args, _el, view) => {
+    const tab = String(args[0] || "").replace(/['"]/g, "");
+    return switchSubViews(view, "research-subtab-btn-", "research-subtab-", tab);
+  },
+  setDesignSubTab: (args, _el, view) => {
+    const tab = String(args[0] || "").replace(/['"]/g, "");
+    return switchSubViews(view, "subtab-btn-", "subtab-content-", tab);
+  },
+  verifyZeroEgressSettingsPosture: (args) => {
+    void (async () => {
+      const box = document.getElementById(String(args[0] || "sec4-ze-posture-box").replace(/['"]/g, ""));
+      if (box) {
+        box.classList.remove("hidden");
+        box.textContent = "Prüfe Zero-Egress-Konfiguration, Docker-Worker-Netzwerk (Internal=true) & SHA-256-Hashkette...";
+      }
+      try {
+        const res = await fetch("/api/operations/governance/zero-egress-audit");
+        const data = (await res.json().catch(() => ({}))) as {
+          posture?: {
+            fail_closed_verified?: boolean;
+            hard_block_on_local_offline?: boolean;
+            zero_egress_strict?: boolean;
+            docker_worker_network?: { network_name?: string; internal_no_internet_route?: boolean };
+            audit_chain?: { valid?: boolean; total_records?: number; llm_dispatch_records?: number };
+          };
+        };
+        const p = data.posture || {};
+        const net = p.docker_worker_network || {};
+        const chain = p.audit_chain || {};
+        const ok = Boolean(p.fail_closed_verified && net.internal_no_internet_route && chain.valid);
+        if (box) {
+          box.className = ok
+            ? "p-2.5 rounded-lg text-[10.5px] font-mono border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+            : "p-2.5 rounded-lg text-[10.5px] font-mono border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400";
+          box.textContent =
+            `${ok ? "✓ VERIFIZIERT" : "⚠ HINWEIS"} | ` +
+            `Hard-Block: ${p.hard_block_on_local_offline ? "EIN" : "AUS"} | ` +
+            `Strict: ${p.zero_egress_strict ? "EIN" : "AUS"} | ` +
+            `Worker-Netz (${net.network_name || "archon-worker-zero-egress_net"}): Internal=${Boolean(net.internal_no_internet_route)} | ` +
+            `SHA-256 Kette: ${chain.valid ? "INTAKT" : "FEHLER"} (${chain.total_records || 0} Blöcke, ${chain.llm_dispatch_records || 0} LLM-Dispatches)`;
+        }
+      } catch (e) {
+        if (box) {
+          box.className = "p-2.5 rounded-lg text-[10.5px] font-mono border border-rose-500/30 bg-rose-500/10 text-rose-600";
+          box.textContent = `Prüffehler: ${(e as Error).message}`;
+        }
+      }
+    })();
+    return true;
+  },
+  loadContextCompactorSettings: () => {
+    void (async () => {
+      try {
+        const res = await fetch("/api/settings/autonomy-modules");
+        if (!res.ok) return;
+        const data = (await res.json().catch(() => ({}))) as { settings?: { context_compactor?: Record<string, unknown> } };
+        const cc = data.settings?.context_compactor || {};
+        const setChk = (id: string, v: boolean) => { const el = document.getElementById(id) as HTMLInputElement | null; if (el) el.checked = v; };
+        const setVal = (id: string, v: string) => { const el = document.getElementById(id) as HTMLInputElement | null; if (el) el.value = v; };
+        if (document.getElementById("cc-cfg-enabled")) setChk("cc-cfg-enabled", cc.enabled !== false);
+        if (cc.trigger_token_threshold !== undefined) setVal("cc-cfg-trigger-threshold", String(cc.trigger_token_threshold));
+        if (cc.auto_compact_pct !== undefined) setVal("cc-cfg-auto-compact-pct", String(cc.auto_compact_pct));
+        if (cc.keep_recent_turns !== undefined) setVal("cc-cfg-keep-recent", String(cc.keep_recent_turns));
+      } catch {
+        // Laden fehlgeschlagen — Felder bleiben auf Markup-Defaults (Originalverhalten)
+      }
+    })();
+    return true;
+  },
+  saveContextCompactorSettings: () => {
+    void (async () => {
+      const statusEl = document.getElementById("cc-cfg-save-status");
+      const payload = {
+        context_compactor: {
+          enabled: erpChk("cc-cfg-enabled"),
+          trigger_token_threshold: parseInt(erpVal("cc-cfg-trigger-threshold") || "6000", 10),
+          auto_compact_pct: parseFloat(erpVal("cc-cfg-auto-compact-pct") || "85"),
+          keep_recent_turns: parseInt(erpVal("cc-cfg-keep-recent") || "4", 10),
+        },
+      };
+      if (statusEl) {
+        statusEl.textContent = "Speichere...";
+        statusEl.className = "text-[10.5px] font-mono text-[var(--muted-foreground)]";
+      }
+      try {
+        const res = await fetch("/api/settings/autonomy-modules", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json().catch(() => ({}))) as { detail?: string };
+        if (!res.ok) {
+          if (statusEl) {
+            statusEl.textContent = "Fehler: " + (data.detail || ("HTTP " + res.status));
+            statusEl.className = "text-[10.5px] font-mono text-rose-500 font-bold";
+          }
+          return;
+        }
+        if (statusEl) {
+          statusEl.textContent = "Gespeichert " + new Date().toLocaleTimeString();
+          statusEl.className = "text-[10.5px] font-mono text-emerald-600 dark:text-emerald-400 font-bold";
+        }
+      } catch {
+        if (statusEl) {
+          statusEl.textContent = "Netzwerkfehler";
+          statusEl.className = "text-[10.5px] font-mono text-rose-500 font-bold";
+        }
+      }
+    })();
+    return true;
+  },
+  // Passkey-Familie (static/js/passkey_hitl.js, Lazy-Load bei erstem Aufruf — D-Kandidat)
+  "window.savePasskeyHitlSettings": () => { ensureWindowFn("/static/js/passkey_hitl.js", "savePasskeyHitlSettings", []); return true; },
+  savePasskeyHitlSettings: () => { ensureWindowFn("/static/js/passkey_hitl.js", "savePasskeyHitlSettings", []); return true; },
+  // loadPasskeyHitlSettings: Bestand weiter unten (voller Port inkl. Event) gilt.
+  "window.registerUserPasskey": () => { ensureWindowFn("/static/js/passkey_hitl.js", "registerUserPasskey", []); return true; },
+  registerUserPasskey: () => { ensureWindowFn("/static/js/passkey_hitl.js", "registerUserPasskey", []); return true; },
+  "window.onPasskeyScopeChange": (args, el) => { ensureWindowFn("/static/js/passkey_hitl.js", "onPasskeyScopeChange", [String(args[0] ?? (el as HTMLSelectElement | null)?.value ?? "")]); return true; },
+  // onPasskeyScopeChange (plain): Bestand weiter unten (localStorage) gilt;
+  // der window.*-Eintrag oben speichert zusätzlich ans Backend.
+  "window.testPasskeyHitlVerification": () => { ensureWindowFn("/static/js/passkey_hitl.js", "testPasskeyHitlVerification", []); return true; },
+  testPasskeyHitlVerification: () => { ensureWindowFn("/static/js/passkey_hitl.js", "testPasskeyHitlVerification", []); return true; },
+  "window.deleteUserPasskey": (args) => { ensureWindowFn("/static/js/passkey_hitl.js", "deleteUserPasskey", args); return true; },
+  deleteUserPasskey: (args) => { ensureWindowFn("/static/js/passkey_hitl.js", "deleteUserPasskey", args); return true; },
+  // AuthManager-Familie (static/js/auth_manager.js, Lazy-Load — D-Kandidat)
+  "window.authManager.handleCreateUserSubmit": (_a, el) => {
+    withAuthManager((m) => m.handleCreateUserSubmit?.({ preventDefault: () => {}, target: el } as unknown));
+    return true;
+  },
+  "window.authManager.handleToggleAuth": (args) => {
+    withAuthManager((m) => m.handleToggleAuth?.(String(args[0]) === "true"));
+    return true;
+  },
+  "window.authManager.openOwnPasswordDialog": () => { withAuthManager((m) => m.openOwnPasswordDialog?.()); return true; },
+  "window.authManager.renderSettingsUsersTable": () => { withAuthManager((m) => m.renderSettingsUsersTable?.()); return true; },
+  "window.authManager.openPasswordDialog": (args) => { withAuthManager((m) => m.openPasswordDialog?.(args)); return true; },
+  "window.authManager.handleRoleChange": (args, el) => { withAuthManager((m) => m.handleRoleChange?.(args, el)); return true; },
+  "window.authManager.handleDeleteUser": (args) => { withAuthManager((m) => m.handleDeleteUser?.(args)); return true; },
+
+  /* ---- Audit A: Brain-Theme-Close + Privacy-Modal (Port aus static/index.html) ---- */
+  closeBrainThemeStudioModal: () => {
+    const m = document.getElementById("brain-theme-studio-modal");
+    if (m) { m.classList.add("hidden"); m.setAttribute("aria-hidden", "true"); }
+    return true;
+  },
+  openPrivacySettingsModal: () => {
+    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openPrivacySettingsModal" } }));
+    void (async () => {
+      const modal = document.getElementById("privacy-settings-modal");
+      if (!modal) return;
+      try {
+        const res = await fetch("/api/llm-providers/privacy-status");
+        if (res.ok) {
+          const data = (await res.json().catch(() => ({}))) as { config?: Record<string, unknown> };
+          const cfg = data.config || {};
+          const setChk = (id: string, v: boolean) => { const el = document.getElementById(id) as HTMLInputElement | null; if (el) el.checked = v; };
+          const setVal = (id: string, v: string) => { const el = document.getElementById(id) as HTMLInputElement | null; if (el) el.value = v; };
+          setChk("privacy-cfg-sensitive-routing", cfg.sensitive_local_routing !== false);
+          setChk("privacy-cfg-zero-egress-strict", Boolean(cfg.zero_egress_strict));
+          setChk("privacy-cfg-hard-block-offline", cfg.hard_block_on_local_offline !== false);
+          setVal("privacy-cfg-local-url", String(cfg.local_llm_url || "http://127.0.0.1:11434/v1"));
+          setVal("privacy-cfg-local-model", String(cfg.local_llm_model || "llama3.2"));
+          setVal("privacy-cfg-mistral-key", String(cfg.mistral_api_key || ""));
+          setVal("privacy-cfg-mistral-model", String(cfg.mistral_model || "mistral-large-latest"));
+          setChk("privacy-cfg-fallback-eu", Boolean(cfg.fallback_to_eu));
+          setChk("privacy-cfg-block-prefetch", cfg.block_crm_erp_prefetch_on_cloud !== false);
+          if (Array.isArray(cfg.sensitive_categories)) setVal("privacy-cfg-sensitive-categories", (cfg.sensitive_categories as string[]).join(", "));
+        }
+      } catch {
+        // Modal trotzdem zeigen (Originalverhalten)
+      }
+      modal.classList.remove("hidden");
+      modal.removeAttribute("aria-hidden");
+    })();
+    return true;
+  },
+  // closePrivacySettingsModal: DialogHost-Alias weiter unten gilt.
 
   /** Legacy: static/js/agent_profiles.js — SOUL-Modus global oder pro Agent.
    *  Backend (hr.py, F23): global/HIGH_RISK ohne refresh_soul_pin → fail-closed
@@ -2651,14 +3226,17 @@ const HANDLERS: Record<string, Handler> = {
     return switchSubViews(view, "finance-subtab-btn-", "finance-view-", tab);
   },
 
-  setApprovalsSubTab: (args) => {
+  setApprovalsSubTab: (args, _el, view) => {
     const tab = String(args[0] || "").replace(/['"]/g, "");
     const w = window as unknown as { setApprovalsSubTab?: (t: string) => void };
     if (typeof w.setApprovalsSubTab === "function") {
       w.setApprovalsSubTab(tab);
       return true;
     }
-    return false;
+    // Audit A: Classic-Funktion fehlt in /app — native Panel-Umschaltung
+    // (Muster wie setGuardianSubTab). Compliance-Panel fehlt im Markup
+    // (Backlog) — switchSubViews meldet dann ehrlich false.
+    return switchSubViews(view, "approvals-subtab-btn-", "approvals-tab-", tab);
   },
 
   /** Dasselbe für Token Guard (#guard-subview-<key>). */
@@ -3737,27 +4315,7 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  fetchGatewayProfiles: () => {
-    void fetch("/api/v1/gateway/list", { credentials: "same-origin" }).catch(() => {});
-    return true;
-  },
-  saveGatewayIdleTimeout: () => {
-    const mins = Number((document.getElementById("gw-idle-timeout-input") as HTMLInputElement | null)?.value || 15);
-    void postSettingsPatch("/api/settings", { gateway_idle_timeout_minutes: mins }, "Gateway-Idle-Timeout gespeichert");
-    return true;
-  },
-  stopAllGatewayProfiles: () => {
-    void fetch("/api/v1/gateway/stop-all", { method: "POST", credentials: "same-origin" })
-      .then((r) => toast(r.ok ? "Alle Gateway-Profile gestoppt" : `Stoppen fehlgeschlagen (HTTP ${r.status})`))
-      .catch(() => toast("Stoppen fehlgeschlagen (Netzwerkfehler)"));
-    return true;
-  },
-  toggleActiveAgentGateway: () => {
-    void fetch("/api/v1/gateway/toggle", { method: "POST", credentials: "same-origin" })
-      .then((r) => toast(r.ok ? "Agent-Gateway umgeschaltet" : `Umschalten fehlgeschlagen (HTTP ${r.status})`))
-      .catch(() => toast("Umschalten fehlgeschlagen (Netzwerkfehler)"));
-    return true;
-  },
+  // (Gateway-Handler oben bei Audit A mit Render/Widget zusammengeführt.)
 
   copyInlinePersonalakteMarkdown: () => {
     const txt = document.getElementById("inline-personalakte-content")?.textContent || "";
@@ -4149,6 +4707,189 @@ const HANDLERS: Record<string, Handler> = {
         containers.forEach((c) => { c.textContent = `Nachrichten nicht geladen: ${(e as Error).message}`; });
       }
     })();
+    return true;
+  },
+  // Audit B/C: Agenten-Tab-Chat senden (Port aus agent_profiles.js, angepasst
+  // an die Bus-Konventionen: Anhänge sind bereits in den Text inliniert,
+  // Bubbles im einfachen Load-Render-Stil, Streaming als Text (kein Markdown)).
+  sendAgentTabChatMessage: (_a, _el, view) => {
+    void (async () => {
+      if (agentTabGenerating) return;
+      const inputEl = document.getElementById("agent-tab-chat-input") as HTMLTextAreaElement | null;
+      if (!inputEl) return;
+      const text = inputEl.value.trim();
+      if (!text) return;
+      const recBtn = document.querySelector<HTMLElement>('[data-recording="1"]');
+      if (recBtn) HANDLERS.toggleAgentTabDictation?.([], recBtn, view);
+      inputEl.value = "";
+      HANDLERS.autoResizeAgentTabInput?.([], inputEl, view);
+      const agentId = currentProfileId(view);
+      const sel = document.getElementById("agent-chat-session-select") as HTMLSelectElement | null;
+      let sessionId = sel?.value?.trim() || "";
+      if (!sessionId) {
+        const nowStr = new Date().toISOString().replace(/[-:T.]/g, "").slice(0, 14);
+        sessionId = `mc_${nowStr}_${agentId}`;
+        if (sel) {
+          const opt = document.createElement("option");
+          opt.value = sessionId;
+          opt.textContent = `Neuer Chat (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`;
+          sel.prepend(opt);
+          sel.value = sessionId;
+        }
+      }
+      const w = window as unknown as { lastSentUserChatMessage?: string };
+      w.lastSentUserChatMessage = text;
+      const container = document.getElementById("agent-tab-chat-messages");
+      if (!container) return;
+      const urow = document.createElement("div");
+      urow.className = "flex justify-end mb-2";
+      const ub = document.createElement("div");
+      ub.className = "max-w-[80%] px-3 py-2 rounded-xl text-xs whitespace-pre-wrap break-words bg-zinc-900 text-white";
+      const uInner = document.createElement("div");
+      uInner.textContent = text;
+      ub.appendChild(uInner);
+      const resend = document.createElement("button");
+      resend.type = "button";
+      resend.className = "mt-1 text-[10px] underline opacity-70 hover:opacity-100 cursor-pointer";
+      resend.textContent = "Erneut senden";
+      resend.dataset.msg = text;
+      resend.setAttribute("data-legacy-click", "retryUserChatMessage(this)");
+      ub.appendChild(resend);
+      urow.appendChild(ub);
+      container.appendChild(urow);
+      const arow = document.createElement("div");
+      arow.className = "flex justify-start mb-2";
+      const ab = document.createElement("div");
+      ab.className = "max-w-[80%] px-3 py-2 rounded-xl text-xs whitespace-pre-wrap break-words bg-[var(--secondary)] text-[var(--foreground)]";
+      const bodyEl = document.createElement("div");
+      bodyEl.className = "chat-assistant-body";
+      bodyEl.textContent = "Antwort wird generiert …";
+      ab.appendChild(bodyEl);
+      const actEl = document.createElement("div");
+      actEl.className = "chat-assistant-action-card";
+      ab.appendChild(actEl);
+      arow.appendChild(ab);
+      container.appendChild(arow);
+      container.scrollTop = container.scrollHeight;
+      const statusSpan = document.getElementById("agent-tab-chat-status");
+      const sendBtn = document.getElementById("agent-tab-send-btn") as HTMLButtonElement | null;
+      const modeSw = document.getElementById("agent-tab-mode-flat-switch");
+      let mode = modeSw?.dataset.mode || "";
+      if (!mode) {
+        try { mode = localStorage.getItem("archon:agent-tab-mode") || "direct"; } catch { mode = "direct"; }
+      }
+      if (statusSpan) statusSpan.textContent = mode === "mission" ? "Erstelle Operations Mission..." : "Agent antwortet...";
+      if (sendBtn) sendBtn.disabled = true;
+      agentTabGenerating = true;
+      const provider =
+        (document.getElementById("agent-tab-provider-select") as HTMLSelectElement | null)?.value ||
+        (document.getElementById("prof-edit-provider") as HTMLSelectElement | null)?.value ||
+        "openrouter";
+      const model =
+        (document.getElementById("agent-tab-model-select") as HTMLSelectElement | null)?.value ||
+        (document.getElementById("prof-edit-model") as HTMLSelectElement | null)?.value ||
+        "auto/best-coding";
+      const reasoning_level =
+        (document.getElementById("agent-tab-reasoning-select") as HTMLSelectElement | null)?.value ||
+        (document.getElementById("prof-edit-reasoning") as HTMLSelectElement | null)?.value ||
+        "medium";
+      let fullText = "";
+      try {
+        const res = await fetch("/api/chat/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ agent_id: agentId, message: text, session_id: sessionId, mode, provider, model, reasoning_level }),
+        });
+        if (!res.ok || !res.body) throw new Error("HTTP Fehler " + res.status);
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+        let finished = false;
+        while (!finished) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed || !trimmed.startsWith("data: ")) continue;
+            const jsonStr = trimmed.slice(6).trim();
+            if (jsonStr === "[DONE]") { finished = true; break; }
+            try {
+              const ev = JSON.parse(jsonStr) as { type?: string; delta?: string; content?: string; error?: string };
+              if (ev.type === "delta" && ev.delta) {
+                fullText += ev.delta;
+                bodyEl.textContent = fullText;
+                container.scrollTop = container.scrollHeight;
+              } else if (ev.type === "mission_created") {
+                fullText = ev.content || "Mission angelegt.";
+                bodyEl.textContent = fullText;
+                actEl.innerHTML = `<div class="mt-2"><button type="button" data-legacy-click="setTab('mission-control')" class="px-2.5 py-1 text-xs font-semibold rounded-md cursor-pointer">Zur Freigabe</button></div>`;
+                container.scrollTop = container.scrollHeight;
+              } else if (ev.type === "error") {
+                fullText += `\n❌ Fehler: ${ev.error || ""}`;
+                bodyEl.style.color = "#e11d48";
+                bodyEl.textContent = fullText;
+              }
+            } catch {
+              // unbekanntes SSE-Event ignorieren (Classic-Verhalten)
+            }
+          }
+        }
+        if (fullText.trim()) {
+          const acts = document.createElement("div");
+          acts.className = "mt-2 flex gap-3";
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "copy-bubble-btn text-[10px] underline cursor-pointer";
+          copyBtn.textContent = "Kopieren";
+          copyBtn.dataset.text = fullText;
+          copyBtn.setAttribute("data-legacy-click", "copyAgentMessageText(this)");
+          acts.appendChild(copyBtn);
+          const spkBtn = document.createElement("button");
+          spkBtn.type = "button";
+          spkBtn.className = "speaker-btn text-[10px] underline cursor-pointer";
+          spkBtn.textContent = "Vorlesen";
+          spkBtn.dataset.text = fullText;
+          spkBtn.setAttribute("data-legacy-click", "speakAgentMessage(this)");
+          acts.appendChild(spkBtn);
+          actEl.appendChild(acts);
+        }
+      } catch (err) {
+        bodyEl.style.color = "#e11d48";
+        bodyEl.textContent = `Verbindungsfehler: ${(err as Error).message}`;
+      } finally {
+        agentTabGenerating = false;
+        if (statusSpan) statusSpan.textContent = "Bereit";
+        if (sendBtn) sendBtn.disabled = false;
+        inputEl.focus();
+      }
+    })();
+    return true;
+  },
+  retryLastUserChatMessage: (_a, _el, view) => {
+    const inp = document.getElementById("agent-tab-chat-input") as HTMLTextAreaElement | null;
+    const msg = (window as unknown as { lastSentUserChatMessage?: string }).lastSentUserChatMessage || "";
+    if (!inp || !msg) return true;
+    inp.value = msg;
+    HANDLERS.sendAgentTabChatMessage?.([], inp, view);
+    return true;
+  },
+  retryUserChatMessage: (_a, el, view) => {
+    const inp = document.getElementById("agent-tab-chat-input") as HTMLTextAreaElement | null;
+    const msg = (el as HTMLElement).dataset.msg || "";
+    if (!inp || !msg) return true;
+    inp.value = msg;
+    HANDLERS.sendAgentTabChatMessage?.([], inp, view);
+    return true;
+  },
+  speakAgentMessage: (_a, el) => {
+    const t = el.getAttribute("data-text") || "";
+    if (t && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(t));
+    }
     return true;
   },
   loadPasskeyHitlSettings: (args, el) => {
@@ -5125,6 +5866,34 @@ export function installLegacyActions() {
       if (!raw) return;
       ev.preventDefault();
       dispatchLegacyStatement(raw, target, ev);
+    },
+    true,
+  );
+  // Audit A: SYNC-Buttons der generierten Views tragen kein Attribut.
+  // Bekannte Refresh-Pfade der nativen Views auslösen, sonst ehrlich melden.
+  document.addEventListener(
+    "click",
+    (ev) => {
+      const btn = (ev.target as HTMLElement | null)?.closest<HTMLElement>(".archon-global-sync-btn");
+      if (!btn) return;
+      const view = btn.closest<HTMLElement>('[id^="view-"]') || document.body;
+      const viewId = (view.id || "").toLowerCase();
+      window.dispatchEvent(new CustomEvent("archon:view-sync", { detail: { viewId } }));
+      if (viewId.includes("mission-control")) {
+        dispatchLegacyStatement("fetchMissionControlData(true)", btn, ev);
+        return;
+      }
+      if (viewId.includes("operation") || viewId.includes("kanban")) {
+        window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
+        toast("Ansicht wird aktualisiert …");
+        return;
+      }
+      if (viewId.includes("agent")) {
+        window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
+        toast("Ansicht wird aktualisiert …");
+        return;
+      }
+      toast("Sync für diese Ansicht ist noch nicht verdrahtet (siehe Legacy-Backlog).");
     },
     true,
   );

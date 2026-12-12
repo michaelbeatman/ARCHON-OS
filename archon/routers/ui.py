@@ -8,10 +8,10 @@ import logging
 import os
 import time
 from typing import List, Optional
+from urllib.parse import quote
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
-from urllib.parse import quote
 
 from pathlib import Path
 from pydantic import BaseModel

@@ -659,6 +659,19 @@ def _request_rp_id_and_origin(request: Request) -> tuple[str, Optional[str]]:
     rp_id, origin = passkey_server_identity()
     raw_host = str((request.headers.get("host") or "") if request is not None else "").strip()
     host_name = raw_host.rsplit(":", 1)[0].strip().lower() if raw_host else ""
+    # Loopback-Default (keine explizite Env-Identität): die lokale Seite wird
+    # über 127.0.0.1/localhost auf einem Dev-Port geöffnet. Die SSOT-Defaults
+    # ("localhost" / "http://localhost" ohne Port) matchen dann weder RP-ID
+    # noch Origin des Browsers -> Ceremony bricht mit "invalid domain" ab.
+    # Nur allowlisted Loopback-Hosts dürfen die Identität bilden; fremde
+    # Hosts bleiben bei der SSOT (fail-closed, R3-04-04).
+    if not os.environ.get("ARCHON_PASSKEY_RP_ID") and not os.environ.get("ARCHON_PASSKEY_ORIGIN"):
+        hn = host_name.strip("[]")
+        if hn in {"localhost", "127.0.0.1", "::1"}:
+            scheme = str(getattr(getattr(request, "url", None), "scheme", "") or "http").lower()
+            if scheme not in ("http", "https"):
+                scheme = "http"
+            return hn, f"{scheme}://{raw_host.strip().lower()}"
     if host_name and host_name not in trusted_passkey_hosts():
         logger.warning(
             "[Auth] WebAuthn: nicht vertrauenswürdiger Host-Header %s — SSOT %s/%s unverändert verwendet.",

@@ -146,6 +146,35 @@ def test_r3_04_04_rp_id_and_origin_ignore_foreign_host_header(monkeypatch):
     assert origin == ssot_origin
 
 
+def test_loopback_rp_id_derived_from_allowlisted_host(monkeypatch):
+    """Ohne Env-Identität muss die Loopback-Seite (127.0.0.1/localhost:Port)
+    eine zum Browser-Origin passende RP-ID/Origin erhalten — sonst lehnt
+    der Browser die Ceremony mit 'invalid domain' ab (Bug 12.12.2026)."""
+    from archon.routers import auth as auth_router
+
+    monkeypatch.delenv("ARCHON_PASSKEY_RP_ID", raising=False)
+    monkeypatch.delenv("ARCHON_PASSKEY_ORIGIN", raising=False)
+
+    rp_id, origin = auth_router._request_rp_id_and_origin(_req({"host": "127.0.0.1:8501"}))
+    assert (rp_id, origin) == ("127.0.0.1", "http://127.0.0.1:8501")
+
+    rp_id, origin = auth_router._request_rp_id_and_origin(_req({"host": "localhost:8501"}))
+    assert (rp_id, origin) == ("localhost", "http://localhost:8501")
+
+    rp_id, origin = auth_router._request_rp_id_and_origin(_req({"host": "[::1]:8501"}))
+    assert (rp_id, origin) == ("::1", "http://[::1]:8501")
+
+    # Fremder Host bleibt SSOT-Default (fail-closed, kein Host-Vertrauen)
+    rp_id, origin = auth_router._request_rp_id_and_origin(_req({"host": "evil.attacker.example:8501"}))
+    assert (rp_id, origin) == ("localhost", "http://localhost")
+
+    # Explizite Env-Identität gewinnt immer gegen den Loopback-Host
+    monkeypatch.setenv("ARCHON_PASSKEY_RP_ID", "archon.internal")
+    monkeypatch.setenv("ARCHON_PASSKEY_ORIGIN", "https://archon.internal")
+    rp_id, origin = auth_router._request_rp_id_and_origin(_req({"host": "127.0.0.1:8501"}))
+    assert (rp_id, origin) == ("archon.internal", "https://archon.internal")
+
+
 # ---------------------------------------------------------------------------
 # R3-04-05: CRM-Ingest muss den Dual-LLM-Chokepoint durchlaufen
 # ---------------------------------------------------------------------------

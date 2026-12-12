@@ -1,0 +1,42 @@
+{
+  "name": "archon-operating-system",
+  "version": "0.0.0",
+  "description": "MCP server for Archon OS — exposes Kanban, CRM, inbox triage, AI Boardroom and workflow tools to any MCP client.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-agents",
+    "multi-agent",
+    "archon",
+    "orchestration",
+    "llm"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "Michael Keller",
+    "url": "https://github.com/michaelbeatman"
+  },
+  "homepage": "https://michaelbeatman.github.io/ARCHON-OS/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/michaelbeatman/ARCHON-OS.git"
+  },
+  "bugs": {
+    "url": "https://github.com/michaelbeatman/ARCHON-OS/issues"
+  },
+  "bin": {
+    "archon-mcp": "bin/archon-mcp.js"
+  },
+  "files": [
+    "bin/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node bin/archon-mcp.js --tools"
+  },
+  "mcpName": "io.github.michaelbeatman/archon-os"
+}

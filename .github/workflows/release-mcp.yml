@@ -211,11 +211,24 @@ jobs:
           registry-url: "https://registry.npmjs.org"
 
       - name: Set version from the same tag
-        working-directory: work/npm-pkg
-        run: npm version "${{ needs.build.outputs.version }}" --no-git-tag-version --allow-same-version
+        working-directory: npm
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          npm version "${VERSION}" --no-git-tag-version --allow-same-version
+          grep -q "\"version\": \"${VERSION}\"" package.json
+          echo "npm package version: $(node -p "require('./package.json').version")"
+
+      - name: Smoke-test the launcher
+        working-directory: npm
+        run: |
+          set -euo pipefail
+          node --check bin/archon-mcp.js
+          node -p "const p=require('./package.json'); [p.name,p.version,p.bin['archon-mcp'],p.mcpName].join(' | ')"
 
       - name: Publish
-        working-directory: work/npm-pkg
+        working-directory: npm
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |

@@ -227,11 +227,11 @@ def test_r3_04_05_crm_ingest_uses_dual_llm_chokepoint(monkeypatch):
         )
     )
     client_mod = types.ModuleType("win32com.client")
-    client_mod.Dispatch = lambda _name: types.SimpleNamespace(
+    client_mod.Dispatch = lambda _name: types.SimpleNamespace(  # type: ignore[attr-defined]
         GetNamespace=lambda _n: namespace
     )
     win32_mod = types.ModuleType("win32com")
-    win32_mod.client = client_mod
+    win32_mod.client = client_mod  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "win32com", win32_mod)
     monkeypatch.setitem(sys.modules, "win32com.client", client_mod)
 

@@ -46,6 +46,7 @@ export function PasskeyPanel({
   }, [config.enabled, config.scope, config.categories, config.credentials]);
 
   const supported = isWebAuthnSupported();
+  const isIpHost = typeof window !== "undefined" && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(window.location.hostname);
   const selectedScope = scope === "selected";
   const credentials = config.credentials ?? [];
 
@@ -83,6 +84,17 @@ export function PasskeyPanel({
           message={t(
             "view.settings.webauthn_unavailable_hint",
             "Passkeys benötigen einen sicheren Kontext (localhost oder HTTPS). Über eine LAN-IP per HTTP kann der Browser keine Credentials erzeugen.",
+          )}
+        />
+      )}
+
+      {supported && isIpHost && (
+        <Banner
+          tone="warning"
+          title={t("view.settings.webauthn_ip_hint_title", "Über IP-Adresse geöffnet")}
+          message={t(
+            "view.settings.webauthn_ip_hint",
+            "Passkeys funktionieren über IP-Adressen (z. B. 127.0.0.1) nicht — bitte die UI über http://localhost:8501 öffnen und es dort erneut versuchen.",
           )}
         />
       )}

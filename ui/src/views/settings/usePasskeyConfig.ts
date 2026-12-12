@@ -49,6 +49,19 @@ export interface UsePasskeyConfig {
   testPasskey: () => Promise<boolean>;
 }
 
+/** Browser lehnt RP-IDs ab, die nicht zur Origin passen (v. a. IP-Hosts). */
+function friendlyPasskeyError(err: unknown): unknown {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  const isDomSecurity = err instanceof DOMException && err.name === "SecurityError";
+  if (isDomSecurity || /invalid domain|not a valid domain/i.test(msg)) {
+    const host = typeof window !== "undefined" ? window.location.hostname : "?";
+    return new Error(
+      `Die Seite wurde über „${host}“ geöffnet — WebAuthn akzeptiert diese Host-Form als RP-Domain nicht. Bitte die UI über http://localhost:8501 öffnen (nicht über 127.0.0.1 oder eine IP-Adresse) und es erneut versuchen.`,
+    );
+  }
+  return err;
+}
+
 export function usePasskeyConfig(sessionUserId: string, sessionUserName: string): UsePasskeyConfig {
   const [config, setConfig] = useState<PasskeyConfig>(EMPTY_PASSKEY_CONFIG);
   const [selectedUserId, setSelectedUserId] = useState("");
@@ -74,7 +87,7 @@ export function usePasskeyConfig(sessionUserId: string, sessionUserName: string)
       );
       setConfig({ ...EMPTY_PASSKEY_CONFIG, ...data });
     } catch (err) {
-      setError(toSettingsError(err, "Passkey-Konfiguration konnte nicht geladen werden."));
+      setError(toSettingsError(friendlyPasskeyError(err), "Passkey-Konfiguration konnte nicht geladen werden."));
       setConfig(EMPTY_PASSKEY_CONFIG);
     } finally {
       setIsLoading(false);
@@ -114,7 +127,7 @@ export function usePasskeyConfig(sessionUserId: string, sessionUserName: string)
         setMessage("Passkey-Einstellungen gespeichert.");
         return true;
       } catch (err) {
-        setError(toSettingsError(err, "Passkey-Einstellungen konnten nicht gespeichert werden."));
+        setError(toSettingsError(friendlyPasskeyError(err), "Passkey-Einstellungen konnten nicht gespeichert werden."));
         return false;
       } finally {
         setIsSaving(false);
@@ -151,7 +164,7 @@ export function usePasskeyConfig(sessionUserId: string, sessionUserName: string)
         setMessage(`Passkey „${label}“ registriert.`);
         return true;
       } catch (err) {
-        setError(toSettingsError(err, "Passkey konnte nicht registriert werden."));
+        setError(toSettingsError(friendlyPasskeyError(err), "Passkey konnte nicht registriert werden."));
         return false;
       } finally {
         setIsSaving(false);
@@ -185,7 +198,7 @@ export function usePasskeyConfig(sessionUserId: string, sessionUserName: string)
         setMessage("Passkey entfernt.");
         return true;
       } catch (err) {
-        setError(toSettingsError(err, "Passkey konnte nicht entfernt werden."));
+        setError(toSettingsError(friendlyPasskeyError(err), "Passkey konnte nicht entfernt werden."));
         return false;
       } finally {
         setIsSaving(false);
@@ -214,7 +227,7 @@ export function usePasskeyConfig(sessionUserId: string, sessionUserName: string)
       );
       return true;
     } catch (err) {
-      setError(toSettingsError(err, "Passkey-Test fehlgeschlagen."));
+      setError(toSettingsError(friendlyPasskeyError(err), "Passkey-Test fehlgeschlagen."));
       return false;
     } finally {
       setIsSaving(false);

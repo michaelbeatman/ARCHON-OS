@@ -110,6 +110,9 @@ services:
       - ARCHON_WATCHDOG_ALARM_WEBHOOK_URL=${ARCHON_WATCHDOG_ALARM_WEBHOOK_URL:-http://n8n:5678/webhook/archon-watchdog-alarm}
       - HERMES_API_BASE=${HERMES_API_BASE:-http://hermes:8642}
       - HERMES_DASHBOARD_BASE=${HERMES_DASHBOARD_BASE:-http://hermes:9119}
+      # Steuert in archon/core/skill_index.py den Desktop-Skill-Root
+      # (LOCALAPPDATA/hermes/skills) auf den Mount unten; sonst unsichtbar.
+      - LOCALAPPDATA=/opt/hermes-appdata
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
       - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
       - TELEGRAM_WEBHOOK_SECRET=${TELEGRAM_WEBHOOK_SECRET:-}
@@ -254,6 +257,21 @@ services:
       - ./data/inbox:/opt/data/inbox
       - ./agent_workspace/builds:/projects/builds
       - ${ARCHON_HERMES_DIR:-./.hermes}:/opt/data
+      # 2026-12-12: Skill-Master der Host-Homes read-only einhaengen
+      # (~/.hermes/skills = CLI-Home, %LOCALAPPDATA%\hermes = Desktop-Home).
+      # Ohne Mounts sieht der Container diese Roots nicht (skill_index.py)
+      # und ein Profil-Save kann fehlende Skills nicht nachfuellen.
+      # Host-Pfade in .env setzen (ARCHON_CLI_SKILLS_DIR /
+      # ARCHON_DESKTOP_HERMES_DIR, Windows mit "/"); Fallback = Repo-Pool.
+      # Nach Mount-Aenderung Cache loeschen, sonst gilt der alte Index:
+      # docker exec ARCHON-OS rm -f /app/data/hermes_skills_index.json
+      # Hinweis: Das CLI-Home praesentiert sich via Docker-Desktop mit
+      # 700-ACL (Container-UID 1000 liest es nicht) — der Mount bleibt
+      # als Backstop; wirksame CLI-Master liegen als Kopien im Repo-Pool
+      # .hermes/skills (aktuell: Career-Profil-Skills). Der Desktop-Mount
+      # ist uneingeschraenkt lesbar und wird live indiziert.
+      - ${ARCHON_CLI_SKILLS_DIR:-./.hermes/skills}:/home/streamlituser/.hermes/skills:ro
+      - ${ARCHON_DESKTOP_HERMES_DIR:-./.hermes}:/opt/hermes-appdata/hermes:ro
       - ${ARCHON_OBSIDIAN_DIR:-./obsidian_vault}:/opt/data/obsidian
     healthcheck:
       # Audit D10 + P0-Followup: /livez statt /health — Antigravitys

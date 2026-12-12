@@ -36,6 +36,25 @@ Vor jedem Nachbau per Klick in `/app` verifizieren (einige Views sind nativ erse
   Text inliniert (kein Upload-Flow mehr), Bubbles im Load-Render-Stil,
   Streaming als Klartext (kein Markdown).
 
+## P0-Aufräumen (erledigt 12.12.2026)
+
+- **22 tote Handler gestrichen (154 Zeilen)**: u. a. CRM-Drawer-Dubletten
+  (`loadContacts`, `openContactDrawer` — Classic `crm_studio.js` führt),
+  Marketplace-Familie, `setLanguage`, `renderOperationsProjects`,
+  ERP-Altlasten (`selectErpAddress`, `openErpItemDrawer`,
+  `openDocumentInTemplateEditor`) sowie die unerreichbaren
+  `window.*`-Duplikatschlüssel der Passkey-Familie.
+- **Auth-Schlüssel korrigiert**: Die Bestands-Handler `handleToggleAuth`
+  (POST `/api/auth/toggle`) und `openOwnPasswordDialog` (DialogHost-Event)
+  waren über die Dotted-Referenzen (`window.authManager.…` → Parse-Name
+  `authManager.…`) unerreichbar — per Key-Rename erreichbar gemacht statt
+  Lazy-Duplikate. Der falsche Plain-Port `renderSettingsUsersTable`
+  (lud Profile statt Auth-User) gelöscht; Lazy-Classic gilt.
+- **Nachverdrahtet**: Bank-Tx-Liste lädt beim Modal-Öffnen nach;
+  Chat-Retry-Button in beiden Fehlerpfaden (SSE-`error` + Verbindungsfehler).
+- **Routen**: `/v2` und `/login` → 302 auf `/app` (React prüft Session zentral
+  und zeigt ihr eigenes Login-Gate). `/legacy` bleibt vorerst Fallback.
+
 ## A-Rest: Attrappen / fehlendes Markup (Antigravity-Nachbau)
 
 1. **Approvals-Compliance-Panel**: Button ist verdrahtet
@@ -125,3 +144,35 @@ Dispatch-Reihenfolge in `installLegacyActions`: HANDLERS → Window-Funktion →
 2. Netzwerk: erwarteter Endpunkt mit korrektem Payload (DevTools/Container-Log).
 3. `npm run build` in `ui/` (tsc + vite) muss grün sein; danach Image-Rebuild
    (`docker compose build archon-os`) + Recreate, Bundle-Stichprobe per grep.
+
+## Ausführungsplan D (Reihenfolge, Stand 12.12.2026)
+
+Pro Phase: Build grün → Image-Rebuild + Recreate → Klick-Spotcheck → Commit/Push.
+Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner gesprochen.
+
+- **P0 Aufräumen** — erledigt (s. o.): tote Handler, Schlüssel-Fixes,
+  `/v2`-/`/login`-Redirects.
+- **P1 Settings-Dialoge nativ**: SystemSettingsModal-Tabs (Users, Routing,
+  Kernel, Design, Comms) als native Komponenten; B-Reste (Model-Routing-Editor,
+  Autonomie-Saves) gleich mitportieren; danach entfallen die
+  `auth_manager.js`-/`passkey_hitl.js`-Lazyloads aus B.
+- **P2 ERP-Ansichten nativ**: generierte Items-/OperationsErp-Ansichten plus
+  Drawer-/Modal-Dialoge als Komponenten mit Form-State; Bus-ERP-Handler
+  migrieren in die Komponenten und werden gestrichen.
+- **P3 CRM nativ**: Addresses-Substates (11 Capture-Kopien) zu einer
+  Komponente mit Subtab-State kollabieren; `crm_studio.js` ersetzen.
+- **P4 Finance nativ**: `finance_controller.js` + `treasury_studio.js`
+  (Belege, Dunning, Treasury) durch native Komponenten ersetzen.
+- **P5 Rest-Views & Sonderfälle**: Dashboard-Demo durch echte Komponente
+  ersetzen *(Entscheid: Umfang)*, Approvals-Compliance-Panel bauen,
+  Inbox-Analyze-Payload verdrahten, Brain-Studio-Audit + Verdrahtung,
+  BotScreen/PbD/Marketplace-Cluster, Gateway-/Privacy-Modal-Politur.
+- **P6 Classic-Skripte entladen**: Design-Studio-Skripte und Freeze-Endpunkte
+  entfernen oder aufs React-Markup umlenken *(Design-Entscheid)*,
+  Kanban-Gantt-Lazyload durch native Modi ersetzen, verbliebene Lazyloads aus P1.
+- **P7 Bus löschen**: Gate = 0 `data-legacy-*` im gerenderten Markup
+  (Grep-Zählung über `ui/src`) und keine Classic-Skript-Lader mehr →
+  `legacyActions.ts` + `installLegacyActions()`-Aufruf löschen,
+  `static/index.html` + Classic-Templates entfernen,
+  `/legacy`-Route entfernen oder als Redirect belassen *(Entscheid)*,
+  `/hud` + `/mobile` *(Entscheid)*. Danach erst Design-ReThink/Theme.

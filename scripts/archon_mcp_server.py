@@ -58,7 +58,7 @@ class ArchonMcpServer:
 
     def __init__(self):
         self.server_name = "archon-agentic-os"
-        self.server_version = "2026.1.0"
+        self.server_version = "2026.1.1"
         self.protocol_version = "2024-11-05"
 
     def get_tool_definitions(self) -> List[Dict[str, Any]]:

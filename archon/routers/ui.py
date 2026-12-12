@@ -11,6 +11,8 @@ from typing import List, Optional
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from urllib.parse import quote
+
 from pathlib import Path
 from pydantic import BaseModel
 
@@ -253,10 +255,13 @@ def get_legacy_index(full_path: str = ""):
 
 
 @router.get("/login")
-def get_login_index():
+def get_login_index(request: Request):
     # React-App prüft die Session zentral (AppShell) und zeigt ggf. ihr
     # eigenes Login-Gate — die Classic-Shell wird dafür nicht mehr gebraucht.
-    return RedirectResponse(url="/app", status_code=302)
+    # `next` bleibt als Query erhalten (Auth-Gate wertet es nach dem Login aus).
+    nxt = request.query_params.get("next") or ""
+    target = f"/app?next={quote(nxt, safe='')}" if nxt else "/app"
+    return RedirectResponse(url=target, status_code=302)
 
 
 _UI_DIST_DIR = Path(__file__).resolve().parents[2] / "ui" / "dist"

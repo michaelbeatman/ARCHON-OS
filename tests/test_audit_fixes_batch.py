@@ -1416,10 +1416,17 @@ def test_login_route_and_kanban_missing_comment_tables(tmp_path, monkeypatch):
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
     assert {"tasks", "task_comments", "task_links", "task_events"}.issubset(tables)
 
-    client = TestClient(app_main.app)
+    client = TestClient(app_main.app, follow_redirects=False)
     r_login = client.get("/login?next=/n8n-proxy/")
-    assert r_login.status_code == 200
-    assert "text/html" in r_login.headers.get("content-type", "")
+    assert r_login.status_code == 302
+    assert "/app" in r_login.headers.get("location", "")
+    assert "next=" in r_login.headers.get("location", "")
+    r_v2 = client.get("/v2")
+    # Unauthentifiziert greift der Auth-Guard (307 → /login?next=/v2),
+    # authentifiziert der Handler selbst (302 → /app) — beides ohne Classic-Shell.
+    assert r_v2.status_code in (302, 307)
+    v2_loc = r_v2.headers.get("location", "")
+    assert v2_loc.endswith("/app") or "next=/v2" in v2_loc
 
 
 def test_reverse_proxy_preserves_multi_set_cookie_and_no_store_html():

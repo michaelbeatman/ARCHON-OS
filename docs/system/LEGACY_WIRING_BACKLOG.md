@@ -152,10 +152,18 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
 
 - **P0 Aufräumen** — erledigt (s. o.): tote Handler, Schlüssel-Fixes,
   `/v2`-/`/login`-Redirects.
-- **P1 Settings-Dialoge nativ**: SystemSettingsModal-Tabs (Users, Routing,
-  Kernel, Design, Comms) als native Komponenten; B-Reste (Model-Routing-Editor,
-  Autonomie-Saves) gleich mitportieren; danach entfallen die
-  `auth_manager.js`-/`passkey_hitl.js`-Lazyloads aus B.
+- **P1 Settings-Dialoge nativ — Teilfortschritt 12.12.**: Das native
+  Settings-System (`ui/src/views/settings/`, 6 Tabs) war bereits gebaut und
+  registriert (`/settings`); die Modal-Tabs *users* und *update* sind jetzt
+  darauf umgeschaltet (native `AuthPasskeyTab`/`BackupUpdateTab`),
+  generierte Tabs gelöscht, obsolet gewordene Passkey-/Auth-Bus-Handler
+  gestrichen (`auth_manager.js`/`passkey_hitl.js`-Lazyloads entfallen für
+  diese Tabs; `handleCreateUserSubmit` bleibt für den noch vorhandenen
+  NewUser-Dialog). Offen: search-results, keys, routing, kernel, jev,
+  memory, email-guard, validate, cost, services, credentials, frameworks,
+  design, comm, corporate — je Tab entscheiden: native Entsprechung nutzen
+  (llm/general/smtp/privacy existieren, Scope weicht teils ab) oder bauen.
+  Globale Save-Schaltfläche im Modal für native Tabs ausgeblendet.
 - **P2 ERP-Ansichten nativ**: generierte Items-/OperationsErp-Ansichten plus
   Drawer-/Modal-Dialoge als Komponenten mit Form-State; Bus-ERP-Handler
   migrieren in die Komponenten und werden gestrichen.

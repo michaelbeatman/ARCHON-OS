@@ -1,0 +1,311 @@
+name: Release MCP package
+
+# Publishes the Archon OS MCP server to PyPI (and npm, once NPM_TOKEN exists).
+#
+# Trigger: push a tag like v0.6.9.1  →  the tag IS the package version.
+#
+# Why this workflow exists: work/pypi-pkg/archon_os_mcp/server.py is a *copy* of
+# scripts/archon_mcp_server.py. Without this job the PyPI package silently drifts
+# from the repo. Here the copy is regenerated on every release and the handshake
+# is verified before anything is uploaded.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Package version to build (e.g. 2026.1.0). Leave empty to use the tag."
+        required: false
+        type: string
+      publish_pypi:
+        description: "Upload to PyPI"
+        required: true
+        default: true
+        type: boolean
+      publish_npm:
+        description: "Upload to npm"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build + verify
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Resolve version
+        id: version
+        run: |
+          set -euo pipefail
+          if [ -n "${{ inputs.version }}" ]; then
+            VERSION="${{ inputs.version }}"
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION=""
+          fi
+          if [ -z "${VERSION}" ]; then
+            echo "::error::No version. Push a v* tag or pass the version input."
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Building archon-operating-system ${VERSION}"
+
+      - name: Scaffold package from repo source
+        run: |
+          set -euo pipefail
+          PKG=build-pkg
+          rm -rf "${PKG}"
+          mkdir -p "${PKG}/archon_os_mcp"
+
+          # The single source of truth: scripts/archon_mcp_server.py
+          test -f scripts/archon_mcp_server.py
+          cp scripts/archon_mcp_server.py "${PKG}/archon_os_mcp/server.py"
+          touch "${PKG}/archon_os_mcp/py.typed"
+
+          cat > "${PKG}/archon_os_mcp/__init__.py" <<'EOF'
+          """Archon OS MCP server — Model Context Protocol bridge to Archon OS core tools.
+
+          Upstream: https://github.com/michaelbeatman/ARCHON-OS
+          """
+
+          __version__ = "0.0.0"
+
+          from .server import ArchonMcpServer, run_stdio_server  # noqa: F401
+
+          __all__ = ["ArchonMcpServer", "run_stdio_server", "__version__"]
+          EOF
+
+          cat > "${PKG}/archon_os_mcp/__main__.py" <<'EOF'
+          """Console entry point for the Archon OS MCP server."""
+
+          import json
+          import sys
+
+          from .server import ArchonMcpServer, run_stdio_server
+
+
+          def main() -> int:
+              argv = sys.argv[1:]
+
+              if "--stdio" in argv:
+                  run_stdio_server()
+                  return 0
+
+              if "--tools" in argv:
+                  print(json.dumps(ArchonMcpServer().get_tool_definitions(), indent=2, ensure_ascii=False))
+                  return 0
+
+              if "--call" in argv:
+                  idx = argv.index("--call")
+                  name = argv[idx + 1] if len(argv) > idx + 1 else ""
+                  args = json.loads(argv[idx + 2]) if len(argv) > idx + 2 else {}
+                  print(json.dumps(ArchonMcpServer().execute_tool(name, args), indent=2, ensure_ascii=False))
+                  return 0
+
+              server = ArchonMcpServer()
+              tools = server.get_tool_definitions()
+              print(f"Archon OS MCP Server v{server.server_version}")
+              print(f"Tools ({len(tools)}):")
+              for tool in tools:
+                  print(f"  - {tool['name']}: {tool['description']}")
+              print()
+              print("Run with --stdio to speak MCP over stdin/stdout.")
+              return 0
+
+
+          if __name__ == "__main__":
+              raise SystemExit(main())
+          EOF
+
+          cp LICENSE "${PKG}/LICENSE"
+
+          # README: reuse the repo's MCP section if present, else a minimal fallback.
+          if [ -f docs/mcp/PYPI_README.md ]; then
+            cp docs/mcp/PYPI_README.md "${PKG}/README.md"
+          else
+            cat > "${PKG}/README.md" <<'EOF'
+          # archon-operating-system
+
+          MCP server for [Archon OS](https://github.com/michaelbeatman/ARCHON-OS) — exposes Archon's
+          operations core (Kanban, CRM, inbox triage, AI Boardroom, workflow DAG) to any MCP client.
+
+          ```bash
+          pip install archon-operating-system
+          archon-mcp --stdio
+          ```
+
+          Glama listing: https://glama.ai/mcp/servers/michaelbeatman/ARCHON-OS
+
+          MIT. Upstream: https://github.com/michaelbeatman/ARCHON-OS
+          EOF
+          fi
+
+          # pyproject with the resolved version
+          cat > "${PKG}/pyproject.toml" <<EOF
+          [build-system]
+          requires = ["setuptools>=68", "wheel"]
+          build-backend = "setuptools.build_meta"
+
+          [project]
+          name = "archon-operating-system"
+          version = "${VERSION}"
+          description = "MCP server exposing Archon OS core tools: Kanban, CRM, inbox triage, AI Boardroom and workflow engine."
+          readme = "README.md"
+          requires-python = ">=3.10"
+          license = { text = "MIT" }
+          authors = [{ name = "Michael Keller", email = "michaelbeatman@users.noreply.github.com" }]
+          keywords = ["mcp", "model-context-protocol", "ai-agents", "multi-agent", "archon", "orchestration"]
+          classifiers = [
+              "Development Status :: 4 - Beta",
+              "Intended Audience :: Developers",
+              "License :: OSI Approved :: MIT License",
+              "Programming Language :: Python :: 3",
+              "Programming Language :: Python :: 3.10",
+              "Programming Language :: Python :: 3.11",
+              "Programming Language :: Python :: 3.12",
+              "Programming Language :: Python :: 3.13",
+              "Topic :: Scientific/Engineering :: Artificial Intelligence",
+          ]
+          dependencies = []
+
+          [project.scripts]
+          archon-mcp = "archon_os_mcp.__main__:main"
+
+          [project.urls]
+          Homepage = "https://michaelbeatman.github.io/ARCHON-OS/"
+          Repository = "https://github.com/michaelbeatman/ARCHON-OS"
+          Issues = "https://github.com/michaelbeatman/ARCHON-OS/issues"
+          Changelog = "https://github.com/michaelbeatman/ARCHON-OS/blob/main/CHANGELOG.md"
+
+          [tool.setuptools]
+          packages = ["archon_os_mcp"]
+
+          [tool.setuptools.package-data]
+          archon_os_mcp = ["py.typed"]
+          EOF
+
+          # Keep __version__ in sync with the packaging version.
+          sed -i "s/__version__ = \"0.0.0\"/__version__ = \"${VERSION}\"/" "${PKG}/archon_os_mcp/__init__.py"
+
+      - name: Install build tooling
+        run: python -m pip install --upgrade build twine
+
+      - name: Build sdist + wheel
+        working-directory: build-pkg
+        run: python -m build
+
+      - name: Validate metadata
+        working-directory: build-pkg
+        run: python -m twine check dist/*
+
+      - name: Install into a clean venv
+        run: |
+          set -euo pipefail
+          python -m venv /tmp/probe
+          /tmp/probe/bin/python -m pip install --quiet build-pkg/dist/*.whl
+          /tmp/probe/bin/archon-mcp | head -3
+
+      - name: MCP handshake gate
+        run: |
+          set -euo pipefail
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            | /tmp/probe/bin/python -m archon_os_mcp --stdio > /tmp/mcp.out 2>/dev/null
+          python - <<'PY'
+          import json
+          tools = None
+          server = None
+          for line in open("/tmp/mcp.out"):
+              line = line.strip()
+              if not line:
+                  continue
+              msg = json.loads(line)
+              res = msg.get("result", {})
+              if "serverInfo" in res:
+                  server = res["serverInfo"]
+              if "tools" in res:
+                  tools = res["tools"]
+          assert server, "initialize handshake failed"
+          assert tools, "tools/list returned nothing"
+          print(f"serverInfo: {server}")
+          print(f"tools: {len(tools)}")
+          if len(tools) < 10:
+              raise SystemExit(f"expected >= 10 tools, got {len(tools)}")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: build-pkg/dist/
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_pypi
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/archon-operating-system/
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Upload
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TWINE_PASSWORD}" ]; then
+            echo "::error::Secret PYPI_TOKEN is not set. Add it under Settings > Secrets."
+            exit 1
+          fi
+          python -m pip install --upgrade twine
+          python -m twine upload --non-interactive --disable-progress-bar dist/*
+
+  publish-npm:
+    name: Publish to npm
+    needs: [build, publish-pypi]
+    if: (startsWith(github.ref, 'refs/tags/v') || inputs.publish_npm) && vars.NPM_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Set version from the same tag
+        working-directory: work/npm-pkg
+        run: npm version "${{ needs.build.outputs.version }}" --no-git-tag-version --allow-same-version
+
+      - name: Publish
+        working-directory: work/npm-pkg
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NODE_AUTH_TOKEN}" ]; then
+            echo "::error::Secret NPM_TOKEN is not set."
+            exit 1
+          fi
+          npm publish --access public

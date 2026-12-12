@@ -24,7 +24,7 @@ Builds institutional pro-forma development budgets (CSI MasterFormat / RICS / DI
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (11):** `skill-din276-costing`, `skill-kfw40-qng-esg`, `skill-vvgmbh-immobiliensteuer`, `skill-deckungsbeitrag-kostenrechnung`, `skill-standort-machbarkeitsanalyse`, `skill-entscheidungsmatrix-analyse`, `financial-health`, `cs-financial-analyst`, `anthropics-xlsx`, `anthropics-pdf`, `note-taking`
+**Aktive Profil-Skills (11):** `skill-din276-costing`, `skill-kfw40-qng-esg`, `skill-vvgmbh-immobiliensteuer`, `skill-deckungsbeitrag-kostenrechnung`, `skill-standort-machbarkeitsanalyse`, `skill-entscheidungsmatrix-analyse`, `financial-health`, `cs-financial-analyst`, `anthropics-xlsx`, `pdf`, `note-taking`
 
 ### Modul `skill-din276-costing`
 # DIN 276 Baukosten-Kalkulator für Modulbau & Projektentwicklung

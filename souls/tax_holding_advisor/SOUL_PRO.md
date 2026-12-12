@@ -19,7 +19,7 @@ Models multi-entity holding structures, dividend participation exemptions, US/EU
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (10):** `skill-holding-steuerstrukturierung`, `skill-vvgmbh-immobiliensteuer`, `skill-steuergestaltung-unternehmensnachfolge`, `skill-bgb-hgb-vertragspruefung`, `skill-deckungsbeitrag-kostenrechnung`, `financial-health`, `cs-financial-analyst`, `anthropics-xlsx`, `anthropics-pdf`, `note-taking`
+**Aktive Profil-Skills (10):** `skill-holding-steuerstrukturierung`, `skill-vvgmbh-immobiliensteuer`, `skill-steuergestaltung-unternehmensnachfolge`, `skill-bgb-hgb-vertragspruefung`, `skill-deckungsbeitrag-kostenrechnung`, `financial-health`, `cs-financial-analyst`, `anthropics-xlsx`, `pdf`, `note-taking`
 
 ### Modul `skill-holding-steuerstrukturierung`
 # 🏢 Steuer- & Holding-Strukturierung (§ 8b KStG)

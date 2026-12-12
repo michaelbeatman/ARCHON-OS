@@ -17,7 +17,7 @@ Directs financial accounting (US-GAAP, IFRS, HGB), 13-week rolling cashflow fore
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (8):** `skill-deckungsbeitrag-kostenrechnung`, `anthropics-xlsx`, `anthropics-pdf`, `decision-logger`, `skill-holding-steuerstrukturierung`, `skill-vvgmbh-immobiliensteuer`, `note-taking`, `pay`
+**Aktive Profil-Skills (8):** `skill-deckungsbeitrag-kostenrechnung`, `anthropics-xlsx`, `pdf`, `decision-logger`, `skill-holding-steuerstrukturierung`, `skill-vvgmbh-immobiliensteuer`, `note-taking`, `pay`
 
 ### Modul `skill-deckungsbeitrag-kostenrechnung`
 # 📊 Deckungsbeitragsrechnung & Break-Even (DB I-IV)

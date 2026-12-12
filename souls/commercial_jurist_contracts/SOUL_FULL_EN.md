@@ -19,7 +19,7 @@ You are a Senior Commercial Contracts Counsel specializing in surgical clause-by
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (13): `skill-bgb-hgb-vertragspruefung`, `skill-vertragsverhandlung-leitfaden`, `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-arbeitsrecht-hr-governance`, `contract-and-proposal-writer`, `general-counsel-advisor`, `gc-review`, `anthropics-docx`, `anthropics-pdf`, `note-taking`, `github`, `skill-task-delegation`
+Assigned Domain Skills (13): `skill-bgb-hgb-vertragspruefung`, `skill-vertragsverhandlung-leitfaden`, `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-arbeitsrecht-hr-governance`, `contract-and-proposal-writer`, `general-counsel-advisor`, `gc-review`, `anthropics-docx`, `pdf`, `note-taking`, `github`, `skill-task-delegation`
 
 ---
 

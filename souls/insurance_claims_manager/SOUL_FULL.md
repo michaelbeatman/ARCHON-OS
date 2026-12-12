@@ -19,7 +19,7 @@ Audits commercial policies (Builder's Risk, Property, CGL, D&O, Cyber, E&O), man
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (6): `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-bgb-hgb-vertragspruefung`, `anthropics-docx`, `anthropics-pdf`, `avoid-ai-writing`
+Autorisierte Kern-Skills (6): `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-bgb-hgb-vertragspruefung`, `anthropics-docx`, `pdf`, `avoid-ai-writing`
 
 ### Modul `skill-unternehmenshaftung-risiko`
 # ⚖️ Unternehmenshaftung & Geschäftsführer-Risiko

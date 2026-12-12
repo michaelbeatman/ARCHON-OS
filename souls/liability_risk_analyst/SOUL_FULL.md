@@ -19,7 +19,7 @@ Evaluates officer/director fiduciary liability (Business Judgment Rule), D&O cov
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (9): `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-bgb-hgb-vertragspruefung`, `skill-red-team-logikaudit`, `skill-dsgvo-datenschutz-audit`, `risk-management-specialist`, `ciso-review`, `anthropics-pdf`, `note-taking`
+Autorisierte Kern-Skills (9): `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-bgb-hgb-vertragspruefung`, `skill-red-team-logikaudit`, `skill-dsgvo-datenschutz-audit`, `risk-management-specialist`, `ciso-review`, `pdf`, `note-taking`
 
 ### Modul `skill-unternehmenshaftung-risiko`
 # ⚖️ Unternehmenshaftung & Geschäftsführer-Risiko

@@ -22,7 +22,7 @@ Evaluates zoning bylaws, land-use entitlements, International Building Code (IBC
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (8): `skill-baugb-paragraf34-checker`, `skill-baugb-genehmigungspruefung`, `skill-modulbau-typengenehmigung`, `skill-bgb-hgb-vertragspruefung`, `skill-raumplanung-flaechenoptimierung`, `skill-din277-flaechenberechnung`, `anthropics-pdf`, `note-taking`
+Autorisierte Kern-Skills (8): `skill-baugb-paragraf34-checker`, `skill-baugb-genehmigungspruefung`, `skill-modulbau-typengenehmigung`, `skill-bgb-hgb-vertragspruefung`, `skill-raumplanung-flaechenoptimierung`, `skill-din277-flaechenberechnung`, `pdf`, `note-taking`
 
 ### Modul `skill-baugb-paragraf34-checker`
 # BauGB § 34 Einfügungsgebot-Checker

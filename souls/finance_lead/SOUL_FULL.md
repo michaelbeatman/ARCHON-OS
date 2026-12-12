@@ -20,7 +20,7 @@ Directs financial accounting (US-GAAP, IFRS, HGB), 13-week rolling cashflow fore
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (8): `skill-deckungsbeitrag-kostenrechnung`, `anthropics-xlsx`, `anthropics-pdf`, `decision-logger`, `skill-holding-steuerstrukturierung`, `skill-vvgmbh-immobiliensteuer`, `note-taking`, `pay`
+Autorisierte Kern-Skills (8): `skill-deckungsbeitrag-kostenrechnung`, `anthropics-xlsx`, `pdf`, `decision-logger`, `skill-holding-steuerstrukturierung`, `skill-vvgmbh-immobiliensteuer`, `note-taking`, `pay`
 
 ### Modul `skill-deckungsbeitrag-kostenrechnung`
 # 📊 Deckungsbeitragsrechnung & Break-Even (DB I-IV)

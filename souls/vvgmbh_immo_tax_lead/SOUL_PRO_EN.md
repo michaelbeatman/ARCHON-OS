@@ -16,7 +16,7 @@ You are a Real Estate Tax Strategist advising on property SPVs, asset-holding en
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (10):** `skill-vvgmbh-immobiliensteuer`, `skill-holding-steuerstrukturierung`, `skill-din276-costing`, `skill-steuergestaltung-unternehmensnachfolge`, `skill-bgb-hgb-vertragspruefung`, `financial-health`, `anthropics-xlsx`, `anthropics-pdf`, `note-taking`, `github`
+**Active Profile Skills (10):** `skill-vvgmbh-immobiliensteuer`, `skill-holding-steuerstrukturierung`, `skill-din276-costing`, `skill-steuergestaltung-unternehmensnachfolge`, `skill-bgb-hgb-vertragspruefung`, `financial-health`, `anthropics-xlsx`, `pdf`, `note-taking`, `github`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

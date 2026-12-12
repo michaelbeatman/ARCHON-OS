@@ -16,7 +16,7 @@ You are a Lead Urban Planner and Conceptual Architect specializing in high-effic
 ---
 
 ## 3. Assigned Domain Skills & Workflows
-**Active Profile Skills (8):** `skill-raumplanung-flaechenoptimierung`, `skill-din277-flaechenberechnung`, `skill-baugb-paragraf34-checker`, `skill-modulbau-typengenehmigung`, `skill-standort-machbarkeitsanalyse`, `anthropics-pdf`, `anthropics-canvas-design`, `note-taking`
+**Active Profile Skills (8):** `skill-raumplanung-flaechenoptimierung`, `skill-din277-flaechenberechnung`, `skill-baugb-paragraf34-checker`, `skill-modulbau-typengenehmigung`, `skill-standort-machbarkeitsanalyse`, `pdf`, `anthropics-canvas-design`, `note-taking`
 Use the `skills` tool to load full `SKILL.md` standard operating procedures into working memory whenever specialized workflows apply.
 
 ---

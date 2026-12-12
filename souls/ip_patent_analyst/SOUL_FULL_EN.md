@@ -19,7 +19,7 @@ You are an Intellectual Property & Patent Analyst safeguarding trademarks, paten
 ---
 
 ## Domain Capability Modules & Verification Schemas (`Capabilities`)
-Authorized Core Skills (8): `skill-marken-patentrecherche`, `skill-ip-lizenzierung-schutzrechte`, `skill-bgb-hgb-vertragspruefung`, `patent`, `agent-browser-core`, `anthropics-pdf`, `note-taking`, `patsnap-search`
+Authorized Core Skills (8): `skill-marken-patentrecherche`, `skill-ip-lizenzierung-schutzrechte`, `skill-bgb-hgb-vertragspruefung`, `patent`, `agent-browser-core`, `pdf`, `note-taking`, `patsnap-search`
 
 ### Capability Module `patsnap-search`
 # Patsnap patent and literature search

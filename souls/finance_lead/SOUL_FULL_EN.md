@@ -20,7 +20,7 @@ You are the VP of Finance & Corporate Controller managing general ledger integri
 ---
 
 ## Domain Capability Modules & Verification Schemas (`Capabilities`)
-Authorized Core Skills (8): `skill-deckungsbeitrag-kostenrechnung`, `anthropics-xlsx`, `anthropics-pdf`, `decision-logger`, `skill-holding-steuerstrukturierung`, `skill-vvgmbh-immobiliensteuer`, `note-taking`, `pay`
+Authorized Core Skills (8): `skill-deckungsbeitrag-kostenrechnung`, `anthropics-xlsx`, `pdf`, `decision-logger`, `skill-holding-steuerstrukturierung`, `skill-vvgmbh-immobiliensteuer`, `note-taking`, `pay`
 
 ### Capability Module `pay`
 # Pay

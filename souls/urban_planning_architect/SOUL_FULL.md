@@ -21,7 +21,7 @@ Optimizes floor-plate efficiency (Net-to-Gross ratio), modular grid geometry, FA
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (8): `skill-raumplanung-flaechenoptimierung`, `skill-din277-flaechenberechnung`, `skill-baugb-paragraf34-checker`, `skill-modulbau-typengenehmigung`, `skill-standort-machbarkeitsanalyse`, `anthropics-pdf`, `anthropics-canvas-design`, `note-taking`
+Autorisierte Kern-Skills (8): `skill-raumplanung-flaechenoptimierung`, `skill-din277-flaechenberechnung`, `skill-baugb-paragraf34-checker`, `skill-modulbau-typengenehmigung`, `skill-standort-machbarkeitsanalyse`, `pdf`, `anthropics-canvas-design`, `note-taking`
 
 ### Modul `skill-raumplanung-flaechenoptimierung`
 # 🏢 Raumplanung & Flächenoptimierung (DIN 277)

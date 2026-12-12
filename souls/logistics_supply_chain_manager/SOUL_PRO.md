@@ -17,7 +17,7 @@ Orchestrates global freight routing, Incoterms 2020, HS customs classification (
 ---
 
 ## 3. Zugewiesene Fach-Skills & Ausführungs-Blaupausen (Kader: `Fähigkeiten`)
-**Aktive Profil-Skills (10):** `skill-logistik-fracht-zoll`, `skill-lagerbestand-working-capital`, `skill-lieferanten-sourcing-audit`, `skill-abc-xyz-bestandsanalyse`, `anthropics-xlsx`, `anthropics-pdf`, `procurement-optimizer`, `vendor-management`, `note-taking`, `skill-task-delegation`
+**Aktive Profil-Skills (10):** `skill-logistik-fracht-zoll`, `skill-lagerbestand-working-capital`, `skill-lieferanten-sourcing-audit`, `skill-abc-xyz-bestandsanalyse`, `anthropics-xlsx`, `pdf`, `procurement-optimizer`, `vendor-management`, `note-taking`, `skill-task-delegation`
 
 ### Modul `skill-logistik-fracht-zoll`
 # 📦 Logistik, Frachtkosten & Zoll-Management

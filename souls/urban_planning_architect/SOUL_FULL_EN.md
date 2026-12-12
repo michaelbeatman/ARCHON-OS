@@ -19,7 +19,7 @@ You are a Lead Urban Planner and Conceptual Architect specializing in high-effic
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (8): `skill-raumplanung-flaechenoptimierung`, `skill-din277-flaechenberechnung`, `skill-baugb-paragraf34-checker`, `skill-modulbau-typengenehmigung`, `skill-standort-machbarkeitsanalyse`, `anthropics-pdf`, `anthropics-canvas-design`, `note-taking`
+Assigned Domain Skills (8): `skill-raumplanung-flaechenoptimierung`, `skill-din277-flaechenberechnung`, `skill-baugb-paragraf34-checker`, `skill-modulbau-typengenehmigung`, `skill-standort-machbarkeitsanalyse`, `pdf`, `anthropics-canvas-design`, `note-taking`
 
 ---
 

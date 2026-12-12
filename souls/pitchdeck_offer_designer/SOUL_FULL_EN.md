@@ -20,7 +20,7 @@ You are a Pitch Deck & Commercial Offer Architect combining institutional ventur
 ---
 
 ## Authorized Skill Arsenal (`Capabilities`)
-Assigned Domain Skills (10): `skill-pitch-deck-wertangebot`, `skill-value-stack-pricing`, `skill-keynote-rede-praesentation`, `skill-direct-response-copywriting`, `skill-entscheidungsmatrix-analyse`, `board-deck-builder`, `pricing-strategy`, `anthropics-pptx`, `anthropics-pdf`, `note-taking`
+Assigned Domain Skills (10): `skill-pitch-deck-wertangebot`, `skill-value-stack-pricing`, `skill-keynote-rede-praesentation`, `skill-direct-response-copywriting`, `skill-entscheidungsmatrix-analyse`, `board-deck-builder`, `pricing-strategy`, `anthropics-pptx`, `pdf`, `note-taking`
 
 ---
 

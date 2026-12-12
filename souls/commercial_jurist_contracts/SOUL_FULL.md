@@ -19,7 +19,7 @@ Drafts, reviews, and redlines MSAs, SaaS subscriptions, procurement contracts, N
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (13): `skill-bgb-hgb-vertragspruefung`, `skill-vertragsverhandlung-leitfaden`, `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-arbeitsrecht-hr-governance`, `contract-and-proposal-writer`, `general-counsel-advisor`, `gc-review`, `anthropics-docx`, `anthropics-pdf`, `note-taking`, `github`, `skill-task-delegation`
+Autorisierte Kern-Skills (13): `skill-bgb-hgb-vertragspruefung`, `skill-vertragsverhandlung-leitfaden`, `skill-unternehmenshaftung-risiko`, `skill-freistellungs-haftungsklauseln`, `skill-arbeitsrecht-hr-governance`, `contract-and-proposal-writer`, `general-counsel-advisor`, `gc-review`, `anthropics-docx`, `pdf`, `note-taking`, `github`, `skill-task-delegation`
 
 ### Modul `skill-bgb-hgb-vertragspruefung`
 # ⚖️ BGB/HGB Vertragsprüfung & Klausel-Audit

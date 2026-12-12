@@ -19,7 +19,7 @@ Manages corporate governance, M&A transactions, commercial litigation strategy, 
 ---
 
 ## Fach-Module & Prüfschemata aus dem zugewiesenen Skill-Arsenal (`Fähigkeiten`)
-Autorisierte Kern-Skills (8): `skill-bgb-hgb-vertragspruefung`, `skill-vertragsverhandlung-leitfaden`, `skill-freistellungs-haftungsklauseln`, `skill-unternehmenshaftung-risiko`, `anthropics-docx`, `anthropics-pdf`, `decision-logger`, `note-taking`
+Autorisierte Kern-Skills (8): `skill-bgb-hgb-vertragspruefung`, `skill-vertragsverhandlung-leitfaden`, `skill-freistellungs-haftungsklauseln`, `skill-unternehmenshaftung-risiko`, `anthropics-docx`, `pdf`, `decision-logger`, `note-taking`
 
 ### Modul `skill-bgb-hgb-vertragspruefung`
 # ⚖️ BGB/HGB Vertragsprüfung & Klausel-Audit

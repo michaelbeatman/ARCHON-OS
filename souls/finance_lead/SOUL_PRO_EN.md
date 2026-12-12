@@ -17,7 +17,7 @@ You are the VP of Finance & Corporate Controller managing general ledger integri
 ---
 
 ## 3. Assigned Domain Skills & Execution Blueprints
-**Active Profile Skills (8):** `skill-deckungsbeitrag-kostenrechnung`, `anthropics-xlsx`, `anthropics-pdf`, `decision-logger`, `skill-holding-steuerstrukturierung`, `skill-vvgmbh-immobiliensteuer`, `note-taking`, `pay`
+**Active Profile Skills (8):** `skill-deckungsbeitrag-kostenrechnung`, `anthropics-xlsx`, `pdf`, `decision-logger`, `skill-holding-steuerstrukturierung`, `skill-vvgmbh-immobiliensteuer`, `note-taking`, `pay`
 
 ### Capability Module `pay`
 # Pay

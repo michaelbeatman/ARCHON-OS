@@ -75,12 +75,8 @@ def _audit_auth_event(
             )
 
 
-# ---------------------------------------------------------------------------
-# Pydantic-v2 Request-Modelle (API_VALIDATION_ROADMAP, Etappe 2a — Auth)
-# Kompatibilitaetsregel: extra="ignore" (Client-Zusatzfelder wie created_by
-# werden verworfen, nicht abgelehnt). Die Handler arbeiten weiter mit Dicts,
-# indem sie das Modell direkt zu Beginn in ein Dict ueberfuehren.
-# ---------------------------------------------------------------------------
+# --- Pydantic-v2 Request-Modelle (API_VALIDATION_ROADMAP, Etappe 2a — Auth) ---
+# Kompatibilitaetsregel: extra="ignore" (Zusatzfelder wie created_by werden verworfen, nicht abgelehnt); Handler konvertieren das Modell zu Beginn in ein Dict.
 
 class _AuthRequestBase(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -260,8 +256,7 @@ def get_current_user_from_request(request: Request) -> dict:
     state_obj = getattr(request, "state", None)
     state_user = getattr(state_obj, "user", None) if state_obj is not None else None
     if isinstance(state_user, dict) and state_user.get("role"):
-        # Ein Service-Principal aus State ohne verifizierte Claims ist keine
-        # Autorität; er wird unten erneut aus den signierten Claims gelöst.
+        # Service-Principal ohne verifizierte Claims ist keine Autorität; Auflösung unten aus signierten Claims.
         if not (state_user.get("is_service") and not state_user.get("claims_verified")):
             return state_user
 
@@ -659,19 +654,10 @@ def _request_rp_id_and_origin(request: Request) -> tuple[str, Optional[str]]:
     rp_id, origin = passkey_server_identity()
     raw_host = str((request.headers.get("host") or "") if request is not None else "").strip()
     host_name = raw_host.rsplit(":", 1)[0].strip().lower() if raw_host else ""
-    # Loopback-Default (keine explizite Env-Identität): die lokale Seite wird
-    # über 127.0.0.1/localhost auf einem Dev-Port geöffnet. Die SSOT-Defaults
-    # ("localhost" / "http://localhost" ohne Port) matchen dann weder RP-ID
-    # noch Origin des Browsers -> Ceremony bricht mit "invalid domain" ab.
-    # Nur allowlisted Loopback-Hosts dürfen die Identität bilden; fremde
-    # Hosts bleiben bei der SSOT (fail-closed, R3-04-04).
-    if not os.environ.get("ARCHON_PASSKEY_RP_ID") and not os.environ.get("ARCHON_PASSKEY_ORIGIN"):
-        hn = host_name.strip("[]")
-        if hn in {"localhost", "127.0.0.1", "::1"}:
-            scheme = str(getattr(getattr(request, "url", None), "scheme", "") or "http").lower()
-            if scheme not in ("http", "https"):
-                scheme = "http"
-            return hn, f"{scheme}://{raw_host.strip().lower()}"
+    # Loopback-Default ohne Env-Identität: RP-ID/Origin nur aus allowlisted Loopback-Host ableiten (sonst Browser-„invalid domain“); fremde Hosts bleiben SSOT (R3-04-04).
+    if not os.environ.get("ARCHON_PASSKEY_RP_ID") and not os.environ.get("ARCHON_PASSKEY_ORIGIN") and host_name.strip("[]") in {"localhost", "127.0.0.1", "::1"}:
+        scheme = str(getattr(getattr(request, "url", None), "scheme", "") or "http").lower()
+        return host_name.strip("[]"), f"{scheme if scheme in ('http', 'https') else 'http'}://{raw_host.strip().lower()}"
     if host_name and host_name not in trusted_passkey_hosts():
         logger.warning(
             "[Auth] WebAuthn: nicht vertrauenswürdiger Host-Header %s — SSOT %s/%s unverändert verwendet.",

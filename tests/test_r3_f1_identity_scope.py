@@ -7,8 +7,6 @@ gelockert und keine fremden Assertions abgeschwächt.
 from __future__ import annotations
 
 import asyncio
-import json
-import os
 import sys
 import types
 from pathlib import Path
@@ -85,9 +83,9 @@ def test_r3_04_02_legacy_bearer_has_no_admin_full_scope(monkeypatch):
 # ---------------------------------------------------------------------------
 
 def test_r3_04_03_gate_executor_ignores_body_user_id(monkeypatch):
+    import backend.passkey_hitl as passkey_hitl
     from archon.core import provider_registry
     from archon.routers import decisions
-    import backend.passkey_hitl as passkey_hitl
 
     captured: dict[str, Any] = {}
     fake_main = types.SimpleNamespace(
@@ -126,8 +124,8 @@ def test_r3_04_03_gate_executor_ignores_body_user_id(monkeypatch):
 # ---------------------------------------------------------------------------
 
 def test_r3_04_04_rp_id_and_origin_ignore_foreign_host_header(monkeypatch):
-    from archon.routers import auth as auth_router
     import backend.passkey_hitl as passkey_hitl
+    from archon.routers import auth as auth_router
 
     monkeypatch.delenv("ARCHON_PASSKEY_RP_ID", raising=False)
     monkeypatch.setenv("ARCHON_PASSKEY_ORIGIN", "https://archon.internal.example")
@@ -183,9 +181,9 @@ def test_r3_04_05_crm_ingest_uses_dual_llm_chokepoint(monkeypatch):
     script_path = ROOT / "scripts"
     if str(script_path) not in sys.path:
         monkeypatch.syspath_prepend(str(script_path))
-    import scripts.archon_crm_mcp as crm_mcp
     import backend.dual_llm_sanitizer as sanitizer
     import local_security_guard as guard
+    import scripts.archon_crm_mcp as crm_mcp
 
     calls: dict[str, Any] = {}
 
@@ -279,8 +277,8 @@ def test_r3_14_01_499_eur_requires_single_human_approver():
 # ---------------------------------------------------------------------------
 
 def test_r3_14_02_eval_threshold_is_server_ssot(monkeypatch, tmp_path):
-    from archon.services import profiles_service as ps
     from archon.routers import hermes_profiles as hp
+    from archon.services import profiles_service as ps
 
     captured: dict[str, Any] = {}
 
@@ -339,8 +337,7 @@ def test_r3_14_02_eval_threshold_is_server_ssot(monkeypatch, tmp_path):
 @pytest.mark.parametrize("creator", ["Alice", "Alice (i.V. Bob)"])
 def test_r3_14_03_four_eyes_uses_identity_tokens(monkeypatch, creator):
     from archon.core import provider_registry
-    from archon.routers import decisions
-    from archon.routers import _rbac
+    from archon.routers import _rbac, decisions
 
     fake_main = types.SimpleNamespace(
         _decision_self_api=lambda method, path, payload=None, timeout=None: {

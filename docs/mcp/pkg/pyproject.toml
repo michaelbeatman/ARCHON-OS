@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "archon-operating-system"
+version = "0.0.0"
+description = "MCP server exposing Archon OS core tools: Kanban, CRM, inbox triage, AI Boardroom and workflow engine."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Michael Keller", email = "michaelbeatman@users.noreply.github.com" }]
+keywords = ["mcp", "model-context-protocol", "ai-agents", "multi-agent", "archon", "orchestration"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["build>=1.2", "twine>=5.0"]
+
+[project.scripts]
+archon-mcp = "archon_os_mcp.__main__:main"
+
+[project.urls]
+Homepage = "https://michaelbeatman.github.io/ARCHON-OS/"
+Repository = "https://github.com/michaelbeatman/ARCHON-OS"
+Issues = "https://github.com/michaelbeatman/ARCHON-OS/issues"
+Changelog = "https://github.com/michaelbeatman/ARCHON-OS/blob/main/CHANGELOG.md"
+
+[tool.setuptools]
+packages = ["archon_os_mcp"]
+
+[tool.setuptools.package-data]
+archon_os_mcp = ["py.typed"]

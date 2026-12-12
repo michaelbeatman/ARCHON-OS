@@ -65,141 +65,51 @@ jobs:
           echo "Building archon-operating-system ${VERSION}"
 
       - name: Scaffold package from repo source
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
           PKG=build-pkg
           rm -rf "${PKG}"
           mkdir -p "${PKG}/archon_os_mcp"
 
-          # The single source of truth: scripts/archon_mcp_server.py
-          test -f scripts/archon_mcp_server.py
-          cp scripts/archon_mcp_server.py "${PKG}/archon_os_mcp/server.py"
+          # Static package files live in docs/mcp/pkg/ — copied, never generated,
+          # so no heredoc indentation can leak into Python source.
+          test -f docs/mcp/pkg/archon_os_mcp/__init__.py
+          test -f docs/mcp/pkg/archon_os_mcp/__main__.py
+          test -f docs/mcp/pkg/pyproject.toml
+          cp docs/mcp/pkg/archon_os_mcp/__init__.py "${PKG}/archon_os_mcp/__init__.py"
+          cp docs/mcp/pkg/archon_os_mcp/__main__.py "${PKG}/archon_os_mcp/__main__.py"
+          cp docs/mcp/pkg/pyproject.toml "${PKG}/pyproject.toml"
           touch "${PKG}/archon_os_mcp/py.typed"
 
-          cat > "${PKG}/archon_os_mcp/__init__.py" <<'EOF'
-          """Archon OS MCP server — Model Context Protocol bridge to Archon OS core tools.
-
-          Upstream: https://github.com/michaelbeatman/ARCHON-OS
-          """
-
-          __version__ = "0.0.0"
-
-          from .server import ArchonMcpServer, run_stdio_server  # noqa: F401
-
-          __all__ = ["ArchonMcpServer", "run_stdio_server", "__version__"]
-          EOF
-
-          cat > "${PKG}/archon_os_mcp/__main__.py" <<'EOF'
-          """Console entry point for the Archon OS MCP server."""
-
-          import json
-          import sys
-
-          from .server import ArchonMcpServer, run_stdio_server
-
-
-          def main() -> int:
-              argv = sys.argv[1:]
-
-              if "--stdio" in argv:
-                  run_stdio_server()
-                  return 0
-
-              if "--tools" in argv:
-                  print(json.dumps(ArchonMcpServer().get_tool_definitions(), indent=2, ensure_ascii=False))
-                  return 0
-
-              if "--call" in argv:
-                  idx = argv.index("--call")
-                  name = argv[idx + 1] if len(argv) > idx + 1 else ""
-                  args = json.loads(argv[idx + 2]) if len(argv) > idx + 2 else {}
-                  print(json.dumps(ArchonMcpServer().execute_tool(name, args), indent=2, ensure_ascii=False))
-                  return 0
-
-              server = ArchonMcpServer()
-              tools = server.get_tool_definitions()
-              print(f"Archon OS MCP Server v{server.server_version}")
-              print(f"Tools ({len(tools)}):")
-              for tool in tools:
-                  print(f"  - {tool['name']}: {tool['description']}")
-              print()
-              print("Run with --stdio to speak MCP over stdin/stdout.")
-              return 0
-
-
-          if __name__ == "__main__":
-              raise SystemExit(main())
-          EOF
+          # The single source of truth for the server itself:
+          test -f scripts/archon_mcp_server.py
+          cp scripts/archon_mcp_server.py "${PKG}/archon_os_mcp/server.py"
 
           cp LICENSE "${PKG}/LICENSE"
 
-          # README: reuse the repo's MCP section if present, else a minimal fallback.
+          # README: curated version from the repo, else a minimal fallback.
           if [ -f docs/mcp/PYPI_README.md ]; then
             cp docs/mcp/PYPI_README.md "${PKG}/README.md"
           else
-            cat > "${PKG}/README.md" <<'EOF'
-          # archon-operating-system
-
-          MCP server for [Archon OS](https://github.com/michaelbeatman/ARCHON-OS) — exposes Archon's
-          operations core (Kanban, CRM, inbox triage, AI Boardroom, workflow DAG) to any MCP client.
-
-          ```bash
-          pip install archon-operating-system
-          archon-mcp --stdio
-          ```
-
-          Glama listing: https://glama.ai/mcp/servers/michaelbeatman/ARCHON-OS
-
-          MIT. Upstream: https://github.com/michaelbeatman/ARCHON-OS
-          EOF
+            printf '%s\n' \
+              '# archon-operating-system' \
+              '' \
+              'MCP server for Archon OS — see https://github.com/michaelbeatman/ARCHON-OS' \
+              '' \
+              'pip install archon-operating-system' \
+              > "${PKG}/README.md"
           fi
 
-          # pyproject with the resolved version
-          cat > "${PKG}/pyproject.toml" <<EOF
-          [build-system]
-          requires = ["setuptools>=68", "wheel"]
-          build-backend = "setuptools.build_meta"
+          # Stamp the resolved version into both places that carry it.
+          sed -i "s/^version = \"0.0.0\"$/version = \"${VERSION}\"/" "${PKG}/pyproject.toml"
+          sed -i "s/^__version__ = \"0.0.0\"$/__version__ = \"${VERSION}\"/" "${PKG}/archon_os_mcp/__init__.py"
 
-          [project]
-          name = "archon-operating-system"
-          version = "${VERSION}"
-          description = "MCP server exposing Archon OS core tools: Kanban, CRM, inbox triage, AI Boardroom and workflow engine."
-          readme = "README.md"
-          requires-python = ">=3.10"
-          license = { text = "MIT" }
-          authors = [{ name = "Michael Keller", email = "michaelbeatman@users.noreply.github.com" }]
-          keywords = ["mcp", "model-context-protocol", "ai-agents", "multi-agent", "archon", "orchestration"]
-          classifiers = [
-              "Development Status :: 4 - Beta",
-              "Intended Audience :: Developers",
-              "License :: OSI Approved :: MIT License",
-              "Programming Language :: Python :: 3",
-              "Programming Language :: Python :: 3.10",
-              "Programming Language :: Python :: 3.11",
-              "Programming Language :: Python :: 3.12",
-              "Programming Language :: Python :: 3.13",
-              "Topic :: Scientific/Engineering :: Artificial Intelligence",
-          ]
-          dependencies = []
-
-          [project.scripts]
-          archon-mcp = "archon_os_mcp.__main__:main"
-
-          [project.urls]
-          Homepage = "https://michaelbeatman.github.io/ARCHON-OS/"
-          Repository = "https://github.com/michaelbeatman/ARCHON-OS"
-          Issues = "https://github.com/michaelbeatman/ARCHON-OS/issues"
-          Changelog = "https://github.com/michaelbeatman/ARCHON-OS/blob/main/CHANGELOG.md"
-
-          [tool.setuptools]
-          packages = ["archon_os_mcp"]
-
-          [tool.setuptools.package-data]
-          archon_os_mcp = ["py.typed"]
-          EOF
-
-          # Keep __version__ in sync with the packaging version.
-          sed -i "s/__version__ = \"0.0.0\"/__version__ = \"${VERSION}\"/" "${PKG}/archon_os_mcp/__init__.py"
+          # Fail loudly if the stamp did not take.
+          grep -q "version = \"${VERSION}\"" "${PKG}/pyproject.toml"
+          grep -q "__version__ = \"${VERSION}\"" "${PKG}/archon_os_mcp/__init__.py"
+          echo "Scaffolded archon-operating-system ${VERSION}"
 
       - name: Install build tooling
         run: python -m pip install --upgrade build twine
@@ -227,16 +137,14 @@ jobs:
             '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
             '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
             | /tmp/probe/bin/python -m archon_os_mcp --stdio > /tmp/mcp.out 2>/dev/null
-          python - <<'PY'
-          import json
-          tools = None
-          server = None
+          python -c '
+          import json, sys
+          tools = server = None
           for line in open("/tmp/mcp.out"):
               line = line.strip()
               if not line:
                   continue
-              msg = json.loads(line)
-              res = msg.get("result", {})
+              res = json.loads(line).get("result", {})
               if "serverInfo" in res:
                   server = res["serverInfo"]
               if "tools" in res:
@@ -246,8 +154,8 @@ jobs:
           print(f"serverInfo: {server}")
           print(f"tools: {len(tools)}")
           if len(tools) < 10:
-              raise SystemExit(f"expected >= 10 tools, got {len(tools)}")
-          PY
+              sys.exit(f"expected >= 10 tools, got {len(tools)}")
+          '
 
       - uses: actions/upload-artifact@v4
         with:

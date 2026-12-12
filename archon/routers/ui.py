@@ -222,7 +222,7 @@ def get_manifest():
 
 @router.get("/v2")
 def get_index_v2():
-    return FileResponse("static/index.html")
+    return RedirectResponse(url="/app", status_code=302)
 
 
 @router.get("/")
@@ -254,14 +254,9 @@ def get_legacy_index(full_path: str = ""):
 
 @router.get("/login")
 def get_login_index():
-    return FileResponse(
-        os.path.join("static", "index.html"),
-        headers={
-            "Cache-Control": "no-cache, no-store, must-revalidate, max-age=0",
-            "Pragma": "no-cache",
-            "Expires": "0",
-        },
-    )
+    # React-App prüft die Session zentral (AppShell) und zeigt ggf. ihr
+    # eigenes Login-Gate — die Classic-Shell wird dafür nicht mehr gebraucht.
+    return RedirectResponse(url="/app", status_code=302)
 
 
 _UI_DIST_DIR = Path(__file__).resolve().parents[2] / "ui" / "dist"

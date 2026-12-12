@@ -1779,32 +1779,20 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
   // Passkey-Familie (static/js/passkey_hitl.js, Lazy-Load bei erstem Aufruf — D-Kandidat)
-  "window.savePasskeyHitlSettings": () => { ensureWindowFn("/static/js/passkey_hitl.js", "savePasskeyHitlSettings", []); return true; },
   savePasskeyHitlSettings: () => { ensureWindowFn("/static/js/passkey_hitl.js", "savePasskeyHitlSettings", []); return true; },
   // loadPasskeyHitlSettings: Bestand weiter unten (voller Port inkl. Event) gilt.
-  "window.registerUserPasskey": () => { ensureWindowFn("/static/js/passkey_hitl.js", "registerUserPasskey", []); return true; },
   registerUserPasskey: () => { ensureWindowFn("/static/js/passkey_hitl.js", "registerUserPasskey", []); return true; },
-  "window.onPasskeyScopeChange": (args, el) => { ensureWindowFn("/static/js/passkey_hitl.js", "onPasskeyScopeChange", [String(args[0] ?? (el as HTMLSelectElement | null)?.value ?? "")]); return true; },
-  // onPasskeyScopeChange (plain): Bestand weiter unten (localStorage) gilt;
-  // der window.*-Eintrag oben speichert zusätzlich ans Backend.
-  "window.testPasskeyHitlVerification": () => { ensureWindowFn("/static/js/passkey_hitl.js", "testPasskeyHitlVerification", []); return true; },
   testPasskeyHitlVerification: () => { ensureWindowFn("/static/js/passkey_hitl.js", "testPasskeyHitlVerification", []); return true; },
-  "window.deleteUserPasskey": (args) => { ensureWindowFn("/static/js/passkey_hitl.js", "deleteUserPasskey", args); return true; },
   deleteUserPasskey: (args) => { ensureWindowFn("/static/js/passkey_hitl.js", "deleteUserPasskey", args); return true; },
   // AuthManager-Familie (static/js/auth_manager.js, Lazy-Load — D-Kandidat)
-  "window.authManager.handleCreateUserSubmit": (_a, el) => {
+  "authManager.handleCreateUserSubmit": (_a, el) => {
     withAuthManager((m) => m.handleCreateUserSubmit?.({ preventDefault: () => {}, target: el } as unknown));
     return true;
   },
-  "window.authManager.handleToggleAuth": (args) => {
-    withAuthManager((m) => m.handleToggleAuth?.(String(args[0]) === "true"));
-    return true;
-  },
-  "window.authManager.openOwnPasswordDialog": () => { withAuthManager((m) => m.openOwnPasswordDialog?.()); return true; },
-  "window.authManager.renderSettingsUsersTable": () => { withAuthManager((m) => m.renderSettingsUsersTable?.()); return true; },
-  "window.authManager.openPasswordDialog": (args) => { withAuthManager((m) => m.openPasswordDialog?.(args)); return true; },
-  "window.authManager.handleRoleChange": (args, el) => { withAuthManager((m) => m.handleRoleChange?.(args, el)); return true; },
-  "window.authManager.handleDeleteUser": (args) => { withAuthManager((m) => m.handleDeleteUser?.(args)); return true; },
+  "authManager.renderSettingsUsersTable": () => { withAuthManager((m) => m.renderSettingsUsersTable?.()); return true; },
+  "authManager.openPasswordDialog": (args) => { withAuthManager((m) => m.openPasswordDialog?.(args)); return true; },
+  "authManager.handleRoleChange": (args, el) => { withAuthManager((m) => m.handleRoleChange?.(args, el)); return true; },
+  "authManager.handleDeleteUser": (args) => { withAuthManager((m) => m.handleDeleteUser?.(args)); return true; },
 
   /* ---- Audit A: Brain-Theme-Close + Privacy-Modal (Port aus static/index.html) ---- */
   closeBrainThemeStudioModal: () => {
@@ -2295,50 +2283,12 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /** Legacy crm_studio.js: Kontakte aus der API in die Tabelle laden. */
-  loadContacts: () => {
-    fetch("/api/crm/contacts?limit=100")
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const d = await r.json();
-        const rows = d.items || [];
-        const badge = document.getElementById("crm-kontakte-hits-badge");
-        if (badge) badge.textContent = `${d.total ?? rows.length} Treffer`;
-        const tbody = document.getElementById("crm-kontakte-table-body");
-        if (tbody) {
-          tbody.innerHTML = "";
-          for (const c of rows) {
-            const tr = document.createElement("tr");
-            for (const val of [c.name, c.company, c.email, c.phone, c.status, c.rating]) {
-              const td = document.createElement("td");
-              td.textContent = val == null ? "–" : String(val);
-              tr.appendChild(td);
-            }
-            tbody.appendChild(tr);
-          }
-        }
-        toast(`${rows.length} Kontakte geladen`);
-      })
-      .catch((e) => toast(`Kontakte nicht ladbar: ${e.message}`));
-    return true;
-  },
-
-  /** Legacy operations_kanban.js: die echte Daten-Ladewelle auslösen. */
   loadOperationsData: () => {
     window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
     return true;
   },
 
   /** Legacy crm_studio.js: Drawer-Kontakt merken und echte Aktionen darauf. */
-  openContactDrawer: (args) => {
-    const id = String(args[0] || "");
-    const drawer = document.getElementById("crm-contact-drawer");
-    if (!id || !drawer) return false;
-    drawer.dataset.contactId = id;
-    drawer.classList.remove("hidden");
-    drawer.removeAttribute("aria-hidden");
-    return true;
-  },
-
   saveContactFromDrawer: (_args, _el, view) => {
     const id = document.getElementById("crm-contact-drawer")?.dataset.contactId || "";
     if (!id) { toast("Kein Kontakt ausgewählt."); return true; }
@@ -2897,25 +2847,6 @@ const HANDLERS: Record<string, Handler> = {
     toast("Profile und Paperclip aktualisiert");
     return true;
   },
-  renderSettingsUsersTable: (_args, _el, view) => {
-    fetch("/api/hermes/profiles")
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const users = await r.json() as { id?: string; person_name?: string; name?: string }[];
-        const tbody = view.querySelector<HTMLElement>("#settings-users-table tbody") || view.querySelector<HTMLElement>("#settings-users-table");
-        if (!tbody) return;
-        tbody.innerHTML = "";
-        for (const u of users.slice(0, 100)) {
-          const tr = document.createElement("tr");
-          const td = document.createElement("td");
-          td.textContent = u.person_name || u.name || u.id || "?";
-          tr.appendChild(td);
-          tbody.appendChild(tr);
-        }
-      })
-      .catch((e) => toast(`Benutzer nicht ladbar: ${e.message}`));
-    return true;
-  },
   testCadreAgentCursor: (_args, _el, view) => {
     const cursor = view.querySelector<HTMLElement>(".agent-cursor, [data-agent-cursor]");
     if (!cursor) { toast("Kein Agent-Cursor im DOM."); return true; }
@@ -2928,10 +2859,6 @@ const HANDLERS: Record<string, Handler> = {
   handleFlowNodeCardClick: (args, el, view) => {
     const fn = HANDLERS.openOrgNodeDetailModal;
     return fn ? fn([args[1] || args[0] || ""], el, view) : false;
-  },
-  handleOpsKanbanCardClick: (args) => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openOpsDetailModal", args } }));
-    return true;
   },
   setOpsKanbanViewMode: (args) => {
     const mode = String(args[0] || "board");
@@ -3354,12 +3281,12 @@ const HANDLERS: Record<string, Handler> = {
     }).catch((e) => toast(`Benutzer anlegen fehlgeschlagen: ${e.message}`));
     return true;
   },
-  handleToggleAuth: (_args, el) => {
+  "authManager.handleToggleAuth": (_args, el) => {
     const enabled = (el as HTMLInputElement).checked;
     void postSettingsPatch("/api/auth/toggle", { enabled }, enabled ? "Auth aktiviert" : "Auth deaktiviert");
     return true;
   },
-  openOwnPasswordDialog: () => {
+  "authManager.openOwnPasswordDialog": () => {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openOwnPasswordDialog" } }));
     return true;
   },
@@ -3767,10 +3694,6 @@ const HANDLERS: Record<string, Handler> = {
       }
       renderDunningFallback();
     })();
-    return true;
-  },
-  renderOperationsProjects: () => {
-    window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
     return true;
   },
   onOpsKanbanFilterChange: () => {
@@ -4454,12 +4377,6 @@ const HANDLERS: Record<string, Handler> = {
     void postSettingsPatch("/api/settings", { privacy_updated: true }, "Datenschutz-Einstellungen gespeichert");
     return true;
   },
-  setLanguage: (args) => {
-    const lang = String(args[0] || "de").replace(/['"]/g, "");
-    localStorage.setItem("archon_lang", lang);
-    void postSettingsPatch("/api/settings", { ui_language: lang }, `Sprache '${lang}' gespeichert`);
-    return true;
-  },
   testLocalLlmConnection: () => {
     void fetch("/api/llm/test-local", { method: "POST", credentials: "same-origin" })
       .then((r) => toast(r.ok ? "Lokale LLM-Verbindung OK" : "Lokale LLM-Verbindung fehlgeschlagen"))
@@ -4514,26 +4431,6 @@ const HANDLERS: Record<string, Handler> = {
     if (inp) inp.click();
     return true;
   },
-  loadMarketplaceTemplates: () => {
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "agent-profiles", section: "marketplace" } }));
-    return true;
-  },
-  loadSkillMarketplaceItems: () => {
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "agent-profiles", section: "skills-marketplace" } }));
-    return true;
-  },
-  onMarketplaceSearchInput: (_args, el) => {
-    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
-    filterDomChildren(document.getElementById("marketplace-templates-list") || document.getElementById("agent-marketplace-grid"), q);
-    return true;
-  },
-  onProfileSearchOrFilter: (_args, el) => {
-    const input = ((el as HTMLInputElement) || document.getElementById("profile-search-input")) as HTMLInputElement | null;
-    const q = (input?.value || "").trim().toLowerCase();
-    // Native React-Filter in AgentProfilesData übernimmt (State statt DOM-Tricks).
-    window.dispatchEvent(new CustomEvent("archon-profile-search", { detail: q }));
-    return true;
-  },
   filterProfilesByCategory: (_args, el) => {
     const cat = String((el as HTMLSelectElement)?.value || "all");
     window.dispatchEvent(new CustomEvent("archon-profile-category", { detail: cat }));
@@ -4550,13 +4447,6 @@ const HANDLERS: Record<string, Handler> = {
     window.dispatchEvent(new CustomEvent("archon-profile-search", { detail: "" }));
     return true;
   },
-  onSkillMarketSearchInput: (_args, el) => {
-    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
-    filterDomChildren(document.getElementById("skill-marketplace-list") || document.getElementById("skill-market-grid"), q);
-    return true;
-  },
-
-  // Fallbacks für window.*-Handler (funktional auch ohne nachgeladene static/js)
   assignCurrentDetailTask: (_args, el) => {
     const tid = document.getElementById("ops-detail-modal")?.dataset.taskId || "";
     if (!tid) return true;
@@ -4831,6 +4721,7 @@ const HANDLERS: Record<string, Handler> = {
                 fullText += `\n❌ Fehler: ${ev.error || ""}`;
                 bodyEl.style.color = "#e11d48";
                 bodyEl.textContent = fullText;
+                actEl.innerHTML = `<div class="mt-2"><button type="button" data-legacy-click="retryLastUserChatMessage()" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-500 dark:text-sky-400 font-mono text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition shadow-2xs">Nachricht erneut versenden</button></div>`;
               }
             } catch {
               // unbekanntes SSE-Event ignorieren (Classic-Verhalten)
@@ -4859,6 +4750,7 @@ const HANDLERS: Record<string, Handler> = {
       } catch (err) {
         bodyEl.style.color = "#e11d48";
         bodyEl.textContent = `Verbindungsfehler: ${(err as Error).message}`;
+        actEl.innerHTML = `<div class="mt-2"><button type="button" data-legacy-click="retryLastUserChatMessage()" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-500 dark:text-sky-400 font-mono text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition shadow-2xs">Nachricht erneut versenden</button></div>`;
       } finally {
         agentTabGenerating = false;
         if (statusSpan) statusSpan.textContent = "Bereit";
@@ -5269,14 +5161,6 @@ const HANDLERS: Record<string, Handler> = {
     copy.querySelector<HTMLInputElement>(".erp-line-qty")?.focus();
     return true;
   },
-  remove: (_args, el) => {
-    const line = (el as HTMLElement).closest<HTMLElement>(".erp-builder-line");
-    if (line) {
-      line.remove();
-      return true;
-    }
-    return false;
-  },
   resetErpOfferBuilder: (_args, _el, view) => {
     const box = view.querySelector<HTMLElement>("#erp-doc-lines-builder") || document.getElementById("erp-doc-lines-builder");
     const scope = box?.closest<HTMLElement>("[id]")?.parentElement || view;
@@ -5289,13 +5173,6 @@ const HANDLERS: Record<string, Handler> = {
     const firstQty = lines[0]?.querySelector<HTMLInputElement>(".erp-line-qty");
     if (firstQty) firstQty.value = "1";
     toast("Angebots-Builder zurückgesetzt");
-    return true;
-  },
-  selectErpAddress: (args, _el, view) => {
-    const id = String(args?.[0] || "").replace(/['"]/g, "");
-    const sel = view.querySelector<HTMLSelectElement>("#erp-doc-entity-select") || document.getElementById("erp-doc-entity-select") as HTMLSelectElement | null;
-    if (sel && id) sel.value = id;
-    HANDLERS.switchErpOpsSubTab?.(["offers"], _el, view);
     return true;
   },
   downloadErpXRechnungXml: (args) => {
@@ -5315,12 +5192,10 @@ const HANDLERS: Record<string, Handler> = {
     toast("DATEV-Export wird heruntergeladen");
     return true;
   },
-  openDocumentInTemplateEditor: (args) => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openErpDocBuilderModal", args } }));
-    return true;
-  },
   openErpBankImportModal: () => {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openErpBankImportModal" } }));
+    // DialogHost mountet asynchron — Tx-Liste verzögert nachladen (Audit P0).
+    window.setTimeout(() => { void erpLoadBankTransactions(); }, 350);
     return true;
   },
   onItemTypeChange: (_args, el) => {
@@ -5347,31 +5222,6 @@ const HANDLERS: Record<string, Handler> = {
       box.dataset.selectedItem = key;
       row.dataset.selectedItem = key;
     }
-    return true;
-  },
-  openErpItemDrawer: (args, _el, view) => {
-    const key = String(args?.[0] || "").replace(/['"]/g, "");
-    const drawer = view.querySelector<HTMLElement>("#erp-item-drawer") || document.getElementById("erp-item-drawer");
-    if (!drawer) return false;
-    const box = view.querySelector<HTMLElement>("#erp-items-list-container") || document.getElementById("erp-items-list-container");
-    const rows = box ? ([...box.children].filter((c) => c instanceof HTMLElement) as HTMLElement[]) : [];
-    const num = parseInt(key.replace(/\D/g, ""), 10);
-    const row = rows.find((r) => r.textContent?.includes(key)) || (Number.isFinite(num) && num > 0 ? rows[num - 1] : undefined);
-    if (row) {
-      const spans = [...row.querySelectorAll<HTMLElement>("span")];
-      const sku = spans.find((s) => /ART-/.test(s.textContent || ""))?.textContent?.trim() || "";
-      const title = row.querySelector<HTMLElement>(".font-bold.truncate, span.truncate")?.textContent?.trim() || "";
-      const noEl = drawer.querySelector<HTMLElement>("#erp-item-drawer-no");
-      if (noEl) noEl.textContent = sku;
-      const titleEl = drawer.querySelector<HTMLElement>("#erp-item-drawer-title");
-      if (titleEl && title) titleEl.textContent = title;
-      const noInput = drawer.querySelector<HTMLInputElement>("#drw-itm-no");
-      if (noInput && sku) noInput.value = sku;
-      const titleInput = drawer.querySelector<HTMLInputElement>("#drw-itm-title");
-      if (titleInput && title) titleInput.value = title;
-    }
-    drawer.classList.remove("hidden");
-    drawer.removeAttribute("aria-hidden");
     return true;
   },
   closeErpItemDrawer: (_args, _el, view) => {

@@ -787,7 +787,7 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   saveAutonomyModulesSettings: { url: "/api/settings/autonomy-modules", method: "POST" },
   saveContextCompactorSettings: { url: "/api/settings/autonomy-modules", method: "POST" },
   saveMemoryConsolidationSettings: { url: "/api/settings/memory-consolidation", method: "POST" },
-  saveModelRoutingSettings: { url: "/api/settings/model-routing", method: "POST" },
+  // saveModelRoutingSettings: nativer ModelRoutingPanel-Handler (P1b).
   saveHermesFormSettings: { url: "/api/hermes/settings", method: "POST" },
   saveGuardianSettings: { url: "/api/guardian/config", method: "POST" },
   savePolicySetting: { url: "/api/operations/approvals/policies", method: "POST" },
@@ -899,7 +899,7 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   loadMasterChatProfiles: { url: "/api/agents/profiles", method: "GET" },
   loadMasterChatSessions: { url: "/api/chat/sessions", method: "GET" },
   loadMemoryConsolidationSettings: { url: "/api/settings/memory-consolidation", method: "GET" },
-  loadModelRoutingSettings: { url: "/api/settings/model-routing", method: "GET" },
+  // loadModelRoutingSettings: nativer ModelRoutingPanel-Handler (P1b).
   loadModelsFromServer: { url: "/api/v1/models", method: "GET" },
   loadOperationsData: { url: "/api/operations/kanban/tasks", method: "GET" },
   loadOperationsProjects: { url: "/api/operations/projects/overview", method: "GET" },

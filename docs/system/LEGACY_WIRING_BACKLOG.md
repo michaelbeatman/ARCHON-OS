@@ -167,6 +167,13 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   design, comm, corporate — je Tab entscheiden: native Entsprechung nutzen
   (llm/general/smtp/privacy existieren, Scope weicht teils ab) oder bauen.
   Globale Save-Schaltfläche im Modal für native Tabs ausgeblendet.
+  Routing-Tab (P1b) nativ: `ModelRoutingPanel` (originalgetreuer Port:
+  Load/Save `/api/settings/model-routing`, Autonomie-Selects, Support-Profil),
+  Zero-Egress-Karte über Bus-Handler (bis P7) und eingebetteter
+  `LlmProvidersTab` an Stelle der generierten Provider-Sektion +
+  OmniRoute-Block (konsolidiert). Die generierten Kosten-Caps-Felder
+  (`setting-routing-cap-*`) waren tot (kein Saver las sie) und wurden
+  weggelassen — bei Bedarf als eigenes Feature mit Backend-Keys nachbauen.
 - **P2 ERP-Ansichten nativ**: generierte Items-/OperationsErp-Ansichten plus
   Drawer-/Modal-Dialoge als Komponenten mit Form-State; Bus-ERP-Handler
   migrieren in die Komponenten und werden gestrichen.

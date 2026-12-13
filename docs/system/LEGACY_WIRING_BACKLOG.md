@@ -162,11 +162,16 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   NewUser-Dialog). Der *keys*-Tab (Service-Keys für n8n/Telegram/MCP —
   nicht die LLM-Provider-Keys des llm-Tabs) ist als native `ApiKeysTab`
   neu gebaut und umgeschaltet; generierte Tab + Create-Dialog gelöscht.
-  Offen: search-results, routing, kernel, jev,
-  memory, email-guard, validate, cost, services, credentials, frameworks,
+  Offen: search-results, services, credentials, frameworks,
   design, comm, corporate — je Tab entscheiden: native Entsprechung nutzen
   (llm/general/smtp/privacy existieren, Scope weicht teils ab) oder bauen.
   Globale Save-Schaltfläche im Modal für native Tabs ausgeblendet.
+  Kleine Settings-Blöcke (P1d) nativ: jev/memory/email-guard/validate als
+  `/api/settings`-Block-Editoren + cost über `/api/guardian/config`
+  (`SettingsPluginTabs.tsx`, inkl. Live-Test-Sandboxen); generierte Tabs
+  gelöscht, Toggle-Bus-Handler gestrichen. Der globale Bus-Save sammelt
+  jetzt nur Blöcke mit DOM-Anker — native Tabs verloren ihre IDs, ohne
+  Guard hätte er Defaults (inkl. geleerten JEV-Key) zurückgeschrieben.
   Routing-Tab (P1b) nativ: `ModelRoutingPanel` (originalgetreuer Port:
   Load/Save `/api/settings/model-routing`, Autonomie-Selects, Support-Profil),
   Zero-Egress-Karte über Bus-Handler (bis P7) und eingebetteter

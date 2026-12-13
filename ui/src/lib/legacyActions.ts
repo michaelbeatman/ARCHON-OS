@@ -1726,10 +1726,18 @@ const HANDLERS: Record<string, Handler> = {
   saveSystemSettings: (_args, _el, view) => {
     const val = (id: string) => (view.querySelector<HTMLInputElement>(`#${id}`)?.value || "").trim();
     const checked = (id: string) => Boolean(view.querySelector<HTMLInputElement>(`#${id}`)?.checked);
-    const settings = {
-      gateway_url: val("setting-gateway-url") || "http://localhost:20128/v1",
-      workspace_dir: val("setting-workspace-dir"),
-      jev: {
+    // P1d: Nur Blöcke sammeln, deren DOM-Anker im Modal existiert. Die
+    // nativen Tabs (jev/memory/email-guard/validate) rendern keine
+    // setting-*-IDs mehr — ohne Guard würde der globale Save ihre Werte
+    // mit Defaults überschreiben (inkl. JEV-API-Key löschen).
+    const has = (id: string) => Boolean(view.querySelector(`#${id}`));
+    const settings: Record<string, unknown> = {};
+    if (has("setting-gateway-url")) {
+      settings.gateway_url = val("setting-gateway-url") || "http://localhost:20128/v1";
+      settings.workspace_dir = val("setting-workspace-dir");
+    }
+    if (has("setting-jev-enabled")) {
+      settings.jev = {
         enabled: checked("setting-jev-enabled"),
         provider: val("setting-jev-provider") || "openrouter",
         base_url: val("setting-jev-url") || "https://openrouter.ai/api/v1",
@@ -1738,8 +1746,10 @@ const HANDLERS: Record<string, Handler> = {
         fast_path_enabled: checked("setting-jev-fastpath"),
         tool_pruning_enabled: checked("setting-jev-pruning"),
         agent_routing_enabled: checked("setting-jev-routing"),
-      },
-      memory: {
+      };
+    }
+    if (has("setting-memory-enabled")) {
+      settings.memory = {
         enabled: checked("setting-memory-enabled") || true,
         auto_learn: checked("setting-memory-autolearn") || true,
         apply_lessons: checked("setting-memory-apply-lessons") || true,
@@ -1750,8 +1760,10 @@ const HANDLERS: Record<string, Handler> = {
         vault_path: val("setting-memory-vault") || "./obsidian_vault",
         daily_consolidation: checked("setting-memory-daily") || true,
         hours_back: parseInt(val("setting-memory-hours"), 10) || 24,
-      },
-      email_guard: {
+      };
+    }
+    if (has("setting-email-guard-enabled")) {
+      settings.email_guard = {
         enabled: checked("setting-email-guard-enabled") || true,
         protect_email: checked("setting-guard-protect-email") || true,
         protect_telegram: checked("setting-guard-protect-telegram") || true,
@@ -1759,8 +1771,10 @@ const HANDLERS: Record<string, Handler> = {
         sensitivity: val("setting-guard-sensitivity") || "moderate",
         use_llm: false,
         model: "omniroute/free-forever",
-      },
-      validate: {
+      };
+    }
+    if (has("setting-validate-enabled")) {
+      settings.validate = {
         enabled: checked("setting-validate-enabled") || true,
         min_score: parseInt(val("setting-validate-min-score"), 10) || 7,
         on_failure: val("setting-validate-on-failure") || "warn",
@@ -1768,8 +1782,8 @@ const HANDLERS: Record<string, Handler> = {
         check_cutoff: checked("setting-validate-check-cutoff") || true,
         use_llm: checked("setting-validate-use-llm"),
         judge_model: "omniroute/free-forever",
-      },
-    };
+      };
+    }
     void postJson("/api/settings", { settings })
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -2861,26 +2875,6 @@ const HANDLERS: Record<string, Handler> = {
       toast(`Benutzer '${u}' angelegt`);
       window.dispatchEvent(new CustomEvent("archon:close-dialog"));
     }).catch((e) => toast(`Benutzer anlegen fehlgeschlagen: ${e.message}`));
-    return true;
-  },
-  onMemoryToggleChanged: (_args, el) => {
-    void postSettingsPatch("/api/settings", { [el.id || "memory_enabled"]: (el as HTMLInputElement).checked }, "Memory-Einstellung gespeichert");
-    return true;
-  },
-  onEmailGuardToggleChanged: (_args, el) => {
-    void postSettingsPatch("/api/settings", { [el.id || "email_guard_enabled"]: (el as HTMLInputElement).checked }, "E-Mail-Guard aktualisiert");
-    return true;
-  },
-  onValidateToggleChanged: (_args, el) => {
-    void postSettingsPatch("/api/settings", { [el.id || "validate_enabled"]: (el as HTMLInputElement).checked }, "Validierung aktualisiert");
-    return true;
-  },
-  onJevToggleChanged: (_args, el) => {
-    void postSettingsPatch("/api/settings", { [el.id || "jev_enabled"]: (el as HTMLInputElement).checked }, "JEV aktualisiert");
-    return true;
-  },
-  onJevProviderChanged: (_args, el) => {
-    void postSettingsPatch("/api/settings", { jev_provider: (el as HTMLSelectElement).value }, "JEV-Provider aktualisiert");
     return true;
   },
   loadFrameworkIntoSettingsEditor: (_args, el) => {

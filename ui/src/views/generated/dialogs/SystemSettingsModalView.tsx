@@ -19,11 +19,21 @@ const SettingsRoutingTab = lazy(() =>
 const SettingsKernelTab = lazy(() =>
   import("@/views/settings/HermesConfigTab").then((m) => ({ default: m.HermesConfigTab })),
 );
-const SettingsJevTab = lazy(() => import("./tabs/SettingsJevTab"));
-const SettingsMemoryTab = lazy(() => import("./tabs/SettingsMemoryTab"));
-const SettingsEmailGuardTab = lazy(() => import("./tabs/SettingsEmailGuardTab"));
-const SettingsValidateTab = lazy(() => import("./tabs/SettingsValidateTab"));
-const SettingsCostTab = lazy(() => import("./tabs/SettingsCostTab"));
+const SettingsJevTab = lazy(() =>
+  import("@/views/settings/SettingsPluginTabs").then((m) => ({ default: m.SettingsJevTab })),
+);
+const SettingsMemoryTab = lazy(() =>
+  import("@/views/settings/SettingsPluginTabs").then((m) => ({ default: m.SettingsMemoryTab })),
+);
+const SettingsEmailGuardTab = lazy(() =>
+  import("@/views/settings/SettingsPluginTabs").then((m) => ({ default: m.SettingsEmailGuardTab })),
+);
+const SettingsValidateTab = lazy(() =>
+  import("@/views/settings/SettingsPluginTabs").then((m) => ({ default: m.SettingsValidateTab })),
+);
+const SettingsCostTab = lazy(() =>
+  import("@/views/settings/SettingsPluginTabs").then((m) => ({ default: m.SettingsCostTab })),
+);
 const SettingsServicesTab = lazy(() => import("./tabs/SettingsServicesTab"));
 const SettingsCredentialsTab = lazy(() => import("./tabs/SettingsCredentialsTab"));
 const SettingsFrameworksTab = lazy(() => import("./tabs/SettingsFrameworksTab"));
@@ -149,7 +159,7 @@ export function SystemSettingsModalView() {
       </div>
       <div className="flex justify-end gap-2 border-t border-[var(--border)] pt-3 mt-2">
         <button data-legacy-click="closeSystemSettingsModal()" className="bg-[var(--background)] hover:bg-neutral-200 dark:hover:bg-neutral-800 text-[var(--foreground)] border border-[var(--border)] py-1.5 px-4 rounded text-xs transition font-semibold" data-i18n="common.cancel">Abbrechen</button>
-        {aktiv !== "users" && aktiv !== "update" && aktiv !== "keys" && aktiv !== "routing" && aktiv !== "kernel" && (
+        {aktiv !== "users" && aktiv !== "update" && aktiv !== "keys" && aktiv !== "routing" && aktiv !== "kernel" && aktiv !== "jev" && aktiv !== "memory" && aktiv !== "email-guard" && aktiv !== "validate" && aktiv !== "cost" && (
           <button data-legacy-click="saveSystemSettings()" className="bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 py-1.5 px-4 rounded text-xs hover:opacity-90 transition font-semibold shadow-sm" data-i18n="settings.general.save_btn">Einstellungen Speichern</button>
         )}
       </div>

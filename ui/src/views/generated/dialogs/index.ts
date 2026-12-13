@@ -22,7 +22,7 @@ export const DIALOG_COMPONENTS: Record<string, LazyExoticComponent<ComponentType
   "mcartifact": lazy(() => import("./McArtifactModalView").then((m) => ({ default: m.McArtifactModalView as ComponentType }))),
   "mckpi": lazy(() => import("./McKpiModalView").then((m) => ({ default: m.McKpiModalView as ComponentType }))),
   "attachvaultdoc": lazy(() => import("./ModalAttachVaultDocView").then((m) => ({ default: m.ModalAttachVaultDocView as ComponentType }))),
-  "createapikey": lazy(() => import("./ModalCreateApiKeyView").then((m) => ({ default: m.ModalCreateApiKeyView as ComponentType }))),
+  // createapikey: nativer ApiKeysTab (P1) ersetzt den generierten Dialog.
   "createinvoice": lazy(() => import("./ModalCreateInvoiceView").then((m) => ({ default: m.ModalCreateInvoiceView as ComponentType }))),
   "emaildraftre": lazy(() => import("./ModalEmailDraftReviewView").then((m) => ({ default: m.ModalEmailDraftReviewView as ComponentType }))),
   "localchanges": lazy(() => import("./ModalLocalChangesView").then((m) => ({ default: m.ModalLocalChangesView as ComponentType }))),

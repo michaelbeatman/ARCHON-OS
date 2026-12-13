@@ -7,7 +7,9 @@ const SettingsSearchResultsTab = lazy(() => import("./tabs/SettingsSearchResults
 const SettingsUsersTab = lazy(() =>
   import("@/views/settings/AuthPasskeyTab").then((m) => ({ default: m.AuthPasskeyTab })),
 );
-const SettingsKeysTab = lazy(() => import("./tabs/SettingsKeysTab"));
+const SettingsKeysTab = lazy(() =>
+  import("@/views/settings/ApiKeysTab").then((m) => ({ default: m.ApiKeysTab })),
+);
 const SettingsUpdateTab = lazy(() =>
   import("@/views/settings/BackupUpdateTab").then((m) => ({ default: m.BackupUpdateTab })),
 );
@@ -143,7 +145,7 @@ export function SystemSettingsModalView() {
       </div>
       <div className="flex justify-end gap-2 border-t border-[var(--border)] pt-3 mt-2">
         <button data-legacy-click="closeSystemSettingsModal()" className="bg-[var(--background)] hover:bg-neutral-200 dark:hover:bg-neutral-800 text-[var(--foreground)] border border-[var(--border)] py-1.5 px-4 rounded text-xs transition font-semibold" data-i18n="common.cancel">Abbrechen</button>
-        {aktiv !== "users" && aktiv !== "update" && (
+        {aktiv !== "users" && aktiv !== "update" && aktiv !== "keys" && (
           <button data-legacy-click="saveSystemSettings()" className="bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 py-1.5 px-4 rounded text-xs hover:opacity-90 transition font-semibold shadow-sm" data-i18n="settings.general.save_btn">Einstellungen Speichern</button>
         )}
       </div>

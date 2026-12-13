@@ -5244,7 +5244,7 @@ const HANDLERS: Record<string, Handler> = {
   closeMissionControlArtifactModal: closeActiveDialog,
   closeKpiDetailModal: closeActiveDialog,
   closeAttachVaultModal: closeActiveDialog,
-  closeCreateApiKeyModal: closeActiveDialog,
+  // closeCreateApiKeyModal: Dialog entfernt (nativer ApiKeysTab, P1).
   closeDraftReviewModal: closeActiveDialog,
   closeLocalChangesModal: closeActiveDialog,
   closeTaskDetailModal: closeActiveDialog,

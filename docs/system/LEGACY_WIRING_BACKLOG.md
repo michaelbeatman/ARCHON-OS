@@ -159,7 +159,10 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   generierte Tabs gelöscht, obsolet gewordene Passkey-/Auth-Bus-Handler
   gestrichen (`auth_manager.js`/`passkey_hitl.js`-Lazyloads entfallen für
   diese Tabs; `handleCreateUserSubmit` bleibt für den noch vorhandenen
-  NewUser-Dialog). Offen: search-results, keys, routing, kernel, jev,
+  NewUser-Dialog). Der *keys*-Tab (Service-Keys für n8n/Telegram/MCP —
+  nicht die LLM-Provider-Keys des llm-Tabs) ist als native `ApiKeysTab`
+  neu gebaut und umgeschaltet; generierte Tab + Create-Dialog gelöscht.
+  Offen: search-results, routing, kernel, jev,
   memory, email-guard, validate, cost, services, credentials, frameworks,
   design, comm, corporate — je Tab entscheiden: native Entsprechung nutzen
   (llm/general/smtp/privacy existieren, Scope weicht teils ab) oder bauen.

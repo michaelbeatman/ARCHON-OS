@@ -227,8 +227,7 @@ jobs:
           node --check bin/archon-mcp.js
           node -p "const p=require('./package.json'); [p.name,p.version,p.bin['archon-mcp'],p.mcpName].join(' | ')"
 
-      - name: Publish
-        working-directory: npm
+      - name: Verify the token can authenticate
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
@@ -237,4 +236,22 @@ jobs:
             echo "::error::Secret NPM_TOKEN is not set."
             exit 1
           fi
+          # 401 here means the token is unknown/revoked/expired — fail early with
+          # a clear message instead of a bare E403 from `npm publish`.
+          code=$(curl -s -o /tmp/whoami.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${NODE_AUTH_TOKEN}" \
+            https://registry.npmjs.org/-/whoami)
+          if [ "${code}" != "200" ]; then
+            echo "::error::NPM_TOKEN rejected by the registry (HTTP ${code}). Re-create the Granular Access Token with Read+Write on all packages, 'Bypass two-factor authentication' enabled, and paste it into the NPM_TOKEN secret."
+            cat /tmp/whoami.json || true
+            exit 1
+          fi
+          echo "token authenticates as: $(python3 -c 'import json;print(json.load(open("/tmp/whoami.json"))["username"])')"
+
+      - name: Publish
+        working-directory: npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
           npm publish --access public

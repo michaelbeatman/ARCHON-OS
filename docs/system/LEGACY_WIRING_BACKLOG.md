@@ -180,13 +180,12 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   Compactor-/BreakGlass-Handler gestrichen. Die Autonomie-Modul-Karten
   (36 Module, Classic-`enrichAutonomyCardsAndThresholds`) fehlen nativ
   weiterhin — eigener Baustein im memory/autonomy-Block.
-- **P2 ERP-Ansichten nativ — Items erledigt 13.12.**: `ItemsView` komplett
-  nativ (Liste mit Typ-Filter/Suche/KPI, Editor-Formular als Ersatz für
-  Inline-Editor + Drawer, Archivieren per Status-POST); generierte
-  ItemsView + 4 Substates + ErpItemDrawer gelöscht, zugehörige
-  Bus-Handler gestrichen. Offen (P2b): OperationsErp (Angebote/Pipeline/
-  Verträge, Doc-Builder, Bank-Import) — Bus-Handler dafür existieren
-  (`switchErpOpsSubTab`, Doc-/Bank-Familien) und bleiben bis zum Umbau.
+- **P2 ERP-Ansichten nativ — erledigt 13.12.**: `ItemsView` (P2a) und
+  `OperationsErpView` (P2b) komplett nativ (Angebote/Pipeline/Verträge,
+  Doc-Builder, Bank-Import als Komponenten-State); generierte Views +
+  Substates + Drawer/Bank-Dialoge gelöscht, zugehörige Bus-Handler
+  gestrichen. Verträge-Panel bleibt statischer Inhalt (kein Backend-
+  Endpunkt) — bei Bedarf als eigenes Feature nachbauen.
 - **P3 CRM nativ**: Addresses-Substates (11 Capture-Kopien) zu einer
   Komponente mit Subtab-State kollabieren; `crm_studio.js` ersetzen.
 - **P4 Finance nativ**: `finance_controller.js` + `treasury_studio.js`

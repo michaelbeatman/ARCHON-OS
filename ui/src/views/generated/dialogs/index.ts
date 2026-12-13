@@ -14,7 +14,7 @@ export const DIALOG_COMPONENTS: Record<string, LazyExoticComponent<ComponentType
   "brainthemestudio": lazy(() => import("./BrainThemeStudioModalView").then((m) => ({ default: m.BrainThemeStudioModalView as ComponentType }))),
   "contexthelp": lazy(() => import("./ContextHelpModalView").then((m) => ({ default: m.ContextHelpModalView as ComponentType }))),
   "crmcontactdrawer": lazy(() => import("./CrmContactDrawerView").then((m) => ({ default: m.CrmContactDrawerView as ComponentType }))),
-  "erpbankimport": lazy(() => import("./ErpBankImportModalView").then((m) => ({ default: m.ErpBankImportModalView as ComponentType }))),
+  // erpbankimport: natives Bank-Modal in OperationsErpView (P2b).
   // erpitemdrawer: nativer ItemsView-Editor ersetzt den Drawer (P2).
   "gatewaymanager": lazy(() => import("./GatewayManagerModalView").then((m) => ({ default: m.GatewayManagerModalView as ComponentType }))),
   "inboxdetail": lazy(() => import("./InboxDetailModalView").then((m) => ({ default: m.InboxDetailModalView as ComponentType }))),

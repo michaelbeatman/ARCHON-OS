@@ -815,8 +815,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   loadEmailDrafts: { url: "/api/operations/email-drafts" },
   loadAuditLogEntries: { url: "/api/operations/governance/audit-log?limit=50" },
   testPasskeyHitlVerification: { url: "/api/auth/passkey/hitl/options", method: "POST" },
-  submitErpOfferDocument: { url: "/api/erp/documents", method: "POST" },
-  submitErpBankImport: { url: "/api/erp/bank/import", method: "POST" },
   renderSettingsServices: { url: "/api/v1/services" },
   activateLlmProvider: { url: "/api/llm-providers/select", method: "POST" },
   addPbDCommentary: { url: "/api/operations/bot-screen/pbd/event", method: "POST" },
@@ -996,7 +994,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   deleteShowroomProjectFolder: { url: "/api/views/showroom/file/delete", method: "POST" },
   dismissFreeTierItemByIndex: { url: "/api/v1/watchdog/free-tier/dismiss", method: "POST" },
   dispatchWatchdogBasket: { url: "/api/v1/watchdog/dispatch_action", method: "POST" },
-  executeBulkAssign: { url: "/api/operations/kanban/bulk", method: "POST" },
   executeBulkDelete: { url: "/api/operations/kanban/bulk", method: "POST" },
   executeBulkMove: { url: "/api/operations/kanban/bulk", method: "POST" },
   executeBulkTag: { url: "/api/operations/kanban/bulk", method: "POST" },
@@ -1242,14 +1239,7 @@ async function submitContextHelpQuestion() {
 // wird durch frische Fetches ersetzt statt Classic-Modulstate nachzubauen.
 let gwProfilesData: Array<Record<string, unknown>> = [];
 let gwIdleTimeout = 30;
-let erpCompanyIdCache = "";
 let agentTabGenerating = false;
-
-function erpCompanyId(): string {
-  const sel = document.getElementById("corp-company-select") as HTMLSelectElement | null;
-  if (sel?.value) erpCompanyIdCache = sel.value;
-  return erpCompanyIdCache || "archon-systems";
-}
 
 function erpEsc(v: unknown): string {
   const m: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -1259,60 +1249,6 @@ function erpEsc(v: unknown): string {
 function erpVal(id: string): string {
   const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
   return el?.value ?? "";
-}
-
-function erpChk(id: string): boolean {
-  return Boolean((document.getElementById(id) as HTMLInputElement | null)?.checked);
-}
-
-async function erpFetchList(url: string): Promise<Array<Record<string, unknown>>> {
-  try {
-    const r = await fetch(url);
-    if (!r.ok) return [];
-    const raw: unknown = await r.json().catch(() => ({}));
-    const arr = Array.isArray(raw) ? raw : (raw as { items?: unknown } | null)?.items;
-    if (!Array.isArray(arr)) return [];
-    return arr.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null);
-  } catch {
-    return [];
-  }
-}
-
-function erpRefresh(): void {
-  window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
-  window.dispatchEvent(new CustomEvent("archon:erp-refresh"));
-}
-
-async function erpLoadBankTransactions(): Promise<void> {
-  const box = document.getElementById("erp-bank-tx-list");
-  if (!box) return;
-  const txs = await erpFetchList(`/api/erp/bank/transactions?company_id=${encodeURIComponent(erpCompanyId())}`);
-  if (!txs.length) {
-    box.innerHTML = `<div class="text-[11px] text-[var(--muted-foreground)] p-3 text-center">Noch keine Bankumsätze importiert.</div>`;
-    return;
-  }
-  box.innerHTML = txs
-    .map((tx) => {
-      const badgeCls =
-        tx.match_status === "paid_applied"
-          ? "bg-emerald-500/15 text-emerald-600"
-          : tx.match_status === "matched"
-            ? "bg-amber-500/15 text-amber-600"
-            : "bg-slate-500/15 text-[var(--muted-foreground)]";
-      return `
-            <div class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/30 flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-mono font-bold">${erpEsc(tx.booking_date)}</span>
-                  <span class="font-bold truncate">${erpEsc(tx.counterparty_name || "-")}</span>
-                  <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${badgeCls}">${erpEsc(tx.match_status)}${tx.matched_doc_number ? " · " + erpEsc(tx.matched_doc_number) : ""}</span>
-                </div>
-                <div class="text-[10.5px] text-[var(--muted-foreground)] truncate">${erpEsc(tx.remittance_info || "")}</div>
-              </div>
-              <div class="text-right font-mono font-black shrink-0">${Number(tx.amount || 0).toFixed(2)} ${erpEsc(tx.currency || "EUR")}</div>
-            </div>`;
-    })
-    .join("");
 }
 
 function gwUpdateWidget(view?: HTMLElement): void {
@@ -1458,74 +1394,6 @@ const HANDLERS: Record<string, Handler> = {
   toggleActiveAgentGateway: (_a, _el, view) => { void (async () => { const pid = currentProfileId(view); if (pid === "default") return; await gwFetchProfiles(view); const obj = gwProfilesData.find((p) => p.id === pid); const running = obj?.status === "running"; await gwPost(running ? "/api/v1/gateway/stop" : "/api/v1/gateway/start", { profile_id: pid }, running ? "Gateway gestoppt." : "Gateway gestartet."); })(); return true; },
 
   /* ---- Audit A: ERP Items/Belege/Bank (Port aus static/erp_studio.js) ---- */
-  submitErpOfferDocument: () => {
-    void (async () => {
-      const cid = erpCompanyId();
-      const docType = erpVal("erp-doc-type") || "offer";
-      const entityId = erpVal("erp-doc-entity-select");
-      if (!entityId) { toast("Bitte zuerst einen Kunden/Geschäftspartner auswählen."); return; }
-      const items = await erpFetchList(`/api/erp/items?company_id=${encodeURIComponent(cid)}&item_type=all`);
-      const lines: Array<Record<string, unknown>> = [];
-      document.querySelectorAll<HTMLElement>(".erp-builder-line").forEach((row) => {
-        const itemId = (row.querySelector(".erp-line-item-select") as HTMLSelectElement | null)?.value;
-        const qty = parseFloat((row.querySelector(".erp-line-qty") as HTMLInputElement | null)?.value || "1");
-        const itm = items.find((x) => String(x.id) === itemId);
-        if (itm) lines.push({ item_id: itemId, title: String(itm.title || ""), quantity: qty });
-      });
-      let resp: Response;
-      try {
-        resp = await fetch("/api/erp/documents", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ company_id: cid, doc_type: docType, status: docType === "invoice" ? "booked" : "sent", entity_id: entityId, notes: erpVal("erp-doc-notes"), lines }),
-        });
-      } catch {
-        toast("Beleg konnte nicht angelegt werden — der Server war nicht erreichbar.");
-        return;
-      }
-      if (!resp.ok) { toast(`Beleg konnte nicht angelegt werden (HTTP ${resp.status}). Es wurde nichts gebucht.`); return; }
-      erpRefresh();
-      toast("Beleg angelegt.");
-    })();
-    return true;
-  },
-  // openErpBankImportModal: Bestand weiter unten (DialogHost-Event) gilt.
-  closeErpBankImportModal: () => {
-    const m = document.getElementById("erp-bank-import-modal");
-    if (m) m.classList.add("hidden");
-    return true;
-  },
-  // handleErpBankFileSelect: Bestand weiter unten (mit Größen-Guard) gilt.
-  submitErpBankImport: () => {
-    void (async () => {
-      const content = erpVal("erp-bank-raw-input").trim();
-      if (!content) return;
-      const sumBox = document.getElementById("erp-bank-import-summary");
-      try {
-        const resp = await fetch("/api/erp/bank/import", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ company_id: erpCompanyId(), content, format: "auto", auto_mark_paid: erpChk("erp-bank-auto-paid") }),
-        });
-        const res = (await resp.json().catch(() => ({}))) as Record<string, unknown>;
-        if (!resp.ok) {
-          if (sumBox) { sumBox.classList.remove("hidden"); sumBox.textContent = String(res.detail || `HTTP ${resp.status}`); }
-          return;
-        }
-        if (sumBox) {
-          sumBox.classList.remove("hidden");
-          sumBox.textContent = `Import: ${Number(res.imported || 0)} neu (${Number(res.duplicates_skipped || 0)} Duplikate übersprungen) · OPOS-Treffer: ${Number(res.matched || 0)} · Auto-bezahlt: ${Number(res.auto_paid || 0)}`;
-        }
-        await erpLoadBankTransactions();
-        erpRefresh();
-      } catch {
-        if (sumBox) { sumBox.classList.remove("hidden"); sumBox.textContent = "Import fehlgeschlagen (Server nicht erreichbar)."; }
-      }
-    })();
-    return true;
-  },
-
-  /* ---- Audit B/C (12.12.2026): Subtab-Schalter + Settings-Ports + Lazy-Classics ---- */
   switchResearchSubTab: (args, _el, view) => {
     const tab = String(args[0] || "").replace(/['"]/g, "");
     return switchSubViews(view, "research-subtab-btn-", "research-subtab-", tab);
@@ -2567,11 +2435,6 @@ const HANDLERS: Record<string, Handler> = {
       .catch((e) => toast(`Prompt-Optimierung fehlgeschlagen: ${e.message}`));
     return true;
   },
-  previewErpDocumentInStudio: (_args, _el, view) => {
-    const id = view.querySelector<HTMLInputElement>("#erp-document-id")?.value || "";
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openErpDocBuilderModal", args: [id] } }));
-    return true;
-  },
   refreshPaperclipAndProfiles: () => {
     window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
     window.dispatchEvent(new CustomEvent("archon:paperclip-refresh"));
@@ -2760,11 +2623,6 @@ const HANDLERS: Record<string, Handler> = {
   executeBulkMove: (args, _el, view) => {
     const status = String(args?.[0] || "todo").replace(/['"]/g, "");
     postKanbanBulk(view, "move", { status }, `Aufgaben nach '${status}' verschoben`);
-    return true;
-  },
-  executeBulkAssign: (_args, el, view) => {
-    const fromMenu = (el as HTMLElement)?.dataset?.assignee || (el as HTMLElement)?.textContent?.trim().split(/\s+/)[0] || "";
-    postKanbanBulk(view, "assign", { assignee: fromMenu }, `Aufgaben zugewiesen: ${fromMenu}`);
     return true;
   },
   executeBulkDelete: (_args, _el, view) => {
@@ -4760,41 +4618,6 @@ const HANDLERS: Record<string, Handler> = {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openErpDocBuilderModal", args } }));
     return true;
   },
-  handleErpBankFileSelect: (_args, el) => {
-    const file = (el as HTMLInputElement)?.files?.[0];
-    if (!file) return true;
-    void (async () => {
-      try {
-        if (file.size > 1024 * 1024) {
-          toast(`Datei '${file.name}' ist zu groß (> 1 MB) für den Direkt-Import.`);
-          return;
-        }
-        const text = await file.text();
-        const ta = document.getElementById("erp-bank-raw-input") as HTMLTextAreaElement | null;
-        if (ta) ta.value = text;
-        const lines = text.split(/\r?\n/).filter(Boolean).length;
-        toast(`Bankdatei '${file.name}' geladen (${lines} Zeilen)`);
-      } catch (e) {
-        toast(`Bankdatei nicht lesbar: ${(e as Error).message}`);
-      }
-    })();
-    return true;
-  },
-  switchErpOpsSubTab: (args, _el, view) => {
-    const tab = String(args?.[0] || "offers").replace(/['"]/g, "");
-    view.querySelectorAll<HTMLElement>('[id^="ops-erp-view-"]').forEach((p) => {
-      const on = p.id === `ops-erp-view-${tab}`;
-      p.classList.toggle("hidden", !on);
-      if (on) p.style.display = "";
-    });
-    view.querySelectorAll<HTMLElement>('[id^="ops-erp-subtab-btn-"]').forEach((b) => {
-      const on = b.id === `ops-erp-subtab-btn-${tab}`;
-      b.classList.toggle("active-cadre-tab", on);
-      b.classList.toggle("opacity-100", on);
-      b.classList.toggle("opacity-80", !on);
-    });
-    return true;
-  },
   setTab: (args, _el, view) => {
     const tab = String(args?.[0] || "").replace(/['"]/g, "");
     const map: Record<string, string> = { addresses: "offers", corporate: "contracts" };
@@ -4811,67 +4634,6 @@ const HANDLERS: Record<string, Handler> = {
       p.classList.toggle("hidden", !p.id.includes(tab));
     });
     window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "operations-erp", section: `corporate-${tab}` } }));
-    return true;
-  },
-  addErpDocBuilderLine: (_args, _el, view) => {
-    const box = view.querySelector<HTMLElement>("#erp-doc-lines-builder") || document.getElementById("erp-doc-lines-builder");
-    const template = box?.querySelector<HTMLElement>(".erp-builder-line");
-    if (!box || !template) return false;
-    const copy = template.cloneNode(true) as HTMLElement;
-    copy.querySelectorAll<HTMLInputElement>("input").forEach((i) => { i.value = "1"; });
-    box.appendChild(copy);
-    copy.querySelector<HTMLInputElement>(".erp-line-qty")?.focus();
-    return true;
-  },
-  resetErpOfferBuilder: (_args, _el, view) => {
-    const box = view.querySelector<HTMLElement>("#erp-doc-lines-builder") || document.getElementById("erp-doc-lines-builder");
-    const scope = box?.closest<HTMLElement>("[id]")?.parentElement || view;
-    scope.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea").forEach((f) => {
-      if (f.type !== "checkbox") f.value = "";
-    });
-    scope.querySelectorAll<HTMLSelectElement>("select").forEach((s) => { s.selectedIndex = 0; });
-    const lines = box ? [...box.querySelectorAll<HTMLElement>(".erp-builder-line")] : [];
-    lines.slice(1).forEach((l) => l.remove());
-    const firstQty = lines[0]?.querySelector<HTMLInputElement>(".erp-line-qty");
-    if (firstQty) firstQty.value = "1";
-    toast("Angebots-Builder zurückgesetzt");
-    return true;
-  },
-  downloadErpXRechnungXml: (args) => {
-    const docId = String(args?.[0] || "").replace(/['"]/g, "");
-    if (!docId) { toast("Keine Beleg-ID für XRechnung-Export."); return true; }
-    window.open(`/api/erp/documents/${encodeURIComponent(docId)}/xrechnung.xml`, "_blank", "noopener,noreferrer");
-    return true;
-  },
-  downloadErpZugferdPdf: (args) => {
-    const docId = String(args?.[0] || "").replace(/['"]/g, "");
-    if (!docId) { toast("Keine Beleg-ID für ZUGFeRD-Export."); return true; }
-    window.open(`/api/erp/documents/${encodeURIComponent(docId)}/zugferd.pdf`, "_blank", "noopener,noreferrer");
-    return true;
-  },
-  exportErpDatevCsv: () => {
-    window.open("/api/erp/export/datev.csv", "_blank", "noopener,noreferrer");
-    toast("DATEV-Export wird heruntergeladen");
-    return true;
-  },
-  openErpBankImportModal: () => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openErpBankImportModal" } }));
-    // DialogHost mountet asynchron — Tx-Liste verzögert nachladen (Audit P0).
-    window.setTimeout(() => { void erpLoadBankTransactions(); }, 350);
-    return true;
-  },
-  switchItemDrawerTab: (args, _el, view) => {
-    const tab = String(args?.[0] || "stammdaten").replace(/['"]/g, "");
-    view.querySelectorAll<HTMLElement>('[id^="itm-view-"]').forEach((p) => {
-      p.classList.toggle("hidden", p.id !== `itm-view-${tab}`);
-    });
-    view.querySelectorAll<HTMLElement>('[id^="itm-tabbtn-"]').forEach((b) => {
-      const on = b.id === `itm-tabbtn-${tab}`;
-      b.style.background = on ? "" : "transparent";
-      b.style.color = on ? "" : "";
-      b.classList.toggle("bg-zinc-900", on);
-      b.classList.toggle("text-white", on);
-    });
     return true;
   },
   closeAdhocSecurityChatModal: closeActiveDialog,

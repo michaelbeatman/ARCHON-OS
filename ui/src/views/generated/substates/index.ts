@@ -70,9 +70,7 @@ export const OperationsOperationsSubView = lazy(() => import("./OperationsOperat
 export const OperationsOrganisationSubView = lazy(() => import("./OperationsOrganisationSubView").then((m) => ({ default: m.OperationsOrganisationSubView })));
 export const OperationsUsecasesSubView = lazy(() => import("./OperationsUsecasesSubView").then((m) => ({ default: m.OperationsUsecasesSubView })));
 export const OperationsWorkflowsSubView = lazy(() => import("./OperationsWorkflowsSubView").then((m) => ({ default: m.OperationsWorkflowsSubView })));
-export const OperationsErpAngeboteAbSubView = lazy(() => import("./OperationsErpAngeboteAbSubView").then((m) => ({ default: m.OperationsErpAngeboteAbSubView })));
-export const OperationsErpPipelineSubView = lazy(() => import("./OperationsErpPipelineSubView").then((m) => ({ default: m.OperationsErpPipelineSubView })));
-export const OperationsErpVertrGeSubView = lazy(() => import("./OperationsErpVertrGeSubView").then((m) => ({ default: m.OperationsErpVertrGeSubView })));
+// OperationsErp-Substates entfernt (native OperationsErpView, P2b).
 export const ResearchDossiersSubView = lazy(() => import("./ResearchDossiersSubView").then((m) => ({ default: m.ResearchDossiersSubView })));
 export const ResearchLaborSubView = lazy(() => import("./ResearchLaborSubView").then((m) => ({ default: m.ResearchLaborSubView })));
 export const ResearchQuellenSubView = lazy(() => import("./ResearchQuellenSubView").then((m) => ({ default: m.ResearchQuellenSubView })));
@@ -179,11 +177,7 @@ export const SUBSTATES: SubStateMap = {
     "usecases": OperationsUsecasesSubView,
     "workflows": OperationsWorkflowsSubView,
   },
-  "operations-erp": {
-    "angebote-ab": OperationsErpAngeboteAbSubView,
-    "pipeline": OperationsErpPipelineSubView,
-    "vertr-ge": OperationsErpVertrGeSubView,
-  },
+  // "operations-erp": native OperationsErpView (P2b) — keine Substates mehr.
   "research": {
     "dossiers": ResearchDossiersSubView,
     "labor": ResearchLaborSubView,

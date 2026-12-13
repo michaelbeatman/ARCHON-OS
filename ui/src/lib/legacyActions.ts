@@ -4102,11 +4102,6 @@ const HANDLERS: Record<string, Handler> = {
     reader.readAsDataURL(f);
     return true;
   },
-  handleSettingsGlobalSearch: (_args, el) => {
-    const q = ((el as HTMLInputElement).value || "").trim().toLowerCase();
-    filterDomChildren(document.getElementById("settings-search-results"), q);
-    return true;
-  },
   loadAgentTabChatMessages: (args, el) => {
     const rawId = (el as HTMLSelectElement)?.value || String(args?.[0] || "").replace(/['"]/g, "");
     const sessionId = rawId.trim();
@@ -4796,14 +4791,6 @@ const HANDLERS: Record<string, Handler> = {
       inp.value = inp.defaultValue;
     });
     toast("Skill-Änderungen zurückgesetzt");
-    return true;
-  },
-  clearSettingsGlobalSearch: () => {
-    const inp = document.getElementById("settings-global-search") as HTMLInputElement | null;
-    if (inp) {
-      inp.value = "";
-      inp.dispatchEvent(new Event("input", { bubbles: true }));
-    }
     return true;
   },
   toggleSettingsFullscreen: () => {

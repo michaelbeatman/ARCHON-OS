@@ -162,7 +162,7 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   NewUser-Dialog). Der *keys*-Tab (Service-Keys für n8n/Telegram/MCP —
   nicht die LLM-Provider-Keys des llm-Tabs) ist als native `ApiKeysTab`
   neu gebaut und umgeschaltet; generierte Tab + Create-Dialog gelöscht.
-  Offen: search-results, design, comm, corporate — je Tab entscheiden:
+  Offen: design, corporate — je Tab entscheiden:
   native Entsprechung nutzen (llm/general/smtp/privacy existieren, Scope
   weicht teils ab) oder bauen. System-Tabs (P1e) nativ: services
   (Dienst-Karten mit Modell-/Rollen-Selects, Cache-Aktionen),
@@ -170,7 +170,15 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   (React-Port des M98-Fragments: eingehende Tokens + Provider-Keys +
   OmniRoute-Scope) in `SettingsOpsTabs.tsx`; generierte Tabs gelöscht.
   Design-Tab (1.373 Zeilen, CDS-Studio) bleibt bis zum P6-Entscheid
-  generiert.
+  generiert. Suche + Kommunikation (P1f) nativ: globale Suche als
+  Modal-State mit kuratiertem Index (`settingsSearchIndex.ts`, Scoring
+  wie Classic, Sprung mit Fokus + Ring-Highlight); Comm-Tab mit echtem
+  SMTP (Load/Save/Test), Telegram über Guardian-Plugin-Config (Token
+  nur maskiert, Leer = unverändert) und n8n mit echtem Health-Ping
+  statt Fake-Toasts. Die Kalender-Sync-Karte der Comm-Tab war im
+  React-Modal bereits tot (Classic bindet seine eigene DOM-Kopie in
+  der Kalender-Ansicht) und entfällt — Kalender-Einstellungen als
+  eigener Baustein in der Kalender-Ansicht.
   Globale Save-Schaltfläche im Modal für native Tabs ausgeblendet.
   Kleine Settings-Blöcke (P1d) nativ: jev/memory/email-guard/validate als
   `/api/settings`-Block-Editoren + cost über `/api/guardian/config`

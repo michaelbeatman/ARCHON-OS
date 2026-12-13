@@ -2877,11 +2877,6 @@ const HANDLERS: Record<string, Handler> = {
     }).catch((e) => toast(`Benutzer anlegen fehlgeschlagen: ${e.message}`));
     return true;
   },
-  loadFrameworkIntoSettingsEditor: (_args, el) => {
-    const val = (el as HTMLSelectElement).value;
-    if (val) window.dispatchEvent(new CustomEvent("archon:framework-selected", { detail: { id: val } }));
-    return true;
-  },
   loadRoleIntoEditor: (_args, el) => {
     const val = (el as HTMLSelectElement).value;
     if (val) window.dispatchEvent(new CustomEvent("archon:role-selected", { detail: { id: val } }));

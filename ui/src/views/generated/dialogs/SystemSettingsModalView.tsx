@@ -34,9 +34,15 @@ const SettingsValidateTab = lazy(() =>
 const SettingsCostTab = lazy(() =>
   import("@/views/settings/SettingsPluginTabs").then((m) => ({ default: m.SettingsCostTab })),
 );
-const SettingsServicesTab = lazy(() => import("./tabs/SettingsServicesTab"));
-const SettingsCredentialsTab = lazy(() => import("./tabs/SettingsCredentialsTab"));
-const SettingsFrameworksTab = lazy(() => import("./tabs/SettingsFrameworksTab"));
+const SettingsServicesTab = lazy(() =>
+  import("@/views/settings/SettingsOpsTabs").then((m) => ({ default: m.SettingsServicesTab })),
+);
+const SettingsCredentialsTab = lazy(() =>
+  import("@/views/settings/SettingsOpsTabs").then((m) => ({ default: m.SettingsCredentialsTab })),
+);
+const SettingsFrameworksTab = lazy(() =>
+  import("@/views/settings/SettingsOpsTabs").then((m) => ({ default: m.SettingsFrameworksTab })),
+);
 const SettingsDesignTab = lazy(() => import("./tabs/SettingsDesignTab"));
 const SettingsCommTab = lazy(() => import("./tabs/SettingsCommTab"));
 const SettingsCorporateTab = lazy(() => import("./tabs/SettingsCorporateTab"));
@@ -159,7 +165,7 @@ export function SystemSettingsModalView() {
       </div>
       <div className="flex justify-end gap-2 border-t border-[var(--border)] pt-3 mt-2">
         <button data-legacy-click="closeSystemSettingsModal()" className="bg-[var(--background)] hover:bg-neutral-200 dark:hover:bg-neutral-800 text-[var(--foreground)] border border-[var(--border)] py-1.5 px-4 rounded text-xs transition font-semibold" data-i18n="common.cancel">Abbrechen</button>
-        {aktiv !== "users" && aktiv !== "update" && aktiv !== "keys" && aktiv !== "routing" && aktiv !== "kernel" && aktiv !== "jev" && aktiv !== "memory" && aktiv !== "email-guard" && aktiv !== "validate" && aktiv !== "cost" && (
+        {aktiv !== "users" && aktiv !== "update" && aktiv !== "keys" && aktiv !== "routing" && aktiv !== "kernel" && aktiv !== "jev" && aktiv !== "memory" && aktiv !== "email-guard" && aktiv !== "validate" && aktiv !== "cost" && aktiv !== "services" && aktiv !== "frameworks" && aktiv !== "credentials" && (
           <button data-legacy-click="saveSystemSettings()" className="bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 py-1.5 px-4 rounded text-xs hover:opacity-90 transition font-semibold shadow-sm" data-i18n="settings.general.save_btn">Einstellungen Speichern</button>
         )}
       </div>

@@ -209,20 +209,6 @@ function cleanAvatarUrl(url?: string): string {
   return url.split("?")[0] ?? url;
 }
 
-/** Margen-Anzeige aus VK/EK-Feldern schreiben (Items-Editoren). */
-function updateMarginDisplay(vkId: string, ekId: string, outId: string, style: "eur" | "euroSign"): void {
-  const vk = parseFloat((document.getElementById(vkId) as HTMLInputElement | null)?.value || "0") || 0;
-  const ek = parseFloat((document.getElementById(ekId) as HTMLInputElement | null)?.value || "0") || 0;
-  const out = document.getElementById(outId);
-  if (!out) return;
-  const margin = vk - ek;
-  const pct = vk > 0 ? (margin / vk) * 100 : 0;
-  const amt = margin.toFixed(2);
-  const p = pct.toFixed(1);
-  out.textContent = style === "eur" ? `${amt} EUR (${p}%)` : `${amt} € (${p}%)`;
-  out.style.color = margin < 0 ? "#dc2626" : "";
-}
-
 /** CRM-Belegsummen (netto/brutto) aus Artikelpreis × Menge schreiben. */
 function calcDocTotalsIn(scope: HTMLElement): void {
   const price = parseFloat(scope.querySelector<HTMLSelectElement>("#cd-doc-item-select")?.value || "180") || 0;
@@ -829,8 +815,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   loadEmailDrafts: { url: "/api/operations/email-drafts" },
   loadAuditLogEntries: { url: "/api/operations/governance/audit-log?limit=50" },
   testPasskeyHitlVerification: { url: "/api/auth/passkey/hitl/options", method: "POST" },
-  saveCurrentErpItem: { url: "/api/erp/items", method: "POST" },
-  saveErpItemFromDrawer: { url: "/api/erp/items", method: "POST" },
   submitErpOfferDocument: { url: "/api/erp/documents", method: "POST" },
   submitErpBankImport: { url: "/api/erp/bank/import", method: "POST" },
   renderSettingsServices: { url: "/api/v1/services" },
@@ -1294,12 +1278,6 @@ async function erpFetchList(url: string): Promise<Array<Record<string, unknown>>
   }
 }
 
-function erpNextItemNo(items: Array<Record<string, unknown>>, current: string): string {
-  if (current.trim()) return current.trim();
-  const maxNo = items.reduce((m, i) => Math.max(m, parseInt(String(i.item_no || "").replace(/\D+/g, ""), 10) || 1000), 1000);
-  return `ART-${maxNo + 1}`;
-}
-
 function erpRefresh(): void {
   window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
   window.dispatchEvent(new CustomEvent("archon:erp-refresh"));
@@ -1480,105 +1458,6 @@ const HANDLERS: Record<string, Handler> = {
   toggleActiveAgentGateway: (_a, _el, view) => { void (async () => { const pid = currentProfileId(view); if (pid === "default") return; await gwFetchProfiles(view); const obj = gwProfilesData.find((p) => p.id === pid); const running = obj?.status === "running"; await gwPost(running ? "/api/v1/gateway/stop" : "/api/v1/gateway/start", { profile_id: pid }, running ? "Gateway gestoppt." : "Gateway gestartet."); })(); return true; },
 
   /* ---- Audit A: ERP Items/Belege/Bank (Port aus static/erp_studio.js) ---- */
-  saveErpItemFromDrawer: (_a, _el, view) => {
-    void (async () => {
-      const cid = erpCompanyId();
-      const drawer = view.querySelector<HTMLElement>("#erp-item-drawer") || document.getElementById("erp-item-drawer");
-      const itmId = drawer?.dataset.itemId || erpVal("drw-itm-id") || `itm-${Date.now()}`;
-      const items = await erpFetchList(`/api/erp/items?company_id=${encodeURIComponent(cid)}&item_type=all`);
-      const entities = await erpFetchList(`/api/erp/entities?company_id=${encodeURIComponent(cid)}`);
-      const itemNo = erpNextItemNo(items, erpVal("drw-itm-no"));
-      const vk = parseFloat(erpVal("drw-itm-vk") || "0");
-      const ek = parseFloat(erpVal("drw-itm-ek") || "0");
-      const marginEur = Number((vk - ek).toFixed(2));
-      const suppId = erpVal("drw-itm-supplier") || null;
-      const suppEnt = entities.find((e) => String(e.id) === suppId);
-      const payload = {
-        company_id: cid,
-        id: itmId,
-        item_no: itemNo,
-        item_type: erpVal("drw-itm-type") || "service",
-        ean: erpVal("drw-itm-ean"),
-        title: erpVal("drw-itm-title") || "Neue Leistung",
-        description: erpVal("drw-itm-desc"),
-        category: erpVal("drw-itm-category") || "Consulting",
-        unit: erpVal("drw-itm-unit") || "Std.",
-        billing_interval: erpVal("drw-itm-interval") || "one_off",
-        sales_price_net: vk,
-        purchase_price_net: ek,
-        margin_eur: marginEur,
-        margin_pct: vk > 0 ? Number(((marginEur / vk) * 100).toFixed(1)) : 0.0,
-        tax_rate_pct: parseFloat(erpVal("drw-itm-tax") || "19"),
-        account_no: erpVal("drw-itm-account"),
-        supplier_entity_id: suppId,
-        supplier_name: suppEnt ? String(suppEnt.display_name || suppEnt.name || "") : "",
-        track_inventory: erpChk("drw-itm-track-inv") ? 1 : 0,
-        stock_qty: parseFloat(erpVal("drw-itm-stock") || "0"),
-        min_stock_qty: parseFloat(erpVal("drw-itm-min-stock") || "5"),
-        warehouse_bin: erpVal("drw-itm-bin"),
-        seats_limit: erpVal("drw-itm-seats"),
-        cancel_period_months: parseFloat(erpVal("drw-itm-cancel-months") || "3"),
-        seniority_level: erpVal("drw-itm-seniority") || "senior",
-      };
-      let r: Response;
-      try {
-        r = await fetch("/api/erp/items", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-      } catch (e) {
-        toast(`Artikel konnte nicht gespeichert werden (Server nicht erreichbar).`);
-        return;
-      }
-      if (!r.ok) { toast(`Artikel konnte nicht gespeichert werden (HTTP ${r.status}).`); return; }
-      if (drawer) { drawer.classList.add("hidden"); drawer.setAttribute("aria-hidden", "true"); }
-      erpRefresh();
-      toast(`Artikel gespeichert: ${payload.item_no} · ${payload.title}`);
-    })();
-    return true;
-  },
-  saveCurrentErpItem: () => {
-    void (async () => {
-      const cid = erpCompanyId();
-      const itmId = erpVal("erp-itm-id") || `itm-${Date.now()}`;
-      const items = await erpFetchList(`/api/erp/items?company_id=${encodeURIComponent(cid)}&item_type=all`);
-      const entities = await erpFetchList(`/api/erp/entities?company_id=${encodeURIComponent(cid)}`);
-      const itemNo = erpNextItemNo(items, erpVal("erp-itm-no"));
-      const vk = parseFloat(erpVal("erp-itm-vk") || "0");
-      const ek = parseFloat(erpVal("erp-itm-ek") || "0");
-      const marginEur = Number((vk - ek).toFixed(2));
-      const suppId = erpVal("erp-itm-supplier") || null;
-      const suppEnt = entities.find((e) => String(e.id) === suppId);
-      const payload = {
-        company_id: cid,
-        id: itmId,
-        item_no: itemNo,
-        item_type: erpVal("erp-itm-type") || "service",
-        title: erpVal("erp-itm-title") || "Neue Leistung",
-        description: erpVal("erp-itm-desc"),
-        category: erpVal("erp-itm-category") || "Consulting",
-        unit: erpVal("erp-itm-unit") || "Std.",
-        billing_interval: erpVal("erp-itm-interval") || "one_off",
-        sales_price_net: vk,
-        purchase_price_net: ek,
-        margin_eur: marginEur,
-        margin_pct: vk > 0 ? Number(((marginEur / vk) * 100).toFixed(1)) : 0.0,
-        tax_rate_pct: parseFloat(erpVal("erp-itm-tax") || "19"),
-        supplier_entity_id: suppId,
-        supplier_name: suppEnt ? String(suppEnt.display_name || suppEnt.name || "") : "",
-        track_inventory: erpChk("erp-itm-track-inv") ? 1 : 0,
-        stock_qty: parseFloat(erpVal("erp-itm-stock") || "0"),
-      };
-      let r: Response;
-      try {
-        r = await fetch("/api/erp/items", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-      } catch {
-        toast(`Artikel konnte nicht gespeichert werden (Server nicht erreichbar).`);
-        return;
-      }
-      if (!r.ok) { toast(`Artikel konnte nicht gespeichert werden (HTTP ${r.status}).`); return; }
-      erpRefresh();
-      toast(`Artikel gespeichert: ${payload.item_no} · ${payload.title}`);
-    })();
-    return true;
-  },
   submitErpOfferDocument: () => {
     void (async () => {
       const cid = erpCompanyId();
@@ -1880,42 +1759,6 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /** Legacy wissensbibliothek.js: echter OmniRoute-Verbindungstest. */
-  testOmniRouteConnection: (_args, _el, view) => {
-    const gwUrl = (view.querySelector<HTMLInputElement>("#setting-gateway-url")?.value.trim() || "http://localhost:20128/v1").replace(/\/+$/, "");
-    const gwKey = view.querySelector<HTMLInputElement>("#setting-gateway-key")?.value.trim() || "";
-    const ledEl = document.getElementById("omniroute-status-led");
-    const textEl = document.getElementById("omniroute-status-text");
-    const modelListEl = document.getElementById("omniroute-model-list");
-    if (!gwKey) {
-      if (textEl) textEl.textContent = "KEY FEHLT";
-      return true;
-    }
-    if (textEl) textEl.textContent = "PRÜFE...";
-    fetch(`${gwUrl}/models`, { headers: { Authorization: `Bearer ${gwKey}` }, signal: AbortSignal.timeout(5000) })
-      .then(async (resp) => {
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        const data = await resp.json();
-        const models = (data.data || data || []).map((m: { id?: string } | string) => typeof m === "string" ? m : m.id || m);
-        if (ledEl) ledEl.className = "inline-block w-2 h-2 rounded-full bg-zinc-900 dark:bg-zinc-100";
-        if (textEl) textEl.textContent = "VERBUNDEN";
-        if (modelListEl) {
-          modelListEl.replaceChildren(
-            ...models.map((m: string) => {
-              const span = document.createElement("span");
-              span.className = "px-2 py-1 rounded border border-[var(--border)] text-[10px] font-mono text-[var(--foreground)] bg-[var(--card)]";
-              span.textContent = String(m);
-              return span;
-            }),
-          );
-        }
-      })
-      .catch((err) => {
-        if (textEl) textEl.textContent = `FEHLER: ${err.message}`;
-      });
-    return true;
-  },
-
-  /** Legacy agent_profiles.js: aktuelles Profil mit allen Editor-Feldern speichern. */
   saveCurrentProfile: (_args, _el, view) => {
     const id = currentProfileId(view);
     const name = (view.querySelector<HTMLInputElement>("#prof-edit-name")?.value || "").trim();
@@ -2978,13 +2821,6 @@ const HANDLERS: Record<string, Handler> = {
     toast("Letzte Layout-Änderung wird zurückgesetzt");
     return true;
   },
-  setItemsTypeFilter: (args, _el, view) => {
-    const btn = view.querySelector<HTMLElement>(`#items-subtab-btn-${args[0]}`);
-    btn?.click();
-    return !!btn;
-  },
-  /** Untermenüs im System Control Center: die Panels liegen alle im DOM
-   *  (#settings-tab-<key>), das Original blendet sie per display um. */
   setSettingsTab: (args) => {
     // Anführungszeichen können aus dem Markup mitkommen (&#x27;…&#x27;)
     const key = (args[0] || "").replace(/['"]/g, "").trim();
@@ -4671,11 +4507,6 @@ const HANDLERS: Record<string, Handler> = {
     if (sel) sel.dataset.selectedDocument = sel.value || "";
     return true;
   },
-  onCustomVersionInput: (_args, el) => {
-    const inp = el as HTMLInputElement;
-    if (inp) inp.value = inp.value.replace(/[^0-9A-Za-z.\-_]/g, "");
-    return true;
-  },
   onOpsTaskAssigneeChanged: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
   onOpsTaskModelChange: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
   onOpsTaskProviderChange: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
@@ -5029,40 +4860,6 @@ const HANDLERS: Record<string, Handler> = {
     window.setTimeout(() => { void erpLoadBankTransactions(); }, 350);
     return true;
   },
-  onItemTypeChange: (_args, el) => {
-    const type = (el as HTMLSelectElement)?.value || "";
-    document.querySelectorAll<HTMLElement>('[id="drw-itm-type"]').forEach((s) => { s.dataset.itemType = type; });
-    const unit = document.getElementById("drw-itm-unit") as HTMLSelectElement | null;
-    if (unit && type === "service") unit.value = "Std.";
-    if (unit && type === "product") unit.value = "Stk.";
-    return true;
-  },
-  updateDrawerItemMargin: () => { updateMarginDisplay("drw-itm-vk", "drw-itm-ek", "drw-itm-margin-text", "euroSign"); return true; },
-  updateLiveItemMargin: () => { updateMarginDisplay("erp-itm-vk", "erp-itm-ek", "erp-itm-margin-display", "eur"); return true; },
-  selectErpItem: (args, _el, view) => {
-    const key = String(args?.[0] || "").replace(/['"]/g, "");
-    const box = view.querySelector<HTMLElement>("#erp-items-list-container") || document.getElementById("erp-items-list-container");
-    if (!box) return false;
-    const rows = [...box.children].filter((c) => c instanceof HTMLElement) as HTMLElement[];
-    const num = parseInt(key.replace(/\D/g, ""), 10);
-    const row = rows.find((r) => r.textContent?.includes(key)) || (Number.isFinite(num) && num > 0 ? rows[num - 1] : undefined);
-    rows.forEach((r) => { r.style.outline = ""; r.style.outlineOffset = ""; });
-    if (row) {
-      row.style.outline = "2px solid #4f46e5";
-      row.style.outlineOffset = "-2px";
-      box.dataset.selectedItem = key;
-      row.dataset.selectedItem = key;
-    }
-    return true;
-  },
-  closeErpItemDrawer: (_args, _el, view) => {
-    const drawer = view.querySelector<HTMLElement>("#erp-item-drawer") || document.getElementById("erp-item-drawer");
-    if (drawer) {
-      drawer.classList.add("hidden");
-      drawer.setAttribute("aria-hidden", "true");
-    }
-    return true;
-  },
   switchItemDrawerTab: (args, _el, view) => {
     const tab = String(args?.[0] || "stammdaten").replace(/['"]/g, "");
     view.querySelectorAll<HTMLElement>('[id^="itm-view-"]').forEach((p) => {
@@ -5077,61 +4874,6 @@ const HANDLERS: Record<string, Handler> = {
     });
     return true;
   },
-  createNewErpItem: (_args, _el, view) => {
-    const drawer = view.querySelector<HTMLElement>("#erp-item-drawer") || document.getElementById("erp-item-drawer");
-    if (!drawer) return false;
-    drawer.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea").forEach((f) => {
-      if (f.type !== "checkbox") f.value = "";
-    });
-    const titleEl = drawer.querySelector<HTMLElement>("#erp-item-drawer-title");
-    if (titleEl) titleEl.textContent = "Neuer Artikel";
-    drawer.classList.remove("hidden");
-    drawer.removeAttribute("aria-hidden");
-    HANDLERS.switchItemDrawerTab?.(["stammdaten"], _el, view);
-    return true;
-  },
-  deleteCurrentErpItem: (_args, _el, view) => {
-    const drawer = view.querySelector<HTMLElement>("#erp-item-drawer") || document.getElementById("erp-item-drawer");
-    const no = drawer?.querySelector<HTMLInputElement>("#drw-itm-no")?.value?.trim() || "";
-    if (!drawer || !window.confirm(`Artikel '${no || "aktuell"}' wirklich löschen (archivieren)?`)) return true;
-    void (async () => {
-      try {
-        if (no) {
-          const r = await postJson("/api/erp/items", { id: no, item_no: no, status: "archived" });
-          if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        }
-        const box = view.querySelector<HTMLElement>("#erp-items-list-container") || document.getElementById("erp-items-list-container");
-        const rows = box ? ([...box.children].filter((c) => c instanceof HTMLElement) as HTMLElement[]) : [];
-        const row = rows.find((r) => (r.textContent || "").includes(no) && no) || rows.find((r) => r.style.outline);
-        row?.remove();
-        drawer.classList.add("hidden");
-        drawer.setAttribute("aria-hidden", "true");
-        if (box) {
-          const badge = document.getElementById("erp-items-count-badge");
-          if (badge) badge.textContent = `${box.children.length} von ${box.children.length} Artikeln`;
-        }
-        toast(`Artikel '${no || "aktuell"}' archiviert`);
-      } catch (e) {
-        toast(`Artikel nicht gelöscht: ${(e as Error).message}`);
-      }
-    })();
-    return true;
-  },
-  onErpItemsSearchInput: (_args, el) => {
-    const inputEl = (el as HTMLInputElement) || (document.getElementById("erp-items-search") as HTMLInputElement | null);
-    const q = (inputEl?.value || "").trim().toLowerCase();
-    const box = document.getElementById("erp-items-list-container");
-    filterDomChildren(box, q);
-    if (box) {
-      const kids = [...box.children].filter((c) => c instanceof HTMLElement);
-      const visible = kids.filter((c) => (c as HTMLElement).style.display !== "none").length;
-      const badge = document.getElementById("erp-items-count-badge");
-      if (badge) badge.textContent = `${visible} von ${kids.length} Artikeln`;
-    }
-    return true;
-  },
-
-  // Dialog-Schließen (alle Nicht-ERP-Modals über DialogHost)
   closeAdhocSecurityChatModal: closeActiveDialog,
   closeAuditDetailModal: closeActiveDialog,
   closeAvatarLibraryModal: closeActiveDialog,

@@ -45,10 +45,7 @@ export const InboxFreigabenSubView = lazy(() => import("./InboxFreigabenSubView"
 export const InboxInternSubView = lazy(() => import("./InboxInternSubView").then((m) => ({ default: m.InboxInternSubView })));
 export const InboxMessengerSubView = lazy(() => import("./InboxMessengerSubView").then((m) => ({ default: m.InboxMessengerSubView })));
 export const InboxWebhooksSubView = lazy(() => import("./InboxWebhooksSubView").then((m) => ({ default: m.InboxWebhooksSubView })));
-export const ItemsAlleSubView = lazy(() => import("./ItemsAlleSubView").then((m) => ({ default: m.ItemsAlleSubView })));
-export const ItemsProdukteSubView = lazy(() => import("./ItemsProdukteSubView").then((m) => ({ default: m.ItemsProdukteSubView })));
-export const ItemsSaasAboSubView = lazy(() => import("./ItemsSaasAboSubView").then((m) => ({ default: m.ItemsSaasAboSubView })));
-export const ItemsZeitServiceSubView = lazy(() => import("./ItemsZeitServiceSubView").then((m) => ({ default: m.ItemsZeitServiceSubView })));
+// Items-Substates entfernt (native ItemsView, P2).
 export const LibraryAnythingllmSubView = lazy(() => import("./LibraryAnythingllmSubView").then((m) => ({ default: m.LibraryAnythingllmSubView })));
 export const LibraryErfasserSubView = lazy(() => import("./LibraryErfasserSubView").then((m) => ({ default: m.LibraryErfasserSubView })));
 export const LibraryObsidianSubView = lazy(() => import("./LibraryObsidianSubView").then((m) => ({ default: m.LibraryObsidianSubView })));
@@ -149,12 +146,7 @@ export const SUBSTATES: SubStateMap = {
     "messenger": InboxMessengerSubView,
     "webhooks": InboxWebhooksSubView,
   },
-  "items": {
-    "alle": ItemsAlleSubView,
-    "produkte": ItemsProdukteSubView,
-    "saas-abo": ItemsSaasAboSubView,
-    "zeit-service": ItemsZeitServiceSubView,
-  },
+  // "items": native ItemsView (P2) — keine Substates mehr.
   "library": {
     "anythingllm": LibraryAnythingllmSubView,
     "erfasser": LibraryErfasserSubView,

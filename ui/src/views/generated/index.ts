@@ -16,7 +16,7 @@ export const GENERATED_VIEWS: Record<string, React.LazyExoticComponent<Component
   library: lazy(() => import("./LibraryView").then((m) => ({ default: m.LibraryView }))),
   "ai-mastermind": lazy(() => import("./AiMastermindView").then((m) => ({ default: m.AiMastermindView }))),
   addresses: lazy(() => import("./AddressesView").then((m) => ({ default: m.AddressesView }))),
-  items: lazy(() => import("./ItemsView").then((m) => ({ default: m.ItemsView }))),
+  items: lazy(() => import("@/views/erp/ItemsView").then((m) => ({ default: m.ItemsView }))),
   "operations-erp": lazy(() => import("./OperationsErpView").then((m) => ({ default: m.OperationsErpView }))),
   finance: lazy(() => import("./FinanceView").then((m) => ({ default: m.FinanceView }))),
   plugins: lazy(() => import("./PluginsView").then((m) => ({ default: m.PluginsView }))),

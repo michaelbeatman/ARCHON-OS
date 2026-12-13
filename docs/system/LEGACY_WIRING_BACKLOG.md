@@ -162,7 +162,7 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   NewUser-Dialog). Der *keys*-Tab (Service-Keys für n8n/Telegram/MCP —
   nicht die LLM-Provider-Keys des llm-Tabs) ist als native `ApiKeysTab`
   neu gebaut und umgeschaltet; generierte Tab + Create-Dialog gelöscht.
-  Offen: design, corporate — je Tab entscheiden:
+  Offen: nur noch design — je Tab entscheiden:
   native Entsprechung nutzen (llm/general/smtp/privacy existieren, Scope
   weicht teils ab) oder bauen. System-Tabs (P1e) nativ: services
   (Dienst-Karten mit Modell-/Rollen-Selects, Cache-Aktionen),
@@ -178,7 +178,14 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   statt Fake-Toasts. Die Kalender-Sync-Karte der Comm-Tab war im
   React-Modal bereits tot (Classic bindet seine eigene DOM-Kopie in
   der Kalender-Ansicht) und entfällt — Kalender-Einstellungen als
-  eigener Baustein in der Kalender-Ansicht.
+  eigener Baustein in der Kalender-Ansicht. Corporate-Tab (P1g) nativ:
+  Firmen-Stammdaten (Auswahl/Neu/Speichern/Set-Active) + Vorlagen-Studio
+  mit Live-Vorschau (sandboxed iframe statt innerHTML), Layout,
+  Platzhalter-Chips, UStG-Panel und PDF/Druck-Gating wie Classic;
+  ERP→Vorlagen-Brücke über sessionStorage-Intents (Modal-Initial-Tab +
+  Pending-Dokument), die alten Dispatch-Pfade (setTab/openDocument…)
+  sind damit abgelöst. Einzig verbleibender generierter Modal-Tab ist
+  design (P6-Entscheid).
   Globale Save-Schaltfläche im Modal für native Tabs ausgeblendet.
   Kleine Settings-Blöcke (P1d) nativ: jev/memory/email-guard/validate als
   `/api/settings`-Block-Editoren + cost über `/api/guardian/config`

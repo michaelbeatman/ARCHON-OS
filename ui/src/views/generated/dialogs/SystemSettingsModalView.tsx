@@ -47,7 +47,9 @@ const SettingsDesignTab = lazy(() => import("./tabs/SettingsDesignTab"));
 const SettingsCommTab = lazy(() =>
   import("@/views/settings/SettingsCommTab").then((m) => ({ default: m.SettingsCommTab })),
 );
-const SettingsCorporateTab = lazy(() => import("./tabs/SettingsCorporateTab"));
+const SettingsCorporateTab = lazy(() =>
+  import("@/views/settings/SettingsCorporateTab").then((m) => ({ default: m.SettingsCorporateTab })),
+);
 
 const SETTINGS_TABS = {
   "users": SettingsUsersTab,
@@ -72,7 +74,20 @@ type SettingsTabId = keyof typeof SETTINGS_TABS | "search-results";
 
 export function SystemSettingsModalView() {
   const [zu, setZu] = useState(false);
-  const [aktiv, setAktiv] = useState<SettingsTabId>("kernel");
+  const [aktiv, setAktiv] = useState<SettingsTabId>(() => {
+    // ERP-Brücke (P1g): Beleg-Editor setzt einen Tab-Intent, den das Modal
+    // beim Öffnen (DialogHost remountet) einmalig konsumiert.
+    try {
+      const intent = sessionStorage.getItem("archon:settings-intent-tab");
+      if (intent) {
+        sessionStorage.removeItem("archon:settings-intent-tab");
+        return intent as SettingsTabId;
+      }
+    } catch {
+      /* sessionStorage nicht verfügbar */
+    }
+    return "kernel";
+  });
   // Globale Suche nativ (P1f): Query-State liegt im Modal, der Ergebnis-Tab
   // wird per Debounce (120ms wie Classic) ab 2 Zeichen aktiviert; Enter
   // springt zum ersten Treffer, '/' fokussiert das Suchfeld.
@@ -236,7 +251,7 @@ export function SystemSettingsModalView() {
       </div>
       <div className="flex justify-end gap-2 border-t border-[var(--border)] pt-3 mt-2">
         <button data-legacy-click="closeSystemSettingsModal()" className="bg-[var(--background)] hover:bg-neutral-200 dark:hover:bg-neutral-800 text-[var(--foreground)] border border-[var(--border)] py-1.5 px-4 rounded text-xs transition font-semibold" data-i18n="common.cancel">Abbrechen</button>
-        {aktiv !== "users" && aktiv !== "update" && aktiv !== "keys" && aktiv !== "routing" && aktiv !== "kernel" && aktiv !== "jev" && aktiv !== "memory" && aktiv !== "email-guard" && aktiv !== "validate" && aktiv !== "cost" && aktiv !== "services" && aktiv !== "frameworks" && aktiv !== "credentials" && aktiv !== "comm" && (
+        {aktiv !== "users" && aktiv !== "update" && aktiv !== "keys" && aktiv !== "routing" && aktiv !== "kernel" && aktiv !== "jev" && aktiv !== "memory" && aktiv !== "email-guard" && aktiv !== "validate" && aktiv !== "cost" && aktiv !== "services" && aktiv !== "frameworks" && aktiv !== "credentials" && aktiv !== "comm" && aktiv !== "corporate" && (
           <button data-legacy-click="saveSystemSettings()" className="bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 py-1.5 px-4 rounded text-xs hover:opacity-90 transition font-semibold shadow-sm" data-i18n="settings.general.save_btn">Einstellungen Speichern</button>
         )}
       </div>

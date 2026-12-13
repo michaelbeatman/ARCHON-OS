@@ -458,7 +458,19 @@ export function OperationsErpView() {
                           </button>
                           <button
                             type="button"
-                            data-legacy-click={`openDocumentInTemplateEditor('${docId}','${dtype}')`}
+                            onClick={() => {
+                              try {
+                                sessionStorage.setItem("archon:pending-template-doc", docId);
+                                sessionStorage.setItem("archon:settings-intent-tab", "corporate");
+                              } catch {
+                                /* Intent ist optional — Modal öffnet trotzdem */
+                              }
+                              window.dispatchEvent(
+                                new CustomEvent("archon:open-dialog", {
+                                  detail: { name: "openSystemSettingsModal", args: ["corporate"] },
+                                }),
+                              );
+                            }}
                             className="cursor-pointer rounded-lg border border-violet-500/30 bg-violet-600/15 px-2.5 py-1.5 text-[11px] font-bold text-violet-600 transition hover:bg-violet-600/25 dark:text-violet-400"
                           >
                             {t("view.operations_erp.editor_btn", "Beleg-Editor")}
@@ -675,7 +687,20 @@ export function OperationsErpView() {
               </div>
               <button
                 type="button"
-                data-legacy-click="setTab('corporate'); if(typeof switchCorporateSubTab==='function') switchCorporateSubTab('templates');"
+                onClick={() => {
+                  try {
+                    sessionStorage.removeItem("archon:pending-template-doc");
+                    sessionStorage.setItem("archon:pending-template-subtab", "templates");
+                    sessionStorage.setItem("archon:settings-intent-tab", "corporate");
+                  } catch {
+                    /* Intent ist optional — Modal öffnet trotzdem */
+                  }
+                  window.dispatchEvent(
+                    new CustomEvent("archon:open-dialog", {
+                      detail: { name: "openSystemSettingsModal", args: ["corporate"] },
+                    }),
+                  );
+                }}
                 className="cursor-pointer rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-indigo-500"
               >
                 {t("view.operations_erp.action_new_contract", "NDA / Vertrag im Studio erstellen")}

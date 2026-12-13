@@ -2882,11 +2882,6 @@ const HANDLERS: Record<string, Handler> = {
     if (val) window.dispatchEvent(new CustomEvent("archon:role-selected", { detail: { id: val } }));
     return true;
   },
-  onCorporateCrmEntitySelected: (_args, el) => {
-    const val = (el as HTMLSelectElement).value;
-    window.dispatchEvent(new CustomEvent("archon:corporate-entity", { detail: { id: val } }));
-    return true;
-  },
   liveApplyCustomCSS: (_args, el) => {
     applyLiveCssText((el as HTMLTextAreaElement).value || "");
     return true;
@@ -4344,11 +4339,6 @@ const HANDLERS: Record<string, Handler> = {
   onBoardroomChairmanChange: (_args, _el, view) => { persistBoardroomChairman(view); return true; },
   onBoardroomChairmanModelChanged: (_args, _el, view) => { persistBoardroomChairman(view); return true; },
   onBoardroomChairmanProviderChanged: (_args, _el, view) => { persistBoardroomChairman(view); return true; },
-  onCorporateErpDocumentSelected: (_args, el) => {
-    const sel = el as HTMLSelectElement;
-    if (sel) sel.dataset.selectedDocument = sel.value || "";
-    return true;
-  },
   onOpsTaskAssigneeChanged: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
   onOpsTaskModelChange: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
   onOpsTaskProviderChange: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
@@ -4386,25 +4376,6 @@ const HANDLERS: Record<string, Handler> = {
     const badge = document.getElementById("dossier-model-badge");
     if (badge) badge.textContent = `MODELL: ${val.toUpperCase()}`;
     try { localStorage.setItem("archon:research-model", val); } catch { /* ignore */ }
-    return true;
-  },
-  onTemplateTypeChanged: (args, el) => {
-    const val = (el as HTMLSelectElement)?.value || String(args?.[0] || "").replace(/['"]/g, "");
-    const commercial = ["invoice", "offer", "order_confirmation", "dunning"].includes(val);
-    document.getElementById("tmpl-controls-letter")?.classList.toggle("hidden", commercial);
-    document.getElementById("tmpl-controls-invoice")?.classList.toggle("hidden", !commercial);
-    document.getElementById("tmpl-controls-dunning")?.classList.toggle("hidden", val !== "dunning");
-    const w = window as unknown as Record<string, unknown>;
-    if (typeof w.loadCorporateTemplateLayout === "function") {
-      void (w.loadCorporateTemplateLayout as (v: string) => Promise<void>)(val)
-        .then(() => {
-          if (typeof w.renderTemplateLivePreview === "function") return (w.renderTemplateLivePreview as () => Promise<void>)();
-          return undefined;
-        })
-        .catch(() => {});
-    } else {
-      window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "settings", section: "corporate-template" } }));
-    }
     return true;
   },
   openArchonSetupWizard: () => {
@@ -4611,14 +4582,6 @@ const HANDLERS: Record<string, Handler> = {
       return true;
     }
     return genericTabSwitch(view, tab);
-  },
-  switchCorporateSubTab: (args, _el, view) => {
-    const tab = String(args?.[0] || "templates").replace(/['"]/g, "");
-    view.querySelectorAll<HTMLElement>('[id*="corporate-"][id*="templates"], [id*="tmpl-"]').forEach((p) => {
-      p.classList.toggle("hidden", !p.id.includes(tab));
-    });
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "operations-erp", section: `corporate-${tab}` } }));
-    return true;
   },
   closeAdhocSecurityChatModal: closeActiveDialog,
   closeAuditDetailModal: closeActiveDialog,

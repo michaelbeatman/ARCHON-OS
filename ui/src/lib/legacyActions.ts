@@ -782,13 +782,10 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   loadLibraryBooksList: { url: "/api/v1/library/books" },
   loadPluginSettingsRegistry: { url: "/api/plugins" },
   loadAutonomyModulesSettings: { url: "/api/settings/autonomy-modules" },
-  loadHermesFormSettings: { url: "/api/hermes/settings" },
   loadVaultTree: { url: "/api/vault" },
   saveAutonomyModulesSettings: { url: "/api/settings/autonomy-modules", method: "POST" },
-  saveContextCompactorSettings: { url: "/api/settings/autonomy-modules", method: "POST" },
   saveMemoryConsolidationSettings: { url: "/api/settings/memory-consolidation", method: "POST" },
   // saveModelRoutingSettings: nativer ModelRoutingPanel-Handler (P1b).
-  saveHermesFormSettings: { url: "/api/hermes/settings", method: "POST" },
   saveGuardianSettings: { url: "/api/guardian/config", method: "POST" },
   savePolicySetting: { url: "/api/operations/approvals/policies", method: "POST" },
   saveFrameworkSettingsChanges: { url: "/api/boardroom/frameworks", method: "POST" },
@@ -883,7 +880,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   isDecisionPasskeyRequired: { url: "/api/auth/passkey/hitl/options", method: "POST" },
   loadAgentTabModelPrices: { url: "/api/llm-providers/prices", method: "GET" },
   loadAgentsFromServer: { url: "/api/agents", method: "GET" },
-  loadContextCompactorSettings: { url: "/api/settings/autonomy-modules", method: "GET" },
   loadCorporateCompanies: { url: "/api/corporate/companies", method: "GET" },
   loadCuratedSourcesPool: { url: "/api/v1/research/sources", method: "GET" },
   loadDunningInvoices: { url: "/api/operations/dunning/invoices", method: "GET" },
@@ -1011,7 +1007,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   archiveKanbanTask: { url: "/api/operations/kanban/tasks/", method: "POST" },
   bakeStudioToCode: { url: "/api/design/studio-bake", method: "POST" },
   compactMasterChatSession: { url: "/api/chat/compact-session", method: "POST" },
-  createBreakGlassVaultUI: { url: "/api/operations/security/break-glass/create", method: "POST" },
   deleteCurrentShowroomFile: { url: "/api/views/showroom/file/delete", method: "POST" },
   deleteShowroomItem: { url: "/api/views/showroom/file/delete", method: "POST" },
   deleteShowroomProjectFolder: { url: "/api/views/showroom/file/delete", method: "POST" },
@@ -1702,68 +1697,6 @@ const HANDLERS: Record<string, Handler> = {
     })();
     return true;
   },
-  loadContextCompactorSettings: () => {
-    void (async () => {
-      try {
-        const res = await fetch("/api/settings/autonomy-modules");
-        if (!res.ok) return;
-        const data = (await res.json().catch(() => ({}))) as { settings?: { context_compactor?: Record<string, unknown> } };
-        const cc = data.settings?.context_compactor || {};
-        const setChk = (id: string, v: boolean) => { const el = document.getElementById(id) as HTMLInputElement | null; if (el) el.checked = v; };
-        const setVal = (id: string, v: string) => { const el = document.getElementById(id) as HTMLInputElement | null; if (el) el.value = v; };
-        if (document.getElementById("cc-cfg-enabled")) setChk("cc-cfg-enabled", cc.enabled !== false);
-        if (cc.trigger_token_threshold !== undefined) setVal("cc-cfg-trigger-threshold", String(cc.trigger_token_threshold));
-        if (cc.auto_compact_pct !== undefined) setVal("cc-cfg-auto-compact-pct", String(cc.auto_compact_pct));
-        if (cc.keep_recent_turns !== undefined) setVal("cc-cfg-keep-recent", String(cc.keep_recent_turns));
-      } catch {
-        // Laden fehlgeschlagen — Felder bleiben auf Markup-Defaults (Originalverhalten)
-      }
-    })();
-    return true;
-  },
-  saveContextCompactorSettings: () => {
-    void (async () => {
-      const statusEl = document.getElementById("cc-cfg-save-status");
-      const payload = {
-        context_compactor: {
-          enabled: erpChk("cc-cfg-enabled"),
-          trigger_token_threshold: parseInt(erpVal("cc-cfg-trigger-threshold") || "6000", 10),
-          auto_compact_pct: parseFloat(erpVal("cc-cfg-auto-compact-pct") || "85"),
-          keep_recent_turns: parseInt(erpVal("cc-cfg-keep-recent") || "4", 10),
-        },
-      };
-      if (statusEl) {
-        statusEl.textContent = "Speichere...";
-        statusEl.className = "text-[10.5px] font-mono text-[var(--muted-foreground)]";
-      }
-      try {
-        const res = await fetch("/api/settings/autonomy-modules", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        const data = (await res.json().catch(() => ({}))) as { detail?: string };
-        if (!res.ok) {
-          if (statusEl) {
-            statusEl.textContent = "Fehler: " + (data.detail || ("HTTP " + res.status));
-            statusEl.className = "text-[10.5px] font-mono text-rose-500 font-bold";
-          }
-          return;
-        }
-        if (statusEl) {
-          statusEl.textContent = "Gespeichert " + new Date().toLocaleTimeString();
-          statusEl.className = "text-[10.5px] font-mono text-emerald-600 dark:text-emerald-400 font-bold";
-        }
-      } catch {
-        if (statusEl) {
-          statusEl.textContent = "Netzwerkfehler";
-          statusEl.className = "text-[10.5px] font-mono text-rose-500 font-bold";
-        }
-      }
-    })();
-    return true;
-  },
-  // Passkey-Familie (static/js/passkey_hitl.js, Lazy-Load bei erstem Aufruf — D-Kandidat)
   "authManager.handleCreateUserSubmit": (_a, el) => {
     withAuthManager((m) => m.handleCreateUserSubmit?.({ preventDefault: () => {}, target: el } as unknown));
     return true;
@@ -1904,24 +1837,6 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /** Legacy: Quick-Modellwahl setzt Provider+Modell im Profil. */
-  setHermesQuickModel: (args) => {
-    const id = args[2] || "default";
-    const model = args[0];
-    const provider = args[1] || "omniroute";
-    if (!model) return false;
-    fetch(`/api/hermes/profiles/${encodeURIComponent(id)}/model`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ provider, model }),
-    })
-      .then((r) => {
-        window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
-        toast(r.ok ? `Modell: ${provider}/${model}` : `Modellwechsel fehlgeschlagen (${r.status})`);
-      })
-      .catch(() => toast("Modellwechsel: Netzwerkfehler"));
-    return true;
-  },
-
   toggleCurrentFavorite: (args) => {
     const id = args[0];
     if (!id) return false;
@@ -4320,21 +4235,6 @@ const HANDLERS: Record<string, Handler> = {
   copySurePromptPreview: () => {
     const txt = document.getElementById("sureprompt-live-preview")?.textContent || "";
     if (txt) void copyTextReliable(txt, "Prompt-Vorschau kopiert");
-    return true;
-  },
-  copyBreakGlassKey: () => {
-    const txt = document.getElementById("break-glass-key-display")?.textContent || "";
-    if (txt) void copyTextReliable(txt, "Break-Glass-Key kopiert");
-    return true;
-  },
-  createBreakGlassVaultUI: () => {
-    void fetch("/api/security/break-glass/create", { method: "POST", credentials: "same-origin" })
-      .then((r) => toast(r.ok ? "Break-Glass-Vault erstellt" : `Erstellen fehlgeschlagen (HTTP ${r.status})`))
-      .catch(() => toast("Erstellen fehlgeschlagen (Netzwerkfehler)"));
-    return true;
-  },
-  downloadBreakGlassKit: () => {
-    window.open("/api/security/break-glass/kit", "_blank", "noopener,noreferrer");
     return true;
   },
   savePrivacySettings: () => {

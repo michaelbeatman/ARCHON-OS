@@ -174,6 +174,12 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   OmniRoute-Block (konsolidiert). Die generierten Kosten-Caps-Felder
   (`setting-routing-cap-*`) waren tot (kein Saver las sie) und wurden
   weggelassen — bei Bedarf als eigenes Feature mit Backend-Keys nachbauen.
+  Kernel-Tab (P1c) nativ: `HermesConfigTab` (alle 14 Sektionen
+  datengetrieben, Profil-Auswahl, SOUL-Global-Switch, Context-Compactor,
+  Break-Glass, Raw-YAML); generierte Tab gelöscht, Bus-Kernel-/
+  Compactor-/BreakGlass-Handler gestrichen. Die Autonomie-Modul-Karten
+  (36 Module, Classic-`enrichAutonomyCardsAndThresholds`) fehlen nativ
+  weiterhin — eigener Baustein im memory/autonomy-Block.
 - **P2 ERP-Ansichten nativ**: generierte Items-/OperationsErp-Ansichten plus
   Drawer-/Modal-Dialoge als Komponenten mit Form-State; Bus-ERP-Handler
   migrieren in die Komponenten und werden gestrichen.

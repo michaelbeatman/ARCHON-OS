@@ -1,9 +1,9 @@
 // Zentrale Baustein-Bibliothek (Design-System DS-1, 25 Bausteine in 5 Gruppen).
 // Bestehende Exporte bleiben 100 % rückwärtskompatibel.
+// DS-3: CadreTileTabs geloescht (alle Verbraucher auf Tabs variant="tiles").
 
 export { Badge, type BadgeProps, type BadgeTone } from "./Badge";
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from "./Button";
-export { CadreTileTabs, type CadreTileItem, type CadreTileTabsProps } from "./CadreTileTabs";
 export {
   Card,
   CardContent,

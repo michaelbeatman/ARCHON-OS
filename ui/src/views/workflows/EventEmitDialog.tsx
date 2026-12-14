@@ -8,9 +8,8 @@
 
 import { useState } from "react";
 import { Send } from "lucide-react";
-import { Button, Input, Select } from "@/components/ui";
+import { Button, Input, Modal, Select } from "@/components/ui";
 import { Banner, ErrorBanner, Field } from "./WorkflowsKit";
-import { ModalShell } from "./ModalShell";
 import type { EventEmitPayload } from "./contracts-schedule";
 import type { WfError } from "./errors";
 
@@ -52,12 +51,16 @@ export function EventEmitDialog({
   const canSubmit = source.trim() !== "" && eventType.trim() !== "" && payload.ok && !busy;
 
   return (
-    <ModalShell
-      titleId="wf-evt-modal-title"
-      title="Event manuell zustellen"
-      icon={<Send className="w-4 h-4 text-[var(--accent-primary)]" />}
+    <Modal
+      open
       onClose={onClose}
-      wide
+      size={"lg"}
+      title={
+        <span className="inline-flex items-center gap-2">
+          {<Send className="w-4 h-4 text-[var(--accent-primary)]" />}
+          Event manuell zustellen
+        </span>
+      }
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose} disabled={busy}>
@@ -144,6 +147,6 @@ export function EventEmitDialog({
         />
       </Field>
       {!payload.ok && <Banner tone="danger" title="Payload ungültig" message={payload.error} />}
-    </ModalShell>
+    </Modal>
   );
 }

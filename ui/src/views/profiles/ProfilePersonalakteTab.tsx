@@ -11,7 +11,7 @@ import { useMemo, useState } from "react";
 import { Copy, Save } from "lucide-react";
 import { Badge, Button, EmptyState, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { MarkdownView } from "@/views/research/MarkdownView";
+import { MarkdownView } from "@/components/ui";
 import { parseMarkdownBlocks } from "@/views/research/markdown";
 import { Banner, ErrorBanner } from "@/views/profiles/Feedback";
 import { formatCount, type TFn } from "@/views/profiles/shared";

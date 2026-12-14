@@ -14,7 +14,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { FileText, FolderSearch, MessageSquare, RefreshCw, Search } from "lucide-react";
 import { Badge, Button, EmptyState, Input, Modal, Skeleton } from "@/components/ui";
-import { MarkdownView } from "@/views/research/MarkdownView";
+import { MarkdownView } from "@/components/ui";
 import { parseMarkdownBlocks } from "@/views/research/markdown";
 import type {
   OutputEconomicsQuery,

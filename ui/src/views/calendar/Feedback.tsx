@@ -1,33 +1,18 @@
 /**
  * Benachrichtigungs- und Fehlerbausteine des Kalenders.
  *
- * Bewusst eigenstaendig statt aus `views/profiles/Feedback` importiert —
- * der Kalender braucht zusaetzlich die 503-Sonderbehandlung (Adminpflicht)
- * und den Loeschbestaetigungs-Schritt.
+ * DS-3: Rendering läuft über den zentralen Banner; hier bleiben nur die
+ * kalenderspezifische Fehlerklassifikation (503-Adminpflicht) und die
+ * Inline-Löschbestätigung (Stufe 2) als Fach-Wrapper.
  */
 
 import type { ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
-import { Button } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { AlertTriangle } from "lucide-react";
+import { Banner as DsBanner, Button, type BannerTone as DsBannerTone } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { errorHint, errorTitle, errorTone, type CalendarError } from "./errors";
 
-export type BannerTone = "info" | "success" | "warning" | "danger";
-
-const TONE_CLASS: Record<BannerTone, string> = {
-  info: "bg-[var(--status-info-bg)] border-[var(--status-info-border)] text-[var(--status-info)]",
-  success: "bg-[var(--status-success-bg)] border-[var(--status-success-border)] text-[var(--status-success)]",
-  warning: "bg-[var(--status-warning-bg)] border-[var(--status-warning-border)] text-[var(--status-warning)]",
-  danger: "bg-[var(--status-danger-bg)] border-[var(--status-danger-border)] text-[var(--status-danger)]",
-};
-
-const TONE_ICON: Record<BannerTone, ReactNode> = {
-  info: <Info className="w-4 h-4 shrink-0" />,
-  success: <CheckCircle2 className="w-4 h-4 shrink-0" />,
-  warning: <AlertTriangle className="w-4 h-4 shrink-0" />,
-  danger: <XCircle className="w-4 h-4 shrink-0" />,
-};
+export type BannerTone = DsBannerTone;
 
 export interface BannerProps {
   tone?: BannerTone;
@@ -38,32 +23,10 @@ export interface BannerProps {
 }
 
 export function Banner({ tone = "info", title, children, onDismiss, className }: BannerProps) {
-  const { t } = useI18n();
   return (
-    <div
-      role="status"
-      className={cn(
-        "flex items-start gap-2.5 px-3 py-2.5 rounded-[var(--radius-md)] border text-xs",
-        TONE_CLASS[tone],
-        className,
-      )}
-    >
-      <span className="mt-0.5">{TONE_ICON[tone]}</span>
-      <div className="flex-1 min-w-0 space-y-0.5">
-        {title && <div className="font-semibold">{title}</div>}
-        {children && <div className="text-[var(--text-secondary)] break-words">{children}</div>}
-      </div>
-      {onDismiss && (
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label={t("common.close", "Schließen")}
-          className="shrink-0 px-1 rounded-[var(--radius-xs)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-        >
-          ✕
-        </button>
-      )}
-    </div>
+    <DsBanner tone={tone} title={title} onDismiss={onDismiss} className={className}>
+      {children}
+    </DsBanner>
   );
 }
 
@@ -100,7 +63,7 @@ export interface ConfirmDeleteProps {
 }
 
 /**
- * Zweite Stufe der Loeschbestaetigung.
+ * Zweite Stufe der Loeschbestaetigung (Inline-Block, kein Modal).
  *
  * Stufe 1 ist der Loeschen-Knopf (oeffnet diesen Block), Stufe 2 die
  * bewusste Bestaetigung hier — dadurch ist ein Loeschen nie ein einzelner
@@ -117,14 +80,14 @@ export function ConfirmDelete({
 }: ConfirmDeleteProps) {
   const { t } = useI18n();
   return (
-    <div className="rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-2.5 space-y-2">
-      <div className="flex items-start gap-2 text-xs text-[var(--status-danger)]">
+    <div className="rounded-[var(--ds-radius-md)] border border-[color-mix(in_srgb,var(--ds-danger)_40%,transparent)] bg-[var(--ds-danger-soft)] p-2.5 space-y-2">
+      <div className="flex items-start gap-2 text-xs text-[var(--ds-danger)]">
         <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
         <div className="min-w-0">
           <div className="font-semibold break-words">
             {t("view.calendar.confirm_delete_title", "Wirklich löschen?")}
           </div>
-          <div className="text-[11px] text-[var(--text-secondary)] break-words">
+          <div className="text-[11px] text-[var(--ds-text-secondary)] break-words">
             «{subject}»{detail ? ` · ${detail}` : ""}
           </div>
         </div>

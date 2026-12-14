@@ -15,7 +15,7 @@ import {
 import { Badge, Button } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
-import { MarkdownView } from "@/views/research/MarkdownView";
+import { MarkdownView } from "@/components/ui";
 import { parseMarkdownBlocks } from "@/views/research/markdown";
 import { copyToClipboard } from "@/views/research/format";
 

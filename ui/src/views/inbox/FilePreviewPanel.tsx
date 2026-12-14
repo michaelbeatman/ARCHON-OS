@@ -3,7 +3,8 @@ import { Copy, FileCode2, FileText, X } from "lucide-react";
 import { Badge, Button, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { InboxChannel, InboxItem } from "@/lib/api";
-import { AdminGateHint, NoticeBanner } from "./Feedback";
+import { AdminGateHint } from "./Feedback";
+import { Banner } from "@/components/ui";
 import {
   type InboxAnnotation,
   type MarkerColor,
@@ -170,14 +171,14 @@ export function FilePreviewPanel({
         <AdminGateHint status={fileError.includes("503") ? 503 : 403} message={fileError} />
       )}
       {fileGate !== "locked" && fileError && (
-        <NoticeBanner tone="danger" title="Datei nicht lesbar">
+        <Banner tone="danger" title="Datei nicht lesbar">
           {fileError}
-        </NoticeBanner>
+        </Banner>
       )}
       {!usesFile && !isPreviewablePath(item.path) && !hasInlineBody(item) && (
-        <NoticeBanner tone="info">
+        <Banner tone="info">
           Für diese Quelle gibt es keinen Dateiinhalt (Pseudopfad <code>{item.path ?? "—"}</code>).
-        </NoticeBanner>
+        </Banner>
       )}
 
       <div className="min-h-0 flex-1 overflow-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3">

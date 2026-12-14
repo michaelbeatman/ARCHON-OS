@@ -11,7 +11,7 @@
 import { useState } from "react";
 import { Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Badge, Button, Select } from "@/components/ui";
-import { ConfirmDialog } from "@/views/credentials/ConfirmDialog";
+import { ConfirmDialog } from "@/components/ui";
 import { CheckRow, LoadingBlock, Panel } from "./SettingsKit";
 import { CreateUserForm } from "./CreateUserForm";
 import { EditUserForm } from "./EditUserForm";
@@ -192,15 +192,15 @@ export function UsersPanel({ state, t }: { state: UseAuthPasskey; t: TFn }) {
 
       {pendingDelete && (
         <ConfirmDialog
-          t={t}
+          open
           tone="danger"
           title={t("ui.auth_manager.title_delete_user", "Benutzer löschen")}
-          body={t("ui.auth_manager.confirm_delete", "Soll der Benutzer '{username}' wirklich gelöscht werden?", {
+          description={t("ui.auth_manager.confirm_delete", "Soll der Benutzer '{username}' wirklich gelöscht werden?", {
             username: pendingDelete.username ?? pendingDelete.id,
           })}
           confirmLabel={t("ui.auth_manager.title_delete_user", "Benutzer löschen")}
-          busy={state.isUserBusy === pendingDelete.id}
-          onCancel={() => setPendingDelete(null)}
+          loading={state.isUserBusy === pendingDelete.id}
+          onClose={() => setPendingDelete(null)}
           onConfirm={async () => {
             const ok = await state.deleteUser(pendingDelete.id);
             if (ok) setPendingDelete(null);

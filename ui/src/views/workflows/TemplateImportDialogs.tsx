@@ -6,9 +6,8 @@
 
 import { useMemo, useState } from "react";
 import { AlertTriangle, FileJson, Loader2, Sparkles } from "lucide-react";
-import { Badge, Button, Input } from "@/components/ui";
+import { Badge, Button, Input, Modal } from "@/components/ui";
 import { Banner, ErrorBanner, Field, IdChip } from "./WorkflowsKit";
-import { ModalShell } from "./ModalShell";
 import { validateN8nJson } from "./useWorkflowTemplates";
 import type { WorkflowTemplate } from "./contracts";
 import type { WfError } from "./errors";
@@ -49,12 +48,16 @@ export function N8nImportDialog({
   };
 
   return (
-    <ModalShell
-      titleId="wf-n8n-title-heading"
-      title="n8n-Workflow importieren"
-      icon={<Sparkles className="w-4 h-4 text-[var(--accent-primary)]" />}
+    <Modal
+      open
       onClose={onClose}
-      wide
+      size={"lg"}
+      title={
+        <span className="inline-flex items-center gap-2">
+          {<Sparkles className="w-4 h-4 text-[var(--accent-primary)]" />}
+          n8n-Workflow importieren
+        </span>
+      }
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose} disabled={busy}>
@@ -126,7 +129,7 @@ export function N8nImportDialog({
           message={`${validation.nodeCount} Knoten erkannt — bereit zum Import.`}
         />
       )}
-    </ModalShell>
+    </Modal>
   );
 }
 
@@ -141,12 +144,16 @@ export function TemplateDetailDialog({
   const edges = template.edges ?? [];
   const inputs = template.inputs ?? [];
   return (
-    <ModalShell
-      titleId="wf-tpl-detail-title"
-      title={template.title || template.id}
-      icon={<FileJson className="w-4 h-4 text-[var(--text-muted)]" />}
+    <Modal
+      open
       onClose={onClose}
-      wide
+      size={"lg"}
+      title={
+        <span className="inline-flex items-center gap-2">
+          {<FileJson className="w-4 h-4 text-[var(--text-muted)]" />}
+          {template.title || template.id}
+        </span>
+      }
       footer={
         <Button variant="secondary" size="sm" onClick={onClose}>
           Schließen
@@ -242,6 +249,6 @@ export function TemplateDetailDialog({
           Einträge; sie ersetzt den visuellen Editor nicht.
         </p>
       </div>
-    </ModalShell>
+    </Modal>
   );
 }

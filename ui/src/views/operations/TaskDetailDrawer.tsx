@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CheckCheck, RefreshCw, ShieldCheck, Send, Sparkles, Trash2, X } from "lucide-react";
-import { Badge, Button, Skeleton } from "@/components/ui";
+import { Badge, Button, Drawer, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { KanbanTask, KanbanTaskDetailResponse } from "@/lib/api";
 import { AssigneeAvatar } from "@/views/operations/Feedback";
@@ -69,15 +69,6 @@ export function TaskDetailDrawer({
     if (!taskId) setComment("");
   }, [taskId]);
 
-  useEffect(() => {
-    if (!taskId) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [taskId, onClose]);
-
   if (!taskId) return null;
 
   const task: KanbanTask | undefined = detail?.task;
@@ -93,22 +84,18 @@ export function TaskDetailDrawer({
   const column = columnForStatus(status);
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-[var(--surface-canvas)]/60 backdrop-blur-sm" role="dialog" aria-modal="true">
-      <button type="button" aria-label={t("view.operations.action_close", "Schließen ✕")} className="flex-1 cursor-default" onClick={onClose} />
-
-      <aside
-        className={cn(
-          "flex h-full w-full max-w-[34rem] flex-col border-l border-[var(--border-default)] bg-[var(--surface-card)] shadow-[var(--shadow-lg)]",
-        )}
-      >
-        <header className="flex items-start gap-2 border-b border-[var(--border-subtle)] px-3 py-2">
-          <div className="min-w-0 flex-1">
-            <p className="font-mono text-[9px] uppercase tracking-wide text-[var(--text-muted)]">
+    <Drawer
+      open={Boolean(taskId)}
+      onClose={onClose}
+      widthClassName="w-full max-w-[34rem]"
+      title={
+        <>
+            <p className="font-mono text-[9px] uppercase tracking-wide text-[var(--ds-text-muted)]">
               {t("ui.operations_kanban.task", "Aufgabe")} {taskId}
             </p>
-            <h2 className="mt-0.5 break-words text-[13px] font-bold leading-tight text-[var(--text-primary)] select-text">
+            <span className="mt-0.5 block break-words text-[13px] font-bold leading-tight text-[var(--ds-text-primary)] select-text">
               {task ? taskTitle(task) : taskId}
-            </h2>
+            </span>
             {task && (
               <div className="mt-1 flex flex-wrap items-center gap-1">
                 <Badge tone={column === "blocked" ? "danger" : column === "done" ? "success" : "neutral"} className="text-[9px]">
@@ -122,21 +109,23 @@ export function TaskDetailDrawer({
                     {task.tokens} tok
                   </Badge>
                 )}
-                <span className="flex items-center gap-1 text-[9.5px] text-[var(--text-muted)]">
+                <span className="flex items-center gap-1 text-[9.5px] text-[var(--ds-text-muted)]">
                   <AssigneeAvatar name={assigneeLabel(task, t)} avatar={task.assignee_avatar} />
                   {truncate(assigneeLabel(task, t), 24)}
                 </span>
               </div>
             )}
-          </div>
-          <div className="flex shrink-0 items-center gap-0.5">
+        </>
+      }
+      headerActions={
+        <>
             <button
               type="button"
               onClick={onQualityReview}
               disabled={busy || loading}
               title={t("view.operations.action_quality_review", "4-Augen-Review starten")}
               aria-label={t("view.operations.action_quality_review", "4-Augen-Review starten")}
-              className="rounded-[var(--radius-xs)] p-1 text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--accent-primary)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]"
+              className="rounded-[var(--radius-xs)] p-1 text-[var(--ds-text-muted)] hover:bg-[var(--ds-bg-subtle)] hover:text-[var(--ds-accent)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]"
             >
               <Sparkles className={cn("w-3.5 h-3.5", busy && "animate-pulse")} />
             </button>
@@ -146,22 +135,14 @@ export function TaskDetailDrawer({
               disabled={busy}
               title={t("view.operations.title_archive_selected", "Ausgewählte Aufgaben archivieren")}
               aria-label={t("view.operations.action_archive_selected", "Archivieren")}
-              className="rounded-[var(--radius-xs)] p-1 text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--status-danger)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]"
+              className="rounded-[var(--radius-xs)] p-1 text-[var(--ds-text-muted)] hover:bg-[var(--ds-bg-subtle)] hover:text-[var(--ds-danger)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t("view.operations.action_close", "Schließen ✕")}
-              className="rounded-[var(--radius-xs)] p-1 text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </header>
-
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2.5">
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3">
           {loading && !task ? (
             <>
               <Skeleton className="h-4 w-1/3" />
@@ -291,8 +272,7 @@ export function TaskDetailDrawer({
               </p>
             </>
           )}
-        </div>
-      </aside>
-    </div>
+      </div>
+    </Drawer>
   );
 }

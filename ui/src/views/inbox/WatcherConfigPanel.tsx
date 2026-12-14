@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { FolderOpen, Play, RefreshCw, Save } from "lucide-react";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { NoticeBanner } from "./Feedback";
+import { Banner } from "@/components/ui";
 import {
   INTERVAL_MAX,
   INTERVAL_MIN,
@@ -72,9 +72,9 @@ export function WatcherConfigPanel({ controller, t }: { controller: InboxControl
         </CardHeader>
         <CardContent className="space-y-3">
           {controller.watcherError && (
-            <NoticeBanner tone="danger" title="Konfiguration nicht lesbar">
+            <Banner tone="danger" title="Konfiguration nicht lesbar">
               {controller.watcherError}
-            </NoticeBanner>
+            </Banner>
           )}
 
           <label className="flex items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2.5 py-2">
@@ -143,16 +143,16 @@ export function WatcherConfigPanel({ controller, t }: { controller: InboxControl
             </Field>
           </div>
 
-          {intervalError && <NoticeBanner tone="warning">{intervalError}</NoticeBanner>}
+          {intervalError && <Banner tone="warning">{intervalError}</Banner>}
           {controller.watcherSaveError && (
-            <NoticeBanner tone="danger" title="Speichern fehlgeschlagen">
+            <Banner tone="danger" title="Speichern fehlgeschlagen">
               {controller.watcherSaveError}
-            </NoticeBanner>
+            </Banner>
           )}
           {controller.watcherSaveNotice && (
-            <NoticeBanner tone="success" onDismiss={controller.clearWatcherFeedback}>
+            <Banner tone="success" onDismiss={controller.clearWatcherFeedback}>
               {controller.watcherSaveNotice}
-            </NoticeBanner>
+            </Banner>
           )}
 
           <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2.5">
@@ -196,19 +196,19 @@ export function WatcherConfigPanel({ controller, t }: { controller: InboxControl
         </CardHeader>
         <CardContent className="space-y-2">
           {controller.syncNotice && (
-            <NoticeBanner tone="success" onDismiss={controller.clearSyncNotice}>
+            <Banner tone="success" onDismiss={controller.clearSyncNotice}>
               {controller.syncNotice}
-            </NoticeBanner>
+            </Banner>
           )}
           {controller.syncError && (
-            <NoticeBanner tone="danger" title="E-Mail-Sync" onDismiss={controller.clearSyncNotice}>
+            <Banner tone="danger" title="E-Mail-Sync" onDismiss={controller.clearSyncNotice}>
               {controller.syncError}
-            </NoticeBanner>
+            </Banner>
           )}
           {controller.scanError && (
-            <NoticeBanner tone="danger" title="Scan fehlgeschlagen" onDismiss={controller.clearWatcherFeedback}>
+            <Banner tone="danger" title="Scan fehlgeschlagen" onDismiss={controller.clearWatcherFeedback}>
               {controller.scanError}
-            </NoticeBanner>
+            </Banner>
           )}
           {!scan && !controller.scanError && !controller.scanning && (
             <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
@@ -246,9 +246,9 @@ export function WatcherConfigPanel({ controller, t }: { controller: InboxControl
                 </ul>
               )}
               {watchdogError && (
-                <NoticeBanner tone="warning" title="Internet-Watchdog">
+                <Banner tone="warning" title="Internet-Watchdog">
                   {watchdogError}
-                </NoticeBanner>
+                </Banner>
               )}
             </div>
           )}

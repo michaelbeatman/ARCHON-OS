@@ -1,16 +1,32 @@
 /* Small presentational helpers shared by the settings tabs.
  *
+ * DS-3: Rendering über die zentralen Bausteine (@/components/ui) —
+ * Field→FormField, CheckRow→Switch, Banner→Banner, Panel→Card-Komposition,
+ * LoadingBlock→Skeleton. Hier bleibt nur die settings-spezifische
+ * Fehlerklassifikation (errorTone/errorTitle/errorHint aus ./errors).
+ *
  * All text goes through React — no HTML strings, no inline styles.
  */
 
 import React from "react";
-import { AlertTriangle, CheckCircle2, Info, Loader2, ShieldAlert, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import {
+  Banner as DsBanner,
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  FormField,
+  Skeleton,
+  Switch,
+  type BannerTone as DsBannerTone,
+} from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { errorHint, errorTitle, errorTone } from "./errors";
 import type { SettingsError, TFn } from "./shared";
 
 /* -------------------------------------------------------------------------- *
- * Field wrapper
+ * Field wrapper (zentral: FormField)
  * -------------------------------------------------------------------------- */
 
 export function Field({
@@ -27,21 +43,14 @@ export function Field({
   className?: string;
 }) {
   return (
-    <div className={cn("min-w-0", className)}>
-      <label
-        htmlFor={htmlFor}
-        className="mb-1 block text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]"
-      >
-        {label}
-      </label>
+    <FormField label={label} hint={hint} htmlFor={htmlFor} className={cn("min-w-0", className)}>
       {children}
-      {hint && <p className="mt-1 text-[10.5px] leading-snug text-[var(--text-muted)]">{hint}</p>}
-    </div>
+    </FormField>
   );
 }
 
 /* -------------------------------------------------------------------------- *
- * Checkbox row
+ * Checkbox row (zentral: Switch)
  * -------------------------------------------------------------------------- */
 
 export function CheckRow({
@@ -60,53 +69,22 @@ export function CheckRow({
   disabled?: boolean;
 }) {
   return (
-    <div className="flex items-start gap-2">
-      <input
-        id={id}
-        type="checkbox"
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 h-3.5 w-3.5 shrink-0 cursor-pointer accent-[var(--accent-primary)] disabled:cursor-not-allowed"
-      />
-      <label
-        htmlFor={id}
-        className={cn(
-          "min-w-0 cursor-pointer select-none text-[11.5px] leading-snug text-[var(--text-secondary)]",
-          disabled && "cursor-not-allowed opacity-55",
-        )}
-      >
-        <span className="font-medium text-[var(--text-primary)]">{label}</span>
-        {hint && <span className="mt-0.5 block text-[10.5px] text-[var(--text-muted)]">{hint}</span>}
-      </label>
-    </div>
+    <Switch
+      id={id}
+      checked={checked}
+      onCheckedChange={onChange}
+      disabled={disabled}
+      label={<span className="font-medium">{label}</span>}
+      description={hint}
+    />
   );
 }
 
 /* -------------------------------------------------------------------------- *
- * Banners
+ * Banners (zentral: Banner)
  * -------------------------------------------------------------------------- */
 
-export type BannerTone = "success" | "danger" | "info" | "warning";
-
-const TONES: Record<BannerTone, { box: string; icon: React.ReactNode }> = {
-  success: {
-    box: "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]",
-    icon: <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />,
-  },
-  danger: {
-    box: "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]",
-    icon: <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5" />,
-  },
-  warning: {
-    box: "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]",
-    icon: <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />,
-  },
-  info: {
-    box: "border-[var(--status-info-border)] bg-[var(--status-info-bg)] text-[var(--status-info)]",
-    icon: <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />,
-  },
-};
+export type BannerTone = DsBannerTone;
 
 export function Banner({
   tone,
@@ -121,31 +99,11 @@ export function Banner({
   hint?: string | null;
   onDismiss?: () => void;
 }) {
-  const palette = TONES[tone];
   return (
-    <div
-      role={tone === "danger" ? "alert" : "status"}
-      className={cn("flex items-start gap-2 rounded-[var(--radius-md)] border px-3 py-2", palette.box)}
-    >
-      {palette.icon}
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="text-[11.5px] font-semibold leading-tight">{title}</p>
-        {message && (
-          <p className="select-text break-words text-[11px] font-mono leading-snug opacity-90">{message}</p>
-        )}
-        {hint && <p className="text-[10.5px] leading-snug opacity-80">{hint}</p>}
-      </div>
-      {onDismiss && (
-        <button
-          type="button"
-          onClick={onDismiss}
-          className="shrink-0 cursor-pointer opacity-60 hover:opacity-100"
-          aria-label="Hinweis schließen"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
-      )}
-    </div>
+    <DsBanner tone={tone} title={title} onDismiss={onDismiss}>
+      {message && <p className="mt-0.5 font-mono text-[11px] leading-snug break-words opacity-90">{message}</p>}
+      {hint && <p className="text-[10.5px] leading-snug opacity-80">{hint}</p>}
+    </DsBanner>
   );
 }
 
@@ -174,10 +132,6 @@ export function ErrorBanner({
   );
 }
 
-/* -------------------------------------------------------------------------- *
- * Panel
- * -------------------------------------------------------------------------- */
-
 /**
  * Server-reported outcome of an action (save / test mail / sync). Unlike
  * `ErrorBanner` the text comes straight from the backend, so it is rendered as
@@ -192,27 +146,16 @@ export function ResultBanner({
   message: string;
   onDismiss?: () => void;
 }) {
-  const palette = TONES[tone];
   return (
-    <div
-      role={tone === "danger" ? "alert" : "status"}
-      className={cn("flex items-start gap-2 rounded-[var(--radius-md)] border px-3 py-2", palette.box)}
-    >
-      {palette.icon}
-      <p className="min-w-0 flex-1 select-text break-words text-[11px] leading-snug">{message}</p>
-      {onDismiss && (
-        <button
-          type="button"
-          onClick={onDismiss}
-          className="shrink-0 cursor-pointer opacity-60 hover:opacity-100"
-          aria-label="Hinweis schließen"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
-      )}
-    </div>
+    <DsBanner tone={tone} onDismiss={onDismiss}>
+      <p className="select-text break-words text-[11px] leading-snug">{message}</p>
+    </DsBanner>
   );
 }
+
+/* -------------------------------------------------------------------------- *
+ * Panel (zentral: Card-Komposition)
+ * -------------------------------------------------------------------------- */
 
 export function Panel({
   title,
@@ -228,27 +171,16 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section
-      className={cn(
-        "rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)]",
-        className,
-      )}
-    >
-      <header className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-2.5">
+    <Card className={className}>
+      <CardHeader>
         <div className="min-w-0">
-          <h2 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-primary)]">
-            {title}
-          </h2>
-          {description && (
-            <p className="mt-0.5 max-w-2xl text-[10.5px] leading-snug text-[var(--text-muted)]">
-              {description}
-            </p>
-          )}
+          <CardTitle className="font-mono text-[11px] uppercase tracking-wider">{title}</CardTitle>
+          {description && <CardDescription className="mt-0.5 max-w-2xl text-[10.5px] leading-snug">{description}</CardDescription>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
-      </header>
+      </CardHeader>
       <div className="space-y-3 p-4">{children}</div>
-    </section>
+    </Card>
   );
 }
 
@@ -272,12 +204,12 @@ export function Busy({ pending, children }: { pending: boolean; children: React.
 export function InfoRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
         {label}
       </span>
       <span
         className={cn(
-          "select-text break-all text-[11.5px] text-[var(--text-secondary)]",
+          "select-text break-all text-[11.5px] text-[var(--ds-text-secondary)]",
           mono && "font-mono",
         )}
       >
@@ -288,13 +220,13 @@ export function InfoRow({ label, value, mono }: { label: string; value: string; 
 }
 
 /* -------------------------------------------------------------------------- *
- * Skeletons
+ * Skeletons (zentral: Skeleton)
  * -------------------------------------------------------------------------- */
 
 export function LoadingBlock({ t, label }: { t: TFn; label?: string }) {
   return (
-    <div className="flex items-center gap-2 px-1 py-6 text-[11px] text-[var(--text-muted)]">
-      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+    <div className="flex items-center gap-2 px-1 py-6 text-[11px] text-[var(--ds-text-muted)]">
+      <Skeleton className="h-3.5 w-3.5 shrink-0 rounded-full" />
       <span>{label ?? t("settings.users.loading", "Lädt Konfiguration…")}</span>
     </div>
   );

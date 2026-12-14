@@ -19,7 +19,7 @@ import { useMemo, useState } from "react";
 import { CalendarClock, Layers, ListChecks, Workflow } from "lucide-react";
 import { Tabs } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
-import { ConfirmDialog } from "@/views/credentials/ConfirmDialog";
+import { ConfirmDialog } from "@/components/ui";
 import { useWorkflowTemplates } from "./useWorkflowTemplates";
 import { useWorkflowRuns } from "./useWorkflowRuns";
 import { useWorkflowSchedules } from "./useWorkflowSchedules";
@@ -172,26 +172,26 @@ export function WorkflowsView() {
       {/* ---- Destructive confirmations ---- */}
       {pending?.kind === "delete-template" && (
         <ConfirmDialog
-          t={t}
+          open
           tone="danger"
           title="Vorlage löschen"
-          body={`Die eigene Vorlage „${pending.template.title || pending.template.id}“ wird aus dem Store entfernt. Laufende Runs bleiben bestehen; neue Starts sind nicht mehr möglich. Eingebaute Vorlagen lassen sich nicht löschen.${confirmError ? `\n\n${confirmError}` : ""}`}
+          description={`Die eigene Vorlage „${pending.template.title || pending.template.id}“ wird aus dem Store entfernt. Laufende Runs bleiben bestehen; neue Starts sind nicht mehr möglich. Eingebaute Vorlagen lassen sich nicht löschen.${confirmError ? `\n\n${confirmError}` : ""}`}
           confirmLabel="Löschen"
-          busy={templates.isDeleting}
-          onCancel={closePending}
+          loading={templates.isDeleting}
+          onClose={closePending}
           onConfirm={() => void confirmPending()}
         />
       )}
 
       {pending?.kind === "delete-schedule" && (
         <ConfirmDialog
-          t={t}
+          open
           tone="danger"
           title="Zeitplan löschen"
-          body={`Der Zeitplan „${pending.schedule.title || pending.schedule.id}“ für „${pending.schedule.template_id}“ wird gelöscht. Ausgelöste Runs und protokollierte Events bleiben erhalten.${confirmError ? `\n\n${confirmError}` : ""}`}
+          description={`Der Zeitplan „${pending.schedule.title || pending.schedule.id}“ für „${pending.schedule.template_id}“ wird gelöscht. Ausgelöste Runs und protokollierte Events bleiben erhalten.${confirmError ? `\n\n${confirmError}` : ""}`}
           confirmLabel="Löschen"
-          busy={schedules.isDeleting}
-          onCancel={closePending}
+          loading={schedules.isDeleting}
+          onClose={closePending}
           onConfirm={() => void confirmPending()}
         />
       )}

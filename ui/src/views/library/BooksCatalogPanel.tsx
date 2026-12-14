@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { BookOpen, BookText, Copy, FileSearch, RefreshCw, X } from "lucide-react";
 import { Badge, Button, EmptyState, Input, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { MarkdownView } from "@/views/research/MarkdownView";
+import { MarkdownView } from "@/components/ui";
 import { parseMarkdownBlocks } from "@/views/research/markdown";
 import { GateHint, LibraryBanner } from "./Feedback";
 import { UploadSection } from "./UploadSection";

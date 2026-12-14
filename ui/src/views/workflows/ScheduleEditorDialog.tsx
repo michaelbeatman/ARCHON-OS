@@ -10,9 +10,8 @@
 
 import { useState } from "react";
 import { CalendarClock } from "lucide-react";
-import { Button, Input, Select } from "@/components/ui";
+import { Button, Input, Modal, Select } from "@/components/ui";
 import { Banner, CheckRow, ErrorBanner, Field } from "./WorkflowsKit";
-import { ModalShell } from "./ModalShell";
 import {
   END_CONDITIONS,
   SCHEDULE_TRIGGER_TYPES,
@@ -127,12 +126,16 @@ export function ScheduleEditorDialog({
     setDraft((prev) => ({ ...prev, [key]: value }));
 
   return (
-    <ModalShell
-      titleId="wf-sched-modal-title"
-      title={schedule ? `Zeitplan „${schedule.title || schedule.id}“ bearbeiten` : "Neuer Zeitplan"}
-      icon={<CalendarClock className="w-4 h-4 text-[var(--accent-primary)]" />}
+    <Modal
+      open
       onClose={onClose}
-      wide
+      size={"lg"}
+      title={
+        <span className="inline-flex items-center gap-2">
+          {<CalendarClock className="w-4 h-4 text-[var(--accent-primary)]" />}
+          {schedule ? `Zeitplan „${schedule.title || schedule.id}“ bearbeiten` : "Neuer Zeitplan"}
+        </span>
+      }
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose} disabled={busy}>
@@ -330,6 +333,6 @@ export function ScheduleEditorDialog({
         label="Zeitplan aktiv"
         hint="Inaktive Zeitpläne werden vom Scheduler nicht ausgewertet."
       />
-    </ModalShell>
+    </Modal>
   );
 }

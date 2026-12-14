@@ -10,7 +10,7 @@ import {
 import { Badge, Button, Card, CardHeader, CardTitle, EmptyState, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { ApiKeyCreateRequest, ApiKeyRecord, ApiKeyScopeDef } from "@/lib/api";
-import { ConfirmDialog } from "@/views/credentials/ConfirmDialog";
+import { ConfirmDialog } from "@/components/ui";
 import { CreateKeyModal } from "@/views/credentials/CreateKeyModal";
 import { OneTimeSecretPanel } from "@/views/credentials/OneTimeSecretPanel";
 import { classifyError, scopeTone, shortKeyId, type TFn } from "@/views/credentials/shared";
@@ -309,14 +309,14 @@ export function ScopedKeysPanel({
 
       {pending && (
         <ConfirmDialog
-          t={t}
-          tone={pending.kind === "revoke" ? "danger" : "warning"}
+          open
+          tone={pending.kind === "revoke" ? "danger" : "default"}
           title={
             pending.kind === "revoke"
               ? t("view.api_credentials.revoke_confirm_title", "Token widerrufen?")
               : t("view.api_credentials.rotate_confirm_title", "Token rotieren?")
           }
-          body={
+          description={
             pending.kind === "revoke"
               ? t(
                   "ui.system_settings.revoke_confirm",
@@ -334,8 +334,8 @@ export function ScopedKeysPanel({
               ? t("ui.system_settings.state_revoke", "Widerrufen")
               : t("view.api_credentials.rotate", "Rotieren")
           }
-          busy={busyId === pending.key.key_id}
-          onCancel={() => setPending(null)}
+          loading={busyId === pending.key.key_id}
+          onClose={() => setPending(null)}
           onConfirm={() => {
             if (pending.kind === "revoke") void runRevoke(pending.key);
             else void runRotate(pending.key);

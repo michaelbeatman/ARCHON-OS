@@ -3,7 +3,7 @@ import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { InboxChannel, InboxItem } from "@/lib/api";
-import { NoticeBanner } from "./Feedback";
+import { Banner } from "@/components/ui";
 import { FilePreviewPanel } from "./FilePreviewPanel";
 import {
   ChannelTabs,
@@ -131,19 +131,19 @@ export function InboxItemsPanel({
       />
 
       {syncNotice && (
-        <NoticeBanner tone="success" onDismiss={controller.clearSyncNotice}>
+        <Banner tone="success" onDismiss={controller.clearSyncNotice}>
           {syncNotice}
-        </NoticeBanner>
+        </Banner>
       )}
       {syncError && (
-        <NoticeBanner tone="danger" title="E-Mail-Sync" onDismiss={controller.clearSyncNotice}>
+        <Banner tone="danger" title="E-Mail-Sync" onDismiss={controller.clearSyncNotice}>
           {syncError}
-        </NoticeBanner>
+        </Banner>
       )}
       {itemsError && (
-        <NoticeBanner tone="danger" title="Posteingang konnte nicht geladen werden">
+        <Banner tone="danger" title="Posteingang konnte nicht geladen werden">
           {itemsError}
-        </NoticeBanner>
+        </Banner>
       )}
 
       {itemsLoading && total === 0 ? (

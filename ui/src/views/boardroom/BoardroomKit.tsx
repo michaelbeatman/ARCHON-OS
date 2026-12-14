@@ -1,14 +1,17 @@
 /* Small presentational helpers shared by the boardroom panels.
  *
+ * DS-3: Banner rendern über den zentralen Banner-Baustein; Markdown läuft
+ * über die zentrale MarkdownView. Hier bleiben die boardroom-spezifische
+ * Fehlerklassifikation (401/403/503-Split), der Copy-Knopf mit Label und
+ * die Panel-Überschrift als Fach-Wrapper.
+ *
  * All text goes through React — no HTML strings, no inline styles.
  */
 
-import { useCallback, useMemo, useState } from "react";
-import { AlertTriangle, Check, Copy, Info, ShieldAlert, X } from "lucide-react";
-import { Button } from "@/components/ui";
+import { useCallback, useState } from "react";
+import { Check, Copy } from "lucide-react";
+import { Banner as DsBanner, Button, MarkdownView } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { MarkdownView } from "@/views/research/MarkdownView";
-import { parseMarkdownBlocks } from "@/views/research/markdown";
 import type { BoardroomError, BoardroomErrorKind } from "./contracts";
 
 /* -------------------------------------------------------------------------- *
@@ -55,22 +58,17 @@ export function CopyButton({
 }
 
 /* -------------------------------------------------------------------------- *
- * Markdown body
+ * Markdown body (zentral: MarkdownView)
  * -------------------------------------------------------------------------- */
 
 /** Renders markdown text through the shared, element-only renderer. */
 export function MarkdownBody({ text, className }: { text: string; className?: string }) {
-  const blocks = useMemo(() => (text.trim() ? parseMarkdownBlocks(text) : []), [text]);
-  if (blocks.length === 0) return null;
-  return (
-    <div className={cn("select-text", className)}>
-      <MarkdownView blocks={blocks} />
-    </div>
-  );
+  if (!text.trim()) return null;
+  return <MarkdownView text={text} className={cn("select-text", className)} />;
 }
 
 /* -------------------------------------------------------------------------- *
- * Errors
+ * Errors (zentral: Banner)
  * -------------------------------------------------------------------------- */
 
 const KIND_LABEL: Record<BoardroomErrorKind, string> = {
@@ -103,32 +101,14 @@ export function ErrorBanner({
   const hint = KIND_HINT[error.kind];
 
   return (
-    <div
-      role="alert"
-      className={cn(
-        "flex items-start gap-2 rounded-[var(--radius-md)] border px-3 py-2 text-[11.5px]",
-        blocking
-          ? "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]"
-          : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]",
-      )}
+    <DsBanner
+      tone={blocking ? "warning" : "danger"}
+      title={KIND_LABEL[error.kind]}
+      description={error.message}
+      onDismiss={onDismiss}
     >
-      <ShieldAlert className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <div className="font-semibold">{KIND_LABEL[error.kind]}</div>
-        <div className="break-words opacity-90">{error.message}</div>
-        {hint && <div className="opacity-75">{hint}</div>}
-      </div>
-      {onDismiss && (
-        <button
-          type="button"
-          onClick={onDismiss}
-          className="shrink-0 opacity-60 hover:opacity-100 cursor-pointer"
-          aria-label="Hinweis schließen"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
-      )}
-    </div>
+      {hint && <p className="mt-0.5 text-[10.5px] leading-snug opacity-80">{hint}</p>}
+    </DsBanner>
   );
 }
 
@@ -143,32 +123,8 @@ export function NoticeBanner({
   onDismiss?: () => void;
 }) {
   if (!text) return null;
-  const palette =
-    tone === "warning"
-      ? "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]"
-      : tone === "success"
-        ? "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]"
-        : "border-[var(--status-info-border)] bg-[var(--status-info-bg)] text-[var(--status-info)]";
-  const Icon = tone === "warning" ? AlertTriangle : Info;
-
   return (
-    <div
-      role="status"
-      className={cn("flex items-start gap-2 rounded-[var(--radius-md)] border px-3 py-2 text-[11.5px]", palette)}
-    >
-      <Icon className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-      <div className="min-w-0 flex-1 break-words">{text}</div>
-      {onDismiss && (
-        <button
-          type="button"
-          onClick={onDismiss}
-          className="shrink-0 opacity-60 hover:opacity-100 cursor-pointer"
-          aria-label="Hinweis schließen"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
-      )}
-    </div>
+    <DsBanner tone={tone} description={text} onDismiss={onDismiss} />
   );
 }
 
@@ -180,7 +136,7 @@ export function FieldLabel({ children, htmlFor }: { children: React.ReactNode; h
   return (
     <label
       htmlFor={htmlFor}
-      className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1"
+      className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]"
     >
       {children}
     </label>
@@ -198,14 +154,14 @@ export function PanelHeading({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 mb-2">
-      <div className="flex items-center gap-2 min-w-0">
-        <h3 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-primary)] truncate">
+    <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="flex min-w-0 items-center gap-2">
+        <h3 className="truncate font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]">
           {title}
         </h3>
         {badge}
       </div>
-      {actions && <div className="flex items-center gap-1.5 shrink-0">{actions}</div>}
+      {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
     </div>
   );
 }

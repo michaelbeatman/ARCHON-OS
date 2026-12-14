@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import { Fingerprint, KeyRound, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import { Badge, Button, Input, Select } from "@/components/ui";
-import { ConfirmDialog } from "@/views/credentials/ConfirmDialog";
+import { ConfirmDialog } from "@/components/ui";
 import { Banner, Busy, CheckRow, ErrorBanner, Field, LoadingBlock, Panel } from "./SettingsKit";
 import { AgentAuthenticatorPanel } from "./AgentAuthenticatorPanel";
 import { isWebAuthnSupported } from "./webauthn";
@@ -277,17 +277,17 @@ export function PasskeyPanel({
 
       {pendingRemoval && (
         <ConfirmDialog
-          t={t}
-          tone="warning"
+          open
+          tone="default"
           title={t("view.settings.passkey_remove_title", "Passkey entfernen")}
-          body={t(
+          description={t(
             "view.settings.passkey_remove_body",
             "Der Passkey „{label}“ wird aus dem Konto entfernt. Ist HITL erzwungen, verlangt der Server vorher eine Bestätigung mit einem verbleibenden Passkey.",
             { label: pendingRemoval.label || "Passkey" },
           )}
           confirmLabel={t("view.settings.remove", "Entfernen")}
-          busy={state.isSaving}
-          onCancel={() => setPendingRemoval(null)}
+          loading={state.isSaving}
+          onClose={() => setPendingRemoval(null)}
           onConfirm={async () => {
             const ok = await state.removePasskey(pendingRemoval.id);
             if (ok) setPendingRemoval(null);

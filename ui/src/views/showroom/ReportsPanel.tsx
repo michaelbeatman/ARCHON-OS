@@ -3,7 +3,7 @@ import { Copy, FileText, RefreshCw } from "lucide-react";
 import { Badge, Button, EmptyState, Input, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { ShowroomReportEntry } from "@/lib/api";
-import { MarkdownView } from "@/views/research/MarkdownView";
+import { MarkdownView } from "@/components/ui";
 import { parseMarkdownBlocks } from "@/views/research/markdown";
 import { GateHint, ShowroomBanner } from "./Feedback";
 import type { ShowroomController } from "./useShowroom";

@@ -17,7 +17,7 @@
 import { useState } from "react";
 import { CloudDownload, RotateCcw, Save, RefreshCw, GitBranch, ShieldCheck } from "lucide-react";
 import { Badge, Button, Input } from "@/components/ui";
-import { ConfirmDialog } from "@/views/credentials/ConfirmDialog";
+import { ConfirmDialog } from "@/components/ui";
 import { Busy, InfoRow, Panel, ResultBanner } from "./SettingsKit";
 import type { SnapshotEntry } from "./s2-backup-tab-contracts";
 import type { UseSystemUpdate } from "./useSystemUpdate";
@@ -389,16 +389,16 @@ export function SystemUpdateDialogs({
   if (pending?.kind === "apply") {
     return (
       <ConfirmDialog
-        t={t}
-        tone="warning"
+        open
+        tone="default"
         title={t("settings.backup.confirm_apply_title", "System-Update anwenden?")}
-        body={t(
+        description={t(
           "settings.backup.confirm_apply_body",
           "Es wird ein Pre-Update-Snapshot erstellt, danach läuft git pull --rebase origin main. Lokale Änderungen werden gestasht und wieder eingespielt; bei Konflikten bleibt der Upstream-Stand. Anschließend ist ein Container-Neustart nötig.",
         )}
         confirmLabel={t("settings.backup.apply", "Update anwenden")}
-        busy={state.isApplying}
-        onCancel={() => setPending(null)}
+        loading={state.isApplying}
+        onClose={() => setPending(null)}
         onConfirm={() => {
           setPending(null);
           void state.applyUpdate();
@@ -410,17 +410,17 @@ export function SystemUpdateDialogs({
   if (pending?.kind === "rollback") {
     return (
       <ConfirmDialog
-        t={t}
+        open
         tone="danger"
         title={t("settings.backup.confirm_rollback_title", "Rollback aus Snapshot?")}
-        body={t(
+        description={t(
           "settings.backup.confirm_rollback_body",
           "Alle Datenbanken und Konfigurationsdateien werden durch den Stand aus {id} ersetzt. Vorher wird je Datenbank eine pre_restore-Kopie angelegt; schlägt die Verifikation fehl, wird automatisch zurückgerollt. Laufende Schreibzugriffe können den Rollback blockieren.",
           { id: pending.snapshotId },
         )}
         confirmLabel={t("settings.backup.rollback", "Rollback")}
-        busy={state.isRollingBack}
-        onCancel={() => setPending(null)}
+        loading={state.isRollingBack}
+        onClose={() => setPending(null)}
         onConfirm={() => {
           const id = pending.snapshotId;
           setPending(null);

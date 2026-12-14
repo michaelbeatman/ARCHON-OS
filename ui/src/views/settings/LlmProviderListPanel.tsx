@@ -11,7 +11,7 @@
 import { useState } from "react";
 import { KeyRound, RefreshCw, Trash2 } from "lucide-react";
 import { Badge, Button, Input, Select } from "@/components/ui";
-import { ConfirmDialog } from "@/views/credentials/ConfirmDialog";
+import { ConfirmDialog } from "@/components/ui";
 import { Busy, Field, Panel } from "./SettingsKit";
 import type { UseLlmProviders } from "./useLlmProviders";
 import {
@@ -295,17 +295,17 @@ export function LlmProviderListPanel({ state, t }: { state: UseLlmProviders; t: 
 
       {pendingRevoke && (
         <ConfirmDialog
-          t={t}
+          open
           tone="danger"
           title={t("view.settings.llm_key_revoke", "Key widerrufen")}
-          body={t(
+          description={t(
             "view.settings.llm_key_revoke_confirm",
             "Key „{name}“ wird aus Prozess-Umgebung und allen Env-Dateien entfernt. Provider-Aufrufe schlagen danach fehl.",
             { name: pendingRevoke.name },
           )}
           confirmLabel={t("view.settings.llm_key_revoke", "Key widerrufen")}
-          busy={state.isSaving}
-          onCancel={() => setPendingRevoke(null)}
+          loading={state.isSaving}
+          onClose={() => setPendingRevoke(null)}
           onConfirm={async () => {
             const ok = await state.revokeKey(pendingRevoke.provider);
             if (ok) setPendingRevoke(null);

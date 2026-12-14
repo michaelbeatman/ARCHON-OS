@@ -5,14 +5,13 @@
  * user dismissed it.
  *
  * Import and read-only inspection live in `TemplateImportDialogs.tsx`; the
- * shared modal chrome lives in `ModalShell.tsx`.
+ * shared modal chrome is the central `Modal` from `@/components/ui` (DS-3).
  */
 
 import { useMemo, useState } from "react";
 import { Loader2, Play } from "lucide-react";
-import { Button, Input } from "@/components/ui";
+import { Button, Input, Modal } from "@/components/ui";
 import { Banner, CheckRow, ErrorBanner, Field, IdChip } from "./WorkflowsKit";
-import { ModalShell } from "./ModalShell";
 import type { TemplateRunPayload, WorkflowTemplate } from "./contracts";
 import type { WfError } from "./errors";
 
@@ -73,11 +72,16 @@ export function RunTemplateDialog({
   // closing silently — the run continues in the background.
   if (outcome) {
     return (
-      <ModalShell
-        titleId="wf-run-done-title"
-        title="Run gestartet"
-        icon={<Play className="w-4 h-4 text-[var(--status-success)]" />}
+      <Modal
+        open
         onClose={onClose}
+        size={"md"}
+        title={
+          <span className="inline-flex items-center gap-2">
+            {<Play className="w-4 h-4 text-[var(--status-success)]" />}
+            Run gestartet
+          </span>
+        }
         footer={
           <Button variant="primary" size="sm" onClick={onClose}>
             Verstanden
@@ -103,16 +107,21 @@ export function RunTemplateDialog({
             DAG-Knoten: {outcome.dagNodes ?? 0} · angelegte Tasks: {outcome.createdTasks ?? 0}
           </p>
         </div>
-      </ModalShell>
+      </Modal>
     );
   }
 
   return (
-    <ModalShell
-      titleId="wf-run-title"
-      title={`„${template.title || template.id}“ starten`}
-      icon={<Play className="w-4 h-4 text-[var(--accent-primary)]" />}
+    <Modal
+      open
       onClose={onClose}
+      size={"md"}
+      title={
+        <span className="inline-flex items-center gap-2">
+          {<Play className="w-4 h-4 text-[var(--accent-primary)]" />}
+          {`„${template.title || template.id}“ starten`}
+        </span>
+      }
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose} disabled={busy}>
@@ -199,6 +208,6 @@ export function RunTemplateDialog({
         label="DAG direkt ausführen"
         hint="Ohne dieses Häkchen werden nur die Kanban-Tasks angelegt — der DAG startet dann nicht."
       />
-    </ModalShell>
+    </Modal>
   );
 }

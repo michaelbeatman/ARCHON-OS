@@ -4,7 +4,7 @@ import { Badge, Button, Card, CardHeader, CardTitle, EmptyState, Skeleton } from
 import { cn } from "@/lib/cn";
 import type { ResearchDossierResponse, ResearchRunResponse } from "@/lib/api";
 import { ResearchErrorBanner } from "@/views/research/Feedback";
-import { MarkdownView } from "@/views/research/MarkdownView";
+import { MarkdownView } from "@/components/ui";
 import {
   copyToClipboard,
   downloadMarkdown,

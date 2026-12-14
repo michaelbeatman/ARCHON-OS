@@ -3,7 +3,8 @@ import { RefreshCw, Send } from "lucide-react";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { CeoInboxMessage, CeoInboxPriority } from "@/lib/api";
-import { AdminGateHint, NoticeBanner } from "./Feedback";
+import { AdminGateHint } from "./Feedback";
+import { Banner } from "@/components/ui";
 import { PRIORITIES, PRIORITY_TONES, type TFn } from "./shared";
 import type { InboxController } from "./useInbox";
 
@@ -108,16 +109,16 @@ export function CeoInboxPanel({ controller, t }: { controller: InboxController; 
             />
           </Field>
 
-          {localError && <NoticeBanner tone="danger">{localError}</NoticeBanner>}
+          {localError && <Banner tone="danger">{localError}</Banner>}
           {controller.ceoSubmitError && (
-            <NoticeBanner tone="danger" title="Übermittlung fehlgeschlagen">
+            <Banner tone="danger" title="Übermittlung fehlgeschlagen">
               {controller.ceoSubmitError}
-            </NoticeBanner>
+            </Banner>
           )}
           {controller.ceoSubmitNotice && (
-            <NoticeBanner tone="success" onDismiss={controller.clearCeoSubmitState}>
+            <Banner tone="success" onDismiss={controller.clearCeoSubmitState}>
               {controller.ceoSubmitNotice}
-            </NoticeBanner>
+            </Banner>
           )}
 
           <Button
@@ -161,9 +162,9 @@ export function CeoInboxPanel({ controller, t }: { controller: InboxController; 
         </CardHeader>
         <CardContent className="space-y-2">
           {controller.ceoError && !controller.ceoLoading && (
-            <NoticeBanner tone="danger" title="CEO-Inbox nicht lesbar">
+            <Banner tone="danger" title="CEO-Inbox nicht lesbar">
               {controller.ceoError}
-            </NoticeBanner>
+            </Banner>
           )}
           {!controller.ceoLoading && messages.length === 0 ? (
             <EmptyState

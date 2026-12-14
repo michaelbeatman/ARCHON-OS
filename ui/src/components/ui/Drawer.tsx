@@ -7,6 +7,8 @@ export interface DrawerProps {
   onClose: () => void;
   title?: React.ReactNode;
   subtitle?: React.ReactNode;
+  /** Aktionen in der Kopfzeile rechts (vor dem Schließen-Knopf). */
+  headerActions?: React.ReactNode;
   /** Optionaler Footer (z. B. Aktions-Knöpfe) mit oberer Trennlinie. */
   footer?: React.ReactNode;
   children: React.ReactNode;
@@ -16,7 +18,7 @@ export interface DrawerProps {
 }
 
 /** Drawer — einheitlicher rechter Slide-Over (Detail-Ansichten). */
-export function Drawer({ open, onClose, title, subtitle, footer, children, widthClassName = "w-[420px]", className }: DrawerProps) {
+export function Drawer({ open, onClose, title, subtitle, headerActions, footer, children, widthClassName = "w-[420px]", className }: DrawerProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -44,12 +46,13 @@ export function Drawer({ open, onClose, title, subtitle, footer, children, width
           className,
         )}
       >
-        {(title || subtitle) && (
+        {(title || subtitle || headerActions) && (
           <div className="flex items-start justify-between gap-3 border-b border-[var(--ds-border)] px-4 py-3 shrink-0">
             <div className="min-w-0">
               {title ? <h3 className="truncate text-sm font-bold tracking-tight">{title}</h3> : null}
               {subtitle ? <p className="mt-0.5 truncate text-[11px] text-[var(--ds-text-muted)]">{subtitle}</p> : null}
             </div>
+            {headerActions ? <div className="flex shrink-0 items-center gap-0.5">{headerActions}</div> : null}
             <button
               type="button"
               onClick={onClose}

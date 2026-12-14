@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AlertTriangle, Info, ShieldAlert, X } from "lucide-react";
+import { Banner as DsBanner, type BannerTone } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { KanbanError } from "@/views/operations/errors";
 import { errorCopy } from "@/views/operations/errors";
@@ -11,21 +11,7 @@ import {
   initials,
 } from "@/views/operations/format";
 
-type Tone = "info" | "success" | "warning" | "danger";
-
-const TONE_BORDER: Record<Tone, string> = {
-  info: "border-[var(--status-info-border)] bg-[var(--status-info-bg)] text-[var(--status-info)]",
-  success: "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]",
-  warning: "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]",
-  danger: "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]",
-};
-
-const TONE_ICON: Record<Tone, ReactNode> = {
-  info: <Info className="w-3.5 h-3.5 shrink-0" />,
-  success: <Info className="w-3.5 h-3.5 shrink-0" />,
-  warning: <AlertTriangle className="w-3.5 h-3.5 shrink-0" />,
-  danger: <ShieldAlert className="w-3.5 h-3.5 shrink-0" />,
-};
+type Tone = BannerTone;
 
 export interface BannerProps {
   tone: Tone;
@@ -35,33 +21,12 @@ export interface BannerProps {
   className?: string;
 }
 
-/** Schmale Statusleiste — eine Zeile, optional mit Schliessen-Knopf. */
+/** Schmale Statusleiste — DS-3: dünner Wrapper über dem zentralen Banner. */
 export function Banner({ tone, title, children, onDismiss, className }: BannerProps) {
   return (
-    <div
-      role="status"
-      className={cn(
-        "flex items-start gap-2 rounded-[var(--radius-sm)] border px-2.5 py-1.5 text-[11px]",
-        TONE_BORDER[tone],
-        className,
-      )}
-    >
-      <span className="mt-px">{TONE_ICON[tone]}</span>
-      <div className="min-w-0 flex-1">
-        {title && <p className="font-semibold leading-tight">{title}</p>}
-        {children && <div className="leading-snug opacity-90">{children}</div>}
-      </div>
-      {onDismiss && (
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label="Schließen"
-          className="shrink-0 rounded-[var(--radius-xs)] p-0.5 opacity-60 transition-opacity hover:opacity-100 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]"
-        >
-          <X className="w-3 h-3" />
-        </button>
-      )}
-    </div>
+    <DsBanner tone={tone} title={title} onDismiss={onDismiss} className={className}>
+      {children}
+    </DsBanner>
   );
 }
 
@@ -105,7 +70,7 @@ export function AssigneeAvatar({ name, avatar, size = "xs" }: AssigneeAvatarProp
         src={url}
         alt=""
         aria-hidden="true"
-        className={cn("shrink-0 rounded-[var(--radius-full)] object-cover", box)}
+        className={cn("shrink-0 rounded-full object-cover", box)}
         onError={(event) => {
           event.currentTarget.style.display = "none";
         }}
@@ -116,7 +81,7 @@ export function AssigneeAvatar({ name, avatar, size = "xs" }: AssigneeAvatarProp
     <span
       aria-hidden="true"
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-[var(--radius-full)] bg-[var(--surface-muted)] font-bold leading-none text-[var(--text-secondary)]",
+        "flex shrink-0 items-center justify-center rounded-full bg-[var(--ds-bg-subtle)] font-bold leading-none text-[var(--ds-text-secondary)]",
         box,
       )}
     >

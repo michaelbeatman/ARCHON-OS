@@ -12,7 +12,7 @@ import {
 import { Badge, Button, Card, CardHeader, CardTitle, EmptyState, Input, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { OmniRouteScopeRequest, ProviderKeyEntry } from "@/lib/api";
-import { ConfirmDialog } from "@/views/credentials/ConfirmDialog";
+import { ConfirmDialog } from "@/components/ui";
 import { OmniRouteScopeCard } from "@/views/credentials/OmniRouteScopeCard";
 import {
   classifyError,
@@ -353,17 +353,17 @@ export function ProviderKeysPanel({
 
       {revokeTarget && (
         <ConfirmDialog
-          t={t}
+          open
           tone="danger"
           title={t("view.api_credentials.revoke_provider_confirm_title", "Provider-Key entfernen?")}
-          body={t(
+          description={t(
             "view.api_credentials.revoke_provider_confirm_body",
             'Der Key von "{provider}" wird aus dem Prozess-Env und allen Env-Dateien entfernt. Der Provider ist danach nicht mehr nutzbar, bis ein neuer Key gesetzt wird.',
             { provider: revokeTarget.name || revokeTarget.provider },
           )}
           confirmLabel={t("ui.system_settings.state_revoke", "Widerrufen")}
-          busy={busy[revokeTarget.provider] === "revoke"}
-          onCancel={() => setRevokeTarget(null)}
+          loading={busy[revokeTarget.provider] === "revoke"}
+          onClose={() => setRevokeTarget(null)}
           onConfirm={() => void confirmRevoke()}
         />
       )}

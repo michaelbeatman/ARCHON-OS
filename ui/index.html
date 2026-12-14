@@ -5,10 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Archon OS — Next UI</title>
     <link href="/static/vendor/fonts/fonts.css" rel="stylesheet" />
-    <link rel="stylesheet" href="/static/css/tailwind.generated.css?v=20261115" />
-    <link rel="stylesheet" href="/static/custom.css?v=2026120324" />
-    <link rel="stylesheet" href="/static/css/design_system_v2.css?v=2026120320" />
-    <link rel="stylesheet" href="/static/css/themes.css?v=2026120329" />
+    <!-- DS-4: Classic-CSS-Links entfernt (tailwind.generated/custom/design_system_v2/themes).
+         Benötigte Regeln/Variablen leben jetzt in ui/src/styles/{tokens,app}.css.
+         Die Dateien unter static/css/ bleiben für die Fallback-Route /legacy bestehen. -->
   </head>
   <body>
     <div id="root"></div>

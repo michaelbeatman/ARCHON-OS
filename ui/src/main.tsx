@@ -1,8 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "@/App";
+import { applyStoredTokenOverrides } from "@/lib/tokenOverrides";
 import "@/styles/tokens.css";
 import "@/styles/global.css";
+import "@/styles/app.css";
 import "@/styles/legacy-aliases.css";
 import "@/styles/parity.css";
 import "@/styles/runtime-parity.css";
@@ -22,6 +24,10 @@ if (typeof window !== "undefined" && typeof window.fetch === "function") {
     return nativeFetch(input, init);
   };
 }
+
+// DS-4: Gespeicherte Token-Overrides aus dem Live-Studio vor dem ersten
+// Render anwenden (kein Flash falscher Token-Werte nach Reload).
+applyStoredTokenOverrides();
 
 const rootEl = document.getElementById("root");
 if (!rootEl) {

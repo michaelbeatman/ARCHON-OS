@@ -1,19 +1,46 @@
 /**
- * CSS-Live-Studio — Nachbau des klassischen Studios (static/js/css_live_studio.js).
+ * CSS-Live-Studio (DS-4) — Token-Live-Studio auf den zentralen Bausteinen.
  *
- * Das Original baut seine Oberfläche komplett per JavaScript auf (2.324 Zeilen,
- * kein Markup in index.html) — es gibt also nichts zu konvertieren. Diese
- * Komponente deckt den Kern ab: CSS live schreiben, sofort sehen, als Theme
- * speichern. Endpunkte wie im Original: GET /api/themes, POST /api/themes/{name}.
+ * Tab „Baustein-Tokens": Regler/Farbpicker für die --ds-*-Tokens wirken
+ * sofort live auf :root (alle Bausteine + Views ziehen mit) und werden im
+ * localStorage persistiert (Boot-Auto-Apply in main.tsx). „Zurücksetzen"
+ * entfernt alle Overrides.
+ *
+ * Tab „Erweitertes CSS": das bisherige Roh-CSS-Feld mit Laden/Speichern
+ * über GET /api/themes und POST /api/themes/{name} plus Export der
+ * Token-Overrides als :root-Block.
  *
  * Öffnen: Palette-Knopf im Sidebar-Footer oder Alt+S.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { RotateCcw, Save } from "lucide-react";
+import { Button, FormField, Input, Modal, Select, Tabs, Textarea, type TabItem } from "@/components/ui";
+import {
+  DS_TOKEN_DEFS,
+  applyTokenOverrides,
+  lengthToPx,
+  loadTokenOverrides,
+  overridesToRootBlock,
+  readTokenValue,
+  resetTokenOverrides,
+  saveTokenOverrides,
+  toHexColor,
+  type DsTokenDef,
+  type TokenOverrides,
+} from "@/lib/tokenOverrides";
 
 const DRAFT_KEY = "archon_css_studio_draft";
 const STYLE_ID = "archon-css-studio-preview";
 
 type Theme = { name: string; css?: string };
+type StudioTab = "tokens" | "css";
+
+const STUDIO_TABS: TabItem<StudioTab>[] = [
+  { id: "tokens", label: "Baustein-Tokens" },
+  { id: "css", label: "Erweitertes CSS" },
+];
+
+const GROUPS = ["Flächen", "Text & Akzent", "Layout & Radien"] as const;
 
 function injectCss(css: string) {
   let el = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
@@ -25,20 +52,29 @@ function injectCss(css: string) {
   el.textContent = css;
 }
 
+function readDefaults(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const def of DS_TOKEN_DEFS) out[def.name] = readTokenValue(def.name);
+  return out;
+}
+
 export function CssLiveStudio({ onClose }: { onClose: () => void }) {
+  const [tab, setTab] = useState<StudioTab>("tokens");
+  const [overrides, setOverrides] = useState<TokenOverrides>(() => loadTokenOverrides());
+  const [defaults, setDefaults] = useState<Record<string, string>>(readDefaults);
+
   const [css, setCss] = useState("");
   const [themes, setThemes] = useState<Theme[]>([]);
   const [name, setName] = useState("archon-live");
   const [status, setStatus] = useState<string | null>(null);
   const [gespeichert, setGespeichert] = useState<string | null>(null);
-  const area = useRef<HTMLTextAreaElement | null>(null);
 
-  // Entwurf wiederherstellen und laufend anwenden
+  // Entwurf wiederherstellen und laufend anwenden (wie bisher)
   useEffect(() => {
     const draft = localStorage.getItem(DRAFT_KEY) || "";
     setCss(draft);
     if (draft) injectCss(draft);
-    area.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -60,6 +96,35 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
         ),
       )
       .catch(() => setThemes([]));
+  }, []);
+
+  const setToken = useCallback(
+    (tokenName: string, value: string) => {
+      setOverrides((prev) => {
+        const next = { ...prev, [tokenName]: value };
+        applyTokenOverrides(next);
+        saveTokenOverrides(next);
+        return next;
+      });
+    },
+    [],
+  );
+
+  const resetTokens = useCallback(() => {
+    resetTokenOverrides();
+    setOverrides({});
+    setDefaults(readDefaults());
+    setStatus("Token-Overrides zurückgesetzt — Standardwerte aktiv");
+  }, []);
+
+  const exportTokensToCss = useCallback(() => {
+    const block = overridesToRootBlock(loadTokenOverrides());
+    if (!block) {
+      setStatus("Keine aktiven Token-Overrides zum Exportieren.");
+      return;
+    }
+    setCss((prev) => (prev.trim() ? `${prev.trimEnd()}\n\n/* Token-Overrides aus dem Baustein-Studio */\n${block}\n` : `${block}\n`));
+    setStatus("Token-Block in den CSS-Entwurf übernommen.");
   }, []);
 
   const themeLaden = useCallback(async (wert: string) => {
@@ -99,176 +164,196 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     setCss("");
     localStorage.removeItem(DRAFT_KEY);
     injectCss("");
-    setStatus("Zurückgesetzt — Vorschau entfernt");
+    setStatus("CSS-Entwurf zurückgesetzt — Vorschau entfernt");
   }, []);
 
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 9998,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "rgba(15,23,42,.45)",
-      }}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        style={{
-          width: 720,
-          maxWidth: "94vw",
-          maxHeight: "86vh",
-          display: "flex",
-          flexDirection: "column",
-          background: "var(--card, #fff)",
-          color: "var(--foreground, #0f172a)",
-          border: "1px solid var(--border, #e2e8f0)",
-          borderRadius: 12,
-          boxShadow: "0 24px 64px rgba(0,0,0,.28)",
-          overflow: "hidden",
-        }}
+  const groupedDefs = useMemo(
+    () => GROUPS.map((group) => ({ group, defs: DS_TOKEN_DEFS.filter((d) => d.group === group) })),
+    [],
+  );
+
+  const modifiedCount = Object.keys(overrides).length;
+  const statusIsError = status !== null && /Fehler|fehl|nicht/i.test(status);
+
+  const renderColorControl = (def: DsTokenDef) => {
+    const effective = overrides[def.name] ?? defaults[def.name] ?? "";
+    const hex = toHexColor(effective) ?? "#000000";
+    const modified = def.name in overrides;
+    return (
+      <FormField
+        key={def.name}
+        label={
+          <span className="inline-flex items-center gap-1.5">
+            {def.label}
+            {modified && <span className="h-1.5 w-1.5 rounded-full bg-[var(--ds-accent)]" title="Überschrieben" aria-label="Überschrieben" />}
+          </span>
+        }
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-            padding: "10px 14px",
-            borderBottom: "1px solid var(--border, #e2e8f0)",
-          }}
-        >
-          <strong style={{ fontSize: 12, letterSpacing: ".06em", textTransform: "uppercase" }}>
-            CSS-Live-Studio
-          </strong>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 11, color: "var(--muted-foreground, #94a3b8)" }}>Alt+S</span>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Schließen"
-              style={{
-                border: "1px solid var(--border, #e2e8f0)",
-                borderRadius: 6,
-                background: "transparent",
-                cursor: "pointer",
-                padding: "2px 8px",
-                color: "inherit",
+        <div className="flex items-center gap-2">
+          <input
+            type="color"
+            value={hex}
+            aria-label={`${def.label} (Farbwähler)`}
+            onChange={(e) => setToken(def.name, e.target.value)}
+            className="h-8 w-10 shrink-0 cursor-pointer rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-transparent p-0.5"
+          />
+          <Input
+            value={effective}
+            aria-label={`${def.label} (CSS-Wert)`}
+            onChange={(e) => setToken(def.name, e.target.value)}
+            className="font-mono"
+          />
+        </div>
+      </FormField>
+    );
+  };
+
+  const renderLengthControl = (def: DsTokenDef) => {
+    const effective = overrides[def.name] ?? defaults[def.name] ?? "";
+    const px = lengthToPx(effective) ?? def.min ?? 0;
+    const modified = def.name in overrides;
+    return (
+      <FormField
+        key={def.name}
+        label={
+          <span className="inline-flex items-center gap-1.5">
+            {def.label}
+            {modified && <span className="h-1.5 w-1.5 rounded-full bg-[var(--ds-accent)]" title="Überschrieben" aria-label="Überschrieben" />}
+          </span>
+        }
+      >
+        <div className="flex items-center gap-2">
+          <input
+            type="range"
+            min={def.min ?? 0}
+            max={def.max ?? 100}
+            step={1}
+            value={Math.round(px)}
+            aria-label={`${def.label} (Regler)`}
+            onChange={(e) => setToken(def.name, `${e.target.value}px`)}
+            className="min-w-0 flex-1 accent-[var(--ds-accent)]"
+          />
+          <div className="flex w-24 shrink-0 items-center gap-1">
+            <Input
+              type="number"
+              value={Math.round(px)}
+              min={def.min ?? 0}
+              max={def.max ?? 100}
+              aria-label={`${def.label} (Zahl, px)`}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                if (Number.isFinite(n)) setToken(def.name, `${Math.round(n)}px`);
               }}
-            >
-              ✕
-            </button>
+              className="text-right font-mono"
+            />
+            <span className="text-[10px] text-[var(--ds-text-muted)]">px</span>
           </div>
         </div>
+      </FormField>
+    );
+  };
 
-        <div style={{ display: "flex", gap: 8, alignItems: "center", padding: "10px 14px", flexWrap: "wrap" }}>
-          <select
-            value=""
-            onChange={(e) => themeLaden(e.target.value)}
-            style={{
-              padding: "4px 8px",
-              borderRadius: 6,
-              border: "1px solid var(--border, #e2e8f0)",
-              background: "transparent",
-              color: "inherit",
-              fontSize: 12,
-              minWidth: 170,
-            }}
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      size="xl"
+      title="CSS-Live-Studio"
+      subtitle="Alt+S · Token-Änderungen wirken sofort in der ganzen App"
+      footer={
+        <>
+          <span
+            role="status"
+            className={`mr-auto font-mono text-[11px] ${statusIsError ? "text-[var(--ds-danger)]" : "text-[var(--ds-text-muted)]"}`}
           >
-            <option value="">Theme laden …</option>
-            {themes.map((t) => (
-              <option key={t.name} value={t.name}>
-                {t.name}
-              </option>
+            {status ?? ""}
+          </span>
+          <Button variant="secondary" size="sm" onClick={onClose}>
+            Schließen
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Tabs items={STUDIO_TABS} value={tab} onChange={setTab} aria-label="Studio-Bereiche" />
+
+        {tab === "tokens" && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] leading-snug text-[var(--ds-text-muted)]">
+                Zentrale --ds-*-Tokens ({modifiedCount} überschrieben). Änderungen gelten sofort für alle
+                Bausteine und Views, werden lokal gespeichert und beim nächsten Start automatisch angewendet —
+                bis zum Zurücksetzen.
+              </p>
+              <Button variant="secondary" size="sm" onClick={resetTokens} disabled={modifiedCount === 0}>
+                <RotateCcw className="h-3.5 w-3.5" />
+                Auf Standard zurücksetzen
+              </Button>
+            </div>
+            {groupedDefs.map(({ group, defs }) => (
+              <div key={group}>
+                <h4 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                  {group}
+                </h4>
+                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  {defs.map((def) => (def.kind === "color" ? renderColorControl(def) : renderLengthControl(def)))}
+                </div>
+              </div>
             ))}
-          </select>
+          </div>
+        )}
 
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Theme-Name"
-            style={{
-              padding: "4px 8px",
-              borderRadius: 6,
-              border: "1px solid var(--border, #e2e8f0)",
-              background: "transparent",
-              color: "inherit",
-              fontSize: 12,
-              width: 160,
-            }}
-          />
-
-          <button type="button" onClick={speichern} style={btnPrimary}>
-            Speichern
-          </button>
-          <button type="button" onClick={zuruecksetzen} style={btn}>
-            Zurücksetzen
-          </button>
-          {status && (
-            <span
-              style={{
-                fontSize: 11,
-                color: /Fehler|fehl|nicht/.test(status) ? "#dc2626" : "var(--muted-foreground, #64748b)",
-              }}
-            >
-              {status}
-            </span>
-          )}
-        </div>
-
-        <textarea
-          ref={area}
-          value={css}
-          onChange={(e) => setCss(e.target.value)}
-          spellCheck={false}
-          placeholder={`/* Live-CSS — gilt sofort, z. B. */
-:root { --accent: #4F46E5; }
-#view-artikel .chip { border-radius: 3px; }`}
-          style={{
-            flex: 1,
-            minHeight: 320,
-            margin: "0 14px 14px",
-            padding: 12,
-            fontFamily: "'JetBrains Mono', ui-monospace, monospace",
-            fontSize: 12.5,
-            lineHeight: 1.55,
-            color: "inherit",
-            background: "var(--page-bg, #f8fafc)",
-            border: "1px solid var(--border, #e2e8f0)",
-            borderRadius: 8,
-            resize: "vertical",
-          }}
-        />
-
-        <div style={{ display: "flex", justifyContent: "space-between", padding: "0 14px 12px", fontSize: 11, color: "var(--muted-foreground, #94a3b8)" }}>
-          <span>Vorschau wird sofort angewendet (Entwurf bleibt lokal gespeichert).</span>
-          {gespeichert && <span>Zuletzt gespeichert: {gespeichert}</span>}
-        </div>
+        {tab === "css" && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                value=""
+                onChange={(e) => void themeLaden(e.target.value)}
+                aria-label="Theme laden"
+                className="min-w-[170px]"
+              >
+                <option value="">Theme laden …</option>
+                {themes.map((t) => (
+                  <option key={t.name} value={t.name}>
+                    {t.name}
+                  </option>
+                ))}
+              </Select>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Theme-Name"
+                aria-label="Theme-Name"
+                className="w-44"
+              />
+              <Button variant="primary" size="sm" onClick={() => void speichern()}>
+                <Save className="h-3.5 w-3.5" />
+                Speichern
+              </Button>
+              <Button variant="secondary" size="sm" onClick={exportTokensToCss} disabled={modifiedCount === 0}>
+                Tokens als :root-Block exportieren
+              </Button>
+              <Button variant="ghost" size="sm" onClick={zuruecksetzen}>
+                CSS-Entwurf zurücksetzen
+              </Button>
+            </div>
+            <Textarea
+              mono
+              value={css}
+              rows={14}
+              onChange={(e) => setCss(e.target.value)}
+              spellCheck={false}
+              placeholder={`/* Live-CSS — gilt sofort, z. B. */\n:root { --accent: #4F46E5; }\n#view-artikel .chip { border-radius: 3px; }`}
+              aria-label="Erweitertes CSS (Live-Entwurf)"
+              className="min-h-[320px] resize-y"
+            />
+            <p className="text-[11px] text-[var(--ds-text-muted)]">
+              Vorschau wird sofort angewendet (Entwurf bleibt lokal gespeichert).
+              {gespeichert && <span className="ml-2">Zuletzt gespeichert: {gespeichert}</span>}
+            </p>
+          </div>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }
-
-const btn: React.CSSProperties = {
-  padding: "4px 10px",
-  borderRadius: 6,
-  border: "1px solid var(--border, #e2e8f0)",
-  background: "transparent",
-  color: "inherit",
-  fontSize: 12,
-  cursor: "pointer",
-};
-
-const btnPrimary: React.CSSProperties = {
-  ...btn,
-  background: "var(--accent, #4F46E5)",
-  borderColor: "var(--accent, #4F46E5)",
-  color: "#fff",
-  fontWeight: 600,
-};

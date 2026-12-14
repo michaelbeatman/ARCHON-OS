@@ -193,3 +193,39 @@
   from { opacity: 0; transform: translateY(-4px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+
+/* ==========================================================================
+ * DS-4 — Classic-Variablen-Kompatibilität
+ * --------------------------------------------------------------------------
+ * Ältere/React-Views nutzen noch die Classic-Namen (--card, --background,
+ * --foreground, --secondary, --muted-foreground, --page-bg) aus
+ * static/css/themes.css mit exakten Werten (Hell/Dunkel). Sie wurden bisher
+ * nur über den <link> in ui/index.html geliefert; jetzt sind sie Teil des
+ * Bundles, damit die Classic-Links entfallen können.
+ * ========================================================================== */
+:root {
+  --page-bg: #f8fafc;
+  --background: #ffffff;
+  --foreground: #09090b;
+  --card: #ffffff;
+  --secondary: #f4f4f5;
+  --muted-foreground: #71717a;
+
+  /* Aliase auf die etablierte Palette (in Workflows/Settings genutzt). */
+  --muted: var(--surface-muted);
+  --bg-surface: var(--surface-card);
+  --bg-elevated: var(--surface-elevated, var(--surface-card));
+  --surface-base: var(--surface-canvas);
+  --surface-sunken: var(--surface-muted);
+  --status-warn: var(--status-warning);
+}
+
+:root[data-theme="dark"],
+.dark {
+  --page-bg: #090d16;
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card: #121215;
+  --secondary: #27272a;
+  --muted-foreground: #a1a1aa;
+}

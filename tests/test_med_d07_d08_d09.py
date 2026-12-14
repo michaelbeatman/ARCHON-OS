@@ -10,10 +10,10 @@ Abgedeckt:
 """
 from __future__ import annotations
 
+import inspect
 import json
 import sqlite3
 import sys
-import inspect
 from contextlib import closing
 from pathlib import Path
 
@@ -74,7 +74,8 @@ def _corrupt_field(db_path: Path, table: str, column: str, run_id: str) -> None:
 
 def test_d07_corrupt_state_json_blocks_resume_instead_of_false_success(tmp_path):
     from backend.durable_execution_kernel import (
-        DurableExecutionKernel, SUSPENDED,
+        SUSPENDED,
+        DurableExecutionKernel,
     )
 
     db_path = tmp_path / "corrupt.db"

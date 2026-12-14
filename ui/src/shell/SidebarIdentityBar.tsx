@@ -8,7 +8,7 @@
  *            Klick öffnet kompaktes Benutzer-Popover (Einstellungen / Abmelden).
  */
 import { useCallback, useEffect, useState } from "react";
-import { Building2, LogOut, Settings, ShieldCheck, X } from "lucide-react";
+import { Building2, LogIn, LogOut, Settings, ShieldCheck, X } from "lucide-react";
 
 const MONO = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
@@ -46,6 +46,7 @@ export interface SidebarIdentityBarProps {
 export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) {
   const [tenantCtx, setTenantCtx] = useState<TenantContext | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [authStatus, setAuthStatus] = useState<"loading" | "authed" | "unauthed">("loading");
   const [showTenantModal, setShowTenantModal] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [switching, setSwitching] = useState(false);
@@ -60,11 +61,19 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
         const d = (await tRes.value.json()) as TenantContext;
         setTenantCtx(d);
       }
-      if (uRes.status === "fulfilled" && uRes.value.ok) {
-        const d = (await uRes.value.json()) as { user?: AuthUser; username?: string; role?: string; display_name?: string };
-        const u = d.user || { username: d.username, role: d.role, display_name: d.display_name };
-        if (u.username || u.display_name || u.role) {
-          setUser(u);
+      if (uRes.status === "fulfilled") {
+        if (uRes.value.ok) {
+          const d = (await uRes.value.json()) as { user?: AuthUser; username?: string; role?: string; display_name?: string };
+          const u = d.user || { username: d.username, role: d.role, display_name: d.display_name };
+          setAuthStatus("authed");
+          if (u.username || u.display_name || u.role) {
+            setUser(u);
+          }
+        } else {
+          // 401/403 auf /api/auth/me → ehrlich als nicht angemeldet führen
+          // (kein statischer Admin-Fallback ohne Session).
+          setAuthStatus("unauthed");
+          setUser(null);
         }
       }
     } catch {
@@ -74,6 +83,13 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
 
   useEffect(() => {
     void loadContext();
+  }, [loadContext]);
+
+  // Nach erfolgreichem Login (App dispatcht das Event) Identität frisch laden.
+  useEffect(() => {
+    const onAuthChanged = () => void loadContext();
+    window.addEventListener("archon:auth-changed", onAuthChanged as EventListener);
+    return () => window.removeEventListener("archon:auth-changed", onAuthChanged as EventListener);
   }, [loadContext]);
 
   const handleSwitchTenant = async (companyId: string) => {
@@ -113,9 +129,14 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
     "Archon Systems GmbH";
   const activeTenantId = tenantCtx?.active_company?.id || tenantCtx?.active_tenant_id || "";
 
-  const displayName = user?.display_name || user?.username || "Archon Administrator";
-  const roleLabel = user?.role || "admin";
-  const initial = (displayName.trim()[0] || "A").toUpperCase();
+  const isUnauthed = authStatus === "unauthed";
+  const displayName = isUnauthed
+    ? "Nicht angemeldet"
+    : authStatus === "loading"
+      ? "Wird geladen…"
+      : user?.display_name || user?.username || "Archon Administrator";
+  const roleLabel = isUnauthed ? "—" : authStatus === "loading" ? "…" : user?.role || "admin";
+  const initial = isUnauthed ? "?" : (displayName.trim()[0] || "A").toUpperCase();
 
   return (
     <div
@@ -217,8 +238,15 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
       <button
         type="button"
         id="archon-sidebar-user-btn"
-        onClick={() => setShowUserMenu((v) => !v)}
-        title={`Angemeldet als ${displayName} (${roleLabel})`}
+        onClick={() => {
+          if (isUnauthed) {
+            setShowUserMenu(false);
+            window.dispatchEvent(new CustomEvent("archon:open-login"));
+            return;
+          }
+          setShowUserMenu((v) => !v);
+        }}
+        title={isUnauthed ? "Nicht angemeldet — klicken zum Anmelden" : `Angemeldet als ${displayName} (${roleLabel})`}
         style={{
           width: "100%",
           display: "flex",
@@ -297,9 +325,10 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
           <div style={{ padding: "2px 4px 6px", borderBottom: "1px solid var(--border, #e4e4e7)", marginBottom: 6 }}>
             <div style={{ fontWeight: 700, color: "var(--foreground, #0f172a)" }}>{displayName}</div>
             <div style={{ fontSize: 10, fontFamily: MONO, color: "var(--muted-foreground, #64748b)" }}>
-              {user?.email || `${roleLabel} · ${activeCompanyName}`}
+              {isUnauthed ? "Keine aktive Session" : user?.email || `${roleLabel} · ${activeCompanyName}`}
             </div>
           </div>
+          {!isUnauthed && (
           <button
             type="button"
             onClick={() => {
@@ -324,6 +353,35 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
             <ShieldCheck size={13} />
             <span>Konto, Passkeys & Sicherheit</span>
           </button>
+          )}
+          {isUnauthed && (
+          <button
+            type="button"
+            onClick={() => {
+              setShowUserMenu(false);
+              window.dispatchEvent(new CustomEvent("archon:open-login"));
+            }}
+            style={{
+              width: "100%",
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "5px 6px",
+              borderRadius: 6,
+              border: 0,
+              background: "transparent",
+              color: "#ef233c",
+              cursor: "pointer",
+              fontSize: 11,
+              textAlign: "left",
+              fontWeight: 600,
+            }}
+          >
+            <LogIn size={13} />
+            <span>Jetzt anmelden</span>
+          </button>
+          )}
+          {!isUnauthed && (
           <button
             type="button"
             onClick={() => void handleLogout()}
@@ -345,6 +403,7 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
             <LogOut size={13} />
             <span>Abmelden</span>
           </button>
+          )}
         </div>
       )}
 

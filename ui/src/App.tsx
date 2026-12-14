@@ -4,6 +4,7 @@ import { Sidebar } from "@/shell/Sidebar";
 import { ErrorBoundary } from "@/shell/ErrorBoundary";
 import { ROUTE_VIEWS } from "@/views/routes";
 import { DialogHost } from "@/shell/DialogHost";
+import { LoginDialog } from "@/shell/LoginDialog";
 import { I18nProvider } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
 
@@ -16,11 +17,26 @@ function currentPath(): string {
   return stripped === "" || stripped === "/" ? DASHBOARD.path : stripped.replace(/\/+$/, "");
 }
 
+/** Sicherer `?next=`-Zielpfad: nur relative /app-Pfade (kein Open Redirect). */
+function isSafeAppNext(next: string): boolean {
+  return (next === "/app" || next.startsWith("/app/")) && !next.startsWith("//") && !next.includes("://");
+}
+
+function pathFromAppUrl(url: string): string {
+  const pathname = url.split(/[?#]/)[0] ?? url;
+  const stripped = pathname.startsWith(BASE_PATH) ? pathname.slice(BASE_PATH.length) : pathname;
+  return stripped === "" || stripped === "/" ? DASHBOARD.path : stripped.replace(/\/+$/, "");
+}
+
 type AuthState = "checking" | "authenticated" | "unauthenticated";
 
 function AppShell() {
   const [path, setPath] = useState<string>(currentPath);
   const [authState, setAuthState] = useState<AuthState>("checking");
+  const [showLogin, setShowLogin] = useState(false);
+  // Auth-Epoche: nach erfolgreichem Login wird die aktive View remountet,
+  // damit sie ihre Live-Daten mit der neuen Session frisch zieht.
+  const [authEpoch, setAuthEpoch] = useState(0);
 
   // Zentrale Auth-Prüfung vor dem Mounten der Datenschicht:
   // Verhindert 401/429-Request-Stürme bei abgelaufener oder fehlender Session.
@@ -66,6 +82,50 @@ function AppShell() {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
+  // Login-Modal gehört zum React-Frontend (Hotfix): kein Sprung auf /login
+  // mehr. Automatisch öffnen, wenn ohne Session ein ?next=-Ziel anliegt
+  // (z. B. Rückkehr vom Backend-Redirect) oder wenn die Sidebar es anfordert.
+  useEffect(() => {
+    if (authState !== "unauthenticated") return;
+    if (new URLSearchParams(window.location.search).has("next")) {
+      setShowLogin(true);
+    }
+  }, [authState]);
+
+  useEffect(() => {
+    const onOpenLogin = () => setShowLogin(true);
+    window.addEventListener("archon:open-login", onOpenLogin as EventListener);
+    return () => window.removeEventListener("archon:open-login", onOpenLogin as EventListener);
+  }, []);
+
+  /**
+   * Session nach POST /api/auth/login bestätigen (Cookie wird vom Backend
+   * gesetzt), Auth-State flips, View remountet mit frischen Daten und ein
+   * sicherer ?next=-Zielpfad wird aufgelöst. Gibt false zurück, wenn die
+   * Bestätigung fehlschlägt — dann bleibt das Modal mit Fehler offen.
+   */
+  const handleLoginSuccess = useCallback(async (): Promise<boolean> => {
+    try {
+      const res = await fetch("/api/auth/me", {
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      });
+      if (!res.ok) return false;
+    } catch {
+      return false;
+    }
+    setAuthState("authenticated");
+    setAuthEpoch((e) => e + 1);
+    setShowLogin(false);
+    window.dispatchEvent(new CustomEvent("archon:auth-changed"));
+    const next = new URLSearchParams(window.location.search).get("next");
+    if (next && isSafeAppNext(next)) {
+      window.history.pushState(null, "", next);
+      setPath(pathFromAppUrl(next));
+    }
+    return true;
+  }, []);
+
   const navigate = useCallback((next: string) => {
     const normalized = next.startsWith("/") ? next : `/${next}`;
     window.history.pushState(null, "", `${BASE_PATH}${normalized}`);
@@ -108,27 +168,30 @@ function AppShell() {
             <span>
               <strong>Anmeldung erforderlich:</strong> Keine aktive Session — Live-Daten sind pausiert.
             </span>
-            <a
-              href={`/login?next=${encodeURIComponent(`${BASE_PATH}${path}`)}`}
+            <button
+              type="button"
+              onClick={() => setShowLogin(true)}
               style={{
                 padding: "5px 12px",
                 borderRadius: 8,
+                border: "none",
                 background: "#ef233c",
                 color: "#ffffff",
                 fontWeight: 600,
                 fontSize: 12,
-                textDecoration: "none",
+                fontFamily: "inherit",
+                cursor: "pointer",
                 whiteSpace: "nowrap",
               }}
             >
               Jetzt anmelden
-            </a>
+            </button>
           </div>
         )}
         {View ? (
-          <ErrorBoundary resetKey={key}>
+          <ErrorBoundary resetKey={`${key}:${authEpoch}`}>
             <Suspense fallback={<div style={{ padding: 24, fontSize: 13, color: "#94a3b8" }}>Ansicht wird geladen …</div>}>
-              <View />
+              <View key={authEpoch} />
               <DialogHost />
             </Suspense>
           </ErrorBoundary>
@@ -138,6 +201,8 @@ function AppShell() {
           </div>
         )}
       </main>
+
+      <LoginDialog open={showLogin} onClose={() => setShowLogin(false)} onSuccess={handleLoginSuccess} />
     </div>
   );
 }

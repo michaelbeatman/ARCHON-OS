@@ -189,13 +189,18 @@ def test_d08_frontend_abort_controllers_and_template_window():
 # --------------------------------------------------------------- D09 / Frontend
 
 def test_d09_auth_modal_has_dialog_semantics_and_focus_trap():
-    """M124/D09: Dialog-Semantik (role=dialog, aria-modal, aria-labelledby) in ui/src/."""
-    confirm = _read("ui/src/views/credentials/ConfirmDialog.tsx")
-    modal_shell = _read("ui/src/views/workflows/ModalShell.tsx")
-    for src in (confirm, modal_shell):
-        assert 'role="dialog"' in src
-        assert 'aria-modal="true"' in src
-        assert "aria-labelledby" in src
+    """M124/D09 + DS-3: Dialog-Semantik (role=dialog, aria-modal, aria-labelledby) in ui/src/.
+
+    DS-3: credentials/ConfirmDialog.tsx und workflows/ModalShell.tsx sind
+    gelöscht — die Semantik lebt zentral in components/ui/Modal.tsx, das
+    auch das zentrale ConfirmDialog.tsx nutzt.
+    """
+    modal = _read("ui/src/components/ui/Modal.tsx")
+    confirm = _read("ui/src/components/ui/ConfirmDialog.tsx")
+    assert 'role="dialog"' in modal
+    assert 'aria-modal="true"' in modal
+    assert "aria-labelledby" in modal
+    assert "<Modal" in confirm
 
 
 # ------------------------------------------------------- D09 / Reproduzierbarkeit

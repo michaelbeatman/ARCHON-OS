@@ -1,17 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Cog,
-  Flame,
-  FolderOpen,
-  MessageSquare,
-  Monitor,
-  Plus,
-  RefreshCw,
-  SlidersHorizontal,
-  Store,
-  Users,
-  Wrench,
-} from "lucide-react";
+import { Monitor, Plus, RefreshCw, Users } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { Badge, Button, PageHeader, PageShell, Skeleton, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -239,14 +227,14 @@ export function AgentProfilesView() {
 
   const tabs = useMemo<ReadonlyArray<TabItem<ShellTab>>>(
     () => [
-      { id: "overview", label: t("view.agent_profiles.tab_overview", "Übersicht"), icon: <SlidersHorizontal className="w-3.5 h-3.5" /> },
-      { id: "personalakte", label: t("view.agent_profiles.tab_personalakte", "Personalakte"), icon: <FolderOpen className="w-3.5 h-3.5" /> },
-      { id: "soul", label: t("view.agent_profiles.tab_soul", "SOUL"), icon: <Flame className="w-3.5 h-3.5" /> },
-      { id: "skills", label: t("view.agent_profiles.tab_skills", "Fähigkeiten"), icon: <Wrench className="w-3.5 h-3.5" /> },
-      { id: "chat", label: t("view.agent_profiles.tab_chat", "Chat"), icon: <MessageSquare className="w-3.5 h-3.5" /> },
+      { id: "overview", label: t("view.agent_profiles.tab_overview", "Übersicht"), icon: <img src="/static/img/cadre_icons/overview.png" alt="" className="h-8 w-8 object-contain" /> },
+      { id: "personalakte", label: t("view.agent_profiles.tab_personalakte", "Personalakte"), icon: <img src="/static/img/cadre_icons/personalakte.png" alt="" className="h-8 w-8 object-contain" /> },
+      { id: "soul", label: t("view.agent_profiles.tab_soul", "SOUL"), icon: <img src="/static/img/cadre_icons/soul.png" alt="" className="h-8 w-8 object-contain" /> },
+      { id: "skills", label: t("view.agent_profiles.tab_skills", "Fähigkeiten"), icon: <img src="/static/img/cadre_icons/skills.png" alt="" className="h-8 w-8 object-contain" /> },
+      { id: "chat", label: t("view.agent_profiles.tab_chat", "Chat"), icon: <img src="/static/img/cadre_icons/chat.png" alt="" className="h-8 w-8 object-contain" /> },
       { id: "botscreen", label: t("view.agent_profiles.tab_botscreen", "BotScreen"), icon: <Monitor className="w-3.5 h-3.5" /> },
-      { id: "marketplace", label: t("view.agent_profiles.tab_marketplace", "Marktplatz"), icon: <Store className="w-3.5 h-3.5" /> },
-      { id: "operations", label: t("view.agent_profiles.tab_operations", "Operations"), icon: <Cog className="w-3.5 h-3.5" /> },
+      { id: "marketplace", label: t("view.agent_profiles.tab_marketplace", "Marktplatz"), icon: <img src="/static/img/cadre_icons/marketplace.png" alt="" className="h-8 w-8 object-contain" /> },
+      { id: "operations", label: t("view.agent_profiles.tab_operations", "Operations"), icon: <img src="/static/img/cadre_icons/operations.png?v=3" alt="" className="h-8 w-8 object-contain" /> },
     ],
     [t],
   );

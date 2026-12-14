@@ -20,16 +20,7 @@
  *    (die Engine sendet die Nachricht selbst).
  */
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
-import {
-  Calendar as CalendarIcon,
-  KanbanSquare,
-  LayoutGrid,
-  Lightbulb,
-  MessageSquare,
-  Network,
-  PlugZap,
-  Workflow,
-} from "lucide-react";
+import { Lightbulb } from "lucide-react";
 import { PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { ProjectsPanel } from "./ProjectsPanel";
@@ -106,13 +97,13 @@ export function OperationsShellView() {
 
   const tabs = useMemo<ReadonlyArray<TabItem<OpsShellTab>>>(
     () => [
-      { id: "projects", label: t("ui.ops.tab_operations", "Projekte"), icon: <LayoutGrid className="w-3.5 h-3.5" /> },
-      { id: "chat", label: t("ui.ops.tab_chat", "Master-Chat"), icon: <MessageSquare className="w-3.5 h-3.5" /> },
-      { id: "kanban", label: t("ui.ops.tab_kanban", "Kanban"), icon: <KanbanSquare className="w-3.5 h-3.5" /> },
-      { id: "org", label: t("ui.ops.tab_organisation", "Organisation"), icon: <Network className="w-3.5 h-3.5" /> },
-      { id: "workflows", label: t("ui.ops.tab_workflows", "Workflows"), icon: <Workflow className="w-3.5 h-3.5" /> },
-      { id: "automation", label: t("ui.ops.tab_n8n", "n8n-Automation"), icon: <PlugZap className="w-3.5 h-3.5" /> },
-      { id: "calendar", label: t("ui.ops.tab_calendar", "Kalender"), icon: <CalendarIcon className="w-3.5 h-3.5" /> },
+      { id: "projects", label: t("ui.ops.tab_operations", "Projekte"), icon: <img src="/static/img/cadre_icons/overview.png" alt="" className="h-8 w-8 object-contain" /> },
+      { id: "chat", label: t("ui.ops.tab_chat", "Master-Chat"), icon: <img src="/static/img/cadre_icons/chat.png" alt="" className="h-8 w-8 object-contain" /> },
+      { id: "kanban", label: t("ui.ops.tab_kanban", "Kanban"), icon: <img src="/static/img/cadre_icons/kanban.png?v=2026111113" alt="" className="h-8 w-8 object-contain" /> },
+      { id: "org", label: t("ui.ops.tab_organisation", "Organisation"), icon: <img src="/static/img/cadre_icons/organisation.png?v=2026111113" alt="" className="h-8 w-8 object-contain" /> },
+      { id: "workflows", label: t("ui.ops.tab_workflows", "Workflows"), icon: <img src="/static/img/cadre_icons/workflows.png?v=2026112045" alt="" className="h-8 w-8 object-contain" /> },
+      { id: "automation", label: t("ui.ops.tab_n8n", "n8n-Automation"), icon: <img src="/static/img/cadre_icons/n8n.png?v=2026111113" alt="" className="h-8 w-8 object-contain" /> },
+      { id: "calendar", label: t("ui.ops.tab_calendar", "Kalender"), icon: <img src="/static/img/cadre_icons/calendar.png?v=2026112045" alt="" className="h-8 w-8 object-contain" /> },
       { id: "usecase", label: t("ui.ops.tab_usecase", "Usecases"), icon: <Lightbulb className="w-3.5 h-3.5" /> },
     ],
     [t],

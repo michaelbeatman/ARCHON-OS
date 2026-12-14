@@ -10,8 +10,10 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
+  // V1-Farb-DNA: Primary ist tiefes Schwarz (Dark: helles Weiß) — das
+  // Archon-Rot bleibt der Akzent (Links, aktive Tabs, Badges).
   primary:
-    "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] border border-transparent shadow-[var(--shadow-xs)]",
+    "bg-[var(--ds-text-primary)] text-[var(--ds-bg-page)] hover:opacity-90 border border-transparent shadow-[var(--shadow-xs)]",
   secondary:
     "bg-[var(--surface-card)] text-[var(--text-primary)] hover:bg-[var(--surface-muted)] border border-[var(--border-default)] shadow-[var(--shadow-xs)]",
   ghost:

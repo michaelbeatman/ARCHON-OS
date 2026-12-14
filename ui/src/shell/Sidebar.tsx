@@ -103,6 +103,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
   const [health, setHealth] = useState<{ archon?: string; core?: string; local?: boolean; dsgvo?: boolean }>({});
   const [healthStatus, setHealthStatus] = useState<"idle" | "ok" | "error">("idle");
   const [killswitch, setKillswitch] = useState<string | null>(null);
+  const [versions, setVersions] = useState<{ archon?: string; core?: string; archonUpdate?: boolean; coreUpdate?: boolean }>({});
   const { resolvedTheme, toggleTheme: toggleProviderTheme } = useTheme();
   const dark = resolvedTheme === "dark";
 
@@ -187,6 +188,41 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
       })
       .catch(() => setHealthStatus("error"));
   };
+
+  // V1: echte Versionswerte wie in /legacy (Archon + Hermes-Core aus den
+  // Update-Check-Endpunkten statt hartcodierter Fallbacks).
+  useEffect(() => {
+    const ctl = new AbortController();
+    const to = window.setTimeout(() => ctl.abort(), 10000);
+    void (async () => {
+      try {
+        const [aRes, cRes] = await Promise.allSettled([
+          fetch("/api/v1/system/update/check?local_only=true", { headers: { Accept: "application/json" }, signal: ctl.signal }),
+          fetch("/api/v1/hermes/update/check", { headers: { Accept: "application/json" }, signal: ctl.signal }),
+        ]);
+        const next: { archon?: string; core?: string; archonUpdate?: boolean; coreUpdate?: boolean } = {};
+        if (aRes.status === "fulfilled" && aRes.value.ok) {
+          const d = (await aRes.value.json().catch(() => ({}))) as { version?: unknown; update_available?: unknown };
+          if (typeof d.version === "string" && d.version) next.archon = d.version;
+          next.archonUpdate = d.update_available === true;
+        }
+        if (cRes.status === "fulfilled" && cRes.value.ok) {
+          const d = (await cRes.value.json().catch(() => ({}))) as { installed_version?: unknown; update_available?: unknown };
+          if (typeof d.installed_version === "string" && d.installed_version) next.core = d.installed_version;
+          next.coreUpdate = d.update_available === true;
+        }
+        if (Object.keys(next).length) setVersions(next);
+      } catch {
+        /* Anzeige bleibt bei "—" */
+      } finally {
+        window.clearTimeout(to);
+      }
+    })();
+    return () => {
+      window.clearTimeout(to);
+      ctl.abort();
+    };
+  }, []);
 
   // Alt+S öffnet das native CSS-Live-Studio (Paket 6b: keine Classic-Skripte mehr).
   const studioOeffnen = useCallback(() => {
@@ -520,10 +556,10 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
             title="Archon OS Update-Status"
             style={{ ...footerLink, minWidth: 0 }}
           >
-            <span id="dot-archon-update" style={dotStyle(health.archon ? "#22c55e" : "#a1a1aa")} />
+            <span id="dot-archon-update" style={dotStyle(versions.archonUpdate ? "#f43f5e" : versions.archon ? "#22c55e" : "#a1a1aa")} />
             <span>Archon</span>
             <span id="sidebar-archon-version-text" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: "#e11d48", fontWeight: 600 }}>
-              {health.archon || "v0.6.9"}
+              {versions.archon ? (versions.archon.startsWith("v") ? versions.archon : `v${versions.archon}`) : "—"}
             </span>
           </button>
           <button
@@ -533,10 +569,10 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
             title="Hermes Core-Update einsehen"
             style={{ ...footerLink, minWidth: 0 }}
           >
-            <span id="dot-update" style={dotStyle(health.core ? "#22c55e" : "#a1a1aa")} />
+            <span id="dot-update" style={dotStyle(versions.coreUpdate ? "#f43f5e" : versions.core ? "#22c55e" : "#a1a1aa")} />
             <span id="label-update-text">Core</span>
             <span id="label-update-version" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: "#e11d48", fontWeight: 600 }}>
-              {health.core || "v0.23.6"}
+              {versions.core ? (versions.core.startsWith("v") ? versions.core : `v${versions.core}`) : "—"}
             </span>
           </button>
         </div>

@@ -14,7 +14,7 @@ export interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLElement>,
   /** Zeigt den ?-Hilfe-Button direkt neben dem Titel (16×16, Icon 14px). */
   onHelp?: () => void;
   helpTitle?: string;
-  /** Optionaler Tab-Slot unter der 80px-Titelzeile (z. B. underline-Tabs). */
+  /** Optionaler Tab-Slot in DERSELBEN 80px-Zeile (klassische Kader-Kacheln, V1). */
   tabs?: React.ReactNode;
   /** Aktionsbereich rechts (Buttons, Menüs). */
   actions?: React.ReactNode;
@@ -60,18 +60,14 @@ export function PageHeader({
         className,
       )}
       style={{
-        height: tabs ? undefined : "var(--ds-header-height)",
-        minHeight: "var(--ds-header-height)",
+        height: "var(--ds-header-height)",
         paddingLeft: "var(--ds-header-px)",
         paddingRight: "var(--ds-header-px)",
       }}
       {...props}
     >
-      <div
-        className="flex items-center justify-between gap-3"
-        style={{ height: tabs ? "var(--ds-header-height)" : "100%" }}
-      >
-        <div className="min-w-0 flex-1 pr-3">
+      <div className="flex h-full items-center gap-3">
+        <div className={cn("min-w-0 pr-3", tabs ? "max-w-[380px] shrink-0" : "flex-1")}>
           <div className="flex min-w-0 items-start gap-1.5">
             {dotClass ? (
               <span aria-hidden className={cn("mt-[11px] h-2.5 w-2.5 shrink-0 rounded-full", dotClass)} />
@@ -111,9 +107,13 @@ export function PageHeader({
             </p>
           ) : null}
         </div>
+        {tabs ? (
+          <div className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden py-1">
+            <div className="mx-auto flex w-max items-center gap-1.5">{tabs}</div>
+          </div>
+        ) : null}
         {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
       </div>
-      {tabs ? <div className="-mb-px">{tabs}</div> : null}
     </header>
   );
 }

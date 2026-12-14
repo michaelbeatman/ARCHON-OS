@@ -142,10 +142,12 @@ export function Tabs<T extends string>({
                         : "border-transparent text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)]",
                     ]
                   : [
-                      "inline-flex flex-col items-center justify-center gap-1 min-w-[96px] px-3 py-2.5 rounded-[var(--ds-radius-lg)] border text-xs font-medium",
+                      // V1: klassische Kader-Kachel — kompakt (62px), aktive mit
+                      // 2px-Rahmen + rotem Text wie in /legacy.
+                      "inline-flex h-[62px] min-w-[58px] flex-col items-center justify-center gap-0.5 rounded-[var(--ds-radius-md)] border-2 px-1 py-1 text-[10px] font-mono font-bold tracking-tight [&>svg]:h-8 [&>svg]:w-8",
                       active
-                        ? "is-active bg-[var(--ds-bg-surface)] text-[var(--ds-text-primary)] border-[var(--ds-accent)] shadow-[var(--shadow-xs)] font-semibold"
-                        : "bg-[var(--ds-bg-surface)]/60 text-[var(--ds-text-muted)] border-[var(--ds-border)] hover:border-[var(--ds-border-strong)] hover:text-[var(--ds-text-primary)]",
+                        ? "is-active bg-[var(--ds-bg-surface)] text-[var(--ds-accent)] border-[var(--ds-text-primary)]"
+                        : "bg-transparent text-[var(--ds-text-muted)] border-transparent hover:text-[var(--ds-text-primary)] hover:border-[var(--ds-border)]",
                     ]),
             )}
           >

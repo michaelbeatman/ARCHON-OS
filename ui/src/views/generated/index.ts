@@ -4,7 +4,7 @@
 import { lazy, type ComponentType } from "react";
 
 export const GENERATED_VIEWS: Record<string, React.LazyExoticComponent<ComponentType>> = {
-  dashboard: lazy(() => import("./DashboardView").then((m) => ({ default: m.DashboardView }))),
+  dashboard: lazy(() => import("@/views/dashboard/DashboardView").then((m) => ({ default: m.DashboardView }))),
   operations: lazy(() => import("./OperationsView").then((m) => ({ default: m.OperationsView }))),
   "master-chat": lazy(() => import("./MasterChatView").then((m) => ({ default: m.MasterChatView }))),
   inbox: lazy(() => import("./InboxView").then((m) => ({ default: m.InboxView }))),

@@ -228,10 +228,14 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   Verträge, Mahnwesen (Entwurf/Freigabe/Als-bezahlt/Rechnung-anlegen)
   und Treasury (Konten, Zahlungsfreigaben mit Passkey-HITL-Brücke,
   Ledger mit SHA-256-Kette). Zugehörige Bus-Handler gestrichen.
-- **P5 Rest-Views & Sonderfälle**: Dashboard-Demo durch echte Komponente
-  ersetzen *(Entscheid: Umfang)*, Approvals-Compliance-Panel bauen,
-  Inbox-Analyze-Payload verdrahten, Brain-Studio-Audit + Verdrahtung,
-  BotScreen/PbD/Marketplace-Cluster, Gateway-/Privacy-Modal-Politur.
+- **P5 Rest-Views & Sonderfälle — läuft (ab 14.12., echte Komponenten)**:
+  Dashboard (P5a) nativ echt: Live-KPIs (Health/Guardian/Profile),
+  echte HITL-Gates mit Freigabe/Ablehnung + Begründung, Kanban-Vorschau,
+  Governance-Audit-Feed, Token-Sparkline aus dem Mission-Control-State,
+  funktionale Segmente Cockpit/Kanban/Audit (Demo-Toasts/-Chips entfernt).
+  Offen: Approvals inkl. Compliance-Panel (EU-AI-Act), Inbox nativ +
+  Analyze-Chat-Verdrahtung, Brain-Studio/Gateway/Privacy nativ,
+  BotScreen/PbD/Marketplace-Audit in AgentProfiles.
 - **P6 Classic-Skripte entladen**: Design-Studio-Skripte und Freeze-Endpunkte
   entfernen oder aufs React-Markup umlenken *(Design-Entscheid)*,
   Kanban-Gantt-Lazyload durch native Modi ersetzen, verbliebene Lazyloads aus P1.

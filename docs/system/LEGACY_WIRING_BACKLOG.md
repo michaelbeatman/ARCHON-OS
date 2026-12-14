@@ -331,9 +331,24 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   (mc-active-list) entfernt. 10 Master-Chat-exklusive Bus-Einträge
   gestrichen (Agenten-/Prompt-/CRM-Handler unangetastet für Paket 5).
   `data-legacy-*`: 1.829 (unverändert — alter Kern war bereits nativ);
-  `legacyActions.ts`: 3.120 → 3.086 Zeilen. Offen: P5 Rest (Agenten-
-  Kader-Rebuild inkl. BotScreen/PbD/Marketplace + AgentChatCore auf
-  `views/chat/`), dann P6/P7.
+  `legacyActions.ts`: 3.120 → 3.086 Zeilen. Agenten-Kader nativ
+  (Paket 5a, 14.12.): `AgentProfilesView` zur vollständigen 8-Tab-Shell
+  ausgebaut (Kader-Liste/Suche/Filter/„Neues Profil" mit
+  `custom_agent_<ts>`-Draft, Übersicht mit Editor/SOUL-Pills/
+  Aktivitäts-Log/Gateway-Karte, Personalakte mit Dossier/Raw + Scorecard
+  + Operator-Notes, SOUL mit 403-Pin-Flow + ehrlichen 422/500-Fehlern,
+  Fähigkeiten mit Katalog/Inspektor + echtem Marketplace-Assign +
+  Tool-Patch über Voll-Payload, Avatar Dice/Reset/Library/Drop/Paste
+  mit cache-stabilen URLs (Strip-Politik), Sofort-Save für
+  Provider/Modell/Reasoning). Chat-Tab bis 5b vorhandene
+  `ProfileChatTab`; BotScreen/Marktplatz/Operations ehrlich als
+  „folgt in 5c" markiert. 9 Capture-Dateien + `AgentProfilesData`/
+  `AgentProfilesSubData`/`AgentChatCore` gelöscht (`ChatCore.tsx` bleibt
+  für Master-Chat); 41 Bus-Einträge gestrichen (`handleDiceClick` bleibt
+  — lebt im AvatarPicker-Dialog weiter; Dialog-Öffner unverändert).
+  `data-legacy-*`: 1.829 → 487; `legacyActions.ts`: 3.086 → 2.607
+  Zeilen. Offen: 5b SSE-Agenten-Chat, 5c BotScreen/PbD/Marktplatz/
+  Operations, dann P6/P7.
 - **P6 Classic-Skripte entladen**: Design-Studio-Skripte und Freeze-Endpunkte
   entfernen oder aufs React-Markup umlenken *(Design-Entscheid)*,
   Kanban-Gantt-Lazyload durch native Modi ersetzen, verbliebene Lazyloads aus P1.

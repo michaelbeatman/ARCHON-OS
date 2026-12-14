@@ -16,10 +16,12 @@ import {
   ACTION_TIMEOUT_MS,
   AVATAR_TIMEOUT_MS,
   LIST_TIMEOUT_MS,
+  MARKETPLACE_ASSIGN_API,
   MODELS_TIMEOUT_MS,
   MODELS_API,
   PROFILES_API,
   countProfiles,
+  profilePrompt,
   type ProfileStatus,
 } from "@/views/profiles/shared";
 
@@ -34,6 +36,7 @@ export interface SaveProfilePayload {
   id: string;
   name: string;
   person_name: string;
+  callsign?: string;
   category: string;
   model: string;
   provider: string;
@@ -43,6 +46,7 @@ export interface SaveProfilePayload {
   tools: string[];
   skills: string[];
   prompt: string;
+  avatar?: string;
   is_favorite: boolean;
 }
 
@@ -72,6 +76,12 @@ export interface AgentProfilesController {
   reload: (background?: boolean) => Promise<void>;
 
   save: (payload: SaveProfilePayload) => Promise<ActionResult>;
+  /** Leerer Draft (`custom_agent_<ts>`) wie im Capture-Nativpfad (Paket 5a). */
+  createDraft: () => void;
+  /** Tool-/Skill-Liste eines Profils patchen (Voll-Payload, Gate via save). */
+  patchToolsSkills: (profile: AgentProfile, patch: { tools?: string[]; skills?: string[] }) => Promise<ActionResult>;
+  /** Skill über den Marketplace-Assign-Endpunkt zuweisen (422/500 ehrlich). */
+  assignSkill: (profileId: string, skillName: string) => Promise<ActionResult>;
   setStatus: (profileId: string, status: ProfileStatus) => Promise<ActionResult>;
   setFavorite: (profileId: string, next: boolean) => Promise<ActionResult>;
   setModel: (profileId: string, provider: string, model: string, reasoningLevel?: string) => Promise<ActionResult>;
@@ -98,6 +108,7 @@ export function useAgentProfiles(): AgentProfilesController {
   const [profiles, setProfiles] = useState<AgentProfile[]>([]);
   const [models, setModels] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [draftProfile, setDraftProfile] = useState<AgentProfile | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -221,6 +232,7 @@ export function useAgentProfiles(): AgentProfilesController {
           return { ok: false, message: response.message };
         }
         setSelectedId(payload.id);
+        setDraftProfile((cur) => (cur && cur.id === payload.id ? null : cur));
         return { ok: true, message: response.message };
       }, "Profil gespeichert."),
     [run],
@@ -305,15 +317,103 @@ export function useAgentProfiles(): AgentProfilesController {
   const counts = useMemo(() => countProfiles(profiles), [profiles]);
 
   const selected = useMemo(
-    () => profiles.find((p) => p.id === selectedId) ?? null,
-    [profiles, selectedId],
+    () =>
+      profiles.find((p) => p.id === selectedId) ??
+      (draftProfile && draftProfile.id === selectedId ? draftProfile : null),
+    [profiles, selectedId, draftProfile],
   );
 
   const select = useCallback((profileId: string | null) => {
     setSelectedId(profileId);
+    setDraftProfile((cur) => (cur && cur.id === profileId ? cur : null));
     setActionError(null);
     setNotice(null);
   }, []);
+
+  const createDraft = useCallback(() => {
+    const id = `custom_agent_${Date.now()}`;
+    const draft: AgentProfile = {
+      id,
+      name: "",
+      person_name: "",
+      callsign: "",
+      category: "",
+      description: "",
+      prompt: "",
+      system_prompt: "",
+      skills: [],
+      tools: [],
+      provider: "omniroute",
+      model: "",
+      reasoning_level: "high",
+      status: "active",
+      is_favorite: false,
+    };
+    setDraftProfile(draft);
+    setSelectedId(id);
+    setActionError(null);
+    setNotice(null);
+    setGate(null);
+  }, []);
+
+  /**
+   * Tool-/Skill-Liste patchen: Voll-Payload aus dem Bestand (Spec §3.6 —
+   * sonst leert `POST /profiles` unbekannte Felder). Neue Tool-IDs lösen
+   * serverseitig das Owner-Gate aus (kommt als `gate` aus `save` zurück).
+   */
+  const patchToolsSkills = useCallback(
+    (profile: AgentProfile, patch: { tools?: string[]; skills?: string[] }) => {
+      const payload: SaveProfilePayload = {
+        id: profile.id,
+        name: profile.name ?? "",
+        callsign: profile.callsign ?? "",
+        person_name: profile.person_name ?? "",
+        category: profile.category ?? "",
+        model: profile.model ?? "",
+        provider: profile.provider ?? "omniroute",
+        reasoning_level: profile.reasoning_level ?? "high",
+        status: (profile.status as ProfileStatus) ?? "active",
+        description: profile.description ?? "",
+        tools: [...(patch.tools ?? profile.tools ?? [])],
+        skills: [...(patch.skills ?? profile.skills ?? [])],
+        prompt: profilePrompt(profile),
+        avatar: profile.avatar ?? profile.avatar_url ?? "",
+        is_favorite: Boolean(profile.is_favorite),
+      };
+      return save(payload);
+    },
+    [save],
+  );
+
+  const assignSkill = useCallback(
+    (profileId: string, skillName: string) =>
+      run(async () => {
+        try {
+          const response = await apiFetch<{ status?: string; assigned_skill?: string; message?: string }>(
+            MARKETPLACE_ASSIGN_API,
+            {
+              method: "POST",
+              body: { profile_id: profileId, skill_name: skillName },
+              timeoutMs: ACTION_TIMEOUT_MS,
+            },
+          );
+          return { ok: response.status === "success", message: response.message };
+        } catch (error) {
+          // 500 nach bereits erfolgtem Save ist möglich (kein Rollback,
+          // Spec §3.7): Zustand neu laden statt pauschal „fehlgeschlagen“.
+          const status = (error as { status?: number })?.status;
+          if (status === 500) {
+            void load(true);
+            setNotice(
+              `Zuweisung evtl. bereits gespeichert (Server-Fehler 500) — Profilstand wurde neu geladen. Bitte Zuweisung prüfen.`,
+            );
+            return { ok: false };
+          }
+          throw error;
+        }
+      }, "Skill zugewiesen."),
+    [load, run],
+  );
 
   return {
     profiles,
@@ -340,5 +440,8 @@ export function useAgentProfiles(): AgentProfilesController {
     dismissNotice: () => setNotice(null),
     dismissError: () => setActionError(null),
     dismissGate: () => setGate(null),
+    createDraft,
+    patchToolsSkills,
+    assignSkill,
   };
 }

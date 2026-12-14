@@ -14,6 +14,8 @@ import {
 export interface ProfileDraft {
   name: string;
   person_name: string;
+  callsign: string;
+  avatar: string;
   category: string;
   model: string;
   provider: string;
@@ -30,6 +32,8 @@ export interface ProfileEditorFieldsProps {
   skills: ReadonlyArray<string>;
   t: TFn;
   onChange: (patch: Partial<ProfileDraft>) => void;
+  /** Sofort-Save für Provider/Modell/Reasoning (Live-Verhalten, Spec §3.6). */
+  onCommitModel?: (patch: Partial<ProfileDraft>) => void;
 }
 
 const INPUT_CLASS =
@@ -50,7 +54,12 @@ export function ProfileEditorFields({
   skills,
   t,
   onChange,
+  onCommitModel,
 }: ProfileEditorFieldsProps) {
+  const commit = (patch: Partial<ProfileDraft>) => {
+    onChange(patch);
+    onCommitModel?.(patch);
+  };
   const modelOptions = (() => {
     const current = draft.model.trim();
     const list = [...models];
@@ -88,6 +97,15 @@ export function ProfileEditorFields({
             className={INPUT_CLASS}
           />
         </Field>
+        <Field label={t("view.agent_profiles.callsign", "Callsign")} htmlFor="prof-callsign">
+          <input
+            id="prof-callsign"
+            value={draft.callsign}
+            onChange={(event) => onChange({ callsign: event.target.value })}
+            placeholder={t("view.agent_profiles.callsign_ph", "Optionales Rufzeichen")}
+            className={INPUT_CLASS}
+          />
+        </Field>
       </div>
 
       <Field
@@ -120,7 +138,7 @@ export function ProfileEditorFields({
           <FieldSelect
             id="prof-provider"
             value={draft.provider}
-            onChange={(value) => onChange({ provider: value })}
+            onChange={(value) => commit({ provider: value })}
           >
             {PROVIDER_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -144,7 +162,7 @@ export function ProfileEditorFields({
               : undefined
           }
         >
-          <FieldSelect id="prof-model" value={draft.model} onChange={(value) => onChange({ model: value })}>
+          <FieldSelect id="prof-model" value={draft.model} onChange={(value) => commit({ model: value })}>
             {!draft.model && <option value="">—</option>}
             {modelOptions.map((modelId) => (
               <option key={modelId} value={modelId}>
@@ -158,7 +176,7 @@ export function ProfileEditorFields({
           <FieldSelect
             id="prof-reasoning"
             value={draft.reasoning_level}
-            onChange={(value) => onChange({ reasoning_level: value })}
+            onChange={(value) => commit({ reasoning_level: value })}
           >
             {REASONING_LEVELS.map((level) => (
               <option key={level} value={level}>

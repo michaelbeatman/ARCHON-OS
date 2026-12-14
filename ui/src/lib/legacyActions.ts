@@ -241,49 +241,6 @@ async function copyTextReliable(text: string, okMsg: string): Promise<void> {
   toast("Kopieren nicht möglich (Browser-Berechtigung).");
 }
 
-/** Tool-Zuweisung eines Profils echt speichern (Bestand laden, Tools ändern, POST). */
-function patchProfileTools(view: HTMLElement, tool: string, add: boolean): void {
-  const cleanTool = String(tool || "").trim();
-  if (!cleanTool) return;
-  const id = currentProfileId(view);
-  void (async () => {
-    try {
-      const r0 = await fetch("/api/agents/profiles");
-      if (!r0.ok) throw new Error(`Profile laden fehlgeschlagen (HTTP ${r0.status})`);
-      const d0 = await r0.json().catch(() => null);
-      const list: Array<Record<string, unknown>> = Array.isArray(d0) ? d0 : (d0?.profiles || d0?.items || []) as Array<Record<string, unknown>>;
-      const existing = list.find((x) => x.id === id);
-      if (!existing) throw new Error("Profil nicht gefunden.");
-      const tools = Array.isArray(existing.tools) ? [...existing.tools] as string[] : [];
-      const next = add
-        ? (tools.includes(cleanTool) ? tools : [...tools, cleanTool])
-        : tools.filter((t) => t !== cleanTool);
-      if (next.length === tools.length && add === tools.includes(cleanTool)) {
-        toast(add ? `Tool '${cleanTool}' ist bereits zugewiesen.` : `Tool '${cleanTool}' war nicht zugewiesen.`);
-        return;
-      }
-      const payload = {
-        ...existing,
-        id,
-        tools: next,
-        prompt: view.querySelector<HTMLTextAreaElement>("#prof-edit-prompt")?.value || existing.prompt || "",
-        system_prompt: existing.system_prompt || existing.prompt || "",
-      };
-      const r = await postJson("/api/hermes/profiles", payload);
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
-      if (d.status === "pending_owner_approval") {
-        toast(d.message || "Tool-Änderung wartet auf Telegram-Bestätigung.");
-        return;
-      }
-      window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
-      toast(add ? `Tool '${cleanTool}' zugewiesen` : `Tool '${cleanTool}' entfernt`);
-    } catch (e) {
-      toast(`Tool-Änderung nicht gespeichert: ${(e as Error).message}`);
-    }
-  })();
-}
-
 let financeReceiptsCache: Array<Record<string, unknown>> | null = null;
 
 function financeBadge(status: string): { text: string; cls: string } {
@@ -428,7 +385,6 @@ const LEGACY_DYNAMIC_ENDPOINTS: Record<string, {
   confirmRejectRequest: { url: "/api/operations/approvals/requests/${id}/reject", method: "POST" },
   cdsDeleteActiveTheme: { url: "/api/design/themes/${id}", method: "DELETE" },
   deleteApiKey: { url: "/api/operations/keys/${id}", method: "DELETE" },
-  applyProfileModelSelection: { url: "/api/hermes/profiles/${id}/model", method: "POST", id: "profile" },
   fetchProjectMeta: { url: "/api/operations/projects/${id}/meta" },
   loadLlmModelsForProvider: { url: "/api/llm-providers/models?provider=${id}" },
   promptRenameSession: { url: "/api/chat/sessions/${id}/rename", method: "POST" },
@@ -439,7 +395,6 @@ const LEGACY_DYNAMIC_ENDPOINTS: Record<string, {
   refreshAgentLogs: { url: "/api/v1/container/logs?container_name=${id}" },
   refreshAgentMetrics: { url: "/api/v1/container/metrics?container_name=${id}" },
   refreshAgentArtifactsList: { url: "/api/v1/container/files?container_name=${id}" },
-  refreshAgentScorecard: { url: "/api/operations/agents/${id}/scorecard" },
   convertErpDocToInvoice: { url: "/api/erp/documents/${id}/convert", method: "POST", id: "arg" },
 };
 
@@ -698,7 +653,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   quickAssignKanbanTask: { url: "/api/operations/kanban/bulk", method: "POST" },
   recordCrmDictation: { url: "/api/voice/transcribe", method: "POST" },
   recruitSelectedMarketplaceTemplate: { url: "/api/marketplace/recruit", method: "POST" },
-  refreshAgentTabPrices: { url: "/api/llm-providers/prices?refresh=1", method: "POST" },
   refreshBotScreen: { url: "/api/operations/bot-screen/status", method: "POST" },
   refreshCadreBotScreen: { url: "/api/operations/bot-screen/status", method: "POST" },
   refreshLocalChangesModal: { url: "/api/v1/system/update/local-changes?force=true", method: "POST" },
@@ -723,7 +677,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   resumeBotTakeover: { url: "/api/operations/bot-screen/takeover/resume", method: "POST" },
   rollbackSystemSnapshot: { url: "/api/v1/system/update/rollback", method: "POST" },
   runBatchLibraryIngest: { url: "/api/v1/library/ingest", method: "POST" },
-  saveCurrentProfile: { url: "/api/hermes/profiles", method: "POST" },
   saveFile: { url: "/api/vault/edit", method: "POST" },
   savePasskeyHitlSettings: { url: "/api/auth/passkey/config", method: "POST" },
   saveProfileChangesDirectly: { url: "/api/hermes/profiles", method: "POST" },
@@ -738,7 +691,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   submitContextHelpQuestion: { url: "/api/help/ask", method: "POST" },
   submitCreateAgent: { url: "/api/v1/services", method: "POST" },
   submitNewInvoice: { url: "/api/operations/dunning/invoices", method: "POST" },
-  switchGlobalOrAgentSoulMode: { url: "/api/v1/hermes/soul-mode", method: "POST" },
   switchTenant: { url: "/api/v1/tenants/switch", method: "POST" },
   testEmailGuardInjection: { url: "/api/v1/security/scan-email", method: "POST" },
   testJevConnection: { url: "/api/v1/jev/test", method: "POST" },
@@ -1138,78 +1090,6 @@ const HANDLERS: Record<string, Handler> = {
    *  HTTP 403 SOUL_PIN_REFRESH_REQUIRED. Flow: erst ohne Pin versuchen, bei
    *  diesem 403 Owner-Bestätigung einholen und mit refresh_soul_pin + Review-
    *  Notiz wiederholen (statt dem Nutzer nur "HTTP 403" zu zeigen). */
-  switchGlobalOrAgentSoulMode: (args, _el, view) => {
-    const mode = args[0] === "full" ? "full" : args[0] === "pro" ? "pro" : "compact";
-    const applyGlobal = !["false", "0", "no"].includes(String(args[1] ?? "").toLowerCase());
-    const agentId = applyGlobal ? null : currentProfileId(view);
-    const statusEl = view.querySelector<HTMLElement>("#prof-soul-save-status") || document.getElementById("prof-soul-save-status");
-    if (statusEl) statusEl.textContent = "Schalte SOUL-Modus um …";
-
-    const markPills = () => {
-      const suffix: Record<string, string> = { compact: "compact", pro: "pro", full: "full" };
-      ["prof-overview-soul-btn-", "agent-chat-soul-btn-", "prof-soul-mode-btn-"].forEach((prefix) => {
-        Object.entries(suffix).forEach(([m, suf]) => {
-          const btn = view.querySelector<HTMLElement>(`#${prefix}${suf}`) || document.getElementById(`${prefix}${suf}`);
-          if (!btn) return;
-          const on = m === mode;
-          btn.style.fontWeight = on ? "700" : "400";
-          btn.style.opacity = on ? "1" : "0.75";
-          btn.setAttribute("aria-pressed", on ? "true" : "false");
-        });
-      });
-    };
-
-    const attempt = async (refreshPin: boolean): Promise<boolean> => {
-      const r = await fetch("/api/v1/hermes/soul-mode", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode,
-          agent_id: agentId,
-          refresh_soul_pin: refreshPin,
-          guardrail_review_note: refreshPin ? "Owner-Bestätigung im Agentenkader (SOUL-Pill) nach Guardrail-Review" : "",
-        }),
-      });
-      const d = await r.json().catch(() => ({} as Record<string, unknown>));
-      if (r.ok) {
-        if (typeof d.agent_markdown === "string" && d.agent_markdown) {
-          const ta = view.querySelector<HTMLTextAreaElement>("#prof-soul-inline-editor") || document.getElementById("prof-soul-inline-editor") as HTMLTextAreaElement | null;
-          if (ta) ta.value = d.agent_markdown;
-        }
-        if (statusEl) statusEl.textContent = "Synchronisiert";
-        markPills();
-        window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
-        toast(
-          applyGlobal
-            ? `Alle Agenten auf SOUL-Modus '${mode}' umgeschaltet${d.updated_profiles ? ` (${d.updated_profiles} Agenten)` : ""}`
-            : `Agent '${agentId}' auf SOUL-Modus '${mode}' umgeschaltet`,
-        );
-        return true;
-      }
-      const detail = (d as { detail?: { code?: string; detail?: string } }).detail;
-      if (r.status === 403 && detail?.code === "SOUL_PIN_REFRESH_REQUIRED" && !refreshPin) {
-        const scopeText = applyGlobal ? "global für ALLE Agenten" : `für Agent '${agentId}' (HIGH_RISK)`;
-        const ok = window.confirm(
-          `SOUL-Tier-Wechsel ${scopeText} auf '${mode}' ändert den SOUL-Hash und erfordert eine PIN-Aktualisierung nach Guardrail-Review.\n\nWirklich mit PIN-Refresh umschalten?`,
-        );
-        if (!ok) {
-          if (statusEl) statusEl.textContent = "Abgebrochen (PIN-Refresh erforderlich)";
-          toast("SOUL-Modus nicht geändert (PIN-Refresh abgelehnt).");
-          return true;
-        }
-        return attempt(true);
-      }
-      if (statusEl) statusEl.textContent = "Fehler";
-      toast(`SOUL-Modus nicht gespeichert: ${detail?.detail || `HTTP ${r.status}`}`);
-      return true;
-    };
-
-    void attempt(false).catch((e) => {
-      if (statusEl) statusEl.textContent = "Fehler";
-      toast(`SOUL-Modus nicht gespeichert: ${(e as Error).message}`);
-    });
-    return true;
-  },
 
   /** Legacy: static/js/operations_kanban.js — Task-SOUL-Modus ist reines
    *  Formularfeld + Button-Klassen, kein Backend-Call nötig. */
@@ -1249,84 +1129,8 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /** Legacy wissensbibliothek.js: echter OmniRoute-Verbindungstest. */
-  saveCurrentProfile: (_args, _el, view) => {
-    const id = currentProfileId(view);
-    const name = (view.querySelector<HTMLInputElement>("#prof-edit-name")?.value || "").trim();
-    const personName = (view.querySelector<HTMLInputElement>("#prof-edit-person-name")?.value || "").trim();
-    if (!name && !personName) {
-      toast("Bitte persönlichen Namen oder Stellenbeschreibung eingeben.");
-      return true;
-    }
-    // Bestand laden: ohne Skills/Tools/Prompt-Fallback würde das Backend
-    // Fähigkeiten leeren bzw. den Prompt nur aus SOUL.md rekonstruieren.
-    void (async () => {
-    let existing: Record<string, unknown> | null = null;
-    try {
-      const r0 = await fetch("/api/agents/profiles");
-      if (r0.ok) {
-        const d0 = await r0.json().catch(() => null);
-        const list: Array<Record<string, unknown>> = Array.isArray(d0) ? d0 : (d0?.profiles || d0?.items || []) as Array<Record<string, unknown>>;
-        existing = list.find((x) => x.id === id) || null;
-      }
-    } catch { /* Best-Effort: Editor-Werte genügen für neue Profile. */ }
-    const promptVal = view.querySelector<HTMLTextAreaElement>("#prof-edit-prompt")?.value
-      || String(existing?.prompt || existing?.system_prompt || "");
-    const avatarVal = view.querySelector<HTMLInputElement>("#prof-edit-avatar")?.value
-      || String(existing?.avatar || "/static/avatars/avatar_001.jpg");
-    const payload = {
-      id,
-      old_id: id,
-      name: name || personName,
-      person_name: personName || name,
-      category: view.querySelector<HTMLInputElement>("#prof-edit-category")?.value || String(existing?.category || "1. Strategie, Führung & Lebensplanung"),
-      description: view.querySelector<HTMLInputElement>("#prof-edit-desc")?.value || String(existing?.description || ""),
-      avatar: avatarVal,
-      avatar_url: avatarVal,
-      prompt: promptVal,
-      system_prompt: promptVal,
-      provider: view.querySelector<HTMLSelectElement>("#prof-edit-provider")?.value || String(existing?.provider || "openrouter"),
-      model: view.querySelector<HTMLSelectElement>("#prof-edit-model")?.value || String(existing?.model || "deepseek/deepseek-v4-flash-0731"),
-      reasoning_level: view.querySelector<HTMLSelectElement>("#prof-edit-reasoning")?.value || String(existing?.reasoning_level || "high"),
-      callsign: (view.querySelector<HTMLInputElement>("#prof-edit-callsign")?.value || "").toLowerCase(),
-      skills: Array.isArray(existing?.skills) ? existing.skills : [],
-      tools: Array.isArray(existing?.tools) ? existing.tools : [],
-    };
-    return postJson("/api/hermes/profiles", payload)
-      .then(async (r) => {
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
-        if (d.status === "pending_owner_approval") {
-          toast(d.message || "Warte auf Telegram-Bestätigung.");
-          return;
-        }
-        const titleEl = view.querySelector<HTMLElement>('[id="profile-editor-title"]');
-        if (titleEl) titleEl.textContent = payload.person_name;
-        window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
-        toast(`Profil '${payload.person_name}' gespeichert`);
-      })
-      .catch((e) => toast(`Profil nicht gespeichert: ${e.message}`));
-    })();
-    return true;
-  },
 
   /** Legacy agent_profiles.js: Profil mit Bestätigung löschen. */
-  deleteCurrentProfile: (_args, _el, view) => {
-    const id = currentProfileId(view);
-    if (!window.confirm(`Profil '${id}' wirklich unwiderruflich löschen?`)) return true;
-    fetch(`/api/hermes/profiles/${encodeURIComponent(id)}`, { method: "DELETE" })
-      .then(async (r) => {
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
-        if (d.status === "pending_owner_approval") {
-          toast(d.message || "Warte auf Telegram-Bestätigung.");
-          return;
-        }
-        window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
-        toast(`Profil '${id}' gelöscht`);
-      })
-      .catch((e) => toast(`Löschen fehlgeschlagen: ${e.message}`));
-    return true;
-  },
 
   /** Legacy crm_studio.js: Kontakt anlegen (Prompt wie im Original). */
   createNewContact: () => {
@@ -1491,43 +1295,8 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /** Legacy agent_profiles.js: Inline-SOUL.md und Personalakte laden/speichern. */
-  loadInlineSoulMarkdown: (_args, _el, view) => {
-    const id = currentProfileId(view);
-    fetch(`/api/v1/hermes/soul/${encodeURIComponent(id)}`)
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const d = await r.json();
-        const ta = view.querySelector<HTMLTextAreaElement>("#prof-soul-inline-editor");
-        if (ta) ta.value = d.markdown || "";
-      })
-      .catch((e) => toast(`SOUL nicht ladbar: ${e.message}`));
-    return true;
-  },
 
-  saveInlineSoulMarkdown: (_args, _el, view) => {
-    const id = currentProfileId(view);
-    const text = view.querySelector<HTMLTextAreaElement>("#prof-soul-inline-editor")?.value || "";
-    void postJson(`/api/v1/hermes/soul/${encodeURIComponent(id)}`, { markdown: text })
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
-        toast(`SOUL.md von '${id}' gespeichert`);
-      })
-      .catch((e) => toast(`SOUL nicht gespeichert: ${e.message}`));
-    return true;
-  },
 
-  saveInlinePersonalakteMarkdown: (_args, _el, view) => {
-    const id = currentProfileId(view);
-    const text = view.querySelector<HTMLTextAreaElement>("#prof-personalakte-inline-editor")?.value || "";
-    void postJson(`/api/v1/hr/personalakte/${encodeURIComponent(id)}`, { markdown: text })
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        toast(`Personalakte von '${id}' gespeichert`);
-      })
-      .catch((e) => toast(`Personalakte nicht gespeichert: ${e.message}`));
-    return true;
-  },
 
   /** Legacy finance_controller.js: Beleg-Status und Edit-Felder via PATCH. */
   submitDraftApproveAndSend: (_args, _el, view) => {
@@ -1575,19 +1344,6 @@ const HANDLERS: Record<string, Handler> = {
   },
 
 
-  saveOperatorNotes: (args, _el, view) => {
-    const id = String(args[0] || currentProfileId(view));
-    const notes = view.querySelector<HTMLTextAreaElement>("#prof-operator-notes")?.value || "";
-    void fetch(`/api/operations/agents/${encodeURIComponent(id)}/operator-notes`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ notes }),
-    }).then((r) => {
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      toast(`Operator-Notizen von '${id}' gespeichert`);
-    }).catch((e) => toast(`Notizen nicht gespeichert: ${e.message}`));
-    return true;
-  },
 
   saveToolConfigFromModal: (args, _el, view) => {
     const id = String(args[0] || view.querySelector<HTMLInputElement>("#skill-detail-id")?.value || "").trim();
@@ -1688,63 +1444,8 @@ const HANDLERS: Record<string, Handler> = {
     })();
     return true;
   },
-  resetAvatarToDefault: (_args, _el, view) => {
-    const id = currentProfileId(view);
-    void (async () => {
-      let url = id === "default" || id === "hermes_default"
-        ? "/static/avatars/hermes_default_avatar.png"
-        : "/static/avatars/avatar_001.jpg";
-      try {
-        const r = await fetch("/api/hermes/profiles/lean");
-        if (r.ok) {
-          const d = await r.json().catch(() => null);
-          const list: Array<Record<string, unknown>> = Array.isArray(d) ? d : (d?.profiles || []) as Array<Record<string, unknown>>;
-          const prof = list.find((x) => x.id === id);
-          const cand = [prof?.avatar, prof?.avatar_url].find(
-            (u): u is string => typeof u === "string" && Boolean(u) && !u.includes("dicebear"),
-          );
-          if (cand) url = cand;
-        }
-      } catch { /* Fallback bleibt. */ }
-      applyAvatarUrl(view, url);
-    })();
-    return true;
-  },
-  focusProfileNameInput: (_args, _el, view) => {
-    view.querySelector<HTMLInputElement>('[id="prof-edit-person-name"]')?.focus();
-    return true;
-  },
   openAvatarLibraryModal: () => {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openAvatarLibraryModal" } }));
-    return true;
-  },
-  createNewProfileDraft: () => {
-    // Native Umsetzung in AgentProfilesData (Editor leeren + Fokus aufs Namensfeld).
-    window.dispatchEvent(new CustomEvent("archon:profile-new-draft"));
-    genericTabSwitch(document.body, "overview");
-    return true;
-  },
-  toggleCatalogCollapse: (_args, _el, view) => {
-    const col = view.querySelector<HTMLElement>('[id="agent-catalog-col"]') || document.getElementById("agent-catalog-col");
-    if (!col) return false;
-    const collapsed = col.dataset.collapsed === "1";
-    const next = !collapsed;
-    col.dataset.collapsed = next ? "1" : "0";
-    col.style.width = next ? "68px" : "250px";
-    col.style.minWidth = next ? "68px" : "250px";
-    col.style.maxWidth = next ? "68px" : "250px";
-    view.querySelectorAll<HTMLElement>('[id="catalog-expanded-header"], [id="catalog-expanded-footer"]').forEach((e) => e.classList.toggle("hidden", next));
-    view.querySelectorAll<HTMLElement>('[id="catalog-collapsed-header"]').forEach((e) => e.classList.toggle("hidden", !next));
-    return true;
-  },
-  triggerAvatarFileInput: (_args, _el, view) => {
-    (view.querySelector<HTMLInputElement>('[id="prof-avatar-file-input"]') || document.getElementById("prof-avatar-file-input"))?.click();
-    return true;
-  },
-  switchAgentCadreTab: (args, _el, view) => {
-    // SubStateSwitch (React) tauscht ggf. die ganze Ansicht; hier nur die
-    // Pane im Basis-View synchron halten, falls kein Substate greift.
-    genericTabSwitch(view, String(args?.[0] || "").replace(/['"]/g, ""));
     return true;
   },
   toggleAgentTabDictation: (_args, el) => {
@@ -1830,17 +1531,6 @@ const HANDLERS: Record<string, Handler> = {
 
   /** Favorit umschalten — echter Endpunkt, im Original
    *  POST /api/hermes/profiles/{id}/favorite (agent_profiles.js:300). */
-  toggleProfileFavorite: (args) => {
-    const id = args[0];
-    if (!id) return false;
-    fetch(`/api/hermes/profiles/${encodeURIComponent(id)}/favorite`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-    })
-      .then((r) => toast(r.ok ? `Favorit geändert (${r.status})` : `Favorit fehlgeschlagen (${r.status})`))
-      .catch(() => toast("Favorit: Netzwerkfehler"));
-    return true;
-  },
 
   /** Bulk-Aktionen im Kanban über die echte Bulk-API
    *  (POST /api/operations/kanban/bulk mit {action, task_ids, payload}).
@@ -1869,16 +1559,6 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /** Filter in der Profilliste (aktiv / Favoriten / alle). */
-  setProfileTabFilter: (args) => {
-    const key = (args[0] || "").replace(/['"]/g, "").trim() || "all";
-    window.dispatchEvent(new CustomEvent("archon-profile-filter", { detail: key }));
-    document.querySelectorAll<HTMLElement>('[id^="tab-filter-"]').forEach((b) => {
-      const an = b.id === `tab-filter-${key}`;
-      b.style.background = an ? "var(--accent)" : "";
-      b.style.color = an ? "#ffffff" : "";
-    });
-    return true;
-  },
 
 
   /**
@@ -1888,13 +1568,6 @@ const HANDLERS: Record<string, Handler> = {
    */
 
   /* ---- Core & Add-on UI-Filter, Settings, Modals & Formulare ---- */
-  toggleClearBtn: (args, el) => {
-    const id = String(args[0] || el.id || "").replace(/['"]/g, "");
-    const inp = (id ? document.getElementById(id) : el) as HTMLInputElement | null;
-    const btn = id ? document.getElementById(`${id}-clear`) : null;
-    if (btn && inp) btn.classList.toggle("hidden", !(inp.value || "").trim());
-    return true;
-  },
 
   filterInboxItems: (_args, el) => {
     const q = ((el as HTMLInputElement)?.value || (document.getElementById("inbox-search-input") as HTMLInputElement | null)?.value || "").trim().toLowerCase();
@@ -2059,16 +1732,6 @@ const HANDLERS: Record<string, Handler> = {
     })();
     return true;
   },
-  onProfileNameInputChange: (_args, el) => {
-    const t = document.getElementById("profile-editor-role");
-    if (t) t.textContent = (el as HTMLInputElement).value || "Spezial-Agent Rolle";
-    return true;
-  },
-  onProfilePersonNameInputChange: (_args, el) => {
-    const t = document.getElementById("profile-editor-title");
-    if (t) t.textContent = (el as HTMLInputElement).value || "Neuer Spezialist";
-    return true;
-  },
   onMarketplaceSourceSelectChange: () => {
     window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "agent-profiles", section: "marketplace" } }));
     return true;
@@ -2144,18 +1807,6 @@ const HANDLERS: Record<string, Handler> = {
 
   // (Gateway-Handler oben bei Audit A mit Render/Widget zusammengeführt.)
 
-  copyInlinePersonalakteMarkdown: () => {
-    const txt = document.getElementById("inline-personalakte-content")?.textContent || "";
-    if (txt) void copyTextReliable(txt, "Personalakte kopiert");
-    return true;
-  },
-  copyInlineSoulMarkdown: () => {
-    const txt = document.getElementById("inline-soul-content")?.textContent || "";
-    if (txt) void copyTextReliable(txt, "SOUL.md kopiert");
-    return true;
-  },
-  addToolToProfileById: (args, _el, view) => { patchProfileTools(view, String(args?.[0] || "").replace(/['"]/g, ""), true); return true; },
-  removeToolFromProfile: (args, _el, view) => { patchProfileTools(view, String(args?.[0] || "").replace(/['"]/g, ""), false); return true; },
   createNewAgentChatSession: (_args, _el, view) => {
     const messages = view.querySelector<HTMLElement>("#agent-tab-chat-messages") || document.getElementById("agent-tab-chat-messages");
     if (messages) messages.textContent = "";
@@ -2164,21 +1815,6 @@ const HANDLERS: Record<string, Handler> = {
     const input = view.querySelector<HTMLTextAreaElement>("#agent-tab-chat-input");
     if (input) { input.value = ""; input.focus(); }
     toast("Neue Sitzung – sie wird mit der ersten Nachricht erstellt.");
-    return true;
-  },
-  toggleInlinePersonalakteView: (args, _el, view) => {
-    const mode = String(args?.[0] || "dossier").replace(/['"]/g, "");
-    const dossier = view.querySelector<HTMLElement>('[id*="personalakte"][id*="dossier"], #inline-personalakte-content');
-    const raw = view.querySelector<HTMLElement>('[id*="personalakte"][id*="raw"], #inline-personalakte-raw');
-    if (dossier && raw) {
-      dossier.classList.toggle("hidden", mode !== "dossier");
-      raw.classList.toggle("hidden", mode !== "raw");
-    }
-    const btnD = view.querySelector<HTMLElement>("#btn-pa-inline-dossier");
-    const btnR = view.querySelector<HTMLElement>("#btn-pa-inline-raw");
-    if (btnD) btnD.style.background = mode === "dossier" ? "var(--card)" : "transparent";
-    if (btnR) btnR.style.background = mode === "raw" ? "var(--card)" : "transparent";
-    view.dataset.personalakteView = mode;
     return true;
   },
   switchMarketplaceTab: (args, _el, view) => {
@@ -2227,55 +1863,12 @@ const HANDLERS: Record<string, Handler> = {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openToolConfigModal", args } }));
     return true;
   },
-  toggleProfileDeployment: (args, el, view) => {
-    const id = String(args?.[0] || currentProfileId(view)).replace(/['"]/g, "");
-    if (!id || id === "default") {
-      toast("Kein Profil ausgewählt.");
-      return true;
-    }
-    void (async () => {
-      try {
-        const r0 = await fetch("/api/hermes/profiles/lean");
-        let next = "inactive";
-        if (r0.ok) {
-          const d0 = await r0.json().catch(() => null);
-          const list: Array<Record<string, unknown>> = Array.isArray(d0) ? d0 : (d0?.profiles || []) as Array<Record<string, unknown>>;
-          const prof = list.find((x) => x.id === id);
-          const cur = String(prof?.status || "active");
-          next = cur === "inactive" ? "active" : "inactive";
-        }
-        const r = await postJson(`/api/hermes/profiles/${encodeURIComponent(id)}/status`, { status: next });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
-        window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
-        const label = (el as HTMLElement).textContent || "";
-        if (/inaktiv|offline/i.test(label)) (el as HTMLElement).textContent = (el as HTMLElement).textContent.replace(/Inaktiv|Offline/gi, "Aktiv");
-        toast(next === "active" ? `Profil '${id}' aktiviert` : `Profil '${id}' deaktiviert`);
-      } catch (e) {
-        toast(`Deployment-Status nicht geändert: ${(e as Error).message}`);
-      }
-    })();
-    return true;
-  },
   copySurePromptPreview: () => {
     const txt = document.getElementById("sureprompt-live-preview")?.textContent || "";
     if (txt) void copyTextReliable(txt, "Prompt-Vorschau kopiert");
     return true;
   },
   /* ---- Verbleibende 14 Core Drag-&-Drop- & Marktplatz-Handler ---- */
-  handleAvatarDragOver: (_args, el) => {
-    el.classList.add("ring-2", "ring-indigo-500");
-    return true;
-  },
-  handleAvatarDragLeave: (_args, el) => {
-    el.classList.remove("ring-2", "ring-indigo-500");
-    return true;
-  },
-  handleAvatarDrop: (_args, el) => {
-    el.classList.remove("ring-2", "ring-indigo-500");
-    toast("Avatar-Datei erkannt — bitte über das Upload-Feld bestätigen");
-    return true;
-  },
   handleSpDragOver: (_args, el) => {
     el.classList.add("ring-2", "ring-indigo-500");
     return true;
@@ -2289,33 +1882,9 @@ const HANDLERS: Record<string, Handler> = {
     toast("Prompt-Datei abgelegt");
     return true;
   },
-  filterProfilesByCategory: (_args, el) => {
-    const cat = String((el as HTMLSelectElement)?.value || "all");
-    window.dispatchEvent(new CustomEvent("archon-profile-category", { detail: cat }));
-    return true;
-  },
-  clearSearchInput: (args, _el) => {
-    const id = String(args?.[0] || "profile-search-input").replace(/['"]/g, "");
-    const inp = document.getElementById(id) as HTMLInputElement | null;
-    if (inp) {
-      inp.value = "";
-      inp.dispatchEvent(new Event("input", { bubbles: true }));
-      document.getElementById(`${id}-clear`)?.classList.add("hidden");
-    }
-    window.dispatchEvent(new CustomEvent("archon-profile-search", { detail: "" }));
-    return true;
-  },
   autoResizeAgentTabInput: (_args, el) => {
     el.style.height = "auto";
     el.style.height = `${Math.min(180, el.scrollHeight)}px`;
-    return true;
-  },
-  filterAvailableSkillsCatalog: (_args, el) => {
-    filterDomChildren(document.getElementById("prof-skills-catalog-grid"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
-    return true;
-  },
-  filterAvailableToolsCatalog: (_args, el) => {
-    filterDomChildren(document.getElementById("prof-tools-catalog-grid"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
     return true;
   },
   filterLocalChangesList: (_args, el) => {
@@ -2352,38 +1921,6 @@ const HANDLERS: Record<string, Handler> = {
       }
       toast(`${names.length} Datei(en) angehängt: ${names.slice(0, 3).join(", ")}`);
     })();
-    return true;
-  },
-  handleAvatarFileSelected: (_args, el, view) => {
-    const f = (el as HTMLInputElement)?.files?.[0];
-    if (!f) return true;
-    if (!f.type.startsWith("image/")) {
-      toast("Bitte eine gültige Bilddatei auswählen.");
-      return true;
-    }
-    if (f.size > 10 * 1024 * 1024) {
-      toast("Bilddatei ist zu groß (max. 10 MB).");
-      return true;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result || "");
-      if (!dataUrl) return;
-      applyAvatarUrl(view, dataUrl);
-      const id = currentProfileId(view);
-      void postJson(`/api/hermes/profiles/${encodeURIComponent(id)}/avatar`, { image: dataUrl })
-        .then(async (r) => {
-          const d = await r.json().catch(() => ({}));
-          if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
-          const url = String(d.avatar_url || d.avatar || d.url || "");
-          if (url) applyAvatarUrl(view, url);
-          window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
-          toast(`Avatar '${f.name}' gespeichert`);
-        })
-        .catch((e) => toast(`Avatar-Vorschau gesetzt, Upload fehlgeschlagen: ${(e as Error).message}`));
-    };
-    reader.onerror = () => toast("Bilddatei konnte nicht gelesen werden.");
-    reader.readAsDataURL(f);
     return true;
   },
   loadAgentTabChatMessages: (args, el) => {
@@ -2630,26 +2167,6 @@ const HANDLERS: Record<string, Handler> = {
     const provider = sel?.value || "";
     const out = document.querySelector<HTMLElement>('[id*="price"][id*="model"], [data-price-model]');
     if (out) out.textContent = provider ? `Provider: ${provider}` : "";
-    return true;
-  },
-  onProfileCallsignChanged: (_args, el) => {
-    const inp = el as HTMLInputElement;
-    if (inp) inp.value = inp.value.trim().toLowerCase();
-    return true;
-  },
-  onProfileCategoryChange: (args, el, view) => {
-    const cat = (el as HTMLSelectElement)?.value || String(args?.[0] || "").replace(/['"]/g, "");
-    view.querySelectorAll<HTMLElement>('[id="profile-editor-cat-tag"]').forEach((t) => { t.textContent = cat; });
-    return true;
-  },
-  onProfileModelDropdownChange: (args, _el, view) => {
-    const model = String(args?.[0] || "").replace(/['"]/g, "");
-    postProfileModelSelection(view, model && model !== "__CUSTOM__" ? { model } : {});
-    return true;
-  },
-  onProfileProviderChange: (args, el, view) => {
-    const provider = (el as HTMLSelectElement)?.value || String(args?.[0] || "").replace(/['"]/g, "");
-    postProfileModelSelection(view, provider ? { provider } : {});
     return true;
   },
   openArchonSetupWizard: () => {

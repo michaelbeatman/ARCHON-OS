@@ -1,16 +1,9 @@
 // AUTOMATISCH ERZEUGT von scripts/build_substates.py
 // Zuordnung: viewId -> tabSlug -> Komponente (echtes JSX, keine Einbettung).
-import { lazy, type ComponentType } from "react";
+import { type ComponentType } from "react";
 
 // Addresses-Substates entfernt (native CRM-Ansicht, P3).
-export const AgentProfilesBersichtSubView = lazy(() => import("./AgentProfilesBersichtSubView").then((m) => ({ default: m.AgentProfilesBersichtSubView })));
-export const AgentProfilesChatSubView = lazy(() => import("./AgentProfilesChatSubView").then((m) => ({ default: m.AgentProfilesChatSubView })));
-export const AgentProfilesFHigkeitenSubView = lazy(() => import("./AgentProfilesFHigkeitenSubView").then((m) => ({ default: m.AgentProfilesFHigkeitenSubView })));
-export const AgentProfilesMarktplatzSubView = lazy(() => import("./AgentProfilesMarktplatzSubView").then((m) => ({ default: m.AgentProfilesMarktplatzSubView })));
-export const AgentProfilesOperationsSubView = lazy(() => import("./AgentProfilesOperationsSubView").then((m) => ({ default: m.AgentProfilesOperationsSubView })));
-export const AgentProfilesPersonalakteSubView = lazy(() => import("./AgentProfilesPersonalakteSubView").then((m) => ({ default: m.AgentProfilesPersonalakteSubView })));
-export const AgentProfilesScreenSubView = lazy(() => import("./AgentProfilesScreenSubView").then((m) => ({ default: m.AgentProfilesScreenSubView })));
-export const AgentProfilesSoulSubView = lazy(() => import("./AgentProfilesSoulSubView").then((m) => ({ default: m.AgentProfilesSoulSubView })));
+// AgentProfiles-Substates entfernt (native AgentProfilesView, Paket 5a).
 // AiMastermind-Substates entfernt (native BoardroomView, Paket 3).
 // Automation-Substates entfernt (native Operations-Shell, Paket 4a).
 // Finance-Substates entfernt (native Finance-Ansicht, P4).
@@ -29,16 +22,7 @@ export const AgentProfilesSoulSubView = lazy(() => import("./AgentProfilesSoulSu
 export type SubStateMap = Record<string, Record<string, React.LazyExoticComponent<ComponentType>>>;
 export const SUBSTATES: SubStateMap = {
   // "addresses": native CRM-Ansicht (P3) — keine Substates mehr.
-  "agent-profiles": {
-    "bersicht": AgentProfilesBersichtSubView,
-    "chat": AgentProfilesChatSubView,
-    "f-higkeiten": AgentProfilesFHigkeitenSubView,
-    "marktplatz": AgentProfilesMarktplatzSubView,
-    "operations": AgentProfilesOperationsSubView,
-    "personalakte": AgentProfilesPersonalakteSubView,
-    "screen": AgentProfilesScreenSubView,
-    "soul": AgentProfilesSoulSubView,
-  },
+  // "agent-profiles": native AgentProfilesView (Paket 5a) — keine Substates mehr.
   // "ai-mastermind": native BoardroomView (Paket 3) — keine Substates mehr.
   // "automation": native Operations-Shell per ?tab=automation (Paket 4a).
   // "finance": native Finance-Ansicht (P4) — keine Substates mehr.

@@ -96,6 +96,8 @@ function AvatarLibraryContent({ seq }: { seq: number }) {
     if (hidden) hidden.value = url;
     const preview = document.getElementById("prof-edit-avatar-preview") as HTMLImageElement | null;
     if (preview) preview.src = url;
+    // Paket 5a: native Editoren (React-State statt DOM-Felder) haengen hier dran.
+    window.dispatchEvent(new CustomEvent("archon:avatar-picked", { detail: { url } }));
     window.dispatchEvent(new CustomEvent("archon:close-dialog"));
   };
 

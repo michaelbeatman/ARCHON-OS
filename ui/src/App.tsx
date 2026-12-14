@@ -4,12 +4,9 @@ import { Sidebar } from "@/shell/Sidebar";
 import { ErrorBoundary } from "@/shell/ErrorBoundary";
 import { GENERATED_VIEWS } from "@/views/generated";
 import { SubStateSwitch } from "@/views/SubStateSwitch";
-import { AgentProfilesData } from "@/views/AgentProfilesData";
 import { DataLists } from "@/views/DataLists";
 import { installLegacyActions } from "@/lib/legacyActions";
 import { DialogHost } from "@/shell/DialogHost";
-import { AgentChatCore } from "@/views/AgentChatCore";
-import { AgentProfilesSubData } from "@/views/AgentProfilesSubData";
 import { useDomEpoch } from "@/lib/domEpoch";
 import { I18nProvider } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
@@ -41,11 +38,8 @@ function DataLayer({ viewId }: { viewId: string }) {
   return (
     <>
       <DataLists viewId={viewId} />
-      {viewId === "agent-profiles" && <AgentProfilesData />}
-      {viewId === "agent-profiles" && <AgentProfilesSubData />}
-      {viewId === "agent-profiles" && <AgentChatCore />}
-      {/* Operations (Paket 4a): Shell mountet Kanban/Chat selbst — keine
-          Portal-Mounts mehr hier (Dashboard-Kanban-Mount war tot). */}
+      {/* Operations (4a) + Agenten-Kader (5a): Shells mounten ihre Panels
+          selbst — keine Portal-Mounts mehr hier. */}
     </>
   );
 }

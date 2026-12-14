@@ -9,6 +9,42 @@ export type TFn = (key: string, fallback?: string, params?: Record<string, strin
 
 export const PROFILES_API = "/api/hermes/profiles";
 export const MODELS_API = "/api/models";
+export const SOUL_MODE_API = "/api/v1/hermes/soul-mode";
+export const SKILLS_API = "/api/hermes/skills";
+export const MARKETPLACE_ASSIGN_API = "/api/marketplace/skills/assign";
+export const GATEWAY_LIST_API = "/api/v1/gateway/list";
+
+export function soulApi(profileId: string): string {
+  return `/api/v1/hermes/soul/${encodeURIComponent(profileId)}`;
+}
+export function personalakteApi(profileId: string): string {
+  return `/api/v1/hr/personalakte/${encodeURIComponent(profileId)}`;
+}
+export function scorecardApi(profileId: string): string {
+  return `/api/operations/agents/${encodeURIComponent(profileId)}/scorecard`;
+}
+export function operatorNotesApi(profileId: string): string {
+  return `/api/operations/agents/${encodeURIComponent(profileId)}/operator-notes`;
+}
+export function activityApi(profileId: string): string {
+  return `/api/v1/agent/${encodeURIComponent(profileId)}/activity`;
+}
+export function skillDetailApi(skillId: string): string {
+  return `${SKILLS_API}/${encodeURIComponent(skillId)}`;
+}
+
+/**
+ * Tool-Katalog = `ALL_HERMES_TOOLS` aus `archon/core/profiles.py` (SSOT,
+ * kein eigener Endpunkt). `computer_use` ist bekannt, aber als
+ * unavailable markiert (`UNAVAILABLE_TOOLS`) — im UI entsprechend sperren.
+ */
+export const TOOL_CATALOG: ReadonlyArray<{ id: string; unavailable?: boolean }> = [
+  "web_search", "browser", "terminal", "filesystem", "execute_code", "vision_analyze",
+  "video_analyze", "image_generate", "video_generate", "bfl_flux3", "x_search", "text_to_speech",
+  "speech_to_text", "skills", "task_planning", "memory", "context_engine", "session_search",
+  "clarify", "delegate_task", "cronjob", "home_assistant", "spotify", "discord",
+  "discord_admin", "yuanbao", "computer_use", "a2a",
+].map((id) => (id === "computer_use" ? { id, unavailable: true } : { id }));
 
 /** Profilliste ist ~110 KB — grosszuegig, aber nicht unendlich. */
 export const LIST_TIMEOUT_MS = 30_000;
@@ -172,14 +208,16 @@ export function providerLabel(provider: string): string {
  * fehlschlaegt, zeigt die Karte Initialen (`ProfileAvatar`).
  * ------------------------------------------------------------------ */
 
-const AVATAR_REV = "20260913_rev4";
 const AVATAR_COUNT = 174;
 
+/**
+ * Cache-stabile URLs (Paket 5a, Spec §3.4): `?v=`-Anhänge werden immer
+ * abgeworfen — eine Politik für alle Avatare, kein Flackern über Reloads.
+ * (Die frühere `?v=…rev4`-Politik der nativen Schicht ist abgelöst.)
+ */
 function withAvatarRevision(url: string): string {
   if (url.startsWith("data:") || url.startsWith("blob:")) return url;
-  const clean = url.split("?")[0] ?? url;
-  if (clean.includes("custom_") || clean.includes("upload")) return clean;
-  return `${clean}?v=${AVATAR_REV}`;
+  return url.split("?")[0] ?? url;
 }
 
 function hashString(value: string): number {

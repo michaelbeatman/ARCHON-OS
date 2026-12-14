@@ -9,7 +9,7 @@ export const GENERATED_VIEWS: Record<string, React.LazyExoticComponent<Component
   // "master-chat"/"automation": keine eigenen Routen mehr — App-Redirects
   // auf /operations?tab=chat|automation (Paket 4a).
   inbox: lazy(() => import("@/views/inbox/InboxView").then((m) => ({ default: m.InboxView }))),
-  "agent-profiles": lazy(() => import("./AgentProfilesView").then((m) => ({ default: m.AgentProfilesView }))),
+  "agent-profiles": lazy(() => import("@/views/profiles/AgentProfilesView").then((m) => ({ default: m.AgentProfilesView }))),
   showroom: lazy(() => import("@/views/showroom/ShowroomView")),
   watchdog: lazy(() => import("@/views/watchdog/WatchdogView").then((m) => ({ default: m.WatchdogView }))),
   research: lazy(() => import("@/views/research/ResearchLabView").then((m) => ({ default: m.ResearchLabView }))),

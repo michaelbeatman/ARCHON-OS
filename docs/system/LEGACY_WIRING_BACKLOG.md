@@ -212,8 +212,16 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   Substates + Drawer/Bank-Dialoge gelöscht, zugehörige Bus-Handler
   gestrichen. Verträge-Panel bleibt statischer Inhalt (kein Backend-
   Endpunkt) — bei Bedarf als eigenes Feature nachbauen.
-- **P3 CRM nativ**: Addresses-Substates (11 Capture-Kopien) zu einer
-  Komponente mit Subtab-State kollabieren; `crm_studio.js` ersetzen.
+- **P3 CRM nativ — erledigt 14.12.**: `AddressesView` + `ContactDrawer`
+  (`ui/src/views/crm/`) ersetzen die Capture-Ansicht, 11 Substate-Kopien
+  und den Drawer-Dialog: Kontakte/Kunden/Lieferanten als eine Tabelle
+  mit Rollen-Filter (die Classic-Kunden-/Lieferanten-Views waren
+  Banner-only), Nachrichten-Feed, Kalender, Bericht, Drawer mit
+  Übersicht/Nachrichten/Kaufmännisch/Vorgänge/Ansprechpartner/DSGVO.
+  Ansprechpartner persistieren jetzt über `ansprechpartner_json`
+  (Classic hängte sie nur ins DOM); Diktat per MediaRecorder ohne
+  alert/confirm; Dokumenten-Builder nur mit Server-Bestätigung.
+  Zugehörige Bus-Handler (Drawer-/Doc-Familie) gestrichen.
 - **P4 Finance nativ**: `finance_controller.js` + `treasury_studio.js`
   (Belege, Dunning, Treasury) durch native Komponenten ersetzen.
 - **P5 Rest-Views & Sonderfälle**: Dashboard-Demo durch echte Komponente

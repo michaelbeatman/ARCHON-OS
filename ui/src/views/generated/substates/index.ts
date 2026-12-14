@@ -2,17 +2,7 @@
 // Zuordnung: viewId -> tabSlug -> Komponente (echtes JSX, keine Einbettung).
 import { lazy, type ComponentType } from "react";
 
-export const AddressesAnsprechpartnerSubView = lazy(() => import("./AddressesAnsprechpartnerSubView").then((m) => ({ default: m.AddressesAnsprechpartnerSubView })));
-export const AddressesBelegeVorgNgeSubView = lazy(() => import("./AddressesBelegeVorgNgeSubView").then((m) => ({ default: m.AddressesBelegeVorgNgeSubView })));
-export const AddressesBerichtSubView = lazy(() => import("./AddressesBerichtSubView").then((m) => ({ default: m.AddressesBerichtSubView })));
-export const AddressesBersichtSubView = lazy(() => import("./AddressesBersichtSubView").then((m) => ({ default: m.AddressesBersichtSubView })));
-export const AddressesDsgvoSubView = lazy(() => import("./AddressesDsgvoSubView").then((m) => ({ default: m.AddressesDsgvoSubView })));
-export const AddressesKalenderSubView = lazy(() => import("./AddressesKalenderSubView").then((m) => ({ default: m.AddressesKalenderSubView })));
-export const AddressesKaufmNnischSubView = lazy(() => import("./AddressesKaufmNnischSubView").then((m) => ({ default: m.AddressesKaufmNnischSubView })));
-export const AddressesKontakteSubView = lazy(() => import("./AddressesKontakteSubView").then((m) => ({ default: m.AddressesKontakteSubView })));
-export const AddressesKundenSubView = lazy(() => import("./AddressesKundenSubView").then((m) => ({ default: m.AddressesKundenSubView })));
-export const AddressesLieferantenSubView = lazy(() => import("./AddressesLieferantenSubView").then((m) => ({ default: m.AddressesLieferantenSubView })));
-export const AddressesNachrichtenSubView = lazy(() => import("./AddressesNachrichtenSubView").then((m) => ({ default: m.AddressesNachrichtenSubView })));
+// Addresses-Substates entfernt (native CRM-Ansicht, P3).
 export const AgentProfilesBersichtSubView = lazy(() => import("./AgentProfilesBersichtSubView").then((m) => ({ default: m.AgentProfilesBersichtSubView })));
 export const AgentProfilesChatSubView = lazy(() => import("./AgentProfilesChatSubView").then((m) => ({ default: m.AgentProfilesChatSubView })));
 export const AgentProfilesFHigkeitenSubView = lazy(() => import("./AgentProfilesFHigkeitenSubView").then((m) => ({ default: m.AgentProfilesFHigkeitenSubView })));
@@ -87,19 +77,7 @@ export const WatchdogRadarSubView = lazy(() => import("./WatchdogRadarSubView").
 
 export type SubStateMap = Record<string, Record<string, React.LazyExoticComponent<ComponentType>>>;
 export const SUBSTATES: SubStateMap = {
-  "addresses": {
-    "ansprechpartner": AddressesAnsprechpartnerSubView,
-    "belege-vorg-nge": AddressesBelegeVorgNgeSubView,
-    "bericht": AddressesBerichtSubView,
-    "bersicht": AddressesBersichtSubView,
-    "dsgvo": AddressesDsgvoSubView,
-    "kalender": AddressesKalenderSubView,
-    "kaufm-nnisch": AddressesKaufmNnischSubView,
-    "kontakte": AddressesKontakteSubView,
-    "kunden": AddressesKundenSubView,
-    "lieferanten": AddressesLieferantenSubView,
-    "nachrichten": AddressesNachrichtenSubView,
-  },
+  // "addresses": native CRM-Ansicht (P3) — keine Substates mehr.
   "agent-profiles": {
     "bersicht": AgentProfilesBersichtSubView,
     "chat": AgentProfilesChatSubView,

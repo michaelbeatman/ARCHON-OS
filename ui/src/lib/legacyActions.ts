@@ -209,19 +209,6 @@ function cleanAvatarUrl(url?: string): string {
   return url.split("?")[0] ?? url;
 }
 
-/** CRM-Belegsummen (netto/brutto) aus Artikelpreis × Menge schreiben. */
-function calcDocTotalsIn(scope: HTMLElement): void {
-  const price = parseFloat(scope.querySelector<HTMLSelectElement>("#cd-doc-item-select")?.value || "180") || 0;
-  const qty = parseFloat(scope.querySelector<HTMLInputElement>("#cd-doc-qty")?.value || "1") || 0;
-  const net = price * qty;
-  const gross = net * 1.19;
-  const fmt = (n: number) => `${n.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-  const netEl = scope.querySelector<HTMLElement>("#cd-doc-sum-net");
-  if (netEl) netEl.textContent = fmt(net);
-  const grossEl = scope.querySelector<HTMLElement>("#cd-doc-sum-gross");
-  if (grossEl) grossEl.textContent = fmt(gross);
-}
-
 /** Boardroom-Vorsitzende-Konfiguration lokal sichern + Event für Native-Teile. */
 function persistBoardroomChairman(view: HTMLElement): void {
   const pick = (id: string): string =>
@@ -1902,21 +1889,6 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /** Legacy crm_studio.js: Drawer-Kontakt merken und echte Aktionen darauf. */
-  saveContactFromDrawer: (_args, _el, view) => {
-    const id = document.getElementById("crm-contact-drawer")?.dataset.contactId || "";
-    if (!id) { toast("Kein Kontakt ausgewählt."); return true; }
-    const payload = payloadFromDom(_el, view);
-    payload.rating = parseInt(document.getElementById("crm-drawer-stars")?.dataset.rating || "0", 10);
-    void postJson(`/api/crm/contacts/${encodeURIComponent(id)}`, payload)
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        window.dispatchEvent(new CustomEvent("archon:crm-contacts-changed"));
-        toast(`Kontakt '${payload.name || id}' gespeichert`);
-      })
-      .catch((e) => toast(`Kontakt nicht gespeichert: ${e.message}`));
-    return true;
-  },
-
   addDrawerNote: (_args, _el, view) => {
     const id = document.getElementById("crm-contact-drawer")?.dataset.contactId || "";
     const input = view.querySelector<HTMLInputElement>("#cd-new-note-input");
@@ -4537,42 +4509,6 @@ const HANDLERS: Record<string, Handler> = {
 
   // CRM-Dokumenten-Summen (Fallback, falls crm_studio.js nicht geladen ist;
   // das Classic-Skript exponiert dieselben Funktionen als window.crmStudio.*)
-  calcDocTotals: (_args, _el, view) => {
-    calcDocTotalsIn(view || document.body);
-    return true;
-  },
-  filterDrawerMessages: (args, _el, view) => {
-    const ch = String(args?.[0] || "all").replace(/['"]/g, "");
-    const scope = view || document.body;
-    const rows = scope.querySelectorAll<HTMLElement>("[data-drawer-msg-channel], [data-msg-channel]");
-    let any = false;
-    rows.forEach((r) => {
-      any = true;
-      const c = r.dataset.drawerMsgChannel || r.dataset.msgChannel || "";
-      r.style.display = ch === "all" || !c || c === ch ? "" : "none";
-    });
-    if (!any) filterDomChildren(scope.querySelector<HTMLElement>("#cd-drawer-messages, #drawer-messages"), ch === "all" ? "" : ch);
-    return true;
-  },
-  onDocItemSelect: (_args, _el, view) => {
-    calcDocTotalsIn(view || document.body);
-    return true;
-  },
-  onDsgvoChange: (_args, el, view) => {
-    const sel = el as HTMLSelectElement;
-    const basis = sel?.value || "";
-    view.querySelectorAll<HTMLElement>('[id="drw-dsgvo-legal-basis"]').forEach((s) => { (s as HTMLSelectElement).dataset.legalBasis = basis; });
-    try { localStorage.setItem("archon:crm-dsgvo-basis", basis); } catch { /* ignore */ }
-    return true;
-  },
-  openDocumentPdf: (args) => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openErpDocBuilderModal", args } }));
-    return true;
-  },
-  openNewDocBuilder: (args) => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openErpDocBuilderModal", args } }));
-    return true;
-  },
   setTab: (args, _el, view) => {
     const tab = String(args?.[0] || "").replace(/['"]/g, "");
     const map: Record<string, string> = { addresses: "offers", corporate: "contracts" };

@@ -529,10 +529,8 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   testPasskeyHitlVerification: { url: "/api/auth/passkey/hitl/options", method: "POST" },
   renderSettingsServices: { url: "/api/v1/services" },
   activateLlmProvider: { url: "/api/llm-providers/select", method: "POST" },
-  addPbDCommentary: { url: "/api/operations/bot-screen/pbd/event", method: "POST" },
   archonStudioAutoInit: { url: "/api/design/studio-bake", method: "POST" },
   assignSelectedMarketplaceSkill: { url: "/api/marketplace/skills/assign", method: "POST" },
-  assignSelectedMarketplaceSkillToProfile: { url: "/api/marketplace/skills/assign", method: "POST" },
   authT: { url: "/api/auth/me", method: "POST" },
   bakeStudioIntoMainDesign: { url: "/api/theme/bake-into-main-design", method: "POST" },
   bootCheck: { url: "/api/onboarding/status", method: "POST" },
@@ -547,7 +545,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   deleteThemeProfile: { url: "/api/themes/", method: "POST" },
   deployAllApiKeysToProfiles: { url: "/api/llm-providers/deploy", method: "POST" },
   downloadCorporateTemplatePdf: { url: "/api/corporate/render-pdf", method: "POST" },
-  emergencyAbortBotScreen: { url: "/api/operations/bot-screen/abort", method: "POST" },
   ensureSettingsModalMounted: { url: "/static/views/system_settings_modal.html?v=2026111601", method: "POST" },
   executeHermesUpdateFromDialog: { url: "/api/v1/hermes/update/apply", method: "POST" },
   fetchMissionControlData: { url: "/api/mission-control/state", method: "GET" },
@@ -557,8 +554,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   fetchTenantContext: { url: "/api/v1/tenants/context", method: "GET" },
   fetchThemeProfiles: { url: "/api/themes", method: "GET" },
   getArchonSessionUid: { url: "/api/auth/me", method: "GET" },
-  handleBotScreenClick: { url: "/api/operations/bot-screen/interact", method: "POST" },
-  handleCanvasDemonstrationClick: { url: "/api/operations/bot-screen/pbd/event", method: "POST" },
   handleComplete: { url: "/api/onboarding/complete", method: "POST" },
   handleFinanceFileUpload: { url: "/api/operations/receipts/upload", method: "POST" },
   handleSidebarPresetSelected: { url: "/api/docker/start", method: "POST" },
@@ -602,7 +597,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   loadVaultFiles: { url: "/api/vault", method: "GET" },
   mcKanbanDecide: { url: "/api/decisions/decide", method: "POST" },
   mountM98Credentials: { url: "/static/views/api_credentials_view.html?v=20261127", method: "POST" },
-  navigateCadreBotScreen: { url: "/api/operations/bot-screen/takeover/request", method: "POST" },
   onOndEditProviderChange: { url: "/api/operations/feedback", method: "POST" },
   onStudioBgFileChosen: { url: "/api/studio/upload-bg", method: "POST" },
   onSubmit: { url: "/api/auth/login", method: "POST" },
@@ -618,9 +612,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   populatePasskeyUsersDropdown: { url: "/api/auth/users", method: "POST" },
   quickAssignKanbanTask: { url: "/api/operations/kanban/bulk", method: "POST" },
   recordCrmDictation: { url: "/api/voice/transcribe", method: "POST" },
-  recruitSelectedMarketplaceTemplate: { url: "/api/marketplace/recruit", method: "POST" },
-  refreshBotScreen: { url: "/api/operations/bot-screen/status", method: "POST" },
-  refreshCadreBotScreen: { url: "/api/operations/bot-screen/status", method: "POST" },
   refreshLocalChangesModal: { url: "/api/v1/system/update/local-changes?force=true", method: "POST" },
   refreshMemoryStats: { url: "/api/v1/memory/stats", method: "POST" },
   refreshResearchProviders: { url: "/api/v1/research/providers", method: "POST" },
@@ -640,7 +631,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   resetStuckAgentTasks: { url: "/api/operations/kanban/reset-zombies", method: "POST" },
   resetSystemData: { url: "/api/ticker/clear", method: "POST" },
   restartAgent: { url: "/api/operations/kanban/reset-zombies", method: "POST" },
-  resumeBotTakeover: { url: "/api/operations/bot-screen/takeover/resume", method: "POST" },
   rollbackSystemSnapshot: { url: "/api/v1/system/update/rollback", method: "POST" },
   runBatchLibraryIngest: { url: "/api/v1/library/ingest", method: "POST" },
   saveFile: { url: "/api/vault/edit", method: "POST" },
@@ -651,7 +641,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   saveThemeProfile: { url: "/api/themes/", method: "POST" },
   saveThemeToServer: { url: "/api/theme", method: "POST" },
   // sendAgentTabChatMessage: echter Handler weiter unten (Audit B/C), kein Dynamic-Fallback mehr.
-  sendCadreBotScreenInstruction: { url: "/api/operations/tasks", method: "POST" },
   sendWorkflow: { url: "/api/chat/stream", method: "POST" },
   status: { url: "/api/auth/status", method: "POST" },
   submitContextHelpQuestion: { url: "/api/help/ask", method: "POST" },
@@ -660,7 +649,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   switchTenant: { url: "/api/v1/tenants/switch", method: "POST" },
   testEmailGuardInjection: { url: "/api/v1/security/scan-email", method: "POST" },
   testJevConnection: { url: "/api/v1/jev/test", method: "POST" },
-  toggleBotScreenPbDRecording: { url: "/api/operations/bot-screen/pbd/start", method: "POST" },
   toggleCssStudio: { url: "/static/views/view_app_frame_studio.html?v=", method: "POST" },
   togglePluginInSettings: { url: "/api/guardian/plugin/toggle", method: "POST" },
   toggleVacationMode: { url: "/api/operations/approvals/delegation", method: "POST" },
@@ -938,17 +926,6 @@ async function gwFetchProfiles(view?: HTMLElement): Promise<void> {
   }
 }
 
-async function gwPost(path: string, body: Record<string, unknown>, okMsg: string): Promise<void> {
-  try {
-    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    toast(okMsg);
-    await gwFetchProfiles();
-  } catch (e) {
-    toast(`Fehler: ${(e as Error).message}`);
-  }
-}
-
 // Audit B/C (12.12.2026): Classic-Skripte bei Bedarf nachladen und die
 // Window-Funktion aufrufen (Muster wie Kanban-Lazyload). Übergang bis D.
 type AuthMgrLike = Record<string, (...a: unknown[]) => unknown>;
@@ -988,7 +965,6 @@ const HANDLERS: Record<string, Handler> = {
   },
   // Gateway-Modal-Aktionen (Start/Stop/Autostart/Idle/Stop-All): nativer
   // GatewayManagerDialog (P5d) — keine Bus-Handler mehr nötig.
-  toggleActiveAgentGateway: (_a, _el, view) => { void (async () => { const pid = currentProfileId(view); if (pid === "default") return; await gwFetchProfiles(view); const obj = gwProfilesData.find((p) => p.id === pid); const running = obj?.status === "running"; await gwPost(running ? "/api/v1/gateway/stop" : "/api/v1/gateway/start", { profile_id: pid }, running ? "Gateway gestoppt." : "Gateway gestartet."); })(); return true; },
 
   /* ---- Audit A: ERP Items/Belege/Bank (Port aus static/erp_studio.js) ---- */
   setDesignSubTab: (args, _el, view) => {
@@ -1406,14 +1382,6 @@ const HANDLERS: Record<string, Handler> = {
     toast("Profile und Paperclip aktualisiert");
     return true;
   },
-  testCadreAgentCursor: (_args, _el, view) => {
-    const cursor = view.querySelector<HTMLElement>(".agent-cursor, [data-agent-cursor]");
-    if (!cursor) { toast("Kein Agent-Cursor im DOM."); return true; }
-    cursor.style.transition = "transform .6s ease";
-    cursor.style.transform = "translate(40px, 24px)";
-    window.setTimeout(() => { cursor.style.transform = ""; }, 800);
-    return true;
-  },
 
 
 
@@ -1623,26 +1591,6 @@ const HANDLERS: Record<string, Handler> = {
     })();
     return true;
   },
-  onMarketplaceSourceSelectChange: () => {
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "agent-profiles", section: "marketplace" } }));
-    return true;
-  },
-  onMarketplaceTemplateSelectChange: (_args, el) => {
-    const sel = el as HTMLSelectElement;
-    if (sel) sel.dataset.selectedTemplate = sel.value || "";
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "agent-profiles", section: "marketplace" } }));
-    return true;
-  },
-  onSkillMarketItemSelectChange: (_args, el) => {
-    const sel = el as HTMLSelectElement;
-    if (sel) sel.dataset.selectedSkill = sel.value || "";
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "agent-profiles", section: "skills-marketplace" } }));
-    return true;
-  },
-  onSkillMarketSourceSelectChange: () => {
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "agent-profiles", section: "skills-marketplace" } }));
-    return true;
-  },
 
   /* ---- Showroom, Inbox, Vault, Log-Stream, Watchdog, Gateway & Profile Ergänzungen ---- */
 
@@ -1698,44 +1646,6 @@ const HANDLERS: Record<string, Handler> = {
 
   // (Gateway-Handler oben bei Audit A mit Render/Widget zusammengeführt.)
 
-  switchMarketplaceTab: (args, _el, view) => {
-    const tab = String(args?.[0] || "talent").replace(/['"]/g, "");
-    const talentBtn = view.querySelector<HTMLElement>("#tab-market-talent");
-    const skillBtn = view.querySelector<HTMLElement>("#tab-market-skill");
-    if (talentBtn) { talentBtn.style.background = tab === "talent" ? "var(--card)" : "transparent"; talentBtn.style.fontWeight = tab === "talent" ? "700" : "500"; }
-    if (skillBtn) { skillBtn.style.background = tab === "skill" ? "var(--card)" : "transparent"; skillBtn.style.fontWeight = tab === "skill" ? "700" : "500"; }
-    const talentPane = view.querySelector<HTMLElement>("#agent-marketplace-grid")?.closest<HTMLElement>("[id]")?.parentElement || view.querySelector<HTMLElement>("#marketplace-templates-list");
-    const skillPane = view.querySelector<HTMLElement>("#skill-marketplace-grid, #skill-marketplace-list");
-    if (talentPane && skillPane) {
-      talentPane.classList.toggle("hidden", tab !== "talent");
-      skillPane.classList.toggle("hidden", tab !== "skill");
-    }
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "agent-profiles", section: tab === "skill" ? "skills-marketplace" : "marketplace" } }));
-    return true;
-  },
-  toggleBotScreenAgentAuthorization: (_args, el, view) => {
-    const btn = el as HTMLElement;
-    const on = btn.dataset.authorized !== "1";
-    btn.dataset.authorized = on ? "1" : "0";
-    btn.setAttribute("aria-pressed", on ? "true" : "false");
-    btn.style.background = on ? "#166534" : "";
-    btn.style.color = on ? "#fff" : "";
-    try { localStorage.setItem("archon:botscreen-agent-auth", on ? "1" : "0"); } catch { /* ignore */ }
-    window.dispatchEvent(new CustomEvent("archon:botscreen-auth", { detail: { authorized: on } }));
-    toast(on ? "BotScreen-Agentensteuerung autorisiert" : "BotScreen-Agentensteuerung gesperrt");
-    void view;
-    return true;
-  },
-  toggleCadreBotScreenA11y: (_args, el) => {
-    const btn = el as HTMLElement;
-    const on = btn.dataset.a11yPruning !== "1";
-    btn.dataset.a11yPruning = on ? "1" : "0";
-    btn.style.background = on ? "rgba(16,185,129,.15)" : "";
-    try { localStorage.setItem("archon:botscreen-a11y-pruning", on ? "1" : "0"); } catch { /* ignore */ }
-    window.dispatchEvent(new CustomEvent("archon:botscreen-a11y", { detail: { enabled: on } }));
-    toast(on ? "a11y Observation Pruning aktiv" : "a11y Observation Pruning aus");
-    return true;
-  },
   openLiabilityDisclaimerModal: (args) => {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openLiabilityDisclaimerModal", args } }));
     return true;

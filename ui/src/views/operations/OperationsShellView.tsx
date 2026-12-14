@@ -93,10 +93,12 @@ export function OperationsShellView() {
   // (Inbox, Org-HierarchyTree, Bus-Handler) → Kanban-Tab + archon:ops-new-task.
   useEffect(() => {
     const onOpenDialog = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ name?: string; args?: unknown[] }>).detail;
+      const detail = (ev as CustomEvent<{ name?: string; args?: unknown[]; assignee?: string }>).detail;
       if (!detail?.name || !/newtask/i.test(detail.name)) return;
       setTab("kanban");
-      window.dispatchEvent(new CustomEvent("archon:ops-new-task", { detail: { args: detail.args ?? [] } }));
+      window.dispatchEvent(
+        new CustomEvent("archon:ops-new-task", { detail: { args: detail.args ?? [], assignee: detail.assignee ?? "" } }),
+      );
     };
     window.addEventListener("archon:open-dialog", onOpenDialog as EventListener);
     return () => window.removeEventListener("archon:open-dialog", onOpenDialog as EventListener);

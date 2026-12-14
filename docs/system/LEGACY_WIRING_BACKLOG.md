@@ -365,8 +365,27 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   Haftungs-Hinweis für regulierte Domänen erhalten. 17 obsolete
   Agent-Chat-Bus-Handler gestrichen (Grep-verifiziert; ChatCore/Dialog-
   Handler für 5c/Modals unangetastet). `data-legacy-*`: 487 → 481;
-  `legacyActions.ts`: 2.607 → 2.221 Zeilen. Offen: 5c BotScreen/PbD/
-  Marktplatz/Operations, dann P6/P7.
+  `legacyActions.ts`: 2.607 → 2.221 Zeilen. BotScreen/Marktplatz/
+  Operations fertig (Paket 5c, 14.12.): BotScreen-Tab ehrlich gegen
+  die echten Endpunkte (Statuskarte `active:false`/
+  `computer_use_unavailable` statt Fake-Desktop, Takeover/Resume/Abort/
+  Interact typed mit Simulated-/409-Anzeige, Anweisung als echter Task
+  via `POST /api/operations/tasks` nur bei `task_id` erfolgreich +
+  `review`-Hinweis, Fullscreen, lokale UI-Gates gekennzeichnet);
+  PbD-Panel (Start/Event/Status-Poll/Stop-and-Synthesize mit
+  Demo-Etikett, Recorder-200-Fehler als Fehler); Marktplatz
+  (Templates/Skills aus `/api/marketplace/*` mit 300-ms-Suche, Detail,
+  Recruit mit ehrlicher 422-Grenze `negative_scope_required`,
+  Skill-Assign über den 5a-Hook); Operations-Tab (Statuskarten,
+  zugewiesene Kanban-Tasks echt gefiltert nach `assignee`,
+  Gateway-Lifecycle inkl. Autostart/Idle-Timeout, „Neue Aufgabe" über
+  die Shell-Brücke mit Assignee-Vorbelegung). 21 BotScreen-/PbD-/
+  Marketplace-/Gateway-Bus-Einträge gestrichen (Grep-verifiziert;
+  `openGatewayManagerModal` bleibt als Dialog-Öffner). Keine
+  Capture-Dateien mehr zu löschen — die Kader-Ansicht ist vollständig
+  nativ. `data-legacy-*`: 481 (unverändert — neue Tabs sind nativ);
+  `legacyActions.ts`: 2.221 → 2.132 Zeilen. Offen: P6 (Design-Tab/
+  Classic-Skripte), P7 (Bus-Löschung).
 - **P6 Classic-Skripte entladen**: Design-Studio-Skripte und Freeze-Endpunkte
   entfernen oder aufs React-Markup umlenken *(Design-Entscheid)*,
   Kanban-Gantt-Lazyload durch native Modi ersetzen, verbliebene Lazyloads aus P1.

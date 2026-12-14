@@ -21,8 +21,11 @@ import { Banner, ErrorBanner, GateBanner } from "@/views/profiles/Feedback";
 import { ProfileActivityPanel } from "@/views/profiles/ProfileActivityPanel";
 import { ProfileChatTab } from "@/views/profiles/ProfileChatTab";
 import { ProfileDeleteDialog } from "@/views/profiles/ProfileDeleteDialog";
+import { ProfileBotScreenTab } from "@/views/profiles/ProfileBotScreenTab";
 import { ProfileEditorPanel } from "@/views/profiles/ProfileEditorPanel";
 import { ProfileGrid } from "@/views/profiles/ProfileGrid";
+import { ProfileMarketplaceTab } from "@/views/profiles/ProfileMarketplaceTab";
+import { ProfileOperationsTab } from "@/views/profiles/ProfileOperationsTab";
 import { ProfilePersonalakteTab } from "@/views/profiles/ProfilePersonalakteTab";
 import { ProfileSkillsTab } from "@/views/profiles/ProfileSkillsTab";
 import { ProfileSoulTab, SoulModePills } from "@/views/profiles/ProfileSoulTab";
@@ -250,20 +253,6 @@ export function AgentProfilesView() {
 
   const paneClass = (id: ShellTab) => (tab === id ? "flex min-h-0 flex-1 flex-col" : "hidden");
 
-  const placeholder5c = (title: string) => (
-    <div className="flex h-full min-h-0 items-center justify-center p-6">
-      <div className="max-w-md space-y-2 text-center">
-        <p className="text-sm font-bold text-[var(--text-primary)]">{title}</p>
-        <p className="text-[11.5px] leading-snug text-[var(--text-muted)]">
-          {t(
-            "view.agent_profiles.tab_5c_hint",
-            "Dieser Bereich folgt in Paket 5c (BotScreen/PbD, Marktplatz, Agent-Operations). Bis dahin ehrlich leer — keine Fake-Aktionen.",
-          )}
-        </p>
-      </div>
-    </div>
-  );
-
   return (
     <div data-archon-datalist="1" className="flex h-full min-h-0 w-full flex-col gap-3 overflow-y-auto">
       {/* Kopfzeile */}
@@ -456,19 +445,26 @@ export function AgentProfilesView() {
 
           {visited.has("botscreen") && (
             <section className={paneClass("botscreen")} aria-label={t("view.agent_profiles.tab_botscreen", "BotScreen")}>
-              {placeholder5c(t("view.agent_profiles.tab_botscreen", "BotScreen"))}
+              <ProfileBotScreenTab profileId={controller.selectedId} t={t} />
             </section>
           )}
 
           {visited.has("marketplace") && (
             <section className={paneClass("marketplace")} aria-label={t("view.agent_profiles.tab_marketplace", "Marktplatz")}>
-              {placeholder5c(t("view.agent_profiles.tab_marketplace", "Marktplatz"))}
+              <ProfileMarketplaceTab
+                profileId={controller.selectedId}
+                profileSkills={controller.selected?.skills ?? []}
+                busy={controller.busy}
+                t={t}
+                onAssignSkill={(profileId, skillName) => void controller.assignSkill(profileId, skillName)}
+                onRecruited={() => void controller.reload(true)}
+              />
             </section>
           )}
 
           {visited.has("operations") && (
             <section className={paneClass("operations")} aria-label={t("view.agent_profiles.tab_operations", "Operations")}>
-              {placeholder5c(t("view.agent_profiles.tab_operations", "Operations"))}
+              <ProfileOperationsTab profile={controller.selected} t={t} />
             </section>
           )}
         </div>

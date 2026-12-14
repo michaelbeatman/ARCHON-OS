@@ -19,6 +19,8 @@ export interface NewTaskModalProps {
   /** Vorbelegung aus externen Aufrufen (Inbox „Task erstellen", Paket 4a-Brücke). */
   initialTitle?: string;
   initialBody?: string;
+  /** Assignee-Vorbelegung (Agent-Operations-Tab, Paket 5c). */
+  initialAssignee?: string;
   profiles: readonly AgentProfile[];
   busy: boolean;
   t: TFn;
@@ -42,7 +44,7 @@ const EMPTY: Draft = { title: "", body: "", assignee: "", column: "todo", priori
  * (`operations_kanban_crud.py:67`); den Ersteller setzt der Server aus der
  * Session — er darf nicht mitgeschickt werden.
  */
-export function NewTaskModal({ open, initialColumn, initialTitle, initialBody, profiles, busy, t, onClose, onCreate }: NewTaskModalProps) {
+export function NewTaskModal({ open, initialColumn, initialTitle, initialBody, initialAssignee, profiles, busy, t, onClose, onCreate }: NewTaskModalProps) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
 
   // Beim Oeffnen auf die angeklickte Spalte vorbelegen.
@@ -54,8 +56,9 @@ export function NewTaskModal({ open, initialColumn, initialTitle, initialBody, p
       column: column?.writeStatus ?? "todo",
       title: initialTitle ?? "",
       body: initialBody ?? "",
+      assignee: initialAssignee ?? "",
     });
-  }, [open, initialColumn, initialTitle, initialBody]);
+  }, [open, initialColumn, initialTitle, initialBody, initialAssignee]);
 
   useEffect(() => {
     if (!open) return;

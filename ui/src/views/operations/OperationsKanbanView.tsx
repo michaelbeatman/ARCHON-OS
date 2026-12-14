@@ -36,21 +36,27 @@ export default function OperationsKanbanView() {
   const [filters, setFilters] = useState<KanbanFilters>(EMPTY_FILTERS);
   const [newTaskOpen, setNewTaskOpen] = useState(false);
   const [newTaskColumn, setNewTaskColumn] = useState<ColumnId>("todo");
-  const [newTaskPrefill, setNewTaskPrefill] = useState<{ title: string; body: string }>({ title: "", body: "" });
+  const [newTaskPrefill, setNewTaskPrefill] = useState<{ title: string; body: string; assignee: string }>({
+    title: "",
+    body: "",
+    assignee: "",
+  });
 
   // Externe „Neue Aufgabe"-Aufrufe (Paket 4a-Brücke): Die Operations-Shell
   // leitet archon:open-dialog {name:"…newtask…", args} hierher um.
   // Args-Semantik: [columnId, …] (Org/Bus) oder [title, body] (Inbox).
   useEffect(() => {
     const handler = (ev: Event) => {
-      const args = (ev as CustomEvent<{ args?: unknown[] }>).detail?.args ?? [];
+      const detail = (ev as CustomEvent<{ args?: unknown[]; assignee?: string }>).detail;
+      const args = detail?.args ?? [];
+      const assignee = typeof detail?.assignee === "string" ? detail.assignee : "";
       const first = typeof args[0] === "string" ? args[0] : "";
       const second = typeof args[1] === "string" ? args[1] : "";
       if (COLUMNS.some((c) => c.id === first)) {
-        setNewTaskPrefill({ title: "", body: "" });
+        setNewTaskPrefill({ title: "", body: "", assignee });
         setNewTaskColumn(first as ColumnId);
       } else {
-        setNewTaskPrefill({ title: first, body: second });
+        setNewTaskPrefill({ title: first, body: second, assignee });
         setNewTaskColumn("todo");
       }
       setNewTaskOpen(true);
@@ -281,6 +287,7 @@ export default function OperationsKanbanView() {
         initialColumn={newTaskColumn}
         initialTitle={newTaskPrefill.title}
         initialBody={newTaskPrefill.body}
+        initialAssignee={newTaskPrefill.assignee}
         profiles={profiles}
         busy={controller.busy}
         t={t}

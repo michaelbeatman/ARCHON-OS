@@ -55,6 +55,10 @@ export interface BoardroomRequestPayload {
   framework?: string;
   slots?: BoardroomSlotItem[];
   use_moa?: boolean;
+  /** MoA layer config (Paket 3): mirrors `List[dict]`/`dict` in `boardroom.py`;
+   *  absent ⇒ backend defaults in `dispatch_boardroom_rounds`. */
+  moa_reference_models?: Array<{ model: string; provider?: string; name?: string }>;
+  moa_aggregator?: { model: string; provider?: string; name?: string };
   task_id?: string;
   /** Trading Desk only (SPEC §1). Absent ⇒ byte-identical to a normal debate. */
   desk?: TradingDeskContext;

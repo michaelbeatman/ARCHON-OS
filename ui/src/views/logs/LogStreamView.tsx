@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import { Bot, Container, Radio, ShieldCheck } from "lucide-react";
+import { Bot, Container, Radio, ShieldCheck, Zap } from "lucide-react";
 import { Badge, Card, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { AuditLogTab } from "./AuditLogTab";
 import { CommFeedTab } from "./CommFeedTab";
+import { EventsTab } from "./EventsTab";
 import { LogConsolePanel } from "./LogConsolePanel";
 import { StreamSourceSidebar } from "./StreamSourceSidebar";
 import { AVAILABLE_CONTAINERS, type LogStreamSubTab } from "./shared";
@@ -13,6 +14,7 @@ export function LogStreamView() {
   const { t } = useI18n();
   const [subTab, setSubTab] = useState<LogStreamSubTab>("containers");
   const [commCount, setCommCount] = useState<number>(0);
+  const [eventsCount, setEventsCount] = useState<number>(0);
 
   const stream = useLogStream(subTab);
 
@@ -39,6 +41,13 @@ export function LogStreamView() {
         icon: <ShieldCheck className="w-3.5 h-3.5" />,
       },
       {
+        id: "events",
+        label: t("view.log_stream.tab_events", "Events"),
+        title: t("view.log_stream.title_tab_events", "Event-Bus & Workflow-Events"),
+        icon: <Zap className="w-3.5 h-3.5" />,
+        badge: eventsCount || undefined,
+      },
+      {
         id: "comm",
         label: t("view.log_stream.tab_comm", "Kommunikation"),
         title: t("view.log_stream.title_tab_comm", "Agenten-Kommunikation & Funkverkehr"),
@@ -46,7 +55,7 @@ export function LogStreamView() {
         badge: commCount || undefined,
       },
     ],
-    [t, stream.profiles.length, commCount],
+    [t, stream.profiles.length, commCount, eventsCount],
   );
 
   const activeStreamTitle =
@@ -57,16 +66,25 @@ export function LogStreamView() {
       : `Hermes Profil: ${stream.activeProfile?.person_name || stream.activeProfile?.name || stream.selectedProfileId || "default"}`;
 
   return (
-    <div className="flex flex-col h-full min-h-0 gap-3">
+    <div data-archon-datalist="1" className="flex flex-col h-full min-h-0 w-full gap-3 overflow-y-auto">
       <Card className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-base font-bold tracking-tight text-[var(--text-primary)]">
               Telemetrie &amp; Logs
             </h1>
-            <Badge tone="success">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)] animate-pulse" />
-              Live
+            <Badge
+              tone={stream.liveMode === "live" ? "success" : stream.liveMode === "probing" ? "neutral" : "warning"}
+              title={stream.liveReason || undefined}
+            >
+              {stream.liveMode === "live" && (
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)] animate-pulse" />
+              )}
+              {stream.liveMode === "live"
+                ? "Live"
+                : stream.liveMode === "probing"
+                  ? "…"
+                  : "Polling"}
             </Badge>
           </div>
           <p className="text-xs text-[var(--text-muted)] mt-0.5 truncate">
@@ -85,6 +103,8 @@ export function LogStreamView() {
       )}
 
       {subTab === "audit" && <AuditLogTab />}
+
+      {subTab === "events" && <EventsTab onCountChange={setEventsCount} />}
 
       {subTab === "comm" && <CommFeedTab onCountChange={setCommCount} />}
     </div>

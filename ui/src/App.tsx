@@ -6,19 +6,14 @@ import { GENERATED_VIEWS } from "@/views/generated";
 import { SubStateSwitch } from "@/views/SubStateSwitch";
 import { AgentProfilesData } from "@/views/AgentProfilesData";
 import { DataLists } from "@/views/DataLists";
-import { AuditLogTable } from "@/views/AuditLogTable";
 import { installLegacyActions } from "@/lib/legacyActions";
 import { DialogHost } from "@/shell/DialogHost";
 import { KanbanBoard } from "@/views/KanbanBoard";
-import { BoardroomData } from "@/views/BoardroomData";
 import { MasterChatData } from "@/views/MasterChatData";
 import { MasterChatCore } from "@/views/MasterChatCore";
 import { AgentChatCore } from "@/views/AgentChatCore";
 import { OperationsData } from "@/views/OperationsData";
-import { LogStreamData } from "@/views/LogStreamData";
 import { AgentProfilesSubData } from "@/views/AgentProfilesSubData";
-import { ShowroomData } from "@/views/ShowroomData";
-import { PluginsData } from "@/views/PluginsData";
 import { useDomEpoch } from "@/lib/domEpoch";
 import { I18nProvider } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
@@ -53,15 +48,10 @@ function DataLayer({ viewId }: { viewId: string }) {
       {viewId === "agent-profiles" && <AgentProfilesData />}
       {viewId === "agent-profiles" && <AgentProfilesSubData />}
       {viewId === "agent-profiles" && <AgentChatCore />}
-      {viewId === "log-stream" && <AuditLogTable viewId={viewId} />}
-      {viewId === "log-stream" && <LogStreamData viewId={viewId} />}
       {(viewId === "operations" || viewId === "dashboard") && <KanbanBoard viewId={viewId} />}
       {viewId === "operations" && <MasterChatData viewId={viewId} />}
       {viewId === "operations" && <MasterChatCore viewId={viewId} />}
       {viewId === "operations" && <OperationsData viewId={viewId} />}
-      {viewId === "ai-mastermind" && <BoardroomData viewId={viewId} />}
-      {viewId === "showroom" && <ShowroomData />}
-      {viewId === "plugins" && <PluginsData viewId={viewId} />}
     </>
   );
 }

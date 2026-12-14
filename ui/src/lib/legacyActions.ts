@@ -209,19 +209,6 @@ function cleanAvatarUrl(url?: string): string {
   return url.split("?")[0] ?? url;
 }
 
-/** Boardroom-Vorsitzende-Konfiguration lokal sichern + Event für Native-Teile. */
-function persistBoardroomChairman(view: HTMLElement): void {
-  const pick = (id: string): string =>
-    view.querySelector<HTMLSelectElement>(`#${id}`)?.value || "";
-  const cfg = {
-    chairman: pick("boardroom-chairman-select"),
-    provider: pick("boardroom-chair-provider-select"),
-    model: pick("boardroom-chair-model-select"),
-  };
-  try { localStorage.setItem("archon:boardroom-chairman", JSON.stringify(cfg)); } catch { /* ignore */ }
-  window.dispatchEvent(new CustomEvent("archon:boardroom-chairman", { detail: cfg }));
-}
-
 /**
  * Text zuverlässig in die Zwischenablage kopieren: Clipboard-API, sonst
  * textarea-ExecCommand-Fallback. Toast nur bei echtem Erfolg.
@@ -649,9 +636,7 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   loadApprovalRequests: { url: "/api/operations/approvals/requests" },
   loadApprovalsAuditChain: { url: "/api/operations/approvals/audit-chain?limit=15" },
   loadBoardroomFrameworks: { url: "/api/boardroom/frameworks" },
-  loadBoardroomHistory: { url: "/api/boardroom/history" },
   loadLLMProvidersSettings: { url: "/api/llm-providers" },
-  loadPluginSettingsRegistry: { url: "/api/plugins" },
   loadAutonomyModulesSettings: { url: "/api/settings/autonomy-modules" },
   saveAutonomyModulesSettings: { url: "/api/settings/autonomy-modules", method: "POST" },
   saveMemoryConsolidationSettings: { url: "/api/settings/memory-consolidation", method: "POST" },
@@ -694,7 +679,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   testSmtpConnection: { url: "/api/v1/settings/smtp/test", method: "POST" },
   submitNewPromptTemplate: { url: "/api/templates", method: "POST" },
   loadEmailDrafts: { url: "/api/operations/email-drafts" },
-  loadAuditLogEntries: { url: "/api/operations/governance/audit-log?limit=50" },
   testPasskeyHitlVerification: { url: "/api/auth/passkey/hitl/options", method: "POST" },
   renderSettingsServices: { url: "/api/v1/services" },
   activateLlmProvider: { url: "/api/llm-providers/select", method: "POST" },
@@ -822,7 +806,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   resumeBotTakeover: { url: "/api/operations/bot-screen/takeover/resume", method: "POST" },
   rollbackSystemSnapshot: { url: "/api/v1/system/update/rollback", method: "POST" },
   runBatchLibraryIngest: { url: "/api/v1/library/ingest", method: "POST" },
-  runBoardroomDebate: { url: "/api/boardroom/parse-attachment", method: "POST" },
   saveCurrentProfile: { url: "/api/hermes/profiles", method: "POST" },
   saveFile: { url: "/api/vault/edit", method: "POST" },
   saveOrgNodeDetailChanges: { url: "/api/operations/org-hierarchy", method: "POST" },
@@ -835,7 +818,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   // sendAgentTabChatMessage: echter Handler weiter unten (Audit B/C), kein Dynamic-Fallback mehr.
   sendCadreBotScreenInstruction: { url: "/api/operations/tasks", method: "POST" },
   sendMasterChatMessage: { url: "/api/chat/upload", method: "POST" },
-  sendOperationsBroadcast: { url: "/api/operations/comm-feed/broadcast", method: "POST" },
   sendWorkflow: { url: "/api/chat/stream", method: "POST" },
   setOperationsTab: { url: "/static/views/operations_view.html?v=", method: "POST" },
   status: { url: "/api/auth/status", method: "POST" },
@@ -864,7 +846,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   archiveKanbanTask: { url: "/api/operations/kanban/tasks/", method: "POST" },
   bakeStudioToCode: { url: "/api/design/studio-bake", method: "POST" },
   compactMasterChatSession: { url: "/api/chat/compact-session", method: "POST" },
-  deleteCurrentShowroomFile: { url: "/api/views/showroom/file/delete", method: "POST" },
   deleteShowroomItem: { url: "/api/views/showroom/file/delete", method: "POST" },
   deleteShowroomProjectFolder: { url: "/api/views/showroom/file/delete", method: "POST" },
   dismissFreeTierItemByIndex: { url: "/api/v1/watchdog/free-tier/dismiss", method: "POST" },
@@ -881,22 +862,17 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   loadNotebooks: { url: "/api/v1/notebooks", method: "GET" },
   loadPluginCenterData: { url: "/api/guardian/config", method: "GET" },
   loadShowroomApps: { url: "/api/views/showroom/apps", method: "GET" },
-  loadShowroomView: { url: "/api/views/showroom/tree", method: "GET" },
   loadTrustedSourcesCache: { url: "/api/operations/security/trusted-sources", method: "GET" },
   openAttachVaultModal: { url: "/api/v1/library/books", method: "POST" },
   pollWatchdogAlarms: { url: "/api/v1/watchdog/alarms", method: "POST" },
-  purgeCurrentShowroomFile: { url: "/api/views/showroom/file/purge", method: "POST" },
   purgeShowroomItem: { url: "/api/views/showroom/file/purge", method: "POST" },
-  restoreCurrentShowroomFile: { url: "/api/views/showroom/file/restore", method: "POST" },
   restoreShowroomItem: { url: "/api/views/showroom/file/restore", method: "POST" },
-  runShowroomCodeSandbox: { url: "/api/views/showroom/run-code", method: "POST" },
   sendAdhocSecurityPrompt: { url: "/api/v1/agent/chat", method: "POST" },
   submitOpsTaskFeedback: { url: "/api/operations/feedback", method: "POST" },
   toggleCenterPlugin: { url: "/api/guardian/plugins/toggle", method: "POST" },
   triggerHermesCoreRestart: { url: "/api/system/hermes/restart", method: "POST" },
   triggerOpsBulkUndo: { url: "/api/operations/kanban/bulk/undo", method: "POST" },
   triggerSingleFindingAction: { url: "/api/v1/watchdog/dispatch_action", method: "POST" },
-  verifyAuditLogChain: { url: "/api/operations/governance/audit-log/verify", method: "POST" },
 };
 
 /** Formularfelder des nächstgelegenen Dialogs/Formulars als Payload. */
@@ -1562,47 +1538,6 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /** Legacy skill_markt.js: Boardroom-Stream starten und Live-Dialog öffnen. */
-  runBoardroomDebate: (_args, _el, view) => {
-    const task = (view.querySelector<HTMLTextAreaElement>("#boardroom-task")?.value || "").trim();
-    if (!task) {
-      toast("Bitte eine strategische Aufgabenstellung eingeben.");
-      return true;
-    }
-    const rounds = parseInt(view.querySelector<HTMLInputElement>("#boardroom-rounds")?.value || "2", 10) || 2;
-    const payload = {
-      task,
-      rounds,
-      chairman_id: view.querySelector<HTMLSelectElement>("#boardroom-chairman-select")?.value || "orchestrator",
-      chairman_provider: view.querySelector<HTMLSelectElement>("#boardroom-chair-provider-select")?.value || "openrouter",
-      chairman_model: view.querySelector<HTMLSelectElement>("#boardroom-chair-model-select")?.value || null,
-      framework: view.querySelector<HTMLSelectElement>("#boardroom-framework-select")?.value || "Steffi Kieffer Boardroom",
-      slots: [],
-      reasoning_level: view.querySelector<HTMLSelectElement>("#boardroom-reasoning-select")?.value || "profile",
-    };
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openBoardroomLiveModal", args: [task] } }));
-    boardroomAbort = new AbortController();
-    fetch("/api/boardroom/stream", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      signal: boardroomAbort.signal,
-    })
-      .then(async (r) => {
-        if (!r.ok || !r.body) throw new Error(`HTTP ${r.status}`);
-        const reader = r.body.getReader();
-        const dec = new TextDecoder();
-        const thread = document.getElementById("boardroom-thread");
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          const chunk = dec.decode(value, { stream: true });
-          if (thread && chunk.trim()) thread.textContent = `${thread.textContent || ""}${chunk}`;
-        }
-        toast("Boardroom-Debatte abgeschlossen");
-      })
-      .catch((e) => toast(`Boardroom: ${e.message}`));
-    return true;
-  },
 
   /** Legacy finance_controller.js: Dunning-Rechnungen laden und rendern. */
   loadOperationsData: () => {
@@ -1751,15 +1686,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  stopBoardroomDebate: () => {
-    if (boardroomAbort) { boardroomAbort.abort(); boardroomAbort = null; }
-    const startBtn = document.getElementById("boardroom-start-btn");
-    const loadingDiv = document.getElementById("boardroom-loading");
-    if (startBtn) (startBtn as HTMLButtonElement).disabled = false;
-    if (loadingDiv) loadingDiv.classList.add("hidden");
-    toast("Boardroom-Debatte abgebrochen");
-    return true;
-  },
 
   showNotification: (args) => {
     toast(String(args[0] || "Hinweis"));
@@ -1805,16 +1731,6 @@ const HANDLERS: Record<string, Handler> = {
     return fn ? fn(args, el, view) : false;
   },
 
-  saveCurrentPluginConfig: (args, _el, view) => {
-    const id = String(args[0] || view.querySelector<HTMLInputElement>("#plugin-config-id")?.value || "").trim();
-    if (!id) { toast("Kein Plugin ausgewählt."); return true; }
-    void postJson(`/api/guardian/plugins/${encodeURIComponent(id)}/config`, payloadFromDom(_el, view))
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        toast(`Plugin '${id}' konfiguriert`);
-      }).catch((e) => toast(`Plugin nicht gespeichert: ${e.message}`));
-    return true;
-  },
 
 
   promptAddNote: () => {
@@ -1859,12 +1775,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  saveMoAConfig: (_args, el, view) => {
-    const cfg = payloadFromDom(el, view);
-    localStorage.setItem("archon_moa_config", JSON.stringify(cfg));
-    toast("MoA-Konfiguration gespeichert");
-    return true;
-  },
 
   saveOpsTaskPreset: (_args, el, view) => {
     const cfg = payloadFromDom(el, view);
@@ -2347,11 +2257,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  setLogStreamContainer: (args, _el, view) => {
-    const btn = view.querySelector<HTMLElement>(`#logside-btn-${args[0]}`);
-    btn?.click();
-    return !!btn;
-  },
 
   /**
    * Untertabs in Rechnungswesen: alle Panels stehen im DOM
@@ -2375,47 +2280,8 @@ const HANDLERS: Record<string, Handler> = {
     );
     return true;
   },
-  filterShowroomTree: (_args, el) => {
-    const q = ((el as HTMLInputElement)?.value || (document.getElementById("showroom-tree-search") as HTMLInputElement | null)?.value || "").trim().toLowerCase();
-    filterDomChildren(document.getElementById("showroom-tree-container"), q);
-    return true;
-  },
-  openCurrentIframeNewTab: () => {
-    const fr = (document.getElementById("showroom-html-iframe") || document.getElementById("showroom-preview-iframe")) as HTMLIFrameElement | null;
-    if (fr?.src && fr.src !== "about:blank") {
-      window.open(fr.src, "_blank", "noopener,noreferrer");
-      return true;
-    }
-    toast("Keine aktive Vorschau-URL");
-    return true;
-  },
 
 
-  handleAuditSearchInput: (_args, el) => {
-    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
-    filterDomChildren(document.getElementById("audit-log-tbody") || document.getElementById("log-stream-lines"), q);
-    return true;
-  },
-  onLogContainersSearchInput: (_args, el) => {
-    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
-    filterDomChildren(document.getElementById("log-containers-list") || document.getElementById("log-stream-container-select"), q);
-    return true;
-  },
-  onLogProfilesSearchInput: (_args, el) => {
-    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
-    filterDomChildren(document.getElementById("log-profiles-list"), q);
-    return true;
-  },
-  onLogStreamFilterChange: (_args, el) => {
-    const val = (el as HTMLInputElement | HTMLSelectElement)?.value || "";
-    window.dispatchEvent(new CustomEvent("archon:log-filter", { detail: { value: val, id: el.id } }));
-    return true;
-  },
-  toggleLogStreamAutoScroll: (_args, el) => {
-    const out = document.getElementById("log-stream-output") || document.getElementById("log-stream-lines");
-    if (out) out.dataset.autoscroll = (el as HTMLInputElement).checked ? "1" : "0";
-    return true;
-  },
 
   handleCreateUserSubmit: () => {
     const u = (document.getElementById("new-user-username") as HTMLInputElement | null)?.value?.trim() || "";
@@ -2551,127 +2417,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  setBoardroomTab: (args, _el, view) => {
-    const tab = String(args?.[0] || "").replace(/['"]/g, "");
-    if (genericTabSwitch(view, tab)) return true;
-    let switched = false;
-    view.querySelectorAll<HTMLElement>("[id]").forEach((p) => {
-      if (/(pane|view|content|panel)/i.test(p.id) && p.id.toLowerCase().includes(tab.toLowerCase())) {
-        p.classList.remove("hidden");
-        p.style.display = "";
-        switched = true;
-      } else if (/(pane|view|content|panel)/i.test(p.id) && /boardroom/i.test(p.id)) {
-        p.classList.add("hidden");
-      }
-    });
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "ai-mastermind", section: tab } }));
-    return switched;
-  },
-  copyBoardroomTranscript: (_args, _el, view) => {
-    const scope = view || document.body;
-    const text = scope.querySelector<HTMLElement>("#boardroom-thread, #boardroom-messages, #boardroom-transcript, #br-detail-content")?.textContent || "";
-    void copyTextReliable(text, "Boardroom-Transkript kopiert");
-    return true;
-  },
-  downloadBoardroomTranscript: (_args, _el, view) => {
-    const scope = view || document.body;
-    const text = (scope.querySelector<HTMLElement>("#boardroom-thread, #boardroom-messages, #boardroom-transcript, #br-detail-content")?.textContent || "").trim();
-    if (!text) {
-      toast("Kein Transkript zum Exportieren vorhanden.");
-      return true;
-    }
-    const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "boardroom-transkript.md";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    toast("Transkript exportiert");
-    return true;
-  },
-  toggleBoardroomDictation: (_args, el, view) => {
-    const btn = el as HTMLElement;
-    const SR = (window as unknown as Record<string, unknown>).SpeechRecognition
-      || (window as unknown as Record<string, unknown>).webkitSpeechRecognition;
-    if (!SR) {
-      toast("Spracherkennung in diesem Browser nicht verfügbar.");
-      return true;
-    }
-    if (btn.dataset.recording === "1") {
-      btn.dataset.recording = "0";
-      btn.style.color = "";
-      return true;
-    }
-    try {
-      const rec = new (SR as new () => { lang: string; interimResults: boolean; onresult: ((e: Event) => void) | null; onerror: ((e: Event) => void) | null; start: () => void })();
-      rec.lang = "de-DE";
-      rec.interimResults = false;
-      rec.onresult = (e: Event) => {
-        const res = e as unknown as { results: ArrayLike<ArrayLike<{ transcript: string }>> };
-        const text = res.results?.[0]?.[0]?.transcript || "";
-        const ta = view.querySelector<HTMLTextAreaElement>("#boardroom-input, #boardroom-chat-input, textarea[id*='boardroom']")
-          || view.querySelector<HTMLTextAreaElement>("textarea");
-        if (ta && text) {
-          ta.value = `${ta.value}${ta.value && !ta.value.endsWith(" ") ? " " : ""}${text}`;
-          ta.dispatchEvent(new Event("input", { bubbles: true }));
-        }
-      };
-      rec.onerror = () => { btn.dataset.recording = "0"; btn.style.color = ""; };
-      rec.start();
-      btn.dataset.recording = "1";
-      btn.style.color = "#dc2626";
-      toast("Boardroom-Diktat läuft … erneut klicken zum Stoppen.");
-    } catch {
-      toast("Spracherkennung konnte nicht gestartet werden.");
-    }
-    return true;
-  },
-  filterBoardroomHistory: (_args, el) => {
-    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
-    filterDomChildren(document.getElementById("boardroom-history-list"), q);
-    return true;
-  },
-  onBoardroomFrameworkChange: (_args, el) => {
-    const val = (el as HTMLSelectElement)?.value || "";
-    const badge = document.getElementById("boardroom-framework-badge");
-    if (badge) badge.textContent = val;
-    return true;
-  },
-  toggleMoAOptions: (_args, el) => {
-    const box = document.getElementById("boardroom-moa-options");
-    if (box) box.classList.toggle("hidden", !(el as HTMLInputElement).checked);
-    return true;
-  },
-  handleBoardroomFileSelected: (_args, el, view) => {
-    const files = (el as HTMLInputElement)?.files;
-    if (!files?.length) return true;
-    const names = [...files].map((f) => f.name);
-    (el as HTMLInputElement).dataset.attachmentNames = names.join(", ");
-    const composer = view.querySelector<HTMLTextAreaElement>("textarea[id*='boardroom'][id*='input'], #boardroom-input, #boardroom-chat-input")
-      || view.querySelector<HTMLTextAreaElement>("textarea");
-    if (composer) {
-      const marks = names.map((n) => `[Anhang: ${n}]`).join(" ");
-      composer.value = `${composer.value}${composer.value && !composer.value.endsWith(" ") ? " " : ""}${marks} `;
-      composer.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-    toast(`${names.length} Anhang(e) für Boardroom übernommen: ${names.slice(0, 3).join(", ")}`);
-    return true;
-  },
-  openLiveTabFromModal: () => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openBoardroomLiveDialogModal" } }));
-    return true;
-  },
-  openMoAConfigModal: () => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openBoardroomMoaModal" } }));
-    return true;
-  },
-  openTranscriptFromDetailModal: () => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openBoardroomDetailModal" } }));
-    return true;
-  },
 
 
   renderFinanceReceipts: () => {
@@ -2742,124 +2487,6 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /* ---- Showroom, Inbox, Vault, Log-Stream, Watchdog, Gateway & Profile Ergänzungen ---- */
-  filterShowroomCategory: (args, _el, view) => {
-    const cat = String(args[0] || "all").replace(/['"]/g, "");
-    view.querySelectorAll<HTMLElement>(".showroom-header-tile").forEach((btn) => {
-      const match = (btn.getAttribute("data-legacy-click") || "").includes(`'${cat}'`);
-      btn.classList.toggle("active-cadre-tab", match);
-      btn.classList.toggle("opacity-100", match);
-      btn.classList.toggle("opacity-80", !match);
-    });
-    filterDomChildren(document.getElementById("showroom-tree-container"), cat === "all" ? "" : cat);
-    return true;
-  },
-  loadShowroomView: () => {
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "showroom" } }));
-    return true;
-  },
-  copyCurrentFileContent: () => {
-    const txt = document.getElementById("showroom-code-content")?.textContent || document.getElementById("showroom-md-content")?.textContent || "";
-    if (txt) void copyTextReliable(txt, "Dateiinhalt kopiert");
-    return true;
-  },
-  copyCurrentHtmlContent: () => {
-    const txt = document.getElementById("showroom-html-source")?.textContent || "";
-    if (txt) void copyTextReliable(txt, "HTML kopiert");
-    return true;
-  },
-  copyHtmlForWord: () => {
-    const el = document.getElementById("showroom-md-rendered") || document.getElementById("showroom-html-preview");
-    const txt = el?.textContent || "";
-    if (txt) void copyTextReliable(txt, "Inhalt für Word kopiert");
-    return true;
-  },
-  downloadCurrentShowroomFile: () => {
-    const name = document.getElementById("showroom-active-filename")?.textContent?.trim();
-    if (name) window.open(`/api/showroom/download?path=${encodeURIComponent(name)}`, "_blank", "noopener,noreferrer");
-    return true;
-  },
-  downloadHtmlFile: () => {
-    const html = document.getElementById("showroom-html-source")?.textContent || "<!doctype html><html><body></body></html>";
-    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "showroom-export.html";
-    a.click();
-    URL.revokeObjectURL(a.href);
-    return true;
-  },
-  deleteCurrentShowroomFile: () => {
-    const name = document.getElementById("showroom-active-filename")?.textContent?.trim();
-    if (!name) return true;
-    void fetch("/api/views/showroom/file/delete", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path: name }),
-    })
-      .then((r) => toast(r.ok ? "Datei in Papierkorb verschoben" : `Löschen fehlgeschlagen (HTTP ${r.status})`))
-      .catch(() => toast("Löschen fehlgeschlagen (Netzwerkfehler)"));
-    return true;
-  },
-  restoreCurrentShowroomFile: () => {
-    const name = document.getElementById("showroom-active-filename")?.textContent?.trim();
-    if (!name) return true;
-    void fetch("/api/views/showroom/file/restore", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path: name }),
-    })
-      .then((r) => toast(r.ok ? "Datei wiederhergestellt" : `Wiederherstellen fehlgeschlagen (HTTP ${r.status})`))
-      .catch(() => toast("Wiederherstellen fehlgeschlagen (Netzwerkfehler)"));
-    return true;
-  },
-  purgeCurrentShowroomFile: () => {
-    const name = document.getElementById("showroom-active-filename")?.textContent?.trim();
-    if (!name) return true;
-    void fetch("/api/views/showroom/file/purge", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path: name }),
-    })
-      .then((r) => toast(r.ok ? "Datei endgültig gelöscht" : `Endgültiges Löschen fehlgeschlagen (HTTP ${r.status})`))
-      .catch(() => toast("Endgültiges Löschen fehlgeschlagen (Netzwerkfehler)"));
-    return true;
-  },
-  runShowroomCodeSandbox: (_args, _el, view) => {
-    const code = (view.querySelector<HTMLElement>("#showroom-code-content") || document.getElementById("showroom-code-content"))?.textContent || "";
-    if (!code.trim()) {
-      toast("Kein Code im Editor – bitte zuerst eine Datei öffnen.");
-      return true;
-    }
-    const filename = (view.querySelector<HTMLElement>("#showroom-active-filename")?.textContent || "").trim();
-    const ext = filename.split(".").pop()?.toLowerCase() || "";
-    const language = ext === "js" || ext === "ts" ? "javascript" : ext === "sh" || ext === "bash" ? "bash" : "python";
-    const out = view.querySelector<HTMLElement>("#showroom-sandbox-output") || document.getElementById("showroom-sandbox-output");
-    if (out) out.textContent = "Sandbox läuft …";
-    void postJson("/api/views/showroom/run-code", { code, language, filepath: filename || undefined })
-      .then(async (r) => {
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
-        const stdout = String(d.stdout || d.output || "");
-        const stderr = String(d.stderr || d.error || "");
-        const exit = d.exit_code ?? d.returncode;
-        if (out) out.textContent = `${stdout}${stderr ? `\n[stderr]\n${stderr}` : ""}${exit !== undefined ? `\n[exit ${exit}]` : ""}`.trim() || "(keine Ausgabe)";
-        toast(typeof exit === "number" && exit !== 0 ? `Sandbox beendet mit Exit ${exit}` : "Sandbox-Lauf abgeschlossen");
-      })
-      .catch((e) => {
-        if (out) out.textContent = `Fehler: ${(e as Error).message}`;
-        toast(`Sandbox-Lauf fehlgeschlagen: ${(e as Error).message}`);
-      });
-    return true;
-  },
-  setShowroomMarkdownMode: (args) => {
-    const mode = String(args[0] || "rendered").replace(/['"]/g, "");
-    document.getElementById("showroom-md-rendered")?.classList.toggle("hidden", mode !== "rendered");
-    document.getElementById("showroom-code-content")?.classList.toggle("hidden", mode === "rendered");
-    return true;
-  },
 
   loadEmailDrafts: () => {
     window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "inbox" } }));
@@ -2878,96 +2505,11 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  switchCommChannel: (args, _el, view) => {
-    const channel = String(args?.[0] || "all").replace(/['"]/g, "");
-    const box = view.querySelector<HTMLElement>("#log-stream-output, #log-stream-console") || document.getElementById("log-stream-output");
-    if (box) {
-      box.dataset.commChannel = channel;
-      [...box.children].forEach((child) => {
-        const el = child as HTMLElement;
-        const c = el.dataset.channel || el.dataset.commChannel || "";
-        const on = channel === "all" || !c || c === channel || (el.textContent || "").toLowerCase().includes(channel.toLowerCase());
-        el.style.display = on ? "" : "none";
-      });
-    }
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "log-stream", section: `comm-${channel}` } }));
-    return true;
-  },
   closeArchonFilePreview: () => {
     window.dispatchEvent(new CustomEvent("archon:close-dialog"));
     return true;
   },
 
-  clearLogStreamConsole: () => {
-    const out = document.getElementById("log-stream-output") || document.getElementById("log-stream-console");
-    if (out) out.textContent = "";
-    return true;
-  },
-  downloadLogStreamLogs: () => {
-    const txt = document.getElementById("log-stream-output")?.textContent || document.getElementById("log-stream-console")?.textContent || "";
-    const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "archon-logs.txt";
-    a.click();
-    URL.revokeObjectURL(a.href);
-    return true;
-  },
-  toggleLogStreamPause: () => {
-    const el = document.getElementById("log-stream-output") || document.getElementById("log-stream-console");
-    if (el) el.dataset.paused = el.dataset.paused === "1" ? "0" : "1";
-    return true;
-  },
-  setLogStreamLevel: (args) => {
-    const lvl = String(args[0] || "ALL").replace(/['"]/g, "");
-    filterDomChildren(document.getElementById("log-stream-output") || document.getElementById("log-stream-console"), lvl === "ALL" ? "" : lvl);
-    return true;
-  },
-  setLogStreamProfile: (args) => {
-    const p = String(args[0] || "").replace(/['"]/g, "");
-    filterDomChildren(document.getElementById("log-stream-output") || document.getElementById("log-stream-console"), p);
-    return true;
-  },
-  setLogStreamSourceMode: (args, _el, view) => {
-    const mode = String(args?.[0] || "containers").replace(/['"]/g, "");
-    view.querySelectorAll<HTMLElement>('[id^="log-subtab-btn-"]').forEach((b) => {
-      const on = b.id === `log-subtab-btn-${mode}`;
-      b.classList.toggle("active-cadre-tab", on);
-      b.classList.toggle("opacity-100", on);
-      b.classList.toggle("opacity-80", !on);
-    });
-    (document.getElementById("log-stream-output") || document.getElementById("log-stream-console"))?.setAttribute("data-source-mode", mode);
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "log-stream", section: mode } }));
-    return true;
-  },
-  loadAuditLogEntries: () => {
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "logs" } }));
-    return true;
-  },
-  setAuditCategoryFilter: (args) => {
-    const cat = String(args[0] || "").replace(/['"]/g, "");
-    filterDomChildren(document.getElementById("audit-log-tbody"), cat === "all" ? "" : cat, "tr");
-    return true;
-  },
-  toggleAuditExportMenu: () => {
-    document.getElementById("audit-export-menu")?.classList.toggle("hidden");
-    return true;
-  },
-  downloadAuditComplianceExport: (args) => {
-    const fmt = String(args[0] || "json").replace(/['"]/g, "");
-    window.open(`/api/audit/export?format=${encodeURIComponent(fmt)}`, "_blank", "noopener,noreferrer");
-    return true;
-  },
-  verifyAuditLogChain: () => {
-    void fetch("/api/audit/verify", { credentials: "same-origin" })
-      .then(async (r) => {
-        if (!r.ok) { toast(`Audit-Chain-Prüfung fehlgeschlagen (HTTP ${r.status})`); return; }
-        const d = (await r.json()) as { valid?: boolean };
-        toast(d?.valid ? "Audit-Hash-Chain integer" : "Audit-Chain-Prüfung abgeschlossen");
-      })
-      .catch(() => toast("Audit-Chain-Prüfung fehlgeschlagen (Netzwerkfehler)"));
-    return true;
-  },
   copyAuditModalHash: () => {
     const txt = document.getElementById("audit-modal-hash")?.textContent || "";
     if (txt) void copyTextReliable(txt, "Hash kopiert");
@@ -3185,10 +2727,6 @@ const HANDLERS: Record<string, Handler> = {
   },
   filterLocalChangesList: (_args, el) => {
     filterDomChildren(document.getElementById("local-changes-list"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
-    return true;
-  },
-  filterPluginSettingsRegistry: (_args, el) => {
-    filterDomChildren(document.getElementById("plugins-unified-container"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
     return true;
   },
   filterPriceModalTable: (_args, el) => {
@@ -3494,9 +3032,6 @@ const HANDLERS: Record<string, Handler> = {
     postProfileModelSelection(view, reasoning ? { reasoning_level: reasoning } : {});
     return true;
   },
-  onBoardroomChairmanChange: (_args, _el, view) => { persistBoardroomChairman(view); return true; },
-  onBoardroomChairmanModelChanged: (_args, _el, view) => { persistBoardroomChairman(view); return true; },
-  onBoardroomChairmanProviderChanged: (_args, _el, view) => { persistBoardroomChairman(view); return true; },
   onOpsTaskAssigneeChanged: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
   onOpsTaskModelChange: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
   onOpsTaskProviderChange: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
@@ -3539,54 +3074,12 @@ const HANDLERS: Record<string, Handler> = {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openLlmPriceCatalogModal" } }));
     return true;
   },
-  openPriceCatalogForChairman: () => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openLlmPriceCatalogModal" } }));
-    return true;
-  },
   openPriceCatalogForProfileEditor: () => {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openLlmPriceCatalogModal" } }));
     return true;
   },
   openSkillDetailModalFromInspector: () => {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openSkillEditorModal" } }));
-    return true;
-  },
-  clearBoardroomThread: (_args, _el, view) => {
-    if (!window.confirm("Boardroom-Transkript wirklich leeren?")) return true;
-    view.querySelectorAll<HTMLElement>("#boardroom-thread, #boardroom-messages, #boardroom-transcript, #boardroom-chat-feed").forEach((c) => { c.textContent = ""; });
-    window.dispatchEvent(new CustomEvent("archon:boardroom-clear-thread"));
-    toast("Boardroom-Transkript geleert");
-    return true;
-  },
-  addBoardroomCustomSlot: (_args, _el, view) => {
-    const name = window.prompt("Name des neuen Boardroom-Slots:");
-    if (!name || !name.trim()) return true;
-    const chairCard = view.querySelector<HTMLElement>(".boardroom-chair-card");
-    const container = view.querySelector<HTMLElement>("#boardroom-slots-list, #boardroom-slots, [id*='slots-list']")
-      || chairCard?.parentElement || null;
-    if (!container || !chairCard) {
-      toast("Keine Slot-Liste in dieser Ansicht gefunden.");
-      return true;
-    }
-    const copy = chairCard.cloneNode(true) as HTMLElement;
-    copy.dataset.customSlot = "1";
-    const label = copy.querySelector<HTMLElement>("span");
-    if (label) label.textContent = name.trim().toUpperCase();
-    container.appendChild(copy);
-    try {
-      const saved = JSON.parse(localStorage.getItem("archon:boardroom-custom-slots") || "[]") as string[];
-      saved.push(name.trim());
-      localStorage.setItem("archon:boardroom-custom-slots", JSON.stringify(saved));
-    } catch { /* ignore */ }
-    toast(`Slot '${name.trim()}' hinzugefügt`);
-    return true;
-  },
-  resetBoardroomFrameworkDefaults: (_args, _el, view) => {
-    view.querySelectorAll<HTMLElement>("[data-custom-slot]").forEach((s) => s.remove());
-    view.querySelectorAll<HTMLSelectElement>("#boardroom-chairman-select, #boardroom-chair-model-select, #boardroom-chair-provider-select").forEach((s) => { s.selectedIndex = 0; });
-    try { localStorage.removeItem("archon:boardroom-custom-slots"); } catch { /* ignore */ }
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "ai-mastermind", section: "frameworks" } }));
-    toast("Boardroom-Konstellation auf Framework-Ursprung zurückgesetzt");
     return true;
   },
 
@@ -3605,9 +3098,6 @@ const HANDLERS: Record<string, Handler> = {
   closeAdhocSecurityChatModal: closeActiveDialog,
   closeAuditDetailModal: closeActiveDialog,
   closeAvatarLibraryModal: closeActiveDialog,
-  closeBoardroomDetailModal: closeActiveDialog,
-  closeBoardroomLiveModal: closeActiveDialog,
-  closeMoAConfigModal: closeActiveDialog,
   closePriceCatalogModal: closeActiveDialog,
   closeMissionControlArtifactModal: closeActiveDialog,
   closeKpiDetailModal: closeActiveDialog,
@@ -3618,11 +3108,8 @@ const HANDLERS: Record<string, Handler> = {
   closeTaskDetailModal: closeActiveDialog,
   closeNewTaskModal: closeActiveDialog,
   closeOrgNodeDetailModal: closeActiveDialog,
-  closePluginConfigModal: closeActiveDialog,
   closePromptTemplateModal: closeActiveDialog,
   closeRoleManagerModal: closeActiveDialog,
-  closeShowroomHtmlModal: closeActiveDialog,
-  closeShowroomImageModal: closeActiveDialog,
   closeSkillDetailModal: closeActiveDialog,
   closeSurePromptsModal: closeActiveDialog,
   closeSystemSettingsModal: closeActiveDialog,
@@ -3677,21 +3164,6 @@ const HANDLERS: Record<string, Handler> = {
   setPriceModalFilter: (args) => {
     const q = String(args[0] || "").toLowerCase();
     filterDomChildren(document.getElementById("price-catalog-tbody"), q === "all" ? "" : q, "tr");
-    return true;
-  },
-  exportCurrentViewingDebate: () => {
-    const text = (document.getElementById("br-detail-content")?.textContent || "").trim();
-    if (!text) {
-      toast("Keine Debatte zum Exportieren geöffnet");
-      return true;
-    }
-    const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "boardroom-debatte.md";
-    a.click();
-    URL.revokeObjectURL(url);
     return true;
   },
   createNewRoleInManager: () => {
@@ -3909,8 +3381,6 @@ function invokeWindowLegacyExpr(raw: string, target: HTMLElement, ev: Event): bo
   (fn as (...a: unknown[]) => unknown).apply(ctx, args);
   return true;
 }
-
-let boardroomAbort: AbortController | null = null;
 
 let installed = false;
 

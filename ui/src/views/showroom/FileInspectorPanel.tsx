@@ -252,10 +252,10 @@ export function FileInspectorPanel({
           <div className="flex min-h-[60vh] flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] text-[var(--text-muted)]">
-                {t("view.showroom.iframe_title", "Interaktive HTML / Web-App Vorschau")}
+                {t("view.showroom.html_source_title", "HTML-Quelltext (wird nicht ausgeführt)")}
               </span>
               <span className="font-mono text-[9.5px] text-[var(--text-muted)]">
-                sandbox=&quot;allow-scripts allow-forms&quot;
+                Quelltextansicht — kein iframe, kein HTML-Injection
               </span>
             </div>
             <pre className="select-text max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2 font-mono text-[10.5px] leading-relaxed text-[var(--text-primary)]">

@@ -64,7 +64,7 @@ export default function ShowroomView() {
   const notice = controller.notice;
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 p-4">
+    <div data-archon-datalist="1" className="flex h-full min-h-0 w-full flex-col gap-3 overflow-y-auto p-4">
       {/* header */}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">

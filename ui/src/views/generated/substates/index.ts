@@ -11,9 +11,7 @@ export const AgentProfilesOperationsSubView = lazy(() => import("./AgentProfiles
 export const AgentProfilesPersonalakteSubView = lazy(() => import("./AgentProfilesPersonalakteSubView").then((m) => ({ default: m.AgentProfilesPersonalakteSubView })));
 export const AgentProfilesScreenSubView = lazy(() => import("./AgentProfilesScreenSubView").then((m) => ({ default: m.AgentProfilesScreenSubView })));
 export const AgentProfilesSoulSubView = lazy(() => import("./AgentProfilesSoulSubView").then((m) => ({ default: m.AgentProfilesSoulSubView })));
-export const AiMastermindBersichtSubView = lazy(() => import("./AiMastermindBersichtSubView").then((m) => ({ default: m.AiMastermindBersichtSubView })));
-export const AiMastermindDebatteSubView = lazy(() => import("./AiMastermindDebatteSubView").then((m) => ({ default: m.AiMastermindDebatteSubView })));
-export const AiMastermindLiveSubView = lazy(() => import("./AiMastermindLiveSubView").then((m) => ({ default: m.AiMastermindLiveSubView })));
+// AiMastermind-Substates entfernt (native BoardroomView, Paket 3).
 export const AutomationKalenderSubView = lazy(() => import("./AutomationKalenderSubView").then((m) => ({ default: m.AutomationKalenderSubView })));
 export const AutomationKanbanSubView = lazy(() => import("./AutomationKanbanSubView").then((m) => ({ default: m.AutomationKanbanSubView })));
 export const AutomationMasterChatSubView = lazy(() => import("./AutomationMasterChatSubView").then((m) => ({ default: m.AutomationMasterChatSubView })));
@@ -27,11 +25,7 @@ export const AutomationWorkflowsSubView = lazy(() => import("./AutomationWorkflo
 // Inbox-Substates entfernt (native Inbox-Ansicht, P5b).
 // Items-Substates entfernt (native ItemsView, P2).
 // Library-Substates entfernt (native LibraryView, Paket 2).
-export const LogStreamAgentenSubView = lazy(() => import("./LogStreamAgentenSubView").then((m) => ({ default: m.LogStreamAgentenSubView })));
-export const LogStreamAuditSubView = lazy(() => import("./LogStreamAuditSubView").then((m) => ({ default: m.LogStreamAuditSubView })));
-export const LogStreamContainerSubView = lazy(() => import("./LogStreamContainerSubView").then((m) => ({ default: m.LogStreamContainerSubView })));
-export const LogStreamEventBusSubView = lazy(() => import("./LogStreamEventBusSubView").then((m) => ({ default: m.LogStreamEventBusSubView })));
-export const LogStreamKommunikationSubView = lazy(() => import("./LogStreamKommunikationSubView").then((m) => ({ default: m.LogStreamKommunikationSubView })));
+// LogStream-Substates entfernt (native LogStreamView, Paket 3).
 export const MasterChatKalenderSubView = lazy(() => import("./MasterChatKalenderSubView").then((m) => ({ default: m.MasterChatKalenderSubView })));
 export const MasterChatKanbanSubView = lazy(() => import("./MasterChatKanbanSubView").then((m) => ({ default: m.MasterChatKanbanSubView })));
 export const MasterChatMasterChatSubView = lazy(() => import("./MasterChatMasterChatSubView").then((m) => ({ default: m.MasterChatMasterChatSubView })));
@@ -50,11 +44,7 @@ export const OperationsUsecasesSubView = lazy(() => import("./OperationsUsecases
 export const OperationsWorkflowsSubView = lazy(() => import("./OperationsWorkflowsSubView").then((m) => ({ default: m.OperationsWorkflowsSubView })));
 // OperationsErp-Substates entfernt (native OperationsErpView, P2b).
 // Research-Substates entfernt (native ResearchLabView, Paket 2).
-export const ShowroomBerichteSubView = lazy(() => import("./ShowroomBerichteSubView").then((m) => ({ default: m.ShowroomBerichteSubView })));
-export const ShowroomEndprodukteSubView = lazy(() => import("./ShowroomEndprodukteSubView").then((m) => ({ default: m.ShowroomEndprodukteSubView })));
-export const ShowroomExplorerSubView = lazy(() => import("./ShowroomExplorerSubView").then((m) => ({ default: m.ShowroomExplorerSubView })));
-export const ShowroomMedienSubView = lazy(() => import("./ShowroomMedienSubView").then((m) => ({ default: m.ShowroomMedienSubView })));
-export const ShowroomWebAppsSubView = lazy(() => import("./ShowroomWebAppsSubView").then((m) => ({ default: m.ShowroomWebAppsSubView })));
+// Showroom-Substates entfernt (native ShowroomView, Paket 3).
 // Watchdog-Substates entfernt (native WatchdogView, Paket 2).
 
 export type SubStateMap = Record<string, Record<string, React.LazyExoticComponent<ComponentType>>>;
@@ -70,11 +60,7 @@ export const SUBSTATES: SubStateMap = {
     "screen": AgentProfilesScreenSubView,
     "soul": AgentProfilesSoulSubView,
   },
-  "ai-mastermind": {
-    "bersicht": AiMastermindBersichtSubView,
-    "debatte": AiMastermindDebatteSubView,
-    "live": AiMastermindLiveSubView,
-  },
+  // "ai-mastermind": native BoardroomView (Paket 3) — keine Substates mehr.
   "automation": {
     "kalender": AutomationKalenderSubView,
     "kanban": AutomationKanbanSubView,
@@ -90,13 +76,7 @@ export const SUBSTATES: SubStateMap = {
   // "inbox": native Inbox-Ansicht (P5b) — keine Substates mehr.
   // "items": native ItemsView (P2) — keine Substates mehr.
   // "library": native LibraryView (Paket 2) — keine Substates mehr.
-  "log-stream": {
-    "agenten": LogStreamAgentenSubView,
-    "audit": LogStreamAuditSubView,
-    "container": LogStreamContainerSubView,
-    "event-bus": LogStreamEventBusSubView,
-    "kommunikation": LogStreamKommunikationSubView,
-  },
+  // "log-stream": native LogStreamView (Paket 3) — keine Substates mehr.
   "master-chat": {
     "kalender": MasterChatKalenderSubView,
     "kanban": MasterChatKanbanSubView,
@@ -119,12 +99,6 @@ export const SUBSTATES: SubStateMap = {
   },
   // "operations-erp": native OperationsErpView (P2b) — keine Substates mehr.
   // "research": native ResearchLabView (Paket 2) — keine Substates mehr.
-  "showroom": {
-    "berichte": ShowroomBerichteSubView,
-    "endprodukte": ShowroomEndprodukteSubView,
-    "explorer": ShowroomExplorerSubView,
-    "medien": ShowroomMedienSubView,
-    "web-apps": ShowroomWebAppsSubView,
-  },
+  // "showroom": native ShowroomView (Paket 3) — keine Substates mehr.
   // "watchdog": native WatchdogView (Paket 2) — keine Substates mehr.
 };

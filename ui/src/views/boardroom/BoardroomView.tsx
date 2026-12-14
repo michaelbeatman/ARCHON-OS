@@ -116,7 +116,7 @@ export function BoardroomView() {
   const budgetHint = BUDGET_PRESETS.find((preset) => preset.id === "balanced");
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2.5">
+    <div data-archon-datalist="1" className="flex h-full min-h-0 w-full flex-col gap-2.5 overflow-y-auto">
       {/* Header */}
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">

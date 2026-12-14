@@ -6,13 +6,19 @@
  *
  * - The "Budget-Stufe" is a preset over `rounds` + `reasoning_level`, because
  *   `BoardroomRequest` has no budget field (see `BUDGET_PRESETS`).
- * - `use_moa` is passed through, but the MoA layer configuration
- *   (`moa_reference_models`, `moa_aggregator`) is left at the backend default;
- *   configuring it needs the model catalogue and is out of scope here.
+ * - MoA (Paket 3): `use_moa` plus optional reference-model rows and an
+ *   aggregator (`moa_reference_models`/`moa_aggregator`); empty rows are
+ *   omitted and the backend defaults in `dispatch_boardroom_rounds` apply.
+ *   The chairman is selectable via `chairman_id` (model/provider overrides
+ *   for the chairman slot itself are per-slot `model_id`/`provider` fields —
+ *   the deprecated top-level chairman overrides are ignored by the backend).
+ * - Custom slots carry a free-text `role_name` plus a real `profile_id`
+ *   (the backend requires both). Dictation runs MediaRecorder →
+ *   `POST /api/voice/transcribe`, same pattern as the CRM drawer.
  */
 
-import { useMemo, useState } from "react";
-import { Paperclip, Play, RotateCcw, Square, Trash2, Users } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Mic, Paperclip, Play, Plus, RotateCcw, Square, Trash2, Users, X } from "lucide-react";
 import { Badge, Button, Input, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import {
@@ -62,8 +68,100 @@ export function SetupForm({
   const [reasoning, setReasoning] = useState("profile");
   const [budget, setBudget] = useState<BudgetStage>("balanced");
   const [useMoa, setUseMoa] = useState(false);
+  const [moaRefs, setMoaRefs] = useState<Array<{ model: string; provider: string }>>([
+    { model: "", provider: "" },
+  ]);
+  const [moaAggModel, setMoaAggModel] = useState("");
+  const [moaAggProvider, setMoaAggProvider] = useState("");
   const [slotIds, setSlotIds] = useState<string[]>([]);
+  const [slotOverrides, setSlotOverrides] = useState<Record<string, { model: string; provider: string }>>({});
+  const [customSlots, setCustomSlots] = useState<Array<{ role: string; profileId: string }>>([]);
+  const [customRole, setCustomRole] = useState("");
+  const [customProfileId, setCustomProfileId] = useState("");
+  const [chairmanId, setChairmanId] = useState(() => {
+    try {
+      return localStorage.getItem("archon:boardroom-chairman") || "";
+    } catch {
+      return "";
+    }
+  });
   const [touched, setTouched] = useState(false);
+  const [dictationError, setDictationError] = useState<string | null>(null);
+  const [recording, setRecording] = useState(false);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+
+  useEffect(() => {
+    try {
+      if (chairmanId) localStorage.setItem("archon:boardroom-chairman", chairmanId);
+      else localStorage.removeItem("archon:boardroom-chairman");
+    } catch {
+      /* optional */
+    }
+  }, [chairmanId]);
+
+  useEffect(
+    () => () => {
+      recorderRef.current?.stop();
+      streamRef.current?.getTracks().forEach((tr) => tr.stop());
+    },
+    [],
+  );
+
+  const toggleDictation = async () => {
+    if (recording) {
+      recorderRef.current?.stop();
+      return;
+    }
+    setDictationError(null);
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setDictationError(
+        t("view.boardroom.dictation_unavailable", "Audio-Diktat nicht verfügbar: Dieser Browser unterstützt keine Audioaufnahme."),
+      );
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const recorder = new MediaRecorder(stream);
+      recorderRef.current = recorder;
+      chunksRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) chunksRef.current.push(event.data);
+      };
+      recorder.onstop = async () => {
+        setRecording(false);
+        stream.getTracks().forEach((tr) => tr.stop());
+        streamRef.current = null;
+        recorderRef.current = null;
+        const chunks = chunksRef.current;
+        chunksRef.current = [];
+        if (!chunks.length) {
+          setDictationError(t("view.boardroom.dictation_no_data", "Keine Audiodaten aufgenommen."));
+          return;
+        }
+        try {
+          const blob = new Blob(chunks, { type: chunks[0]?.type || "audio/webm" });
+          const form = new FormData();
+          form.append("file", blob, "diktat.webm");
+          form.append("language", "de");
+          const res = await fetch("/api/voice/transcribe", { method: "POST", body: form });
+          if (!res.ok) throw new Error(`Transkription fehlgeschlagen: HTTP ${res.status}`);
+          const data = (await res.json()) as { text?: string; transcript?: string };
+          const text = (data.text || data.transcript || "").trim();
+          if (!text) throw new Error(t("view.boardroom.dictation_empty", "Transkription war leer."));
+          setTask((prev) => (prev.trim() ? `${prev.trimEnd()} ${text}` : text));
+        } catch (err) {
+          setDictationError(err instanceof Error ? err.message : String(err));
+        }
+      };
+      recorder.start();
+      setRecording(true);
+    } catch (err) {
+      setDictationError(err instanceof Error ? err.message : String(err));
+    }
+  };
 
   const selectedFramework = useMemo(
     () => frameworks.find((option) => option.key === frameworkKey) ?? null,
@@ -95,6 +193,21 @@ export function SetupForm({
   const trimmed = task.trim();
   const tooShort = trimmed.length < 10;
 
+  const setOverride = (id: string, patch: Partial<{ model: string; provider: string }>) => {
+    setSlotOverrides((prev) => ({
+      ...prev,
+      [id]: { model: prev[id]?.model ?? "", provider: prev[id]?.provider ?? "", ...patch },
+    }));
+  };
+
+  const addCustomSlot = () => {
+    const role = customRole.trim();
+    const profileId = customProfileId || participants[0]?.id || "";
+    if (!role || !profileId || customSlots.length >= 12) return;
+    setCustomSlots((prev) => [...prev, { role, profileId }]);
+    setCustomRole("");
+  };
+
   const submit = () => {
     setTouched(true);
     if (tooShort || isRunning) return;
@@ -102,15 +215,44 @@ export function SetupForm({
     const slots: BoardroomSlotItem[] = slotIds.flatMap((id) => {
       const person = participants.find((entry) => entry.id === id);
       if (!person) return [];
-      return [{ role_name: person.role, profile_id: person.id }];
+      const override = slotOverrides[id];
+      return [
+        {
+          role_name: person.role,
+          profile_id: person.id,
+          ...(override?.model.trim() ? { model_id: override.model.trim() } : {}),
+          ...(override?.provider.trim() ? { provider: override.provider.trim() } : {}),
+        },
+      ];
     });
+    for (const custom of customSlots) {
+      slots.push({ role_name: custom.role, profile_id: custom.profileId });
+    }
+
+    const refModels = moaRefs
+      .filter((row) => row.model.trim())
+      .map((row) => ({
+        model: row.model.trim(),
+        ...(row.provider.trim() ? { provider: row.provider.trim() } : {}),
+        name: row.model.trim(),
+      }));
 
     const payload: BoardroomRequestPayload = {
       task: trimmed,
       rounds: Math.min(ROUNDS_MAX, Math.max(ROUNDS_MIN, rounds)),
       reasoning_level: reasoning,
       framework: selectedFramework?.name,
+      ...(chairmanId ? { chairman_id: chairmanId } : {}),
       use_moa: useMoa,
+      ...(useMoa && refModels.length > 0 ? { moa_reference_models: refModels } : {}),
+      ...(useMoa && moaAggModel.trim()
+        ? {
+            moa_aggregator: {
+              model: moaAggModel.trim(),
+              ...(moaAggProvider.trim() ? { provider: moaAggProvider.trim() } : {}),
+            },
+          }
+        : {}),
       ...(slots.length > 0 ? { slots } : {}),
     };
     onStart(payload);
@@ -258,6 +400,107 @@ export function SetupForm({
         </span>
       </label>
 
+      {useMoa && (
+        <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] p-2">
+          <FieldLabel>{t("view.boardroom.moa_refs", "MoA Referenzmodelle (optional — leer = Backend-Standard)")}</FieldLabel>
+          {moaRefs.map((row, index) => (
+            <div key={index} className="flex items-center gap-1.5">
+              <Input
+                value={row.model}
+                disabled={isRunning}
+                onChange={(event) =>
+                  setMoaRefs((prev) => prev.map((r, i) => (i === index ? { ...r, model: event.target.value } : r)))
+                }
+                placeholder="Modell-ID (z. B. deepseek/deepseek-chat)"
+                aria-label={`MoA Referenzmodell ${index + 1}`}
+                className="min-w-0 flex-1"
+              />
+              <Input
+                value={row.provider}
+                disabled={isRunning}
+                onChange={(event) =>
+                  setMoaRefs((prev) => prev.map((r, i) => (i === index ? { ...r, provider: event.target.value } : r)))
+                }
+                placeholder="Provider"
+                aria-label={`MoA Referenz-Provider ${index + 1}`}
+                className="w-28 shrink-0"
+              />
+              <Button
+                size="icon"
+                variant="ghost"
+                disabled={isRunning || moaRefs.length <= 1}
+                onClick={() => setMoaRefs((prev) => prev.filter((_, i) => i !== index))}
+                aria-label="Referenzmodell entfernen"
+              >
+                <X className="w-3 h-3" />
+              </Button>
+            </div>
+          ))}
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={isRunning}
+            onClick={() => setMoaRefs((prev) => [...prev, { model: "", provider: "" }])}
+          >
+            <Plus className="w-3 h-3" />
+            <span>{t("view.boardroom.moa_add_ref", "Referenzmodell hinzufügen")}</span>
+          </Button>
+          <div className="grid grid-cols-2 gap-1.5">
+            <div>
+              <FieldLabel htmlFor="boardroom-moa-agg-model">
+                {t("view.boardroom.moa_aggregator", "MoA Aggregator-Modell (optional)")}
+              </FieldLabel>
+              <Input
+                id="boardroom-moa-agg-model"
+                value={moaAggModel}
+                disabled={isRunning}
+                onChange={(event) => setMoaAggModel(event.target.value)}
+                placeholder="Modell-ID"
+                className="w-full"
+              />
+            </div>
+            <div>
+              <FieldLabel htmlFor="boardroom-moa-agg-provider">Aggregator-Provider</FieldLabel>
+              <Input
+                id="boardroom-moa-agg-provider"
+                value={moaAggProvider}
+                disabled={isRunning}
+                onChange={(event) => setMoaAggProvider(event.target.value)}
+                placeholder="Provider"
+                className="w-full"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Chairman */}
+      {participants.length > 0 && (
+        <div>
+          <FieldLabel htmlFor="boardroom-chairman">{t("view.boardroom.chairman", "Vorsitzender (Chairman)")}</FieldLabel>
+          <Select
+            id="boardroom-chairman"
+            className="w-full"
+            value={chairmanId}
+            disabled={isRunning}
+            onChange={(event) => setChairmanId(event.target.value)}
+          >
+            <option value="">{t("view.boardroom.chairman_default", "Backend-Standard (executive_decision_architect)")}</option>
+            {participants.map((person) => (
+              <option key={person.id} value={person.id}>
+                {person.name} — {person.role}
+              </option>
+            ))}
+          </Select>
+          <p className="mt-1 text-[10px] leading-snug text-[var(--text-muted)]">
+            {t(
+              "view.boardroom.chairman_hint",
+              "Modell/Provider-Override läuft über die Slot-Felder der Teilnehmer (aktive Slots unten).",
+            )}
+          </p>
+        </div>
+      )}
+
       {/* Participants */}
       <div>
         <FieldLabel>
@@ -275,30 +518,113 @@ export function SetupForm({
           <div className="max-h-40 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
             {participants.map((person) => {
               const active = slotIds.includes(person.id);
+              const override = slotOverrides[person.id] ?? { model: "", provider: "" };
               return (
-                <label
-                  key={person.id}
-                  className={cn(
-                    "flex items-center gap-2 px-2 py-1.5 text-[11px] cursor-pointer transition",
-                    active ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--surface-muted)]",
+                <div key={person.id}>
+                  <label
+                    className={cn(
+                      "flex items-center gap-2 px-2 py-1.5 text-[11px] cursor-pointer transition",
+                      active ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--surface-muted)]",
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={active}
+                      disabled={isRunning}
+                      onChange={() => toggleSlot(person.id)}
+                      className="w-3.5 h-3.5 rounded accent-[var(--accent-primary)] cursor-pointer shrink-0"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium text-[var(--text-primary)]">{person.name}</span>
+                      <span className="block truncate text-[10px] text-[var(--text-muted)]">{person.role}</span>
+                    </span>
+                  </label>
+                  {active && (
+                    <div className="flex items-center gap-1.5 px-2 pb-2 pl-7">
+                      <Input
+                        value={override.model}
+                        disabled={isRunning}
+                        onChange={(event) => setOverride(person.id, { model: event.target.value })}
+                        placeholder="Modell-ID (optional)"
+                        aria-label={`Modell-Override für ${person.name}`}
+                        className="min-w-0 flex-1"
+                      />
+                      <Input
+                        value={override.provider}
+                        disabled={isRunning}
+                        onChange={(event) => setOverride(person.id, { provider: event.target.value })}
+                        placeholder="Provider (optional)"
+                        aria-label={`Provider-Override für ${person.name}`}
+                        className="w-28 shrink-0"
+                      />
+                    </div>
                   )}
-                >
-                  <input
-                    type="checkbox"
-                    checked={active}
-                    disabled={isRunning}
-                    onChange={() => toggleSlot(person.id)}
-                    className="w-3.5 h-3.5 rounded accent-[var(--accent-primary)] cursor-pointer shrink-0"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-[var(--text-primary)]">{person.name}</span>
-                    <span className="block truncate text-[10px] text-[var(--text-muted)]">{person.role}</span>
-                  </span>
-                </label>
+                </div>
               );
             })}
           </div>
         )}
+        {/* Custom slot: freie Rolle + echtes Profil (Backend verlangt beides) */}
+        <div className="mt-2 space-y-1.5">
+          <FieldLabel>{t("view.boardroom.custom_slot", "Eigener Slot (freie Rolle + Profil)")}</FieldLabel>
+          <div className="flex items-center gap-1.5">
+            <Input
+              value={customRole}
+              disabled={isRunning}
+              onChange={(event) => setCustomRole(event.target.value)}
+              placeholder={t("view.boardroom.custom_role_ph", "Rollenname (z. B. Datenschutz-Experte)")}
+              aria-label={t("view.boardroom.custom_slot", "Eigener Slot")}
+              className="min-w-0 flex-1"
+            />
+            <Select
+              value={customProfileId}
+              disabled={isRunning || participants.length === 0}
+              onChange={(event) => setCustomProfileId(event.target.value)}
+              aria-label="Profil für eigenen Slot"
+              className="w-36 shrink-0"
+            >
+              <option value="">{participants[0]?.name ?? "—"}</option>
+              {participants.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {person.name}
+                </option>
+              ))}
+            </Select>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={isRunning || !customRole.trim() || customSlots.length >= 12}
+              onClick={addCustomSlot}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{t("view.boardroom.add_slot", "Slot")}</span>
+            </Button>
+          </div>
+          {customSlots.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {customSlots.map((custom, index) => {
+                const person = participants.find((entry) => entry.id === custom.profileId);
+                return (
+                  <span
+                    key={`${custom.role}-${index}`}
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] text-[var(--text-secondary)]"
+                  >
+                    {custom.role} · {person?.name ?? custom.profileId}
+                    <button
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() => setCustomSlots((prev) => prev.filter((_, i) => i !== index))}
+                      aria-label={`Eigenen Slot ${custom.role} entfernen`}
+                      className="cursor-pointer text-[var(--text-muted)] hover:text-[var(--status-danger)]"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </div>
         {slotIds.length > 0 && (
           <Button
             size="xs"
@@ -365,7 +691,23 @@ export function SetupForm({
 
       {/* Briefing */}
       <div className="min-h-0">
-        <FieldLabel htmlFor="boardroom-task">{t("ui.boardroom.task_title", "DEBATTEN-AUFGABENSTELLUNG")}</FieldLabel>
+        <div className="flex items-center justify-between gap-2">
+          <FieldLabel htmlFor="boardroom-task">{t("ui.boardroom.task_title", "DEBATTEN-AUFGABENSTELLUNG")}</FieldLabel>
+          <Button
+            size="xs"
+            variant={recording ? "danger" : "secondary"}
+            disabled={isRunning}
+            onClick={() => void toggleDictation()}
+            title={
+              recording
+                ? t("view.boardroom.dictation_stop", "Aufnahme stoppen & transkribieren")
+                : t("ui.boardroom.dictate_title", "Aufgabe diktieren (Mikrofon)")
+            }
+          >
+            {recording ? <Square className="w-3 h-3" /> : <Mic className="w-3 h-3" />}
+            <span>{recording ? t("view.boardroom.dictation_running", "Aufnahme läuft …") : t("view.boardroom.dictate", "Diktieren")}</span>
+          </Button>
+        </div>
         <textarea
           id="boardroom-task"
           rows={5}
@@ -378,6 +720,11 @@ export function SetupForm({
           )}
           className="w-full resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2.5 py-2 text-[11.5px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
         />
+        {dictationError && (
+          <p className="mt-1 text-[10.5px] text-[var(--status-danger)]" role="alert">
+            {dictationError}
+          </p>
+        )}
         {touched && tooShort && (
           <p className="mt-1 text-[10.5px] text-[var(--status-danger)]">
             {t("view.boardroom.task_too_short", "Bitte formuliere die Fragestellung (mindestens 10 Zeichen).")}

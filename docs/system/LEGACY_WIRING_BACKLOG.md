@@ -276,8 +276,26 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   Bedarf als natives Panel nachbauen. 59 ausschließlich von diesen
   Captures genutzte Bus-Einträge gestrichen (AST-Stript, vorher
   referenzgeprüft). `data-legacy-*`: 4.601 → 4.013; `legacyActions.ts`:
-  4.437 → 4.045 Zeilen. Offen: BotScreen/PbD/Marketplace-Audit in
-  AgentProfiles.
+  4.437 → 4.045 Zeilen. Mittlere Views direkt verdrahtet (Paket 3,
+  14.12., nach `REMAINING_VIEWS_REBUILD_SPEC.md` §1): `log-stream`
+  (Events-Tab neu: Workflow-Events + ehrlicher SSE-Status;
+  Header-Badge an `liveMode/liveReason` gebunden), `showroom`
+  (Sandbox-Hinweistext korrigiert, Policy unverändert), `ai-mastermind`
+  (MoA-Referenzmodelle/Aggregator, Chairman-Select, Slot-Overrides,
+  Custom-Slots mit echtem Profil, Diktat via `/api/voice/transcribe` —
+  alles über echte Backend-Felder), `plugins` als **neue** native View
+  (`views/plugins/`: Liste/Suche/Kategorie-Pillen/Toggle/Reload/
+  Discover/Config-Dialog aus Manifest-Schema/Module/Tools read-only
+  gegen `/api/v1/plugins`, nicht `/api/plugins`, nicht Guardian-Domain).
+  Capture-Views + Substates + 6 Dialog-Captures (Boardroom-Detail/Live/
+  MoA, Showroom-Html/Image, PluginConfig) + 5 Adapter (`LogStreamData`,
+  `AuditLogTable`, `ShowroomData`, `BoardroomData`, `PluginsData`)
+  gelöscht; DataLists-Plugins-Eintrag entfernt (ein Schreiber). 73
+  ausschließlich von diesen Captures genutzte Bus-Einträge gestrichen
+  (AST-Stript, vorher referenzgeprüft). `data-legacy-*`: 4.013 → 3.378;
+  `legacyActions.ts`: 4.045 → 3.517 Zeilen. Offen: Operations-Komplex
+  (Paket 4: `operations`/`automation`/`master-chat`-Shell), BotScreen/
+  PbD/Marketplace-Audit in AgentProfiles.
 - **P6 Classic-Skripte entladen**: Design-Studio-Skripte und Freeze-Endpunkte
   entfernen oder aufs React-Markup umlenken *(Design-Entscheid)*,
   Kanban-Gantt-Lazyload durch native Modi ersetzen, verbliebene Lazyloads aus P1.

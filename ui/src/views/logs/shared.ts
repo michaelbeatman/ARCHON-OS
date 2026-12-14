@@ -1,7 +1,7 @@
 import type { AuditLogEntry } from "@/lib/api";
 import type { BadgeTone } from "@/components/ui";
 
-export type LogStreamSubTab = "containers" | "profiles" | "audit" | "comm";
+export type LogStreamSubTab = "containers" | "profiles" | "audit" | "events" | "comm";
 export type LogLevel = "ALL" | "ERROR" | "WARN";
 export type CommChannel = "all" | "boardroom" | "projects";
 

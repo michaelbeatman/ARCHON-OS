@@ -8,9 +8,8 @@ export const DIALOG_COMPONENTS: Record<string, LazyExoticComponent<ComponentType
   "archonliabilitydisclaimer": lazy(() => import("./ArchonLiabilityDisclaimerModalView").then((m) => ({ default: m.ArchonLiabilityDisclaimerModalView as ComponentType }))),
   "auditdetail": lazy(() => import("./AuditDetailModalView").then((m) => ({ default: m.AuditDetailModalView as ComponentType }))),
   "avatarpicker": lazy(() => import("./AvatarPickerModalView").then((m) => ({ default: m.AvatarPickerModalView as ComponentType }))),
-  "boardroomdetail": lazy(() => import("./BoardroomDetailModalView").then((m) => ({ default: m.BoardroomDetailModalView as ComponentType }))),
-  "boardroomlive": lazy(() => import("./BoardroomLiveDialogModalView").then((m) => ({ default: m.BoardroomLiveDialogModalView as ComponentType }))),
-  "boardroommoa": lazy(() => import("./BoardroomMoaModalView").then((m) => ({ default: m.BoardroomMoaModalView as ComponentType }))),
+  // boardroomdetail/boardroomlive/boardroommoa: Dialog-Captures entfernt
+  // (Paket 3) — Historie/Live/MoA deckt die native BoardroomView ab.
   // brainthemestudio: nativer BrainThemeStudioDialog in shell/ (P5d).
   "brainthemestudio": lazy(() => import("../../../shell/BrainThemeStudioDialog").then((m) => ({ default: m.BrainThemeStudioDialog as ComponentType }))),
   "contexthelp": lazy(() => import("./ContextHelpModalView").then((m) => ({ default: m.ContextHelpModalView as ComponentType }))),
@@ -32,13 +31,14 @@ export const DIALOG_COMPONENTS: Record<string, LazyExoticComponent<ComponentType
   "opsdetail": lazy(() => import("./OpsDetailModalView").then((m) => ({ default: m.OpsDetailModalView as ComponentType }))),
   "opsnewtask": lazy(() => import("./OpsNewTaskModalView").then((m) => ({ default: m.OpsNewTaskModalView as ComponentType }))),
   "opsnodedetail": lazy(() => import("./OpsNodeDetailModalView").then((m) => ({ default: m.OpsNodeDetailModalView as ComponentType }))),
-  "pluginconfig": lazy(() => import("./PluginConfigModalView").then((m) => ({ default: m.PluginConfigModalView as ComponentType }))),
+  // pluginconfig: Dialog-Capture entfernt (Paket 3) — Guardian nutzt sein
+  // natives PluginConfigModal, Plugins seine neue PluginConfigDialog.
   // privacysettings: nativer PrivacySettingsDialog in views/settings/ (P5d).
   "privacysettings": lazy(() => import("../../../views/settings/PrivacySettingsDialog").then((m) => ({ default: m.PrivacySettingsDialog as ComponentType }))),
   "prompttemplate": lazy(() => import("./PromptTemplateModalView").then((m) => ({ default: m.PromptTemplateModalView as ComponentType }))),
   "rolemanager": lazy(() => import("./RoleManagerModalView").then((m) => ({ default: m.RoleManagerModalView as ComponentType }))),
-  "showroomhtml": lazy(() => import("./ShowroomHtmlModalView").then((m) => ({ default: m.ShowroomHtmlModalView as ComponentType }))),
-  "showroomimage": lazy(() => import("./ShowroomImageModalView").then((m) => ({ default: m.ShowroomImageModalView as ComponentType }))),
+  // showroomhtml/showroomimage: Dialog-Captures entfernt (Paket 3) —
+  // Vorschau zeigt die native ShowroomView inline im Inspector.
   "skilleditor": lazy(() => import("./SkillEditorModalView").then((m) => ({ default: m.SkillEditorModalView as ComponentType }))),
   "sureprompts": lazy(() => import("./SurepromptsModalView").then((m) => ({ default: m.SurepromptsModalView as ComponentType }))),
   "systemsettings": lazy(() => import("./SystemSettingsModalView").then((m) => ({ default: m.SystemSettingsModalView as ComponentType }))),

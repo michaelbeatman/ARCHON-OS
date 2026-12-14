@@ -44,9 +44,9 @@ const ENTRIES: Entry[] = [
     fields: ["title", "status", "assignee"],
     empty: "Keine aktiven Aufgaben",
   },
-  // research-history-list gehört ResearchData.tsx (useHost, Dossier-Liste) und
-  // boardroom-history-list gehört BoardroomData.tsx — DataLists hätte hier als
-  // zweiter Schreiber die React-Portal-Kinder der Eigner weggeräumt
+  // research-history-list gehört der nativen ResearchLabView (Dossier-Liste)
+  // und boardroom-history-list gehört BoardroomData.tsx — DataLists hätte
+  // hier als zweiter Schreiber die React-Portal-Kinder der Eigner weggeräumt
   // (removeChild-Errors). Beide Einträge bewusst entfernt.
   {
     view: "approval-policies",
@@ -80,10 +80,9 @@ const ENTRIES: Entry[] = [
     fields: ["name", "version", "enabled"],
     empty: "Keine Plugins installiert",
   },
-  // Internet-Watchdog wird von @/views/WatchdogData verdrahtet (eigene Panels,
-  // eigene Container) — hier bewusst kein Eintrag: der generische Listen-
-  // Renderer würde die statische Quellen-Spalte (#watchdog-sources-body)
-  // leerräumen.
+  // Internet-Watchdog ist die native WatchdogView selbst — hier bewusst
+  // kein Eintrag: der generische Listen-Renderer würde die statische
+  // Quellen-Spalte (#watchdog-sources-body) leerräumen.
   {
     view: "operations-erp",
     endpoint: "/api/deals",

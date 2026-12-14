@@ -23,14 +23,10 @@ export const AutomationOrganisationSubView = lazy(() => import("./AutomationOrga
 export const AutomationUsecasesSubView = lazy(() => import("./AutomationUsecasesSubView").then((m) => ({ default: m.AutomationUsecasesSubView })));
 export const AutomationWorkflowsSubView = lazy(() => import("./AutomationWorkflowsSubView").then((m) => ({ default: m.AutomationWorkflowsSubView })));
 // Finance-Substates entfernt (native Finance-Ansicht, P4).
-export const Guardian0SessionsSubView = lazy(() => import("./Guardian0SessionsSubView").then((m) => ({ default: m.Guardian0SessionsSubView })));
-export const Guardian5DrosselungSubView = lazy(() => import("./Guardian5DrosselungSubView").then((m) => ({ default: m.Guardian5DrosselungSubView })));
-export const GuardianBersichtSubView = lazy(() => import("./GuardianBersichtSubView").then((m) => ({ default: m.GuardianBersichtSubView })));
+// Guardian-Substates entfernt (native GuardianView, Paket 2).
 // Inbox-Substates entfernt (native Inbox-Ansicht, P5b).
 // Items-Substates entfernt (native ItemsView, P2).
-export const LibraryAnythingllmSubView = lazy(() => import("./LibraryAnythingllmSubView").then((m) => ({ default: m.LibraryAnythingllmSubView })));
-export const LibraryErfasserSubView = lazy(() => import("./LibraryErfasserSubView").then((m) => ({ default: m.LibraryErfasserSubView })));
-export const LibraryObsidianSubView = lazy(() => import("./LibraryObsidianSubView").then((m) => ({ default: m.LibraryObsidianSubView })));
+// Library-Substates entfernt (native LibraryView, Paket 2).
 export const LogStreamAgentenSubView = lazy(() => import("./LogStreamAgentenSubView").then((m) => ({ default: m.LogStreamAgentenSubView })));
 export const LogStreamAuditSubView = lazy(() => import("./LogStreamAuditSubView").then((m) => ({ default: m.LogStreamAuditSubView })));
 export const LogStreamContainerSubView = lazy(() => import("./LogStreamContainerSubView").then((m) => ({ default: m.LogStreamContainerSubView })));
@@ -53,19 +49,13 @@ export const OperationsOrganisationSubView = lazy(() => import("./OperationsOrga
 export const OperationsUsecasesSubView = lazy(() => import("./OperationsUsecasesSubView").then((m) => ({ default: m.OperationsUsecasesSubView })));
 export const OperationsWorkflowsSubView = lazy(() => import("./OperationsWorkflowsSubView").then((m) => ({ default: m.OperationsWorkflowsSubView })));
 // OperationsErp-Substates entfernt (native OperationsErpView, P2b).
-export const ResearchDossiersSubView = lazy(() => import("./ResearchDossiersSubView").then((m) => ({ default: m.ResearchDossiersSubView })));
-export const ResearchLaborSubView = lazy(() => import("./ResearchLaborSubView").then((m) => ({ default: m.ResearchLaborSubView })));
-export const ResearchQuellenSubView = lazy(() => import("./ResearchQuellenSubView").then((m) => ({ default: m.ResearchQuellenSubView })));
+// Research-Substates entfernt (native ResearchLabView, Paket 2).
 export const ShowroomBerichteSubView = lazy(() => import("./ShowroomBerichteSubView").then((m) => ({ default: m.ShowroomBerichteSubView })));
 export const ShowroomEndprodukteSubView = lazy(() => import("./ShowroomEndprodukteSubView").then((m) => ({ default: m.ShowroomEndprodukteSubView })));
 export const ShowroomExplorerSubView = lazy(() => import("./ShowroomExplorerSubView").then((m) => ({ default: m.ShowroomExplorerSubView })));
 export const ShowroomMedienSubView = lazy(() => import("./ShowroomMedienSubView").then((m) => ({ default: m.ShowroomMedienSubView })));
 export const ShowroomWebAppsSubView = lazy(() => import("./ShowroomWebAppsSubView").then((m) => ({ default: m.ShowroomWebAppsSubView })));
-export const WatchdogFreeTierSubView = lazy(() => import("./WatchdogFreeTierSubView").then((m) => ({ default: m.WatchdogFreeTierSubView })));
-export const WatchdogKorbSubView = lazy(() => import("./WatchdogKorbSubView").then((m) => ({ default: m.WatchdogKorbSubView })));
-export const WatchdogOptionenSubView = lazy(() => import("./WatchdogOptionenSubView").then((m) => ({ default: m.WatchdogOptionenSubView })));
-export const WatchdogQuellenSubView = lazy(() => import("./WatchdogQuellenSubView").then((m) => ({ default: m.WatchdogQuellenSubView })));
-export const WatchdogRadarSubView = lazy(() => import("./WatchdogRadarSubView").then((m) => ({ default: m.WatchdogRadarSubView })));
+// Watchdog-Substates entfernt (native WatchdogView, Paket 2).
 
 export type SubStateMap = Record<string, Record<string, React.LazyExoticComponent<ComponentType>>>;
 export const SUBSTATES: SubStateMap = {
@@ -96,18 +86,10 @@ export const SUBSTATES: SubStateMap = {
     "workflows": AutomationWorkflowsSubView,
   },
   // "finance": native Finance-Ansicht (P4) — keine Substates mehr.
-  "guardian": {
-    "0-sessions": Guardian0SessionsSubView,
-    "5-drosselung": Guardian5DrosselungSubView,
-    "bersicht": GuardianBersichtSubView,
-  },
+  // "guardian": native GuardianView (Paket 2) — keine Substates mehr.
   // "inbox": native Inbox-Ansicht (P5b) — keine Substates mehr.
   // "items": native ItemsView (P2) — keine Substates mehr.
-  "library": {
-    "anythingllm": LibraryAnythingllmSubView,
-    "erfasser": LibraryErfasserSubView,
-    "obsidian": LibraryObsidianSubView,
-  },
+  // "library": native LibraryView (Paket 2) — keine Substates mehr.
   "log-stream": {
     "agenten": LogStreamAgentenSubView,
     "audit": LogStreamAuditSubView,
@@ -136,11 +118,7 @@ export const SUBSTATES: SubStateMap = {
     "workflows": OperationsWorkflowsSubView,
   },
   // "operations-erp": native OperationsErpView (P2b) — keine Substates mehr.
-  "research": {
-    "dossiers": ResearchDossiersSubView,
-    "labor": ResearchLaborSubView,
-    "quellen": ResearchQuellenSubView,
-  },
+  // "research": native ResearchLabView (Paket 2) — keine Substates mehr.
   "showroom": {
     "berichte": ShowroomBerichteSubView,
     "endprodukte": ShowroomEndprodukteSubView,
@@ -148,11 +126,5 @@ export const SUBSTATES: SubStateMap = {
     "medien": ShowroomMedienSubView,
     "web-apps": ShowroomWebAppsSubView,
   },
-  "watchdog": {
-    "free-tier": WatchdogFreeTierSubView,
-    "korb": WatchdogKorbSubView,
-    "optionen": WatchdogOptionenSubView,
-    "quellen": WatchdogQuellenSubView,
-    "radar": WatchdogRadarSubView,
-  },
+  // "watchdog": native WatchdogView (Paket 2) — keine Substates mehr.
 };

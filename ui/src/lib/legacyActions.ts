@@ -650,16 +650,12 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   loadApprovalsAuditChain: { url: "/api/operations/approvals/audit-chain?limit=15" },
   loadBoardroomFrameworks: { url: "/api/boardroom/frameworks" },
   loadBoardroomHistory: { url: "/api/boardroom/history" },
-  loadGuardianData: { url: "/api/guardian/stats" },
   loadLLMProvidersSettings: { url: "/api/llm-providers" },
-  loadLibraryBooksList: { url: "/api/v1/library/books" },
   loadPluginSettingsRegistry: { url: "/api/plugins" },
   loadAutonomyModulesSettings: { url: "/api/settings/autonomy-modules" },
-  loadVaultTree: { url: "/api/vault" },
   saveAutonomyModulesSettings: { url: "/api/settings/autonomy-modules", method: "POST" },
   saveMemoryConsolidationSettings: { url: "/api/settings/memory-consolidation", method: "POST" },
   // saveModelRoutingSettings: nativer ModelRoutingPanel-Handler (P1b).
-  saveGuardianSettings: { url: "/api/guardian/config", method: "POST" },
   savePolicySetting: { url: "/api/operations/approvals/policies", method: "POST" },
   saveFrameworkSettingsChanges: { url: "/api/boardroom/frameworks", method: "POST" },
   saveCustomCSSToStorage: { url: "/api/theme/live-overrides", method: "POST" },
@@ -689,13 +685,11 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   createManualSnapshot: { url: "/api/v1/system/update/backup", method: "POST" },
   fetchFreeTierSnapshot: { url: "/api/v1/watchdog/free-tier" },
   fetchWatchdogConfig: { url: "/api/v1/watchdog/config" },
-  triggerFreeTierScanNow: { url: "/api/v1/watchdog/free-tier/scan", method: "POST" },
   triggerManualMemoryConsolidation: { url: "/api/v1/memory/consolidate", method: "POST" },
   generateDraftForSelected: { url: "/api/operations/dunning/draft", method: "POST" },
   loadCalendar: { url: "/api/crm/calendar" },
   pushChangesToGitHub: { url: "/api/v1/system/update/push", method: "POST" },
   runSandbox: { url: "/api/sandbox/execute", method: "POST" },
-  startResearchMission: { url: "/api/v1/research/run", method: "POST" },
   testOutputValidation: { url: "/api/v1/security/validate-output", method: "POST" },
   testSmtpConnection: { url: "/api/v1/settings/smtp/test", method: "POST" },
   submitNewPromptTemplate: { url: "/api/templates", method: "POST" },
@@ -807,7 +801,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   refreshCadreBotScreen: { url: "/api/operations/bot-screen/status", method: "POST" },
   refreshLocalChangesModal: { url: "/api/v1/system/update/local-changes?force=true", method: "POST" },
   refreshMemoryStats: { url: "/api/v1/memory/stats", method: "POST" },
-  refreshResearchHistory: { url: "/api/v1/research/history", method: "POST" },
   refreshResearchProviders: { url: "/api/v1/research/providers", method: "POST" },
   refreshSecurityStats: { url: "/api/v1/security/stats", method: "POST" },
   registerUserPasskey: { url: "/api/auth/passkey/register/options", method: "POST" },
@@ -845,7 +838,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   sendOperationsBroadcast: { url: "/api/operations/comm-feed/broadcast", method: "POST" },
   sendWorkflow: { url: "/api/chat/stream", method: "POST" },
   setOperationsTab: { url: "/static/views/operations_view.html?v=", method: "POST" },
-  startLibraryUploadAndIngest: { url: "/api/v1/library/upload", method: "POST" },
   status: { url: "/api/auth/status", method: "POST" },
   submitContextHelpQuestion: { url: "/api/help/ask", method: "POST" },
   submitCreateAgent: { url: "/api/v1/services", method: "POST" },
@@ -869,7 +861,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   verifyAgentsPersisted: { url: "/api/agents", method: "GET" },
   verifyApprovalsAuditChain: { url: "/api/operations/approvals/audit-verify", method: "GET" },
   verifyZeroEgressSettingsPosture: { url: "/api/operations/governance/zero-egress-audit", method: "GET" },
-  acknowledgeWatchdogAlarm: { url: "/api/v1/watchdog/acknowledge", method: "POST" },
   archiveKanbanTask: { url: "/api/operations/kanban/tasks/", method: "POST" },
   bakeStudioToCode: { url: "/api/design/studio-bake", method: "POST" },
   compactMasterChatSession: { url: "/api/chat/compact-session", method: "POST" },
@@ -877,7 +868,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   deleteShowroomItem: { url: "/api/views/showroom/file/delete", method: "POST" },
   deleteShowroomProjectFolder: { url: "/api/views/showroom/file/delete", method: "POST" },
   dismissFreeTierItemByIndex: { url: "/api/v1/watchdog/free-tier/dismiss", method: "POST" },
-  dispatchWatchdogBasket: { url: "/api/v1/watchdog/dispatch_action", method: "POST" },
   executeBulkDelete: { url: "/api/operations/kanban/bulk", method: "POST" },
   executeBulkMove: { url: "/api/operations/kanban/bulk", method: "POST" },
   executeBulkTag: { url: "/api/operations/kanban/bulk", method: "POST" },
@@ -887,7 +877,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   fetchSystemHealth: { url: "/api/system/health", method: "GET" },
   handleCreateNotebook: { url: "/api/v1/notebooks", method: "POST" },
   initBrainGalaxyGraph: { url: "/api/v1/brain/galaxy-data", method: "POST" },
-  loadConcurrencySettings: { url: "/api/operations/governance/concurrency", method: "GET" },
   loadInboxView: { url: "/api/views/inbox/items", method: "GET" },
   loadNotebooks: { url: "/api/v1/notebooks", method: "GET" },
   loadPluginCenterData: { url: "/api/guardian/config", method: "GET" },
@@ -899,18 +888,14 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   purgeCurrentShowroomFile: { url: "/api/views/showroom/file/purge", method: "POST" },
   purgeShowroomItem: { url: "/api/views/showroom/file/purge", method: "POST" },
   restoreCurrentShowroomFile: { url: "/api/views/showroom/file/restore", method: "POST" },
-  restoreFreeTierDismissed: { url: "/api/v1/watchdog/free-tier/restore", method: "POST" },
   restoreShowroomItem: { url: "/api/views/showroom/file/restore", method: "POST" },
   runShowroomCodeSandbox: { url: "/api/views/showroom/run-code", method: "POST" },
-  saveConcurrencySettings: { url: "/api/operations/governance/concurrency", method: "POST" },
   sendAdhocSecurityPrompt: { url: "/api/v1/agent/chat", method: "POST" },
   submitOpsTaskFeedback: { url: "/api/operations/feedback", method: "POST" },
   toggleCenterPlugin: { url: "/api/guardian/plugins/toggle", method: "POST" },
   triggerHermesCoreRestart: { url: "/api/system/hermes/restart", method: "POST" },
   triggerOpsBulkUndo: { url: "/api/operations/kanban/bulk/undo", method: "POST" },
   triggerSingleFindingAction: { url: "/api/v1/watchdog/dispatch_action", method: "POST" },
-  triggerTestWatchdogAlarm: { url: "/api/v1/watchdog/test-alarm", method: "POST" },
-  triggerWatchdogRunNow: { url: "/api/v1/watchdog/run_now", method: "POST" },
   verifyAuditLogChain: { url: "/api/operations/governance/audit-log/verify", method: "POST" },
 };
 
@@ -1210,10 +1195,6 @@ const HANDLERS: Record<string, Handler> = {
   toggleActiveAgentGateway: (_a, _el, view) => { void (async () => { const pid = currentProfileId(view); if (pid === "default") return; await gwFetchProfiles(view); const obj = gwProfilesData.find((p) => p.id === pid); const running = obj?.status === "running"; await gwPost(running ? "/api/v1/gateway/stop" : "/api/v1/gateway/start", { profile_id: pid }, running ? "Gateway gestoppt." : "Gateway gestartet."); })(); return true; },
 
   /* ---- Audit A: ERP Items/Belege/Bank (Port aus static/erp_studio.js) ---- */
-  switchResearchSubTab: (args, _el, view) => {
-    const tab = String(args[0] || "").replace(/['"]/g, "");
-    return switchSubViews(view, "research-subtab-btn-", "research-subtab-", tab);
-  },
   setDesignSubTab: (args, _el, view) => {
     const tab = String(args[0] || "").replace(/['"]/g, "");
     return switchSubViews(view, "subtab-btn-", "subtab-content-", tab);
@@ -1793,11 +1774,6 @@ const HANDLERS: Record<string, Handler> = {
     return false;
   },
 
-  reloadLibraryIframe: (_args, _el, view) => {
-    const iframe = view.querySelector<HTMLIFrameElement>("iframe");
-    if (iframe) { iframe.src = iframe.src; return true; }
-    return false;
-  },
 
   saveOperatorNotes: (args, _el, view) => {
     const id = String(args[0] || currentProfileId(view));
@@ -1840,16 +1816,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  saveAndCloseWatchdogSettingsModal: (_args, el, view) => {
-    void postJson("/api/v1/watchdog/config", payloadFromDom(el, view))
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        window.dispatchEvent(new CustomEvent("archon:close-dialog"));
-        toast("Watchdog-Einstellungen gespeichert");
-      })
-      .catch((e) => toast(`Watchdog nicht gespeichert: ${e.message}`));
-    return true;
-  },
 
   promptAddNote: () => {
     const text = window.prompt("Notiztext:");
@@ -2085,15 +2051,6 @@ const HANDLERS: Record<string, Handler> = {
     if (!raw) { toast("Kein Organigramm-Preset gespeichert."); return true; }
     window.dispatchEvent(new CustomEvent("archon:org-preset", { detail: JSON.parse(raw) }));
     toast("Organigramm-Preset geladen");
-    return true;
-  },
-  submitWatchdogNewTarget: (_args, _el, view) => {
-    const val = (id: string) => view.querySelector<HTMLInputElement>(`#${id}`)?.value.trim() || "";
-    const target = { name: val("wd-input-name"), category: val("wd-input-category"), type: val("wd-input-type"), query_or_url: val("wd-input-query"), active: true };
-    if (!target.name || !target.query_or_url) { toast("Name und Query/URL erforderlich."); return true; }
-    void postJson("/api/v1/watchdog/config", { target })
-      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); toast(`Watchdog-Ziel '${target.name}' gespeichert`); })
-      .catch((e) => toast(`Ziel nicht gespeichert: ${e.message}`));
     return true;
   },
 
@@ -2401,15 +2358,6 @@ const HANDLERS: Record<string, Handler> = {
    * (#finance-view-<key>), das Original blendet sie um. Der generische
    * Klick-Fallback findet hier kein Ziel und bliebe wirkungslos.
    */
-  setGuardianSubTab: (args, _el, view) => {
-    const tab = String(args[0] || "").replace(/['"]/g, "");
-    const w = window as unknown as { setGuardianSubTab?: (t: string) => void };
-    if (typeof w.setGuardianSubTab === "function") {
-      w.setGuardianSubTab(tab);
-      return true;
-    }
-    return switchSubViews(view, "guard-subtab-btn-", "guard-subview-", tab);
-  },
 
   /* ---- Core & Add-on UI-Filter, Settings, Modals & Formulare ---- */
   toggleClearBtn: (args, el) => {
@@ -2442,28 +2390,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  filterLibraryTable: (_args, el) => {
-    const q = ((el as HTMLInputElement)?.value || (document.getElementById("library-search-input-sub") as HTMLInputElement | null)?.value || "").trim().toLowerCase();
-    filterDomChildren(document.getElementById("library-books-table-body-sub") || document.getElementById("library-books-table-body"), q, "tr");
-    return true;
-  },
-  filterVaultTree: (_args, el) => {
-    const q = ((el as HTMLInputElement)?.value || (document.getElementById("vault-tree-search") as HTMLInputElement | null)?.value || "").trim().toLowerCase();
-    filterDomChildren(document.getElementById("vault-tree-container"), q);
-    return true;
-  },
-  onLibraryCategorySelectChange: (args, el) => {
-    const val = String(args[0] || (el as HTMLSelectElement)?.value || "");
-    const custom = document.getElementById("library-custom-category-input");
-    if (custom) custom.classList.toggle("hidden", val !== "custom");
-    return true;
-  },
-  onLibraryFileInputChange: (_args, el) => {
-    const files = (el as HTMLInputElement)?.files;
-    const lbl = document.getElementById("library-selected-files-label");
-    if (lbl && files) lbl.textContent = files.length ? `${files.length} Datei(en) gewählt` : "";
-    return true;
-  },
 
   handleAuditSearchInput: (_args, el) => {
     const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
@@ -2747,111 +2673,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  setGuardianTimeframe: (args, _el, view) => {
-    const tf = String(args?.[0] || "all").replace(/['"]/g, "");
-    view.querySelectorAll<HTMLElement>('[id^="guard-tf-btn-"]').forEach((b) => {
-      const on = b.id === `guard-tf-btn-${tf}`;
-      b.style.background = on ? "var(--card)" : "transparent";
-      b.style.color = on ? "var(--foreground)" : "";
-      b.style.boxShadow = on ? "0 1px 2px rgba(0,0,0,.08)" : "";
-    });
-    view.dataset.guardianTimeframe = tf;
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "guardian", section: tf } }));
-    return true;
-  },
-  filterGuardianProfiles: (_args, el, view) => {
-    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
-    const target = view.querySelector<HTMLElement>("#guard-profiles-list, #guard-profiles-table-body, #guard-profile-list")
-      || document.getElementById("guard-sessions-table-body");
-    if (target) filterDomChildren(target, q, target.id === "guard-sessions-table-body" ? "tr" : undefined);
-    return true;
-  },
-  sortGuardianSessions: (args, _el, view) => {
-    const key = String(args?.[0] || "total_tokens").replace(/['"]/g, "");
-    const colIndex: Record<string, number> = {
-      session_id: 0, profile: 1, model: 2, calls: 3, input_tokens: 4, output_tokens: 5,
-      cache_tokens: 6, total_tokens: 7, cost: 8, last_seen_ts: 9,
-    };
-    const idx = colIndex[key] ?? 7;
-    const tbody = view.querySelector<HTMLElement>("#guard-sessions-table-body") || document.getElementById("guard-sessions-table-body");
-    if (!tbody) return false;
-    const dir = tbody.dataset.sortDir === "asc" ? "desc" : "asc";
-    tbody.dataset.sortDir = dir;
-    tbody.dataset.sortKey = key;
-    const numeric = ["calls", "input_tokens", "output_tokens", "cache_tokens", "total_tokens", "cost"].includes(key);
-    const rows = [...tbody.querySelectorAll<HTMLElement>("tr")];
-    rows.sort((a, b) => {
-      const av = a.children[idx]?.textContent?.trim() || "";
-      const bv = b.children[idx]?.textContent?.trim() || "";
-      const cmp = numeric
-        ? (parseFloat(av.replace(/[^0-9.\-]/g, "")) || 0) - (parseFloat(bv.replace(/[^0-9.\-]/g, "")) || 0)
-        : av.localeCompare(bv, "de");
-      return dir === "asc" ? cmp : -cmp;
-    });
-    rows.forEach((r) => tbody.appendChild(r));
-    return true;
-  },
-  selectResearchProfile: (args, _el, view) => {
-    const mode = String(args?.[0] || "deep").replace(/['"]/g, "");
-    view.querySelectorAll<HTMLElement>(".research-prof-btn, [id^='prof-btn-']").forEach((b) => {
-      const on = b.id === `prof-btn-${mode}`;
-      b.style.borderColor = on ? "var(--foreground)" : "";
-      b.style.background = on ? "var(--secondary)" : "";
-    });
-    view.dataset.researchProfile = mode;
-    const stat = view.querySelector<HTMLElement>("#research-stat-profile");
-    if (stat) stat.textContent = mode;
-    try { localStorage.setItem("archon:research-profile", mode); } catch { /* ignore */ }
-    window.dispatchEvent(new CustomEvent("archon:research-profile", { detail: { profile: mode } }));
-    return true;
-  },
-  copyDossierMarkdown: (_args, _el, view) => {
-    const scope = view || document.body;
-    const textEl = scope.querySelector<HTMLElement>("#dossier-text-view, #dossier-content-area, #research-dossier-markdown");
-    const area = textEl instanceof HTMLTextAreaElement ? textEl.value : textEl?.textContent || "";
-    void copyTextReliable(area, "Dossier-Markdown kopiert");
-    return true;
-  },
-  sendDossierToBoardroom: (_args, _el, view) => {
-    const scope = view || document.body;
-    const textEl = scope.querySelector<HTMLElement>("#dossier-text-view, #dossier-content-area");
-    const text = (textEl?.textContent || "").trim();
-    if (!text) {
-      toast("Kein Dossier vorhanden, das übergeben werden könnte.");
-      return true;
-    }
-    try { localStorage.setItem("archon:boardroom-dossier", text); } catch { /* ignore */ }
-    window.dispatchEvent(new CustomEvent("archon:dossier-to-boardroom", { detail: { text } }));
-    window.history.pushState(null, "", "/app/ai-mastermind");
-    window.dispatchEvent(new PopStateEvent("popstate"));
-    toast("Dossier als Entscheidungsvorlage an den Boardroom übergeben");
-    return true;
-  },
-  filterResearchSourcesPool: (args, _el, view) => {
-    const cat = String(args?.[0] || "all").replace(/['"]/g, "");
-    view.querySelectorAll<HTMLElement>('[id^="rf-cat-"]').forEach((b) => {
-      const on = b.id === `rf-cat-${cat}` || (cat === "all" && b.id === "rf-cat-all");
-      b.style.background = on ? "" : "transparent";
-      b.style.color = on ? "" : "";
-      b.classList.toggle("bg-zinc-900", on);
-      b.classList.toggle("text-white", on);
-    });
-    const grid = view.querySelector<HTMLElement>("#research-curated-sources-grid") || document.getElementById("research-curated-sources-grid");
-    if (grid) {
-      filterDomChildren(grid, cat === "all" ? "" : cat.toLowerCase());
-      const badge = document.getElementById("research-sources-count-badge");
-      if (badge) {
-        const visible = [...grid.children].filter((c) => (c as HTMLElement).style.display !== "none").length;
-        badge.textContent = `${visible} Verifizierte Quellen`;
-      }
-    }
-    return true;
-  },
-  filterGuardianSessions: (_args, el) => {
-    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
-    filterDomChildren(document.getElementById("guard-sessions-table-body"), q, "tr");
-    return true;
-  },
 
   renderFinanceReceipts: () => {
     // Fallback-Renderer, falls finance_controller.js (Classic) nicht geladen ist.
@@ -3057,34 +2878,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  setLibraryCategoryFilter: (args, _el, view) => {
-    const cat = String(args?.[0] || "all").replace(/['"]/g, "");
-    const grid = view.querySelector<HTMLElement>("#library-books-grid, #library-grid, #wd-findings-list") || document.getElementById("library-books-grid");
-    if (grid) {
-      [...grid.children].forEach((child) => {
-        const el = child as HTMLElement;
-        const c = el.dataset.category || el.dataset.cat || "";
-        const on = cat === "all" || !c || c === cat || (el.textContent || "").toLowerCase().includes(cat.toLowerCase());
-        el.style.display = on ? "" : "none";
-      });
-    }
-    view.dataset.libraryCategory = cat;
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "library", section: cat } }));
-    return true;
-  },
-  switchLibrarySubTab: (args, _el, view) => {
-    const tab = String(args?.[0] || "").replace(/['"]/g, "");
-    if (genericTabSwitch(view, tab)) return true;
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "library", section: tab } }));
-    return true;
-  },
-  clearLibrarySelectedFiles: (_args, _el, view) => {
-    let cleared = 0;
-    view.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked').forEach((cb) => { cb.checked = false; cleared += 1; });
-    view.dataset.selectedFiles = "";
-    toast(cleared ? `${cleared} Auswahl(en) aufgehoben` : "Keine Auswahl vorhanden.");
-    return true;
-  },
   switchCommChannel: (args, _el, view) => {
     const channel = String(args?.[0] || "all").replace(/['"]/g, "");
     const box = view.querySelector<HTMLElement>("#log-stream-output, #log-stream-console") || document.getElementById("log-stream-output");
@@ -3098,28 +2891,6 @@ const HANDLERS: Record<string, Handler> = {
       });
     }
     window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "log-stream", section: `comm-${channel}` } }));
-    return true;
-  },
-  loadVaultTree: () => {
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "library" } }));
-    return true;
-  },
-  clearVaultSearch: () => {
-    const inp = document.getElementById("vault-tree-search") as HTMLInputElement | null;
-    if (inp) inp.value = "";
-    filterDomChildren(document.getElementById("vault-tree-container"), "");
-    return true;
-  },
-  expandAllVaultNodes: () => {
-    document.querySelectorAll<HTMLDetailsElement>("#vault-tree-container details").forEach((d) => {
-      d.open = true;
-    });
-    return true;
-  },
-  collapseAllVaultNodes: () => {
-    document.querySelectorAll<HTMLDetailsElement>("#vault-tree-container details").forEach((d) => {
-      d.open = false;
-    });
     return true;
   },
   closeArchonFilePreview: () => {
@@ -3208,22 +2979,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  acknowledgeWatchdogAlarm: () => {
-    void fetch("/api/watchdog/acknowledge", { method: "POST", credentials: "same-origin" })
-      .then((r) => toast(r.ok ? "Watchdog-Alarm quittiert" : `Quittieren fehlgeschlagen (HTTP ${r.status})`))
-      .catch(() => toast("Quittieren fehlgeschlagen (Netzwerkfehler)"));
-    return true;
-  },
-  triggerTestWatchdogAlarm: () => {
-    void fetch("/api/watchdog/test-alarm", { method: "POST", credentials: "same-origin" })
-      .then((r) => toast(r.ok ? "Test-Alarm ausgelöst" : `Test-Alarm fehlgeschlagen (HTTP ${r.status})`))
-      .catch(() => toast("Test-Alarm fehlgeschlagen (Netzwerkfehler)"));
-    return true;
-  },
-  openAdhocSecurityChat: () => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "adhocsecuritychat" } }));
-    return true;
-  },
   clearAdhocSecurityChat: () => {
     const log = document.getElementById("adhoc-sec-chat-messages");
     if (log) log.textContent = "";
@@ -3240,22 +2995,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  loadConcurrencySettings: () => {
-    void fetch("/api/operations/governance/concurrency", { credentials: "same-origin" }).catch(() => {});
-    return true;
-  },
-  saveConcurrencySettings: () => {
-    const maxConc = Number((document.getElementById("guard-max-concurrent") as HTMLInputElement | null)?.value || 4);
-    void fetch("/api/operations/governance/concurrency", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ max_concurrent_tasks: maxConc }),
-    })
-      .then((r) => toast(r.ok ? "Concurrency-Einstellungen gespeichert" : `Speichern fehlgeschlagen (HTTP ${r.status})`))
-      .catch(() => toast("Speichern fehlgeschlagen (Netzwerkfehler)"));
-    return true;
-  },
 
   // (Gateway-Handler oben bei Audit A mit Render/Widget zusammengeführt.)
 
@@ -3404,20 +3143,6 @@ const HANDLERS: Record<string, Handler> = {
     toast("Prompt-Datei abgelegt");
     return true;
   },
-  onLibraryDragOver: (_args, el) => {
-    el.classList.add("ring-2", "ring-indigo-500");
-    return true;
-  },
-  onLibraryDragLeave: (_args, el) => {
-    el.classList.remove("ring-2", "ring-indigo-500");
-    return true;
-  },
-  onLibraryDrop: (_args, el) => {
-    el.classList.remove("ring-2", "ring-indigo-500");
-    const inp = document.getElementById("library-file-input") as HTMLInputElement | null;
-    if (inp) inp.click();
-    return true;
-  },
   filterProfilesByCategory: (_args, el) => {
     const cat = String((el as HTMLSelectElement)?.value || "all");
     window.dispatchEvent(new CustomEvent("archon-profile-category", { detail: cat }));
@@ -3458,10 +3183,6 @@ const HANDLERS: Record<string, Handler> = {
     filterDomChildren(document.getElementById("prof-tools-catalog-grid"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
     return true;
   },
-  filterFreeTierSearch: (_args, el) => {
-    filterDomChildren(document.getElementById("wd-freetier-grid"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
-    return true;
-  },
   filterLocalChangesList: (_args, el) => {
     filterDomChildren(document.getElementById("local-changes-list"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
     return true;
@@ -3472,14 +3193,6 @@ const HANDLERS: Record<string, Handler> = {
   },
   filterPriceModalTable: (_args, el) => {
     filterDomChildren(document.getElementById("llm-price-catalog-tbody"), ((el as HTMLInputElement).value || "").trim().toLowerCase(), "tr");
-    return true;
-  },
-  filterResearchHistoryList: (_args, el) => {
-    filterDomChildren(document.getElementById("research-history-list"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
-    return true;
-  },
-  filterWatchdogFindingsList: (_args, el) => {
-    filterDomChildren(document.getElementById("wd-findings-list"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
     return true;
   },
   handleAgentTabFileSelected: (_args, el, view) => {
@@ -3814,15 +3527,6 @@ const HANDLERS: Record<string, Handler> = {
     postProfileModelSelection(view, provider ? { provider } : {});
     return true;
   },
-  onResearchModelChanged: (args, el) => {
-    const val = (el as HTMLSelectElement)?.value || String(args?.[0] || "").replace(/['"]/g, "");
-    const stat = document.getElementById("research-stat-model");
-    if (stat) stat.textContent = val;
-    const badge = document.getElementById("dossier-model-badge");
-    if (badge) badge.textContent = `MODELL: ${val.toUpperCase()}`;
-    try { localStorage.setItem("archon:research-model", val); } catch { /* ignore */ }
-    return true;
-  },
   openArchonSetupWizard: () => {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openArchonSetupWizard" } }));
     return true;
@@ -3845,84 +3549,6 @@ const HANDLERS: Record<string, Handler> = {
   },
   openSkillDetailModalFromInspector: () => {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openSkillEditorModal" } }));
-    return true;
-  },
-  saveFreeTierSettingsFromUI: (_args, _el, view) => {
-    const scope = view || document.body;
-    const interval = parseInt(scope.querySelector<HTMLSelectElement>("#wd-ft-interval-select")?.value || "", 10);
-    const payload: Record<string, unknown> = {};
-    if (Number.isFinite(interval) && interval >= 15) payload.interval_minutes = interval;
-    const notify = scope.querySelector<HTMLInputElement>("#wd-ft-cfg-notify");
-    if (notify) payload.notify_on_new = notify.checked;
-    const excl = scope.querySelector<HTMLInputElement>("#wd-ft-cfg-excl-shared");
-    if (excl) payload.notify_exclude_shared_pool = excl.checked;
-    void postJson("/api/v1/watchdog/free-tier/config", payload)
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        try { localStorage.setItem("archon:watchdog-free-tier-config", JSON.stringify(payload)); } catch { /* ignore */ }
-        toast("Free-Tier-Einstellungen gespeichert");
-      })
-      .catch((e) => toast(`Free-Tier-Einstellungen nicht gespeichert: ${(e as Error).message}`));
-    return true;
-  },
-  setFreeTierFilter: (args, _el, view) => {
-    const tier = String(args?.[0] || "all").replace(/['"]/g, "");
-    view.querySelectorAll<HTMLElement>(".wd-ft-tier-btn, [data-ft-tier]").forEach((b) => {
-      const on = (b.getAttribute("data-ft-tier") || "") === tier;
-      b.style.background = on ? "var(--secondary)" : "transparent";
-      b.style.color = on ? "var(--foreground)" : "";
-    });
-    const grid = view.querySelector<HTMLElement>("#wd-findings-list, #wd-ft-results, #free-tier-results") || document.getElementById("wd-findings-list");
-    if (grid) {
-      [...grid.children].forEach((child) => {
-        const el = child as HTMLElement;
-        const cardTier = el.dataset.tier || el.dataset.ftTier || el.dataset.category || "";
-        const labels: Record<string, string[]> = {
-          fresh_drop: ["fresh", "frisch"],
-          curated_promo: ["promo", "aktions"],
-          codename_test: ["codename"],
-          gateway_exclusive: ["gateway", "exklusiv"],
-          shared_pool: ["shared"],
-        };
-        const text = `${cardTier} ${el.textContent || ""}`.toLowerCase();
-        const on = tier === "all" || (labels[tier] || [tier]).some((needle) => text.includes(needle));
-        el.style.display = on ? "" : "none";
-      });
-    }
-    view.dataset.freeTierFilter = tier;
-    return true;
-  },
-  toggleWatchdogGlobalEnabled: (_args, el, view) => {
-    const pill = (el as HTMLElement).id === "wd-status-pill" ? (el as HTMLElement) : view.querySelector<HTMLElement>("#wd-status-pill") || (el as HTMLElement);
-    const currentlyOn = pill.dataset.enabled ? pill.dataset.enabled === "1" : !/aus|inaktiv|off/i.test(pill.textContent || "");
-    const next = !currentlyOn;
-    pill.dataset.enabled = next ? "1" : "0";
-    pill.style.background = next ? "" : "rgba(244,63,94,.12)";
-    pill.style.color = next ? "" : "#e11d48";
-    pill.style.borderColor = next ? "" : "rgba(244,63,94,.4)";
-    void postJson("/api/v1/watchdog/config", { enabled: next })
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        toast(next ? "Watchdog aktiviert" : "Watchdog deaktiviert");
-      })
-      .catch((e) => toast(`Watchdog-Status nicht gespeichert: ${(e as Error).message}`));
-    return true;
-  },
-  setWatchdogInterval: (args, _el, view) => {
-    const minutes = parseInt(String(args?.[0] || "").replace(/['"]/g, ""), 10);
-    if (!Number.isFinite(minutes) || minutes < 1) return true;
-    view.querySelectorAll<HTMLElement>(".wd-interval-btn").forEach((b) => {
-      const on = b.dataset.interval === String(minutes);
-      b.style.background = on ? "var(--secondary)" : "";
-      b.style.borderColor = on ? "var(--foreground)" : "";
-      b.style.fontWeight = on ? "700" : "";
-    });
-    void postJson("/api/v1/watchdog/config", { interval_minutes: minutes })
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        toast(`Watchdog-Intervall: ${minutes} Min. gespeichert`);
-      })
-      .catch((e) => toast(`Intervall nicht gespeichert: ${(e as Error).message}`));
     return true;
   },
   clearBoardroomThread: (_args, _el, view) => {
@@ -3961,22 +3587,6 @@ const HANDLERS: Record<string, Handler> = {
     try { localStorage.removeItem("archon:boardroom-custom-slots"); } catch { /* ignore */ }
     window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "ai-mastermind", section: "frameworks" } }));
     toast("Boardroom-Konstellation auf Framework-Ursprung zurückgesetzt");
-    return true;
-  },
-  toggleFreeTierQuickFilter: (_args, el, view) => {
-    const hideShared = (el as HTMLInputElement)?.checked ?? false;
-    view.querySelectorAll<HTMLElement>("tr, [data-row]").forEach((row) => {
-      const shared = /shared/i.test(row.textContent || "");
-      if (shared) row.style.display = hideShared ? "none" : "";
-    });
-    try { localStorage.setItem("archon:watchdog-hide-shared", hideShared ? "1" : "0"); } catch { /* ignore */ }
-    return true;
-  },
-  toggleWatchdogChannel: (args, el) => {
-    const channel = String(args?.[0] || (el as HTMLInputElement)?.id || "").replace(/['"]/g, "");
-    const checked = (el as HTMLInputElement)?.checked ?? false;
-    try { localStorage.setItem(`archon:watchdog-channel:${channel}`, checked ? "1" : "0"); } catch { /* ignore */ }
-    window.dispatchEvent(new CustomEvent("archon:watchdog-channel", { detail: { channel, enabled: checked } }));
     return true;
   },
 
@@ -4018,8 +3628,6 @@ const HANDLERS: Record<string, Handler> = {
   closeSystemSettingsModal: closeActiveDialog,
   closeSystemUpdateDialog: closeActiveDialog,
   closeToolConfigModal: closeActiveDialog,
-  closeWatchdogAuditorModal: closeActiveDialog,
-  closeWatchdogSettingsModal: closeActiveDialog,
 
   // Prompt-Helfer (PromptTemplateModalView + SurepromptsModalView + OpsNewTaskModalView)
   openSurePromptsModal: () => {

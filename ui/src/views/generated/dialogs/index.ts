@@ -44,6 +44,7 @@ export const DIALOG_COMPONENTS: Record<string, LazyExoticComponent<ComponentType
   "systemsettings": lazy(() => import("./SystemSettingsModalView").then((m) => ({ default: m.SystemSettingsModalView as ComponentType }))),
   "systemupdate": lazy(() => import("./SystemUpdateDialogModalView").then((m) => ({ default: m.SystemUpdateDialogModalView as ComponentType }))),
   "toolconfig": lazy(() => import("./ToolConfigModalView").then((m) => ({ default: m.ToolConfigModalView as ComponentType }))),
-  "watchdogauditor": lazy(() => import("./WatchdogAuditorModalView").then((m) => ({ default: m.WatchdogAuditorModalView as ComponentType }))),
-  "watchdogsettings": lazy(() => import("./WatchdogSettingsModalView").then((m) => ({ default: m.WatchdogSettingsModalView as ComponentType }))),
+  // watchdogauditor/watchdogsettings: Dialog-Captures entfernt (Paket 2) —
+  // in React ohne Öffner unerreichbar; Optionen deckt der native Watchdog-Tab
+  // ab, Auditor-Inhalte (Killswitch-Review) als eigenes Panel nachbauen.
 };

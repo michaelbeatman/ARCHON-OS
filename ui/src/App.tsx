@@ -17,11 +17,7 @@ import { AgentChatCore } from "@/views/AgentChatCore";
 import { OperationsData } from "@/views/OperationsData";
 import { LogStreamData } from "@/views/LogStreamData";
 import { AgentProfilesSubData } from "@/views/AgentProfilesSubData";
-import { GuardianData } from "@/views/GuardianData";
-import { LibraryData } from "@/views/LibraryData";
-import { ResearchData } from "@/views/ResearchData";
 import { ShowroomData } from "@/views/ShowroomData";
-import { WatchdogData } from "@/views/WatchdogData";
 import { PluginsData } from "@/views/PluginsData";
 import { useDomEpoch } from "@/lib/domEpoch";
 import { I18nProvider } from "@/lib/i18n";
@@ -64,11 +60,7 @@ function DataLayer({ viewId }: { viewId: string }) {
       {viewId === "operations" && <MasterChatCore viewId={viewId} />}
       {viewId === "operations" && <OperationsData viewId={viewId} />}
       {viewId === "ai-mastermind" && <BoardroomData viewId={viewId} />}
-      {viewId === "guardian" && <GuardianData />}
-      {viewId === "library" && <LibraryData />}
-      {viewId === "research" && <ResearchData />}
       {viewId === "showroom" && <ShowroomData />}
-      {viewId === "watchdog" && <WatchdogData />}
       {viewId === "plugins" && <PluginsData viewId={viewId} />}
     </>
   );

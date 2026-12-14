@@ -97,8 +97,8 @@ Laufzeit heute: Totklick bzw. „Noch nicht verdrahtet“-Toast, außer wo unten
   `optimizeMasterChatPrompt`, `recruitSelectedMarketplaceTemplate`,
   `assignSelectedMarketplaceSkillToProfile`, `refreshCadreBotScreen`.
   Großer UI-Block — eigene Runde mit Antigravity (BotScreen-Interaktion).
-- **Watchdog-Generiertansichten**: obsolet, `App.tsx` rendert native
-  `WatchdogData`. Nicht verdrahten — in D löschen.
+- **Watchdog-Generiertansichten**: erledigt — mit Paket 2 (14.12.) ist
+  `WatchdogView` direkt verdrahtet, Capture + Portal-Adapter gelöscht.
 - **Chat-Polish** (nach Send-Port): Markdown-Rendering statt Klartext,
   User-Bubble-Edit (`editUserChatMessage`), Avatar/Name/Fancy-Cards wie im
   Classic (`appendAgentTabMessageBubble`), Dictation-Stop beim Senden ist
@@ -264,8 +264,20 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   bleiben bewusst. App.tsx-Cleanup: obsolete Classic-Loader `CrmData` +
   `FinanceData` inkl. Dateien entfernt (CRM/Finance sind nativ, die
   DOM-Anker existieren nicht mehr). `data-legacy-*` in `ui/src`:
-  4.672 → 4.601; `legacyActions.ts`: 4.645 → 4.437 Zeilen. Offen:
-  BotScreen/PbD/Marketplace-Audit in AgentProfiles.
+  4.672 → 4.601; `legacyActions.ts`: 4.645 → 4.437 Zeilen.
+  Portal-Views direkt verdrahtet (Paket 2, 14.12.): `watchdog`/
+  `guardian`/`library`/`research` zeigen im Barrel direkt auf die nativen
+  Views (Root-Wrapping inkl. `data-archon-datalist` + `overflow-y-auto`
+  wie vorheriges Portal); Portal-Adapter `WatchdogData`/`GuardianData`/
+  `LibraryData`/`ResearchData` + Capture-Views + 14 Substates gelöscht.
+  Watchdog-Dialog-Captures (Auditor/Settings) ebenfalls gelöscht — in
+  React ohne Öffner unerreichbar (Settings ist leere Hülle, Optionen
+  deckt der native Tab ab); Auditor-Inhalte (Killswitch-Review) bei
+  Bedarf als natives Panel nachbauen. 59 ausschließlich von diesen
+  Captures genutzte Bus-Einträge gestrichen (AST-Stript, vorher
+  referenzgeprüft). `data-legacy-*`: 4.601 → 4.013; `legacyActions.ts`:
+  4.437 → 4.045 Zeilen. Offen: BotScreen/PbD/Marketplace-Audit in
+  AgentProfiles.
 - **P6 Classic-Skripte entladen**: Design-Studio-Skripte und Freeze-Endpunkte
   entfernen oder aufs React-Markup umlenken *(Design-Entscheid)*,
   Kanban-Gantt-Lazyload durch native Modi ersetzen, verbliebene Lazyloads aus P1.

@@ -384,8 +384,35 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   `openGatewayManagerModal` bleibt als Dialog-Öffner). Keine
   Capture-Dateien mehr zu löschen — die Kader-Ansicht ist vollständig
   nativ. `data-legacy-*`: 481 (unverändert — neue Tabs sind nativ);
-  `legacyActions.ts`: 2.221 → 2.132 Zeilen. Offen: P6 (Design-Tab/
-  Classic-Skripte), P7 (Bus-Löschung).
+  `legacyActions.ts`: 2.221 → 2.132 Zeilen. Dialog-Captures aufgelöst
+  (Paket 6a, 14.12.): Aufrufer-Audit aller 22 Dialog-Dateien — 17 tote
+  Dialoge ersatzlos gelöscht (u. a. AdhocSecurityChat, AuditDetail,
+  AuthGate, FilePreview, LiabilityDisclaimer, AttachVaultDoc,
+  CreateInvoice, EmailDraftReview, LocalChanges, McArtifact/McKpi,
+  NewUser, PromptTemplate, RoleManager, SkillEditor, SystemUpdate,
+  ToolConfig), 5 aktiv genutzte nativ gebaut und in `DialogHost.tsx`
+  direkt registriert: `ContextHelpDialog` (echte Hilfe über
+  `/api/help/context` + `/api/help/ask` mit Fallback-Kennzeichnung,
+  `openContextHelp`-Helper mit sessionStorage-Intent),
+  `AvatarPickerDialog` (Host-Container für die bestehende
+  `AvatarLibraryContent`-Logik + `archon:avatar-picked`-Event),
+  `LlmPriceCatalogDialog` (Live-Preise, echte Filter/Sortierung/
+  Refresh), `SurePromptsDialog` (vereinter Studio+Fabric-Katalog,
+  Server-Render mit lokalem Fallback, Favoriten, Anhänge, Apply ins
+  aktive Eingabefeld), `SystemSettingsModal` (native Hülle aller
+  Settings-Tabs; Design-Tab bleibt als einziger Legacy-Tab für 6b
+  eingehängt, Footer-Save weiter über den Bus). Alle
+  `openContextHelp`-Buttons (Addresses/Dashboard/Items/OperationsErp/
+  Finance/Inbox/Corporate + Watchdog/Plugins) auf native
+  `onClick`-Dispatches umgestellt — diese Views bei 0 `data-legacy-*`.
+  `generated/dialogs/` enthält nur noch `tabs/SettingsDesignTab.tsx`;
+  Registry-Datei gelöscht. 50 Dialog-Handler + 6 Helfer gestrichen
+  (`saveSystemSettings` bleibt für 6b; `openGatewayManagerModal`
+  bleibt als Dialog-Öffner). `data-legacy-*`: 481 → 282 (261 davon
+  SettingsDesignTab, 13 Bus-Maschinerie in `legacyActions.ts`, 7
+  Rest-Buttons u. a. Privacy-Karte im Routing-Tab);
+  `legacyActions.ts`: 2.132 → 1.740 Zeilen. Offen: 6b (Design-Tab +
+  Classic-Skripte entladen), P7 (Bus-Löschung).
 - **P6 Classic-Skripte entladen**: Design-Studio-Skripte und Freeze-Endpunkte
   entfernen oder aufs React-Markup umlenken *(Design-Entscheid)*,
   Kanban-Gantt-Lazyload durch native Modi ersetzen, verbliebene Lazyloads aus P1.

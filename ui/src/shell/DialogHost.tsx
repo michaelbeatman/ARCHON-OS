@@ -1,13 +1,21 @@
-// DialogHost — schließt die 41 generierten Dialoge an die Legacy-Aktionen an.
-//
-// Bisher zeigten `open*Modal(...)`-Klicks nur einen Hinweis. Jetzt dispatcht
-// der Legacy-Bus ein CustomEvent `archon:open-dialog`; dieser Host löst den
-// Namen gegen die Dialog-Registry auf, entfernt das Capture-`hidden` und zeigt
-// den Dialog in einer Overlay-Ebene. Schließen per Backdrop, ✕ oder Escape.
+// DialogHost — registriert alle nativen Dialoge direkt (Paket 6a: die
+// generierte Dialog-Registry ist gelöscht). Öffnung per
+// `archon:open-dialog`-Event (Bus-Handler und native onClick-Dispatches),
+// Schließen per Backdrop, ✕ oder Escape.
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType, type LazyExoticComponent } from "react";
 import { createPortal } from "react-dom";
-import { DIALOG_COMPONENTS } from "@/views/generated/dialogs";
+
+const DIALOG_COMPONENTS: Record<string, LazyExoticComponent<ComponentType>> = {
+  contexthelp: lazy(() => import("@/shell/ContextHelpDialog").then((m) => ({ default: m.ContextHelpDialog }))),
+  avatarpicker: lazy(() => import("@/shell/AvatarPickerDialog").then((m) => ({ default: m.AvatarPickerDialog }))),
+  llmpricecatalog: lazy(() => import("@/shell/LlmPriceCatalogDialog").then((m) => ({ default: m.LlmPriceCatalogDialog }))),
+  sureprompts: lazy(() => import("@/shell/SurePromptsDialog").then((m) => ({ default: m.SurePromptsDialog }))),
+  systemsettings: lazy(() => import("@/views/settings/SystemSettingsModal").then((m) => ({ default: m.SystemSettingsModal }))),
+  brainthemestudio: lazy(() => import("@/shell/BrainThemeStudioDialog").then((m) => ({ default: m.BrainThemeStudioDialog }))),
+  gatewaymanager: lazy(() => import("@/shell/GatewayManagerDialog").then((m) => ({ default: m.GatewayManagerDialog }))),
+  privacysettings: lazy(() => import("@/views/settings/PrivacySettingsDialog").then((m) => ({ default: m.PrivacySettingsDialog }))),
+};
 
 const normalize = (s: string) =>
   s
@@ -18,11 +26,9 @@ const normalize = (s: string) =>
 
 const ALIASES: Record<string, string> = {
   avatarlibrary: "avatarpicker",
-  moaconfig: "boardroommoa",
   pricecatalogforagenttab: "llmpricecatalog",
   pricecatalogforchairman: "llmpricecatalog",
   pricecatalogforprofileeditor: "llmpricecatalog",
-  skilldetailfrominspector: "skilleditor",
 };
 
 interface AvatarMeta {

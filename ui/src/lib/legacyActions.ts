@@ -184,19 +184,6 @@ function currentProfileId(view: HTMLElement): string {
   return (el?.value || "default").trim() || "default";
 }
 
-let avatarPoolCache: string[] | null = null;
-
-/** Avatar-URL in Hidden-Feld UND Vorschau schreiben (Dice/Reset/Bibliothek). */
-function applyAvatarUrl(view: HTMLElement, url: string): void {
-  const clean = url.split("?")[0] ?? url;
-  view.querySelectorAll<HTMLInputElement>('[id="prof-edit-avatar"]').forEach((i) => {
-    i.value = clean;
-  });
-  view.querySelectorAll<HTMLImageElement>('[id="prof-edit-avatar-preview"]').forEach((img) => {
-    img.loading = "eager";
-    img.src = clean;
-  });
-}
 
 /**
  * Stabile Avatar-URL ohne Cache-Buster (Ersatz für withAvatarRevision aus
@@ -524,7 +511,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   runSandbox: { url: "/api/sandbox/execute", method: "POST" },
   testOutputValidation: { url: "/api/v1/security/validate-output", method: "POST" },
   testSmtpConnection: { url: "/api/v1/settings/smtp/test", method: "POST" },
-  submitNewPromptTemplate: { url: "/api/templates", method: "POST" },
   loadEmailDrafts: { url: "/api/operations/email-drafts" },
   testPasskeyHitlVerification: { url: "/api/auth/passkey/hitl/options", method: "POST" },
   renderSettingsServices: { url: "/api/v1/services" },
@@ -591,7 +577,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   loadShowcase: { url: "/api/demo/showcase?lang=", method: "GET" },
   loadSkillMarketplaceSources: { url: "/api/marketplace/skills/sources", method: "GET" },
   loadSmtpSettings: { url: "/api/v1/settings/smtp", method: "GET" },
-  loadSurePromptsCatalog: { url: "/api/fabric/patterns", method: "GET" },
   loadSystemSnapshots: { url: "/api/v1/system/update/snapshots", method: "GET" },
   loadThemeFromServer: { url: "/api/theme", method: "GET" },
   loadVaultFiles: { url: "/api/vault", method: "GET" },
@@ -643,7 +628,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   // sendAgentTabChatMessage: echter Handler weiter unten (Audit B/C), kein Dynamic-Fallback mehr.
   sendWorkflow: { url: "/api/chat/stream", method: "POST" },
   status: { url: "/api/auth/status", method: "POST" },
-  submitContextHelpQuestion: { url: "/api/help/ask", method: "POST" },
   submitCreateAgent: { url: "/api/v1/services", method: "POST" },
   submitNewInvoice: { url: "/api/operations/dunning/invoices", method: "POST" },
   switchTenant: { url: "/api/v1/tenants/switch", method: "POST" },
@@ -767,111 +751,6 @@ function switchSubViews(view: HTMLElement, btnPrefix: string, panelPrefix: strin
   return true;
 }
 
-/**
- * Kontext-Hilfe (wie im Original `static/js/wissensbibliothek.js`):
- * der Fragezeichen-Button öffnet den echten Bereichshilfe-Dialog und lädt
- * Purpose/Starter/Aktionen aus `/api/help/context/<view>`; die Frage geht an
- * `/api/help/ask`. Kein Platzhalter — dieselben Endpunkte wie die Legacy-UI.
- */
-let helpViewId = "operations";
-let helpStarter = "";
-
-function helpSet(id: string, text: string) {
-  const el = document.getElementById(id);
-  if (el) el.textContent = text;
-}
-
-async function openContextHelpDialog(viewId: string) {
-  helpViewId = viewId || "operations";
-  window.dispatchEvent(
-    new CustomEvent("archon:open-dialog", { detail: { name: "openContextHelp" } }),
-  );
-  const resp = document.getElementById("help-chat-response");
-  if (resp) { resp.classList.add("hidden"); resp.innerHTML = ""; }
-  const input = document.getElementById("help-chat-input") as HTMLInputElement | null;
-  if (input) input.value = "";
-  helpSet("help-modal-title", "Bereichshilfe");
-  helpSet("help-modal-subtitle", "System-Assistent");
-  helpSet("help-modal-purpose", "Lade Kontext...");
-  const actions = document.getElementById("help-modal-actions");
-  if (actions) actions.innerHTML = "";
-  helpSet("help-modal-starter-text", "Empfohlene Frage laden...");
-  try {
-    const r = await fetch(`/api/help/context/${encodeURIComponent(helpViewId)}`);
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const d = (await r.json()) as {
-      title?: string; subtitle?: string; purpose?: string;
-      starter_prompt?: string; top_actions?: string[];
-    };
-    helpSet("help-modal-title", d.title || "Bereichshilfe");
-    helpSet("help-modal-subtitle", d.subtitle || "System-Assistent");
-    helpSet("help-modal-purpose", d.purpose || "");
-    helpStarter = d.starter_prompt || "Was sind die wichtigsten Funktionen dieser Ansicht?";
-    helpSet("help-modal-starter-text", helpStarter);
-    if (actions) {
-      for (const act of d.top_actions || []) {
-        const row = document.createElement("div");
-        row.className = "flex items-start gap-2 p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[11px] font-mono text-[var(--foreground)]";
-        const arrow = document.createElement("span");
-        arrow.className = "text-sky-500 font-bold";
-        arrow.textContent = "›";
-        const label = document.createElement("span");
-        label.textContent = act;
-        row.appendChild(arrow);
-        row.appendChild(label);
-        actions.appendChild(row);
-      }
-    }
-  } catch (err) {
-    console.error("[legacy-actions] Hilfe-Kontext nicht ladbar:", err);
-    helpSet("help-modal-purpose", `Fehler beim Laden des Hilfe-Kontexts: ${err instanceof Error ? err.message : "?"}`);
-  }
-}
-
-async function submitContextHelpQuestion() {
-  const input = document.getElementById("help-chat-input") as HTMLInputElement | null;
-  const resp = document.getElementById("help-chat-response");
-  const submitBtn = document.getElementById("help-chat-submit-btn") as HTMLButtonElement | null;
-  if (!input || !resp) return;
-  const question = input.value.trim();
-  if (!question) return;
-
-  resp.classList.remove("hidden");
-  resp.textContent = "Assistent analysiert Ansicht & Kontext...";
-  if (submitBtn) submitBtn.disabled = true;
-  try {
-    const r = await fetch("/api/help/ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ view_id: helpViewId, question }),
-    });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const d = (await r.json()) as { status?: string; answer?: string; error?: string; source?: string };
-    if (d.status === "error") throw new Error(d.error || "EMPTY_HELP_RESPONSE");
-    const answer = d.answer || "";
-    if (!answer) throw new Error("EMPTY_HELP_RESPONSE");
-    resp.innerHTML = "";
-    const isFallback = d.status === "degraded" || d.status === "fallback" || d.source === "heuristic";
-    const label = document.createElement("div");
-    label.className = `font-mono text-[10px] uppercase mb-1 ${isFallback ? "text-rose-500" : "text-[var(--muted-foreground)]"}`;
-    label.textContent = isFallback
-      ? `Keine KI-Antwort – Offline-Hilfe (${d.source || "Heuristik"}):`
-      : `Assistent (${d.source || "KI"}):`;
-    const body = document.createElement("div");
-    body.className = "text-[12px] text-[var(--foreground)] leading-relaxed";
-    body.textContent = answer;
-    resp.appendChild(label);
-    resp.appendChild(body);
-  } catch (err) {
-    resp.innerHTML = "";
-    const errEl = document.createElement("span");
-    errEl.className = "text-rose-500 font-mono text-[11px]";
-    errEl.textContent = `Fehler: ${err instanceof Error ? err.message : "?"}`;
-    resp.appendChild(errEl);
-  } finally {
-    if (submitBtn) submitBtn.disabled = false;
-  }
-}
 
 // ---- Audit A (12.12.2026): Gateway-Manager + ERP-Ports ----
 // Originale: static/index.html (Gateway-Manager-Engine ab Z.8610) und
@@ -943,17 +822,6 @@ function withAuthManager(run: (m: AuthMgrLike) => void): void {
 }
 
 const HANDLERS: Record<string, Handler> = {
-  openContextHelp: (args) => { void openContextHelpDialog(String(args[0] || "operations")); return true; },
-  closeContextHelp: () => {
-    window.dispatchEvent(new CustomEvent("archon:close-dialog"));
-    return true;
-  },
-  applyHelpStarterPrompt: () => {
-    const input = document.getElementById("help-chat-input") as HTMLInputElement | null;
-    if (input) { input.value = helpStarter; input.focus(); }
-    return true;
-  },
-  submitContextHelpQuestion: () => { void submitContextHelpQuestion(); return true; },
 
   /* ---- Audit A (12.12.2026): Gateway-Manager (Port aus static/index.html) ---- */
   openGatewayManagerModal: (_a, _el, view) => {
@@ -1279,21 +1147,7 @@ const HANDLERS: Record<string, Handler> = {
 
 
 
-  saveToolConfigFromModal: (args, _el, view) => {
-    const id = String(args[0] || view.querySelector<HTMLInputElement>("#skill-detail-id")?.value || "").trim();
-    if (!id) { toast("Kein Skill ausgewählt."); return true; }
-    void postJson(`/api/hermes/skills/${encodeURIComponent(id)}`, payloadFromDom(_el, view))
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        toast(`Skill '${id}' gespeichert`);
-      }).catch((e) => toast(`Skill nicht gespeichert: ${e.message}`));
-    return true;
-  },
 
-  saveSkillDetailsFromModal: (args, el, view) => {
-    const fn = HANDLERS.saveToolConfigFromModal;
-    return fn ? fn(args, el, view) : false;
-  },
 
 
 
@@ -1350,31 +1204,6 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /** Legacy index.html / agent_profiles.js: Inhalt in den Schnell-Chat geben. */
-  handleDiceClick: (_args, _el, view) => {
-    void (async () => {
-      let pool: string[] = avatarPoolCache || [];
-      if (!pool.length) {
-        try {
-          const r = await fetch("/static/avatars/avatars_metadata.json");
-          if (!r.ok) throw new Error(`HTTP ${r.status}`);
-          const meta = await r.json();
-          pool = (Array.isArray(meta) ? meta : [])
-            .map((m: unknown) => (typeof m === "string" ? m : (m as { url?: string })?.url))
-            .filter((u): u is string => Boolean(u));
-          if (pool.length) avatarPoolCache = pool;
-        } catch { pool = []; }
-      }
-      if (!pool.length) {
-        pool = Array.from({ length: 300 }, (_, i) => `/static/avatars/avatar_${String(i + 1).padStart(3, "0")}.jpg`);
-      }
-      applyAvatarUrl(view, pool[Math.floor(Math.random() * pool.length)] || "/static/avatars/avatar_001.jpg");
-    })();
-    return true;
-  },
-  openAvatarLibraryModal: () => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openAvatarLibraryModal" } }));
-    return true;
-  },
 
   refreshPaperclipAndProfiles: () => {
     window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
@@ -1498,79 +1327,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  filterPromptTemplates: (args, el) => {
-    const q = String(args[0] || (el as HTMLInputElement)?.value || "").trim().toLowerCase();
-    filterDomChildren(document.getElementById("prompt-templates-grid") || document.getElementById("prompt-template-list"), q);
-    return true;
-  },
-  searchPromptTemplates: (_args, el) => {
-    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
-    filterDomChildren(document.getElementById("prompt-templates-grid") || document.getElementById("prompt-template-list"), q);
-    return true;
-  },
-  updateLivePromptPreview: (_args, el) => {
-    const out = document.getElementById("prompt-live-preview");
-    if (out) out.textContent = (el as HTMLTextAreaElement | HTMLInputElement).value || "";
-    return true;
-  },
-  filterSurePrompts: (args, el) => {
-    const q = String(args[0] || (el as HTMLInputElement)?.value || "").trim().toLowerCase();
-    filterDomChildren(document.getElementById("sureprompts-grid") || document.getElementById("sureprompts-list"), q);
-    return true;
-  },
-  searchSurePrompts: (_args, el) => {
-    const q = ((el as HTMLInputElement)?.value || "").trim().toLowerCase();
-    filterDomChildren(document.getElementById("sureprompts-grid") || document.getElementById("sureprompts-list"), q);
-    return true;
-  },
-  updateSurePromptLivePreview: (_args, el) => {
-    const out = document.getElementById("sp-live-preview");
-    if (out) out.textContent = (el as HTMLTextAreaElement | HTMLInputElement).value || "";
-    return true;
-  },
-  handleSpFileSelect: (_args, el) => {
-    const f = (el as HTMLInputElement)?.files?.[0];
-    if (!f) return true;
-    void (async () => {
-      try {
-        if (f.size > 512 * 1024) {
-          toast(`Prompt-Datei '${f.name}' ist zu groß (max. 512 KB).`);
-          return;
-        }
-        const text = await f.text();
-        const preview = document.getElementById("sp-live-preview");
-        if (preview) preview.textContent = text;
-        const area = document.querySelector<HTMLTextAreaElement>("#sp-prompt-input, #sureprompt-input, textarea[id*='sp-']");
-        if (area) area.value = text;
-        toast(`Prompt-Datei '${f.name}' geladen (${text.split(/\r?\n/).length} Zeilen)`);
-      } catch (e) {
-        toast(`Prompt-Datei nicht lesbar: ${(e as Error).message}`);
-      }
-    })();
-    return true;
-  },
-  submitAdhocSecurityChatMessage: () => {
-    const inp = document.getElementById("adhoc-security-chat-input") as HTMLInputElement | HTMLTextAreaElement | null;
-    const msg = (inp?.value || "").trim();
-    if (!msg) return true;
-    if (inp) inp.value = "";
-    const out = document.getElementById("adhoc-security-chat-messages");
-    if (out) {
-      const p = document.createElement("div");
-      p.className = "p-2 rounded-lg bg-[var(--secondary)] text-xs font-mono mb-2";
-      p.textContent = `> ${msg}`;
-      out.appendChild(p);
-    }
-    void fetch("/api/chat", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: msg, agent_id: "security_auditor" }),
-    }).then((r) => {
-      if (!r.ok) toast(`Security-Chat HTTP ${r.status}`);
-    }).catch(() => toast("Security-Chat Netzwerkfehler"));
-    return true;
-  },
 
 
 
@@ -1627,21 +1383,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  clearAdhocSecurityChat: () => {
-    const log = document.getElementById("adhoc-sec-chat-messages");
-    if (log) log.textContent = "";
-    return true;
-  },
-  exportAdhocSecurityChatMarkdown: () => {
-    const txt = document.getElementById("adhoc-sec-chat-messages")?.textContent || "";
-    const blob = new Blob([txt], { type: "text/markdown;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "security-chat.md";
-    a.click();
-    URL.revokeObjectURL(a.href);
-    return true;
-  },
 
 
   // (Gateway-Handler oben bei Audit A mit Render/Widget zusammengeführt.)
@@ -1650,65 +1391,20 @@ const HANDLERS: Record<string, Handler> = {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openLiabilityDisclaimerModal", args } }));
     return true;
   },
-  openToolConfigModalFromInspector: (args) => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openToolConfigModal", args } }));
-    return true;
-  },
-  copySurePromptPreview: () => {
-    const txt = document.getElementById("sureprompt-live-preview")?.textContent || "";
-    if (txt) void copyTextReliable(txt, "Prompt-Vorschau kopiert");
-    return true;
-  },
   /* ---- Verbleibende 14 Core Drag-&-Drop- & Marktplatz-Handler ---- */
-  handleSpDragOver: (_args, el) => {
-    el.classList.add("ring-2", "ring-indigo-500");
-    return true;
-  },
-  handleSpDragLeave: (_args, el) => {
-    el.classList.remove("ring-2", "ring-indigo-500");
-    return true;
-  },
-  handleSpDrop: (_args, el) => {
-    el.classList.remove("ring-2", "ring-indigo-500");
-    toast("Prompt-Datei abgelegt");
-    return true;
-  },
   filterLocalChangesList: (_args, el) => {
     filterDomChildren(document.getElementById("local-changes-list"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
-    return true;
-  },
-  filterPriceModalTable: (_args, el) => {
-    filterDomChildren(document.getElementById("llm-price-catalog-tbody"), ((el as HTMLInputElement).value || "").trim().toLowerCase(), "tr");
     return true;
   },
   // Audit B/C: Agenten-Tab-Chat senden (Port aus agent_profiles.js, angepasst
   // an die Bus-Konventionen: Anhänge sind bereits in den Text inliniert,
   // Bubbles im einfachen Load-Render-Stil, Streaming als Text (kein Markdown)).
-  onPriceModalProviderChange: (_args, el) => {
-    const sel = el as HTMLSelectElement;
-    const provider = sel?.value || "";
-    const out = document.querySelector<HTMLElement>('[id*="price"][id*="model"], [data-price-model]');
-    if (out) out.textContent = provider ? `Provider: ${provider}` : "";
-    return true;
-  },
   openArchonSetupWizard: () => {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openArchonSetupWizard" } }));
     return true;
   },
   openOnboardingWizard: () => {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openOnboardingWizard" } }));
-    return true;
-  },
-  openPriceCatalogForAgentTab: () => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openLlmPriceCatalogModal" } }));
-    return true;
-  },
-  openPriceCatalogForProfileEditor: () => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openLlmPriceCatalogModal" } }));
-    return true;
-  },
-  openSkillDetailModalFromInspector: () => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openSkillEditorModal" } }));
     return true;
   },
 
@@ -1724,10 +1420,7 @@ const HANDLERS: Record<string, Handler> = {
     }
     return genericTabSwitch(view, tab);
   },
-  closeAdhocSecurityChatModal: closeActiveDialog,
   closeAuditDetailModal: closeActiveDialog,
-  closeAvatarLibraryModal: closeActiveDialog,
-  closePriceCatalogModal: closeActiveDialog,
   closeMissionControlArtifactModal: closeActiveDialog,
   closeKpiDetailModal: closeActiveDialog,
   closeAttachVaultModal: closeActiveDialog,
@@ -1736,58 +1429,11 @@ const HANDLERS: Record<string, Handler> = {
   closeLocalChangesModal: closeActiveDialog,
   closePromptTemplateModal: closeActiveDialog,
   closeRoleManagerModal: closeActiveDialog,
-  closeSkillDetailModal: closeActiveDialog,
-  closeSurePromptsModal: closeActiveDialog,
-  closeSystemSettingsModal: closeActiveDialog,
   closeSystemUpdateDialog: closeActiveDialog,
-  closeToolConfigModal: closeActiveDialog,
 
   // Prompt-Helfer (PromptTemplateModalView + SurepromptsModalView + OpsNewTaskModalView)
-  openSurePromptsModal: () => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openSurePromptsModal" } }));
-    return true;
-  },
-  togglePromptTemplateCreateForm: () => {
-    const form = document.getElementById("tpl-create-form");
-    if (form) form.classList.toggle("hidden");
-    return true;
-  },
-  copyCurrentTemplateToClipboard: () => copyElementText("tpl-live-preview", "Prompt-Vorlage kopiert"),
-  applySelectedPromptTemplate: () => insertTextIntoActiveInput("tpl-live-preview", "Prompt-Vorlage eingefügt"),
-  copyCurrentSurePromptToClipboard: () => copyElementText("sp-live-preview", "Prompt kopiert"),
-  applySelectedSurePrompt: () => insertTextIntoActiveInput("sp-live-preview", "Prompt eingefügt"),
-  applySurePromptsPreset: (args) => {
-    const preset = String(args[0] || "").trim();
-    const out = document.getElementById("sp-live-preview");
-    if (out && preset) out.textContent = preset;
-    if (preset) toast(`Preset '${preset}' angewendet`);
-    return true;
-  },
-  resetSurePromptsAdvancedOptions: (_args, _el, view) => {
-    view.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea").forEach((inp) => {
-      if (inp instanceof HTMLInputElement && inp.type === "checkbox") inp.checked = false;
-      else if (inp instanceof HTMLSelectElement) inp.selectedIndex = 0;
-      else inp.value = "";
-    });
-    toast("Erweiterte Prompt-Optionen zurückgesetzt");
-    return true;
-  },
-  toggleCurrentSurePromptsFavorite: (_args, el) => {
-    el.classList.toggle("text-amber-500");
-    const cntEl = document.getElementById("sp-fav-count");
-    if (cntEl) {
-      const n = Number(cntEl.textContent || "0") || 0;
-      cntEl.textContent = String(el.classList.contains("text-amber-500") ? n + 1 : Math.max(0, n - 1));
-    }
-    return true;
-  },
 
   // Weitere Nicht-ERP-Modal-Aktionen
-  setPriceModalFilter: (args) => {
-    const q = String(args[0] || "").toLowerCase();
-    filterDomChildren(document.getElementById("price-catalog-tbody"), q === "all" ? "" : q, "tr");
-    return true;
-  },
   createNewRoleInManager: () => {
     const name = (document.getElementById("role-new-name") as HTMLInputElement | null)?.value.trim();
     if (!name) {
@@ -1857,18 +1503,6 @@ const HANDLERS: Record<string, Handler> = {
     })();
     return true;
   },
-  resetSkillDetailsToOriginal: (_args, _el, view) => {
-    view.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea").forEach((inp) => {
-      inp.value = inp.defaultValue;
-    });
-    toast("Skill-Änderungen zurückgesetzt");
-    return true;
-  },
-  toggleSettingsFullscreen: () => {
-    const dlg = document.getElementById("system-settings-modal")?.firstElementChild as HTMLElement | null;
-    if (dlg) dlg.classList.toggle("max-w-full");
-    return true;
-  },
 };
 
 function closeActiveDialog(): boolean {
@@ -1876,38 +1510,6 @@ function closeActiveDialog(): boolean {
   return true;
 }
 
-function copyElementText(id: string, okMsg: string): boolean {
-  const txt = (document.getElementById(id)?.textContent || "").trim();
-  if (!txt) {
-    toast("Kein Inhalt zum Kopieren vorhanden");
-    return true;
-  }
-  void navigator.clipboard?.writeText(txt).then(
-    () => toast(okMsg),
-    () => toast("Zwischenablage nicht verfügbar"),
-  );
-  return true;
-}
-
-function insertTextIntoActiveInput(sourceId: string, okMsg: string): boolean {
-  const txt = (document.getElementById(sourceId)?.textContent || "").trim();
-  if (!txt) {
-    toast("Bitte zuerst eine Vorlage auswählen");
-    return true;
-  }
-  const target = (document.getElementById("master-chat-input") ||
-    document.getElementById("ops-new-task-desc") ||
-    document.getElementById("agent-chat-input") ||
-    document.querySelector("textarea:not([readonly])")) as HTMLTextAreaElement | HTMLInputElement | null;
-  if (target) {
-    target.value = target.value ? `${target.value}\n\n${txt}` : txt;
-    target.dispatchEvent(new Event("input", { bubbles: true }));
-    target.focus();
-  }
-  window.dispatchEvent(new CustomEvent("archon:close-dialog"));
-  toast(okMsg);
-  return true;
-}
 
 function filterDomChildren(container: HTMLElement | null, query: string, selector?: string): void {
   if (!container) return;

@@ -20,6 +20,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { HelpCircle, Send, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -427,7 +428,7 @@ export function FinanceView() {
               </h2>
               <button
                 type="button"
-                data-legacy-click="openContextHelp('finance')"
+                onClick={() => openContextHelp("finance")}
                 title={t("view.finance.title_help", "Hilfe zu Finanzen & Belegen")}
                 aria-label={t("view.finance.title_help", "Hilfe zu Finanzen & Belegen")}
                 className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center self-start rounded-full text-[var(--text-muted)] transition hover:bg-[var(--secondary)] hover:text-sky-500"

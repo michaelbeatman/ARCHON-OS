@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { HelpCircle, RefreshCw, ShoppingBag } from "lucide-react";
 import {
   ApiError,
@@ -437,7 +438,7 @@ export function WatchdogView() {
             <button
               type="button"
               onClick={() =>
-                window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openContextHelp" } }))
+                openContextHelp("watchdog")
               }
               title={t("view.watchdog.title_help", "Hilfe zum Internet-Watchdog")}
               className="w-5 h-5 rounded-full inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--status-info)] hover:bg-[var(--surface-muted)] transition-colors cursor-pointer shrink-0"

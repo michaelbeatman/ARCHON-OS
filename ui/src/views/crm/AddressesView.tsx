@@ -13,6 +13,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
@@ -720,7 +721,7 @@ export function AddressesView() {
               </h2>
               <button
                 type="button"
-                data-legacy-click="openContextHelp('crm')"
+                onClick={() => openContextHelp("crm")}
                 title={t("view.crm.title_help", "Hilfe zu Adressen & CRM")}
                 aria-label={t("view.crm.title_help", "Hilfe zu Adressen & CRM")}
                 className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center self-start rounded-full text-[var(--text-muted)] transition hover:bg-[var(--secondary)] hover:text-sky-500"

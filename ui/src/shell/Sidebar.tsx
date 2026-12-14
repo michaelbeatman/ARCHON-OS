@@ -36,9 +36,9 @@ function ladeClassicStudio(): Promise<boolean> {
   return studioLade;
 }
 
-const SystemSettingsModalView = lazy(() =>
-  import("@/views/generated/dialogs/SystemSettingsModalView").then((m) => ({
-    default: m.SystemSettingsModalView,
+const SystemSettingsModal = lazy(() =>
+  import("@/views/settings/SystemSettingsModal").then((m) => ({
+    default: m.SystemSettingsModal,
   })),
 );
 
@@ -842,23 +842,9 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
       ) : null}
 
       {showSettings ? (
-        <div
-          onClick={() => setShowSettings(false)}
-          style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,0.35)", overflow: "auto" }}
-        >
-          <div onClick={(e) => e.stopPropagation()}>
-            <Suspense fallback={null}>
-              <SystemSettingsModalView />
-            </Suspense>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowSettings(false)}
-            style={{ position: "fixed", top: 12, right: 12, zIndex: 95, padding: "6px 10px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--card)", color: "inherit", fontSize: 12, cursor: "pointer" }}
-          >
-            ✕ Schließen
-          </button>
-        </div>
+        <Suspense fallback={null}>
+          <SystemSettingsModal onClose={() => setShowSettings(false)} />
+        </Suspense>
       ) : null}
     </aside>
   );

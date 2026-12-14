@@ -19,6 +19,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { FileSpreadsheet, HelpCircle, Landmark, Plus, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
@@ -316,7 +317,7 @@ export function OperationsErpView() {
               </h2>
               <button
                 type="button"
-                data-legacy-click="openContextHelp('operations_erp')"
+                onClick={() => openContextHelp("operations_erp")}
                 title={t("view.operations_erp.title_help", "Hilfe zu Vorgänge & Verträge")}
                 className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center self-start rounded-full text-[var(--muted-foreground)] transition hover:bg-[var(--secondary)] hover:text-sky-500"
                 style={{ marginTop: "-2px" }}

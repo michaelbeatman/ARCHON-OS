@@ -23,6 +23,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
@@ -669,7 +670,7 @@ export function SettingsCorporateTab() {
               </h4>
               <button
                 type="button"
-                data-legacy-click="openContextHelp('corporate')"
+                onClick={() => openContextHelp("corporate")}
                 title={t("view.corporate.title_help", "Hilfe zu Corporate & Mandanten")}
                 aria-label={t("view.corporate.title_help", "Hilfe zu Corporate & Mandanten")}
                 className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-muted)] transition hover:bg-[var(--secondary)] hover:text-sky-500"

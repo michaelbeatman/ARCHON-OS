@@ -17,6 +17,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { HelpCircle, Plus } from "lucide-react";
 import { Button } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
@@ -327,7 +328,7 @@ export function ItemsView() {
               </h2>
               <button
                 type="button"
-                data-legacy-click="openContextHelp('items')"
+                onClick={() => openContextHelp("items")}
                 title={t("view.items.title_help", "Hilfe zu Artikel & Leistungen")}
                 className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center self-start rounded-full text-[var(--muted-foreground)] transition hover:bg-[var(--secondary)] hover:text-sky-500"
                 style={{ marginTop: "-2px" }}

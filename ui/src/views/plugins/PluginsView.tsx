@@ -9,6 +9,7 @@
  * ist mit dieser View entfallen.
  */
 import { useMemo, useState } from "react";
+import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { Blocks, HelpCircle, Puzzle, RefreshCw, Search, Settings2 } from "lucide-react";
 import { Badge, Button, Card, EmptyState, Input } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -59,7 +60,7 @@ export function PluginsView() {
               </h1>
               <button
                 type="button"
-                onClick={() => window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openContextHelp" } }))}
+                onClick={() => openContextHelp("plugins")}
                 title={t("view.plugins.title_help", "Hilfe zu Erweiterungen & Plugins")}
                 aria-label="Hilfe zu Erweiterungen & Plugins"
                 className="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full text-[var(--text-muted)] transition hover:text-sky-500"

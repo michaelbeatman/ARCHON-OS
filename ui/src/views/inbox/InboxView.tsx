@@ -20,6 +20,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { HelpCircle } from "lucide-react";
 import { apiFetch, type CeoInboxMessage, type InboxItem, type InboxItemsResponse } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -611,7 +612,7 @@ export function InboxView() {
               </h2>
               <button
                 type="button"
-                data-legacy-click="openContextHelp('inbox')"
+                onClick={() => openContextHelp("inbox")}
                 title={t("view.inbox.title_help", "Hilfe zum Posteingang & Triage")}
                 aria-label={t("view.inbox.title_help", "Hilfe zum Posteingang & Triage")}
                 className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center self-start rounded-full text-[var(--text-muted)] transition hover:bg-[var(--secondary)] hover:text-sky-500"

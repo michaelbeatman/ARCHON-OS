@@ -14,6 +14,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { useI18n } from "@/lib/i18n";
 
 const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
@@ -454,7 +455,7 @@ export function DashboardView() {
           >
             ⟳<span className="sr">Sync</span>
           </button>
-          <button className="iconbtn" id="btn-hilfe" type="button" data-legacy-click="openContextHelp('dashboard')" title={t("dashboard.help_title", "Hilfe")}>
+          <button className="iconbtn" id="btn-hilfe" type="button" onClick={() => openContextHelp("dashboard")} title={t("dashboard.help_title", "Hilfe")}>
             ?<span className="sr">{t("dashboard.help_label", "Hilfe")}</span>
           </button>
           <button className="iconbtn" id="btn-settings" type="button" title={t("dashboard.settings_title", "Einstellungen")} onClick={() => navigate("/app/settings")}>

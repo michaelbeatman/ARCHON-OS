@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BadgeCheck, FileCode2, RefreshCw, ShieldAlert } from "lucide-react";
+import { BadgeCheck, Cog, FileCode2, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Badge, Card, type TabItem, Tabs } from "@/components/ui";
 import { apiFetch, ApiError, type AuditVerifyResponse } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -8,9 +8,11 @@ import { AuditChainPanel } from "@/views/approvals/AuditChainPanel";
 import { DelegationCard } from "@/views/approvals/DelegationCard";
 import { PendingRequestsPanel } from "@/views/approvals/PendingRequestsPanel";
 import { PoliciesEditorPanel } from "@/views/approvals/PoliciesEditorPanel";
+import { AutonomyModulesPanel, MemoryConsolidationPanel } from "@/views/approvals/AutonomyModulesPanel";
+import { CompliancePanel } from "@/views/approvals/CompliancePanel";
 import { APPROVALS_API } from "@/views/approvals/shared";
 
-type LayoutTab = "policies" | "audit";
+type LayoutTab = "policies" | "autonomy" | "compliance" | "audit";
 
 export function ApprovalPoliciesView() {
   const { t } = useI18n();
@@ -49,6 +51,18 @@ export function ApprovalPoliciesView() {
         label: t("view.approval_policies.tab_policies", "Richtlinien & Freigaben"),
         title: t("view.approval_policies.subtitle", "Schwellenwerte, 4-Augen-Prinzip, 24h-Eskalationsfristen"),
         icon: <FileCode2 className="w-3.5 h-3.5" />,
+      },
+      {
+        id: "autonomy",
+        label: t("view.approval_policies.tab_autonomy", "Autonomie & Module"),
+        title: t("view.approval_policies.tab_autonomy_title", "36 Autonomie-Module & Gedächtnis-Konsolidierung"),
+        icon: <Cog className="w-3.5 h-3.5" />,
+      },
+      {
+        id: "compliance",
+        label: t("view.approval_policies.tab_compliance", "AI Act / GoBD"),
+        title: t("ui.eu_ai_act_studio.tile_title", "EU AI Act & GoBD Verfahrensdokumentation (M49)"),
+        icon: <ShieldCheck className="w-3.5 h-3.5" />,
       },
       {
         id: "audit",
@@ -127,6 +141,13 @@ export function ApprovalPoliciesView() {
               <PoliciesEditorPanel t={t} onChanged={bump} />
             </div>
           </div>
+        ) : layout === "autonomy" ? (
+          <div className="space-y-3">
+            <MemoryConsolidationPanel />
+            <AutonomyModulesPanel />
+          </div>
+        ) : layout === "compliance" ? (
+          <CompliancePanel />
         ) : (
           <div className="space-y-3">
             <AuditChainPanel t={t} refreshToken={refreshToken} />

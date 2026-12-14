@@ -10,7 +10,6 @@ import { AuditLogTable } from "@/views/AuditLogTable";
 import { installLegacyActions } from "@/lib/legacyActions";
 import { DialogHost } from "@/shell/DialogHost";
 import { KanbanBoard } from "@/views/KanbanBoard";
-import { ApprovalPoliciesData } from "@/views/ApprovalPoliciesData";
 import { CrmData } from "@/views/CrmData";
 import { BoardroomData } from "@/views/BoardroomData";
 import { MasterChatData } from "@/views/MasterChatData";
@@ -66,7 +65,6 @@ function DataLayer({ viewId }: { viewId: string }) {
       {viewId === "operations" && <MasterChatData viewId={viewId} />}
       {viewId === "operations" && <MasterChatCore viewId={viewId} />}
       {viewId === "operations" && <OperationsData viewId={viewId} />}
-      {viewId === "approval-policies" && <ApprovalPoliciesData viewId={viewId} />}
       {viewId === "addresses" && <CrmData viewId={viewId} />}
       {viewId === "ai-mastermind" && <BoardroomData viewId={viewId} />}
       {viewId === "finance" && <FinanceData />}

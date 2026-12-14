@@ -238,9 +238,14 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   Detail-Modal, Freigabe-Queue mit Review-Modal (Approve/Edit/Snooze/
   Regenerate/Reject wie Bus-Vertrag), Pins/Farben/Trust lokal;
   Analyze-Chat jetzt echt verdrahtet (Event + sessionStorage-Intent →
-  MasterChatCore sendet in den Chat). Offen: Approvals inkl.
-  Compliance-Panel (EU-AI-Act), Brain-Studio/Gateway/Privacy nativ,
-  BotScreen/PbD/Marketplace-Audit in AgentProfiles.
+  MasterChatCore sendet in den Chat). Approvals (P5c) nativ komplett:
+  Ansicht direkt per Barrel (Portal-Schicht ApprovalPoliciesData
+  entfernt), ergänzt um Autonomie-Modul-Editor (36 Gruppen,
+  Classic-Saver-Semantik), Memory-Konsolidierungs-Karte und
+  EU-AI-Act-Compliance-Panel (Inventar/Guardrails, Art.-4-Register,
+  Verfahrensdokumentation/GoBD-Snapshot). Offen: Brain-Studio/
+  Gateway/Privacy nativ, BotScreen/PbD/Marketplace-Audit in
+  AgentProfiles.
 - **P6 Classic-Skripte entladen**: Design-Studio-Skripte und Freeze-Endpunkte
   entfernen oder aufs React-Markup umlenken *(Design-Entscheid)*,
   Kanban-Gantt-Lazyload durch native Modi ersetzen, verbliebene Lazyloads aus P1.

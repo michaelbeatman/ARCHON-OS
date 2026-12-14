@@ -2017,12 +2017,6 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /** Legacy index.html / agent_profiles.js: Inhalt in den Schnell-Chat geben. */
-  convertCurrentInboxDetailToTask: (_args, _el, view) => {
-    const title = (view.querySelector<HTMLElement>("#inbox-detail-title")?.textContent || "Aufgabe aus Eingang").trim();
-    const body = (view.querySelector<HTMLElement>("#inbox-detail-content")?.textContent || "").trim();
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openOpsNewTaskModal", args: [title, body] } }));
-    return true;
-  },
   jumpToMasterChatWithCurrentAgent: (_args, _el, view) => {
     const id = currentProfileId(view);
     window.history.pushState(null, "", "/app/operations");
@@ -2502,20 +2496,6 @@ const HANDLERS: Record<string, Handler> = {
    * (#finance-view-<key>), das Original blendet sie um. Der generische
    * Klick-Fallback findet hier kein Ziel und bliebe wirkungslos.
    */
-  setApprovalsSubTab: (args, _el, view) => {
-    const tab = String(args[0] || "").replace(/['"]/g, "");
-    const w = window as unknown as { setApprovalsSubTab?: (t: string) => void };
-    if (typeof w.setApprovalsSubTab === "function") {
-      w.setApprovalsSubTab(tab);
-      return true;
-    }
-    // Audit A: Classic-Funktion fehlt in /app — native Panel-Umschaltung
-    // (Muster wie setGuardianSubTab). Compliance-Panel fehlt im Markup
-    // (Backlog) — switchSubViews meldet dann ehrlich false.
-    return switchSubViews(view, "approvals-subtab-btn-", "approvals-tab-", tab);
-  },
-
-  /** Dasselbe für Token Guard (#guard-subview-<key>). */
   setGuardianSubTab: (args, _el, view) => {
     const tab = String(args[0] || "").replace(/['"]/g, "");
     const w = window as unknown as { setGuardianSubTab?: (t: string) => void };
@@ -3004,12 +2984,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
   onOpsTaskTeamChange: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
-  updateSubstituteAgent: (_args, el) => {
-    const val = (el as HTMLSelectElement)?.value || "";
-    void postSettingsPatch("/api/settings", { substitute_agent: val }, "Vertretung aktualisiert");
-    return true;
-  },
-
   onProfileNameInputChange: (_args, el) => {
     const t = document.getElementById("profile-editor-role");
     if (t) t.textContent = (el as HTMLInputElement).value || "Spezial-Agent Rolle";

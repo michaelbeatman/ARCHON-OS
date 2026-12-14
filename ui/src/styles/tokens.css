@@ -127,3 +127,69 @@
   --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.55);
   --shadow-lg: 0 24px 48px rgba(0, 0, 0, 0.65);
 }
+
+/* ==========================================================================
+ * DS-1 — Semantische Design-System-Tokens (--ds-*)
+ * --------------------------------------------------------------------------
+ * Einheitliche Ebene für alle 25 Bausteine (components/ui). Die Werte sind
+ * Aliase auf die etablierte Palette oben (--surface-*, --text-*, --border-*,
+ * --status-*, --accent-primary), werden von legacy-aliases.css ueberschrieben
+ * und folgen dadurch automatisch Hell/Dunkel ([data-theme="dark"] / .dark,
+ * gesetzt vom ThemeProvider). Neue Komponenten nutzen AUSSCHLIESSLICH
+ * --ds-*-Variablen — keine Roh-Hexwerte.
+ * ========================================================================== */
+:root {
+  /* Flaechen */
+  --ds-bg-page: var(--surface-canvas);
+  --ds-bg-surface: var(--surface-card);
+  --ds-bg-subtle: var(--surface-muted);
+  --ds-bg-elevated: var(--surface-elevated, var(--surface-card));
+
+  /* Text */
+  --ds-text-primary: var(--text-primary);
+  --ds-text-secondary: var(--text-secondary);
+  --ds-text-muted: var(--text-muted);
+
+  /* Rahmen & Akzente */
+  --ds-border: var(--border, var(--border-subtle));
+  --ds-border-strong: var(--border-strong, var(--border-default));
+  --ds-accent: var(--accent-primary);
+  --ds-accent-hover: var(--accent-primary-hover, var(--accent-primary));
+  --ds-accent-fg: var(--accent-primary-fg, #ffffff);
+  --ds-on-accent: #ffffff;
+
+  /* Status-Toene (+ weiche Flaechen fuer Banner/Badge) */
+  --ds-info: var(--status-info);
+  --ds-info-soft: var(--status-info-bg);
+  --ds-success: var(--status-success);
+  --ds-success-soft: var(--status-success-bg);
+  --ds-warning: var(--status-warning);
+  --ds-warning-soft: var(--status-warning-bg);
+  --ds-danger: var(--status-danger);
+  --ds-danger-soft: var(--status-danger-bg);
+
+  /* Layout & Masse */
+  --ds-header-height: 80px;
+  --ds-header-px: 20px;
+  --ds-page-px: 24px;
+
+  /* Radien & Schriften */
+  --ds-radius-sm: var(--radius-sm);
+  --ds-radius-md: var(--radius-md);
+  --ds-radius-lg: var(--radius-lg);
+  --ds-font-sans: var(--font-sans);
+  --ds-font-mono: var(--font-mono);
+}
+
+@keyframes ds-drawer-in {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes ds-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ds-pop-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

@@ -9,11 +9,19 @@ export interface TabItem<T extends string> {
   badge?: string | number;
 }
 
+export type TabsVariant = "segmented" | "underline" | "tiles";
+
 export interface TabsProps<T extends string> {
   items: ReadonlyArray<TabItem<T>>;
   value: T;
   onChange: (value: T) => void;
   className?: string;
+  /**
+   * Darstellungsvariante (DS-1). Default "segmented" = bisheriges Aussehen
+   * (rueckwaertskompatibel). "underline" = klassische Text-Tabs mit
+   * Akzentlinie; "tiles" = kartenartige Auswahl-Kacheln.
+   */
+  variant?: TabsVariant;
   /**
    * DOM id of the tablist. When set, every tab gets an `id` and an
    * `aria-controls` pointing at its panel (see `tabPanelProps`). Without it the
@@ -74,6 +82,7 @@ export function Tabs<T extends string>({
   value,
   onChange,
   className,
+  variant = "segmented",
   id,
   "aria-label": ariaLabel,
 }: TabsProps<T>) {
@@ -96,7 +105,10 @@ export function Tabs<T extends string>({
       aria-label={ariaLabel}
       onKeyDown={onKeyDown}
       className={cn(
-        "os-tabs inline-flex items-center gap-1 p-1 rounded-[var(--radius-md)] bg-[var(--surface-muted)] border border-[var(--border-subtle)]",
+        variant === "segmented" &&
+          "os-tabs inline-flex items-center gap-1 p-1 rounded-[var(--ds-radius-md)] bg-[var(--ds-bg-subtle)] border border-[var(--ds-border)]",
+        variant === "underline" && "os-tabs inline-flex items-end gap-4 border-b border-[var(--ds-border)]",
+        variant === "tiles" && "os-tabs inline-flex flex-wrap items-stretch gap-2",
         className,
       )}
     >
@@ -114,10 +126,27 @@ export function Tabs<T extends string>({
             title={item.title}
             onClick={() => onChange(item.id)}
             className={cn(
-              "os-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-sm)] text-xs font-medium transition-all cursor-pointer select-none whitespace-nowrap",
-              active
-                ? "is-active bg-[var(--surface-card)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] border border-[var(--border-subtle)] font-semibold"
-                : "text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent",
+              "os-tab transition-all cursor-pointer select-none whitespace-nowrap",
+              ...(variant === "segmented"
+                ? [
+                    "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--ds-radius-sm)] text-xs font-medium",
+                    active
+                      ? "is-active bg-[var(--ds-bg-surface)] text-[var(--ds-text-primary)] shadow-[var(--shadow-xs)] border border-[var(--ds-border)] font-semibold"
+                      : "text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)] border border-transparent",
+                  ]
+                : variant === "underline"
+                  ? [
+                      "inline-flex items-center gap-1.5 px-1 py-2 text-xs font-medium border-b-2 -mb-px",
+                      active
+                        ? "is-active border-[var(--ds-accent)] text-[var(--ds-text-primary)] font-semibold"
+                        : "border-transparent text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)]",
+                    ]
+                  : [
+                      "inline-flex flex-col items-center justify-center gap-1 min-w-[96px] px-3 py-2.5 rounded-[var(--ds-radius-lg)] border text-xs font-medium",
+                      active
+                        ? "is-active bg-[var(--ds-bg-surface)] text-[var(--ds-text-primary)] border-[var(--ds-accent)] shadow-[var(--shadow-xs)] font-semibold"
+                        : "bg-[var(--ds-bg-surface)]/60 text-[var(--ds-text-muted)] border-[var(--ds-border)] hover:border-[var(--ds-border-strong)] hover:text-[var(--ds-text-primary)]",
+                    ]),
             )}
           >
             {item.icon}

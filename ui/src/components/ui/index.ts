@@ -1,7 +1,19 @@
+// Zentrale Baustein-Bibliothek (Design-System DS-1, 25 Bausteine in 5 Gruppen).
+// Bestehende Exporte bleiben 100 % rückwärtskompatibel.
+
 export { Badge, type BadgeProps, type BadgeTone } from "./Badge";
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from "./Button";
 export { CadreTileTabs, type CadreTileItem, type CadreTileTabsProps } from "./CadreTileTabs";
-export { Card, CardContent, CardHeader, CardTitle } from "./Card";
+export {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  type CardPadding,
+  type CardProps,
+} from "./Card";
 export { DataTable, type DataColumn, type DataTableProps } from "./DataTable";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { FilterBar, FilterPill, type FilterBarProps, type FilterPillProps } from "./FilterBar";
@@ -10,4 +22,30 @@ export { KpiTile, type KpiTileProps } from "./KpiTile";
 export { Modal, type ModalProps } from "./Modal";
 export { Select, type SelectProps } from "./Select";
 export { Skeleton } from "./Skeleton";
-export { Tabs, type TabItem, type TabsProps } from "./Tabs";
+export { Tabs, nextTabIndex, tabDomId, tabPanelDomId, tabPanelProps, type TabItem, type TabsProps, type TabsVariant } from "./Tabs";
+
+// --- DS-1 neu (Gruppen 1–5) -------------------------------------------------
+// Gruppe 1 — Seiten-Rahmen
+export { PageShell, type PageShellProps } from "./PageShell";
+export { PageHeader, type PageHeaderProps, type PageHeaderStatus } from "./PageHeader";
+export { SplitPane, type SplitPaneProps } from "./SplitPane";
+
+// Gruppe 2 — Navigation & Filter
+export { Toolbar, type ToolbarProps } from "./Toolbar";
+
+// Gruppe 3 — Formulare
+export { Textarea, type TextareaProps } from "./Textarea";
+export { Switch, type SwitchProps } from "./Switch";
+export { FormField, type FormFieldProps } from "./FormField";
+
+// Gruppe 4 — Daten & Status
+export { KpiStrip, type KpiStripProps } from "./KpiStrip";
+export { Banner, type BannerProps, type BannerTone } from "./Banner";
+
+// Gruppe 5 — Overlays & Inhalt
+export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
+export { Drawer, type DrawerProps } from "./Drawer";
+export { MarkdownView, renderInline, type MarkdownViewProps } from "./MarkdownView";
+export { KeyValueList, type KeyValueItem, type KeyValueListProps } from "./KeyValueList";
+export { CodeBlock, type CodeBlockProps } from "./CodeBlock";
+export { ActionMenu, type ActionMenuItem, type ActionMenuProps } from "./ActionMenu";

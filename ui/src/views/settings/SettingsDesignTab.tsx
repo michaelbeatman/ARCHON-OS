@@ -4,18 +4,24 @@
  *   1. Theme-Modus Hell/Dunkel/System über den ThemeProvider
  *      (System folgt der OS-Einstellung und reagiert live auf Wechsel).
  *   2. Öffner für das native Brain-Theme-Studio (Galaxy & Quartz).
- *   3. Platzhalter für das kommende Baustein-Design-System.
+ *   3. Baustein-Katalog (DS-1): Live-Vorschau aller 25 Bausteine in
+ *      DesignSystemCatalog.tsx zum Begutachten in Hell & Dunkel.
  *
  * Bewusst NICHT enthalten: das klassische Component-Design-Studio,
  * Freeze-Endpunkte oder ein globaler Speichern-Button — Theme- und
  * Studio-Änderungen wirken sofort.
  */
-import { LayoutGrid, Monitor, Moon, SlidersHorizontal, Sun } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
+import { BookOpen, LayoutGrid, Monitor, Moon, SlidersHorizontal, Sun } from "lucide-react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { useTheme, type ThemeMode } from "@/lib/theme";
 import { Panel } from "./SettingsKit";
+
+const DesignSystemCatalog = lazy(() =>
+  import("./DesignSystemCatalog").then((m) => ({ default: m.DesignSystemCatalog })),
+);
 
 const MODES: Array<{ mode: ThemeMode; labelKey: string; fallback: string; icon: typeof Sun }> = [
   { mode: "light", labelKey: "settings.design.hell_mode", fallback: "Hell Mode", icon: Sun },
@@ -26,6 +32,7 @@ const MODES: Array<{ mode: ThemeMode; labelKey: string; fallback: string; icon: 
 export function SettingsDesignTab() {
   const { t } = useI18n();
   const { theme, resolvedTheme, setTheme } = useTheme();
+  const [showCatalog, setShowCatalog] = useState(false);
 
   const openBrainStudio = () => {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openBrainThemeStudioModal" } }));
@@ -111,18 +118,34 @@ export function SettingsDesignTab() {
         title={t("settings.design.bausteine_title", "BAUSTEIN-DESIGN-SYSTEM")}
         description={t(
           "settings.design.bausteine_desc",
-          "Das neue Baustein-Design-System wird hier als eigener Arbeitsbereich entstehen (nach der Redesign-Phase).",
+          "Zentrale Baustein-Bibliothek (DS-1): 25 Bausteine in 5 Gruppen auf den --ds-*-Tokens. Hier live begutachten — der Umbau der Views folgt in DS-2/DS-3.",
         )}
+        actions={
+          <Button size="sm" variant={showCatalog ? "secondary" : "primary"} onClick={() => setShowCatalog((v) => !v)}>
+            <BookOpen className="h-3.5 w-3.5" />
+            {showCatalog
+              ? t("settings.design.catalog_close", "Katalog schließen")
+              : t("settings.design.catalog_open", "Baustein-Katalog (25 Bausteine)")}
+          </Button>
+        }
       >
-        <div className="flex flex-col items-center gap-2 p-6 text-center">
-          <LayoutGrid className="h-8 w-8 text-[var(--text-muted)]" aria-hidden />
-          <p className="max-w-md text-[11px] leading-snug text-[var(--text-muted)]">
-            {t(
-              "settings.design.bausteine_placeholder",
-              "Platzhalter: Komponenten-Bausteine, Tokens und Varianten folgen mit dem Design-System. Bis dahin gelten Theme-Modus oben und das Brain-Theme-Studio.",
-            )}
-          </p>
-        </div>
+        {showCatalog ? (
+          <div className="p-3">
+            <Suspense fallback={<p className="p-4 text-xs text-[var(--text-muted)]">Katalog wird geladen …</p>}>
+              <DesignSystemCatalog />
+            </Suspense>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-2 p-6 text-center">
+            <LayoutGrid className="h-8 w-8 text-[var(--text-muted)]" aria-hidden />
+            <p className="max-w-md text-[11px] leading-snug text-[var(--text-muted)]">
+              {t(
+                "settings.design.bausteine_placeholder",
+                "Der Katalog zeigt alle 25 Bausteine in allen Varianten — inklusive interaktiver Tests für Modal, Dialoge, Drawer, Menü und Schalter.",
+              )}
+            </p>
+          </div>
+        )}
       </Panel>
     </div>
   );

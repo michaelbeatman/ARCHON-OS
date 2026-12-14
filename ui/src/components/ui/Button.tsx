@@ -17,9 +17,9 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   ghost:
     "bg-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] border border-transparent",
   danger:
-    "bg-[var(--status-danger)] text-white hover:opacity-90 border border-transparent shadow-[var(--shadow-xs)]",
+    "bg-[var(--ds-danger)] text-[var(--ds-on-accent)] hover:opacity-90 border border-transparent shadow-[var(--shadow-xs)]",
   success:
-    "bg-[var(--status-success)] text-white hover:opacity-90 border border-transparent shadow-[var(--shadow-xs)]",
+    "bg-[var(--ds-success)] text-[var(--ds-on-accent)] hover:opacity-90 border border-transparent shadow-[var(--shadow-xs)]",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

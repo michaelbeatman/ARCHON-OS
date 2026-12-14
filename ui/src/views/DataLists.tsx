@@ -7,7 +7,6 @@
  *
  * Zuordnung aus den klassischen Modulen ausgelesen (static/js/*.js):
  *   crm_studio.js              cd-ansprechpartner-list  <- /api/crm/contacts
- *   mission_control_cockpit.js mc-active-list           <- /api/mission-control/state
  *   research_lab.js            research-history-list    <- /api/v1/research/history
  *   skill_markt.js             boardroom-history-list   <- /api/boardroom/history
  *   approval_policies_…        (Policies-Tabelle)       <- /api/operations/approvals/policies
@@ -37,13 +36,9 @@ const ENTRIES: Entry[] = [
     fields: ["name", "company", "email", "status"],
     empty: "Noch keine Kontakte",
   },
-  {
-    view: "operations",
-    endpoint: "/api/mission-control/state",
-    container: "mc-active-list",
-    fields: ["title", "status", "assignee"],
-    empty: "Keine aktiven Aufgaben",
-  },
+  // operations/mc-active-list entfernt (Paket 4b): Container existierte nur
+  // in der Capture-Shell; die native Operations-Shell/ProjectsPanel ist
+  // alleiniger Schreiber — kein generischer Listen-Zweitschreiber mehr.
   // research-history-list gehört der nativen ResearchLabView (Dossier-Liste)
   // und boardroom-history-list der nativen BoardroomView (HistoryPanel) —
   // DataLists hätte hier als zweiter Schreiber die React-Portal-Kinder der

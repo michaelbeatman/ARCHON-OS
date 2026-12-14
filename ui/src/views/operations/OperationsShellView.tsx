@@ -12,14 +12,12 @@
  * URL (Redirects: /master-chat→chat, /workflow-engine→workflows,
  * /automation→automation — siehe App.tsx).
  *
- * Chat (4a-Übergang): Der funktionierende Kern (`MasterChatCore` +
- * `MasterChatData`) wird im Chat-Pane gemountet statt per Portal in die
- * Capture-Hülle. Die Inbox→MasterChat-Brücke bleibt erhalten:
- *  - sessionStorage-Intent `archon:inbox-analyze-pending` (MasterChatCore
- *    konsumiert ihn) → Shell startet auf dem Chat-Tab.
+ * Chat (4b): native Engine (`views/chat/`) mit voller Parität zum
+ * früheren Live-Kern. Die Inbox→MasterChat-Brücke bleibt erhalten:
+ *  - sessionStorage-Intent `archon:inbox-analyze-pending` → Shell startet
+ *    auf dem Chat-Tab; die native Engine konsumiert ihn beim Mount.
  *  - Event `archon:inbox-to-chat` → Shell schaltet auf Chat um
- *    (MasterChatCore sendet die Nachricht selbst).
- * Die volle Chat-Engine-Konsolidierung auf `views/chat/` folgt in 4b.
+ *    (die Engine sendet die Nachricht selbst).
  */
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import {
@@ -34,9 +32,9 @@ import {
 } from "lucide-react";
 import { Card, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
-import { MasterChatCore } from "@/views/MasterChatCore";
-import { MasterChatData } from "@/views/MasterChatData";
 import { ProjectsPanel } from "./ProjectsPanel";
+
+const MasterChatView = lazy(() => import("@/views/chat/MasterChatView").then((m) => ({ default: m.MasterChatView })));
 
 const OperationsKanbanView = lazy(() => import("@/views/operations/OperationsKanbanView"));
 const OrgOperationsView = lazy(() => import("@/views/org/OrgOperationsView"));
@@ -140,9 +138,9 @@ export function OperationsShellView() {
         </section>
 
         <section className={tab === "chat" ? "absolute inset-0" : "hidden"} aria-label={t("ui.ops.tab_chat", "Master-Chat")}>
-          <div id="ops-view-chat" className="h-full min-h-0" />
-          <MasterChatCore viewId="operations" />
-          <MasterChatData viewId="operations" />
+          <Suspense fallback={<PanelFallback />}>
+            <MasterChatView />
+          </Suspense>
         </section>
 
         <section className={paneClass("kanban")} aria-label={t("ui.ops.tab_kanban", "Kanban")}>

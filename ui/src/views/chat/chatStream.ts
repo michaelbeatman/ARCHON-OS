@@ -54,12 +54,14 @@ export interface TurnInput {
   outbound: string;
   mode: ChatMode;
   modelId: string;
+  provider?: string;
+  reasoningLevel?: string;
   signal: AbortSignal;
   handlers: TurnHandlers;
 }
 
 /** Builds the request body, omitting fields the backend should default. */
-export function buildStreamPayload(input: Pick<TurnInput, "agentId" | "sessionId" | "isNewSession" | "outbound" | "mode" | "modelId">): ChatStreamPayload {
+export function buildStreamPayload(input: Pick<TurnInput, "agentId" | "sessionId" | "isNewSession" | "outbound" | "mode" | "modelId" | "provider" | "reasoningLevel">): ChatStreamPayload {
   return {
     agent_id: input.agentId,
     message: input.outbound,
@@ -68,6 +70,10 @@ export function buildStreamPayload(input: Pick<TurnInput, "agentId" | "sessionId
     ...(input.isNewSession ? {} : { session_id: input.sessionId }),
     mode: input.mode,
     ...(input.modelId ? { model: input.modelId } : {}),
+    // Session-lokale Overrides wie im Live-Kern (MasterChatCore): Provider des
+    // gewählten Profils bzw. expliziter Override, Reasoning-Level der UI.
+    ...(input.provider ? { provider: input.provider } : {}),
+    ...(input.reasoningLevel ? { reasoning_level: input.reasoningLevel } : {}),
   };
 }
 

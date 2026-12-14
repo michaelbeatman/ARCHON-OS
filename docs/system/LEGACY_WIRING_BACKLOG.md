@@ -314,8 +314,26 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   Dashboard-Mount); Lazy-Lader `kanban_gantt_graph.js`/
   `operations_kanban.js` mit den Handlern gestrichen (58 Einträge,
   Chat-Familie erst 4b). `data-legacy-*`: 3.378 → 1.829;
-  `legacyActions.ts`: 3.517 → 3.120 Zeilen. Offen: 4b Chat-Konsolidierung
-  + Classic-Reste, BotScreen/PbD/Marketplace-Audit in AgentProfiles.
+  `legacyActions.ts`: 3.517 → 3.120 Zeilen. Chat-Engine konsolidiert
+  (Paket 4b, 14.12.): `useMasterChat` auf volle Parität zum früheren
+  Live-Kern gebracht (Provider-/Modell-Overrides session-lokal mit
+  Preis-Lookup/-Refresh, SOUL-Pills pro Profil +
+  `archon:profiles-changed`-Reload, Quarantäne-Schalter, Kontext-Status
+  + Kompaktieren mit `session_id`, Prompt-Optimize über `/api/help/ask`,
+  Anhang-Queue, Reasoning-Auswahl, 20-s-Sessions-Tick, Auto-Select der
+  neuesten Sitzung) und rendert jetzt über `ChatCore` (views) in der
+  Shell — Inbox-Brücke in der Engine (Pending beim Mount nach
+  Profil-Ladung + Event-Live-Fall, single-flight, Pending wird beim
+  Event-Konsum mitgelöscht; Shell schaltet per Event/Pending auf Chat).
+  `MasterChatCore`/`MasterChatData` + 6-Tab-Platzhalter
+  (`OperationsView`/`opsTabs`/`OpsTabStrip`) gelöscht; `ChatCore.tsx`
+  bleibt für `AgentChatCore` (Paket 5b). DataLists-`operations`-Eintrag
+  (mc-active-list) entfernt. 10 Master-Chat-exklusive Bus-Einträge
+  gestrichen (Agenten-/Prompt-/CRM-Handler unangetastet für Paket 5).
+  `data-legacy-*`: 1.829 (unverändert — alter Kern war bereits nativ);
+  `legacyActions.ts`: 3.120 → 3.086 Zeilen. Offen: P5 Rest (Agenten-
+  Kader-Rebuild inkl. BotScreen/PbD/Marketplace + AgentChatCore auf
+  `views/chat/`), dann P6/P7.
 - **P6 Classic-Skripte entladen**: Design-Studio-Skripte und Freeze-Endpunkte
   entfernen oder aufs React-Markup umlenken *(Design-Entscheid)*,
   Kanban-Gantt-Lazyload durch native Modi ersetzen, verbliebene Lazyloads aus P1.

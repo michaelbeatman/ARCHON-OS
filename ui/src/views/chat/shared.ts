@@ -14,8 +14,21 @@ import type { ChatError } from "@/components/chat";
 export const CHAT_SESSIONS_API = "/api/chat/sessions";
 export const CHAT_STREAM_API = "/api/chat/stream";
 export const CHAT_UPLOAD_API = "/api/chat/upload";
+export const CHAT_QUARANTINE_API = "/api/chat/quarantine";
+export const CHAT_COMPACT_API = "/api/chat/compact-session";
+export const HELP_ASK_API = "/api/help/ask";
 export const HERMES_PROFILES_API = "/api/hermes/profiles";
-export const MODELS_API = "/api/models";
+export const MODELS_API = "/api/llm-providers/models";
+export const PROVIDERS_API = "/api/llm-providers/available";
+export const PRICES_API = "/api/llm-providers/prices";
+
+export function chatContextApi(sessionId: string): string {
+  return `/api/chat/context-status?session_id=${encodeURIComponent(sessionId)}`;
+}
+
+export function profileSoulModeApi(profileId: string): string {
+  return `/api/hermes/profiles/${encodeURIComponent(profileId)}/soul-mode`;
+}
 
 export function chatMessagesApi(sessionId: string): string {
   return `/api/chat/sessions/${encodeURIComponent(sessionId)}/messages`;

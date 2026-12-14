@@ -634,7 +634,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   fetchSystemPlaybooksForPresets: { url: "/api/v1/playbooks?active_only=true", method: "GET" },
   fetchTenantContext: { url: "/api/v1/tenants/context", method: "GET" },
   fetchThemeProfiles: { url: "/api/themes", method: "GET" },
-  fillMasterChatContextPanel: { url: "/api/chat/compact-session", method: "POST" },
   getArchonSessionUid: { url: "/api/auth/me", method: "GET" },
   handleBotScreenClick: { url: "/api/operations/bot-screen/interact", method: "POST" },
   handleCanvasDemonstrationClick: { url: "/api/operations/bot-screen/pbd/event", method: "POST" },
@@ -660,9 +659,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   loadKanbanFromServer: { url: "/api/kanban", method: "GET" },
   loadKanbanPaletteSettings: { url: "/api/operations/kanban/palette", method: "GET" },
   loadMarketplaceSources: { url: "/api/marketplace/sources", method: "GET" },
-  loadMasterChatPrices: { url: "/api/llm-providers/prices", method: "GET" },
-  loadMasterChatProfiles: { url: "/api/agents/profiles", method: "GET" },
-  loadMasterChatSessions: { url: "/api/chat/sessions", method: "GET" },
   loadMemoryConsolidationSettings: { url: "/api/settings/memory-consolidation", method: "GET" },
   // loadModelRoutingSettings: nativer ModelRoutingPanel-Handler (P1b).
   loadModelsFromServer: { url: "/api/v1/models", method: "GET" },
@@ -737,7 +733,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   saveThemeToServer: { url: "/api/theme", method: "POST" },
   // sendAgentTabChatMessage: echter Handler weiter unten (Audit B/C), kein Dynamic-Fallback mehr.
   sendCadreBotScreenInstruction: { url: "/api/operations/tasks", method: "POST" },
-  sendMasterChatMessage: { url: "/api/chat/upload", method: "POST" },
   sendWorkflow: { url: "/api/chat/stream", method: "POST" },
   status: { url: "/api/auth/status", method: "POST" },
   submitContextHelpQuestion: { url: "/api/help/ask", method: "POST" },
@@ -749,7 +744,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   testJevConnection: { url: "/api/v1/jev/test", method: "POST" },
   toggleBotScreenPbDRecording: { url: "/api/operations/bot-screen/pbd/start", method: "POST" },
   toggleCssStudio: { url: "/static/views/view_app_frame_studio.html?v=", method: "POST" },
-  toggleJevFromMasterChat: { url: "/api/settings", method: "POST" },
   togglePluginInSettings: { url: "/api/guardian/plugin/toggle", method: "POST" },
   toggleVacationMode: { url: "/api/operations/approvals/delegation", method: "POST" },
   updateCountdown: { url: "/api/operations/kanban/bulk/undo", method: "POST" },
@@ -760,7 +754,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   verifyZeroEgressSettingsPosture: { url: "/api/operations/governance/zero-egress-audit", method: "GET" },
   archiveKanbanTask: { url: "/api/operations/kanban/tasks/", method: "POST" },
   bakeStudioToCode: { url: "/api/design/studio-bake", method: "POST" },
-  compactMasterChatSession: { url: "/api/chat/compact-session", method: "POST" },
   deleteShowroomItem: { url: "/api/views/showroom/file/delete", method: "POST" },
   deleteShowroomProjectFolder: { url: "/api/views/showroom/file/delete", method: "POST" },
   dismissFreeTierItemByIndex: { url: "/api/v1/watchdog/free-tier/dismiss", method: "POST" },
@@ -1234,15 +1227,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  refreshMasterChatPrices: () => {
-    fetch("/api/llm-providers/prices?refresh=1")
-      .then(async (r) => {
-        const d = await r.json();
-        toast(r.ok ? `Preise aktualisiert (${Object.keys(d.prices || {}).length} Modelle)` : `Preisliste fehlgeschlagen (${r.status})`);
-      })
-      .catch(() => toast("Preisliste: Netzwerkfehler"));
-    return true;
-  },
 
   /** Legacy finance_controller.js: neue Rechnung per echtem POST anlegen. */
   submitNewInvoice: (_args, _el, view) => {
@@ -1824,20 +1808,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  optimizePromptWithAI: (_args, _el, view) => {
-    const ta = view.querySelector<HTMLTextAreaElement>("textarea[id*='prompt'],#boardroom-task");
-    const prompt = ta?.value.trim() || "";
-    if (!prompt) { toast("Kein Prompt zum Optimieren."); return true; }
-    void postJson("/api/help/ask", { view_id: "prompt_studio", question: `Optimiere diesen Prompt präzise und knapp:\n\n${prompt}` })
-      .then(async (r) => {
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok || d.status === "error") throw new Error(d.error || `HTTP ${r.status}`);
-        if (ta && d.answer) ta.value = d.answer;
-        toast("Prompt optimiert");
-      })
-      .catch((e) => toast(`Prompt-Optimierung fehlgeschlagen: ${e.message}`));
-    return true;
-  },
   refreshPaperclipAndProfiles: () => {
     window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
     window.dispatchEvent(new CustomEvent("archon:paperclip-refresh"));
@@ -2736,10 +2706,6 @@ const HANDLERS: Record<string, Handler> = {
   // Prompt-Helfer (PromptTemplateModalView + SurepromptsModalView + OpsNewTaskModalView)
   openSurePromptsModal: () => {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openSurePromptsModal" } }));
-    return true;
-  },
-  openPriceCatalogForMasterChat: () => {
-    window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openPriceCatalogModal" } }));
     return true;
   },
   togglePromptTemplateCreateForm: () => {

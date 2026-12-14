@@ -85,11 +85,13 @@ def test_d07_corrupt_state_json_blocks_resume_instead_of_false_success(tmp_path)
     _corrupt_field(db_path, "durable_executions", "state_json", "corrupt-run")
 
     state = kernel.get_state("corrupt-run")
+    assert state is not None
     assert state["state_data"] is None
     assert state["checkpoint_error"] == "corrupt_state_json"
     assert state["resume_blocked"] is True
 
     ctx = kernel.resume_context("corrupt-run")
+    assert ctx is not None
     assert ctx["checkpoint_error"] == "corrupt_state_json"
     assert ctx["resume_blocked"] is True
 

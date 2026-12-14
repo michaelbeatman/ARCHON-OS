@@ -1,5 +1,5 @@
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, Cpu, Moon, Palette, Settings, Sun, X } from "lucide-react";
+import { Activity, Cpu, Moon, Palette, Settings, SlidersHorizontal, Sun, X } from "lucide-react";
 import { DASHBOARD, NAV_PILLARS, type NavItem } from "../nav/navigation";
 import { applySavedStudioOverrides } from "@/lib/applyStudioOverrides";
 import { scriptLaden } from "@/lib/classicScripts";
@@ -650,6 +650,17 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
             style={iconBtn}
           >
             <Palette size={14} />
+          </button>
+          <button
+            type="button"
+            id="btn-sidebar-brain-studio"
+            onClick={() =>
+              window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openBrainThemeStudioModal" } }))
+            }
+            title="Visual Studio (Galaxy & Quartz)"
+            style={iconBtn}
+          >
+            <SlidersHorizontal size={14} />
           </button>
           <button type="button" id="btn-sidebar-theme" onClick={toggleTheme} title="Theme wechseln" style={iconBtn}>
             {dark ? <Moon size={14} /> : <Sun size={14} />}

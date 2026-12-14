@@ -254,7 +254,10 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   `/api/v1/gateway/*` inkl. `archon:gateway-updated`-Event + Widget-
   Status; Galaxy über CSS-Variablen + localStorage
   (`archon_galaxy_settings`, Classic-Presetwerte), Quartz-Load/-Save über
-  `/api/v1/brain/quartz-config` (Raw-Config bleibt erhalten). Zugehörige
+  `/api/v1/brain/quartz-config` (Raw-Config bleibt erhalten). Das
+  Brain-Studio hatte weder in React noch im Classic einen Öffner-Aufruf
+  (Modal unerreichbar) — neuer Sidebar-Icon-Button (SlidersHorizontal)
+  dispatcht jetzt `openBrainThemeStudioModal`. Zugehörige
   Bus-Handler + Dynamic-Einträge gestrichen; Opener (`openGatewayManager-
   Modal`, `openPrivacySettingsModal`) und Widget-Toggle
   (`toggleActiveAgentGateway` für die noch generierte Agentenansicht)

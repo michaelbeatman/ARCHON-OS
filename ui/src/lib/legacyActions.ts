@@ -241,60 +241,6 @@ async function copyTextReliable(text: string, okMsg: string): Promise<void> {
   toast("Kopieren nicht möglich (Browser-Berechtigung).");
 }
 
-/** Ausgewählte Kanban-Task-IDs aus den Checkboxen der Ansicht lesen. */
-function selectedKanbanTaskIds(view: HTMLElement): string[] {
-  const ids = new Set<string>();
-  view.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked').forEach((cb) => {
-    const holder = cb.closest<HTMLElement>("[data-task-id]");
-    const id = cb.dataset.taskId || holder?.dataset.taskId || (cb.value && cb.value !== "on" ? cb.value : "");
-    if (id) ids.add(id);
-  });
-  return [...ids];
-}
-
-/** Kanban-Mehrfachaktion über die echte Bulk-API ausführen (mit Undo-Toast). */
-function postKanbanBulk(
-  view: HTMLElement,
-  action: "move" | "assign" | "tag" | "delete",
-  payload: Record<string, unknown>,
-  okMsg: string,
-): void {
-  const taskIds = selectedKanbanTaskIds(view);
-  if (!taskIds.length) {
-    toast("Keine Aufgaben ausgewählt.");
-    return;
-  }
-  void postJson("/api/operations/kanban/bulk", { task_ids: taskIds, action, payload })
-    .then(async (r) => {
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
-      const token = String(d.undo_token || "");
-      const undoBox = document.getElementById("ops-kanban-undo-toast");
-      if (undoBox) {
-        if (token) undoBox.dataset.undoToken = token;
-        undoBox.classList.remove("hidden");
-        const msgEl = document.getElementById("ops-kanban-undo-msg");
-        if (msgEl) msgEl.textContent = okMsg;
-      }
-      const bar = document.getElementById("ops-kanban-bulk-toolbar");
-      if (bar) bar.classList.add("hidden");
-      view.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked').forEach((cb) => { cb.checked = false; });
-      window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
-      toast(okMsg);
-    })
-    .catch((e) => toast(`Bulk-Aktion fehlgeschlagen: ${(e as Error).message}`));
-}
-
-/** Genau ein Bulk-Untermenü öffnen, die anderen schließen. */
-function toggleBulkMenu(menuId: string): void {
-  ["ops-bulk-move-menu", "ops-bulk-assign-menu", "ops-bulk-tag-menu"].forEach((id) => {
-    const m = document.getElementById(id);
-    if (!m) return;
-    if (id === menuId) m.classList.toggle("hidden");
-    else m.classList.add("hidden");
-  });
-}
-
 /** Tool-Zuweisung eines Profils echt speichern (Bestand laden, Tools ändern, POST). */
 function patchProfileTools(view: HTMLElement, tool: string, add: boolean): void {
   const cleanTool = String(tool || "").trim();
@@ -433,20 +379,6 @@ function renderFinanceReceiptsFallback(): void {
 }
 
 
-/** Ops-Task-Formularentwurf (Assignee/Modell/Provider/Team) lokal sichern. */
-function persistOpsTaskDraft(view: HTMLElement): void {
-  const grab = (id: string): string =>
-    view.querySelector<HTMLSelectElement>(`#${id}`)?.value
-    || view.querySelector<HTMLInputElement>(`#${id}`)?.value || "";
-  const draft = {
-    assignee: grab("ops-task-assignee"),
-    model: grab("ops-task-model"),
-    provider: grab("ops-task-provider"),
-    team: grab("ops-task-team"),
-  };
-  try { localStorage.setItem("archon:ops-task-draft", JSON.stringify(draft)); } catch { /* ignore */ }
-}
-
 /**
  * Provider/Modell/Reasoning eines Profils sofort speichern (Backend:
  * POST /api/hermes/profiles/{id}/model). Werte kommen aus den Editor-
@@ -508,10 +440,6 @@ const LEGACY_DYNAMIC_ENDPOINTS: Record<string, {
   refreshAgentMetrics: { url: "/api/v1/container/metrics?container_name=${id}" },
   refreshAgentArtifactsList: { url: "/api/v1/container/files?container_name=${id}" },
   refreshAgentScorecard: { url: "/api/operations/agents/${id}/scorecard" },
-  humanOverrideQualityReview: { url: "/api/operations/kanban/tasks/${id}/quality-review", method: "POST", id: "task" },
-  triggerTaskQualityReview: { url: "/api/operations/kanban/tasks/${id}/quality-review", method: "POST", id: "task" },
-  opsQuickAction: { url: "/api/operations/kanban/tasks/${id}/comments", method: "POST", id: "task" },
-  startCurrentDetailTask: { url: "/api/operations/kanban/tasks/${id}/status", method: "POST", id: "task" },
   convertErpDocToInvoice: { url: "/api/erp/documents/${id}/convert", method: "POST", id: "arg" },
 };
 
@@ -646,9 +574,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   saveCustomCSSToStorage: { url: "/api/theme/live-overrides", method: "POST" },
   saveStudioOverrides: { url: "/api/theme/live-overrides", method: "POST" },
   saveKanbanPaletteFromSettings: { url: "/api/operations/kanban/palette", method: "POST" },
-  saveOpsDetailMeta: { url: "/api/operations/kanban/meta", method: "POST" },
-  saveOpsKanbanWip: { url: "/api/operations/kanban/meta", method: "POST" },
-  saveCurrentOrgHierarchy: { url: "/api/operations/org-hierarchy", method: "POST" },
   saveCorporateCompany: { url: "/api/corporate/companies", method: "POST" },
   saveCorporateTemplateLayout: { url: "/api/corporate/template-layout", method: "POST" },
   saveSmtpSettings: { url: "/api/v1/settings/smtp", method: "POST" },
@@ -694,7 +619,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   cdsUploadBgImage: { url: "/api/theme/upload-background", method: "POST" },
   check: { url: "/api/auth/me", method: "GET" },
   checkArchonVersionBadge: { url: "/api/v1/system/update/check?local_only=true", method: "GET" },
-  cloneArchivedKanbanTask: { url: "/api/operations/kanban/tasks", method: "POST" },
   confirmLiabilityDisclaimer: { url: "/api/v1/profiles/liability-ack", method: "POST" },
   controlContainerAction: { url: "/api/v1/container/action", method: "POST" },
   createNewContact: { url: "/api/crm/contacts", method: "POST" },
@@ -742,7 +666,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   loadMemoryConsolidationSettings: { url: "/api/settings/memory-consolidation", method: "GET" },
   // loadModelRoutingSettings: nativer ModelRoutingPanel-Handler (P1b).
   loadModelsFromServer: { url: "/api/v1/models", method: "GET" },
-  loadOperationsData: { url: "/api/operations/kanban/tasks", method: "GET" },
   loadOperationsProjects: { url: "/api/operations/projects/overview", method: "GET" },
   loadOpsKanbanStats: { url: "/api/operations/kanban/stats", method: "GET" },
   loadOrgHierarchyData: { url: "/api/operations/org-hierarchy", method: "GET" },
@@ -775,7 +698,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   openWizard: { url: "/api/onboarding/status", method: "POST" },
   optimizeMasterChatPrompt: { url: "/api/prompts/optimize", method: "POST" },
   populateBulkAssignMenu: { url: "/api/operations/kanban/bulk", method: "POST" },
-  populateOpsTaskModelDropdown: { url: "/api/llm-providers/models?provider=openrouter", method: "POST" },
   populatePasskeyUsersDropdown: { url: "/api/auth/users", method: "POST" },
   quickAssignKanbanTask: { url: "/api/operations/kanban/bulk", method: "POST" },
   recordCrmDictation: { url: "/api/voice/transcribe", method: "POST" },
@@ -798,7 +720,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   resetAllStudioStyles: { url: "/api/theme/live-overrides", method: "POST" },
   resetFrameworksToDefault: { url: "/api/boardroom/frameworks/reset", method: "POST" },
   resetKanbanPaletteInSettings: { url: "/api/operations/kanban/palette", method: "POST" },
-  resetOrgHierarchyToDefault: { url: "/api/operations/org-hierarchy", method: "POST" },
   resetRolesToDefault: { url: "/api/roles", method: "POST" },
   resetStuckAgentTasks: { url: "/api/operations/kanban/reset-zombies", method: "POST" },
   resetSystemData: { url: "/api/ticker/clear", method: "POST" },
@@ -808,7 +729,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   runBatchLibraryIngest: { url: "/api/v1/library/ingest", method: "POST" },
   saveCurrentProfile: { url: "/api/hermes/profiles", method: "POST" },
   saveFile: { url: "/api/vault/edit", method: "POST" },
-  saveOrgNodeDetailChanges: { url: "/api/operations/org-hierarchy", method: "POST" },
   savePasskeyHitlSettings: { url: "/api/auth/passkey/config", method: "POST" },
   saveProfileChangesDirectly: { url: "/api/hermes/profiles", method: "POST" },
   saveRoleSettingsChanges: { url: "/api/roles", method: "POST" },
@@ -819,13 +739,10 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   sendCadreBotScreenInstruction: { url: "/api/operations/tasks", method: "POST" },
   sendMasterChatMessage: { url: "/api/chat/upload", method: "POST" },
   sendWorkflow: { url: "/api/chat/stream", method: "POST" },
-  setOperationsTab: { url: "/static/views/operations_view.html?v=", method: "POST" },
   status: { url: "/api/auth/status", method: "POST" },
   submitContextHelpQuestion: { url: "/api/help/ask", method: "POST" },
   submitCreateAgent: { url: "/api/v1/services", method: "POST" },
   submitNewInvoice: { url: "/api/operations/dunning/invoices", method: "POST" },
-  submitNewTask: { url: "/api/chat/upload", method: "POST" },
-  submitTaskDetailComment: { url: "/api/operations/kanban/tasks/", method: "POST" },
   switchGlobalOrAgentSoulMode: { url: "/api/v1/hermes/soul-mode", method: "POST" },
   switchTenant: { url: "/api/v1/tenants/switch", method: "POST" },
   testEmailGuardInjection: { url: "/api/v1/security/scan-email", method: "POST" },
@@ -833,11 +750,9 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   toggleBotScreenPbDRecording: { url: "/api/operations/bot-screen/pbd/start", method: "POST" },
   toggleCssStudio: { url: "/static/views/view_app_frame_studio.html?v=", method: "POST" },
   toggleJevFromMasterChat: { url: "/api/settings", method: "POST" },
-  toggleOpsKanbanArchive: { url: "/api/operations/kanban/tasks?archived=true", method: "POST" },
   togglePluginInSettings: { url: "/api/guardian/plugin/toggle", method: "POST" },
   toggleVacationMode: { url: "/api/operations/approvals/delegation", method: "POST" },
   updateCountdown: { url: "/api/operations/kanban/bulk/undo", method: "POST" },
-  updateCurrentTaskStatus: { url: "/api/decisions/decide", method: "POST" },
   updateStats: { url: "/api/v1/telemetry/dashboard", method: "POST" },
   uploadFilesToPromptStudio: { url: "/api/prompt-studio/upload-context", method: "POST" },
   verifyAgentsPersisted: { url: "/api/agents", method: "GET" },
@@ -849,9 +764,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   deleteShowroomItem: { url: "/api/views/showroom/file/delete", method: "POST" },
   deleteShowroomProjectFolder: { url: "/api/views/showroom/file/delete", method: "POST" },
   dismissFreeTierItemByIndex: { url: "/api/v1/watchdog/free-tier/dismiss", method: "POST" },
-  executeBulkDelete: { url: "/api/operations/kanban/bulk", method: "POST" },
-  executeBulkMove: { url: "/api/operations/kanban/bulk", method: "POST" },
-  executeBulkTag: { url: "/api/operations/kanban/bulk", method: "POST" },
   exportCurrentFileToDesktop: { url: "/api/views/showroom/export-desktop", method: "POST" },
   fetchBreakGlassStatus: { url: "/api/operations/security/break-glass/status", method: "GET" },
   fetchPrivacyStatus: { url: "/api/llm-providers/privacy-status", method: "GET" },
@@ -868,10 +780,8 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   purgeShowroomItem: { url: "/api/views/showroom/file/purge", method: "POST" },
   restoreShowroomItem: { url: "/api/views/showroom/file/restore", method: "POST" },
   sendAdhocSecurityPrompt: { url: "/api/v1/agent/chat", method: "POST" },
-  submitOpsTaskFeedback: { url: "/api/operations/feedback", method: "POST" },
   toggleCenterPlugin: { url: "/api/guardian/plugins/toggle", method: "POST" },
   triggerHermesCoreRestart: { url: "/api/system/hermes/restart", method: "POST" },
-  triggerOpsBulkUndo: { url: "/api/operations/kanban/bulk/undo", method: "POST" },
   triggerSingleFindingAction: { url: "/api/v1/watchdog/dispatch_action", method: "POST" },
 };
 
@@ -1310,22 +1220,6 @@ const HANDLERS: Record<string, Handler> = {
 
   /** Legacy: static/js/operations_kanban.js — Task-SOUL-Modus ist reines
    *  Formularfeld + Button-Klassen, kein Backend-Call nötig. */
-  setOpsTaskSoulMode: (args) => {
-    const m = args[0] === "pro" || args[0] === "full" ? args[0] : "compact";
-    const hidden = document.getElementById("ops-task-soul-mode") as HTMLInputElement | null;
-    if (hidden) hidden.value = m;
-    const styles: Record<string, string> = {
-      compact: "inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-bold transition-all bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 cursor-pointer whitespace-nowrap",
-      pro: "inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-bold transition-all bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 cursor-pointer whitespace-nowrap",
-      full: "inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-bold transition-all bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 cursor-pointer whitespace-nowrap",
-      inactive: "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-all cursor-pointer whitespace-nowrap",
-    };
-    ["compact", "pro", "full"].forEach((k) => {
-      const b = document.getElementById(`ops-task-soul-btn-${k}`);
-      if (b) b.className = k === m ? (styles[k] ?? styles.inactive ?? "") : (styles.inactive ?? "");
-    });
-    return true;
-  },
 
   /** Legacy: Quick-Modellwahl setzt Provider+Modell im Profil. */
   toggleCurrentFavorite: (args) => {
@@ -1540,10 +1434,6 @@ const HANDLERS: Record<string, Handler> = {
   /** Legacy skill_markt.js: Boardroom-Stream starten und Live-Dialog öffnen. */
 
   /** Legacy finance_controller.js: Dunning-Rechnungen laden und rendern. */
-  loadOperationsData: () => {
-    window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
-    return true;
-  },
 
   /** Legacy crm_studio.js: Drawer-Kontakt merken und echte Aktionen darauf. */
   addDrawerNote: (_args, _el, view) => {
@@ -1776,19 +1666,7 @@ const HANDLERS: Record<string, Handler> = {
   },
 
 
-  saveOpsTaskPreset: (_args, el, view) => {
-    const cfg = payloadFromDom(el, view);
-    localStorage.setItem("archon_ops_task_preset", JSON.stringify(cfg));
-    toast("Task-Preset gespeichert");
-    return true;
-  },
 
-  saveOrgHierarchyPreset: (_args, el, view) => {
-    const cfg = payloadFromDom(el, view);
-    localStorage.setItem("archon_org_preset", JSON.stringify(cfg));
-    toast("Organigramm-Preset gespeichert");
-    return true;
-  },
 
   saveCustomDesignPreset: (_args, el, view) => {
     const cfg = payloadFromDom(el, view);
@@ -1945,24 +1823,6 @@ const HANDLERS: Record<string, Handler> = {
     }).catch(() => toast("Aufnahme abgebrochen"));
     return true;
   },
-  loadOpsTaskPreset: (_args, _el, view) => {
-    const raw = localStorage.getItem("archon_ops_task_preset");
-    if (!raw) { toast("Kein Task-Preset gespeichert."); return true; }
-    const cfg = JSON.parse(raw) as Record<string, string>;
-    for (const [k, v] of Object.entries(cfg)) {
-      const field = view.querySelector<HTMLInputElement>(`[id*="${k}"]`);
-      if (field) field.value = v;
-    }
-    toast("Task-Preset geladen");
-    return true;
-  },
-  loadOrgHierarchyPreset: () => {
-    const raw = localStorage.getItem("archon_org_preset");
-    if (!raw) { toast("Kein Organigramm-Preset gespeichert."); return true; }
-    window.dispatchEvent(new CustomEvent("archon:org-preset", { detail: JSON.parse(raw) }));
-    toast("Organigramm-Preset geladen");
-    return true;
-  },
 
   optimizePromptWithAI: (_args, _el, view) => {
     const ta = view.querySelector<HTMLTextAreaElement>("textarea[id*='prompt'],#boardroom-task");
@@ -1993,158 +1853,10 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  handleFlowNodeCardClick: (args, el, view) => {
-    const fn = HANDLERS.openOrgNodeDetailModal;
-    return fn ? fn([args[1] || args[0] || ""], el, view) : false;
-  },
-  setOpsKanbanViewMode: (args) => {
-    const mode = String(args[0] || "board");
-    const run = () => {
-      const fn = (window as unknown as { setOpsKanbanViewMode?: (mode: string) => void }).setOpsKanbanViewMode;
-      if (fn) { fn(mode); toast(`Kanban-Ansicht: ${mode}`); }
-      else toast("Kanban-Gantt/Graph-Skript nicht geladen.");
-    };
-    const w = window as unknown as { setOpsKanbanViewMode?: unknown };
-    if (w.setOpsKanbanViewMode) { run(); return true; }
-    const s = document.createElement("script");
-    s.src = "/static/js/kanban_gantt_graph.js";
-    s.onload = run;
-    s.onerror = () => toast("Kanban-Ansichten nicht ladbar.");
-    document.body.appendChild(s);
-    return true;
-  },
 
-  setOpsOrgViewMode: (args) => {
-    const mode = String(args[0] || "flow") === "grid" ? "grid" : "flow";
-    const flow = document.getElementById("ops-org-flow-container");
-    const grid = document.getElementById("ops-org-grid-container");
-    const btnFlow = document.getElementById("ops-org-mode-flow");
-    const btnGrid = document.getElementById("ops-org-mode-grid");
-    const activeCls = "px-3 py-1 rounded-lg font-bold transition flex items-center gap-1.5 cursor-pointer bg-[var(--card)] text-primary-custom shadow-xs border border-[var(--border)]";
-    const idleCls = "px-3 py-1 rounded-lg font-medium transition flex items-center gap-1.5 cursor-pointer text-muted-custom hover:text-primary-custom";
-    if (btnFlow) btnFlow.className = mode === "flow" ? activeCls : idleCls;
-    if (btnGrid) btnGrid.className = mode === "grid" ? activeCls : idleCls;
-    if (flow) flow.classList.toggle("hidden", mode !== "flow");
-    if (grid) grid.classList.toggle("hidden", mode !== "grid");
-    const w = window as unknown as {
-      setOpsOrgViewMode?: (m: string) => void;
-      renderOperationsOrgChart?: (d: unknown) => void;
-    };
-    if (typeof w.setOpsOrgViewMode === "function") {
-      w.setOpsOrgViewMode(mode);
-    }
-    if (mode === "grid") {
-      const chart = document.getElementById("ops-org-chart-container");
-      if (chart && chart.children.length === 0) {
-        const loadAndRender = () => {
-          fetch("/api/operations/org-chart", { credentials: "include" })
-            .then((r) => (r.ok ? r.json() : null))
-            .then((d) => {
-              if (d && typeof w.renderOperationsOrgChart === "function") {
-                w.renderOperationsOrgChart(d);
-              }
-            })
-            .catch(() => {});
-        };
-        if (typeof w.renderOperationsOrgChart === "function") {
-          loadAndRender();
-        } else {
-          const s = document.createElement("script");
-          s.src = "/static/js/operations_kanban.js";
-          s.onload = loadAndRender;
-          document.body.appendChild(s);
-        }
-      }
-    }
-    return true;
-  },
 
-  autoAlignOrgHierarchy: (_args, _el, view) => {
-    const nodes = [...view.querySelectorAll<HTMLElement>(".ops-flow-node")];
-    if (!nodes.length) return false;
-    nodes.forEach((n) => {
-      n.style.left = `${Math.round((parseFloat(n.style.left || "0") || 0) / 20) * 20}px`;
-      n.style.top = `${Math.round((parseFloat(n.style.top || "0") || 0) / 20) * 20}px`;
-    });
-    toast(`${nodes.length} Knoten auf 20px-Raster ausgerichtet`);
-    return true;
-  },
 
-  saveCurrentOrgHierarchy: (_args, _el, view) => {
-    const nodes = [...view.querySelectorAll<HTMLElement>(".ops-flow-node")].map((n) => ({
-      id: n.dataset.nodeId || n.id || "",
-      x: parseFloat(n.style.left || "0") || 0,
-      y: parseFloat(n.style.top || "0") || 0,
-      name: (n.textContent || "").trim().slice(0, 80),
-    }));
-    void postJson("/api/operations/org-hierarchy", { nodes, links: [] })
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        localStorage.setItem("archon_org_hierarchy", JSON.stringify({ nodes, links: [] }));
-        toast("Organigramm gespeichert");
-      })
-      .catch((e) => toast(`Organigramm nicht gespeichert: ${e.message}`));
-    return true;
-  },
 
-  openOrgNodeDetailModal: (args) => {
-    const id = String(args[0] || "");
-    const node = id ? document.querySelector<HTMLElement>(`.ops-flow-node[data-node-id="${CSS.escape(id)}"]`) : null;
-    if (document.getElementById("ops-node-detail-modal-react")) document.getElementById("ops-node-detail-modal-react")?.remove();
-    const box = document.createElement("div");
-    box.id = "ops-node-detail-modal-react";
-    box.className = "fixed inset-0 z-[9999] flex items-center justify-center archon-modal-layer";
-    const shade = document.createElement("div");
-    shade.className = "absolute inset-0 archon-modal-shade";
-    shade.onclick = () => box.remove();
-    const card = document.createElement("div");
-    card.className = "relative w-[840px] max-w-[95vw] max-h-[90vh] bg-[var(--card)] rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-[var(--border)] z-10 text-[var(--foreground)] font-sans";
-    const header = document.createElement("div");
-    header.className = "flex items-center justify-between px-6 py-4 border-b border-[var(--border)] bg-[var(--secondary)]";
-    const left = document.createElement("div");
-    left.className = "flex items-center gap-3.5 min-w-0";
-    const img = document.createElement("img");
-    img.src = node?.querySelector("img")?.getAttribute("src") || "/static/avatars/avatar_001.jpg";
-    img.className = "w-12 h-12 rounded-xl object-cover border-2 border-[var(--border)]";
-    const nameWrap = document.createElement("div");
-    nameWrap.className = "min-w-0";
-    const name = document.createElement("h2");
-    name.className = "text-base font-bold text-primary-custom tracking-tight truncate";
-    name.textContent = (node?.textContent || "").trim().split("\n").find(Boolean)?.slice(0, 60) || id || "Agent";
-    const badge = document.createElement("span");
-    badge.className = "px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/15 text-emerald-600 border border-emerald-500/30";
-    badge.textContent = id;
-    nameWrap.append(name, document.createElement("br"), badge);
-    left.append(img, nameWrap);
-    const close = document.createElement("button");
-    close.className = "px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-mono hover:bg-[var(--secondary)]";
-    close.textContent = "Schließen";
-    close.onclick = () => box.remove();
-    header.append(left, close);
-    const body = document.createElement("div");
-    body.className = "overflow-y-auto flex-1 p-6 space-y-5 custom-scrollbar";
-    const label = document.createElement("div");
-    label.className = "text-[10px] font-mono uppercase font-bold text-[var(--muted-foreground)]";
-    label.textContent = "AGENTEN-EIGENSCHAFTEN & HIERARCHIE ANPASSEN";
-    const detail = document.createElement("pre");
-    detail.className = "whitespace-pre-wrap text-xs text-[var(--foreground)] leading-relaxed";
-    detail.textContent = (node?.textContent || "").trim().slice(0, 2500) || "Keine Details vorhanden.";
-    body.append(label, detail);
-    const footer = document.createElement("div");
-    footer.className = "flex justify-end gap-2 px-6 py-3 border-t border-[var(--border)] bg-[var(--secondary)]";
-    const assign = document.createElement("button");
-    assign.className = "px-3 py-1.5 rounded-lg bg-[#d42a2b] text-white text-xs font-bold hover:opacity-90";
-    assign.textContent = "Aufgabe zuweisen";
-    assign.onclick = () => {
-      box.remove();
-      window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openOpsNewTaskModal", args: ["todo", id] } }));
-    };
-    footer.append(assign);
-    card.append(header, body, footer);
-    box.append(shade, card);
-    document.body.appendChild(box);
-    return true;
-  },
 
   /** Favorit umschalten — echter Endpunkt, im Original
    *  POST /api/hermes/profiles/{id}/favorite (agent_profiles.js:300). */
@@ -2163,65 +1875,6 @@ const HANDLERS: Record<string, Handler> = {
   /** Bulk-Aktionen im Kanban über die echte Bulk-API
    *  (POST /api/operations/kanban/bulk mit {action, task_ids, payload}).
    *  Auswahl = angehakten Task-Checkboxen der Ansicht. */
-  executeBulkMove: (args, _el, view) => {
-    const status = String(args?.[0] || "todo").replace(/['"]/g, "");
-    postKanbanBulk(view, "move", { status }, `Aufgaben nach '${status}' verschoben`);
-    return true;
-  },
-  executeBulkDelete: (_args, _el, view) => {
-    postKanbanBulk(view, "delete", {}, "Ausgewählte Aufgaben archiviert");
-    return true;
-  },
-  executeBulkTag: (args, _el, view) => {
-    const mode = String(args?.[0] || "add").replace(/['"]/g, "");
-    const tagInput = view.querySelector<HTMLInputElement>("#ops-bulk-tag-input") || (document.getElementById("ops-bulk-tag-input") as HTMLInputElement | null);
-    const tag = (tagInput?.value || "").trim();
-    if (mode === "add" && !tag) {
-      toast("Bitte zuerst einen Tag eingeben.");
-      tagInput?.focus();
-      return true;
-    }
-    postKanbanBulk(view, "tag", { tag, tag_mode: mode }, mode === "remove" ? `Tag '${tag}' entfernt` : `Tag '${tag}' hinzugefügt`);
-    return true;
-  },
-  toggleOpsBulkMoveMenu: () => { toggleBulkMenu("ops-bulk-move-menu"); return true; },
-  toggleOpsBulkAssignMenu: () => { toggleBulkMenu("ops-bulk-assign-menu"); return true; },
-  toggleOpsBulkTagMenu: () => { toggleBulkMenu("ops-bulk-tag-menu"); return true; },
-  clearOpsKanbanSelection: (_args, _el, view) => {
-    view.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked').forEach((cb) => { cb.checked = false; });
-    document.getElementById("ops-kanban-bulk-toolbar")?.classList.add("hidden");
-    const count = document.getElementById("ops-kanban-bulk-count");
-    if (count) count.textContent = "0 markiert";
-    return true;
-  },
-  dismissOpsUndoToast: () => {
-    document.getElementById("ops-kanban-undo-toast")?.classList.add("hidden");
-    return true;
-  },
-  triggerOpsBulkUndo: () => {
-    const box = document.getElementById("ops-kanban-undo-toast");
-    const token = box?.dataset.undoToken || "";
-    if (!token) {
-      toast("Kein Undo-Token vorhanden (Aktion abgelaufen?).");
-      return true;
-    }
-    void postJson("/api/operations/kanban/bulk/undo", { undo_token: token })
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        box?.classList.add("hidden");
-        if (box) box.dataset.undoToken = "";
-        window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
-        toast("Bulk-Aktion rückgängig gemacht");
-      })
-      .catch((e) => toast(`Undo fehlgeschlagen: ${(e as Error).message}`));
-    return true;
-  },
-  undoLastOrgLayout: () => {
-    window.dispatchEvent(new CustomEvent("archon:org-layout-undo"));
-    window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "operations", section: "org" } }));
-    toast("Letzte Layout-Änderung wird zurückgesetzt");
-    return true;
-  },
   setSettingsTab: (args) => {
     // Anführungszeichen können aus dem Markup mitkommen (&#x27;…&#x27;)
     const key = (args[0] || "").replace(/['"]/g, "").trim();
@@ -2436,25 +2089,6 @@ const HANDLERS: Record<string, Handler> = {
     })();
     return true;
   },
-  onOpsKanbanFilterChange: () => {
-    window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
-    return true;
-  },
-  handleOpsTaskFileSelected: (_args, el, view) => {
-    const files = (el as HTMLInputElement)?.files;
-    if (!files?.length) return true;
-    const names = [...files].map((f) => f.name);
-    (el as HTMLInputElement).dataset.attachmentNames = names.join(", ");
-    const desc = view.querySelector<HTMLTextAreaElement>("#ops-task-desc, #ops-task-description, textarea[id*='task-desc']")
-      || document.querySelector<HTMLTextAreaElement>("#ops-task-desc, #ops-task-description");
-    if (desc) {
-      const marks = names.map((n) => `[Anhang: ${n}]`).join("\n");
-      desc.value = `${desc.value}${desc.value && !desc.value.endsWith("\n") ? "\n" : ""}${marks}`;
-    }
-    toast(`${names.length} Task-Datei(en) angehängt: ${names.slice(0, 3).join(", ")}`);
-    return true;
-  },
-  onOpsTaskTeamChange: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
   onProfileNameInputChange: (_args, el) => {
     const t = document.getElementById("profile-editor-role");
     if (t) t.textContent = (el as HTMLInputElement).value || "Spezial-Agent Rolle";
@@ -2699,17 +2333,6 @@ const HANDLERS: Record<string, Handler> = {
       document.getElementById(`${id}-clear`)?.classList.add("hidden");
     }
     window.dispatchEvent(new CustomEvent("archon-profile-search", { detail: "" }));
-    return true;
-  },
-  assignCurrentDetailTask: (_args, el) => {
-    const tid = document.getElementById("ops-detail-modal")?.dataset.taskId || "";
-    if (!tid) return true;
-    void fetch(`/api/operations/kanban/tasks/${encodeURIComponent(tid)}/assign`, {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ assignee: (el as HTMLSelectElement).value }),
-    }).then(() => toast("Zuweisung aktualisiert")).catch(() => {});
     return true;
   },
   autoResizeAgentTabInput: (_args, el) => {
@@ -3032,9 +2655,6 @@ const HANDLERS: Record<string, Handler> = {
     postProfileModelSelection(view, reasoning ? { reasoning_level: reasoning } : {});
     return true;
   },
-  onOpsTaskAssigneeChanged: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
-  onOpsTaskModelChange: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
-  onOpsTaskProviderChange: (_args, _el, view) => { persistOpsTaskDraft(view); return true; },
   onPriceModalProviderChange: (_args, el) => {
     const sel = el as HTMLSelectElement;
     const provider = sel?.value || "";
@@ -3105,9 +2725,6 @@ const HANDLERS: Record<string, Handler> = {
   // closeCreateApiKeyModal: Dialog entfernt (nativer ApiKeysTab, P1).
   closeDraftReviewModal: closeActiveDialog,
   closeLocalChangesModal: closeActiveDialog,
-  closeTaskDetailModal: closeActiveDialog,
-  closeNewTaskModal: closeActiveDialog,
-  closeOrgNodeDetailModal: closeActiveDialog,
   closePromptTemplateModal: closeActiveDialog,
   closeRoleManagerModal: closeActiveDialog,
   closeSkillDetailModal: closeActiveDialog,
@@ -3245,24 +2862,6 @@ const HANDLERS: Record<string, Handler> = {
   toggleSettingsFullscreen: () => {
     const dlg = document.getElementById("system-settings-modal")?.firstElementChild as HTMLElement | null;
     if (dlg) dlg.classList.toggle("max-w-full");
-    return true;
-  },
-  deleteOpsTaskPreset: (_args, el) => {
-    el.closest("[data-preset-row]")?.remove();
-    toast("Task-Preset entfernt");
-    return true;
-  },
-  removeOpsTaskAttachment: (_args, el) => {
-    el.closest("[data-attachment-row]")?.remove();
-    return true;
-  },
-  toggleOpsTaskDictation: (_args, el) => {
-    el.classList.toggle("text-red-500");
-    toast("Diktat umgeschaltet");
-    return true;
-  },
-  toggleOpsTaskTrust: (_args, el) => {
-    el.classList.toggle("is-active");
     return true;
   },
 };

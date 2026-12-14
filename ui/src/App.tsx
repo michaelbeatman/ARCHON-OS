@@ -8,11 +8,7 @@ import { AgentProfilesData } from "@/views/AgentProfilesData";
 import { DataLists } from "@/views/DataLists";
 import { installLegacyActions } from "@/lib/legacyActions";
 import { DialogHost } from "@/shell/DialogHost";
-import { KanbanBoard } from "@/views/KanbanBoard";
-import { MasterChatData } from "@/views/MasterChatData";
-import { MasterChatCore } from "@/views/MasterChatCore";
 import { AgentChatCore } from "@/views/AgentChatCore";
-import { OperationsData } from "@/views/OperationsData";
 import { AgentProfilesSubData } from "@/views/AgentProfilesSubData";
 import { useDomEpoch } from "@/lib/domEpoch";
 import { I18nProvider } from "@/lib/i18n";
@@ -48,10 +44,8 @@ function DataLayer({ viewId }: { viewId: string }) {
       {viewId === "agent-profiles" && <AgentProfilesData />}
       {viewId === "agent-profiles" && <AgentProfilesSubData />}
       {viewId === "agent-profiles" && <AgentChatCore />}
-      {(viewId === "operations" || viewId === "dashboard") && <KanbanBoard viewId={viewId} />}
-      {viewId === "operations" && <MasterChatData viewId={viewId} />}
-      {viewId === "operations" && <MasterChatCore viewId={viewId} />}
-      {viewId === "operations" && <OperationsData viewId={viewId} />}
+      {/* Operations (Paket 4a): Shell mountet Kanban/Chat selbst — keine
+          Portal-Mounts mehr hier (Dashboard-Kanban-Mount war tot). */}
     </>
   );
 }
@@ -86,13 +80,17 @@ function AppShell() {
     };
   }, []);
 
-  // Master Chat ist kein eigener Menüpunkt mehr, sondern ein Tab in Operations.
-  // Alte Links (/app/master-chat) werden dorthin umgeleitet.
+  // Master Chat, Workflow-Engine und Automation sind Tabs der Operations-
+  // Shell (Paket 4a), keine eigenen Menüpunkte. Alte Links mit ?tab= dorthin.
   useEffect(() => {
-    // Master Chat und Workflow-Engine sind Tabs von Operations, keine eigenen
-    // Menüpunkte. Alte Links werden dorthin umgeleitet.
-    if (path === "/master-chat" || path === "/workflow-engine") {
-      window.history.replaceState(null, "", `${BASE_PATH}/operations`);
+    const tabRedirect: Record<string, string> = {
+      "/master-chat": "chat",
+      "/workflow-engine": "workflows",
+      "/automation": "automation",
+    };
+    const tab = tabRedirect[path];
+    if (tab) {
+      window.history.replaceState(null, "", `${BASE_PATH}/operations?tab=${tab}`);
       setPath("/operations");
     }
   }, [path]);

@@ -293,9 +293,29 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   gelöscht; DataLists-Plugins-Eintrag entfernt (ein Schreiber). 73
   ausschließlich von diesen Captures genutzte Bus-Einträge gestrichen
   (AST-Stript, vorher referenzgeprüft). `data-legacy-*`: 4.013 → 3.378;
-  `legacyActions.ts`: 4.045 → 3.517 Zeilen. Offen: Operations-Komplex
-  (Paket 4: `operations`/`automation`/`master-chat`-Shell), BotScreen/
-  PbD/Marketplace-Audit in AgentProfiles.
+  `legacyActions.ts`: 4.045 → 3.517 Zeilen. Operations-Shell (Paket 4a,
+  14.12.): neue native `OperationsShellView` (8 Tabs, alle Panels
+  gemountet/nur ein-/ausgeblendet, `?tab=`-Deep-Links; Redirects
+  `/master-chat`→chat, `/workflow-engine`→workflows, `/automation`→
+  automation). Projekte-Tab = `ProjectsPanel` auf der nativen
+  `ProjectsOverviewPanel` + Berichts-Viewer (`vault/file` → MarkdownView)
+  + Chat-Sprung per Callback, **ohne** Archiv-Button (keine Backend-
+  Route). Kanban nativ (`OperationsKanbanView`, Board/Gantt/Graph ohne
+  Classic-Skript); Org/Workflows/Kalender/n8n/Usecases direkt eingehängt.
+  Chat in 4a als Übergangs-Mount des funktionierenden Kerns
+  (`MasterChatCore`/`MasterChatData` in der Shell, Inbox-Brücke via
+  Pending-Start + Event-Tabwechsel erhalten, Kompakt-Bug mit
+  `session_id` gefixt) — volle Engine-Konsolidierung auf `views/chat/`
+  ist 4b. `openOpsNewTaskModal`-Aufrufe (Inbox/Org/Bus) fängt die
+  Shell-Brücke (`archon:ops-new-task`) ab; in der noch generierten
+  Agentenansicht bleibt der Button bis zu deren Rebuild wirkungslos
+  (Dialog-Capture gelöscht). Gelöscht: 3 Shell-Captures + 24 Substates
+  + 3 Ops-Dialoge + `OperationsData` + `KanbanBoard` (inkl. totem
+  Dashboard-Mount); Lazy-Lader `kanban_gantt_graph.js`/
+  `operations_kanban.js` mit den Handlern gestrichen (58 Einträge,
+  Chat-Familie erst 4b). `data-legacy-*`: 3.378 → 1.829;
+  `legacyActions.ts`: 3.517 → 3.120 Zeilen. Offen: 4b Chat-Konsolidierung
+  + Classic-Reste, BotScreen/PbD/Marketplace-Audit in AgentProfiles.
 - **P6 Classic-Skripte entladen**: Design-Studio-Skripte und Freeze-Endpunkte
   entfernen oder aufs React-Markup umlenken *(Design-Entscheid)*,
   Kanban-Gantt-Lazyload durch native Modi ersetzen, verbliebene Lazyloads aus P1.

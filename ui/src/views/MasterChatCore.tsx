@@ -529,7 +529,23 @@ export function MasterChatCore({ viewId }: { viewId: string }) {
         }
       }}
       onCompactContext={async () => {
-        const r = await fetch("/api/chat/compact-session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
+        // Paket 4a: Backend verlangt {session_id} (Pflicht) — leerer Body = 422.
+        if (!sessionAktiv) {
+          setVerlauf((alt) => [...(alt || []), { role: "system", text: "Komprimierung nicht möglich: keine aktive Sitzung." }]);
+          return;
+        }
+        const r = await fetch("/api/chat/compact-session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionAktiv }),
+        });
+        setVerlauf((alt) => [
+          ...(alt || []),
+          {
+            role: "system",
+            text: r.ok ? "Kontext-Komprimierung angestoßen." : `Komprimierung fehlgeschlagen (HTTP ${r.status}).`,
+          },
+        ]);
         if (!r.ok) console.warn("[MasterChatCore] Komprimierung fehlgeschlagen:", r.status);
       }}
     />,

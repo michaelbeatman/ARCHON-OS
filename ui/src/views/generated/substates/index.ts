@@ -12,36 +12,15 @@ export const AgentProfilesPersonalakteSubView = lazy(() => import("./AgentProfil
 export const AgentProfilesScreenSubView = lazy(() => import("./AgentProfilesScreenSubView").then((m) => ({ default: m.AgentProfilesScreenSubView })));
 export const AgentProfilesSoulSubView = lazy(() => import("./AgentProfilesSoulSubView").then((m) => ({ default: m.AgentProfilesSoulSubView })));
 // AiMastermind-Substates entfernt (native BoardroomView, Paket 3).
-export const AutomationKalenderSubView = lazy(() => import("./AutomationKalenderSubView").then((m) => ({ default: m.AutomationKalenderSubView })));
-export const AutomationKanbanSubView = lazy(() => import("./AutomationKanbanSubView").then((m) => ({ default: m.AutomationKanbanSubView })));
-export const AutomationMasterChatSubView = lazy(() => import("./AutomationMasterChatSubView").then((m) => ({ default: m.AutomationMasterChatSubView })));
-export const AutomationN8nAutomationSubView = lazy(() => import("./AutomationN8nAutomationSubView").then((m) => ({ default: m.AutomationN8nAutomationSubView })));
-export const AutomationOperationsSubView = lazy(() => import("./AutomationOperationsSubView").then((m) => ({ default: m.AutomationOperationsSubView })));
-export const AutomationOrganisationSubView = lazy(() => import("./AutomationOrganisationSubView").then((m) => ({ default: m.AutomationOrganisationSubView })));
-export const AutomationUsecasesSubView = lazy(() => import("./AutomationUsecasesSubView").then((m) => ({ default: m.AutomationUsecasesSubView })));
-export const AutomationWorkflowsSubView = lazy(() => import("./AutomationWorkflowsSubView").then((m) => ({ default: m.AutomationWorkflowsSubView })));
+// Automation-Substates entfernt (native Operations-Shell, Paket 4a).
 // Finance-Substates entfernt (native Finance-Ansicht, P4).
 // Guardian-Substates entfernt (native GuardianView, Paket 2).
 // Inbox-Substates entfernt (native Inbox-Ansicht, P5b).
 // Items-Substates entfernt (native ItemsView, P2).
 // Library-Substates entfernt (native LibraryView, Paket 2).
 // LogStream-Substates entfernt (native LogStreamView, Paket 3).
-export const MasterChatKalenderSubView = lazy(() => import("./MasterChatKalenderSubView").then((m) => ({ default: m.MasterChatKalenderSubView })));
-export const MasterChatKanbanSubView = lazy(() => import("./MasterChatKanbanSubView").then((m) => ({ default: m.MasterChatKanbanSubView })));
-export const MasterChatMasterChatSubView = lazy(() => import("./MasterChatMasterChatSubView").then((m) => ({ default: m.MasterChatMasterChatSubView })));
-export const MasterChatN8nAutomationSubView = lazy(() => import("./MasterChatN8nAutomationSubView").then((m) => ({ default: m.MasterChatN8nAutomationSubView })));
-export const MasterChatOperationsSubView = lazy(() => import("./MasterChatOperationsSubView").then((m) => ({ default: m.MasterChatOperationsSubView })));
-export const MasterChatOrganisationSubView = lazy(() => import("./MasterChatOrganisationSubView").then((m) => ({ default: m.MasterChatOrganisationSubView })));
-export const MasterChatUsecasesSubView = lazy(() => import("./MasterChatUsecasesSubView").then((m) => ({ default: m.MasterChatUsecasesSubView })));
-export const MasterChatWorkflowsSubView = lazy(() => import("./MasterChatWorkflowsSubView").then((m) => ({ default: m.MasterChatWorkflowsSubView })));
-export const OperationsKalenderSubView = lazy(() => import("./OperationsKalenderSubView").then((m) => ({ default: m.OperationsKalenderSubView })));
-export const OperationsKanbanSubView = lazy(() => import("./OperationsKanbanSubView").then((m) => ({ default: m.OperationsKanbanSubView })));
-export const OperationsMasterChatSubView = lazy(() => import("./OperationsMasterChatSubView").then((m) => ({ default: m.OperationsMasterChatSubView })));
-export const OperationsN8nAutomationSubView = lazy(() => import("./OperationsN8nAutomationSubView").then((m) => ({ default: m.OperationsN8nAutomationSubView })));
-export const OperationsOperationsSubView = lazy(() => import("./OperationsOperationsSubView").then((m) => ({ default: m.OperationsOperationsSubView })));
-export const OperationsOrganisationSubView = lazy(() => import("./OperationsOrganisationSubView").then((m) => ({ default: m.OperationsOrganisationSubView })));
-export const OperationsUsecasesSubView = lazy(() => import("./OperationsUsecasesSubView").then((m) => ({ default: m.OperationsUsecasesSubView })));
-export const OperationsWorkflowsSubView = lazy(() => import("./OperationsWorkflowsSubView").then((m) => ({ default: m.OperationsWorkflowsSubView })));
+// MasterChat-Substates entfernt (native Operations-Shell, Paket 4a).
+// Operations-Substates entfernt (native Operations-Shell, Paket 4a).
 // OperationsErp-Substates entfernt (native OperationsErpView, P2b).
 // Research-Substates entfernt (native ResearchLabView, Paket 2).
 // Showroom-Substates entfernt (native ShowroomView, Paket 3).
@@ -61,42 +40,14 @@ export const SUBSTATES: SubStateMap = {
     "soul": AgentProfilesSoulSubView,
   },
   // "ai-mastermind": native BoardroomView (Paket 3) — keine Substates mehr.
-  "automation": {
-    "kalender": AutomationKalenderSubView,
-    "kanban": AutomationKanbanSubView,
-    "master-chat": AutomationMasterChatSubView,
-    "n8n-automation": AutomationN8nAutomationSubView,
-    "operations": AutomationOperationsSubView,
-    "organisation": AutomationOrganisationSubView,
-    "usecases": AutomationUsecasesSubView,
-    "workflows": AutomationWorkflowsSubView,
-  },
+  // "automation": native Operations-Shell per ?tab=automation (Paket 4a).
   // "finance": native Finance-Ansicht (P4) — keine Substates mehr.
   // "guardian": native GuardianView (Paket 2) — keine Substates mehr.
   // "inbox": native Inbox-Ansicht (P5b) — keine Substates mehr.
   // "items": native ItemsView (P2) — keine Substates mehr.
   // "library": native LibraryView (Paket 2) — keine Substates mehr.
   // "log-stream": native LogStreamView (Paket 3) — keine Substates mehr.
-  "master-chat": {
-    "kalender": MasterChatKalenderSubView,
-    "kanban": MasterChatKanbanSubView,
-    "master-chat": MasterChatMasterChatSubView,
-    "n8n-automation": MasterChatN8nAutomationSubView,
-    "operations": MasterChatOperationsSubView,
-    "organisation": MasterChatOrganisationSubView,
-    "usecases": MasterChatUsecasesSubView,
-    "workflows": MasterChatWorkflowsSubView,
-  },
-  "operations": {
-    "kalender": OperationsKalenderSubView,
-    "kanban": OperationsKanbanSubView,
-    "master-chat": OperationsMasterChatSubView,
-    "n8n-automation": OperationsN8nAutomationSubView,
-    "operations": OperationsOperationsSubView,
-    "organisation": OperationsOrganisationSubView,
-    "usecases": OperationsUsecasesSubView,
-    "workflows": OperationsWorkflowsSubView,
-  },
+  // "master-chat"/"operations": native Operations-Shell (Paket 4a).
   // "operations-erp": native OperationsErpView (P2b) — keine Substates mehr.
   // "research": native ResearchLabView (Paket 2) — keine Substates mehr.
   // "showroom": native ShowroomView (Paket 3) — keine Substates mehr.

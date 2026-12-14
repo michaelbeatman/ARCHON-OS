@@ -12,8 +12,10 @@
  */
 
 import { useCallback, useMemo, useState } from "react";
-import { FolderSearch, RefreshCw, Search } from "lucide-react";
-import { Badge, Button, EmptyState, Input, Skeleton } from "@/components/ui";
+import { FileText, FolderSearch, MessageSquare, RefreshCw, Search } from "lucide-react";
+import { Badge, Button, EmptyState, Input, Modal, Skeleton } from "@/components/ui";
+import { MarkdownView } from "@/views/research/MarkdownView";
+import { parseMarkdownBlocks } from "@/views/research/markdown";
 import type {
   OutputEconomicsQuery,
   OutputEconomicsResponse,
@@ -64,6 +66,9 @@ export interface ProjectsOverviewPanelProps {
   economicsError?: OrgError;
   onReloadProjects: () => void;
   onReloadEconomics: (query: OutputEconomicsQuery) => Promise<void>;
+  /** Optional: Shell-Callback „Im Chat öffnen" (Paket 4a) — in der
+   *  Org-internen Projekt-Zentrale nicht gesetzt. */
+  onOpenChat?: () => void;
 }
 
 export function ProjectsOverviewPanel({
@@ -77,10 +82,44 @@ export function ProjectsOverviewPanel({
   economicsError,
   onReloadProjects,
   onReloadEconomics,
+  onOpenChat,
 }: ProjectsOverviewPanelProps) {
   const [filter, setFilter] = useState<ProjectStatusFilter>("all");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<ProjectOverviewItem | null>(null);
+  const [report, setReport] = useState<{ open: boolean; loading: boolean; content: string; error: string | null }>({
+    open: false,
+    loading: false,
+    content: "",
+    error: null,
+  });
+
+  const reportBlocks = useMemo(() => parseMarkdownBlocks(report.content), [report.content]);
+
+  const openReport = useCallback(async (project: ProjectOverviewItem) => {
+    const docPath = (project.primary_document || "").trim();
+    if (!docPath) return;
+    setReport({ open: true, loading: true, content: "", error: null });
+    try {
+      const r = await fetch(`/api/operations/vault/file?path=${encodeURIComponent(docPath)}`, {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+      });
+      if (!r.ok) {
+        const d = (await r.json().catch(() => ({}))) as { detail?: string };
+        throw new Error(d.detail || `HTTP ${r.status}`);
+      }
+      const d = (await r.json()) as { content?: string; text?: string };
+      setReport({ open: true, loading: false, content: d.content ?? d.text ?? "", error: null });
+    } catch (e) {
+      setReport({
+        open: true,
+        loading: false,
+        content: "",
+        error: e instanceof Error ? e.message : "Bericht konnte nicht geladen werden.",
+      });
+    }
+  }, []);
 
   const counts = useMemo(
     () => ({
@@ -214,6 +253,23 @@ export function ProjectsOverviewPanel({
             projectTitle={selected?.title}
           />
 
+          {selected && (selected.primary_document || onOpenChat) && (
+            <div className="flex flex-wrap gap-1.5">
+              {selected.primary_document && (
+                <Button size="sm" variant="secondary" onClick={() => void openReport(selected)}>
+                  <FileText className="h-3.5 w-3.5" aria-hidden />
+                  {t("ui.org.project_report_open", "Bericht öffnen")}
+                </Button>
+              )}
+              {onOpenChat && (
+                <Button size="sm" variant="secondary" onClick={onOpenChat}>
+                  <MessageSquare className="h-3.5 w-3.5" aria-hidden />
+                  {t("ui.org.project_open_chat", "Im Chat öffnen")}
+                </Button>
+              )}
+            </div>
+          )}
+
           {projects && (
             <div className="flex flex-wrap items-center gap-1.5 px-1 text-[10px] text-[var(--text-muted)]">
               <Badge tone="accent">
@@ -228,6 +284,33 @@ export function ProjectsOverviewPanel({
           )}
         </div>
       </div>
+
+      <Modal
+        open={report.open}
+        onClose={() => setReport((r) => ({ ...r, open: false }))}
+        size="xl"
+        title={selected?.title || t("ui.org.project_report", "Bericht")}
+        subtitle={selected?.primary_document || undefined}
+        footer={
+          <Button variant="secondary" size="sm" onClick={() => setReport((r) => ({ ...r, open: false }))}>
+            {t("ui.common.close", "Schließen")}
+          </Button>
+        }
+      >
+        {report.loading ? (
+          <p className="py-8 text-center font-mono text-[11px] text-[var(--text-muted)]">
+            Lade Bericht aus dem Obsidian-Vault …
+          </p>
+        ) : report.error ? (
+          <div role="alert" className="rounded-[var(--radius-md)] border border-rose-500/30 bg-rose-500/10 px-3 py-2 font-mono text-[11px] text-rose-600 dark:text-rose-400">
+            Bericht konnte nicht geladen werden: {report.error}
+          </div>
+        ) : report.content.trim() ? (
+          <MarkdownView blocks={reportBlocks} />
+        ) : (
+          <p className="text-[11px] text-[var(--text-muted)]">Bericht ist leer.</p>
+        )}
+      </Modal>
     </div>
   );
 }

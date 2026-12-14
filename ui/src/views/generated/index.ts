@@ -5,11 +5,11 @@ import { lazy, type ComponentType } from "react";
 
 export const GENERATED_VIEWS: Record<string, React.LazyExoticComponent<ComponentType>> = {
   dashboard: lazy(() => import("@/views/dashboard/DashboardView").then((m) => ({ default: m.DashboardView }))),
-  operations: lazy(() => import("./OperationsView").then((m) => ({ default: m.OperationsView }))),
-  "master-chat": lazy(() => import("./MasterChatView").then((m) => ({ default: m.MasterChatView }))),
+  operations: lazy(() => import("@/views/operations/OperationsShellView").then((m) => ({ default: m.OperationsShellView }))),
+  // "master-chat"/"automation": keine eigenen Routen mehr — App-Redirects
+  // auf /operations?tab=chat|automation (Paket 4a).
   inbox: lazy(() => import("@/views/inbox/InboxView").then((m) => ({ default: m.InboxView }))),
   "agent-profiles": lazy(() => import("./AgentProfilesView").then((m) => ({ default: m.AgentProfilesView }))),
-  automation: lazy(() => import("./AutomationView").then((m) => ({ default: m.AutomationView }))),
   showroom: lazy(() => import("@/views/showroom/ShowroomView")),
   watchdog: lazy(() => import("@/views/watchdog/WatchdogView").then((m) => ({ default: m.WatchdogView }))),
   research: lazy(() => import("@/views/research/ResearchLabView").then((m) => ({ default: m.ResearchLabView }))),

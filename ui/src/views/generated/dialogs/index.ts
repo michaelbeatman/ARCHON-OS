@@ -28,9 +28,9 @@ export const DIALOG_COMPONENTS: Record<string, LazyExoticComponent<ComponentType
   "emaildraftre": lazy(() => import("./ModalEmailDraftReviewView").then((m) => ({ default: m.ModalEmailDraftReviewView as ComponentType }))),
   "localchanges": lazy(() => import("./ModalLocalChangesView").then((m) => ({ default: m.ModalLocalChangesView as ComponentType }))),
   "newuser": lazy(() => import("./NewUserModalView").then((m) => ({ default: m.NewUserModalView as ComponentType }))),
-  "opsdetail": lazy(() => import("./OpsDetailModalView").then((m) => ({ default: m.OpsDetailModalView as ComponentType }))),
-  "opsnewtask": lazy(() => import("./OpsNewTaskModalView").then((m) => ({ default: m.OpsNewTaskModalView as ComponentType }))),
-  "opsnodedetail": lazy(() => import("./OpsNodeDetailModalView").then((m) => ({ default: m.OpsNodeDetailModalView as ComponentType }))),
+  // opsdetail/opsnewtask/opsnodedetail: Dialog-Captures entfernt (Paket 4a) —
+  // Task-Detail/Neu/Org-Node-Detail laufen nativ in Kanban/Org der Shell;
+  // externe openOpsNewTaskModal-Aufrufe fängt die Shell-Brücke ab.
   // pluginconfig: Dialog-Capture entfernt (Paket 3) — Guardian nutzt sein
   // natives PluginConfigModal, Plugins seine neue PluginConfigDialog.
   // privacysettings: nativer PrivacySettingsDialog in views/settings/ (P5d).

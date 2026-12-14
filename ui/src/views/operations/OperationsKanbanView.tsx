@@ -36,6 +36,28 @@ export default function OperationsKanbanView() {
   const [filters, setFilters] = useState<KanbanFilters>(EMPTY_FILTERS);
   const [newTaskOpen, setNewTaskOpen] = useState(false);
   const [newTaskColumn, setNewTaskColumn] = useState<ColumnId>("todo");
+  const [newTaskPrefill, setNewTaskPrefill] = useState<{ title: string; body: string }>({ title: "", body: "" });
+
+  // Externe „Neue Aufgabe"-Aufrufe (Paket 4a-Brücke): Die Operations-Shell
+  // leitet archon:open-dialog {name:"…newtask…", args} hierher um.
+  // Args-Semantik: [columnId, …] (Org/Bus) oder [title, body] (Inbox).
+  useEffect(() => {
+    const handler = (ev: Event) => {
+      const args = (ev as CustomEvent<{ args?: unknown[] }>).detail?.args ?? [];
+      const first = typeof args[0] === "string" ? args[0] : "";
+      const second = typeof args[1] === "string" ? args[1] : "";
+      if (COLUMNS.some((c) => c.id === first)) {
+        setNewTaskPrefill({ title: "", body: "" });
+        setNewTaskColumn(first as ColumnId);
+      } else {
+        setNewTaskPrefill({ title: first, body: second });
+        setNewTaskColumn("todo");
+      }
+      setNewTaskOpen(true);
+    };
+    window.addEventListener("archon:ops-new-task", handler as EventListener);
+    return () => window.removeEventListener("archon:ops-new-task", handler as EventListener);
+  }, []);
 
   const { tasks, archived, total, wip, stats, profiles, gantt, graph } = controller.data;
 
@@ -257,6 +279,8 @@ export default function OperationsKanbanView() {
       <NewTaskModal
         open={newTaskOpen}
         initialColumn={newTaskColumn}
+        initialTitle={newTaskPrefill.title}
+        initialBody={newTaskPrefill.body}
         profiles={profiles}
         busy={controller.busy}
         t={t}

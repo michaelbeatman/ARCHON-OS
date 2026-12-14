@@ -50,6 +50,7 @@ export function MasterChatData({ viewId }: { viewId: string }) {
   const [kosten, setKosten] = useState<number | null>(null);
   const [tokens, setTokens] = useState<number | null>(null);
   const [meldung, setMeldung] = useState<string | null>(null);
+  const [sessId, setSessId] = useState<string | null>(null);
 
   useEffect(() => {
     if (viewId !== "operations") return;
@@ -87,6 +88,7 @@ export function MasterChatData({ viewId }: { viewId: string }) {
 
       const erste = (sitzungen.data?.sessions || [])[0];
       const sid = erste?.id || erste?.session_id;
+      setSessId(sid ?? null);
       if (!sid) {
         setCtx({ error: "keine_sitzung" });
         return;
@@ -166,11 +168,16 @@ export function MasterChatData({ viewId }: { viewId: string }) {
           <button
             type="button"
             onClick={async () => {
+              // Paket 4a: Backend verlangt {session_id} (Pflicht) — leerer Body = 422.
+              if (!sessId) {
+                setMeldung("Komprimierung nicht möglich: keine aktive Sitzung.");
+                return;
+              }
               setMeldung("Komprimiere …");
               const r = await fetch("/api/chat/compact-session", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({}),
+                body: JSON.stringify({ session_id: sessId }),
               });
               setMeldung(r.ok ? `Komprimierung angestoßen (${r.status})` : `Komprimierung fehlgeschlagen (${r.status})`);
             }}

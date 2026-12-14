@@ -10,7 +10,6 @@ import { AuditLogTable } from "@/views/AuditLogTable";
 import { installLegacyActions } from "@/lib/legacyActions";
 import { DialogHost } from "@/shell/DialogHost";
 import { KanbanBoard } from "@/views/KanbanBoard";
-import { CrmData } from "@/views/CrmData";
 import { BoardroomData } from "@/views/BoardroomData";
 import { MasterChatData } from "@/views/MasterChatData";
 import { MasterChatCore } from "@/views/MasterChatCore";
@@ -18,7 +17,6 @@ import { AgentChatCore } from "@/views/AgentChatCore";
 import { OperationsData } from "@/views/OperationsData";
 import { LogStreamData } from "@/views/LogStreamData";
 import { AgentProfilesSubData } from "@/views/AgentProfilesSubData";
-import { FinanceData } from "@/views/FinanceData";
 import { GuardianData } from "@/views/GuardianData";
 import { LibraryData } from "@/views/LibraryData";
 import { ResearchData } from "@/views/ResearchData";
@@ -65,9 +63,7 @@ function DataLayer({ viewId }: { viewId: string }) {
       {viewId === "operations" && <MasterChatData viewId={viewId} />}
       {viewId === "operations" && <MasterChatCore viewId={viewId} />}
       {viewId === "operations" && <OperationsData viewId={viewId} />}
-      {viewId === "addresses" && <CrmData viewId={viewId} />}
       {viewId === "ai-mastermind" && <BoardroomData viewId={viewId} />}
-      {viewId === "finance" && <FinanceData />}
       {viewId === "guardian" && <GuardianData />}
       {viewId === "library" && <LibraryData />}
       {viewId === "research" && <ResearchData />}

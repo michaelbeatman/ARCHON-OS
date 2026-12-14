@@ -63,9 +63,8 @@ const ENTRIES: Entry[] = [
     fields: ["item_no", "title", "item_type"],
     empty: "Noch keine Artikel",
   },
-  // Rechnungswesen (Belege/Verträge/Mahnwesen) macht FinanceData.tsx selbst:
-  // Tabellen-Portale mit korrekten Feldnamen und eigenem Timeout. Ein zweiter
-  // Schreiber auf dieselben <tbody> würde die Zeilen verdoppeln.
+  // Rechnungswesen (Belege/Verträge/Mahnwesen) ist die native FinanceView
+  // selbst (P4) — hier bewusst kein Eintrag, sonst doppelter Schreiber.
   {
     view: "inbox",
     endpoint: "/api/operations/approvals/requests",

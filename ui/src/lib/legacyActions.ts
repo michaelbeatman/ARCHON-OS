@@ -883,7 +883,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   executeBulkTag: { url: "/api/operations/kanban/bulk", method: "POST" },
   exportCurrentFileToDesktop: { url: "/api/views/showroom/export-desktop", method: "POST" },
   fetchBreakGlassStatus: { url: "/api/operations/security/break-glass/status", method: "GET" },
-  fetchGatewayProfiles: { url: "/api/v1/gateway/list", method: "GET" },
   fetchPrivacyStatus: { url: "/api/llm-providers/privacy-status", method: "GET" },
   fetchSystemHealth: { url: "/api/system/health", method: "GET" },
   handleCreateNotebook: { url: "/api/v1/notebooks", method: "POST" },
@@ -892,12 +891,10 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   loadInboxView: { url: "/api/views/inbox/items", method: "GET" },
   loadNotebooks: { url: "/api/v1/notebooks", method: "GET" },
   loadPluginCenterData: { url: "/api/guardian/config", method: "GET" },
-  loadQuartzThemeConfig: { url: "/api/v1/brain/quartz-config", method: "GET" },
   loadShowroomApps: { url: "/api/views/showroom/apps", method: "GET" },
   loadShowroomView: { url: "/api/views/showroom/tree", method: "GET" },
   loadTrustedSourcesCache: { url: "/api/operations/security/trusted-sources", method: "GET" },
   openAttachVaultModal: { url: "/api/v1/library/books", method: "POST" },
-  openPrivacySettingsModal: { url: "/api/llm-providers/privacy-status", method: "POST" },
   pollWatchdogAlarms: { url: "/api/v1/watchdog/alarms", method: "POST" },
   purgeCurrentShowroomFile: { url: "/api/views/showroom/file/purge", method: "POST" },
   purgeShowroomItem: { url: "/api/views/showroom/file/purge", method: "POST" },
@@ -906,18 +903,9 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   restoreShowroomItem: { url: "/api/views/showroom/file/restore", method: "POST" },
   runShowroomCodeSandbox: { url: "/api/views/showroom/run-code", method: "POST" },
   saveConcurrencySettings: { url: "/api/operations/governance/concurrency", method: "POST" },
-  saveGatewayIdleTimeout: { url: "/api/v1/gateway/config", method: "POST" },
-  savePrivacySettings: { url: "/api/llm-providers/privacy-routing", method: "POST" },
-  saveQuartzThemeConfig: { url: "/api/v1/brain/quartz-config", method: "POST" },
   sendAdhocSecurityPrompt: { url: "/api/v1/agent/chat", method: "POST" },
-  startGatewayProfile: { url: "/api/v1/gateway/start", method: "POST" },
-  stopAllGatewayProfiles: { url: "/api/v1/gateway/stop-all", method: "POST" },
-  stopGatewayProfile: { url: "/api/v1/gateway/stop", method: "POST" },
   submitOpsTaskFeedback: { url: "/api/operations/feedback", method: "POST" },
-  testLocalLlmConnection: { url: "/api/llm-providers/test-connection", method: "POST" },
-  testMistralConnection: { url: "/api/llm-providers/test-connection", method: "POST" },
   toggleCenterPlugin: { url: "/api/guardian/plugins/toggle", method: "POST" },
-  toggleGatewayAutostart: { url: "/api/v1/gateway/autostart", method: "POST" },
   triggerHermesCoreRestart: { url: "/api/system/hermes/restart", method: "POST" },
   triggerOpsBulkUndo: { url: "/api/operations/kanban/bulk/undo", method: "POST" },
   triggerSingleFindingAction: { url: "/api/v1/watchdog/dispatch_action", method: "POST" },
@@ -1123,16 +1111,6 @@ let gwProfilesData: Array<Record<string, unknown>> = [];
 let gwIdleTimeout = 30;
 let agentTabGenerating = false;
 
-function erpEsc(v: unknown): string {
-  const m: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-  return String(v ?? "").replace(/[&<>"']/g, (c) => m[c] || c);
-}
-
-function erpVal(id: string): string {
-  const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
-  return el?.value ?? "";
-}
-
 function gwUpdateWidget(view?: HTMLElement): void {
   const badge = document.getElementById("gateway-widget-status-badge");
   const nameEl = document.getElementById("gateway-widget-current-profile");
@@ -1160,44 +1138,6 @@ function gwUpdateWidget(view?: HTMLElement): void {
   }
 }
 
-function gwRenderTable(): void {
-  const container = document.getElementById("gw-profiles-list-container");
-  const summary = document.getElementById("gw-modal-summary");
-  if (!container) return;
-  const runningCount = gwProfilesData.filter((p) => p.status === "running").length;
-  if (summary) summary.textContent = `${runningCount} aktiv · ${gwProfilesData.length} Profile total`;
-  const stopAll = document.getElementById("gw-btn-stop-all") as HTMLButtonElement | null;
-  if (stopAll) {
-    stopAll.disabled = runningCount <= 1;
-    stopAll.classList.toggle("opacity-50", runningCount <= 1);
-  }
-  container.innerHTML = "";
-  if (!gwProfilesData.length) {
-    container.innerHTML = `<div class="py-8 text-center text-xs text-slate-400 font-mono">Keine Profile gefunden.</div>`;
-    return;
-  }
-  for (const p of gwProfilesData) {
-    const id = String(p.id || "");
-    const isRunning = p.status === "running";
-    const isDefault = id === "default";
-    const auto = Boolean(p.autostart) || isDefault;
-    const safeId = id.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-    const row = document.createElement("div");
-    row.className = `grid grid-cols-[1fr_auto_auto_auto] items-center gap-3 px-3 py-2 rounded-xl transition ${
-      isRunning ? "bg-emerald-50/80 border border-emerald-200" : "bg-slate-50 border border-slate-200 hover:border-slate-300"
-    }`;
-    row.innerHTML = `
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span class="w-2.5 h-2.5 rounded-full shrink-0 ${isRunning ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)] animate-pulse" : "bg-slate-300"}"></span>
-        <span class="text-xs font-semibold truncate ${isRunning ? "text-slate-900 font-bold" : "text-slate-700"} font-mono">${erpEsc(id)}${isDefault ? '<span class="ml-1.5 text-[9px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200">MASTER</span>' : ""}</span>
-      </div>
-      <div class="w-20 text-center"><span class="inline-block text-[10px] font-bold font-mono px-2 py-0.5 rounded-full ${isRunning ? "bg-emerald-100 text-emerald-800 border border-emerald-200" : "bg-slate-200 text-slate-700"}">${isRunning ? "Running" : "Stopped"}</span></div>
-      <div class="w-20 flex justify-center"><button type="button" ${isDefault ? "disabled" : `data-legacy-click="toggleGatewayAutostart('${safeId}', ${!p.autostart})"`} class="relative w-8 h-4 rounded-full transition-colors ${auto ? "bg-indigo-600" : "bg-slate-300"} ${isDefault ? "opacity-50 cursor-default" : "cursor-pointer"}"><span class="absolute top-0.5 left-0.5 w-3 h-3 bg-white rounded-full transition-transform ${auto ? "translate-x-4" : "translate-x-0"}"></span></button></div>
-      <div class="w-24 flex justify-center">${isDefault ? '<span class="text-[10px] text-slate-400 font-mono italic">immer aktiv</span>' : isRunning ? `<button type="button" data-legacy-click="stopGatewayProfile('${safeId}')" class="px-2.5 py-0.5 rounded text-[10px] font-bold font-mono transition cursor-pointer shadow-xs hover:bg-rose-50" style="background-color:#ffffff !important;color:#e11d48 !important;border:1px solid #e11d48 !important;">Stop</button>` : `<button type="button" data-legacy-click="startGatewayProfile('${safeId}')" class="px-2.5 py-0.5 rounded text-[10px] font-bold font-mono transition cursor-pointer shadow-xs hover:bg-emerald-50" style="background-color:#ffffff !important;color:#059669 !important;border:1px solid #059669 !important;">Start</button>`}</div>`;
-    container.appendChild(row);
-  }
-}
-
 async function gwFetchProfiles(view?: HTMLElement): Promise<void> {
   const icon = document.getElementById("gw-refresh-icon");
   icon?.classList.add("animate-spin");
@@ -1209,7 +1149,6 @@ async function gwFetchProfiles(view?: HTMLElement): Promise<void> {
     gwIdleTimeout = typeof d.idle_timeout_minutes === "number" ? d.idle_timeout_minutes : 30;
     const idle = document.getElementById("gw-idle-timeout-input") as HTMLInputElement | null;
     if (idle) idle.value = String(gwIdleTimeout);
-    gwRenderTable();
     gwUpdateWidget(view);
   } catch (e) {
     toast(`Gateway-Profile konnten nicht geladen werden: ${(e as Error).message}`);
@@ -1266,13 +1205,8 @@ const HANDLERS: Record<string, Handler> = {
     void gwFetchProfiles(view);
     return true;
   },
-  // closeGatewayManagerModal: DialogHost-Alias weiter unten gilt.
-  fetchGatewayProfiles: (_a, _el, view) => { void gwFetchProfiles(view); return true; },
-  startGatewayProfile: (args) => { void gwPost("/api/v1/gateway/start", { profile_id: String(args[0] || "") }, "Gateway gestartet."); return true; },
-  stopGatewayProfile: (args) => { void gwPost("/api/v1/gateway/stop", { profile_id: String(args[0] || "") }, "Gateway gestoppt."); return true; },
-  toggleGatewayAutostart: (args) => { void gwPost("/api/v1/gateway/autostart", { profile_id: String(args[0] || ""), autostart: String(args[1]) === "true" }, "Autostart aktualisiert."); return true; },
-  stopAllGatewayProfiles: () => { void (async () => { try { const r = await fetch("/api/v1/gateway/stop-all", { method: "POST" }); if (!r.ok) throw new Error(`HTTP ${r.status}`); toast("Alle Gateways gestoppt (außer Default)."); await gwFetchProfiles(); } catch (e) { toast(`Fehler: ${(e as Error).message}`); } })(); return true; },
-  saveGatewayIdleTimeout: () => { void (async () => { const v = parseInt(erpVal("gw-idle-timeout-input"), 10); if (Number.isNaN(v) || v < 1) { toast("Ungültige Minutenangabe"); return; } await gwPost("/api/v1/gateway/config", { idle_timeout_minutes: v }, "Idle-Timeout gespeichert."); })(); return true; },
+  // Gateway-Modal-Aktionen (Start/Stop/Autostart/Idle/Stop-All): nativer
+  // GatewayManagerDialog (P5d) — keine Bus-Handler mehr nötig.
   toggleActiveAgentGateway: (_a, _el, view) => { void (async () => { const pid = currentProfileId(view); if (pid === "default") return; await gwFetchProfiles(view); const obj = gwProfilesData.find((p) => p.id === pid); const running = obj?.status === "running"; await gwPost(running ? "/api/v1/gateway/stop" : "/api/v1/gateway/start", { profile_id: pid }, running ? "Gateway gestoppt." : "Gateway gestartet."); })(); return true; },
 
   /* ---- Audit A: ERP Items/Belege/Bank (Port aus static/erp_studio.js) ---- */
@@ -1330,43 +1264,14 @@ const HANDLERS: Record<string, Handler> = {
     withAuthManager((m) => m.handleCreateUserSubmit?.({ preventDefault: () => {}, target: el } as unknown));
     return true;
   },
-  closeBrainThemeStudioModal: () => {
-    const m = document.getElementById("brain-theme-studio-modal");
-    if (m) { m.classList.add("hidden"); m.setAttribute("aria-hidden", "true"); }
-    return true;
-  },
+  // Privacy-Modal: nativer PrivacySettingsDialog (P5d) lädt seinen Status
+  // selbst (GET privacy-status) — hier nur noch das Öffnen dispatchen.
   openPrivacySettingsModal: () => {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openPrivacySettingsModal" } }));
-    void (async () => {
-      const modal = document.getElementById("privacy-settings-modal");
-      if (!modal) return;
-      try {
-        const res = await fetch("/api/llm-providers/privacy-status");
-        if (res.ok) {
-          const data = (await res.json().catch(() => ({}))) as { config?: Record<string, unknown> };
-          const cfg = data.config || {};
-          const setChk = (id: string, v: boolean) => { const el = document.getElementById(id) as HTMLInputElement | null; if (el) el.checked = v; };
-          const setVal = (id: string, v: string) => { const el = document.getElementById(id) as HTMLInputElement | null; if (el) el.value = v; };
-          setChk("privacy-cfg-sensitive-routing", cfg.sensitive_local_routing !== false);
-          setChk("privacy-cfg-zero-egress-strict", Boolean(cfg.zero_egress_strict));
-          setChk("privacy-cfg-hard-block-offline", cfg.hard_block_on_local_offline !== false);
-          setVal("privacy-cfg-local-url", String(cfg.local_llm_url || "http://127.0.0.1:11434/v1"));
-          setVal("privacy-cfg-local-model", String(cfg.local_llm_model || "llama3.2"));
-          setVal("privacy-cfg-mistral-key", String(cfg.mistral_api_key || ""));
-          setVal("privacy-cfg-mistral-model", String(cfg.mistral_model || "mistral-large-latest"));
-          setChk("privacy-cfg-fallback-eu", Boolean(cfg.fallback_to_eu));
-          setChk("privacy-cfg-block-prefetch", cfg.block_crm_erp_prefetch_on_cloud !== false);
-          if (Array.isArray(cfg.sensitive_categories)) setVal("privacy-cfg-sensitive-categories", (cfg.sensitive_categories as string[]).join(", "));
-        }
-      } catch {
-        // Modal trotzdem zeigen (Originalverhalten)
-      }
-      modal.classList.remove("hidden");
-      modal.removeAttribute("aria-hidden");
-    })();
     return true;
   },
-  // closePrivacySettingsModal: DialogHost-Alias weiter unten gilt.
+  // Brain-Theme-Studio: nativer BrainThemeStudioDialog (P5d) — Close/Tab/
+  // Galaxy-/Quartz-Handler hier gestrichen.
 
   /** Legacy: static/js/agent_profiles.js — SOUL-Modus global oder pro Agent.
    *  Backend (hr.py, F23): global/HIGH_RISK ohne refresh_soul_pin → fail-closed
@@ -3015,80 +2920,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  toggleCategoryVisibility: (args, el) => {
-    updateGalaxyVar(`galaxy-cat-${String(args[0] || el.id)}-visible`, (el as HTMLInputElement).checked ? "1" : "0");
-    return true;
-  },
-  updateCategoryColor: (args, el) => {
-    updateGalaxyVar(`galaxy-cat-${String(args[0] || el.id)}-color`, (el as HTMLInputElement).value);
-    return true;
-  },
-  updateCategorySize: (args, el) => {
-    updateGalaxyVar(`galaxy-cat-${String(args[0] || el.id)}-size`, (el as HTMLInputElement).value);
-    return true;
-  },
-  updateGalaxySetting: (args, el) => {
-    const val = (el as HTMLInputElement).type === "checkbox" ? String((el as HTMLInputElement).checked) : (el as HTMLInputElement).value;
-    updateGalaxyVar(String(args[0] || el.id || "setting"), val);
-    return true;
-  },
-  updateGalaxyTextColor: (_args, el) => {
-    updateGalaxyVar("galaxy-text-color", (el as HTMLInputElement).value);
-    return true;
-  },
-  updateGalaxyTooltipBg: (_args, el) => {
-    updateGalaxyVar("galaxy-tooltip-bg", (el as HTMLInputElement).value);
-    return true;
-  },
-  applyGalaxyPreset: (args) => {
-    const preset = String(args[0] || "deep_space").replace(/['"]/g, "");
-    const presets: Record<string, Record<string, string>> = {
-      deep_space: { "galaxy-bg": "#020617", "galaxy-text-color": "#e2e8f0", "galaxy-tooltip-bg": "#0f172a" },
-      cyberpunk: { "galaxy-bg": "#090212", "galaxy-text-color": "#f472b6", "galaxy-tooltip-bg": "#1e0b2b" },
-      matrix: { "galaxy-bg": "#010b03", "galaxy-text-color": "#4ade80", "galaxy-tooltip-bg": "#052e16" },
-      solar: { "galaxy-bg": "#140c02", "galaxy-text-color": "#fbbf24", "galaxy-tooltip-bg": "#291a04" },
-      obsidian: { "galaxy-bg": "#0a0a0a", "galaxy-text-color": "#cbd5e1", "galaxy-tooltip-bg": "#171717" },
-      crimson: { "galaxy-bg": "#140305", "galaxy-text-color": "#fca5a5", "galaxy-tooltip-bg": "#2b080d" },
-    };
-    const cfg = presets[preset] ?? presets.deep_space!;
-    Object.entries(cfg).forEach(([k, v]) => updateGalaxyVar(k, v));
-    toast(`Galaxy-Preset '${preset}' angewendet`);
-    return true;
-  },
-  resetGalaxyDefaults: () => {
-    ["galaxy-bg", "galaxy-text-color", "galaxy-tooltip-bg"].forEach((k) =>
-      document.documentElement.style.removeProperty(`--${k}`),
-    );
-    toast("Galaxy-Standardwerte wiederhergestellt");
-    return true;
-  },
-  setBrainStudioTab: (args) => {
-    const tab = String(args[0] || "galaxy").replace(/['"]/g, "");
-    const gPanel = document.getElementById("brain-studio-panel-galaxy");
-    const qPanel = document.getElementById("brain-studio-panel-quartz");
-    if (gPanel) gPanel.classList.toggle("hidden", tab !== "galaxy");
-    if (qPanel) qPanel.classList.toggle("hidden", tab !== "quartz");
-    const gBtn = document.getElementById("btn-studio-tab-galaxy");
-    const qBtn = document.getElementById("btn-studio-tab-quartz");
-    if (gBtn) gBtn.classList.toggle("border-cyan-500", tab === "galaxy");
-    if (qBtn) qBtn.classList.toggle("border-cyan-500", tab === "quartz");
-    return true;
-  },
-  applyQuartzPreset: (args) => {
-    const preset = String(args[0] || "light").replace(/['"]/g, "");
-    const theme = preset === "light" || preset === "sepia" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", theme);
-    document.documentElement.dataset.quartzPreset = preset;
-    localStorage.setItem("archon_quartz_preset", preset);
-    toast(`Quartz-Preset '${preset}' aktiviert`);
-    return true;
-  },
-  saveQuartzThemeConfig: () => {
-    const preset = document.documentElement.dataset.quartzPreset || "light";
-    void postSettingsPatch("/api/settings", { ui_theme_preset: preset }, "Theme-Konfiguration gespeichert");
-    return true;
-  },
-
   /* ---- Showroom, Inbox, Vault, Log-Stream, Watchdog, Gateway & Profile Ergänzungen ---- */
   filterShowroomCategory: (args, _el, view) => {
     const cat = String(args[0] || "all").replace(/['"]/g, "");
@@ -3546,23 +3377,6 @@ const HANDLERS: Record<string, Handler> = {
     if (txt) void copyTextReliable(txt, "Prompt-Vorschau kopiert");
     return true;
   },
-  savePrivacySettings: () => {
-    void postSettingsPatch("/api/settings", { privacy_updated: true }, "Datenschutz-Einstellungen gespeichert");
-    return true;
-  },
-  testLocalLlmConnection: () => {
-    void fetch("/api/llm/test-local", { method: "POST", credentials: "same-origin" })
-      .then((r) => toast(r.ok ? "Lokale LLM-Verbindung OK" : "Lokale LLM-Verbindung fehlgeschlagen"))
-      .catch(() => toast("Lokale LLM-Verbindung fehlgeschlagen"));
-    return true;
-  },
-  testMistralConnection: () => {
-    void fetch("/api/llm/test-mistral", { method: "POST", credentials: "same-origin" })
-      .then((r) => toast(r.ok ? "Mistral-Verbindung OK" : "Mistral-Verbindung fehlgeschlagen"))
-      .catch(() => toast("Mistral-Verbindung fehlgeschlagen"));
-    return true;
-  },
-
   /* ---- Verbleibende 14 Core Drag-&-Drop- & Marktplatz-Handler ---- */
   handleAvatarDragOver: (_args, el) => {
     el.classList.add("ring-2", "ring-indigo-500");
@@ -4184,7 +3998,6 @@ const HANDLERS: Record<string, Handler> = {
   closeBoardroomDetailModal: closeActiveDialog,
   closeBoardroomLiveModal: closeActiveDialog,
   closeMoAConfigModal: closeActiveDialog,
-  closeGatewayManagerModal: closeActiveDialog,
   closePriceCatalogModal: closeActiveDialog,
   closeMissionControlArtifactModal: closeActiveDialog,
   closeKpiDetailModal: closeActiveDialog,
@@ -4196,7 +4009,6 @@ const HANDLERS: Record<string, Handler> = {
   closeNewTaskModal: closeActiveDialog,
   closeOrgNodeDetailModal: closeActiveDialog,
   closePluginConfigModal: closeActiveDialog,
-  closePrivacySettingsModal: closeActiveDialog,
   closePromptTemplateModal: closeActiveDialog,
   closeRoleManagerModal: closeActiveDialog,
   closeShowroomHtmlModal: closeActiveDialog,
@@ -4427,21 +4239,6 @@ function filterDomChildren(container: HTMLElement | null, query: string, selecto
   });
 }
 
-async function postSettingsPatch(url: string, payload: Record<string, unknown>, okMsg: string): Promise<void> {
-  try {
-    const r = await fetch(url, {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    toast(okMsg);
-  } catch (e) {
-    toast(`Speichern fehlgeschlagen: ${e instanceof Error ? e.message : "Fehler"}`);
-  }
-}
-
 function applyLiveCssText(css: string): void {
   let el = document.getElementById("archon-live-custom-css") as HTMLStyleElement | null;
   if (!el) {
@@ -4450,18 +4247,6 @@ function applyLiveCssText(css: string): void {
     document.head.appendChild(el);
   }
   el.textContent = css;
-}
-
-function updateGalaxyVar(key: string, val: string): void {
-  document.documentElement.style.setProperty(`--${key}`, val);
-  try {
-    const raw = localStorage.getItem("archon_galaxy_settings");
-    const cfg = raw ? (JSON.parse(raw) as Record<string, string>) : {};
-    cfg[key] = val;
-    localStorage.setItem("archon_galaxy_settings", JSON.stringify(cfg));
-  } catch {
-    /* optional */
-  }
 }
 
 const DATA_VIEWS = new Set([

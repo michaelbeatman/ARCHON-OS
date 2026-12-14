@@ -70,10 +70,11 @@ Vor jedem Nachbau per Klick in `/app` verifizieren (einige Views sind nativ erse
    mit Payload) oder Handler mit DOM-Reading umsetzen.
 4. **SYNC für übrige Views**: dispatcht nur `archon:view-sync` (ohne Listener)
    + ehrlichen Toast. Zentrale Sync-Registry in App/Data-Komponenten nötig.
-5. **Brain-Theme-Studio**: nur Close verdrahtet; übrige Studio-Aktionen
-   (`setBrainStudioTab` u. a.) in dieser Runde nicht auditiert → prüfen.
-6. **Gateway-Widget-Optik**: funktional portiert, aber ohne Lucide-Icons/
-   Klassen-Parität zum Classic (Text statt Icons).
+5. **Brain-Theme-Studio**: ~~nur Close verdrahtet~~ → mit P5d nativ gebaut
+   (Galaxy per CSS-Variablen + localStorage, Quartz über
+   `/api/v1/brain/quartz-config`).
+6. **Gateway-Widget-Optik**: ~~funktional portiert, aber ohne Lucide-Icons~~
+   → mit P5d nativ (Lucide, Widget-Update per Event + DOM-Status).
 
 ## B-Rest: nur in nicht geladenen Classic-Dateien definiert
 
@@ -243,9 +244,25 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   entfernt), ergänzt um Autonomie-Modul-Editor (36 Gruppen,
   Classic-Saver-Semantik), Memory-Konsolidierungs-Karte und
   EU-AI-Act-Compliance-Panel (Inventar/Guardrails, Art.-4-Register,
-  Verfahrensdokumentation/GoBD-Snapshot). Offen: Brain-Studio/
-  Gateway/Privacy nativ, BotScreen/PbD/Marketplace-Audit in
-  AgentProfiles.
+  Verfahrensdokumentation/GoBD-Snapshot). Brain-Studio/Gateway/Privacy
+  (P5d) nativ: `BrainThemeStudioDialog` + `GatewayManagerDialog` in
+  `ui/src/shell/`, `PrivacySettingsDialog` in `ui/src/views/settings/` —
+  Barrel zeigt auf die nativen Komponenten, generierte Dialoge gelöscht.
+  Privacy-Save jetzt echt über `POST /api/llm-providers/privacy-routing`
+  (vorher Bus-Stub `{privacy_updated:true}`), Mistral-Key wird nie
+  angezeigt/mitgesendet wenn unverändert; Gateway komplett über
+  `/api/v1/gateway/*` inkl. `archon:gateway-updated`-Event + Widget-
+  Status; Galaxy über CSS-Variablen + localStorage
+  (`archon_galaxy_settings`, Classic-Presetwerte), Quartz-Load/-Save über
+  `/api/v1/brain/quartz-config` (Raw-Config bleibt erhalten). Zugehörige
+  Bus-Handler + Dynamic-Einträge gestrichen; Opener (`openGatewayManager-
+  Modal`, `openPrivacySettingsModal`) und Widget-Toggle
+  (`toggleActiveAgentGateway` für die noch generierte Agentenansicht)
+  bleiben bewusst. App.tsx-Cleanup: obsolete Classic-Loader `CrmData` +
+  `FinanceData` inkl. Dateien entfernt (CRM/Finance sind nativ, die
+  DOM-Anker existieren nicht mehr). `data-legacy-*` in `ui/src`:
+  4.672 → 4.601; `legacyActions.ts`: 4.645 → 4.437 Zeilen. Offen:
+  BotScreen/PbD/Marketplace-Audit in AgentProfiles.
 - **P6 Classic-Skripte entladen**: Design-Studio-Skripte und Freeze-Endpunkte
   entfernen oder aufs React-Markup umlenken *(Design-Entscheid)*,
   Kanban-Gantt-Lazyload durch native Modi ersetzen, verbliebene Lazyloads aus P1.

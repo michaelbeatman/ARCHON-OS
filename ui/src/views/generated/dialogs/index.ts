@@ -11,12 +11,14 @@ export const DIALOG_COMPONENTS: Record<string, LazyExoticComponent<ComponentType
   "boardroomdetail": lazy(() => import("./BoardroomDetailModalView").then((m) => ({ default: m.BoardroomDetailModalView as ComponentType }))),
   "boardroomlive": lazy(() => import("./BoardroomLiveDialogModalView").then((m) => ({ default: m.BoardroomLiveDialogModalView as ComponentType }))),
   "boardroommoa": lazy(() => import("./BoardroomMoaModalView").then((m) => ({ default: m.BoardroomMoaModalView as ComponentType }))),
-  "brainthemestudio": lazy(() => import("./BrainThemeStudioModalView").then((m) => ({ default: m.BrainThemeStudioModalView as ComponentType }))),
+  // brainthemestudio: nativer BrainThemeStudioDialog in shell/ (P5d).
+  "brainthemestudio": lazy(() => import("../../../shell/BrainThemeStudioDialog").then((m) => ({ default: m.BrainThemeStudioDialog as ComponentType }))),
   "contexthelp": lazy(() => import("./ContextHelpModalView").then((m) => ({ default: m.ContextHelpModalView as ComponentType }))),
   // crmcontactdrawer: nativer Kontakt-Drawer in der CRM-Ansicht (P3).
   // erpbankimport: natives Bank-Modal in OperationsErpView (P2b).
   // erpitemdrawer: nativer ItemsView-Editor ersetzt den Drawer (P2).
-  "gatewaymanager": lazy(() => import("./GatewayManagerModalView").then((m) => ({ default: m.GatewayManagerModalView as ComponentType }))),
+  // gatewaymanager: nativer GatewayManagerDialog in shell/ (P5d).
+  "gatewaymanager": lazy(() => import("../../../shell/GatewayManagerDialog").then((m) => ({ default: m.GatewayManagerDialog as ComponentType }))),
   // inboxdetail: natives Detail-Modal in der Inbox-Ansicht (P5b).
   "llmpricecatalog": lazy(() => import("./LlmPriceCatalogModalView").then((m) => ({ default: m.LlmPriceCatalogModalView as ComponentType }))),
   "mcartifact": lazy(() => import("./McArtifactModalView").then((m) => ({ default: m.McArtifactModalView as ComponentType }))),
@@ -31,7 +33,8 @@ export const DIALOG_COMPONENTS: Record<string, LazyExoticComponent<ComponentType
   "opsnewtask": lazy(() => import("./OpsNewTaskModalView").then((m) => ({ default: m.OpsNewTaskModalView as ComponentType }))),
   "opsnodedetail": lazy(() => import("./OpsNodeDetailModalView").then((m) => ({ default: m.OpsNodeDetailModalView as ComponentType }))),
   "pluginconfig": lazy(() => import("./PluginConfigModalView").then((m) => ({ default: m.PluginConfigModalView as ComponentType }))),
-  "privacysettings": lazy(() => import("./PrivacySettingsModalView").then((m) => ({ default: m.PrivacySettingsModalView as ComponentType }))),
+  // privacysettings: nativer PrivacySettingsDialog in views/settings/ (P5d).
+  "privacysettings": lazy(() => import("../../../views/settings/PrivacySettingsDialog").then((m) => ({ default: m.PrivacySettingsDialog as ComponentType }))),
   "prompttemplate": lazy(() => import("./PromptTemplateModalView").then((m) => ({ default: m.PromptTemplateModalView as ComponentType }))),
   "rolemanager": lazy(() => import("./RoleManagerModalView").then((m) => ({ default: m.RoleManagerModalView as ComponentType }))),
   "showroomhtml": lazy(() => import("./ShowroomHtmlModalView").then((m) => ({ default: m.ShowroomHtmlModalView as ComponentType }))),

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import threading
 import time
 from typing import Any, Callable, Dict, List, NamedTuple, Optional
@@ -33,6 +34,7 @@ _STARTUP_RECOVERY_FAILED: List[Dict[str, Any]] = []
 
 # D08/MED: Audit-Schreibpfade im 30-s-Loop laufen im Thread + Lock.
 _ANCHOR_WRITE_LOCK = threading.Lock()
+_AUDIT_VERIFY_INTERVAL_SEC = max(60.0, float(os.environ.get("ARCHON_AUDIT_VERIFY_INTERVAL_SEC", "900")))
 
 # A3-DELEGATED: DB-Wartungsstatus fuer /readyz.
 _DB_MAINTENANCE_STATUS: Dict[str, Any] = {"status": "not_started", "error": None, "ts": 0.0}
@@ -327,6 +329,7 @@ def _spawn_background(coro: Any, name: str = "", priority: int = 1, *,
 @_exclusive_loop("deadlock_supervisor")
 async def _deadlock_supervisor_loop() -> None:
     """30-Sekunden Watchdog/Deadlock-Loop (Pillar 1): befreit stagnierende Kanban-Tasks."""
+    last_audit_verify_ts = 0.0
     await asyncio.sleep(15)
     while True:
         try:
@@ -398,16 +401,19 @@ async def _deadlock_supervisor_loop() -> None:
         except Exception as e:
             logger.error(f"[Backpressure] Periodischer Check fehlgeschlagen: {e}")
 
-        try:
-            results = await asyncio.to_thread(deps.verify_all_audit_chains)
-            for label, audit_res in results.items():
-                if isinstance(audit_res, dict) and audit_res.get("valid") is False:
-                    deps.mark_audit_compromised(label, audit_res)
-        except Exception as e:
-            logger.error(f"[Integritaet] Kettenverifikation nicht pruefbar: {e}")
-            deps.mark_audit_compromised(
-                "Kettenverifikation", {"valid": False, "reason": str(e)}
-            )
+        now_mono = time.monotonic()
+        if last_audit_verify_ts == 0.0 or (now_mono - last_audit_verify_ts) >= _AUDIT_VERIFY_INTERVAL_SEC:
+            last_audit_verify_ts = now_mono
+            try:
+                results = await asyncio.to_thread(deps.verify_all_audit_chains)
+                for label, audit_res in results.items():
+                    if isinstance(audit_res, dict) and audit_res.get("valid") is False:
+                        deps.mark_audit_compromised(label, audit_res)
+            except Exception as e:
+                logger.error(f"[Integritaet] Kettenverifikation nicht pruefbar: {e}")
+                deps.mark_audit_compromised(
+                    "Kettenverifikation", {"valid": False, "reason": str(e)}
+                )
 
         def _write_chain_anchors() -> Dict[str, Any]:
             from backend.audit_log import anchor_secondary_chains

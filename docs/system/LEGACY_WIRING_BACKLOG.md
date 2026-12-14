@@ -222,8 +222,12 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   (Classic hängte sie nur ins DOM); Diktat per MediaRecorder ohne
   alert/confirm; Dokumenten-Builder nur mit Server-Bestätigung.
   Zugehörige Bus-Handler (Drawer-/Doc-Familie) gestrichen.
-- **P4 Finance nativ**: `finance_controller.js` + `treasury_studio.js`
-  (Belege, Dunning, Treasury) durch native Komponenten ersetzen.
+- **P4 Finance nativ — erledigt 14.12.**: `FinanceView` + `TreasuryStudio`
+  (`ui/src/views/finance/`) ersetzen Capture + 4 Substates: Belege mit
+  Inspektor (PATCH-Freigabe/Editor, Upload), Analytics-KPIs, eSign-
+  Verträge, Mahnwesen (Entwurf/Freigabe/Als-bezahlt/Rechnung-anlegen)
+  und Treasury (Konten, Zahlungsfreigaben mit Passkey-HITL-Brücke,
+  Ledger mit SHA-256-Kette). Zugehörige Bus-Handler gestrichen.
 - **P5 Rest-Views & Sonderfälle**: Dashboard-Demo durch echte Komponente
   ersetzen *(Entscheid: Umfang)*, Approvals-Compliance-Panel bauen,
   Inbox-Analyze-Payload verdrahten, Brain-Studio-Audit + Verdrahtung,

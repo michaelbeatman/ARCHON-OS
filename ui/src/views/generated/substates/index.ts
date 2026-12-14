@@ -22,10 +22,7 @@ export const AutomationOperationsSubView = lazy(() => import("./AutomationOperat
 export const AutomationOrganisationSubView = lazy(() => import("./AutomationOrganisationSubView").then((m) => ({ default: m.AutomationOrganisationSubView })));
 export const AutomationUsecasesSubView = lazy(() => import("./AutomationUsecasesSubView").then((m) => ({ default: m.AutomationUsecasesSubView })));
 export const AutomationWorkflowsSubView = lazy(() => import("./AutomationWorkflowsSubView").then((m) => ({ default: m.AutomationWorkflowsSubView })));
-export const FinanceAnalyticsSubView = lazy(() => import("./FinanceAnalyticsSubView").then((m) => ({ default: m.FinanceAnalyticsSubView })));
-export const FinanceBelegeSubView = lazy(() => import("./FinanceBelegeSubView").then((m) => ({ default: m.FinanceBelegeSubView })));
-export const FinanceMahnwesenSubView = lazy(() => import("./FinanceMahnwesenSubView").then((m) => ({ default: m.FinanceMahnwesenSubView })));
-export const FinanceVertrGeSubView = lazy(() => import("./FinanceVertrGeSubView").then((m) => ({ default: m.FinanceVertrGeSubView })));
+// Finance-Substates entfernt (native Finance-Ansicht, P4).
 export const Guardian0SessionsSubView = lazy(() => import("./Guardian0SessionsSubView").then((m) => ({ default: m.Guardian0SessionsSubView })));
 export const Guardian5DrosselungSubView = lazy(() => import("./Guardian5DrosselungSubView").then((m) => ({ default: m.Guardian5DrosselungSubView })));
 export const GuardianBersichtSubView = lazy(() => import("./GuardianBersichtSubView").then((m) => ({ default: m.GuardianBersichtSubView })));
@@ -103,12 +100,7 @@ export const SUBSTATES: SubStateMap = {
     "usecases": AutomationUsecasesSubView,
     "workflows": AutomationWorkflowsSubView,
   },
-  "finance": {
-    "analytics": FinanceAnalyticsSubView,
-    "belege": FinanceBelegeSubView,
-    "mahnwesen": FinanceMahnwesenSubView,
-    "vertr-ge": FinanceVertrGeSubView,
-  },
+  // "finance": native Finance-Ansicht (P4) — keine Substates mehr.
   "guardian": {
     "0-sessions": Guardian0SessionsSubView,
     "5-drosselung": Guardian5DrosselungSubView,

@@ -367,22 +367,11 @@ function patchProfileTools(view: HTMLElement, tool: string, add: boolean): void 
 }
 
 let financeReceiptsCache: Array<Record<string, unknown>> | null = null;
-let dunningInvoicesCache: Array<Record<string, unknown>> | null = null;
 
 function financeBadge(status: string): { text: string; cls: string } {
   if (status === "approved") return { text: "Freigegeben", cls: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" };
   if (status === "rejected") return { text: "Abgelehnt", cls: "bg-rose-500/10 text-rose-500 border-rose-500/20" };
   return { text: "Offen", cls: "bg-amber-500/10 text-amber-500 border-amber-500/20" };
-}
-
-function dunningBadge(inv: Record<string, unknown>): { text: string; cls: string } {
-  const st = String(inv.status || "");
-  if (st === "paid") return { text: "Bezahlt", cls: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" };
-  if (st === "dunning_1") return { text: "Erinnerung (1)", cls: "bg-amber-500/15 text-amber-500 border-amber-500/30" };
-  if (st === "dunning_2") return { text: "Mahnung (2)", cls: "bg-orange-500/15 text-orange-500 border-orange-500/30" };
-  if (st === "dunning_3") return { text: "Letzte Mahnung (3)", cls: "bg-rose-500/15 text-rose-500 border-rose-500/30" };
-  if (inv.is_overdue) return { text: `${String(inv.overdue_days || 0)}d Überfällig`, cls: "bg-amber-500/20 text-amber-600 border-amber-500/30" };
-  return { text: "Offen", cls: "bg-slate-500/10 text-[var(--muted-foreground)]" };
 }
 
 function badgeEl(b: { text: string; cls: string }): HTMLSpanElement {
@@ -471,59 +460,6 @@ function renderFinanceReceiptsFallback(): void {
   });
 }
 
-function renderDunningFallback(): void {
-  const tbody = document.getElementById("finance-dunning-tbody");
-  if (!tbody) return;
-  const search = (document.getElementById("finance-dunning-search") as HTMLInputElement | null)?.value.toLowerCase().trim() || "";
-  const filter = (document.getElementById("finance-dunning-filter") as HTMLSelectElement | null)?.value || "ALL";
-  const filtered = (dunningInvoicesCache || []).filter((inv) => {
-    const hit = !search
-      || String(inv.invoice_id || "").toLowerCase().includes(search)
-      || String(inv.customer_name || "").toLowerCase().includes(search);
-    if (filter === "ALL") return hit;
-    if (filter === "overdue") return hit && Boolean(inv.is_overdue);
-    return hit && inv.status === filter;
-  });
-  tbody.textContent = "";
-  if (!filtered.length) {
-    const tr = document.createElement("tr");
-    const td = document.createElement("td");
-    td.colSpan = 6;
-    td.className = "py-8 text-center text-xs text-[var(--muted-foreground)]";
-    td.textContent = "Keine passenden Ausgangsrechnungen gefunden.";
-    tr.appendChild(td);
-    tbody.appendChild(tr);
-    return;
-  }
-  filtered.forEach((inv) => {
-    const tr = document.createElement("tr");
-    tr.className = "hover:bg-[var(--secondary)]/40 cursor-pointer transition";
-    const mk = (txt: string, cls: string) => {
-      const td = document.createElement("td");
-      td.className = cls;
-      td.textContent = txt;
-      tr.appendChild(td);
-      return td;
-    };
-    mk(String(inv.invoice_id || "-"), "py-2.5 px-3 font-mono font-bold text-sky-500 whitespace-nowrap");
-    mk(String(inv.customer_name || "-"), "py-2.5 px-3 font-semibold text-[var(--foreground)] truncate max-w-[140px]");
-    mk(String(inv.due_date || "-"), "py-2.5 px-3 font-mono text-[11px] whitespace-nowrap text-[var(--muted-foreground)]");
-    mk(`${(parseFloat(String(inv.amount_gross)) || 0).toFixed(2)} EUR`, "py-2.5 px-3 text-right font-mono font-bold text-[var(--foreground)] whitespace-nowrap");
-    const stTd = document.createElement("td");
-    stTd.className = "py-2.5 px-3 whitespace-nowrap";
-    stTd.appendChild(badgeEl(dunningBadge(inv)));
-    tr.appendChild(stTd);
-    const actTd = document.createElement("td");
-    actTd.className = "py-2.5 px-3 text-right";
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "px-2 py-1 rounded bg-[var(--secondary)] hover:bg-[var(--border)] text-[10.5px] font-semibold text-[var(--foreground)]";
-    btn.textContent = "Mahnung →";
-    actTd.appendChild(btn);
-    tr.appendChild(actTd);
-    tbody.appendChild(tr);
-  });
-}
 
 /** Ops-Task-Formularentwurf (Assignee/Modell/Provider/Team) lokal sichern. */
 function persistOpsTaskDraft(view: HTMLElement): void {
@@ -571,11 +507,6 @@ function postProfileModelSelection(
     .catch((e) => toast(`Modell nicht gespeichert: ${(e as Error).message}`));
 }
 
-function currentReceiptId(view: HTMLElement): string {
-  const src = view.querySelector<HTMLImageElement>("#finance-detail-img")?.src || "";
-  const m = src.match(/\/api\/operations\/receipts\/([^/]+)\/image/);
-  return m?.[1] ? decodeURIComponent(m[1]) : "";
-}
 
 function currentTaskId(view: HTMLElement): string {
   return view.querySelector<HTMLInputElement>("#ops-task-detail-id, #ops-task-id")?.value
@@ -583,22 +514,6 @@ function currentTaskId(view: HTMLElement): string {
     || "";
 }
 
-async function patchReceipt(view: HTMLElement, updates: Record<string, unknown>): Promise<void> {
-  const id = currentReceiptId(view);
-  if (!id) { toast("Kein Beleg ausgewählt."); return; }
-  try {
-    const r = await fetch(`/api/operations/receipts/${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(updates),
-    });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    toast(`Beleg '${id}' aktualisiert`);
-    window.dispatchEvent(new CustomEvent("archon:finance-receipts-changed"));
-  } catch (e) {
-    toast(`Beleg nicht aktualisiert: ${e instanceof Error ? e.message : "?"}`);
-  }
-}
 
 /** Dynamische Legacy-Endpunkte (ID aus Argument oder aktuellem Kontext). */
 const LEGACY_DYNAMIC_ENDPOINTS: Record<string, {
@@ -851,9 +766,7 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   loadAgentsFromServer: { url: "/api/agents", method: "GET" },
   loadCorporateCompanies: { url: "/api/corporate/companies", method: "GET" },
   loadCuratedSourcesPool: { url: "/api/v1/research/sources", method: "GET" },
-  loadDunningInvoices: { url: "/api/operations/dunning/invoices", method: "GET" },
   loadFinanceContracts: { url: "/api/operations/esign/contracts?limit=50", method: "GET" },
-  loadFinanceReceipts: { url: "/api/operations/receipts?limit=100", method: "GET" },
   loadFrameworksFromServer: { url: "/api/boardroom/frameworks", method: "GET" },
   loadHermesProfilesFromServer: { url: "/api/hermes/profiles", method: "GET" },
   loadHermesSkillsFromServer: { url: "/api/hermes/skills", method: "GET" },
@@ -883,7 +796,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   loadSystemSnapshots: { url: "/api/v1/system/update/snapshots", method: "GET" },
   loadThemeFromServer: { url: "/api/theme", method: "GET" },
   loadVaultFiles: { url: "/api/vault", method: "GET" },
-  markCurrentInvoicePaid: { url: "/api/operations/dunning/mark-paid", method: "POST" },
   mcKanbanDecide: { url: "/api/decisions/decide", method: "POST" },
   mountM98Credentials: { url: "/static/views/api_credentials_view.html?v=20261127", method: "POST" },
   navigateCadreBotScreen: { url: "/api/operations/bot-screen/takeover/request", method: "POST" },
@@ -1824,65 +1736,6 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /** Legacy finance_controller.js: Dunning-Rechnungen laden und rendern. */
-  loadDunningInvoices: () => {
-    fetch("/api/operations/dunning/invoices")
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const d = await r.json();
-        const rows = d.invoices || [];
-        const count = document.getElementById("finance-dunning-count");
-        if (count) count.textContent = String(rows.length);
-        const tbody = document.getElementById("finance-dunning-tbody");
-        if (tbody) {
-          tbody.innerHTML = "";
-          for (const inv of rows) {
-            const tr = document.createElement("tr");
-            for (const val of [inv.invoice_id, inv.customer_name, inv.amount_gross, inv.status, inv.due_date]) {
-              const td = document.createElement("td");
-              td.textContent = val == null ? "–" : String(val);
-              tr.appendChild(td);
-            }
-            tbody.appendChild(tr);
-          }
-        }
-        toast(`${rows.length} Rechnungen geladen`);
-      })
-      .catch((e) => toast(`Rechnungen nicht ladbar: ${e.message}`));
-    return true;
-  },
-
-  /** Legacy finance_controller.js: Belege laden und Header-Badges setzen. */
-  loadFinanceReceipts: () => {
-    fetch("/api/operations/receipts?limit=100")
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const d = await r.json();
-        const rows = d.receipts || [];
-        const total = rows.reduce((acc: number, x: { amount_gross?: number }) => acc + (parseFloat(String(x.amount_gross || 0)) || 0), 0);
-        const count = document.getElementById("finance-receipt-count-badge");
-        const sum = document.getElementById("finance-total-amount-badge");
-        if (count) count.textContent = `${rows.length} Belege`;
-        if (sum) sum.textContent = `${total.toFixed(2)} EUR`;
-        const tbody = document.getElementById("finance-receipts-tbody");
-        if (tbody) {
-          tbody.innerHTML = "";
-          for (const rec of rows) {
-            const tr = document.createElement("tr");
-            for (const val of [rec.vendor, rec.category, rec.amount_gross, rec.issue_date, rec.status]) {
-              const td = document.createElement("td");
-              td.textContent = val == null ? "–" : String(val);
-              tr.appendChild(td);
-            }
-            tbody.appendChild(tr);
-          }
-        }
-        toast(`${rows.length} Belege geladen`);
-      })
-      .catch((e) => toast(`Belege nicht ladbar: ${e.message}`));
-    return true;
-  },
-
-  /** Legacy crm_studio.js: Kontakte aus der API in die Tabelle laden. */
   loadOperationsData: () => {
     window.dispatchEvent(new CustomEvent("archon:operations-refresh"));
     return true;
@@ -1999,40 +1852,6 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /** Legacy finance_controller.js: Beleg-Status und Edit-Felder via PATCH. */
-  approveCurrentReceipt: (_args, _el, view) => {
-    void patchReceipt(view, { status: "approved" });
-    return true;
-  },
-  rejectCurrentReceipt: (_args, _el, view) => {
-    void patchReceipt(view, { status: "rejected" });
-    return true;
-  },
-  saveCurrentReceiptEdits: (_args, _el, view) => {
-    const val = (id: string) => view.querySelector<HTMLInputElement>(`#${id}`)?.value || "";
-    void patchReceipt(view, {
-      merchant: val("finance-edit-merchant"),
-      amount_gross: parseFloat(val("finance-edit-amount")) || 0,
-      tax_amount: parseFloat(val("finance-edit-tax")) || 0,
-      category: val("finance-edit-category"),
-      payment_method: val("finance-edit-payment"),
-    });
-    return true;
-  },
-
-  /** Legacy finance_controller.js: Rechnung als bezahlt markieren. */
-  markCurrentInvoicePaid: (_args, _el, view) => {
-    const id = view.querySelector<HTMLInputElement>("#finance-dunning-invoice-id")?.value || "";
-    if (!id) { toast("Keine Rechnung ausgewählt."); return true; }
-    void postJson("/api/operations/dunning/mark-paid", { invoice_id: id })
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        toast(`Rechnung '${id}' als bezahlt markiert`);
-      })
-      .catch((e) => toast(`Markierung fehlgeschlagen: ${e.message}`));
-    return true;
-  },
-
-  /** Legacy static/index.html: E-Mail-Entwurf-Freigaben (HITL). */
   submitDraftApproveAndSend: (_args, _el, view) => {
     void draftAction(view, "/approve", { approver: "Operator (HITL)" });
     return true;
@@ -2711,16 +2530,6 @@ const HANDLERS: Record<string, Handler> = {
    * (#finance-view-<key>), das Original blendet sie um. Der generische
    * Klick-Fallback findet hier kein Ziel und bliebe wirkungslos.
    */
-  setFinanceSubTab: (args, _el, view) => {
-    const tab = String(args[0] || "").replace(/['"]/g, "");
-    const w = window as unknown as { setFinanceSubTab?: (t: string) => void };
-    if (typeof w.setFinanceSubTab === "function") {
-      w.setFinanceSubTab(tab);
-      return true;
-    }
-    return switchSubViews(view, "finance-subtab-btn-", "finance-view-", tab);
-  },
-
   setApprovalsSubTab: (args, _el, view) => {
     const tab = String(args[0] || "").replace(/['"]/g, "");
     const w = window as unknown as { setApprovalsSubTab?: (t: string) => void };
@@ -3207,21 +3016,6 @@ const HANDLERS: Record<string, Handler> = {
         } catch { /* Render unten zeigt leere Liste. */ }
       }
       renderFinanceReceiptsFallback();
-    })();
-    return true;
-  },
-  renderDunningInvoices: () => {
-    void (async () => {
-      if (!dunningInvoicesCache) {
-        try {
-          const r = await fetch("/api/operations/dunning/invoices");
-          if (r.ok) {
-            const d = await r.json().catch(() => null);
-            dunningInvoicesCache = Array.isArray(d) ? d : (d?.invoices || d?.items || []) as Array<Record<string, unknown>>;
-          }
-        } catch { /* Render unten zeigt leere Liste. */ }
-      }
-      renderDunningFallback();
     })();
     return true;
   },

@@ -26,12 +26,7 @@ export const AutomationWorkflowsSubView = lazy(() => import("./AutomationWorkflo
 export const Guardian0SessionsSubView = lazy(() => import("./Guardian0SessionsSubView").then((m) => ({ default: m.Guardian0SessionsSubView })));
 export const Guardian5DrosselungSubView = lazy(() => import("./Guardian5DrosselungSubView").then((m) => ({ default: m.Guardian5DrosselungSubView })));
 export const GuardianBersichtSubView = lazy(() => import("./GuardianBersichtSubView").then((m) => ({ default: m.GuardianBersichtSubView })));
-export const InboxBersichtSubView = lazy(() => import("./InboxBersichtSubView").then((m) => ({ default: m.InboxBersichtSubView })));
-export const InboxEMailSubView = lazy(() => import("./InboxEMailSubView").then((m) => ({ default: m.InboxEMailSubView })));
-export const InboxFreigabenSubView = lazy(() => import("./InboxFreigabenSubView").then((m) => ({ default: m.InboxFreigabenSubView })));
-export const InboxInternSubView = lazy(() => import("./InboxInternSubView").then((m) => ({ default: m.InboxInternSubView })));
-export const InboxMessengerSubView = lazy(() => import("./InboxMessengerSubView").then((m) => ({ default: m.InboxMessengerSubView })));
-export const InboxWebhooksSubView = lazy(() => import("./InboxWebhooksSubView").then((m) => ({ default: m.InboxWebhooksSubView })));
+// Inbox-Substates entfernt (native Inbox-Ansicht, P5b).
 // Items-Substates entfernt (native ItemsView, P2).
 export const LibraryAnythingllmSubView = lazy(() => import("./LibraryAnythingllmSubView").then((m) => ({ default: m.LibraryAnythingllmSubView })));
 export const LibraryErfasserSubView = lazy(() => import("./LibraryErfasserSubView").then((m) => ({ default: m.LibraryErfasserSubView })));
@@ -106,14 +101,7 @@ export const SUBSTATES: SubStateMap = {
     "5-drosselung": Guardian5DrosselungSubView,
     "bersicht": GuardianBersichtSubView,
   },
-  "inbox": {
-    "bersicht": InboxBersichtSubView,
-    "e-mail": InboxEMailSubView,
-    "freigaben": InboxFreigabenSubView,
-    "intern": InboxInternSubView,
-    "messenger": InboxMessengerSubView,
-    "webhooks": InboxWebhooksSubView,
-  },
+  // "inbox": native Inbox-Ansicht (P5b) — keine Substates mehr.
   // "items": native ItemsView (P2) — keine Substates mehr.
   "library": {
     "anythingllm": LibraryAnythingllmSubView,

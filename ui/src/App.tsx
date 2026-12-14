@@ -17,7 +17,6 @@ import { MasterChatData } from "@/views/MasterChatData";
 import { MasterChatCore } from "@/views/MasterChatCore";
 import { AgentChatCore } from "@/views/AgentChatCore";
 import { OperationsData } from "@/views/OperationsData";
-import { InboxData } from "@/views/InboxData";
 import { LogStreamData } from "@/views/LogStreamData";
 import { AgentProfilesSubData } from "@/views/AgentProfilesSubData";
 import { FinanceData } from "@/views/FinanceData";
@@ -70,7 +69,6 @@ function DataLayer({ viewId }: { viewId: string }) {
       {viewId === "approval-policies" && <ApprovalPoliciesData viewId={viewId} />}
       {viewId === "addresses" && <CrmData viewId={viewId} />}
       {viewId === "ai-mastermind" && <BoardroomData viewId={viewId} />}
-      {viewId === "inbox" && <InboxData viewId={viewId} />}
       {viewId === "finance" && <FinanceData />}
       {viewId === "guardian" && <GuardianData />}
       {viewId === "library" && <LibraryData />}

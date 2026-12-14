@@ -233,8 +233,13 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   echte HITL-Gates mit Freigabe/Ablehnung + Begründung, Kanban-Vorschau,
   Governance-Audit-Feed, Token-Sparkline aus dem Mission-Control-State,
   funktionale Segmente Cockpit/Kanban/Audit (Demo-Toasts/-Chips entfernt).
-  Offen: Approvals inkl. Compliance-Panel (EU-AI-Act), Inbox nativ +
-  Analyze-Chat-Verdrahtung, Brain-Studio/Gateway/Privacy nativ,
+  Inbox (P5b) nativ: 4 Kanäle + CEO-Fallback in einer Komponente
+  (InboxData-Portal-Schicht absorbiert/entfernt), Split-Detail +
+  Detail-Modal, Freigabe-Queue mit Review-Modal (Approve/Edit/Snooze/
+  Regenerate/Reject wie Bus-Vertrag), Pins/Farben/Trust lokal;
+  Analyze-Chat jetzt echt verdrahtet (Event + sessionStorage-Intent →
+  MasterChatCore sendet in den Chat). Offen: Approvals inkl.
+  Compliance-Panel (EU-AI-Act), Brain-Studio/Gateway/Privacy nativ,
   BotScreen/PbD/Marketplace-Audit in AgentProfiles.
 - **P6 Classic-Skripte entladen**: Design-Studio-Skripte und Freeze-Endpunkte
   entfernen oder aufs React-Markup umlenken *(Design-Entscheid)*,

@@ -7,7 +7,7 @@ export const GENERATED_VIEWS: Record<string, React.LazyExoticComponent<Component
   dashboard: lazy(() => import("@/views/dashboard/DashboardView").then((m) => ({ default: m.DashboardView }))),
   operations: lazy(() => import("./OperationsView").then((m) => ({ default: m.OperationsView }))),
   "master-chat": lazy(() => import("./MasterChatView").then((m) => ({ default: m.MasterChatView }))),
-  inbox: lazy(() => import("./InboxView").then((m) => ({ default: m.InboxView }))),
+  inbox: lazy(() => import("@/views/inbox/InboxView").then((m) => ({ default: m.InboxView }))),
   "agent-profiles": lazy(() => import("./AgentProfilesView").then((m) => ({ default: m.AgentProfilesView }))),
   automation: lazy(() => import("./AutomationView").then((m) => ({ default: m.AutomationView }))),
   showroom: lazy(() => import("./ShowroomView").then((m) => ({ default: m.ShowroomView }))),

@@ -298,21 +298,6 @@ function postKanbanBulk(
     .catch((e) => toast(`Bulk-Aktion fehlgeschlagen: ${(e as Error).message}`));
 }
 
-/** Inbox-Pin in der Capture-Ansicht umschalten (DOM + localStorage + Event). */
-function toggleInboxPin(el: HTMLElement, view: HTMLElement): void {
-  const scope = el.closest<HTMLElement>('[data-item-id], [data-message-id], [id^="inbox-detail"], [id^="inbox-modal"]') || view;
-  const itemId = scope.dataset.itemId || scope.dataset.messageId || scope.id || "current";
-  let pins: Record<string, boolean> = {};
-  try { pins = JSON.parse(localStorage.getItem("archon:inbox-pins") || "{}") as Record<string, boolean>; } catch { pins = {}; }
-  const next = !pins[itemId];
-  pins[itemId] = next;
-  try { localStorage.setItem("archon:inbox-pins", JSON.stringify(pins)); } catch { /* ignore */ }
-  scope.dataset.pinned = next ? "1" : "0";
-  el.setAttribute("aria-pressed", next ? "true" : "false");
-  window.dispatchEvent(new CustomEvent("archon:inbox-pin", { detail: { id: itemId, pinned: next } }));
-  toast(next ? "Nachricht angepinnt" : "Pin entfernt");
-}
-
 /** Genau ein Bulk-Untermenü öffnen, die anderen schließen. */
 function toggleBulkMenu(menuId: string): void {
   ["ops-bulk-move-menu", "ops-bulk-assign-menu", "ops-bulk-tag-menu"].forEach((id) => {
@@ -932,10 +917,8 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   testLocalLlmConnection: { url: "/api/llm-providers/test-connection", method: "POST" },
   testMistralConnection: { url: "/api/llm-providers/test-connection", method: "POST" },
   toggleCenterPlugin: { url: "/api/guardian/plugins/toggle", method: "POST" },
-  toggleCurrentSenderTrust: { url: "/api/operations/security/trusted-sources/toggle", method: "POST" },
   toggleGatewayAutostart: { url: "/api/v1/gateway/autostart", method: "POST" },
   triggerHermesCoreRestart: { url: "/api/system/hermes/restart", method: "POST" },
-  triggerManualEmailSync: { url: "/api/v1/inbox/emails/sync", method: "POST" },
   triggerOpsBulkUndo: { url: "/api/operations/kanban/bulk/undo", method: "POST" },
   triggerSingleFindingAction: { url: "/api/v1/watchdog/dispatch_action", method: "POST" },
   triggerTestWatchdogAlarm: { url: "/api/v1/watchdog/test-alarm", method: "POST" },
@@ -2034,22 +2017,11 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /** Legacy index.html / agent_profiles.js: Inhalt in den Schnell-Chat geben. */
-  analyzeInboxDetailInChat: (_args, _el, view) => {
-    const text = (view.querySelector<HTMLElement>("#inbox-detail-content")?.textContent || "").trim();
-    if (!text) { toast("Kein Nachrichteninhalt vorhanden."); return true; }
-    window.dispatchEvent(new CustomEvent("archon:inbox-to-chat", { detail: { content: text } }));
-    toast("Nachricht an Chat übergeben");
-    return true;
-  },
   convertCurrentInboxDetailToTask: (_args, _el, view) => {
     const title = (view.querySelector<HTMLElement>("#inbox-detail-title")?.textContent || "Aufgabe aus Eingang").trim();
     const body = (view.querySelector<HTMLElement>("#inbox-detail-content")?.textContent || "").trim();
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openOpsNewTaskModal", args: [title, body] } }));
     return true;
-  },
-  convertModalInboxToTask: (args, el, view) => {
-    const fn = HANDLERS.convertCurrentInboxDetailToTask;
-    return fn ? fn(args, el, view) : false;
   },
   jumpToMasterChatWithCurrentAgent: (_args, _el, view) => {
     const id = currentProfileId(view);
@@ -2570,12 +2542,6 @@ const HANDLERS: Record<string, Handler> = {
     );
     return true;
   },
-  filterDraftsTable: (args, el) => {
-    const q = String(args[0] || (el as HTMLInputElement)?.value || "").trim().toLowerCase();
-    filterDomChildren(document.getElementById("inbox-drafts-tbody") || document.getElementById("inbox-drafts-table"), q, "tr");
-    return true;
-  },
-
   filterShowroomTree: (_args, el) => {
     const q = ((el as HTMLInputElement)?.value || (document.getElementById("showroom-tree-search") as HTMLInputElement | null)?.value || "").trim().toLowerCase();
     filterDomChildren(document.getElementById("showroom-tree-container"), q);
@@ -3271,81 +3237,6 @@ const HANDLERS: Record<string, Handler> = {
 
   loadEmailDrafts: () => {
     window.dispatchEvent(new CustomEvent("archon:refresh-view", { detail: { view: "inbox" } }));
-    return true;
-  },
-  triggerManualEmailSync: () => {
-    void fetch("/api/inbox/sync", { method: "POST", credentials: "same-origin" })
-      .then((r) => toast(r.ok ? "E-Mail-Sync gestartet" : `E-Mail-Sync fehlgeschlagen (HTTP ${r.status})`))
-      .catch(() => toast("E-Mail-Sync fehlgeschlagen (Netzwerkfehler)"));
-    return true;
-  },
-  setInboxCategoryFilter: (args) => {
-    const cat = String(args[0] || "all").replace(/['"]/g, "");
-    ["inbox-list-webhook", "inbox-list-intern", "inbox-list-email", "inbox-list-messenger"].forEach((id) => {
-      const box = document.getElementById(id);
-      if (box) box.classList.toggle("hidden", cat !== "all" && !id.endsWith(cat));
-    });
-    return true;
-  },
-  setInboxQuickFilter: (args) => {
-    const q = String(args[0] || "").replace(/['"]/g, "");
-    ["inbox-list-webhook", "inbox-list-intern", "inbox-list-email", "inbox-list-messenger"].forEach((id) =>
-      filterDomChildren(document.getElementById(id), q === "all" ? "" : q),
-    );
-    return true;
-  },
-  toggleInboxColorFilter: (args) => {
-    const color = String(args[0] || "").replace(/['"]/g, "");
-    ["inbox-list-webhook", "inbox-list-intern", "inbox-list-email", "inbox-list-messenger"].forEach((id) =>
-      filterDomChildren(document.getElementById(id), color),
-    );
-    return true;
-  },
-  toggleInboxCatalogCollapse: () => {
-    document.getElementById("inbox-catalog-sidebar")?.classList.toggle("hidden");
-    return true;
-  },
-  setInboxDetailBodyMode: (args) => {
-    const mode = String(args[0] || "text").replace(/['"]/g, "");
-    document.getElementById("inbox-detail-body-text")?.classList.toggle("hidden", mode !== "text");
-    document.getElementById("inbox-detail-body-html")?.classList.toggle("hidden", mode === "text");
-    return true;
-  },
-  setInboxModalViewMode: (args) => {
-    const mode = String(args[0] || "text").replace(/['"]/g, "");
-    document.getElementById("inbox-modal-body-text")?.classList.toggle("hidden", mode !== "text");
-    document.getElementById("inbox-modal-body-html")?.classList.toggle("hidden", mode === "text");
-    return true;
-  },
-  copyInboxDetailText: () => {
-    const txt = document.getElementById("inbox-detail-body-text")?.textContent || "";
-    if (txt) void copyTextReliable(txt, "Nachrichtentext kopiert");
-    return true;
-  },
-  toggleCurrentInboxDetailPin: (_args, el, view) => {
-    toggleInboxPin(el, view);
-    return true;
-  },
-  toggleModalInboxPin: (_args, el, view) => {
-    toggleInboxPin(el, view);
-    return true;
-  },
-  toggleCurrentSenderTrust: (_args, el, view) => {
-    const scope = el.closest<HTMLElement>('[id^="inbox-"], [role="dialog"]') || view;
-    const senderEl = scope.querySelector<HTMLElement>("[data-sender], [data-sender-email], [data-sender-name]");
-    const sender = senderEl?.dataset.sender || senderEl?.dataset.senderEmail || senderEl?.dataset.senderName || scope.querySelector<HTMLElement>("[id*='sender']")?.textContent?.trim() || "";
-    if (!sender) {
-      toast("Kein Absender in der Detailansicht gefunden.");
-      return true;
-    }
-    let trusted: string[] = [];
-    try { trusted = JSON.parse(localStorage.getItem("archon:inbox-trusted-senders") || "[]") as string[]; } catch { trusted = []; }
-    const on = !trusted.includes(sender);
-    trusted = on ? [...trusted, sender] : trusted.filter((s) => s !== sender);
-    try { localStorage.setItem("archon:inbox-trusted-senders", JSON.stringify(trusted)); } catch { /* ignore */ }
-    scope.dataset.senderTrusted = on ? "1" : "0";
-    window.dispatchEvent(new CustomEvent("archon:inbox-sender-trust", { detail: { sender, trusted: on } }));
-    toast(on ? `Absender ${sender} als vertrauenswürdig markiert` : `Vertrauen für ${sender} entfernt`);
     return true;
   },
   toggleDraftRegenBox: () => {
@@ -4320,7 +4211,6 @@ const HANDLERS: Record<string, Handler> = {
   closeBoardroomLiveModal: closeActiveDialog,
   closeMoAConfigModal: closeActiveDialog,
   closeGatewayManagerModal: closeActiveDialog,
-  closeInboxModal: closeActiveDialog,
   closePriceCatalogModal: closeActiveDialog,
   closeMissionControlArtifactModal: closeActiveDialog,
   closeKpiDetailModal: closeActiveDialog,

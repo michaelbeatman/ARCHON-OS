@@ -17,7 +17,7 @@ export const DIALOG_COMPONENTS: Record<string, LazyExoticComponent<ComponentType
   // erpbankimport: natives Bank-Modal in OperationsErpView (P2b).
   // erpitemdrawer: nativer ItemsView-Editor ersetzt den Drawer (P2).
   "gatewaymanager": lazy(() => import("./GatewayManagerModalView").then((m) => ({ default: m.GatewayManagerModalView as ComponentType }))),
-  "inboxdetail": lazy(() => import("./InboxDetailModalView").then((m) => ({ default: m.InboxDetailModalView as ComponentType }))),
+  // inboxdetail: natives Detail-Modal in der Inbox-Ansicht (P5b).
   "llmpricecatalog": lazy(() => import("./LlmPriceCatalogModalView").then((m) => ({ default: m.LlmPriceCatalogModalView as ComponentType }))),
   "mcartifact": lazy(() => import("./McArtifactModalView").then((m) => ({ default: m.McArtifactModalView as ComponentType }))),
   "mckpi": lazy(() => import("./McKpiModalView").then((m) => ({ default: m.McKpiModalView as ComponentType }))),

@@ -12,7 +12,7 @@
  * Fehlertext unverfälscht. Frozen-Altern (`#view-master-chat` inkl. rechter
  * Sessions-Balken) werden verdeckt, nicht gelöscht.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChatCore, type ChatContext, type ChatMessage, type ChatProfile, type ChatSession } from "./ChatCore";
 import { getChatProfiles } from "./chatProfiles";
@@ -272,6 +272,33 @@ export function MasterChatCore({ viewId }: { viewId: string }) {
       setStreamt(false);
     }
   };
+
+  // Inbox-Analyze (P5b): "In Konsole" aus der Inbox übergibt Nachrichtentext
+  // per Event; der Intent kann vor dem Mount feuern, daher zusätzlich
+  // sessionStorage-Pending beim Betreten der Operations-Ansicht konsumieren.
+  const sendenRef = useRef(senden);
+  sendenRef.current = senden;
+  useEffect(() => {
+    const handler = (ev: Event) => {
+      const content = (ev as CustomEvent<{ content?: string }>).detail?.content || "";
+      if (content.trim()) void sendenRef.current(content);
+    };
+    window.addEventListener("archon:inbox-to-chat", handler as EventListener);
+    return () => window.removeEventListener("archon:inbox-to-chat", handler as EventListener);
+  }, []);
+  useEffect(() => {
+    if (viewId !== "operations") return;
+    let pending: string | null = null;
+    try {
+      pending = sessionStorage.getItem("archon:inbox-analyze-pending");
+      if (pending) sessionStorage.removeItem("archon:inbox-analyze-pending");
+    } catch {
+      /* ignore */
+    }
+    if (!pending) return;
+    const to = window.setTimeout(() => void sendenRef.current(pending as string), 900);
+    return () => window.clearTimeout(to);
+  }, [viewId]);
 
   // Ziel-Container: existiert erst im Chat-Substate (nach Tab-Klick + Lazy-Chunk).
   useEffect(() => {

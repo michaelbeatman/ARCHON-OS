@@ -324,7 +324,7 @@ export function WorkflowMatrixEditor({
             }}
             className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 cursor-pointer transition ${
               connectMode
-                ? "border-indigo-500 bg-indigo-500/15 text-indigo-600 font-semibold"
+                ? "border-[var(--ds-accent)] bg-[var(--ds-accent)]/15 text-[var(--ds-accent)] font-semibold"
                 : "border-[var(--border-subtle)] bg-[var(--surface-base)] hover:bg-[var(--surface-muted)] text-[var(--text-primary)]"
             }`}
           >
@@ -374,7 +374,7 @@ export function WorkflowMatrixEditor({
           </button>
 
           {notice && (
-            <span className="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 px-2">{notice}</span>
+            <span className="text-[11px] font-mono text-[var(--ds-accent)] dark:text-[var(--ds-accent)] px-2">{notice}</span>
           )}
         </div>
 
@@ -406,7 +406,7 @@ export function WorkflowMatrixEditor({
             type="button"
             onClick={() => void handlePlay()}
             title="Workflow starten"
-            className="w-10 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shadow-sm cursor-pointer transition"
+            className="w-10 h-10 rounded-xl bg-[var(--ds-text-primary)] hover:bg-[var(--ds-accent)] text-[var(--ds-bg-page)] flex items-center justify-center shadow-sm cursor-pointer transition"
           >
             <Play className="w-4 h-4 fill-current" />
           </button>
@@ -464,7 +464,7 @@ export function WorkflowMatrixEditor({
                     key={`${e.from}->${e.to}`}
                     d={d}
                     fill="none"
-                    stroke={isSel ? "#4f46e5" : "#64748b"}
+                    stroke={isSel ? "#ef233c" : "#64748b"}
                     strokeWidth={isSel ? 2.6 : 1.8}
                     className="pointer-events-auto cursor-pointer"
                     onClick={(ev) => {
@@ -510,14 +510,14 @@ export function WorkflowMatrixEditor({
                   style={{ left: node.x, top: node.y, width: NODE_W, height: NODE_H }}
                   className={`absolute select-none rounded-xl border-2 bg-[var(--surface-card)] p-2.5 shadow-sm hover:shadow-md cursor-grab active:cursor-grabbing flex flex-col justify-between ${
                     isSel
-                      ? "border-indigo-500 ring-2 ring-indigo-500/20"
+                      ? "border-[var(--ds-accent)] ring-2 ring-[var(--ds-accent)]"
                       : connectFrom === node.id
                         ? "border-amber-500"
                         : "border-[var(--border-subtle)]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] font-mono font-bold uppercase text-indigo-600 dark:text-indigo-400">
+                    <span className="text-[10px] font-mono font-bold uppercase text-[var(--ds-accent)] dark:text-[var(--ds-accent)]">
                       {node.type}
                     </span>
                     <span className="text-[9.5px] font-mono text-[var(--text-muted)] truncate">{node.agent_id}</span>
@@ -539,7 +539,7 @@ export function WorkflowMatrixEditor({
                       setConnectMode(true);
                       handleConnectClick(node.id);
                     }}
-                    className="absolute -right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold flex items-center justify-center shadow-xs cursor-pointer"
+                    className="absolute -right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-[var(--ds-text-primary)] hover:bg-[var(--ds-accent)] text-[var(--ds-bg-page)] text-[11px] font-bold flex items-center justify-center shadow-xs cursor-pointer"
                   >
                     +
                   </button>

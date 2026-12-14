@@ -24,14 +24,14 @@ export interface TabMeta {
 }
 
 export const TAB_META: Record<string, TabMeta> = {
-  kernel: { name: "HERMES CORE", color: "text-indigo-500" },
+  kernel: { name: "HERMES CORE", color: "text-[var(--ds-accent)]" },
   jev: { name: "PREDECISION (JEV)", color: "text-amber-500" },
-  memory: { name: "2ND BRAIN (MEMORY)", color: "text-purple-500" },
+  memory: { name: "2ND BRAIN (MEMORY)", color: "text-[var(--ds-accent)]" },
   "email-guard": { name: "INJECTION GUARD", color: "text-rose-500" },
   validate: { name: "QUALITY GATE", color: "text-cyan-500" },
   cost: { name: "COST GUARD", color: "text-emerald-500" },
   services: { name: "CONTAINER & DIENSTE", color: "text-amber-500" },
-  routing: { name: "PROVIDER & GATEWAY", color: "text-purple-500" },
+  routing: { name: "PROVIDER & GATEWAY", color: "text-[var(--ds-accent)]" },
   keys: { name: "API-KEYS & ACCESS", color: "text-rose-500" },
   credentials: { name: "CREDENTIALS & SCOPES", color: "text-teal-500" },
   frameworks: { name: "METHODIKEN", color: "text-blue-500" },

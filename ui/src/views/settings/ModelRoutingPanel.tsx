@@ -45,9 +45,9 @@ const EMPTY_CONFIG: MrConfig = {
 };
 
 const inputCls =
-  "rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-[11px] font-mono text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-indigo-500";
+  "rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-[11px] font-mono text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 const selectCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-[11px] font-mono text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-indigo-500";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-[11px] font-mono text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 
 export function ModelRoutingPanel() {
   const { t } = useI18n();

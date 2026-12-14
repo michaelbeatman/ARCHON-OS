@@ -41,7 +41,7 @@ interface GalaxySettings {
 const CATEGORY_META: Record<UiCategoryKey, { label: string; min: number; max: number; accent: string; text: string; border: string }> = {
   vault_note: { label: "📄 Wiki / Vault Docs Sphären", min: 0.5, max: 15, accent: "accent-sky-400", text: "text-sky-400", border: "border-sky-500/30 bg-sky-500/5" },
   agent: { label: "🤖 Agenten-Sphären", min: 1, max: 20, accent: "accent-emerald-400", text: "text-emerald-400", border: "border-emerald-500/30 bg-emerald-500/5" },
-  skill: { label: "⚡ Skill-Sphären", min: 0.5, max: 15, accent: "accent-purple-400", text: "text-purple-400", border: "border-purple-500/30 bg-purple-500/5" },
+  skill: { label: "⚡ Skill-Sphären", min: 0.5, max: 15, accent: "accent-[var(--ds-accent)]", text: "text-[var(--ds-accent)]", border: "border-[color-mix(in_srgb,var(--ds-accent)_35%,transparent)] bg-[var(--ds-accent)]/5" },
   personalakte: { label: "📋 Personalakten-Sphären", min: 0.5, max: 15, accent: "accent-amber-400", text: "text-amber-400", border: "border-amber-500/30 bg-amber-500/5" },
 };
 const UI_CATEGORIES = Object.keys(CATEGORY_META) as UiCategoryKey[];
@@ -670,7 +670,7 @@ export function BrainThemeStudioDialog() {
 
             <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--page-bg)] space-y-3">
               <h4 className="font-bold text-[var(--foreground)] flex items-center gap-1.5 text-xs">
-                <Feather className="w-4 h-4 text-purple-400" aria-hidden /> Typografie (Google Fonts)
+                <Feather className="w-4 h-4 text-[var(--ds-accent)]" aria-hidden /> Typografie (Google Fonts)
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>

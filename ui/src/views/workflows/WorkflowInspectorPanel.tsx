@@ -81,7 +81,7 @@ export function WorkflowInspectorPanel({
       <button
         type="button"
         onClick={onOpenTemplates}
-        className="w-full py-2 px-3 rounded-xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/70 dark:bg-indigo-950/30 hover:bg-indigo-100/80 text-indigo-700 dark:text-indigo-300 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition"
+        className="w-full py-2 px-3 rounded-xl border border-[var(--ds-border)] dark:border-[var(--ds-border)]/60 bg-[var(--ds-bg-subtle)]/70 dark:bg-[var(--ds-bg-subtle)]/30 hover:bg-[var(--ds-bg-subtle)]/80 text-[var(--ds-accent)] dark:text-[var(--ds-accent)] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition"
       >
         <SlidersHorizontal className="w-3.5 h-3.5" />
         <span>Vollständig konfigurieren</span>
@@ -90,7 +90,7 @@ export function WorkflowInspectorPanel({
       {selectedNode ? (
         <div className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-mono uppercase text-indigo-500 font-bold">
+            <span className="text-[10px] font-mono uppercase text-[var(--ds-accent)] font-bold">
               Station: {selectedNode.type}
             </span>
             <button
@@ -158,7 +158,7 @@ export function WorkflowInspectorPanel({
               type="checkbox"
               checked={selectedNode.require_hitl}
               onChange={(e) => onUpdateNode(selectedNode.id, { require_hitl: e.target.checked })}
-              className="accent-indigo-600"
+              className="accent-[var(--ds-accent)]"
             />
             <span>HITL-Freigabe (Passkey / FIDO2) erzwingen</span>
           </label>
@@ -166,7 +166,7 @@ export function WorkflowInspectorPanel({
       ) : selectedEdge ? (
         <div className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-mono uppercase text-indigo-500 font-bold">
+            <span className="text-[10px] font-mono uppercase text-[var(--ds-accent)] font-bold">
               Verbindung: {selectedEdge.from} → {selectedEdge.to}
             </span>
             <button
@@ -206,7 +206,7 @@ export function WorkflowInspectorPanel({
         <button
           type="button"
           onClick={onOpenSchedules}
-          className="w-full flex items-center justify-between text-xs font-semibold text-[var(--text-primary)] hover:text-indigo-500 py-1 cursor-pointer"
+          className="w-full flex items-center justify-between text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--ds-accent)] py-1 cursor-pointer"
         >
           <span>Cron-Zeitplan &amp; Watchdog-Trigger ({scheduleCount} aktiv)</span>
           <ChevronRight className="w-3.5 h-3.5" />

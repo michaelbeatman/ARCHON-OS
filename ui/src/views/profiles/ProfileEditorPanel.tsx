@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Camera, Cpu, Dices, Images, RotateCcw, Save, Star, Trash2, UserRound } from "lucide-react";
 import { Badge, Button, Card, EmptyState } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -19,11 +19,19 @@ import {
   type TFn,
 } from "@/views/profiles/shared";
 
+/** Imperative Aktionen für die Aktionsleiste der Katalog-Spalte (V2). */
+export interface ProfileEditorHandle {
+  save: () => void;
+  requestDelete: () => void;
+}
+
 export interface ProfileEditorPanelProps {
   profile: AgentProfile | null;
   models: ReadonlyArray<string>;
   busy: boolean;
   t: TFn;
+  /** Optionaler Handle für Speichern/Löschen aus der Katalog-Aktionsleiste. */
+  handleRef?: RefObject<ProfileEditorHandle | null>;
   onSave: (payload: SaveProfilePayload) => void;
   onToggleFavorite: (profileId: string) => void;
   onAvatarUpload: (profileId: string, dataUrl: string) => void;
@@ -84,6 +92,7 @@ export function ProfileEditorPanel({
   models,
   busy,
   t,
+  handleRef,
   onSave,
   onToggleFavorite,
   onAvatarUpload,
@@ -189,6 +198,42 @@ export function ProfileEditorPanel({
     [draft, onModelCommit, profile?.id],
   );
 
+  // V2: Speichern als Hook VOR dem Early-Return (kein #310) — die
+  // Katalog-Aktionsleiste löst Speichern/Löschen über handleRef aus.
+  const saveDraft = useCallback(() => {
+    if (!profile || !draft) return;
+    onSave({
+      id: profile.id,
+      name: draft.name.trim(),
+      person_name: draft.person_name.trim(),
+      callsign: draft.callsign.trim() || undefined,
+      category: draft.category,
+      model: draft.model.trim(),
+      provider: draft.provider.trim(),
+      reasoning_level: draft.reasoning_level,
+      status: draft.status,
+      description: draft.description,
+      // Tools unveraendert zurueckschicken: jede NEUE Tool-ID loest
+      // serverseitig ein Owner-Gate aus. Der Editor erweitert sie nicht.
+      tools: Array.isArray(profile.tools) ? profile.tools : [],
+      skills: Array.isArray(profile.skills) ? profile.skills : [],
+      prompt: draft.prompt,
+      avatar: draft.avatar.trim() || undefined,
+      is_favorite: Boolean(profile.is_favorite),
+    });
+  }, [draft, onSave, profile]);
+
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      save: saveDraft,
+      requestDelete: () => {
+        if (profile) onRequestDelete(profile.id);
+      },
+    }),
+    [saveDraft, profile, onRequestDelete],
+  );
+
   if (!profile || !draft) {
     return (
       <Card className="flex h-full min-h-0 items-center justify-center p-4">
@@ -211,27 +256,7 @@ export function ProfileEditorPanel({
   const statusLabel = STATUS_OPTIONS.find((option) => option.value === draft.status);
   const invalid = !draft.name.trim() || !draft.person_name.trim() || !draft.model.trim();
 
-  const submit = () => {
-    onSave({
-      id: profile.id,
-      name: draft.name.trim(),
-      person_name: draft.person_name.trim(),
-      callsign: draft.callsign.trim() || undefined,
-      category: draft.category,
-      model: draft.model.trim(),
-      provider: draft.provider.trim(),
-      reasoning_level: draft.reasoning_level,
-      status: draft.status,
-      description: draft.description,
-      // Tools unveraendert zurueckschicken: jede NEUE Tool-ID loest
-      // serverseitig ein Owner-Gate aus. Der Editor erweitert sie nicht.
-      tools,
-      skills,
-      prompt: draft.prompt,
-      avatar: draft.avatar.trim() || undefined,
-      is_favorite: favorite,
-    });
-  };
+  const submit = saveDraft;
 
   return (
     <Card className="flex h-full min-h-0 flex-col overflow-hidden">

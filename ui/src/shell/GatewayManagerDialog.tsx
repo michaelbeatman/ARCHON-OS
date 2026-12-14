@@ -135,7 +135,7 @@ export function GatewayManagerDialog() {
       size="lg"
       title={
         <span className="inline-flex items-center gap-2">
-          <Cpu className="w-4 h-4 text-indigo-500" aria-hidden />
+          <Cpu className="w-4 h-4 text-[var(--ds-accent)]" aria-hidden />
           Gateway Manager
         </span>
       }
@@ -223,7 +223,7 @@ export function GatewayManagerDialog() {
                     <span className={`text-xs truncate font-mono ${isRunning ? "text-[var(--text-primary)] font-bold" : "text-[var(--text-secondary)] font-semibold"}`}>
                       {id}
                       {isDefault && (
-                        <span className="ml-1.5 text-[9px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-500/15 px-1.5 py-0.5 rounded border border-indigo-200 dark:border-indigo-500/30">
+                        <span className="ml-1.5 text-[9px] font-bold text-[var(--ds-accent)] dark:text-[var(--ds-accent)] bg-[var(--ds-bg-subtle)] dark:bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 rounded border border-[var(--ds-border)] dark:border-[color-mix(in_srgb,var(--ds-accent)_35%,transparent)]">
                           MASTER
                         </span>
                       )}
@@ -245,7 +245,7 @@ export function GatewayManagerDialog() {
                       aria-label={`Autostart für ${id} ${auto ? "deaktivieren" : "aktivieren"}`}
                       aria-pressed={auto}
                       onClick={() => void post("/api/v1/gateway/autostart", { profile_id: id, autostart: !p.autostart }, id)}
-                      className={`relative w-8 h-4 rounded-full transition-colors ${auto ? "bg-indigo-600" : "bg-slate-300 dark:bg-slate-600"} ${isDefault || busy ? "opacity-50 cursor-default" : "cursor-pointer"}`}
+                      className={`relative w-8 h-4 rounded-full transition-colors ${auto ? "bg-[var(--ds-text-primary)]" : "bg-slate-300 dark:bg-slate-600"} ${isDefault || busy ? "opacity-50 cursor-default" : "cursor-pointer"}`}
                     >
                       <span className={`absolute top-0.5 ${auto ? "translate-x-4" : "translate-x-0.5"} left-0.5 w-3 h-3 bg-white rounded-full transition-transform`} />
                     </button>

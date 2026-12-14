@@ -86,7 +86,7 @@ export const ALL_LAYERS_VISIBLE: LayerVisibility = {
  * Ein gesetztes `event.color` hat immer Vorrang.
  */
 const LAYER_COLORS: Record<string, string> = {
-  custom: "#6366f1",
+  custom: "#ef233c",
   focus: "#10b981",
   kanban: "#f59e0b",
   workflow: "#a855f7",
@@ -105,7 +105,7 @@ export function layerForEvent(event: { source?: string; category?: string }): st
 /** `colorForEvent` aus dem Legacy-Kalender: explizite Farbe gewinnt. */
 export function colorForEvent(event: { color?: string; source?: string; category?: string }): string {
   if (event.color) return event.color;
-  return LAYER_COLORS[layerForEvent(event)] ?? LAYER_COLORS.custom ?? "#6366f1";
+  return LAYER_COLORS[layerForEvent(event)] ?? LAYER_COLORS.custom ?? "#ef233c";
 }
 
 export const LAYER_LABEL_KEYS: Record<CalendarLayer, string> = {

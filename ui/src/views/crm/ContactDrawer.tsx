@@ -1253,7 +1253,7 @@ export function ContactDrawer({
                     </div>
                   </div>
                   <div className="space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/40">
-                    <h4 className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-indigo-600 uppercase dark:text-indigo-400">
+                    <h4 className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-[var(--ds-accent)] uppercase dark:text-[var(--ds-accent)]">
                       <span>🏦</span>
                       <span>{t("view.crm.commercial_bank", "Bankverbindung & SEPA")}</span>
                     </h4>
@@ -1316,7 +1316,7 @@ export function ContactDrawer({
                 <div className="flex shrink-0 items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
                   <div className="flex items-center gap-2">
                     <h3 className="font-sans text-sm font-bold">{t("view.crm.docs_title", "Kaufmännische Vorgänge & Belege")}</h3>
-                    <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-mono text-[10px] font-bold text-indigo-600 dark:border-indigo-950/40 dark:bg-indigo-950/40">
+                    <span className="rounded-full border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--ds-accent)] dark:border-[var(--ds-border)] dark:bg-[var(--ds-bg-subtle)]">
                       {t("view.crm.docs_flow_badge", "VARIO Belegfluss")}
                     </span>
                   </div>
@@ -1340,9 +1340,9 @@ export function ContactDrawer({
                   </div>
                 </div>
                 {builderOpen && (
-                  <div id="cd-new-doc-panel" className="shrink-0 space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 shadow-2xs dark:border-indigo-800 dark:bg-indigo-950/20">
+                  <div id="cd-new-doc-panel" className="shrink-0 space-y-3 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-4 shadow-2xs dark:border-[var(--ds-border)] dark:bg-[var(--ds-bg-subtle)]">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-bold tracking-wider text-indigo-700 uppercase dark:text-indigo-400">
+                      <h4 className="text-xs font-bold tracking-wider text-[var(--ds-accent)] uppercase dark:text-[var(--ds-accent)]">
                         {docType === "offer" ? t("view.crm.new_offer_title", "Neues Angebot (ANG) kalkulieren") : t("view.crm.new_order_title", "Neuen Auftrag (AB) bestätigen")}
                       </h4>
                       <button type="button" onClick={() => setBuilderOpen(false)} aria-label={t("view.crm.cancel", "Abbrechen")} className="cursor-pointer text-sm text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200">
@@ -1377,10 +1377,10 @@ export function ContactDrawer({
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between border-t border-indigo-200/60 pt-2 dark:border-indigo-800/60">
+                    <div className="flex items-center justify-between border-t border-[var(--ds-border)]/60 pt-2 dark:border-[var(--ds-border)]/60">
                       <div className="font-mono text-xs">
                         <span>{t("view.crm.doc_net", "Netto:")}</span> <strong>{fmtEUR(docNet)}</strong>{" "}
-                        <span>· {t("view.crm.doc_gross", "Brutto:")}</span> <strong className="text-indigo-600 dark:text-indigo-400">{fmtEUR(docGross)}</strong>{" "}
+                        <span>· {t("view.crm.doc_gross", "Brutto:")}</span> <strong className="text-[var(--ds-accent)] dark:text-[var(--ds-accent)]">{fmtEUR(docGross)}</strong>{" "}
                         <span>({t("view.crm.doc_incl_vat", "inkl. 19% USt")})</span>
                       </div>
                       <div className="flex items-center gap-2">
@@ -1391,7 +1391,7 @@ export function ContactDrawer({
                           type="button"
                           onClick={() => void submitDocument()}
                           disabled={docBusy}
-                          className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-500 disabled:opacity-60"
+                          className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--ds-text-primary)] px-4 py-1.5 text-xs font-bold text-[var(--ds-bg-page)] shadow-xs transition hover:bg-[var(--ds-accent)] disabled:opacity-60"
                         >
                           <Busy pending={docBusy}>
                             <span>📄</span>
@@ -1486,7 +1486,7 @@ export function ContactDrawer({
                   </button>
                 </div>
                 {personFormOpen && (
-                  <div className="grid grid-cols-1 gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 dark:border-indigo-800 dark:bg-indigo-950/20 md:grid-cols-4">
+                  <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-4 dark:border-[var(--ds-border)] dark:bg-[var(--ds-bg-subtle)] md:grid-cols-4">
                     <div>
                       <label className={labelClsSm} htmlFor="cd-person-name">{t("view.crm.field_person_name", "Name")}</label>
                       <input id="cd-person-name" type="text" className={inputClsSm} value={personForm.name} onChange={(e) => setPersonForm((p) => ({ ...p, name: e.target.value }))} />
@@ -1525,7 +1525,7 @@ export function ContactDrawer({
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100">{p.name}</span>
                           <span className="flex items-center gap-1.5">
-                            <span className="rounded bg-indigo-50 px-2 py-0.5 font-mono text-[10px] font-bold text-indigo-700">{p.role || t("view.crm.default_role", "Ansprechpartner")}</span>
+                            <span className="rounded bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--ds-accent)]">{p.role || t("view.crm.default_role", "Ansprechpartner")}</span>
                             <button
                               type="button"
                               aria-label={t("view.crm.person_remove", "Ansprechpartner entfernen")}
@@ -1575,7 +1575,7 @@ export function ContactDrawer({
                 </div>
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                   <div className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-800/40">
-                    <h4 className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-indigo-600 uppercase dark:text-indigo-400">
+                    <h4 className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-[var(--ds-accent)] uppercase dark:text-[var(--ds-accent)]">
                       <span>⚖️</span>
                       <span>{t("view.crm.dsgvo_basis_title", "Rechtsgrundlage gem. Art. 6 DSGVO")}</span>
                     </h4>
@@ -1597,15 +1597,15 @@ export function ContactDrawer({
                       </span>
                       <div className="space-y-2">
                         <label className="flex cursor-pointer items-center gap-2.5 text-xs text-zinc-800 dark:text-zinc-200">
-                          <input type="checkbox" id="drw-dsgvo-opt-email" className="h-4 w-4 rounded text-indigo-600" checked={optEmail} onChange={(e) => setOptEmail(e.target.checked)} />
+                          <input type="checkbox" id="drw-dsgvo-opt-email" className="h-4 w-4 rounded text-[var(--ds-accent)]" checked={optEmail} onChange={(e) => setOptEmail(e.target.checked)} />
                           <span>{t("view.crm.opt_email", "E-Mail-Kommunikation & geschäftliche Korrespondenz gestattet")}</span>
                         </label>
                         <label className="flex cursor-pointer items-center gap-2.5 text-xs text-zinc-800 dark:text-zinc-200">
-                          <input type="checkbox" id="drw-dsgvo-opt-phone" className="h-4 w-4 rounded text-indigo-600" checked={optPhone} onChange={(e) => setOptPhone(e.target.checked)} />
+                          <input type="checkbox" id="drw-dsgvo-opt-phone" className="h-4 w-4 rounded text-[var(--ds-accent)]" checked={optPhone} onChange={(e) => setOptPhone(e.target.checked)} />
                           <span>{t("view.crm.opt_phone", "Telefonische Kontaktaufnahme gestattet")}</span>
                         </label>
                         <label className="flex cursor-pointer items-center gap-2.5 text-xs text-zinc-800 dark:text-zinc-200">
-                          <input type="checkbox" id="drw-dsgvo-opt-postal" className="h-4 w-4 rounded text-indigo-600" checked={optPostal} onChange={(e) => setOptPostal(e.target.checked)} />
+                          <input type="checkbox" id="drw-dsgvo-opt-postal" className="h-4 w-4 rounded text-[var(--ds-accent)]" checked={optPostal} onChange={(e) => setOptPostal(e.target.checked)} />
                           <span>{t("view.crm.opt_postal", "Postalisches Direktmarketing gestattet")}</span>
                         </label>
                       </div>

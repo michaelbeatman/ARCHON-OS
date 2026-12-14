@@ -46,8 +46,8 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 const TYPE_BADGE: Record<string, string> = {
-  service: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20",
-  flat_rate: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20",
+  service: "bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)] border-[color-mix(in_srgb,var(--ds-accent)_25%,transparent)]",
+  flat_rate: "bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)] border-[color-mix(in_srgb,var(--ds-accent)_25%,transparent)]",
   saas: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20",
   product: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
 };
@@ -59,9 +59,9 @@ const num = (v: unknown): number => {
 };
 
 const inputCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 font-mono text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-indigo-500";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 font-mono text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 const selectCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-indigo-500";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 
 interface FormState {
   item_no: string;
@@ -395,12 +395,12 @@ export function ItemsView() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t("view.items.ph_search", "Suche nach ART-1001, Bezeichnung, Kategorie...")}
-              className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-1.5 text-xs focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+              className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-1.5 text-xs focus:ring-1 focus:ring-[var(--ds-accent)] focus:outline-none"
             />
             <button
               type="button"
               onClick={newItem}
-              className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-500"
+              className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--ds-text-primary)] px-3 py-1.5 text-xs font-bold text-[var(--ds-bg-page)] shadow-xs transition hover:bg-[var(--ds-accent)]"
             >
               <Plus className="h-4 w-4" />
               <span>{t("view.items.new_item", "Neuer Artikel")}</span>

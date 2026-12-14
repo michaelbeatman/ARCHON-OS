@@ -182,14 +182,14 @@ export function WorkflowPresetBrowserModal({
                                 }}
                                 className={`w-full text-left px-2 py-1.5 rounded-lg text-xs transition cursor-pointer ${
                                   active
-                                    ? "bg-indigo-600 text-white font-semibold"
+                                    ? "bg-[var(--ds-text-primary)] text-[var(--ds-bg-page)] font-semibold"
                                     : "hover:bg-[var(--surface-muted)] text-[var(--text-primary)]"
                                 }`}
                               >
                                 <div className="truncate">{tpl.title || tpl.id}</div>
                                 <div
                                   className={`text-[9.5px] font-mono truncate ${
-                                    active ? "text-indigo-100" : "text-[var(--text-muted)]"
+                                    active ? "text-[var(--ds-bg-page)]" : "text-[var(--text-muted)]"
                                   }`}
                                 >
                                   {(tpl.nodes || []).length} Stationen
@@ -212,7 +212,7 @@ export function WorkflowPresetBrowserModal({
               <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-[10.5px] font-mono font-semibold">
+                    <span className="px-2 py-0.5 rounded-md bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)] text-[10.5px] font-mono font-semibold">
                       {selected.category || "Allgemein"}
                     </span>
                     <span className="text-[10.5px] font-mono text-[var(--text-muted)]">{selected.id}</span>
@@ -244,7 +244,7 @@ export function WorkflowPresetBrowserModal({
                         className="p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-base)] space-y-1"
                       >
                         <div className="flex items-center justify-between gap-1 text-[10px] font-mono">
-                          <span className="font-bold uppercase text-indigo-600 dark:text-indigo-400">
+                          <span className="font-bold uppercase text-[var(--ds-accent)] dark:text-[var(--ds-accent)]">
                             {n.type || "agent"}
                           </span>
                           <span className="text-[var(--text-muted)] truncate">{n.agent_id || "default"}</span>
@@ -286,7 +286,7 @@ export function WorkflowPresetBrowserModal({
                     onSelect(selected);
                     onClose();
                   }}
-                  className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer"
+                  className="px-4 py-1.5 rounded-lg bg-[var(--ds-text-primary)] hover:bg-[var(--ds-accent)] text-[var(--ds-bg-page)] text-xs font-semibold cursor-pointer"
                 >
                   Workflow laden
                 </button>

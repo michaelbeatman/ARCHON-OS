@@ -58,7 +58,7 @@ const CATEGORIES = [
 ];
 
 const inputCls =
-  "rounded border border-[var(--border)] bg-[var(--page-bg)] px-2 py-1 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-indigo-500";
+  "rounded border border-[var(--border)] bg-[var(--page-bg)] px-2 py-1 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 
 async function apiJson(url: string, opts: RequestInit = {}): Promise<Rec> {
   const res = await fetch(url, {
@@ -424,7 +424,7 @@ export function TreasuryStudio() {
                       <b>{Number(val).toFixed(2)}</b>
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--page-bg)]">
-                      <div className="h-full rounded-full bg-indigo-500" style={{ width: `${pct}%` }} />
+                      <div className="h-full rounded-full bg-[var(--ds-accent)]" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );
@@ -450,7 +450,7 @@ export function TreasuryStudio() {
                     <div className="min-w-0">
                       <div className="truncate font-semibold">
                         {sStr(a, "name")}{" "}
-                        <span className="font-mono text-[10px] text-indigo-300">[{(TYPE_LABELS[sStr(a, "account_type")] ?? sStr(a, "account_type")) || "—"}]</span>
+                        <span className="font-mono text-[10px] text-[var(--ds-accent)]">[{(TYPE_LABELS[sStr(a, "account_type")] ?? sStr(a, "account_type")) || "—"}]</span>
                       </div>
                       <div className="truncate font-mono text-[10px] text-[var(--text-muted)]">
                         {CUSTODY_LABELS[sStr(a, "custody_mode")] ?? sStr(a, "custody_mode")}

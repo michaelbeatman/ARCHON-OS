@@ -387,9 +387,9 @@ function configLabel(t: (k: string, f: string) => string, cfg: string): string {
 }
 
 const inputCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-mono text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-indigo-500";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-mono text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 const selectCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-mono text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-indigo-500";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-mono text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 
 export function HermesConfigTab() {
   const { t, setLang } = useI18n();
@@ -774,7 +774,7 @@ export function HermesConfigTab() {
                 <input
                   id={o.id}
                   type="checkbox"
-                  className="h-4 w-4 rounded text-indigo-600 focus:ring-indigo-500"
+                  className="h-4 w-4 rounded text-[var(--ds-accent)] focus:ring-[var(--ds-accent)]"
                   checked={Boolean(allowlist[o.key])}
                   disabled={isLoading || isSaving}
                   onChange={(e) => setAllowlist((prev) => ({ ...prev, [o.key]: e.target.checked }))}
@@ -887,7 +887,7 @@ export function HermesConfigTab() {
                   title={`${sec.num}. ${t(sec.titleKey, sec.titleFallback)}`}
                   actions={
                     sec.badgeKey ? (
-                      <span className="rounded border border-indigo-500/20 bg-indigo-500/10 px-2 py-0.5 font-mono text-[9.5px] font-bold text-indigo-600 dark:text-indigo-400">
+                      <span className="rounded border border-[color-mix(in_srgb,var(--ds-accent)_25%,transparent)] bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono text-[9.5px] font-bold text-[var(--ds-accent)] dark:text-[var(--ds-accent)]">
                         {t(sec.badgeKey, sec.badgeFallback || "")}
                       </span>
                     ) : undefined
@@ -904,7 +904,7 @@ export function HermesConfigTab() {
                           <button
                             key={q.model}
                             type="button"
-                            className="cursor-pointer rounded border border-[var(--border)] bg-[var(--surface-canvas)] px-2 py-0.5 font-mono text-[10px] transition hover:border-indigo-500/40 hover:text-indigo-500"
+                            className="cursor-pointer rounded border border-[var(--border)] bg-[var(--surface-canvas)] px-2 py-0.5 font-mono text-[10px] transition hover:border-[var(--ds-accent)]/40 hover:text-[var(--ds-accent)]"
                             onClick={() => {
                               setField("model_default", q.model);
                               setField("model_provider", q.provider);
@@ -935,7 +935,7 @@ export function HermesConfigTab() {
                         <input
                           id={o.id}
                           type="checkbox"
-                          className="h-4 w-4 rounded text-indigo-600 focus:ring-indigo-500"
+                          className="h-4 w-4 rounded text-[var(--ds-accent)] focus:ring-[var(--ds-accent)]"
                           checked={Boolean(allowlist[o.key])}
                           disabled={isLoading || isSaving}
                           onChange={(e) => setAllowlist((prev) => ({ ...prev, [o.key]: e.target.checked }))}

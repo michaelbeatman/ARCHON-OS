@@ -87,7 +87,7 @@ interface SidebarProps {
  *   Eintrag 30px · padding 1px 7px · gap 8.75px · radius 6px · mb 1px
  *   Titel 11.662px / 600 / 14px / #09090b · Untertitel 9.5px mono / 11.875px / #94a3b8
  *   Icon 14px / stroke 2 / #000
- *   Aktiv: bg #EEF2FF · #4F46E5 · Rahmen 1px #C7D2FE · Gewicht 600
+ *   Aktiv: bg #EEF2FF · #ef233c · Rahmen 1px #C7D2FE · Gewicht 600
  */
 export function Sidebar({ activePath, onNavigate }: SidebarProps) {
   const [collapsed, setCollapsed] = useState<Set<string>>(() => readSet(COLLAPSE_KEY));

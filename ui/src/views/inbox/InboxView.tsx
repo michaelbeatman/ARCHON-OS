@@ -1206,8 +1206,8 @@ export function InboxView() {
                 <textarea id="modal-draft-body" rows={10} className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 font-mono text-xs leading-relaxed select-text focus:ring-1 focus:ring-amber-500 focus:outline-none" value={dBodyText} disabled={draftBusy} onChange={(e) => setDBodyText(e.target.value)} />
               </div>
               {regenOpen && (
-                <div className="space-y-2 rounded-xl border border-purple-500/30 bg-purple-500/10 p-3">
-                  <div className="flex items-center justify-between font-mono text-xs font-bold text-purple-600 dark:text-purple-400">
+                <div className="space-y-2 rounded-xl border border-[color-mix(in_srgb,var(--ds-accent)_35%,transparent)] bg-[var(--ds-accent)]/10 p-3">
+                  <div className="flex items-center justify-between font-mono text-xs font-bold text-[var(--ds-accent)] dark:text-[var(--ds-accent)]">
                     <span>✨ {t("view.inbox.regen_label", "Instruktionen an Agenten zur Neu-Generierung")}</span>
                     <button type="button" onClick={() => setRegenOpen(false)} aria-label={t("view.crm.close", "Schließen")} className="cursor-pointer text-xs hover:opacity-80">✕</button>
                   </div>
@@ -1220,7 +1220,7 @@ export function InboxView() {
                       type="button"
                       disabled={draftBusy}
                       onClick={() => void draftAction("/regenerate", { feedback: regenPrompt.trim(), user_id: activeActor() })}
-                      className="cursor-pointer rounded-lg bg-purple-600 px-3 py-1.5 font-mono text-xs font-bold text-white shadow-xs transition hover:bg-purple-700 disabled:opacity-60"
+                      className="cursor-pointer rounded-lg bg-[var(--ds-text-primary)] px-3 py-1.5 font-mono text-xs font-bold text-[var(--ds-bg-page)] shadow-xs transition hover:bg-[var(--ds-text-primary)] disabled:opacity-60"
                     >
                       {t("view.inbox.regenerate", "Neu generieren")}
                     </button>
@@ -1311,7 +1311,7 @@ export function InboxView() {
                     setSnoozeOpen(false);
                   }}
                   title={t("view.inbox.regenerate_title", "4. Durch KI überarbeiten lassen")}
-                  className="flex cursor-pointer items-center gap-1 rounded-lg border border-purple-500/30 bg-purple-500/10 px-2.5 py-1.5 font-mono text-xs font-medium text-purple-600 shadow-2xs transition hover:bg-purple-500/20 dark:text-purple-400"
+                  className="flex cursor-pointer items-center gap-1 rounded-lg border border-[color-mix(in_srgb,var(--ds-accent)_35%,transparent)] bg-[var(--ds-accent)]/10 px-2.5 py-1.5 font-mono text-xs font-medium text-[var(--ds-accent)] shadow-2xs transition hover:bg-[var(--ds-accent)]/20 dark:text-[var(--ds-accent)]"
                 >
                   ✨ <span>{t("view.inbox.regenerate", "Neu generieren")}</span>
                 </button>

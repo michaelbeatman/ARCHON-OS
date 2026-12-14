@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Monitor, Plus, RefreshCw, Users } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Monitor, Plus, RefreshCw, Save, Trash2, Users } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { Badge, Button, PageHeader, PageShell, Skeleton, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
+import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { describeError } from "@/views/profiles/errors";
 import { Banner, ErrorBanner, GateBanner } from "@/views/profiles/Feedback";
 import { ProfileActivityPanel } from "@/views/profiles/ProfileActivityPanel";
 import { ProfileChatTab } from "@/views/profiles/ProfileChatTab";
 import { ProfileDeleteDialog } from "@/views/profiles/ProfileDeleteDialog";
 import { ProfileBotScreenTab } from "@/views/profiles/ProfileBotScreenTab";
-import { ProfileEditorPanel } from "@/views/profiles/ProfileEditorPanel";
+import { ProfileEditorPanel, type ProfileEditorHandle } from "@/views/profiles/ProfileEditorPanel";
 import { ProfileGrid } from "@/views/profiles/ProfileGrid";
 import { ProfileMarketplaceTab } from "@/views/profiles/ProfileMarketplaceTab";
 import { ProfileOperationsTab } from "@/views/profiles/ProfileOperationsTab";
@@ -22,6 +23,7 @@ import { useSoul } from "@/views/profiles/useSoul";
 import {
   EMPTY_FILTER,
   formatCount,
+  isProtectedProfile,
   normalizeStatus,
   type ProfileFilterState,
   type TFn,
@@ -239,6 +241,12 @@ export function AgentProfilesView() {
     [t],
   );
 
+  const editorHandleRef = useRef<ProfileEditorHandle | null>(null);
+  const handleNewProfile = () => {
+    controller.createDraft();
+    onTabChange("overview");
+  };
+
   const paneClass = (id: ShellTab) => (tab === id ? "flex min-h-0 flex-1 flex-col" : "hidden");
 
   return (
@@ -257,57 +265,28 @@ export function AgentProfilesView() {
             "view.agent_profiles.subtitle",
             "Spezialisten-Profile, Modelle und System-Prompts verwalten — Änderungen an Rechten laufen über das Owner-Gate.",
           )}
-          badge={
-            <span className="flex flex-wrap items-center gap-1.5">
-              <Badge tone="accent" className="text-[9.5px]">
-                {t("view.agent_profiles.domaenen_count", "8 Domänen")}
-              </Badge>
-              {selectedStatus && (
-                <Badge
-                  tone={selectedStatus === "active" ? "success" : selectedStatus === "standby" ? "warning" : "neutral"}
-                  className="text-[9.5px]"
-                >
-                  {t("view.agent_profiles.selected", "Auswahl")}: {controller.selectedId}
-                </Badge>
-              )}
-            </span>
+          onHelp={() => openContextHelp("agent_profiles")}
+          helpTitle={t("view.agent_profiles.title_help", "Hilfe zum Agenten-Kader")}
+          tabs={
+            <Tabs
+              variant="tiles"
+              items={tabs}
+              value={tab}
+              onChange={onTabChange}
+              aria-label={t("view.agent_profiles.panel_tabs", "Detail-Panel")}
+            />
           }
           actions={
-            <>
-          <div className="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1.5">
-            {kpis.map((kpi) => (
-              <div key={kpi.label} className="min-w-0 text-center">
-                <p className={cn("font-mono text-[13px] font-bold leading-none", kpi.tone)}>{kpi.value}</p>
-                <p className="mt-0.5 whitespace-nowrap text-[9px] uppercase tracking-wide text-[var(--text-muted)]">
-                  {kpi.label}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <Button
-            size="sm"
-            variant="primary"
-            onClick={() => {
-              controller.createDraft();
-              onTabChange("overview");
-            }}
-            disabled={controller.busy}
-          >
-            <Plus className="h-3.5 w-3.5" />
-            {t("view.agent_profiles.new_profile", "Neues Profil")}
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => void controller.reload(false)}
-            disabled={controller.refreshing}
-            title={t("view.agent_profiles.reload_hint", "Profilliste neu laden")}
-          >
-            <RefreshCw className={cn("h-3.5 w-3.5", controller.refreshing && "animate-spin")} />
-            {t("view.agent_profiles.neu_laden", "Neu laden")}
-          </Button>
-            </>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => void controller.reload(false)}
+              disabled={controller.refreshing}
+              title={t("view.agent_profiles.reload_hint", "Profilliste neu laden")}
+            >
+              <RefreshCw className={cn("h-3.5 w-3.5", controller.refreshing && "animate-spin")} />
+              {t("view.agent_profiles.neu_laden", "Neu laden")}
+            </Button>
           }
         />
       }
@@ -351,39 +330,88 @@ export function AgentProfilesView() {
         )}
       </div>
 
-      {/* Tab-Leiste */}
-      <Tabs variant="tiles" items={tabs} value={tab} onChange={onTabChange} aria-label={t("view.agent_profiles.panel_tabs", "Detail-Panel")} className="shrink-0 self-start" />
-
-      {/* Arbeitsbereich: Kader-Liste links, Detail-Tabs rechts */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
-        <div className="flex min-h-0 min-w-0 flex-col">
-          {controller.loading && controller.profiles.length === 0 ? (
-            <div className="space-y-2">
-              <Skeleton className="h-8 w-full" />
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                {Array.from({ length: 6 }).map((_, index) => (
-                  <Skeleton key={index} className="h-32 w-full" />
-                ))}
+      {/* Arbeitsbereich (V2): ruhige Katalog-Spalte links (300px), Detailbereich rechts */}
+      <div className="flex min-h-0 flex-1 flex-row gap-3">
+        <div className="flex w-[300px] shrink-0 min-h-0 min-w-0 flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <h2 className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+              {t("view.agent_profiles.catalog", "Katalog")}
+            </h2>
+            <Badge tone="accent" className="text-[9.5px]">
+              {t("view.agent_profiles.domaenen_count", "8 Domänen")}
+            </Badge>
+            {selectedStatus && (
+              <Badge
+                tone={selectedStatus === "active" ? "success" : selectedStatus === "standby" ? "warning" : "neutral"}
+                className="text-[9.5px]"
+              >
+                {t("view.agent_profiles.selected", "Auswahl")}: {controller.selectedId}
+              </Badge>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5" aria-label="Kennzahlen">
+            {kpis.map((kpi) => (
+              <span key={kpi.label} className="inline-flex items-baseline gap-1">
+                <span className={cn("font-mono text-[12px] font-bold leading-none", kpi.tone)}>{kpi.value}</span>
+                <span className="whitespace-nowrap text-[9px] uppercase tracking-wide text-[var(--ds-text-muted)]">{kpi.label}</span>
+              </span>
+            ))}
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col">
+            {controller.loading && controller.profiles.length === 0 ? (
+              <div className="space-y-2">
+                <Skeleton className="h-8 w-full" />
+                <div className="grid grid-cols-1 gap-2">
+                  {Array.from({ length: 6 }).map((_, index) => (
+                    <Skeleton key={index} className="h-24 w-full" />
+                  ))}
+                </div>
               </div>
-            </div>
-          ) : (
-            <ProfileGrid
-              profiles={controller.profiles}
-              loading={controller.loading}
-              filter={filter}
-              counts={counts}
-              selectedId={controller.selectedId}
-              busy={controller.busy}
-              t={t}
-              onFilterChange={patchFilter}
-              onResetFilters={resetFilters}
-              onSelect={controller.select}
-              onToggleFavorite={handleFavorite}
-            />
-          )}
+            ) : (
+              <ProfileGrid
+                profiles={controller.profiles}
+                loading={controller.loading}
+                filter={filter}
+                counts={counts}
+                selectedId={controller.selectedId}
+                busy={controller.busy}
+                t={t}
+                onFilterChange={patchFilter}
+                onResetFilters={resetFilters}
+                onSelect={controller.select}
+                onToggleFavorite={handleFavorite}
+              />
+            )}
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-[var(--ds-border)] pt-2">
+            <Button size="sm" variant="primary" onClick={handleNewProfile} disabled={controller.busy}>
+              <Plus className="h-3.5 w-3.5" />
+              {t("view.agent_profiles.new_profile", "Neues Profil")}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => editorHandleRef.current?.save()}
+              disabled={!controller.selectedId || controller.busy}
+            >
+              <Save className="h-3.5 w-3.5" />
+              {t("ui.agent_profiles.save", "Speichern")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => editorHandleRef.current?.requestDelete()}
+              disabled={!controller.selectedId || controller.busy || isProtectedProfile(controller.selectedId)}
+              className="text-[var(--ds-danger)]"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {t("ui.agent_profiles.delete", "Löschen")}
+            </Button>
+          </div>
+          <GatewayStatusCard profileId={controller.selectedId} t={t} />
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-col">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <section className={paneClass("overview")} aria-label={t("view.agent_profiles.tab_overview", "Übersicht")}>
             <div className="flex min-h-0 flex-1 flex-col gap-3">
               <div className="min-h-0 flex-1">
@@ -392,6 +420,7 @@ export function AgentProfilesView() {
                   models={controller.models}
                   busy={controller.busy}
                   t={t}
+                  handleRef={editorHandleRef}
                   onSave={handleSave}
                   onToggleFavorite={handleFavorite}
                   onAvatarUpload={handleAvatar}
@@ -400,9 +429,8 @@ export function AgentProfilesView() {
                   onModelCommit={handleModelCommit}
                 />
               </div>
-              <div className="grid h-52 shrink-0 grid-cols-2 gap-3">
+              <div className="h-52 shrink-0">
                 <ProfileActivityPanel profileId={controller.selectedId} t={t} />
-                <GatewayStatusCard profileId={controller.selectedId} t={t} />
               </div>
             </div>
           </section>

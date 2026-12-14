@@ -37,7 +37,7 @@ const asRec = (v: unknown): Rec => (v !== null && typeof v === "object" ? (v as 
 const sStr = (r: Rec, k: string): string => (typeof r[k] === "string" ? (r[k] as string) : r[k] == null ? "" : String(r[k]));
 
 const inputCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-indigo-500";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 const labelCls = "mb-1 block text-[11px] font-medium text-[var(--text-muted)]";
 
 const TEMPLATE_TYPES = [
@@ -85,7 +85,7 @@ interface Compliance {
 }
 
 function hexForPicker(v: string): string {
-  return /^#[0-9a-fA-F]{6}$/.test(v) ? v : "#4f46e5";
+  return /^#[0-9a-fA-F]{6}$/.test(v) ? v : "#ef233c";
 }
 
 export function SettingsCorporateTab() {
@@ -122,7 +122,7 @@ export function SettingsCorporateTab() {
   const [bankname, setBankname] = useState("");
   const [iban, setIban] = useState("");
   const [bic, setBic] = useState("");
-  const [primary, setPrimary] = useState("#4f46e5");
+  const [primary, setPrimary] = useState("#ef233c");
   const [secondary, setSecondary] = useState("#06b6d4");
   const [logo, setLogo] = useState("/static/archon_os_logo.png");
   const [font, setFont] = useState(FONT_OPTIONS[0]?.value ?? "Inter, system-ui, sans-serif");
@@ -201,7 +201,7 @@ export function SettingsCorporateTab() {
     setBankname(sStr(bank, "bank_name") || sStr(c, "bank_name"));
     setIban(sStr(bank, "iban") || sStr(c, "iban"));
     setBic(sStr(bank, "bic") || sStr(c, "bic"));
-    setPrimary(sStr(des, "primary_color") || sStr(c, "primary_color") || "#4f46e5");
+    setPrimary(sStr(des, "primary_color") || sStr(c, "primary_color") || "#ef233c");
     setSecondary(sStr(des, "secondary_color") || sStr(c, "secondary_color") || "#06b6d4");
     setLogo(sStr(des, "logo_url") || sStr(c, "logo_url") || "/static/archon_os_logo.png");
     const f = sStr(des, "font_family") || sStr(c, "font_family");
@@ -479,7 +479,7 @@ export function SettingsCorporateTab() {
       tax: { vat_id: vatid.trim(), tax_number: taxnum.trim(), small_business: smallbiz },
       bank: { bank_name: bankname.trim(), iban: iban.trim(), bic: bic.trim() },
       design: {
-        primary_color: primary.trim() || "#4f46e5",
+        primary_color: primary.trim() || "#ef233c",
         secondary_color: secondary.trim() || "#06b6d4",
         logo_url: logo.trim(),
         font_family: font || "Inter",
@@ -690,7 +690,7 @@ export function SettingsCorporateTab() {
               type="button"
               onClick={() => setSubtab("master")}
               className={`cursor-pointer border-b-2 px-3 py-1.5 text-xs font-semibold transition ${
-                subtab === "master" ? "border-indigo-500 text-indigo-600 dark:text-indigo-400" : "border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]"
+                subtab === "master" ? "border-[var(--ds-accent)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)]" : "border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]"
               }`}
             >
               {t("view.corporate.tab_master", "Stammdaten & Design")}
@@ -703,7 +703,7 @@ export function SettingsCorporateTab() {
                 setPreviewTick((n) => n + 1);
               }}
               className={`cursor-pointer border-b-2 px-3 py-1.5 text-xs font-medium transition ${
-                subtab === "templates" ? "border-indigo-500 text-indigo-600 dark:text-indigo-400" : "border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]"
+                subtab === "templates" ? "border-[var(--ds-accent)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)]" : "border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]"
               }`}
             >
               {t("view.corporate.tab_templates", "Formulare & Vorlagen-Studio")}
@@ -719,7 +719,7 @@ export function SettingsCorporateTab() {
                 value={companyId}
                 disabled={isLoading}
                 onChange={(e) => void selectCompany(e.target.value)}
-                className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-xs font-semibold focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+                className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-xs font-semibold focus:ring-1 focus:ring-[var(--ds-accent)] focus:outline-none"
               >
                 {companies.length === 0 && <option value="archon-systems">Archon Systems GmbH (Standard)</option>}
                 {companies.map((c) => (
@@ -856,7 +856,7 @@ export function SettingsCorporateTab() {
                 </div>
               </div>
               <label className="flex cursor-pointer items-center gap-2 pt-1">
-                <input id="corp-check-smallbiz" type="checkbox" className="cursor-pointer rounded border-zinc-400 accent-indigo-600" checked={smallbiz} disabled={savingCompany} onChange={(e) => setSmallbiz(e.target.checked)} />
+                <input id="corp-check-smallbiz" type="checkbox" className="cursor-pointer rounded border-zinc-400 accent-[var(--ds-accent)]" checked={smallbiz} disabled={savingCompany} onChange={(e) => setSmallbiz(e.target.checked)} />
                 <span className="cursor-pointer text-xs select-none">{t("view.corporate.field_smallbiz", "Kleinunternehmer nach § 19 UStG (keine Umsatzsteuer ausweisen)")}</span>
               </label>
               <div className="space-y-2 border-t border-[var(--border)]/60 pt-2">
@@ -930,9 +930,9 @@ export function SettingsCorporateTab() {
                 ))}
               </select>
             </div>
-            <div className="space-y-1.5 rounded-lg border border-indigo-500/20 bg-indigo-500/5 p-2.5">
+            <div className="space-y-1.5 rounded-lg border border-[color-mix(in_srgb,var(--ds-accent)_25%,transparent)] bg-[var(--ds-accent)]/5 p-2.5">
               <div className="flex items-center justify-between">
-                <label htmlFor="tmpl-select-erp-doc" className="text-[10.5px] font-bold tracking-wider text-indigo-500 uppercase">
+                <label htmlFor="tmpl-select-erp-doc" className="text-[10.5px] font-bold tracking-wider text-[var(--ds-accent)] uppercase">
                   {t("view.corporate.field_erp_doc", "ERP-Beleg verknüpfen")}
                 </label>
                 <span className="font-mono text-[9.5px] text-[var(--text-muted)]">{t("view.corporate.badge_live_sync", "Live-Sync")}</span>
@@ -949,7 +949,7 @@ export function SettingsCorporateTab() {
             <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)]/50 p-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold">{t("view.corporate.recipient_title", "Empfänger / Vertragspartner")}</span>
-                <span className="font-mono text-[9.5px] text-indigo-500">{t("view.corporate.recipient_badge", "Live-CRM")}</span>
+                <span className="font-mono text-[9.5px] text-[var(--ds-accent)]">{t("view.corporate.recipient_badge", "Live-CRM")}</span>
               </div>
               <div>
                 <label className="block text-[10px] text-[var(--text-muted)]" htmlFor="tmpl-select-crm-entity">
@@ -1091,7 +1091,7 @@ export function SettingsCorporateTab() {
                         key={tok}
                         type="button"
                         onClick={() => insertPlaceholder(tok)}
-                        className="cursor-pointer rounded border border-[var(--border)] bg-[var(--card)] px-1.5 py-0.5 font-mono text-[9px] hover:border-indigo-500"
+                        className="cursor-pointer rounded border border-[var(--border)] bg-[var(--card)] px-1.5 py-0.5 font-mono text-[9px] hover:border-[var(--ds-accent)]"
                       >
                         {tok}
                       </button>

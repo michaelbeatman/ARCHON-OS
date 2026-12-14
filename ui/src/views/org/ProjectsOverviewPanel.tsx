@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useMemo, useState } from "react";
-import { FileText, FolderSearch, MessageSquare, RefreshCw, Search } from "lucide-react";
+import { ChevronDown, ChevronRight, FileText, FolderSearch, MessageSquare, RefreshCw, Search } from "lucide-react";
 import { Badge, Button, EmptyState, Input, Modal, Skeleton } from "@/components/ui";
 import { MarkdownView } from "@/components/ui";
 import { parseMarkdownBlocks } from "@/views/research/markdown";
@@ -85,6 +85,8 @@ export function ProjectsOverviewPanel({
   onOpenChat,
 }: ProjectsOverviewPanelProps) {
   const [filter, setFilter] = useState<ProjectStatusFilter>("all");
+  // V2: Output-Economics standardmäßig eingeklappt (Karten oben wie in /legacy).
+  const [showEconomics, setShowEconomics] = useState(false);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<ProjectOverviewItem | null>(null);
   const [report, setReport] = useState<{ open: boolean; loading: boolean; content: string; error: string | null }>({
@@ -150,14 +152,27 @@ export function ProjectsOverviewPanel({
 
   return (
     <div className="flex flex-col gap-3">
-      <EconomicsKpiBar
-        t={t}
-        lang={lang}
-        economics={economics}
-        loading={loadingEconomics}
-        error={economicsError}
-        onReload={onReloadEconomics}
-      />
+      <button
+        type="button"
+        onClick={() => setShowEconomics((v) => !v)}
+        aria-expanded={showEconomics}
+        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ds-text-secondary)] transition-colors hover:text-[var(--ds-text-primary)]"
+      >
+        {showEconomics ? <ChevronDown className="h-3.5 w-3.5" aria-hidden /> : <ChevronRight className="h-3.5 w-3.5" aria-hidden />}
+        {showEconomics
+          ? t("ui.ops.economics_hide", "Output-Economics ausblenden")
+          : t("ui.ops.economics_show", "Output-Economics anzeigen")}
+      </button>
+      {showEconomics && (
+        <EconomicsKpiBar
+          t={t}
+          lang={lang}
+          economics={economics}
+          loading={loadingEconomics}
+          error={economicsError}
+          onReload={onReloadEconomics}
+        />
+      )}
 
       <div className="flex flex-wrap items-center gap-1.5">
         {PROJECT_STATUS_FILTERS.map((status) => {
@@ -170,7 +185,7 @@ export function ProjectsOverviewPanel({
               aria-pressed={active}
               className={
                 active
-                  ? "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-md)] text-xs font-semibold bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] shadow-[var(--shadow-xs)] transition-colors cursor-pointer"
+                  ? "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-md)] text-xs font-semibold bg-[var(--ds-text-primary)] text-[var(--ds-bg-page)] shadow-[var(--shadow-xs)] transition-colors cursor-pointer"
                   : "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-md)] text-xs font-medium border border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
               }
             >

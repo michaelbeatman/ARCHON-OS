@@ -148,7 +148,7 @@ function AvatarLibraryContent({ seq }: { seq: number }) {
                 key={a.id || a.filename}
                 type="button"
                 onClick={() => pickAvatar(a.url)}
-                className="group flex flex-col items-center gap-1.5 p-2 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-indigo-500 hover:shadow-md transition cursor-pointer"
+                className="group flex flex-col items-center gap-1.5 p-2 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--ds-accent)] hover:shadow-md transition cursor-pointer"
               >
                 <img
                   src={a.url}

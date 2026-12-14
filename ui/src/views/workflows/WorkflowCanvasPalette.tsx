@@ -80,7 +80,7 @@ export function WorkflowCanvasPalette({
                 onClick={() => setCat(c.id)}
                 className={`px-2.5 py-1.5 rounded-t-lg text-[11px] whitespace-nowrap flex items-center gap-1.5 transition cursor-pointer border border-b-0 ${
                   active
-                    ? "bg-[var(--surface-base)] border-[var(--border-subtle)] border-b-2 border-b-indigo-500 text-[var(--text-primary)] font-semibold"
+                    ? "bg-[var(--surface-base)] border-[var(--border-subtle)] border-b-2 border-b-[var(--ds-accent)] text-[var(--text-primary)] font-semibold"
                     : "bg-transparent border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-muted)]"
                 }`}
               >
@@ -111,7 +111,7 @@ export function WorkflowCanvasPalette({
               }}
               onClick={() => onAddStation(it)}
               title="Auf Matrix ziehen oder klicken"
-              className="min-w-[188px] max-w-[220px] shrink-0 p-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] hover:border-indigo-500/60 hover:bg-indigo-500/5 cursor-grab active:cursor-grabbing transition select-none space-y-0.5"
+              className="min-w-[188px] max-w-[220px] shrink-0 p-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] hover:border-[var(--ds-accent)]/60 hover:bg-[var(--ds-accent)]/5 cursor-grab active:cursor-grabbing transition select-none space-y-0.5"
             >
               <div className="flex items-center justify-between gap-1">
                 <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
@@ -132,7 +132,7 @@ export function WorkflowCanvasPalette({
           type="button"
           onClick={onOpenImport}
           title="n8n-Workflow oder Baustein importieren"
-          className="min-w-[56px] shrink-0 px-3 py-2 rounded-xl border border-dashed border-indigo-500/50 hover:border-indigo-400 bg-indigo-500/5 hover:bg-indigo-500/10 text-indigo-500 flex items-center justify-center transition cursor-pointer"
+          className="min-w-[56px] shrink-0 px-3 py-2 rounded-xl border border-dashed border-[var(--ds-accent)]/50 hover:border-[var(--ds-accent)] bg-[var(--ds-accent)]/5 hover:bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] flex items-center justify-center transition cursor-pointer"
         >
           <Plus className="w-4 h-4" />
         </button>

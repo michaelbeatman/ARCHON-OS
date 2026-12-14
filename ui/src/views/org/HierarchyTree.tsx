@@ -106,7 +106,7 @@ function roleBadgeMeta(node: OrgHierarchyNode): { label: string; cls: string } {
       : { label: "Apex", cls: "bg-amber-50 text-amber-700 border-amber-200" };
   }
   if (tier === 2 || roleLow.includes("lead") || roleLow.includes("chief") || roleLow.includes("head")) {
-    return { label: "★ Lead", cls: "bg-indigo-50 text-indigo-700 border-indigo-200" };
+    return { label: "★ Lead", cls: "bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] border-[var(--ds-border)]" };
   }
   return { label: "Specialist", cls: "bg-orange-50 text-orange-700 border-orange-200" };
 }
@@ -333,7 +333,7 @@ export function HierarchyTree({
                       className="w-11 h-11 rounded-full object-cover border-2 border-[var(--border-subtle)] shadow-xs bg-zinc-100 pointer-events-none"
                     />
                   ) : (
-                    <div className="w-11 h-11 rounded-full bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-200 flex items-center justify-center text-[11px] font-bold border-2 border-[var(--border-subtle)]">
+                    <div className="w-11 h-11 rounded-full bg-[var(--ds-bg-subtle)] dark:bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)] flex items-center justify-center text-[11px] font-bold border-2 border-[var(--border-subtle)]">
                       {initialsOf(displayName)}
                     </div>
                   )}
@@ -403,7 +403,7 @@ export function HierarchyTree({
                     className="w-14 h-14 rounded-full object-cover border-2 border-[var(--border-subtle)] shrink-0"
                   />
                 ) : (
-                  <div className="w-14 h-14 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm font-bold shrink-0">
+                  <div className="w-14 h-14 rounded-full bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] flex items-center justify-center text-sm font-bold shrink-0">
                     {initialsOf(detailNode.person_name || detailNode.name || detailNode.id)}
                   </div>
                 )}

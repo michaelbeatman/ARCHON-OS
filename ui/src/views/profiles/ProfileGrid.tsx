@@ -184,9 +184,9 @@ export function ProfileGrid({
       {/* Kartenraster */}
       <div className="min-h-0 flex-1 overflow-y-auto archon-scroll pr-0.5">
         {loading && profiles.length === 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 gap-2">
             {Array.from({ length: 6 }).map((_, index) => (
-              <Skeleton key={index} className="h-32 w-full" />
+              <Skeleton key={index} className="h-24 w-full" />
             ))}
           </div>
         ) : visible.length === 0 ? (
@@ -203,7 +203,7 @@ export function ProfileGrid({
             }
           />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 gap-2">
             {visible.map((profile) => (
               <ProfileCard
                 key={profile.id}

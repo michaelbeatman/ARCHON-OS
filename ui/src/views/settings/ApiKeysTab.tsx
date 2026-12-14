@@ -58,7 +58,7 @@ function fmtDate(v?: string | null): string {
 }
 
 const inputCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-indigo-500";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 
 export function ApiKeysTab() {
   const { t } = useI18n();
@@ -295,7 +295,7 @@ export function ApiKeysTab() {
                       type="checkbox"
                       checked={selectedScopes.includes(s.scope)}
                       onChange={() => toggleScope(s.scope)}
-                      className="rounded border-zinc-400 accent-indigo-600"
+                      className="rounded border-zinc-400 accent-[var(--ds-accent)]"
                     />
                     <span>
                       <span className="block font-mono text-[11px] font-bold">{s.scope}</span>

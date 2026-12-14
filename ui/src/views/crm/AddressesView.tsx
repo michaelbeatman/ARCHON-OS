@@ -79,7 +79,7 @@ const PAGE_SIZE = 50;
 const STORAGE_KEY = "archon_crm_active_subtab";
 
 const inputCls =
-  "w-full rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-indigo-500";
+  "w-full rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 const selectCls =
   "cursor-pointer rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] focus:outline-none";
 
@@ -472,14 +472,14 @@ export function AddressesView() {
                     className="group cursor-pointer border-b border-[var(--border)] text-xs transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
                   >
                     <td className="p-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-                      <input type="checkbox" aria-label={sStr(k, "name")} className="rounded border-slate-300 text-indigo-600 focus:ring-0" />
+                      <input type="checkbox" aria-label={sStr(k, "name")} className="rounded border-slate-300 text-[var(--ds-accent)] focus:ring-0" />
                     </td>
                     <td className="p-2.5 font-bold whitespace-nowrap">
                       <div className="flex items-center gap-2">
                         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-300/40 bg-emerald-100 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
                           {sStr(k, "initials") || initialsOf(sStr(k, "name"))}
                         </div>
-                        <span className="max-w-[160px] truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
+                        <span className="max-w-[160px] truncate group-hover:text-[var(--ds-accent)] dark:group-hover:text-[var(--ds-accent)]">
                           {sStr(k, "name") || t("view.crm.no_name", "Ohne Name")}
                         </span>
                       </div>
@@ -604,8 +604,8 @@ export function AddressesView() {
       onClick={() => setMsgChannel(id)}
       className={`cursor-pointer rounded-full px-3 py-1 transition ${
         msgChannel === id
-          ? "border border-indigo-600 bg-indigo-600 font-bold text-white"
-          : "border border-[var(--border)] bg-[var(--secondary)] font-medium hover:border-indigo-400"
+          ? "border border-[var(--ds-text-primary)] bg-[var(--ds-text-primary)] font-bold text-[var(--ds-bg-page)]"
+          : "border border-[var(--border)] bg-[var(--secondary)] font-medium hover:border-[var(--ds-accent)]"
       }`}
     >
       {label} ({count})
@@ -636,7 +636,7 @@ export function AddressesView() {
               <div className="flex-grow border-t border-[var(--border)]" />
             </div>
           )}
-          <div className="mb-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs transition hover:border-indigo-400 dark:hover:border-indigo-600">
+          <div className="mb-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs transition hover:border-[var(--ds-accent)] dark:hover:border-[var(--ds-text-primary)]">
             <div className="flex items-start gap-3">
               <button
                 type="button"
@@ -650,7 +650,7 @@ export function AddressesView() {
                   <button
                     type="button"
                     onClick={() => sStr(m, "contact_id") && openDrawer(sStr(m, "contact_id"))}
-                    className="cursor-pointer font-bold hover:text-indigo-600 dark:hover:text-indigo-400"
+                    className="cursor-pointer font-bold hover:text-[var(--ds-accent)] dark:hover:text-[var(--ds-accent)]"
                   >
                     {sStr(m, "contact_name")}
                   </button>
@@ -665,7 +665,7 @@ export function AddressesView() {
                 </div>
                 <div className="mt-1.5 font-sans text-xs leading-relaxed whitespace-pre-line">{isLong && !expanded ? `${text.slice(0, 280)}...` : text}</div>
                 {isLong && (
-                  <button type="button" onClick={() => toggleExpanded(mid)} className="mt-1.5 flex cursor-pointer items-center gap-0.5 text-[11px] font-bold text-indigo-600 hover:underline dark:text-indigo-400">
+                  <button type="button" onClick={() => toggleExpanded(mid)} className="mt-1.5 flex cursor-pointer items-center gap-0.5 text-[11px] font-bold text-[var(--ds-accent)] hover:underline dark:text-[var(--ds-accent)]">
                     <span>{expanded ? t("view.crm.show_less", "▲ Weniger anzeigen") : t("view.crm.show_full", "▼ Vollständige Anzeige")}</span>
                   </button>
                 )}
@@ -735,7 +735,7 @@ export function AddressesView() {
           helpTitle={t("view.crm.title_help", "Hilfe zu Adressen & CRM")}
           badge={
             <span className="flex flex-wrap items-center gap-1.5">
-              <span className="shrink-0 rounded-full border border-indigo-500/25 bg-indigo-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
+              <span className="shrink-0 rounded-full border border-[color-mix(in_srgb,var(--ds-accent)_25%,transparent)] bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--ds-accent)] dark:text-[var(--ds-accent)]">
                 {t("view.crm.tenant_badge", "Mandant: archon-systems")}
               </span>
               <span className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--secondary)] px-2 py-0.5 font-mono text-[10px] font-bold">
@@ -848,7 +848,7 @@ export function AddressesView() {
                   {events.map((ev) => (
                     <div key={sStr(ev, "id")} className="flex items-start justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs">
                       <div className="flex items-start gap-3">
-                        <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl border border-indigo-200/50 bg-indigo-50 text-xs font-bold text-indigo-600 dark:bg-indigo-950/80 dark:text-indigo-400">
+                        <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl border border-[var(--ds-border)]/50 bg-[var(--ds-bg-subtle)] text-xs font-bold text-[var(--ds-accent)] dark:bg-[var(--ds-bg-subtle)] dark:text-[var(--ds-accent)]">
                           <span>📅</span>
                         </div>
                         <div>
@@ -864,7 +864,7 @@ export function AddressesView() {
                         <button
                           type="button"
                           onClick={() => openDrawer(sStr(ev, "contact_id"))}
-                          className="shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-xs font-bold text-indigo-600 transition hover:bg-indigo-50 dark:hover:bg-indigo-950"
+                          className="shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-xs font-bold text-[var(--ds-accent)] transition hover:bg-[var(--ds-bg-subtle)] dark:hover:bg-[var(--ds-bg-subtle)]"
                         >
                           {t("view.crm.open_contact", "Kontakt öffnen ↗")}
                         </button>
@@ -904,7 +904,7 @@ export function AddressesView() {
                         <span>{t("view.crm.chart_roles", "Rollen-Verteilung")}</span>
                       </h3>
                       {(Array.isArray(report.role_breakdown) ? (report.role_breakdown as Rec[]) : []).map((rb) =>
-                        barRow(sStr(rb, "role"), sNum(rb, "count"), sNum(rb, "pct"), "bg-indigo-600 dark:bg-indigo-500"),
+                        barRow(sStr(rb, "role"), sNum(rb, "count"), sNum(rb, "pct"), "bg-[var(--ds-text-primary)] dark:bg-[var(--ds-accent)]"),
                       )}
                     </div>
                     <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs">
@@ -923,7 +923,7 @@ export function AddressesView() {
                   <div className="flex flex-col gap-3 lg:col-span-4">
                     <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs">
                       <h3 className="mb-3 flex items-center gap-1.5 text-xs font-bold">
-                        <span className="text-indigo-500">👥</span>
+                        <span className="text-[var(--ds-accent)]">👥</span>
                         <span>{t("view.crm.latest_contacts", "Letzte Kontakte")}</span>
                       </h3>
                       <div className="space-y-1">
@@ -966,7 +966,7 @@ export function AddressesView() {
                       </div>
                       <div>
                         <div className="mb-2 flex items-center justify-between text-xs font-bold">
-                          <span className="flex items-center gap-1 text-purple-600 dark:text-purple-400">
+                          <span className="flex items-center gap-1 text-[var(--ds-accent)] dark:text-[var(--ds-accent)]">
                             <span>🎯</span>
                             <span>{t("view.crm.todo_recruiters", "Recruiter / Executive-Search ansprechen")}</span>
                           </span>

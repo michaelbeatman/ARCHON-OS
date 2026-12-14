@@ -48,7 +48,7 @@ const SUBTABS = [
 type SubTab = (typeof SUBTABS)[number]["id"];
 
 const DOC_BADGE: Record<string, string> = {
-  offer: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20",
+  offer: "bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)] border-[color-mix(in_srgb,var(--ds-accent)_25%,transparent)]",
   order: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20",
   invoice: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
 };
@@ -66,9 +66,9 @@ function fmtDate(v: unknown): string {
 }
 
 const inputCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-indigo-500";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 const selectCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs font-semibold text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-indigo-500";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs font-semibold text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 
 interface BuilderLine {
   itemId: string;
@@ -395,7 +395,7 @@ export function OperationsErpView() {
                   <button
                     type="button"
                     onClick={resetBuilder}
-                    className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-500"
+                    className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--ds-text-primary)] px-3 py-1.5 text-xs font-bold text-[var(--ds-bg-page)] shadow-xs transition hover:bg-[var(--ds-accent)]"
                   >
                     <Plus className="h-4 w-4" />
                     <span>{t("view.operations_erp.action_new_offer", "Neues Angebot")}</span>
@@ -470,7 +470,7 @@ export function OperationsErpView() {
                                 }),
                               );
                             }}
-                            className="cursor-pointer rounded-lg border border-violet-500/30 bg-violet-600/15 px-2.5 py-1.5 text-[11px] font-bold text-violet-600 transition hover:bg-violet-600/25 dark:text-violet-400"
+                            className="cursor-pointer rounded-lg border border-[color-mix(in_srgb,var(--ds-accent)_30%,transparent)] bg-[var(--ds-text-primary)]/15 px-2.5 py-1.5 text-[11px] font-bold text-[var(--ds-accent)] transition hover:bg-[var(--ds-text-primary)]/25 dark:text-[var(--ds-accent)]"
                           >
                             {t("view.operations_erp.editor_btn", "Beleg-Editor")}
                           </button>
@@ -484,7 +484,7 @@ export function OperationsErpView() {
                           <button
                             type="button"
                             onClick={() => window.open(`/api/erp/documents/${encodeURIComponent(docId)}/zugferd.pdf?company_id=${encodeURIComponent(COMPANY_ID)}`, "_blank", "noopener,noreferrer")}
-                            className="cursor-pointer rounded-lg bg-indigo-600/15 px-2.5 py-1.5 text-[11px] font-bold text-indigo-600 transition hover:bg-indigo-600/25 dark:text-indigo-400"
+                            className="cursor-pointer rounded-lg bg-[var(--ds-text-primary)]/15 px-2.5 py-1.5 text-[11px] font-bold text-[var(--ds-accent)] transition hover:bg-[var(--ds-text-primary)]/25 dark:text-[var(--ds-accent)]"
                           >
                             {t("view.operations_erp.zugferd_btn", "ZUGFeRD PDF")}
                           </button>
@@ -531,7 +531,7 @@ export function OperationsErpView() {
                     </span>
                     <button
                       type="button"
-                      className="cursor-pointer rounded bg-indigo-500/10 px-2 py-0.5 text-[11px] font-bold text-indigo-600 dark:text-indigo-400"
+                      className="cursor-pointer rounded bg-[var(--ds-bg-subtle)] px-2 py-0.5 text-[11px] font-bold text-[var(--ds-accent)] dark:text-[var(--ds-accent)]"
                       onClick={() => setLines((prev) => [...prev, { itemId: items.length ? str(items[0]?.id) : "", qty: "1" }])}
                     >
                       {t("view.operations_erp.action_add_position", "+ Position")}
@@ -604,7 +604,7 @@ export function OperationsErpView() {
               </div>
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs">
                 <div className="font-mono text-[10px] uppercase text-[var(--muted-foreground)]">{t("view.operations_erp.pipe_proposal_title", "Proposal / Angebot (50%)")}</div>
-                <div className="mt-1 text-lg font-black text-indigo-600 dark:text-indigo-400">
+                <div className="mt-1 text-lg font-black text-[var(--ds-accent)] dark:text-[var(--ds-accent)]">
                   {t("view.operations_erp.pipe_offers_count", "{count} aktive Angebote", { count: offersCount })}
                 </div>
                 <div className="mt-0.5 text-xs text-[var(--muted-foreground)]">{t("view.operations_erp.pipe_proposal_sub", "Automatisch aus ANG-Belegen")}</div>
@@ -619,7 +619,7 @@ export function OperationsErpView() {
                 <button
                   type="button"
                   onClick={() => setSubtab("offers")}
-                  className="mt-2 cursor-pointer rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white"
+                  className="mt-2 cursor-pointer rounded-xl bg-[var(--ds-text-primary)] px-3 py-1.5 text-xs font-bold text-[var(--ds-bg-page)]"
                 >
                   {t("view.operations_erp.action_calc_offer", "Angebot kalkulieren →")}
                 </button>
@@ -700,7 +700,7 @@ export function OperationsErpView() {
                     }),
                   );
                 }}
-                className="cursor-pointer rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-indigo-500"
+                className="cursor-pointer rounded-xl bg-[var(--ds-text-primary)] px-3 py-1.5 text-xs font-bold text-[var(--ds-bg-page)] shadow-xs hover:bg-[var(--ds-accent)]"
               >
                 {t("view.operations_erp.action_new_contract", "NDA / Vertrag im Studio erstellen")}
               </button>

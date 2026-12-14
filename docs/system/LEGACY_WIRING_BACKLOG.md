@@ -413,12 +413,36 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   Rest-Buttons u. a. Privacy-Karte im Routing-Tab);
   `legacyActions.ts`: 2.132 → 1.740 Zeilen. Offen: 6b (Design-Tab +
   Classic-Skripte entladen), P7 (Bus-Löschung).
-- **P6 Classic-Skripte entladen**: Design-Studio-Skripte und Freeze-Endpunkte
-  entfernen oder aufs React-Markup umlenken *(Design-Entscheid)*,
-  Kanban-Gantt-Lazyload durch native Modi ersetzen, verbliebene Lazyloads aus P1.
-- **P7 Bus löschen**: Gate = 0 `data-legacy-*` im gerenderten Markup
-  (Grep-Zählung über `ui/src`) und keine Classic-Skript-Lader mehr →
-  `legacyActions.ts` + `installLegacyActions()`-Aufruf löschen,
-  `static/index.html` + Classic-Templates entfernen,
-  `/legacy`-Route entfernen oder als Redirect belassen *(Entscheid)*,
-  `/hud` + `/mobile` *(Entscheid)*. Danach erst Design-ReThink/Theme.
+- **Paket 6b — React-Frontend 100 % nativ (14.12.)**: Letzte 4
+  `data-legacy-click`-Buttons nativ verdrahtet (Routing-Tab:
+  Zero-Egress-Posture per echtem Fetch mit State + Privacy-Modal per
+  Event-Dispatch; Hermes-Kernel: Sprung zu Autonomie & Module per
+  `archon:settings-navigate` + `?tab=autonomy` in der Approvals-Ansicht;
+  Comm-Tab: Profil-Intent-Brücke `archon:settings-goto` +
+  `archon:hermes-profile-intent` → Kernel lädt die `telegram_bot`-Config).
+  Neuer nativer `SettingsDesignTab` (Hell/Dunkel/System über den
+  ThemeProvider — Provider um `system`-Modus + `resolvedTheme` erweitert;
+  Öffner fürs Brain-Theme-Studio; Platzhalter Baustein-Design-System);
+  Footer-Save aus der Settings-Hülle entfernt. Gelöscht:
+  `legacyActions.ts` (1.740 Z., inkl. `installLegacyActions()` in App),
+  `SubStateSwitch.tsx`, `DataLists.tsx`, `domEpoch.ts`,
+  `classicScripts.ts` (Sidebar-Studio öffnet jetzt nur noch das native
+  `CssLiveStudio`; Theme-Toggle läuft über den Provider),
+  `archon_tabs_contract.js`-Einbindung in `ui/index.html` (kein
+  Zugriff aus React) und der gesamte Ordner `ui/src/views/generated/`
+  (Routen-Map → `ui/src/views/routes.ts`). Ergebnis: **exakt 0**
+  `data-legacy-*` in `ui/src`. Passkey/Auth bleibt nativ
+  (`views/settings/webauthn.ts`); die Treasury-HITL-Brücke über
+  `window.requirePasskeyForHitl` ist in React weiterhin optional
+  (Verhalten unverändert) — die Classic-Skripte `auth_manager.js` /
+  `passkey_hitl.js` lädt nur noch die klassische Shell unter `/legacy`.
+- **P6 Classic-Skripte entladen — React-Seite erledigt (6b)**:
+  Design-Studio-Skripte (`component_design_studio.js`,
+  `css_live_studio.js`) werden von React nicht mehr geladen; Freeze-
+  Endpunkte entfallen mit dem alten Design-Tab. Übrig bleibt nur die
+  klassische Shell (`static/index.html`) als Fallback.
+- **P7 Bus löschen — React-Seite erledigt (6b)**: Gate erreicht (0
+  `data-legacy-*`, keine Classic-Lader, kein `generated/`). Offen
+  bleibt nur das Backend-Sicherheitsnetz: `/legacy`, `/hud`, `/mobile`
+  und `static/index.html` erst nach Nutzer-Spot-Checks entfernen oder
+  als Redirect belassen *(Entscheid)*. Danach Design-ReThink/Theme.

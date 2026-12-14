@@ -16,7 +16,24 @@ type LayoutTab = "policies" | "autonomy" | "compliance" | "audit";
 
 export function ApprovalPoliciesView() {
   const { t } = useI18n();
-  const [layout, setLayout] = useState<LayoutTab>("policies");
+  // Initial-Tab aus ?tab= (z. B. Sprung aus dem Hermes-Kernel-Tab, Paket 6b).
+  const [layout, setLayout] = useState<LayoutTab>(() => {
+    try {
+      const tab = new URLSearchParams(window.location.search).get("tab");
+      return tab === "autonomy" || tab === "compliance" || tab === "audit" || tab === "policies" ? tab : "policies";
+    } catch {
+      return "policies";
+    }
+  });
+
+  useEffect(() => {
+    const onPop = () => {
+      const tab = new URLSearchParams(window.location.search).get("tab");
+      if (tab === "autonomy" || tab === "compliance" || tab === "audit" || tab === "policies") setLayout(tab);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const [refreshToken, setRefreshToken] = useState<number>(0);
   const [integrityOk, setIntegrityOk] = useState<boolean | null>(null);
   const [checking, setChecking] = useState<boolean>(false);

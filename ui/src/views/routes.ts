@@ -1,9 +1,9 @@
-// Zuordnung Route-Kennung -> generierte React-Komponente.
-// Die Komponenten sind echte JSX-Nachbauten des klassischen Markups
-// (siehe scripts/html_to_tsx.py), keine Einbettung.
+// Zuordnung Route-Kennung -> native React-Komponente.
+// (Paket 6b: aus ui/src/views/generated/index.ts hierher verschoben —
+// der generierte Ordner ist gelöscht, alle Views sind nativ gebaut.)
 import { lazy, type ComponentType } from "react";
 
-export const GENERATED_VIEWS: Record<string, React.LazyExoticComponent<ComponentType>> = {
+export const ROUTE_VIEWS: Record<string, React.LazyExoticComponent<ComponentType>> = {
   dashboard: lazy(() => import("@/views/dashboard/DashboardView").then((m) => ({ default: m.DashboardView }))),
   operations: lazy(() => import("@/views/operations/OperationsShellView").then((m) => ({ default: m.OperationsShellView }))),
   // "master-chat"/"automation": keine eigenen Routen mehr — App-Redirects

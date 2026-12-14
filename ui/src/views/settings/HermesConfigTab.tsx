@@ -12,7 +12,7 @@
  * und bleiben vorerst Backlog (s. LEGACY_WIRING_BACKLOG.md).
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { RotateCcw, Save, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
@@ -482,6 +482,40 @@ export function HermesConfigTab() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Profil-Intent aus dem Comm-Tab („In Hermes Core bearbeiten", Paket 6b):
+  // Event + sessionStorage-Fallback (Mount-Reihenfolge), Auswahl auf die
+  // Config, deren Pfad die Profil-ID enthält.
+  const pendingIntentRef = useRef<string | null>(null);
+  useEffect(() => {
+    try {
+      const stored = window.sessionStorage.getItem("archon:hermes-profile-intent");
+      if (stored) {
+        pendingIntentRef.current = stored;
+        window.sessionStorage.removeItem("archon:hermes-profile-intent");
+      }
+    } catch {
+      /* ignore */
+    }
+    const onIntent = (ev: Event) => {
+      const pid = (ev as CustomEvent<{ profileId?: string }>).detail?.profileId || "";
+      if (pid) pendingIntentRef.current = pid;
+    };
+    window.addEventListener("archon:hermes-profile-intent", onIntent as EventListener);
+    return () => window.removeEventListener("archon:hermes-profile-intent", onIntent as EventListener);
+  }, []);
+
+  useEffect(() => {
+    const wanted = pendingIntentRef.current;
+    if (!wanted || configs.length === 0) return;
+    const hit = configs.find((cfg) => cfg.includes(wanted));
+    pendingIntentRef.current = null;
+    if (hit && hit !== activePath) {
+      setActivePath(hit);
+      void load(hit);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [configs]);
 
   const loadBgStatus = useCallback(async () => {
     try {
@@ -1046,7 +1080,15 @@ export function HermesConfigTab() {
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <Button size="sm" variant="ghost" data-legacy-click="setSettingsTab('autonomy')">
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent("archon:settings-navigate", { detail: { path: "/app/approval-policies?tab=autonomy" } }),
+              )
+            }
+          >
             <SlidersHorizontal className="h-3.5 w-3.5" />
             <span>{t("settings.kernel.zu_autonomie_module_36", "Zu Autonomie & Module (36)")}</span>
           </Button>

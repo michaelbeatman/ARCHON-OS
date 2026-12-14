@@ -1,13 +1,9 @@
-import { Suspense, memo, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { DASHBOARD, NAV_ITEMS } from "@/nav/navigation";
 import { Sidebar } from "@/shell/Sidebar";
 import { ErrorBoundary } from "@/shell/ErrorBoundary";
-import { GENERATED_VIEWS } from "@/views/generated";
-import { SubStateSwitch } from "@/views/SubStateSwitch";
-import { DataLists } from "@/views/DataLists";
-import { installLegacyActions } from "@/lib/legacyActions";
+import { ROUTE_VIEWS } from "@/views/routes";
 import { DialogHost } from "@/shell/DialogHost";
-import { useDomEpoch } from "@/lib/domEpoch";
 import { I18nProvider } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
 
@@ -20,36 +16,11 @@ function currentPath(): string {
   return stripped === "" || stripped === "/" ? DASHBOARD.path : stripped.replace(/\/+$/, "");
 }
 
-/**
- * Datenschicht: alle Datenkomponenten gemeinsam — EIN Mount-Ort.
- *
- * key={domEpoch}: SubStateSwitch tauscht beim Tab-Klick die gesamte View-Wurzel
- * gegen den erfassten Substate-Snapshot. Die Komponenten hier lösen ihre
- * Portal-Ziele nur beim Mount auf — deshalb werden sie bei jedem Wurzel-Tausch
- * frisch gemountet und docken an die Container des NEUEN Baums an
- * („Mechanismus bleibt, Snapshots werden gefüllt“). DialogHost bewusst NICHT
- * hier: offene Dialoge dürfen einen Tab-Wechsel überleben.
- *
- * Komponenten OHNE eigenes viewId-Gate (rendern aktiv los) werden hier per
- * Bedingung nur in ihrer Ansicht gemountet; die mit Gate (Boardroom/Inbox/
- * LogStream) entscheidet die Komponente selbst.
- */
-function DataLayer({ viewId }: { viewId: string }) {
-  return (
-    <>
-      <DataLists viewId={viewId} />
-      {/* Operations (4a) + Agenten-Kader (5a): Shells mounten ihre Panels
-          selbst — keine Portal-Mounts mehr hier. */}
-    </>
-  );
-}
-
 type AuthState = "checking" | "authenticated" | "unauthenticated";
 
 function AppShell() {
   const [path, setPath] = useState<string>(currentPath);
   const [authState, setAuthState] = useState<AuthState>("checking");
-  const domEpoch = useDomEpoch();
 
   // Zentrale Auth-Prüfung vor dem Mounten der Datenschicht:
   // Verhindert 401/429-Request-Stürme bei abgelaufener oder fehlender Session.
@@ -95,10 +66,6 @@ function AppShell() {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  useEffect(() => {
-    installLegacyActions();
-  }, []);
-
   const navigate = useCallback((next: string) => {
     const normalized = next.startsWith("/") ? next : `/${next}`;
     window.history.pushState(null, "", `${BASE_PATH}${normalized}`);
@@ -108,14 +75,7 @@ function AppShell() {
   const isDashboard = path === DASHBOARD.path || path === "/";
   const navItem = NAV_ITEMS.find((i) => i.path === path);
   const key = isDashboard ? "dashboard" : navItem?.id ?? "";
-  const View = GENERATED_VIEWS[key];
-  // Die statischen Views dürfen nicht neu rendern: ein Re-Render würde den
-  // Portal-Inhalt der Datenlisten und das ausgeblendete Capture-Gerüst
-  // zurücksetzen. memoisiert hält beides stabil.
-  const FrozenView = useMemo(
-    () => (View ? memo(View) : null),
-    [View],
-  );
+  const View = ROUTE_VIEWS[key];
 
   return (
     <div
@@ -166,11 +126,9 @@ function AppShell() {
           </div>
         )}
         {View ? (
-          <ErrorBoundary resetKey={`${key}:${domEpoch}`}>
+          <ErrorBoundary resetKey={key}>
             <Suspense fallback={<div style={{ padding: 24, fontSize: 13, color: "#94a3b8" }}>Ansicht wird geladen …</div>}>
-              <SubStateSwitch viewId={key} base={FrozenView ? <FrozenView /> : null} />
-              {/* Datengetriebene Nachzügler: nur bei aktiver Session mounten */}
-              {authState === "authenticated" && <DataLayer key={domEpoch} viewId={key} />}
+              <View />
               <DialogHost />
             </Suspense>
           </ErrorBoundary>

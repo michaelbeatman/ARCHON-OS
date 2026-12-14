@@ -1,15 +1,11 @@
 /**
- * SystemSettingsModal — native Hülle des System Control Centers (Paket 6a).
+ * SystemSettingsModal — native Hülle des System Control Centers (Pakete 6a/6b).
  *
- * Ersetzt das generierte SystemSettingsModalView-Capture: gleiche
- * Tab-Struktur (alle Tabs bis auf `design` bereits nativ, P1), gleiche
- * globale Suche (debounced Ergebnis-Tab, Enter-Sprung, `/`-Fokus) und
- * der ERP-Intent (`archon:settings-intent-tab`) beim Öffnen.
- *
- * Einzige verbleibende Legacy-Stelle: die Footer-Speichern-Schaltfläche
- * für den Design-Tab (`data-legacy-click="saveSystemSettings()"`) — sie
- * geht mit dem Design-Tab in Paket 6b heraus. Schließen läuft nativ
- * über `onClose` (Sidebar) bzw. `archon:close-dialog` (DialogHost).
+ * Alle Tabs sind seit 6b nativ (inkl. Design); die Hülle enthält keine
+ * Legacy-Referenzen mehr. Gleiche Tab-Struktur wie zuvor, gleiche globale
+ * Suche (debounced Ergebnis-Tab, Enter-Sprung, `/`-Fokus) und der
+ * ERP-Intent (`archon:settings-intent-tab`) beim Öffnen. Schließen läuft
+ * nativ über `onClose` (Sidebar) bzw. `archon:close-dialog` (DialogHost).
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Compass, HelpCircle, Maximize2, Search, Settings, X } from "lucide-react";
@@ -58,8 +54,10 @@ const SettingsCredentialsTab = lazy(() =>
 const SettingsFrameworksTab = lazy(() =>
   import("@/views/settings/SettingsOpsTabs").then((m) => ({ default: m.SettingsFrameworksTab })),
 );
-// Design-Tab bleibt bis Paket 6b das generierte Capture (einziger Legacy-Tab).
-const SettingsDesignTab = lazy(() => import("@/views/generated/dialogs/tabs/SettingsDesignTab"));
+// Design-Tab: seither nativ (Paket 6b) statt des 1.371-Zeilen-Captures.
+const SettingsDesignTab = lazy(() =>
+  import("@/views/settings/SettingsDesignTab").then((m) => ({ default: m.SettingsDesignTab })),
+);
 const SettingsCommTab = lazy(() =>
   import("@/views/settings/SettingsCommTab").then((m) => ({ default: m.SettingsCommTab })),
 );
@@ -169,6 +167,29 @@ export function SystemSettingsModal({ onClose }: { onClose?: () => void }) {
     else window.dispatchEvent(new CustomEvent("archon:close-dialog"));
   };
 
+  // Tab-Sprung von innen (z. B. Comm-Tab → Hermes-Kernel, Paket 6b).
+  useEffect(() => {
+    const onGoto = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ tab?: string }>).detail;
+      const tab = detail?.tab || "";
+      if (tab && tab in SETTINGS_TABS) setAktiv(tab as SettingsTabId);
+    };
+    const onNavigate = (ev: Event) => {
+      const path = (ev as CustomEvent<{ path?: string }>).detail?.path || "";
+      if (!path) return;
+      close();
+      window.history.pushState(null, "", path);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    };
+    window.addEventListener("archon:settings-goto", onGoto as EventListener);
+    window.addEventListener("archon:settings-navigate", onNavigate as EventListener);
+    return () => {
+      window.removeEventListener("archon:settings-goto", onGoto as EventListener);
+      window.removeEventListener("archon:settings-navigate", onNavigate as EventListener);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const clearSearch = () => {
     setQuery("");
     if (aktivRef.current === "search-results") setAktiv(prevTabRef.current);
@@ -223,7 +244,6 @@ export function SystemSettingsModal({ onClose }: { onClose?: () => void }) {
   };
 
   const ActiveTab = SETTINGS_TABS[aktiv as Exclude<SettingsTabId, "search-results">];
-  const showSaveFooter = aktiv === "design" || aktiv === "search-results";
 
   return (
     <div
@@ -361,15 +381,6 @@ export function SystemSettingsModal({ onClose }: { onClose?: () => void }) {
           >
             {t("common.cancel", "Abbrechen")}
           </button>
-          {showSaveFooter && (
-            // Legacy-Save nur für den Design-Tab (Paket 6b entfernt ihn mit dem Tab).
-            <button
-              data-legacy-click="saveSystemSettings()"
-              className="cursor-pointer rounded bg-zinc-900 px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 dark:bg-zinc-100 dark:text-zinc-900"
-            >
-              {t("settings.general.save_btn", "Einstellungen Speichern")}
-            </button>
-          )}
         </div>
       </div>
     </div>

@@ -2,39 +2,10 @@ import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useState } f
 import { Activity, Cpu, Moon, Palette, Settings, SlidersHorizontal, Sun, X } from "lucide-react";
 import { DASHBOARD, NAV_PILLARS, type NavItem } from "../nav/navigation";
 import { applySavedStudioOverrides } from "@/lib/applyStudioOverrides";
-import { scriptLaden } from "@/lib/classicScripts";
+import { useTheme } from "@/lib/theme";
 import { SidebarIdentityBar } from "./SidebarIdentityBar";
 
 const CssLiveStudio = lazy(() => import("@/views/CssLiveStudio").then((m) => ({ default: m.CssLiveStudio })));
-
-/* ---- Echtes klassisches CSS-Live-Studio nachladen --------------------------
-   Der React-Nachbau (CssLiveStudio.tsx) deckt nur den Kern ab — Nutzer-Befund:
-   „nur die Hülle". Für volle Parität laden wir die Original-Skripte on-demand
-   (Reihenfolge wichtig: lucide → Component-Design-Studio (cds*) → Studio) und
-   öffnen über window.toggleCssStudio(). DOMContentLoaded feuert bei Nachladen
-   nicht, daher archonStudioAutoInit() manuell (lädt gespeicherte Overrides). */
-type StudioWindow = Window & { toggleCssStudio?: () => void | Promise<void>; archonStudioAutoInit?: () => Promise<void> };
-
-let studioLade: Promise<boolean> | null = null;
-function ladeClassicStudio(): Promise<boolean> {
-  if (!studioLade) {
-    studioLade = (async () => {
-      try {
-        await scriptLaden("/static/vendor/lucide.min.js");
-        await scriptLaden("/static/js/component_design_studio.js");
-        await scriptLaden("/static/js/css_live_studio.js");
-        const w = window as StudioWindow;
-        if (typeof w.archonStudioAutoInit === "function") {
-          try { await w.archonStudioAutoInit(); } catch { /* Overrides optional */ }
-        }
-        return typeof w.toggleCssStudio === "function";
-      } catch {
-        return false;
-      }
-    })();
-  }
-  return studioLade;
-}
 
 const SystemSettingsModal = lazy(() =>
   import("@/views/settings/SystemSettingsModal").then((m) => ({
@@ -132,9 +103,8 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
   const [health, setHealth] = useState<{ archon?: string; core?: string; local?: boolean; dsgvo?: boolean }>({});
   const [healthStatus, setHealthStatus] = useState<"idle" | "ok" | "error">("idle");
   const [killswitch, setKillswitch] = useState<string | null>(null);
-  const [dark, setDark] = useState<boolean>(
-    () => typeof document !== "undefined" && document.documentElement.classList.contains("dark"),
-  );
+  const { resolvedTheme, toggleTheme: toggleProviderTheme } = useTheme();
+  const dark = resolvedTheme === "dark";
 
   const refreshActiveAgents = useCallback(async () => {
     try {
@@ -199,16 +169,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
     }
   };
 
-  const toggleTheme = () => {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      localStorage.setItem("archon_theme", next ? "dark" : "light");
-    } catch {
-      /* optional */
-    }
-  };
+  const toggleTheme = () => toggleProviderTheme();
 
   const refreshHealth = () => {
     setHealthStatus("idle");
@@ -227,31 +188,16 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
       .catch(() => setHealthStatus("error"));
   };
 
-  // Alt+S öffnet das CSS-Live-Studio (wie im Original, css_live_studio.js:204).
-  // Ist das echte Classic-Studio geladen, hat ES den eigenen Alt+S-Listener —
-  // wir dürfen dann nicht zusätzlich togglen (sonst hebt sich das auf).
-  const studioOeffnen = useCallback(async () => {
-    const w = window as StudioWindow;
-    if (typeof w.toggleCssStudio === "function") {
-      setShowStudio(false); // React-Fallback schließen, falls offen
-      await w.toggleCssStudio();
-      return;
-    }
-    const ok = await ladeClassicStudio();
-    if (ok && typeof (window as StudioWindow).toggleCssStudio === "function") {
-      setShowStudio(false);
-      await (window as StudioWindow).toggleCssStudio!();
-      return;
-    }
-    setShowStudio((v) => !v); // Fallback: reduzierter React-Nachbau
+  // Alt+S öffnet das native CSS-Live-Studio (Paket 6b: keine Classic-Skripte mehr).
+  const studioOeffnen = useCallback(() => {
+    setShowStudio((v) => !v);
   }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey && (e.key === "s" || e.key === "S" || e.code === "KeyS")) {
         e.preventDefault();
-        if (typeof (window as StudioWindow).toggleCssStudio === "function") return; // Classic regelt selbst
-        void studioOeffnen();
+        studioOeffnen();
       }
     };
     window.addEventListener("keydown", onKey);

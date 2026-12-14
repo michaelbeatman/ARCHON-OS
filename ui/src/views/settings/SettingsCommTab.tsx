@@ -324,7 +324,23 @@ export function SettingsCommTab() {
             title={t("settings.comm.telegram_stream", "Telegram Stream")}
             description={tgTokenSet ? t("settings.comm.telegram_active", "Aktiv (/inbox/telegram)") : t("settings.comm.telegram_no_token", "Kein Token gesetzt")}
             actions={
-              <Button size="sm" variant="secondary" data-legacy-click="switchHermesProfileInEditor('telegram_bot')">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  try {
+                    window.sessionStorage.setItem("archon:hermes-profile-intent", "telegram_bot");
+                  } catch {
+                    /* ignore */
+                  }
+                  window.dispatchEvent(
+                    new CustomEvent("archon:settings-goto", { detail: { tab: "kernel", profileId: "telegram_bot" } }),
+                  );
+                  window.dispatchEvent(
+                    new CustomEvent("archon:hermes-profile-intent", { detail: { profileId: "telegram_bot" } }),
+                  );
+                }}
+              >
                 {t("settings.comm.edit_in_core", "In Hermes Core bearbeiten")}
               </Button>
             }

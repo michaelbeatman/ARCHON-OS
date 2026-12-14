@@ -39,6 +39,13 @@ export function ChatPanel({
   modelId,
   onProfileChange,
   onModelChange,
+  onSpeakMessage,
+  onEditMessage,
+  onResendMessage,
+  allowDictation,
+  promptChips,
+  onOptimizePrompt,
+  composerTextInject,
   header,
   className,
 }: ChatPanelProps) {
@@ -115,6 +122,9 @@ export function ChatPanel({
         counterpartAvatar={activeProfile?.avatarUrl}
         compact={compact}
         onRetry={onRetry}
+        onSpeakMessage={onSpeakMessage}
+        onEditMessage={onEditMessage}
+        onResendMessage={onResendMessage}
         emptyTitle={emptyTitle}
         emptyDescription={emptyDescription}
       />
@@ -139,6 +149,10 @@ export function ChatPanel({
         modelId={modelId}
         onProfileChange={onProfileChange}
         onModelChange={onModelChange}
+        allowDictation={allowDictation}
+        promptChips={promptChips}
+        onOptimizePrompt={onOptimizePrompt}
+        composerTextInject={composerTextInject}
       />
     </div>
   );

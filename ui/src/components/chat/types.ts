@@ -86,6 +86,20 @@ export interface ChatPanelProps {
   messages: ReadonlyArray<ChatMessage>;
   /** Called with the composed turn when the user submits. */
   onSend: (payload: ChatComposerChange) => void;
+  /** Vorlesen einer Assistant-Nachricht (TTS, Paket 5b). */
+  onSpeakMessage?: (message: ChatMessage) => void;
+  /** User-Nachricht in den Composer laden (Edit, Paket 5b). */
+  onEditMessage?: (message: ChatMessage) => void;
+  /** User-Nachricht erneut senden (Resend, Paket 5b). */
+  onResendMessage?: (message: ChatMessage) => void;
+  /** Mikrofon-Diktat im Composer anzeigen (SpeechRecognition, Paket 5b). */
+  allowDictation?: boolean;
+  /** Prompt-Vorlagen-Chips über dem Composer (Paket 5b). */
+  promptChips?: ReadonlyArray<{ label: string; text: string }>;
+  /** Prompt-Optimierung für den Composer-Text (Paket 5b). */
+  onOptimizePrompt?: (text: string) => Promise<{ text: string; fallback?: boolean } | string>;
+  /** Externe Texteingabe in den Composer (Edit/Recall, Paket 5b). */
+  composerTextInject?: { text: string; nonce: number } | null;
   /** Called by the stop button while `streaming` is true. */
   onAbort?: () => void;
   /** While true the composer is locked and the stop button is offered. */

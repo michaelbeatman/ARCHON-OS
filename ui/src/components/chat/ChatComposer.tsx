@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Paperclip, Send, Square, X } from "lucide-react";
+import { Mic, Paperclip, Send, Sparkles, Square, X } from "lucide-react";
 
 import { Badge, Button, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -42,6 +42,34 @@ export interface ChatComposerProps {
   modelId?: string;
   onProfileChange?: (id: string) => void;
   onModelChange?: (id: string) => void;
+
+  /** Mikrofon-Diktat (SpeechRecognition de-DE, Paket 5b). */
+  allowDictation?: boolean;
+  /** Prompt-Vorlagen-Chips über dem Eingabefeld (Paket 5b). */
+  promptChips?: ReadonlyArray<{ label: string; text: string }>;
+  /** Prompt-Optimierung des Composer-Texts (Paket 5b). */
+  onOptimizePrompt?: (text: string) => Promise<{ text: string; fallback?: boolean } | string>;
+  /** Externe Texteingabe (Edit/Recall) — Nonce-Wechsel übernimmt den Text. */
+  composerTextInject?: { text: string; nonce: number } | null;
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  start: () => void;
+  stop: () => void;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal?: boolean }> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+}
+
+function createSpeechRecognition(): SpeechRecognitionLike | null {
+  const w = window as unknown as Record<string, unknown>;
+  const Ctor = (w.SpeechRecognition ?? w.webkitSpeechRecognition) as
+    | (new () => SpeechRecognitionLike)
+    | undefined;
+  return Ctor ? new Ctor() : null;
 }
 
 export function ChatComposer({
@@ -65,11 +93,21 @@ export function ChatComposer({
   modelId,
   onProfileChange,
   onModelChange,
+  allowDictation = false,
+  promptChips,
+  onOptimizePrompt,
+  composerTextInject,
 }: ChatComposerProps) {
   const { t } = useI18n();
   const [text, setText] = useState("");
+  const [recording, setRecording] = useState(false);
+  const [optimizing, setOptimizing] = useState(false);
+  const [optFallback, setOptFallback] = useState(false);
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const lastSentRef = useRef("");
+  const injectNonceRef = useRef(0);
 
   // Grow with content, then stop at the cap and let the textarea scroll.
   useEffect(() => {
@@ -80,26 +118,116 @@ export function ChatComposer({
     node.style.setProperty("height", `${next}px`);
   }, [text]);
 
+  // Externe Texteingabe (Edit einer User-Nachricht) übernehmen.
+  useEffect(() => {
+    if (!composerTextInject || composerTextInject.nonce === injectNonceRef.current) return;
+    injectNonceRef.current = composerTextInject.nonce;
+    setText(composerTextInject.text);
+    areaRef.current?.focus();
+  }, [composerTextInject]);
+
+  const stopDictation = useCallback(() => {
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      /* bereits gestoppt */
+    }
+    recognitionRef.current = null;
+    setRecording(false);
+  }, []);
+
+  useEffect(() => () => stopDictation(), [stopDictation]);
+
+  const toggleDictation = useCallback(() => {
+    if (recording) {
+      stopDictation();
+      return;
+    }
+    const rec = createSpeechRecognition();
+    if (!rec) return;
+    rec.lang = "de-DE";
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.onresult = (event) => {
+      let transcript = "";
+      for (let i = 0; i < event.results.length; i += 1) {
+        const alt = event.results[i]?.[0];
+        if (alt?.transcript) transcript += alt.transcript;
+      }
+      const finalText = transcript.trim();
+      if (finalText) {
+        setText((prev) => (prev.trim() ? `${prev.trimEnd()} ${finalText}` : finalText));
+      }
+    };
+    rec.onerror = () => setRecording(false);
+    rec.onend = () => setRecording(false);
+    recognitionRef.current = rec;
+    try {
+      rec.start();
+      setRecording(true);
+    } catch {
+      recognitionRef.current = null;
+      setRecording(false);
+    }
+  }, [recording, stopDictation]);
+
   const canSend = !disabled && !streaming && !uploading && text.trim().length > 0;
 
   const submit = useCallback(() => {
     if (!canSend) return;
     const trimmed = text.trim();
     if (!trimmed) return;
+    stopDictation();
+    lastSentRef.current = trimmed;
     onSend(trimmed, attachments);
     setText("");
-  }, [attachments, canSend, onSend, text]);
+    setOptFallback(false);
+  }, [attachments, canSend, onSend, stopDictation, text]);
 
   const onKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      // ArrowUp im leeren Composer holt die letzte gesendete Nachricht zurück.
+      if (event.key === "ArrowUp" && !text && lastSentRef.current) {
+        event.preventDefault();
+        setText(lastSentRef.current);
+        return;
+      }
       if (event.key !== "Enter") return;
       // Shift+Enter (and Alt/Ctrl+Enter) insert a newline; plain Enter sends.
       if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
       submit();
     },
-    [submit],
+    [submit, text],
   );
+
+  const onPasteFiles = useCallback(
+    async (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+      if (!onUpload || !event.clipboardData.files.length) return;
+      event.preventDefault();
+      for (const file of Array.from(event.clipboardData.files)) {
+        await onUpload(file);
+      }
+    },
+    [onUpload],
+  );
+
+  const runOptimize = useCallback(async () => {
+    if (!onOptimizePrompt || !text.trim() || optimizing) return;
+    setOptimizing(true);
+    try {
+      const res = await onOptimizePrompt(text.trim());
+      const normalized = typeof res === "string" ? { text: res } : res;
+      if (normalized.text) {
+        setText(normalized.text);
+        setOptFallback(Boolean(normalized.fallback));
+      }
+    } catch {
+      /* Optimizer-Fehler: Composer-Text unverändert lassen */
+    } finally {
+      setOptimizing(false);
+    }
+  }, [onOptimizePrompt, optimizing, text]);
 
   const onPickFile = useCallback(
     async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -148,7 +276,51 @@ export function ChatComposer({
         </div>
       )}
 
+      {promptChips?.length ? (
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {promptChips.map((chip) => (
+            <button
+              key={chip.text}
+              type="button"
+              disabled={disabled || streaming}
+              onClick={() => {
+                setText((prev) => (prev.trim() ? `${prev.trimEnd()}\n${chip.text}` : chip.text));
+                areaRef.current?.focus();
+              }}
+              className="cursor-pointer rounded-full border border-[var(--border-default)] bg-[var(--surface-muted)] px-2 py-0.5 text-[10.5px] text-[var(--text-secondary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] disabled:opacity-40"
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       <div className="flex items-end gap-2">
+        {allowDictation && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleDictation}
+            disabled={disabled || streaming}
+            title={recording ? t("ui.chat_engine.dictation_stop", "Diktat stoppen") : t("ui.chat_engine.dictation_start", "Diktieren (de-DE)")}
+            aria-label={t("ui.chat_engine.dictation_start", "Diktieren (de-DE)")}
+            className={recording ? "text-[var(--status-danger)]" : undefined}
+          >
+            {recording ? <Square className={cn("w-4 h-4", "animate-pulse")} /> : <Mic className="w-4 h-4" />}
+          </Button>
+        )}
+        {onOptimizePrompt && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => void runOptimize()}
+            disabled={disabled || streaming || optimizing || !text.trim()}
+            title={t("ui.chat_engine.optimize_hint", "Prompt optimieren (5-Felder-Struktur)")}
+            aria-label={t("ui.chat_engine.optimize_hint", "Prompt optimieren")}
+          >
+            <Sparkles className={cn("w-4 h-4", optimizing && "animate-pulse")} />
+          </Button>
+        )}
         {allowUpload && onUpload && (
           <>
             <input
@@ -175,8 +347,12 @@ export function ChatComposer({
           <textarea
             ref={areaRef}
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => {
+              setText(event.target.value);
+              if (optFallback) setOptFallback(false);
+            }}
             onKeyDown={onKeyDown}
+            onPaste={(e) => void onPasteFiles(e)}
             rows={1}
             disabled={disabled || uploading}
             placeholder={
@@ -260,6 +436,11 @@ export function ChatComposer({
         {t(
           "ui.chat_engine.send_hint",
           "Enter senden · Shift+Enter Zeilenumbruch",
+        )}
+        {optFallback && (
+          <span className="ml-2 text-[var(--status-warning)]">
+            {t("ui.chat_engine.optimize_fallback", "Hinweis: Fallback-Vorlage (kein echter Optimizer-Lauf).")}
+          </span>
         )}
       </p>
     </div>

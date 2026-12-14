@@ -347,8 +347,26 @@ Entscheidungs-Tore sind markiert — dort wird vor Baubeginn kurz mit dem Owner 
   für Master-Chat); 41 Bus-Einträge gestrichen (`handleDiceClick` bleibt
   — lebt im AvatarPicker-Dialog weiter; Dialog-Öffner unverändert).
   `data-legacy-*`: 1.829 → 487; `legacyActions.ts`: 3.086 → 2.607
-  Zeilen. Offen: 5b SSE-Agenten-Chat, 5c BotScreen/PbD/Marktplatz/
-  Operations, dann P6/P7.
+  Zeilen. Agenten-Chat auf SSE (Paket 5b, 14.12.): `useProfileChat` neu
+  transportiert über den gemeinsamen Stream-Runner der nativen Engine
+  (`POST /api/chat/stream` — `delta`/`chunk`/`blocked`/`error`/`done`
+  werden alle ausgewertet, Blockiert-Texte landen als Hinweis statt zu
+  verschwinden) statt des nicht-streamenden `/api/v1/agent/chat`.
+  Sessions pro Profil (`GET /api/chat/sessions?profile_id=`, Wechsel,
+  Neu, Umbenennen per PATCH), Modus Direct/Mission mit
+  localStorage-Persistenz, session-lokale Provider-/Modell-/Reasoning-
+  Overrides, Inline-Anhänge (Text ≤512 KB/8.000 Zeichen + `[Anhang:]`-
+  Marker), Diktat (SpeechRecognition de-DE, Stop beim Senden), Paste-
+  Anhänge, ArrowUp-Recall, Prompt-Chips, Optimize über
+  `POST /api/prompts/optimize` (Fallback-Vorlage wird gekennzeichnet),
+  Copy/TTS/Edit/Resend/Retry in den Chat-Bausteinen (optionale Props,
+  rückwärtskompatibel), Master-Chat-Sprung per Event
+  (`archon:master-chat-profile`, in `useMasterChat` konsumiert).
+  Haftungs-Hinweis für regulierte Domänen erhalten. 17 obsolete
+  Agent-Chat-Bus-Handler gestrichen (Grep-verifiziert; ChatCore/Dialog-
+  Handler für 5c/Modals unangetastet). `data-legacy-*`: 487 → 481;
+  `legacyActions.ts`: 2.607 → 2.221 Zeilen. Offen: 5c BotScreen/PbD/
+  Marktplatz/Operations, dann P6/P7.
 - **P6 Classic-Skripte entladen**: Design-Studio-Skripte und Freeze-Endpunkte
   entfernen oder aufs React-Markup umlenken *(Design-Entscheid)*,
   Kanban-Gantt-Lazyload durch native Modi ersetzen, verbliebene Lazyloads aus P1.

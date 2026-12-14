@@ -782,6 +782,17 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
     return () => window.clearTimeout(to);
   }, [profilesLoaded]);
 
+  // Profil-Sprung aus dem Agenten-Kader („In Master-Konsole öffnen", 5b).
+  useEffect(() => {
+    const onProfileJump = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ profileId?: string; agentId?: string }>).detail;
+      const target = detail?.profileId || detail?.agentId || "";
+      if (target) setProfileIdState(target);
+    };
+    window.addEventListener("archon:master-chat-profile", onProfileJump as EventListener);
+    return () => window.removeEventListener("archon:master-chat-profile", onProfileJump as EventListener);
+  }, []);
+
   // Externe Modellwahl (Settings-Routing u. a.) übernehmen.
   useEffect(() => {
     const onModelSelected = (ev: Event) => {

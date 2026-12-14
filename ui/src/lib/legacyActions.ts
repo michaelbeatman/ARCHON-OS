@@ -336,39 +336,6 @@ function renderFinanceReceiptsFallback(): void {
 }
 
 
-/**
- * Provider/Modell/Reasoning eines Profils sofort speichern (Backend:
- * POST /api/hermes/profiles/{id}/model). Werte kommen aus den Editor-
- * Selects (#prof-edit-* bzw. #agent-tab-*), Overrides haben Vorrang.
- */
-function postProfileModelSelection(
-  view: HTMLElement,
-  overrides: { provider?: string; model?: string; reasoning_level?: string },
-): void {
-  const id = currentProfileId(view);
-  const read = (sel: string): string =>
-    (view.querySelector<HTMLSelectElement>(sel)?.value || document.querySelector<HTMLSelectElement>(sel)?.value || "").trim();
-  const provider = (overrides.provider || read("#prof-edit-provider") || read("#agent-tab-provider-select") || "openrouter").toLowerCase();
-  const model = overrides.model || read("#prof-edit-model") || read("#agent-tab-model-select");
-  const reasoning = overrides.reasoning_level || read("#prof-edit-reasoning") || read("#agent-tab-reasoning-select");
-  if (!model || model === "__CUSTOM__") {
-    toast("Bitte ein Modell auswählen (eigenes Modell unten eintragen).");
-    return;
-  }
-  void postJson(`/api/hermes/profiles/${encodeURIComponent(id)}/model`, {
-    provider,
-    model,
-    reasoning_level: reasoning || undefined,
-  })
-    .then(async (r) => {
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
-      toast(`Modell gespeichert: ${provider}/${model}`);
-    })
-    .catch((e) => toast(`Modell nicht gespeichert: ${(e as Error).message}`));
-}
-
-
 function currentTaskId(view: HTMLElement): string {
   return view.querySelector<HTMLInputElement>("#ops-task-detail-id, #ops-task-id")?.value
     || view.querySelector<HTMLElement>("[data-task-id]")?.dataset.taskId
@@ -647,7 +614,6 @@ const LEGACY_ENDPOINTS: Record<string, { url: string; method?: "GET" | "POST" }>
   openTenantIsolationModal: { url: "/api/v1/tenants/companies", method: "POST" },
   openTerminalForAgent: { url: "/api/docker/start", method: "POST" },
   openWizard: { url: "/api/onboarding/status", method: "POST" },
-  optimizeMasterChatPrompt: { url: "/api/prompts/optimize", method: "POST" },
   populateBulkAssignMenu: { url: "/api/operations/kanban/bulk", method: "POST" },
   populatePasskeyUsersDropdown: { url: "/api/auth/users", method: "POST" },
   quickAssignKanbanTask: { url: "/api/operations/kanban/bulk", method: "POST" },
@@ -925,7 +891,6 @@ async function submitContextHelpQuestion() {
 // wird durch frische Fetches ersetzt statt Classic-Modulstate nachzubauen.
 let gwProfilesData: Array<Record<string, unknown>> = [];
 let gwIdleTimeout = 30;
-let agentTabGenerating = false;
 
 function gwUpdateWidget(view?: HTMLElement): void {
   const badge = document.getElementById("gateway-widget-status-badge");
@@ -1335,13 +1300,6 @@ const HANDLERS: Record<string, Handler> = {
     return true;
   },
 
-  renameCurrentAgentTabSession: (_args, _el, view) => {
-    const name = window.prompt("Session umbenennen:");
-    if (!name) return true;
-    const fn = HANDLERS.promptRenameSession;
-    if (fn) return fn([name], _el, view);
-    return false;
-  },
 
 
 
@@ -1416,13 +1374,6 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /** Legacy index.html / agent_profiles.js: Inhalt in den Schnell-Chat geben. */
-  jumpToMasterChatWithCurrentAgent: (_args, _el, view) => {
-    const id = currentProfileId(view);
-    window.history.pushState(null, "", "/app/operations");
-    window.dispatchEvent(new PopStateEvent("popstate"));
-    window.dispatchEvent(new CustomEvent("archon:master-chat-profile", { detail: { id } }));
-    return true;
-  },
   handleDiceClick: (_args, _el, view) => {
     void (async () => {
       let pool: string[] = avatarPoolCache || [];
@@ -1446,66 +1397,6 @@ const HANDLERS: Record<string, Handler> = {
   },
   openAvatarLibraryModal: () => {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openAvatarLibraryModal" } }));
-    return true;
-  },
-  toggleAgentTabDictation: (_args, el) => {
-    const btn = el as HTMLElement;
-    const SR = (window as unknown as Record<string, unknown>).SpeechRecognition
-      || (window as unknown as Record<string, unknown>).webkitSpeechRecognition;
-    if (!SR) {
-      toast("Spracherkennung in diesem Browser nicht verfügbar.");
-      return true;
-    }
-    const active = btn.dataset.recording === "1";
-    if (active) {
-      btn.dataset.recording = "0";
-      btn.style.color = "";
-      return true;
-    }
-    try {
-      const rec = new (SR as new () => { lang: string; interimResults: boolean; onresult: ((e: Event) => void) | null; onerror: ((e: Event) => void) | null; start: () => void })();
-      rec.lang = "de-DE";
-      rec.interimResults = false;
-      rec.onresult = (e: Event) => {
-        const res = e as unknown as { results: ArrayLike<ArrayLike<{ transcript: string }>> };
-        const text = res.results?.[0]?.[0]?.transcript || "";
-        const ta = document.querySelector<HTMLTextAreaElement>('[id="agent-tab-chat-input"]');
-        if (ta && text) {
-          ta.value = `${ta.value}${ta.value && !ta.value.endsWith(" ") ? " " : ""}${text}`;
-          ta.dispatchEvent(new Event("input", { bubbles: true }));
-        }
-      };
-      rec.onerror = () => { btn.dataset.recording = "0"; btn.style.color = ""; };
-      rec.start();
-      btn.dataset.recording = "1";
-      btn.style.color = "#dc2626";
-      toast("Diktat läuft … erneut klicken zum Stoppen.");
-    } catch {
-      toast("Spracherkennung konnte nicht gestartet werden.");
-    }
-    return true;
-  },
-  toggleAgentTabModeSwitch: (_args, el, view) => {
-    const sw = (el as HTMLElement)?.id === "agent-tab-mode-flat-switch"
-      ? (el as HTMLElement)
-      : view.querySelector<HTMLElement>('[id="agent-tab-mode-flat-switch"]');
-    if (!sw) return false;
-    const next = sw.dataset.mode === "mission" ? "direct" : "mission";
-    sw.dataset.mode = next;
-    [...sw.children].forEach((child, i) => {
-      const on = (next === "mission" && i === 1) || (next === "direct" && i === 0);
-      (child as HTMLElement).style.opacity = on ? "1" : "0.55";
-      (child as HTMLElement).style.fontWeight = on ? "700" : "400";
-    });
-    try { localStorage.setItem("archon:agent-tab-mode", next); } catch { /* ignore */ }
-    return true;
-  },
-  captureScreenForAgentChat: () => {
-    if (!navigator.mediaDevices?.getDisplayMedia) { toast("Bildschirmaufnahme nicht verfügbar."); return true; }
-    void navigator.mediaDevices.getDisplayMedia({ video: true }).then((stream) => {
-      toast("Bildschirmaufnahme gestartet");
-      stream.getTracks().forEach((t) => t.stop());
-    }).catch(() => toast("Aufnahme abgebrochen"));
     return true;
   },
 
@@ -1807,16 +1698,6 @@ const HANDLERS: Record<string, Handler> = {
 
   // (Gateway-Handler oben bei Audit A mit Render/Widget zusammengeführt.)
 
-  createNewAgentChatSession: (_args, _el, view) => {
-    const messages = view.querySelector<HTMLElement>("#agent-tab-chat-messages") || document.getElementById("agent-tab-chat-messages");
-    if (messages) messages.textContent = "";
-    const sel = view.querySelector<HTMLSelectElement>("#agent-chat-session-select");
-    if (sel) sel.selectedIndex = 0;
-    const input = view.querySelector<HTMLTextAreaElement>("#agent-tab-chat-input");
-    if (input) { input.value = ""; input.focus(); }
-    toast("Neue Sitzung – sie wird mit der ersten Nachricht erstellt.");
-    return true;
-  },
   switchMarketplaceTab: (args, _el, view) => {
     const tab = String(args?.[0] || "talent").replace(/['"]/g, "");
     const talentBtn = view.querySelector<HTMLElement>("#tab-market-talent");
@@ -1882,11 +1763,6 @@ const HANDLERS: Record<string, Handler> = {
     toast("Prompt-Datei abgelegt");
     return true;
   },
-  autoResizeAgentTabInput: (_args, el) => {
-    el.style.height = "auto";
-    el.style.height = `${Math.min(180, el.scrollHeight)}px`;
-    return true;
-  },
   filterLocalChangesList: (_args, el) => {
     filterDomChildren(document.getElementById("local-changes-list"), ((el as HTMLInputElement).value || "").trim().toLowerCase());
     return true;
@@ -1895,273 +1771,9 @@ const HANDLERS: Record<string, Handler> = {
     filterDomChildren(document.getElementById("llm-price-catalog-tbody"), ((el as HTMLInputElement).value || "").trim().toLowerCase(), "tr");
     return true;
   },
-  handleAgentTabFileSelected: (_args, el, view) => {
-    const files = (el as HTMLInputElement)?.files;
-    if (!files?.length) return true;
-    void (async () => {
-      const ta = view.querySelector<HTMLTextAreaElement>('[id="agent-tab-chat-input"]')
-        || document.querySelector<HTMLTextAreaElement>('[id="agent-tab-chat-input"]');
-      const names: string[] = [];
-      for (const f of [...files]) {
-        names.push(f.name);
-        if (ta && f.size <= 512 * 1024 && /^(text\/|application\/json)/.test(f.type)) {
-          try {
-            const text = await f.text();
-            ta.value = `${ta.value}${ta.value && !ta.value.endsWith("\n") ? "\n" : ""}--- ${f.name} ---\n${text.slice(0, 8000)}\n`;
-          } catch { /* Anhangsname bleibt als Marker unten. */ }
-        }
-      }
-      if (ta) {
-        for (const n of names) {
-          if (!ta.value.includes(`[Anhang: ${n}]`)) {
-            ta.value = `${ta.value}${ta.value && !ta.value.endsWith(" ") ? " " : ""}[Anhang: ${n}] `;
-          }
-        }
-        ta.dispatchEvent(new Event("input", { bubbles: true }));
-      }
-      toast(`${names.length} Datei(en) angehängt: ${names.slice(0, 3).join(", ")}`);
-    })();
-    return true;
-  },
-  loadAgentTabChatMessages: (args, el) => {
-    const rawId = (el as HTMLSelectElement)?.value || String(args?.[0] || "").replace(/['"]/g, "");
-    const sessionId = rawId.trim();
-    if (!sessionId) return true;
-    const containers = document.querySelectorAll<HTMLElement>('[id="agent-tab-chat-messages"]');
-    containers.forEach((c) => { c.textContent = "Lade Nachrichtenverlauf …"; });
-    void (async () => {
-      try {
-        const r = await fetch(`/api/chat/sessions/${encodeURIComponent(sessionId)}/messages`);
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const data = await r.json().catch(() => null);
-        const msgs: Array<Record<string, unknown>> = Array.isArray(data?.messages) ? data.messages : [];
-        containers.forEach((c) => {
-          c.textContent = "";
-          if (!msgs.length) {
-            const empty = document.createElement("div");
-            empty.className = "text-center text-xs text-[var(--muted-foreground)] py-10 italic";
-            empty.textContent = "Noch keine Nachrichten in dieser Sitzung.";
-            c.appendChild(empty);
-            return;
-          }
-          msgs.forEach((m) => {
-            const row = document.createElement("div");
-            row.className = m.role === "user" ? "flex justify-end mb-2" : "flex justify-start mb-2";
-            const bubble = document.createElement("div");
-            bubble.className = "max-w-[80%] px-3 py-2 rounded-xl text-xs whitespace-pre-wrap break-words " +
-              (m.role === "user" ? "bg-zinc-900 text-white" : "bg-[var(--secondary)] text-[var(--foreground)]");
-            bubble.textContent = String(m.content || "");
-            row.appendChild(bubble);
-            c.appendChild(row);
-          });
-          c.scrollTop = c.scrollHeight;
-        });
-      } catch (e) {
-        containers.forEach((c) => { c.textContent = `Nachrichten nicht geladen: ${(e as Error).message}`; });
-      }
-    })();
-    return true;
-  },
   // Audit B/C: Agenten-Tab-Chat senden (Port aus agent_profiles.js, angepasst
   // an die Bus-Konventionen: Anhänge sind bereits in den Text inliniert,
   // Bubbles im einfachen Load-Render-Stil, Streaming als Text (kein Markdown)).
-  sendAgentTabChatMessage: (_a, _el, view) => {
-    void (async () => {
-      if (agentTabGenerating) return;
-      const inputEl = document.getElementById("agent-tab-chat-input") as HTMLTextAreaElement | null;
-      if (!inputEl) return;
-      const text = inputEl.value.trim();
-      if (!text) return;
-      const recBtn = document.querySelector<HTMLElement>('[data-recording="1"]');
-      if (recBtn) HANDLERS.toggleAgentTabDictation?.([], recBtn, view);
-      inputEl.value = "";
-      HANDLERS.autoResizeAgentTabInput?.([], inputEl, view);
-      const agentId = currentProfileId(view);
-      const sel = document.getElementById("agent-chat-session-select") as HTMLSelectElement | null;
-      let sessionId = sel?.value?.trim() || "";
-      if (!sessionId) {
-        const nowStr = new Date().toISOString().replace(/[-:T.]/g, "").slice(0, 14);
-        sessionId = `mc_${nowStr}_${agentId}`;
-        if (sel) {
-          const opt = document.createElement("option");
-          opt.value = sessionId;
-          opt.textContent = `Neuer Chat (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`;
-          sel.prepend(opt);
-          sel.value = sessionId;
-        }
-      }
-      const w = window as unknown as { lastSentUserChatMessage?: string };
-      w.lastSentUserChatMessage = text;
-      const container = document.getElementById("agent-tab-chat-messages");
-      if (!container) return;
-      const urow = document.createElement("div");
-      urow.className = "flex justify-end mb-2";
-      const ub = document.createElement("div");
-      ub.className = "max-w-[80%] px-3 py-2 rounded-xl text-xs whitespace-pre-wrap break-words bg-zinc-900 text-white";
-      const uInner = document.createElement("div");
-      uInner.textContent = text;
-      ub.appendChild(uInner);
-      const resend = document.createElement("button");
-      resend.type = "button";
-      resend.className = "mt-1 text-[10px] underline opacity-70 hover:opacity-100 cursor-pointer";
-      resend.textContent = "Erneut senden";
-      resend.dataset.msg = text;
-      resend.setAttribute("data-legacy-click", "retryUserChatMessage(this)");
-      ub.appendChild(resend);
-      urow.appendChild(ub);
-      container.appendChild(urow);
-      const arow = document.createElement("div");
-      arow.className = "flex justify-start mb-2";
-      const ab = document.createElement("div");
-      ab.className = "max-w-[80%] px-3 py-2 rounded-xl text-xs whitespace-pre-wrap break-words bg-[var(--secondary)] text-[var(--foreground)]";
-      const bodyEl = document.createElement("div");
-      bodyEl.className = "chat-assistant-body";
-      bodyEl.textContent = "Antwort wird generiert …";
-      ab.appendChild(bodyEl);
-      const actEl = document.createElement("div");
-      actEl.className = "chat-assistant-action-card";
-      ab.appendChild(actEl);
-      arow.appendChild(ab);
-      container.appendChild(arow);
-      container.scrollTop = container.scrollHeight;
-      const statusSpan = document.getElementById("agent-tab-chat-status");
-      const sendBtn = document.getElementById("agent-tab-send-btn") as HTMLButtonElement | null;
-      const modeSw = document.getElementById("agent-tab-mode-flat-switch");
-      let mode = modeSw?.dataset.mode || "";
-      if (!mode) {
-        try { mode = localStorage.getItem("archon:agent-tab-mode") || "direct"; } catch { mode = "direct"; }
-      }
-      if (statusSpan) statusSpan.textContent = mode === "mission" ? "Erstelle Operations Mission..." : "Agent antwortet...";
-      if (sendBtn) sendBtn.disabled = true;
-      agentTabGenerating = true;
-      const provider =
-        (document.getElementById("agent-tab-provider-select") as HTMLSelectElement | null)?.value ||
-        (document.getElementById("prof-edit-provider") as HTMLSelectElement | null)?.value ||
-        "openrouter";
-      const model =
-        (document.getElementById("agent-tab-model-select") as HTMLSelectElement | null)?.value ||
-        (document.getElementById("prof-edit-model") as HTMLSelectElement | null)?.value ||
-        "auto/best-coding";
-      const reasoning_level =
-        (document.getElementById("agent-tab-reasoning-select") as HTMLSelectElement | null)?.value ||
-        (document.getElementById("prof-edit-reasoning") as HTMLSelectElement | null)?.value ||
-        "medium";
-      let fullText = "";
-      try {
-        const res = await fetch("/api/chat/stream", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ agent_id: agentId, message: text, session_id: sessionId, mode, provider, model, reasoning_level }),
-        });
-        if (!res.ok || !res.body) throw new Error("HTTP Fehler " + res.status);
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder("utf-8");
-        let buffer = "";
-        let finished = false;
-        while (!finished) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() || "";
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (!trimmed || !trimmed.startsWith("data: ")) continue;
-            const jsonStr = trimmed.slice(6).trim();
-            if (jsonStr === "[DONE]") { finished = true; break; }
-            try {
-              const ev = JSON.parse(jsonStr) as { type?: string; delta?: string; content?: string; error?: string };
-              if (ev.type === "delta" && ev.delta) {
-                fullText += ev.delta;
-                bodyEl.textContent = fullText;
-                container.scrollTop = container.scrollHeight;
-              } else if (ev.type === "mission_created") {
-                fullText = ev.content || "Mission angelegt.";
-                bodyEl.textContent = fullText;
-                actEl.innerHTML = `<div class="mt-2"><button type="button" data-legacy-click="setTab('mission-control')" class="px-2.5 py-1 text-xs font-semibold rounded-md cursor-pointer">Zur Freigabe</button></div>`;
-                container.scrollTop = container.scrollHeight;
-              } else if (ev.type === "error") {
-                fullText += `\n❌ Fehler: ${ev.error || ""}`;
-                bodyEl.style.color = "#e11d48";
-                bodyEl.textContent = fullText;
-                actEl.innerHTML = `<div class="mt-2"><button type="button" data-legacy-click="retryLastUserChatMessage()" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-500 dark:text-sky-400 font-mono text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition shadow-2xs">Nachricht erneut versenden</button></div>`;
-              }
-            } catch {
-              // unbekanntes SSE-Event ignorieren (Classic-Verhalten)
-            }
-          }
-        }
-        if (fullText.trim()) {
-          const acts = document.createElement("div");
-          acts.className = "mt-2 flex gap-3";
-          const copyBtn = document.createElement("button");
-          copyBtn.type = "button";
-          copyBtn.className = "copy-bubble-btn text-[10px] underline cursor-pointer";
-          copyBtn.textContent = "Kopieren";
-          copyBtn.dataset.text = fullText;
-          copyBtn.setAttribute("data-legacy-click", "copyAgentMessageText(this)");
-          acts.appendChild(copyBtn);
-          const spkBtn = document.createElement("button");
-          spkBtn.type = "button";
-          spkBtn.className = "speaker-btn text-[10px] underline cursor-pointer";
-          spkBtn.textContent = "Vorlesen";
-          spkBtn.dataset.text = fullText;
-          spkBtn.setAttribute("data-legacy-click", "speakAgentMessage(this)");
-          acts.appendChild(spkBtn);
-          actEl.appendChild(acts);
-        }
-      } catch (err) {
-        bodyEl.style.color = "#e11d48";
-        bodyEl.textContent = `Verbindungsfehler: ${(err as Error).message}`;
-        actEl.innerHTML = `<div class="mt-2"><button type="button" data-legacy-click="retryLastUserChatMessage()" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-500 dark:text-sky-400 font-mono text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition shadow-2xs">Nachricht erneut versenden</button></div>`;
-      } finally {
-        agentTabGenerating = false;
-        if (statusSpan) statusSpan.textContent = "Bereit";
-        if (sendBtn) sendBtn.disabled = false;
-        inputEl.focus();
-      }
-    })();
-    return true;
-  },
-  retryLastUserChatMessage: (_a, _el, view) => {
-    const inp = document.getElementById("agent-tab-chat-input") as HTMLTextAreaElement | null;
-    const msg = (window as unknown as { lastSentUserChatMessage?: string }).lastSentUserChatMessage || "";
-    if (!inp || !msg) return true;
-    inp.value = msg;
-    HANDLERS.sendAgentTabChatMessage?.([], inp, view);
-    return true;
-  },
-  retryUserChatMessage: (_a, el, view) => {
-    const inp = document.getElementById("agent-tab-chat-input") as HTMLTextAreaElement | null;
-    const msg = (el as HTMLElement).dataset.msg || "";
-    if (!inp || !msg) return true;
-    inp.value = msg;
-    HANDLERS.sendAgentTabChatMessage?.([], inp, view);
-    return true;
-  },
-  speakAgentMessage: (_a, el) => {
-    const t = el.getAttribute("data-text") || "";
-    if (t && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(new SpeechSynthesisUtterance(t));
-    }
-    return true;
-  },
-  onAgentTabModelChange: (args, _el, view) => {
-    const model = String(args?.[0] || "").replace(/['"]/g, "");
-    postProfileModelSelection(view, model && model !== "__CUSTOM__" ? { model } : {});
-    return true;
-  },
-  onAgentTabProviderChange: (args, _el, view) => {
-    const provider = String(args?.[0] || "").replace(/['"]/g, "");
-    postProfileModelSelection(view, provider ? { provider } : {});
-    return true;
-  },
-  onAgentTabReasoningChange: (args, _el, view) => {
-    const reasoning = String(args?.[0] || "").replace(/['"]/g, "");
-    postProfileModelSelection(view, reasoning ? { reasoning_level: reasoning } : {});
-    return true;
-  },
   onPriceModalProviderChange: (_args, el) => {
     const sel = el as HTMLSelectElement;
     const provider = sel?.value || "";

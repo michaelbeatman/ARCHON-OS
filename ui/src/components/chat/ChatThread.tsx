@@ -25,6 +25,9 @@ export interface ChatThreadProps {
   counterpartAvatar?: string | null;
   compact?: boolean;
   onRetry?: () => void;
+  onSpeakMessage?: (message: ChatMessage) => void;
+  onEditMessage?: (message: ChatMessage) => void;
+  onResendMessage?: (message: ChatMessage) => void;
   emptyTitle?: string;
   emptyDescription?: string;
   className?: string;
@@ -36,6 +39,9 @@ export function ChatThread({
   counterpartAvatar,
   compact = false,
   onRetry,
+  onSpeakMessage,
+  onEditMessage,
+  onResendMessage,
   emptyTitle,
   emptyDescription,
   className,
@@ -123,6 +129,9 @@ export function ChatThread({
               counterpartAvatar={counterpartAvatar}
               compact={compact}
               onRetry={onRetry}
+              onSpeak={onSpeakMessage}
+              onEdit={onEditMessage}
+              onResend={onResendMessage}
             />
           ))
         )}

@@ -3,11 +3,13 @@ import {
   Bird,
   Check,
   Copy,
+  Pencil,
   RotateCw,
   ShieldAlert,
   Sparkles,
   TriangleAlert,
   User,
+  Volume2,
 } from "lucide-react";
 
 import { Badge, Button } from "@/components/ui";
@@ -64,6 +66,12 @@ export interface ChatMessageBubbleProps {
   compact?: boolean;
   /** Called when the user asks to regenerate a failed turn. */
   onRetry?: () => void;
+  /** Vorlesen (TTS) für Assistant-Nachrichten (Paket 5b). */
+  onSpeak?: (message: ChatMessage) => void;
+  /** User-Nachricht in den Composer laden (Edit). */
+  onEdit?: (message: ChatMessage) => void;
+  /** User-Nachricht erneut senden (Resend). */
+  onResend?: (message: ChatMessage) => void;
   className?: string;
 }
 
@@ -73,6 +81,9 @@ export function ChatMessageBubble({
   counterpartAvatar,
   compact = false,
   onRetry,
+  onSpeak,
+  onEdit,
+  onResend,
   className,
 }: ChatMessageBubbleProps) {
   const { t, lang } = useI18n();
@@ -157,6 +168,42 @@ export function ChatMessageBubble({
           >
             {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
           </Button>
+          {isUser && onEdit && (
+            <Button
+              variant="ghost"
+              size="xs"
+              className="h-5 px-1 text-[var(--text-muted)] shrink-0"
+              onClick={() => onEdit(message)}
+              title={t("ui.chat_engine.edit_hint", "Nachricht bearbeiten")}
+              aria-label={t("ui.chat_engine.edit_hint", "Nachricht bearbeiten")}
+            >
+              <Pencil className="w-3 h-3" />
+            </Button>
+          )}
+          {isUser && onResend && (
+            <Button
+              variant="ghost"
+              size="xs"
+              className="h-5 px-1 text-[var(--text-muted)] shrink-0"
+              onClick={() => onResend(message)}
+              title={t("ui.chat_engine.resend_hint", "Nachricht erneut senden")}
+              aria-label={t("ui.chat_engine.resend_hint", "Nachricht erneut senden")}
+            >
+              <RotateCw className="w-3 h-3" />
+            </Button>
+          )}
+          {!isUser && role === "assistant" && onSpeak && message.content.trim() && (
+            <Button
+              variant="ghost"
+              size="xs"
+              className="h-5 px-1 text-[var(--text-muted)] shrink-0"
+              onClick={() => onSpeak(message)}
+              title={t("ui.chat_engine.speak_hint", "Vorlesen")}
+              aria-label={t("ui.chat_engine.speak_hint", "Vorlesen")}
+            >
+              <Volume2 className="w-3 h-3" />
+            </Button>
+          )}
         </div>
 
         {/* Body */}

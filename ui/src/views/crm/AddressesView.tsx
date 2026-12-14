@@ -14,8 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
-import { HelpCircle } from "lucide-react";
-import { Button } from "@/components/ui";
+import { Button, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { Banner, ErrorBanner, LoadingBlock } from "../settings/SettingsKit";
@@ -303,6 +302,18 @@ export function AddressesView() {
   };
 
   const meta = SUBTABS.find((s) => s.id === subtab) ?? SUBTABS[0]!;
+
+  // DS-2b: Subtabs als zentrale Tiles-Tabs im PageHeader.
+  const tileItems = useMemo<TabItem<SubTab>[]>(
+    () =>
+      SUBTABS.map((tab) => ({
+        id: tab.id,
+        label: tab.label,
+        title: tab.title,
+        icon: <img src={tab.icon} alt="" className="h-8 w-8 object-contain" />,
+      })),
+    [],
+  );
   const totalPages = Math.max(1, Math.ceil(contactsTotal / PAGE_SIZE));
   const toggleExpanded = (id: string) =>
     setExpandedMsgs((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -711,24 +722,19 @@ export function AddressesView() {
   );
 
   return (
-    <div id="view-addresses" className="flex h-full w-full max-w-full flex-col overflow-hidden bg-[var(--background)] text-[var(--foreground)]" style={{ minHeight: "0px" }}>
-      <header className="flex h-20 max-h-20 min-h-20 w-full shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--card)] px-5">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 id="addresses-main-title" className="truncate text-[28px] leading-none font-medium tracking-tight" style={{ margin: 0 }}>
-                {meta.title}
-              </h2>
-              <button
-                type="button"
-                onClick={() => openContextHelp("crm")}
-                title={t("view.crm.title_help", "Hilfe zu Adressen & CRM")}
-                aria-label={t("view.crm.title_help", "Hilfe zu Adressen & CRM")}
-                className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center self-start rounded-full text-[var(--text-muted)] transition hover:bg-[var(--secondary)] hover:text-sky-500"
-                style={{ marginTop: "-2px" }}
-              >
-                <HelpCircle className="h-4 w-4" />
-              </button>
+    <PageShell
+      id="view-addresses"
+      noScroll
+      padded={false}
+      className="bg-[var(--ds-bg-page)] text-[var(--ds-text-primary)]"
+      header={
+        <PageHeader
+          title={<span id="addresses-main-title">{meta.title}</span>}
+          subtitle={<span id="addresses-main-subtitle">{meta.subtitle}</span>}
+          onHelp={() => openContextHelp("crm")}
+          helpTitle={t("view.crm.title_help", "Hilfe zu Adressen & CRM")}
+          badge={
+            <span className="flex flex-wrap items-center gap-1.5">
               <span className="shrink-0 rounded-full border border-indigo-500/25 bg-indigo-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
                 {t("view.crm.tenant_badge", "Mandant: archon-systems")}
               </span>
@@ -739,43 +745,34 @@ export function AddressesView() {
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 <span>SQLite Engine (WAL)</span>
               </span>
-            </div>
-            <p id="addresses-main-subtitle" className="mt-1 truncate text-xs font-semibold text-[var(--text-muted)]">
-              {meta.subtitle}
-            </p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {SUBTABS.map((tab) => (
+            </span>
+          }
+          actions={
             <button
-              key={tab.id}
               type="button"
-              id={`crm-tab-btn-${tab.id}`}
-              onClick={() => switchSubtab(tab.id)}
-              className={`flex h-[72px] min-w-14 cursor-pointer flex-col items-center justify-between rounded-md py-1 transition-transform duration-150 hover:scale-105 sm:min-w-16 ${
-                subtab === tab.id ? "active-cadre-tab opacity-100" : "opacity-80 hover:opacity-100"
-              }`}
+              onClick={syncCurrent}
+              title={t("view.crm.sync_title", "Inhalte aktualisieren (Sync)")}
+              aria-label="Sync"
+              className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1.5 py-1 hover:opacity-80"
             >
-              <span className={`flex h-11 w-11 items-center justify-center overflow-hidden sm:h-12 sm:w-12 ${subtab === tab.id ? "active-tile" : ""}`}>
-                <img src={tab.icon} alt={tab.label} className="h-full w-full object-contain" />
-              </span>
-              <span className={`font-mono text-[10px] leading-none font-bold tracking-tight whitespace-nowrap ${subtab === tab.id ? "text-red-600" : "text-[var(--text-muted)]"}`}>
-                {tab.label}
-              </span>
+              <img src="/static/img/sync_icon.png" alt="Sync" className="h-7 w-7 object-contain" />
+              <span className="text-[9px] font-bold tracking-wider text-[var(--ds-danger)] uppercase">Sync</span>
             </button>
-          ))}
-          <button
-            type="button"
-            onClick={syncCurrent}
-            title={t("view.crm.sync_title", "Inhalte aktualisieren (Sync)")}
-            aria-label="Sync"
-            className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1.5 py-1 hover:opacity-80"
-          >
-            <img src="/static/img/sync_icon.png" alt="Sync" className="h-7 w-7 object-contain" />
-            <span className="text-[9px] font-bold tracking-wider text-[#DE2A34] uppercase">Sync</span>
-          </button>
-        </div>
-      </header>
+          }
+          tabs={
+            <Tabs
+              variant="tiles"
+              id="crm-tab"
+              items={tileItems}
+              value={subtab}
+              onChange={(id) => switchSubtab(id)}
+              aria-label={meta.title}
+              className="pb-2.5"
+            />
+          }
+        />
+      }
+    >
 
       {notice && <Banner tone="success" title={notice} onDismiss={() => setNotice(null)} />}
 
@@ -998,7 +995,7 @@ export function AddressesView() {
           onChanged={reloadContacts}
         />
       )}
-    </div>
+    </PageShell>
   );
 }
 

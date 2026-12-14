@@ -10,8 +10,8 @@
  */
 import { useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
-import { Blocks, HelpCircle, Puzzle, RefreshCw, Search, Settings2 } from "lucide-react";
-import { Badge, Button, Card, EmptyState, Input } from "@/components/ui";
+import { Blocks, Puzzle, RefreshCw, Search, Settings2 } from "lucide-react";
+import { Badge, Button, Card, EmptyState, Input, PageHeader, PageShell } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { PluginConfigDialog } from "./PluginConfigDialog";
@@ -46,48 +46,40 @@ export function PluginsView() {
   const activeCount = ctrl.plugins.filter((p) => p.enabled).length;
 
   return (
-    <div data-archon-datalist="1" className="flex h-full min-h-0 w-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-6 py-3.5 shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--surface-muted)] text-[var(--text-primary)]">
-            <Puzzle className="h-5 w-5" aria-hidden />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg font-medium leading-none tracking-tight text-[var(--text-primary)]">
-                {t("view.plugins.title", "Erweiterungen & Modul-Zentrale")}
-              </h1>
-              <button
-                type="button"
-                onClick={() => openContextHelp("plugins")}
-                title={t("view.plugins.title_help", "Hilfe zu Erweiterungen & Plugins")}
-                aria-label="Hilfe zu Erweiterungen & Plugins"
-                className="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full text-[var(--text-muted)] transition hover:text-sky-500"
-              >
-                <HelpCircle className="h-3.5 w-3.5" />
-              </button>
-              <Badge tone="neutral" className="font-mono text-[10px]">
-                {activeCount} aktiv
-              </Badge>
-            </div>
-            <p className="mt-0.5 text-[11px] font-medium text-[var(--text-muted)]">
-              {t("view.plugins.subtitle", "Hermes Spezial-Plugins nach Fachgebieten strukturiert und einzeln steuerbar")}
-            </p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <Button variant="secondary" size="sm" onClick={() => void ctrl.discover()} disabled={ctrl.busyId === "__discover__" || ctrl.loading}>
-            <Blocks className="h-3.5 w-3.5" aria-hidden />
-            Discover
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => void ctrl.reload()} disabled={ctrl.loading}>
-            <RefreshCw className={cn("h-3.5 w-3.5", ctrl.loading && "animate-spin")} aria-hidden />
-            Aktualisieren
-          </Button>
-        </div>
-      </div>
-
+    <PageShell
+      noScroll
+      padded={false}
+      header={
+        <PageHeader
+          title={
+            <span className="flex items-center gap-2.5">
+              <Puzzle className="h-6 w-6 shrink-0 text-[var(--ds-accent)]" aria-hidden />
+              {t("view.plugins.title", "Erweiterungen & Modul-Zentrale")}
+            </span>
+          }
+          subtitle={t("view.plugins.subtitle", "Hermes Spezial-Plugins nach Fachgebieten strukturiert und einzeln steuerbar")}
+          onHelp={() => openContextHelp("plugins")}
+          helpTitle={t("view.plugins.title_help", "Hilfe zu Erweiterungen & Plugins")}
+          badge={
+            <Badge tone="neutral" className="font-mono text-[10px]">
+              {activeCount} aktiv
+            </Badge>
+          }
+          actions={
+            <>
+              <Button variant="secondary" size="sm" onClick={() => void ctrl.discover()} disabled={ctrl.busyId === "__discover__" || ctrl.loading}>
+                <Blocks className="h-3.5 w-3.5" aria-hidden />
+                Discover
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => void ctrl.reload()} disabled={ctrl.loading}>
+                <RefreshCw className={cn("h-3.5 w-3.5", ctrl.loading && "animate-spin")} aria-hidden />
+                Aktualisieren
+              </Button>
+            </>
+          }
+        />
+      }
+    >
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
         {ctrl.adminRequired && (
           <div role="alert" className="rounded-[var(--radius-md)] border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] font-mono text-amber-700 dark:text-amber-300">
@@ -278,6 +270,6 @@ export function PluginsView() {
         onClose={() => setConfigFor(null)}
         onSaved={() => void ctrl.reload()}
       />
-    </div>
+    </PageShell>
   );
 }

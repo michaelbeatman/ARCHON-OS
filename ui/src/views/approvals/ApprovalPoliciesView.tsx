@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BadgeCheck, Cog, FileCode2, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
-import { Badge, Card, type TabItem, Tabs } from "@/components/ui";
+import { Badge, PageHeader, PageShell, type TabItem, Tabs } from "@/components/ui";
 import { apiFetch, ApiError, type AuditVerifyResponse } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
@@ -95,59 +95,65 @@ export function ApprovalPoliciesView() {
     integrityOk === true ? "success" : integrityOk === false ? "danger" : "neutral";
 
   return (
-    <div className="flex flex-col h-full min-h-0 gap-3">
-      <Card className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-base font-bold tracking-tight text-[var(--text-primary)]">
-              {t("view.approval_policies.title", "Approval-Policies & Freigaberegeln")}
-            </h1>
-            <button
-              type="button"
-              onClick={() => void quickVerify()}
-              disabled={checking}
-              title={t("view.approval_policies.pending_hint_title", "Klicken zur Integritätsprüfung")}
-              className={cn(
-                "inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-full)] border text-[10px] font-mono font-bold transition-colors cursor-pointer disabled:opacity-50",
-                integrityOk === true &&
-                  "bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]",
-                integrityOk === false &&
-                  "bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]",
-                integrityOk === null &&
-                  "bg-[var(--surface-muted)] text-[var(--text-muted)] border-[var(--border-subtle)]",
-              )}
-            >
-              {checking ? (
-                <RefreshCw className="w-2.5 h-2.5 animate-spin" />
-              ) : integrityOk === false ? (
-                <ShieldAlert className="w-2.5 h-2.5" />
-              ) : (
-                <BadgeCheck className="w-2.5 h-2.5" />
-              )}
-              {integrityOk === true
-                ? t("view.approval_policies.integrity_ok", "GoBD SHA-256 Valide")
-                : integrityOk === false
-                  ? t("view.approval_policies.integrity_fail", "Integritätsprüfung fehlgeschlagen")
-                  : t("view.approval_policies.integrity_unknown", "Integrität ungeprüft")}
-            </button>
-            <Badge tone={integrityTone} className="text-[9.5px]">
-              {t("view.approval_policies.vier_augen", "Vier-Augen")}
-            </Badge>
-          </div>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            {t(
-              "view.approval_policies.subtitle",
-              "Schwellenwerte, 4-Augen-Prinzip, 24h-Eskalationsfristen & lückenlose SHA-256 Hashverkettung",
-            )}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <Tabs items={tabs} value={layout} onChange={setLayout} />
-        </div>
-      </Card>
-
-      <div className="flex-1 min-h-0 archon-scroll overflow-y-auto pb-4">
+    <PageShell
+      noScroll
+      padded={false}
+      header={
+        <PageHeader
+          title={t("view.approval_policies.title", "Approval-Policies & Freigaberegeln")}
+          subtitle={t(
+            "view.approval_policies.subtitle",
+            "Schwellenwerte, 4-Augen-Prinzip, 24h-Eskalationsfristen & lückenlose SHA-256 Hashverkettung",
+          )}
+          badge={
+            <span className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => void quickVerify()}
+                disabled={checking}
+                title={t("view.approval_policies.pending_hint_title", "Klicken zur Integritätsprüfung")}
+                className={cn(
+                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-mono font-bold transition-colors cursor-pointer disabled:opacity-50",
+                  integrityOk === true &&
+                    "bg-[var(--ds-success-soft)] text-[var(--ds-success)] border-[color-mix(in_srgb,var(--ds-success)_40%,transparent)]",
+                  integrityOk === false &&
+                    "bg-[var(--ds-danger-soft)] text-[var(--ds-danger)] border-[color-mix(in_srgb,var(--ds-danger)_40%,transparent)]",
+                  integrityOk === null &&
+                    "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]",
+                )}
+              >
+                {checking ? (
+                  <RefreshCw className="w-2.5 h-2.5 animate-spin" />
+                ) : integrityOk === false ? (
+                  <ShieldAlert className="w-2.5 h-2.5" />
+                ) : (
+                  <BadgeCheck className="w-2.5 h-2.5" />
+                )}
+                {integrityOk === true
+                  ? t("view.approval_policies.integrity_ok", "GoBD SHA-256 Valide")
+                  : integrityOk === false
+                    ? t("view.approval_policies.integrity_fail", "Integritätsprüfung fehlgeschlagen")
+                    : t("view.approval_policies.integrity_unknown", "Integrität ungeprüft")}
+              </button>
+              <Badge tone={integrityTone} className="text-[9.5px]">
+                {t("view.approval_policies.vier_augen", "Vier-Augen")}
+              </Badge>
+            </span>
+          }
+          tabs={
+            <Tabs
+              variant="tiles"
+              items={tabs}
+              value={layout}
+              onChange={setLayout}
+              aria-label={t("view.approval_policies.title", "Approval-Policies & Freigaberegeln")}
+              className="pb-2.5"
+            />
+          }
+        />
+      }
+    >
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-4 archon-scroll">
         {layout === "policies" ? (
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-3 items-start">
             <div className="xl:col-span-2 space-y-3 min-w-0">
@@ -171,6 +177,6 @@ export function ApprovalPoliciesView() {
           </div>
         )}
       </div>
-    </div>
+    </PageShell>
   );
 }

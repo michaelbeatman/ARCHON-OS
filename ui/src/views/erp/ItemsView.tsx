@@ -18,8 +18,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
-import { HelpCircle, Plus } from "lucide-react";
-import { Button } from "@/components/ui";
+import { Plus } from "lucide-react";
+import { Button, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { Banner, Busy, ErrorBanner, Field, LoadingBlock } from "../settings/SettingsKit";
@@ -313,71 +313,66 @@ export function ItemsView() {
     }
   };
 
+  // DS-2b: Typ-Filter als zentrale Tiles-Tabs im PageHeader.
+  const tileItems = useMemo<TabItem<TypeFilter>[]>(
+    () =>
+      TYPE_TABS.map((tab) => ({
+        id: tab.id,
+        label: t(tab.labelKey, tab.fallback),
+        icon: <img src={tab.icon} alt="" className="h-8 w-8 object-contain" />,
+      })),
+    [t],
+  );
+
   return (
-    <div
+    <PageShell
       id="view-items"
-      className="flex h-full w-full max-w-full flex-col overflow-hidden bg-[var(--background)] text-[var(--foreground)]"
-      style={{ minHeight: "0px", maxHeight: "none" }}
-    >
-      <header className="flex h-20 max-h-20 min-h-20 w-full shrink-0 items-center justify-between gap-3 overflow-visible border-b border-[var(--border)] bg-[var(--card)] px-5">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-[28px] leading-none font-medium tracking-tight" style={{ margin: 0 }}>
-                {t("view.items.main_title", "Artikel & Leistungen — Gesamtkatalog")}
-              </h2>
-              <button
-                type="button"
-                onClick={() => openContextHelp("items")}
-                title={t("view.items.title_help", "Hilfe zu Artikel & Leistungen")}
-                className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center self-start rounded-full text-[var(--muted-foreground)] transition hover:bg-[var(--secondary)] hover:text-sky-500"
-                style={{ marginTop: "-2px" }}
-              >
-                <HelpCircle className="h-4 w-4" />
-              </button>
-              <span className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--secondary)] px-2 py-0.5 font-mono text-[10px] font-bold">
-                {filtered.length} von {items.length} {t("view.items.count_suffix", "Artikeln")}
-              </span>
-            </div>
-            <p className="mt-1 truncate text-xs font-semibold text-[var(--muted-foreground)]">
-              {t("view.items.subtitle", "Dienstleistungen, Pauschalen, SaaS-Lizenzen & Produkte inkl. VK/EK-Margenkalkulation und Lieferantenzuordnung")}
-            </p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {TYPE_TABS.map((tab) => (
+      noScroll
+      padded={false}
+      className="bg-[var(--ds-bg-page)] text-[var(--ds-text-primary)]"
+      header={
+        <PageHeader
+          title={t("view.items.main_title", "Artikel & Leistungen — Gesamtkatalog")}
+          subtitle={t(
+            "view.items.subtitle",
+            "Dienstleistungen, Pauschalen, SaaS-Lizenzen & Produkte inkl. VK/EK-Margenkalkulation und Lieferantenzuordnung",
+          )}
+          onHelp={() => openContextHelp("items")}
+          helpTitle={t("view.items.title_help", "Hilfe zu Artikel & Leistungen")}
+          badge={
+            <span className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--secondary)] px-2 py-0.5 font-mono text-[10px] font-bold">
+              {filtered.length} von {items.length} {t("view.items.count_suffix", "Artikeln")}
+            </span>
+          }
+          actions={
             <button
-              key={tab.id}
               type="button"
-              id={`items-type-${tab.id}`}
-              onClick={() => setFilter(tab.id)}
-              className={`flex h-[72px] min-w-14 cursor-pointer flex-col items-center justify-between rounded-md py-1 transition-transform hover:scale-105 duration-150 sm:min-w-16 ${
-                filter === tab.id ? "active-cadre-tab opacity-100" : "opacity-80 hover:opacity-100"
-              }`}
+              onClick={() => void reload()}
+              disabled={isLoading}
+              title={t("view.items.sync_title", "Inhalte aktualisieren (Sync)")}
+              aria-label="Sync"
+              className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1.5 py-1 hover:opacity-80"
             >
-              <span className="flex h-11 w-11 items-center justify-center overflow-hidden sm:h-12 sm:w-12">
-                <img src={tab.icon} alt={tab.fallback} className="h-full w-full object-contain" />
-              </span>
-              <span className={`font-mono text-[10px] leading-none font-bold tracking-tight whitespace-nowrap ${filter === tab.id ? "text-red-600" : "text-[var(--muted-foreground)]"}`}>
-                {t(tab.labelKey, tab.fallback)}
+              <img src="/static/img/sync_icon.png" alt="Sync" className="h-7 w-7 object-contain" />
+              <span className="text-[9px] font-bold tracking-wider uppercase text-[var(--ds-danger)]">
+                Sync
               </span>
             </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => void reload()}
-            disabled={isLoading}
-            title={t("view.items.sync_title", "Inhalte aktualisieren (Sync)")}
-            aria-label="Sync"
-            className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1.5 py-1 hover:opacity-80"
-          >
-            <img src="/static/img/sync_icon.png" alt="Sync" className="h-7 w-7 object-contain" />
-            <span className="text-[9px] font-bold tracking-wider uppercase" style={{ color: "#DE2A34" }}>
-              Sync
-            </span>
-          </button>
-        </div>
-      </header>
+          }
+          tabs={
+            <Tabs
+              variant="tiles"
+              id="items-type"
+              items={tileItems}
+              value={filter}
+              onChange={setFilter}
+              aria-label={t("view.items.main_title", "Artikel & Leistungen — Gesamtkatalog")}
+              className="pb-2.5"
+            />
+          }
+        />
+      }
+    >
 
       {error && <ErrorBanner error={error} t={t} />}
       {notice && <Banner tone="success" title={notice} onDismiss={() => setNotice(null)} />}
@@ -605,7 +600,7 @@ export function ItemsView() {
           )}
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }
 

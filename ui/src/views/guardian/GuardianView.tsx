@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
-import { Badge, Button, Card, Skeleton, Tabs, type TabItem } from "@/components/ui";
+import { Badge, Button, Card, PageHeader, PageShell, Skeleton, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { CacheClearCard } from "@/views/guardian/CacheClearCard";
@@ -44,43 +44,42 @@ export function GuardianView() {
   const healthy = !guardian.statsError && !guardian.configError;
 
   return (
-    <div data-archon-datalist="1" className="flex flex-col h-full min-h-0 w-full gap-3 overflow-y-auto">
-      <Card className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-base font-bold tracking-tight text-[var(--text-primary)]">
-              {t("nav.guardian", "Token Guard")}
-            </h1>
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-full)] border text-[10px] font-mono font-bold",
-                healthy
-                  ? "bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]"
-                  : "bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)]",
-              )}
-            >
-              {healthy ? (
-                <ShieldCheck className="w-2.5 h-2.5" />
-              ) : (
-                <ShieldAlert className="w-2.5 h-2.5" />
-              )}
-              {healthy
-                ? t("view.guardian.status_active", "Wächter aktiv")
-                : t("view.guardian.status_degraded", "Teilweise nicht erreichbar")}
+    <PageShell
+      noScroll
+      padded={false}
+      header={
+        <PageHeader
+          title={t("nav.guardian", "Token Guard")}
+          subtitle={t(
+            "ui.guardian.header_overview_subtitle",
+            "Kostenkontrolle, Schleifenschutz und Echtzeit-Telemetrie aller Agenten",
+          )}
+          badge={
+            <span className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-mono font-bold",
+                  healthy
+                    ? "bg-[var(--ds-success-soft)] text-[var(--ds-success)] border-[color-mix(in_srgb,var(--ds-success)_40%,transparent)]"
+                    : "bg-[var(--ds-warning-soft)] text-[var(--ds-warning)] border-[color-mix(in_srgb,var(--ds-warning)_40%,transparent)]",
+                )}
+              >
+                {healthy ? (
+                  <ShieldCheck className="w-2.5 h-2.5" />
+                ) : (
+                  <ShieldAlert className="w-2.5 h-2.5" />
+                )}
+                {healthy
+                  ? t("view.guardian.status_active", "Wächter aktiv")
+                  : t("view.guardian.status_degraded", "Teilweise nicht erreichbar")}
+              </span>
+              <Badge tone="neutral" className="text-[9.5px]">
+                {t("view.guardian.tf_label_total", "Gesamt")}: {guardian.stats?.timeframe ?? guardian.timeframe}
+              </Badge>
             </span>
-            <Badge tone="neutral" className="text-[9.5px]">
-              {t("view.guardian.tf_label_total", "Gesamt")}: {guardian.stats?.timeframe ?? guardian.timeframe}
-            </Badge>
-          </div>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            {t(
-              "ui.guardian.header_overview_subtitle",
-              "Kostenkontrolle, Schleifenschutz und Echtzeit-Telemetrie aller Agenten",
-            )}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
+          }
+          actions={
+            <>
           <div className="inline-flex items-center gap-1 p-1 rounded-[var(--radius-md)] bg-[var(--surface-muted)] border border-[var(--border-subtle)]">
             {TIMEFRAMES.map((frame: TimeframeDef) => (
               <button
@@ -99,21 +98,32 @@ export function GuardianView() {
               </button>
             ))}
           </div>
-          <Tabs items={tabs} value={subTab} onChange={setSubTab} />
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={reload}
-            disabled={guardian.refreshing}
-            title={t("view.guardian.refresh_title", "Guardian-Telemetrie jetzt aktualisieren")}
-          >
-            <RefreshCw className={cn("w-3.5 h-3.5", guardian.refreshing && "animate-spin")} />
-            {t("view.guardian.refresh", "Aktualisieren")}
-          </Button>
-        </div>
-      </Card>
-
-      <div className="flex-1 min-h-0 archon-scroll overflow-y-auto px-4 pb-4 space-y-3">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={reload}
+              disabled={guardian.refreshing}
+              title={t("view.guardian.refresh_title", "Guardian-Telemetrie jetzt aktualisieren")}
+            >
+              <RefreshCw className={cn("w-3.5 h-3.5", guardian.refreshing && "animate-spin")} />
+              {t("view.guardian.refresh", "Aktualisieren")}
+            </Button>
+            </>
+          }
+          tabs={
+            <Tabs
+              variant="tiles"
+              items={tabs}
+              value={subTab}
+              onChange={setSubTab}
+              aria-label={t("nav.guardian", "Token Guard")}
+              className="pb-2.5"
+            />
+          }
+        />
+      }
+    >
+      <div className="flex-1 min-h-0 archon-scroll overflow-y-auto px-4 pt-3 pb-4 space-y-3">
         {guardian.error && <ErrorBanner error={guardian.error} t={t} />}
 
         {guardian.loading && !guardian.stats ? (
@@ -199,6 +209,6 @@ export function GuardianView() {
           />
         )}
       </div>
-    </div>
+    </PageShell>
   );
 }

@@ -20,8 +20,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
-import { FileSpreadsheet, HelpCircle, Landmark, Plus, Upload, X } from "lucide-react";
-import { Button } from "@/components/ui";
+import { FileSpreadsheet, Landmark, Plus, Upload, X } from "lucide-react";
+import { Button, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { Banner, Busy, ErrorBanner, Field, LoadingBlock } from "../settings/SettingsKit";
@@ -306,65 +306,63 @@ export function OperationsErpView() {
     return "bg-slate-500/15 text-[var(--muted-foreground)]";
   };
 
+  // DS-2b: Subtabs als zentrale Tiles-Tabs im PageHeader.
+  const tileItems = useMemo<TabItem<typeof subtab>[]>(
+    () =>
+      SUBTABS.map((tab) => ({
+        id: tab.id,
+        label: t(tab.labelKey, tab.fallback),
+        icon: <img src={tab.icon} alt="" className="h-8 w-8 object-contain" />,
+      })),
+    [t],
+  );
+
   return (
-    <div id="view-operations-erp" className="flex h-full w-full max-w-full flex-col overflow-hidden bg-[var(--background)] text-[var(--foreground)]" style={{ minHeight: "0px" }}>
-      <header className="flex h-20 max-h-20 min-h-20 w-full shrink-0 items-center justify-between gap-3 overflow-visible border-b border-[var(--border)] bg-[var(--card)] px-5">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-[28px] leading-none font-medium tracking-tight" style={{ margin: 0 }}>
-                {meta.title}
-              </h2>
-              <button
-                type="button"
-                onClick={() => openContextHelp("operations_erp")}
-                title={t("view.operations_erp.title_help", "Hilfe zu Vorgänge & Verträge")}
-                className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center self-start rounded-full text-[var(--muted-foreground)] transition hover:bg-[var(--secondary)] hover:text-sky-500"
-                style={{ marginTop: "-2px" }}
-              >
-                <HelpCircle className="h-4 w-4" />
-              </button>
-              <span className="shrink-0 rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                {t("view.operations_erp.volume_badge", "Angebotsvolumen: {vol} EUR netto", { vol: offersVolume.toFixed(2) })}
-              </span>
-            </div>
-            <p className="mt-1 truncate text-xs font-semibold text-[var(--muted-foreground)]">{meta.subtitle}</p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {SUBTABS.map((tab) => (
+    <PageShell
+      id="view-operations-erp"
+      noScroll
+      padded={false}
+      className="bg-[var(--ds-bg-page)] text-[var(--ds-text-primary)]"
+      header={
+        <PageHeader
+          title={meta.title}
+          subtitle={meta.subtitle}
+          onHelp={() => openContextHelp("operations_erp")}
+          helpTitle={t("view.operations_erp.title_help", "Hilfe zu Vorgänge & Verträge")}
+          badge={
+            <span className="shrink-0 rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-600 dark:text-amber-400">
+              {t("view.operations_erp.volume_badge", "Angebotsvolumen: {vol} EUR netto", { vol: offersVolume.toFixed(2) })}
+            </span>
+          }
+          actions={
             <button
-              key={tab.id}
               type="button"
-              id={`ops-erp-tab-${tab.id}`}
-              onClick={() => setSubtab(tab.id)}
-              className={`flex h-[72px] min-w-14 cursor-pointer flex-col items-center justify-between rounded-md py-1 transition-transform hover:scale-105 duration-150 sm:min-w-16 ${
-                subtab === tab.id ? "active-cadre-tab opacity-100" : "opacity-80 hover:opacity-100"
-              }`}
+              onClick={() => void reload()}
+              disabled={isLoading}
+              title={t("view.operations_erp.sync_title", "Inhalte aktualisieren (Sync)")}
+              aria-label="Sync"
+              className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1.5 py-1 hover:opacity-80"
             >
-              <span className={`flex h-11 w-11 items-center justify-center overflow-hidden sm:h-12 sm:w-12 ${subtab === tab.id ? "active-tile" : ""}`}>
-                <img src={tab.icon} alt={tab.fallback} className="h-full w-full object-contain" />
-              </span>
-              <span className={`font-mono text-[10px] leading-none font-bold tracking-tight whitespace-nowrap ${subtab === tab.id ? "text-red-600" : "text-[var(--muted-foreground)]"}`}>
-                {t(tab.labelKey, tab.fallback)}
+              <img src="/static/img/sync_icon.png" alt="Sync" className="h-7 w-7 object-contain" />
+              <span className="text-[9px] font-bold tracking-wider uppercase text-[var(--ds-danger)]">
+                Sync
               </span>
             </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => void reload()}
-            disabled={isLoading}
-            title={t("view.operations_erp.sync_title", "Inhalte aktualisieren (Sync)")}
-            aria-label="Sync"
-            className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1.5 py-1 hover:opacity-80"
-          >
-            <img src="/static/img/sync_icon.png" alt="Sync" className="h-7 w-7 object-contain" />
-            <span className="text-[9px] font-bold tracking-wider uppercase" style={{ color: "#DE2A34" }}>
-              Sync
-            </span>
-          </button>
-        </div>
-      </header>
+          }
+          tabs={
+            <Tabs
+              variant="tiles"
+              id="ops-erp-tab"
+              items={tileItems}
+              value={subtab}
+              onChange={setSubtab}
+              aria-label={meta.title}
+              className="pb-2.5"
+            />
+          }
+        />
+      }
+    >
 
       {error && <ErrorBanner error={error} t={t} />}
       {notice && <Banner tone="success" title={notice} onDismiss={() => setNotice(null)} />}
@@ -826,7 +824,7 @@ export function OperationsErpView() {
           </div>
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }
 

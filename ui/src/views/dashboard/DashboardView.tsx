@@ -16,13 +16,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { useI18n } from "@/lib/i18n";
+import { Button, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
 
 const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 
 const css = `
   :scope{
-    --papier:#F4F4F5; --karte:#FFFFFF; --tinte:#09090B; --muted:#63636B;
-    --linie:#E4E4E7; --moos:#18181B; --moos-dunkel:#09090B;
+    --papier:var(--ds-bg-subtle); --karte:var(--ds-bg-surface); --tinte:var(--ds-text-primary); --muted:var(--ds-text-muted);
+    --linie:var(--ds-border); --moos:#18181B; --moos-dunkel:#09090B;
     --sand:#F4F4F5; --sandkopf:#E4E4E7; --gelb:#EED65B; --gelb-text:#5F520E;
     --gruen:#DDE7D8; --gruen-text:#314A35; --rot:#B45046; --rot-bg:#F3DCD7;
     --petrol:#47687E; --petrol-bg:#DCE6EC; --mulde:#F4F4F5;
@@ -90,7 +91,7 @@ const css = `
   .gate-btn.stop:hover{background:var(--rot-bg)}
   .gate-btn:disabled{opacity:.55;cursor:wait}
   .gate-reason{flex-basis:100%;display:flex;gap:8px;align-items:center}
-  .gate-reason input{flex:1;font:inherit;font-size:12px;border:1px solid var(--linie);border-radius:8px;padding:8px 10px;background:#fff;color:var(--tinte)}
+  .gate-reason input{flex:1;font:inherit;font-size:12px;border:1px solid var(--linie);border-radius:8px;padding:8px 10px;background:var(--karte);color:var(--tinte)}
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
   .kpi{background:var(--karte);border-radius:var(--radius);height:72px;padding:8px 16px;
     display:flex;flex-direction:column;justify-content:center;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%;border:0}
@@ -132,7 +133,7 @@ const css = `
     flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px;min-height:200px}
   .feed div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .feed .ok{color:var(--moos-dunkel)} .feed .warn{color:#6B5500} .feed .err{color:#8E3A33}
-  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--tinte);color:#fff;
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--tinte);color:var(--ds-bg-page);
     font-size:13px;font-weight:600;border-radius:10px;padding:10px 20px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50}
   .toast.zeigen{opacity:1;transform:translateX(-50%) translateY(0)}
   @media (max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.kanban{grid-column:span 12}.audit{grid-column:span 12}.process{grid-template-columns:1fr}}
@@ -418,51 +419,63 @@ export function DashboardView() {
   const showKanban = segment === "cockpit" || segment === "kanban";
   const showAudit = segment === "cockpit" || segment === "audit";
 
-  return (
-    <div id="view-mission-control" className={eingeklappt ? "eingeklappt" : ""}>
-      <style>{"@scope (#view-mission-control) {" + css + "}"}</style>
+  const segItems: TabItem<typeof segment>[] = [
+    { id: "cockpit", label: t("dashboard.seg_cockpit", "Cockpit") },
+    { id: "kanban", label: t("dashboard.seg_kanban", "Kanban") },
+    { id: "audit", label: t("dashboard.seg_audit", "Audit") },
+  ];
 
-      <header className="top">
-        <div className="titleblock">
-          <h1>
-            Mission Control {live ? <span className="live-dot" aria-label={t("dashboard.live_label", "Live-Daten")} /> : null}
-          </h1>
-          <p>{t("dashboard.subtitle", "Echtzeit-Telemetrie, Flottenlast & HITL-Freigaben · Werte live aus der API")}</p>
-        </div>
-        <nav className="icon-group" aria-label={t("dashboard.nav_label", "Ansichten und Aktionen")}>
-          <div className="seg" role="group" aria-label={t("dashboard.view_switch_label", "Ansicht wechseln")}>
-            {(
-              [
-                ["cockpit", t("dashboard.seg_cockpit", "Cockpit")],
-                ["kanban", t("dashboard.seg_kanban", "Kanban")],
-                ["audit", t("dashboard.seg_audit", "Audit")],
-              ] as Array<[typeof segment, string]>
-            ).map(([id, label]) => (
-              <button key={id} type="button" aria-pressed={segment === id} title={label} onClick={() => setSegment(id)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <button
-            className="iconbtn"
-            id="btn-sync"
-            type="button"
-            title={t("dashboard.sync_title", "Inhalte aktualisieren (Sync)")}
-            onClick={() => {
-              void loadRef.current();
-              zeigen(t("dashboard.sync_done", "Sync abgeschlossen — Live-Daten aktualisiert"));
-            }}
-          >
-            ⟳<span className="sr">Sync</span>
-          </button>
-          <button className="iconbtn" id="btn-hilfe" type="button" onClick={() => openContextHelp("dashboard")} title={t("dashboard.help_title", "Hilfe")}>
-            ?<span className="sr">{t("dashboard.help_label", "Hilfe")}</span>
-          </button>
-          <button className="iconbtn" id="btn-settings" type="button" title={t("dashboard.settings_title", "Einstellungen")} onClick={() => navigate("/app/settings")}>
-            ⚙<span className="sr">{t("dashboard.settings_label", "Einstellungen")}</span>
-          </button>
-        </nav>
-      </header>
+  return (
+    <PageShell
+      id="view-mission-control"
+      noScroll
+      padded={false}
+      className={eingeklappt ? "eingeklappt" : undefined}
+      header={
+        <PageHeader
+          title="Mission Control"
+          subtitle={t("dashboard.subtitle", "Echtzeit-Telemetrie, Flottenlast & HITL-Freigaben · Werte live aus der API")}
+          statusDot={live ? "success" : undefined}
+          onHelp={() => openContextHelp("dashboard")}
+          helpTitle={t("dashboard.help_title", "Hilfe")}
+          actions={
+            <>
+              <Tabs
+                variant="segmented"
+                items={segItems}
+                value={segment}
+                onChange={setSegment}
+                aria-label={t("dashboard.view_switch_label", "Ansicht wechseln")}
+              />
+              <Button
+                variant="ghost"
+                size="icon"
+                id="btn-sync"
+                title={t("dashboard.sync_title", "Inhalte aktualisieren (Sync)")}
+                aria-label="Sync"
+                onClick={() => {
+                  void loadRef.current();
+                  zeigen(t("dashboard.sync_done", "Sync abgeschlossen — Live-Daten aktualisiert"));
+                }}
+              >
+                ⟳
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                id="btn-settings"
+                title={t("dashboard.settings_title", "Einstellungen")}
+                aria-label={t("dashboard.settings_label", "Einstellungen")}
+                onClick={() => navigate("/app/settings")}
+              >
+                ⚙
+              </Button>
+            </>
+          }
+        />
+      }
+    >
+      <style>{"@scope (#view-mission-control) {" + css + "}"}</style>
 
       <div className="shell-inner">
         <aside className="katalog" aria-label={t("dashboard.catalog_label", "Katalog")}>
@@ -691,7 +704,7 @@ export function DashboardView() {
           </div>
         </div>
       ) : null}
-    </div>
+    </PageShell>
   );
 }
 

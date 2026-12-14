@@ -21,7 +21,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
-import { HelpCircle, Send, Upload } from "lucide-react";
+import { PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
+import { Send, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { Banner, Busy, ErrorBanner } from "../settings/SettingsKit";
@@ -417,69 +418,66 @@ export function FinanceView() {
         ? t("view.finance.status_rejected", "Abgelehnt")
         : t("view.finance.status_pending", "Prüfung offen");
 
+  // DS-2b: Subtabs als zentrale Tiles-Tabs im PageHeader.
+  const tileItems = useMemo<TabItem<SubTab>[]>(
+    () =>
+      TILES.map((tile) => ({
+        id: tile.id,
+        label: tile.label,
+        title: tile.label,
+        icon: <img src={tile.icon} alt="" className="h-8 w-8 object-contain" />,
+      })),
+    [],
+  );
+
   return (
-    <div id="view-finance" className="flex h-full w-full max-w-full flex-col overflow-hidden bg-[var(--background)] text-[var(--foreground)]" style={{ minHeight: "0px" }}>
-      <header className="flex h-20 max-h-20 min-h-20 w-full shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--card)] px-5">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-[28px] leading-none font-medium tracking-tight" style={{ margin: 0 }}>
-                {t("view.finance.title", "Rechnungswesen & Belege")}
-              </h2>
-              <button
-                type="button"
-                onClick={() => openContextHelp("finance")}
-                title={t("view.finance.title_help", "Hilfe zu Finanzen & Belegen")}
-                aria-label={t("view.finance.title_help", "Hilfe zu Finanzen & Belegen")}
-                className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center self-start rounded-full text-[var(--text-muted)] transition hover:bg-[var(--secondary)] hover:text-sky-500"
-                style={{ marginTop: "-2px" }}
-              >
-                <HelpCircle className="h-4 w-4" />
-              </button>
+    <PageShell
+      id="view-finance"
+      noScroll
+      padded={false}
+      className="bg-[var(--ds-bg-page)] text-[var(--ds-text-primary)]"
+      header={
+        <PageHeader
+          title={t("view.finance.title", "Rechnungswesen & Belege")}
+          subtitle={t("view.finance.subtitle", "Vision-OCR-Belegextraktion, Telegram-Postfach, Kostenkategorien & Buchhaltungs-Freigabe")}
+          onHelp={() => openContextHelp("finance")}
+          helpTitle={t("view.finance.title_help", "Hilfe zu Finanzen & Belegen")}
+          badge={
+            <span className="flex flex-wrap items-center gap-1.5">
               <span className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--secondary)] px-2 py-0.5 font-mono text-[10px] font-bold">
                 {t("view.finance.receipts_count_badge", "{count} Belege", { count: receipts.length })}
               </span>
               <span className="shrink-0 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
                 {totalGross.toFixed(2)} EUR
               </span>
-            </div>
-            <p className="mt-1 truncate text-xs font-semibold text-[var(--text-muted)]">
-              {t("view.finance.subtitle", "Vision-OCR-Belegextraktion, Telegram-Postfach, Kostenkategorien & Buchhaltungs-Freigabe")}
-            </p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {TILES.map((tile) => (
+            </span>
+          }
+          actions={
             <button
-              key={tile.id}
               type="button"
-              id={`finance-subtab-btn-${tile.id}`}
-              onClick={() => setSubtab(tile.id)}
-              title={tile.label}
-              className={`flex h-[72px] min-w-14 cursor-pointer flex-col items-center justify-between rounded-md py-1 transition-transform duration-150 hover:scale-105 sm:min-w-16 ${
-                subtab === tile.id ? "active-cadre-tab opacity-100" : "opacity-80 hover:opacity-100"
-              }`}
+              onClick={syncCurrent}
+              title={t("view.finance.sync_title", "Inhalte aktualisieren (Sync)")}
+              aria-label="Sync"
+              className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1.5 py-1 hover:opacity-80"
             >
-              <span className={`flex h-11 w-11 items-center justify-center overflow-hidden sm:h-12 sm:w-12 ${subtab === tile.id ? "active-tile" : ""}`}>
-                <img src={tile.icon} alt={tile.label} className="h-full w-full object-contain" />
-              </span>
-              <span className={`font-mono text-[10px] leading-none font-bold tracking-tight whitespace-nowrap ${subtab === tile.id ? "text-red-600" : "text-[var(--text-muted)]"}`}>
-                {tile.label}
-              </span>
+              <img src="/static/img/sync_icon.png" alt="Sync" className="h-7 w-7 object-contain" />
+              <span className="text-[9px] font-bold tracking-wider text-[var(--ds-danger)] uppercase">Sync</span>
             </button>
-          ))}
-          <button
-            type="button"
-            onClick={syncCurrent}
-            title={t("view.finance.sync_title", "Inhalte aktualisieren (Sync)")}
-            aria-label="Sync"
-            className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1.5 py-1 hover:opacity-80"
-          >
-            <img src="/static/img/sync_icon.png" alt="Sync" className="h-7 w-7 object-contain" />
-            <span className="text-[9px] font-bold tracking-wider text-[#DE2A34] uppercase">Sync</span>
-          </button>
-        </div>
-      </header>
+          }
+          tabs={
+            <Tabs
+              variant="tiles"
+              id="finance-subtab"
+              items={tileItems}
+              value={subtab}
+              onChange={setSubtab}
+              aria-label={t("view.finance.title", "Rechnungswesen & Belege")}
+              className="pb-2.5"
+            />
+          }
+        />
+      }
+    >
 
       {notice && <Banner tone="success" title={notice} onDismiss={() => setNotice(null)} />}
       {actionError && <Banner tone="danger" title={actionError} onDismiss={() => setActionError(null)} />}
@@ -1132,7 +1130,7 @@ export function FinanceView() {
           </div>
         )}
       </div>
-    </div>
+    </PageShell>
   );
 }
 

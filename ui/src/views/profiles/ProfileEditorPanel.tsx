@@ -178,6 +178,17 @@ export function ProfileEditorPanel({
     [onAvatarUpload, profile, t],
   );
 
+  // Hooks MUESSEN vor dem fruehen Return laufen (React Error #310:
+  // Hook-Reihenfolge aendert sich sonst zwischen "kein Profil" und Profil).
+  const commitModel = useCallback(
+    (patch: Partial<ProfileDraft>) => {
+      if (!profile || !draft || !onModelCommit) return;
+      const next = { ...draft, ...patch };
+      void onModelCommit(profile.id, next.provider, next.model, next.reasoning_level);
+    },
+    [draft, onModelCommit, profile?.id],
+  );
+
   if (!profile || !draft) {
     return (
       <Card className="flex h-full min-h-0 items-center justify-center p-4">
@@ -221,15 +232,6 @@ export function ProfileEditorPanel({
       is_favorite: favorite,
     });
   };
-
-  const commitModel = useCallback(
-    (patch: Partial<ProfileDraft>) => {
-      if (!onModelCommit || !draft) return;
-      const next = { ...draft, ...patch };
-      void onModelCommit(profile.id, next.provider, next.model, next.reasoning_level);
-    },
-    [draft, onModelCommit, profile.id],
-  );
 
   return (
     <Card className="flex h-full min-h-0 flex-col overflow-hidden">

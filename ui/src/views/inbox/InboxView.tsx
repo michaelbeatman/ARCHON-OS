@@ -21,10 +21,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
-import { HelpCircle } from "lucide-react";
 import { apiFetch, type CeoInboxMessage, type InboxItem, type InboxItemsResponse } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { Banner, Busy } from "../settings/SettingsKit";
+import { PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
 
 type Rec = Record<string, unknown>;
 const sStr = (r: Rec, k: string): string => (typeof r[k] === "string" ? (r[k] as string) : r[k] == null ? "" : String(r[k]));
@@ -429,6 +429,21 @@ export function InboxView() {
     { id: "approvals", icon: "/static/img/cadre_icons/approvals.png?v=2026112045", label: t("view.inbox.tab_approvals", "Freigaben"), title: t("view.inbox.tab_approvals_title", "Freigabe-Queue (KI-E-Mail-Entwürfe mit GoBD-Prüfpfad)") },
   ];
 
+  // DS-2a: Kanal-Kacheln als zentrale Tabs (variant="tiles") im PageHeader.
+  const tileItems = useMemo<TabItem<Category>[]>(
+    () =>
+      tiles.map((tile) => ({
+        id: tile.id,
+        label: tile.label,
+        title: tile.title,
+        icon: <img src={tile.icon} alt="" className="h-8 w-8 object-contain" />,
+        badge: tile.id === "approvals" && pendingDrafts.length > 0 ? pendingDrafts.length : undefined,
+      })),
+    // tiles wird pro Render neu gebaut (t-abhängig) — bewusst nur pendingDrafts als Trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pendingDrafts.length],
+  );
+
   const rowCard = (item: EnrichedItem) => {
     const color = itemColor(item);
     const pinned = pins[item.key] === true;
@@ -602,71 +617,49 @@ export function InboxView() {
   const singleChannel = category !== "all" && category !== "approvals" ? (category as ChannelId) : null;
 
   return (
-    <div id="view-inbox" className="flex h-full w-full max-w-full flex-col overflow-hidden bg-[var(--background)] text-[var(--foreground)]" style={{ minHeight: "0px" }}>
-      <header className="flex h-20 max-h-20 min-h-20 w-full shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--card)] px-5">
-        <div className="flex min-w-0 flex-1 items-center gap-3 pr-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <h2 className="truncate text-[28px] leading-none font-medium tracking-tight" style={{ margin: 0 }}>
-                {t("view.inbox.title", "Posteingang & Übersicht")}
-              </h2>
-              <button
-                type="button"
-                onClick={() => openContextHelp("inbox")}
-                title={t("view.inbox.title_help", "Hilfe zum Posteingang & Triage")}
-                aria-label={t("view.inbox.title_help", "Hilfe zum Posteingang & Triage")}
-                className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center self-start rounded-full text-[var(--text-muted)] transition hover:bg-[var(--secondary)] hover:text-sky-500"
-                style={{ marginTop: "-2px" }}
-              >
-                <HelpCircle className="h-4 w-4" />
-              </button>
-              <span className="shrink-0 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-600 dark:text-emerald-400">
-                {t("view.inbox.total_items", "{count} Items", { count: totalCount })}
-              </span>
-            </div>
-            <p className="mt-1 truncate text-xs font-medium text-[var(--text-muted)]">
-              {t("view.inbox.subtitle", "Operative Triage: Webhooks, Interne Aufgaben, E-Mail & Messenger")}
-            </p>
-          </div>
-        </div>
-        <div className="flex h-full shrink-0 items-center gap-1 overflow-x-auto py-0.5 sm:gap-1.5">
-          {tiles.map((tile) => (
+    <PageShell
+      id="view-inbox"
+      noScroll
+      padded={false}
+      className="bg-[var(--ds-bg-page)] text-[var(--ds-text-primary)]"
+      header={
+        <PageHeader
+          title={t("view.inbox.title", "Posteingang & Übersicht")}
+          subtitle={t("view.inbox.subtitle", "Operative Triage: Webhooks, Interne Aufgaben, E-Mail & Messenger")}
+          onHelp={() => openContextHelp("inbox")}
+          helpTitle={t("view.inbox.title_help", "Hilfe zum Posteingang & Triage")}
+          badge={
+            <span className="shrink-0 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-600 dark:text-emerald-400">
+              {t("view.inbox.total_items", "{count} Items", { count: totalCount })}
+            </span>
+          }
+          actions={
             <button
-              key={tile.id}
               type="button"
-              id={`inbox-filter-${tile.id}`}
-              title={tile.title}
-              onClick={() => setCategory(tile.id)}
-              className={`relative flex h-[72px] min-w-14 cursor-pointer flex-col items-center justify-between rounded-md py-1 transition-transform duration-150 hover:scale-105 sm:min-w-16 ${
-                category === tile.id ? "active-cadre-tab opacity-100" : "opacity-80 hover:opacity-100"
-              }`}
+              onClick={() => void syncEmails()}
+              disabled={syncBusy}
+              title={t("view.inbox.sync_title", "Streams & Postfächer synchronisieren")}
+              aria-label="Sync"
+              className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1.5 py-1 hover:opacity-80 disabled:opacity-50"
             >
-              <span className={`relative flex h-11 w-11 items-center justify-center sm:h-12 sm:w-12 ${category === tile.id ? "active-tile" : ""}`}>
-                <img src={tile.icon} alt={tile.label} className="h-full w-full object-contain" />
-                {tile.id === "approvals" && pendingDrafts.length > 0 && (
-                  <span className="absolute -top-1 -right-1 rounded-full bg-amber-500 px-1.5 py-0.2 font-mono text-[9px] font-bold text-black shadow-xs">
-                    {pendingDrafts.length}
-                  </span>
-                )}
-              </span>
-              <span className={`font-mono text-[10px] leading-none font-bold tracking-tight whitespace-nowrap ${category === tile.id ? "text-red-600" : "text-[var(--text-muted)]"}`}>
-                {tile.label}
-              </span>
+              <img src="/static/img/sync_icon.png" alt="Sync" className="h-7 w-7 object-contain" />
+              <span className="text-[9px] font-bold tracking-wider text-[var(--ds-danger)] uppercase">SYNC</span>
             </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => void syncEmails()}
-            disabled={syncBusy}
-            title={t("view.inbox.sync_title", "Streams & Postfächer synchronisieren")}
-            aria-label="Sync"
-            className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1.5 py-1 hover:opacity-80 disabled:opacity-50"
-          >
-            <img src="/static/img/sync_icon.png" alt="Sync" className="h-7 w-7 object-contain" />
-            <span className="text-[9px] font-bold tracking-wider text-[#DE2A34] uppercase">SYNC</span>
-          </button>
-        </div>
-      </header>
+          }
+          tabs={
+            <Tabs
+              variant="tiles"
+              id="inbox-filter"
+              items={tileItems}
+              value={category}
+              onChange={setCategory}
+              aria-label={t("view.inbox.title", "Posteingang & Übersicht")}
+              className="pb-2.5"
+            />
+          }
+        />
+      }
+    >
 
       <div className="flex h-11 max-h-[44px] min-h-[44px] w-full shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--card)]/90 px-4 font-mono text-xs shadow-2xs">
         <div className="flex min-w-0 items-center gap-2 overflow-x-auto py-1 sm:gap-3">
@@ -1354,7 +1347,7 @@ export function InboxView() {
           </div>
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }
 

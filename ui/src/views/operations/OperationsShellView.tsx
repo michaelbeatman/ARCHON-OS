@@ -30,7 +30,7 @@ import {
   PlugZap,
   Workflow,
 } from "lucide-react";
-import { Card, Tabs, type TabItem } from "@/components/ui";
+import { PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { ProjectsPanel } from "./ProjectsPanel";
 
@@ -121,18 +121,26 @@ export function OperationsShellView() {
   const paneClass = (id: OpsShellTab) => (tab === id ? "absolute inset-0 overflow-y-auto" : "hidden");
 
   return (
-    <div data-archon-datalist="1" className="flex h-full min-h-0 w-full flex-col">
-      <Card className="flex shrink-0 flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <div className="min-w-0">
-          <h1 className="text-base font-bold tracking-tight text-[var(--text-primary)]">
-            {t("nav.operations", "Operations")}
-          </h1>
-          <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
-            {t("view.operations.shell_subtitle", "Projekte, Master-Chat, Kanban, Organisation, Workflows, n8n, Kalender & Usecases")}
-          </p>
-        </div>
-        <Tabs items={tabs} value={tab} onChange={setTab} aria-label={t("nav.operations", "Operations")} />
-      </Card>
+    <PageShell
+      noScroll
+      padded={false}
+      header={
+        <PageHeader
+          title={t("nav.operations", "Operations")}
+          subtitle={t("view.operations.shell_subtitle", "Projekte, Master-Chat, Kanban, Organisation, Workflows, n8n, Kalender & Usecases")}
+          tabs={
+            <Tabs
+              variant="tiles"
+              items={tabs}
+              value={tab}
+              onChange={setTab}
+              aria-label={t("nav.operations", "Operations")}
+              className="pb-2.5"
+            />
+          }
+        />
+      }
+    >
 
       <div className="relative mt-3 min-h-0 flex-1">
         <section className={paneClass("projects")} aria-label={t("ui.ops.tab_operations", "Projekte")}>
@@ -183,6 +191,6 @@ export function OperationsShellView() {
           </Suspense>
         </section>
       </div>
-    </div>
+    </PageShell>
   );
 }

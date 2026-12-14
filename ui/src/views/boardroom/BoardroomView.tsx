@@ -23,7 +23,7 @@ import {
   PlayCircle,
   ShieldAlert,
 } from "lucide-react";
-import { Badge, Button, Tabs } from "@/components/ui";
+import { Badge, Button, PageHeader, PageShell, Tabs } from "@/components/ui";
 import { tabPanelProps } from "@/components/ui/Tabs";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
@@ -116,39 +116,48 @@ export function BoardroomView() {
   const budgetHint = BUDGET_PRESETS.find((preset) => preset.id === "balanced");
 
   return (
-    <div data-archon-datalist="1" className="flex h-full min-h-0 w-full flex-col gap-2.5 overflow-y-auto">
-      {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="flex items-center gap-1.5 text-sm font-bold tracking-tight text-[var(--text-primary)]">
-            <Gavel className="w-4 h-4 text-[var(--accent-primary)]" />
-            {t("ui.boardroom.title", "AI-Boardroom · Übersicht")}
-          </h1>
-          <p className="truncate text-[11px] text-[var(--text-muted)]">
-            {t("ui.boardroom.subtitle", "Historie, frühere Debatten & strategische Konsens-Ergebnisse")}
-          </p>
-        </div>
-        <div className="flex items-center gap-1.5">
-          {debate.state.phase === "running" && (
-            <Badge tone="info">
-              <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--status-info)] animate-pulse" />
-              {t("ui.boardroom.live_streaming", "LIVE STREAMING")}
-            </Badge>
-          )}
-          {debate.state.maxRounds !== null && debate.state.phase === "running" && (
-            <Badge tone="neutral">
-              Runde {debate.state.round}/{debate.state.maxRounds}
-            </Badge>
-          )}
-          <Tabs
-            id={TAB_BASE_ID}
-            aria-label={t("ui.boardroom.title", "AI-Boardroom")}
-            items={tabs}
-            value={tab}
-            onChange={setTab}
-          />
-        </div>
-      </header>
+    <PageShell
+      noScroll
+      padded={false}
+      header={
+        <PageHeader
+          title={
+            <span className="flex items-center gap-2">
+              <Gavel className="h-6 w-6 shrink-0 text-[var(--ds-accent)]" aria-hidden />
+              {t("ui.boardroom.title", "AI-Boardroom · Übersicht")}
+            </span>
+          }
+          subtitle={t("ui.boardroom.subtitle", "Historie, frühere Debatten & strategische Konsens-Ergebnisse")}
+          actions={
+            <>
+              {debate.state.phase === "running" && (
+                <Badge tone="info">
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--status-info)] animate-pulse" />
+                  {t("ui.boardroom.live_streaming", "LIVE STREAMING")}
+                </Badge>
+              )}
+              {debate.state.maxRounds !== null && debate.state.phase === "running" && (
+                <Badge tone="neutral">
+                  Runde {debate.state.round}/{debate.state.maxRounds}
+                </Badge>
+              )}
+            </>
+          }
+          tabs={
+            <Tabs
+              variant="tiles"
+              id={TAB_BASE_ID}
+              aria-label={t("ui.boardroom.title", "AI-Boardroom")}
+              items={tabs}
+              value={tab}
+              onChange={setTab}
+              className="pb-2.5"
+            />
+          }
+        />
+      }
+    >
+      <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 pt-3">
 
       {/* Global kill-switch — separate from the normal stop button on purpose. */}
       <div className="flex flex-wrap items-center gap-2">
@@ -306,7 +315,8 @@ export function BoardroomView() {
       <div {...panel("desk")}>
         <TradingDeskPanel t={t} lang={lang} debate={desk} inputs={inputs} history={history} />
       </div>
-    </div>
+      </div>
+    </PageShell>
   );
 }
 

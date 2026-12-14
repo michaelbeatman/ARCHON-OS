@@ -9,12 +9,12 @@ export interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLElement>,
   subtitle?: React.ReactNode;
   /** Statuspunkt vor dem Titel (farbiger Dot; ohne Wert kein Punkt). */
   statusDot?: PageHeaderStatus | boolean;
-  /** Badge-Chip direkt neben dem Titel (z. B. <Badge>). */
+  /** Badge-Chip neben dem Titel (z. B. <Badge>). */
   badge?: React.ReactNode;
-  /** Zeigt den ?-Hilfe-Button und ruft den Handler beim Klick auf. */
+  /** Zeigt den ?-Hilfe-Button direkt neben dem Titel (16×16, Icon 14px). */
   onHelp?: () => void;
   helpTitle?: string;
-  /** Optionaler Tab-Slot unter der Titelzeile (z. B. Tabs variant="underline"). */
+  /** Optionaler Tab-Slot unter der 80px-Titelzeile (z. B. underline-Tabs). */
   tabs?: React.ReactNode;
   /** Aktionsbereich rechts (Buttons, Menüs). */
   actions?: React.ReactNode;
@@ -28,9 +28,11 @@ const STATUS_DOT_CLASSES: Record<PageHeaderStatus, string> = {
 };
 
 /**
- * PageHeader — fester Seitenkopf (80px via --ds-header-height) mit
- * 1px-Trennlinie unten. Dark-/light-mode-fähig über die DS-Tokens.
- * Ablösungsbereit für shell/ViewHeader.tsx (DS-2/DS-3).
+ * PageHeader — fester Seitenkopf in exakt klassischer Archon-Optik
+ * (Maße aus shell/ViewHeader.tsx vermessen): 80px Höhe, Padding 0 20px,
+ * Titel Outfit 28px/500 mit -0.7px Laufweite, ?-Button 16×16 direkt am
+ * Titel, Untertitel als eigene 12px-Zeile. Alle Farben über die --ds-*-
+ * Tokens (Hell/Dunkel-fähig, keine Rohwerte).
  */
 export function PageHeader({
   title,
@@ -58,44 +60,60 @@ export function PageHeader({
         className,
       )}
       style={{
+        height: tabs ? undefined : "var(--ds-header-height)",
         minHeight: "var(--ds-header-height)",
         paddingLeft: "var(--ds-header-px)",
         paddingRight: "var(--ds-header-px)",
       }}
       {...props}
     >
-      <div className="flex min-h-[var(--ds-header-height)] items-center justify-between gap-3 py-2">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2.5">
+      <div
+        className="flex items-center justify-between gap-3"
+        style={{ height: tabs ? "var(--ds-header-height)" : "100%" }}
+      >
+        <div className="min-w-0 flex-1 pr-3">
+          <div className="flex min-w-0 items-start gap-1.5">
             {dotClass ? (
-              <span
-                aria-hidden
-                className={cn("h-2.5 w-2.5 shrink-0 rounded-full", dotClass)}
-              />
+              <span aria-hidden className={cn("mt-[11px] h-2.5 w-2.5 shrink-0 rounded-full", dotClass)} />
             ) : null}
-            <h1 className="truncate text-xl font-bold leading-tight tracking-tight text-[var(--ds-text-primary)]">
+            <h1
+              className="truncate text-[var(--ds-text-primary)]"
+              style={{
+                fontFamily: "Outfit, var(--ds-font-sans)",
+                fontSize: 28,
+                fontWeight: 500,
+                lineHeight: 1.05,
+                letterSpacing: "-0.7px",
+              }}
+            >
               {title}
             </h1>
-            {badge}
             {onHelp ? (
               <button
                 type="button"
                 onClick={onHelp}
                 title={helpTitle ?? "Hilfe"}
                 aria-label={helpTitle ?? "Hilfe"}
-                className="shrink-0 cursor-pointer rounded-md p-0.5 text-[var(--ds-text-muted)] transition hover:text-[var(--ds-accent)]"
+                className="shrink-0 cursor-pointer text-[var(--ds-text-muted)] transition hover:text-[var(--ds-text-primary)]"
+                style={{ width: 16, height: 16, marginTop: -2 }}
               >
-                <HelpCircle className="h-4 w-4" aria-hidden />
+                <HelpCircle className="h-[14px] w-[14px]" aria-hidden />
               </button>
             ) : null}
+            {badge ? <span className="mt-1.5 shrink-0">{badge}</span> : null}
           </div>
           {subtitle ? (
-            <p className="mt-0.5 truncate text-xs leading-snug text-[var(--ds-text-muted)]">{subtitle}</p>
+            <p
+              className="truncate text-xs font-medium text-[var(--ds-text-muted)]"
+              style={{ marginTop: 3, lineHeight: "16px" }}
+            >
+              {subtitle}
+            </p>
           ) : null}
         </div>
         {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
       </div>
-      {tabs ? <div className="-mb-px pb-0">{tabs}</div> : null}
+      {tabs ? <div className="-mb-px">{tabs}</div> : null}
     </header>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { AppWindow, FileText, FolderTree, RefreshCw } from "lucide-react";
-import { Badge, Button, Tabs, type TabItem } from "@/components/ui";
+import { Badge, Button, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import type { ShowroomFileEntry } from "@/lib/api";
@@ -64,46 +64,56 @@ export default function ShowroomView() {
   const notice = controller.notice;
 
   return (
-    <div data-archon-datalist="1" className="flex h-full min-h-0 w-full flex-col gap-3 overflow-y-auto p-4">
-      {/* header */}
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h1 className="truncate text-lg font-semibold text-[var(--text-primary)]">
-              {tf("view.showroom.title", "Showroom")}
-            </h1>
-            <Badge tone="accent" className="font-mono text-[10px]">
-              {controller.projects.length} Projekte
-            </Badge>
-            {controller.treeCached && (
-              <Badge tone="neutral" className="font-mono text-[9px]">
-                cache
+    <PageShell
+      noScroll
+      padded={false}
+      header={
+        <PageHeader
+          title={tf("view.showroom.title", "Showroom")}
+          subtitle={tf(
+            "view.showroom.subtitle",
+            "Projekt-Artefakte, Berichte und Micro-Apps an einem Ort.",
+          )}
+          badge={
+            <span className="flex items-center gap-1.5">
+              <Badge tone="accent" className="font-mono text-[10px]">
+                {controller.projects.length} Projekte
               </Badge>
-            )}
-          </div>
-          <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
-            {tf(
-              "view.showroom.subtitle",
-              "Projekt-Artefakte, Berichte und Micro-Apps an einem Ort.",
-            )}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <Tabs items={tabs} value={tab} onChange={setTab} />
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => void controller.reloadTree()}
-            disabled={controller.treeLoading}
-            title={tf("view.showroom.title_refresh", "Baum neu laden")}
-          >
-            <RefreshCw
-              className={cn("h-3.5 w-3.5", controller.treeLoading && "animate-spin")}
+              {controller.treeCached && (
+                <Badge tone="neutral" className="font-mono text-[9px]">
+                  cache
+                </Badge>
+              )}
+            </span>
+          }
+          actions={
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void controller.reloadTree()}
+              disabled={controller.treeLoading}
+              title={tf("view.showroom.title_refresh", "Baum neu laden")}
+            >
+              <RefreshCw
+                className={cn("h-3.5 w-3.5", controller.treeLoading && "animate-spin")}
+              />
+              {tf("view.showroom.action_sync", "Sync")}
+            </Button>
+          }
+          tabs={
+            <Tabs
+              variant="tiles"
+              items={tabs}
+              value={tab}
+              onChange={setTab}
+              aria-label={tf("view.showroom.title", "Showroom")}
+              className="pb-2.5"
             />
-            {tf("view.showroom.action_sync", "Sync")}
-          </Button>
-        </div>
-      </header>
+          }
+        />
+      }
+    >
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
 
       {notice && (
         <ShowroomBanner tone={notice.tone} onDismiss={controller.clearNotice}>
@@ -159,7 +169,8 @@ export default function ShowroomView() {
         busy={busy}
         onClose={() => setPending(null)}
       />
-    </div>
+      </div>
+    </PageShell>
   );
 }
 

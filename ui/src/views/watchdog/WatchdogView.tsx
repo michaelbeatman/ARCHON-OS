@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
-import { HelpCircle, RefreshCw, ShoppingBag } from "lucide-react";
+import { RefreshCw, ShoppingBag } from "lucide-react";
 import {
   ApiError,
   apiFetch,
@@ -15,7 +15,7 @@ import {
 } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
-import { Badge, Button, CadreTileTabs, Card, type CadreTileItem } from "@/components/ui";
+import { Badge, Button, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
 import { BasketTab } from "@/views/watchdog/BasketTab";
 import { FreeTierTab } from "@/views/watchdog/FreeTierTab";
 import { RadarTab, type NewTargetDraft } from "@/views/watchdog/RadarTab";
@@ -371,20 +371,20 @@ export function WatchdogView() {
     }
   }, []);
 
-  const subTabItems = useMemo<CadreTileItem<WatchdogSubTab>[]>(
+  const subTabItems = useMemo<TabItem<WatchdogSubTab>[]>(
     () => [
       {
         id: "radar",
         label: t("view.watchdog.tab_radar", "Radar"),
         title: t("view.watchdog.title_tab_radar", "Web-Radar & Funde-Triage"),
-        iconSrc: "/static/img/cadre_icons/watchdog_radar.png",
+        icon: <img src="/static/img/cadre_icons/watchdog_radar.png" alt="" className="h-8 w-8 object-contain" />,
         badge: findings.length || undefined,
       },
       {
         id: "freetier",
         label: t("view.watchdog.ft_tab_label", "Free-Tier"),
         title: t("view.watchdog.ft_title_tab", "Free-Tier-Radar (Stealth-Promos & 0-$-Modelle)"),
-        iconSrc: "/static/img/cadre_icons/live.png",
+        icon: <img src="/static/img/cadre_icons/live.png" alt="" className="h-8 w-8 object-contain" />,
         badge:
           (counts.fresh_drop ?? 0) +
             (counts.curated_promo ?? 0) +
@@ -395,21 +395,21 @@ export function WatchdogView() {
         id: "basket",
         label: t("view.watchdog.tab_basket", "Korb"),
         title: t("view.watchdog.title_tab_basket", "Sammelkorb & Content-Synthese"),
-        iconSrc: "/static/img/cadre_icons/watchdog_basket.png",
+        icon: <img src="/static/img/cadre_icons/watchdog_basket.png" alt="" className="h-8 w-8 object-contain" />,
         badge: basket.length || undefined,
       },
       {
         id: "sources",
         label: t("view.watchdog.tab_sources", "Quellen"),
         title: t("view.watchdog.title_tab_sources", "Radar-Quellen & RSS-Feeds"),
-        iconSrc: "/static/img/cadre_icons/watchdog_sources.png",
+        icon: <img src="/static/img/cadre_icons/watchdog_sources.png" alt="" className="h-8 w-8 object-contain" />,
         badge: targets.length || undefined,
       },
       {
         id: "options",
         label: t("view.watchdog.tab_options", "Optionen"),
         title: t("view.watchdog.title_tab_options", "Taktung, Alarm-Keywords & Kanäle"),
-        iconSrc: "/static/img/cadre_icons/watchdog_settings.png",
+        icon: <img src="/static/img/cadre_icons/watchdog_settings.png" alt="" className="h-8 w-8 object-contain" />,
       },
     ],
     [t, findings.length, counts, basket.length, targets.length],
@@ -428,98 +428,98 @@ export function WatchdogView() {
             : t("view.watchdog.tab_radar", "Radar");
 
   return (
-    <div data-archon-datalist="1" className="flex flex-col h-full min-h-0 w-full gap-3 overflow-y-auto">
-      <Card className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-base font-bold tracking-tight text-[var(--text-primary)]">
-              {t("nav.watchdog", "Internet-Watchdog")} — {headerTitleSuffix}
-            </h1>
-            <button
-              type="button"
-              onClick={() =>
-                openContextHelp("watchdog")
-              }
-              title={t("view.watchdog.title_help", "Hilfe zum Internet-Watchdog")}
-              className="w-5 h-5 rounded-full inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--status-info)] hover:bg-[var(--surface-muted)] transition-colors cursor-pointer shrink-0"
-            >
-              <HelpCircle className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => void persistConfig({ enabled: !headerEnabled })}
-              disabled={!config || saving}
-              title={t("view.watchdog.title_toggle", "Global an-/ausschalten")}
-              className={cn(
-                "inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-full)] border text-[10px] font-mono font-bold transition-colors cursor-pointer disabled:opacity-50",
-                headerEnabled
-                  ? "bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]"
-                  : "bg-[var(--surface-muted)] text-[var(--text-muted)] border-[var(--border-subtle)]",
-              )}
-            >
-              <span
+    <PageShell
+      noScroll
+      padded={false}
+      header={
+        <PageHeader
+          title={t("nav.watchdog", "Internet-Watchdog") + " — " + headerTitleSuffix}
+          subtitle={
+            subTab === "freetier"
+              ? t("view.watchdog.ft_subtitle", "Live-Radar für frische Drops, Codename-Tests & Aktions-Deals (OpenCode Zen, Vercel, Kilo, AIPromoNow, OpenRouter)")
+              : t("view.watchdog.subtitle", "Token-freie, autonome Dauerüberwachung für Markt, Bau, KI und Wettbewerbs-Quellen")
+          }
+          onHelp={() => openContextHelp("watchdog")}
+          helpTitle={t("view.watchdog.title_help", "Hilfe zum Internet-Watchdog")}
+          badge={
+            <span className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => void persistConfig({ enabled: !headerEnabled })}
+                disabled={!config || saving}
+                title={t("view.watchdog.title_toggle", "Global an-/ausschalten")}
                 className={cn(
-                  "w-1.5 h-1.5 rounded-full",
-                  headerEnabled ? "bg-[var(--status-success)] animate-pulse" : "bg-[var(--text-muted)]",
+                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-mono font-bold transition-colors cursor-pointer disabled:opacity-50",
+                  headerEnabled
+                    ? "bg-[var(--ds-success-soft)] text-[var(--ds-success)] border-[color-mix(in_srgb,var(--ds-success)_40%,transparent)]"
+                    : "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]",
                 )}
-              />
-              {headerEnabled
-                ? t("ui.watchdog_controller.status_active", "Aktiv")
-                : t("ui.watchdog_controller.status_paused", "Pausiert")}
-            </button>
-            <Badge tone="neutral">
-              {t("ui.watchdog_controller.findings_total", "{count} Funde", { count: findings.length })}
-            </Badge>
-            <button
-              type="button"
-              onClick={() => setSubTab("basket")}
-              title={t("view.watchdog.title_basket_widget", "Sammelkorb öffnen")}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-full)] text-[10px] font-mono font-bold bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)] hover:opacity-80 transition cursor-pointer"
-            >
-              <ShoppingBag className="w-3 h-3" />
-              {t("view.watchdog.basket_label", "Korb:")} {basket.length}/{threshold}
-            </button>
-            <span className="hidden sm:inline text-[10px] font-mono text-[var(--text-muted)]">
-              {config?.last_run
-                ? t("ui.watchdog_controller.last_scan_at", "Letzter Scan: {time} Uhr", {
-                    time: formatClock(config.last_run, lang),
-                  })
-                : t("ui.watchdog_controller.last_scan_never", "Letzter Scan: Noch keiner")}
+              >
+                <span
+                  className={cn(
+                    "w-1.5 h-1.5 rounded-full",
+                    headerEnabled ? "bg-[var(--ds-success)] animate-pulse" : "bg-[var(--ds-text-muted)]",
+                  )}
+                />
+                {headerEnabled
+                  ? t("ui.watchdog_controller.status_active", "Aktiv")
+                  : t("ui.watchdog_controller.status_paused", "Pausiert")}
+              </button>
+              <Badge tone="neutral">
+                {t("ui.watchdog_controller.findings_total", "{count} Funde", { count: findings.length })}
+              </Badge>
+              <button
+                type="button"
+                onClick={() => setSubTab("basket")}
+                title={t("view.watchdog.title_basket_widget", "Sammelkorb öffnen")}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[var(--ds-warning-soft)] text-[var(--ds-warning)] border border-[color-mix(in_srgb,var(--ds-warning)_40%,transparent)] hover:opacity-80 transition cursor-pointer"
+              >
+                <ShoppingBag className="w-3 h-3" />
+                {t("view.watchdog.basket_label", "Korb:")} {basket.length}/{threshold}
+              </button>
             </span>
-          </div>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5 truncate">
-            {subTab === "freetier"
-              ? t(
-                  "view.watchdog.ft_subtitle",
-                  "Live-Radar für frische Drops, Codename-Tests & Aktions-Deals (OpenCode Zen, Vercel, Kilo, AIPromoNow, OpenRouter)",
-                )
-              : t(
-                  "view.watchdog.subtitle",
-                  "Token-freie, autonome Dauerüberwachung für Markt, Bau, KI und Wettbewerbs-Quellen",
-                )}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <CadreTileTabs items={subTabItems} value={subTab} onChange={setSubTab} />
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={scanning || freeTierScanning}
-            onClick={() => void handleRunNow()}
-            title={
-              subTab === "freetier"
-                ? t("view.watchdog.ft_scan_title", "OpenCode Zen, Kilo Gateway & OpenRouter jetzt live abfragen")
-                : t("view.watchdog.title_scan", "Alle aktiven Quellen sofort abfragen")
-            }
-          >
-            <RefreshCw className={cn("w-3.5 h-3.5", (scanning || freeTierScanning) && "animate-spin")} />
-            {subTab === "freetier"
-              ? t("view.watchdog.ft_live_scan", "Live-Scan")
-              : t("view.watchdog.scan_btn", "Scan")}
-          </Button>
-        </div>
-      </Card>
+          }
+          actions={
+            <span className="flex items-center gap-2">
+              <span className="hidden sm:inline text-[10px] font-mono text-[var(--ds-text-muted)]">
+                {config?.last_run
+                  ? t("ui.watchdog_controller.last_scan_at", "Letzter Scan: {time} Uhr", {
+                      time: formatClock(config.last_run, lang),
+                    })
+                  : t("ui.watchdog_controller.last_scan_never", "Letzter Scan: Noch keiner")}
+              </span>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={scanning || freeTierScanning}
+                onClick={() => void handleRunNow()}
+                title={
+                  subTab === "freetier"
+                    ? t("view.watchdog.ft_scan_title", "OpenCode Zen, Kilo Gateway & OpenRouter jetzt live abfragen")
+                    : t("view.watchdog.title_scan", "Alle aktiven Quellen sofort abfragen")
+                }
+              >
+                <RefreshCw className={cn("w-3.5 h-3.5", (scanning || freeTierScanning) && "animate-spin")} />
+                {subTab === "freetier"
+                  ? t("view.watchdog.ft_live_scan", "Live-Scan")
+                  : t("view.watchdog.scan_btn", "Scan")}
+              </Button>
+            </span>
+          }
+          tabs={
+            <Tabs
+              variant="tiles"
+              items={subTabItems}
+              value={subTab}
+              onChange={setSubTab}
+              aria-label={t("nav.watchdog", "Internet-Watchdog")}
+              className="pb-2.5"
+            />
+          }
+        />
+      }
+    >
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3">
 
       {subTab === "radar" && (
         <RadarTab
@@ -626,6 +626,7 @@ export function WatchdogView() {
           onToggleChannel={handleToggleChannel}
         />
       )}
-    </div>
+      </div>
+    </PageShell>
   );
 }

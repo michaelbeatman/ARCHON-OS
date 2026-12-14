@@ -13,7 +13,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { Badge, Button, Card, Skeleton, Tabs, type TabItem } from "@/components/ui";
+import { Badge, Button, PageHeader, PageShell, Skeleton, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { describeError } from "@/views/profiles/errors";
@@ -254,36 +254,38 @@ export function AgentProfilesView() {
   const paneClass = (id: ShellTab) => (tab === id ? "flex min-h-0 flex-1 flex-col" : "hidden");
 
   return (
-    <div data-archon-datalist="1" className="flex h-full min-h-0 w-full flex-col gap-3 overflow-y-auto">
-      {/* Kopfzeile */}
-      <Card className="flex shrink-0 flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <Users className="h-4 w-4 text-[var(--accent-primary)]" />
-            <h1 className="text-base font-bold tracking-tight text-[var(--text-primary)]">
+    <PageShell
+      noScroll
+      padded={false}
+      header={
+        <PageHeader
+          title={
+            <span className="flex items-center gap-2">
+              <Users className="h-6 w-6 shrink-0 text-[var(--ds-accent)]" aria-hidden />
               {t("view.agent_profiles.agentenkader", "Agentenkader")}
-            </h1>
-            <Badge tone="accent" className="text-[9.5px]">
-              {t("view.agent_profiles.domaenen_count", "8 Domänen")}
-            </Badge>
-            {selectedStatus && (
-              <Badge
-                tone={selectedStatus === "active" ? "success" : selectedStatus === "standby" ? "warning" : "neutral"}
-                className="text-[9.5px]"
-              >
-                {t("view.agent_profiles.selected", "Auswahl")}: {controller.selectedId}
+            </span>
+          }
+          subtitle={t(
+            "view.agent_profiles.subtitle",
+            "Spezialisten-Profile, Modelle und System-Prompts verwalten — Änderungen an Rechten laufen über das Owner-Gate.",
+          )}
+          badge={
+            <span className="flex flex-wrap items-center gap-1.5">
+              <Badge tone="accent" className="text-[9.5px]">
+                {t("view.agent_profiles.domaenen_count", "8 Domänen")}
               </Badge>
-            )}
-          </div>
-          <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-            {t(
-              "view.agent_profiles.subtitle",
-              "Spezialisten-Profile, Modelle und System-Prompts verwalten — Änderungen an Rechten laufen über das Owner-Gate.",
-            )}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
+              {selectedStatus && (
+                <Badge
+                  tone={selectedStatus === "active" ? "success" : selectedStatus === "standby" ? "warning" : "neutral"}
+                  className="text-[9.5px]"
+                >
+                  {t("view.agent_profiles.selected", "Auswahl")}: {controller.selectedId}
+                </Badge>
+              )}
+            </span>
+          }
+          actions={
+            <>
           <div className="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1.5">
             {kpis.map((kpi) => (
               <div key={kpi.label} className="min-w-0 text-center">
@@ -317,8 +319,12 @@ export function AgentProfilesView() {
             <RefreshCw className={cn("h-3.5 w-3.5", controller.refreshing && "animate-spin")} />
             {t("view.agent_profiles.neu_laden", "Neu laden")}
           </Button>
-        </div>
-      </Card>
+            </>
+          }
+        />
+      }
+    >
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3">
 
       {/* Meldungen */}
       <div className="shrink-0 space-y-2">
@@ -358,7 +364,7 @@ export function AgentProfilesView() {
       </div>
 
       {/* Tab-Leiste */}
-      <Tabs items={tabs} value={tab} onChange={onTabChange} aria-label={t("view.agent_profiles.panel_tabs", "Detail-Panel")} className="shrink-0 self-start" />
+      <Tabs variant="tiles" items={tabs} value={tab} onChange={onTabChange} aria-label={t("view.agent_profiles.panel_tabs", "Detail-Panel")} className="shrink-0 self-start" />
 
       {/* Arbeitsbereich: Kader-Liste links, Detail-Tabs rechts */}
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
@@ -478,7 +484,8 @@ export function AgentProfilesView() {
         onConfirm={handleDeleteConfirm}
         onCancel={() => setDeleteTarget(null)}
       />
-    </div>
+      </div>
+    </PageShell>
   );
 }
 

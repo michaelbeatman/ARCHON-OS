@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { Microscope, RefreshCw } from "lucide-react";
-import { Badge, Button, CadreTileTabs, Card, type CadreTileItem } from "@/components/ui";
+import { Badge, Button, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { ResearchRunRequest } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -45,18 +45,25 @@ export function ResearchLabView() {
     setDraft((prev) => ({ ...prev, ...next }));
   }, []);
 
-  const tabs = useMemo<CadreTileItem<ResearchSubTab>[]>(
+  const tabs = useMemo<TabItem<ResearchSubTab>[]>(
     () =>
       SUB_TABS.map((def) => ({
         id: def.id,
         label: t(def.labelKey, def.labelFallback),
         title: t(def.titleKey, def.titleFallback),
-        iconSrc:
-          def.id === "dossiers"
-            ? "/static/img/cadre_icons/research_dossiers.png"
-            : def.id === "quellen"
-              ? "/static/img/cadre_icons/research_quellen.png"
-              : "/static/img/cadre_icons/research_labor.png",
+        icon: (
+          <img
+            src={
+              def.id === "dossiers"
+                ? "/static/img/cadre_icons/research_dossiers.png"
+                : def.id === "quellen"
+                  ? "/static/img/cadre_icons/research_quellen.png"
+                  : "/static/img/cadre_icons/research_labor.png"
+            }
+            alt=""
+            className="h-8 w-8 object-contain"
+          />
+        ),
         badge:
           def.id === "dossiers" && lab.dossierHistory.length
             ? lab.dossierHistory.length
@@ -120,54 +127,64 @@ export function ResearchLabView() {
   const healthy = enginesReady && !lab.providersError && !lab.sourcesError;
 
   return (
-    <div data-archon-datalist="1" className="flex flex-col h-full min-h-0 w-full gap-3 overflow-y-auto">
-      <Card className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-base font-bold tracking-tight text-[var(--text-primary)]">
-              {t("nav.research", "Forschungslabor")}
-            </h1>
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-full)] border text-[10px] font-mono font-bold",
-                healthy
-                  ? "bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]"
-                  : "bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)]",
-              )}
-            >
-              <Microscope className="w-2.5 h-2.5" />
-              {healthy
-                ? t("ui.research_lab.engines_active", "{count} aktiv", { count: lab.providers.length })
-                : t("ui.research_lab.status_degraded", "Teilweise nicht erreichbar")}
-            </span>
-            <Badge tone="neutral" className="text-[9.5px]">
-              {t("view.research.archive_label", "Archiv:")} {lab.dossierHistory.length}
-            </Badge>
-            {lab.running && (
-              <Badge tone="info" className="text-[9.5px]">
-                {t("ui.research_lab.start_running", "Recherche läuft…")}
+    <PageShell
+      noScroll
+      padded={false}
+      header={
+        <PageHeader
+          title={t("nav.research", "Forschungslabor")}
+          subtitle={t(activeMeta.subtitleKey, activeMeta.subtitleFallback)}
+          badge={
+            <span className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-mono font-bold",
+                  healthy
+                    ? "bg-[var(--ds-success-soft)] text-[var(--ds-success)] border-[color-mix(in_srgb,var(--ds-success)_40%,transparent)]"
+                    : "bg-[var(--ds-warning-soft)] text-[var(--ds-warning)] border-[color-mix(in_srgb,var(--ds-warning)_40%,transparent)]",
+                )}
+              >
+                <Microscope className="w-2.5 h-2.5" />
+                {healthy
+                  ? t("ui.research_lab.engines_active", "{count} aktiv", { count: lab.providers.length })
+                  : t("ui.research_lab.status_degraded", "Teilweise nicht erreichbar")}
+              </span>
+              <Badge tone="neutral" className="text-[9.5px]">
+                {t("view.research.archive_label", "Archiv:")} {lab.dossierHistory.length}
               </Badge>
-            )}
-          </div>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5 truncate">
-            {t(activeMeta.subtitleKey, activeMeta.subtitleFallback)}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <CadreTileTabs items={tabs} value={subTab} onChange={setSubTab} />
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={reload}
-            disabled={lab.refreshing || lab.running}
-            title={t("ui.research_lab.refresh_title", "Provider, Quellen und Archiv neu laden")}
-          >
-            <RefreshCw className={cn("w-3.5 h-3.5", lab.refreshing && "animate-spin")} />
-            {t("ui.research_lab.refresh", "Aktualisieren")}
-          </Button>
-        </div>
-      </Card>
+              {lab.running && (
+                <Badge tone="info" className="text-[9.5px]">
+                  {t("ui.research_lab.start_running", "Recherche läuft…")}
+                </Badge>
+              )}
+            </span>
+          }
+          actions={
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={reload}
+              disabled={lab.refreshing || lab.running}
+              title={t("ui.research_lab.refresh_title", "Provider, Quellen und Archiv neu laden")}
+            >
+              <RefreshCw className={cn("w-3.5 h-3.5", lab.refreshing && "animate-spin")} />
+              {t("ui.research_lab.refresh", "Aktualisieren")}
+            </Button>
+          }
+          tabs={
+            <Tabs
+              variant="tiles"
+              items={tabs}
+              value={subTab}
+              onChange={setSubTab}
+              aria-label={t("nav.research", "Forschungslabor")}
+              className="pb-2.5"
+            />
+          }
+        />
+      }
+    >
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3">
 
       <div className="flex-1 min-h-0 archon-scroll overflow-y-auto pb-4 space-y-3">
         {lab.error && <ResearchErrorBanner error={lab.error} t={t} />}
@@ -283,6 +300,7 @@ export function ResearchLabView() {
           </>
         )}
       </div>
-    </div>
+      </div>
+    </PageShell>
   );
 }

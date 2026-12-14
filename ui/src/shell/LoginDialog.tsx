@@ -53,9 +53,19 @@ export function LoginDialog({ open, onClose, onSuccess }: LoginDialogProps) {
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ username: username.trim(), password }),
       });
-      const data = (await res.json().catch(() => ({}))) as { detail?: unknown };
+      const data = (await res.json().catch(() => ({}))) as {
+        detail?: unknown;
+        params?: { detail?: unknown };
+      };
       if (!res.ok) {
-        const detail = typeof data.detail === "string" && data.detail.trim() ? data.detail : null;
+        // Error-Envelope des Backends: params.detail hat Vorrang; sonst das
+        // Top-Level-detail ohne "[code] "-Praefix der Fehlerhuelle.
+        const nested = typeof data.params?.detail === "string" && data.params.detail.trim() ? data.params.detail : null;
+        const top =
+          typeof data.detail === "string" && data.detail.trim()
+            ? data.detail.replace(/^\[[^\]]+\]\s*/, "")
+            : null;
+        const detail = nested ?? top;
         setError(
           detail ??
             (res.status === 429

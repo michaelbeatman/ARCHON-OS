@@ -110,6 +110,8 @@ services:
       - ARCHON_WATCHDOG_ALARM_WEBHOOK_URL=${ARCHON_WATCHDOG_ALARM_WEBHOOK_URL:-http://n8n:5678/webhook/archon-watchdog-alarm}
       - HERMES_API_BASE=${HERMES_API_BASE:-http://hermes:8642}
       - HERMES_DASHBOARD_BASE=${HERMES_DASHBOARD_BASE:-http://hermes:9119}
+      - ARCHON_HOST_UPDATER_URL=${ARCHON_HOST_UPDATER_URL:-http://host.docker.internal:8765}
+      - ARCHON_HOST_UPDATER_SECRET=${ARCHON_HOST_UPDATER_SECRET:-}
       # Steuert in archon/core/skill_index.py den Desktop-Skill-Root
       # (LOCALAPPDATA/hermes/skills) auf den Mount unten; sonst unsichtbar.
       - LOCALAPPDATA=/opt/hermes-appdata

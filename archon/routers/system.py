@@ -68,6 +68,7 @@ class SystemUpdatePushRequest(BaseModel):
 class SystemUpdateApplyRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
     backup: bool = True
+    passkey_proof_token: Optional[str] = None
 
 
 class SystemUpdateRollbackRequest(BaseModel):
@@ -411,14 +412,19 @@ def set_system_language(request: Request, payload: SystemLanguageRequest = Body(
 @router.get("/api/v1/system/update/check")
 def api_system_update_check(force: bool = False, local_only: bool = False):
     from backend import (
+        host_updater_client,
         system_updater,  # kein reload: zerstoerte Caches und kostete ~0.5-1.5s/Request
     )
     if local_only:
-        return system_updater.get_local_update_status()
+        res = dict(system_updater.get_local_update_status())
+        res["host_updater_available"] = host_updater_client.probe_host_updater()
+        return res
     if force:
         system_updater.invalidate(system_updater.get_update_status)
         system_updater.invalidate(system_updater.get_local_changes)
-    return system_updater.get_update_status()
+    res = dict(system_updater.get_update_status())
+    res["host_updater_available"] = host_updater_client.probe_host_updater()
+    return res
 
 
 @router.get("/api/v1/system/update/local-changes")
@@ -447,22 +453,9 @@ def api_system_update_push(request: Request, payload: SystemUpdatePushRequest = 
 @router.post("/api/v1/system/update/apply")
 def api_system_update_apply(request: Request, payload: SystemUpdateApplyRequest = Body(default=SystemUpdateApplyRequest()), background_tasks: BackgroundTasks = None):  # type: ignore[assignment]
     _require_admin(request)
-    payload = payload.model_dump()  # type: ignore[assignment]# RBAC-Pilot: Update des Systems ist Admin-Sache
-    from backend import (
-        system_updater,  # kein reload: zerstoerte Caches und kostete ~0.5-1.5s/Request
-    )
-    make_backup = payload.get("backup", True)  # type: ignore[attr-defined]
-    res = system_updater.apply_update(make_backup=make_backup)
-    if res.get("status") == "success" and background_tasks is not None:
-        # 10-01: Snapshot-ID mitgeben, damit schedule_delayed_reload nach dem
-        # Neustart /livez pruefen und bei Fehlschlag automatisch zurueckrollen
-        # kann (ohne ID bleibt der alte, unverifizierte Pfad aktiv).
-        _snap = res.get("snapshot") or {}
-        _snapshot_id = _snap.get("snapshot_id") if isinstance(_snap, dict) else None
-        background_tasks.add_task(
-            system_updater.schedule_delayed_reload, delay=2.0, snapshot_id=_snapshot_id
-        )
-    return res
+    from backend import host_updater_client
+
+    return host_updater_client.apply_update_with_passkey(request, payload.model_dump(), background_tasks)
 
 
 @router.get("/api/v1/system/update/snapshots")

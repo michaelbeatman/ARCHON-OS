@@ -42,6 +42,7 @@ function UpdateStatusCard({
   const check = state.check;
   const offline = check?.status === "offline_or_error";
   const containerNoGit = check?.git_available === false;
+  const hostUpdaterReady = Boolean(check?.host_updater_available);
   const currentShort = shortCommit(check?.current_commit);
   const remoteShort = shortCommit(check?.remote_commit);
   const commitDiffers =
@@ -182,21 +183,26 @@ function UpdateStatusCard({
           variant="primary"
           size="xs"
           onClick={() => onRequestApply()}
-          disabled={state.isApplying || state.isLoading || containerNoGit}
+          disabled={state.isApplying || state.isLoading || (containerNoGit && !hostUpdaterReady)}
         >
           <CloudDownload className="w-3 h-3" />
           <Busy pending={state.isApplying}>{t("settings.backup.apply", "Update anwenden")}</Busy>
         </Button>
         <span className="text-[10px] leading-snug text-[var(--text-muted)]">
-          {containerNoGit
+          {containerNoGit && !hostUpdaterReady
             ? t(
                 "settings.backup.apply_container_disabled",
-                "Im Container ohne .git deaktiviert — Update/Push bitte auf dem Host ausführen.",
+                "Im Container ohne .git deaktiviert — Host-Updater (scripts/start_host_updater.ps1) starten oder Update auf dem Host ausführen.",
               )
-            : t(
-                "settings.backup.apply_hint",
-                "Erstellt vorher automatisch einen Snapshot und stasht lokale Änderungen.",
-              )}
+            : hostUpdaterReady
+              ? t(
+                  "settings.backup.apply_host_passkey",
+                  "Passkey-geschützt · stößt git pull + docker compose build über den Host-Updater an.",
+                )
+              : t(
+                  "settings.backup.apply_hint",
+                  "Erstellt vorher automatisch einen Snapshot und stasht lokale Änderungen.",
+                )}
         </span>
       </div>
     </Panel>

@@ -46,6 +46,7 @@ export interface SystemUpdateStatus {
   status?: string;
   source?: string;
   git_available?: boolean;
+  host_updater_available?: boolean;
   push_hint?: string;
   version?: string;
   remote_version?: string;

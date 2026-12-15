@@ -203,6 +203,7 @@ export async function requirePasskeyProof(
   category: string,
   actionLabel: string,
   resource: string,
+  force = false,
 ): Promise<HitlProof> {
   const optionsRes = await apiFetch<HitlOptionsResponse>(PASSKEY_HITL_OPTIONS_API, {
     method: "POST",
@@ -211,7 +212,7 @@ export async function requirePasskeyProof(
       category,
       action_label: actionLabel,
       resource: resource || userId,
-      force: false,
+      force,
     },
   });
 

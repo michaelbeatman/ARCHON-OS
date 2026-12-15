@@ -43,6 +43,7 @@ import {
   type RollbackResult,
 } from "./s2-backup-contracts";
 import { toSettingsError, type SettingsError } from "./shared";
+import { requirePasskeyProof } from "./webauthn";
 
 /**
  * The merged view of `/check` and `/check?local_only=true`.
@@ -165,9 +166,16 @@ export function useSystemUpdate() {
   const applyUpdate = useCallback(async () => {
     setApplying(true);
     try {
+      const proof = await requirePasskeyProof(
+        "default",
+        "system",
+        "system_update_apply",
+        "archon-os",
+        true,
+      );
       const res = await apiFetch<ApplyUpdateResult>(SYS_UPDATE_APPLY_API, {
         method: "POST",
-        body: { backup: true },
+        body: { backup: true, passkey_proof_token: proof.proofToken ?? undefined },
       });
       setApplyResult(res);
       // `unsupported_in_container` and `error` are real outcomes with a body —

@@ -1,0 +1,105 @@
+"""Client + Passkey-Gate für den Host-Updater (Variante 1: read_only-Container + Host-Updater)."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import time
+import urllib.error
+import urllib.request
+from typing import Any, Dict, Optional
+
+from fastapi import BackgroundTasks, HTTPException, Request
+
+
+def _updater_url() -> str:
+    return (os.environ.get("ARCHON_HOST_UPDATER_URL") or "http://host.docker.internal:8765").strip().rstrip("/")
+
+
+def _updater_secret() -> str:
+    return (os.environ.get("ARCHON_HOST_UPDATER_SECRET") or "").strip()
+
+
+def probe_host_updater() -> bool:
+    """Prüft, ob der Host-Updater konfiguriert und unter /health erreichbar ist."""
+    if not _updater_secret():
+        return False
+    try:
+        req = urllib.request.Request(f"{_updater_url()}/health", method="GET")
+        with urllib.request.urlopen(req, timeout=1.2) as resp:
+            if resp.status != 200:
+                return False
+            data = json.loads(resp.read().decode("utf-8"))
+            return bool(data.get("status") == "ok" and data.get("configured"))
+    except Exception:
+        return False
+
+
+def _require_passkey_proof(request: Request, token: Optional[str], action: str, resource: str) -> None:
+    from backend.passkey_hitl import consume_hitl_proof_token
+
+    user_id = str(getattr(request.state, "user_id", None) or "default").strip() or "default"
+    proof = str(token or request.headers.get("x-passkey-proof") or "").strip()
+    if not proof or not consume_hitl_proof_token(
+        proof, user_id, category="system", action=action, resource=resource
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Passkey-Verifizierung erforderlich, um System-Updates auszulösen. Bitte zuerst unter Benutzer einen Passkey registrieren.",
+        )
+
+
+def _signed_post(path: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+    secret = _updater_secret()
+    if not secret:
+        raise HTTPException(status_code=503, detail="ARCHON_HOST_UPDATER_SECRET ist nicht konfiguriert.")
+    body = json.dumps(payload).encode("utf-8")
+    ts = str(int(time.time()))
+    sig = hmac.new(secret.encode("utf-8"), f"{ts}.".encode("utf-8") + body, hashlib.sha256).hexdigest()
+    req = urllib.request.Request(
+        f"{_updater_url()}{path}",
+        data=body,
+        method="POST",
+        headers={
+            "Content-Type": "application/json",
+            "X-Archon-Timestamp": ts,
+            "X-Archon-Signature": sig,
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8.0) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="ignore")
+        raise HTTPException(status_code=exc.code, detail=detail or str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Host-Updater nicht erreichbar: {exc}") from exc
+
+
+def apply_update_with_passkey(
+    request: Request,
+    payload: Dict[str, Any],
+    background_tasks: Optional[BackgroundTasks] = None,
+) -> Dict[str, Any]:
+    """Prüft Passkey-Proof und stößt Host-Updater (oder lokales Git-Update) an."""
+    _require_passkey_proof(request, payload.get("passkey_proof_token"), "system_update_apply", "archon-os")
+
+    if _updater_secret() and probe_host_updater():
+        res = _signed_post("/update", {"backup": bool(payload.get("backup", True))})
+        return {
+            "status": "success",
+            "mode": "host_updater",
+            "message": "Host-Update (git pull + docker compose build) nach Passkey-Freigabe gestartet.",
+            "host_job": res,
+        }
+
+    from backend import system_updater
+
+    res = system_updater.apply_update(make_backup=bool(payload.get("backup", True)))
+    if res.get("status") == "success" and background_tasks is not None:
+        snap = res.get("snapshot") or {}
+        snap_id = snap.get("snapshot_id") if isinstance(snap, dict) else None
+        background_tasks.add_task(system_updater.schedule_delayed_reload, delay=2.0, snapshot_id=snap_id)
+    return res

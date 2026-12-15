@@ -901,77 +901,139 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const elNum = (prop: string, seed: number): number => {
-    const raw = elProps[prop];
-    if (raw) {
-      const n = parseFloat(raw);
-      if (Number.isFinite(n)) return Math.round(n);
+  const parseLengthToken = (raw: string | undefined, fallbackSeed: number): { num: number; unit: "px" | "%" | "auto" | "other"; display: string } => {
+    const s = (raw ?? "").trim();
+    if (!s) return { num: fallbackSeed, unit: "px", display: "" };
+    if (s.toLowerCase() === "auto") return { num: 0, unit: "auto", display: "auto" };
+    if (s.endsWith("%")) {
+      const n = parseFloat(s);
+      return { num: Number.isFinite(n) ? Math.round(n) : 0, unit: "%", display: String(Number.isFinite(n) ? Math.round(n) : 0) };
     }
-    return seed;
+    if (s.endsWith("px") || /^-?\d+(\.\d+)?$/.test(s)) {
+      const n = parseFloat(s);
+      return { num: Number.isFinite(n) ? Math.round(n) : fallbackSeed, unit: "px", display: String(Number.isFinite(n) ? Math.round(n) : fallbackSeed) };
+    }
+    return { num: parseFloat(s) || fallbackSeed, unit: "other", display: s };
   };
 
-  const renderPxRow = (label: string, prop: string, seed: number, min: number, max: number) => (
-    <FormField key={prop} label={label}>
-      <div className="flex items-center gap-2">
-        <input
-          type="range"
-          min={min}
-          max={max}
-          step={1}
-          value={Math.min(max, Math.max(min, elNum(prop, seed)))}
-          aria-label={`${label} (Regler)`}
-          onChange={(e) => setElProp(prop, `${e.target.value}px`)}
-          className="min-w-0 flex-1 accent-[var(--ds-accent)]"
-        />
-        <div className="flex w-24 shrink-0 items-center gap-1">
-          <Input
-            type="number"
-            value={elProps[prop] ? elNum(prop, seed) : ""}
-            placeholder={String(seed)}
-            min={min}
-            max={max}
-            aria-label={`${label} (Zahl, px)`}
-            onChange={(e) => {
-              const v = e.target.value.trim();
-              setElProp(prop, v === "" ? "" : `${Math.round(Number(v) || 0)}px`);
-            }}
-            className="text-right font-mono"
+  const renderPxRow = (label: string, prop: string, seed: number, min: number, max: number) => {
+    const parsed = parseLengthToken(elProps[prop], seed);
+    const sliderMin = parsed.unit === "%" ? 0 : min;
+    const sliderMax = parsed.unit === "%" ? 100 : max;
+    const sliderVal = parsed.unit === "auto" ? 0 : Math.min(sliderMax, Math.max(sliderMin, parsed.num));
+    const unitSuffix = parsed.unit === "%" ? "%" : "px";
+    return (
+      <FormField key={prop} label={label}>
+        <div className="flex items-center gap-2">
+          <input
+            type="range"
+            min={sliderMin}
+            max={sliderMax}
+            step={1}
+            disabled={parsed.unit === "auto"}
+            value={sliderVal}
+            aria-label={`${label} (Regler)`}
+            onChange={(e) => setElProp(prop, `${e.target.value}${unitSuffix}`)}
+            className="min-w-0 flex-1 accent-[var(--ds-accent)]"
           />
-          <span className="text-[10px] text-[var(--ds-text-muted)]">px</span>
+          <div className="flex w-32 shrink-0 items-center gap-1">
+            <Input
+              type="text"
+              value={parsed.display}
+              placeholder={String(seed)}
+              aria-label={`${label} (Wert)`}
+              onChange={(e) => {
+                const v = e.target.value.trim();
+                if (v === "") {
+                  setElProp(prop, "");
+                } else if (/^-?\d+(\.\d+)?$/.test(v)) {
+                  setElProp(prop, `${Math.round(Number(v))}${unitSuffix}`);
+                } else {
+                  setElProp(prop, v);
+                }
+              }}
+              className="text-right font-mono"
+            />
+            <select
+              aria-label={`${label} (Einheit)`}
+              value={parsed.unit === "other" ? "px" : parsed.unit}
+              onChange={(e) => {
+                const nextUnit = e.target.value as "px" | "%" | "auto";
+                if (nextUnit === "auto") {
+                  setElProp(prop, "auto");
+                } else {
+                  const base = parsed.unit === "auto" ? seed : parsed.num;
+                  setElProp(prop, `${base}${nextUnit}`);
+                }
+              }}
+              className="h-7 rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1 text-[10px] text-[var(--ds-text-primary)]"
+            >
+              <option value="px">px</option>
+              <option value="%">%</option>
+              <option value="auto">auto</option>
+            </select>
+          </div>
         </div>
-      </div>
-    </FormField>
-  );
+      </FormField>
+    );
+  };
 
   const renderAllSidesRow = (label: string, prefix: "padding" | "margin", seed: number, min: number, max: number) => {
-    const current = elNum(`${prefix}-top`, seed);
-  return (
+    const parsed = parseLengthToken(elProps[`${prefix}-top`], seed);
+    const sliderMin = parsed.unit === "%" ? 0 : min;
+    const sliderMax = parsed.unit === "%" ? 100 : max;
+    const sliderVal = parsed.unit === "auto" ? 0 : Math.min(sliderMax, Math.max(sliderMin, parsed.num));
+    const unitSuffix = parsed.unit === "%" ? "%" : "px";
+    return (
       <FormField label={label}>
         <div className="flex items-center gap-2">
           <input
             type="range"
-            min={min}
-            max={max}
+            min={sliderMin}
+            max={sliderMax}
             step={1}
-            value={Math.min(max, Math.max(min, current))}
+            disabled={parsed.unit === "auto"}
+            value={sliderVal}
             aria-label={`${label} (Regler)`}
-            onChange={(e) => setAllSides(prefix, `${e.target.value}px`)}
+            onChange={(e) => setAllSides(prefix, `${e.target.value}${unitSuffix}`)}
             className="min-w-0 flex-1 accent-[var(--ds-accent)]"
           />
-          <div className="flex w-24 shrink-0 items-center gap-1">
+          <div className="flex w-32 shrink-0 items-center gap-1">
             <Input
-              type="number"
-              value={current}
-              min={min}
-              max={max}
-              aria-label={`${label} (Zahl, px)`}
+              type="text"
+              value={elProps[`${prefix}-top`] ? parsed.display : String(seed)}
+              aria-label={`${label} (Wert)`}
               onChange={(e) => {
                 const v = e.target.value.trim();
-                if (v !== "") setAllSides(prefix, `${Math.round(Number(v) || 0)}px`);
+                if (v === "") return;
+                if (v.toLowerCase() === "auto") {
+                  setAllSides(prefix, "auto");
+                } else if (/^-?\d+(\.\d+)?$/.test(v)) {
+                  setAllSides(prefix, `${Math.round(Number(v))}${unitSuffix}`);
+                } else {
+                  setAllSides(prefix, v);
+                }
               }}
               className="text-right font-mono"
             />
-            <span className="text-[10px] text-[var(--ds-text-muted)]">px</span>
+            <select
+              aria-label={`${label} (Einheit)`}
+              value={parsed.unit === "other" ? "px" : parsed.unit}
+              onChange={(e) => {
+                const nextUnit = e.target.value as "px" | "%" | "auto";
+                if (nextUnit === "auto") {
+                  setAllSides(prefix, "auto");
+                } else {
+                  const base = parsed.unit === "auto" ? seed : parsed.num;
+                  setAllSides(prefix, `${base}${nextUnit}`);
+                }
+              }}
+              className="h-7 rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1 text-[10px] text-[var(--ds-text-primary)]"
+            >
+              <option value="px">px</option>
+              <option value="%">%</option>
+              <option value="auto">auto</option>
+            </select>
           </div>
         </div>
       </FormField>
@@ -984,16 +1046,20 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
         const prop = `${prefix}-${side}`;
         const label = { top: "oben", right: "rechts", bottom: "unten", left: "links" }[side];
         const seed = seeds[side] ?? 0;
-  return (
+        const raw = elProps[prop] ?? "";
+        return (
           <FormField key={prop} label={label}>
             <Input
-              type="number"
-              value={elProps[prop] ? elNum(prop, seed) : ""}
+              type="text"
+              value={raw}
               placeholder={String(seed)}
-              aria-label={`${prop} (px)`}
-              onChange={(e) => {
+              aria-label={`${prop} (px, %, auto)`}
+              onChange={(e) => setElProp(prop, e.target.value.trim())}
+              onBlur={(e) => {
                 const v = e.target.value.trim();
-                setElProp(prop, v === "" ? "" : `${Math.round(Number(v) || 0)}px`);
+                if (/^-?\d+(\.\d+)?$/.test(v)) {
+                  setElProp(prop, `${Math.round(Number(v))}px`);
+                }
               }}
               className="text-right font-mono"
             />

@@ -4,7 +4,8 @@
  * sofort wieder aktiv sind (auch ohne dass das Studio-Panel geöffnet wird).
  */
 
-import { applyTextOverridesToDOM, loadTextOverrides, saveTextOverrides, type TextOverrides } from "@/lib/textOverrides";
+import { applyElementRules, ELEMENT_RULES_KEY } from "@/lib/elementRules";
+import { applyTextOverridesToDOM, loadTextOverrides, saveTextOverrides, TEXT_OVERRIDES_KEY, type TextOverrides } from "@/lib/textOverrides";
 
 interface LiveOverridesPayload {
   rules?: Record<string, Record<string, string>>;
@@ -101,8 +102,11 @@ export async function applySavedStudioOverrides(): Promise<void> {
 
     if (data.reset_all && serverCount === 0 && !serverRaw) {
       injectStyleTag("archon-studio-live-rules", "");
+      applyElementRules({});
       try {
         localStorage.removeItem("archon_theme_live_overrides");
+        localStorage.removeItem(ELEMENT_RULES_KEY);
+        localStorage.removeItem(TEXT_OVERRIDES_KEY);
       } catch {
         /* ignore */
       }

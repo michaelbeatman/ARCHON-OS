@@ -247,6 +247,26 @@ class AnchorStore(Protocol):
     def read(self, merkle_root: str) -> Optional[str]: ...
 
 
+_ANCHOR_CACHE_LOCK = threading.Lock()
+_ANCHOR_CACHE: Dict[str, Dict[str, Any]] = {}
+
+
+def _get_anchor_cache_entry(path: Path) -> Dict[str, Any]:
+    key = os.path.abspath(str(path))
+    with _ANCHOR_CACHE_LOCK:
+        entry = _ANCHOR_CACHE.get(key)
+        if entry is None:
+            entry = {
+                "lock": threading.Lock(),
+                "map": {},
+                "offset": 0,
+                "size": -1,
+                "mtime": -1,
+            }
+            _ANCHOR_CACHE[key] = entry
+        return entry
+
+
 class FileAnchorStore:
     """Anker in einer JSONL-Datei oder als unveraenderliche Einzeldokumente.
 
@@ -264,11 +284,9 @@ class FileAnchorStore:
         self.worm = bool(worm)
         self.name = "worm-file" if worm else "file"
         self.mode = "offline"
-        # WELLE-20: inkrementeller Index (merkle_root -> Eintrag) + Dateistand.
-        self._index_map: Dict[str, Dict[str, Any]] = {}
-        self._index_offset = 0
-        self._index_size = -1
-        self._index_mtime = -1
+        # WELLE-20: inkrementeller Index (merkle_root -> Eintrag) + Dateistand,
+        # pro Dateipfad geteilt, damit jede neue Instanz denselben Index nutzt.
+        self._cache = _get_anchor_cache_entry(self.path)
 
     def _worm_path(self, merkle_root: str) -> Path:
         return self.path.parent / f"{self.path.stem}-{merkle_root}.anchor.json"
@@ -293,50 +311,40 @@ class FileAnchorStore:
         return entries
 
     def _anchor_index(self) -> Dict[str, Dict[str, Any]]:
-        """merkle_root -> Eintrag, inkrementell gepflegt (WELLE-20).
-
-        Vorher parste JEDER Anker-Schreibvorgang die komplette Ankerdatei (gemessen:
-        57.412 Zeilen, 0,95 s nur fuer den Dup-Check). Da jeder Settings-Read einen
-        Audit-Eintrag ausloest und dieser wieder einen Anker schreibt, wuchs die
-        Latenz quadratisch mit der Datei.
-
-        Der Index wird nur bei Aenderung von (Groesse, mtime) nachgezogen und liest
-        dann ausschliesslich die neu angehaengten Bytes ab dem zuletzt gelesenen
-        Offset. Wird die Datei kleiner (Rotation/Truncate), wird von vorn neu
-        aufgebaut.
-        """
-        try:
-            stat = self.path.stat()
-        except OSError:
-            return {}
-        if self._index_size == stat.st_size and self._index_mtime == stat.st_mtime_ns:
-            return self._index_map
-        offset = 0
-        mapping: Dict[str, Dict[str, Any]] = {}
-        if 0 < self._index_offset <= stat.st_size:
-            offset = self._index_offset
-            mapping = dict(self._index_map)
-        try:
-            with open(self.path, "rb") as handle:
-                handle.seek(offset)
-                for raw in handle:
-                    line = raw.decode("utf-8", errors="replace").strip()
-                    if not line:
-                        continue
-                    try:
-                        parsed = json.loads(line)
-                    except ValueError:
-                        continue
-                    if isinstance(parsed, dict):
-                        mapping[str(parsed.get("merkle_root") or "")] = parsed
-                neuer_offset = handle.tell()
-        except OSError:
+        """merkle_root -> Eintrag, inkrementell gepflegt (WELLE-20)."""
+        with self._cache["lock"]:
+            try:
+                stat = self.path.stat()
+            except OSError:
+                return {}
+            if self._cache["size"] == stat.st_size and self._cache["mtime"] == stat.st_mtime_ns:
+                return self._cache["map"]
+            offset = 0
+            mapping: Dict[str, Dict[str, Any]] = {}
+            if 0 < self._cache["offset"] <= stat.st_size:
+                offset = self._cache["offset"]
+                mapping = dict(self._cache["map"])
+            try:
+                with open(self.path, "rb") as handle:
+                    handle.seek(offset)
+                    for raw in handle:
+                        line = raw.decode("utf-8", errors="replace").strip()
+                        if not line:
+                            continue
+                        try:
+                            parsed = json.loads(line)
+                        except ValueError:
+                            continue
+                        if isinstance(parsed, dict):
+                            mapping[str(parsed.get("merkle_root") or "")] = parsed
+                    neuer_offset = handle.tell()
+            except OSError:
+                return mapping
+            self._cache["map"] = mapping
+            self._cache["offset"] = neuer_offset
+            self._cache["size"] = stat.st_size
+            self._cache["mtime"] = stat.st_mtime_ns
             return mapping
-        self._index_map = mapping
-        self._index_offset = neuer_offset
-        self._index_size = stat.st_size
-        self._index_mtime = stat.st_mtime_ns
-        return mapping
 
 
     def write(

@@ -353,6 +353,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
 
     document.querySelectorAll<HTMLElement>(selector).forEach((el) => {
       if (
+        el.closest("[data-css-studio='1']") ||
         el.closest("#archon-css-studio") ||
         el.closest("script") ||
         el.closest("style") ||
@@ -882,8 +883,15 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     commitRules(() => ({}));
     saveElementRules({});
     applyElementRules({});
+    try {
+      window.localStorage.removeItem("archon_theme_live_overrides");
+    } catch {
+      /* ignore */
+    }
+    document.getElementById("archon-studio-live-rules")?.remove();
+    void fetch("/api/theme/live-overrides", { method: "DELETE" }).catch(() => {});
     if (picked) setElProps(breakpoint === "all" && pseudoState === "" ? seedPropsFromPicked(picked) : {});
-    setStatus("Alle Element-Regeln zurückgesetzt");
+    setStatus("Alle Element-Regeln zurückgesetzt (inkl. Server)");
   };
 
   const toggleAcc = (key: AccordionKey) => setOpenAcc((prev) => ({ ...prev, [key]: !prev[key] }));

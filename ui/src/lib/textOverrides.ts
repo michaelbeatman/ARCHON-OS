@@ -61,7 +61,7 @@ export function applyTextOverridesToDOM(overrides: TextOverrides): void {
   if (keys.length === 0) return;
 
   document.querySelectorAll<HTMLElement>(TEXT_SELECTOR).forEach((el) => {
-    if (el.closest("#archon-css-studio") || el.closest("[contenteditable='true']")) return;
+    if (el.closest("[data-css-studio='1']") || el.closest("#archon-css-studio") || el.closest("[contenteditable='true']")) return;
     Array.from(el.childNodes).forEach((node) => {
       if (node.nodeType !== Node.TEXT_NODE) return;
       const trimmed = (node.textContent ?? "").trim();
@@ -79,7 +79,7 @@ export function applyTextOverridesToDOM(overrides: TextOverrides): void {
 
 export function restoreTextOverrideInDOM(orig: string, replacement: string): void {
   document.querySelectorAll<HTMLElement>(TEXT_SELECTOR).forEach((el) => {
-    if (el.closest("#archon-css-studio")) return;
+    if (el.closest("[data-css-studio='1']") || el.closest("#archon-css-studio")) return;
     Array.from(el.childNodes).forEach((node) => {
       if (node.nodeType !== Node.TEXT_NODE) return;
       const trimmed = (node.textContent ?? "").trim();
@@ -99,7 +99,7 @@ function ensureTextObserver(): void {
     if (Object.keys(activeOverrides).length === 0) return;
     const touchesApp = mutations.some((m) => {
       const target = m.target instanceof HTMLElement ? m.target : m.target.parentElement;
-      return target && !target.closest("#archon-css-studio");
+      return target && !target.closest("[data-css-studio='1']") && !target.closest("#archon-css-studio");
     });
     if (!touchesApp || rafScheduled) return;
     rafScheduled = true;

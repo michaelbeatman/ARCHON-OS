@@ -7,7 +7,7 @@
 export type TextOverrides = Record<string, string>;
 
 export const TEXT_OVERRIDES_KEY = "archon:css-studio-text-overrides:v1";
-const TEXT_SELECTOR = "h1, h2, h3, h4, h5, h6, label, p, span, button, a, th, td";
+const TEXT_SELECTOR = "h1, h2, h3, h4, h5, h6, label, p, span, button, a, th, td, div";
 
 let activeOverrides: TextOverrides = {};
 let observer: MutationObserver | null = null;

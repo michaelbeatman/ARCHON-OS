@@ -291,11 +291,34 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     applyTextOverridesToDOM(textOverrides);
   }, [textOverrides]);
 
-  // Inline-Text-Modus: macht Textelemente außerhalb des Studios direkt editierbar
+  // Inline-Text-Modus: macht Textelemente außerhalb des Studios direkt editierbar (inkl. div/button/a per Capture-Click)
   useEffect(() => {
     if (!textMode) return;
-    const selector = "h1, h2, h3, h4, h5, h6, label, p, span, button, a, th, td";
+    const selector = "h1, h2, h3, h4, h5, h6, label, p, span, button, a, th, td, div";
     const bound: Array<{ el: HTMLElement; onInput: () => void; onClick: (e: Event) => void; prevOutline: string; prevCursor: string }> = [];
+
+    const readDirectText = (el: HTMLElement) =>
+      Array.from(el.childNodes)
+        .filter((n) => n.nodeType === Node.TEXT_NODE)
+        .map((n) => (n.textContent ?? "").trim())
+        .filter((txt) => txt.length > 0)
+        .join(" ");
+
+    const commitText = (el: HTMLElement, nextText: string) => {
+      const orig = el.dataset.archonOrigText || "";
+      if (!orig) return;
+      Array.from(el.childNodes).forEach((n) => {
+        if (n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim()) {
+          n.textContent = nextText || orig;
+        }
+      });
+      setTextOverrides((prev) => {
+        const next = { ...prev };
+        if (nextText && nextText !== orig) next[orig] = nextText;
+        else delete next[orig];
+        return next;
+      });
+    };
 
     document.querySelectorAll<HTMLElement>(selector).forEach((el) => {
       if (
@@ -308,28 +331,23 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       ) {
         return;
       }
-      const directText = Array.from(el.childNodes)
-        .filter((n) => n.nodeType === Node.TEXT_NODE)
-        .map((n) => (n.textContent ?? "").trim())
-        .filter((txt) => txt.length > 0)
-        .join(" ");
+      const directText = readDirectText(el);
       if (!directText) return;
 
       if (!el.dataset.archonOrigText) el.dataset.archonOrigText = directText;
       const prevOutline = el.style.outline;
       const prevCursor = el.style.cursor;
-      el.setAttribute("contenteditable", "true");
-      el.setAttribute("spellcheck", "false");
+      const isInteractive = el.tagName === "BUTTON" || el.tagName === "A";
+      if (!isInteractive) {
+        el.setAttribute("contenteditable", "true");
+        el.setAttribute("spellcheck", "false");
+      }
       el.style.outline = "1px dashed #f59e0b";
       el.style.cursor = "text";
 
       const onInput = () => {
+        const current = readDirectText(el);
         const orig = el.dataset.archonOrigText || "";
-        const current = Array.from(el.childNodes)
-          .filter((n) => n.nodeType === Node.TEXT_NODE)
-          .map((n) => (n.textContent ?? "").trim())
-          .filter((txt) => txt.length > 0)
-          .join(" ");
         if (!orig) return;
         setTextOverrides((prev) => {
           const next = { ...prev };
@@ -341,16 +359,23 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       const onClick = (e: Event) => {
         e.preventDefault();
         e.stopPropagation();
+        if (isInteractive) {
+          const cur = readDirectText(el) || el.dataset.archonOrigText || "";
+          const edited = window.prompt("Text ändern:", cur);
+          if (edited !== null) commitText(el, edited.trim());
+        } else {
+          el.focus();
+        }
       };
       el.addEventListener("input", onInput);
-      el.addEventListener("click", onClick);
+      el.addEventListener("click", onClick, true);
       bound.push({ el, onInput, onClick, prevOutline, prevCursor });
     });
 
-  return () => {
+    return () => {
       bound.forEach(({ el, onInput, onClick, prevOutline, prevCursor }) => {
         el.removeEventListener("input", onInput);
-        el.removeEventListener("click", onClick);
+        el.removeEventListener("click", onClick, true);
         el.removeAttribute("contenteditable");
         el.removeAttribute("spellcheck");
         el.style.outline = prevOutline;
@@ -901,10 +926,11 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const parseLengthToken = (raw: string | undefined, fallbackSeed: number): { num: number; unit: "px" | "%" | "auto" | "other"; display: string } => {
+  const parseLengthToken = (raw: string | undefined, fallbackSeed: number): { num: number; unit: "px" | "%" | "auto" | "none" | "other"; display: string } => {
     const s = (raw ?? "").trim();
     if (!s) return { num: fallbackSeed, unit: "px", display: "" };
     if (s.toLowerCase() === "auto") return { num: 0, unit: "auto", display: "auto" };
+    if (s.toLowerCase() === "none") return { num: 0, unit: "none", display: "none" };
     if (s.endsWith("%")) {
       const n = parseFloat(s);
       return { num: Number.isFinite(n) ? Math.round(n) : 0, unit: "%", display: String(Number.isFinite(n) ? Math.round(n) : 0) };
@@ -918,9 +944,11 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
 
   const renderPxRow = (label: string, prop: string, seed: number, min: number, max: number) => {
     const parsed = parseLengthToken(elProps[prop], seed);
+    const isKeyword = parsed.unit === "auto" || parsed.unit === "none";
+    const isMaxProp = prop.startsWith("max-");
     const sliderMin = parsed.unit === "%" ? 0 : min;
     const sliderMax = parsed.unit === "%" ? 100 : max;
-    const sliderVal = parsed.unit === "auto" ? 0 : Math.min(sliderMax, Math.max(sliderMin, parsed.num));
+    const sliderVal = isKeyword ? 0 : Math.min(sliderMax, Math.max(sliderMin, parsed.num));
     const unitSuffix = parsed.unit === "%" ? "%" : "px";
     return (
       <FormField key={prop} label={label}>
@@ -930,7 +958,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
             min={sliderMin}
             max={sliderMax}
             step={1}
-            disabled={parsed.unit === "auto"}
+            disabled={isKeyword}
             value={sliderVal}
             aria-label={`${label} (Regler)`}
             onChange={(e) => setElProp(prop, `${e.target.value}${unitSuffix}`)}
@@ -958,19 +986,22 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
               aria-label={`${label} (Einheit)`}
               value={parsed.unit === "other" ? "px" : parsed.unit}
               onChange={(e) => {
-                const nextUnit = e.target.value as "px" | "%" | "auto";
-                if (nextUnit === "auto") {
-                  setElProp(prop, "auto");
+                const nextUnit = e.target.value as "px" | "%" | "auto" | "none";
+                if (nextUnit === "auto" || nextUnit === "none") {
+                  setElProp(prop, nextUnit);
+                } else if (nextUnit === "%") {
+                  const base = isKeyword ? 100 : Math.min(100, Math.max(0, parsed.num));
+                  setElProp(prop, `${base}%`);
                 } else {
-                  const base = parsed.unit === "auto" ? seed : parsed.num;
-                  setElProp(prop, `${base}${nextUnit}`);
+                  const base = isKeyword ? seed : parsed.num;
+                  setElProp(prop, `${base}px`);
                 }
               }}
               className="h-7 rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1 text-[10px] text-[var(--ds-text-primary)]"
             >
               <option value="px">px</option>
               <option value="%">%</option>
-              <option value="auto">auto</option>
+              <option value={isMaxProp ? "none" : "auto"}>{isMaxProp ? "none" : "auto"}</option>
             </select>
           </div>
         </div>
@@ -2230,7 +2261,27 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                       </button>
                       {openAcc.size && (
                         <div className="space-y-2.5 border-t border-[var(--ds-border)] p-3">
+                          <div className="flex flex-wrap gap-1.5">
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => {
+                                if (!picked || !activeRuleKey) return;
+                                const next: ElementRule = {
+                                  ...elProps,
+                                  width: "100%",
+                                  "max-width": "none",
+                                  "flex-grow": "1",
+                                };
+                                setElProps(next);
+                                commitRules((rules) => ({ ...rules, [activeRuleKey]: next }));
+                              }}
+                            >
+                              Breite voll ausfüllen (100% + max: none)
+                            </Button>
+                          </div>
                           {renderPxRow("Breite (width)", "width", pxNum(picked.width), 0, 1200)}
+                          {renderPxRow("Mindestbreite (min-width)", "min-width", 0, 0, 1200)}
                           {renderPxRow(
                             "Max. Breite (max-width)",
                             "max-width",
@@ -2240,6 +2291,17 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                           )}
                           {renderPxRow("Höhe (height)", "height", pxNum(picked.height), 0, 900)}
                           {renderPxRow("Mindesthöhe (min-height)", "min-height", pxNum(picked.minHeight), 0, 900)}
+                          <label className="flex cursor-pointer items-center gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2">
+                            <input
+                              type="checkbox"
+                              checked={elProps["flex-grow"] === "1"}
+                              onChange={(e) => setElProp("flex-grow", e.target.checked ? "1" : "")}
+                              className="accent-[var(--ds-accent)]"
+                              aria-label="Flex-Raum ausfüllen"
+                            />
+                            <span className="text-[12px] font-semibold text-[var(--ds-text-primary)]">Flex-Raum ausfüllen</span>
+                            <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">flex-grow: 1</span>
+                          </label>
                           <label className="flex cursor-pointer items-center gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2">
                             <input
                               type="checkbox"

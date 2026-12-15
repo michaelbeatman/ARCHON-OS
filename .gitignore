@@ -175,6 +175,8 @@ docker-compose.override.yml
 !site/*.png
 !static/favicon.png
 !static/michael_beatman_logo.png
+!static/apple-touch-icon.png
+!ui/public/*.png
 !static/icons/
 !static/icons/**
 !static/hermes-webui/*.png

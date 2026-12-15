@@ -601,7 +601,16 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
           <button
             type="button"
             id="status-badge-update"
-            onClick={() => window.open(`http://${window.location.hostname || "localhost"}:9119`, "_blank", "noopener,noreferrer")}
+            onClick={() => {
+              // V6: Wie die Archon-Version — Settings direkt im UPDATE-Tab öffnen
+              // (statt des toten Hermes-Dashboards auf Port 9119).
+              try {
+                window.sessionStorage.setItem("archon:settings-intent-tab", "update");
+              } catch {
+                /* sessionStorage optional */
+              }
+              setShowSettings(true);
+            }}
             title="Hermes Core-Update einsehen"
             style={{ ...footerLink, minWidth: 0 }}
           >

@@ -315,3 +315,19 @@ def get_next_ui_subpath(full_path: str):
     return _serve_next_ui_spa(full_path)
 
 
+@router.get("/favicon.ico", include_in_schema=False)
+def get_favicon_ico():
+    icon = Path(__file__).resolve().parents[2] / "static" / "favicon.ico"
+    if icon.is_file():
+        return FileResponse(str(icon))
+    return _serve_next_ui_spa("favicon.ico")
+
+
+@router.get("/apple-touch-icon.png", include_in_schema=False)
+def get_apple_touch_icon():
+    icon = Path(__file__).resolve().parents[2] / "static" / "apple-touch-icon.png"
+    if icon.is_file():
+        return FileResponse(str(icon))
+    return _serve_next_ui_spa("apple-touch-icon.png")
+
+

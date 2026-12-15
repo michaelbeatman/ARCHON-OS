@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.6.9.4] — 2026-12-15 (React Baustein-Design-System, Optik-Parität, CSS-Live-Studio & Peak-Performance)
+
+- **UI-Umbau & Baustein-Design-System (`ui/`):**
+  - Zentrale semantische `--ds-*`-Design-Tokens (`ui/src/styles/tokens.css`, automatisch Hell/Dunkel-kompatibel) und 25 konsolidierte Bausteine (`ui/src/components/ui/`, inkl. Live-Katalog in den Design-Einstellungen).
+  - Alle 17 Hauptviews auf einzeiligen `PageHeader` (80px), `PageShell` und klassische Optik-Parität umgestellt (Schwarz/Rot-DNA, illustrierte Kader-Icons, ruhiger Agentenkader-Katalog, sichtbares Master-Chat-Layout, natives Login-Modal `LoginDialog.tsx`, verdrahtete Sidebar-Buttons für Lokal/DSGVO).
+  - Nativer 5-Schritte-Setup-Wizard (`SetupWizardDialog.tsx`, DE/EN) inkl. Dead-Man-Switch-Konfiguration und freies CSS-Live-Studio (`CssLiveStudio.tsx` mit Drag/Resize, Element-Picker, Transform-Gizmo, 8px-Raster und `px`/`%`/`auto`-Einheiten).
+  - Passkey-geschützter Host-Updater (`scripts/host_updater_daemon.py`, `backend/host_updater_client.py`) für UI-gestützte Updates inkl. Docker-Rebuild bei isoliertem `read_only`-Container.
+- **Performance-Fixes (Peak-Performance & niedrige Idle-CPU):**
+  - **Audit-Anker (`backend/event_ledger.py`):** Prozessweit geteilter inkrementeller `FileAnchorStore`-Index (`_ANCHOR_CACHE`) beseitigt das wiederholte Einlesen von 49 MB / 274.062 Zeilen (~10s 100%-CPU-/GIL-Blockade pro Audit-Event).
+  - **Agentenkader (`archon/core/profiles.py`):** Wiederverwendung des vorgewärmten Skill-Index (`force=False`) sowie Pfad- und Filter-Cache (`/api/hermes/profiles` von **10.953 ms** auf **28,9 ms** warm beschleunigt).
+  - **System-Health (`archon/routers/system.py`):** Parallele Service-Probes (`0,8 s` Timeout) und 15s-Cache (`/api/system/health` von **4.933 ms** auf **0,4 ms** gecacht).
+  - **CEO-Inbox & Polling (`backend/ceo_inbox.py`, `background_loops.py`, `DashboardView.tsx`, `Sidebar.tsx`):** `stat`-Cache, kompaktes JSON, 500er-Limit (statt 4,79 MB / 5.000 Einträge), 60s-Drosselung für Alerts/Backpressure und `document.hidden`-bewusstes UI-Polling.
+- **Betrieb & Stabilität:** `DeadManSwitch` im lokalen Betrieb standardmäßig deaktiviert (`ARCHON_DEAD_MAN_SWITCH_ENABLED`), `MetricsCollector`-Fallback auf `agentic_memory.db`, Hermes-Core-Versionserkennung via Image-ID-State-File (`/app/data/hermes_installed_version.json`) und `cap_add`-Wiederherstellung für den `hermes`-Container.
+
 ## [v0.6.9] — 2026-12-07 (M66 Hardware Agent Authenticator, Core Governance Hardening & React UI Core Completion)
 
 - **M66 Phase 1 — Hardware Agent Authenticator (FIDO2 / WebAuthn USB & NFC):** `backend/agent_authenticator.py`, `/api/auth/agent-authenticator/{policy,challenge,verify}` (Admin-geschützt via `require_admin_or_503`), React `AgentAuthenticatorPanel` in Settings, 4 Schutzstufen (`off`/`guard`/`strict`/`paranoid`), `hardware_key_only` (`cross-platform` für YubiKey/Nitrokey/SoloKeys/Token2), Dynamic Linking (SHA-256 Action-Hash + Replay-/Expiry-/Origin-Schutz) und [ADR-006](docs/adr/ADR-006-hardware-agent-authenticator-fido2.md). Phase 2 (OpenBao Transit KMS + Secret-freie Worker-Container) auf der Roadmap dokumentiert.

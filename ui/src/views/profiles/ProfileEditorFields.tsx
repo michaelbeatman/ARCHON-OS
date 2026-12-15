@@ -1,10 +1,9 @@
-import { ChipList, Field, FieldSelect, SectionLabel } from "@/views/profiles/Fields";
+import { Field, FieldSelect, SectionLabel } from "@/views/profiles/Fields";
 import {
   DOMAINS,
   PROVIDER_OPTIONS,
   REASONING_LEVELS,
   STATUS_OPTIONS,
-  formatCount,
   normalizeStatus,
   type ProfileStatus,
   type TFn,
@@ -28,8 +27,6 @@ export interface ProfileDraft {
 export interface ProfileEditorFieldsProps {
   draft: ProfileDraft;
   models: ReadonlyArray<string>;
-  tools: ReadonlyArray<string>;
-  skills: ReadonlyArray<string>;
   t: TFn;
   onChange: (patch: Partial<ProfileDraft>) => void;
   /** Sofort-Save für Provider/Modell/Reasoning (Live-Verhalten, Spec §3.6). */
@@ -50,8 +47,6 @@ const INPUT_CLASS =
 export function ProfileEditorFields({
   draft,
   models,
-  tools,
-  skills,
   t,
   onChange,
   onCommitModel,
@@ -206,37 +201,7 @@ export function ProfileEditorFields({
         </p>
       )}
 
-      <SectionLabel>{t("ui.agent_profiles.chip_tools", "Werkzeuge & Skills")}</SectionLabel>
-      <Field label={`${t("view.agent_profiles.field_tools", "Tools")} (${tools.length})`}>
-        <ChipList items={tools} emptyLabel={t("ui.agent_profiles.tools_none", "Keine Tools zugeteilt.")} />
-      </Field>
-      <Field label={`${t("view.agent_profiles.field_skills", "Skills")} (${skills.length})`}>
-        <ChipList
-          items={skills}
-          emptyLabel={t("ui.agent_profiles.skills_none", "Keine Fach-Skills zugeteilt.")}
-          tone="accent"
-        />
-      </Field>
-
-      <SectionLabel>{t("view.agent_profiles.section_prompt", "System-Prompt")}</SectionLabel>
-      <Field
-        label={t("view.agent_profiles.system_prompt", "System-Prompt")}
-        htmlFor="prof-prompt"
-        hint={t("view.agent_profiles.prompt_hint", "{count} Zeichen · editierbar und kopierbar", {
-          count: formatCount(draft.prompt.length),
-        })}
-      >
-        <textarea
-          id="prof-prompt"
-          value={draft.prompt}
-          onChange={(event) => onChange({ prompt: event.target.value })}
-          rows={10}
-          spellCheck={false}
-          className="w-full resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 font-mono text-[10.5px] leading-relaxed text-[var(--text-primary)] select-text focus:border-[var(--accent-primary)] focus:outline-none"
-        />
-      </Field>
-
-      {/* Beschreibung bearbeiten war im Alt-UI nur ueber die Karte sichtbar. */}
+      <SectionLabel>{t("view.agent_profiles.aufgabenprofil_beschreibung", "Aufgabenprofil & Beschreibung")}</SectionLabel>
       <Field
         label={t("view.agent_profiles.beschreibung", "Kurzbeschreibung")}
         htmlFor="prof-description"
@@ -245,7 +210,7 @@ export function ProfileEditorFields({
           id="prof-description"
           value={draft.description}
           onChange={(event) => onChange({ description: event.target.value })}
-          rows={3}
+          rows={4}
           className="w-full resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 text-[11px] leading-relaxed text-[var(--text-primary)] select-text focus:border-[var(--accent-primary)] focus:outline-none"
         />
       </Field>

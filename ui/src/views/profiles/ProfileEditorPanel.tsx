@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useImperativeHandle, useMemo, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useState, type RefObject } from "react";
 import { Cpu, Save, Star, Trash2, UserRound } from "lucide-react";
 import { Badge, Button, Card, EmptyState } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -36,8 +36,6 @@ export interface ProfileEditorPanelProps {
   avatarDraft?: string | null;
   /** Optionaler Avatar-Fehler aus dem Header-Overlay. */
   externalAvatarError?: string | null;
-  /** SOUL-Modus-Pills der Shell (geteilt mit dem SOUL-Tab, Paket 5a). */
-  soulControls?: ReactNode;
   /** Sofort-Save bei Provider-/Modell-/Reasoning-Selects (Live-Verhalten). */
   onModelCommit?: (profileId: string, provider: string, model: string, reasoningLevel: string) => void;
 }
@@ -77,7 +75,6 @@ export function ProfileEditorPanel({
   onRequestDelete,
   avatarDraft,
   externalAvatarError,
-  soulControls,
   onModelCommit,
 }: ProfileEditorPanelProps) {
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
@@ -169,8 +166,6 @@ export function ProfileEditorPanel({
 
   const locked = isProtectedProfile(profile.id);
   const favorite = Boolean(profile.is_favorite);
-  const tools = Array.isArray(profile.tools) ? profile.tools : [];
-  const skills = Array.isArray(profile.skills) ? profile.skills : [];
   const statusLabel = STATUS_OPTIONS.find((option) => option.value === draft.status);
   const invalid = !draft.name.trim() || !draft.person_name.trim() || !draft.model.trim();
 
@@ -218,10 +213,6 @@ export function ProfileEditorPanel({
         </button>
       </div>
 
-      {soulControls && (
-        <div className="shrink-0 border-b border-[var(--border-subtle)] px-3 py-2">{soulControls}</div>
-      )}
-
       {/* Der Editor bleibt in der Shell gemountet (hidden statt Unmount),
           damit ungespeicherte Eingaben Tab-Wechsel ueberleben (§3.3). */}
       <div className="flex min-h-0 flex-1 flex-col">
@@ -235,8 +226,6 @@ export function ProfileEditorPanel({
           <ProfileEditorFields
             draft={draft}
             models={models}
-            tools={tools}
-            skills={skills}
             t={t}
             onChange={patch}
             onCommitModel={onModelCommit ? commitModel : undefined}

@@ -91,7 +91,7 @@ export function ProfileSoulTab({ profileId, soul, t }: { profileId: string | nul
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2.5 p-3">
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 pl-14">
         <Badge tone="accent">{t("view.agent_profiles.soul_mode_label", "Modus")}: {MODE_LABELS[soul.mode].label}</Badge>
         {meta && (
           <>

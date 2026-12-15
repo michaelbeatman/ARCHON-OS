@@ -18,7 +18,7 @@ import { ProfileMarketplaceTab } from "@/views/profiles/ProfileMarketplaceTab";
 import { ProfileOperationsTab } from "@/views/profiles/ProfileOperationsTab";
 import { ProfilePersonalakteTab } from "@/views/profiles/ProfilePersonalakteTab";
 import { ProfileSkillsTab } from "@/views/profiles/ProfileSkillsTab";
-import { ProfileSoulTab, SoulModePills } from "@/views/profiles/ProfileSoulTab";
+import { ProfileSoulTab } from "@/views/profiles/ProfileSoulTab";
 import { useAgentProfiles, type SaveProfilePayload } from "@/views/profiles/useAgentProfiles";
 import { useSoul } from "@/views/profiles/useSoul";
 import {
@@ -429,7 +429,6 @@ export function AgentProfilesView() {
                   onRequestDelete={setDeleteTarget}
                   avatarDraft={avatarDraft}
                   externalAvatarError={avatarError}
-                  soulControls={<SoulModePills soul={soul} t={t} />}
                   onModelCommit={handleModelCommit}
                 />
               </div>

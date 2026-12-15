@@ -415,6 +415,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
         }}
       >
         <img
+          id="sidebar-logo-img"
           src="/static/archon_os_logo.png?v=2026120401"
           alt="Archon OS"
           style={{ width: "100%", height: "100%", objectFit: "contain" }}

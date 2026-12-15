@@ -442,14 +442,14 @@ export function WatchdogView() {
           onHelp={() => openContextHelp("watchdog")}
           helpTitle={t("view.watchdog.title_help", "Hilfe zum Internet-Watchdog")}
           badge={
-            <span className="flex flex-wrap items-center gap-1.5">
+            <span className="flex flex-nowrap items-center gap-1">
               <button
                 type="button"
                 onClick={() => void persistConfig({ enabled: !headerEnabled })}
                 disabled={!config || saving}
                 title={t("view.watchdog.title_toggle", "Global an-/ausschalten")}
                 className={cn(
-                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-mono font-bold transition-colors cursor-pointer disabled:opacity-50",
+                  "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[9.5px] font-mono font-bold transition-colors cursor-pointer disabled:opacity-50",
                   headerEnabled
                     ? "bg-[var(--ds-success-soft)] text-[var(--ds-success)] border-[color-mix(in_srgb,var(--ds-success)_40%,transparent)]"
                     : "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]",
@@ -465,46 +465,43 @@ export function WatchdogView() {
                   ? t("ui.watchdog_controller.status_active", "Aktiv")
                   : t("ui.watchdog_controller.status_paused", "Pausiert")}
               </button>
-              <Badge tone="neutral">
+              <Badge tone="neutral" className="px-1.5 text-[9.5px]">
                 {t("ui.watchdog_controller.findings_total", "{count} Funde", { count: findings.length })}
               </Badge>
               <button
                 type="button"
                 onClick={() => setSubTab("basket")}
                 title={t("view.watchdog.title_basket_widget", "Sammelkorb öffnen")}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[var(--ds-warning-soft)] text-[var(--ds-warning)] border border-[color-mix(in_srgb,var(--ds-warning)_40%,transparent)] hover:opacity-80 transition cursor-pointer"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-mono font-bold bg-[var(--ds-warning-soft)] text-[var(--ds-warning)] border border-[color-mix(in_srgb,var(--ds-warning)_40%,transparent)] hover:opacity-80 transition cursor-pointer"
               >
-                <ShoppingBag className="w-3 h-3" />
+                <ShoppingBag className="h-2.5 w-2.5" />
                 {t("view.watchdog.basket_label", "Korb:")} {basket.length}/{threshold}
               </button>
             </span>
           }
           actions={
-            <span className="flex items-center gap-2">
-              <span className="hidden sm:inline text-[10px] font-mono text-[var(--ds-text-muted)]">
-                {config?.last_run
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={scanning || freeTierScanning}
+              onClick={() => void handleRunNow()}
+              title={`${
+                subTab === "freetier"
+                  ? t("view.watchdog.ft_scan_title", "OpenCode Zen, Kilo Gateway & OpenRouter jetzt live abfragen")
+                  : t("view.watchdog.title_scan", "Alle aktiven Quellen sofort abfragen")
+              } · ${
+                config?.last_run
                   ? t("ui.watchdog_controller.last_scan_at", "Letzter Scan: {time} Uhr", {
                       time: formatClock(config.last_run, lang),
                     })
-                  : t("ui.watchdog_controller.last_scan_never", "Letzter Scan: Noch keiner")}
-              </span>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={scanning || freeTierScanning}
-                onClick={() => void handleRunNow()}
-                title={
-                  subTab === "freetier"
-                    ? t("view.watchdog.ft_scan_title", "OpenCode Zen, Kilo Gateway & OpenRouter jetzt live abfragen")
-                    : t("view.watchdog.title_scan", "Alle aktiven Quellen sofort abfragen")
-                }
-              >
-                <RefreshCw className={cn("w-3.5 h-3.5", (scanning || freeTierScanning) && "animate-spin")} />
-                {subTab === "freetier"
-                  ? t("view.watchdog.ft_live_scan", "Live-Scan")
-                  : t("view.watchdog.scan_btn", "Scan")}
-              </Button>
-            </span>
+                  : t("ui.watchdog_controller.last_scan_never", "Letzter Scan: Noch keiner")
+              }`}
+            >
+              <RefreshCw className={cn("w-3.5 h-3.5", (scanning || freeTierScanning) && "animate-spin")} />
+              {subTab === "freetier"
+                ? t("view.watchdog.ft_live_scan", "Live-Scan")
+                : t("view.watchdog.scan_btn", "Scan")}
+            </Button>
           }
           tabs={
             <Tabs

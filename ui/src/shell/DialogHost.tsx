@@ -14,6 +14,7 @@ const DIALOG_COMPONENTS: Record<string, LazyExoticComponent<ComponentType>> = {
   systemsettings: lazy(() => import("@/views/settings/SystemSettingsModal").then((m) => ({ default: m.SystemSettingsModal }))),
   brainthemestudio: lazy(() => import("@/shell/BrainThemeStudioDialog").then((m) => ({ default: m.BrainThemeStudioDialog }))),
   gatewaymanager: lazy(() => import("@/shell/GatewayManagerDialog").then((m) => ({ default: m.GatewayManagerDialog }))),
+  setupwizard: lazy(() => import("@/shell/SetupWizardDialog").then((m) => ({ default: m.SetupWizardDialog }))),
   privacysettings: lazy(() => import("@/views/settings/PrivacySettingsDialog").then((m) => ({ default: m.PrivacySettingsDialog }))),
 };
 
@@ -25,6 +26,8 @@ const normalize = (s: string) =>
     .replace(/[^a-z0-9]+/g, "");
 
 const ALIASES: Record<string, string> = {
+  archonsetupwizard: "setupwizard",
+  onboardingwizard: "setupwizard",
   avatarlibrary: "avatarpicker",
   pricecatalogforagenttab: "llmpricecatalog",
   pricecatalogforchairman: "llmpricecatalog",

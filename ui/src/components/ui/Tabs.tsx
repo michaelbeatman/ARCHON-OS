@@ -98,6 +98,9 @@ export function Tabs<T extends string>({
     event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   };
 
+  // Kacheln: ab 8 Tabs kompaktere Breite (px-2/min-w-68), sonst klassisch 58px.
+  const tileSizeClass = items.length >= 8 ? "min-w-[68px] px-2" : "min-w-[58px] px-1";
+
   return (
     <div
       role="tablist"
@@ -144,7 +147,8 @@ export function Tabs<T extends string>({
                   : [
                       // V1: klassische Kader-Kachel — kompakt (62px), aktive mit
                       // 2px-Rahmen + rotem Text wie in /legacy.
-                      "inline-flex h-[62px] min-w-[58px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[var(--ds-radius-md)] border-2 px-1 py-1 text-[10px] font-mono font-bold tracking-tight [&>svg]:h-8 [&>svg]:w-8",
+                      "os-tab-tile inline-flex h-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[var(--ds-radius-md)] border-2 py-1 text-[10px] font-mono font-bold tracking-tight [&>svg]:h-8 [&>svg]:w-8",
+                      tileSizeClass,
                       active
                         ? "is-active bg-[var(--ds-bg-surface)] text-[var(--ds-accent)] border-[var(--ds-text-primary)]"
                         : "bg-transparent text-[var(--ds-text-muted)] border-transparent hover:text-[var(--ds-text-primary)] hover:border-[var(--ds-border)]",

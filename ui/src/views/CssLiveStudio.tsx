@@ -11,11 +11,14 @@
  * GET /api/themes und POST /api/themes/{name} + Token-Export.
  * Element-Picker: Hover-Rahmen auf der Seite, Klick zeigt Selektor +
  * Computed Styles und fügt auf Wunsch eine Regel in den Editor ein.
+ * Tab „Element-Editor“ (V4): visuelle Regler für Box-Model, Größe, Farben,
+ * Rahmen, Typografie und Schatten des gewählten Elements — live angewendet
+ * (lokal + /api/theme/live-overrides persistiert). 8-px-Raster-Overlay.
  *
  * Öffnen: Palette-Knopf im Sidebar-Footer oder Alt+S.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, MousePointerClick, RotateCcw, Save, X } from "lucide-react";
+import { ChevronDown, ChevronUp, LayoutGrid, MousePointerClick, RotateCcw, Save, X } from "lucide-react";
 import { Button, FormField, Input, Select, Tabs, Textarea, type TabItem } from "@/components/ui";
 import {
   DS_TOKEN_DEFS,
@@ -30,18 +33,28 @@ import {
   type DsTokenDef,
   type TokenOverrides,
 } from "@/lib/tokenOverrides";
+import {
+  applyElementRules,
+  loadElementRules,
+  saveElementRules,
+  type ElementRule,
+  type ElementRules,
+} from "@/lib/elementRules";
 
 const DRAFT_KEY = "archon_css_studio_draft";
 const STYLE_ID = "archon-css-studio-preview";
 const POS_KEY = "archon:css-studio-pos:v1";
 
 type Theme = { name: string; css?: string };
-type StudioTab = "tokens" | "css";
+type StudioTab = "tokens" | "css" | "element";
 
 const STUDIO_TABS: TabItem<StudioTab>[] = [
   { id: "tokens", label: "Baustein-Tokens" },
   { id: "css", label: "Erweitertes CSS" },
+  { id: "element", label: "Element-Editor" },
 ];
+
+const GRID_KEY = "archon:css-studio-grid:v1";
 
 const GROUPS = ["Flächen", "Text & Akzent", "Layout & Radien"] as const;
 
@@ -136,6 +149,85 @@ interface PickedInfo {
   borderRadius: string;
   fontSize: string;
   fontFamily: string;
+  // V4 Element-Editor: Computed-Snapshot aller editierbaren Eigenschaften
+  paddingTop: string;
+  paddingRight: string;
+  paddingBottom: string;
+  paddingLeft: string;
+  marginTop: string;
+  marginRight: string;
+  marginBottom: string;
+  marginLeft: string;
+  gap: string;
+  width: string;
+  maxWidth: string;
+  height: string;
+  minHeight: string;
+  borderWidth: string;
+  borderColor: string;
+  fontWeight: string;
+  lineHeight: string;
+  boxShadow: string;
+  display: string;
+}
+
+function pxNum(v: string): number {
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? Math.round(n) : 0;
+}
+function firstPx(v: string): string {
+  const tok = v.trim().split(/\s+/)[0] ?? "";
+  return tok.endsWith("px") ? `${pxNum(tok)}px` : "";
+}
+function seedWeight(v: string): string {
+  const t = v.trim().toLowerCase();
+  if (t === "normal") return "400";
+  if (t === "bold") return "700";
+  return /^\d+$/.test(t) ? t : "";
+}
+function seedLineHeight(lh: string, fs: string): string {
+  const raw = lh.trim();
+  if (!raw || raw === "normal") return "1.2";
+  if (raw.includes("px")) {
+    const f = parseFloat(fs);
+    const l = parseFloat(raw);
+    if (Number.isFinite(l) && f > 0) return String(Math.max(0.5, Math.min(4, Math.round((l / f) * 100) / 100)));
+    return "1.2";
+  }
+  const n = parseFloat(raw);
+  return Number.isFinite(n) ? String(n) : "1.2";
+}
+
+/** Startwerte des Element-Editors aus dem Computed-Snapshot des Pickers. */
+function seedPropsFromPicked(p: PickedInfo): ElementRule {
+  const px = (v: string) => `${pxNum(v)}px`;
+  const colorVal = (v: string) => toHexColor(v) ?? v;
+  const rule: ElementRule = {
+    "padding-top": px(p.paddingTop),
+    "padding-right": px(p.paddingRight),
+    "padding-bottom": px(p.paddingBottom),
+    "padding-left": px(p.paddingLeft),
+    "margin-top": px(p.marginTop),
+    "margin-right": px(p.marginRight),
+    "margin-bottom": px(p.marginBottom),
+    "margin-left": px(p.marginLeft),
+    width: px(p.width),
+    height: px(p.height),
+    "min-height": px(p.minHeight),
+    color: colorVal(p.color),
+    "background-color": colorVal(p.backgroundColor),
+    "border-width": px(p.borderWidth),
+    "border-color": colorVal(p.borderColor),
+    "border-radius": firstPx(p.borderRadius),
+    "font-size": px(p.fontSize),
+    "font-weight": seedWeight(p.fontWeight),
+    "line-height": seedLineHeight(p.lineHeight, p.fontSize),
+    "box-shadow": p.boxShadow.trim() === "none" ? "" : p.boxShadow,
+  };
+  const gap = firstPx(p.gap);
+  if (gap) rule.gap = gap;
+  if (p.maxWidth.trim() && p.maxWidth.trim() !== "none") rule["max-width"] = px(p.maxWidth);
+  return rule;
 }
 
 export function CssLiveStudio({ onClose }: { onClose: () => void }) {
@@ -153,6 +245,17 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   const [collapsed, setCollapsed] = useState(false);
   const [picker, setPicker] = useState(false);
   const [picked, setPicked] = useState<PickedInfo | null>(null);
+  const [elementRules, setElementRules] = useState<ElementRules>(() => loadElementRules());
+  const [elProps, setElProps] = useState<ElementRule>({});
+  const [gridOn, setGridOn] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(GRID_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const postTimerRef = useRef<number | null>(null);
+  const postNotedRef = useRef(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const highlightRef = useRef<HTMLDivElement | null>(null);
   const posRef = useRef(pos);
@@ -170,6 +273,68 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     injectCss(css);
     localStorage.setItem(DRAFT_KEY, css);
   }, [css]);
+
+  // V4 Element-Regeln: live anwenden + lokal persistieren (Boot-Apply in main.tsx)
+  useEffect(() => {
+    applyElementRules(elementRules);
+    saveElementRules(elementRules);
+  }, [elementRules]);
+
+  // Server-Stand einlesen und mergen (Server gewinnt je Selektor)
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/theme/live-overrides", { headers: { Accept: "application/json" } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!alive || !d || typeof d !== "object") return;
+        const serverRules = (d as { rules?: unknown }).rules;
+        if (!serverRules || typeof serverRules !== "object" || Array.isArray(serverRules)) return;
+        const clean: ElementRules = {};
+        for (const [sel, props] of Object.entries(serverRules as Record<string, unknown>)) {
+          if (!props || typeof props !== "object" || Array.isArray(props)) continue;
+          const rule: ElementRule = {};
+          for (const [prop, value] of Object.entries(props as Record<string, unknown>)) {
+            const v = String(value ?? "").trim();
+            if (v) rule[prop] = v;
+          }
+          if (Object.keys(rule).length > 0) clean[sel] = rule;
+        }
+        if (Object.keys(clean).length > 0) setElementRules((prev) => ({ ...prev, ...clean }));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // V4: debounced Server-Persistenz (Merge-Endpoint; ohne Admin-Session nur lokal)
+  useEffect(() => {
+    if (postTimerRef.current) window.clearTimeout(postTimerRef.current);
+    postTimerRef.current = window.setTimeout(() => {
+      fetch("/api/theme/live-overrides", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rules: elementRules }),
+      })
+        .then((r) => {
+          if (r.ok) {
+            postNotedRef.current = false;
+          } else if (!postNotedRef.current) {
+            postNotedRef.current = true;
+            setStatus("Element-Regeln lokal gespeichert (Server braucht Admin-Session).");
+          }
+        })
+        .catch(() => {
+          if (!postNotedRef.current) {
+            postNotedRef.current = true;
+            setStatus("Element-Regeln lokal gespeichert (Server nicht erreichbar).");
+          }
+        });
+    }, 700);
+    return () => {
+      if (postTimerRef.current) window.clearTimeout(postTimerRef.current);
+    };
+  }, [elementRules]);
 
   // Theme-Liste
   useEffect(() => {
@@ -268,7 +433,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       const el = e.target instanceof HTMLElement ? e.target : null;
       if (!el) return;
       const cs = window.getComputedStyle(el);
-      setPicked({
+      const info: PickedInfo = {
         selector: buildSelector(el),
         color: cs.color,
         backgroundColor: cs.backgroundColor,
@@ -276,7 +441,30 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
         borderRadius: cs.borderRadius,
         fontSize: cs.fontSize,
         fontFamily: cs.fontFamily,
-      });
+        paddingTop: cs.paddingTop,
+        paddingRight: cs.paddingRight,
+        paddingBottom: cs.paddingBottom,
+        paddingLeft: cs.paddingLeft,
+        marginTop: cs.marginTop,
+        marginRight: cs.marginRight,
+        marginBottom: cs.marginBottom,
+        marginLeft: cs.marginLeft,
+        gap: cs.gap,
+        width: cs.width,
+        maxWidth: cs.maxWidth,
+        height: cs.height,
+        minHeight: cs.minHeight,
+        borderWidth: cs.borderTopWidth,
+        borderColor: cs.borderTopColor,
+        fontWeight: cs.fontWeight,
+        lineHeight: cs.lineHeight,
+        boxShadow: cs.boxShadow,
+        display: cs.display,
+      };
+      setPicked(info);
+      const stored = loadElementRules()[info.selector];
+      setElProps(stored ? { ...seedPropsFromPicked(info), ...stored } : seedPropsFromPicked(info));
+      setTab("element");
       setPicker(false);
       if (hl) hl.style.opacity = "0";
     };
@@ -362,6 +550,180 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     injectCss("");
     setStatus("CSS-Entwurf zurückgesetzt — Vorschau entfernt");
   }, []);
+
+  const setElProp = (prop: string, value: string) => {
+    if (!picked) return;
+    const next: ElementRule = { ...elProps };
+    if (value === "") delete next[prop];
+    else next[prop] = value;
+    setElProps(next);
+    setElementRules((rules) => ({ ...rules, [picked.selector]: next }));
+  };
+
+  const setAllSides = (prefix: "padding" | "margin", value: string) => {
+    if (!picked) return;
+    const next: ElementRule = { ...elProps };
+    (["top", "right", "bottom", "left"] as const).forEach((side) => {
+      const key = `${prefix}-${side}`;
+      if (value === "") delete next[key];
+      else next[key] = value;
+    });
+    setElProps(next);
+    setElementRules((rules) => ({ ...rules, [picked.selector]: next }));
+  };
+
+  const resetElementRule = () => {
+    if (!picked) return;
+    setElementRules((prev) => {
+      const next = { ...prev };
+      delete next[picked.selector];
+      return next;
+    });
+    // Server-Merge kennt kein Einzel-Löschen → leere Regel senden (Bake überspringt sie)
+    void fetch("/api/theme/live-overrides", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rules: { [picked.selector]: {} } }),
+    }).catch(() => {});
+    setElProps(seedPropsFromPicked(picked));
+    setStatus(`Regeln für ${picked.selector} zurückgesetzt`);
+  };
+
+  const toggleGrid = () => {
+    const next = !gridOn;
+    setGridOn(next);
+    try {
+      window.localStorage.setItem(GRID_KEY, next ? "1" : "0");
+    } catch {
+      /* optional */
+    }
+  };
+
+  const elNum = (prop: string, seed: number): number => {
+    const raw = elProps[prop];
+    if (raw) {
+      const n = parseFloat(raw);
+      if (Number.isFinite(n)) return Math.round(n);
+    }
+    return seed;
+  };
+
+  const renderPxRow = (label: string, prop: string, seed: number, min: number, max: number) => (
+    <FormField key={prop} label={label}>
+      <div className="flex items-center gap-2">
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={1}
+          value={Math.min(max, Math.max(min, elNum(prop, seed)))}
+          aria-label={`${label} (Regler)`}
+          onChange={(e) => setElProp(prop, `${e.target.value}px`)}
+          className="min-w-0 flex-1 accent-[var(--ds-accent)]"
+        />
+        <div className="flex w-24 shrink-0 items-center gap-1">
+          <Input
+            type="number"
+            value={elProps[prop] ? elNum(prop, seed) : ""}
+            placeholder={String(seed)}
+            min={min}
+            max={max}
+            aria-label={`${label} (Zahl, px)`}
+            onChange={(e) => {
+              const v = e.target.value.trim();
+              setElProp(prop, v === "" ? "" : `${Math.round(Number(v) || 0)}px`);
+            }}
+            className="text-right font-mono"
+          />
+          <span className="text-[10px] text-[var(--ds-text-muted)]">px</span>
+        </div>
+      </div>
+    </FormField>
+  );
+
+  const renderAllSidesRow = (label: string, prefix: "padding" | "margin", seed: number, min: number, max: number) => {
+    const current = elNum(`${prefix}-top`, seed);
+    return (
+      <FormField label={label}>
+        <div className="flex items-center gap-2">
+          <input
+            type="range"
+            min={min}
+            max={max}
+            step={1}
+            value={Math.min(max, Math.max(min, current))}
+            aria-label={`${label} (Regler)`}
+            onChange={(e) => setAllSides(prefix, `${e.target.value}px`)}
+            className="min-w-0 flex-1 accent-[var(--ds-accent)]"
+          />
+          <div className="flex w-24 shrink-0 items-center gap-1">
+            <Input
+              type="number"
+              value={current}
+              min={min}
+              max={max}
+              aria-label={`${label} (Zahl, px)`}
+              onChange={(e) => {
+                const v = e.target.value.trim();
+                if (v !== "") setAllSides(prefix, `${Math.round(Number(v) || 0)}px`);
+              }}
+              className="text-right font-mono"
+            />
+            <span className="text-[10px] text-[var(--ds-text-muted)]">px</span>
+          </div>
+        </div>
+      </FormField>
+    );
+  };
+
+  const renderSides = (prefix: "padding" | "margin", seeds: Record<string, number>) => (
+    <div className="grid grid-cols-4 gap-1.5">
+      {(["top", "right", "bottom", "left"] as const).map((side) => {
+        const prop = `${prefix}-${side}`;
+        const label = { top: "oben", right: "rechts", bottom: "unten", left: "links" }[side];
+        const seed = seeds[side] ?? 0;
+        return (
+          <FormField key={prop} label={label}>
+            <Input
+              type="number"
+              value={elProps[prop] ? elNum(prop, seed) : ""}
+              placeholder={String(seed)}
+              aria-label={`${prop} (px)`}
+              onChange={(e) => {
+                const v = e.target.value.trim();
+                setElProp(prop, v === "" ? "" : `${Math.round(Number(v) || 0)}px`);
+              }}
+              className="text-right font-mono"
+            />
+          </FormField>
+        );
+      })}
+    </div>
+  );
+
+  const renderColorRow = (label: string, prop: string, seedCss: string) => {
+    const effective = elProps[prop] ?? (toHexColor(seedCss) ?? seedCss);
+    const hex = toHexColor(effective) ?? "#000000";
+    return (
+      <FormField key={prop} label={label}>
+        <div className="flex items-center gap-2">
+          <input
+            type="color"
+            value={hex}
+            aria-label={`${label} (Farbwähler)`}
+            onChange={(e) => setElProp(prop, e.target.value)}
+            className="h-8 w-10 shrink-0 cursor-pointer rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-transparent p-0.5"
+          />
+          <Input
+            value={effective}
+            aria-label={`${label} (CSS-Wert)`}
+            onChange={(e) => setElProp(prop, e.target.value)}
+            className="font-mono"
+          />
+        </div>
+      </FormField>
+    );
+  };
 
   const groupedDefs = useMemo(
     () => GROUPS.map((group) => ({ group, defs: DS_TOKEN_DEFS.filter((d) => d.group === group) })),
@@ -451,6 +813,17 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
 
   return (
     <>
+      {gridOn && (
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-0 z-[118]"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(239,35,60,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(239,35,60,0.16) 1px, transparent 1px)",
+            backgroundSize: "8px 8px",
+          }}
+        />
+      )}
       <div
         ref={panelRef}
         data-studio-panel
@@ -485,6 +858,20 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
             }`}
           >
             <MousePointerClick className="h-4 w-4" aria-hidden />
+          </button>
+          <button
+            type="button"
+            onClick={toggleGrid}
+            aria-pressed={gridOn}
+            title="8-px-Raster zur Ausrichtungsprüfung ein-/ausblenden"
+            aria-label="8-px-Raster ein-/ausblenden"
+            className={`cursor-pointer rounded-md p-1.5 transition ${
+              gridOn
+                ? "bg-[var(--ds-accent)] text-[var(--ds-on-accent)]"
+                : "text-[var(--ds-text-muted)] hover:bg-[var(--ds-bg-subtle)] hover:text-[var(--ds-text-primary)]"
+            }`}
+          >
+            <LayoutGrid className="h-4 w-4" aria-hidden />
           </button>
           <button
             type="button"
@@ -618,6 +1005,162 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                     {gespeichert && <span className="ml-2">Zuletzt gespeichert: {gespeichert}</span>}
                   </p>
                 </div>
+              )}
+
+              {tab === "element" && (
+                picked ? (
+                  <div className="space-y-5">
+                    <p className="text-[11px] leading-snug text-[var(--ds-text-muted)]">
+                      Regeln für <code className="font-mono text-[var(--ds-text-primary)]">{picked.selector}</code> gelten
+                      sofort (mit !important) und werden lokal + per /api/theme/live-overrides gespeichert.
+                    </p>
+
+                    <div>
+                      <h4 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                        Abstände (Box-Model)
+                      </h4>
+                      <div className="space-y-2.5">
+                        {renderAllSidesRow("Innenabstand gesamt (padding)", "padding", pxNum(picked.paddingTop), 0, 64)}
+                        {renderSides("padding", {
+                          top: pxNum(picked.paddingTop),
+                          right: pxNum(picked.paddingRight),
+                          bottom: pxNum(picked.paddingBottom),
+                          left: pxNum(picked.paddingLeft),
+                        })}
+                        {renderAllSidesRow("Außenabstand gesamt (margin)", "margin", pxNum(picked.marginTop), -32, 64)}
+                        {renderSides("margin", {
+                          top: pxNum(picked.marginTop),
+                          right: pxNum(picked.marginRight),
+                          bottom: pxNum(picked.marginBottom),
+                          left: pxNum(picked.marginLeft),
+                        })}
+                        {renderPxRow("Abstand zwischen Elementen (gap)", "gap", pxNum(picked.gap), 0, 48)}
+                      </div>
+                    </div>
+
+                    <div>
+                      <h4 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                        Größe
+                      </h4>
+                      <div className="space-y-2.5">
+                        {renderPxRow("Breite (width)", "width", pxNum(picked.width), 0, 1200)}
+                        {renderPxRow(
+                          "Max. Breite (max-width)",
+                          "max-width",
+                          picked.maxWidth.trim() === "none" ? 0 : pxNum(picked.maxWidth),
+                          0,
+                          1600,
+                        )}
+                        {renderPxRow("Höhe (height)", "height", pxNum(picked.height), 0, 900)}
+                        {renderPxRow("Mindesthöhe (min-height)", "min-height", pxNum(picked.minHeight), 0, 900)}
+                      </div>
+                    </div>
+
+                    <div>
+                      <h4 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                        Farben &amp; Rahmen
+                      </h4>
+                      <div className="space-y-2.5">
+                        {renderColorRow("Textfarbe (color)", "color", picked.color)}
+                        {renderColorRow("Hintergrund (background-color)", "background-color", picked.backgroundColor)}
+                        {renderPxRow("Rahmenstärke (border-width)", "border-width", pxNum(picked.borderWidth), 0, 12)}
+                        {renderColorRow("Rahmenfarbe (border-color)", "border-color", picked.borderColor)}
+                        {renderPxRow("Eckenradius (border-radius)", "border-radius", pxNum(picked.borderRadius), 0, 64)}
+                      </div>
+                    </div>
+
+                    <div>
+                      <h4 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                        Typografie &amp; Schatten
+                      </h4>
+                      <div className="space-y-2.5">
+                        {renderPxRow("Schriftgröße (font-size)", "font-size", pxNum(picked.fontSize), 8, 72)}
+                        <FormField label="Schriftstärke (font-weight)">
+                          <Select
+                            value={elProps["font-weight"] ?? ""}
+                            onChange={(e) => setElProp("font-weight", e.target.value)}
+                            aria-label="Schriftstärke (font-weight)"
+                          >
+                            <option value="">— unverändert —</option>
+                            {[300, 400, 500, 600, 700, 800, 900].map((w) => (
+                              <option key={w} value={String(w)}>
+                                {w}
+                              </option>
+                            ))}
+                          </Select>
+                        </FormField>
+                        <FormField label="Zeilenhöhe (line-height)">
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="range"
+                              min={80}
+                              max={300}
+                              step={5}
+                              value={Math.round((parseFloat(elProps["line-height"] ?? "") || 1.2) * 100)}
+                              aria-label="Zeilenhöhe (Regler)"
+                              onChange={(e) => setElProp("line-height", String(Number(e.target.value) / 100))}
+                              className="min-w-0 flex-1 accent-[var(--ds-accent)]"
+                            />
+                            <div className="flex w-24 shrink-0 items-center gap-1">
+                              <Input
+                                type="number"
+                                step={0.05}
+                                min={0.5}
+                                max={4}
+                                value={elProps["line-height"] ?? ""}
+                                placeholder="1.2"
+                                aria-label="Zeilenhöhe (Zahl)"
+                                onChange={(e) => {
+                                  const v = e.target.value.trim();
+                                  setElProp("line-height", v === "" ? "" : String(Number(v) || 1.2));
+                                }}
+                                className="text-right font-mono"
+                              />
+                              <span className="text-[10px] text-[var(--ds-text-muted)]">×</span>
+                            </div>
+                          </div>
+                        </FormField>
+                        <FormField label="Schatten (box-shadow)">
+                          <Input
+                            value={elProps["box-shadow"] ?? ""}
+                            placeholder="none — z. B. 0 2px 8px rgba(0,0,0,.2)"
+                            aria-label="Schatten (box-shadow)"
+                            onChange={(e) => setElProp("box-shadow", e.target.value)}
+                            className="font-mono"
+                          />
+                        </FormField>
+                      </div>
+                    </div>
+
+                    <label className="flex cursor-pointer items-center gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2">
+                      <input
+                        type="checkbox"
+                        checked={elProps.display === "none"}
+                        onChange={(e) => setElProp("display", e.target.checked ? "none" : "")}
+                        className="accent-[var(--ds-accent)]"
+                        aria-label="Element ausblenden"
+                      />
+                      <span className="text-[12px] font-semibold text-[var(--ds-text-primary)]">Element ausblenden</span>
+                      <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">display: none</span>
+                    </label>
+
+                    <Button variant="secondary" size="sm" onClick={resetElementRule}>
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Regeln für diesen Selektor zurücksetzen
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-3 rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border)] p-4 text-center">
+                    <p className="text-[11.5px] leading-snug text-[var(--ds-text-muted)]">
+                      Noch kein Element gewählt. Aktiviere den Picker (Symbol oben) und klicke ein Element auf der Seite
+                      an — dann erscheinen hier die visuellen Regler für Abstände, Größe, Farben und Typografie.
+                    </p>
+                    <Button variant="primary" size="sm" onClick={() => setPicker(true)}>
+                      <MousePointerClick className="h-3.5 w-3.5" />
+                      Element wählen
+                    </Button>
+                  </div>
+                )
               )}
             </div>
 

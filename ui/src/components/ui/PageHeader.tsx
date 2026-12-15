@@ -67,13 +67,13 @@ export function PageHeader({
       {...props}
     >
       <div className="flex h-full items-center gap-2">
-        <div className="min-w-0 flex-1 pr-1">
+        <div className="min-w-[180px] flex-1 overflow-hidden pr-1">
           <div className="flex min-w-0 items-start gap-1.5">
             {dotClass ? (
               <span aria-hidden className={cn("mt-[11px] h-2.5 w-2.5 shrink-0 rounded-full", dotClass)} />
             ) : null}
             <h1
-              className="truncate text-[var(--ds-text-primary)]"
+              className="min-w-0 truncate text-[var(--ds-text-primary)]"
               style={{
                 fontFamily: "Outfit, var(--ds-font-sans)",
                 fontSize: 28,
@@ -108,7 +108,7 @@ export function PageHeader({
           ) : null}
         </div>
         {tabs ? (
-          <div className="shrink-0 py-1 [&_[role=tab]]:px-2.5">
+          <div className="min-w-0 max-w-full overflow-x-auto overflow-y-hidden py-1 [&_[role=tab]:not(.os-tab-tile)]:px-2.5">
             <div className="flex w-max items-center gap-1.5">{tabs}</div>
           </div>
         ) : null}

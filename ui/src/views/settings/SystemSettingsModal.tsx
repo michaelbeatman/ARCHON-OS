@@ -232,15 +232,10 @@ export function SystemSettingsModal({ onClose }: { onClose?: () => void }) {
   };
 
   const openOnboarding = () => {
-    const w = window as unknown as Record<string, unknown>;
-    const fn = (w.openArchonSetupWizard ?? w.openOnboardingWizard) as
-      | ((arg?: unknown) => void)
-      | undefined;
-    try {
-      fn?.(w.openArchonSetupWizard ? { force: true } : true);
-    } catch {
-      /* Wizard nicht verfügbar */
-    }
+    // Nativer Setup-Wizard (V4) statt Legacy-window.openArchonSetupWizard.
+    window.dispatchEvent(
+      new CustomEvent("archon:open-dialog", { detail: { name: "openArchonSetupWizard" } }),
+    );
   };
 
   const ActiveTab = SETTINGS_TABS[aktiv as Exclude<SettingsTabId, "search-results">];

@@ -62,7 +62,7 @@ export function FileInspectorPanel({
 
   if (!entry) {
     return (
-      <div className="flex h-full min-h-0 flex-col rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--surface-card)] p-3">
+      <div className="flex h-full min-h-0 min-w-0 flex-col rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--surface-card)] p-3">
         <EmptyState
           icon={<FolderSearch className="h-10 w-10" />}
           title={t("view.showroom.placeholder_no_file", "Keine Datei ausgewählt")}
@@ -76,7 +76,7 @@ export function FileInspectorPanel({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--surface-card)] p-3">
+    <div className="flex h-full min-h-0 min-w-0 flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--surface-card)] p-3">
       {/* header */}
       <div className="flex shrink-0 flex-wrap items-start justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
         <div className="flex min-w-0 items-start gap-2">

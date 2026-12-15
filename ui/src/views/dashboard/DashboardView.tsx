@@ -366,7 +366,9 @@ export function DashboardView() {
 
     loadRef.current = load;
     void load();
-    const iv = window.setInterval(load, 15000);
+    const iv = window.setInterval(() => {
+      if (!document.hidden) void load();
+    }, 45000);
     return () => {
       alive = false;
       window.clearInterval(iv);

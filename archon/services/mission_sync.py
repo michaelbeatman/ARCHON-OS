@@ -232,7 +232,6 @@ def _get_live_telemetry_metrics() -> Dict[str, Any]:
     latest_tokens = 0
     model_breakdown = {}  # type: ignore[var-annotated]
     all_sessions = []
-
     # Minuten-Buckets für die 15-Minuten Sparkline
     minute_buckets = [0.0] * 15
 
@@ -273,7 +272,8 @@ def _get_live_telemetry_metrics() -> Dict[str, Any]:
                     bucket_idx = min(14, max(0, int((now_ts - lseen) / 60)))
                     minute_buckets[14 - bucket_idx] += round(tot / 1000.0, 1)
         except Exception as exc:
-            logger.error(f"Telemetrie-DB-Auswertung fehlgeschlagen: {exc}")
+            if "no such table" not in str(exc).lower():
+                logger.error(f"Telemetrie-DB-Auswertung fehlgeschlagen: {exc}")
         finally:
             if con:
                 con.close()

@@ -162,8 +162,8 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
   useEffect(() => {
     void refreshActiveAgents();
     const iv = window.setInterval(() => {
-      void refreshActiveAgents();
-    }, 20000);
+      if (!document.hidden) void refreshActiveAgents();
+    }, 60000);
     return () => window.clearInterval(iv);
   }, [refreshActiveAgents]);
 

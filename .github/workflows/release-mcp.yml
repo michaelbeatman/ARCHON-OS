@@ -216,8 +216,9 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -euo pipefail
-          npm version "${VERSION}" --no-git-tag-version --allow-same-version
-          grep -q "\"version\": \"${VERSION}\"" package.json
+          NPM_VERSION=$(echo "${VERSION}" | sed -E 's/^([0-9]+\.[0-9]+\.[0-9]+)\.([0-9]+)$/\1-p\2/')
+          npm version "${NPM_VERSION}" --no-git-tag-version --allow-same-version
+          grep -q "\"version\": \"${NPM_VERSION}\"" package.json
           echo "npm package version: $(node -p "require('./package.json').version")"
 
       - name: Smoke-test the launcher
@@ -254,4 +255,14 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
-          npm publish --access public
+          PKG_NAME=$(node -p "require('./package.json').name")
+          PKG_VER=$(node -p "require('./package.json').version")
+          if npm view "${PKG_NAME}@${PKG_VER}" version >/dev/null 2>&1; then
+            echo "${PKG_NAME}@${PKG_VER} already published on npm — skipping."
+            exit 0
+          fi
+          if echo "${PKG_VER}" | grep -q '-'; then
+            npm publish --access public --tag patch
+          else
+            npm publish --access public
+          fi

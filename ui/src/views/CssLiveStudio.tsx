@@ -46,15 +46,22 @@ const STYLE_ID = "archon-css-studio-preview";
 const POS_KEY = "archon:css-studio-pos:v1";
 
 type Theme = { name: string; css?: string };
-type StudioTab = "tokens" | "css" | "element";
+type StudioTab = "tokens" | "css" | "element" | "rules";
 
 const STUDIO_TABS: TabItem<StudioTab>[] = [
   { id: "element", label: "Visual (WYSIWYG)" },
   { id: "tokens", label: "Baustein-Tokens" },
+  { id: "rules", label: "Aktive Regeln" },
   { id: "css", label: "Erweitertes CSS" },
 ];
 
-type AccordionKey = "typo" | "bg" | "border" | "spacing" | "shadow" | "size";
+type AccordionKey = "typo" | "bg" | "border" | "spacing" | "flex" | "pos" | "shadow" | "size";
+
+const TRANSITION_PRESETS: ReadonlyArray<{ label: string; value: string }> = [
+  { label: "Keine", value: "none" },
+  { label: "Schnell (150ms)", value: "all 150ms ease" },
+  { label: "Weich (300ms)", value: "all 300ms cubic-bezier(0.4, 0, 0.2, 1)" },
+];
 
 const SHADOW_PRESETS: ReadonlyArray<{ label: string; value: string }> = [
   { label: "Keiner", value: "none" },
@@ -247,6 +254,8 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     bg: false,
     border: true,
     spacing: true,
+    flex: false,
+    pos: false,
     shadow: false,
     size: false,
   });
@@ -1146,6 +1155,72 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                 </div>
               )}
 
+              {tab === "rules" && (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] text-[var(--ds-text-muted)]">
+                      Alle gespeicherten Element-Regeln ({Object.keys(elementRules).length}). Klicke „Bearbeiten“ zum direkten Weiterstylen.
+                    </p>
+                    {Object.keys(elementRules).length > 0 && (
+                      <Button variant="secondary" size="xs" onClick={resetAllRules}>
+                        <RotateCcw className="h-3 w-3" />
+                        Alle löschen
+                      </Button>
+                    )}
+                  </div>
+                  {Object.keys(elementRules).length === 0 ? (
+                    <div className="rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border)] p-4 text-center text-[11px] text-[var(--ds-text-muted)]">
+                      Noch keine eigenen Element-Regeln gespeichert.
+                    </div>
+                  ) : (
+                    Object.entries(elementRules).map(([sel, props]) => {
+                      const entries = Object.entries(props).filter(([, v]) => v !== "");
+                      return (
+                        <div key={sel} className="space-y-1.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <code className="min-w-0 truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">{sel}</code>
+                            <div className="flex shrink-0 items-center gap-1">
+                              <Button
+                                variant="secondary"
+                                size="xs"
+                                onClick={() => {
+                                  quickPick(sel);
+                                  setTab("element");
+                                }}
+                              >
+                                Bearbeiten
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="xs"
+                                onClick={() => {
+                                  setElementRules((prev) => {
+                                    const next = { ...prev };
+                                    delete next[sel];
+                                    return next;
+                                  });
+                                  void fetch("/api/theme/live-overrides", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ rules: { [sel]: {} } }),
+                                  }).catch(() => {});
+                                  setStatus(`Regel ${sel} gelöscht`);
+                                }}
+                              >
+                                <X className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                          <div className="font-mono text-[10px] text-[var(--ds-text-muted)]">
+                            {entries.map(([k, v]) => `${k}: ${v}`).join("; ")}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+
               {tab === "element" && (
                 <div className="mb-3 flex flex-wrap items-center gap-1.5">
                   <span className="text-[10.5px] text-[var(--ds-text-muted)]">
@@ -1161,6 +1236,72 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                       {q.label}
                     </Button>
                   ))}
+                </div>
+              )}
+
+              {tab === "rules" && (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] text-[var(--ds-text-muted)]">
+                      Alle gespeicherten Element-Regeln ({Object.keys(elementRules).length}). Klicke „Bearbeiten“ zum direkten Weiterstylen.
+                    </p>
+                    {Object.keys(elementRules).length > 0 && (
+                      <Button variant="secondary" size="xs" onClick={resetAllRules}>
+                        <RotateCcw className="h-3 w-3" />
+                        Alle löschen
+                      </Button>
+                    )}
+                  </div>
+                  {Object.keys(elementRules).length === 0 ? (
+                    <div className="rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border)] p-4 text-center text-[11px] text-[var(--ds-text-muted)]">
+                      Noch keine eigenen Element-Regeln gespeichert.
+                    </div>
+                  ) : (
+                    Object.entries(elementRules).map(([sel, props]) => {
+                      const entries = Object.entries(props).filter(([, v]) => v !== "");
+                      return (
+                        <div key={sel} className="space-y-1.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <code className="min-w-0 truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">{sel}</code>
+                            <div className="flex shrink-0 items-center gap-1">
+                              <Button
+                                variant="secondary"
+                                size="xs"
+                                onClick={() => {
+                                  quickPick(sel);
+                                  setTab("element");
+                                }}
+                              >
+                                Bearbeiten
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="xs"
+                                onClick={() => {
+                                  setElementRules((prev) => {
+                                    const next = { ...prev };
+                                    delete next[sel];
+                                    return next;
+                                  });
+                                  void fetch("/api/theme/live-overrides", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ rules: { [sel]: {} } }),
+                                  }).catch(() => {});
+                                  setStatus(`Regel ${sel} gelöscht`);
+                                }}
+                              >
+                                <X className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                          <div className="font-mono text-[10px] text-[var(--ds-text-muted)]">
+                            {entries.map(([k, v]) => `${k}: ${v}`).join("; ")}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               )}
 
@@ -1376,6 +1517,212 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                               placeholder="none — z. B. 0 2px 8px rgba(0,0,0,.2)"
                               aria-label="Schatten (box-shadow)"
                               onChange={(e) => setElProp("box-shadow", e.target.value)}
+                              className="font-mono"
+                            />
+                          </FormField>
+                          <FormField label="Milchglas-Blur (backdrop-filter)">
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="range"
+                                min={0}
+                                max={24}
+                                step={1}
+                                value={(() => {
+                                  const m = (elProps["backdrop-filter"] ?? "").match(/blur\((\d+)/);
+                                  return m ? Number(m[1]) : 0;
+                                })()}
+                                aria-label="Milchglas-Blur (px)"
+                                onChange={(e) => {
+                                  const v = Number(e.target.value);
+                                  setElProp("backdrop-filter", v <= 0 ? "" : `blur(${v}px)`);
+                                }}
+                                className="min-w-0 flex-1 accent-[var(--ds-accent)]"
+                              />
+                              <span className="w-12 text-right font-mono text-[11px]">
+                                {(() => {
+                                  const m = (elProps["backdrop-filter"] ?? "").match(/blur\((\d+)/);
+                                  return m ? `${m[1]}px` : "0px";
+                                })()}
+                              </span>
+                            </div>
+                          </FormField>
+                          <FormField label="Übergang (transition)">
+                            <div className="flex flex-wrap gap-1">
+                              {TRANSITION_PRESETS.map((tp) => (
+                                <Button
+                                  key={tp.label}
+                                  variant={elProps.transition === tp.value ? "primary" : "secondary"}
+                                  size="xs"
+                                  onClick={() => setElProp("transition", tp.value)}
+                                >
+                                  {tp.label}
+                                </Button>
+                              ))}
+                            </div>
+                          </FormField>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 6. Flexbox & Grid (Anordnung) */}
+                    <div className="rounded-[var(--ds-radius-md)] border border-[var(--ds-border)]">
+                      <button
+                        type="button"
+                        onClick={() => toggleAcc("flex")}
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
+                      >
+                        <span>Flexbox &amp; Grid (Anordnung)</span>
+                        {openAcc.flex ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                      </button>
+                      {openAcc.flex && (
+                        <div className="space-y-2.5 border-t border-[var(--ds-border)] p-3">
+                          <div className="grid grid-cols-2 gap-2">
+                            <FormField label="Display">
+                              <Select
+                                value={elProps.display ?? ""}
+                                onChange={(e) => setElProp("display", e.target.value)}
+                                aria-label="Display"
+                              >
+                                <option value="">— unverändert —</option>
+                                <option value="block">block</option>
+                                <option value="flex">flex</option>
+                                <option value="inline-flex">inline-flex</option>
+                                <option value="grid">grid</option>
+                                <option value="none">none (ausblenden)</option>
+                              </Select>
+                            </FormField>
+                            <FormField label="Richtung (flex-direction)">
+                              <Select
+                                value={elProps["flex-direction"] ?? ""}
+                                onChange={(e) => setElProp("flex-direction", e.target.value)}
+                                aria-label="flex-direction"
+                              >
+                                <option value="">— unverändert —</option>
+                                <option value="row">Nebeneinander (row)</option>
+                                <option value="column">Untereinander (column)</option>
+                                <option value="row-reverse">row-reverse</option>
+                                <option value="column-reverse">column-reverse</option>
+                              </Select>
+                            </FormField>
+                            <FormField label="Hauptachse (justify-content)">
+                              <Select
+                                value={elProps["justify-content"] ?? ""}
+                                onChange={(e) => setElProp("justify-content", e.target.value)}
+                                aria-label="justify-content"
+                              >
+                                <option value="">— unverändert —</option>
+                                <option value="flex-start">Start</option>
+                                <option value="center">Zentriert</option>
+                                <option value="flex-end">Ende</option>
+                                <option value="space-between">Verteilt (space-between)</option>
+                                <option value="space-around">space-around</option>
+                              </Select>
+                            </FormField>
+                            <FormField label="Querachse (align-items)">
+                              <Select
+                                value={elProps["align-items"] ?? ""}
+                                onChange={(e) => setElProp("align-items", e.target.value)}
+                                aria-label="align-items"
+                              >
+                                <option value="">— unverändert —</option>
+                                <option value="stretch">Strecken (stretch)</option>
+                                <option value="flex-start">Oben (flex-start)</option>
+                                <option value="center">Mittig (center)</option>
+                                <option value="flex-end">Unten (flex-end)</option>
+                                <option value="baseline">Grundlinie (baseline)</option>
+                              </Select>
+                            </FormField>
+                          </div>
+                          <FormField label="Umbruch (flex-wrap)">
+                            <Select
+                              value={elProps["flex-wrap"] ?? ""}
+                              onChange={(e) => setElProp("flex-wrap", e.target.value)}
+                              aria-label="flex-wrap"
+                            >
+                              <option value="">— unverändert —</option>
+                              <option value="nowrap">Kein Umbruch (nowrap)</option>
+                              <option value="wrap">Umbrechen (wrap)</option>
+                            </Select>
+                          </FormField>
+                          <FormField label="Grid-Spalten (grid-template-columns)">
+                            <div className="space-y-1.5">
+                              <div className="flex flex-wrap gap-1">
+                                {[
+                                  { label: "1 Spalte", value: "1fr" },
+                                  { label: "2 Spalten", value: "repeat(2, minmax(0, 1fr))" },
+                                  { label: "3 Spalten", value: "repeat(3, minmax(0, 1fr))" },
+                                ].map((gp) => (
+                                  <Button
+                                    key={gp.label}
+                                    variant={elProps["grid-template-columns"] === gp.value ? "primary" : "secondary"}
+                                    size="xs"
+                                    onClick={() => setElProp("grid-template-columns", gp.value)}
+                                  >
+                                    {gp.label}
+                                  </Button>
+                                ))}
+                              </div>
+                              <Input
+                                value={elProps["grid-template-columns"] ?? ""}
+                                placeholder="z. B. repeat(2, minmax(0, 1fr))"
+                                aria-label="grid-template-columns"
+                                onChange={(e) => setElProp("grid-template-columns", e.target.value)}
+                                className="font-mono"
+                              />
+                            </div>
+                          </FormField>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 7. Position & Überlauf */}
+                    <div className="rounded-[var(--ds-radius-md)] border border-[var(--ds-border)]">
+                      <button
+                        type="button"
+                        onClick={() => toggleAcc("pos")}
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
+                      >
+                        <span>Position &amp; Überlauf</span>
+                        {openAcc.pos ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                      </button>
+                      {openAcc.pos && (
+                        <div className="space-y-2.5 border-t border-[var(--ds-border)] p-3">
+                          <div className="grid grid-cols-2 gap-2">
+                            <FormField label="Position">
+                              <Select
+                                value={elProps.position ?? ""}
+                                onChange={(e) => setElProp("position", e.target.value)}
+                                aria-label="position"
+                              >
+                                <option value="">— unverändert —</option>
+                                <option value="static">static</option>
+                                <option value="relative">relative</option>
+                                <option value="sticky">sticky</option>
+                                <option value="absolute">absolute</option>
+                                <option value="fixed">fixed</option>
+                              </Select>
+                            </FormField>
+                            <FormField label="Überlauf (overflow)">
+                              <Select
+                                value={elProps.overflow ?? ""}
+                                onChange={(e) => setElProp("overflow", e.target.value)}
+                                aria-label="overflow"
+                              >
+                                <option value="">— unverändert —</option>
+                                <option value="visible">visible</option>
+                                <option value="hidden">hidden</option>
+                                <option value="auto">auto (Scroll)</option>
+                                <option value="scroll">scroll</option>
+                              </Select>
+                            </FormField>
+                          </div>
+                          <FormField label="Ebene (z-index)">
+                            <Input
+                              type="number"
+                              value={elProps["z-index"] ?? ""}
+                              placeholder="auto — z. B. 10"
+                              aria-label="z-index"
+                              onChange={(e) => setElProp("z-index", e.target.value.trim())}
                               className="font-mono"
                             />
                           </FormField>

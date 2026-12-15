@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Monitor, Plus, Save, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { Badge, Button, PageHeader, PageShell, Skeleton, Tabs, type TabItem } from "@/components/ui";
+import { Button, PageHeader, PageShell, Skeleton, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
-import { describeError } from "@/views/profiles/errors";
 import { Banner, ErrorBanner, GateBanner } from "@/views/profiles/Feedback";
 import { HeaderAvatarOverlay } from "@/views/profiles/HeaderAvatarOverlay";
 import { ProfileActivityPanel } from "@/views/profiles/ProfileActivityPanel";
@@ -25,7 +24,6 @@ import {
   EMPTY_FILTER,
   isProtectedProfile,
   type ProfileFilterState,
-  type TFn,
 } from "@/views/profiles/shared";
 
 /**
@@ -40,87 +38,6 @@ import {
  * „folgt in Paket 5c" markiert (keine Fake-Buttons).
  */
 type ShellTab = "overview" | "personalakte" | "soul" | "skills" | "chat" | "botscreen" | "marketplace" | "operations";
-
-function GatewayStatusCard({ profileId, t }: { profileId: string | null; t: TFn }) {
-  const [status, setStatus] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    if (!profileId) {
-      setStatus(null);
-      return;
-    }
-    try {
-      const data = await apiFetch<{ profiles?: Array<{ id: string; status?: string }> }>("/api/v1/gateway/list", {
-        timeoutMs: 15_000,
-      });
-      const found = (data?.profiles ?? []).find((p) => p.id === profileId);
-      setStatus(found?.status ?? "unknown");
-      setError(null);
-    } catch (e) {
-      setError(describeError(e).message);
-      setStatus(null);
-    }
-  }, [profileId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const toggle = async () => {
-    if (!profileId || busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await apiFetch(`/api/v1/gateway/${status === "running" ? "stop" : "start"}`, {
-        method: "POST",
-        body: { profile_id: profileId },
-        timeoutMs: 60_000,
-      });
-      await load();
-    } catch (e) {
-      setError(describeError(e).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const isDefault = profileId === "default";
-  const running = status === "running";
-
-  return (
-    <section className="flex min-h-0 flex-col rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)]" aria-label="Gateway">
-      <div className="flex shrink-0 items-center gap-1.5 border-b border-[var(--border-subtle)] px-3 py-1.5">
-        <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">Gateway</span>
-        {status && (
-          <Badge tone={running ? "success" : "neutral"}>{running ? "Running" : status === "unknown" ? "unbekannt" : "Stopped"}</Badge>
-        )}
-      </div>
-      <div className="flex flex-1 flex-wrap items-center gap-2 px-3 py-2">
-        {error && (
-          <p className="w-full font-mono text-[10.5px] text-rose-600 dark:text-rose-400" role="alert">
-            {error}
-          </p>
-        )}
-        {isDefault ? (
-          <span className="text-[11px] italic text-[var(--text-muted)]">Master-Gateway — immer aktiv</span>
-        ) : (
-          <Button size="sm" variant="secondary" disabled={busy || !profileId} onClick={() => void toggle()}>
-            {running ? "Stoppen" : "Starten"}
-          </Button>
-        )}
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openGatewayManagerModal" } }))}
-        >
-          {t("view.agent_profiles.gateway_manager_open", "Manager öffnen")}
-        </Button>
-      </div>
-    </section>
-  );
-}
 
 export function AgentProfilesView() {
   const { t } = useI18n();
@@ -411,7 +328,6 @@ export function AgentProfilesView() {
               {t("ui.agent_profiles.delete", "Löschen")}
             </Button>
           </div>
-          <GatewayStatusCard profileId={controller.selectedId} t={t} />
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">

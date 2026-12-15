@@ -1,5 +1,5 @@
 
-Current release: v0.6.9.1 (pre-1.0).
+Current release: v0.6.9.4 (pre-1.0).
 
 <div align="center">
 
@@ -10,7 +10,7 @@ Current release: v0.6.9.1 (pre-1.0).
 **Self-Hosted Multi-Agent Orchestration Suite — Governance-First, Fail-Closed Zero-Egress & Local Second Brain**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: v0.6.9.1](https://img.shields.io/badge/Release-v0.6.9.1-6366f1.svg)](CHANGELOG.md)
+[![Release: v0.6.9.4](https://img.shields.io/badge/Release-v0.6.9.4-6366f1.svg)](CHANGELOG.md)
 [![Agents: 72 Profiles](https://img.shields.io/badge/Profiles-72%20in%208%20Domains%20(EN%2FDE)-emerald.svg)](agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
 [![Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](Dockerfile)
@@ -44,7 +44,7 @@ Archon OS is a **self-hosted, governance-first multi-agent orchestration suite**
 
 **Pre-1.0, and we say that up front:** interfaces and config keys may still evolve before `v1.0`, the ERP/CRM suite is Alpha, and multi-user role enforcement is continuously hardened. Issues and PRs are welcome.
 
-### Current Release State (`v0.6.9.1`, 2026-12-10)
+### Current Release State (`v0.6.9.4`, 2026-12-15)
 
 The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions since `v0.5.6.0`:
 

@@ -167,12 +167,14 @@ def _status_config_paths() -> List[str]:
 
 
 def _is_dead_man_switch_enabled() -> bool:
-    """Dead-Man-Switch ist nur aktiv, wenn explizit per Env oder settings.json eingeschaltet."""
+    """Dead-Man-Switch ist aktiv, wenn explizit eingeschaltet oder ARCHON_HEARTBEAT_WEBHOOK_URL gesetzt ist."""
     raw = os.environ.get("ARCHON_DEAD_MAN_SWITCH_ENABLED", "").strip().lower()
     if raw in ("1", "true", "yes", "on"):
         return True
     if raw in ("0", "false", "no", "off"):
         return False
+    if os.environ.get("ARCHON_HEARTBEAT_WEBHOOK_URL", "").strip():
+        return True
     try:
         from backend.settings_json import read_settings_json
         cfg = read_settings_json()

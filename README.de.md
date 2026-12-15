@@ -10,7 +10,7 @@ Current release: v0.7.0 (pre-1.0).
 **Self-Hosted Multi-Agenten-Orchestrierungs-Suite — Governance-First, Fail-Closed Zero-Egress & Lokales Second Brain**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: v0.6.9.1](https://img.shields.io/badge/Release-v0.6.9.1-6366f1.svg)](CHANGELOG.md)
+[![Release: v0.6.9.4](https://img.shields.io/badge/Release-v0.6.9.4-6366f1.svg)](CHANGELOG.md)
 [![Agenten: 72 Profile](https://img.shields.io/badge/Profile-72%20in%208%20Dom%C3%A4nen%20(DE%2FEN)-emerald.svg)](agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
 [![Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](Dockerfile)
@@ -42,7 +42,7 @@ Archon OS ist eine **selbst gehostete, Governance-first Multi-Agenten-Orchestrie
 
 ---
 
-### Aktueller Release-Stand (`v0.6.9.1`, 10.12.2026)
+### Aktueller Release-Stand (`v0.6.9.4`, 15.12.2026)
 
 Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen seit `v0.5.6.0`:
 

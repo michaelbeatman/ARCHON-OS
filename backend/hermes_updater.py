@@ -657,12 +657,10 @@ def apply_hermes_update(channel: str = "latest", auto_restart: bool = True) -> D
                 target_ver = channel if channel.startswith("v") else ""
                 target_sha = ""
                 if channel == "latest":
-                    rel = _fetch_github_json(f"{GITHUB_API_BASE}/releases/latest")
-                    if isinstance(rel, dict) and rel.get("tag_name"):
-                        target_ver = rel["tag_name"]
-                commits = _fetch_github_json(f"{GITHUB_API_BASE}/commits?per_page=1")
-                if isinstance(commits, list) and commits:
-                    target_sha = commits[0].get("sha", "")
+                    upd = check_hermes_updates(force_refresh=True)
+                    latest_rel = upd.get("latest_release") or {}
+                    target_ver = str(latest_rel.get("version") or "")
+                    target_sha = str(upd.get("latest_commit_sha") or "")
                 if target_ver:
                     _write_installed_version_state(new_image_id, target_ver, DEFAULT_INSTALLED_CODENAME, target_sha)
         except Exception as _state_err:

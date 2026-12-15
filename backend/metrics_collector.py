@@ -4,11 +4,8 @@ Zentraler Prometheus- & System-Metriken-Kollektor für Archon OS.
 Generiert konforme Metriken im Prometheus Exposition Text-Format (0.0.4)
 für Prometheus, Grafana, Uptime Kuma und interne Health-Monitore.
 """
-import logging
-
-_archon_exc_logger = logging.getLogger("metrics_collector")
-
 import datetime
+import logging
 import os
 import re
 import shutil
@@ -18,6 +15,8 @@ import threading
 import time
 from collections import deque
 from typing import Any, Dict, List, Optional, Tuple
+
+_archon_exc_logger = logging.getLogger("metrics_collector")
 
 START_TIME = time.time()
 

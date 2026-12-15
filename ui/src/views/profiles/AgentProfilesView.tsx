@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Monitor, Plus, RefreshCw, Save, Trash2, Users } from "lucide-react";
+import { Monitor, Plus, Save, Trash2, Users } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { Badge, Button, PageHeader, PageShell, Skeleton, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { describeError } from "@/views/profiles/errors";
 import { Banner, ErrorBanner, GateBanner } from "@/views/profiles/Feedback";
+import { HeaderAvatarOverlay } from "@/views/profiles/HeaderAvatarOverlay";
 import { ProfileActivityPanel } from "@/views/profiles/ProfileActivityPanel";
 import { ProfileChatTab } from "@/views/profiles/ProfileChatTab";
 import { ProfileDeleteDialog } from "@/views/profiles/ProfileDeleteDialog";
@@ -126,9 +127,16 @@ export function AgentProfilesView() {
   const controller = useAgentProfiles();
   const [filter, setFilter] = useState<ProfileFilterState>(EMPTY_FILTER);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [avatarDraft, setAvatarDraft] = useState<string | null>(null);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
   const [tab, setTab] = useState<ShellTab>("overview");
   const [visited, setVisited] = useState<Set<ShellTab>>(new Set(["overview"]));
   const [liveActiveIds, setLiveActiveIds] = useState<Set<string>>(() => new Set(["default"]));
+
+  useEffect(() => {
+    setAvatarDraft(null);
+    setAvatarError(null);
+  }, [controller.selectedId]);
 
   const soul = useSoul(controller.selectedId);
 
@@ -257,6 +265,7 @@ export function AgentProfilesView() {
       padded={false}
       header={
         <PageHeader
+          className="relative z-20 overflow-visible"
           title={
             <span className="flex items-center gap-2">
               <Users className="h-6 w-6 shrink-0 text-[var(--ds-accent)]" aria-hidden />
@@ -269,6 +278,17 @@ export function AgentProfilesView() {
           )}
           onHelp={() => openContextHelp("agent_profiles")}
           helpTitle={t("view.agent_profiles.title_help", "Hilfe zum Agenten-Kader")}
+          media={
+            <HeaderAvatarOverlay
+              profile={controller.selected}
+              avatarDraft={avatarDraft}
+              busy={controller.busy}
+              t={t}
+              onAvatarDraftChange={setAvatarDraft}
+              onAvatarUpload={handleAvatar}
+              onError={setAvatarError}
+            />
+          }
           tabs={
             <Tabs
               variant="tiles"
@@ -279,16 +299,23 @@ export function AgentProfilesView() {
             />
           }
           actions={
-            <Button
-              size="sm"
-              variant="secondary"
+            <button
+              type="button"
               onClick={() => void controller.reload(false)}
               disabled={controller.refreshing}
               title={t("view.agent_profiles.reload_hint", "Profilliste neu laden")}
+              aria-label="Sync"
+              className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1.5 py-1 hover:opacity-80 disabled:opacity-50"
             >
-              <RefreshCw className={cn("h-3.5 w-3.5", controller.refreshing && "animate-spin")} />
-              {t("view.agent_profiles.neu_laden", "Neu laden")}
-            </Button>
+              <img
+                src="/static/img/sync_icon.png"
+                alt="Sync"
+                className={cn("h-7 w-7 object-contain", controller.refreshing && "animate-spin")}
+              />
+              <span className="text-[9px] font-bold tracking-wider text-[var(--ds-danger)] uppercase">
+                SYNC
+              </span>
+            </button>
           }
         />
       }
@@ -407,8 +434,9 @@ export function AgentProfilesView() {
                   handleRef={editorHandleRef}
                   onSave={handleSave}
                   onToggleFavorite={handleFavorite}
-                  onAvatarUpload={handleAvatar}
                   onRequestDelete={setDeleteTarget}
+                  avatarDraft={avatarDraft}
+                  externalAvatarError={avatarError}
                   soulControls={<SoulModePills soul={soul} t={t} />}
                   onModelCommit={handleModelCommit}
                 />

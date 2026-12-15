@@ -7,7 +7,7 @@ import { profileAvatarUrl, profileInitials } from "@/views/profiles/shared";
 export interface ProfileAvatarProps {
   profile: AgentProfile;
   /** Kantenlaenge in px — steuert nur die Utility-Klassen, kein Inline-Style. */
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
   className?: string;
 }
 
@@ -15,6 +15,7 @@ const SIZES: Record<NonNullable<ProfileAvatarProps["size"]>, { box: string; text
   sm: { box: "w-8 h-8", text: "text-[10px]" },
   md: { box: "w-11 h-11", text: "text-[13px]" },
   lg: { box: "w-20 h-20", text: "text-xl" },
+  xl: { box: "w-[110px] h-[110px]", text: "text-2xl" },
 };
 
 /**

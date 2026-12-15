@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Camera, Cpu, Dices, Images, RotateCcw, Save, Star, Trash2, UserRound } from "lucide-react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useState, type ReactNode, type RefObject } from "react";
+import { Cpu, Save, Star, Trash2, UserRound } from "lucide-react";
 import { Badge, Button, Card, EmptyState } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { AgentProfile } from "@/lib/api";
 import { DeleteProtectedHint } from "@/views/profiles/ProfileDeleteDialog";
-import { ProfileAvatar } from "@/views/profiles/ProfileAvatar";
 import { ProfileEditorFields, type ProfileDraft } from "@/views/profiles/ProfileEditorFields";
 import type { SaveProfilePayload } from "@/views/profiles/useAgentProfiles";
 import {
@@ -13,7 +12,6 @@ import {
   isProtectedProfile,
   normalizeReasoning,
   normalizeStatus,
-  profileAvatarUrl,
   profilePrompt,
   roleName,
   type TFn,
@@ -34,15 +32,16 @@ export interface ProfileEditorPanelProps {
   handleRef?: RefObject<ProfileEditorHandle | null>;
   onSave: (payload: SaveProfilePayload) => void;
   onToggleFavorite: (profileId: string) => void;
-  onAvatarUpload: (profileId: string, dataUrl: string) => void;
   onRequestDelete: (profileId: string) => void;
+  /** Optionaler Avatar-Draft aus dem Header-Overlay (wird mit Speichern persistiert). */
+  avatarDraft?: string | null;
+  /** Optionaler Avatar-Fehler aus dem Header-Overlay. */
+  externalAvatarError?: string | null;
   /** SOUL-Modus-Pills der Shell (geteilt mit dem SOUL-Tab, Paket 5a). */
   soulControls?: ReactNode;
   /** Sofort-Save bei Provider-/Modell-/Reasoning-Selects (Live-Verhalten). */
   onModelCommit?: (profileId: string, provider: string, model: string, reasoningLevel: string) => void;
 }
-
-const MAX_AVATAR_BYTES = 4 * 1024 * 1024;
 
 export function draftFrom(profile: AgentProfile): ProfileDraft {
   return {
@@ -58,25 +57,6 @@ export function draftFrom(profile: AgentProfile): ProfileDraft {
     description: profile.description ?? "",
     prompt: profilePrompt(profile),
   };
-}
-
-/** Dice-Pool aus der Avatar-Metadaten-Datei (174 Built-ins, gecacht). */
-let avatarPoolPromise: Promise<string[]> | null = null;
-function loadAvatarPool(): Promise<string[]> {
-  if (!avatarPoolPromise) {
-    avatarPoolPromise = fetch("/static/avatars/avatars_metadata.json")
-      .then((r) => (r.ok ? r.json() : []))
-      .then((rows: unknown) =>
-        Array.isArray(rows)
-          ? rows
-              .map((row) => (row && typeof row === "object" ? String((row as { filename?: unknown }).filename ?? "") : ""))
-              .filter(Boolean)
-              .map((f) => `/static/avatars/${f}`)
-          : [],
-      )
-      .catch(() => []);
-  }
-  return avatarPoolPromise;
 }
 
 /**
@@ -95,55 +75,26 @@ export function ProfileEditorPanel({
   handleRef,
   onSave,
   onToggleFavorite,
-  onAvatarUpload,
   onRequestDelete,
+  avatarDraft,
+  externalAvatarError,
   soulControls,
   onModelCommit,
 }: ProfileEditorPanelProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
-  const [avatarError, setAvatarError] = useState<string | null>(null);
-  const [dragOver, setDragOver] = useState(false);
 
   const profileId = profile?.id ?? null;
 
   useEffect(() => {
-    setAvatarError(null);
     setDraft(profile ? draftFrom(profile) : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileId]);
 
-  // Avatar-Bibliothek (DialogHost) meldet ihre Wahl als Event (Paket 5a-Brücke);
-  // Dice/Reset/Library schreiben nur den Draft — persistiert wird mit Speichern.
   useEffect(() => {
-    const onPicked = (ev: Event) => {
-      const url = (ev as CustomEvent<{ url?: string }>).detail?.url || "";
-      if (url) setDraft((cur) => (cur ? { ...cur, avatar: url } : cur));
-    };
-    window.addEventListener("archon:avatar-picked", onPicked as EventListener);
-    return () => window.removeEventListener("archon:avatar-picked", onPicked as EventListener);
-  }, []);
-
-  const diceAvatar = useCallback(async () => {
-    const pool = await loadAvatarPool();
-    if (!pool.length) {
-      setAvatarError(t("view.agent_profiles.avatar_pool_empty", "Avatar-Pool nicht lesbar."));
-      return;
+    if (avatarDraft) {
+      setDraft((cur) => (cur ? { ...cur, avatar: avatarDraft } : cur));
     }
-    const pick = pool[Math.floor(Math.random() * pool.length)] ?? pool[0] ?? "";
-    if (pick) setDraft((cur) => (cur ? { ...cur, avatar: pick } : cur));
-  }, [t]);
-
-  const resetAvatar = useCallback(() => {
-    if (!profile) return;
-    const own = [profile.avatar, profile.avatar_url].find(
-      (v) => typeof v === "string" && v.trim() && !v.includes("dicebear.com"),
-    );
-    const fallback =
-      own ?? profileAvatarUrl({ ...profile, avatar: undefined, avatar_url: undefined }) ?? "/static/avatars/hermes_default_avatar.png";
-    setDraft((cur) => (cur ? { ...cur, avatar: fallback.split("?")[0] ?? fallback } : cur));
-    setAvatarError(null);
-  }, [profile]);
+  }, [avatarDraft]);
 
   const patch = useCallback((values: Partial<ProfileDraft>) => {
     setDraft((current) => (current ? { ...current, ...values } : current));
@@ -154,38 +105,6 @@ export function ProfileEditorPanel({
     const base = draftFrom(profile);
     return (Object.keys(base) as Array<keyof ProfileDraft>).some((key) => base[key] !== draft[key]);
   }, [profile, draft]);
-
-  const handleFile = useCallback(
-    (file: File | null) => {
-      setAvatarError(null);
-      if (!file || !profile) return;
-      if (!file.type.startsWith("image/")) {
-        setAvatarError(
-          t("view.agent_profiles.avatar_type_error", "Bitte eine Bilddatei wählen (PNG, JPG, WebP)."),
-        );
-        return;
-      }
-      if (file.size > MAX_AVATAR_BYTES) {
-        setAvatarError(t("view.agent_profiles.avatar_size_error", "Das Bild ist zu groß (max. 4 MB)."));
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        const dataUrl = typeof reader.result === "string" ? reader.result : "";
-        // Der Endpoint akzeptiert ausschliesslich data:image/... (sonst 400).
-        if (!dataUrl.startsWith("data:image")) {
-          setAvatarError(t("view.agent_profiles.avatar_read_error", "Bild konnte nicht gelesen werden."));
-          return;
-        }
-        onAvatarUpload(profile.id, dataUrl);
-      };
-      reader.onerror = () => {
-        setAvatarError(t("view.agent_profiles.avatar_read_error", "Bild konnte nicht gelesen werden."));
-      };
-      reader.readAsDataURL(file);
-    },
-    [onAvatarUpload, profile, t],
-  );
 
   // Hooks MUESSEN vor dem fruehen Return laufen (React Error #310:
   // Hook-Reihenfolge aendert sich sonst zwischen "kein Profil" und Profil).
@@ -260,95 +179,7 @@ export function ProfileEditorPanel({
 
   return (
     <Card className="flex h-full min-h-0 flex-col overflow-hidden">
-      <div className="flex items-start gap-3 border-b border-[var(--border-subtle)] p-3">
-        <div
-          className="shrink-0"
-          tabIndex={0}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragOver(true);
-          }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragOver(false);
-            handleFile(e.dataTransfer.files?.[0] ?? null);
-          }}
-          onPaste={(e) => {
-            const file = Array.from(e.clipboardData.files).find((f) => f.type.startsWith("image/"));
-            if (file) {
-              e.preventDefault();
-              handleFile(file);
-            }
-          }}
-          title={t("view.agent_profiles.avatar_drop_hint", "Bild hierher ziehen oder einfügen zum Hochladen")}
-        >
-          <div className={cn("relative rounded-[var(--radius-full)]", dragOver && "ring-2 ring-[var(--accent-primary)]")}>
-            <ProfileAvatar
-              profile={draft.avatar ? { ...profile, avatar: draft.avatar, avatar_url: draft.avatar } : profile}
-              size="lg"
-            />
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => fileInputRef.current?.click()}
-            title={t("view.agent_profiles.avatar_change", "Avatar ändern")}
-            aria-label={t("view.agent_profiles.avatar_change", "Avatar ändern")}
-            className={cn(
-              "absolute -bottom-1 -right-1 rounded-[var(--radius-full)] border border-[var(--border-default)] bg-[var(--surface-card)] p-1 text-[var(--text-secondary)] shadow-[var(--shadow-xs)] transition-colors cursor-pointer",
-              "hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)]",
-              busy && "opacity-40 cursor-not-allowed",
-            )}
-          >
-            <Camera className="w-3 h-3" />
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            className="hidden"
-            onChange={(event) => {
-              handleFile(event.target.files?.[0] ?? null);
-              event.target.value = "";
-            }}
-          />
-          </div>
-          <div className="mt-1.5 flex items-center justify-center gap-1">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void diceAvatar()}
-              title={t("view.agent_profiles.avatar_dice", "Zufalls-Avatar würfeln (wird mit Speichern übernommen)")}
-              aria-label={t("view.agent_profiles.avatar_dice", "Zufalls-Avatar würfeln")}
-              className="cursor-pointer rounded-[var(--radius-xs)] p-1 text-[var(--text-muted)] transition hover:text-[var(--accent-primary)] disabled:opacity-40"
-            >
-              <Dices className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={resetAvatar}
-              title={t("view.agent_profiles.avatar_reset", "Avatar zurücksetzen")}
-              aria-label={t("view.agent_profiles.avatar_reset", "Avatar zurücksetzen")}
-              className="cursor-pointer rounded-[var(--radius-xs)] p-1 text-[var(--text-muted)] transition hover:text-[var(--accent-primary)] disabled:opacity-40"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openAvatarLibraryModal" } }))
-              }
-              title={t("view.agent_profiles.avatar_library", "Aus Bibliothek wählen")}
-              aria-label={t("view.agent_profiles.avatar_library", "Aus Bibliothek wählen")}
-              className="cursor-pointer rounded-[var(--radius-xs)] p-1 text-[var(--text-muted)] transition hover:text-[var(--accent-primary)] disabled:opacity-40"
-            >
-              <Images className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-
+      <div className="flex items-start gap-3 border-b border-[var(--border-subtle)] px-3 py-2.5">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <h2 className="truncate text-sm font-bold text-[var(--text-primary)]">
@@ -404,9 +235,9 @@ export function ProfileEditorPanel({
       {/* Der Editor bleibt in der Shell gemountet (hidden statt Unmount),
           damit ungespeicherte Eingaben Tab-Wechsel ueberleben (§3.3). */}
       <div className="flex min-h-0 flex-1 flex-col">
-        {avatarError && (
+        {externalAvatarError && (
           <p className="shrink-0 border-b border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-1 text-[10.5px] text-[var(--status-warning)]">
-            {avatarError}
+            {externalAvatarError}
           </p>
         )}
 

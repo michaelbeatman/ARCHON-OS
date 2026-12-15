@@ -16,6 +16,8 @@ export interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLElement>,
   helpTitle?: string;
   /** Optionaler Tab-Slot in DERSELBEN 80px-Zeile (klassische Kader-Kacheln, V1). */
   tabs?: React.ReactNode;
+  /** Optionaler Media-/Avatar-Slot zwischen Titel und Tabs (z. B. Überhang-Avatar). */
+  media?: React.ReactNode;
   /** Aktionsbereich rechts (Buttons, Menüs). */
   actions?: React.ReactNode;
 }
@@ -42,6 +44,7 @@ export function PageHeader({
   onHelp,
   helpTitle,
   tabs,
+  media,
   actions,
   className,
   ...props
@@ -107,6 +110,7 @@ export function PageHeader({
             </p>
           ) : null}
         </div>
+        {media ? <div className="flex shrink-0 items-center overflow-visible">{media}</div> : null}
         {tabs ? (
           <div className="min-w-0 max-w-full overflow-x-auto overflow-y-hidden py-1 [&_[role=tab]:not(.os-tab-tile)]:px-2.5">
             <div className="flex w-max items-center gap-1.5">{tabs}</div>

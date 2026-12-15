@@ -47,7 +47,8 @@ function cleanSelector(sel: string): string {
   return sel.trim();
 }
 function isSafeSelector(sel: string): boolean {
-  return sel.length > 0 && !/[{};<>]/.test(sel) && !sel.includes("</");
+  // Child-Kombinator `>` ist in CSS-Selektoren erlaubt; nur `{};<` und `</` bleiben gesperrt.
+  return sel.length > 0 && !/[{};<]/.test(sel) && !sel.includes("</");
 }
 
 export function loadElementRules(): ElementRules {
@@ -111,6 +112,9 @@ export function applyElementRules(rules: ElementRules): void {
   if (!el) {
     el = document.createElement("style");
     el.id = ELEMENT_STYLE_ID;
+    document.head.appendChild(el);
+  } else if (el.nextElementSibling) {
+    // Immer am Ende von <head> halten, damit Live-Regeln über Boot-/Server-Styles gewinnen.
     document.head.appendChild(el);
   }
   el.textContent = rulesToCssText(rules);

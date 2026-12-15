@@ -1032,12 +1032,14 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
           <div className="flex w-32 shrink-0 items-center gap-1">
             <Input
               type="text"
-              value={elProps[`${prefix}-top`] ? parsed.display : String(seed)}
+              value={elProps[`${prefix}-top`] ? parsed.display : ""}
+              placeholder={String(seed)}
               aria-label={`${label} (Wert)`}
               onChange={(e) => {
                 const v = e.target.value.trim();
-                if (v === "") return;
-                if (v.toLowerCase() === "auto") {
+                if (v === "") {
+                  setAllSides(prefix, "");
+                } else if (v.toLowerCase() === "auto") {
                   setAllSides(prefix, "auto");
                 } else if (/^-?\d+(\.\d+)?$/.test(v)) {
                   setAllSides(prefix, `${Math.round(Number(v))}${unitSuffix}`);
@@ -1054,9 +1056,12 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                 const nextUnit = e.target.value as "px" | "%" | "auto";
                 if (nextUnit === "auto") {
                   setAllSides(prefix, "auto");
+                } else if (nextUnit === "%") {
+                  const base = parsed.unit === "auto" ? 10 : Math.min(100, Math.max(0, parsed.num));
+                  setAllSides(prefix, `${base}%`);
                 } else {
                   const base = parsed.unit === "auto" ? seed : parsed.num;
-                  setAllSides(prefix, `${base}${nextUnit}`);
+                  setAllSides(prefix, `${base}px`);
                 }
               }}
               className="h-7 rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1 text-[10px] text-[var(--ds-text-primary)]"
@@ -1738,10 +1743,25 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                       <code className="min-w-0 truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">
                         {picked.selector}
                       </code>
-                      <Button variant="ghost" size="xs" onClick={resetElementRule}>
-                        <RotateCcw className="h-3 w-3" />
-                        Reset
-                      </Button>
+                      <div className="flex shrink-0 items-center gap-1">
+                        {pickedElRef.current?.parentElement && pickedElRef.current.parentElement !== document.documentElement && (
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            title="Eltern-Container auswählen"
+                            onClick={() => {
+                              const parent = pickedElRef.current?.parentElement;
+                              if (parent) pickElement(parent);
+                            }}
+                          >
+                            ↑ Eltern
+                          </Button>
+                        )}
+                        <Button variant="ghost" size="xs" onClick={resetElementRule}>
+                          <RotateCcw className="h-3 w-3" />
+                          Reset
+                        </Button>
+                      </div>
                     </div>
 
                     {/* 1. Typografie & Schrift */}
@@ -1797,16 +1817,13 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                                 className="min-w-0 flex-1 accent-[var(--ds-accent)]"
                               />
                               <Input
-                                type="number"
-                                step={0.05}
-                                min={0.5}
-                                max={4}
+                                type="text"
                                 value={elProps["line-height"] ?? ""}
                                 placeholder="1.2"
                                 aria-label="Zeilenhöhe (Zahl)"
                                 onChange={(e) => {
                                   const v = e.target.value.trim();
-                                  setElProp("line-height", v === "" ? "" : String(Number(v) || 1.2));
+                                  setElProp("line-height", v);
                                 }}
                                 className="w-20 text-right font-mono"
                               />

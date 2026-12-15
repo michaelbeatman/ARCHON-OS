@@ -15,5 +15,22 @@ if (-not $hasSecret -and -not $env:ARCHON_HOST_UPDATER_SECRET) {
     Write-Host "[Host-Updater] Neues ARCHON_HOST_UPDATER_SECRET in .env eingetragen."
 }
 
-$py = if (Get-Command py -ErrorAction SilentlyContinue) { "py" } else { "python" }
+$pyCandidates = @(
+    (Join-Path $RepoRoot ".venv\Scripts\python.exe"),
+    (Join-Path $RepoRoot "venv\Scripts\python.exe")
+)
+$py = $pyCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $py) {
+    $cmd = Get-Command python -ErrorAction SilentlyContinue | Where-Object { $_.Source -notlike "*\Microsoft\WindowsApps\*" } | Select-Object -First 1
+    if ($cmd) { $py = $cmd.Source }
+}
+if (-not $py) {
+    $cmd = Get-Command py -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($cmd) { $py = $cmd.Source }
+}
+if (-not $py) {
+    throw "Kein gueltiges Python gefunden (.venv\Scripts\python.exe fehlt)."
+}
+
+Write-Host "[Host-Updater] Nutze Python: $py"
 & $py (Join-Path $PSScriptRoot "host_updater_daemon.py")

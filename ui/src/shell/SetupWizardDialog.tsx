@@ -93,6 +93,10 @@ const WIZARD_STRINGS = {
     "linkedin_token": "LinkedIn Access-Token (Social-Media-Publishing)",
     "github_token": "GitHub Personal Access Token (Repos & PR-Automation)",
     "brave_key": "Brave Search API-Key (Research Scout)",
+    "dms_section": "Dead-Man-Switch & Externer Heartbeat (Monitoring / Alertmanager)",
+    "dms_desc": "Sendet alle 120s ein Lebenszeichen an einen externen Empfänger (z. B. Alertmanager, Uptime Kuma oder Healthchecks.io), damit ein kompletter System-Hänger außerhalb von Archon OS erkannt wird. Im lokalen Einzelbetrieb standardmäßig deaktiviert.",
+    "dms_enable": "Externen Dead-Man-Switch aktivieren (ARCHON_DEAD_MAN_SWITCH_ENABLED)",
+    "dms_url": "Heartbeat Webhook-URL (ARCHON_HEARTBEAT_WEBHOOK_URL)",
     "step4_title": "Spezialisten-Domänen aktivieren (70 Spezialisten)",
     "step4_desc": "Wählen Sie die aktiven Fachbereiche für Mission Control und den AI Boardroom. Die kompakten SOUL-Direktiven werden automatisch synchronisiert.",
     "select_all": "Alle auswählen (8)",
@@ -199,6 +203,10 @@ const WIZARD_STRINGS = {
     "linkedin_token": "LinkedIn Access Token (Social Publishing)",
     "github_token": "GitHub Personal Access Token (Code & PRs)",
     "brave_key": "Brave Search API Key (Research Scout)",
+    "dms_section": "Dead-Man-Switch & External Heartbeat (Monitoring / Alertmanager)",
+    "dms_desc": "Sends a heartbeat every 120s to an external receiver (e.g. Alertmanager, Uptime Kuma, or Healthchecks.io) so a full system freeze is detected outside Archon OS. Disabled by default for local setups.",
+    "dms_enable": "Enable external Dead-Man-Switch (ARCHON_DEAD_MAN_SWITCH_ENABLED)",
+    "dms_url": "Heartbeat Webhook URL (ARCHON_HEARTBEAT_WEBHOOK_URL)",
     "step4_title": "Activate Specialist Domains (70 Specialists)",
     "step4_desc": "Select which specialist departments should be active in Mission Control and the AI Boardroom. Compact SOUL directives will be synchronized automatically.",
     "select_all": "Select All (8)",
@@ -277,6 +285,8 @@ interface WizardForm {
   linkedin_access_token: string;
   github_token: string;
   brave_api_key: string;
+  dead_man_switch_enabled: boolean;
+  heartbeat_webhook_url: string;
   active_domains: string[];
 }
 
@@ -313,6 +323,8 @@ const DEFAULT_FORM: WizardForm = {
   linkedin_access_token: "",
   github_token: "",
   brave_api_key: "",
+  dead_man_switch_enabled: false,
+  heartbeat_webhook_url: "",
   active_domains: [],
 };
 
@@ -680,6 +692,8 @@ export function SetupWizardDialog() {
         linkedin_access_token: f.linkedin_access_token || null,
         github_token: f.github_token || null,
         brave_api_key: f.brave_api_key || null,
+        dead_man_switch_enabled: Boolean(f.dead_man_switch_enabled),
+        heartbeat_webhook_url: f.heartbeat_webhook_url || null,
       },
       active_domains: [...f.active_domains],
       sync_souls: true,
@@ -1127,6 +1141,21 @@ export function SetupWizardDialog() {
                 <Input className="font-mono"  type="password" autoComplete="off" value={form.brave_api_key} placeholder={brPh} onChange={(e) => patch({ brave_api_key: e.target.value })} />
               </FormField>
             </div>
+          </div>
+        </section>
+        <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            {wt("dms_section")}
+          </div>
+          <p className="text-[11px] leading-snug text-[var(--text-muted)]">{wt("dms_desc")}</p>
+          <div className="grid gap-2.5">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input type="checkbox" checked={form.dead_man_switch_enabled} onChange={(e) => patch({ dead_man_switch_enabled: e.target.checked })} className="accent-[var(--ds-accent)]" />
+              <span className="text-[12px] text-[var(--text-primary)]">{wt("dms_enable")}</span>
+            </label>
+            <FormField label={wt("dms_url")}>
+              <Input className="font-mono" disabled={!form.dead_man_switch_enabled} value={form.heartbeat_webhook_url} placeholder="https://hc-ping.com/... oder http://alertmanager:9093/..." onChange={(e) => patch({ heartbeat_webhook_url: e.target.value })} />
+            </FormField>
           </div>
         </section>
       </div>

@@ -166,6 +166,23 @@ def _status_config_paths() -> List[str]:
     return paths
 
 
+def _is_dead_man_switch_enabled() -> bool:
+    """Dead-Man-Switch ist nur aktiv, wenn explizit per Env oder settings.json eingeschaltet."""
+    raw = os.environ.get("ARCHON_DEAD_MAN_SWITCH_ENABLED", "").strip().lower()
+    if raw in ("1", "true", "yes", "on"):
+        return True
+    if raw in ("0", "false", "no", "off"):
+        return False
+    try:
+        from backend.settings_json import read_settings_json
+        cfg = read_settings_json()
+        if isinstance(cfg, dict) and "dead_man_switch_enabled" in cfg:
+            return bool(cfg.get("dead_man_switch_enabled"))
+    except Exception:
+        pass
+    return False
+
+
 def _get_heartbeat_webhook_url() -> str:
     """Liest Env-Override oder die bestehende evey-status-Plugin-Config.
 
@@ -173,6 +190,8 @@ def _get_heartbeat_webhook_url() -> str:
     blind — ein haengender Watchdog wird nicht gemeldet. Die URL kann
     deshalb explizit ueber ARCHON_HEARTBEAT_WEBHOOK_URL gesetzt werden.
     """
+    if not _is_dead_man_switch_enabled():
+        return ""
     env_url = os.environ.get("ARCHON_HEARTBEAT_WEBHOOK_URL", "").strip()
     if env_url:
         return env_url
@@ -536,15 +555,19 @@ def check_fleet_and_heal(services: Optional[List[str]] = None) -> Dict[str, Any]
         elif dead_man_configured:
             _report_webhook_alert(False, 0)
         if not dead_man_configured:
-            logger.warning(
-                "[DeadManSwitch] Kein erreichbarer externer Empfaenger konfiguriert "
-                "(ARCHON_HEARTBEAT_WEBHOOK_URL oder evey-status.json). Der "
-                "Prometheus-Heartbeat läuft weiter, aber ohne Alert-Route."
-            )
+            if _is_dead_man_switch_enabled():
+                logger.warning(
+                    "[DeadManSwitch] Kein erreichbarer externer Empfaenger konfiguriert "
+                    "(ARCHON_HEARTBEAT_WEBHOOK_URL oder evey-status.json). Der "
+                    "Prometheus-Heartbeat läuft weiter, aber ohne Alert-Route."
+                )
+            else:
+                logger.debug("[DeadManSwitch] Deaktiviert (lokaler Modus ohne Alertmanager/Webhook).")
         return {
             "status": _recovery_status(webhook_failures, lokal_zugestellt),
-            "external_webhook": "unreachable" if webhook_failures else "ok",
+            "external_webhook": "disabled" if not _is_dead_man_switch_enabled() else ("unreachable" if webhook_failures else "ok"),
             "alert_delivered_locally": lokal_zugestellt,
+            "dead_man_switch_enabled": _is_dead_man_switch_enabled(),
             "dead_man_switch_configured": dead_man_configured,
             "webhook_failures": webhook_failures,
             "auto_restart_enabled": auto_restart,

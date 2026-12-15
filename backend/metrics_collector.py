@@ -285,22 +285,31 @@ class MetricsCollector:
         self.last_scrape_time = 0.0
 
     def _get_kanban_metrics(self) -> Dict[str, Any]:
-        """Liest Task-Status-Zähler und Queue-Tiefe aus kanban.db."""
+        """Liest Task-Status-Zähler und Queue-Tiefe aus kanban.db (Fallback: agentic_memory.db)."""
         counts = {"todo": 0, "ready": 0, "in_progress": 0, "review": 0, "done": 0, "blocked": 0, "archived": 0}
         total = 0
-        kdb = get_kanban_db()
-        if os.path.exists(kdb):
+        candidates = [get_kanban_db(), resolve_db_path("agentic_memory.db")]
+        for db_path in candidates:
+            if not db_path or not os.path.exists(db_path):
+                continue
             try:
-                conn = sqlite3.connect(kdb, timeout=2.0)
+                conn = sqlite3.connect(db_path, timeout=2.0)
                 cur = conn.cursor()
+                has_tasks = cur.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='tasks' LIMIT 1"
+                ).fetchone()
+                if not has_tasks:
+                    conn.close()
+                    continue
                 cur.execute("SELECT status, COUNT(*) FROM tasks GROUP BY status")
                 for st, cnt in cur.fetchall():
                     if st in counts:
                         counts[st] = cnt
                     total += cnt
                 conn.close()
+                break
             except Exception as e:
-                print(f"[MetricsCollector] Fehler beim Lesen von kanban.db ({kdb}): {e}", file=sys.stderr)
+                print(f"[MetricsCollector] Fehler beim Lesen von {os.path.basename(db_path)} ({db_path}): {e}", file=sys.stderr)
         return {
             "status_counts": counts,
             "total_tasks": total,

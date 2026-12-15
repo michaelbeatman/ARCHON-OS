@@ -170,19 +170,22 @@ def _log_core_state(conn: sqlite3.Connection, target: str, state: str, started_a
         logger.warning(f"[Hermes Core Log Error]: {log_err}")
 
 
+async def _probe_url(name: str, url: str, client: httpx.AsyncClient) -> Optional[Dict[str, Any]]:
+    t0 = time.time()
+    try:
+        resp = await client.get(url, timeout=0.8)
+        latency = round((time.time() - t0) * 1000, 1)
+        if resp.status_code in [200, 204, 301, 302, 307, 308] or (resp.status_code == 404 and name == "hermes_core"):
+            return {"status": "up", "latency_ms": latency, "endpoint": url}
+    except Exception:
+        return None
+    return None
+
+
 async def _check_service_health(name: str, url_candidates: List[str], client: httpx.AsyncClient) -> Dict[str, Any]:
-    for url in url_candidates:
-        t0 = time.time()
-        try:
-            resp = await client.get(url, timeout=3.0)
-            latency = round((time.time() - t0) * 1000, 1)
-            if resp.status_code in [200, 204, 301, 302, 307, 308]:
-                return {"status": "up", "latency_ms": latency, "endpoint": url}
-            elif resp.status_code == 404 and name == "hermes_core":
-                # Hermes root returns 404 on / if no static handler, but server is actively UP
-                return {"status": "up", "latency_ms": latency, "endpoint": url}
-        except Exception:
-            continue
+    for hit in await asyncio.gather(*(_probe_url(name, u, client) for u in url_candidates)):
+        if hit is not None:
+            return hit
     if name == "hermes_core":
         t0 = time.time()
         try:
@@ -233,15 +236,16 @@ async def close_system_http_client() -> int:
     return 0
 
 
+_HEALTH_CACHE: Optional[Dict[str, Any]] = None
+_HEALTH_CACHE_TS = 0.0
+
+
 @router.get("/api/system/health")
 async def api_system_health():
-    """
-    Returns latency and operational status for all 4 core components:
-    - hermes_core
-    - omniroute
-    - hermes_dashboard
-    - docker_proxy
-    """
+    """Returns latency and operational status for all 4 core components."""
+    global _HEALTH_CACHE, _HEALTH_CACHE_TS
+    if _HEALTH_CACHE is not None and (time.time() - _HEALTH_CACHE_TS) < 15.0:
+        return _HEALTH_CACHE
     client = _get_system_http_client()
     t_core = _check_service_health(
         "hermes_core",
@@ -288,7 +292,7 @@ async def api_system_health():
     else:
         overall_status = "healthy"
 
-    return {
+    payload = {
         "status": overall_status,
         "timestamp": time.time(),
         "services": {
@@ -298,6 +302,8 @@ async def api_system_health():
             "docker_proxy": docker_res
         }
     }
+    _HEALTH_CACHE, _HEALTH_CACHE_TS = payload, time.time()
+    return payload
 
 
 @router.post("/api/system/hermes/restart")

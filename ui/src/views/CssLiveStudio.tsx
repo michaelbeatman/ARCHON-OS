@@ -18,7 +18,7 @@
  * Öffnen: Palette-Knopf im Sidebar-Footer oder Alt+S.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, ChevronUp, LayoutGrid, MousePointerClick, Redo2, RotateCcw, Save, Undo2, X } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronUp, LayoutGrid, MousePointerClick, Redo2, RotateCcw, Save, Type, Undo2, X } from "lucide-react";
 import { Button, FormField, Input, Select, Tabs, Textarea, type TabItem } from "@/components/ui";
 import {
   DS_TOKEN_DEFS,
@@ -44,20 +44,20 @@ import {
   type ElementRules,
   type PseudoStateId,
 } from "@/lib/elementRules";
+import {
+  applyTextOverridesToDOM,
+  loadTextOverrides,
+  restoreTextOverrideInDOM,
+  saveTextOverrides,
+  type TextOverrides,
+} from "@/lib/textOverrides";
 
 const DRAFT_KEY = "archon_css_studio_draft";
 const STYLE_ID = "archon-css-studio-preview";
 const POS_KEY = "archon:css-studio-pos:v1";
 
 type Theme = { name: string; css?: string };
-type StudioTab = "tokens" | "css" | "element" | "rules";
-
-const STUDIO_TABS: TabItem<StudioTab>[] = [
-  { id: "element", label: "Visual (WYSIWYG)" },
-  { id: "tokens", label: "Baustein-Tokens" },
-  { id: "rules", label: "Aktive Regeln" },
-  { id: "css", label: "Erweitertes CSS" },
-];
+type StudioTab = "tokens" | "css" | "element" | "rules" | "texts";
 
 type AccordionKey = "typo" | "bg" | "border" | "spacing" | "flex" | "pos" | "shadow" | "size";
 
@@ -299,6 +299,10 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   const [tfScale, setTfScale] = useState(1);
   const [tfRotate, setTfRotate] = useState(0);
   const [tfY, setTfY] = useState(0);
+  const [textMode, setTextMode] = useState(false);
+  const [textOverrides, setTextOverrides] = useState<TextOverrides>(() => loadTextOverrides());
+  const [manualOrigText, setManualOrigText] = useState("");
+  const [manualNewText, setManualNewText] = useState("");
   const [gridOn, setGridOn] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem(GRID_KEY) === "1";
@@ -335,6 +339,79 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     saveElementRules(elementRules);
   }, [elementRules]);
 
+  // Text-Overrides: lokal persistieren + auf DOM anwenden
+  useEffect(() => {
+    saveTextOverrides(textOverrides);
+    applyTextOverridesToDOM(textOverrides);
+  }, [textOverrides]);
+
+  // Inline-Text-Modus: macht Textelemente außerhalb des Studios direkt editierbar
+  useEffect(() => {
+    if (!textMode) return;
+    const selector = "h1, h2, h3, h4, h5, h6, label, p, span, button, a, th, td";
+    const bound: Array<{ el: HTMLElement; onInput: () => void; onClick: (e: Event) => void; prevOutline: string; prevCursor: string }> = [];
+
+    document.querySelectorAll<HTMLElement>(selector).forEach((el) => {
+      if (
+        el.closest("#archon-css-studio") ||
+        el.closest("script") ||
+        el.closest("style") ||
+        el.closest("input") ||
+        el.closest("textarea")
+      ) {
+        return;
+      }
+      const directText = Array.from(el.childNodes)
+        .filter((n) => n.nodeType === Node.TEXT_NODE)
+        .map((n) => (n.textContent ?? "").trim())
+        .filter((txt) => txt.length > 0)
+        .join(" ");
+      if (!directText) return;
+
+      if (!el.dataset.archonOrigText) el.dataset.archonOrigText = directText;
+      const prevOutline = el.style.outline;
+      const prevCursor = el.style.cursor;
+      el.setAttribute("contenteditable", "true");
+      el.setAttribute("spellcheck", "false");
+      el.style.outline = "1px dashed #f59e0b";
+      el.style.cursor = "text";
+
+      const onInput = () => {
+        const orig = el.dataset.archonOrigText || "";
+        const current = Array.from(el.childNodes)
+          .filter((n) => n.nodeType === Node.TEXT_NODE)
+          .map((n) => (n.textContent ?? "").trim())
+          .filter((txt) => txt.length > 0)
+          .join(" ");
+        if (!orig) return;
+        setTextOverrides((prev) => {
+          const next = { ...prev };
+          if (current && current !== orig) next[orig] = current;
+          else delete next[orig];
+          return next;
+        });
+      };
+      const onClick = (e: Event) => {
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      el.addEventListener("input", onInput);
+      el.addEventListener("click", onClick);
+      bound.push({ el, onInput, onClick, prevOutline, prevCursor });
+    });
+
+  return () => {
+      bound.forEach(({ el, onInput, onClick, prevOutline, prevCursor }) => {
+        el.removeEventListener("input", onInput);
+        el.removeEventListener("click", onClick);
+        el.removeAttribute("contenteditable");
+        el.removeAttribute("spellcheck");
+        el.style.outline = prevOutline;
+        el.style.cursor = prevCursor;
+      });
+    };
+  }, [textMode]);
+
   // Server-Stand einlesen und mergen (Server gewinnt je Selektor)
   useEffect(() => {
     let alive = true;
@@ -355,9 +432,19 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
           if (Object.keys(rule).length > 0) clean[sel] = rule;
         }
         if (Object.keys(clean).length > 0) setElementRules((prev) => ({ ...prev, ...clean }));
+        const serverTexts = (d as { textOverrides?: unknown }).textOverrides;
+        if (serverTexts && typeof serverTexts === "object" && !Array.isArray(serverTexts)) {
+          const cleanTexts: TextOverrides = {};
+          for (const [k, v] of Object.entries(serverTexts as Record<string, unknown>)) {
+            const orig = k.trim();
+            const val = String(v ?? "").trim();
+            if (orig && val && orig !== val) cleanTexts[orig] = val;
+          }
+          if (Object.keys(cleanTexts).length > 0) setTextOverrides((prev) => ({ ...cleanTexts, ...prev }));
+        }
       })
       .catch(() => {});
-    return () => {
+  return () => {
       alive = false;
     };
   }, []);
@@ -369,7 +456,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       fetch("/api/theme/live-overrides", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rules: elementRules }),
+        body: JSON.stringify({ rules: elementRules, textOverrides }),
       })
         .then((r) => {
           if (r.ok) {
@@ -386,10 +473,10 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
           }
         });
     }, 700);
-    return () => {
+  return () => {
       if (postTimerRef.current) window.clearTimeout(postTimerRef.current);
     };
-  }, [elementRules]);
+  }, [elementRules, textOverrides]);
 
   // Theme-Liste
   useEffect(() => {
@@ -409,7 +496,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const onResize = () => setPos((p) => clampPos(p));
     window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+  return () => window.removeEventListener("resize", onResize);
   }, []);
 
   // Escape: zuerst Picker abbrechen, sonst Studio schließen
@@ -420,7 +507,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       else onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+  return () => window.removeEventListener("keydown", onKey);
   }, [picker, onClose]);
 
   const startDrag = (e: React.PointerEvent) => {
@@ -565,7 +652,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     };
     document.addEventListener("mousemove", onMove);
     document.addEventListener("click", onClick, true);
-    return () => {
+  return () => {
       document.removeEventListener("mousemove", onMove);
       document.removeEventListener("click", onClick, true);
       if (hl) hl.style.opacity = "0";
@@ -593,7 +680,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+  return () => cancelAnimationFrame(raf);
   }, [picked]);
 
   const insertPickedRule = useCallback(() => {
@@ -666,24 +753,26 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   const saveAllNow = useCallback(async () => {
     saveTokenOverrides(overrides);
     saveElementRules(elementRules);
+    saveTextOverrides(textOverrides);
     applyTokenOverrides(overrides);
     applyElementRules(elementRules);
+    applyTextOverridesToDOM(textOverrides);
     setStatus("Speichere …");
     try {
       const r = await fetch("/api/theme/live-overrides", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rules: elementRules }),
+        body: JSON.stringify({ rules: elementRules, textOverrides }),
       });
       if (r.ok) {
-        setStatus(`Gespeichert (${Object.keys(elementRules).length} Element-Regeln + Tokens)`);
+        setStatus(`Gespeichert (${Object.keys(elementRules).length} Regeln · ${Object.keys(textOverrides).length} Texte + Tokens)`);
       } else {
         setStatus(`Lokal gespeichert (Server HTTP ${r.status})`);
       }
     } catch {
       setStatus("Lokal gespeichert (Server nicht erreichbar)");
     }
-  }, [elementRules, overrides]);
+  }, [elementRules, overrides, textOverrides]);
 
   const zuruecksetzen = useCallback(() => {
     setCss("");
@@ -746,7 +835,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+  return () => window.removeEventListener("keydown", onKey);
   }, [undo, redo]);
 
   const activeRuleKey = picked ? makeRuleKey(picked.selector, breakpoint, pseudoState) : "";
@@ -906,7 +995,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
 
   const renderAllSidesRow = (label: string, prefix: "padding" | "margin", seed: number, min: number, max: number) => {
     const current = elNum(`${prefix}-top`, seed);
-    return (
+  return (
       <FormField label={label}>
         <div className="flex items-center gap-2">
           <input
@@ -945,7 +1034,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
         const prop = `${prefix}-${side}`;
         const label = { top: "oben", right: "rechts", bottom: "unten", left: "links" }[side];
         const seed = seeds[side] ?? 0;
-        return (
+  return (
           <FormField key={prop} label={label}>
             <Input
               type="number"
@@ -967,7 +1056,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   const renderColorRow = (label: string, prop: string, seedCss: string) => {
     const effective = elProps[prop] ?? (toHexColor(seedCss) ?? seedCss);
     const hex = toHexColor(effective) ?? "#000000";
-    return (
+  return (
       <FormField key={prop} label={label}>
         <div className="flex items-center gap-2">
           <input
@@ -1000,7 +1089,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     const effective = overrides[def.name] ?? defaults[def.name] ?? "";
     const hex = toHexColor(effective) ?? "#000000";
     const modified = def.name in overrides;
-    return (
+  return (
       <FormField
         key={def.name}
         label={
@@ -1033,7 +1122,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     const effective = overrides[def.name] ?? defaults[def.name] ?? "";
     const px = lengthToPx(effective) ?? def.min ?? 0;
     const modified = def.name in overrides;
-    return (
+  return (
       <FormField
         key={def.name}
         label={
@@ -1073,6 +1162,17 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       </FormField>
     );
   };
+
+  const studioTabs = useMemo<TabItem<StudioTab>[]>(
+    () => [
+      { id: "element", label: "Visual (WYSIWYG)" },
+      { id: "tokens", label: "Baustein-Tokens" },
+      { id: "texts", label: `Texte (${Object.keys(textOverrides).length})` },
+      { id: "rules", label: "Aktive Regeln" },
+      { id: "css", label: "Erweitertes CSS" },
+    ],
+    [textOverrides],
+  );
 
   return (
     <>
@@ -1161,10 +1261,24 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
               <Button
                 variant={picker ? "primary" : "secondary"}
                 size="xs"
-                onClick={() => setPicker((v) => !v)}
+                onClick={() => {
+                  setTextMode(false);
+                  setPicker((v) => !v);
+                }}
               >
                 <MousePointerClick className="h-3.5 w-3.5" />
                 {picker ? "Auswahl aktiv (Esc)" : "Element wählen"}
+              </Button>
+              <Button
+                variant={textMode ? "primary" : "secondary"}
+                size="xs"
+                onClick={() => {
+                  setPicker(false);
+                  setTextMode((v) => !v);
+                }}
+              >
+                <Type className="h-3.5 w-3.5" />
+                {textMode ? "Text-Modus aktiv" : "Text ändern"}
               </Button>
               <Button
                 variant={gridOn ? "primary" : "secondary"}
@@ -1202,7 +1316,13 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
               )}
             </div>
 
-            <Tabs items={STUDIO_TABS} value={tab} onChange={setTab} aria-label="Studio-Bereiche" />
+            <Tabs items={studioTabs} value={tab} onChange={setTab} aria-label="Studio-Bereiche" />
+
+            {textMode && (
+              <p role="status" className="rounded-[var(--ds-radius-md)] border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-[var(--ds-text-primary)]">
+                Text-Modus aktiv: Klicke direkt auf einen Text auf der Seite und tippe die Änderung ein. Klicke oben erneut auf „Text-Modus aktiv“, um zu beenden.
+              </p>
+            )}
 
             {picker && (
               <p role="status" className="rounded-[var(--ds-radius-md)] border border-[color-mix(in_srgb,var(--ds-accent)_45%,transparent)] bg-[var(--ds-accent-soft,rgba(239,35,60,0.10))] px-3 py-2 text-[11px] text-[var(--ds-text-secondary)]">
@@ -1393,6 +1513,110 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                 </div>
               )}
 
+              {tab === "texts" && (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] text-[var(--ds-text-muted)]">
+                      Texte direkt auf der Seite anklicken („Text ändern“) oder hier als Ersetzung anlegen.
+                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        variant={textMode ? "primary" : "secondary"}
+                        size="xs"
+                        onClick={() => {
+                          setPicker(false);
+                          setTextMode((v) => !v);
+                        }}
+                      >
+                        <Type className="h-3.5 w-3.5" />
+                        {textMode ? "Text-Modus beenden" : "Text-Modus starten"}
+                      </Button>
+                      {Object.keys(textOverrides).length > 0 && (
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => {
+                            Object.entries(textOverrides).forEach(([orig, rep]) => restoreTextOverrideInDOM(orig, rep));
+                            setTextOverrides({});
+                            setStatus("Alle Text-Änderungen zurückgesetzt");
+                          }}
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          Alle zurücksetzen
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-1.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5 sm:grid-cols-[1fr_1fr_auto]">
+                    <Input
+                      value={manualOrigText}
+                      onChange={(e) => setManualOrigText(e.target.value)}
+                      placeholder="Original-Text (z. B. Agentenkader)"
+                      aria-label="Original-Text"
+                    />
+                    <Input
+                      value={manualNewText}
+                      onChange={(e) => setManualNewText(e.target.value)}
+                      placeholder="Neuer Text"
+                      aria-label="Neuer Text"
+                    />
+                    <Button
+                      variant="primary"
+                      size="xs"
+                      disabled={!manualOrigText.trim() || !manualNewText.trim() || manualOrigText.trim() === manualNewText.trim()}
+                      onClick={() => {
+                        const orig = manualOrigText.trim();
+                        const nextVal = manualNewText.trim();
+                        if (!orig || !nextVal || orig === nextVal) return;
+                        setTextOverrides((prev) => ({ ...prev, [orig]: nextVal }));
+                        setManualOrigText("");
+                        setManualNewText("");
+                        setStatus(`Text „${orig}“ → „${nextVal}“ ersetzt`);
+                      }}
+                    >
+                      Ersetzen
+                    </Button>
+                  </div>
+
+                  {Object.keys(textOverrides).length === 0 ? (
+                    <div className="rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border)] p-4 text-center text-[11px] text-[var(--ds-text-muted)]">
+                      Noch keine Texte geändert. Aktiviere oben „Text ändern“ und klicke auf einen beliebigen Text auf der Seite.
+                    </div>
+                  ) : (
+                    Object.entries(textOverrides).map(([orig, val]) => (
+                      <div
+                        key={orig}
+                        className="flex items-center justify-between gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5"
+                      >
+                        <div className="min-w-0 flex-1 font-mono text-[11px]">
+                          <span className="block truncate text-[var(--ds-text-muted)] line-through">{orig}</span>
+                          <span className="block truncate font-semibold text-emerald-600 dark:text-emerald-400">
+                            → {val}
+                          </span>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => {
+                            restoreTextOverrideInDOM(orig, val);
+                            setTextOverrides((prev) => {
+                              const next = { ...prev };
+                              delete next[orig];
+                              return next;
+                            });
+                            setStatus(`Text „${orig}“ zurückgesetzt`);
+                          }}
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          Reset
+                        </Button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
               {tab === "rules" && (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
@@ -1414,7 +1638,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                     Object.entries(elementRules).map(([sel, props]) => {
                       const entries = Object.entries(props).filter(([, v]) => v !== "");
                       const parsed = parseRuleKey(sel);
-                      return (
+  return (
                         <div key={sel} className="space-y-1.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5">
                           <div className="flex items-center justify-between gap-2">
                             <code className="min-w-0 truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">

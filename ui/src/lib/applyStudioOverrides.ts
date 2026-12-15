@@ -4,8 +4,11 @@
  * sofort wieder aktiv sind (auch ohne dass das Studio-Panel geöffnet wird).
  */
 
+import { applyTextOverridesToDOM, loadTextOverrides, saveTextOverrides, type TextOverrides } from "@/lib/textOverrides";
+
 interface LiveOverridesPayload {
   rules?: Record<string, Record<string, string>>;
+  textOverrides?: TextOverrides;
   rawCss?: string;
   raw_css?: string;
   customCss?: string;
@@ -64,16 +67,21 @@ function ensureCustomStudioLink(version?: string): void {
 export async function applySavedStudioOverrides(): Promise<void> {
   // 1. Sofort aus localStorage anwenden (kein Flash)
   let localRules: Record<string, Record<string, string>> = {};
+  let localTexts: TextOverrides = loadTextOverrides();
   try {
     const raw = localStorage.getItem("archon_theme_live_overrides");
     if (raw) {
       const parsed = JSON.parse(raw) as LiveOverridesPayload;
       if (parsed?.rules) localRules = parsed.rules;
+      if (parsed?.textOverrides) localTexts = { ...parsed.textOverrides, ...localTexts };
       const localRaw = parsed?.rawCss || parsed?.raw_css || parsed?.customCss || "";
       injectStyleTag("archon-studio-live-rules", [buildCssFromRules(localRules), localRaw].filter(Boolean).join("\n"));
     }
   } catch {
     /* ignore corrupt localStorage */
+  }
+  if (Object.keys(localTexts).length > 0) {
+    applyTextOverridesToDOM(localTexts);
   }
 
   // 2. Server-Stand abgleichen (/api/theme/live-overrides)
@@ -107,6 +115,12 @@ export async function applySavedStudioOverrides(): Promise<void> {
     }
     const combinedCss = [buildCssFromRules(merged), serverRaw].filter(Boolean).join("\n");
     injectStyleTag("archon-studio-live-rules", combinedCss);
+
+    if (data.textOverrides && typeof data.textOverrides === "object") {
+      const mergedTexts: TextOverrides = { ...data.textOverrides, ...localTexts };
+      saveTextOverrides(mergedTexts);
+      applyTextOverridesToDOM(mergedTexts);
+    }
   } catch {
     /* server offline — localStorage bleibt aktiv */
   }

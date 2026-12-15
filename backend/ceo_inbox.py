@@ -27,7 +27,9 @@ INBOX_FILE = os.path.join(_APP_ROOT, "config", "ceo_inbox.json")
 
 _LOCK = threading.RLock()
 _PRIORITÄTEN = ("P0", "P1", "P2")
-_MAX_NACHRICHTEN = 5000
+_MAX_NACHRICHTEN = 500
+_CACHE_KEY: Optional[tuple] = None
+_CACHE_DATA: Optional[Dict[str, Any]] = None
 
 __all__ = [
     "INBOX_FILE", "submit_to_ceo", "list_messages", "count_messages",
@@ -114,11 +116,19 @@ def _leer() -> Dict[str, Any]:
 
 
 def _laden() -> Dict[str, Any]:
+    global _CACHE_KEY, _CACHE_DATA
     try:
-        if os.path.exists(INBOX_FILE):
-            with open(INBOX_FILE, "r", encoding="utf-8") as f:
+        path = os.path.abspath(INBOX_FILE)
+        if os.path.exists(path):
+            st = os.stat(path)
+            key = (path, st.st_mtime_ns, st.st_size)
+            if _CACHE_KEY == key and _CACHE_DATA is not None:
+                return {"messages": list(_CACHE_DATA["messages"])}
+            with open(path, "r", encoding="utf-8") as f:
                 daten = json.load(f)
             if isinstance(daten, dict) and isinstance(daten.get("messages"), list):
+                _CACHE_KEY = key
+                _CACHE_DATA = {"messages": list(daten["messages"])}
                 return daten
     except Exception as exc:
         # Kein stiller Verlust: eine unlesbare Inbox darf nicht durch eine
@@ -128,17 +138,26 @@ def _laden() -> Dict[str, Any]:
 
 
 def _speichern(daten: Dict[str, Any]) -> None:
-    os.makedirs(os.path.dirname(os.path.abspath(INBOX_FILE)) or ".", exist_ok=True)
+    global _CACHE_KEY, _CACHE_DATA
+    abs_path = os.path.abspath(INBOX_FILE)
+    os.makedirs(os.path.dirname(abs_path) or ".", exist_ok=True)
     fd, tmp = tempfile.mkstemp(
-        dir=os.path.dirname(os.path.abspath(INBOX_FILE)) or ".",
+        dir=os.path.dirname(abs_path) or ".",
         prefix=".ceo_inbox_", suffix=".tmp",
     )
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(daten, f, indent=2, ensure_ascii=False)
+            json.dump(daten, f, separators=(",", ":"), ensure_ascii=False)
             f.flush()
             os.fsync(f.fileno())
-        os.replace(tmp, INBOX_FILE)
+        os.replace(tmp, abs_path)
+        try:
+            st = os.stat(abs_path)
+            _CACHE_KEY = (abs_path, st.st_mtime_ns, st.st_size)
+            _CACHE_DATA = {"messages": list(daten.get("messages", []))}
+        except OSError:
+            _CACHE_KEY = None
+            _CACHE_DATA = None
     except BaseException:
         try:
             os.unlink(tmp)

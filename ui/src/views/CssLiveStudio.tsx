@@ -873,6 +873,20 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   };
 
   const resetAllRules = () => {
+    if (
+      !window.confirm(
+        "Alle CSS-Live-Studio-Regeln auf Server und Browser wirklich zurücksetzen? Ungesicherte Design-Änderungen gehen verloren.",
+      )
+    ) {
+      return;
+    }
+    if (
+      !window.confirm(
+        "Letzte Sicherheitsabfrage: Sollen wirklich ALLE gespeicherten Element-Regeln unwiderruflich gelöscht werden?",
+      )
+    ) {
+      return;
+    }
     commitRules(() => ({}));
     saveElementRules({});
     applyElementRules({});
@@ -885,6 +899,50 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     void fetch("/api/theme/live-overrides", { method: "DELETE" }).catch(() => {});
     if (picked) setElProps({});
     setStatus("Alle Element-Regeln zurückgesetzt (inkl. Server)");
+  };
+
+  const bakeIntoMainDesign = async () => {
+    if (
+      !window.confirm(
+        "Alle aktuellen CSS-Live-Studio-Regeln dauerhaft in das Hauptdesign (static/custom_studio.css) einbrennen?",
+      )
+    ) {
+      return;
+    }
+    setStatus("Brenne Regeln ins Hauptdesign ein …");
+    try {
+      const r = await fetch("/api/theme/bake-into-main-design", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rules: elementRules, textOverrides }),
+      });
+      if (!r.ok) {
+        setStatus(`Einbrennen fehlgeschlagen (HTTP ${r.status})`);
+        return;
+      }
+      const ver = `baked_${Date.now()}`;
+      let link = document.getElementById("archon-custom-studio-css") as HTMLLinkElement | null;
+      if (!link) {
+        link = document.createElement("link");
+        link.id = "archon-custom-studio-css";
+        link.rel = "stylesheet";
+        document.head.appendChild(link);
+      }
+      link.href = `/static/css/custom_studio.css?v=${ver}`;
+      setElementRules({});
+      saveElementRules({});
+      applyElementRules({});
+      try {
+        window.localStorage.removeItem("archon_theme_live_overrides");
+      } catch {
+        /* ignore */
+      }
+      document.getElementById("archon-studio-live-rules")?.remove();
+      if (picked) setElProps({});
+      setStatus("Ins Hauptdesign eingebrannt (static/custom_studio.css)");
+    } catch {
+      setStatus("Einbrennen: Server nicht erreichbar");
+    }
   };
 
   const toggleAcc = (key: AccordionKey) => setOpenAcc((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -1833,6 +1891,13 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "border-width": "1px", "border-style": "solid", "border-color": "var(--ds-border)", "border-radius": "10px", "box-shadow": "0 1px 3px rgba(15,23,42,0.08)" })}>Karte</Button>
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "box-shadow": "0 10px 24px rgba(15,23,42,0.14)", "border-radius": "12px" })}>Schatten</Button>
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "border-width": "2px", "border-style": "solid", "border-color": "#ef233c", "border-radius": "10px" })}>Akzent-Rahmen</Button>
+                        <Button
+                          size="xs"
+                          variant={elProps.display === "none" ? "primary" : "secondary"}
+                          onClick={() => setElProp("display", elProps.display === "none" ? "" : "none")}
+                        >
+                          {elProps.display === "none" ? "Einblenden" : "Ausblenden"}
+                        </Button>
                       </div>
                     </div>
 
@@ -2423,10 +2488,21 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
               >
                 {status ?? "ziehen zum Verschieben · Ecke zum Größenändern"}
               </span>
-              <Button variant="primary" size="xs" onClick={() => void saveAllNow()} className="shrink-0">
-                <Save className="h-3.5 w-3.5" />
-                Speichern
-              </Button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => void bakeIntoMainDesign()}
+                  title="Alle Live-Regeln dauerhaft in static/custom_studio.css einbrennen"
+                  className="shrink-0"
+                >
+                  Einbrennen
+                </Button>
+                <Button variant="primary" size="xs" onClick={() => void saveAllNow()} className="shrink-0">
+                  <Save className="h-3.5 w-3.5" />
+                  Speichern
+                </Button>
+              </div>
             </div>
           </div>
         )}

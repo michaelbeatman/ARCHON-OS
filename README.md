@@ -15,6 +15,7 @@ Current release: v0.6.9.1 (pre-1.0).
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
 [![Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](Dockerfile)
 [![Security: Zero-Trust](https://img.shields.io/badge/Security-Zero--Trust%20Socket%20Proxy-10b981.svg)](SECURITY.md)
+[![Glama MCP Score](https://glama.ai/mcp/servers/michaelbeatman/ARCHON-OS/badges/score.svg)](https://glama.ai/mcp/servers/michaelbeatman/ARCHON-OS)
 
 **🇬🇧 English** · [🇩🇪 Deutsch](README.de.md) · [🇪🇸 Español](docs/readme/README.es.md) · [🇫🇷 Français](docs/readme/README.fr.md) · [🇵🇹 Português](docs/readme/README.pt.md) · [🇷🇺 Русский](docs/readme/README.ru.md) · [🇯🇵 日本語](docs/readme/README.ja.md) · [🇰🇷 한국어](docs/readme/README.ko.md) · [🇨🇳 中文](docs/readme/README.zh.md) · [🇮🇹 Italiano](docs/readme/README.it.md) · [🇳🇱 Nederlands](docs/readme/README.nl.md)
 
@@ -79,6 +80,34 @@ The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions s
 | **AI Boardroom: 80 Frameworks** | [**ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf**](docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf) | [ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf](docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf) | All 80 structured Decision Engine methodologies (EN & DE) & index |
 
 *More technical & security guides:* [Usecase-Katalog Guide](docs/system/USECASE_KATALOG_GUIDE.md) · [EU AI Act, GoBD PDF & Multi-Tenant Guide (M43/M49)](docs/system/EU_AI_ACT_GOBD_COMPLIANCE_GUIDE.md) · [Enterprise Features & Playbooks Guide](docs/system/ENTERPRISE_FEATURES_2026_GUIDE.md) · [MCP Server (`/mcp`) Guide](docs/system/ARCHON_MCP_SERVER_GUIDE.md) · [Live Demo Mode Guide](docs/system/LIVE_DEMO_MODE_GUIDE.md) · [First-Run Setup Wizard Guide](docs/system/FIRST_RUN_SETUP_WIZARD_GUIDE.md) · [Ecosystem & Migration Guide](docs/system/ECOSYSTEM_AND_MIGRATION_GUIDE.md) · [Security Policy](SECURITY.md) · [Changelog](CHANGELOG.md)
+
+
+### Use Archon's MCP server
+
+Archon ships an MCP server that exposes its operations core to any MCP client — Claude Desktop, Cursor, Antigravity, Hermes, or your own agent.
+
+[![Archon OS MCP server](https://glama.ai/mcp/servers/michaelbeatman/ARCHON-OS/badges/score.svg)](https://glama.ai/mcp/servers/michaelbeatman/ARCHON-OS)
+
+**[Browse the listing on Glama](https://glama.ai/mcp/servers/michaelbeatman/ARCHON-OS)** — inspect the tool schemas, check the quality score, and test the server online with the MCP Inspector before installing anything.
+
+```bash
+pip install archon-operating-system     # MCP bridge only, zero dependencies
+archon-mcp --stdio                       # or: python -m archon_os_mcp --stdio
+```
+
+Ten tools are exposed: `archon__create_task`, `archon__list_tasks`, `archon__update_task_status`, `archon__search_crm_contacts`, `archon__get_inbox_messages`, `archon__trigger_boardroom_debate`, `archon__get_system_metrics`, `archon__list_workflow_node_plugins`, `archon__create_workflow_template`, `archon__run_workflow_template`.
+
+Claude Desktop (`claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "archon": { "command": "archon-mcp", "args": ["--stdio"] }
+  }
+}
+```
+
+The bridge talks to a running Archon instance — start Archon first (see *Install Archon OS* above). The package ships the MCP server only, not the application.
 
 ---
 

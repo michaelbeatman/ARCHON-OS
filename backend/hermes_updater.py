@@ -20,6 +20,7 @@ import socket
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 from typing import Any, Dict, Optional, Protocol, Tuple
 
 from archon.core.config import config
@@ -197,6 +198,17 @@ def _make_docker_client():
     return DockerSocketClient()
 
 
+def _parse_hermes_version_output(out: str) -> Optional[Tuple[str, str, Optional[str]]]:
+    """Extrahiert (version, codename, sha) aus der Ausgabe von `hermes --version`."""
+    m = re.search(
+        r"Hermes Agent (v[0-9.]+)\s*\(([^)]+)\)\s*(?:·\s*upstream\s*([0-9a-fA-F]+))?",
+        out or "",
+    )
+    if m:
+        return m.group(1), m.group(2), m.group(3)
+    return None
+
+
 def _exec_hermes_version(docker_cli: "DockerApiClient", container_name: str) -> Optional[Tuple[str, str, Optional[str]]]:
     """Fragt `hermes --version` in einem laufenden Container ab."""
     try:
@@ -217,15 +229,48 @@ def _exec_hermes_version(docker_cli: "DockerApiClient", container_name: str) -> 
                     f"/exec/{exec_id}/start",
                     body=json.dumps(start_payload).encode("utf-8"),
                 )
-                m = re.search(
-                    r"Hermes Agent (v[0-9.]+)\s*\(([^)]+)\)\s*(?:·\s*upstream\s*([0-9a-fA-F]+))?",
-                    out,
-                )
-                if m:
-                    return m.group(1), m.group(2), m.group(3)
+                return _parse_hermes_version_output(out)
     except Exception as ex_err:
         logger.debug(f"[HermesUpdater] Exec version error ({container_name}): {ex_err}")
     return None
+
+
+def _version_state_path() -> Path:
+    return Path(config.data_dir) / "hermes_installed_version.json"
+
+
+def _read_installed_version_state(image_id: str) -> Optional[Tuple[str, str, Optional[str]]]:
+    """Liest die lokal protokollierte Hermes-Version, sofern die Image-ID übereinstimmt."""
+    if not image_id:
+        return None
+    try:
+        p = _version_state_path()
+        if not p.exists():
+            return None
+        data = json.loads(p.read_text(encoding="utf-8"))
+        if data.get("image_id") == image_id and data.get("version"):
+            return data["version"], data.get("version_codename") or DEFAULT_INSTALLED_CODENAME, data.get("installed_sha")
+    except Exception as ex_err:
+        logger.debug(f"[HermesUpdater] Version state read error: {ex_err}")
+    return None
+
+
+def _write_installed_version_state(image_id: str, version: str, codename: str, sha: Optional[str]) -> None:
+    """Speichert die zuletzt installierte Hermes-Version verknüpft mit der Container-Image-ID."""
+    if not image_id or not version:
+        return
+    try:
+        p = _version_state_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "image_id": image_id,
+            "version": version,
+            "version_codename": codename,
+            "installed_sha": sha or DEFAULT_INSTALLED_SHA,
+        }
+        p.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    except Exception as ex_err:
+        logger.debug(f"[HermesUpdater] Version state write error: {ex_err}")
 
 
 def _resolve_core_container(docker_cli: "DockerApiClient") -> Tuple[str, Optional[Dict[str, Any]]]:
@@ -264,11 +309,13 @@ def get_installed_hermes_info(force_check: bool = False) -> Dict[str, Any]:
         version_resolved = False
         core_name, c_data = _resolve_core_container(docker_cli)
         info["container_name"] = core_name
+        core_image_id = ""
         if c_data and isinstance(c_data, dict):
             state = c_data.get("State", {})
             is_running = state.get("Running", False)
             info["container_status"] = state.get("Status", "exited")
             info["image"] = c_data.get("Config", {}).get("Image", info["image"])
+            core_image_id = c_data.get("Image", "")
 
             # 1. Wenn der Core-Container läuft, Version dynamisch per 'hermes --version' abfragen
             if is_running:
@@ -297,7 +344,19 @@ def get_installed_hermes_info(force_check: bool = False) -> Dict[str, Any]:
                         info["installed_sha_short"] = sha[:8]
                     if info["container_status"] in ("unknown", "exited"):
                         info["container_status"] = f"{cand_state.get('Status', 'running')} ({cand})"
+                    version_resolved = True
                     break
+
+        # 2b. Fallback: Wenn docker-socket-proxy /exec blockiert (403) oder Container gestoppt ist,
+        #     lokal protokollierte Version zur aktuellen Image-ID verwenden
+        if not version_resolved and core_image_id:
+            parsed = _read_installed_version_state(core_image_id)
+            if parsed:
+                info["version"], info["version_codename"], sha = parsed
+                if sha:
+                    info["installed_sha"] = sha
+                    info["installed_sha_short"] = sha[:8]
+                version_resolved = True
 
         # 3. Image Labels als Fallback
         img_data = docker_cli.get_json(f"/images/{info['image']}/json")
@@ -587,6 +646,26 @@ def apply_hermes_update(channel: str = "latest", auto_restart: bool = True) -> D
     global _cached_update_data, _cache_lock_time
     _cached_update_data = None
     _cache_lock_time = 0
+
+    # Installierte Version zur neuen Container-Image-ID protokollieren (wichtig bei EXEC=0 am Socket-Proxy)
+    if recreated or not auto_restart:
+        try:
+            c_after = docker_cli.get_json(f"/containers/{target_container}/json") if hasattr(docker_cli, "get_json") else None
+            new_image_id = (c_after or {}).get("Image", "")
+            if new_image_id:
+                target_ver = channel if channel.startswith("v") else ""
+                target_sha = ""
+                if channel == "latest":
+                    rel = _fetch_github_json(f"{GITHUB_API_BASE}/releases/latest")
+                    if isinstance(rel, dict) and rel.get("tag_name"):
+                        target_ver = rel["tag_name"]
+                commits = _fetch_github_json(f"{GITHUB_API_BASE}/commits?per_page=1")
+                if isinstance(commits, list) and commits:
+                    target_sha = commits[0].get("sha", "")
+                if target_ver:
+                    _write_installed_version_state(new_image_id, target_ver, DEFAULT_INSTALLED_CODENAME, target_sha)
+        except Exception as _state_err:
+            logger.debug(f"[HermesUpdater] Could not persist version state: {_state_err}")
 
     # Aktuelle Version ermitteln
     updated_info = get_installed_hermes_info(force_check=True)

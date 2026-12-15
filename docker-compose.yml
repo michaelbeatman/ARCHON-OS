@@ -576,11 +576,17 @@ services:
         limits:
           memory: 3072M
           cpus: "2.5"
-    # P08/10-05: Gateway bindet 8642 (>1024); kein Kernel-Feature noetig.
+    # P08/10-05: s6-applyuidgid/cont-init im Hermes-Image benoetigen SETUID/SETGID/CHOWN/FOWNER/DAC_OVERRIDE.
     security_opt:
       - "no-new-privileges:true"
     cap_drop:
       - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
 
   # -------------------------------------------------------------
   # HERMES DASHBOARD (Metrics & Trace on Port 9119)

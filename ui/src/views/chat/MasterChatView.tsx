@@ -71,7 +71,7 @@ export function MasterChatView() {
   const title = activeProfile?.person_name || activeProfile?.name || t("ui.topbar_tabs.master_chat", "Master Console");
 
   return (
-    <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden bg-[var(--surface-canvas)]">
+    <div className="flex h-full w-full flex-1 min-h-0 min-w-0 overflow-hidden bg-[var(--surface-canvas)]">
       {sidebarOpen && (
         <SessionSidebar
           sessions={chat.sessions}
@@ -103,7 +103,7 @@ export function MasterChatView() {
           </span>
         </div>
 
-        <div className="min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1 flex-col">
           <ChatCore
             profile={profileForCore}
             profiles={chat.profiles}

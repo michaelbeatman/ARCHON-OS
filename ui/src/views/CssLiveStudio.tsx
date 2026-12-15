@@ -258,6 +258,9 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   const postNotedRef = useRef(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const highlightRef = useRef<HTMLDivElement | null>(null);
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const frameLabelRef = useRef<HTMLSpanElement | null>(null);
+  const pickedElRef = useRef<HTMLElement | null>(null);
   const posRef = useRef(pos);
   posRef.current = pos;
 
@@ -406,6 +409,52 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     window.addEventListener("pointerup", onUp);
   };
 
+  const pickElement = (el: HTMLElement) => {
+    pickedElRef.current = el;
+    const cs = window.getComputedStyle(el);
+    const info: PickedInfo = {
+      selector: buildSelector(el),
+      color: cs.color,
+      backgroundColor: cs.backgroundColor,
+      padding: cs.padding,
+      borderRadius: cs.borderRadius,
+      fontSize: cs.fontSize,
+      fontFamily: cs.fontFamily,
+      paddingTop: cs.paddingTop,
+      paddingRight: cs.paddingRight,
+      paddingBottom: cs.paddingBottom,
+      paddingLeft: cs.paddingLeft,
+      marginTop: cs.marginTop,
+      marginRight: cs.marginRight,
+      marginBottom: cs.marginBottom,
+      marginLeft: cs.marginLeft,
+      gap: cs.gap,
+      width: cs.width,
+      maxWidth: cs.maxWidth,
+      height: cs.height,
+      minHeight: cs.minHeight,
+      borderWidth: cs.borderTopWidth,
+      borderColor: cs.borderTopColor,
+      fontWeight: cs.fontWeight,
+      lineHeight: cs.lineHeight,
+      boxShadow: cs.boxShadow,
+      display: cs.display,
+    };
+    setPicked(info);
+    const stored = loadElementRules()[info.selector];
+    setElProps(stored ? { ...seedPropsFromPicked(info), ...stored } : seedPropsFromPicked(info));
+    setTab("element");
+  };
+
+  const quickPick = (sel: string) => {
+    const el = document.querySelector(sel) as HTMLElement | null;
+    if (!el) {
+      setStatus(`Element nicht gefunden: ${sel}`);
+      return;
+    }
+    pickElement(el);
+  };
+
   // Element-Picker: Hover-Rahmen + Klick fängt Selektor & Computed Styles
   useEffect(() => {
     if (!picker) return;
@@ -432,39 +481,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       e.stopPropagation();
       const el = e.target instanceof HTMLElement ? e.target : null;
       if (!el) return;
-      const cs = window.getComputedStyle(el);
-      const info: PickedInfo = {
-        selector: buildSelector(el),
-        color: cs.color,
-        backgroundColor: cs.backgroundColor,
-        padding: cs.padding,
-        borderRadius: cs.borderRadius,
-        fontSize: cs.fontSize,
-        fontFamily: cs.fontFamily,
-        paddingTop: cs.paddingTop,
-        paddingRight: cs.paddingRight,
-        paddingBottom: cs.paddingBottom,
-        paddingLeft: cs.paddingLeft,
-        marginTop: cs.marginTop,
-        marginRight: cs.marginRight,
-        marginBottom: cs.marginBottom,
-        marginLeft: cs.marginLeft,
-        gap: cs.gap,
-        width: cs.width,
-        maxWidth: cs.maxWidth,
-        height: cs.height,
-        minHeight: cs.minHeight,
-        borderWidth: cs.borderTopWidth,
-        borderColor: cs.borderTopColor,
-        fontWeight: cs.fontWeight,
-        lineHeight: cs.lineHeight,
-        boxShadow: cs.boxShadow,
-        display: cs.display,
-      };
-      setPicked(info);
-      const stored = loadElementRules()[info.selector];
-      setElProps(stored ? { ...seedPropsFromPicked(info), ...stored } : seedPropsFromPicked(info));
-      setTab("element");
+      pickElement(el);
       setPicker(false);
       if (hl) hl.style.opacity = "0";
     };
@@ -476,6 +493,30 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       if (hl) hl.style.opacity = "0";
     };
   }, [picker]);
+
+  // V5 Transform-Gizmo: Rahmen folgt dem gewählten Element live (rAF-Loop, direkte DOM-Schreibzugriffe)
+  useEffect(() => {
+    if (!picked) return;
+    let raf = 0;
+    const tick = () => {
+      const el = pickedElRef.current;
+      const frame = frameRef.current;
+      if (el && frame && el.isConnected) {
+        const r = el.getBoundingClientRect();
+        frame.style.display = "block";
+        frame.style.left = `${r.left}px`;
+        frame.style.top = `${r.top}px`;
+        frame.style.width = `${r.width}px`;
+        frame.style.height = `${r.height}px`;
+        if (frameLabelRef.current) frameLabelRef.current.textContent = `${Math.round(r.width)} × ${Math.round(r.height)}`;
+      } else if (frame) {
+        frame.style.display = "none";
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [picked]);
 
   const insertPickedRule = useCallback(() => {
     if (!picked) return;
@@ -587,6 +628,47 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     }).catch(() => {});
     setElProps(seedPropsFromPicked(picked));
     setStatus(`Regeln für ${picked.selector} zurückgesetzt`);
+  };
+
+  const setElPropsMulti = (updates: ElementRule) => {
+    if (!picked) return;
+    const next: ElementRule = { ...elProps, ...updates };
+    setElProps(next);
+    setElementRules((rules) => ({ ...rules, [picked.selector]: next }));
+  };
+
+  const startGizmoDrag = (e: React.PointerEvent, mode: "width" | "height" | "radius" | "offset") => {
+    e.preventDefault();
+    e.stopPropagation();
+    const el = pickedElRef.current;
+    if (!el || !picked) return;
+    const rect = el.getBoundingClientRect();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startW = rect.width;
+    const startH = rect.height;
+    const startR = parseFloat(elProps["border-radius"] ?? "") || pxNum(picked.borderRadius);
+    const startML = parseFloat(elProps["margin-left"] ?? "") || pxNum(picked.marginLeft);
+    const startMT = parseFloat(elProps["margin-top"] ?? "") || pxNum(picked.marginTop);
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (mode === "width") setElProp("width", `${Math.max(10, Math.round(startW + dx))}px`);
+      else if (mode === "height") setElProp("height", `${Math.max(10, Math.round(startH + dy))}px`);
+      else if (mode === "radius")
+        setElProp("border-radius", `${Math.max(0, Math.min(200, Math.round(startR + (dx + dy) / 2)))}px`);
+      else
+        setElPropsMulti({
+          "margin-left": `${Math.round(startML + dx)}px`,
+          "margin-top": `${Math.round(startMT + dy)}px`,
+        });
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
   };
 
   const toggleGrid = () => {
@@ -1008,6 +1090,24 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
               )}
 
               {tab === "element" && (
+                <div className="mb-3 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10.5px] text-[var(--ds-text-muted)]">
+                    Beliebiges Element wählen (Klick auf Seite) oder Schnellwahl:
+                  </span>
+                  {[
+                    { sel: "body", label: "body" },
+                    { sel: ".os-page-header", label: ".os-page-header" },
+                    { sel: ".os-card", label: ".os-card" },
+                    { sel: "main", label: "main" },
+                  ].map((q) => (
+                    <Button key={q.sel} variant="secondary" size="xs" onClick={() => quickPick(q.sel)} className="font-mono">
+                      {q.label}
+                    </Button>
+                  ))}
+                </div>
+              )}
+
+              {tab === "element" && (
                 picked ? (
                   <div className="space-y-5">
                     <p className="text-[11px] leading-snug text-[var(--ds-text-muted)]">
@@ -1191,6 +1291,47 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
         aria-hidden
         className="pointer-events-none fixed z-[119] rounded-[2px] border-2 border-[var(--ds-accent)] bg-[rgba(239,35,60,0.08)] opacity-0 transition-[opacity] duration-75"
       />
+
+      {picked && (
+        <div
+          ref={frameRef}
+          className="pointer-events-none fixed z-[119] hidden rounded-[2px] border-2 border-dashed border-[var(--ds-accent)]"
+        >
+          <span
+            ref={frameLabelRef}
+            aria-hidden
+            className="absolute -bottom-6 left-0 rounded bg-[var(--ds-accent)] px-1.5 py-0.5 font-mono text-[9.5px] font-bold whitespace-nowrap text-white shadow"
+          />
+          <button
+            type="button"
+            aria-label="Versatz ziehen (margin)"
+            title="Versatz: margin ziehen"
+            onPointerDown={(e) => startGizmoDrag(e, "offset")}
+            className="pointer-events-auto absolute -top-[7px] -left-[7px] h-3.5 w-3.5 cursor-move rounded-full border-2 border-[var(--ds-accent)] bg-white shadow"
+          />
+          <button
+            type="button"
+            aria-label="Breite ziehen (width)"
+            title="Breite (width) ziehen"
+            onPointerDown={(e) => startGizmoDrag(e, "width")}
+            className="pointer-events-auto absolute top-1/2 -right-[7px] h-3.5 w-2.5 -translate-y-1/2 cursor-ew-resize rounded-[2px] border border-[var(--ds-accent)] bg-white shadow"
+          />
+          <button
+            type="button"
+            aria-label="Höhe ziehen (height)"
+            title="Höhe (height) ziehen"
+            onPointerDown={(e) => startGizmoDrag(e, "height")}
+            className="pointer-events-auto absolute -bottom-[7px] left-1/2 h-2.5 w-3.5 -translate-x-1/2 cursor-ns-resize rounded-[2px] border border-[var(--ds-accent)] bg-white shadow"
+          />
+          <button
+            type="button"
+            aria-label="Radius ziehen (border-radius)"
+            title="Radius (border-radius) ziehen"
+            onPointerDown={(e) => startGizmoDrag(e, "radius")}
+            className="pointer-events-auto absolute -right-[7px] -bottom-[7px] h-3.5 w-3.5 cursor-nwse-resize rounded-full border-2 border-[var(--ds-accent)] bg-white shadow"
+          />
+        </div>
+      )}
     </>
   );
 }

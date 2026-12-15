@@ -7,7 +7,7 @@ export interface ModalProps {
   onClose: () => void;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
-  size?: "sm" | "md" | "lg" | "xl" | "2xl";
+  size?: "sm" | "md" | "lg" | "3xl" | "xl" | "2xl";
   footer?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
@@ -17,6 +17,7 @@ const SIZE_CLASSES: Record<NonNullable<ModalProps["size"]>, string> = {
   sm: "max-w-sm",
   md: "max-w-lg",
   lg: "max-w-2xl",
+  "3xl": "max-w-3xl",
   xl: "max-w-4xl archon-modal-size-xl",
   "2xl": "max-w-6xl archon-modal-size-2xl",
 };

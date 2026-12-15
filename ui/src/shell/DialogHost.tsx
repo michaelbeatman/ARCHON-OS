@@ -239,6 +239,16 @@ export function DialogHost() {
   const Comp = DIALOG_COMPONENTS[key];
   if (!Comp) return null;
 
+  // V5: Setup-Wizard trägt eigene Modal-Chrome (Backdrop + ✕) wie in /legacy —
+  // kein zusätzlicher Host-Rahmen/doppeltes ✕.
+  if (key === "setupwizard") {
+    return (
+      <Suspense fallback={null}>
+        <Comp />
+      </Suspense>
+    );
+  }
+
   return (
     <>
       <div

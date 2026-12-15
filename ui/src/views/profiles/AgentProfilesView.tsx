@@ -349,11 +349,11 @@ export function AgentProfilesView() {
               </Badge>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5" aria-label="Kennzahlen">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5" aria-label="Kennzahlen">
             {kpis.map((kpi) => (
               <span key={kpi.label} className="inline-flex items-baseline gap-1">
-                <span className={cn("font-mono text-[12px] font-bold leading-none", kpi.tone)}>{kpi.value}</span>
-                <span className="whitespace-nowrap text-[9px] uppercase tracking-wide text-[var(--ds-text-muted)]">{kpi.label}</span>
+                <span className={cn("font-mono text-[11px] font-bold leading-none", kpi.tone)}>{kpi.value}</span>
+                <span className="whitespace-nowrap text-[8.5px] uppercase tracking-wide text-[var(--ds-text-muted)]">{kpi.label}</span>
               </span>
             ))}
           </div>
@@ -363,7 +363,7 @@ export function AgentProfilesView() {
                 <Skeleton className="h-8 w-full" />
                 <div className="grid grid-cols-1 gap-2">
                   {Array.from({ length: 6 }).map((_, index) => (
-                    <Skeleton key={index} className="h-24 w-full" />
+                    <Skeleton key={index} className="h-[54px] w-full" />
                   ))}
                 </div>
               </div>

@@ -13,8 +13,209 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Button, FormField, Input, Modal, Select } from "@/components/ui";
-import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
+
+const WIZARD_STRINGS = {
+  "de": {
+    "err_company_required": "Bitte geben Sie einen Firmen- bzw. Organisationsnamen ein.",
+    "err_domain_required": "Bitte lassen Sie mindestens eine Spezialisten-Domäne aktiviert.",
+    "completed_toast": "Archon OS Einrichtung abgeschlossen!",
+    "brand_invalid_file": "Bitte wählen Sie ein PNG-, JPG-, WEBP- oder GIF-Bild unter 240 KB aus.",
+    "brand_preset_standard": "Archon OS Standard",
+    "brand_preset_compact": "Kompakt-Emblem",
+    "brand_preset_badge": "Classic Badge",
+    "apikey_keep_placeholder": "•••••••• (gespeichert — leer lassen zum Behalten)",
+    "step1_title": "Unternehmens- & Mandanten-Stammdaten",
+    "step1_desc": "Basis für Briefbögen, Angebote, Rechnungen, Verträge und Boardroom-Dossiers. Wird ausschließlich lokal gespeichert.",
+    "brand_section": "CI-Brand & Ecken-Logo (Sidebar oben links)",
+    "brand_desc": "Wählen Sie das Logo für die Ecke oben links aus oder laden Sie Ihr eigenes Firmenlogo hoch.",
+    "brand_custom_url": "Logo-Pfad / URL",
+    "brand_custom_url_placeholder": "/static/archon_os_logo.png",
+    "brand_upload_btn": "Eigenes Logo hochladen...",
+    "brand_reset_btn": "Archon Standard",
+    "brand_corner_preview": "Vorschau Sidebar-Ecke",
+    "company_name": "Firmenname / Organisation *",
+    "company_name_placeholder": "z. B. Muster Holding GmbH",
+    "legal_form": "Rechtsform",
+    "legal_form_placeholder": "z. B. GmbH, UG, AG, e.K., Einzelunternehmen",
+    "address": "Geschäftsadresse",
+    "address_placeholder": "Straße, PLZ, Ort, Land",
+    "tax_id": "Steuernummer",
+    "tax_id_placeholder": "Optionale Steuernummer",
+    "vat_id": "USt-IdNr.",
+    "vat_id_placeholder": "z. B. DE123456789",
+    "iban": "IBAN",
+    "iban_placeholder": "Optionale IBAN (z. B. DE89...)",
+    "bic": "BIC / SWIFT",
+    "bic_placeholder": "Optionaler BIC (8 oder 11 Zeichen)",
+    "currency": "Basiswährung",
+    "language": "System- & Direktiven-Sprache",
+    "lang_en": "English (International)",
+    "lang_de": "Deutsch (DACH)",
+    "step2_title": "KI-Provider & Zero-Egress Datenschutz-Routing",
+    "step2_desc": "Verbinden Sie Cloud-APIs, lokale Modelle (Ollama / LM Studio) oder OmniRoute. API-Keys werden gehärtet (chmod 0600) abgelegt.",
+    "zero_egress_title": "Zero-Egress Datenschutz-Routing erzwingen (DSGVO / Lokal)",
+    "zero_egress_desc": "Sensible Finanz-, Vertrags-, Personal- und CRM-Daten verbleiben strikt auf lokalen LLMs (Ollama / LM Studio) und verlassen Ihr System nie.",
+    "local_badge": "Lokal / Self-Hosted",
+    "cloud_badge": "HTTPS Cloud",
+    "models_unit": "Modelle",
+    "configured_badge": "Hinterlegt",
+    "apikey_placeholder": "API-Key eingeben...",
+    "base_url_label": "Endpunkt-URL",
+    "testing_btn": "Prüfe...",
+    "test_btn": "Verbindung testen",
+    "step3_title": "Kommunikationskanäle & Obsidian Second Brain",
+    "step3_desc": "Optionale Anbindungen für E-Mail-Postfach, Telegram-Steuerung und Ihren lokalen Obsidian-Wissensspeicher.",
+    "vault_section": "Obsidian Second Brain Vault",
+    "vault_path": "Pfad zum Obsidian-Vault",
+    "vault_placeholder": "./obsidian_vault",
+    "email_section": "E-Mail-Anbindung (IMAP & SMTP)",
+    "imap_host": "IMAP-Server",
+    "imap_port": "IMAP-Port",
+    "smtp_host": "SMTP-Server",
+    "smtp_port": "SMTP-Port",
+    "email_user": "E-Mail-Benutzer / Adresse",
+    "email_pass": "E-Mail-App-Passwort",
+    "telegram_section": "Telegram Executive Bridge",
+    "tg_token": "Telegram Bot-Token (@BotFather)",
+    "tg_chat_id": "Autorisierte Chat-ID",
+    "tg_verify": "Telegram-Bot beim Abschließen live via getMe prüfen",
+    "step_int_title": "n8n Agent Harness & Externe Zugangsdaten (Credential Vault)",
+    "step_int_desc": "Verbinden Sie Ihre deterministische n8n-Workflow-Engine, das ARCHON CRM (PocketBase) sowie externe API-Schlüssel (gehärtet mit chmod 0600 in .env gespeichert).",
+    "n8n_section": "n8n Workflow-Engine & Deterministischer Agent Harness",
+    "n8n_url": "n8n Instanz-URL",
+    "n8n_webhook_path": "Ausführungs-Webhook-Pfad",
+    "n8n_api_key": "n8n REST API-Key (X-N8N-API-KEY)",
+    "n8n_webhook_secret": "n8n Webhook Secret-Token",
+    "ext_vault_section": "Externe Zugangsdaten (CRM, LinkedIn, Scraper & GitHub)",
+    "pb_url": "ARCHON CRM / PocketBase URL",
+    "firecrawl_key": "Firecrawl API-Key (Web-Scraper & Competitor-Radar)",
+    "linkedin_token": "LinkedIn Access-Token (Social-Media-Publishing)",
+    "github_token": "GitHub Personal Access Token (Repos & PR-Automation)",
+    "brave_key": "Brave Search API-Key (Research Scout)",
+    "step4_title": "Spezialisten-Domänen aktivieren (70 Spezialisten)",
+    "step4_desc": "Wählen Sie die aktiven Fachbereiche für Mission Control und den AI Boardroom. Die kompakten SOUL-Direktiven werden automatisch synchronisiert.",
+    "select_all": "Alle auswählen (8)",
+    "select_core": "Nur Kern-Domänen",
+    "specialists_count": "{count} Spezialisten",
+    "no_domains_hint": "Keine Domänen vom Server geladen — die aktive Auswahl wird beim Abschließen übernommen.",
+    "title": "Willkommen bei Archon Agentic OS",
+    "skipping_btn": "Wird übersprungen...",
+    "skip_btn": "Einrichtung überspringen",
+    "back_btn": "Zurück",
+    "next_btn": "Weiter",
+    "saving_btn": "Speichere Konfiguration...",
+    "finish_btn": "Einrichtung abschließen",
+    "existing_banner_title": "Bestehende Archon-OS-Daten erkannt",
+    "step1": "1. Unternehmen & Mandant",
+    "step2": "2. KI-Provider & Zero-Egress",
+    "step3": "3. Kanäle & Vault",
+    "step4int": "4. n8n & Externe Zugänge",
+    "step5": "5. Spezialisten-Domänen",
+    "badge": "Ersteinrichtung"
+  },
+  "en": {
+    "badge": "First-Run Setup",
+    "title": "Welcome to Archon Agentic OS",
+    "subtitle": "Configure your tenant, AI engines, communication channels, and specialist cadre in 5 quick steps.",
+    "step1": "1. Company & Tenant",
+    "step2": "2. AI Providers & Zero-Egress",
+    "step3": "3. Channels & Vault",
+    "step4int": "4. n8n & External Access",
+    "step5": "5. Specialist Domains",
+    "step1_title": "Company & Primary Tenant Profile",
+    "step1_desc": "Used for corporate letterheads, invoices, contracts, and executive syntheses. Stored locally on your instance.",
+    "brand_section": "CI Brand & Corner Logo (Top-Left Sidebar)",
+    "brand_desc": "Choose which logo appears in the top-left corner of your workspace or upload a custom company mark.",
+    "brand_corner_preview": "Top-Left Corner Preview",
+    "brand_upload_btn": "Upload Custom Logo...",
+    "brand_reset_btn": "Archon Standard",
+    "brand_custom_url": "Logo Path / URL",
+    "brand_custom_url_placeholder": "/static/archon_os_logo.png",
+    "brand_preset_standard": "Archon OS Standard",
+    "brand_preset_compact": "Compact Emblem",
+    "brand_preset_badge": "Classic Badge",
+    "brand_invalid_file": "Please select a PNG, JPG, WEBP, or GIF image under 240 KB.",
+    "company_name": "Company / Organization Name *",
+    "company_name_placeholder": "e.g. Horizon Ventures LLC",
+    "legal_form": "Legal Form",
+    "legal_form_placeholder": "e.g. LLC, Inc., Ltd., GmbH",
+    "address": "Business Address",
+    "address_placeholder": "Street, Postal Code, City, Country",
+    "tax_id": "Tax ID / EIN",
+    "tax_id_placeholder": "Optional tax number",
+    "vat_id": "VAT / Sales Tax ID",
+    "vat_id_placeholder": "e.g. EU123456789",
+    "iban": "IBAN / Account",
+    "iban_placeholder": "Optional IBAN (e.g. DE89...)",
+    "bic": "BIC / SWIFT",
+    "bic_placeholder": "Optional BIC (8 or 11 chars)",
+    "currency": "Base Currency",
+    "language": "Workspace & Guardrail Language",
+    "lang_en": "English (Global)",
+    "lang_de": "Deutsch (DACH)",
+    "err_company_required": "Please enter a Company / Organization Name to continue.",
+    "existing_banner_title": "Existing Archon OS Data Detected",
+    "existing_banner_desc": "Skipping keeps all existing databases, settings, and API keys untouched. You can reopen this assistant anytime in Settings.",
+    "step2_title": "AI Providers & Zero-Egress Privacy Routing",
+    "step2_desc": "Connect cloud APIs, local engines (Ollama / LM Studio), or OmniRoute. Secret keys are saved with strict 0600 permissions.",
+    "zero_egress_title": "Enforce Zero-Egress Privacy Routing (GDPR / Strict Local)",
+    "zero_egress_desc": "Sensitive finance, legal, HR, and CRM payloads stay strictly on local LLMs (Ollama / LM Studio) and never leave your machine.",
+    "configured_badge": "Configured",
+    "local_badge": "Local / Self-Hosted",
+    "cloud_badge": "HTTPS Cloud",
+    "apikey_placeholder": "Enter API key...",
+    "apikey_keep_placeholder": "•••••••• (saved — leave blank to keep)",
+    "base_url_label": "Endpoint URL",
+    "test_btn": "Test Connection",
+    "testing_btn": "Probing...",
+    "models_unit": "models",
+    "step3_title": "Communication Channels & Second Brain Vault",
+    "step3_desc": "Optional integrations for email inbox/dispatch, Telegram mobile command, and Obsidian Markdown sync.",
+    "vault_section": "Obsidian Second Brain Vault",
+    "vault_path": "Vault Directory Path",
+    "vault_placeholder": "./obsidian_vault",
+    "email_section": "Email Integration (IMAP & SMTP)",
+    "imap_host": "IMAP Host",
+    "imap_port": "IMAP Port",
+    "smtp_host": "SMTP Host",
+    "smtp_port": "SMTP Port",
+    "email_user": "Email Username / Address",
+    "email_pass": "Email App Password",
+    "telegram_section": "Telegram Executive Bridge",
+    "tg_token": "Telegram Bot Token (@BotFather)",
+    "tg_chat_id": "Authorized Chat ID",
+    "tg_verify": "Verify Telegram Bot via getMe upon completion",
+    "step_int_title": "n8n Automation Harness & External Credentials Vault",
+    "step_int_desc": "Connect your deterministic n8n workflow engine, ARCHON CRM PocketBase bridge, and external API credentials (stored encrypted/0600 in .env).",
+    "n8n_section": "n8n Workflow Engine & Agent Harness",
+    "n8n_url": "n8n Instance URL",
+    "n8n_webhook_path": "Execution Webhook Path",
+    "n8n_api_key": "n8n REST API Key (X-N8N-API-KEY)",
+    "n8n_webhook_secret": "n8n Webhook Secret Token",
+    "ext_vault_section": "External Services & Social/Scraper Credentials",
+    "pb_url": "ARCHON CRM / PocketBase URL",
+    "firecrawl_key": "Firecrawl API Key (Web Scraper & Competitor Radar)",
+    "linkedin_token": "LinkedIn Access Token (Social Publishing)",
+    "github_token": "GitHub Personal Access Token (Code & PRs)",
+    "brave_key": "Brave Search API Key (Research Scout)",
+    "step4_title": "Activate Specialist Domains (70 Specialists)",
+    "step4_desc": "Select which specialist departments should be active in Mission Control and the AI Boardroom. Compact SOUL directives will be synchronized automatically.",
+    "select_all": "Select All (8)",
+    "select_core": "Core Business Only",
+    "selected_summary": "{domains} of {totalDomains} domains active · {specialists} of {totalSpecialists} specialists ready",
+    "specialists_count": "{count} Specialists",
+    "err_domain_required": "Please keep at least one specialist domain enabled.",
+    "no_domains_hint": "No domains loaded from server — the active selection will be applied on completion.",
+    "skip_btn": "Skip Setup",
+    "skipping_btn": "Skipping...",
+    "back_btn": "Back",
+    "next_btn": "Continue",
+    "finish_btn": "Complete Setup",
+    "saving_btn": "Saving Configuration...",
+    "completed_toast": "Archon OS setup completed!"
+  }
+} as const;
 
 interface ProviderEntry {
   id: string;
@@ -129,13 +330,6 @@ const FALLBACK_PROVIDERS: ProviderEntry[] = [
 const CORE_DOMAINS = ["strategy_leadership", "legal_tax_compliance", "sales_crm_growth", "tech_software_data"];
 const CURRENCIES = ["EUR", "USD", "GBP", "CHF"];
 const STEP_KEYS = ["step1", "step2", "step3", "step4int", "step5"] as const;
-const STEP_FALLBACKS = [
-  "1. Unternehmen & Mandant",
-  "2. KI-Provider & Zero-Egress",
-  "3. Kanäle & Vault",
-  "4. n8n & Externe Zugänge",
-  "5. Spezialisten-Domänen",
-];
 
 function asRecord(v: unknown): Record<string, unknown> {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
@@ -205,7 +399,6 @@ function showCompletionToast(message: string) {
 }
 
 export function SetupWizardDialog() {
-  const { t } = useI18n();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<WizardForm>(DEFAULT_FORM);
   const [statusData, setStatusData] = useState<Record<string, unknown>>({});
@@ -213,6 +406,26 @@ export function SetupWizardDialog() {
   const [busy, setBusy] = useState(false);
   const [probeResults, setProbeResults] = useState<Record<string, ProbeResult>>({});
   const [probing, setProbing] = useState<Record<string, boolean>>({});
+  const [wizardLang, setWizardLang] = useState<"de" | "en">(() => {
+    try {
+      const stored = window.localStorage.getItem("archon_lang") || window.localStorage.getItem("archon_language");
+      if (stored) return stored.toLowerCase().startsWith("de") ? "de" : "en";
+    } catch {
+      /* ignore */
+    }
+    return typeof navigator !== "undefined" && navigator.language.toLowerCase().startsWith("de") ? "de" : "en";
+  });
+  const wt = useCallback(
+    (key: string, params?: Record<string, string | number>) => {
+      const dict = WIZARD_STRINGS[wizardLang] as Record<string, string>;
+      let text = dict[key] ?? (WIZARD_STRINGS.de as Record<string, string>)[key] ?? key;
+      if (params) {
+        for (const [pk, pv] of Object.entries(params)) text = text.replaceAll(`{${pk}}`, String(pv));
+      }
+      return text;
+    },
+    [wizardLang],
+  );
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const patch = useCallback((p: Partial<WizardForm>) => {
@@ -302,17 +515,17 @@ export function SetupWizardDialog() {
   const validateStep = useCallback(
     (idx: number): boolean => {
       if (idx === 0 && !form.company_name.trim()) {
-        setErrorMsg(t("setup_wizard.err_company_required", "Bitte geben Sie einen Firmen- bzw. Organisationsnamen ein."));
+        setErrorMsg(wt("err_company_required"));
         return false;
       }
       if (idx === 4 && form.active_domains.length === 0) {
-        setErrorMsg(t("setup_wizard.err_domain_required", "Bitte lassen Sie mindestens eine Spezialisten-Domäne aktiviert."));
+        setErrorMsg(wt("err_domain_required"));
         return false;
       }
       setErrorMsg("");
       return true;
     },
-    [form.company_name, form.active_domains.length, t],
+    [form.company_name, form.active_domains.length, wt],
   );
 
   const gotoStep = (target: number) => {
@@ -487,18 +700,24 @@ export function SetupWizardDialog() {
       persistCornerLogo(f.logo_url || "/static/archon_os_logo.png");
       setBusy(false);
       close();
-      showCompletionToast(t("setup_wizard.completed_toast", "Archon OS Einrichtung abgeschlossen!"));
+      showCompletionToast(wt("completed_toast"));
     } catch (err) {
       setBusy(false);
       setErrorMsg(err instanceof Error ? err.message : "Network error saving configuration.");
     }
   };
 
+  const switchWizardLang = (l: "de" | "en") => {
+    setWizardLang(l);
+    patch({ language: l });
+    applyUiLanguage(l);
+  };
+
   const onLogoFile = (file: File | undefined) => {
     if (!file) return;
     const allowed = ["image/png", "image/jpeg", "image/webp", "image/gif"];
     if (!allowed.includes(file.type) || file.size > 240 * 1024) {
-      setErrorMsg(t("setup_wizard.brand_invalid_file", "Bitte wählen Sie ein PNG-, JPG-, WEBP- oder GIF-Bild unter 240 KB aus."));
+      setErrorMsg(wt("brand_invalid_file"));
       return;
     }
     const reader = new FileReader();
@@ -524,28 +743,28 @@ export function SetupWizardDialog() {
   };
 
   const brandPresets = [
-    { id: "standard", label: t("setup_wizard.brand_preset_standard", "Archon OS Standard"), url: "/static/archon_os_logo.png" },
-    { id: "compact", label: t("setup_wizard.brand_preset_compact", "Kompakt-Emblem"), url: "/static/img/logo.png" },
-    { id: "classic", label: t("setup_wizard.brand_preset_badge", "Classic Badge"), url: "/static/logo.png" },
+    { id: "standard", label: wt("brand_preset_standard"), url: "/static/archon_os_logo.png" },
+    { id: "compact", label: wt("brand_preset_compact"), url: "/static/img/logo.png" },
+    { id: "classic", label: wt("brand_preset_badge"), url: "/static/logo.png" },
   ];
 
-  const keepPh = t("setup_wizard.apikey_keep_placeholder", "•••••••• (gespeichert — leer lassen zum Behalten)");
+  const keepPh = wt("apikey_keep_placeholder");
   const isLast = step === 4;
 
   const renderStep1 = () => (
     <div className="space-y-4">
       <div>
-        <h3 className="text-base font-bold text-[var(--text-primary)]">{t("setup_wizard.step1_title", "Unternehmens- & Mandanten-Stammdaten")}</h3>
+        <h3 className="text-base font-bold text-[var(--text-primary)]">{wt("step1_title")}</h3>
         <p className="mt-1 text-[12px] leading-snug text-[var(--text-muted)]">
-          {t("setup_wizard.step1_desc", "Basis für Briefbögen, Angebote, Rechnungen, Verträge und Boardroom-Dossiers. Wird ausschließlich lokal gespeichert.")}
+          {wt("step1_desc")}
         </p>
       </div>
       <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
         <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-          {t("setup_wizard.brand_section", "CI-Brand & Ecken-Logo (Sidebar oben links)")}
+          {wt("brand_section")}
         </div>
         <p className="text-[11.5px] text-[var(--text-muted)]">
-          {t("setup_wizard.brand_desc", "Wählen Sie das Logo für die Ecke oben links aus oder laden Sie Ihr eigenes Firmenlogo hoch.")}
+          {wt("brand_desc")}
         </p>
         <div className="flex flex-wrap gap-2">
           {brandPresets.map((preset) => (
@@ -570,19 +789,19 @@ export function SetupWizardDialog() {
           ))}
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
-          <FormField label={t("setup_wizard.brand_custom_url", "Logo-Pfad / URL")}>
+          <FormField label={wt("brand_custom_url")}>
             <Input
               className="font-mono"
               value={form.logo_url}
-              placeholder={t("setup_wizard.brand_custom_url_placeholder", "/static/archon_os_logo.png")}
+              placeholder={wt("brand_custom_url_placeholder")}
               onChange={(e) => patch({ logo_url: e.target.value })}
               onBlur={(e) => previewCornerLogo(e.target.value)}
-              aria-label={t("setup_wizard.brand_custom_url", "Logo-Pfad / URL")}
+              aria-label={wt("brand_custom_url")}
             />
           </FormField>
           <div className="flex flex-wrap items-end gap-2 pb-0.5">
             <Button variant="secondary" size="sm" onClick={() => fileRef.current?.click()}>
-              {t("setup_wizard.brand_upload_btn", "Eigenes Logo hochladen...")}
+              {wt("brand_upload_btn")}
             </Button>
             <input
               ref={fileRef}
@@ -604,7 +823,7 @@ export function SetupWizardDialog() {
                 setErrorMsg("");
               }}
             >
-              {t("setup_wizard.brand_reset_btn", "Archon Standard")}
+              {wt("brand_reset_btn")}
             </Button>
           </div>
         </div>
@@ -612,7 +831,7 @@ export function SetupWizardDialog() {
           <img src={form.logo_url || "/static/archon_os_logo.png"} alt="Corner Brand Preview" className="h-10 w-auto object-contain" />
           <div className="min-w-0 text-[11.5px] text-[var(--text-muted)]">
             <strong className="block text-[var(--text-primary)]">
-              {t("setup_wizard.brand_corner_preview", "Vorschau Sidebar-Ecke")}
+              {wt("brand_corner_preview")}
             </strong>
             <span className="break-all font-mono text-[10.5px]">
               {form.logo_url.startsWith("data:") ? "Custom Uploaded Image (Base64)" : form.logo_url}
@@ -621,43 +840,43 @@ export function SetupWizardDialog() {
         </div>
       </section>
       <div className="grid gap-2.5 sm:grid-cols-2">
-        <FormField label={t("setup_wizard.company_name", "Firmenname / Organisation *")}>
+        <FormField label={wt("company_name")}>
           <Input
             value={form.company_name}
-            placeholder={t("setup_wizard.company_name_placeholder", "z. B. Muster Holding GmbH")}
+            placeholder={wt("company_name_placeholder")}
             onChange={(e) => patch({ company_name: e.target.value })}
           />
         </FormField>
-        <FormField label={t("setup_wizard.legal_form", "Rechtsform")}>
+        <FormField label={wt("legal_form")}>
           <Input
             value={form.legal_form}
-            placeholder={t("setup_wizard.legal_form_placeholder", "z. B. GmbH, UG, AG, e.K., Einzelunternehmen")}
+            placeholder={wt("legal_form_placeholder")}
             onChange={(e) => patch({ legal_form: e.target.value })}
           />
         </FormField>
         <div className="sm:col-span-2">
-          <FormField label={t("setup_wizard.address", "Geschäftsadresse")}>
+          <FormField label={wt("address")}>
             <Input
               value={form.address}
-              placeholder={t("setup_wizard.address_placeholder", "Straße, PLZ, Ort, Land")}
+              placeholder={wt("address_placeholder")}
               onChange={(e) => patch({ address: e.target.value })}
             />
           </FormField>
         </div>
-        <FormField label={t("setup_wizard.tax_id", "Steuernummer")}>
-          <Input className="font-mono"  value={form.tax_id} placeholder={t("setup_wizard.tax_id_placeholder", "Optionale Steuernummer")} onChange={(e) => patch({ tax_id: e.target.value })} />
+        <FormField label={wt("tax_id")}>
+          <Input className="font-mono"  value={form.tax_id} placeholder={wt("tax_id_placeholder")} onChange={(e) => patch({ tax_id: e.target.value })} />
         </FormField>
-        <FormField label={t("setup_wizard.vat_id", "USt-IdNr.")}>
-          <Input className="font-mono"  value={form.vat_id} placeholder={t("setup_wizard.vat_id_placeholder", "z. B. DE123456789")} onChange={(e) => patch({ vat_id: e.target.value })} />
+        <FormField label={wt("vat_id")}>
+          <Input className="font-mono"  value={form.vat_id} placeholder={wt("vat_id_placeholder")} onChange={(e) => patch({ vat_id: e.target.value })} />
         </FormField>
-        <FormField label={t("setup_wizard.iban", "IBAN")}>
-          <Input className="font-mono"  value={form.iban} placeholder={t("setup_wizard.iban_placeholder", "Optionale IBAN (z. B. DE89...)")} onChange={(e) => patch({ iban: e.target.value })} />
+        <FormField label={wt("iban")}>
+          <Input className="font-mono"  value={form.iban} placeholder={wt("iban_placeholder")} onChange={(e) => patch({ iban: e.target.value })} />
         </FormField>
-        <FormField label={t("setup_wizard.bic", "BIC / SWIFT")}>
-          <Input className="font-mono"  value={form.bic} placeholder={t("setup_wizard.bic_placeholder", "Optionaler BIC (8 oder 11 Zeichen)")} onChange={(e) => patch({ bic: e.target.value })} />
+        <FormField label={wt("bic")}>
+          <Input className="font-mono"  value={form.bic} placeholder={wt("bic_placeholder")} onChange={(e) => patch({ bic: e.target.value })} />
         </FormField>
-        <FormField label={t("setup_wizard.currency", "Basiswährung")}>
-          <Select value={form.currency} onChange={(e) => patch({ currency: e.target.value })} className="font-mono" aria-label={t("setup_wizard.currency", "Basiswährung")}>
+        <FormField label={wt("currency")}>
+          <Select value={form.currency} onChange={(e) => patch({ currency: e.target.value })} className="font-mono" aria-label={wt("currency")}>
             {CURRENCIES.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -665,10 +884,10 @@ export function SetupWizardDialog() {
             ))}
           </Select>
         </FormField>
-        <FormField label={t("setup_wizard.language", "System- & Direktiven-Sprache")}>
-          <Select value={form.language} onChange={(e) => applyLanguageField(e.target.value)} aria-label={t("setup_wizard.language", "System- & Direktiven-Sprache")}>
-            <option value="en">{t("setup_wizard.lang_en", "English (International)")}</option>
-            <option value="de">{t("setup_wizard.lang_de", "Deutsch (DACH)")}</option>
+        <FormField label={wt("language")}>
+          <Select value={form.language} onChange={(e) => applyLanguageField(e.target.value)} aria-label={wt("language")}>
+            <option value="en">{wt("lang_en")}</option>
+            <option value="de">{wt("lang_de")}</option>
           </Select>
         </FormField>
       </div>
@@ -678,9 +897,9 @@ export function SetupWizardDialog() {
   const renderStep2 = () => (
     <div className="space-y-3">
       <div>
-        <h3 className="text-base font-bold text-[var(--text-primary)]">{t("setup_wizard.step2_title", "KI-Provider & Zero-Egress Datenschutz-Routing")}</h3>
+        <h3 className="text-base font-bold text-[var(--text-primary)]">{wt("step2_title")}</h3>
         <p className="mt-1 text-[12px] leading-snug text-[var(--text-muted)]">
-          {t("setup_wizard.step2_desc", "Verbinden Sie Cloud-APIs, lokale Modelle (Ollama / LM Studio) oder OmniRoute. API-Keys werden gehärtet (chmod 0600) abgelegt.")}
+          {wt("step2_desc")}
         </p>
       </div>
       <label className="flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
@@ -692,10 +911,10 @@ export function SetupWizardDialog() {
         />
         <span>
           <span className="block text-[13px] font-bold text-[var(--text-primary)]">
-            {t("setup_wizard.zero_egress_title", "Zero-Egress Datenschutz-Routing erzwingen (DSGVO / Lokal)")}
+            {wt("zero_egress_title")}
           </span>
           <span className="mt-0.5 block text-[11.5px] leading-snug text-[var(--text-muted)]">
-            {t("setup_wizard.zero_egress_desc", "Sensible Finanz-, Vertrags-, Personal- und CRM-Daten verbleiben strikt auf lokalen LLMs (Ollama / LM Studio) und verlassen Ihr System nie.")}
+            {wt("zero_egress_desc")}
           </span>
         </span>
       </label>
@@ -709,14 +928,14 @@ export function SetupWizardDialog() {
                 <div className="flex flex-wrap items-center gap-2">
                   <strong className="text-[13px] text-[var(--text-primary)]">{p.name}</strong>
                   <Badge tone="neutral" className="text-[9px]">
-                    {p.is_local ? t("setup_wizard.local_badge", "Lokal / Self-Hosted") : t("setup_wizard.cloud_badge", "HTTPS Cloud")}
+                    {p.is_local ? wt("local_badge") : wt("cloud_badge")}
                   </Badge>
                   {p.env_key ? <span className="font-mono text-[11px] text-[var(--text-muted)]">{p.env_key}</span> : null}
                 </div>
                 {probe ? (
                   probe.ok ? (
                     <Badge tone="success" className="text-[9.5px]">
-                      ✓ {probe.latency_ms ?? 0} ms · {probe.models_detected ?? 0} {t("setup_wizard.models_unit", "Modelle")}
+                      ✓ {probe.latency_ms ?? 0} ms · {probe.models_detected ?? 0} {wt("models_unit")}
                     </Badge>
                   ) : (
                     <Badge tone="danger" className="text-[9.5px]" title={probe.detail || ""}>
@@ -725,7 +944,7 @@ export function SetupWizardDialog() {
                   )
                 ) : p.configured ? (
                   <Badge tone="success" className="text-[9.5px]">
-                    ✓ {t("setup_wizard.configured_badge", "Hinterlegt")}
+                    ✓ {wt("configured_badge")}
                   </Badge>
                 ) : null}
               </div>
@@ -736,7 +955,7 @@ export function SetupWizardDialog() {
                     autoComplete="off"
                     className="min-w-[220px] flex-1 font-mono"
                     value={form.providerKeys[p.id] || ""}
-                    placeholder={p.configured ? keepPh : t("setup_wizard.apikey_placeholder", "API-Key eingeben...")}
+                    placeholder={p.configured ? keepPh : wt("apikey_placeholder")}
                     onChange={(e) => patchProviderKey(p.id, e.target.value)}
                     aria-label={`${p.name} API-Key`}
                   />
@@ -747,11 +966,11 @@ export function SetupWizardDialog() {
                     value={form.providerUrls[p.id] ?? p.default_base_url ?? ""}
                     placeholder={p.default_base_url || ""}
                     onChange={(e) => patchProviderUrl(p.id, e.target.value)}
-                    aria-label={`${t("setup_wizard.base_url_label", "Endpunkt-URL")} (${p.name})`}
+                    aria-label={`${wt("base_url_label")} (${p.name})`}
                   />
                 ) : null}
                 <Button variant="secondary" size="sm" disabled={isProbing} onClick={() => void testProvider(p.id)}>
-                  {isProbing ? t("setup_wizard.testing_btn", "Prüfe...") : t("setup_wizard.test_btn", "Verbindung testen")}
+                  {isProbing ? wt("testing_btn") : wt("test_btn")}
                 </Button>
               </div>
             </div>
@@ -767,58 +986,58 @@ export function SetupWizardDialog() {
     return (
       <div className="space-y-4">
         <div>
-          <h3 className="text-base font-bold text-[var(--text-primary)]">{t("setup_wizard.step3_title", "Kommunikationskanäle & Obsidian Second Brain")}</h3>
+          <h3 className="text-base font-bold text-[var(--text-primary)]">{wt("step3_title")}</h3>
           <p className="mt-1 text-[12px] leading-snug text-[var(--text-muted)]">
-            {t("setup_wizard.step3_desc", "Optionale Anbindungen für E-Mail-Postfach, Telegram-Steuerung und Ihren lokalen Obsidian-Wissensspeicher.")}
+            {wt("step3_desc")}
           </p>
         </div>
         <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
           <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-            {t("setup_wizard.vault_section", "Obsidian Second Brain Vault")}
+            {wt("vault_section")}
           </div>
-          <FormField label={t("setup_wizard.vault_path", "Pfad zum Obsidian-Vault")}>
-            <Input className="font-mono"  value={form.obsidian_vault_path} placeholder={t("setup_wizard.vault_placeholder", "./obsidian_vault")} onChange={(e) => patch({ obsidian_vault_path: e.target.value })} />
+          <FormField label={wt("vault_path")}>
+            <Input className="font-mono"  value={form.obsidian_vault_path} placeholder={wt("vault_placeholder")} onChange={(e) => patch({ obsidian_vault_path: e.target.value })} />
           </FormField>
         </section>
         <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
           <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-            {t("setup_wizard.email_section", "E-Mail-Anbindung (IMAP & SMTP)")}
+            {wt("email_section")}
           </div>
           <div className="grid gap-2.5 sm:grid-cols-2">
-            <FormField label={t("setup_wizard.imap_host", "IMAP-Server")}>
+            <FormField label={wt("imap_host")}>
               <Input className="font-mono"  value={form.imap_host} placeholder="imap.example.com" onChange={(e) => patch({ imap_host: e.target.value })} />
             </FormField>
-            <FormField label={t("setup_wizard.imap_port", "IMAP-Port")}>
+            <FormField label={wt("imap_port")}>
               <Input className="font-mono"  type="number" min={1} max={65535} value={form.imap_port} onChange={(e) => patch({ imap_port: Number(e.target.value) || 993 })} />
             </FormField>
-            <FormField label={t("setup_wizard.smtp_host", "SMTP-Server")}>
+            <FormField label={wt("smtp_host")}>
               <Input className="font-mono"  value={form.smtp_host} placeholder="smtp.example.com" onChange={(e) => patch({ smtp_host: e.target.value })} />
             </FormField>
-            <FormField label={t("setup_wizard.smtp_port", "SMTP-Port")}>
+            <FormField label={wt("smtp_port")}>
               <Input className="font-mono"  type="number" min={1} max={65535} value={form.smtp_port} onChange={(e) => patch({ smtp_port: Number(e.target.value) || 587 })} />
             </FormField>
-            <FormField label={t("setup_wizard.email_user", "E-Mail-Benutzer / Adresse")}>
+            <FormField label={wt("email_user")}>
               <Input className="font-mono"  value={form.email_user} placeholder="ops@example.com" onChange={(e) => patch({ email_user: e.target.value })} />
             </FormField>
-            <FormField label={t("setup_wizard.email_pass", "E-Mail-App-Passwort")}>
+            <FormField label={wt("email_pass")}>
               <Input className="font-mono"  type="password" autoComplete="off" value={form.email_password} placeholder={emailPassPh} onChange={(e) => patch({ email_password: e.target.value })} />
             </FormField>
           </div>
         </section>
         <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
           <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-            {t("setup_wizard.telegram_section", "Telegram Executive Bridge")}
+            {wt("telegram_section")}
           </div>
           <div className="grid gap-2.5 sm:grid-cols-2">
-            <FormField label={t("setup_wizard.tg_token", "Telegram Bot-Token (@BotFather)")}>
+            <FormField label={wt("tg_token")}>
               <Input className="font-mono"  type="password" autoComplete="off" value={form.bot_token} placeholder={tgPh} onChange={(e) => patch({ bot_token: e.target.value })} />
             </FormField>
-            <FormField label={t("setup_wizard.tg_chat_id", "Autorisierte Chat-ID")}>
+            <FormField label={wt("tg_chat_id")}>
               <Input className="font-mono"  value={form.chat_id} placeholder="e.g. 123456789" onChange={(e) => patch({ chat_id: e.target.value })} />
             </FormField>
             <label className="flex cursor-pointer items-center gap-2 sm:col-span-2">
               <input type="checkbox" checked={form.verify_telegram} onChange={(e) => patch({ verify_telegram: e.target.checked })} className="accent-[var(--ds-accent)]" />
-              <span className="text-[12px] text-[var(--text-primary)]">{t("setup_wizard.tg_verify", "Telegram-Bot beim Abschließen live via getMe prüfen")}</span>
+              <span className="text-[12px] text-[var(--text-primary)]">{wt("tg_verify")}</span>
             </label>
           </div>
         </section>
@@ -838,15 +1057,15 @@ export function SetupWizardDialog() {
     return (
       <div className="space-y-4">
         <div>
-          <h3 className="text-base font-bold text-[var(--text-primary)]">{t("setup_wizard.step_int_title", "n8n Agent Harness & Externe Zugangsdaten (Credential Vault)")}</h3>
+          <h3 className="text-base font-bold text-[var(--text-primary)]">{wt("step_int_title")}</h3>
           <p className="mt-1 text-[12px] leading-snug text-[var(--text-muted)]">
-            {t("setup_wizard.step_int_desc", "Verbinden Sie Ihre deterministische n8n-Workflow-Engine, das ARCHON CRM (PocketBase) sowie externe API-Schlüssel (gehärtet mit chmod 0600 in .env gespeichert).")}
+            {wt("step_int_desc")}
           </p>
         </div>
         <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-              {t("setup_wizard.n8n_section", "n8n Workflow-Engine & Deterministischer Agent Harness")}
+              {wt("n8n_section")}
             </div>
             <div className="flex items-center gap-2">
               {n8nProbe ? (
@@ -855,21 +1074,21 @@ export function SetupWizardDialog() {
                 </Badge>
               ) : null}
               <Button variant="secondary" size="sm" disabled={Boolean(probing.int_n8n)} onClick={() => void testIntegration("n8n")}>
-                {probing.int_n8n ? t("setup_wizard.testing_btn", "Prüfe...") : t("setup_wizard.test_btn", "Verbindung testen")}
+                {probing.int_n8n ? wt("testing_btn") : wt("test_btn")}
               </Button>
             </div>
           </div>
           <div className="grid gap-2.5 sm:grid-cols-2">
-            <FormField label={t("setup_wizard.n8n_url", "n8n Instanz-URL")}>
+            <FormField label={wt("n8n_url")}>
               <Input className="font-mono"  value={form.n8n_url} placeholder="http://localhost:5678" onChange={(e) => patch({ n8n_url: e.target.value })} />
             </FormField>
-            <FormField label={t("setup_wizard.n8n_webhook_path", "Ausführungs-Webhook-Pfad")}>
+            <FormField label={wt("n8n_webhook_path")}>
               <Input className="font-mono"  value={form.n8n_webhook_path} placeholder="/webhook/archon-execution" onChange={(e) => patch({ n8n_webhook_path: e.target.value })} />
             </FormField>
-            <FormField label={t("setup_wizard.n8n_api_key", "n8n REST API-Key (X-N8N-API-KEY)")}>
+            <FormField label={wt("n8n_api_key")}>
               <Input className="font-mono"  type="password" autoComplete="off" value={form.n8n_api_key} placeholder={n8nKeyPh} onChange={(e) => patch({ n8n_api_key: e.target.value })} />
             </FormField>
-            <FormField label={t("setup_wizard.n8n_webhook_secret", "n8n Webhook Secret-Token")}>
+            <FormField label={wt("n8n_webhook_secret")}>
               <Input className="font-mono"  type="password" autoComplete="off" value={form.n8n_webhook_secret} placeholder={n8nSecPh} onChange={(e) => patch({ n8n_webhook_secret: e.target.value })} />
             </FormField>
           </div>
@@ -877,7 +1096,7 @@ export function SetupWizardDialog() {
         <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-              {t("setup_wizard.ext_vault_section", "Externe Zugangsdaten (CRM, LinkedIn, Scraper & GitHub)")}
+              {wt("ext_vault_section")}
             </div>
             <div className="flex items-center gap-2">
               {pbProbe ? (
@@ -886,25 +1105,25 @@ export function SetupWizardDialog() {
                 </Badge>
               ) : null}
               <Button variant="secondary" size="sm" disabled={Boolean(probing.int_pocketbase)} onClick={() => void testIntegration("pocketbase")}>
-                {probing.int_pocketbase ? t("setup_wizard.testing_btn", "Prüfe...") : "CRM Test"}
+                {probing.int_pocketbase ? wt("testing_btn") : "CRM Test"}
               </Button>
             </div>
           </div>
           <div className="grid gap-2.5 sm:grid-cols-2">
-            <FormField label={t("setup_wizard.pb_url", "ARCHON CRM / PocketBase URL")}>
+            <FormField label={wt("pb_url")}>
               <Input className="font-mono"  value={form.pocketbase_url} placeholder="http://127.0.0.1:8090" onChange={(e) => patch({ pocketbase_url: e.target.value })} />
             </FormField>
-            <FormField label={t("setup_wizard.firecrawl_key", "Firecrawl API-Key (Web-Scraper & Competitor-Radar)")}>
+            <FormField label={wt("firecrawl_key")}>
               <Input className="font-mono"  type="password" autoComplete="off" value={form.firecrawl_api_key} placeholder={fcPh} onChange={(e) => patch({ firecrawl_api_key: e.target.value })} />
             </FormField>
-            <FormField label={t("setup_wizard.linkedin_token", "LinkedIn Access-Token (Social-Media-Publishing)")}>
+            <FormField label={wt("linkedin_token")}>
               <Input className="font-mono"  type="password" autoComplete="off" value={form.linkedin_access_token} placeholder={liPh} onChange={(e) => patch({ linkedin_access_token: e.target.value })} />
             </FormField>
-            <FormField label={t("setup_wizard.github_token", "GitHub Personal Access Token (Repos & PR-Automation)")}>
+            <FormField label={wt("github_token")}>
               <Input className="font-mono"  type="password" autoComplete="off" value={form.github_token} placeholder={ghPh} onChange={(e) => patch({ github_token: e.target.value })} />
             </FormField>
             <div className="sm:col-span-2">
-              <FormField label={t("setup_wizard.brave_key", "Brave Search API-Key (Research Scout)")}>
+              <FormField label={wt("brave_key")}>
                 <Input className="font-mono"  type="password" autoComplete="off" value={form.brave_api_key} placeholder={brPh} onChange={(e) => patch({ brave_api_key: e.target.value })} />
               </FormField>
             </div>
@@ -923,22 +1142,18 @@ export function SetupWizardDialog() {
       totalSpec += cnt;
       if (activeSet.has(d.id)) activeSpec += cnt;
     });
-    const summary = t(
-      "setup_wizard.selected_summary",
-      "{domains} von {totalDomains} Domänen aktiv · {specialists} von {totalSpecialists} Spezialisten bereit",
-      {
-        domains: activeSet.size,
-        totalDomains: domains.length || 8,
-        specialists: activeSpec,
-        totalSpecialists: totalSpec || 70,
-      },
-    );
+    const summary = wt("selected_summary", {
+      domains: activeSet.size,
+      totalDomains: domains.length || 8,
+      specialists: activeSpec,
+      totalSpecialists: totalSpec || 70,
+    });
     return (
       <div className="space-y-3">
         <div>
-          <h3 className="text-base font-bold text-[var(--text-primary)]">{t("setup_wizard.step4_title", "Spezialisten-Domänen aktivieren (70 Spezialisten)")}</h3>
+          <h3 className="text-base font-bold text-[var(--text-primary)]">{wt("step4_title")}</h3>
           <p className="mt-1 text-[12px] leading-snug text-[var(--text-muted)]">
-            {t("setup_wizard.step4_desc", "Wählen Sie die aktiven Fachbereiche für Mission Control und den AI Boardroom. Die kompakten SOUL-Direktiven werden automatisch synchronisiert.")}
+            {wt("step4_desc")}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -952,7 +1167,7 @@ export function SetupWizardDialog() {
                 setErrorMsg("");
               }}
             >
-              {t("setup_wizard.select_all", "Alle auswählen (8)")}
+              {wt("select_all")}
             </Button>
             <Button
               variant="secondary"
@@ -962,7 +1177,7 @@ export function SetupWizardDialog() {
                 setErrorMsg("");
               }}
             >
-              {t("setup_wizard.select_core", "Nur Kern-Domänen")}
+              {wt("select_core")}
             </Button>
           </div>
         </div>
@@ -992,7 +1207,7 @@ export function SetupWizardDialog() {
                   <span className="flex items-center justify-between gap-2">
                     <strong className="text-[12.5px] text-[var(--text-primary)]">{title}</strong>
                     <Badge tone="neutral" className="shrink-0 text-[9px]">
-                      {t("setup_wizard.specialists_count", "{count} Spezialisten", { count: d.specialist_count || 0 })}
+                      {wt("specialists_count", { count: d.specialist_count || 0 })}
                     </Badge>
                   </span>
                   <span className="mt-1 block text-[11.5px] leading-snug text-[var(--text-muted)]">{desc}</span>
@@ -1003,7 +1218,7 @@ export function SetupWizardDialog() {
         </div>
         {domains.length === 0 && (
           <p className="text-[12px] text-[var(--text-muted)]">
-            {t("setup_wizard.no_domains_hint", "Keine Domänen vom Server geladen — die aktive Auswahl wird beim Abschließen übernommen.")}
+            {wt("no_domains_hint")}
           </p>
         )}
       </div>
@@ -1014,21 +1229,13 @@ export function SetupWizardDialog() {
     <Modal
       open
       onClose={close}
-      size="xl"
-      title={
-        <span className="inline-flex items-center gap-2">
-          <img src="/static/archon_os_logo.png" alt="" className="h-5 w-auto" />
-          {t("setup_wizard.title", "Willkommen bei Archon Agentic OS")}
-        </span>
-      }
-      subtitle={t(
-        "setup_wizard.subtitle",
-        "Richten Sie Mandantenprofil, KI-Provider, Kommunikationskanäle und Spezialisten-Domänen in 5 kurzen Schritten ein.",
-      )}
+      size="3xl"
+      title={wt("title")}
+      subtitle={wt(STEP_KEYS[step] ?? "step1")}
       footer={
         <>
           <Button variant="ghost" size="sm" className="mr-auto" disabled={busy} onClick={() => void handleSkip()}>
-            {busy ? t("setup_wizard.skipping_btn", "Wird übersprungen...") : t("setup_wizard.skip_btn", "Einrichtung überspringen")}
+            {busy ? wt("skipping_btn") : wt("skip_btn")}
           </Button>
           {step > 0 && (
             <Button
@@ -1040,7 +1247,7 @@ export function SetupWizardDialog() {
                 setStep((s) => Math.max(0, s - 1));
               }}
             >
-              {t("setup_wizard.back_btn", "Zurück")}
+              {wt("back_btn")}
             </Button>
           )}
           {!isLast ? (
@@ -1053,17 +1260,47 @@ export function SetupWizardDialog() {
                 setStep((s) => Math.min(4, s + 1));
               }}
             >
-              {t("setup_wizard.next_btn", "Weiter")}
+              {wt("next_btn")}
             </Button>
           ) : (
             <Button variant="primary" size="sm" disabled={busy} onClick={() => void handleComplete()}>
-              {busy ? t("setup_wizard.saving_btn", "Speichere Konfiguration...") : t("setup_wizard.finish_btn", "Einrichtung abschließen")}
+              {busy ? wt("saving_btn") : wt("finish_btn")}
             </Button>
           )}
         </>
       }
     >
       <div className="space-y-4">
+        <div className="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              {wt("badge")}
+            </span>
+            <div className="inline-flex overflow-hidden rounded-full border border-[var(--border-subtle)]" role="group" aria-label="Wizard language">
+              {(["en", "de"] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => switchWizardLang(l)}
+                  aria-pressed={wizardLang === l}
+                  className={cn(
+                    "cursor-pointer px-2.5 py-1 text-[10px] font-bold uppercase transition",
+                    wizardLang === l
+                      ? "bg-[var(--ds-text-primary)] text-[var(--ds-bg-page)]"
+                      : "bg-[var(--surface-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+                  )}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+          <img src="/static/archon_os_logo.png" alt="Archon OS" className="mx-auto mt-2 h-12 w-auto object-contain" />
+          <p className="mx-auto mt-2 max-w-xl text-center text-[12px] leading-snug text-[var(--text-muted)]">
+            {wt("subtitle")}
+          </p>
+        </div>
+
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Einrichtungsschritte">
           {STEP_KEYS.map((key, idx) => (
             <button
@@ -1081,7 +1318,7 @@ export function SetupWizardDialog() {
                     : "border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)]",
               )}
             >
-              {t(`setup_wizard.${key}`, STEP_FALLBACKS[idx])}
+              {wt(key)}
             </button>
           ))}
         </div>
@@ -1089,13 +1326,10 @@ export function SetupWizardDialog() {
         {existingDetected && (
           <div className="rounded-[var(--radius-lg)] border border-sky-500/30 bg-sky-500/10 p-3 text-[12px] text-[var(--text-secondary)]">
             <strong className="mb-0.5 block text-sky-700 dark:text-sky-300">
-              {t("setup_wizard.existing_banner_title", "Bestehende Archon-OS-Daten erkannt")}
+              {wt("existing_banner_title")}
             </strong>
             <span>
-              {t(
-                "setup_wizard.existing_banner_desc",
-                "Beim Überspringen bleiben alle vorhandenen Datenbanken, Einstellungen und API-Keys vollständig erhalten. Sie können diesen Assistenten jederzeit unter Einstellungen erneut öffnen.",
-              )}
+              {wt("existing_banner_desc")}
             </span>
           </div>
         )}

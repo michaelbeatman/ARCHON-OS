@@ -138,7 +138,7 @@ export function OperationsShellView() {
           <ProjectsPanel onOpenChat={() => setTab("chat")} />
         </section>
 
-        <section className={tab === "chat" ? "absolute inset-0" : "hidden"} aria-label={t("ui.ops.tab_chat", "Master-Chat")}>
+        <section className={tab === "chat" ? "absolute inset-0 flex flex-col min-h-0" : "hidden"} aria-label={t("ui.ops.tab_chat", "Master-Chat")}>
           <Suspense fallback={<PanelFallback />}>
             <MasterChatView />
           </Suspense>

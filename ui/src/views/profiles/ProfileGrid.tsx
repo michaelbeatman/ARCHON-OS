@@ -186,7 +186,7 @@ export function ProfileGrid({
         {loading && profiles.length === 0 ? (
           <div className="grid grid-cols-1 gap-2">
             {Array.from({ length: 6 }).map((_, index) => (
-              <Skeleton key={index} className="h-24 w-full" />
+              <Skeleton key={index} className="h-[54px] w-full" />
             ))}
           </div>
         ) : visible.length === 0 ? (

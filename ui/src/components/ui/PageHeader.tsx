@@ -56,7 +56,7 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "os-page-header w-full shrink-0 border-b border-[var(--ds-border)] bg-[var(--ds-bg-surface)] text-[var(--ds-text-primary)]",
+        "os-page-header box-border w-full shrink-0 border-b border-[var(--ds-border)] bg-[var(--ds-bg-surface)] text-[var(--ds-text-primary)]",
         className,
       )}
       style={{

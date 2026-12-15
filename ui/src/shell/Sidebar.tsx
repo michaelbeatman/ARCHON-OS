@@ -403,13 +403,14 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
         onClick={() => onNavigate(DASHBOARD.path)}
         title="Dashboard / Mission Control"
         style={{
-          height: 80,
-          minHeight: 80,
-          maxHeight: 80,
+          boxSizing: "border-box",
+          height: "var(--ds-header-height, 80px)",
+          minHeight: "var(--ds-header-height, 80px)",
+          maxHeight: "var(--ds-header-height, 80px)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          borderBottom: "1px solid #d4d4d8",
+          borderBottom: "1px solid var(--ds-border, #e4e4e7)",
           cursor: "pointer",
           overflow: "hidden",
         }}

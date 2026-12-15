@@ -146,16 +146,26 @@ function buildSelector(el: HTMLElement): string {
   const parts: string[] = [];
   let cur: HTMLElement | null = el;
   while (cur && parts.length < 4) {
-    let part = cur.tagName.toLowerCase();
+    const tag = cur.tagName.toLowerCase();
     if (cur.id) {
-      part += `#${cur.id}`;
-      parts.unshift(part);
+      parts.unshift(`${tag}#${cur.id}`);
       break;
     }
+    let part = tag;
     const classes = Array.from(cur.classList)
       .filter((c) => /^[a-zA-Z][a-zA-Z0-9_-]*$/.test(c))
       .slice(0, 2);
-    if (classes.length) part += `.${classes.join(".")}`;
+    if (classes.length) {
+      part += `.${classes.join(".")}`;
+    } else if (cur.parentElement && tag !== "body" && tag !== "html") {
+      const sameTag = Array.from(cur.parentElement.children).filter(
+        (c) => c.tagName.toLowerCase() === tag,
+      );
+      if (sameTag.length > 1) {
+        const idx = sameTag.indexOf(cur) + 1;
+        if (idx > 0) part += `:nth-of-type(${idx})`;
+      }
+    }
     parts.unshift(part);
     cur = cur.parentElement;
   }
@@ -652,6 +662,28 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       setStatus("Speichern: Netzwerkfehler");
     }
   }, [css, name]);
+
+  const saveAllNow = useCallback(async () => {
+    saveTokenOverrides(overrides);
+    saveElementRules(elementRules);
+    applyTokenOverrides(overrides);
+    applyElementRules(elementRules);
+    setStatus("Speichere …");
+    try {
+      const r = await fetch("/api/theme/live-overrides", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rules: elementRules }),
+      });
+      if (r.ok) {
+        setStatus(`Gespeichert (${Object.keys(elementRules).length} Element-Regeln + Tokens)`);
+      } else {
+        setStatus(`Lokal gespeichert (Server HTTP ${r.status})`);
+      }
+    } catch {
+      setStatus("Lokal gespeichert (Server nicht erreichbar)");
+    }
+  }, [elementRules, overrides]);
 
   const zuruecksetzen = useCallback(() => {
     setCss("");
@@ -1995,11 +2027,14 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
             <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--ds-border)] pt-2">
               <span
                 role="status"
-                className={`font-mono text-[11px] ${statusIsError ? "text-[var(--ds-danger)]" : "text-[var(--ds-text-muted)]"}`}
+                className={`min-w-0 truncate font-mono text-[11px] ${statusIsError ? "text-[var(--ds-danger)]" : "text-[var(--ds-text-muted)]"}`}
               >
-                {status ?? ""}
+                {status ?? "ziehen zum Verschieben · Ecke zum Größenändern"}
               </span>
-              <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">ziehen zum Verschieben · Ecke zum Größenändern</span>
+              <Button variant="primary" size="xs" onClick={() => void saveAllNow()} className="shrink-0">
+                <Save className="h-3.5 w-3.5" />
+                Speichern
+              </Button>
             </div>
           </div>
         )}

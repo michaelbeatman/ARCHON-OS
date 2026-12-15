@@ -125,7 +125,7 @@ export default function ShowroomView() {
       <div className="min-h-0 flex-1 overflow-hidden">
         {tab === "files" ? (
           <div className="flex h-full min-h-0 flex-col gap-2">
-            <div className="grid min-h-0 flex-1 gap-2 xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+            <div className="grid min-h-0 flex-1 gap-2 lg:grid-cols-[320px_minmax(0,1fr)]">
               <div className="flex min-h-0 flex-col gap-2">
                 <FileTreePanel controller={controller} t={tf} />
                 <TrashPanel

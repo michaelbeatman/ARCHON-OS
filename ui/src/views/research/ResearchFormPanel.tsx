@@ -124,7 +124,8 @@ export function ResearchFormPanel({
           <Badge tone="neutral">{t("view.research.tag_disposition", "Disposition")}</Badge>
         </CardHeader>
         <CardContent className="space-y-2">
-          <label className="block space-y-1">
+          <div className="grid grid-cols-2 gap-2">
+          <label className="block min-w-0 space-y-1">
             <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               {t("view.research.field_agent", "Recherche-Agent / Rolle")}
             </span>
@@ -154,7 +155,7 @@ export function ResearchFormPanel({
             </Select>
           </label>
 
-          <label className="block space-y-1">
+          <label className="block min-w-0 space-y-1">
             <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               {t("view.research.field_model", "Sprachmodell (LLM)")}
             </span>
@@ -179,6 +180,7 @@ export function ResearchFormPanel({
               ))}
             </Select>
           </label>
+          </div>
           <p className="text-[10px] text-[var(--text-muted)]">
             {t(
               "ui.research_lab.roles_hint",

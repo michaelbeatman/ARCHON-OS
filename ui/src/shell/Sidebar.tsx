@@ -15,6 +15,7 @@ const SystemSettingsModal = lazy(() =>
 
 const COLLAPSE_KEY = "archon_sidebar_collapsed";
 const HIDDEN_KEY = "archon_sidebar_hidden";
+const WIRTSCHAFT_VISIBLE_KEY = "archon_sidebar_wirtschaft_visible_v3";
 const MONO =
   '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 
@@ -32,6 +33,29 @@ function readSet(key: string, defaultValues: readonly string[] = []): Set<string
 function writeSet(key: string, value: Set<string>) {
   try {
     window.localStorage.setItem(key, JSON.stringify([...value]));
+  } catch {
+    /* optional */
+  }
+}
+
+/**
+ * V3 (Optik-Paritaet zu /legacy): "Wirtschaft & ERP" ist standardmaessig
+ * sichtbar und aufgeklappt. Einmal-Migration: entfernt "wirtschaft" aus
+ * aelterem localStorage-Zustand (fruherer Default war versteckt); danach
+ * gilt die Nutzerwahl wieder unveraendert. Flag wird im Hidden-Init gesetzt
+ * (Hook-Reihenfolge: Collapsed-Init laeuft vorher im selben Render).
+ */
+function wirtschaftMigrationPending(): boolean {
+  try {
+    return !window.localStorage.getItem(WIRTSCHAFT_VISIBLE_KEY);
+  } catch {
+    return false;
+  }
+}
+
+function markWirtschaftMigrationDone(): void {
+  try {
+    window.localStorage.setItem(WIRTSCHAFT_VISIBLE_KEY, "1");
   } catch {
     /* optional */
   }
@@ -90,8 +114,19 @@ interface SidebarProps {
  *   Aktiv: bg #EEF2FF · #ef233c · Rahmen 1px #C7D2FE · Gewicht 600
  */
 export function Sidebar({ activePath, onNavigate }: SidebarProps) {
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => readSet(COLLAPSE_KEY));
-  const [hidden, setHidden] = useState<Set<string>>(() => readSet(HIDDEN_KEY, ["wirtschaft"]));
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => {
+    const set = readSet(COLLAPSE_KEY);
+    if (wirtschaftMigrationPending()) set.delete("wirtschaft");
+    return set;
+  });
+  const [hidden, setHidden] = useState<Set<string>>(() => {
+    const set = readSet(HIDDEN_KEY);
+    if (wirtschaftMigrationPending()) {
+      set.delete("wirtschaft");
+      markWirtschaftMigrationDone();
+    }
+    return set;
+  });
   const [disabledModules, setDisabledModules] = useState<Set<string>>(() => new Set());
   const [showSections, setShowSections] = useState(false);
   const [showActiveAgents, setShowActiveAgents] = useState(false);

@@ -66,8 +66,8 @@ export function PageHeader({
       }}
       {...props}
     >
-      <div className="flex h-full items-center gap-3">
-        <div className={cn("min-w-0 pr-3", tabs ? "max-w-[380px] shrink-0" : "flex-1")}>
+      <div className="flex h-full items-center gap-2">
+        <div className="min-w-0 flex-1 pr-1">
           <div className="flex min-w-0 items-start gap-1.5">
             {dotClass ? (
               <span aria-hidden className={cn("mt-[11px] h-2.5 w-2.5 shrink-0 rounded-full", dotClass)} />
@@ -108,8 +108,8 @@ export function PageHeader({
           ) : null}
         </div>
         {tabs ? (
-          <div className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden py-1">
-            <div className="mx-auto flex w-max items-center gap-1.5">{tabs}</div>
+          <div className="shrink-0 py-1 [&_[role=tab]]:px-2.5">
+            <div className="flex w-max items-center gap-1.5">{tabs}</div>
           </div>
         ) : null}
         {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}

@@ -100,7 +100,7 @@ export function ApprovalPoliciesView() {
       padded={false}
       header={
         <PageHeader
-          title={t("view.approval_policies.title", "Approval-Policies & Freigaberegeln")}
+          title={t("view.approval_policies.title", "Autonomie & Freigaben")}
           subtitle={t(
             "view.approval_policies.subtitle",
             "Schwellenwerte, 4-Augen-Prinzip, 24h-Eskalationsfristen & lückenlose SHA-256 Hashverkettung",
@@ -146,7 +146,7 @@ export function ApprovalPoliciesView() {
               items={tabs}
               value={layout}
               onChange={setLayout}
-              aria-label={t("view.approval_policies.title", "Approval-Policies & Freigaberegeln")}
+              aria-label={t("view.approval_policies.title", "Autonomie & Freigaben")}
               className="pb-2.5"
             />
           }

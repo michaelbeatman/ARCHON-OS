@@ -410,17 +410,19 @@ export function ProfileEditorPanel({
           </p>
         )}
 
-        <ProfileEditorFields
-          draft={draft}
-          models={models}
-          tools={tools}
-          skills={skills}
-          t={t}
-          onChange={patch}
-          onCommitModel={onModelCommit ? commitModel : undefined}
-        />
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          <ProfileEditorFields
+            draft={draft}
+            models={models}
+            tools={tools}
+            skills={skills}
+            t={t}
+            onChange={patch}
+            onCommitModel={onModelCommit ? commitModel : undefined}
+          />
+        </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5">
           <div className="flex items-center gap-1.5">
             <Button
               size="sm"

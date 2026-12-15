@@ -206,60 +206,6 @@ function pxNum(v: string): number {
   const n = parseFloat(v);
   return Number.isFinite(n) ? Math.round(n) : 0;
 }
-function firstPx(v: string): string {
-  const tok = v.trim().split(/\s+/)[0] ?? "";
-  return tok.endsWith("px") ? `${pxNum(tok)}px` : "";
-}
-function seedWeight(v: string): string {
-  const t = v.trim().toLowerCase();
-  if (t === "normal") return "400";
-  if (t === "bold") return "700";
-  return /^\d+$/.test(t) ? t : "";
-}
-function seedLineHeight(lh: string, fs: string): string {
-  const raw = lh.trim();
-  if (!raw || raw === "normal") return "1.2";
-  if (raw.includes("px")) {
-    const f = parseFloat(fs);
-    const l = parseFloat(raw);
-    if (Number.isFinite(l) && f > 0) return String(Math.max(0.5, Math.min(4, Math.round((l / f) * 100) / 100)));
-    return "1.2";
-  }
-  const n = parseFloat(raw);
-  return Number.isFinite(n) ? String(n) : "1.2";
-}
-
-/** Startwerte des Element-Editors aus dem Computed-Snapshot des Pickers. */
-function seedPropsFromPicked(p: PickedInfo): ElementRule {
-  const px = (v: string) => `${pxNum(v)}px`;
-  const colorVal = (v: string) => toHexColor(v) ?? v;
-  const rule: ElementRule = {
-    "padding-top": px(p.paddingTop),
-    "padding-right": px(p.paddingRight),
-    "padding-bottom": px(p.paddingBottom),
-    "padding-left": px(p.paddingLeft),
-    "margin-top": px(p.marginTop),
-    "margin-right": px(p.marginRight),
-    "margin-bottom": px(p.marginBottom),
-    "margin-left": px(p.marginLeft),
-    width: px(p.width),
-    height: px(p.height),
-    "min-height": px(p.minHeight),
-    color: colorVal(p.color),
-    "background-color": colorVal(p.backgroundColor),
-    "border-width": px(p.borderWidth),
-    "border-color": colorVal(p.borderColor),
-    "border-radius": firstPx(p.borderRadius),
-    "font-size": px(p.fontSize),
-    "font-weight": seedWeight(p.fontWeight),
-    "line-height": seedLineHeight(p.lineHeight, p.fontSize),
-    "box-shadow": p.boxShadow.trim() === "none" ? "" : p.boxShadow,
-  };
-  const gap = firstPx(p.gap);
-  if (gap) rule.gap = gap;
-  if (p.maxWidth.trim() && p.maxWidth.trim() !== "none") rule["max-width"] = px(p.maxWidth);
-  return rule;
-}
 
 export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<StudioTab>("element");
@@ -594,8 +540,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     setAncestors(chain);
     const ruleKey = makeRuleKey(info.selector, breakpoint, pseudoState);
     const stored = elementRules[ruleKey];
-    const base = breakpoint === "all" && pseudoState === "" ? seedPropsFromPicked(info) : {};
-    setElProps(stored ? { ...base, ...stored } : base);
+    setElProps(stored ? { ...stored } : {});
     setTab("element");
   };
 
@@ -616,8 +561,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     if (!picked) return;
     const ruleKey = makeRuleKey(picked.selector, breakpoint, pseudoState);
     const stored = elementRules[ruleKey];
-    const base = breakpoint === "all" && pseudoState === "" ? seedPropsFromPicked(picked) : {};
-    setElProps(stored ? { ...base, ...stored } : base);
+    setElProps(stored ? { ...stored } : {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [breakpoint, pseudoState]);
 
@@ -802,8 +746,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     setElementRules(previous);
     if (picked) {
       const rk = makeRuleKey(picked.selector, breakpoint, pseudoState);
-      const base = breakpoint === "all" && pseudoState === "" ? seedPropsFromPicked(picked) : {};
-      setElProps(previous[rk] ? { ...base, ...previous[rk] } : base);
+      setElProps(previous[rk] ? { ...previous[rk] } : {});
     }
     setStatus("Rückgängig gemacht");
   }, [breakpoint, elementRules, historyPast, picked, pseudoState]);
@@ -817,8 +760,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     setElementRules(nextState);
     if (picked) {
       const rk = makeRuleKey(picked.selector, breakpoint, pseudoState);
-      const base = breakpoint === "all" && pseudoState === "" ? seedPropsFromPicked(picked) : {};
-      setElProps(nextState[rk] ? { ...base, ...nextState[rk] } : base);
+      setElProps(nextState[rk] ? { ...nextState[rk] } : {});
     }
     setStatus("Wiederhergestellt");
   }, [breakpoint, elementRules, historyFuture, picked, pseudoState]);
@@ -875,7 +817,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ rules: { [activeRuleKey]: {} } }),
     }).catch(() => {});
-    setElProps(breakpoint === "all" && pseudoState === "" ? seedPropsFromPicked(picked) : {});
+    setElProps({});
     setStatus(`Regeln für ${activeRuleKey} zurückgesetzt`);
   };
 
@@ -890,7 +832,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     }
     document.getElementById("archon-studio-live-rules")?.remove();
     void fetch("/api/theme/live-overrides", { method: "DELETE" }).catch(() => {});
-    if (picked) setElProps(breakpoint === "all" && pseudoState === "" ? seedPropsFromPicked(picked) : {});
+    if (picked) setElProps({});
     setStatus("Alle Element-Regeln zurückgesetzt (inkl. Server)");
   };
 
@@ -1062,8 +1004,9 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   );
 
   const renderColorRow = (label: string, prop: string, seedCss: string) => {
-    const effective = elProps[prop] ?? (toHexColor(seedCss) ?? seedCss);
-    const hex = toHexColor(effective) ?? "#000000";
+    const cleanSeed = toHexColor(seedCss) ?? (seedCss === "rgba(0, 0, 0, 0)" ? "transparent" : seedCss);
+    const effective = elProps[prop] ?? cleanSeed;
+    const hex = toHexColor(effective) ?? (prop === "background-color" ? "#ffffff" : "#000000");
   return (
       <FormField key={prop} label={label}>
         <div className="flex items-center gap-2">

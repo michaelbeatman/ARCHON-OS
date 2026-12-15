@@ -98,8 +98,10 @@ export function toHexColor(value: string): string | null {
     if (h.length === 3) return `#${h.split("").map((c) => c + c).join("")}`;
     return `#${h}`;
   }
-  const rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(v);
+  if (v === "transparent") return null;
+  const rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([0-9.]+))?\s*\)/.exec(v);
   if (rgb) {
+    if (rgb[4] !== undefined && Number(rgb[4]) === 0) return null;
     const part = (n: string) => Math.max(0, Math.min(255, Number(n))).toString(16).padStart(2, "0");
     return `#${part(rgb[1] ?? "0")}${part(rgb[2] ?? "0")}${part(rgb[3] ?? "0")}`;
   }

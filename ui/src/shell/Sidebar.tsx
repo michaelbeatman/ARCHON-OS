@@ -574,11 +574,27 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
             <span id="health-status-dot" style={dotStyle(healthStatus === "ok" ? "#22c55e" : healthStatus === "error" ? "#ef4444" : "#a1a1aa")} />
             <span>Sync</span>
           </button>
-          <button type="button" id="status-badge-local-llm" onClick={() => setShowSettings(true)} title="Lokal-LLM: Status" style={footerLink}>
+          <button
+            type="button"
+            id="status-badge-local-llm"
+            onClick={() =>
+              window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openPrivacySettingsModal" } }))
+            }
+            title="Datenschutz & Lokales LLM (OmniRoute) öffnen"
+            style={footerLink}
+          >
             <span id="dot-local-llm" style={dotStyle(health.local ? "#22c55e" : "#a1a1aa")} />
             <span>Lokal</span>
           </button>
-          <button type="button" id="status-badge-dsgvo" onClick={() => setShowSettings(true)} title="DSGVO-Konformität" style={footerLink}>
+          <button
+            type="button"
+            id="status-badge-dsgvo"
+            onClick={() =>
+              window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openPrivacySettingsModal" } }))
+            }
+            title="Datenschutz & Lokales LLM (OmniRoute) öffnen"
+            style={footerLink}
+          >
             <span id="dot-dsgvo" style={dotStyle(health.dsgvo ? "#22c55e" : "#a1a1aa")} />
             <span>DSGVO</span>
           </button>

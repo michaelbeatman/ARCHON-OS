@@ -236,7 +236,8 @@ def _exec_hermes_version(docker_cli: "DockerApiClient", container_name: str) -> 
 
 
 def _version_state_path() -> Path:
-    return Path(config.data_dir) / "hermes_installed_version.json"
+    data_dir = getattr(config, "data_dir", None) or os.environ.get("ARCHON_DATA_DIR", "/app/data")
+    return Path(data_dir) / "hermes_installed_version.json"
 
 
 def _read_installed_version_state(image_id: str) -> Optional[Tuple[str, str, Optional[str]]]:

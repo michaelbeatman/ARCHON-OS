@@ -32,5 +32,8 @@ if (-not $py) {
     throw "Kein gueltiges Python gefunden (.venv\Scripts\python.exe fehlt)."
 }
 
-Write-Host "[Host-Updater] Nutze Python: $py"
+if (-not $env:ARCHON_HOST_UPDATER_BIND) {
+    $env:ARCHON_HOST_UPDATER_BIND = "0.0.0.0"
+}
+Write-Host "[Host-Updater] Nutze Python: $py (Bind: $env:ARCHON_HOST_UPDATER_BIND)"
 & $py (Join-Path $PSScriptRoot "host_updater_daemon.py")

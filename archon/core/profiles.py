@@ -427,24 +427,22 @@ def _project_profiles_for_lang(profiles: List[Dict[str, Any]], lang: str) -> Lis
 _SKILL_INDEX_SNAPSHOT: Dict[str, str] = {}
 _SKILL_INDEX_SNAPSHOT_TIME = 0.0
 _SKILL_INDEX_SNAPSHOT_TTL = 300.0
+_VERIFIED_SKILL_PATHS: Dict[str, bool] = {}
+_FILTERED_PROFILES_CACHE: Optional[tuple] = None
 
 
 def _skill_index_snapshot() -> Dict[str, str]:
-    """Frischer Skill-Datei-Index als gemeinsame Snapshot-SSOT.
-
-    Der Disk-Cache von ``build_skills_file_index()`` kann veraltet sein
-    (auf dem Host gemessen: 202 statt 1542 Einträge, ``decision-logger``
-    fehlte). Ein einmaliger Force-Refresh pro TTL verhindert, dass echte
-    SKILL.md-Dateien faelschlich als "nicht verdrahtet" gefiltert werden.
-    """
-    global _SKILL_INDEX_SNAPSHOT, _SKILL_INDEX_SNAPSHOT_TIME
+    """Frischer Skill-Datei-Index als gemeinsame Snapshot-SSOT."""
+    global _SKILL_INDEX_SNAPSHOT, _SKILL_INDEX_SNAPSHOT_TIME, _VERIFIED_SKILL_PATHS, _FILTERED_PROFILES_CACHE
     now = time.time()
     if _SKILL_INDEX_SNAPSHOT and (now - _SKILL_INDEX_SNAPSHOT_TIME) < _SKILL_INDEX_SNAPSHOT_TTL:
         return _SKILL_INDEX_SNAPSHOT
     try:
         from archon.core.skill_index import build_skills_file_index
-        _SKILL_INDEX_SNAPSHOT = dict(build_skills_file_index(force=True))
+        _SKILL_INDEX_SNAPSHOT = dict(build_skills_file_index(force=False))
         _SKILL_INDEX_SNAPSHOT_TIME = now
+        _VERIFIED_SKILL_PATHS.clear()
+        _FILTERED_PROFILES_CACHE = None
     except Exception as exc:
         logger.warning("[Profiles] Skill-Index nicht verfügbar (fail-closed): %s", exc)
         _SKILL_INDEX_SNAPSHOT = {}
@@ -486,8 +484,13 @@ def resolve_wired_skills(
             ]
             for variant in variants:
                 path = index.get(variant)
-                if path and os.path.exists(path):
-                    return path
+                if path:
+                    ok = _VERIFIED_SKILL_PATHS.get(path)
+                    if ok is None:
+                        ok = os.path.exists(path)
+                        _VERIFIED_SKILL_PATHS[path] = ok
+                    if ok:
+                        return path
             return None
 
     wired: List[str] = []
@@ -508,14 +511,12 @@ def resolve_wired_skills(
 
 
 def _filter_cached_profile_skills(profiles: Any) -> List[Dict[str, Any]]:
-    """F2c/D15: Fail-Closed-Skillfilter auch fuer den Fast-Prewarm-Cache.
-
-    Der Import-Pre-Warm-Cache ist die rohe ``agent_profiles.json`` und damit
-    nur DEKLARIERTE Skill-Namen. Ginge er direkt an die API, umgeht er den
-    Enrichment-Pfad und meldet Namen ohne echte SKILL.md als aktiv. Eintraege,
-    die bereits angereichert wurden, tragen ``skills_unresolved`` und werden
-    nicht erneut aufgeloest (Idempotenz, kein zweiter Index-Durchlauf).
-    """
+    """F2c/D15: Fail-Closed-Skillfilter auch fuer den Fast-Prewarm-Cache."""
+    global _FILTERED_PROFILES_CACHE
+    _skill_index_snapshot()
+    cache_key = (id(profiles), len(profiles) if isinstance(profiles, list) else -1, _SKILL_INDEX_SNAPSHOT_TIME)
+    if _FILTERED_PROFILES_CACHE is not None and _FILTERED_PROFILES_CACHE[0] == cache_key:
+        return [dict(p) if isinstance(p, dict) else p for p in _FILTERED_PROFILES_CACHE[1]]
     filtered: List[Dict[str, Any]] = []
     for raw_prof in profiles or []:
         if not isinstance(raw_prof, dict):
@@ -527,7 +528,8 @@ def _filter_cached_profile_skills(profiles: Any) -> List[Dict[str, Any]]:
             prof["skills"] = wired
             prof["skills_unresolved"] = unresolved
         filtered.append(prof)
-    return filtered
+    _FILTERED_PROFILES_CACHE = (cache_key, filtered)
+    return [dict(p) if isinstance(p, dict) else p for p in filtered]
 
 
 def api_get_hermes_profiles(lang: Optional[str] = None):

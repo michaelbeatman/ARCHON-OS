@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Monitor, Plus, Save, Trash2, Users } from "lucide-react";
+import { Monitor, Plus, Save, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { Badge, Button, PageHeader, PageShell, Skeleton, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -266,12 +266,7 @@ export function AgentProfilesView() {
       header={
         <PageHeader
           className="relative z-20 overflow-visible"
-          title={
-            <span className="flex items-center gap-2">
-              <Users className="h-6 w-6 shrink-0 text-[var(--ds-accent)]" aria-hidden />
-              {t("view.agent_profiles.agentenkader", "Agentenkader")}
-            </span>
-          }
+          title={t("view.agent_profiles.agentenkader", "Agentenkader")}
           subtitle={t(
             "view.agent_profiles.subtitle",
             "Spezialisten-Profile, Modelle und System-Prompts verwalten — Änderungen an Rechten laufen über das Owner-Gate.",

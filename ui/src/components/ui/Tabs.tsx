@@ -98,8 +98,8 @@ export function Tabs<T extends string>({
     event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   };
 
-  // Kacheln: ab 8 Tabs kompaktere Breite (px-2/min-w-68), sonst klassisch 58px.
-  const tileSizeClass = items.length >= 8 ? "min-w-[68px] px-2" : "min-w-[58px] px-1";
+  // Kacheln: ab 8 Tabs kompakte Breite (min-w-58/px-1.5), sonst klassisch 58px/px-1.
+  const tileSizeClass = items.length >= 8 ? "min-w-[58px] px-1.5" : "min-w-[58px] px-1";
 
   return (
     <div

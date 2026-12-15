@@ -3,7 +3,7 @@ import { BookOpen, Dices, RotateCcw, Upload } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { AgentProfile } from "@/lib/api";
 import { ProfileAvatar } from "@/views/profiles/ProfileAvatar";
-import { type TFn } from "@/views/profiles/shared";
+import { roleName, type TFn } from "@/views/profiles/shared";
 
 const MAX_AVATAR_BYTES = 4 * 1024 * 1024;
 
@@ -105,9 +105,10 @@ export function HeaderAvatarOverlay({
   const effectiveProfile = avatarDraft
     ? { ...profile, avatar: avatarDraft, avatar_url: avatarDraft }
     : profile;
+  const displayName = profile.person_name || profile.name || profile.id;
 
   return (
-    <div className="flex items-center pl-2 pr-1 relative overflow-visible">
+    <div className="flex items-center gap-3 pl-2 pr-1 relative overflow-visible">
       <div
         className="relative shrink-0 group z-30"
         style={{ width: 110, height: 110, transform: "translateY(27px)" }}
@@ -198,6 +199,15 @@ export function HeaderAvatarOverlay({
         >
           <RotateCcw className="w-3.5 h-3.5" aria-hidden />
         </button>
+      </div>
+
+      <div className="min-w-0 max-w-[165px] hidden lg:block">
+        <div className="truncate text-base font-black tracking-tight text-[var(--ds-text-primary)] leading-tight">
+          {displayName}
+        </div>
+        <div className="truncate text-xs font-semibold text-[var(--ds-text-muted)] leading-tight">
+          {roleName(profile)}
+        </div>
       </div>
     </div>
   );

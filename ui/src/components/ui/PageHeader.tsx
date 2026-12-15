@@ -18,6 +18,8 @@ export interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLElement>,
   tabs?: React.ReactNode;
   /** Optionaler Media-/Avatar-Slot zwischen Titel und Tabs (z. B. Überhang-Avatar). */
   media?: React.ReactNode;
+  /** Titel-Spalte fest/kompakt halten (für Views mit Header-Avatar wie Agentenkader). */
+  compactTitle?: boolean;
   /** Aktionsbereich rechts (Buttons, Menüs). */
   actions?: React.ReactNode;
 }
@@ -45,6 +47,7 @@ export function PageHeader({
   helpTitle,
   tabs,
   media,
+  compactTitle,
   actions,
   className,
   ...props
@@ -70,7 +73,7 @@ export function PageHeader({
       {...props}
     >
       <div className="flex h-full items-center gap-2">
-        <div className="min-w-[180px] flex-1 overflow-hidden pr-1">
+        <div className={compactTitle ? "w-[220px] shrink-0 overflow-hidden pr-2 border-r border-[var(--ds-border)]" : "min-w-[180px] flex-1 overflow-hidden pr-1"}>
           <div className="flex min-w-0 items-start gap-1.5">
             {dotClass ? (
               <span aria-hidden className={cn("mt-[11px] h-2.5 w-2.5 shrink-0 rounded-full", dotClass)} />
@@ -112,7 +115,7 @@ export function PageHeader({
         </div>
         {media ? <div className="flex shrink-0 items-center overflow-visible">{media}</div> : null}
         {tabs ? (
-          <div className="min-w-0 max-w-full overflow-x-auto overflow-y-hidden py-1 [&_[role=tab]:not(.os-tab-tile)]:px-2.5">
+          <div className={cn("min-w-0 max-w-full overflow-x-auto overflow-y-hidden py-1 [&_[role=tab]:not(.os-tab-tile)]:px-2.5", compactTitle && "ml-auto")}>
             <div className="flex w-max items-center gap-1.5">{tabs}</div>
           </div>
         ) : null}

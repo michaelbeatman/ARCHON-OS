@@ -13,7 +13,6 @@ import {
   normalizeReasoning,
   normalizeStatus,
   profilePrompt,
-  roleName,
   type TFn,
 } from "@/views/profiles/shared";
 
@@ -179,53 +178,44 @@ export function ProfileEditorPanel({
 
   return (
     <Card className="flex h-full min-h-0 flex-col overflow-hidden">
-      <div className="flex items-start gap-3 border-b border-[var(--border-subtle)] pl-10 pr-3 py-2.5">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <h2 className="truncate text-sm font-bold text-[var(--text-primary)]">
-              {profile.person_name || draft.name || profile.id}
-            </h2>
-            {locked && (
-              <Badge tone="info" className="text-[9px]">
-                {t("view.agent_profiles.system_badge", "System")}
-              </Badge>
-            )}
-          </div>
-          <p className="truncate text-[11px] text-[var(--text-secondary)]">{roleName(profile)}</p>
-          <p className="truncate font-mono text-[10px] text-[var(--text-muted)]">{profile.id}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <Badge
-              tone={draft.status === "active" ? "success" : draft.status === "standby" ? "warning" : "neutral"}
-              className="text-[9px]"
-            >
-              {statusLabel ? t(statusLabel.labelKey, statusLabel.labelFallback) : draft.status}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pl-14 pr-3 py-2">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+          {locked && (
+            <Badge tone="info" className="text-[9px]">
+              {t("view.agent_profiles.system_badge", "System")}
             </Badge>
-            <Badge tone="neutral" className="text-[9px]">
-              <Cpu className="w-2.5 h-2.5" />
-              {draft.model || t("view.agent_profiles.no_model", "kein Modell")}
-            </Badge>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => onToggleFavorite(profile.id)}
-              aria-pressed={favorite}
-              title={
-                favorite
-                  ? t("ui.agent_profiles.favorite_remove", "Aus Favoriten entfernen")
-                  : t("ui.agent_profiles.favorite_add", "Zu Favoriten hinzufügen")
-              }
-              className={cn(
-                "rounded-[var(--radius-xs)] p-1 transition-colors cursor-pointer",
-                favorite
-                  ? "text-[var(--status-warning)]"
-                  : "text-[var(--text-muted)] hover:text-[var(--status-warning)]",
-                busy && "opacity-40 cursor-not-allowed",
-              )}
-            >
-              <Star className={cn("w-3.5 h-3.5", favorite && "fill-current")} />
-            </button>
-          </div>
+          )}
+          <Badge
+            tone={draft.status === "active" ? "success" : draft.status === "standby" ? "warning" : "neutral"}
+            className="text-[9px]"
+          >
+            {statusLabel ? t(statusLabel.labelKey, statusLabel.labelFallback) : draft.status}
+          </Badge>
+          <Badge tone="neutral" className="text-[9px]">
+            <Cpu className="w-2.5 h-2.5" />
+            {draft.model || t("view.agent_profiles.no_model", "kein Modell")}
+          </Badge>
         </div>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onToggleFavorite(profile.id)}
+          aria-pressed={favorite}
+          title={
+            favorite
+              ? t("ui.agent_profiles.favorite_remove", "Aus Favoriten entfernen")
+              : t("ui.agent_profiles.favorite_add", "Zu Favoriten hinzufügen")
+          }
+          className={cn(
+            "rounded-[var(--radius-xs)] p-1 transition-colors cursor-pointer",
+            favorite
+              ? "text-[var(--status-warning)]"
+              : "text-[var(--text-muted)] hover:text-[var(--status-warning)]",
+            busy && "opacity-40 cursor-not-allowed",
+          )}
+        >
+          <Star className={cn("w-3.5 h-3.5", favorite && "fill-current")} />
+        </button>
       </div>
 
       {soulControls && (

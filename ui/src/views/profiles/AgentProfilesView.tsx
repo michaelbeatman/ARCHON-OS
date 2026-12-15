@@ -125,7 +125,7 @@ function GatewayStatusCard({ profileId, t }: { profileId: string | null; t: TFn 
 export function AgentProfilesView() {
   const { t } = useI18n();
   const controller = useAgentProfiles();
-  const [filter, setFilter] = useState<ProfileFilterState>(EMPTY_FILTER);
+  const [filter, setFilter] = useState<ProfileFilterState>(() => ({ ...EMPTY_FILTER, status: "active" }));
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [avatarDraft, setAvatarDraft] = useState<string | null>(null);
   const [avatarError, setAvatarError] = useState<string | null>(null);
@@ -266,11 +266,8 @@ export function AgentProfilesView() {
       header={
         <PageHeader
           className="relative z-20 overflow-visible"
+          compactTitle
           title={t("view.agent_profiles.agentenkader", "Agentenkader")}
-          subtitle={t(
-            "view.agent_profiles.subtitle",
-            "Spezialisten-Profile, Modelle und System-Prompts verwalten — Änderungen an Rechten laufen über das Owner-Gate.",
-          )}
           onHelp={() => openContextHelp("agent_profiles")}
           helpTitle={t("view.agent_profiles.title_help", "Hilfe zum Agenten-Kader")}
           media={
@@ -354,9 +351,9 @@ export function AgentProfilesView() {
         )}
       </div>
 
-      {/* Arbeitsbereich: 3-Spalten-Legacy-Layout (270px Katalog | Editor | Aktivitäts-Log) */}
+      {/* Arbeitsbereich: 3-Spalten-Legacy-Layout (250px Katalog | Editor | Aktivitäts-Log) */}
       <div className="flex min-h-0 flex-1 flex-row gap-3">
-        <div className="flex w-[270px] shrink-0 min-h-0 min-w-0 flex-col gap-2">
+        <div className="flex w-[250px] shrink-0 min-h-0 min-w-0 flex-col gap-2">
           <div className="flex items-center justify-between gap-1.5">
             <h2 className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
               {t("view.agent_profiles.catalog", "Katalog")}

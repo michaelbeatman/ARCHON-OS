@@ -14,7 +14,7 @@ export function ProfileActivityPanel({ profileId, t }: { profileId: string | nul
   const { data, loading, error } = useAgentActivity(profileId);
 
   return (
-    <section className="flex min-h-0 flex-col rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)]" aria-label={t("view.agent_profiles.activity_title", "Aktivität")}>
+    <section className="flex h-full min-h-0 flex-1 flex-col rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)]" aria-label={t("view.agent_profiles.activity_title", "Aktivität")}>
       <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-[var(--border-subtle)] px-3 py-1.5">
         <Activity className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden />
         <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">

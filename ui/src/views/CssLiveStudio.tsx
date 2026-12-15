@@ -49,9 +49,19 @@ type Theme = { name: string; css?: string };
 type StudioTab = "tokens" | "css" | "element";
 
 const STUDIO_TABS: TabItem<StudioTab>[] = [
+  { id: "element", label: "Visual (WYSIWYG)" },
   { id: "tokens", label: "Baustein-Tokens" },
   { id: "css", label: "Erweitertes CSS" },
-  { id: "element", label: "Element-Editor" },
+];
+
+type AccordionKey = "typo" | "bg" | "border" | "spacing" | "shadow" | "size";
+
+const SHADOW_PRESETS: ReadonlyArray<{ label: string; value: string }> = [
+  { label: "Keiner", value: "none" },
+  { label: "Dezent", value: "0 1px 3px rgba(15,23,42,0.08)" },
+  { label: "Mittel", value: "0 6px 16px rgba(15,23,42,0.12)" },
+  { label: "Stark", value: "0 16px 32px rgba(15,23,42,0.18)" },
+  { label: "Akzent-Glow", value: "0 0 0 3px rgba(239,35,60,0.22)" },
 ];
 
 const GRID_KEY = "archon:css-studio-grid:v1";
@@ -231,7 +241,15 @@ function seedPropsFromPicked(p: PickedInfo): ElementRule {
 }
 
 export function CssLiveStudio({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState<StudioTab>("tokens");
+  const [tab, setTab] = useState<StudioTab>("element");
+  const [openAcc, setOpenAcc] = useState<Record<AccordionKey, boolean>>({
+    typo: true,
+    bg: false,
+    border: true,
+    spacing: true,
+    shadow: false,
+    size: false,
+  });
   const [overrides, setOverrides] = useState<TokenOverrides>(() => loadTokenOverrides());
   const [defaults, setDefaults] = useState<Record<string, string>>(readDefaults);
 
@@ -630,6 +648,28 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     setStatus(`Regeln für ${picked.selector} zurückgesetzt`);
   };
 
+  const resetAllRules = () => {
+    setElementRules({});
+    saveElementRules({});
+    applyElementRules({});
+    if (picked) setElProps(seedPropsFromPicked(picked));
+    setStatus("Alle Element-Regeln zurückgesetzt");
+  };
+
+  const toggleAcc = (key: AccordionKey) => setOpenAcc((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  // Auto-Start-Ziel wählen, damit beim Öffnen sofort alle WYSIWYG-Regler sichtbar sind
+  useEffect(() => {
+    if (picked) return;
+    const target =
+      (document.querySelector(".os-card") as HTMLElement | null) ||
+      (document.querySelector("main") as HTMLElement | null);
+    if (target && !target.closest("[data-css-studio='1']")) {
+      pickElement(target);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const setElPropsMulti = (updates: ElementRule) => {
     if (!picked) return;
     const next: ElementRule = { ...elProps, ...updates };
@@ -975,7 +1015,32 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
         </div>
 
         {!collapsed && (
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3">
+          <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden p-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Button
+                variant={picker ? "primary" : "secondary"}
+                size="xs"
+                onClick={() => setPicker((v) => !v)}
+              >
+                <MousePointerClick className="h-3.5 w-3.5" />
+                {picker ? "Auswahl aktiv (Esc)" : "Element wählen"}
+              </Button>
+              <Button
+                variant={gridOn ? "primary" : "secondary"}
+                size="xs"
+                onClick={toggleGrid}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                8-px-Raster
+              </Button>
+              {Object.keys(elementRules).length > 0 && (
+                <Button variant="ghost" size="xs" onClick={resetAllRules}>
+                  <RotateCcw className="h-3 w-3" />
+                  Alles Reset ({Object.keys(elementRules).length})
+                </Button>
+              )}
+            </div>
+
             <Tabs items={STUDIO_TABS} value={tab} onChange={setTab} aria-label="Studio-Bereiche" />
 
             {picker && (
@@ -984,7 +1049,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
               </p>
             )}
 
-            {picked && (
+            {picked && tab !== "element" && (
               <div className="shrink-0 space-y-1.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <code className="min-w-0 truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">{picked.selector}</code>
@@ -997,14 +1062,6 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                     <X className="h-3.5 w-3.5" aria-hidden />
                   </button>
                 </div>
-                <dl className="grid grid-cols-[110px_1fr] gap-x-2 gap-y-0.5 font-mono text-[10.5px]">
-                  <dt className="text-[var(--ds-text-muted)]">color</dt><dd className="truncate">{picked.color}</dd>
-                  <dt className="text-[var(--ds-text-muted)]">background</dt><dd className="truncate">{picked.backgroundColor}</dd>
-                  <dt className="text-[var(--ds-text-muted)]">padding</dt><dd className="truncate">{picked.padding}</dd>
-                  <dt className="text-[var(--ds-text-muted)]">border-radius</dt><dd className="truncate">{picked.borderRadius}</dd>
-                  <dt className="text-[var(--ds-text-muted)]">font-size</dt><dd className="truncate">{picked.fontSize}</dd>
-                  <dt className="text-[var(--ds-text-muted)]">font-family</dt><dd className="truncate">{picked.fontFamily}</dd>
-                </dl>
                 <Button size="xs" variant="primary" onClick={insertPickedRule}>
                   Regel in CSS-Editor einfügen
                 </Button>
@@ -1109,99 +1166,69 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
 
               {tab === "element" && (
                 picked ? (
-                  <div className="space-y-5">
-                    <p className="text-[11px] leading-snug text-[var(--ds-text-muted)]">
-                      Regeln für <code className="font-mono text-[var(--ds-text-primary)]">{picked.selector}</code> gelten
-                      sofort (mit !important) und werden lokal + per /api/theme/live-overrides gespeichert.
-                    </p>
-
-                    <div>
-                      <h4 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
-                        Abstände (Box-Model)
-                      </h4>
-                      <div className="space-y-2.5">
-                        {renderAllSidesRow("Innenabstand gesamt (padding)", "padding", pxNum(picked.paddingTop), 0, 64)}
-                        {renderSides("padding", {
-                          top: pxNum(picked.paddingTop),
-                          right: pxNum(picked.paddingRight),
-                          bottom: pxNum(picked.paddingBottom),
-                          left: pxNum(picked.paddingLeft),
-                        })}
-                        {renderAllSidesRow("Außenabstand gesamt (margin)", "margin", pxNum(picked.marginTop), -32, 64)}
-                        {renderSides("margin", {
-                          top: pxNum(picked.marginTop),
-                          right: pxNum(picked.marginRight),
-                          bottom: pxNum(picked.marginBottom),
-                          left: pxNum(picked.marginLeft),
-                        })}
-                        {renderPxRow("Abstand zwischen Elementen (gap)", "gap", pxNum(picked.gap), 0, 48)}
-                      </div>
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5">
+                      <code className="min-w-0 truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">
+                        {picked.selector}
+                      </code>
+                      <Button variant="ghost" size="xs" onClick={resetElementRule}>
+                        <RotateCcw className="h-3 w-3" />
+                        Reset
+                      </Button>
                     </div>
 
-                    <div>
-                      <h4 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
-                        Größe
-                      </h4>
-                      <div className="space-y-2.5">
-                        {renderPxRow("Breite (width)", "width", pxNum(picked.width), 0, 1200)}
-                        {renderPxRow(
-                          "Max. Breite (max-width)",
-                          "max-width",
-                          picked.maxWidth.trim() === "none" ? 0 : pxNum(picked.maxWidth),
-                          0,
-                          1600,
-                        )}
-                        {renderPxRow("Höhe (height)", "height", pxNum(picked.height), 0, 900)}
-                        {renderPxRow("Mindesthöhe (min-height)", "min-height", pxNum(picked.minHeight), 0, 900)}
-                      </div>
-                    </div>
-
-                    <div>
-                      <h4 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
-                        Farben &amp; Rahmen
-                      </h4>
-                      <div className="space-y-2.5">
-                        {renderColorRow("Textfarbe (color)", "color", picked.color)}
-                        {renderColorRow("Hintergrund (background-color)", "background-color", picked.backgroundColor)}
-                        {renderPxRow("Rahmenstärke (border-width)", "border-width", pxNum(picked.borderWidth), 0, 12)}
-                        {renderColorRow("Rahmenfarbe (border-color)", "border-color", picked.borderColor)}
-                        {renderPxRow("Eckenradius (border-radius)", "border-radius", pxNum(picked.borderRadius), 0, 64)}
-                      </div>
-                    </div>
-
-                    <div>
-                      <h4 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
-                        Typografie &amp; Schatten
-                      </h4>
-                      <div className="space-y-2.5">
-                        {renderPxRow("Schriftgröße (font-size)", "font-size", pxNum(picked.fontSize), 8, 72)}
-                        <FormField label="Schriftstärke (font-weight)">
-                          <Select
-                            value={elProps["font-weight"] ?? ""}
-                            onChange={(e) => setElProp("font-weight", e.target.value)}
-                            aria-label="Schriftstärke (font-weight)"
-                          >
-                            <option value="">— unverändert —</option>
-                            {[300, 400, 500, 600, 700, 800, 900].map((w) => (
-                              <option key={w} value={String(w)}>
-                                {w}
-                              </option>
-                            ))}
-                          </Select>
-                        </FormField>
-                        <FormField label="Zeilenhöhe (line-height)">
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="range"
-                              min={80}
-                              max={300}
-                              step={5}
-                              value={Math.round((parseFloat(elProps["line-height"] ?? "") || 1.2) * 100)}
-                              aria-label="Zeilenhöhe (Regler)"
-                              onChange={(e) => setElProp("line-height", String(Number(e.target.value) / 100))}
-                              className="min-w-0 flex-1 accent-[var(--ds-accent)]"
-                            />
-                            <div className="flex w-24 shrink-0 items-center gap-1">
+                    {/* 1. Typografie & Schrift */}
+                    <div className="rounded-[var(--ds-radius-md)] border border-[var(--ds-border)]">
+                      <button
+                        type="button"
+                        onClick={() => toggleAcc("typo")}
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
+                      >
+                        <span>Typografie &amp; Schrift</span>
+                        {openAcc.typo ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                      </button>
+                      {openAcc.typo && (
+                        <div className="space-y-2.5 border-t border-[var(--ds-border)] p-3">
+                          {renderColorRow("Schriftfarbe (color)", "color", picked.color)}
+                          {renderPxRow("Schriftgröße (font-size)", "font-size", pxNum(picked.fontSize), 8, 72)}
+                          <div className="grid grid-cols-2 gap-2">
+                            <FormField label="Schriftstärke">
+                              <Select
+                                value={elProps["font-weight"] ?? ""}
+                                onChange={(e) => setElProp("font-weight", e.target.value)}
+                                aria-label="Schriftstärke (font-weight)"
+                              >
+                                <option value="">— unverändert —</option>
+                                {[300, 400, 500, 600, 700, 800, 900].map((w) => (
+                                  <option key={w} value={String(w)}>{w}</option>
+                                ))}
+                              </Select>
+                            </FormField>
+                            <FormField label="Ausrichtung">
+                              <Select
+                                value={elProps["text-align"] ?? ""}
+                                onChange={(e) => setElProp("text-align", e.target.value)}
+                                aria-label="Text-Ausrichtung"
+                              >
+                                <option value="">— unverändert —</option>
+                                <option value="left">Links</option>
+                                <option value="center">Zentriert</option>
+                                <option value="right">Rechts</option>
+                              </Select>
+                            </FormField>
+                          </div>
+                          <FormField label="Zeilenhöhe (line-height)">
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="range"
+                                min={80}
+                                max={300}
+                                step={5}
+                                value={Math.round((parseFloat(elProps["line-height"] ?? "") || 1.2) * 100)}
+                                aria-label="Zeilenhöhe (Regler)"
+                                onChange={(e) => setElProp("line-height", String(Number(e.target.value) / 100))}
+                                className="min-w-0 flex-1 accent-[var(--ds-accent)]"
+                              />
                               <Input
                                 type="number"
                                 step={0.05}
@@ -1214,51 +1241,190 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                                   const v = e.target.value.trim();
                                   setElProp("line-height", v === "" ? "" : String(Number(v) || 1.2));
                                 }}
-                                className="text-right font-mono"
+                                className="w-20 text-right font-mono"
                               />
-                              <span className="text-[10px] text-[var(--ds-text-muted)]">×</span>
                             </div>
-                          </div>
-                        </FormField>
-                        <FormField label="Schatten (box-shadow)">
-                          <Input
-                            value={elProps["box-shadow"] ?? ""}
-                            placeholder="none — z. B. 0 2px 8px rgba(0,0,0,.2)"
-                            aria-label="Schatten (box-shadow)"
-                            onChange={(e) => setElProp("box-shadow", e.target.value)}
-                            className="font-mono"
-                          />
-                        </FormField>
-                      </div>
+                          </FormField>
+                        </div>
+                      )}
                     </div>
 
-                    <label className="flex cursor-pointer items-center gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2">
-                      <input
-                        type="checkbox"
-                        checked={elProps.display === "none"}
-                        onChange={(e) => setElProp("display", e.target.checked ? "none" : "")}
-                        className="accent-[var(--ds-accent)]"
-                        aria-label="Element ausblenden"
-                      />
-                      <span className="text-[12px] font-semibold text-[var(--ds-text-primary)]">Element ausblenden</span>
-                      <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">display: none</span>
-                    </label>
+                    {/* 2. Hintergrund & Deckkraft */}
+                    <div className="rounded-[var(--ds-radius-md)] border border-[var(--ds-border)]">
+                      <button
+                        type="button"
+                        onClick={() => toggleAcc("bg")}
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
+                      >
+                        <span>Hintergrund &amp; Deckkraft</span>
+                        {openAcc.bg ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                      </button>
+                      {openAcc.bg && (
+                        <div className="space-y-2.5 border-t border-[var(--ds-border)] p-3">
+                          {renderColorRow("Hintergrund (background-color)", "background-color", picked.backgroundColor)}
+                          <FormField label="Deckkraft (opacity)">
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="range"
+                                min={0}
+                                max={100}
+                                step={5}
+                                value={Math.round((parseFloat(elProps.opacity ?? "1") || 1) * 100)}
+                                aria-label="Deckkraft (%)"
+                                onChange={(e) => setElProp("opacity", String(Number(e.target.value) / 100))}
+                                className="min-w-0 flex-1 accent-[var(--ds-accent)]"
+                              />
+                              <span className="w-12 text-right font-mono text-[11px]">
+                                {Math.round((parseFloat(elProps.opacity ?? "1") || 1) * 100)}%
+                              </span>
+                            </div>
+                          </FormField>
+                        </div>
+                      )}
+                    </div>
 
-                    <Button variant="secondary" size="sm" onClick={resetElementRule}>
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      Regeln für diesen Selektor zurücksetzen
-                    </Button>
+                    {/* 3. Rahmen & Ecken */}
+                    <div className="rounded-[var(--ds-radius-md)] border border-[var(--ds-border)]">
+                      <button
+                        type="button"
+                        onClick={() => toggleAcc("border")}
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
+                      >
+                        <span>Rahmen &amp; Ecken (Border)</span>
+                        {openAcc.border ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                      </button>
+                      {openAcc.border && (
+                        <div className="space-y-2.5 border-t border-[var(--ds-border)] p-3">
+                          {renderPxRow("Rahmenstärke (border-width)", "border-width", pxNum(picked.borderWidth), 0, 12)}
+                          <FormField label="Rahmenstil (border-style)">
+                            <Select
+                              value={elProps["border-style"] ?? ""}
+                              onChange={(e) => setElProp("border-style", e.target.value)}
+                              aria-label="Rahmenstil"
+                            >
+                              <option value="">— unverändert —</option>
+                              <option value="solid">Durchgezogen (solid)</option>
+                              <option value="dashed">Gestrichelt (dashed)</option>
+                              <option value="dotted">Gepunktet (dotted)</option>
+                              <option value="none">Kein Rahmen (none)</option>
+                            </Select>
+                          </FormField>
+                          {renderColorRow("Rahmenfarbe (border-color)", "border-color", picked.borderColor)}
+                          {renderPxRow("Eckenradius (border-radius)", "border-radius", pxNum(picked.borderRadius), 0, 64)}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 4. Abstände (Innen & Außen) */}
+                    <div className="rounded-[var(--ds-radius-md)] border border-[var(--ds-border)]">
+                      <button
+                        type="button"
+                        onClick={() => toggleAcc("spacing")}
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
+                      >
+                        <span>Abstände (Innen &amp; Außen)</span>
+                        {openAcc.spacing ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                      </button>
+                      {openAcc.spacing && (
+                        <div className="space-y-2.5 border-t border-[var(--ds-border)] p-3">
+                          {renderAllSidesRow("Innenabstand gesamt (padding)", "padding", pxNum(picked.paddingTop), 0, 64)}
+                          {renderSides("padding", {
+                            top: pxNum(picked.paddingTop),
+                            right: pxNum(picked.paddingRight),
+                            bottom: pxNum(picked.paddingBottom),
+                            left: pxNum(picked.paddingLeft),
+                          })}
+                          {renderAllSidesRow("Außenabstand gesamt (margin)", "margin", pxNum(picked.marginTop), -32, 64)}
+                          {renderSides("margin", {
+                            top: pxNum(picked.marginTop),
+                            right: pxNum(picked.marginRight),
+                            bottom: pxNum(picked.marginBottom),
+                            left: pxNum(picked.marginLeft),
+                          })}
+                          {renderPxRow("Lücke zwischen Elementen (gap)", "gap", pxNum(picked.gap), 0, 48)}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 5. Schatten & Effekte */}
+                    <div className="rounded-[var(--ds-radius-md)] border border-[var(--ds-border)]">
+                      <button
+                        type="button"
+                        onClick={() => toggleAcc("shadow")}
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
+                      >
+                        <span>Schatten &amp; Effekte</span>
+                        {openAcc.shadow ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                      </button>
+                      {openAcc.shadow && (
+                        <div className="space-y-2.5 border-t border-[var(--ds-border)] p-3">
+                          <div className="flex flex-wrap gap-1">
+                            {SHADOW_PRESETS.map((sp) => (
+                              <Button
+                                key={sp.label}
+                                variant={elProps["box-shadow"] === sp.value ? "primary" : "secondary"}
+                                size="xs"
+                                onClick={() => setElProp("box-shadow", sp.value)}
+                              >
+                                {sp.label}
+                              </Button>
+                            ))}
+                          </div>
+                          <FormField label="Schatten (box-shadow)">
+                            <Input
+                              value={elProps["box-shadow"] ?? ""}
+                              placeholder="none — z. B. 0 2px 8px rgba(0,0,0,.2)"
+                              aria-label="Schatten (box-shadow)"
+                              onChange={(e) => setElProp("box-shadow", e.target.value)}
+                              className="font-mono"
+                            />
+                          </FormField>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 6. Größe & Layout */}
+                    <div className="rounded-[var(--ds-radius-md)] border border-[var(--ds-border)]">
+                      <button
+                        type="button"
+                        onClick={() => toggleAcc("size")}
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
+                      >
+                        <span>Größe &amp; Layout</span>
+                        {openAcc.size ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                      </button>
+                      {openAcc.size && (
+                        <div className="space-y-2.5 border-t border-[var(--ds-border)] p-3">
+                          {renderPxRow("Breite (width)", "width", pxNum(picked.width), 0, 1200)}
+                          {renderPxRow(
+                            "Max. Breite (max-width)",
+                            "max-width",
+                            picked.maxWidth.trim() === "none" ? 0 : pxNum(picked.maxWidth),
+                            0,
+                            1600,
+                          )}
+                          {renderPxRow("Höhe (height)", "height", pxNum(picked.height), 0, 900)}
+                          {renderPxRow("Mindesthöhe (min-height)", "min-height", pxNum(picked.minHeight), 0, 900)}
+                          <label className="flex cursor-pointer items-center gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2">
+                            <input
+                              type="checkbox"
+                              checked={elProps.display === "none"}
+                              onChange={(e) => setElProp("display", e.target.checked ? "none" : "")}
+                              className="accent-[var(--ds-accent)]"
+                              aria-label="Element ausblenden"
+                            />
+                            <span className="text-[12px] font-semibold text-[var(--ds-text-primary)]">Element ausblenden</span>
+                            <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">display: none</span>
+                          </label>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-3 rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border)] p-4 text-center">
                     <p className="text-[11.5px] leading-snug text-[var(--ds-text-muted)]">
-                      Noch kein Element gewählt. Aktiviere den Picker (Symbol oben) und klicke ein Element auf der Seite
-                      an — dann erscheinen hier die visuellen Regler für Abstände, Größe, Farben und Typografie.
+                      Klicke auf „Element wählen“ und dann auf ein beliebiges Element auf der Seite (oder nutze oben eine Schnellwahl).
                     </p>
-                    <Button variant="primary" size="sm" onClick={() => setPicker(true)}>
-                      <MousePointerClick className="h-3.5 w-3.5" />
-                      Element wählen
-                    </Button>
                   </div>
                 )
               )}

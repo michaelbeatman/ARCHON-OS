@@ -1,17 +1,14 @@
 import { useMemo } from "react";
 import { Search, Star, X } from "lucide-react";
-import { Badge, Button, EmptyState, Input, Skeleton } from "@/components/ui";
+import { Badge, Button, EmptyState, Input, Select, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { AgentProfile } from "@/lib/api";
 import { ProfileCard } from "@/views/profiles/ProfileCard";
 import {
   availableDomains,
-  domainShortLabel,
   filterProfiles,
   sortProfiles,
   type ProfileFilterState,
-  type ProfileStatus,
-  type StatusFilter,
   type TFn,
 } from "@/views/profiles/shared";
 
@@ -20,6 +17,8 @@ export interface ProfileGridProps {
   loading: boolean;
   filter: ProfileFilterState;
   counts: { total: number; active: number; standby: number; inactive: number; favorites: number };
+  /** Live laufende Profile aus /api/v1/gateway/list (wie Legacy isProfileDeployedActive). */
+  liveActiveIds?: ReadonlySet<string>;
   selectedId: string | null;
   busy: boolean;
   t: TFn;
@@ -29,18 +28,12 @@ export interface ProfileGridProps {
   onToggleFavorite: (profileId: string) => void;
 }
 
-const STATUS_PILLS: ReadonlyArray<{ id: StatusFilter; labelKey: string; fallback: string }> = [
-  { id: "all", labelKey: "view.agent_profiles.alle", fallback: "Alle" },
-  { id: "active", labelKey: "ui.agent_profiles.status_active", fallback: "Aktiv" },
-  { id: "standby", labelKey: "ui.agent_profiles.status_ready_standby", fallback: "Bereit (Standby)" },
-  { id: "inactive", labelKey: "ui.agent_profiles.status_inactive", fallback: "Inaktiv" },
-];
-
 export function ProfileGrid({
   profiles,
   loading,
   filter,
   counts,
+  liveActiveIds,
   selectedId,
   busy,
   t,
@@ -50,124 +43,110 @@ export function ProfileGrid({
   onToggleFavorite,
 }: ProfileGridProps) {
   const domains = useMemo(() => availableDomains(profiles), [profiles]);
-  const visible = useMemo(() => sortProfiles(filterProfiles(profiles, filter)), [profiles, filter]);
+  const visible = useMemo(() => {
+    const base = filterProfiles(profiles, {
+      ...filter,
+      status: liveActiveIds && filter.status === "active" ? "all" : filter.status,
+    });
+    const gated =
+      liveActiveIds && filter.status === "active"
+        ? base.filter((p) => liveActiveIds.has(p.id))
+        : base;
+    return sortProfiles(gated);
+  }, [profiles, filter, liveActiveIds]);
 
-  const statusCount = (id: StatusFilter): number => {
-    if (id === "all") return counts.total;
-    return counts[id as Exclude<ProfileStatus, never>];
-  };
+  const liveActiveCount = liveActiveIds ? liveActiveIds.size : counts.active;
 
   const filtersDirty =
     filter.query.trim() !== "" || filter.domain !== "all" || filter.status !== "all" || filter.favoritesOnly;
 
   return (
     <div className="flex min-h-0 flex-col gap-2">
-      {/* Suche + Favoriten-Filter */}
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1 min-w-0">
-          <Input
-            value={filter.query}
-            onChange={(event) => onFilterChange({ query: event.target.value })}
-            placeholder={t("view.agent_profiles.suche_placeholder", "Agent, Person oder Domäne suchen…")}
-            aria-label={t("view.agent_profiles.suche_placeholder", "Agent, Person oder Domäne suchen…")}
-            className="text-[11.5px]"
-            leadingIcon={<Search className="w-3.5 h-3.5" />}
-          />
-          {filter.query && (
-            <button
-              type="button"
-              onClick={() => onFilterChange({ query: "" })}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-[var(--radius-xs)] p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-              aria-label={t("ui.agent_profiles.remove", "Entfernen")}
-            >
-              <X className="w-3 h-3" />
-            </button>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => onFilterChange({ favoritesOnly: !filter.favoritesOnly })}
-          aria-pressed={filter.favoritesOnly}
-          title={t("ui.agent_profiles.favorite_add", "Zu Favoriten hinzufügen")}
-          className={cn(
-            "inline-flex shrink-0 items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-1.5 text-[10.5px] font-semibold transition-colors cursor-pointer",
-            filter.favoritesOnly
-              ? "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]"
-              : "border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)]",
-          )}
-        >
-          <Star className={cn("w-3 h-3", filter.favoritesOnly && "fill-current")} />
-          {counts.favorites}
-        </button>
-      </div>
-
-      {/* Status-Filter */}
-      <div className="flex flex-wrap items-center gap-1">
-        {STATUS_PILLS.map((pill) => {
-          const active = filter.status === pill.id;
-          return (
-            <button
-              key={pill.id}
-              type="button"
-              onClick={() => onFilterChange({ status: pill.id })}
-              aria-pressed={active}
-              className={cn(
-                "rounded-[var(--radius-full)] border px-2 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer",
-                active
-                  ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
-                  : "border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
-              )}
-            >
-              {t(pill.labelKey, pill.fallback)}
-              <span className="ml-1 font-mono opacity-70">{statusCount(pill.id)}</span>
-            </button>
-          );
-        })}
-        {filtersDirty && (
-          <Button size="xs" variant="ghost" onClick={onResetFilters}>
-            {t("ui.agent_profiles.reset", "Zurücksetzen")}
-          </Button>
+      {/* Suche */}
+      <div className="relative min-w-0">
+        <Input
+          value={filter.query}
+          onChange={(event) => onFilterChange({ query: event.target.value })}
+          placeholder={t("view.agent_profiles.suche_placeholder", "Suchen…")}
+          aria-label={t("view.agent_profiles.suche_placeholder", "Agent, Person oder Domäne suchen…")}
+          className="text-[11.5px]"
+          leadingIcon={<Search className="w-3.5 h-3.5" />}
+        />
+        {filter.query && (
+          <button
+            type="button"
+            onClick={() => onFilterChange({ query: "" })}
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-[var(--radius-xs)] p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+            aria-label={t("ui.agent_profiles.remove", "Entfernen")}
+          >
+            <X className="w-3 h-3" />
+          </button>
         )}
       </div>
 
-      {/* Domaenen-Filter */}
+      {/* Domänen-Select (wie Legacy) */}
       {domains.length > 1 && (
-        <div className="flex flex-wrap items-center gap-1 border-t border-[var(--border-subtle)] pt-2">
-          <button
-            type="button"
-            onClick={() => onFilterChange({ domain: "all" })}
-            aria-pressed={filter.domain === "all"}
-            className={cn(
-              "rounded-[var(--radius-xs)] px-1.5 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer",
-              filter.domain === "all"
-                ? "bg-[var(--surface-elevated)] text-[var(--text-primary)] border border-[var(--border-default)]"
-                : "text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent",
-            )}
-          >
-            {t("view.agent_profiles.alle_domaenen", "Alle Domänen")}
-          </button>
-          {domains.map((domain) => {
-            const active = filter.domain === domain;
-            return (
-              <button
-                key={domain}
-                type="button"
-                onClick={() => onFilterChange({ domain })}
-                aria-pressed={active}
-                title={domain}
-                className={cn(
-                  "rounded-[var(--radius-xs)] px-1.5 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer",
-                  active
-                    ? "bg-[var(--surface-elevated)] text-[var(--text-primary)] border border-[var(--border-default)]"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent",
-                )}
-              >
-                {domainShortLabel(domain)}
-              </button>
-            );
-          })}
-        </div>
+        <Select
+          value={filter.domain}
+          onChange={(e) => onFilterChange({ domain: e.target.value })}
+          aria-label={t("view.agent_profiles.alle_domaenen", "Alle Domänen")}
+          className="text-[11px]"
+        >
+          <option value="all">{t("view.agent_profiles.alle_domaenen", "Alle Domänen")}</option>
+          {domains.map((domain) => (
+            <option key={domain} value={domain}>
+              {domain}
+            </option>
+          ))}
+        </Select>
+      )}
+
+      {/* Kompakte 3er-Leiste wie Legacy: Aktiv (1) | Favoriten | Alle (73) */}
+      <div className="flex items-center justify-between gap-1 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-0.5 text-[10.5px]">
+        <button
+          type="button"
+          onClick={() => onFilterChange({ status: "active", favoritesOnly: false })}
+          aria-pressed={filter.status === "active" && !filter.favoritesOnly}
+          className={cn(
+            "flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-semibold transition-colors cursor-pointer whitespace-nowrap",
+            filter.status === "active" && !filter.favoritesOnly
+              ? "border border-[var(--text-primary)] bg-[var(--surface-elevated)] text-[var(--text-primary)]"
+              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+          )}
+        >
+          {t("ui.agent_profiles.status_active", "Aktiv")} ({liveActiveCount})
+        </button>
+        <button
+          type="button"
+          onClick={() => onFilterChange({ status: "all", favoritesOnly: !filter.favoritesOnly })}
+          aria-pressed={filter.favoritesOnly}
+          className={cn(
+            "flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-semibold transition-colors cursor-pointer whitespace-nowrap",
+            filter.favoritesOnly
+              ? "border border-[var(--text-primary)] bg-[var(--surface-elevated)] text-[var(--text-primary)]"
+              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+          )}
+        >
+          {t("view.agent_profiles.kpi_favorites", "Favoriten")} ({counts.favorites})
+        </button>
+        <button
+          type="button"
+          onClick={() => onFilterChange({ status: "all", favoritesOnly: false })}
+          aria-pressed={filter.status === "all" && !filter.favoritesOnly}
+          className={cn(
+            "flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-semibold transition-colors cursor-pointer whitespace-nowrap",
+            filter.status === "all" && !filter.favoritesOnly
+              ? "border border-[var(--text-primary)] bg-[var(--surface-elevated)] text-[var(--text-primary)]"
+              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+          )}
+        >
+          {t("view.agent_profiles.alle", "Alle")} ({counts.total})
+        </button>
+      </div>
+      {filtersDirty && (
+        <Button size="xs" variant="ghost" onClick={onResetFilters} className="self-start">
+          {t("ui.agent_profiles.reset", "Zurücksetzen")}
+        </Button>
       )}
 
       {/* Ergebniszahl */}

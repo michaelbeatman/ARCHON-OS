@@ -22,9 +22,7 @@ import { useAgentProfiles, type SaveProfilePayload } from "@/views/profiles/useA
 import { useSoul } from "@/views/profiles/useSoul";
 import {
   EMPTY_FILTER,
-  formatCount,
   isProtectedProfile,
-  normalizeStatus,
   type ProfileFilterState,
   type TFn,
 } from "@/views/profiles/shared";
@@ -130,8 +128,38 @@ export function AgentProfilesView() {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [tab, setTab] = useState<ShellTab>("overview");
   const [visited, setVisited] = useState<Set<ShellTab>>(new Set(["overview"]));
+  const [liveActiveIds, setLiveActiveIds] = useState<Set<string>>(() => new Set(["default"]));
 
   const soul = useSoul(controller.selectedId);
+
+  // Live laufende Gateway-Profile laden (wie Legacy isProfileDeployedActive -> "Aktiv (1)")
+  useEffect(() => {
+    let alive = true;
+    const loadLive = async () => {
+      try {
+        const data = await apiFetch<{ profiles?: Array<{ id: string; status?: string }> }>("/api/v1/gateway/list", {
+          timeoutMs: 10_000,
+        });
+        if (!alive) return;
+        const next = new Set<string>();
+        for (const p of data?.profiles ?? []) {
+          const st = (p.status ?? "").toLowerCase().trim();
+          if (st === "active" || st === "idle" || st === "running") next.add(p.id);
+        }
+        if (next.size === 0) next.add("default");
+        setLiveActiveIds(next);
+      } catch {
+        /* Gateway nicht erreichbar -> Fallback "default" bleibt */
+      }
+    };
+    void loadLive();
+    const onGw = () => void loadLive();
+    window.addEventListener("archon:gateway-updated", onGw);
+    return () => {
+      alive = false;
+      window.removeEventListener("archon:gateway-updated", onGw);
+    };
+  }, []);
 
   const patchFilter = useCallback((patch: Partial<ProfileFilterState>) => {
     setFilter((current) => ({ ...current, ...patch }));
@@ -200,32 +228,6 @@ export function AgentProfilesView() {
   }, [isDraftNew, controller.selectedId]);
 
   const counts = controller.counts;
-  const activeShare = counts.total > 0 ? Math.round((counts.active / counts.total) * 100) : 0;
-
-  const kpis: ReadonlyArray<{ label: string; value: string; tone: string }> = [
-    {
-      label: t("view.agent_profiles.kpi_total", "Spezialisten"),
-      value: formatCount(counts.total),
-      tone: "text-[var(--text-primary)]",
-    },
-    {
-      label: t("ui.agent_profiles.status_active", "Aktiv"),
-      value: `${formatCount(counts.active)} · ${activeShare}%`,
-      tone: "text-[var(--status-success)]",
-    },
-    {
-      label: t("ui.agent_profiles.status_ready_standby", "Standby"),
-      value: formatCount(counts.standby),
-      tone: "text-[var(--status-warning)]",
-    },
-    {
-      label: t("view.agent_profiles.kpi_favorites", "Favoriten"),
-      value: formatCount(counts.favorites),
-      tone: "text-[var(--accent-primary)]",
-    },
-  ];
-
-  const selectedStatus = controller.selected ? normalizeStatus(controller.selected.status) : null;
 
   const tabs = useMemo<ReadonlyArray<TabItem<ShellTab>>>(
     () => [
@@ -330,32 +332,13 @@ export function AgentProfilesView() {
         )}
       </div>
 
-      {/* Arbeitsbereich (V2): ruhige Katalog-Spalte links (300px), Detailbereich rechts */}
+      {/* Arbeitsbereich: 3-Spalten-Legacy-Layout (270px Katalog | Editor | Aktivitäts-Log) */}
       <div className="flex min-h-0 flex-1 flex-row gap-3">
-        <div className="flex w-[300px] shrink-0 min-h-0 min-w-0 flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex w-[270px] shrink-0 min-h-0 min-w-0 flex-col gap-2">
+          <div className="flex items-center justify-between gap-1.5">
             <h2 className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
               {t("view.agent_profiles.catalog", "Katalog")}
             </h2>
-            <Badge tone="accent" className="text-[9.5px]">
-              {t("view.agent_profiles.domaenen_count", "8 Domänen")}
-            </Badge>
-            {selectedStatus && (
-              <Badge
-                tone={selectedStatus === "active" ? "success" : selectedStatus === "standby" ? "warning" : "neutral"}
-                className="text-[9.5px]"
-              >
-                {t("view.agent_profiles.selected", "Auswahl")}: {controller.selectedId}
-              </Badge>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5" aria-label="Kennzahlen">
-            {kpis.map((kpi) => (
-              <span key={kpi.label} className="inline-flex items-baseline gap-1">
-                <span className={cn("font-mono text-[11px] font-bold leading-none", kpi.tone)}>{kpi.value}</span>
-                <span className="whitespace-nowrap text-[8.5px] uppercase tracking-wide text-[var(--ds-text-muted)]">{kpi.label}</span>
-              </span>
-            ))}
           </div>
           <div className="flex min-h-0 flex-1 flex-col">
             {controller.loading && controller.profiles.length === 0 ? (
@@ -373,6 +356,7 @@ export function AgentProfilesView() {
                 loading={controller.loading}
                 filter={filter}
                 counts={counts}
+                liveActiveIds={liveActiveIds}
                 selectedId={controller.selectedId}
                 busy={controller.busy}
                 t={t}
@@ -413,8 +397,8 @@ export function AgentProfilesView() {
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <section className={paneClass("overview")} aria-label={t("view.agent_profiles.tab_overview", "Übersicht")}>
-            <div className="flex min-h-0 flex-1 flex-col gap-3">
-              <div className="min-h-0 flex-1">
+            <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
+              <div className="min-h-0 min-w-0 flex-1">
                 <ProfileEditorPanel
                   profile={controller.selected}
                   models={controller.models}
@@ -429,7 +413,7 @@ export function AgentProfilesView() {
                   onModelCommit={handleModelCommit}
                 />
               </div>
-              <div className="h-52 shrink-0">
+              <div className="h-56 shrink-0 lg:h-auto lg:w-[310px] xl:w-[350px] flex flex-col min-h-0">
                 <ProfileActivityPanel profileId={controller.selectedId} t={t} />
               </div>
             </div>

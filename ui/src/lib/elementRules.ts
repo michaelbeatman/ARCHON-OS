@@ -8,6 +8,38 @@
 export type ElementRule = Record<string, string>;
 export type ElementRules = Record<string, ElementRule>;
 
+export type BreakpointId = "all" | "desktop" | "tablet" | "mobile";
+export type PseudoStateId = "" | ":hover" | ":focus" | ":active";
+
+const MEDIA_QUERIES: Record<Exclude<BreakpointId, "all">, string> = {
+  desktop: "@media (min-width: 1024px)",
+  tablet: "@media (max-width: 1023px)",
+  mobile: "@media (max-width: 767px)",
+};
+
+export function makeRuleKey(baseSelector: string, bp: BreakpointId, state: PseudoStateId): string {
+  const cleanBase = baseSelector.trim();
+  const sel = state ? `${cleanBase}${state}` : cleanBase;
+  return bp === "all" ? sel : `@${bp}|${sel}`;
+}
+
+export function parseRuleKey(key: string): { bp: BreakpointId; selector: string; baseSelector: string; state: PseudoStateId } {
+  let bp: BreakpointId = "all";
+  let sel = key.trim();
+  if (sel.startsWith("@desktop|")) { bp = "desktop"; sel = sel.slice(9); }
+  else if (sel.startsWith("@tablet|")) { bp = "tablet"; sel = sel.slice(8); }
+  else if (sel.startsWith("@mobile|")) { bp = "mobile"; sel = sel.slice(8); }
+  let state: PseudoStateId = "";
+  for (const s of [":hover", ":focus", ":active"] as const) {
+    if (sel.endsWith(s)) {
+      state = s;
+      sel = sel.slice(0, -s.length);
+      break;
+    }
+  }
+  return { bp, selector: state ? `${sel}${state}` : sel, baseSelector: sel, state };
+}
+
 export const ELEMENT_RULES_KEY = "archon:css-studio-element-rules:v1";
 const ELEMENT_STYLE_ID = "archon-css-studio-element-rules";
 
@@ -57,14 +89,18 @@ function cleanValue(v: string): string {
 
 export function rulesToCssText(rules: ElementRules): string {
   return Object.entries(rules)
-    .map(([sel, props]) => {
-      const cleanSel = cleanSelector(sel);
-      if (!isSafeSelector(cleanSel)) return "";
+    .map(([rawKey, props]) => {
+      const cleanKey = cleanSelector(rawKey);
+      if (!isSafeSelector(cleanKey)) return "";
+      const { bp, selector } = parseRuleKey(cleanKey);
+      if (!isSafeSelector(selector)) return "";
       const decls = Object.entries(props)
         .filter(([prop, v]) => /^[a-zA-Z-]{1,64}$/.test(prop) && cleanValue(v))
         .map(([prop, v]) => `${prop}: ${cleanValue(v)} !important;`)
         .join(" ");
-      return decls ? `${cleanSel} { ${decls} }` : "";
+      if (!decls) return "";
+      const block = `${selector} { ${decls} }`;
+      return bp === "all" ? block : `${MEDIA_QUERIES[bp]} { ${block} }`;
     })
     .filter(Boolean)
     .join("\n");

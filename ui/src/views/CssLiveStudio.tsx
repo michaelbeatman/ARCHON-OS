@@ -18,7 +18,7 @@
  * Öffnen: Palette-Knopf im Sidebar-Footer oder Alt+S.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, LayoutGrid, MousePointerClick, RotateCcw, Save, X } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronUp, LayoutGrid, MousePointerClick, Redo2, RotateCcw, Save, Undo2, X } from "lucide-react";
 import { Button, FormField, Input, Select, Tabs, Textarea, type TabItem } from "@/components/ui";
 import {
   DS_TOKEN_DEFS,
@@ -36,9 +36,13 @@ import {
 import {
   applyElementRules,
   loadElementRules,
+  makeRuleKey,
+  parseRuleKey,
   saveElementRules,
+  type BreakpointId,
   type ElementRule,
   type ElementRules,
+  type PseudoStateId,
 } from "@/lib/elementRules";
 
 const DRAFT_KEY = "archon_css_studio_draft";
@@ -274,6 +278,17 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   const [picked, setPicked] = useState<PickedInfo | null>(null);
   const [elementRules, setElementRules] = useState<ElementRules>(() => loadElementRules());
   const [elProps, setElProps] = useState<ElementRule>({});
+  const [breakpoint, setBreakpoint] = useState<BreakpointId>("all");
+  const [pseudoState, setPseudoState] = useState<PseudoStateId>("");
+  const [historyPast, setHistoryPast] = useState<ElementRules[]>([]);
+  const [historyFuture, setHistoryFuture] = useState<ElementRules[]>([]);
+  const [ancestors, setAncestors] = useState<Array<{ label: string; el: HTMLElement }>>([]);
+  const [gradC1, setGradC1] = useState("#ef233c");
+  const [gradC2, setGradC2] = useState("#09090b");
+  const [gradDeg, setGradDeg] = useState(135);
+  const [tfScale, setTfScale] = useState(1);
+  const [tfRotate, setTfRotate] = useState(0);
+  const [tfY, setTfY] = useState(0);
   const [gridOn, setGridOn] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem(GRID_KEY) === "1";
@@ -468,19 +483,45 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       display: cs.display,
     };
     setPicked(info);
-    const stored = loadElementRules()[info.selector];
-    setElProps(stored ? { ...seedPropsFromPicked(info), ...stored } : seedPropsFromPicked(info));
+    const chain: Array<{ label: string; el: HTMLElement }> = [];
+    let cur: HTMLElement | null = el;
+    while (cur && chain.length < 5) {
+      const tag = cur.tagName.toLowerCase();
+      const idPart = cur.id ? `#${cur.id}` : "";
+      const clsPart = !cur.id && cur.classList.length ? `.${cur.classList[0]}` : "";
+      chain.unshift({ label: `${tag}${idPart}${clsPart}`, el: cur });
+      if (tag === "body") break;
+      cur = cur.parentElement;
+    }
+    setAncestors(chain);
+    const ruleKey = makeRuleKey(info.selector, breakpoint, pseudoState);
+    const stored = elementRules[ruleKey];
+    const base = breakpoint === "all" && pseudoState === "" ? seedPropsFromPicked(info) : {};
+    setElProps(stored ? { ...base, ...stored } : base);
     setTab("element");
   };
 
   const quickPick = (sel: string) => {
-    const el = document.querySelector(sel) as HTMLElement | null;
+    const parsed = parseRuleKey(sel);
+    if (parsed.bp !== breakpoint) setBreakpoint(parsed.bp);
+    if (parsed.state !== pseudoState) setPseudoState(parsed.state);
+    const el = document.querySelector(parsed.baseSelector) as HTMLElement | null;
     if (!el) {
-      setStatus(`Element nicht gefunden: ${sel}`);
+      setStatus(`Element nicht gefunden: ${parsed.baseSelector}`);
       return;
     }
     pickElement(el);
   };
+
+  // Beim Wechsel von Breakpoint oder Pseudo-Zustand (:hover/:focus/:active) Props neu laden
+  useEffect(() => {
+    if (!picked) return;
+    const ruleKey = makeRuleKey(picked.selector, breakpoint, pseudoState);
+    const stored = elementRules[ruleKey];
+    const base = breakpoint === "all" && pseudoState === "" ? seedPropsFromPicked(picked) : {};
+    setElProps(stored ? { ...base, ...stored } : base);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [breakpoint, pseudoState]);
 
   // Element-Picker: Hover-Rahmen + Klick fängt Selektor & Computed Styles
   useEffect(() => {
@@ -619,17 +660,76 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     setStatus("CSS-Entwurf zurückgesetzt — Vorschau entfernt");
   }, []);
 
+  const commitRules = useCallback((updater: (prev: ElementRules) => ElementRules) => {
+    setElementRules((prev) => {
+      const next = updater(prev);
+      if (next !== prev) {
+        setHistoryPast((h) => [...h.slice(-29), prev]);
+        setHistoryFuture([]);
+      }
+      return next;
+    });
+  }, []);
+
+  const undo = useCallback(() => {
+    if (historyPast.length === 0) return;
+    const previous = historyPast[historyPast.length - 1];
+    if (!previous) return;
+    setHistoryPast((h) => h.slice(0, -1));
+    setHistoryFuture((f) => [elementRules, ...f.slice(0, 29)]);
+    setElementRules(previous);
+    if (picked) {
+      const rk = makeRuleKey(picked.selector, breakpoint, pseudoState);
+      const base = breakpoint === "all" && pseudoState === "" ? seedPropsFromPicked(picked) : {};
+      setElProps(previous[rk] ? { ...base, ...previous[rk] } : base);
+    }
+    setStatus("Rückgängig gemacht");
+  }, [breakpoint, elementRules, historyPast, picked, pseudoState]);
+
+  const redo = useCallback(() => {
+    if (historyFuture.length === 0) return;
+    const nextState = historyFuture[0];
+    if (!nextState) return;
+    setHistoryFuture((f) => f.slice(1));
+    setHistoryPast((h) => [...h.slice(-29), elementRules]);
+    setElementRules(nextState);
+    if (picked) {
+      const rk = makeRuleKey(picked.selector, breakpoint, pseudoState);
+      const base = breakpoint === "all" && pseudoState === "" ? seedPropsFromPicked(picked) : {};
+      setElProps(nextState[rk] ? { ...base, ...nextState[rk] } : base);
+    }
+    setStatus("Wiederhergestellt");
+  }, [breakpoint, elementRules, historyFuture, picked, pseudoState]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      } else if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") || ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "z")) {
+        e.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo]);
+
+  const activeRuleKey = picked ? makeRuleKey(picked.selector, breakpoint, pseudoState) : "";
+
   const setElProp = (prop: string, value: string) => {
-    if (!picked) return;
+    if (!picked || !activeRuleKey) return;
     const next: ElementRule = { ...elProps };
     if (value === "") delete next[prop];
     else next[prop] = value;
     setElProps(next);
-    setElementRules((rules) => ({ ...rules, [picked.selector]: next }));
+    commitRules((rules) => ({ ...rules, [activeRuleKey]: next }));
   };
 
   const setAllSides = (prefix: "padding" | "margin", value: string) => {
-    if (!picked) return;
+    if (!picked || !activeRuleKey) return;
     const next: ElementRule = { ...elProps };
     (["top", "right", "bottom", "left"] as const).forEach((side) => {
       const key = `${prefix}-${side}`;
@@ -637,31 +737,31 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       else next[key] = value;
     });
     setElProps(next);
-    setElementRules((rules) => ({ ...rules, [picked.selector]: next }));
+    commitRules((rules) => ({ ...rules, [activeRuleKey]: next }));
   };
 
   const resetElementRule = () => {
-    if (!picked) return;
-    setElementRules((prev) => {
+    if (!picked || !activeRuleKey) return;
+    commitRules((prev) => {
       const next = { ...prev };
-      delete next[picked.selector];
+      delete next[activeRuleKey];
       return next;
     });
     // Server-Merge kennt kein Einzel-Löschen → leere Regel senden (Bake überspringt sie)
     void fetch("/api/theme/live-overrides", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rules: { [picked.selector]: {} } }),
+      body: JSON.stringify({ rules: { [activeRuleKey]: {} } }),
     }).catch(() => {});
-    setElProps(seedPropsFromPicked(picked));
-    setStatus(`Regeln für ${picked.selector} zurückgesetzt`);
+    setElProps(breakpoint === "all" && pseudoState === "" ? seedPropsFromPicked(picked) : {});
+    setStatus(`Regeln für ${activeRuleKey} zurückgesetzt`);
   };
 
   const resetAllRules = () => {
-    setElementRules({});
+    commitRules(() => ({}));
     saveElementRules({});
     applyElementRules({});
-    if (picked) setElProps(seedPropsFromPicked(picked));
+    if (picked) setElProps(breakpoint === "all" && pseudoState === "" ? seedPropsFromPicked(picked) : {});
     setStatus("Alle Element-Regeln zurückgesetzt");
   };
 
@@ -680,10 +780,10 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   }, []);
 
   const setElPropsMulti = (updates: ElementRule) => {
-    if (!picked) return;
+    if (!picked || !activeRuleKey) return;
     const next: ElementRule = { ...elProps, ...updates };
     setElProps(next);
-    setElementRules((rules) => ({ ...rules, [picked.selector]: next }));
+    commitRules((rules) => ({ ...rules, [activeRuleKey]: next }));
   };
 
   const startGizmoDrag = (e: React.PointerEvent, mode: "width" | "height" | "radius" | "offset") => {
@@ -1042,6 +1142,26 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                 <LayoutGrid className="h-3.5 w-3.5" />
                 8-px-Raster
               </Button>
+              <Button
+                variant="secondary"
+                size="xs"
+                onClick={undo}
+                disabled={historyPast.length === 0}
+                title="Rückgängig (Strg+Z)"
+                aria-label="Rückgängig"
+              >
+                <Undo2 className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                variant="secondary"
+                size="xs"
+                onClick={redo}
+                disabled={historyFuture.length === 0}
+                title="Wiederherstellen (Strg+Y)"
+                aria-label="Wiederherstellen"
+              >
+                <Redo2 className="h-3.5 w-3.5" />
+              </Button>
               {Object.keys(elementRules).length > 0 && (
                 <Button variant="ghost" size="xs" onClick={resetAllRules}>
                   <RotateCcw className="h-3 w-3" />
@@ -1155,87 +1275,89 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                 </div>
               )}
 
-              {tab === "rules" && (
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-[11px] text-[var(--ds-text-muted)]">
-                      Alle gespeicherten Element-Regeln ({Object.keys(elementRules).length}). Klicke „Bearbeiten“ zum direkten Weiterstylen.
-                    </p>
-                    {Object.keys(elementRules).length > 0 && (
-                      <Button variant="secondary" size="xs" onClick={resetAllRules}>
-                        <RotateCcw className="h-3 w-3" />
-                        Alle löschen
-                      </Button>
-                    )}
-                  </div>
-                  {Object.keys(elementRules).length === 0 ? (
-                    <div className="rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border)] p-4 text-center text-[11px] text-[var(--ds-text-muted)]">
-                      Noch keine eigenen Element-Regeln gespeichert.
-                    </div>
-                  ) : (
-                    Object.entries(elementRules).map(([sel, props]) => {
-                      const entries = Object.entries(props).filter(([, v]) => v !== "");
-                      return (
-                        <div key={sel} className="space-y-1.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <code className="min-w-0 truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">{sel}</code>
-                            <div className="flex shrink-0 items-center gap-1">
-                              <Button
-                                variant="secondary"
-                                size="xs"
-                                onClick={() => {
-                                  quickPick(sel);
-                                  setTab("element");
-                                }}
-                              >
-                                Bearbeiten
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="xs"
-                                onClick={() => {
-                                  setElementRules((prev) => {
-                                    const next = { ...prev };
-                                    delete next[sel];
-                                    return next;
-                                  });
-                                  void fetch("/api/theme/live-overrides", {
-                                    method: "POST",
-                                    headers: { "Content-Type": "application/json" },
-                                    body: JSON.stringify({ rules: { [sel]: {} } }),
-                                  }).catch(() => {});
-                                  setStatus(`Regel ${sel} gelöscht`);
-                                }}
-                              >
-                                <X className="h-3 w-3" />
-                              </Button>
-                            </div>
-                          </div>
-                          <div className="font-mono text-[10px] text-[var(--ds-text-muted)]">
-                            {entries.map(([k, v]) => `${k}: ${v}`).join("; ")}
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              )}
-
               {tab === "element" && (
-                <div className="mb-3 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[10.5px] text-[var(--ds-text-muted)]">
-                    Beliebiges Element wählen (Klick auf Seite) oder Schnellwahl:
-                  </span>
-                  {[
-                    { sel: "body", label: "body" },
-                    { sel: ".os-page-header", label: ".os-page-header" },
-                    { sel: ".os-card", label: ".os-card" },
-                    { sel: "main", label: "main" },
-                  ].map((q) => (
-                    <Button key={q.sel} variant="secondary" size="xs" onClick={() => quickPick(q.sel)} className="font-mono">
-                      {q.label}
-                    </Button>
-                  ))}
+                <div className="mb-2 space-y-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10.5px] text-[var(--ds-text-muted)]">Schnellwahl:</span>
+                    {[
+                      { sel: "body", label: "body" },
+                      { sel: ".os-page-header", label: ".os-page-header" },
+                      { sel: ".os-card", label: ".os-card" },
+                      { sel: "main", label: "main" },
+                    ].map((q) => (
+                      <Button key={q.sel} variant="secondary" size="xs" onClick={() => quickPick(q.sel)} className="font-mono">
+                        {q.label}
+                      </Button>
+                    ))}
+                  </div>
+
+                  {/* DOM-Ebenen-Navigator (Eltern/Kind) */}
+                  {ancestors.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2 py-1">
+                      {ancestors.length > 1 && (
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => {
+                            const parent = ancestors[ancestors.length - 2];
+                            if (parent) pickElement(parent.el);
+                          }}
+                          title="1 Ebene höher"
+                        >
+                          <ArrowUp className="h-3 w-3" />
+                        </Button>
+                      )}
+                      {ancestors.map((a, idx) => (
+                        <button
+                          key={`${a.label}-${idx}`}
+                          type="button"
+                          onClick={() => pickElement(a.el)}
+                          className={`cursor-pointer rounded px-1.5 py-0.5 font-mono text-[10px] transition ${
+                            idx === ancestors.length - 1
+                              ? "bg-[var(--ds-accent)] font-semibold text-[var(--ds-on-accent)]"
+                              : "text-[var(--ds-text-muted)] hover:bg-[var(--ds-bg-surface)] hover:text-[var(--ds-text-primary)]"
+                          }`}
+                        >
+                          {a.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Zustände (:hover / :focus / :active) + Responsive Breakpoints */}
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1" role="group" aria-label="Element-Zustand">
+                      {(
+                        [
+                          { id: "", label: "Normal" },
+                          { id: ":hover", label: ":hover" },
+                          { id: ":focus", label: ":focus" },
+                          { id: ":active", label: ":active" },
+                        ] as const
+                      ).map((st) => (
+                        <Button
+                          key={st.label}
+                          variant={pseudoState === st.id ? "primary" : "secondary"}
+                          size="xs"
+                          onClick={() => setPseudoState(st.id)}
+                          className="font-mono"
+                        >
+                          {st.label}
+                        </Button>
+                      ))}
+                    </div>
+                    <Select
+                      value={breakpoint}
+                      onChange={(e) => setBreakpoint(e.target.value as BreakpointId)}
+                      aria-label="Responsive Breakpoint"
+                      className="w-36 text-[11px]"
+                    >
+                      <option value="all">Alle Größen</option>
+                      <option value="desktop">Desktop (≥1024px)</option>
+                      <option value="tablet">Tablet (≤1023px)</option>
+                      <option value="mobile">Mobil (≤767px)</option>
+                    </Select>
+                  </div>
                 </div>
               )}
 
@@ -1259,18 +1381,18 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                   ) : (
                     Object.entries(elementRules).map(([sel, props]) => {
                       const entries = Object.entries(props).filter(([, v]) => v !== "");
+                      const parsed = parseRuleKey(sel);
                       return (
                         <div key={sel} className="space-y-1.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5">
                           <div className="flex items-center justify-between gap-2">
-                            <code className="min-w-0 truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">{sel}</code>
+                            <code className="min-w-0 truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">
+                              {parsed.bp !== "all" ? `[${parsed.bp}] ` : ""}{parsed.selector}
+                            </code>
                             <div className="flex shrink-0 items-center gap-1">
                               <Button
                                 variant="secondary"
                                 size="xs"
-                                onClick={() => {
-                                  quickPick(sel);
-                                  setTab("element");
-                                }}
+                                onClick={() => quickPick(sel)}
                               >
                                 Bearbeiten
                               </Button>
@@ -1278,7 +1400,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                                 variant="ghost"
                                 size="xs"
                                 onClick={() => {
-                                  setElementRules((prev) => {
+                                  commitRules((prev) => {
                                     const next = { ...prev };
                                     delete next[sel];
                                     return next;
@@ -1420,6 +1542,35 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                               </span>
                             </div>
                           </FormField>
+                          <div className="space-y-1.5 border-t border-[var(--ds-border)] pt-2">
+                            <span className="block text-[11px] font-semibold text-[var(--ds-text-secondary)]">Linearer Verlauf (Gradient)</span>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <input type="color" value={gradC1} onChange={(e) => setGradC1(e.target.value)} aria-label="Verlauf Farbe 1" className="h-7 w-9 cursor-pointer rounded border border-[var(--ds-border)]" />
+                              <input type="color" value={gradC2} onChange={(e) => setGradC2(e.target.value)} aria-label="Verlauf Farbe 2" className="h-7 w-9 cursor-pointer rounded border border-[var(--ds-border)]" />
+                              <Input
+                                type="number"
+                                min={0}
+                                max={360}
+                                value={gradDeg}
+                                onChange={(e) => setGradDeg(Number(e.target.value) || 0)}
+                                aria-label="Winkel (deg)"
+                                className="w-16 text-right font-mono"
+                              />
+                              <span className="text-[10px] text-[var(--ds-text-muted)]">°</span>
+                              <Button
+                                variant="secondary"
+                                size="xs"
+                                onClick={() => setElProp("background-image", `linear-gradient(${gradDeg}deg, ${gradC1}, ${gradC2})`)}
+                              >
+                                Anwenden
+                              </Button>
+                              {elProps["background-image"] && (
+                                <Button variant="ghost" size="xs" onClick={() => setElProp("background-image", "")}>
+                                  Entfernen
+                                </Button>
+                              )}
+                            </div>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -1560,6 +1711,70 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                               ))}
                             </div>
                           </FormField>
+                          <div className="space-y-2 border-t border-[var(--ds-border)] pt-2">
+                            <span className="block text-[11px] font-semibold text-[var(--ds-text-secondary)]">Transform (Skalieren / Drehen / Versatz)</span>
+                            <div className="grid grid-cols-3 gap-1.5">
+                              <FormField label="Scale">
+                                <Input
+                                  type="number"
+                                  step={0.05}
+                                  min={0.5}
+                                  max={2}
+                                  value={tfScale}
+                                  onChange={(e) => {
+                                    const s = Number(e.target.value) || 1;
+                                    setTfScale(s);
+                                    setElProp("transform", `translateY(${tfY}px) scale(${s}) rotate(${tfRotate}deg)`);
+                                  }}
+                                  className="font-mono"
+                                />
+                              </FormField>
+                              <FormField label="Rotate (°)">
+                                <Input
+                                  type="number"
+                                  step={1}
+                                  min={-180}
+                                  max={180}
+                                  value={tfRotate}
+                                  onChange={(e) => {
+                                    const r = Number(e.target.value) || 0;
+                                    setTfRotate(r);
+                                    setElProp("transform", `translateY(${tfY}px) scale(${tfScale}) rotate(${r}deg)`);
+                                  }}
+                                  className="font-mono"
+                                />
+                              </FormField>
+                              <FormField label="Hover-Y (px)">
+                                <Input
+                                  type="number"
+                                  step={1}
+                                  min={-40}
+                                  max={40}
+                                  value={tfY}
+                                  onChange={(e) => {
+                                    const y = Number(e.target.value) || 0;
+                                    setTfY(y);
+                                    setElProp("transform", `translateY(${y}px) scale(${tfScale}) rotate(${tfRotate}deg)`);
+                                  }}
+                                  className="font-mono"
+                                />
+                              </FormField>
+                            </div>
+                            {elProps.transform && (
+                              <Button
+                                variant="ghost"
+                                size="xs"
+                                onClick={() => {
+                                  setTfScale(1);
+                                  setTfRotate(0);
+                                  setTfY(0);
+                                  setElProp("transform", "");
+                                }}
+                              >
+                                Transform zurücksetzen
+                              </Button>
+                            )}
+                          </div>
                         </div>
                       )}
                     </div>

@@ -142,6 +142,13 @@ function readDefaults(): Record<string, string> {
 }
 
 /** Kompakter CSS-Selektor für ein Element (tag#id / tag.klasse, bis 4 Ebenen). */
+function detectActiveSuffix(el: HTMLElement): string {
+  if (el.classList.contains("is-active")) return ".is-active";
+  if (el.getAttribute("aria-current") === "page") return '[aria-current="page"]';
+  if (el.getAttribute("aria-selected") === "true") return '[aria-selected="true"]';
+  return "";
+}
+
 function buildSelector(el: HTMLElement): string {
   const parts: string[] = [];
   let cur: HTMLElement | null = el;
@@ -153,7 +160,7 @@ function buildSelector(el: HTMLElement): string {
     }
     let part = tag;
     const classes = Array.from(cur.classList)
-      .filter((c) => /^[a-zA-Z][a-zA-Z0-9_-]*$/.test(c))
+      .filter((c) => c !== "is-active" && /^[a-zA-Z][a-zA-Z0-9_-]*$/.test(c))
       .slice(0, 2);
     if (classes.length) {
       part += `.${classes.join(".")}`;
@@ -239,6 +246,9 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   const [historyPast, setHistoryPast] = useState<ElementRules[]>([]);
   const [historyFuture, setHistoryFuture] = useState<ElementRules[]>([]);
   const [ancestors, setAncestors] = useState<Array<{ label: string; el: HTMLElement }>>([]);
+  const [pickedBaseSel, setPickedBaseSel] = useState("");
+  const [pickedActiveSuffix, setPickedActiveSuffix] = useState("");
+  const [onlyActive, setOnlyActive] = useState(false);
   const [gradC1, setGradC1] = useState("#ef233c");
   const [gradC2, setGradC2] = useState("#09090b");
   const [gradDeg, setGradDeg] = useState(135);
@@ -523,8 +533,13 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   const pickElement = (el: HTMLElement) => {
     pickedElRef.current = el;
     const cs = window.getComputedStyle(el);
+    const baseSel = buildSelector(el);
+    const suffix = detectActiveSuffix(el);
+    setPickedBaseSel(baseSel);
+    setPickedActiveSuffix(suffix);
+    setOnlyActive(Boolean(suffix));
     const info: PickedInfo = {
-      selector: buildSelector(el),
+      selector: suffix ? `${baseSel}${suffix}` : baseSel,
       color: cs.color,
       backgroundColor: cs.backgroundColor,
       padding: cs.padding,
@@ -825,6 +840,17 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       if (value === "") delete next[key];
       else next[key] = value;
     });
+    setElProps(next);
+    commitRules((rules) => ({ ...rules, [activeRuleKey]: next }));
+  };
+
+  const applyQuickPreset = (patch: Record<string, string>) => {
+    if (!picked || !activeRuleKey) return;
+    const next: ElementRule = { ...elProps };
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === "") delete next[k];
+      else next[k] = v;
+    }
     setElProps(next);
     commitRules((rules) => ({ ...rules, [activeRuleKey]: next }));
   };
@@ -1739,28 +1765,74 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
               {tab === "element" && (
                 picked ? (
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5">
-                      <code className="min-w-0 truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">
-                        {picked.selector}
-                      </code>
-                      <div className="flex shrink-0 items-center gap-1">
-                        {pickedElRef.current?.parentElement && pickedElRef.current.parentElement !== document.documentElement && (
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            title="Eltern-Container auswählen"
-                            onClick={() => {
-                              const parent = pickedElRef.current?.parentElement;
-                              if (parent) pickElement(parent);
-                            }}
-                          >
-                            ↑ Eltern
+                    <div className="space-y-1.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <code className="min-w-0 truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">
+                          {picked.selector}
+                        </code>
+                        <div className="flex shrink-0 items-center gap-1">
+                          {pickedElRef.current?.parentElement && pickedElRef.current.parentElement !== document.documentElement && (
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              title="Eltern-Container auswählen"
+                              onClick={() => {
+                                const parent = pickedElRef.current?.parentElement;
+                                if (parent) pickElement(parent);
+                              }}
+                            >
+                              ↑ Eltern
+                            </Button>
+                          )}
+                          <Button variant="ghost" size="xs" onClick={resetElementRule}>
+                            <RotateCcw className="h-3 w-3" />
+                            Reset
                           </Button>
-                        )}
-                        <Button variant="ghost" size="xs" onClick={resetElementRule}>
-                          <RotateCcw className="h-3 w-3" />
-                          Reset
-                        </Button>
+                        </div>
+                      </div>
+                      {pickedActiveSuffix && pickedBaseSel && (
+                        <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--ds-text-primary)]">
+                          <input
+                            type="checkbox"
+                            checked={onlyActive}
+                            onChange={(e) => {
+                              const nextOnly = e.target.checked;
+                              setOnlyActive(nextOnly);
+                              const nextSel = nextOnly ? `${pickedBaseSel}${pickedActiveSuffix}` : pickedBaseSel;
+                              setPicked({ ...picked, selector: nextSel });
+                              const rk = makeRuleKey(nextSel, breakpoint, pseudoState);
+                              setElProps(elementRules[rk] ? { ...elementRules[rk] } : {});
+                            }}
+                            className="accent-[var(--ds-accent)]"
+                          />
+                          <span>Nur aktiver Zustand ({pickedActiveSuffix}) — schützt inaktive Elemente</span>
+                        </label>
+                      )}
+                    </div>
+
+                    {/* 1-Klick-Presets (ohne Zahlenmatrix) */}
+                    <div className="space-y-1.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                        Schnell-Stile (1 Klick)
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="w-14 text-[10px] text-[var(--ds-text-muted)]">Breite:</span>
+                        <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ width: "100%", "max-width": "none", "flex-grow": "1" })}>Voll (100%)</Button>
+                        <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ width: "auto", "max-width": "", "flex-grow": "" })}>Auto</Button>
+                        <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ width: "fit-content", "max-width": "100%", "flex-grow": "0" })}>Kompakt</Button>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="w-14 text-[10px] text-[var(--ds-text-muted)]">Abstand:</span>
+                        <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "padding-top": "6px", "padding-right": "10px", "padding-bottom": "6px", "padding-left": "10px" })}>Eng</Button>
+                        <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "padding-top": "12px", "padding-right": "16px", "padding-bottom": "12px", "padding-left": "16px" })}>Normal</Button>
+                        <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "padding-top": "20px", "padding-right": "24px", "padding-bottom": "20px", "padding-left": "24px" })}>Luftig</Button>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="w-14 text-[10px] text-[var(--ds-text-muted)]">Optik:</span>
+                        <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "border-width": "0px", "box-shadow": "none", "border-radius": "6px" })}>Flach</Button>
+                        <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "border-width": "1px", "border-style": "solid", "border-color": "var(--ds-border)", "border-radius": "10px", "box-shadow": "0 1px 3px rgba(15,23,42,0.08)" })}>Karte</Button>
+                        <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "box-shadow": "0 10px 24px rgba(15,23,42,0.14)", "border-radius": "12px" })}>Schatten</Button>
+                        <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "border-width": "2px", "border-style": "solid", "border-color": "#ef233c", "border-radius": "10px" })}>Akzent-Rahmen</Button>
                       </div>
                     </div>
 

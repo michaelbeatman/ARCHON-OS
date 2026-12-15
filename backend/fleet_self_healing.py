@@ -176,8 +176,8 @@ def _is_dead_man_switch_enabled() -> bool:
     if os.environ.get("ARCHON_HEARTBEAT_WEBHOOK_URL", "").strip():
         return True
     try:
-        from backend.settings_json import read_settings_json
-        cfg = read_settings_json()
+        from backend.settings_json import load_settings
+        cfg = load_settings("settings.json")
         if isinstance(cfg, dict) and "dead_man_switch_enabled" in cfg:
             return bool(cfg.get("dead_man_switch_enabled"))
     except Exception:

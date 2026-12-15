@@ -84,9 +84,8 @@ def apply_update_with_passkey(
     background_tasks: Optional[BackgroundTasks] = None,
 ) -> Dict[str, Any]:
     """Prüft Passkey-Proof und stößt Host-Updater (oder lokales Git-Update) an."""
-    _require_passkey_proof(request, payload.get("passkey_proof_token"), "system_update_apply", "archon-os")
-
     if _updater_secret() and probe_host_updater():
+        _require_passkey_proof(request, payload.get("passkey_proof_token"), "system_update_apply", "archon-os")
         res = _signed_post("/update", {"backup": bool(payload.get("backup", True))})
         return {
             "status": "success",

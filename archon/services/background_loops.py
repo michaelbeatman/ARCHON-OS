@@ -381,17 +381,17 @@ async def _deadlock_supervisor_loop() -> None:
         except Exception as e:
             _record_loop_failure("synthesis_recovery", e)
 
+        try:
+            from backend.metrics_collector import check_and_dispatch_alerts_now
+            alerts = await asyncio.to_thread(check_and_dispatch_alerts_now)
+            if isinstance(alerts, dict) and alerts.get("dispatched"):
+                logger.info("[Alerting] %s Alarm(e) versendet.", alerts["dispatched"])
+            _reset_loop_failures("alerting")
+        except Exception as e:
+            _record_loop_failure("alerting", e)
         now_mono = time.monotonic()
         if last_bp_ts == 0.0 or (now_mono - last_bp_ts) >= 60.0:
             last_bp_ts = now_mono
-            try:
-                from backend.metrics_collector import check_and_dispatch_alerts_now
-                alerts = await asyncio.to_thread(check_and_dispatch_alerts_now)
-                if isinstance(alerts, dict) and alerts.get("dispatched"):
-                    logger.info("[Alerting] %s Alarm(e) versendet.", alerts["dispatched"])
-                _reset_loop_failures("alerting")
-            except Exception as e:
-                _record_loop_failure("alerting", e)
             try:
                 from backend.resource_backpressure import resource_backpressure_protector
                 bp = await asyncio.to_thread(

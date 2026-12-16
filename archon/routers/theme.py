@@ -318,8 +318,7 @@ def api_bake_theme_into_main_design(payload: PassthroughBody = Body(None)):
 
     compiled_css = "\n".join(css_lines)
 
-    root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    studio_css_path = os.path.join(root_dir, "static", "custom_studio.css")
+    studio_css_path = os.path.join(os.path.dirname(target_file), "custom_studio.css")
     try:
         os.makedirs(os.path.dirname(studio_css_path), exist_ok=True)
         fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(studio_css_path), prefix=".custom_studio_", suffix=".tmp")
@@ -360,6 +359,19 @@ def api_bake_theme_into_main_design(payload: PassthroughBody = Body(None)):
         "version": reset_data["migration_version"],
         "message": f"{prop_count} Regeln erfolgreich ins permanente Hauptdesign eingebrannt.",
     }
+
+
+@router.get("/static/css/custom_studio.css")
+def api_get_baked_custom_studio_css():
+    from fastapi.responses import FileResponse, Response
+    data_css = os.path.join(os.path.dirname(_get_theme_live_file()), "custom_studio.css")
+    if os.path.isfile(data_css):
+        return FileResponse(data_css, media_type="text/css")
+    root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    static_css = os.path.join(root_dir, "static", "custom_studio.css")
+    if os.path.isfile(static_css):
+        return FileResponse(static_css, media_type="text/css")
+    return Response(content="", media_type="text/css")
 
 
 @router.delete("/api/theme/live-overrides", dependencies=[_ArchonDepends(_check_admin)])

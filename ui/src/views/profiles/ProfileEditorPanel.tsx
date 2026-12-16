@@ -226,13 +226,39 @@ export function ProfileEditorPanel({
         )}
 
         <div className="flex-1 min-h-0 overflow-y-auto">
-          <ProfileEditorFields
-            draft={draft}
-            models={models}
-            t={t}
-            onChange={patch}
-            onCommitModel={onModelCommit ? commitModel : undefined}
-          />
+          {!locked && draft.status === "inactive" ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1 font-mono text-sm font-black text-[var(--text-muted)]">
+                Zzz
+              </span>
+              <div className="max-w-sm space-y-1">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
+                  Profil ist im Schlafmodus (Inaktiv)
+                </p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Inaktive Profile werden beim Laden übersprungen und sind zur Bearbeitung gesperrt. Aktiviere das Profil, um den Ordner physisch einzulesen und es zu bearbeiten.
+                </p>
+              </div>
+              {onToggleInactive && (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  disabled={busy}
+                  onClick={() => onToggleInactive(profile.id, "active")}
+                >
+                  Profil jetzt aktivieren
+                </Button>
+              )}
+            </div>
+          ) : (
+            <ProfileEditorFields
+              draft={draft}
+              models={models}
+              t={t}
+              onChange={patch}
+              onCommitModel={onModelCommit ? commitModel : undefined}
+            />
+          )}
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5">

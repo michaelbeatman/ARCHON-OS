@@ -300,6 +300,7 @@ export function AgentProfilesView() {
                 onResetFilters={resetFilters}
                 onSelect={controller.select}
                 onToggleFavorite={handleFavorite}
+                onActivateProfile={(id) => void controller.setStatus(id, "active")}
               />
             )}
           </div>

@@ -28,6 +28,7 @@ export interface ProfileCardProps {
   t: TFn;
   onSelect: () => void;
   onToggleFavorite: () => void;
+  onActivate?: () => void;
 }
 
 /**
@@ -36,7 +37,7 @@ export interface ProfileCardProps {
  * Textselektion wird vor dem Auswahl-Klick abgefangen — derselbe Schutz wie
  * im Watchdog-UI, damit man Modellnamen markieren kann.
  */
-export function ProfileCard({ profile, active, busy, t, onSelect, onToggleFavorite }: ProfileCardProps) {
+export function ProfileCard({ profile, active, busy, t, onSelect, onToggleFavorite, onActivate }: ProfileCardProps) {
   const status = normalizeStatus(profile.status);
   const role = roleName(profile);
   const person = (profile.person_name ?? "").trim();
@@ -74,21 +75,11 @@ export function ProfileCard({ profile, active, busy, t, onSelect, onToggleFavori
 
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5">
-          {status === "inactive" ? (
-            <span
-              aria-hidden
-              title={t(STATUS_LABEL_KEY[status].key, STATUS_LABEL_KEY[status].fallback)}
-              className="shrink-0 font-mono text-[9px] font-black leading-none tracking-tighter text-[var(--text-muted)]"
-            >
-              Zzz
-            </span>
-          ) : (
-            <span
-              aria-hidden
-              title={t(STATUS_LABEL_KEY[status].key, STATUS_LABEL_KEY[status].fallback)}
-              className={cn("h-1.5 w-1.5 shrink-0 rounded-full", STATUS_DOT[status])}
-            />
-          )}
+          <span
+            aria-hidden
+            title={t(STATUS_LABEL_KEY[status].key, STATUS_LABEL_KEY[status].fallback)}
+            className={cn("h-1.5 w-1.5 shrink-0 rounded-full", STATUS_DOT[status])}
+          />
           <span className="min-w-0 truncate text-[11.5px] font-bold leading-tight text-[var(--text-primary)]">
             {name}
           </span>
@@ -100,6 +91,24 @@ export function ProfileCard({ profile, active, busy, t, onSelect, onToggleFavori
         </p>
       </div>
 
+      {status === "inactive" ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={(event) => {
+            event.stopPropagation();
+            onActivate?.();
+          }}
+          title="Inaktiv (Zzz) — klicken zum Aktivieren"
+          aria-label="Inaktiv (Zzz) — klicken zum Aktivieren"
+          className={cn(
+            "shrink-0 rounded-[var(--radius-xs)] px-1.5 py-0.5 font-mono text-[10px] font-black tracking-tighter text-[var(--text-muted)] transition-colors cursor-pointer hover:bg-[var(--surface-elevated)] hover:text-[var(--accent-primary)]",
+            busy && "opacity-40 cursor-not-allowed",
+          )}
+        >
+          Zzz
+        </button>
+      ) : (
         <button
           type="button"
           disabled={busy}
@@ -129,6 +138,7 @@ export function ProfileCard({ profile, active, busy, t, onSelect, onToggleFavori
         >
           <Star className={cn("w-3.5 h-3.5", favorite && "fill-current")} />
         </button>
+      )}
     </div>
   );
 }

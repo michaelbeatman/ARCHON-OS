@@ -45,6 +45,7 @@ from backend.audit_crypto import (  # noqa: E402
     _is_fabricated_prompt_version,
     _is_placeholder_version,
     _is_synthetic_egress_endpoint,
+    _key_for_block,  # noqa: F401
     _span_id_from_event_context,
     _trace_id_from_event_context,
     _verify_hash,

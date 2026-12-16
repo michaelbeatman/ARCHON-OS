@@ -281,11 +281,39 @@ def api_bake_theme_into_main_design(payload: PassthroughBody = Body(None)):
     import tempfile
 
     target_file = _get_theme_live_file()
-    data = body or _load_json_delegate(target_file, {})
-    rules = data.get("rules", {})
-    if not rules:
-        live = _load_json_delegate(target_file, {})
-        rules = live.get("rules", {})
+    live_data = _load_json_delegate(target_file, {})
+    merged_rules: dict = {}
+    studio_css_path = os.path.join(os.path.dirname(target_file), "custom_studio.css")
+    if os.path.isfile(studio_css_path):
+        try:
+            with open(studio_css_path, "r", encoding="utf-8") as existing_f:
+                for block in re.finditer(r"([^{}]+)\{([^{}]+)\}", existing_f.read()):
+                    s_key = block.group(1).strip()
+                    if not s_key or s_key.startswith("/*"):
+                        continue
+                    props_dict = merged_rules.setdefault(s_key, {})
+                    for decl in block.group(2).split(";"):
+                        if ":" not in decl:
+                            continue
+                        k, v = decl.split(":", 1)
+                        k = k.strip()
+                        v = v.replace("!important", "").strip()
+                        if k and v:
+                            props_dict[k] = v
+        except Exception:
+            pass
+    for src_rules in (live_data.get("rules") or {}, (body or {}).get("rules") or {}):
+        if isinstance(src_rules, dict):
+            for s_key, s_props in src_rules.items():
+                if isinstance(s_props, dict):
+                    cur = merged_rules.setdefault(s_key, {})
+                    for k, v in s_props.items():
+                        if v is None or str(v).strip() == "":
+                            cur.pop(k, None)
+                        else:
+                            cur[k] = v
+    data = body or live_data
+    rules = merged_rules
 
     css_lines = []
     prop_count = 0

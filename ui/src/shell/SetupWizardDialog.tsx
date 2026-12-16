@@ -413,6 +413,9 @@ function showCompletionToast(message: string) {
 export function SetupWizardDialog() {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<WizardForm>(DEFAULT_FORM);
+  const [wizardProfiles, setWizardProfiles] = useState<Array<{ id: string; name: string; person_name?: string; status?: string; is_favorite?: boolean }>>([]);
+  const [activeProfileIds, setActiveProfileIds] = useState<Set<string>>(() => new Set(["default"]));
+  const [profileQuery, setProfileQuery] = useState("");
   const [statusData, setStatusData] = useState<Record<string, unknown>>({});
   const [errorMsg, setErrorMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -506,6 +509,28 @@ export function SetupWizardDialog() {
         }));
       } catch {
         /* offline mit lokalen Defaults rendern (wie Legacy) */
+      }
+      try {
+        const pRes = await fetch("/api/hermes/profiles/lean", { headers: { Accept: "application/json" } });
+        if (pRes.ok && alive) {
+          const plist = (await pRes.json()) as Array<{ id: string; name?: string; person_name?: string; status?: string; is_favorite?: boolean }>;
+          if (Array.isArray(plist)) {
+            setWizardProfiles(plist.map((p) => ({
+              id: String(p.id),
+              name: String(p.name || p.id),
+              person_name: p.person_name ? String(p.person_name) : undefined,
+              status: p.status ? String(p.status) : "active",
+              is_favorite: Boolean(p.is_favorite),
+            })));
+            const active = new Set<string>(["default"]);
+            for (const p of plist) {
+              if (String(p.status || "active").toLowerCase() === "active") active.add(String(p.id));
+            }
+            setActiveProfileIds(active);
+          }
+        }
+      } catch {
+        /* optional */
       }
     })();
     return () => {
@@ -709,6 +734,13 @@ export function SetupWizardDialog() {
         setErrorMsg(errText(data, res.status));
         setBusy(false);
         return;
+      }
+      if (wizardProfiles.length > 0) {
+        await fetch("/api/hermes/profiles/batch-status", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ active_ids: Array.from(activeProfileIds) }),
+        }).catch(() => {});
       }
       applyUiLanguage(f.language);
       persistCornerLogo(f.logo_url || "/static/archon_os_logo.png");
@@ -1249,6 +1281,104 @@ export function SetupWizardDialog() {
           <p className="text-[12px] text-[var(--text-muted)]">
             {wt("no_domains_hint")}
           </p>
+        )}
+
+        {wizardProfiles.length > 0 && (
+          <div className="mt-3 space-y-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-[13px] font-bold text-[var(--text-primary)]">
+                  Agenten-Profile aktivieren ({activeProfileIds.size} von {wizardProfiles.length} aktiv)
+                </h4>
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Inaktive Profile (Zzz) bleiben erhalten, werden aber beim Cold-Cache-Scan übersprungen.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    const next = new Set<string>(["default"]);
+                    wizardProfiles.forEach((p) => { if (p.is_favorite) next.add(p.id); });
+                    setActiveProfileIds(next);
+                  }}
+                >
+                  Nur Favoriten
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setActiveProfileIds(new Set(wizardProfiles.map((p) => p.id)))}
+                >
+                  Alle aktiv
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setActiveProfileIds(new Set(["default"]))}
+                >
+                  Nur Default
+                </Button>
+              </div>
+            </div>
+            <Input
+              value={profileQuery}
+              onChange={(e) => setProfileQuery(e.target.value)}
+              placeholder="Profil suchen…"
+              className="text-[12px]"
+            />
+            <div className="grid max-h-48 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+              {wizardProfiles
+                .filter((p) => {
+                  const q = profileQuery.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    p.id.toLowerCase().includes(q) ||
+                    p.name.toLowerCase().includes(q) ||
+                    (p.person_name || "").toLowerCase().includes(q)
+                  );
+                })
+                .map((p) => {
+                  const isDefault = p.id === "default";
+                  const checked = isDefault || activeProfileIds.has(p.id);
+                  return (
+                    <label
+                      key={p.id}
+                      className={cn(
+                        "flex cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border px-2.5 py-1.5 text-[11.5px] transition",
+                        checked
+                          ? "border-[var(--ds-accent)] bg-[var(--surface-subtle)]"
+                          : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] opacity-75",
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={isDefault}
+                        onChange={(e) => {
+                          setActiveProfileIds((prev) => {
+                            const next = new Set(prev);
+                            if (e.target.checked) next.add(p.id);
+                            else next.delete(p.id);
+                            next.add("default");
+                            return next;
+                          });
+                        }}
+                        className="accent-[var(--ds-accent)]"
+                      />
+                      <span className="min-w-0 flex-1 truncate">
+                        <strong className="text-[var(--text-primary)]">{p.person_name || p.name}</strong>
+                        <span className="ml-1 text-[10.5px] text-[var(--text-muted)]">({p.name})</span>
+                      </span>
+                      {!checked && (
+                        <span className="shrink-0 font-mono text-[9.5px] font-bold text-[var(--text-muted)]">Zzz</span>
+                      )}
+                    </label>
+                  );
+                })}
+            </div>
+          </div>
         )}
       </div>
     );

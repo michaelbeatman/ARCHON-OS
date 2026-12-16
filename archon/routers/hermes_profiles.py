@@ -234,6 +234,37 @@ def api_upload_hermes_profile_avatar(request: Request, profile_id: str, data: Av
         raise HTTPException(status_code=500, detail=str(e))
 
 
+class ProfileBatchStatusRequest(BaseModel):
+    active_ids: List[str] = Field(default_factory=list)
+
+
+@router.post("/api/hermes/profiles/batch-status")
+def api_batch_update_hermes_profile_status(request: Request, body: ProfileBatchStatusRequest):
+    """Setzt den Status aller Profile atomar anhand der Liste aktiver IDs (Rest -> inactive)."""
+    require_admin_or_503(request)
+    roles_list = api_get_hermes_profiles()
+    active_set = set(body.active_ids or [])
+    active_set.add("default")
+    active_count = 0
+    inactive_count = 0
+    for prof in roles_list:
+        if not isinstance(prof, dict):
+            continue
+        pid = str(prof.get("id", ""))
+        new_status = "active" if pid in active_set else "inactive"
+        prof["status"] = new_status
+        prof["runtime_status"] = new_status
+        if new_status == "active":
+            active_count += 1
+        else:
+            inactive_count += 1
+    _DEPS["save_all_agent_profiles"](roles_list)
+    _DEPS["invalidate_paperclip_agents_cache"]()
+    invalidate_hermes_profiles_cache()
+    add_ticker("Agenten-Kader", f"Setup-Wizard: {active_count} Profile aktiviert, {inactive_count} inaktiv (Zzz).")
+    return {"status": "success", "active_count": active_count, "inactive_count": inactive_count}
+
+
 @router.post("/api/hermes/profiles/{profile_id}/status")
 def api_update_hermes_profile_status(request: Request, profile_id: str, body: Optional[ProfileStatusUpdate] = None):
     require_admin_or_503(request)  # RBAC: Admin-Sache

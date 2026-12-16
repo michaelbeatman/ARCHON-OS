@@ -235,7 +235,7 @@ def api_upload_hermes_profile_avatar(request: Request, profile_id: str, data: Av
 
 
 class ProfileBatchStatusRequest(BaseModel):
-    active_ids: List[str] = Field(default_factory=list)
+    active_ids: list[str] = Field(default_factory=list)
 
 
 @router.post("/api/hermes/profiles/batch-status")

@@ -8,9 +8,9 @@ Pages generated (21 HTML subpages total):
       compare/            <-> de/vergleich/
       specialists/        <-> de/spezialisten/
       second-brain/       <-> de/second-brain-gedaechtnis/
-  - 11 fully localized AI Boardroom Frameworks catalogs (11 pages, 80 methods each, A-Z sorted):
+  - 13 fully localized AI Boardroom Frameworks catalogs (13 pages, 80 methods each, A-Z sorted):
       boardroom-frameworks/          (EN)
-      <lang>/boardroom-frameworks/   (de, es, fr, it, ja, ko, nl, pt, ru, zh)
+      <lang>/boardroom-frameworks/   (de, es, fr, it, ja, ko, nl, pt, ru, zh, pl, tr)
 """
 from __future__ import annotations
 
@@ -59,6 +59,8 @@ LANGS: dict[str, tuple[str, str]] = {
     "pt": ("pt", "PT · Português"),
     "ru": ("ru", "RU · Русский"),
     "zh": ("zh-CN", "ZH · 中文"),
+    "pl": ("pl", "PL · Polski"),
+    "tr": ("tr", "TR · Türkçe"),
 }
 
 OG_LOCALES: dict[str, str] = {
@@ -73,6 +75,8 @@ OG_LOCALES: dict[str, str] = {
     "pt": "pt_PT",
     "ru": "ru_RU",
     "zh": "zh_CN",
+    "pl": "pl_PL",
+    "tr": "tr_TR",
 }
 
 COPY_LABELS: dict[str, tuple[str, str]] = {
@@ -87,6 +91,8 @@ COPY_LABELS: dict[str, tuple[str, str]] = {
     "pt": ("Copiar", "Copiado"),
     "ru": ("Копировать", "Скопировано"),
     "zh": ("复制", "已复制"),
+    "pl": ("Kopiuj", "Skopiowano"),
+    "tr": ("Kopyala", "Kopyalandı"),
 }
 
 SUBPAGE_PAIRS: list[tuple[str, str]] = [
@@ -214,7 +220,7 @@ def _load_core_dispatcher_frameworks() -> dict[str, list[tuple[str, list[tuple[s
 
 
 def _load_localized_frameworks(lang: str) -> list[tuple[str, list[tuple[str, str]]]]:
-    """Load all 80 localized frameworks grouped into 9 categories for any of the 11 locales."""
+    """Load all 80 localized frameworks grouped into 9 categories for any of the 13 locales."""
     if lang in ("de", "en"):
         core = _load_core_dispatcher_frameworks()
         if lang in core and core[lang]:
@@ -956,7 +962,7 @@ def _page_second_brain(lang: str) -> tuple[str, str, str, str, str, str]:
 
 
 def build_all(base_url: str, lastmod: str) -> list[tuple[str, str]]:
-    """Build 5 DE/EN Phase 3 HTML guides + 11 localized Boardroom-Frameworks catalogs."""
+    """Build 5 DE/EN Phase 3 HTML guides + 13 localized Boardroom-Frameworks catalogs."""
     bilingual_builders = [
         ("architecture/", "de/architektur/", _page_architecture, "TechArticle"),
         ("gdpr-zero-egress/", "de/dsgvo-zero-egress/", _page_gdpr, "TechArticle"),
@@ -987,7 +993,7 @@ def build_all(base_url: str, lastmod: str) -> list[tuple[str, str]]:
             out_file.write_text(html_out, encoding="utf-8")
             print(f"  sub {lang:>2} -> {out_file.relative_to(ROOT)} ({len(html_out)} Bytes)")
 
-    # Build all 11 localized AI Boardroom Frameworks catalogs (80 frameworks each, A-Z sorted)
+    # Build all 13 localized AI Boardroom Frameworks catalogs (80 frameworks each, A-Z sorted)
     fw_hreflang_map = {
         code: ("boardroom-frameworks/" if code == "en" else f"{code}/boardroom-frameworks/")
         for code in LANGS

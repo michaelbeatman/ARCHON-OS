@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the 9 translated READMEs from README.md + per-language catalogs.
+"""Build the 11 translated READMEs from README.md + per-language catalogs.
 
 Usage:
     python scripts/build_readme_i18n.py --dump-keys   # list EN lines (id -> source)
@@ -13,7 +13,7 @@ Source of truth:
     docs/readme/i18n/<lang>.json    {k000: translated line, ...}
 
 Outputs:
-    docs/readme/README.<lang>.md    es, fr, it, ja, ko, nl, pt, ru, zh
+    docs/readme/README.<lang>.md    es, fr, it, ja, ko, nl, pt, ru, zh, pl, tr
 
 Catalog keys are positional IDs (k000, k001, ...) derived from README.md at
 build time. If the EN master changes, --check fails loudly: the catalog must be
@@ -43,12 +43,14 @@ LANGS = {
     "pt": ("Português", "🇵🇹"),
     "ru": ("Русский", "🇷🇺"),
     "zh": ("中文", "🇨🇳"),
+    "pl": ("Polski", "🇵🇱"),
+    "tr": ("Türkçe", "🇹🇷"),
 }
 ALL_LANGS = [("en", "English", "🇬🇧"), ("de", "Deutsch", "🇩🇪")] + [
     (code, name, flag) for code, (name, flag) in LANGS.items()
 ]
 
-# 3 PDF families exist in 11 languages under docs/system/ (DE uses unsuffixed names).
+# PDF families under docs/system/ (DE uses unsuffixed names); only existing files are linked.
 LOCAL_PDFS = {
     "System Manual": lambda lang: f"ARCHON_OS_SYSTEM_MANUAL_2026_{lang.upper()}.pdf",
     "Complete Feature List": lambda lang: f"ARCHON_OS_FEATURELISTE_2026_{lang.upper()}.pdf",
@@ -139,7 +141,11 @@ def lang_nav(lang: str) -> str:
 
 
 def local_pdf_line(lang: str) -> str:
-    links = [f"[{title}](../system/{fn(lang)})" for title, fn in LOCAL_PDFS.items()]
+    links = []
+    for title, fn in LOCAL_PDFS.items():
+        name = fn(lang)
+        if (ROOT / "docs" / "system" / name).is_file():
+            links.append(f"[{title}](../system/{name})")
     return "*" + " · ".join(links) + "*"
 
 

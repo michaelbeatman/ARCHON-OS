@@ -34,7 +34,7 @@ export function ProfileGrid({
   loading,
   filter,
   counts,
-  liveActiveIds: _liveActiveIds,
+  liveActiveIds,
   selectedId,
   busy,
   t,
@@ -46,8 +46,20 @@ export function ProfileGrid({
 }: ProfileGridProps) {
   const domains = useMemo(() => availableDomains(profiles), [profiles]);
   const visible = useMemo(() => {
-    return sortProfiles(filterProfiles(profiles, { ...filter, favoritesOnly: false }));
-  }, [profiles, filter]);
+    const base = filterProfiles(profiles, {
+      ...filter,
+      status: filter.status === "work" ? "all" : filter.status,
+      favoritesOnly: false,
+    });
+    const gated =
+      filter.status === "work"
+        ? base.filter((p) => (liveActiveIds ? liveActiveIds.has(p.id) : p.id === "default"))
+        : base;
+    return sortProfiles(gated);
+  }, [profiles, filter, liveActiveIds]);
+
+  const workCount = liveActiveIds ? profiles.filter((p) => liveActiveIds.has(p.id)).length : 1;
+  const activeCount = counts.active + counts.standby;
 
   const filtersDirty =
     filter.query.trim() !== "" || filter.domain !== "all" || filter.status !== "all" || filter.favoritesOnly;
@@ -97,8 +109,23 @@ export function ProfileGrid({
       <div className="flex items-center justify-between gap-1 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-0.5 text-[10.5px]">
         <button
           type="button"
+          onClick={() => onFilterChange({ status: "work", favoritesOnly: false })}
+          aria-pressed={filter.status === "work"}
+          title="Gerade laufende / aktive Agenten-Gateways"
+          className={cn(
+            "flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-semibold transition-colors cursor-pointer whitespace-nowrap",
+            filter.status === "work"
+              ? "border border-[var(--text-primary)] bg-[var(--surface-elevated)] text-[var(--text-primary)]"
+              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+          )}
+        >
+          Work ({workCount})
+        </button>
+        <button
+          type="button"
           onClick={() => onFilterChange({ status: "active", favoritesOnly: false })}
           aria-pressed={filter.status === "active"}
+          title="Alle freigeschalteten / aktiven Profile"
           className={cn(
             "flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-semibold transition-colors cursor-pointer whitespace-nowrap",
             filter.status === "active"
@@ -106,7 +133,7 @@ export function ProfileGrid({
               : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
           )}
         >
-          {t("ui.agent_profiles.status_active", "Aktiv")} ({counts.active})
+          {t("ui.agent_profiles.status_active", "Aktiv")} ({activeCount})
         </button>
         <button
           type="button"
@@ -121,19 +148,6 @@ export function ProfileGrid({
           )}
         >
           Zzz ({counts.inactive})
-        </button>
-        <button
-          type="button"
-          onClick={() => onFilterChange({ status: "all", favoritesOnly: false })}
-          aria-pressed={filter.status === "all"}
-          className={cn(
-            "flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-semibold transition-colors cursor-pointer whitespace-nowrap",
-            filter.status === "all"
-              ? "border border-[var(--text-primary)] bg-[var(--surface-elevated)] text-[var(--text-primary)]"
-              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
-          )}
-        >
-          {t("view.agent_profiles.alle", "Alle")} ({counts.total})
         </button>
       </div>
       {filtersDirty && (

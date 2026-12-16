@@ -300,7 +300,7 @@ export function formatCount(value: number): string {
  * Filterung
  * ------------------------------------------------------------------ */
 
-export type StatusFilter = "all" | ProfileStatus;
+export type StatusFilter = "all" | "work" | ProfileStatus;
 
 export interface ProfileFilterState {
   query: string;
@@ -344,7 +344,8 @@ export function filterProfiles(
   return profiles.filter((profile) => {
     if (!matchesQuery(profile, filter.query)) return false;
     if (filter.domain !== "all" && (profile.category ?? "") !== filter.domain) return false;
-    if (filter.status !== "all" && normalizeStatus(profile.status) !== filter.status) return false;
+    if (filter.status === "active" && normalizeStatus(profile.status) === "inactive") return false;
+    if (filter.status !== "all" && filter.status !== "work" && filter.status !== "active" && normalizeStatus(profile.status) !== filter.status) return false;
     if (filter.favoritesOnly && !profile.is_favorite) return false;
     return true;
   });

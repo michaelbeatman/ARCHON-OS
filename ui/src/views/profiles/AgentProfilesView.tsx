@@ -229,7 +229,7 @@ export function AgentProfilesView() {
         />
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 py-3">
 
       {/* Meldungen */}
       <div className="shrink-0 space-y-2">
@@ -332,8 +332,8 @@ export function AgentProfilesView() {
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <section className={paneClass("overview")} aria-label={t("view.agent_profiles.tab_overview", "Übersicht")}>
-            <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[40%_minmax(0,1fr)]">
-              <div className="min-h-0 min-w-0">
+            <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-hidden lg:grid-cols-[40%_minmax(0,1fr)]">
+              <div className="h-full min-h-0 min-w-0 overflow-hidden">
                 <ProfileEditorPanel
                   profile={controller.selected}
                   models={controller.models}
@@ -348,7 +348,7 @@ export function AgentProfilesView() {
                   onModelCommit={handleModelCommit}
                 />
               </div>
-              <div className="flex h-56 min-h-0 min-w-0 flex-col lg:h-auto">
+              <div className="flex h-56 min-h-0 min-w-0 flex-col overflow-hidden lg:h-full">
                 <ProfileActivityPanel profileId={controller.selectedId} t={t} />
               </div>
             </div>

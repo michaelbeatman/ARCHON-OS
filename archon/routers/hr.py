@@ -67,6 +67,7 @@ def api_get_personalakte(agent_id: str):
         os.path.join(vault_dir, "00_HR_Agenten", "Personalakten", f"{agent_id}.md"),
         os.path.join(app_main.PERSONALAKTEN_DIR, f"{agent_id}.md"),
         os.path.join(app_main.OBSIDIAN_VAULT, "00_HR_Agenten", "Personalakten", f"{agent_id}.md"),
+        os.path.join(getattr(app_main, "WORKSPACE_DIR", "/app/agent_workspace"), "personalakten", f"{agent_id}.md"),
     ]
     file_path = None
     for c in candidates:
@@ -75,10 +76,41 @@ def api_get_personalakte(agent_id: str):
             break
 
     if not file_path:
+        prof = None
+        try:
+            from archon.core.profiles import api_get_hermes_profiles
+            for p in api_get_hermes_profiles():
+                if isinstance(p, dict) and p.get("id") == agent_id:
+                    prof = p
+                    break
+        except Exception:
+            prof = None
+        if prof:
+            person_name = prof.get("person_name") or agent_id
+            role = prof.get("name") or agent_id
+            cat = prof.get("category") or "—"
+            provider = prof.get("provider") or "—"
+            model = prof.get("model") or "—"
+            status = prof.get("status") or "active"
+            desc = (prof.get("description") or "").strip() or "Keine Kurzbeschreibung hinterlegt."
+            skills = prof.get("skills") or []
+            skills_md = ", ".join(str(s) for s in skills) if skills else "Keine zugewiesen"
+            initial_md = (
+                f"# Personalakte: {person_name}\n\n"
+                f"- **Profil-ID:** `{agent_id}`\n"
+                f"- **Rolle / Stelle:** {role}\n"
+                f"- **Domäne:** {cat}\n"
+                f"- **Status:** {status}\n"
+                f"- **Provider / Modell:** `{provider}` / `{model}`\n\n"
+                f"## Aufgabenprofil\n\n{desc}\n\n"
+                f"## Zugewiesene Skills ({len(skills)})\n\n{skills_md}\n"
+            )
+        else:
+            initial_md = f"# Personalakte für {agent_id}\n\nNoch keine Akte vorhanden."
         return {
             "status": "not_found",
             "agent_id": agent_id,
-            "markdown": f"# Personalakte für {agent_id}\n\nNoch keine Akte vorhanden.",
+            "markdown": initial_md,
             "file_path": candidates[0],
         }
 

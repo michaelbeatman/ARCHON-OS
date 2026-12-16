@@ -21,7 +21,7 @@
       "adversarial-reviewer",
       "n8n-automation-mesh"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "filesystem",
@@ -147,7 +147,7 @@
       "skill-zeitmanagement-produktivitaet",
       "skill-direct-response-copywriting"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search"
     ],
@@ -194,7 +194,7 @@
       "anthropics-pptx",
       "skill-task-delegation"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -256,7 +256,7 @@
       "note-taking",
       "sdlc-review"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -313,7 +313,7 @@
       "chaos-engineering",
       "incident-response"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -367,7 +367,7 @@
       "avoid-ai-writing",
       "skill-zeitmanagement-produktivitaet"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -421,7 +421,7 @@
       "avoid-ai-writing",
       "opendockit"
     ],
-    "status": "deprecated",
+    "status": "inactive",
     "tools": [
       "web_search",
       "skills",
@@ -463,7 +463,7 @@
       "avoid-ai-writing",
       "opendockit"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -517,7 +517,7 @@
       "decision-logger",
       "agent-browser-navigator"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "filesystem",
       "execute_code",
@@ -560,7 +560,7 @@
       "commercial-policy",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -619,7 +619,7 @@
       "self-eval",
       "adversarial-reviewer"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -670,7 +670,7 @@
       "decision-logger",
       "note-taking"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search"
     ],
@@ -711,7 +711,7 @@
       "note-taking",
       "github"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -769,7 +769,7 @@
       "avoid-ai-writing",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -834,7 +834,7 @@
       "anthropics-canvas-design",
       "cs-ux-researcher"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "terminal"
@@ -875,7 +875,7 @@
       "note-taking",
       "skill-task-delegation"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -931,7 +931,7 @@
       "capacity-planner",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -991,7 +991,7 @@
       "skill-deckungsbeitrag-kostenrechnung",
       "commercial-forecaster"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -1049,7 +1049,7 @@
       "rfp-responder",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -1105,7 +1105,7 @@
       "note-taking",
       "github"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -1161,7 +1161,7 @@
       "github",
       "skill-task-delegation"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -1210,7 +1210,7 @@
       "pdf",
       "avoid-ai-writing"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -1262,7 +1262,7 @@
       "pdf",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -1313,7 +1313,7 @@
       "decision-logger",
       "note-taking"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search"
     ],
@@ -1351,7 +1351,7 @@
       "note-taking",
       "patsnap-search"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -1404,7 +1404,7 @@
       "pdf",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -1459,7 +1459,7 @@
       "anthropics-docx",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -1512,7 +1512,7 @@
       "note-taking",
       "github"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -1563,7 +1563,7 @@
       "anthropics-docx",
       "avoid-ai-writing"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -1614,7 +1614,7 @@
       "note-taking",
       "pay"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search"
     ],
@@ -1651,7 +1651,7 @@
       "pdf",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -1706,7 +1706,7 @@
       "procurement-optimizer",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -1759,7 +1759,7 @@
       "note-taking",
       "github"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -1817,7 +1817,7 @@
       "pdf",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -1872,7 +1872,7 @@
       "github",
       "skill-task-delegation"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -1927,7 +1927,7 @@
       "anthropics-canvas-design",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -1978,7 +1978,7 @@
       "pdf",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -2040,7 +2040,7 @@
       "frontend-reverse-engineer",
       "canonry"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -2096,7 +2096,7 @@
       "anthropics-docx",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -2163,7 +2163,7 @@
       "github",
       "canonry"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -2229,7 +2229,7 @@
       "content-production",
       "cs-content-creator"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -2287,7 +2287,7 @@
       "anthropics-docx",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -2350,7 +2350,7 @@
       "note-taking",
       "kinocut-repurpose"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -2411,7 +2411,7 @@
       "anthropics-docx",
       "note-taking"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -2468,7 +2468,7 @@
       "seo-geo",
       "seo-schema"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -2527,7 +2527,7 @@
       "kinocut-repurpose",
       "penthera"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -2582,7 +2582,7 @@
       "anthropics-xlsx",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -2647,7 +2647,7 @@
       "anthropics-docx",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -2708,7 +2708,7 @@
       "note-taking",
       "github"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -2765,7 +2765,7 @@
       "anthropics-xlsx",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -2816,7 +2816,7 @@
       "decision-logger",
       "note-taking"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "filesystem",
       "execute_code",
@@ -2852,7 +2852,7 @@
       "github",
       "telegram-session-sync"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -2907,7 +2907,7 @@
       "github",
       "skill-task-delegation"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -2962,7 +2962,7 @@
       "skill-wettbewerbsanalyse-swot",
       "decision-logger"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser"
@@ -2999,7 +2999,7 @@
       "skill-ecommerce-listing-conversion",
       "avoid-ai-writing"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -3055,7 +3055,7 @@
       "avoid-ai-writing",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -3112,7 +3112,7 @@
       "pdf",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -3165,7 +3165,7 @@
       "decision-logger",
       "note-taking"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search"
     ],
@@ -3220,7 +3220,7 @@
       "agent-skills-hub",
       "hermes-agent"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -3279,7 +3279,7 @@
       "anthropics-xlsx",
       "note-taking"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -3344,7 +3344,7 @@
       "github",
       "skill-abc-xyz-bestandsanalyse"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -3407,7 +3407,7 @@
       "note-taking",
       "n8n-automation-mesh"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -3474,7 +3474,7 @@
       "github",
       "asd-ste100-prompter"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -3531,7 +3531,7 @@
       "sdlc-review",
       "simplify-code"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -3603,7 +3603,7 @@
       "codex",
       "frontend-reverse-engineer"
     ],
-    "status": "standby",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -3651,7 +3651,7 @@
     "skills": [
       "avoid-ai-writing"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -3696,7 +3696,7 @@
       "statistical-analyst",
       "avoid-ai-writing"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -3746,7 +3746,7 @@
       "anthropics-docx",
       "avoid-ai-writing"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -3796,7 +3796,7 @@
       "ai-act-readiness",
       "anthropics-docx"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -3838,7 +3838,7 @@
     "negative_scope_en": "never publish efficacy or safety claims without verified study data and HITL approval, and never invent lab results.",
     "soul_mode": "compact",
     "skills": [],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -3885,7 +3885,7 @@
       "red-team",
       "avoid-ai-writing"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search",
       "browser",
@@ -3932,7 +3932,7 @@
       "anthropics-docx",
       "bewerbungs-protokoll"
     ],
-    "status": "active",
+    "status": "inactive",
     "tools": [
       "web_search"
     ],

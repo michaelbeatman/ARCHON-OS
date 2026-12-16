@@ -17,10 +17,10 @@ import datetime
 from typing import Dict, Any, Optional
 
 from fastapi import APIRouter, Body, HTTPException, Request, UploadFile, File
+from pydantic import BaseModel
 from archon.core.paths import THEMES_DIR, THEME_FILE, THEME_LIVE_FILE
 from archon.core.runtime import _load_json, _save_json
 from archon.routers._rbac import require_admin_or_503
-
 from archon.routers._validated_body import PassthroughBody, as_payload
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["theme"])
 
@@ -472,10 +472,19 @@ def _text_edit_jailed_path(rel_path: str) -> Optional[str]:
     return candidate
 
 
+class TextLocateRequest(BaseModel):
+    needle: str = ""
+
+
+class TextReplaceRequest(BaseModel):
+    needle: str = ""
+    replacement: str = ""
+    file: str = ""
+
+
 @router.post("/api/design/text-locate", dependencies=[_ArchonDepends(_check_admin)])
-def api_design_text_locate(payload: PassthroughBody = Body(...)):
-    body = as_payload(payload)
-    needle = str(body.get("needle") or "").strip()
+def api_design_text_locate(payload: TextLocateRequest):
+    needle = (payload.needle or "").strip()
     if len(needle) < 2:
         raise HTTPException(status_code=400, detail={"code": "text_needle_too_short", "params": {}})
     root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -519,11 +528,10 @@ def api_design_text_locate(payload: PassthroughBody = Body(...)):
 
 
 @router.post("/api/design/text-replace", dependencies=[_ArchonDepends(_check_admin)])
-def api_design_text_replace(payload: PassthroughBody = Body(...)):
-    body = as_payload(payload)
-    needle = str(body.get("needle") or "")
-    replacement = str(body.get("replacement") or "")
-    rel_path = str(body.get("file") or "")
+def api_design_text_replace(payload: TextReplaceRequest):
+    needle = str(payload.needle or "")
+    replacement = str(payload.replacement or "")
+    rel_path = str(payload.file or "")
     if not needle or len(replacement) > 2000:
         raise HTTPException(status_code=400, detail={"code": "text_edit_bad_payload", "params": {}})
     path = _text_edit_jailed_path(rel_path)

@@ -557,7 +557,11 @@ def api_get_hermes_profiles(lang: Optional[str] = None):
     # archon/core/agent_profiles.json (im git versioniert), statt in der SSOT
     # agent_profiles.json im Repo-Root (APP_ROOT aus archon.core.runtime).
     json_fallback_map = {}
-    for cand in [os.path.join(APP_ROOT, "agent_profiles.json"), "agent_profiles.json"]:
+    for cand in [
+        os.path.join(MEMORY_DIR, "agent_profiles.json"),
+        os.path.join(APP_ROOT, "agent_profiles.json"),
+        "agent_profiles.json",
+    ]:
         if os.path.exists(cand):
             try:
                 with open(cand, "r", encoding="utf-8") as f:
@@ -1035,12 +1039,17 @@ def save_all_agent_profiles(profiles_list: List[Dict[str, Any]]):
 
     # 15-01: Gesamter SSOT-, Spiegel- und SOUL-Schreibpfad unter PROFILE_SSOT_LOCK.
     with PROFILE_SSOT_LOCK:
+        # Beschreibbares DATA/MEMORY-Volume zuerst sichern (auch wenn Datei noch nicht existiert),
+        # da APP_ROOT im read_only-Container nicht beschreibbar ist.
+        try:
+            _atomic_write_json(os.path.join(MEMORY_DIR, "agent_profiles.json"))
+        except Exception as e:
+            logger.error(f"[Save Profiles] Error writing DATA agent_profiles.json: {e}")
         try:
             _atomic_write_json(os.path.join(APP_ROOT, "agent_profiles.json"))
         except Exception as e:
-            logger.error(f"[Save Profiles] Error writing SSOT agent_profiles.json: {e}")
+            logger.debug(f"[Save Profiles] APP_ROOT agent_profiles.json read-only/skipped: {e}")
         mirror_candidates = (
-            os.path.join(MEMORY_DIR, "agent_profiles.json"),
             "agent_profiles.json",
             "/app/agent_profiles.json",
             os.path.join(APP_ROOT, "agent_workspace", "agent_profiles.json"),

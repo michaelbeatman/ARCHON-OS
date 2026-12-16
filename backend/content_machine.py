@@ -1531,10 +1531,16 @@ def get_content_overview(db_path: Optional[str] = None) -> Dict[str, Any]:
 # =========================================================================
 
 _CORE_REVIEW_SKILL = "li-human"
+# #58 (Ideen-Tabelle 15.12.2026): `humanizer` (Wikipedia „Signs of AI writing“)
+# gilt kanaluebergreifend - die inhaltlichen KI-Muster sind in jedem Format
+# dieselben. Bestehende Kanal-Skills bleiben unveraendert.
 _CHANNEL_SKILLS: Dict[str, tuple] = {
-    "linkedin": ("li-post", "li-carousel", "anti-ai-slop"),
-    "x_threads": ("li-post", "anti-ai-slop"),
-    "newsletter": ("anti-ai-slop",),
+    "linkedin": ("li-post", "li-carousel", "anti-ai-slop", "humanizer"),
+    "youtube_longform": ("humanizer",),
+    "youtube_shorts": ("humanizer",),
+    "tiktok": ("humanizer",),
+    "x_threads": ("li-post", "anti-ai-slop", "humanizer"),
+    "newsletter": ("anti-ai-slop", "humanizer"),
 }
 _SKILL_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 

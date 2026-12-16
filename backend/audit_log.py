@@ -1004,6 +1004,23 @@ class ChainedAuditLog(AuditVerifyMixin):
             "latest_hash": verification.get("latest_hash", GENESIS_HASH),
         }
 
+        # #50 (Ideen-Tabelle 15.12.2026): Herkunftsnachweis in den Export legen.
+        # Der Hash laeuft ueber die exportierten Zeilen (nicht ueber das Dokument,
+        # das den Block selbst enthaelt) und bleibt damit auch nach dem Einfuegen
+        # pruefbar. Der Provenance-Eintrag in die Audit-Chain kommt vom Aufrufer
+        # (Route/CLI via backend.provenance.record_provenance), damit ein lokaler
+        # ChainedAuditLog nicht in die globale Kette schreibt.
+        from backend.provenance import build_provenance
+
+        provenance = build_provenance(
+            json.dumps(rows, sort_keys=True, ensure_ascii=False, default=str),
+            origin="ai_assisted",
+            model="archon-audit-export",
+            agent_id="archon-audit-log",
+            source="audit_log.generate_compliance_export",
+        )
+        meta["provenance"] = provenance
+
         if format_type.lower() == "csv":
             output = io.StringIO()
             writer = csv.writer(output, delimiter=";", quoting=csv.QUOTE_MINIMAL)
@@ -1041,6 +1058,7 @@ class ChainedAuditLog(AuditVerifyMixin):
         else:
             export_doc = {
                 "audit_meta": meta,
+                "provenance": provenance,
                 "verification_proof": (
                     verification if not filtered else {
                         "scope": "tenant_filtered",

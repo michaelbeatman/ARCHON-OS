@@ -293,7 +293,21 @@ def api_ai_act_reclassify_approve(
 @router.get("/api/v1/governance/ai-act/export")
 def api_ai_act_export():
     from backend.eu_ai_act_inventory import eu_ai_act_inventory_manager
-    return {"status": "success", "markdown_report": eu_ai_act_inventory_manager.export_report_markdown()}
+
+    report = eu_ai_act_inventory_manager.export_report_markdown()
+    # #50: Herkunftsnachweis des Exports in der Audit-Chain vermerken (best effort;
+    # record_provenance loggt Schreibfehler, wirft aber nie).
+    from backend.provenance import build_provenance, record_provenance
+
+    provenance = build_provenance(
+        report,
+        origin="ai_generated",
+        model="archon-ai-act-inventory",
+        agent_id="eu_ai_act_inventory",
+        source="api_ai_act_export",
+    )
+    record_provenance(provenance, action="ai_act_export_marked", agent_id="eu_ai_act_inventory")
+    return {"status": "success", "markdown_report": report}
 
 
 @router.get("/api/governance/ai-act/literacy-register")

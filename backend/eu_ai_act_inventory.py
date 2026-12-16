@@ -735,7 +735,19 @@ class EUAIActInventoryManager:
         md.append("2. **Zero-Egress & Lokale LLMs:** Sensible Verarbeitungen können vollständig ohne Datenabfluss auf lokalen Modellen (z. B. LM Studio / Ollama) ausgeführt werden.")
         md.append("3. **Revisionssicheres Audit-Log:** Jeder Agentenaufruf, jedes Tool und jede Modellausgabe wird mit SHA-256 Hashverkettung unveränderlich archiviert.")
 
-        return "\n".join(md)
+        # #50 (Ideen-Tabelle 15.12.2026): Herkunftsnachweis (Art. 50) anhaengen -
+        # Hash ueber den Berichtstext ohne Footer, damit der Export pruefbar bleibt.
+        from backend.provenance import markdown_provenance, stamp_markdown
+
+        body = "\n".join(md)
+        provenance = markdown_provenance(
+            body,
+            origin="ai_generated",
+            model="archon-ai-act-inventory",
+            agent_id="eu_ai_act_inventory",
+            source="eu_ai_act_inventory.export_report_markdown",
+        )
+        return stamp_markdown(body, provenance)
 
 
 eu_ai_act_inventory_manager = EUAIActInventoryManager()

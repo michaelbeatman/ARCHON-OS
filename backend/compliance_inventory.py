@@ -757,7 +757,18 @@ def export_policy_markdown(
         "",
         "Diese Policy wurde maschinell aus der laufenden SSOT erzeugt und ist nicht manuell zu aendern.",
     ]
-    return "\n".join(lines) + "\n"
+    body = "\n".join(lines) + "\n"
+    # #50 (Ideen-Tabelle 15.12.2026): Herkunftsnachweis (Art. 50) anhaengen.
+    from backend.provenance import markdown_provenance, stamp_markdown
+
+    provenance = markdown_provenance(
+        body,
+        origin="ai_generated",
+        model="archon-compliance-policy",
+        agent_id="compliance_inventory",
+        source="compliance_inventory.export_policy_markdown",
+    )
+    return stamp_markdown(body, provenance)
 
 
 def export_inventory_pdf(

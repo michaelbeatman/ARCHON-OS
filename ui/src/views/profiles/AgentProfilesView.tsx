@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Monitor, Plus, Save, Trash2 } from "lucide-react";
+import { Plus, Save, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { Button, PageHeader, PageShell, Skeleton, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -161,7 +161,7 @@ export function AgentProfilesView() {
       { id: "soul", label: t("view.agent_profiles.tab_soul", "SOUL"), icon: <img src="/static/img/cadre_icons/soul.png" alt="" className="h-8 w-8 object-contain" /> },
       { id: "skills", label: t("view.agent_profiles.tab_skills", "Fähigkeiten"), icon: <img src="/static/img/cadre_icons/skills.png" alt="" className="h-8 w-8 object-contain" /> },
       { id: "chat", label: t("view.agent_profiles.tab_chat", "Chat"), icon: <img src="/static/img/cadre_icons/chat.png" alt="" className="h-8 w-8 object-contain" /> },
-      { id: "botscreen", label: t("view.agent_profiles.tab_botscreen", "BotScreen"), icon: <Monitor className="w-3.5 h-3.5" /> },
+      { id: "botscreen", label: t("view.agent_profiles.tab_botscreen", "BotScreen"), icon: <img src="/static/img/cadre_icons/live.png" alt="" className="h-8 w-8 object-contain" /> },
       { id: "marketplace", label: t("view.agent_profiles.tab_marketplace", "Marktplatz"), icon: <img src="/static/img/cadre_icons/marketplace.png" alt="" className="h-8 w-8 object-contain" /> },
       { id: "operations", label: t("view.agent_profiles.tab_operations", "Operations"), icon: <img src="/static/img/cadre_icons/operations.png?v=3" alt="" className="h-8 w-8 object-contain" /> },
     ],

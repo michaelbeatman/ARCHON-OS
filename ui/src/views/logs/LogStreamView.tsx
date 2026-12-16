@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Bot, Container, Radio, ShieldCheck, Zap } from "lucide-react";
 import { Badge, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { AuditLogTab } from "./AuditLogTab";
@@ -24,34 +23,34 @@ export function LogStreamView() {
         id: "containers",
         label: t("view.log_stream.tab_containers", "Container"),
         title: t("view.log_stream.title_tab_containers", "Docker Container Logs"),
-        icon: <Container className="w-3.5 h-3.5" />,
+        icon: <img src="/static/img/cadre_icons/telemetry_containers.png" alt="" className="h-8 w-8 object-contain" />,
         badge: AVAILABLE_CONTAINERS.length,
       },
       {
         id: "profiles",
         label: t("view.log_stream.tab_agents", "Agenten"),
         title: t("view.log_stream.title_tab_agents", "Hermes Agenten Logs"),
-        icon: <Bot className="w-3.5 h-3.5" />,
+        icon: <img src="/static/img/cadre_icons/telemetry_agents.png" alt="" className="h-8 w-8 object-contain" />,
         badge: stream.profiles.length || undefined,
       },
       {
         id: "audit",
         label: t("view.log_stream.tab_audit", "Audit"),
         title: t("view.log_stream.title_tab_audit", "GoBD / ISO 27001 Audit-Log"),
-        icon: <ShieldCheck className="w-3.5 h-3.5" />,
+        icon: <img src="/static/img/cadre_icons/telemetry_audit.png" alt="" className="h-8 w-8 object-contain" />,
       },
       {
         id: "events",
         label: t("view.log_stream.tab_events", "Events"),
         title: t("view.log_stream.title_tab_events", "Event-Bus & Workflow-Events"),
-        icon: <Zap className="w-3.5 h-3.5" />,
+        icon: <img src="/static/img/cadre_icons/telemetry_eventbus.png" alt="" className="h-8 w-8 object-contain" />,
         badge: eventsCount || undefined,
       },
       {
         id: "comm",
         label: t("view.log_stream.tab_comm", "Kommunikation"),
         title: t("view.log_stream.title_tab_comm", "Agenten-Kommunikation & Funkverkehr"),
-        icon: <Radio className="w-3.5 h-3.5" />,
+        icon: <img src="/static/img/cadre_icons/telemetry_comm.png" alt="" className="h-8 w-8 object-contain" />,
         badge: commCount || undefined,
       },
     ],

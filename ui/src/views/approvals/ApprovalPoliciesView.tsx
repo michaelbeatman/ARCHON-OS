@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BadgeCheck, Cog, FileCode2, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
+import { BadgeCheck, RefreshCw, ShieldAlert } from "lucide-react";
 import { Badge, PageHeader, PageShell, type TabItem, Tabs } from "@/components/ui";
 import { apiFetch, ApiError, type AuditVerifyResponse } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -67,25 +67,25 @@ export function ApprovalPoliciesView() {
         id: "policies",
         label: t("view.approval_policies.tab_policies", "Richtlinien & Freigaben"),
         title: t("view.approval_policies.subtitle", "Schwellenwerte, 4-Augen-Prinzip, 24h-Eskalationsfristen"),
-        icon: <FileCode2 className="w-3.5 h-3.5" />,
+        icon: <img src="/static/img/cadre_icons/approvals.png" alt="" className="h-8 w-8 object-contain" />,
       },
       {
         id: "autonomy",
         label: t("view.approval_policies.tab_autonomy", "Autonomie & Module"),
         title: t("view.approval_policies.tab_autonomy_title", "36 Autonomie-Module & Gedächtnis-Konsolidierung"),
-        icon: <Cog className="w-3.5 h-3.5" />,
+        icon: <img src="/static/img/cadre_icons/approval_autonomy.png" alt="" className="h-8 w-8 object-contain" />,
       },
       {
         id: "compliance",
         label: t("view.approval_policies.tab_compliance", "AI Act / GoBD"),
         title: t("ui.eu_ai_act_studio.tile_title", "EU AI Act & GoBD Verfahrensdokumentation (M49)"),
-        icon: <ShieldCheck className="w-3.5 h-3.5" />,
+        icon: <img src="/static/img/cadre_icons/approval_system.png" alt="" className="h-8 w-8 object-contain" />,
       },
       {
         id: "audit",
         label: t("view.approval_policies.tab_audit", "Audit-Chain"),
         title: t("view.approval_policies.audit_title", "GoBD SHA-256 Hashverkettung"),
-        icon: <BadgeCheck className="w-3.5 h-3.5" />,
+        icon: <img src="/static/img/cadre_icons/telemetry_audit.png" alt="" className="h-8 w-8 object-contain" />,
       },
     ],
     [t],

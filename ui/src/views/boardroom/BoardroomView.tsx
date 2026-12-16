@@ -14,15 +14,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  AlertOctagon,
-  Gavel,
-  History as HistoryIcon,
-  Layers,
-  LineChart,
-  PlayCircle,
-  ShieldAlert,
-} from "lucide-react";
+import { AlertOctagon, Gavel } from "lucide-react";
 import { Badge, Button, PageHeader, PageShell, Tabs } from "@/components/ui";
 import { tabPanelProps } from "@/components/ui/Tabs";
 import { useI18n } from "@/lib/i18n";
@@ -77,27 +69,27 @@ export function BoardroomView() {
 
   const tabs = useMemo(
     () => [
-      { id: "debate" as const, label: t("ui.boardroom.tab_debate", "Debatte"), icon: <PlayCircle className="w-3.5 h-3.5" /> },
+      { id: "debate" as const, label: t("ui.boardroom.tab_debate", "Debatte"), icon: <img src="/static/img/cadre_icons/debate.png" alt="" className="h-8 w-8 object-contain" /> },
       {
         id: "history" as const,
         label: t("ui.boardroom.tab_overview", "Übersicht"),
-        icon: <HistoryIcon className="w-3.5 h-3.5" />,
+        icon: <img src="/static/img/cadre_icons/overview.png" alt="" className="h-8 w-8 object-contain" />,
         badge: history.items.length || undefined,
       },
       {
         id: "frameworks" as const,
         label: t("ui.boardroom.frameworks", "Decision Frameworks"),
-        icon: <Layers className="w-3.5 h-3.5" />,
+        icon: <img src="/static/img/cadre_icons/workflows.png" alt="" className="h-8 w-8 object-contain" />,
       },
       {
         id: "warroom" as const,
         label: t("ui.boardroom.tab_warroom", "War-Room"),
-        icon: <ShieldAlert className="w-3.5 h-3.5" />,
+        icon: <img src="/static/img/cadre_icons/watchdog_radar.png" alt="" className="h-8 w-8 object-contain" />,
       },
       {
         id: "desk" as const,
         label: t("ui.boardroom.tab_desk", "Trading Desk"),
-        icon: <LineChart className="w-3.5 h-3.5" />,
+        icon: <img src="/static/img/cadre_icons/finance_analytics.png" alt="" className="h-8 w-8 object-contain" />,
       },
     ],
     [t, history.items.length],

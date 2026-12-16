@@ -20,7 +20,6 @@
  *    (die Engine sendet die Nachricht selbst).
  */
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
-import { Lightbulb } from "lucide-react";
 import { PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { ProjectsPanel } from "./ProjectsPanel";
@@ -80,21 +79,6 @@ export function OperationsShellView() {
     return () => window.removeEventListener("archon:inbox-to-chat", onInbox as EventListener);
   }, []);
 
-  // „Neue Aufgabe"-Brücke (Paket 4a): archon:open-dialog mit newtask im Namen
-  // (Inbox, Org-HierarchyTree, Bus-Handler) → Kanban-Tab + archon:ops-new-task.
-  useEffect(() => {
-    const onOpenDialog = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ name?: string; args?: unknown[]; assignee?: string }>).detail;
-      if (!detail?.name || !/newtask/i.test(detail.name)) return;
-      setTab("kanban");
-      window.dispatchEvent(
-        new CustomEvent("archon:ops-new-task", { detail: { args: detail.args ?? [], assignee: detail.assignee ?? "" } }),
-      );
-    };
-    window.addEventListener("archon:open-dialog", onOpenDialog as EventListener);
-    return () => window.removeEventListener("archon:open-dialog", onOpenDialog as EventListener);
-  }, []);
-
   const tabs = useMemo<ReadonlyArray<TabItem<OpsShellTab>>>(
     () => [
       { id: "projects", label: t("ui.ops.tab_operations", "Projekte"), icon: <img src="/static/img/cadre_icons/overview.png" alt="" className="h-8 w-8 object-contain" /> },
@@ -104,7 +88,7 @@ export function OperationsShellView() {
       { id: "workflows", label: t("ui.ops.tab_workflows", "Workflows"), icon: <img src="/static/img/cadre_icons/workflows.png?v=2026112045" alt="" className="h-8 w-8 object-contain" /> },
       { id: "automation", label: t("ui.ops.tab_n8n", "n8n-Automation"), icon: <img src="/static/img/cadre_icons/n8n.png?v=2026111113" alt="" className="h-8 w-8 object-contain" /> },
       { id: "calendar", label: t("ui.ops.tab_calendar", "Kalender"), icon: <img src="/static/img/cadre_icons/calendar.png?v=2026112045" alt="" className="h-8 w-8 object-contain" /> },
-      { id: "usecase", label: t("ui.ops.tab_usecase", "Usecases"), icon: <Lightbulb className="w-3.5 h-3.5" /> },
+      { id: "usecase", label: t("ui.ops.tab_usecase", "Usecases"), icon: <img src="/static/img/cadre_icons/skills.png" alt="" className="h-8 w-8 object-contain" /> },
     ],
     [t],
   );

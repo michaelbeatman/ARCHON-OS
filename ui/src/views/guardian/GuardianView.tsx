@@ -24,16 +24,24 @@ export function GuardianView() {
   const [subTab, setSubTab] = useState<GuardianSubTab>("overview");
 
   const tabs = useMemo<ReadonlyArray<TabItem<GuardianSubTab>>>(
-    () =>
-      SUB_TABS.map((def) => ({
+    () => {
+      const iconMap: Record<GuardianSubTab, string> = {
+        overview: "/static/img/cadre_icons/guardian_overview.png",
+        budgets: "/static/img/cadre_icons/finance_analytics.png",
+        limits: "/static/img/cadre_icons/guardian_limits.png",
+        plugins: "/static/img/cadre_icons/guardian_sessions.png",
+      };
+      return SUB_TABS.map((def) => ({
         id: def.id,
         label: t(def.labelKey, def.labelFallback),
         title: t(def.titleKey, def.titleFallback),
+        icon: <img src={iconMap[def.id]} alt="" className="h-8 w-8 object-contain" />,
         badge:
           def.id === "plugins"
             ? guardian.plugins.filter((plugin) => plugin.enabled).length || undefined
             : undefined,
-      })),
+      }));
+    },
     [t, guardian.plugins],
   );
 

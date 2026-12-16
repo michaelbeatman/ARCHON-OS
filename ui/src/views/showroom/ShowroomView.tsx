@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AppWindow, FileText, FolderTree, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Badge, Button, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
@@ -44,11 +44,11 @@ export default function ShowroomView() {
         label: tf(entry.labelKey, entry.labelFallback),
         icon:
           entry.id === "files" ? (
-            <FolderTree className="h-3.5 w-3.5" />
+            <img src="/static/img/cadre_icons/explorer.png" alt="" className="h-8 w-8 object-contain" />
           ) : entry.id === "reports" ? (
-            <FileText className="h-3.5 w-3.5" />
+            <img src="/static/img/cadre_icons/berichte.png" alt="" className="h-8 w-8 object-contain" />
           ) : (
-            <AppWindow className="h-3.5 w-3.5" />
+            <img src="/static/img/cadre_icons/showroom.png" alt="" className="h-8 w-8 object-contain" />
           ),
         badge:
           entry.id === "files"

@@ -6,7 +6,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType, type LazyExoticComponent } from "react";
 import { createPortal } from "react-dom";
 
-const DIALOG_COMPONENTS: Record<string, LazyExoticComponent<ComponentType>> = {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const DIALOG_COMPONENTS: Record<string, LazyExoticComponent<ComponentType<any>>> = {
   contexthelp: lazy(() => import("@/shell/ContextHelpDialog").then((m) => ({ default: m.ContextHelpDialog }))),
   avatarpicker: lazy(() => import("@/shell/AvatarPickerDialog").then((m) => ({ default: m.AvatarPickerDialog }))),
   llmpricecatalog: lazy(() => import("@/shell/LlmPriceCatalogDialog").then((m) => ({ default: m.LlmPriceCatalogDialog }))),
@@ -16,6 +17,7 @@ const DIALOG_COMPONENTS: Record<string, LazyExoticComponent<ComponentType>> = {
   gatewaymanager: lazy(() => import("@/shell/GatewayManagerDialog").then((m) => ({ default: m.GatewayManagerDialog }))),
   setupwizard: lazy(() => import("@/shell/SetupWizardDialog").then((m) => ({ default: m.SetupWizardDialog }))),
   privacysettings: lazy(() => import("@/views/settings/PrivacySettingsDialog").then((m) => ({ default: m.PrivacySettingsDialog }))),
+  newtask: lazy(() => import("@/shell/NewTaskDialog").then((m) => ({ default: m.NewTaskDialog }))),
 };
 
 const normalize = (s: string) =>
@@ -32,6 +34,7 @@ const ALIASES: Record<string, string> = {
   pricecatalogforagenttab: "llmpricecatalog",
   pricecatalogforchairman: "llmpricecatalog",
   pricecatalogforprofileeditor: "llmpricecatalog",
+  opsnewtask: "newtask",
 };
 
 interface AvatarMeta {
@@ -174,12 +177,13 @@ function AvatarLibraryContent({ seq }: { seq: number }) {
 
 export function DialogHost() {
   const [key, setKey] = useState<string | null>(null);
+  const [dialogDetail, setDialogDetail] = useState<{ args?: unknown[]; assignee?: string } | null>(null);
   const [seq, setSeq] = useState(0);
   const hostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const onOpen = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ name?: string }>).detail;
+      const detail = (ev as CustomEvent<{ name?: string; args?: unknown[]; assignee?: string }>).detail;
       const rawWanted = normalize(detail?.name || "");
       const wanted = ALIASES[rawWanted] || rawWanted;
       if (!wanted) return;
@@ -191,6 +195,7 @@ export function DialogHost() {
         keys.find((k) => k.startsWith(wanted) || wanted.startsWith(k)) ||
         keys.find((k) => k.includes(wanted) || wanted.includes(k));
       if (partial) {
+        setDialogDetail(detail ?? null);
         setKey(partial);
         setSeq((n) => n + 1);
       } else {
@@ -198,7 +203,10 @@ export function DialogHost() {
         console.info("[dialog-host] kein Dialog für", detail?.name, "— Kandidaten:", keys.slice(0, 5));
       }
     };
-    const onClose = () => setKey(null);
+    const onClose = () => {
+      setKey(null);
+      setDialogDetail(null);
+    };
     window.addEventListener("archon:open-dialog", onOpen as EventListener);
     window.addEventListener("archon:close-dialog", onClose);
     return () => {
@@ -239,12 +247,19 @@ export function DialogHost() {
   const Comp = DIALOG_COMPONENTS[key];
   if (!Comp) return null;
 
-  // V5: Setup-Wizard trägt eigene Modal-Chrome (Backdrop + ✕) wie in /legacy —
+  // V5: Setup-Wizard und NewTaskDialog tragen eigene Modal-Chrome (Backdrop + ✕) —
   // kein zusätzlicher Host-Rahmen/doppeltes ✕.
-  if (key === "setupwizard") {
+  if (key === "setupwizard" || key === "newtask") {
     return (
       <Suspense fallback={null}>
-        <Comp />
+        <Comp
+          key={seq}
+          detail={dialogDetail}
+          onClose={() => {
+            setKey(null);
+            setDialogDetail(null);
+          }}
+        />
       </Suspense>
     );
   }

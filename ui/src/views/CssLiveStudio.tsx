@@ -154,6 +154,11 @@ function detectActiveSuffix(el: HTMLElement): string {
   return "";
 }
 
+function detectOsBausteinClass(el: HTMLElement): string {
+  const cls = Array.from(el.classList).find((c) => /^os-[a-z0-9-]+$/.test(c));
+  return cls ?? "";
+}
+
 function buildSelector(el: HTMLElement): string {
   const parts: string[] = [];
   let cur: HTMLElement | null = el;
@@ -254,6 +259,8 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   const [pickedBaseSel, setPickedBaseSel] = useState("");
   const [pickedActiveSuffix, setPickedActiveSuffix] = useState("");
   const [onlyActive, setOnlyActive] = useState(false);
+  const [pickedOsClass, setPickedOsClass] = useState("");
+  const [globalBaustein, setGlobalBaustein] = useState(false);
   const [gradC1, setGradC1] = useState("#ef233c");
   const [gradC2, setGradC2] = useState("#09090b");
   const [gradDeg, setGradDeg] = useState(135);
@@ -556,11 +563,17 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     const cs = window.getComputedStyle(el);
     const baseSel = buildSelector(el);
     const suffix = detectActiveSuffix(el);
+    const osClass = detectOsBausteinClass(el);
+    const inCatalog = Boolean(el.closest("[data-design-catalog]"));
+    const useGlobal = Boolean(osClass && inCatalog);
     setPickedBaseSel(baseSel);
     setPickedActiveSuffix(suffix);
     setOnlyActive(Boolean(suffix));
+    setPickedOsClass(osClass);
+    setGlobalBaustein(useGlobal);
+    const rootSel = useGlobal ? `.${osClass}` : baseSel;
     const info: PickedInfo = {
-      selector: suffix ? `${baseSel}${suffix}` : baseSel,
+      selector: suffix ? `${rootSel}${suffix}` : rootSel,
       color: cs.color,
       backgroundColor: cs.backgroundColor,
       padding: cs.padding,
@@ -1955,7 +1968,8 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                             onChange={(e) => {
                               const nextOnly = e.target.checked;
                               setOnlyActive(nextOnly);
-                              const nextSel = nextOnly ? `${pickedBaseSel}${pickedActiveSuffix}` : pickedBaseSel;
+                              const rootSel = globalBaustein && pickedOsClass ? `.${pickedOsClass}` : pickedBaseSel;
+                              const nextSel = nextOnly ? `${rootSel}${pickedActiveSuffix}` : rootSel;
                               setPicked({ ...picked, selector: nextSel });
                               const rk = makeRuleKey(nextSel, breakpoint, pseudoState);
                               setElProps(elementRules[rk] ? { ...elementRules[rk] } : {});
@@ -1963,6 +1977,27 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                             className="accent-[var(--ds-accent)]"
                           />
                           <span>Nur aktiver Zustand ({pickedActiveSuffix}) — schützt inaktive Elemente</span>
+                        </label>
+                      )}
+                      {pickedOsClass && pickedBaseSel && (
+                        <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--ds-text-primary)]">
+                          <input
+                            type="checkbox"
+                            checked={globalBaustein}
+                            onChange={(e) => {
+                              const nextGlobal = e.target.checked;
+                              setGlobalBaustein(nextGlobal);
+                              const rootSel = nextGlobal ? `.${pickedOsClass}` : pickedBaseSel;
+                              const nextSel = onlyActive && pickedActiveSuffix ? `${rootSel}${pickedActiveSuffix}` : rootSel;
+                              setPicked({ ...picked, selector: nextSel });
+                              const rk = makeRuleKey(nextSel, breakpoint, pseudoState);
+                              setElProps(elementRules[rk] ? { ...elementRules[rk] } : {});
+                            }}
+                            className="accent-[var(--ds-accent)]"
+                          />
+                          <span>
+                            Baustein global (<code>.{pickedOsClass}</code>) — ändert alle Elemente dieses Typs
+                          </span>
                         </label>
                       )}
                     </div>

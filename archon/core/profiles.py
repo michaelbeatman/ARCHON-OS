@@ -602,6 +602,15 @@ def api_get_hermes_profiles(lang: Optional[str] = None):
 
     enriched_profiles = []
     for p_id in active_profile_ids:
+        fb_entry = json_fallback_map.get(p_id) or {}
+        if p_id != "default" and str(fb_entry.get("status", "")).strip().lower() == "inactive":
+            # Inaktive Profile beim Cold-Cache-Scan ueberspringen (kein Disk-I/O auf
+            # profile.yaml/config.yaml/SOUL.md/skills), bleiben aber im Kader sichtbar.
+            inactive_prof = dict(fb_entry)
+            inactive_prof["id"] = p_id
+            inactive_prof["status"] = "inactive"
+            enriched_profiles.append(inactive_prof)
+            continue
         prof_dir = os.path.join(HERMES_PROFILES_DIR, p_id)
         os.makedirs(prof_dir, exist_ok=True)
 

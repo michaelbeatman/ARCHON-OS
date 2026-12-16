@@ -346,6 +346,7 @@ export function AgentProfilesView() {
                   avatarDraft={avatarDraft}
                   externalAvatarError={avatarError}
                   onModelCommit={handleModelCommit}
+                  onToggleInactive={(id, nextStatus) => void controller.setStatus(id, nextStatus)}
                 />
               </div>
               <div className="flex h-56 min-h-0 min-w-0 flex-col overflow-hidden lg:h-full">

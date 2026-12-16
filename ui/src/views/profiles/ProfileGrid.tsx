@@ -142,6 +142,20 @@ export function ProfileGrid({
         >
           {t("view.agent_profiles.alle", "Alle")} ({counts.total})
         </button>
+        <button
+          type="button"
+          onClick={() => onFilterChange({ status: "inactive", favoritesOnly: false })}
+          aria-pressed={filter.status === "inactive" && !filter.favoritesOnly}
+          title={t("ui.agent_profiles.status_inactive", "Inaktive Profile (Schlafmodus)")}
+          className={cn(
+            "rounded-[var(--radius-sm)] px-2 py-1 font-mono font-bold transition-colors cursor-pointer whitespace-nowrap",
+            filter.status === "inactive" && !filter.favoritesOnly
+              ? "border border-[var(--text-primary)] bg-[var(--surface-elevated)] text-[var(--text-primary)]"
+              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+          )}
+        >
+          Zzz ({counts.inactive})
+        </button>
       </div>
       {filtersDirty && (
         <Button size="xs" variant="ghost" onClick={onResetFilters} className="self-start">

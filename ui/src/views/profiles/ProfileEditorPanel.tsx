@@ -38,6 +38,8 @@ export interface ProfileEditorPanelProps {
   externalAvatarError?: string | null;
   /** Sofort-Save bei Provider-/Modell-/Reasoning-Selects (Live-Verhalten). */
   onModelCommit?: (profileId: string, provider: string, model: string, reasoningLevel: string) => void;
+  /** Schnell-Umschalten zwischen active und inactive (Schlafmodus). */
+  onToggleInactive?: (profileId: string, nextStatus: "active" | "inactive") => void;
 }
 
 export function draftFrom(profile: AgentProfile): ProfileDraft {
@@ -76,6 +78,7 @@ export function ProfileEditorPanel({
   avatarDraft,
   externalAvatarError,
   onModelCommit,
+  onToggleInactive,
 }: ProfileEditorPanelProps) {
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
 
@@ -263,10 +266,29 @@ export function ProfileEditorPanel({
           {locked ? (
             <DeleteProtectedHint profileId={profile.id} t={t} />
           ) : (
-            <Button size="sm" variant="danger" onClick={() => onRequestDelete(profile.id)} disabled={busy}>
-              <Trash2 className="w-3.5 h-3.5" />
-              {t("ui.agent_profiles.delete", "Löschen")}
-            </Button>
+            <div className="flex items-center gap-1.5">
+              {onToggleInactive && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    onToggleInactive(profile.id, draft.status === "inactive" ? "active" : "inactive")
+                  }
+                  title={
+                    draft.status === "inactive"
+                      ? "Profil wieder aktivieren"
+                      : "Profil inaktivieren (Schlafmodus, wird beim Cold-Cache-Scan übersprungen)"
+                  }
+                >
+                  {draft.status === "inactive" ? "Aktivieren" : "Inaktivieren (Zzz)"}
+                </Button>
+              )}
+              <Button size="sm" variant="danger" onClick={() => onRequestDelete(profile.id)} disabled={busy}>
+                <Trash2 className="w-3.5 h-3.5" />
+                {t("ui.agent_profiles.delete", "Löschen")}
+              </Button>
+            </div>
           )}
         </div>
       </div>

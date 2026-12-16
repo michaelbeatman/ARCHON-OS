@@ -74,11 +74,21 @@ export function ProfileCard({ profile, active, busy, t, onSelect, onToggleFavori
 
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5">
-          <span
-            aria-hidden
-            title={t(STATUS_LABEL_KEY[status].key, STATUS_LABEL_KEY[status].fallback)}
-            className={cn("h-1.5 w-1.5 shrink-0 rounded-full", STATUS_DOT[status])}
-          />
+          {status === "inactive" ? (
+            <span
+              aria-hidden
+              title={t(STATUS_LABEL_KEY[status].key, STATUS_LABEL_KEY[status].fallback)}
+              className="shrink-0 font-mono text-[9px] font-black leading-none tracking-tighter text-[var(--text-muted)]"
+            >
+              Zzz
+            </span>
+          ) : (
+            <span
+              aria-hidden
+              title={t(STATUS_LABEL_KEY[status].key, STATUS_LABEL_KEY[status].fallback)}
+              className={cn("h-1.5 w-1.5 shrink-0 rounded-full", STATUS_DOT[status])}
+            />
+          )}
           <span className="min-w-0 truncate text-[11.5px] font-bold leading-tight text-[var(--text-primary)]">
             {name}
           </span>

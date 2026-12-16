@@ -76,6 +76,9 @@ const SHADOW_PRESETS: ReadonlyArray<{ label: string; value: string }> = [
 ];
 
 const GRID_KEY = "archon:css-studio-grid:v1";
+const GRID_SIZE_KEY = "archon:css-studio-grid-size:v1";
+const GRID_SNAP_KEY = "archon:css-studio-grid-snap:v1";
+const GRID_SIZES = [4, 8, 12, 16, 24, 32] as const;
 
 const GROUPS = ["Flächen", "Text & Akzent", "Layout & Radien"] as const;
 
@@ -264,6 +267,22 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       return window.localStorage.getItem(GRID_KEY) === "1";
     } catch {
       return false;
+    }
+  });
+  const [gridSize, setGridSize] = useState<number>(() => {
+    try {
+      const n = Number(window.localStorage.getItem(GRID_SIZE_KEY));
+      return GRID_SIZES.includes(n as (typeof GRID_SIZES)[number]) ? n : 8;
+    } catch {
+      return 8;
+    }
+  });
+  const [snapToGrid, setSnapToGrid] = useState<boolean>(() => {
+    try {
+      const raw = window.localStorage.getItem(GRID_SNAP_KEY);
+      return raw === null ? true : raw === "1";
+    } catch {
+      return true;
     }
   });
   const postTimerRef = useRef<number | null>(null);
@@ -966,6 +985,11 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     commitRules((rules) => ({ ...rules, [activeRuleKey]: next }));
   };
 
+  const snapPx = useCallback(
+    (v: number) => (snapToGrid ? Math.round(v / gridSize) * gridSize : Math.round(v)),
+    [gridSize, snapToGrid],
+  );
+
   const startGizmoDrag = (e: React.PointerEvent, mode: "width" | "height" | "radius" | "offset") => {
     e.preventDefault();
     e.stopPropagation();
@@ -982,14 +1006,14 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     const onMove = (ev: PointerEvent) => {
       const dx = ev.clientX - startX;
       const dy = ev.clientY - startY;
-      if (mode === "width") setElProp("width", `${Math.max(10, Math.round(startW + dx))}px`);
-      else if (mode === "height") setElProp("height", `${Math.max(10, Math.round(startH + dy))}px`);
+      if (mode === "width") setElProp("width", `${Math.max(10, snapPx(startW + dx))}px`);
+      else if (mode === "height") setElProp("height", `${Math.max(10, snapPx(startH + dy))}px`);
       else if (mode === "radius")
-        setElProp("border-radius", `${Math.max(0, Math.min(200, Math.round(startR + (dx + dy) / 2)))}px`);
+        setElProp("border-radius", `${Math.max(0, Math.min(200, snapPx(startR + (dx + dy) / 2)))}px`);
       else
         setElPropsMulti({
-          "margin-left": `${Math.round(startML + dx)}px`,
-          "margin-top": `${Math.round(startMT + dy)}px`,
+          "margin-left": `${snapPx(startML + dx)}px`,
+          "margin-top": `${snapPx(startMT + dy)}px`,
         });
     };
     const onUp = () => {
@@ -1009,6 +1033,53 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       /* optional */
     }
   };
+
+  const changeGridSize = (nextSize: number) => {
+    setGridSize(nextSize);
+    try {
+      window.localStorage.setItem(GRID_SIZE_KEY, String(nextSize));
+    } catch {
+      /* optional */
+    }
+  };
+
+  const toggleSnapToGrid = () => {
+    const next = !snapToGrid;
+    setSnapToGrid(next);
+    try {
+      window.localStorage.setItem(GRID_SNAP_KEY, next ? "1" : "0");
+    } catch {
+      /* optional */
+    }
+  };
+
+  // Pfeiltasten verschieben das aktuell gewählte Element (Shift = doppelter Schritt / 10px)
+  useEffect(() => {
+    if (!picked || textMode) return;
+    const onArrowKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+      e.preventDefault();
+      const step = e.shiftKey ? (snapToGrid ? gridSize * 2 : 10) : (snapToGrid ? gridSize : 1);
+      const curML = parseFloat(elProps["margin-left"] ?? "") || pxNum(picked.marginLeft);
+      const curMT = parseFloat(elProps["margin-top"] ?? "") || pxNum(picked.marginTop);
+      let nextML = curML;
+      let nextMT = curMT;
+      if (e.key === "ArrowLeft") nextML = snapPx(curML - step);
+      else if (e.key === "ArrowRight") nextML = snapPx(curML + step);
+      else if (e.key === "ArrowUp") nextMT = snapPx(curMT - step);
+      else if (e.key === "ArrowDown") nextMT = snapPx(curMT + step);
+      setElPropsMulti({
+        "margin-left": `${nextML}px`,
+        "margin-top": `${nextMT}px`,
+      });
+      setStatus(`Verschoben: margin-left ${nextML}px, margin-top ${nextMT}px (Pfeiltasten)`);
+    };
+    window.addEventListener("keydown", onArrowKey);
+    return () => window.removeEventListener("keydown", onArrowKey);
+  }, [picked, textMode, elProps, gridSize, snapToGrid, snapPx]);
 
   const parseLengthToken = (raw: string | undefined, fallbackSeed: number): { num: number; unit: "px" | "%" | "auto" | "none" | "other"; display: string } => {
     const s = (raw ?? "").trim();
@@ -1041,11 +1112,15 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
             type="range"
             min={sliderMin}
             max={sliderMax}
-            step={1}
+            step={snapToGrid && unitSuffix === "px" ? gridSize : 1}
             disabled={isKeyword}
             value={sliderVal}
             aria-label={`${label} (Regler)`}
-            onChange={(e) => setElProp(prop, `${e.target.value}${unitSuffix}`)}
+            onChange={(e) => {
+              const rawVal = Number(e.target.value);
+              const val = snapToGrid && unitSuffix === "px" ? Math.round(rawVal / gridSize) * gridSize : rawVal;
+              setElProp(prop, `${val}${unitSuffix}`);
+            }}
             className="min-w-0 flex-1 accent-[var(--ds-accent)]"
           />
           <div className="flex w-32 shrink-0 items-center gap-1">
@@ -1320,7 +1395,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
           style={{
             backgroundImage:
               "linear-gradient(to right, rgba(239,35,60,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(239,35,60,0.16) 1px, transparent 1px)",
-            backgroundSize: "8px 8px",
+            backgroundSize: `${gridSize}px ${gridSize}px`,
           }}
         />
       )}
@@ -1421,9 +1496,31 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                 variant={gridOn ? "primary" : "secondary"}
                 size="xs"
                 onClick={toggleGrid}
+                title="Raster-Overlay ein-/ausblenden"
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
-                8-px-Raster
+                {gridSize}-px-Raster
+              </Button>
+              <select
+                value={gridSize}
+                onChange={(e) => changeGridSize(Number(e.target.value))}
+                aria-label="Rastergröße"
+                title="Rastergröße in Pixeln"
+                className="h-6 rounded-[var(--ds-radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1.5 font-mono text-[11px] text-[var(--ds-text-primary)]"
+              >
+                {GRID_SIZES.map((sz) => (
+                  <option key={sz} value={sz}>
+                    {sz}px
+                  </option>
+                ))}
+              </select>
+              <Button
+                variant={snapToGrid ? "primary" : "secondary"}
+                size="xs"
+                onClick={toggleSnapToGrid}
+                title="Elemente beim Ziehen, Schieben und mit Pfeiltasten am Raster einrasten"
+              >
+                {snapToGrid ? "Einrasten: An" : "Einrasten: Aus"}
               </Button>
               <Button
                 variant="secondary"

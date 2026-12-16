@@ -1,15 +1,13 @@
 import { useMemo, type ReactNode } from "react";
 import { GraduationCap, Loader2, Microscope, ShieldCheck, Sparkles, TrendingUp, Zap } from "lucide-react";
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Select } from "@/components/ui";
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, ProviderModelPicker, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { EnginePicker } from "@/views/research/EnginePicker";
 import type { ResearchProvider } from "@/lib/api";
 import {
-  DEFAULT_MODEL,
   DEFAULT_ROLE,
   DEPTH_MAX,
   DEPTH_MIN,
-  PINNED_MODELS,
   PINNED_ROLES,
   PROFILES,
   type TFn,
@@ -51,7 +49,7 @@ export function ResearchFormPanel({
   onChange,
   providers,
   roles,
-  models,
+  models: _models,
   running,
   onStart,
 }: ResearchFormPanelProps) {
@@ -71,12 +69,6 @@ export function ResearchFormPanel({
     const extra = roles.filter((name) => name.length > 0 && !pinnedValues.has(name));
     return { extra };
   }, [roles]);
-
-  const modelOptions = useMemo(() => {
-    const pinnedValues = new Set(PINNED_MODELS.map((entry) => entry.value));
-    const extra = models.filter((id) => !pinnedValues.has(id));
-    return { extra };
-  }, [models]);
 
   const queryEmpty = draft.query.trim().length === 0;
   const blocked = running || queryEmpty || draft.engines.length === 0;
@@ -155,31 +147,15 @@ export function ResearchFormPanel({
             </Select>
           </label>
 
-          <label className="block min-w-0 space-y-1">
-            <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              {t("view.research.field_model", "Sprachmodell (LLM)")}
-            </span>
-            <Select
-              value={draft.model}
-              onChange={(event) => onChange({ model: event.target.value })}
-              className="w-full"
-            >
-              {!PINNED_MODELS.some((entry) => entry.value === DEFAULT_MODEL) &&
-                !modelOptions.extra.includes(DEFAULT_MODEL) && (
-                  <option value={DEFAULT_MODEL}>{DEFAULT_MODEL}</option>
-                )}
-              {PINNED_MODELS.map((entry) => (
-                <option key={entry.value} value={entry.value}>
-                  {t(entry.labelKey, entry.labelFallback)}
-                </option>
-              ))}
-              {modelOptions.extra.map((id) => (
-                <option key={id} value={id}>
-                  {id}
-                </option>
-              ))}
-            </Select>
-          </label>
+          <div className="block min-w-0">
+            <ProviderModelPicker
+              showProvider={false}
+              provider="omniroute"
+              model={draft.model}
+              compact
+              onChange={({ model }) => onChange({ model })}
+            />
+          </div>
           </div>
           <p className="text-[10px] text-[var(--text-muted)]">
             {t(

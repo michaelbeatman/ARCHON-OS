@@ -1,0 +1,400 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronDown, Cpu, Search, Sparkles, ShieldCheck } from "lucide-react";
+import { apiFetch } from "@/lib/api";
+import { cn } from "@/lib/cn";
+
+export interface CatalogModelEntry {
+  id: string;
+  name: string;
+  provider: string;
+  context_length: number;
+  reasoning: boolean;
+  free: boolean;
+  input_per_1m: number | null;
+  output_per_1m: number | null;
+}
+
+export interface ModelCatalogResponse {
+  status: string;
+  provider: string;
+  configured: boolean;
+  local_dsgvo: boolean;
+  provenance?: { source?: string };
+  models: CatalogModelEntry[];
+}
+
+export interface ProviderDef {
+  id: string;
+  label: string;
+  localDsgvo?: boolean;
+}
+
+export const ALL_PROVIDERS: ReadonlyArray<ProviderDef> = [
+  { id: "omniroute", label: "OmniRoute (Lokal / DSGVO)", localDsgvo: true },
+  { id: "ollama", label: "Ollama (Lokal / DSGVO)", localDsgvo: true },
+  { id: "openrouter", label: "OpenRouter" },
+  { id: "google", label: "Google Gemini" },
+  { id: "anthropic", label: "Anthropic Claude" },
+  { id: "openai", label: "OpenAI" },
+  { id: "deepseek", label: "DeepSeek" },
+  { id: "groq", label: "Groq" },
+  { id: "opencode", label: "OpenCode Zen" },
+  { id: "nous", label: "Nous Portal" },
+];
+
+type FilterChip = "all" | "free" | "reasoning" | "long";
+
+export interface ProviderModelPickerProps {
+  provider: string;
+  model: string;
+  onChange: (next: { provider: string; model: string }) => void;
+  showProvider?: boolean;
+  disabled?: boolean;
+  compact?: boolean;
+  providerId?: string;
+  modelId?: string;
+  placement?: "bottom" | "top";
+  className?: string;
+}
+
+const catalogCache = new Map<string, ModelCatalogResponse>();
+
+function formatContext(ctx: number): string {
+  if (!ctx || ctx <= 0) return "";
+  if (ctx >= 1_000_000) return `${(ctx / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  if (ctx >= 1_000) return `${Math.round(ctx / 1_000)}k`;
+  return String(ctx);
+}
+
+function formatPrice(m: CatalogModelEntry): string {
+  if (m.free || (m.input_per_1m === 0 && m.output_per_1m === 0)) return "Free";
+  if (typeof m.input_per_1m === "number" && typeof m.output_per_1m === "number") {
+    return `$${m.input_per_1m.toFixed(2)} / $${m.output_per_1m.toFixed(2)}`;
+  }
+  return "—";
+}
+
+/**
+ * Hermes-Desktop-inspirierter Provider- & Modell-Picker mit Live-Katalog pro Provider,
+ * Suche, Capability-Filtern (Free, Reasoning, 128k+) und Preisanzeige.
+ */
+export function ProviderModelPicker({
+  provider,
+  model,
+  onChange,
+  showProvider = true,
+  disabled = false,
+  compact = false,
+  providerId,
+  modelId,
+  placement = "bottom",
+  className,
+}: ProviderModelPickerProps) {
+  const normProvider = (provider || "omniroute").toLowerCase().trim();
+  const [catalog, setCatalog] = useState<ModelCatalogResponse | null>(
+    () => catalogCache.get(normProvider) ?? null,
+  );
+  const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [chip, setChip] = useState<FilterChip>("all");
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const searchRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const cached = catalogCache.get(normProvider);
+    if (cached) {
+      setCatalog(cached);
+    }
+    setLoading(!cached);
+    apiFetch<ModelCatalogResponse>(
+      `/api/v1/models/catalog?provider=${encodeURIComponent(normProvider)}`,
+      { timeoutMs: 8000 },
+    )
+      .then((res) => {
+        if (!alive || !res || !Array.isArray(res.models)) return;
+        catalogCache.set(normProvider, res);
+        setCatalog(res);
+      })
+      .catch(() => {
+        /* Fallback: vorhandener State bleibt stehen */
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [normProvider]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (ev: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(ev.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDocClick);
+    window.addEventListener("keydown", onKey);
+    window.setTimeout(() => searchRef.current?.focus(), 20);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const models = catalog?.models ?? [];
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return models.filter((m) => {
+      if (chip === "free" && !m.free) return false;
+      if (chip === "reasoning" && !m.reasoning) return false;
+      if (chip === "long" && m.context_length < 128_000) return false;
+      if (!q) return true;
+      return m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q);
+    });
+  }, [models, query, chip]);
+
+  const selectedMeta = useMemo(
+    () => models.find((m) => m.id === model) ?? null,
+    [models, model],
+  );
+
+  const handleProviderChange = (nextProv: string) => {
+    const cached = catalogCache.get(nextProv);
+    const firstModel = cached?.models[0]?.id ?? "";
+    // Wenn das aktuelle Modell nicht im neuen Provider existiert, sauber auf erstes Modell wechseln (oder leer lassen bis geladen)
+    const keepCurrent = Boolean(cached?.models.some((m) => m.id === model));
+    onChange({
+      provider: nextProv,
+      model: keepCurrent ? model : firstModel || model,
+    });
+    setQuery("");
+  };
+
+  const customQuery = query.trim();
+  const hasExact = customQuery && models.some((m) => m.id.toLowerCase() === customQuery.toLowerCase());
+
+  return (
+    <div
+      ref={wrapRef}
+      className={cn(
+        "relative grid gap-2",
+        showProvider ? (compact ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2") : "grid-cols-1",
+        className,
+      )}
+    >
+      {showProvider && (
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between gap-1.5">
+            <label
+              htmlFor={providerId}
+              className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]"
+            >
+              Provider
+            </label>
+            {catalog && (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.2 font-mono text-[9px] font-semibold",
+                  catalog.local_dsgvo
+                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                    : catalog.configured
+                      ? "bg-sky-500/15 text-sky-600 dark:text-sky-400"
+                      : "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+                )}
+              >
+                {catalog.local_dsgvo ? (
+                  <>
+                    <ShieldCheck className="h-2.5 w-2.5" /> DSGVO
+                  </>
+                ) : catalog.configured ? (
+                  "Key OK"
+                ) : (
+                  "Kein Key"
+                )}
+              </span>
+            )}
+          </div>
+          <select
+            id={providerId}
+            value={normProvider}
+            disabled={disabled}
+            onChange={(e) => handleProviderChange(e.target.value)}
+            className={cn(
+              "os-input w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-card)] px-2.5 text-[11.5px] text-[var(--text-primary)] outline-none focus:border-[var(--accent-primary)] focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]",
+              compact ? "h-8" : "h-9",
+            )}
+          >
+            {ALL_PROVIDERS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+            {normProvider && !ALL_PROVIDERS.some((p) => p.id === normProvider) && (
+              <option value={normProvider}>{normProvider}</option>
+            )}
+          </select>
+        </div>
+      )}
+
+      <div className="relative flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-1.5">
+          <label
+            htmlFor={modelId}
+            className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]"
+          >
+            Modell
+          </label>
+          {selectedMeta && (
+            <span className="font-mono text-[9.5px] text-[var(--text-muted)]">
+              {formatPrice(selectedMeta)}
+              {selectedMeta.context_length > 0 && ` · ${formatContext(selectedMeta.context_length)}`}
+            </span>
+          )}
+        </div>
+        <button
+          id={modelId}
+          type="button"
+          disabled={disabled}
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className={cn(
+            "os-input flex w-full items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-card)] px-2.5 text-left text-[11.5px] text-[var(--text-primary)] transition hover:border-[var(--border-strong)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer",
+            compact ? "h-8" : "h-9",
+          )}
+        >
+          <span className="flex min-w-0 items-center gap-1.5 truncate">
+            <Cpu className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+            <span className="truncate font-mono text-[11px]">
+              {model || (loading ? "Lade Modelle…" : "Modell wählen…")}
+            </span>
+          </span>
+          <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform", open && "rotate-180")} />
+        </button>
+
+        {open && (
+          <div
+            className={cn(
+              "absolute left-0 right-0 z-50 flex max-h-80 w-full min-w-[290px] flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--surface-card)] shadow-[var(--shadow-lg)]",
+              placement === "top" ? "bottom-full mb-1" : "top-full mt-1",
+            )}
+          >
+            <div className="flex items-center gap-1.5 border-b border-[var(--border-subtle)] px-2.5 py-2">
+              <Search className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+              <input
+                ref={searchRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={`${normProvider}-Modelle suchen oder ID eingeben…`}
+                className="w-full bg-transparent text-[11.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1 border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2 py-1.5">
+              {(
+                [
+                  ["all", `Alle (${models.length})`],
+                  ["free", "Kostenlos"],
+                  ["reasoning", "Reasoning"],
+                  ["long", "128k+"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setChip(id)}
+                  className={cn(
+                    "cursor-pointer rounded-full px-2 py-0.5 font-mono text-[9.5px] font-semibold transition",
+                    chip === id
+                      ? "bg-[var(--accent-primary)] text-white"
+                      : "bg-[var(--surface-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto p-1">
+              {filtered.slice(0, 120).map((entry) => {
+                const active = entry.id === model;
+                return (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    onClick={() => {
+                      onChange({ provider: normProvider, model: entry.id });
+                      setOpen(false);
+                    }}
+                    className={cn(
+                      "flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-md)] px-2 py-1.5 text-left transition",
+                      active
+                        ? "bg-[var(--accent-primary)]/12 text-[var(--text-primary)]"
+                        : "hover:bg-[var(--surface-muted)]",
+                    )}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        {active && <Check className="h-3 w-3 shrink-0 text-[var(--accent-primary)]" />}
+                        <span className="truncate font-mono text-[11px] font-semibold text-[var(--text-primary)]">
+                          {entry.id}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                        {entry.free && (
+                          <span className="rounded bg-emerald-500/15 px-1 py-0.2 font-mono text-[8.5px] font-bold text-emerald-600 dark:text-emerald-400">
+                            FREE
+                          </span>
+                        )}
+                        {entry.reasoning && (
+                          <span className="inline-flex items-center gap-0.5 rounded bg-indigo-500/15 px-1 py-0.2 font-mono text-[8.5px] font-bold text-indigo-600 dark:text-indigo-400">
+                            <Sparkles className="h-2.5 w-2.5" /> REASONING
+                          </span>
+                        )}
+                        {entry.context_length > 0 && (
+                          <span className="rounded bg-[var(--surface-muted)] px-1 py-0.2 font-mono text-[8.5px] text-[var(--text-muted)]">
+                            {formatContext(entry.context_length)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <span className="shrink-0 font-mono text-[9.5px] text-[var(--text-muted)]">
+                      {formatPrice(entry)}
+                    </span>
+                  </button>
+                );
+              })}
+
+              {customQuery && !hasExact && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange({ provider: normProvider, model: customQuery });
+                    setOpen(false);
+                  }}
+                  className="mt-1 flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-md)] border border-dashed border-[var(--border-default)] px-2 py-1.5 text-left text-[11px] text-[var(--accent-primary)] hover:bg-[var(--surface-muted)]"
+                >
+                  <span className="font-mono">Übernehmen: &quot;{customQuery}&quot;</span>
+                  <span className="font-mono text-[9.5px]">Benutzerdefiniert</span>
+                </button>
+              )}
+
+              {filtered.length === 0 && !customQuery && (
+                <p className="px-2 py-3 text-center text-[11px] text-[var(--text-muted)]">
+                  {loading ? "Lade Modellkatalog…" : "Keine passenden Modelle gefunden."}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

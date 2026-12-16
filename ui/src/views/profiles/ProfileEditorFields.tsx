@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { DollarSign } from "lucide-react";
+import { ProviderModelPicker } from "@/components/ui";
 import { Field, FieldSelect, SectionLabel } from "@/views/profiles/Fields";
 import {
   DOMAINS,
-  PROVIDER_OPTIONS,
   REASONING_LEVELS,
   STATUS_OPTIONS,
   normalizeStatus,
@@ -73,7 +73,7 @@ const INPUT_CLASS =
 export function ProfileEditorFields({
   profileId,
   draft,
-  models,
+  models: _models,
   t,
   onChange,
   onCommitModel,
@@ -102,12 +102,6 @@ export function ProfileEditorFields({
     window.addEventListener("archon:model-selected", onModelSelected);
     return () => window.removeEventListener("archon:model-selected", onModelSelected);
   });
-  const modelOptions = (() => {
-    const current = draft.model.trim();
-    const list = [...models];
-    if (current && !list.includes(current)) list.unshift(current);
-    return list;
-  })();
 
   const statusLabel = STATUS_OPTIONS.find((option) => option.value === draft.status);
 
@@ -182,45 +176,14 @@ export function ProfileEditorFields({
 
       <SectionLabel>{t("view.agent_profiles.section_model", "Modell & Reasoning")}</SectionLabel>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <Field
-          label={t("view.agent_profiles.modell_router_llm_provider", "Provider")}
-          htmlFor="prof-provider"
-        >
-          <FieldSelect
-            id="prof-provider"
-            value={draft.provider}
-            onChange={(value) => commit({ provider: value })}
-          >
-            {PROVIDER_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {t(option.labelKey, option.labelFallback)}
-              </option>
-            ))}
-            {draft.provider &&
-              !PROVIDER_OPTIONS.some((p) => p.value === draft.provider.toLowerCase()) && (
-                <option value={draft.provider}>{draft.provider}</option>
-              )}
-          </FieldSelect>
-        </Field>
-
-        <Field
-          label={t("view.agent_profiles.field_modell", "Modell")}
-          htmlFor="prof-model"
-          required
-          hint={
-            models.length === 0
-              ? t("view.agent_profiles.models_unavailable", "Modellkatalog nicht lesbar — Freitext erlaubt.")
-              : undefined
-          }
-        >
-          <FieldSelect id="prof-model" value={draft.model} onChange={(value) => commit({ model: value })}>
-            {!draft.model && <option value="">—</option>}
-            {modelOptions.map((modelId) => (
-              <option key={modelId} value={modelId}>
-                {modelId}
-              </option>
-            ))}
-          </FieldSelect>
+        <div className="sm:col-span-2">
+          <ProviderModelPicker
+            provider={draft.provider}
+            model={draft.model}
+            providerId="prof-provider"
+            modelId="prof-model"
+            onChange={({ provider, model }) => commit({ provider, model })}
+          />
           <div className="mt-1 flex flex-wrap items-center justify-between gap-1.5">
             <span className="font-mono text-[10px] text-[var(--text-muted)]">
               {(() => {
@@ -249,7 +212,7 @@ export function ProfileEditorFields({
               Preiskatalog
             </button>
           </div>
-        </Field>
+        </div>
 
         <Field label={t("view.agent_profiles.field_reasoning", "Reasoning-Level")} htmlFor="prof-reasoning">
           <FieldSelect

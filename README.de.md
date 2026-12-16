@@ -10,7 +10,7 @@ Current release: v0.7.0 (pre-1.0).
 **Self-Hosted Multi-Agenten-Orchestrierungs-Suite — Governance-First, Fail-Closed Zero-Egress & Lokales Second Brain**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: v0.6.9.4](https://img.shields.io/badge/Release-v0.6.9.4-6366f1.svg)](CHANGELOG.md)
+[![Release: v0.7.0](https://img.shields.io/badge/Release-v0.7.0-6366f1.svg)](CHANGELOG.md)
 [![Agenten: 72 Profile](https://img.shields.io/badge/Profile-72%20in%208%20Dom%C3%A4nen%20(DE%2FEN)-emerald.svg)](agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
 [![Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](Dockerfile)
@@ -42,7 +42,7 @@ Archon OS ist eine **selbst gehostete, Governance-first Multi-Agenten-Orchestrie
 
 ---
 
-### Aktueller Release-Stand (`v0.6.9.4`, 15.12.2026)
+### Aktueller Release-Stand (`v0.7.0`, 16.12.2026)
 
 Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen seit `v0.5.6.0`:
 
@@ -60,7 +60,7 @@ Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen sei
 
 | Dokument | Deutsch (DE) | Englisch (EN) | Inhalt & Umfang |
 |---|---|---|---|
-| **Benutzer- & Firmenhandbuch** | [**ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf**](docs/system/ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf) *(97 S., 1,9 MB)* | [ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf) *(97 S., 1,9 MB)* | Installation, Kapitel 1–19, 5 Use Cases, IT-Sicherheit/Verschlüsselung/DSGVO & A–Z-Glossar |
+| **Benutzer- & Firmenhandbuch (13 Sprachen)** | [**ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf**](docs/system/ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf) *(97 S., 1,9 MB)* | [ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf) *(97 S., 1,9 MB)* | Installation, Kapitel 1–19, 5 Use Cases, IT-Sicherheit/Verschlüsselung/DSGVO & A–Z-Glossar · Alle 13 Sprachen (PDF): [DE](docs/system/ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf) · [EN](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf) · [ES](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_ES.pdf) · [FR](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_FR.pdf) · [IT](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_IT.pdf) · [JA](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_JA.pdf) · [KO](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_KO.pdf) · [NL](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_NL.pdf) · [PL](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_PL.pdf) · [PT](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_PT.pdf) · [RU](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_RU.pdf) · [TR](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_TR.pdf) · [ZH](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_ZH.pdf) |
 | **Vollständige Featureliste (PDF: v0.5.2.1 — siehe CHANGELOG für v0.6.0.1)** | [**ARCHON_OS_FEATURELISTE_2026.pdf**](docs/system/ARCHON_OS_FEATURELISTE_2026.pdf) | [ARCHON_OS_FEATURE_LIST_2026_EN.pdf](docs/system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf) | Kompletter System- & Modul-Katalog, Zweisprachige Global Edition, Live-Demo-Modus, Setup-Wizard & FinOps |
 | **AI-Boardroom: 80 Frameworks** | [**ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf**](docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf) | [ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf](docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf) | Alle 80 strukturierten Decision-Engine-Methodiken (DE & EN) & Index |
 

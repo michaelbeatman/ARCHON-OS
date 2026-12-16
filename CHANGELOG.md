@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.7.0] — 2026-12-16 (Hermes-Style Model Picker, Unified UI & 13-Language Manual)
+
+- **Hermes-Style Provider- & Modellauswahl:**
+  - Neuer Backend-Endpunkt `GET /api/v1/models/catalog?provider=<id>` (`archon/routers/llm_providers.py`) sowie `?provider=`-Unterstützung in `/api/models`: gleichberechtigte Provider (`omniroute`, `ollama` als `DSGVO`-lokale Provider neben `openrouter`, `google`, `anthropic`, `openai`, `deepseek`, `groq`, `opencode`, `nous`) mit Key-/Configured-Status, Preisen, Context-Window und Capabilities.
+  - Wiederverwendbare `<ProviderModelPicker>`-Komponente (`ui/src/components/ui/ProviderModelPicker.tsx`) mit Live-Suche, Filter-Chips (`Alle`, `Kostenlos`, `Reasoning`, `128k+`), Preisanzeige und Freitext-Übernahme in **Agentenkader**, **Master-Chat / Agenten-Chat**, **Research Lab** und **Boardroom** (MoA Referenzmodelle, Aggregator & Slot-Overrides).
+- **Agentenkader & UI-Konsistenz:**
+  - Profil-SSOT (`archon/core/profiles_ssot.py`, `archon/services/profiles_service.py`, `archon/core/profiles.py`, `archon/routers/hermes_profiles.py`) auf `MEMORY_DIR/agent_profiles.json` korrigiert, damit Status-Wechsel (`Work` / `Aktiv` / `Zzz`) und Profil-Bearbeitungen im Read-Only-Container auch nach `F5` persistent bleiben; veraltete Favoriten-Sterne entfernt.
+  - Globales `NewTaskDialog` (`ui/src/shell/NewTaskDialog.tsx` + `DialogHost.tsx`), einheitliche 32×32 Kader-Tab-Icons und gemeinsame `<SyncHeaderButton>`-Komponente (`sync_icon.png` + `SYNC`) über alle `PageHeader`-Views.
+  - Agentenkader Log-Stream-Grid mit `lg:grid-rows-[minmax(0,1fr)]` und `overflow-hidden` gegen äußeres Scrollen abgesichert.
+- **Dokumentation (13 Sprachen):**
+  - System-Handbuch vollständig in 13 Sprachen (`DE`, `EN`, `ES`, `FR`, `IT`, `JA`, `KO`, `NL`, `PL`, `PT`, `RU`, `TR`, `ZH`) als `.docx` & `.pdf` in `docs/system/` inklusive Verlinkung in `README.md` und `README.de.md`.
+
 ## [v0.6.9.4] — 2026-12-15 (React Baustein-Design-System, Optik-Parität, CSS-Live-Studio & Peak-Performance)
 
 - **UI-Umbau & Baustein-Design-System (`ui/`):**

@@ -19,7 +19,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Mic, Paperclip, Play, Plus, RotateCcw, Square, Trash2, Users, X } from "lucide-react";
-import { Badge, Button, Input, Select } from "@/components/ui";
+import { Badge, Button, Input, ProviderModelPicker, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import {
   BUDGET_PRESETS,
@@ -404,26 +404,16 @@ export function SetupForm({
         <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] p-2">
           <FieldLabel>{t("view.boardroom.moa_refs", "MoA Referenzmodelle (optional — leer = Backend-Standard)")}</FieldLabel>
           {moaRefs.map((row, index) => (
-            <div key={index} className="flex items-center gap-1.5">
-              <Input
-                value={row.model}
+            <div key={index} className="flex items-end gap-1.5">
+              <ProviderModelPicker
+                compact
+                provider={row.provider || "omniroute"}
+                model={row.model}
                 disabled={isRunning}
-                onChange={(event) =>
-                  setMoaRefs((prev) => prev.map((r, i) => (i === index ? { ...r, model: event.target.value } : r)))
+                onChange={({ provider, model }) =>
+                  setMoaRefs((prev) => prev.map((r, i) => (i === index ? { provider, model } : r)))
                 }
-                placeholder="Modell-ID (z. B. deepseek/deepseek-chat)"
-                aria-label={`MoA Referenzmodell ${index + 1}`}
                 className="min-w-0 flex-1"
-              />
-              <Input
-                value={row.provider}
-                disabled={isRunning}
-                onChange={(event) =>
-                  setMoaRefs((prev) => prev.map((r, i) => (i === index ? { ...r, provider: event.target.value } : r)))
-                }
-                placeholder="Provider"
-                aria-label={`MoA Referenz-Provider ${index + 1}`}
-                className="w-28 shrink-0"
               />
               <Button
                 size="icon"
@@ -445,31 +435,20 @@ export function SetupForm({
             <Plus className="w-3 h-3" />
             <span>{t("view.boardroom.moa_add_ref", "Referenzmodell hinzufügen")}</span>
           </Button>
-          <div className="grid grid-cols-2 gap-1.5">
-            <div>
-              <FieldLabel htmlFor="boardroom-moa-agg-model">
-                {t("view.boardroom.moa_aggregator", "MoA Aggregator-Modell (optional)")}
-              </FieldLabel>
-              <Input
-                id="boardroom-moa-agg-model"
-                value={moaAggModel}
-                disabled={isRunning}
-                onChange={(event) => setMoaAggModel(event.target.value)}
-                placeholder="Modell-ID"
-                className="w-full"
-              />
-            </div>
-            <div>
-              <FieldLabel htmlFor="boardroom-moa-agg-provider">Aggregator-Provider</FieldLabel>
-              <Input
-                id="boardroom-moa-agg-provider"
-                value={moaAggProvider}
-                disabled={isRunning}
-                onChange={(event) => setMoaAggProvider(event.target.value)}
-                placeholder="Provider"
-                className="w-full"
-              />
-            </div>
+          <div>
+            <FieldLabel>{t("view.boardroom.moa_aggregator", "MoA Aggregator (optional)")}</FieldLabel>
+            <ProviderModelPicker
+              compact
+              provider={moaAggProvider || "omniroute"}
+              model={moaAggModel}
+              disabled={isRunning}
+              providerId="boardroom-moa-agg-provider"
+              modelId="boardroom-moa-agg-model"
+              onChange={({ provider, model }) => {
+                setMoaAggProvider(provider);
+                setMoaAggModel(model);
+              }}
+            />
           </div>
         </div>
       )}
@@ -540,22 +519,13 @@ export function SetupForm({
                     </span>
                   </label>
                   {active && (
-                    <div className="flex items-center gap-1.5 px-2 pb-2 pl-7">
-                      <Input
-                        value={override.model}
+                    <div className="px-2 pb-2 pl-7">
+                      <ProviderModelPicker
+                        compact
+                        provider={override.provider || "omniroute"}
+                        model={override.model}
                         disabled={isRunning}
-                        onChange={(event) => setOverride(person.id, { model: event.target.value })}
-                        placeholder="Modell-ID (optional)"
-                        aria-label={`Modell-Override für ${person.name}`}
-                        className="min-w-0 flex-1"
-                      />
-                      <Input
-                        value={override.provider}
-                        disabled={isRunning}
-                        onChange={(event) => setOverride(person.id, { provider: event.target.value })}
-                        placeholder="Provider (optional)"
-                        aria-label={`Provider-Override für ${person.name}`}
-                        className="w-28 shrink-0"
+                        onChange={({ provider, model }) => setOverride(person.id, { provider, model })}
                       />
                     </div>
                   )}

@@ -1,7 +1,7 @@
 # ARCHON AGENTIC OS 2026
 ## Offizielles System-Handbuch, Modul-Referenz & Praxisführer
 
-> **System-Version:** v0.6.9.4 (React Baustein-Design-System, Optik-Parität, CSS-Live-Studio, Setup-Wizard & Peak-Performance · Vorbereitung v0.7.0)  
+> **System-Version:** v0.7.0 (Hermes-Style Model Picker, Unified UI, Profil-SSOT & 13-Sprachen-Handbuch)  
 > **Klassifizierung:** Intern / Streng Vertraulich (GoBD, EU AI Act & ISO 27001 konform)  
 > **Stand:** 08. Dezember 2026  
 > **Geltungsbereich:** Gesamtes Archon OS Ökosystem (72 Agenten-Profile, 3 konsolidierte Domänen-Datenbanken `ops.db`/`business.db`/`memory.db`, Workflow-DAG-Engine, React-19-UI `ui/` unter `/app/`, Daemon-Kernel, FIDO2/WebAuthn Hardware Agent Authenticator M66, Zero-Egress & Governance-ADRs 001–006)

@@ -16,6 +16,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import List, Optional
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -30,7 +31,7 @@ from backend.provenance import (  # noqa: E402
 )
 
 
-def main(argv=None) -> int:
+def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Herkunftsnachweis (Provenance) an eine Datei hängen.")
     parser.add_argument("path", help="Markdown-/Text- oder JSON-Datei")
     parser.add_argument("--origin", default="ai_assisted", choices=sorted(ORIGIN_LABELS),

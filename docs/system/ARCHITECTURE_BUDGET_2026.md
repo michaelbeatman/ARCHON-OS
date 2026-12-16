@@ -31,9 +31,9 @@ ein neues `# type: ignore`, ein neuer MyPy-Fehler oder eine neue Importkante ent
 | Methoden > 30 pro Klasse | 42 / 59 | 0 Klassen (662 Legacy-Ratchets) | 30; Bestand nur bis ratchetierter Zahl |
 | `main.py` Router-Imports | 355 | 313 (sha256-Marker `7ab0edf…`) | 40 neu / Ziel 0; kein Wachstum, kein Austausch |
 | `PassthroughBody`-Handler | 32 | 31 | 2 neu (Text-Edit-Endpunkte in v0.6.8.3) / Ziel 0 |
-| Zyklische Modulpaare | 49 | 29 | 0 neu; 0 auf Modulebene (hart) |
+| Zyklische Modulpaare | 49 | 40 | 0 neu; 0 auf Modulebene (hart) |
 | `# type: ignore` (TYPE_IGNORE-Ratchet, MyPy-Scope) | 274 | 359 Marker in 71 Dateien | 0 neu / Ziel 0 |
-| MyPy-Full-Run-Fehler | nicht gemessen | 23 echte Fehler / 11 Baseline-Keys / 594 Dateien (Core `archon/`, `backend/`, `utils/`, `main.py` = 0 Fehler) | 0 neu; Abnahme erst bei 0 |
+| MyPy-Full-Run-Fehler | nicht gemessen | 23 echte Fehler / 11 Baseline-Keys / 615 Dateien (Core `archon/`, `backend/`, `utils/`, `main.py` = 0 Fehler) | 0 neu; Abnahme erst bei 0 |
 
 Die Zahlen sind mit demselben Gate neu erzeugt worden, der sie prüft
 (`python scripts/check_arch_boundaries.py --report` bzw. `--emit-baseline`).
@@ -42,7 +42,7 @@ ein Rückgang ist immer erlaubt (Ratchet), ein Anstieg nie. Die 49 Audit-Zyklen 
 nicht als „aktuell“ ausgegeben, sondern als historischer Stand dokumentiert — die
 29 gerichteten Paare sind die Realität im finalen Arbeitsbaum (02.12.2026, v0.6.8.1-Welle nach Abbau von 578 auf 29).
 Die Emission der MyPy-Baseline rechnet mit demselben Scope wie der Ratchet
-(`allowlists.mypy_meta.scope_files` = 594 = Output von `--mypy-files`); seit 09-04 ist
+(`allowlists.mypy_meta.scope_files` = 615 = Output von `--mypy-files`); seit 09-04 ist
 dieser Abgleich in `ci.yml` fail-closed verdrahtet.
 Limits, Targets, der Router-Wert und die harte 0 für Modul-Ebenen-Zyklen blieben
 unverändert. Jede weitere Änderung an diesen Dateien ist ab jetzt rot.

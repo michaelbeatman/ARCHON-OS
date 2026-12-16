@@ -1,22 +1,14 @@
-from fastapi import Depends as _ArchonDepends
-
-from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
-
 """Router /api/governance/ — ausgelagerte Routen (Modularisierung main.py -> archon/routers)."""
 
-import asyncio
 import datetime
 import json
 import os
-import re
 import sys
-import time
 from typing import Any, Dict, List, Optional, Union
 
-import httpx
-import yaml
-from fastapi import APIRouter, Body, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
+from fastapi import APIRouter, HTTPException, Request
+from fastapi import Depends as _ArchonDepends
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 import core_dispatcher  # noqa: F401
@@ -35,7 +27,11 @@ from archon.core.runtime import (  # noqa: F401
     logger,
     ticker_entries,
 )
-from archon.routers._rbac import require_admin_or_503, require_session_actor
+from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
+from archon.routers._rbac import (
+    require_admin_or_503,
+    require_session_actor,
+)
 from utils.docker_client import docker_client as _docker_client  # noqa: F401
 from utils.docker_client import parse_docker_stream
 
@@ -149,7 +145,7 @@ def api_ai_act_reclassify(request: Request, agent_id: str, payload: AiActReclass
     """
     require_admin_or_503(request)  # RBAC: Admin-Sache
     actor = require_session_actor(request)
-    from backend.eu_ai_act_inventory import (
+    from backend.eu_ai_act_inventory import (  # noqa: I001
         RISK_TIER_ORDER,
         eu_ai_act_inventory_manager as mgr,
     )
@@ -226,7 +222,7 @@ def api_ai_act_reclassify_approve(
     require_admin_or_503(request)
     actor = require_session_actor(request)
 
-    from backend.approval_policy_engine import approval_engine
+    from backend.approval_policy_engine import approval_engine  # noqa: I001
     from backend.eu_ai_act_inventory import RISK_TIER_ORDER, eu_ai_act_inventory_manager as mgr
 
     req_row = approval_engine.get_request(payload.request_id)

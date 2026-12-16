@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 import pytest
 
@@ -44,7 +45,7 @@ def _payload(*, brand_hit: bool = False) -> dict:
     }
 
 
-def test_load_payload_accepts_json_and_sse():
+def test_load_payload_accepts_json_and_sse() -> None:
     obj = {"a": 1}
     assert geo.load_payload(json.dumps(obj)) == obj
     sse = 'event: delta\ndata: {"a": 1}\n\ndata: [DONE]\n'
@@ -55,7 +56,7 @@ def test_load_payload_accepts_json_and_sse():
         geo.load_payload("das ist kein json und kein sse")
 
 
-def test_extract_fanout_queries_from_string_and_keys():
+def test_extract_fanout_queries_from_string_and_keys() -> None:
     payload = _payload()
     payload["extra"] = {"search_query": [{"q": "hubspot vs pipedrive"}, {"query": "pipedrive preise"}]}
     queries = geo.extract_fanout_queries(payload)
@@ -66,7 +67,7 @@ def test_extract_fanout_queries_from_string_and_keys():
     assert len(queries) == len(set(q.casefold() for q in queries))
 
 
-def test_extract_sources_marks_cited_and_skips_openai_domains():
+def test_extract_sources_marks_cited_and_skips_openai_domains() -> None:
     payload = _payload()
     payload["mapping"]["n2"]["message"]["metadata"]["search_result_groups"][0]["entries"].append(
         {"url": "https://chatgpt.com/c/conv-1", "title": "ChatGPT"}
@@ -80,7 +81,7 @@ def test_extract_sources_marks_cited_and_skips_openai_domains():
     assert by_url["https://www.g2.com/categories/crm"]["domain"] == "g2.com"
 
 
-def test_analyze_reports_brand_gap_and_actions():
+def test_analyze_reports_brand_gap_and_actions() -> None:
     report = geo.analyze_chatgpt_network_json(_payload(), brand="Archon OS",
                                               brand_url="https://michaelbeatman.github.io/ARCHON-OS/")
     assert report["schema"] == geo.SCHEMA
@@ -99,7 +100,7 @@ def test_analyze_reports_brand_gap_and_actions():
     assert any("g2.com" in a["action"] for a in report["actions"])
 
 
-def test_analyze_marks_brand_as_cited_and_clears_gaps():
+def test_analyze_marks_brand_as_cited_and_clears_gaps() -> None:
     report = geo.analyze_chatgpt_network_json(_payload(brand_hit=True), brand="Archon OS",
                                               brand_url="https://michaelbeatman.github.io/ARCHON-OS/")
     assert report["brand"]["cited"] is True
@@ -108,14 +109,14 @@ def test_analyze_marks_brand_as_cited_and_clears_gaps():
     assert not any(a["priority"] == 1 for a in report["actions"])
 
 
-def test_analyze_without_brand_still_works():
+def test_analyze_without_brand_still_works() -> None:
     report = geo.analyze_chatgpt_network_json(_payload())
     assert report["brand"]["cited"] is False
     assert report["gaps"] == []
     assert report["queries"]
 
 
-def test_empty_payload_is_reported_not_crashed():
+def test_empty_payload_is_reported_not_crashed() -> None:
     report = geo.analyze_chatgpt_network_json({"mapping": {}})
     assert report["input"]["queries"] == 0
     assert any("Keine Fan-out-Queries" in p for p in report["patterns"])
@@ -123,7 +124,7 @@ def test_empty_payload_is_reported_not_crashed():
     assert "Keine Suchqueries im Dump" in md
 
 
-def test_render_markdown_contains_sections_and_tables():
+def test_render_markdown_contains_sections_and_tables() -> None:
     report = geo.analyze_chatgpt_network_json(_payload(), brand="Archon OS")
     md = geo.render_markdown(report)
     for heading in ("## Kurzfazit", "## Fan-out-Queries", "## Zitierte Seiten",
@@ -133,7 +134,7 @@ def test_render_markdown_contains_sections_and_tables():
     assert "| Prio | Maßnahme | Warum | Beleg |" in md
 
 
-def test_cli_writes_markdown_and_json(tmp_path, capsys):
+def test_cli_writes_markdown_and_json(tmp_path: Any, capsys: pytest.CaptureFixture[str]) -> None:
     from scripts.geo_chatgpt_audit import main
 
     dump = tmp_path / "dump.json"

@@ -17,6 +17,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import List, Optional
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -25,7 +26,7 @@ if str(ROOT) not in sys.path:
 from backend.geo_chatgpt_audit import analyze_chatgpt_network_json, render_markdown  # noqa: E402
 
 
-def main(argv=None) -> int:
+def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         description="GEO-Auswertung: Fan-out-Queries, zitierte Seiten, Maßnahmenliste aus einem ChatGPT-Netzwerk-JSON."
     )

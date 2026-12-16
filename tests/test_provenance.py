@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -22,7 +24,7 @@ def _audit_env(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv(name, raising=False)
 
 
-def test_build_provenance_is_deterministic_and_verifiable():
+def test_build_provenance_is_deterministic_and_verifiable() -> None:
     text = "Hallo Welt – ein KI-unterstützter Text."
     a = pv.build_provenance(text, origin="ai_assisted", model="gpt-5", agent_id="content_agent",
                             generated_at="2026-12-16T10:00:00Z")
@@ -37,15 +39,16 @@ def test_build_provenance_is_deterministic_and_verifiable():
     assert pv.verify_provenance(a, text + " manipuliert") is False
     assert pv.verify_provenance(dict(a, schema="anders"), text) is False
     assert pv.verify_provenance(dict(a, provenance_id="archon-0000000000000000"), text) is False
-    assert pv.verify_provenance("kein dict", text) is False
+    not_a_prov: Any = "kein dict"  # absichtlich falscher Typ: Parser muss false liefern, nicht crashen
+    assert pv.verify_provenance(not_a_prov, text) is False
 
 
-def test_build_provenance_rejects_unknown_origin():
+def test_build_provenance_rejects_unknown_origin() -> None:
     with pytest.raises(ValueError):
         pv.build_provenance("x", origin="robot")
 
 
-def test_markdown_stamp_is_idempotent_and_verifiable():
+def test_markdown_stamp_is_idempotent_and_verifiable() -> None:
     body = "# Bericht\n\nEin Absatz.\n"
     prov = pv.markdown_provenance(body, origin="ai_generated", generated_at="2026-12-16T10:00:00Z")
     once = pv.stamp_markdown(body, prov)
@@ -57,7 +60,7 @@ def test_markdown_stamp_is_idempotent_and_verifiable():
     assert pv.strip_markdown_footer(once) == body.rstrip("\n")
 
 
-def test_json_stamp_adds_block_and_keeps_keys():
+def test_json_stamp_adds_block_and_keeps_keys() -> None:
     doc = json.dumps({"status": "ok", "n": 1})
     prov = pv.build_provenance(doc, origin="ai_assisted", generated_at="2026-12-16T10:00:00Z")
     stamped = json.loads(pv.stamp_json_text(doc, prov))
@@ -69,7 +72,9 @@ def test_json_stamp_adds_block_and_keeps_keys():
         pv.stamp_json_text("[1,2,3]", prov)
 
 
-def test_record_provenance_writes_to_audit_chain(monkeypatch, tmp_path):
+def test_record_provenance_writes_to_audit_chain(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     _audit_env(monkeypatch)
     import backend.audit_log as al
 
@@ -81,16 +86,18 @@ def test_record_provenance_writes_to_audit_chain(monkeypatch, tmp_path):
     assert any(r.get("category") == "provenance" and r.get("action") == "unit_test_marked" for r in rows)
 
 
-def test_record_provenance_never_raises():
+def test_record_provenance_never_raises() -> None:
     class Boom:
-        def record_event(self, **kwargs):
+        def record_event(self, **kwargs: Any) -> Any:
             raise RuntimeError("db weg")
 
     prov = pv.build_provenance("Inhalt", origin="ai_assisted")
     assert pv.record_provenance(prov, audit_log=Boom()) is None
 
 
-def test_audit_compliance_export_carries_provenance(monkeypatch, tmp_path):
+def test_audit_compliance_export_carries_provenance(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     _audit_env(monkeypatch)
     import backend.audit_log as al
 
@@ -110,7 +117,9 @@ def test_audit_compliance_export_carries_provenance(monkeypatch, tmp_path):
     assert "Ziel_Host" in res_csv["content"]  # CSV-Format unveraendert
 
 
-def test_ai_act_report_markdown_has_provenance_footer(monkeypatch, tmp_path):
+def test_ai_act_report_markdown_has_provenance_footer(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     _audit_env(monkeypatch)
     from pathlib import Path
 

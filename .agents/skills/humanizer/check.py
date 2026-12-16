@@ -16,6 +16,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import List, Optional
 
 # (id, severity, pattern, hinweis)
 RULES = [
@@ -106,7 +107,7 @@ _VOCAB_DENSITY_THRESHOLD = 4.0  # Treffer pro 1000 Wörter
 def analyze(text: str) -> dict:
     """Wertet ``text`` gegen die Muster aus und liefert ein Dict mit Findings."""
     lines = str(text or "").splitlines()
-    findings = []
+    findings: list[dict[str, object]] = []
     for rule_id, severity, pattern, note in RULES:
         hits = []
         for lineno, line in enumerate(lines, 1):
@@ -129,7 +130,11 @@ def analyze(text: str) -> dict:
         })
 
     order = {"high": 0, "medium": 1, "low": 2}
-    findings.sort(key=lambda f: (order.get(f["severity"], 9), -f["count"], f["id"]))
+    def _sort_key(f: dict[str, object]) -> tuple[int, int, str]:
+        hits = f.get("hits")
+        return (order.get(str(f["severity"]), 9), -(len(hits) if isinstance(hits, list) else 0), str(f["id"]))
+
+    findings.sort(key=_sort_key)
     return {
         "chars": len(text or ""),
         "words": words,
@@ -157,7 +162,7 @@ def render(report: dict) -> str:
     return "\n".join(lines)
 
 
-def main(argv=None) -> int:
+def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Radar für Wikipedias „Signs of AI writing“.")
     parser.add_argument("path", help="Textdatei (oder '-' für stdin)")
     parser.add_argument("--json", action="store_true", help="Rohbericht als JSON ausgeben")

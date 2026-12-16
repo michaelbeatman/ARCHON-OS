@@ -23,7 +23,7 @@ import datetime
 import hashlib
 import json
 import logging
-from typing import Any, Dict, Mapping, Optional, Union
+from typing import Any, Callable, Dict, Mapping, Optional, Union
 
 logger = logging.getLogger("archon.provenance")
 
@@ -182,12 +182,22 @@ def stamp_json_text(json_text: str, provenance: Mapping[str, Any], *, key: str =
 # Audit-Chain
 # ---------------------------------------------------------------------------
 
+_AUDIT_SINK: Callable[[Mapping[str, Any], str, str], Optional[Dict[str, Any]]] | None = None
+
+
+def set_audit_sink(sink: Callable[[Mapping[str, Any], str, str], Optional[Dict[str, Any]]] | None) -> None:
+    """Registriert den Audit-Sink (von ``backend.audit_log`` beim Import gesetzt)."""
+    global _AUDIT_SINK
+    _AUDIT_SINK = sink
+
+
 def record_provenance(
     provenance: Mapping[str, Any],
     *,
     action: str = "export_marked",
     agent_id: str = "archon-provenance",
     audit_log: Any = None,
+    _sink: Callable[[Mapping[str, Any], str, str], Optional[Dict[str, Any]]] | None = None,
 ) -> Optional[Dict[str, Any]]:
     """Vermerkt den Herkunftsnachweis in der Audit-Chain (best effort).
 
@@ -195,16 +205,26 @@ def record_provenance(
     Gibt den Audit-Eintrag zurück oder ``None``, wenn die Kette nicht
     erreichbar ist (der Export selbst bleibt gültig — der Block steht im
     Dokument). Ein Schreibfehler wird geloggt, nie still verschluckt.
+
+    Der Audit-Sink wird von ``backend.audit_log`` gesetzt (Dependency
+    Injection statt Rueckimport), damit die Importrichtung einbahnig bleibt:
+    ``audit_log -> provenance`` und nicht zusaetzlich ``provenance -> audit_log``.
     """
+    act = str(action or "export_marked")
+    agent = str(agent_id or "archon-provenance")
+    explicit_sink = _sink
     try:
-        if audit_log is None:
-            from backend.audit_log import chained_audit_log as audit_log
-        return audit_log.record_event(
-            category="provenance",
-            action=str(action or "export_marked"),
-            agent_id=str(agent_id or "archon-provenance"),
-            payload=dict(provenance),
+        sink: Optional[Callable[[Mapping[str, Any], str, str], Optional[Dict[str, Any]]]] = (
+            explicit_sink if explicit_sink is not None else _AUDIT_SINK
         )
+        if audit_log is not None:
+            result: Optional[Dict[str, Any]] = audit_log.record_event(
+                category="provenance", action=act, agent_id=agent, payload=dict(provenance)
+            )
+            return result
+        if sink is not None:
+            return sink(provenance, act, agent)
+        return None
     except Exception as exc:  # noqa: BLE001 - Audit darf den Export nicht abbrechen
         logger.warning("[Provenance] Audit-Eintrag fehlgeschlagen: %s", exc)
         return None

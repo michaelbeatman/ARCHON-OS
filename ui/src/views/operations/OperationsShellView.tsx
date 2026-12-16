@@ -20,7 +20,7 @@
  *    (die Engine sendet die Nachricht selbst).
  */
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
-import { PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
+import { PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { ProjectsPanel } from "./ProjectsPanel";
 
@@ -103,6 +103,12 @@ export function OperationsShellView() {
         <PageHeader
           title={t("nav.operations", "Operations")}
           subtitle={t("view.operations.shell_subtitle", "Projekte, Master-Chat, Kanban, Organisation, Workflows, n8n, Kalender & Usecases")}
+          actions={
+            <SyncHeaderButton
+              onClick={() => window.dispatchEvent(new CustomEvent("archon:sync"))}
+              title={t("view.operations.sync_title", "Operations aktualisieren (Sync)")}
+            />
+          }
           tabs={
             <Tabs
               variant="tiles"

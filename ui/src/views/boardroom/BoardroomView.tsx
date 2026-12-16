@@ -15,7 +15,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AlertOctagon, Gavel } from "lucide-react";
-import { Badge, Button, PageHeader, PageShell, Tabs } from "@/components/ui";
+import { Badge, Button, PageHeader, PageShell, SyncHeaderButton, Tabs } from "@/components/ui";
 import { tabPanelProps } from "@/components/ui/Tabs";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
@@ -133,6 +133,11 @@ export function BoardroomView() {
                   Runde {debate.state.round}/{debate.state.maxRounds}
                 </Badge>
               )}
+              <SyncHeaderButton
+                onClick={() => void history.reload()}
+                spinning={history.isLoading}
+                title={t("ui.boardroom.sync_title", "Boardroom-Historie aktualisieren (Sync)")}
+              />
             </>
           }
           tabs={

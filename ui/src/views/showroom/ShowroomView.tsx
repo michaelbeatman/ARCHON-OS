@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { RefreshCw } from "lucide-react";
-import { Badge, Button, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { Badge, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import type { ShowroomFileEntry } from "@/lib/api";
 import { AppsGalleryPanel } from "./AppsGalleryPanel";
@@ -87,18 +85,12 @@ export default function ShowroomView() {
             </span>
           }
           actions={
-            <Button
-              variant="secondary"
-              size="sm"
+            <SyncHeaderButton
               onClick={() => void controller.reloadTree()}
               disabled={controller.treeLoading}
+              spinning={controller.treeLoading}
               title={tf("view.showroom.title_refresh", "Baum neu laden")}
-            >
-              <RefreshCw
-                className={cn("h-3.5 w-3.5", controller.treeLoading && "animate-spin")}
-              />
-              {tf("view.showroom.action_sync", "Sync")}
-            </Button>
+            />
           }
           tabs={
             <Tabs

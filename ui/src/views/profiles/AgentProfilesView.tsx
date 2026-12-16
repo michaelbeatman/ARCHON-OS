@@ -174,7 +174,7 @@ export function AgentProfilesView() {
     onTabChange("overview");
   };
 
-  const paneClass = (id: ShellTab) => (tab === id ? "flex min-h-0 flex-1 flex-col" : "hidden");
+  const paneClass = (id: ShellTab) => (tab === id ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "hidden");
 
   return (
     <PageShell
@@ -269,7 +269,7 @@ export function AgentProfilesView() {
       </div>
 
       {/* Arbeitsbereich: 3-Spalten-Legacy-Layout (250px Katalog | Editor | Aktivitäts-Log) */}
-      <div className="flex min-h-0 flex-1 flex-row gap-3">
+      <div className="flex min-h-0 flex-1 flex-row gap-3 overflow-hidden">
         <div className="flex w-[250px] shrink-0 min-h-0 min-w-0 flex-col gap-2">
           <div className="flex items-center justify-between gap-1.5">
             <h2 className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
@@ -331,9 +331,9 @@ export function AgentProfilesView() {
           </div>
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <section className={paneClass("overview")} aria-label={t("view.agent_profiles.tab_overview", "Übersicht")}>
-            <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-hidden lg:grid-cols-[40%_minmax(0,1fr)]">
+            <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-hidden lg:grid-cols-[40%_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
               <div className="h-full min-h-0 min-w-0 overflow-hidden">
                 <ProfileEditorPanel
                   profile={controller.selected}

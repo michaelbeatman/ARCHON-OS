@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Badge, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
+import { Badge, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { AuditLogTab } from "./AuditLogTab";
 import { CommFeedTab } from "./CommFeedTab";
@@ -86,6 +86,12 @@ export function LogStreamView() {
                   ? "…"
                   : "Polling"}
             </Badge>
+          }
+          actions={
+            <SyncHeaderButton
+              onClick={() => window.dispatchEvent(new CustomEvent("archon:sync"))}
+              title="Telemetrie & Logs aktualisieren (Sync)"
+            />
           }
           tabs={
             <Tabs

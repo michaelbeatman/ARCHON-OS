@@ -28,6 +28,7 @@ export { Tabs, nextTabIndex, tabDomId, tabPanelDomId, tabPanelProps, type TabIte
 // Gruppe 1 — Seiten-Rahmen
 export { PageShell, type PageShellProps } from "./PageShell";
 export { PageHeader, type PageHeaderProps, type PageHeaderStatus } from "./PageHeader";
+export { SyncHeaderButton, type SyncHeaderButtonProps } from "./SyncHeaderButton";
 export { SplitPane, type SplitPaneProps } from "./SplitPane";
 
 // Gruppe 2 — Navigation & Filter

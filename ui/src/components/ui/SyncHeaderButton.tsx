@@ -1,0 +1,44 @@
+import { cn } from "@/lib/cn";
+
+export interface SyncHeaderButtonProps {
+  onClick: () => void;
+  disabled?: boolean;
+  spinning?: boolean;
+  title?: string;
+  className?: string;
+}
+
+/**
+ * Einheitlicher Header-Sync-Button (sync_icon.png + rotes „SYNC“-Label),
+ * konsistent über alle PageHeader-Views.
+ */
+export function SyncHeaderButton({
+  onClick,
+  disabled = false,
+  spinning = false,
+  title = "Inhalte aktualisieren (Sync)",
+  className,
+}: SyncHeaderButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      aria-label="Sync"
+      className={cn(
+        "flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border-0 bg-transparent px-1.5 py-1 transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50",
+        className,
+      )}
+    >
+      <img
+        src="/static/img/sync_icon.png"
+        alt="Sync"
+        className={cn("pointer-events-none h-7 w-7 object-contain", spinning && "animate-spin")}
+      />
+      <span className="pointer-events-none text-[9px] font-bold uppercase leading-none tracking-[0.06em] text-[#DE2A34]">
+        SYNC
+      </span>
+    </button>
+  );
+}

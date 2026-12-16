@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BadgeCheck, RefreshCw, ShieldAlert } from "lucide-react";
-import { Badge, PageHeader, PageShell, type TabItem, Tabs } from "@/components/ui";
+import { Badge, PageHeader, PageShell, SyncHeaderButton, type TabItem, Tabs } from "@/components/ui";
 import { apiFetch, ApiError, type AuditVerifyResponse } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
@@ -139,6 +139,14 @@ export function ApprovalPoliciesView() {
                 {t("view.approval_policies.vier_augen", "Vier-Augen")}
               </Badge>
             </span>
+          }
+          actions={
+            <SyncHeaderButton
+              onClick={() => void quickVerify()}
+              disabled={checking}
+              spinning={checking}
+              title={t("view.approval_policies.sync_title", "Integrität & Richtlinien aktualisieren (Sync)")}
+            />
           }
           tabs={
             <Tabs

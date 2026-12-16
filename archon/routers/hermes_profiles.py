@@ -88,8 +88,23 @@ class AvatarUploadRequest(BaseModel):
 
 @router.get("/api/hermes/profiles")
 def api_get_hermes_profiles_route():
-    """Duenne Huelle: Logik lebt in archon.core.profiles."""
-    return api_get_hermes_profiles()
+    """Duenne Huelle: Logik lebt in archon.core.profiles.
+
+    Bei inaktiven (Zzz) Profilen wird der schwere Prompt-Text in der HTTP-Antwort
+    weggelassen (reduziert Payload von ~1 MB auf ~45 KB), bleibt im Server-Cache
+    und in agent_profiles.json aber vollstaendig erhalten.
+    """
+    full = api_get_hermes_profiles()
+    out = []
+    for p in full:
+        if isinstance(p, dict) and str(p.get("status", "")).lower() == "inactive":
+            slim = dict(p)
+            slim.pop("prompt", None)
+            slim.pop("system_prompt", None)
+            out.append(slim)
+        else:
+            out.append(p)
+    return out
 
 
 @router.get("/api/hermes/profiles/lean")

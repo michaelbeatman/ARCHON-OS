@@ -72,6 +72,8 @@ const SHADOW_PRESETS: ReadonlyArray<{ label: string; value: string }> = [
   { label: "Dezent", value: "0 1px 3px rgba(15,23,42,0.08)" },
   { label: "Mittel", value: "0 6px 16px rgba(15,23,42,0.12)" },
   { label: "Stark", value: "0 16px 32px rgba(15,23,42,0.18)" },
+  { label: "Mulde (leicht)", value: "inset 0 2px 4px rgba(15,23,42,0.10)" },
+  { label: "Mulde (tief)", value: "inset 0 3px 8px rgba(15,23,42,0.18), inset 0 1px 2px rgba(15,23,42,0.12)" },
   { label: "Akzent-Glow", value: "0 0 0 3px rgba(239,35,60,0.22)" },
 ];
 
@@ -1987,6 +1989,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "border-width": "0px", "box-shadow": "none", "border-radius": "6px" })}>Flach</Button>
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "border-width": "1px", "border-style": "solid", "border-color": "var(--ds-border)", "border-radius": "10px", "box-shadow": "0 1px 3px rgba(15,23,42,0.08)" })}>Karte</Button>
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "box-shadow": "0 10px 24px rgba(15,23,42,0.14)", "border-radius": "12px" })}>Schatten</Button>
+                        <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "box-shadow": "inset 0 2px 6px rgba(15,23,42,0.14)", "border-radius": "10px" })}>Mulde</Button>
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "border-width": "2px", "border-style": "solid", "border-color": "#ef233c", "border-radius": "10px" })}>Akzent-Rahmen</Button>
                         <Button
                           size="xs"

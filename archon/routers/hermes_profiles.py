@@ -295,6 +295,18 @@ def api_update_hermes_profile_status(request: Request, profile_id: str, body: Op
     prof["status"] = new_status
     prof["runtime_status"] = new_status
     _DEPS["save_all_agent_profiles"](roles_list)
+    for p_base in get_hermes_profiles_base_dirs():
+        py_path = os.path.join(p_base, profile_id, "profile.yaml")
+        if os.path.exists(py_path):
+            try:
+                with open(py_path, "r", encoding="utf-8") as f:
+                    yd = yaml.safe_load(f) or {}
+                if isinstance(yd, dict):
+                    yd["status"] = new_status
+                    with open(py_path, "w", encoding="utf-8") as f:
+                        yaml.safe_dump(yd, f, allow_unicode=True, sort_keys=False)
+            except Exception as _yaml_err:
+                logger.debug(f"[Status] profile.yaml sync fuer {profile_id} uebersprungen: {_yaml_err}")
     _DEPS["invalidate_paperclip_agents_cache"]()
     invalidate_hermes_profiles_cache()
     

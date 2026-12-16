@@ -709,7 +709,7 @@ def api_get_hermes_profiles(lang: Optional[str] = None):
         provider = ydata.get("provider") or (cdata.get("model", {}).get("provider") if isinstance(cdata.get("model"), dict) else None) or fallback.get("provider", "omniroute")
         model = ydata.get("model") or (cdata.get("model", {}).get("default") if isinstance(cdata.get("model"), dict) else None) or fallback.get("model", "auto/best-free")
         reasoning_level = ydata.get("reasoning_level") or (ydata.get("llm", {}).get("reasoning_level") if isinstance(ydata.get("llm"), dict) else None) or fallback.get("reasoning_level", "high")
-        status_val = ydata.get("status") or fallback.get("status", "active")
+        status_val = fallback.get("status") or ydata.get("status", "active")
         is_fav = bool(ydata.get("is_favorite") if "is_favorite" in ydata else fallback.get("is_favorite", (p_id in ["default", "founder"])))
         callsign = ydata.get("callsign") or fallback.get("callsign") or ""
         if not callsign:

@@ -149,11 +149,12 @@ def _run_org_sync(sync: Optional[Callable[..., None]], p_id: str, **kwargs: Any)
 def agent_profiles_json_path() -> str:
     """Pfad der agent_profiles.json (Operations-Kanban & Org-Chart).
 
-    Frueher leitete sich der Pfad aus ``__file__`` des Routers ab und zeigte
-    damit auf ``archon/routers/`` — dort liegt die Datei nie, der Sync-Block war
-    toter Code. Jetzt dieselbe Wurzel wie alle anderen Profil-Pfade.
+    Nutzt die kanonische SSOT-Auflösung (im Read-Only-Container ``MEMORY_DIR``,
+    lokal ``APP_ROOT``).
     """
-    return os.path.join(APP_ROOT, "agent_profiles.json")
+    from archon.core.profiles_ssot import get_agent_profiles_ssot_path
+
+    return get_agent_profiles_ssot_path()
 
 
 # Schema

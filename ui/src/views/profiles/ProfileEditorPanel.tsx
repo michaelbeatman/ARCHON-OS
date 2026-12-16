@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useState, type RefObject } from "react";
-import { Cpu, Save, Star, Trash2, UserRound } from "lucide-react";
+import { Cpu, Save, Trash2, UserRound } from "lucide-react";
 import { Badge, Button, Card, EmptyState } from "@/components/ui";
-import { cn } from "@/lib/cn";
 import type { AgentProfile } from "@/lib/api";
 import { DeleteProtectedHint } from "@/views/profiles/ProfileDeleteDialog";
 import { ProfileEditorFields, type ProfileDraft } from "@/views/profiles/ProfileEditorFields";
@@ -30,7 +29,7 @@ export interface ProfileEditorPanelProps {
   /** Optionaler Handle für Speichern/Löschen aus der Katalog-Aktionsleiste. */
   handleRef?: RefObject<ProfileEditorHandle | null>;
   onSave: (payload: SaveProfilePayload) => void;
-  onToggleFavorite: (profileId: string) => void;
+  onToggleFavorite?: (profileId: string) => void;
   onRequestDelete: (profileId: string) => void;
   /** Optionaler Avatar-Draft aus dem Header-Overlay (wird mit Speichern persistiert). */
   avatarDraft?: string | null;
@@ -73,7 +72,6 @@ export function ProfileEditorPanel({
   t,
   handleRef,
   onSave,
-  onToggleFavorite,
   onRequestDelete,
   avatarDraft,
   externalAvatarError,
@@ -168,7 +166,6 @@ export function ProfileEditorPanel({
   }
 
   const locked = isProtectedProfile(profile.id);
-  const favorite = Boolean(profile.is_favorite);
   const statusLabel = STATUS_OPTIONS.find((option) => option.value === draft.status);
   const invalid = !draft.name.trim() || !draft.person_name.trim() || !draft.model.trim();
 
@@ -194,26 +191,6 @@ export function ProfileEditorPanel({
             {draft.model || t("view.agent_profiles.no_model", "kein Modell")}
           </Badge>
         </div>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => onToggleFavorite(profile.id)}
-          aria-pressed={favorite}
-          title={
-            favorite
-              ? t("ui.agent_profiles.favorite_remove", "Aus Favoriten entfernen")
-              : t("ui.agent_profiles.favorite_add", "Zu Favoriten hinzufügen")
-          }
-          className={cn(
-            "rounded-[var(--radius-xs)] p-1 transition-colors cursor-pointer",
-            favorite
-              ? "text-[var(--status-warning)]"
-              : "text-[var(--text-muted)] hover:text-[var(--status-warning)]",
-            busy && "opacity-40 cursor-not-allowed",
-          )}
-        >
-          <Star className={cn("w-3.5 h-3.5", favorite && "fill-current")} />
-        </button>
       </div>
 
       {/* Der Editor bleibt in der Shell gemountet (hidden statt Unmount),

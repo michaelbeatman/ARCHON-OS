@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { DollarSign } from "lucide-react";
 import { Field, FieldSelect, SectionLabel } from "@/views/profiles/Fields";
 import {
   DOMAINS,
@@ -25,12 +27,36 @@ export interface ProfileDraft {
 }
 
 export interface ProfileEditorFieldsProps {
+  profileId?: string;
   draft: ProfileDraft;
   models: ReadonlyArray<string>;
   t: TFn;
   onChange: (patch: Partial<ProfileDraft>) => void;
   /** Sofort-Save für Provider/Modell/Reasoning (Live-Verhalten, Spec §3.6). */
   onCommitModel?: (patch: Partial<ProfileDraft>) => void;
+}
+
+interface ModelPriceInfo {
+  input_per_1m?: number;
+  output_per_1m?: number;
+  context_length?: number;
+}
+
+let cachedPrices: Record<string, ModelPriceInfo> | null = null;
+let pricesPromise: Promise<Record<string, ModelPriceInfo>> | null = null;
+
+function loadModelPrices(): Promise<Record<string, ModelPriceInfo>> {
+  if (cachedPrices) return Promise.resolve(cachedPrices);
+  if (!pricesPromise) {
+    pricesPromise = fetch("/api/llm-providers/prices", { headers: { Accept: "application/json" } })
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((d: { prices?: Record<string, ModelPriceInfo> }) => {
+        cachedPrices = d?.prices ?? {};
+        return cachedPrices;
+      })
+      .catch(() => ({}));
+  }
+  return pricesPromise;
 }
 
 const INPUT_CLASS =
@@ -45,16 +71,37 @@ const INPUT_CLASS =
  * erzeugen soll. Zum Erweitern gibt es den separaten Gate-Weg.
  */
 export function ProfileEditorFields({
+  profileId,
   draft,
   models,
   t,
   onChange,
   onCommitModel,
 }: ProfileEditorFieldsProps) {
+  const [prices, setPrices] = useState<Record<string, ModelPriceInfo>>(() => cachedPrices ?? {});
   const commit = (patch: Partial<ProfileDraft>) => {
     onChange(patch);
     onCommitModel?.(patch);
   };
+
+  useEffect(() => {
+    let alive = true;
+    void loadModelPrices().then((p) => {
+      if (alive) setPrices(p);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onModelSelected = (ev: Event) => {
+      const model = (ev as CustomEvent<{ model?: string }>).detail?.model;
+      if (model) commit({ model });
+    };
+    window.addEventListener("archon:model-selected", onModelSelected);
+    return () => window.removeEventListener("archon:model-selected", onModelSelected);
+  });
   const modelOptions = (() => {
     const current = draft.model.trim();
     const list = [...models];
@@ -99,6 +146,15 @@ export function ProfileEditorFields({
             onChange={(event) => onChange({ callsign: event.target.value })}
             placeholder={t("view.agent_profiles.callsign_ph", "Optionales Rufzeichen")}
             className={INPUT_CLASS}
+          />
+        </Field>
+        <Field label="Hermes-ID (Profilname)" htmlFor="prof-hermes-id">
+          <input
+            id="prof-hermes-id"
+            value={profileId ?? ""}
+            readOnly
+            className={`${INPUT_CLASS} font-mono text-[11px] opacity-80 select-all`}
+            title="Eindeutige Profil-ID unter Hermes Agent"
           />
         </Field>
       </div>
@@ -165,6 +221,34 @@ export function ProfileEditorFields({
               </option>
             ))}
           </FieldSelect>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-1.5">
+            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+              {(() => {
+                const info = prices[draft.model] ?? prices[draft.model.replace(/^~[^/]+\//, "")];
+                if (!info) return "Preis: —";
+                const inp = info.input_per_1m;
+                const out = info.output_per_1m;
+                if (inp === 0 && out === 0) return "Kostenlos (Free Tier)";
+                if (typeof inp === "number" && typeof out === "number") {
+                  return `In: $${inp.toFixed(2)} / Out: $${out.toFixed(2)} je 1M`;
+                }
+                return "Preis: —";
+              })()}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(
+                  new CustomEvent("archon:open-dialog", { detail: { name: "openPriceCatalogForProfileEditor" } }),
+                )
+              }
+              className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
+              title="LLM-Preiskatalog & Modellkosten öffnen"
+            >
+              <DollarSign className="h-3 w-3" />
+              Preiskatalog
+            </button>
+          </div>
         </Field>
 
         <Field label={t("view.agent_profiles.field_reasoning", "Reasoning-Level")} htmlFor="prof-reasoning">

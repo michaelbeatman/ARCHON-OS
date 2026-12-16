@@ -252,6 +252,7 @@ export function ProfileEditorPanel({
             </div>
           ) : (
             <ProfileEditorFields
+              profileId={profile.id}
               draft={draft}
               models={models}
               t={t}

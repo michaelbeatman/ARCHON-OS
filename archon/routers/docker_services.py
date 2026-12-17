@@ -329,7 +329,13 @@ def _configured_model_ids() -> list:
 
 
 @router.get("/api/models")
-async def api_get_models(request: Request):
+async def api_get_models(request: Request, provider: Optional[str] = None):
+    if provider:
+        try:
+            import api_provider
+            return [str(m) for m in (api_provider.list_provider_models(provider.lower().strip()) or [])]
+        except Exception:
+            return []
     if (
         "x-hermes-session-token" in request.headers
         or "x-hermes-csrf-token" in request.headers

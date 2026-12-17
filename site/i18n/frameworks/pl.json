@@ -1,0 +1,415 @@
+{
+  "categories": [
+    "1. Agile, projektowanie i innowacje",
+    "2. Analiza przyczyn źródłowych, logika i rozwiązywanie problemów",
+    "3. Operacje, Lean i doskonałość jakościowa",
+    "4. Strategia korporacyjna, priorytetyzacja i zmiana",
+    "5. Redukcja uprzedzeń poznawczych i myślenie krytyczne",
+    "6. Myślenie systemowe i złożoność",
+    "7. Foresight, ryzyko i odporność",
+    "8. Komunikacja, negocjacje i kryzys",
+    "9. Finanse, płynność i sterowanie wynikami"
+  ],
+  "items": [
+    [
+      0,
+      "Model CLEAR",
+      "Zastosuj ściśle analityczny model CLEAR do sformułowanego problemu. Ustrukturyzuj rozumowanie i wynik we wszystkich 5 fazach bez wyjątku: 1. CONCISE (ZWIĘŹLE): – Zredukuj problem do 2–3 niezwykle precyzyjnych zdań...."
+    ],
+    [
+      0,
+      "Ramy behawioralne CREATE",
+      "Przeanalizuj i rozwiąż wyzwanie w ramach 6 behawioralno-ekonomicznych etapów lejka działania CREATE: 1. C – Wyzwalacz (Cue): Jaki zewnętrzny lub wewnętrzny sygnał inicjuje zachowanie lub proces? 2. R – Reakcja (Reaction): Intuicyjna..."
+    ],
+    [
+      0,
+      "Design Sprint (GV / Jake Knapp)",
+      "Zrealizuj metodykę Google Ventures Design Sprint w 5 uporządkowanych fazach: 1. MAP (MAPOWANIE): Zdefiniuj długoterminowy docelowy wynik, zmapuj pełną ścieżkę uczestnika i wyodrębnij krytyczny fokus sprintu. 2. SKETCH (SZKICOWANIE): Wygeneruj..."
+    ],
+    [
+      0,
+      "Double Diamond (Design Council)",
+      "Rozwiąż wyzwanie, systematycznie przełączając się między rozbieżną eksploracją a zbieżną syntezą: DIAMENT 1: ROZWIĄZYWANIE WŁAŚCIWEGO PROBLEMU 1. Discover (Odkrywanie – rozbieżność): Szeroko zbadaj przestrzeń problemu – ujawnij ukryte..."
+    ],
+    [
+      0,
+      "Lean Startup (Build-Measure-Learn)",
+      "Zastosuj empiryczne testowanie hipotez, aby zminimalizować marnowany kapitał i cykle inżynieryjne: 1. HIPOTEZA SKOKU WIARY: Zidentyfikuj najbardziej ryzykowne, niepotwierdzone założenia dotyczące wartości i wzrostu, które muszą się spełnić. 2. BUILD (Minimum Viable..."
+    ],
+    [
+      0,
+      "OKR (Cele i Kluczowe Rezultaty)",
+      "Przekształć wyzwanie strategiczne w gotową do wdrożenia kaskadę OKR: 1. OBJECTIVE (Jakościowa Gwiazda Północna): – Sformułuj 1–2 ambitne, jednoznaczne, kierunkowe cele (Gdzie musimy wygrać?). 2. KEY RESULTS..."
+    ],
+    [
+      0,
+      "Analiza makro STEEPLE / PESTEL",
+      "Audytuj zewnętrzne siły makrootoczenia systematycznie w 7 wymiarach: 1. Social (Społeczne): Demografia, zachowania nabywców, zmiany w zatrudnieniu, normy kulturowe. 2. Technological (Technologiczne): Zmiany AI/automatyzacja, infrastruktura..."
+    ],
+    [
+      0,
+      "Steffi Kieffer Boardroom",
+      "Przeprowadź wieloperspektywiczne obrady zarządu, konfrontując ze sobą odrębne perspektywy specjalistyczne: 1. FRAMING PRZEWODNICZĄCEGO: Jasno określ granice decyzji, ograniczenia i kryteria oceny. 2. RISK &..."
+    ],
+    [
+      0,
+      "Jobs-to-be-Done (JTBD / Clayton Christensen)",
+      "Przeanalizuj popyt i strategię produktu przez pryzmat konkretnego postępu (\"zadania\"), do którego klient zatrudnia rozwiązanie w określonym kontekście: 1. MOMENT ZMAGANIA I KONTEKST: Przy jakim dokładnie wyzwalaczu operacyjnym..."
+    ],
+    [
+      0,
+      "Strategia Błękitnego Oceanu (siatka ERRC)",
+      "Oderwij się od konkurencji o sumie zerowej na Czerwonym Oceanie i otwórz niekontestowaną przestrzeń rynkową dzięki innowacji wartości (jednoczesne zróżnicowanie i niższy koszt): 1. PUNKT ODNIESIENIA CZERWONEGO OCEANU: Zidentyfikuj skomodytyzowane czynniki branżowe..."
+    ],
+    [
+      1,
+      "Analiza przyczyn źródłowych 5-Whys",
+      "Przebij się przez powierzchowne objawy, aby wyizolować strukturalną przyczynę źródłową za pomocą kaskadowego przesłuchiwania przyczynowego: – Opis problemu: Precyzyjnie zdefiniuj obserwowalną awarię lub lukę wydajności – Dlaczego 1: Dlaczego ten objaw występuje?..."
+    ],
+    [
+      1,
+      "Ramy Cynefin (Dave Snowden)",
+      "Sklasyfikuj dokładnie reżim operacyjny przed wyborem odpowiedzi zarządczej lub inżynierskiej: 1. DIAGNOZA DOMENY: – Clear (Prosta): Ścisła przyczynowość -> Sense – Categorize – Respond (zastosuj najlepszą praktykę /..."
+    ],
+    [
+      1,
+      "Myślenie od podstaw (First Principles)",
+      "Odrzuć rozumowanie przez analogię i odbuduj optymalne rozwiązanie od fundamentalnych prawd fizycznych, matematycznych i ekonomicznych: 1. DEMONTAŻ ZAŁOŻEŃ: – Ujawnij odziedziczone konwencje branżowe, historyczne struktury kosztów i..."
+    ],
+    [
+      1,
+      "Diagram Ishikawy (6M)",
+      "Zbadaj systematycznie czynniki awaryjne w 6 gałęziach operacyjnych: 1. Man / People (Człowiek / Ludzie): Luki kompetencyjne, przeciążenie poznawcze, niejednoznaczność przekazań, brak zgodności bodźców. 2. Machine / Infrastructure (Maszyna / Infrastruktura): Moc obliczeniowa/sprzęt..."
+    ],
+    [
+      1,
+      "Pięć sił Portera",
+      "Skonkretyzuj ilościowo strukturalną atrakcyjność branży i obronność puli zysków w ramach 5 sił konkurencyjnych: 1. Rywalizacja konkurencyjna wśród obecnych graczy (wysoka / umiarkowana / niska + wpływ na marżę) 2. Zagrożenie nowymi wejściami (kapitał..."
+    ],
+    [
+      1,
+      "Macierz strategiczna SWOT i TOWS",
+      "Wyjrzyj poza pasywne listy SWOT ku wykonalnym parowaniom strategicznym TOWS: KAPABILNOŚCI WEWNĘTRZNE: – Mocne strony (S): Zweryfikowane własnościowe przewagi, aktywa i przewagi kosztowe/technologiczne. – Słabe strony (W): Wewnętrzne wąskie gardła..."
+    ],
+    [
+      1,
+      "MECE i zasada piramidy Minto (Barbara Minto)",
+      "Ustrukturyzuj analityczne rozwiązywanie problemów i komunikację zarządczą z najwyższą rygorystycznością konsultingu strategicznego: 1. MYŚL PRZEWODNIA (Najpierw odpowiedź): Rozpocznij natychmiast od rozstrzygającej, zorientowanej na działanie rekomendacji w 1–2..."
+    ],
+    [
+      1,
+      "Analiza problemu Kepner-Tregoe (IS / IS NOT)",
+      "Wyizoluj trudne do uchwycenia techniczne lub operacyjne przyczyny źródłowe przez kontrastowanie dokładnych warunków brzegowych: 1. DEKLARACJA ODCHYLENIA: Określ dokładną lukę między oczekiwanym standardem wykonania a zaobserwowanym zachowaniem. 2. CZTEROWYMIAROWE..."
+    ],
+    [
+      1,
+      "Analiza drzewa błędów (FTA / IEC 61025)",
+      "Zmapuj krytyczne ścieżki awarii systemu od góry w dół z użyciem logiki bramek boolowskich (AND / OR): 1. GÓRNIE NIEOCZEKIWANE ZDARZENIE: Zdefiniuj dokładny stan awarii katastrofalnej u szczytu drzewa. 2. DEKOMPOZYCJA BRAMEK BOOLOWSKICH: – Bramki OR..."
+    ],
+    [
+      1,
+      "Analiza Pareto (dźwignia 80/20)",
+      "Wyizoluj nieliczne istotne czynniki (20%) generujące przytłaczającą większość wartości lub awarii (80%): 1. INWENTARYZACJA CZYNNIKÓW: Wymień wszystkie kandydackie przyczyny, czynniki kosztowe, konta lub zadania z ilościowym udziałem. 2...."
+    ],
+    [
+      1,
+      "Role decyzyjne RAPID i audyt jakości decyzji",
+      "Wyeliminuj niejednoznaczność decyzji poprzez klarowność ról RAPID i gotowość audytową w 6 wymiarach jakości decyzji: 1. ODPOWIEDZIALNOŚĆ RAPID: – Recommend (rekomenduje – właściciel propozycji), Agree (zgoda – formalne weto/brama zgodności), Perform..."
+    ],
+    [
+      2,
+      "DMAIC (Six Sigma)",
+      "Wyeliminuj systematycznie defekty procesów, zmienność i dryf jakości w 5 fazach DMAIC: 1. DEFINE (Zdefiniuj): Sprecyzuj problem, wymagania klienta Critical-to-Quality (CTQ) i zakres projektu. 2. MEASURE (Zmierz): Ustal..."
+    ],
+    [
+      2,
+      "Cykl PDCA (koło Deminga)",
+      "Napędzaj zdyscyplinowane iteracyjne doskonalenie w 4-etapowej pętli Plan-Do-Check-Act: 1. PLAN (Zaplanuj): Zdiagnozuj bieżący stan bazowy, skwantyfikuj docelową poprawę i sformułuj falsyfikowalny plan działania. 2. DO (Wykonaj): Zrealizuj..."
+    ],
+    [
+      2,
+      "Teoria ograniczeń (TOC / Eliyahu Goldratt)",
+      "Maksymalizuj przepustowość systemu end-to-end, koncentrując się wyłącznie na jednym wąskim gardle rządzącym: 1. ZIDENTYFIKUJ OGRANICZENIE: Wskaż pojedynczy zasób, politykę lub etap ograniczający całkowitą przepustowość systemu. 2...."
+    ],
+    [
+      2,
+      "Mapowanie strumienia wartości (VSM / Lean Flow)",
+      "Ujawnij i wyeliminuj marnotrawstwo niedodające wartości w całym potoku dostarczania od wyzwalacza do wyniku dla klienta: 1. MAPA STANU OBECNEGO: Skwantyfikuj czas procesu (dodający wartość), czas oczekiwania/kolejkowania, całkowity czas realizacji i First-Pass..."
+    ],
+    [
+      2,
+      "Rozwiązywanie problemów A3 (Toyota Production System)",
+      "Zsyntetyzuj diagnozę, dowód przyczyny źródłowej i zarządzanie wykonaniem na zwięzłej, jednostronicowej strukturze Toyota A3: 1. TŁO I KONTEKST STRATEGICZNY: Dlaczego zamknięcie tej luki ma znaczenie właśnie teraz? 2. STAN OBECNY (Gemba..."
+    ],
+    [
+      2,
+      "Zarządzanie procesem SIPOC i RACI",
+      "Wyeliminuj niejednoznaczność przekazań i rozmycie odpowiedzialności w międzyfunkcyjnych przepływach pracy: 1. ARCHITEKTURA SIPOC: – Dostawcy -> Wejścia (ze ścisłymi kryteriami akceptacji wejścia) -> Proces (5–7 etapów wysokopoziomowych) -> Wyjścia..."
+    ],
+    [
+      3,
+      "Macierz priorytetów Eisenhowera",
+      "Poddaj bezlitośnie triage'owi konkurujące inicjatywy i zadania według ważności i pilności: 1. ĆWIARTKA I — ZRÓB NATYCHMIAST (ważne i pilne): Zrealizuj jako pierwsze z konkretną listą kontrolną kryzysu/dostawy. 2. ĆWIARTKA II — ZAPLANUJ I..."
+    ],
+    [
+      3,
+      "Model wartości klienta Kano",
+      "Sklasyfikuj atrybuty produktu lub usługi według ich nieliniowego wpływu na satysfakcję i utrzymanie klienta: 1. ATRYBUTY PROGOWE / OBOWIĄZKOWE: Oczekiwania podstawowe – brak powoduje natychmiastowe odejście, obecność jedynie..."
+    ],
+    [
+      3,
+      "8-etapowy model zmiany Kottera",
+      "Zaprojektuj złożone migracje organizacyjne lub techniczne w 8 etapach transformacji: 1. Wzbudź autentyczną pilność (skwantyfikuj koszt stagnacji status quo) 2. Zbuduj koalicję przewodzącą (zgromadź międzyfunkcyjnych..."
+    ],
+    [
+      3,
+      "Model dopasowania McKinsey 7S",
+      "Audytuj systemową spójność i ujawnij niedopasowania w twardych i miękkich wymiarach organizacyjnych: TWARDE ELEMENTY S: 1. Strategy (Strategia): Teza konkurencyjna i alokacja zasobów. 2. Structure (Struktura): Topologia organizacyjna / modułowa..."
+    ],
+    [
+      3,
+      "Pitch propozycji wartości NABC (SRI International)",
+      "Zredukuj inicjatywę do tezy wartości NABC klasy inwestorskiej i zarządczej: 1. NEED (Potrzeba): Jaki ostry, skwantyfikowany ból rynkowy lub operacyjny istnieje i kto posiada na niego budżet? 2. APPROACH (Podejście): Jaki jest konkretny, obronny..."
+    ],
+    [
+      3,
+      "Ilościowa priorytetyzacja RICE",
+      "Uszereguj obiektywnie konkurujące pozycje roadmapy lub inicjatywy strategiczne za pomocą formuły RICE: RICE Score = fracReach × Impact × ConfidenceEffort 1. REACH (Zasięg): Konkretna liczba użytkowników, transakcji lub kont objętych..."
+    ],
+    [
+      3,
+      "Make-or-Buy i ocena 36-miesięcznego TCO",
+      "Oceń decyzje dotyczące technologii, AI i zdolności operacyjnych w kontekście fosy IP i pełnej ekonomiki cyklu życia: 1. ZRÓŻNICOWANIE STRATEGICZNE: Kluczowe własnościowe IP i fosa konkurencyjna (Build) vs. nieróżnicujące dobro podstawowe..."
+    ],
+    [
+      3,
+      "Macierz wzrostu Ansoffa",
+      "Oceń wektory ekspansji systematycznie pod kątem znajomości rynku, nowości produktu i ryzyka wykonania: 1. PENETRACJA RYNKU (istniejący produkt / istniejący rynek – najniższe ryzyko): Przejmuj udział, zwiększaj częstotliwość użytkowania..."
+    ],
+    [
+      3,
+      "Macierz portfelowa wzrostu i udziału BCG",
+      "Alokuj kapitał i uwagę zarządu pomiędzy jednostki biznesowe, produkty lub inicjatywy według wzrostu rynku i względnego udziału w rynku: 1. DOJNE KROWY (wysoki udział / dojrzały wzrost): Zbieraj wolne przepływy pieniężne, automatyzuj operacje..."
+    ],
+    [
+      3,
+      "Ramy przewagi konkurencyjnej VRIO",
+      "Poddaj testowi warunkowemu kluczowe aktywa, własnościowe dane, technologię i dystrybucję pod kątem trwałej przewagi konkurencyjnej: 1. VALUABLE (Wartościowe): Czy zdolność bezpośrednio zwiększa gotowość do zapłaty lub strukturalnie obniża koszty jednostkowe? 2. RARE..."
+    ],
+    [
+      3,
+      "Playing to Win (Lafley / Martin)",
+      "Odpowiedz na 5 zintegrowanych wyborów strategicznych A.G. Lafleya i Rogera Martina jako spójną kaskadę: 1. WYZNACZONA AMBICJA: Jak konkretnie wygląda wygrana (ponad samo uczestnictwo)? 2. GDZIE GRAĆ: Które..."
+    ],
+    [
+      3,
+      "Rdzeń dobrej strategii (Richard Rumelt)",
+      "Odrzuć zbędny balast i życzeniowe cele, budując zwięzły, trójelementowy rdzeń strategii Rumelta: 1. DIAGNOZA: Zidentyfikuj pojedynczą krytyczną przeszkodę definiującą wyzwanie. 2. POLITYKA PRZEWODNIA: Określ wybrany nadrzędny kierunek..."
+    ],
+    [
+      3,
+      "Trzy horyzonty wzrostu (H1 / H2 / H3)",
+      "Zrównoważ bliskoterminowe generowanie gotówki z silnikami wzrostu średnio- i długoterminowego w 3 horyzontach: 1. HORYZONT 1 (Broń i rozszerzaj rdzeń): Marża, retencja i bieżąca optymalizacja przyrostowa rdzenia. 2. HORYZONT 2 (Buduj..."
+    ],
+    [
+      3,
+      "Business Model Canvas (Osterwalder)",
+      "Modeluj i testuj presją całą architekturę biznesową w oparciu o wszystkie 9 bloków Osterwaldera: 1. Segmenty Klientów | 2. Propozycje Wartości | 3. Kanały | 4. Relacje z Klientami 5. Strumienie Przychodów | 6. Kluczowe Zasoby | 7...."
+    ],
+    [
+      3,
+      "Balanced Scorecard (Kaplan & Norton)",
+      "Przełóż strategię na zrównoważone wskaźniki wyprzedzające i opóźnione w 4 perspektywach: 1. FINANSOWA: Wzrost przychodów, marża brutto, wolne przepływy pieniężne, ROIC. 2. KLIENT: Retencja netto, NPS, współczynnik wygranych, skłonność do zapłaty. 3...."
+    ],
+    [
+      3,
+      "Macierz Portfelowa GE-McKinsey 9-Box",
+      "Oceń jednostki biznesowe lub inicjatywy wzdłuż dwóch ważonych osi wieloczynnikowych: 1. ATRAKCYJNOŚĆ BRANŻY (Wysoka / Średnia / Niska): Wielkość rynku, wzrost, pula marż, bariery wejścia. 2. SIŁA KONKURENCYJNA (Silna / Przeciętna..."
+    ],
+    [
+      3,
+      "Analiza Łańcucha Wartości Portera",
+      "Rozłóż organizację na działania podstawowe i wspomagające, aby odkryć dźwignie marży i dyferencjacji: 1. DZIAŁANIA PODSTAWOWE: Logistyka wejścia -> Operacje -> Logistyka wyjścia -> Marketing i Sprzedaż ->..."
+    ],
+    [
+      3,
+      "Macierz Strategiczna TOWS",
+      "Przekształć wewnętrzne Mocne/Słabe strony i zewnętrzne Szanse/Zagrożenia w 4 konkretne typy strategii: 1. SO (Maxi-Maxi): Wykorzystaj mocne strony ofensywnie do uchwycenia szans. 2. WO (Mini-Maxi): Domknij słabe strony..."
+    ],
+    [
+      4,
+      "Drabina Wnioskowania (Chris Argyris)",
+      "Audytuj rozumowanie krok po kroku od surowych obserwowalnych faktów aż do działania zarządczego, aby wyeliminować przedwczesne skoki i błąd potwierdzenia: 1. OBSERWOWALNE SUROWE DANE: Jakie weryfikowalne logi, liczby, teksty lub zdarzenia faktycznie istnieją? 2...."
+    ],
+    [
+      4,
+      "Analiza Pre-Mortem (Gary Klein)",
+      "Przyjmij jako ustalony fakt historyczny, że za 12 miesięcy ta inicjatywa poniosła katastrofalną porażkę. Pracuj wstecz nieubłaganie: 1. NAGŁÓWEK SEKCJI ZWŁOK: Opisz dokładny charakter, skalę i..."
+    ],
+    [
+      4,
+      "Red Teaming i Analiza Adversaryjna",
+      "Przyjmij mentalność wyrafinowanego konkurenta, wrogiego napastnika lub sceptycznego regulatora zdeterminowanego do złamania proponowanego planu lub systemu: 1. POWIERZCHNIA ATAKU I SŁABOŚCI: Wskaż najsłabsze założenia w..."
+    ],
+    [
+      4,
+      "Sześć Kapeluszy Myślowych (Edward de Bono)",
+      "Analizuj decyzję sekwencyjnie przez 6 ściśle rozdzielonych soczewek poznawczych bez mieszania trybów: 1. BIAŁY KAPELUSZ (Czyste Fakty i Brakujące Dane): Zweryfikowane metryki, twarde fakty i wyraźne luki informacyjne. 2. CZERWONY KAPELUSZ..."
+    ],
+    [
+      4,
+      "Projektowanie Mechanizmów w Teorii Gier",
+      "Modeluj problem jako wieloagentową grę strategiczną rządzoną wypłatami, informacją prywatną i zachętami równowagi: 1. GRACZE I FUNKCJE WYPŁAT: Zmapuj każdego racjonalnego aktora (kupujących, dostawców, konkurentów, regulatorów..."
+    ],
+    [
+      4,
+      "Aktualizacja Bayesowska i Superprognozowanie (Tetlock)",
+      "Zastąp nieprecyzyjne słowa potoczne (\"prawdopodobnie\", \"obiecujące\") skalibrowanymi prawdopodobieństwami opartymi na częstościach bazowych i dowodach diagnostycznych: 1. PERSPEKTYWA ZEWNĘTRZNA (Prawdopodobieństwo Priorytetowe P(H)): Jaka jest historyczna statystyczna częstość bazowa..."
+    ],
+    [
+      4,
+      "Myślenie Inwersyjne (Charlie Munger / Jacobi)",
+      "Rozwiązuj trudne problemy zarówno do przodu, jak i do tyłu: zamiast pytać tylko, jak odnieść spektakularny sukces, najpierw zidentyfikuj wszystko, co gwarantuje ruinę, i systematycznie to usuń: 1. CEL BEZPOŚREDNI: Zdefiniuj pożądany..."
+    ],
+    [
+      4,
+      "Steelmanning i Dialektyka Heglowska",
+      "Wyeliminuj słabe spory ze słomianym chochołem i rozmyte kompromisy, zderzając przeciwne tezy z maksymalną siłą intelektualną: 1. TEZA (Najmocniejsza argumentacja za Opcją A): Uzasadnij Opcję A najostrzejszą logiką, najlepszymi..."
+    ],
+    [
+      5,
+      "Diagramy Pętli Przyczynowych (Dynamika Systemów)",
+      "Zmapuj endogenne pętle sprzężenia zwrotnego, zapasy, przepływy i opóźnienia czasowe rządzące długoterminowym zachowaniem systemu: 1. GŁÓWNE ZAPASY I ZMIENNE: Zdefiniuj kumulujące się zapasy (kapitał, klienci, dług technologiczny, zaufanie) i strumienie przepływu. 2...."
+    ],
+    [
+      5,
+      "Model Góry Lodowej (Myślenie Systemowe)",
+      "Przenieś głębokość interwencji od reaktywnego gaszenia pożarów na powierzchni w dół do strukturalnej architektury źródłowej: 1. ZDARZENIA (Widoczny Czubek — Reaktywne): Jaki ostry incydent lub skok wskaźnika właśnie wystąpił? 2. WZORCE I TRENDY..."
+    ],
+    [
+      5,
+      "Myślenie Drugiego Rzędu (Howard Marks)",
+      "Śledź kaskadowe konsekwencje poza oczywistym bezpośrednim efektem (\"A co potem?\"): 1. EFEKTY PIERWSZEGO RZĘDU (Natychmiastowe i Oczywiste — 0 do 30 Dni): - Jaki jest bezpośredni, zamierzony wynik, który wszyscy widzą natychmiast? 2...."
+    ],
+    [
+      5,
+      "Mapowanie Wardleya (Simon Wardley)",
+      "Zmapuj komponenty systemu wzdłuż Widoczności dla Użytkownika (oś Y) i Ewolucji Towarowej (oś X), aby kierować alokacją zasobów strategicznych: 1. POTRZEBA UŻYTKOWNIKA-KOTWICY: Zdefiniuj suwerennego użytkownika/klienta i jego nadrzędną potrzebę na szczycie..."
+    ],
+    [
+      5,
+      "12 Punktów Dźwigni Donelli Meadows",
+      "Unikaj palenia zasobów na dostrajanie parametrów o niskiej dźwigni, celując w strukturalne punkty interwencji o wysokiej dźwigni: 1. NISKA DŹWIGNIA (Parametry, Dotacje i Bufory): Samo strojenie liczb, budżetów, zatrudnienia lub kolejek..."
+    ],
+    [
+      5,
+      "Model Systemu Zdolnego do Przetrwania (VSM / Stafford Beer)",
+      "Zdiagnozuj architekturę organizacyjną lub wieloagentową w oparciu o 5 podsystemów cybernetycznych wymaganych do autonomicznej zdolności przetrwania: 1. SYSTEM 1 (Autonomiczne Operacje): Jednostki operacyjne tworzące wartość i ich wymagana lokalna..."
+    ],
+    [
+      6,
+      "Analiza Antykruchości (Nassim Nicholas Taleb)",
+      "Audytuj i przeprojektuj ekspozycję na zmienność, szoki, zdarzenia ogonowe i losowość: 1. EKSPOZYCJE KRUCHE (Wypłaty Wklęsłe — Szkodzone przez Zmienność): Zidentyfikuj ukrytą dźwignię finansową, ścisłe sprzężenia, pojedyncze punkty awarii i..."
+    ],
+    [
+      6,
+      "FMEA (Analiza Rodzajów i Skutków Awarii)",
+      "Kwantyfikuj i priorytetyzuj techniczne, prawne lub operacyjne tryby awarii za pomocą Liczb Priorytetu Ryzyka (RPN = S × O × D): 1. TRYB AWARII I SKUTEK: Dokładny sposób, w jaki każdy komponent/krok procesu może zawieść, i jego dalszy wpływ. 2...."
+    ],
+    [
+      6,
+      "Pętla OODA (John Boyd)",
+      "Wyprzedzaj szybko zmieniające się środowiska operacyjne lub konkurencyjne, cyklując szybciej i dokładniej przez Obserwuj–Orientuj–Decyduj–Działaj: 1. OBSERWUJ: Pochłaniaj surową telemetrię w czasie rzeczywistym, sygnały rynkowe, logi i działania przeciwnika..."
+    ],
+    [
+      6,
+      "Planowanie Scenariuszowe (Metoda Macierzy Shell)",
+      "Testuj presją długoterminową strategię w rozbieżnych, prawdopodobnych przyszłych światach napędzanych przez 2 makroosie o największym wpływie i największej niepewności: 1. SCENARIUSZ A — PRZYSPIESZONY SPRZYJAJĄCY NURT (Wysoki Wzrost / Korzystne Regulacje i Technologia) 2...."
+    ],
+    [
+      6,
+      "Drzewo Decyzyjne Monte Carlo i Wartości Oczekiwanej",
+      "Wyeliminuj iluzje punktowych szacunków, oceniając niepewne zobowiązania w oparciu o rozkłady prawdopodobieństwa, wartość oczekiwaną i progi ruiny: 1. ROZKŁADY NIEPEWNOŚCI: Zdefiniuj P10 (Niedźwiedzi), P50 (Bazowy) i P90 (Byczy)..."
+    ],
+    [
+      6,
+      "Model Szwajcarskiego Sera (James Reason / Obrona w Głąb)",
+      "Zaprojektuj niezależne, ortogonalne warstwy obronne, aby żaden pojedynczy błąd ludzki, halucynacja modelu ani awaria komponentu nie mogły przeniknąć do katastrofalnej straty: 1. ZAGROŻENIE I NIEDOPUSZCZALNA STRATA: Określ dokładną stratę o wysokiej dotkliwości..."
+    ],
+    [
+      7,
+      "Negocjacje Harvardzkie (BATNA i ZOPA)",
+      "Przygotuj negocjacje cenowe, kontraktowe lub partnerskie o wysoką stawkę w sposób systematyczny: 1. ODDZIEL LUDZI OD PROBLEMU: Rozładuj tarcie ego, negocjując warunki rygorystycznie. 2. INTERESY PRZED POZYCJAMI: Odkryj leżące u podstaw..."
+    ],
+    [
+      7,
+      "Trudne Rozmowy (Trzecia Historia)",
+      "Ustrukturyzuj rozmowy przywódcze, klienckie lub konfliktowe o wysoką stawkę konstruktywnie: 1. CO SIĘ STAŁO (Fakty vs. Intencje): Oddziel obserwowalne fakty od zakładanych intencji i winy. 2. UCZUCIA I TOŻSAMOŚĆ: Ujawnij leżące u podstaw..."
+    ],
+    [
+      7,
+      "Komunikacja Bez Przemocy (NVC / Rosenberg)",
+      "Przeformułuj napięte konflikty w jasne, możliwe do wdrożenia uzgodnienie: 1. OBSERWACJA (Bez oceniania): Co konkretnie się wydarzyło? 2. WPŁYW / UCZUCIE: Jaki konkretny efekt operacyjny lub ludzki to wywołało? 3. POTRZEBA / WARTOŚĆ: Które..."
+    ],
+    [
+      7,
+      "Model Informacji Zwrotnej SBI / SBII",
+      "Przekazuj zwięzłą, nieobronną informację zwrotną dotyczącą wyników lub zachowania: 1. SYTUACJA: Dokładny czas, spotkanie lub kontekst. 2. ZACHOWANIE: Ściśle obserwowalne słowa lub działania (bez etykiet osobowości). 3. WPŁYW: Mierzalny dalszy..."
+    ],
+    [
+      7,
+      "Dom Przekazu (Główna Narracja i Dowody)",
+      "Wyodrębnij złożone pozycjonowanie lub komunikaty w zdyscyplinowaną strukturę narracji: 1. DACH (Główny Przekaz): Jedno nadrzędne zdanie-wniosek dla docelowej grupy odbiorców. 2. TRZY WSPIERAJĄCE FILARY: 3 najważniejsze argumenty..."
+    ],
+    [
+      7,
+      "Strategia Komunikacji OASIS",
+      "Zaprojektuj mierzalną kampanię wdrożeniową lub komunikacji z interesariuszami na 5 etapów: 1. CELE: Skwantyfikowany wynik behawioralny lub biznesowy. 2. ODBIORCY I ZROZUMIENIE: Segmenty docelowe i główne motywacje. 3. STRATEGIA I..."
+    ],
+    [
+      7,
+      "Strategia Komunikacji Kryzysowej SCCT",
+      "Skalibruj reakcję kryzysową do przypisanej odpowiedzialności i zagrożenia reputacyjnego: 1. KLASTER KRYZYSU: Ofiara (niska wina), Przypadkowy (umiarkowana) czy Zapobiegalny (wysoka odpowiedzialność)? 2. INTENSYFIKATORY: Wcześniejsza historia kryzysów..."
+    ],
+    [
+      7,
+      "Komunikacja Ryzyka w Sytuacjach Nagłych CERC",
+      "Komunikuj podczas ostrych awarii, incydentów bezpieczeństwa lub sytuacji nagłych zgodnie z 6 zasadami CERC: 1. BĄDŹ PIERWSZY | 2. BĄDŹ RZETELNY (bez spekulacji) | 3. BĄDŹ WIARYGODNY (przejrzystość co do niewiadomych) 4. OKAZUJ EMPATIĘ | 5. PROMUJ..."
+    ],
+    [
+      8,
+      "Budowanie Biznesowego Uzasadnienia i Budżetowanie Kapitałowe (NPV / IRR)",
+      "Oceń inwestycje, CapEx lub duże projekty za pomocą rygorystycznej matematyki jednostkowej i przepływów pieniężnych: 1. PRZYROSTOWE PRZEPŁYWY PIENIĘŻNE: Początkowy CapEx/OpEx, 36–60-miesięczne wpływy netto, wartość końcowa. 2. Wskaźniki ZWROTU: Wartość Bieżąca Netto (przy..."
+    ],
+    [
+      8,
+      "13-tygodniowa Prognoza Przepływów Pieniężnych i Runway",
+      "Chroń krótkoterminową wypłacalność dzięki szczegółowej tygodniowej widoczności gotówki: 1. GOTÓWKA OTWARCIA I WPŁYWY: Inkaso należności, powtarzalne przychody, zobowiązane uruchomienia kredytów. 2. WYPŁYWY: Wynagrodzenia, podatki, dostawcy, obsługa długu, stałe koszty pośrednie. 3...."
+    ],
+    [
+      8,
+      "Budżetowanie Oparte na Nośnikach Kosztów i Prognoza Krocząca",
+      "Powiąż wyniki finansowe bezpośrednio z operacyjnymi nośnikami wolumenu zamiast statycznych budżetów przyrostowych: 1. NOŚNIKI OPERACYJNE: Lej -> Konwersja -> Aktywne Konta -> ARPU | Wykorzystanie -> Koszt. 2. KROCZĄCE 12-MIESIĘCZNE..."
+    ],
+    [
+      8,
+      "Analiza Kapitału Obrotowego (CCC / DSO / DPO)",
+      "Uwolnij uwięzioną gotówkę z należności, zapasów i zobowiązań: 1. CYKL KONWERSJI GOTÓWKI: CCC = DIO + DSO - DPO. 2. DIAGNOSTYKA DŹWIGNI: Przeterminowane inkasa (DSO), rotacja zapasów (DIO), warunki dostawców (DPO). 3. 90-DNIOWY..."
+    ],
+    [
+      8,
+      "Ekonomia Jednostkowa SaaS (CAC, LTV i NRR)",
+      "Audytuj rentowność na poziomie klienta i gotowość do skalowania: 1. POZYSKANIE I ZWROT: Pełny CAC, Marża Brutto %, Miesiące Zwrotu CAC. 2. RETENCJA I EKSPANSJA: Churn logo, Retencja Przychodów Netto (NRR), wskaźnik LTV:CAC..."
+    ],
+    [
+      8,
+      "Drzewo Nośników Wartości KPI i Analiza Odchyleń",
+      "Rozłóż nadrzędne KPI na operacyjne dźwignie i wyizoluj czynniki Plan vs. Wykonanie: 1. DRZEWO NOŚNIKÓW WARTOŚCI (Logika DuPont): Rozbij główny wskaźnik na czynniki ceny, wolumenu, konwersji i kosztu. 2. MOSTEK ODCHYLEŃ..."
+    ],
+    [
+      8,
+      "Ważona Macierz Decyzyjna (Analiza Użyteczności)",
+      "Porównaj konkurujące opcje obiektywnie w oparciu o ważone kryteria strategiczne i operacyjne: 1. WAŻONE KRYTERIA (Suma = 100%): Rozłączne kryteria plus twarde bramki obowiązkowe. 2. MACIERZ OCEN (1–10 na Opcję)..."
+    ]
+  ]
+}

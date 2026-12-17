@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Monitor, Plus, Save, Trash2 } from "lucide-react";
+import { Plus, Save, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { Badge, Button, PageHeader, PageShell, Skeleton, Tabs, type TabItem } from "@/components/ui";
+import { Button, PageHeader, PageShell, Skeleton, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
-import { describeError } from "@/views/profiles/errors";
 import { Banner, ErrorBanner, GateBanner } from "@/views/profiles/Feedback";
 import { HeaderAvatarOverlay } from "@/views/profiles/HeaderAvatarOverlay";
 import { ProfileActivityPanel } from "@/views/profiles/ProfileActivityPanel";
@@ -25,7 +24,6 @@ import {
   EMPTY_FILTER,
   isProtectedProfile,
   type ProfileFilterState,
-  type TFn,
 } from "@/views/profiles/shared";
 
 /**
@@ -40,87 +38,6 @@ import {
  * „folgt in Paket 5c" markiert (keine Fake-Buttons).
  */
 type ShellTab = "overview" | "personalakte" | "soul" | "skills" | "chat" | "botscreen" | "marketplace" | "operations";
-
-function GatewayStatusCard({ profileId, t }: { profileId: string | null; t: TFn }) {
-  const [status, setStatus] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    if (!profileId) {
-      setStatus(null);
-      return;
-    }
-    try {
-      const data = await apiFetch<{ profiles?: Array<{ id: string; status?: string }> }>("/api/v1/gateway/list", {
-        timeoutMs: 15_000,
-      });
-      const found = (data?.profiles ?? []).find((p) => p.id === profileId);
-      setStatus(found?.status ?? "unknown");
-      setError(null);
-    } catch (e) {
-      setError(describeError(e).message);
-      setStatus(null);
-    }
-  }, [profileId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const toggle = async () => {
-    if (!profileId || busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await apiFetch(`/api/v1/gateway/${status === "running" ? "stop" : "start"}`, {
-        method: "POST",
-        body: { profile_id: profileId },
-        timeoutMs: 60_000,
-      });
-      await load();
-    } catch (e) {
-      setError(describeError(e).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const isDefault = profileId === "default";
-  const running = status === "running";
-
-  return (
-    <section className="flex min-h-0 flex-col rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)]" aria-label="Gateway">
-      <div className="flex shrink-0 items-center gap-1.5 border-b border-[var(--border-subtle)] px-3 py-1.5">
-        <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">Gateway</span>
-        {status && (
-          <Badge tone={running ? "success" : "neutral"}>{running ? "Running" : status === "unknown" ? "unbekannt" : "Stopped"}</Badge>
-        )}
-      </div>
-      <div className="flex flex-1 flex-wrap items-center gap-2 px-3 py-2">
-        {error && (
-          <p className="w-full font-mono text-[10.5px] text-rose-600 dark:text-rose-400" role="alert">
-            {error}
-          </p>
-        )}
-        {isDefault ? (
-          <span className="text-[11px] italic text-[var(--text-muted)]">Master-Gateway — immer aktiv</span>
-        ) : (
-          <Button size="sm" variant="secondary" disabled={busy || !profileId} onClick={() => void toggle()}>
-            {running ? "Stoppen" : "Starten"}
-          </Button>
-        )}
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openGatewayManagerModal" } }))}
-        >
-          {t("view.agent_profiles.gateway_manager_open", "Manager öffnen")}
-        </Button>
-      </div>
-    </section>
-  );
-}
 
 export function AgentProfilesView() {
   const { t } = useI18n();
@@ -244,7 +161,7 @@ export function AgentProfilesView() {
       { id: "soul", label: t("view.agent_profiles.tab_soul", "SOUL"), icon: <img src="/static/img/cadre_icons/soul.png" alt="" className="h-8 w-8 object-contain" /> },
       { id: "skills", label: t("view.agent_profiles.tab_skills", "Fähigkeiten"), icon: <img src="/static/img/cadre_icons/skills.png" alt="" className="h-8 w-8 object-contain" /> },
       { id: "chat", label: t("view.agent_profiles.tab_chat", "Chat"), icon: <img src="/static/img/cadre_icons/chat.png" alt="" className="h-8 w-8 object-contain" /> },
-      { id: "botscreen", label: t("view.agent_profiles.tab_botscreen", "BotScreen"), icon: <Monitor className="w-3.5 h-3.5" /> },
+      { id: "botscreen", label: t("view.agent_profiles.tab_botscreen", "BotScreen"), icon: <img src="/static/img/cadre_icons/live.png" alt="" className="h-8 w-8 object-contain" /> },
       { id: "marketplace", label: t("view.agent_profiles.tab_marketplace", "Marktplatz"), icon: <img src="/static/img/cadre_icons/marketplace.png" alt="" className="h-8 w-8 object-contain" /> },
       { id: "operations", label: t("view.agent_profiles.tab_operations", "Operations"), icon: <img src="/static/img/cadre_icons/operations.png?v=3" alt="" className="h-8 w-8 object-contain" /> },
     ],
@@ -257,7 +174,7 @@ export function AgentProfilesView() {
     onTabChange("overview");
   };
 
-  const paneClass = (id: ShellTab) => (tab === id ? "flex min-h-0 flex-1 flex-col" : "hidden");
+  const paneClass = (id: ShellTab) => (tab === id ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "hidden");
 
   return (
     <PageShell
@@ -312,7 +229,7 @@ export function AgentProfilesView() {
         />
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 py-3">
 
       {/* Meldungen */}
       <div className="shrink-0 space-y-2">
@@ -352,7 +269,7 @@ export function AgentProfilesView() {
       </div>
 
       {/* Arbeitsbereich: 3-Spalten-Legacy-Layout (250px Katalog | Editor | Aktivitäts-Log) */}
-      <div className="flex min-h-0 flex-1 flex-row gap-3">
+      <div className="flex min-h-0 flex-1 flex-row gap-3 overflow-hidden">
         <div className="flex w-[250px] shrink-0 min-h-0 min-w-0 flex-col gap-2">
           <div className="flex items-center justify-between gap-1.5">
             <h2 className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
@@ -383,6 +300,7 @@ export function AgentProfilesView() {
                 onResetFilters={resetFilters}
                 onSelect={controller.select}
                 onToggleFavorite={handleFavorite}
+                onActivateProfile={(id) => void controller.setStatus(id, "active")}
               />
             )}
           </div>
@@ -411,13 +329,12 @@ export function AgentProfilesView() {
               {t("ui.agent_profiles.delete", "Löschen")}
             </Button>
           </div>
-          <GatewayStatusCard profileId={controller.selectedId} t={t} />
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <section className={paneClass("overview")} aria-label={t("view.agent_profiles.tab_overview", "Übersicht")}>
-            <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
-              <div className="min-h-0 min-w-0 flex-1">
+            <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-hidden lg:grid-cols-[40%_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+              <div className="h-full min-h-0 min-w-0 overflow-hidden">
                 <ProfileEditorPanel
                   profile={controller.selected}
                   models={controller.models}
@@ -430,9 +347,10 @@ export function AgentProfilesView() {
                   avatarDraft={avatarDraft}
                   externalAvatarError={avatarError}
                   onModelCommit={handleModelCommit}
+                  onToggleInactive={(id, nextStatus) => void controller.setStatus(id, nextStatus)}
                 />
               </div>
-              <div className="h-56 shrink-0 lg:h-auto lg:w-[310px] xl:w-[350px] flex flex-col min-h-0">
+              <div className="flex h-56 min-h-0 min-w-0 flex-col overflow-hidden lg:h-full">
                 <ProfileActivityPanel profileId={controller.selectedId} t={t} />
               </div>
             </div>

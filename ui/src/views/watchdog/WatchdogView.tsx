@@ -15,7 +15,7 @@ import {
 } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
-import { Badge, Button, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
+import { Badge, Button, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 import { BasketTab } from "@/views/watchdog/BasketTab";
 import { FreeTierTab } from "@/views/watchdog/FreeTierTab";
 import { RadarTab, type NewTargetDraft } from "@/views/watchdog/RadarTab";
@@ -480,28 +480,36 @@ export function WatchdogView() {
             </span>
           }
           actions={
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={scanning || freeTierScanning}
-              onClick={() => void handleRunNow()}
-              title={`${
-                subTab === "freetier"
-                  ? t("view.watchdog.ft_scan_title", "OpenCode Zen, Kilo Gateway & OpenRouter jetzt live abfragen")
-                  : t("view.watchdog.title_scan", "Alle aktiven Quellen sofort abfragen")
-              } · ${
-                config?.last_run
-                  ? t("ui.watchdog_controller.last_scan_at", "Letzter Scan: {time} Uhr", {
-                      time: formatClock(config.last_run, lang),
-                    })
-                  : t("ui.watchdog_controller.last_scan_never", "Letzter Scan: Noch keiner")
-              }`}
-            >
-              <RefreshCw className={cn("w-3.5 h-3.5", (scanning || freeTierScanning) && "animate-spin")} />
-              {subTab === "freetier"
-                ? t("view.watchdog.ft_live_scan", "Live-Scan")
-                : t("view.watchdog.scan_btn", "Scan")}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={scanning || freeTierScanning}
+                onClick={() => void handleRunNow()}
+                title={`${
+                  subTab === "freetier"
+                    ? t("view.watchdog.ft_scan_title", "OpenCode Zen, Kilo Gateway & OpenRouter jetzt live abfragen")
+                    : t("view.watchdog.title_scan", "Alle aktiven Quellen sofort abfragen")
+                } · ${
+                  config?.last_run
+                    ? t("ui.watchdog_controller.last_scan_at", "Letzter Scan: {time} Uhr", {
+                        time: formatClock(config.last_run, lang),
+                      })
+                    : t("ui.watchdog_controller.last_scan_never", "Letzter Scan: Noch keiner")
+                }`}
+              >
+                <RefreshCw className={cn("w-3.5 h-3.5", (scanning || freeTierScanning) && "animate-spin")} />
+                {subTab === "freetier"
+                  ? t("view.watchdog.ft_live_scan", "Live-Scan")
+                  : t("view.watchdog.scan_btn", "Scan")}
+              </Button>
+              <SyncHeaderButton
+                onClick={() => void handleRunNow()}
+                disabled={scanning || freeTierScanning}
+                spinning={scanning || freeTierScanning}
+                title={t("view.watchdog.sync_title", "Watchdog aktualisieren (Sync)")}
+              />
+            </div>
           }
           tabs={
             <Tabs

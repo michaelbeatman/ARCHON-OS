@@ -302,6 +302,174 @@ def api_get_llm_provider_models(provider: str = Query("openrouter")):
     })
 
 
+_REASONING_HINTS = ("r1", "o1", "o3", "o4", "reasoning", "thinking", "qwq", "reasoner")
+
+_PROVIDER_CATALOG_FALLBACK: Dict[str, list[str]] = {
+    "openrouter": [
+        "deepseek/deepseek-v4.1-flash",
+        "deepseek/deepseek-chat",
+        "deepseek/deepseek-r1",
+        "anthropic/claude-3.7-sonnet",
+        "anthropic/claude-3.5-sonnet",
+        "google/gemini-2.5-pro",
+        "google/gemini-2.5-flash",
+        "openai/gpt-4o",
+        "openai/gpt-4o-mini",
+        "openai/o3-mini",
+        "meta-llama/llama-3.3-70b-instruct",
+        "qwen/qwen-2.5-coder-32b-instruct",
+    ],
+    "omniroute": [
+        "omniroute/free-forever",
+        "auto/best-free",
+        "auto/best-reasoning",
+        "auto/best-coding",
+        "auto/best-fast",
+    ],
+    "google": [
+        "gemini-2.5-pro",
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.0-flash",
+    ],
+    "anthropic": [
+        "claude-3-7-sonnet-latest",
+        "claude-3-5-sonnet-latest",
+        "claude-3-5-haiku-latest",
+    ],
+    "openai": ["gpt-4o", "gpt-4o-mini", "o3-mini", "o1"],
+    "groq": [
+        "llama-3.3-70b-versatile",
+        "llama-3.1-8b-instant",
+        "deepseek-r1-distill-llama-70b",
+    ],
+    "deepseek": ["deepseek-chat", "deepseek-reasoner"],
+    "ollama": [
+        "llama3.2:latest",
+        "qwen2.5-coder:14b",
+        "deepseek-r1:14b",
+        "hermes3:latest",
+        "gemma3:12b",
+    ],
+    "opencode": ["opencode/grok-code", "opencode/kimi-k2.5-free", "opencode/glm-4.7-free"],
+    "nous": ["hermes-3-llama-3.1-405b", "hermes-3-llama-3.1-70b", "deephermes-3-preview"],
+}
+
+_PROVIDER_PREFIX_MAP: Dict[str, tuple[str, ...]] = {
+    "google": ("google/",),
+    "anthropic": ("anthropic/",),
+    "openai": ("openai/",),
+    "deepseek": ("deepseek/",),
+    "groq": ("meta-llama/", "deepseek/"),
+    "nous": ("nousresearch/",),
+}
+
+
+def _is_reasoning_model(model_id: str) -> bool:
+    low = model_id.lower()
+    return any(hint in low for hint in _REASONING_HINTS)
+
+
+def _lookup_price(prices: Dict[str, Any], provider: str, model_id: str) -> Dict[str, Any]:
+    clean = model_id.lstrip("~")
+    candidates = [model_id, clean]
+    if "/" not in clean and provider not in ("omniroute", "ollama"):
+        candidates.append(f"{provider}/{clean}")
+    if "/" in clean:
+        candidates.append(clean.split("/", 1)[1])
+    for cand in candidates:
+        if cand in prices and isinstance(prices[cand], dict):
+            return prices[cand]
+    return {}
+
+
+@router.get("/api/v1/models/catalog")
+def api_get_models_catalog(provider: str = Query("omniroute")):
+    """Liefert den reichen Modellkatalog inkl. Preise, Context & Capabilities fuer einen Provider."""
+    p = (provider or "omniroute").lower().strip()
+    if p in ("gemini", "google-gemini"):
+        p = "google"
+
+    prices_res = get_llm_prices(refresh=0)
+    prices: Dict[str, Any] = prices_res.get("prices") if isinstance(prices_res, dict) else {}
+    if not isinstance(prices, dict):
+        prices = {}
+
+    configured = p in ("omniroute", "ollama")
+    try:
+        import api_provider
+        keys = api_provider.collect_keys() or {}
+        if p not in ("omniroute", "ollama"):
+            configured = bool(keys.get(p) or keys.get(p.upper()))
+    except Exception:
+        keys = {}
+
+    raw_ids: list[str] = []
+    source = "catalog"
+
+    if p == "openrouter" and prices:
+        raw_ids = sorted(prices.keys())
+        source = "live"
+    else:
+        try:
+            import api_provider
+            dyn = api_provider.list_provider_models(p) or []
+            prov = api_provider.model_list_provenance(dyn)
+            if dyn and prov.get("source") != "static_fallback":
+                raw_ids = [str(m) for m in dyn if m]
+                source = "live"
+        except Exception:
+            pass
+
+        if p in _PROVIDER_PREFIX_MAP and prices:
+            prefixes = _PROVIDER_PREFIX_MAP[p]
+            matched = [
+                mid.split("/", 1)[1] if mid.startswith(prefixes) and "/" in mid else mid
+                for mid in sorted(prices.keys())
+                if mid.startswith(prefixes)
+            ]
+            for m in matched:
+                if m not in raw_ids:
+                    raw_ids.append(m)
+            if matched and source != "live":
+                source = "catalog"
+
+        if not raw_ids:
+            raw_ids = list(_PROVIDER_CATALOG_FALLBACK.get(p, _PROVIDER_CATALOG_FALLBACK["openrouter"]))
+            source = "static_fallback"
+
+    seen: set[str] = set()
+    entries = []
+    for mid in raw_ids:
+        if not mid or mid in seen:
+            continue
+        seen.add(mid)
+        meta = _lookup_price(prices, p, mid)
+        inp = meta.get("prompt_1m")
+        out = meta.get("completion_1m")
+        is_local = p == "ollama"
+        is_free = is_local or ("free" in mid.lower()) or (inp == 0 and out == 0)
+        entries.append({
+            "id": mid,
+            "name": meta.get("name") or mid,
+            "provider": p,
+            "context_length": int(meta.get("context_length") or 0),
+            "reasoning": _is_reasoning_model(mid),
+            "free": bool(is_free),
+            "input_per_1m": 0.0 if is_local else inp,
+            "output_per_1m": 0.0 if is_local else out,
+        })
+
+    return {
+        "status": "ok",
+        "provider": p,
+        "configured": configured,
+        "local_dsgvo": p in ("omniroute", "ollama"),
+        "provenance": {"source": source},
+        "models": entries,
+    }
+
+
 @router.get("/api/llm-providers")
 def get_llm_providers():
     try:

@@ -11,7 +11,7 @@ import json
 import os
 from typing import Any, Callable, Dict, List, Optional, Union
 
-from archon.core.runtime import APP_ROOT, PROFILE_SSOT_LOCK, atomic_write_json, logger
+from archon.core.runtime import APP_ROOT, MEMORY_DIR, PROFILE_SSOT_LOCK, atomic_write_json, logger
 
 MutatorResult = Union[bool, List[Dict[str, Any]]]
 
@@ -20,7 +20,15 @@ def get_agent_profiles_ssot_path(override_path: Optional[str] = None) -> str:
     """Return the canonical ``agent_profiles.json`` path (or an explicit override)."""
     if override_path:
         return override_path
-    return os.path.join(APP_ROOT, "agent_profiles.json")
+    app_ssot = os.path.join(APP_ROOT, "agent_profiles.json")
+    if os.path.exists(app_ssot) and os.access(app_ssot, os.W_OK):
+        return app_ssot
+    mem_ssot = os.path.join(MEMORY_DIR, "agent_profiles.json")
+    if os.path.exists(mem_ssot):
+        return mem_ssot
+    if os.path.isdir(MEMORY_DIR) and os.access(MEMORY_DIR, os.W_OK):
+        return mem_ssot
+    return app_ssot
 
 
 def mutate_agent_profiles_ssot(

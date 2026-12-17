@@ -9,7 +9,7 @@ export type ElementRule = Record<string, string>;
 export type ElementRules = Record<string, ElementRule>;
 
 export type BreakpointId = "all" | "desktop" | "tablet" | "mobile";
-export type PseudoStateId = "" | ":hover" | ":focus" | ":active";
+export type PseudoStateId = "" | ":hover" | ":focus" | ":focus-visible" | ":active" | ":disabled" | "::placeholder";
 
 const MEDIA_QUERIES: Record<Exclude<BreakpointId, "all">, string> = {
   desktop: "@media (min-width: 1024px)",
@@ -30,7 +30,7 @@ export function parseRuleKey(key: string): { bp: BreakpointId; selector: string;
   else if (sel.startsWith("@tablet|")) { bp = "tablet"; sel = sel.slice(8); }
   else if (sel.startsWith("@mobile|")) { bp = "mobile"; sel = sel.slice(8); }
   let state: PseudoStateId = "";
-  for (const s of [":hover", ":focus", ":active"] as const) {
+  for (const s of [":focus-visible", "::placeholder", ":disabled", ":hover", ":focus", ":active"] as const) {
     if (sel.endsWith(s)) {
       state = s;
       sel = sel.slice(0, -s.length);
@@ -89,7 +89,7 @@ function cleanValue(v: string): string {
 }
 
 export function rulesToCssText(rules: ElementRules): string {
-  return Object.entries(rules)
+  const body = Object.entries(rules)
     .map(([rawKey, props]) => {
       const cleanKey = cleanSelector(rawKey);
       if (!isSafeSelector(cleanKey)) return "";
@@ -105,6 +105,14 @@ export function rulesToCssText(rules: ElementRules): string {
     })
     .filter(Boolean)
     .join("\n");
+  const kf: string[] = [];
+  if (body.includes("archon-pulse")) {
+    kf.push("@keyframes archon-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }");
+  }
+  if (body.includes("archon-float")) {
+    kf.push("@keyframes archon-float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }");
+  }
+  return kf.length > 0 ? `${kf.join("\n")}\n${body}` : body;
 }
 
 export function applyElementRules(rules: ElementRules): void {

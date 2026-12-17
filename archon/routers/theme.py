@@ -20,7 +20,6 @@ from fastapi import APIRouter, Body, HTTPException, Request, UploadFile, File
 from archon.core.paths import THEMES_DIR, THEME_FILE, THEME_LIVE_FILE
 from archon.core.runtime import _load_json, _save_json
 from archon.routers._rbac import require_admin_or_503
-
 from archon.routers._validated_body import PassthroughBody, as_payload
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["theme"])
 
@@ -281,11 +280,39 @@ def api_bake_theme_into_main_design(payload: PassthroughBody = Body(None)):
     import tempfile
 
     target_file = _get_theme_live_file()
-    data = body or _load_json_delegate(target_file, {})
-    rules = data.get("rules", {})
-    if not rules:
-        live = _load_json_delegate(target_file, {})
-        rules = live.get("rules", {})
+    live_data = _load_json_delegate(target_file, {})
+    merged_rules: dict = {}
+    studio_css_path = os.path.join(os.path.dirname(target_file), "custom_studio.css")
+    if os.path.isfile(studio_css_path):
+        try:
+            with open(studio_css_path, "r", encoding="utf-8") as existing_f:
+                for block in re.finditer(r"([^{}]+)\{([^{}]+)\}", existing_f.read()):
+                    s_key = block.group(1).strip()
+                    if not s_key or s_key.startswith("/*"):
+                        continue
+                    props_dict = merged_rules.setdefault(s_key, {})
+                    for decl in block.group(2).split(";"):
+                        if ":" not in decl:
+                            continue
+                        k, v = decl.split(":", 1)
+                        k = k.strip()
+                        v = v.replace("!important", "").strip()
+                        if k and v:
+                            props_dict[k] = v
+        except Exception:
+            pass
+    for src_rules in (live_data.get("rules") or {}, (body or {}).get("rules") or {}):
+        if isinstance(src_rules, dict):
+            for s_key, s_props in src_rules.items():
+                if isinstance(s_props, dict):
+                    cur = merged_rules.setdefault(s_key, {})
+                    for k, v in s_props.items():
+                        if v is None or str(v).strip() == "":
+                            cur.pop(k, None)
+                        else:
+                            cur[k] = v
+    data = body or live_data
+    rules = merged_rules
 
     css_lines = []
     prop_count = 0
@@ -318,8 +345,7 @@ def api_bake_theme_into_main_design(payload: PassthroughBody = Body(None)):
 
     compiled_css = "\n".join(css_lines)
 
-    root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    studio_css_path = os.path.join(root_dir, "static", "custom_studio.css")
+    studio_css_path = os.path.join(os.path.dirname(target_file), "custom_studio.css")
     try:
         os.makedirs(os.path.dirname(studio_css_path), exist_ok=True)
         fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(studio_css_path), prefix=".custom_studio_", suffix=".tmp")
@@ -360,6 +386,19 @@ def api_bake_theme_into_main_design(payload: PassthroughBody = Body(None)):
         "version": reset_data["migration_version"],
         "message": f"{prop_count} Regeln erfolgreich ins permanente Hauptdesign eingebrannt.",
     }
+
+
+@router.get("/static/css/custom_studio.css")
+def api_get_baked_custom_studio_css():
+    from fastapi.responses import FileResponse, Response
+    data_css = os.path.join(os.path.dirname(_get_theme_live_file()), "custom_studio.css")
+    if os.path.isfile(data_css):
+        return FileResponse(data_css, media_type="text/css")
+    root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    static_css = os.path.join(root_dir, "static", "custom_studio.css")
+    if os.path.isfile(static_css):
+        return FileResponse(static_css, media_type="text/css")
+    return Response(content="", media_type="text/css")
 
 
 @router.delete("/api/theme/live-overrides", dependencies=[_ArchonDepends(_check_admin)])

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
-import { RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
-import { Badge, Button, Card, PageHeader, PageShell, Skeleton, Tabs, type TabItem } from "@/components/ui";
+import { ShieldAlert, ShieldCheck } from "lucide-react";
+import { Badge, Card, PageHeader, PageShell, Skeleton, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { CacheClearCard } from "@/views/guardian/CacheClearCard";
@@ -24,16 +24,24 @@ export function GuardianView() {
   const [subTab, setSubTab] = useState<GuardianSubTab>("overview");
 
   const tabs = useMemo<ReadonlyArray<TabItem<GuardianSubTab>>>(
-    () =>
-      SUB_TABS.map((def) => ({
+    () => {
+      const iconMap: Record<GuardianSubTab, string> = {
+        overview: "/static/img/cadre_icons/guardian_overview.png",
+        budgets: "/static/img/cadre_icons/finance_analytics.png",
+        limits: "/static/img/cadre_icons/guardian_limits.png",
+        plugins: "/static/img/cadre_icons/guardian_sessions.png",
+      };
+      return SUB_TABS.map((def) => ({
         id: def.id,
         label: t(def.labelKey, def.labelFallback),
         title: t(def.titleKey, def.titleFallback),
+        icon: <img src={iconMap[def.id]} alt="" className="h-8 w-8 object-contain" />,
         badge:
           def.id === "plugins"
             ? guardian.plugins.filter((plugin) => plugin.enabled).length || undefined
             : undefined,
-      })),
+      }));
+    },
     [t, guardian.plugins],
   );
 
@@ -98,16 +106,12 @@ export function GuardianView() {
               </button>
             ))}
           </div>
-            <Button
-              size="sm"
-              variant="secondary"
+            <SyncHeaderButton
               onClick={reload}
               disabled={guardian.refreshing}
+              spinning={guardian.refreshing}
               title={t("view.guardian.refresh_title", "Guardian-Telemetrie jetzt aktualisieren")}
-            >
-              <RefreshCw className={cn("w-3.5 h-3.5", guardian.refreshing && "animate-spin")} />
-              {t("view.guardian.refresh", "Aktualisieren")}
-            </Button>
+            />
             </>
           }
           tabs={

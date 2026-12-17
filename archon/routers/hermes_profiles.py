@@ -88,8 +88,23 @@ class AvatarUploadRequest(BaseModel):
 
 @router.get("/api/hermes/profiles")
 def api_get_hermes_profiles_route():
-    """Duenne Huelle: Logik lebt in archon.core.profiles."""
-    return api_get_hermes_profiles()
+    """Duenne Huelle: Logik lebt in archon.core.profiles.
+
+    Bei inaktiven (Zzz) Profilen wird der schwere Prompt-Text in der HTTP-Antwort
+    weggelassen (reduziert Payload von ~1 MB auf ~45 KB), bleibt im Server-Cache
+    und in agent_profiles.json aber vollstaendig erhalten.
+    """
+    full = api_get_hermes_profiles()
+    out = []
+    for p in full:
+        if isinstance(p, dict) and str(p.get("status", "")).lower() == "inactive":
+            slim = dict(p)
+            slim.pop("prompt", None)
+            slim.pop("system_prompt", None)
+            out.append(slim)
+        else:
+            out.append(p)
+    return out
 
 
 @router.get("/api/hermes/profiles/lean")
@@ -234,6 +249,37 @@ def api_upload_hermes_profile_avatar(request: Request, profile_id: str, data: Av
         raise HTTPException(status_code=500, detail=str(e))
 
 
+class ProfileBatchStatusRequest(BaseModel):
+    active_ids: list[str] = Field(default_factory=list)
+
+
+@router.post("/api/hermes/profiles/batch-status")
+def api_batch_update_hermes_profile_status(request: Request, body: ProfileBatchStatusRequest):
+    """Setzt den Status aller Profile atomar anhand der Liste aktiver IDs (Rest -> inactive)."""
+    require_admin_or_503(request)
+    roles_list = api_get_hermes_profiles()
+    active_set = set(body.active_ids or [])
+    active_set.add("default")
+    active_count = 0
+    inactive_count = 0
+    for prof in roles_list:
+        if not isinstance(prof, dict):
+            continue
+        pid = str(prof.get("id", ""))
+        new_status = "active" if pid in active_set else "inactive"
+        prof["status"] = new_status
+        prof["runtime_status"] = new_status
+        if new_status == "active":
+            active_count += 1
+        else:
+            inactive_count += 1
+    _DEPS["save_all_agent_profiles"](roles_list)
+    _DEPS["invalidate_paperclip_agents_cache"]()
+    invalidate_hermes_profiles_cache()
+    add_ticker("Agenten-Kader", f"Setup-Wizard: {active_count} Profile aktiviert, {inactive_count} inaktiv (Zzz).")
+    return {"status": "success", "active_count": active_count, "inactive_count": inactive_count}
+
+
 @router.post("/api/hermes/profiles/{profile_id}/status")
 def api_update_hermes_profile_status(request: Request, profile_id: str, body: Optional[ProfileStatusUpdate] = None):
     require_admin_or_503(request)  # RBAC: Admin-Sache
@@ -249,6 +295,18 @@ def api_update_hermes_profile_status(request: Request, profile_id: str, body: Op
     prof["status"] = new_status
     prof["runtime_status"] = new_status
     _DEPS["save_all_agent_profiles"](roles_list)
+    for p_base in get_hermes_profiles_base_dirs():
+        py_path = os.path.join(p_base, profile_id, "profile.yaml")
+        if os.path.exists(py_path):
+            try:
+                with open(py_path, "r", encoding="utf-8") as f:
+                    yd = yaml.safe_load(f) or {}
+                if isinstance(yd, dict):
+                    yd["status"] = new_status
+                    with open(py_path, "w", encoding="utf-8") as f:
+                        yaml.safe_dump(yd, f, allow_unicode=True, sort_keys=False)
+            except Exception as _yaml_err:
+                logger.debug(f"[Status] profile.yaml sync fuer {profile_id} uebersprungen: {_yaml_err}")
     _DEPS["invalidate_paperclip_agents_cache"]()
     invalidate_hermes_profiles_cache()
     

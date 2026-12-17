@@ -2121,5 +2121,391 @@
       "tom": "已记录 TOM 矩阵（GDPR 第32条）、EU AI Act 风险登记册和第17条删除证据。Zero-Egress 已实现，但默认关闭。",
       "demoCta": ""
     }
+  },
+  "pl": {
+    "nav": {
+      "arch": "Architektura",
+      "gdpr": "RODO",
+      "compare": "Porównanie",
+      "frameworks": "Frameworki",
+      "specialists": "Specjaliści",
+      "home": "Strona główna"
+    },
+    "geo": [
+      [
+        "72",
+        "Profile specjalistów · 8 domen"
+      ],
+      [
+        "80",
+        "Frameworki AI Boardroom"
+      ],
+      [
+        "Wdrożone",
+        "Zero-Egress · aktywne z lokalnymi modelami (obecnie wyłączone tutaj)"
+      ],
+      [
+        "MIT",
+        "100% otwartego kodu źródłowego · 8 kontenerów Docker"
+      ]
+    ],
+    "arch": {
+      "title": "Architektura &amp; przepływ Zero-Egress",
+      "caption": "Każde wywołanie agenta przechodzi przez <code>PolicyEngine</code> (nakaz HMAC) oraz transakcyjny <code>BudgetBank</code> przed wysłaniem. Wrażliwe obciążenia pozostają w strefie Docker bez dostępu do internetu po włączeniu Zero-Egress; domyślne ustawienie jest wyłączone.",
+      "linkArch": "Szczegóły architektury",
+      "linkGdpr": "RODO &amp; unijny akt o AI",
+      "svg": {
+        "req": "Zadanie / wywołanie agenta",
+        "polSub": "Domyślna odmowa &amp; nakaz HMAC",
+        "budSub": "Rezerwacja BEGIN IMMEDIATE",
+        "sw": "Przełącznik OmniRoute",
+        "swSub": "Klasyfikacja Fail-Closed",
+        "loc": "ZERO-EGRESS LOKALNIE",
+        "locSub": "Ollama / LM Studio · brak internetu",
+        "cld": "Chmurowe LLM (niepoufne)",
+        "cldSub": "Limit budżetu · usunięte dane PII",
+        "hitlSub": "Kryptograficzna akceptacja człowieka",
+        "audSub": "GoBD · unijny akt o AI · Effect-Ledger"
+      }
+    },
+    "compare": {
+      "title": "Porównanie architektury &amp; profil sprzętowy",
+      "hCol": "Wymaganie przedsiębiorstwa",
+      "rows": [
+        [
+          "Fail-Closed izolacja Zero-Egress w Dockerze",
+          "Wbudowane",
+          "Własna infrastruktura",
+          "Częściowe"
+        ],
+        [
+          "Atomowy BudgetBank przed wysłaniem",
+          "BEGIN IMMEDIATE",
+          "Brak twardego limitu",
+          "Po fakcie"
+        ],
+        [
+          "Akceptacja HITL przez klucz dostępu / WebAuthn",
+          "Kryptograficzna",
+          "Oddzwonienie kodem",
+          "Proste kliknięcie w UI"
+        ],
+        [
+          "Łańcuch audytu SHA-256 &amp; unijny akt o AI / GoBD",
+          "Eksport jednym kliknięciem",
+          "Nieuwzględnione",
+          "Podstawowe logi"
+        ],
+        [
+          "Bezpieczny na awarie Effect-Ledger &amp; Outbox",
+          "Transakcyjne",
+          "Checkpointer",
+          "Ponowne próby węzłów"
+        ]
+      ],
+      "hwLabel": "Wymagania sprzętowe (8 kontenerów + Ollama)",
+      "hwVal": "Demo: 4 GB RAM / 2 vCPU &middot; lokalny LLM (7B–14B): 16–32 GB RAM + 8–12 GB VRAM (amd64 / arm64)",
+      "linkCmp": "Pełne porównanie (Archon OS vs. CrewAI, LangGraph, AutoGen, n8n, Dify)",
+      "linkHw": "Specyfikacja sprzętowa &amp; kontenerów"
+    },
+    "hub": {
+      "title": "Przewodniki &amp; katalogi",
+      "cards": [
+        [
+          "01 / System",
+          "Architektura &amp; stos technologiczny",
+          "OmniRoute, PolicyEngine, atomowy BudgetBank, Effect-Ledger &amp; 3x SQLite WAL."
+        ],
+        [
+          "02 / Zgodność",
+          "RODO &amp; Zero-Egress",
+          "Izolacja Docker w trybie fail-closed, rejestr unijnego aktu o AI &amp; eksporty audytowe GoBD."
+        ],
+        [
+          "03 / Ocena",
+          "Porównanie frameworków",
+          "Macierz funkcji Archon OS vs. LangGraph, CrewAI, AutoGen, n8n &amp; Dify."
+        ],
+        [
+          "04 / Boardroom",
+          "80 frameworków",
+          "Przeszukiwalny katalog HTML ustrukturyzowanych metod debaty z wielu perspektyw."
+        ],
+        [
+          "05 / Flota",
+          "72 specjalistów",
+          "Filtrowalny katalog wszystkich profili agentów specjalistów w 8 domenach."
+        ],
+        [
+          "06 / Drugi mózg",
+          "RAG, akta HR &amp; samorozwój",
+          "Obsidian Vault, baza wiedzy wektorowej ChromaDB, pliki wyników i kart agentów &amp; synteza umiejętności."
+        ]
+      ]
+    },
+    "pillars": [
+      "<strong>I. SILNIK POLITYK</strong> &middot; Domyślna odmowa &amp; nakazy HMAC-SHA256",
+      "<strong>II. BLOKADA KLUCZEM DOSTĘPU</strong> &middot; WebAuthn / Windows Hello / Touch ID HITL",
+      "<strong>III. ATOMOWY BUDGETBANK</strong> &middot; twarde limity SQLite BEGIN IMMEDIATE"
+    ],
+    "fwPage": {
+      "title": "AI Boardroom: 80 frameworków decyzyjnych w Archon OS",
+      "desc": "Przeszukiwalny katalog ustrukturyzowanych metodologii AI Boardroom w Archon OS: izolowane debaty z wielu perspektyw z kontrpytaniami krytyka.",
+      "eyebrow": "Frameworki AI Boardroom",
+      "h1": "Ustrukturyzowane debaty z wielu perspektyw zamiast zgadywania w jednym prompcie.",
+      "lead": "Archon OS prowadzi decyzje strategiczne przez izolowane role specjalistów, wrogie przesłuchanie krytyka i końcową syntezę. Przeglądaj wszystkie 80 metodologii silnika decyzji w 9 kategoriach poniżej, posortowanych alfabetycznie (A–Z).",
+      "placeholder": "Szukaj frameworków (np. Pre-Mortem, OKR, Six Sigma, Porter)...",
+      "countLabel": "Widoczne frameworki:",
+      "allLabel": "Wszystkie",
+      "ctaGithub": "Zobacz na GitHub",
+      "ctaQuickstart": "Szybki start (Docker)",
+      "tagline": "Samodzielnie hostowany agentowy system operacyjny"
+    },
+    "b2b_extra": {
+      "tcoTitle": "Ekonomia &amp; TCO",
+      "tcoHead": [
+        "Pozycja",
+        "Archon OS",
+        "Uwaga do Twojej kalkulacji"
+      ],
+      "tcoRows": [
+        [
+          "Licencja",
+          "€0 (MIT)",
+          "Brak opłat za licencję lub stanowiska, brak okresu wypowiedzenia uzależnionego od dostawcy."
+        ],
+        [
+          "Sprzęt (zespół MŚP)",
+          "4–8 vCPU · 16–32 GB RAM · 8–12 GB VRAM",
+          "Np. RTX 4060 Ti lub Apple M2–M4; dla przedsiębiorstw 32B–70B: 64 GB RAM / 24–48 GB VRAM."
+        ],
+        [
+          "Eksploatacja",
+          "Twoja odpowiedzialność (Docker, kopie zapasowe, aktualizacje, klucze dostępu)",
+          "Brak potrzeby umowy powierzenia przetwarzania (DPA) / SLA – zamiast tego wewnętrzna odpowiedzialność operacyjna i obowiązek dokumentacji."
+        ],
+        [
+          "Bieżące koszty AI",
+          "€0 z lokalnym modelem; ograniczone tokeny chmurowe",
+          "Dzienny limit na agenta konfigurowalny jako limit proxy na poziomie €1,50–2,50/dzień, twardo ograniczony przed wysłaniem."
+        ],
+        [
+          "Wartość dowodowa",
+          "Łańcuch audytu SHA-256 + eksport GoBD",
+          "Weryfikowalne zapisy zamiast ręcznej dokumentacji – parametr wejściowy do protokołu oceny."
+        ]
+      ],
+      "tcoNote": "Przykładowa kalkulacja i założenia: <a href=\"architecture/#hardware\">profile sprzętowe &rarr;</a> · <a href=\"gdpr-zero-egress/\">dowody TOM &rarr;</a>",
+      "useTitle": "Zastosowania w środowiskach zawodowych",
+      "useCards": [
+        [
+          "Zakupy · porównanie dostawców",
+          "Oferty od kilku dostawców są porównywane w sejfie (vault), warunki i terminy dostaw zestawiane obok siebie, a następnie tworzony jest projekt umowy. Zatwierdzenie dopiero po podpisie kluczem dostępu; brak wysłania bez bramki HITL. Dzienny budżet zapobiega niekontrolowanym wydatkom na tokeny."
+        ],
+        [
+          "Controlling · płynność &amp; budżet",
+          "13-tygodniowe planowanie przepływów pieniężnych i analiza odchyleń z katalogu Boardroom; każde wysłanie jest łańcuchowo hashowane wraz z dostawcą, modelem i kosztem. Eksport GoBD jednym kliknięciem dostarcza protokół audytu."
+        ],
+        [
+          "Zgodność · obowiązek dowodowy",
+          "Matryca TOM zgodnie z art. 32 RODO, rejestr ryzyka unijnego aktu o AI i rejestr usuwania zgodnie z art. 17 w łańcuchu audytu. Po włączeniu wrażliwe kategorie działają wyłącznie lokalnie – twarde zatrzymanie w razie awarii zamiast cichego przejścia do chmury."
+        ]
+      ],
+      "tom": "Środki techniczne i organizacyjne (TOM zgodnie z art. 32 RODO) są udokumentowane w formie matrycy z weryfikowalnymi dowodami: <a href=\"gdpr-zero-egress/\">matryca TOM, rejestr ryzyka &amp; GoBD &rarr;</a>. Jako operator własnej instancji odpowiadasz za konfigurację, eksploatację i skuteczność – Archon OS dostarcza mechanizmy i dowody.",
+      "demoCta": ""
+    }
+  },
+  "tr": {
+    "nav": {
+      "arch": "Mimari",
+      "gdpr": "GDPR",
+      "compare": "Karşılaştırma",
+      "frameworks": "Çerçeveler",
+      "specialists": "Uzmanlar",
+      "home": "Ana Sayfa"
+    },
+    "geo": [
+      [
+        "72",
+        "Uzman Profilleri · 8 Alan"
+      ],
+      [
+        "80",
+        "AI Boardroom Çerçeveleri"
+      ],
+      [
+        "Uygulandı",
+        "Sıfır Çıkış · yerel modellerle etkinleştirilebilir (burada şu anda kapalı)"
+      ],
+      [
+        "MIT",
+        "%100 Açık Kaynak · 8 Docker Konteyneri"
+      ]
+    ],
+    "arch": {
+      "title": "Mimari &amp; Sıfır Çıkış Akışı",
+      "caption": "Her ajan çağrısı, gönderimden önce <code>PolicyEngine</code> (HMAC yetkisi) ve işlemsel <code>BudgetBank</code> denetiminden geçer. Hassas iş yükleri, Sıfır Çıkış etkinleştirildiğinde internetsiz Docker bölgesinde kalır; varsayılan olarak kapalıdır.",
+      "linkArch": "Mimari Derinlemesine İnceleme",
+      "linkGdpr": "GDPR &amp; AB Yapay Zeka Yasası",
+      "svg": {
+        "req": "Görev / Ajan Çağrısı",
+        "polSub": "Varsayılan Reddet &amp; HMAC Yetkisi",
+        "budSub": "BEGIN IMMEDIATE Rezervasyonu",
+        "sw": "OmniRoute Anahtarı",
+        "swSub": "Hata Durumunda Durduran Sınıflandırma",
+        "loc": "SIFIR ÇIKIŞ YEREL",
+        "locSub": "Ollama / LM Studio · İnternet Yok",
+        "cld": "Bulut LLM'leri (hassas olmayan)",
+        "cldSub": "Bütçe sınırlı · PII temizlenmiş",
+        "hitlSub": "Kriptografik İnsan Onayı",
+        "audSub": "GoBD · AB Yapay Zeka Yasası · Etki Defteri"
+      }
+    },
+    "compare": {
+      "title": "Mimari Karşılaştırma &amp; Donanım Profili",
+      "hCol": "Kurumsal Gereksinim",
+      "rows": [
+        [
+          "Kapalı Kalan Sıfır Çıkış Docker İzolasyonu",
+          "Yerleşik",
+          "Özel altyapı",
+          "Kısmi"
+        ],
+        [
+          "Atomik Gönderim Öncesi BudgetBank",
+          "BEGIN IMMEDIATE",
+          "Sabit sınır yok",
+          "Sonradan"
+        ],
+        [
+          "Geçiş Anahtarı / WebAuthn HITL Onayı",
+          "Kriptografik",
+          "Kod geri araması",
+          "Temel arayüz tıklaması"
+        ],
+        [
+          "SHA-256 Denetim Zinciri &amp; AB Yapay Zeka Yasası / GoBD",
+          "Tek Tıkla Dışa Aktarım",
+          "Dahil değil",
+          "Temel günlükler"
+        ],
+        [
+          "Çökme Güvenli Etki Defteri &amp; Giden Kutusu",
+          "İşlemsel",
+          "Kontrol noktası",
+          "Yeniden deneme düğümleri"
+        ]
+      ],
+      "hwLabel": "Donanım Temeli (8 Konteyner + Ollama)",
+      "hwVal": "Demo: 4 GB RAM / 2 vCPU &middot; Yerel LLM (7B–14B): 16–32 GB RAM + 8–12 GB VRAM (amd64 / arm64)",
+      "linkCmp": "Tam Karşılaştırma (Archon OS ile CrewAI, LangGraph, AutoGen, n8n, Dify)",
+      "linkHw": "Donanım &amp; Konteyner Özellikleri"
+    },
+    "hub": {
+      "title": "Derinlemesine Rehberler &amp; Dizinler",
+      "cards": [
+        [
+          "01 / Sistem",
+          "Mimari &amp; Yığın",
+          "OmniRoute, PolicyEngine, Atomik BudgetBank, Etki Defteri &amp; 3x SQLite WAL."
+        ],
+        [
+          "02 / Uyumluluk",
+          "GDPR &amp; Sıfır Çıkış",
+          "Kapalı kalan Docker izolasyonu, AB Yapay Zeka Yasası kaydı &amp; GoBD denetim dışa aktarımları."
+        ],
+        [
+          "03 / Değerlendirme",
+          "Çerçeve Karşılaştırması",
+          "Archon OS ile LangGraph, CrewAI, AutoGen, n8n &amp; Dify özellik matrisi."
+        ],
+        [
+          "04 / Yönetim Kurulu",
+          "80 Çerçeve",
+          "Yapılandırılmış çok perspektifli tartışma yöntemlerinin aranabilir HTML kataloğu."
+        ],
+        [
+          "05 / Filo",
+          "72 Uzman",
+          "8 alandaki tüm uzman ajan profillerinin filtrelenebilir dizini."
+        ],
+        [
+          "06 / İkinci Beyin",
+          "RAG, İK Dosyaları &amp; Kendini Geliştirme",
+          "Obsidian Vault, ChromaDB vektör bilgi tabanı, ajan kazanma/skor kartı dosyaları &amp; beceri sentezi."
+        ]
+      ]
+    },
+    "pillars": [
+      "<strong>I. POLİTİKA MOTORU</strong> &middot; Varsayılan Reddet &amp; HMAC-SHA256 Yetkileri",
+      "<strong>II. GEÇİŞ ANAHTARI KİLİDİ</strong> &middot; WebAuthn / Windows Hello / Touch ID HITL",
+      "<strong>III. ATOMİK BUDGETBANK</strong> &middot; SQLite BEGIN IMMEDIATE Sabit Sınırları"
+    ],
+    "fwPage": {
+      "title": "AI Boardroom: Archon OS'te 80 Karar Çerçevesi",
+      "desc": "Archon OS'teki yapılandırılmış AI Boardroom metodolojilerinin aranabilir kataloğu: eleştirmen çapraz sorgulamalı izole çok perspektifli tartışmalar.",
+      "eyebrow": "AI Boardroom Çerçeveleri",
+      "h1": "Tek istemli tahminler yerine yapılandırılmış çok perspektifli tartışmalar.",
+      "lead": "Archon OS, stratejik kararları izole uzman rolleri, çekişmeli eleştirmen çapraz sorgulaması ve nihai sentez üzerinden yürütür. Aşağıda 9 kategorideki 80 karar motoru metodolojisinin tamamına alfabetik sırayla (A–Z) göz atın.",
+      "placeholder": "Çerçevelerde ara (örn. Pre-Mortem, OKR, Six Sigma, Porter)...",
+      "countLabel": "Görünür çerçeveler:",
+      "allLabel": "Tümü",
+      "ctaGithub": "GitHub'da Görüntüle",
+      "ctaQuickstart": "Hızlı Başlangıç (Docker)",
+      "tagline": "Kendi Barındırdığınız Ajan İşletim Sistemi"
+    },
+    "b2b_extra": {
+      "tcoTitle": "Ekonomi &amp; TCO",
+      "tcoHead": [
+        "Kalem",
+        "Archon OS",
+        "Hesaplamanız için not"
+      ],
+      "tcoRows": [
+        [
+          "Lisans",
+          "€0 (MIT)",
+          "Lisans veya koltuk ücreti yok, satıcıya bağımlılık için bildirim süresi yok."
+        ],
+        [
+          "Donanım (KOBİ ekibi)",
+          "4–8 vCPU · 16–32 GB RAM · 8–12 GB VRAM",
+          "Örn. RTX 4060 Ti veya Apple M2–M4; kurumsal 32B–70B: 64 GB RAM / 24–48 GB VRAM."
+        ],
+        [
+          "İşletim",
+          "Sizin sorumluluğunuzda (Docker, yedekler, güncellemeler, geçiş anahtarları)",
+          "DPA/SLA gerekmez - bunun yerine dahili operasyonel sorumluluk ve dokümantasyon yükümlülüğü."
+        ],
+        [
+          "Devam eden AI maliyeti",
+          "Yerel modelle €0; sınırlı bulut token'ları",
+          "Ajan başına günlük limit, €1,50–2,50/gün tutarında bir vekil olarak yapılandırılabilir ve gönderimden önce sabit olarak sınırlandırılır."
+        ],
+        [
+          "Kanıt değeri",
+          "SHA-256 denetim zinciri + GoBD dışa aktarımı",
+          "Manuel dokümantasyon yerine doğrulanabilir kayıtlar - değerlendirme protokolü için bir girdi parametresi."
+        ]
+      ],
+      "tcoNote": "Örnek hesaplama ve varsayımlar: <a href=\"architecture/#hardware\">donanım profilleri &rarr;</a> · <a href=\"gdpr-zero-egress/\">TOM kanıtları &rarr;</a>",
+      "useTitle": "Profesyonel ortamlarda kullanım senaryoları",
+      "useCards": [
+        [
+          "Satın Alma · Tedarikçi karşılaştırması",
+          "Birkaç tedarikçiden gelen teklifler kasada karşılaştırılır, koşullar ve teslim süreleri yan yana konur ve bir sözleşme taslağı oluşturulur. Onay yalnızca geçiş anahtarı imzasından sonra verilir; HITL kapısı olmadan gönderim yapılmaz. Günlük bütçe, kontrolsüz token harcamasını önler."
+        ],
+        [
+          "Kontrol · Likidite &amp; bütçe",
+          "Boardroom kataloğundan 13 haftalık nakit akışı planlaması ve sapma analizi; her gönderim sağlayıcı, model ve maliyetle birlikte hash zincirine bağlanır. Tek tıkla GoBD dışa aktarımı denetim protokolünü sağlar."
+        ],
+        [
+          "Uyumluluk · Kanıt yükümlülüğü",
+          "GDPR Madde 32 kapsamında TOM matrisi, AB Yapay Zeka Yasası risk kaydı ve denetim zincirinde Madde 17 silme kaydı. Etkinleştirildiğinde hassas kategoriler yalnızca yerelde çalışır - sessizce buluta geri dönmek yerine hatada sert biçimde durur."
+        ]
+      ],
+      "tom": "Teknik ve kurumsal önlemler (GDPR Madde 32 kapsamındaki TOM'lar) doğrulanabilir kanıtlarla bir matris olarak belgelenmiştir: <a href=\"gdpr-zero-egress/\">TOM matrisi, risk kaydı &amp; GoBD &rarr;</a>. Kendi örneğinizin işletmecisi olarak yapılandırma, işletim ve etkililikten siz sorumlusunuz - Archon OS mekanizmaları ve kanıtları sağlar.",
+      "demoCta": ""
+    }
   }
 }

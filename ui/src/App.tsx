@@ -141,7 +141,7 @@ function AppShell() {
     <div
       style={{
         display: "flex",
-        height: "100vh",
+        height: "100%",
         overflow: "hidden",
         background: "var(--page-bg, #f8fafc)",
         fontFamily: "'Outfit', sans-serif",
@@ -149,7 +149,7 @@ function AppShell() {
     >
       <Sidebar activePath={isDashboard ? DASHBOARD.path : path} onNavigate={navigate} />
 
-      <main style={{ flex: 1, minWidth: 0, height: "100vh", overflow: "hidden", display: "flex", flexDirection: "column" }}>
+      <main style={{ flex: 1, minWidth: 0, height: "100%", overflow: "hidden", display: "flex", flexDirection: "column" }}>
         {authState === "unauthenticated" && (
           <div
             role="alert"

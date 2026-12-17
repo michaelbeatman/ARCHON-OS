@@ -87,7 +87,7 @@
       "avatar": "/static/avatars/custom_executive_decision_architect.png?v=1795419380062",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Jenson",
       "provider": "omniroute",
       "reasoning_level": "high",
@@ -109,7 +109,7 @@
       "avatar": "/static/avatars/avatar_020.jpg?v=20260913_rev4",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Dr. Robert Neumann",
       "provider": "omniroute"
     },
@@ -125,7 +125,7 @@
       "avatar": "/static/avatars/avatar_019.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Marcus Vance",
       "provider": "omniroute"
     },
@@ -141,7 +141,7 @@
       "avatar": "/static/avatars/avatar_024.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Dr. Ulrich Tannenberg",
       "provider": "omniroute"
     },
@@ -157,7 +157,7 @@
       "avatar": "/static/avatars/avatar_083.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Klaus Meissner",
       "provider": "omniroute"
     },
@@ -173,7 +173,7 @@
       "avatar": "/static/avatars/avatar_034.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Simon Albrecht",
       "provider": "omniroute"
     },
@@ -189,7 +189,7 @@
       "avatar": "/static/avatars/avatar_033.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Dr. Elena Weber",
       "provider": "omniroute"
     },
@@ -205,7 +205,7 @@
       "avatar": "/static/avatars/avatar_174.jpg",
       "model": "deepseek/deepseek-v4.1-flash-1017",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Niklas Dorn",
       "provider": "openrouter"
     },
@@ -221,7 +221,7 @@
       "avatar": "/static/avatars/custom_devops_cloud_sec_specialist.png",
       "model": "deepseek/deepseek-v4.1-flash-1017",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Dr. Hendrik Sasse",
       "provider": "openrouter"
     },
@@ -237,7 +237,7 @@
       "avatar": "/static/avatars/avatar_027.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Svenja Kuhlmann",
       "provider": "omniroute"
     },
@@ -253,7 +253,7 @@
       "avatar": "/static/avatars/avatar_002.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Pascal Greiner",
       "provider": "omniroute"
     },
@@ -270,7 +270,7 @@
       "avatar": "/static/avatars/avatar_094.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Dr. Maximilian von Walden",
       "provider": "omniroute"
     },
@@ -286,7 +286,7 @@
       "avatar": "/static/avatars/avatar_127.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Dr. Andreas Kohl",
       "provider": "omniroute"
     },
@@ -302,7 +302,7 @@
       "avatar": "/static/avatars/avatar_023.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Sabine Becker",
       "provider": "omniroute"
     },
@@ -318,7 +318,7 @@
       "avatar": "/static/avatars/custom_labor_law_hr_governance.png",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Dr. Sandra Hofer",
       "provider": "omniroute"
     },
@@ -334,7 +334,7 @@
       "avatar": "/static/avatars/avatar_018.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Dr. Florian Seidel",
       "provider": "omniroute"
     },
@@ -350,7 +350,7 @@
       "avatar": "/static/avatars/avatar_070.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Corinna Franke",
       "provider": "omniroute"
     },
@@ -367,7 +367,7 @@
       "avatar": "/static/avatars/custom_construction_project_manager.png",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Dipl.-Ing. Bastian Braun",
       "provider": "omniroute"
     },
@@ -383,7 +383,7 @@
       "avatar": "/static/avatars/avatar_105.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Dipl.-Ing. Stefan Lindner",
       "provider": "omniroute"
     },
@@ -399,7 +399,7 @@
       "avatar": "/static/avatars/avatar_068.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Julian Falkenstein",
       "provider": "omniroute"
     },
@@ -415,7 +415,7 @@
       "avatar": "/static/avatars/custom_realestate_concept_strategist.png?v=1792619165752",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Dipl.-Ing. Roland Mertens",
       "provider": "omniroute"
     },
@@ -431,7 +431,7 @@
       "avatar": "/static/avatars/avatar_119.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Nora Schultze",
       "provider": "omniroute"
     },
@@ -447,7 +447,7 @@
       "avatar": "/static/avatars/avatar_050.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Sophia von Berg",
       "provider": "omniroute"
     },
@@ -463,7 +463,7 @@
       "avatar": "/static/avatars/avatar_011.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Thorsten Reuter",
       "provider": "omniroute"
     },
@@ -479,7 +479,7 @@
       "avatar": "/static/avatars/avatar_130.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Heiko Westermann",
       "provider": "omniroute"
     },
@@ -496,7 +496,7 @@
       "avatar": "/static/avatars/avatar_046.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Katharina Völker",
       "provider": "omniroute"
     },
@@ -512,7 +512,7 @@
       "avatar": "/static/avatars/avatar_012.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Patrick Jensen",
       "provider": "omniroute"
     },
@@ -528,7 +528,7 @@
       "avatar": "/static/avatars/avatar_108.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "David Stein",
       "provider": "omniroute"
     },
@@ -544,7 +544,7 @@
       "avatar": "/static/avatars/avatar_080.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Hannah Winter",
       "provider": "omniroute"
     },
@@ -560,7 +560,7 @@
       "avatar": "/static/avatars/avatar_082.jpg?v=20260913_rev4",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Vincent Larson",
       "provider": "omniroute"
     },
@@ -576,7 +576,7 @@
       "avatar": "/static/avatars/avatar_074.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Leonie Kramer",
       "provider": "omniroute"
     },
@@ -592,7 +592,7 @@
       "avatar": "/static/avatars/avatar_044.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Leonard Sterling",
       "provider": "omniroute"
     },
@@ -608,7 +608,7 @@
       "avatar": "/static/avatars/avatar_039.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Astrid Holst",
       "provider": "omniroute"
     },
@@ -624,7 +624,7 @@
       "avatar": "/static/avatars/avatar_028.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Svenja Lorenzen",
       "provider": "omniroute"
     },
@@ -640,7 +640,7 @@
       "avatar": "/static/avatars/avatar_007.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Maximilian Voss",
       "provider": "omniroute"
     },
@@ -656,7 +656,7 @@
       "avatar": "/static/avatars/avatar_030.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Timon Engel",
       "provider": "omniroute"
     },
@@ -672,7 +672,7 @@
       "avatar": "/static/avatars/avatar_008.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Miriam Althaus",
       "provider": "omniroute"
     },
@@ -688,7 +688,7 @@
       "avatar": "/static/avatars/avatar_070.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Clara Moreau",
       "provider": "omniroute",
       "reasoning_level": "high"
@@ -706,7 +706,7 @@
       "avatar": "/static/avatars/avatar_013.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Dirk Hagemann",
       "provider": "omniroute"
     },
@@ -722,7 +722,7 @@
       "avatar": "/static/avatars/avatar_137.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Jonas Keller",
       "provider": "omniroute"
     },
@@ -738,7 +738,7 @@
       "avatar": "/static/avatars/avatar_045.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Matthias Brandt",
       "provider": "omniroute"
     },
@@ -754,7 +754,7 @@
       "avatar": "/static/avatars/avatar_037.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Sarah Lindemann",
       "provider": "omniroute"
     },
@@ -770,7 +770,7 @@
       "avatar": "/static/avatars/avatar_040.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Tobias Merz",
       "provider": "omniroute"
     },
@@ -786,7 +786,7 @@
       "avatar": "/static/avatars/avatar_021.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Prof. Dr. Christian Berg",
       "provider": "omniroute"
     },
@@ -802,7 +802,7 @@
       "avatar": "/static/avatars/avatar_076.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Felix Sommer",
       "provider": "omniroute"
     },
@@ -818,7 +818,7 @@
       "avatar": "/static/avatars/custom_competitive_intelligence_scout.png",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Rüdiger Cheng",
       "provider": "omniroute"
     },
@@ -834,7 +834,7 @@
       "avatar": "/static/avatars/avatar_009.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Thomas Bernhardt",
       "provider": "omniroute"
     },
@@ -851,7 +851,7 @@
       "avatar": "/static/avatars/avatar_004.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Alex Rivera",
       "provider": "omniroute",
       "reasoning_level": "high",
@@ -888,7 +888,7 @@
       "avatar": "/static/avatars/avatar_004.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Sarah Lindner",
       "provider": "omniroute"
     },
@@ -905,7 +905,7 @@
       "avatar": "/static/avatars/custom_telegram_bot.png",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "TELEGRAM BOT",
       "provider": "omniroute"
     },
@@ -921,7 +921,7 @@
       "avatar": "/static/avatars/avatar_006.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "deprecated",
+      "status": "inactive",
       "person_name": "Lisa",
       "provider": "omniroute",
       "is_approval_authority": false
@@ -939,7 +939,7 @@
       "avatar": "/static/avatars/avatar_082.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "standby",
+      "status": "inactive",
       "person_name": "Maya Lin",
       "provider": "omniroute",
       "reasoning_level": "high",
@@ -957,7 +957,7 @@
       "avatar": "/static/avatars/avatar_104.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Aylin Demir",
       "provider": "omniroute"
     },
@@ -973,7 +973,7 @@
       "avatar": "/static/avatars/avatar_005.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Dr. Clara Stern",
       "provider": "omniroute"
     },
@@ -989,7 +989,7 @@
       "avatar": "/static/avatars/avatar_103.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Nils Bergmann",
       "provider": "omniroute"
     },
@@ -1005,7 +1005,7 @@
       "avatar": "/static/avatars/avatar_106.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Marlene Hoffmann",
       "provider": "omniroute"
     },
@@ -1021,7 +1021,7 @@
       "avatar": "/static/avatars/avatar_017.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Marek Kowalski",
       "provider": "omniroute"
     },
@@ -1037,7 +1037,7 @@
       "avatar": "/static/avatars/avatar_010.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Dr. Viktor Halbach",
       "provider": "omniroute"
     },
@@ -1053,7 +1053,7 @@
       "avatar": "/static/avatars/avatar_101.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Katrin Voss",
       "provider": "omniroute"
     },
@@ -1069,7 +1069,7 @@
       "avatar": "/static/avatars/avatar_014.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Bettina Krogmann",
       "provider": "omniroute"
     },
@@ -1085,7 +1085,7 @@
       "avatar": "/static/avatars/avatar_102.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Dr. Jonas Reiter",
       "provider": "omniroute"
     },
@@ -1101,7 +1101,7 @@
       "avatar": "/static/avatars/avatar_105.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Tobias Krüger",
       "provider": "omniroute"
     },
@@ -1117,7 +1117,7 @@
       "avatar": "/static/avatars/avatar_016.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Chiara Bellini",
       "provider": "omniroute"
     },
@@ -1133,7 +1133,7 @@
       "avatar": "/static/avatars/avatar_015.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Milan Novak",
       "provider": "omniroute"
     },
@@ -1150,7 +1150,7 @@
       "avatar": "/static/avatars/avatar_031.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Prof. Dr. Lukas Mercator",
       "provider": "omniroute"
     },
@@ -1166,7 +1166,7 @@
       "avatar": "/static/avatars/avatar_026.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Dr. rer. nat. Gregor Falk",
       "provider": "omniroute"
     },
@@ -1182,7 +1182,7 @@
       "avatar": "/static/avatars/avatar_022.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Prof. Dr. med. Clemens Reinhardt",
       "provider": "omniroute"
     },
@@ -1198,7 +1198,7 @@
       "avatar": "/static/avatars/avatar_032.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Dipl.-Ing. (TU) Markus Steinbach",
       "provider": "omniroute"
     },
@@ -1214,7 +1214,7 @@
       "avatar": "/static/avatars/avatar_025.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Dr.-Ing. Valerie Lindqvist",
       "provider": "omniroute"
     },
@@ -1230,7 +1230,7 @@
       "avatar": "/static/avatars/avatar_029.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Dr. rer. nat. Hannah Lindholm",
       "provider": "omniroute"
     },
@@ -1240,15 +1240,16 @@
       "y": 1280,
       "tier": 3,
       "team_id": "team_strategy",
-      "name": "Executive Career & Bewerbungs-Stratege",
-      "role": "1. Strategie, Führung & Lebensplanung",
+      "name": "Executive Career & Application Strategist",
+      "role": "Executive Career & Application Strategist",
       "category": "1. Strategie, Führung & Lebensplanung",
-      "avatar": "/static/avatars/avatar_205.jpg",
+      "avatar": "/static/avatars/avatar_010.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "active",
+      "status": "inactive",
       "person_name": "Annika Richter",
-      "provider": "omniroute"
+      "provider": "omniroute",
+      "reasoning_level": "high"
     }
   ],
   "links": [

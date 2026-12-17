@@ -13,7 +13,7 @@
 [![Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](../../Dockerfile)
 [![Security: Zero-Trust](https://img.shields.io/badge/Security-Zero--Trust%20Socket%20Proxy-10b981.svg)](../../SECURITY.md)
 
-[🇬🇧 English](../../README.md) · [🇩🇪 Deutsch](../../README.de.md) · [🇪🇸 Español](../../README.es.md) · [🇫🇷 Français](../../README.fr.md) · [🇮🇹 Italiano](../../README.it.md) · [🇯🇵 日本語](../../README.ja.md) · **🇰🇷 한국어** · [🇳🇱 Nederlands](../../README.nl.md) · [🇵🇹 Português](../../README.pt.md) · [🇷🇺 Русский](../../README.ru.md) · [🇨🇳 中文](../../README.zh.md)
+[🇬🇧 English](../../README.md) · [🇩🇪 Deutsch](../../README.de.md) · [🇪🇸 Español](README.es.md) · [🇫🇷 Français](README.fr.md) · [🇮🇹 Italiano](README.it.md) · [🇯🇵 日本語](README.ja.md) · **🇰🇷 한국어** · [🇳🇱 Nederlands](README.nl.md) · [🇵🇹 Português](README.pt.md) · [🇷🇺 Русский](README.ru.md) · [🇨🇳 中文](README.zh.md) · [🇵🇱 Polski](README.pl.md) · [🇹🇷 Türkçe](README.tr.md)
 
 [🌐 라이브 랜딩 페이지](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 AI 에이전트 설치 프로토콜](../../INSTALL_AGENT.md) | [⚡ 제로 키 라이브 데모](#option-c-instant-zero-key-read-only-demo-archon_demo_modetrue) | [📘 매뉴얼 및 PDF](#documentation--manuals-pdf) | [🗺️ 로드맵 (M0–M138)](../system/ROADMAP_2026.md)
 

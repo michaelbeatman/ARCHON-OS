@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Database, RefreshCw } from "lucide-react";
-import { Badge, Button, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { Database } from "lucide-react";
+import { Badge, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { BooksCatalogPanel } from "./BooksCatalogPanel";
 import { LibraryBanner } from "./Feedback";
@@ -88,16 +87,12 @@ export default function LibraryView() {
             </span>
           }
           actions={
-            <Button
-              variant="secondary"
-              size="sm"
+            <SyncHeaderButton
               onClick={refreshActive}
               disabled={refreshing}
-              title="Aktuellen Bereich neu laden"
-            >
-              <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
-              {tf("view.library.action_sync", "Sync")}
-            </Button>
+              spinning={refreshing}
+              title={tf("view.library.action_sync_title", "Aktuellen Bereich neu laden (Sync)")}
+            />
           }
           tabs={
             <Tabs

@@ -1,4 +1,3 @@
-import { Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { AgentProfile } from "@/lib/api";
 import { ProfileAvatar } from "@/views/profiles/ProfileAvatar";
@@ -27,7 +26,8 @@ export interface ProfileCardProps {
   busy: boolean;
   t: TFn;
   onSelect: () => void;
-  onToggleFavorite: () => void;
+  onToggleFavorite?: () => void;
+  onActivate?: () => void;
 }
 
 /**
@@ -36,13 +36,12 @@ export interface ProfileCardProps {
  * Textselektion wird vor dem Auswahl-Klick abgefangen — derselbe Schutz wie
  * im Watchdog-UI, damit man Modellnamen markieren kann.
  */
-export function ProfileCard({ profile, active, busy, t, onSelect, onToggleFavorite }: ProfileCardProps) {
+export function ProfileCard({ profile, active, busy, t, onSelect, onActivate }: ProfileCardProps) {
   const status = normalizeStatus(profile.status);
   const role = roleName(profile);
   const person = (profile.person_name ?? "").trim();
   const name = person || (profile.name ?? "").trim() || role;
   const handle = (profile.callsign ?? "").trim() || profile.id;
-  const favorite = Boolean(profile.is_favorite);
 
   const handleSelect = () => {
     if (window.getSelection()?.toString().trim()) return;
@@ -90,35 +89,24 @@ export function ProfileCard({ profile, active, busy, t, onSelect, onToggleFavori
         </p>
       </div>
 
+      {status === "inactive" && (
         <button
           type="button"
           disabled={busy}
           onClick={(event) => {
             event.stopPropagation();
-            onToggleFavorite();
+            onActivate?.();
           }}
-          title={
-            favorite
-              ? t("ui.agent_profiles.favorite_remove", "Aus Favoriten entfernen")
-              : t("ui.agent_profiles.favorite_add", "Zu Favoriten hinzufügen")
-          }
-          aria-label={
-            favorite
-              ? t("ui.agent_profiles.favorite_remove", "Aus Favoriten entfernen")
-              : t("ui.agent_profiles.favorite_add", "Zu Favoriten hinzufügen")
-          }
-          aria-pressed={favorite}
+          title="Inaktiv (Zzz) — klicken zum Aktivieren"
+          aria-label="Inaktiv (Zzz) — klicken zum Aktivieren"
           className={cn(
-            "shrink-0 rounded-[var(--radius-xs)] p-1 transition-colors cursor-pointer",
-            "focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]",
+            "shrink-0 rounded-[var(--radius-xs)] px-1.5 py-0.5 font-mono text-[10px] font-black tracking-tighter text-[var(--text-muted)] transition-colors cursor-pointer hover:bg-[var(--surface-elevated)] hover:text-[var(--accent-primary)]",
             busy && "opacity-40 cursor-not-allowed",
-            favorite
-              ? "text-[var(--status-warning)] hover:bg-[var(--surface-muted)]"
-              : "text-[var(--text-muted)] hover:text-[var(--status-warning)] hover:bg-[var(--surface-muted)]",
           )}
         >
-          <Star className={cn("w-3.5 h-3.5", favorite && "fill-current")} />
+          Zzz
         </button>
+      )}
     </div>
   );
 }

@@ -72,10 +72,15 @@ const SHADOW_PRESETS: ReadonlyArray<{ label: string; value: string }> = [
   { label: "Dezent", value: "0 1px 3px rgba(15,23,42,0.08)" },
   { label: "Mittel", value: "0 6px 16px rgba(15,23,42,0.12)" },
   { label: "Stark", value: "0 16px 32px rgba(15,23,42,0.18)" },
+  { label: "Mulde (leicht)", value: "inset 0 2px 4px rgba(15,23,42,0.10)" },
+  { label: "Mulde (tief)", value: "inset 0 3px 8px rgba(15,23,42,0.18), inset 0 1px 2px rgba(15,23,42,0.12)" },
   { label: "Akzent-Glow", value: "0 0 0 3px rgba(239,35,60,0.22)" },
 ];
 
 const GRID_KEY = "archon:css-studio-grid:v1";
+const GRID_SIZE_KEY = "archon:css-studio-grid-size:v1";
+const GRID_SNAP_KEY = "archon:css-studio-grid-snap:v1";
+const GRID_SIZES = [4, 8, 12, 16, 24, 32] as const;
 
 const GROUPS = ["Flächen", "Text & Akzent", "Layout & Radien"] as const;
 
@@ -147,6 +152,11 @@ function detectActiveSuffix(el: HTMLElement): string {
   if (el.getAttribute("aria-current") === "page") return '[aria-current="page"]';
   if (el.getAttribute("aria-selected") === "true") return '[aria-selected="true"]';
   return "";
+}
+
+function detectOsBausteinClass(el: HTMLElement): string {
+  const cls = Array.from(el.classList).find((c) => /^os-[a-z0-9-]+$/.test(c));
+  return cls ?? "";
 }
 
 function buildSelector(el: HTMLElement): string {
@@ -249,6 +259,8 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   const [pickedBaseSel, setPickedBaseSel] = useState("");
   const [pickedActiveSuffix, setPickedActiveSuffix] = useState("");
   const [onlyActive, setOnlyActive] = useState(false);
+  const [pickedOsClass, setPickedOsClass] = useState("");
+  const [globalBaustein, setGlobalBaustein] = useState(false);
   const [gradC1, setGradC1] = useState("#ef233c");
   const [gradC2, setGradC2] = useState("#09090b");
   const [gradDeg, setGradDeg] = useState(135);
@@ -264,6 +276,22 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       return window.localStorage.getItem(GRID_KEY) === "1";
     } catch {
       return false;
+    }
+  });
+  const [gridSize, setGridSize] = useState<number>(() => {
+    try {
+      const n = Number(window.localStorage.getItem(GRID_SIZE_KEY));
+      return GRID_SIZES.includes(n as (typeof GRID_SIZES)[number]) ? n : 8;
+    } catch {
+      return 8;
+    }
+  });
+  const [snapToGrid, setSnapToGrid] = useState<boolean>(() => {
+    try {
+      const raw = window.localStorage.getItem(GRID_SNAP_KEY);
+      return raw === null ? true : raw === "1";
+    } catch {
+      return true;
     }
   });
   const postTimerRef = useRef<number | null>(null);
@@ -535,11 +563,17 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     const cs = window.getComputedStyle(el);
     const baseSel = buildSelector(el);
     const suffix = detectActiveSuffix(el);
+    const osClass = detectOsBausteinClass(el);
+    const inCatalog = Boolean(el.closest("[data-design-catalog]"));
+    const useGlobal = Boolean(osClass && inCatalog);
     setPickedBaseSel(baseSel);
     setPickedActiveSuffix(suffix);
     setOnlyActive(Boolean(suffix));
+    setPickedOsClass(osClass);
+    setGlobalBaustein(useGlobal);
+    const rootSel = useGlobal ? `.${osClass}` : baseSel;
     const info: PickedInfo = {
-      selector: suffix ? `${baseSel}${suffix}` : baseSel,
+      selector: suffix ? `${rootSel}${suffix}` : rootSel,
       color: cs.color,
       backgroundColor: cs.backgroundColor,
       padding: cs.padding,
@@ -873,6 +907,20 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   };
 
   const resetAllRules = () => {
+    if (
+      !window.confirm(
+        "Alle CSS-Live-Studio-Regeln auf Server und Browser wirklich zurücksetzen? Ungesicherte Design-Änderungen gehen verloren.",
+      )
+    ) {
+      return;
+    }
+    if (
+      !window.confirm(
+        "Letzte Sicherheitsabfrage: Sollen wirklich ALLE gespeicherten Element-Regeln unwiderruflich gelöscht werden?",
+      )
+    ) {
+      return;
+    }
     commitRules(() => ({}));
     saveElementRules({});
     applyElementRules({});
@@ -885,6 +933,50 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     void fetch("/api/theme/live-overrides", { method: "DELETE" }).catch(() => {});
     if (picked) setElProps({});
     setStatus("Alle Element-Regeln zurückgesetzt (inkl. Server)");
+  };
+
+  const bakeIntoMainDesign = async () => {
+    if (
+      !window.confirm(
+        "Alle aktuellen CSS-Live-Studio-Regeln dauerhaft in das Hauptdesign (static/custom_studio.css) einbrennen?",
+      )
+    ) {
+      return;
+    }
+    setStatus("Brenne Regeln ins Hauptdesign ein …");
+    try {
+      const r = await fetch("/api/theme/bake-into-main-design", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rules: elementRules, textOverrides }),
+      });
+      if (!r.ok) {
+        setStatus(`Einbrennen fehlgeschlagen (HTTP ${r.status})`);
+        return;
+      }
+      const ver = `baked_${Date.now()}`;
+      let link = document.getElementById("archon-custom-studio-css") as HTMLLinkElement | null;
+      if (!link) {
+        link = document.createElement("link");
+        link.id = "archon-custom-studio-css";
+        link.rel = "stylesheet";
+        document.head.appendChild(link);
+      }
+      link.href = `/static/css/custom_studio.css?v=${ver}`;
+      setElementRules({});
+      saveElementRules({});
+      applyElementRules({});
+      try {
+        window.localStorage.removeItem("archon_theme_live_overrides");
+      } catch {
+        /* ignore */
+      }
+      document.getElementById("archon-studio-live-rules")?.remove();
+      if (picked) setElProps({});
+      setStatus("Ins Hauptdesign eingebrannt (static/custom_studio.css)");
+    } catch {
+      setStatus("Einbrennen: Server nicht erreichbar");
+    }
   };
 
   const toggleAcc = (key: AccordionKey) => setOpenAcc((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -908,6 +1000,11 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     commitRules((rules) => ({ ...rules, [activeRuleKey]: next }));
   };
 
+  const snapPx = useCallback(
+    (v: number) => (snapToGrid ? Math.round(v / gridSize) * gridSize : Math.round(v)),
+    [gridSize, snapToGrid],
+  );
+
   const startGizmoDrag = (e: React.PointerEvent, mode: "width" | "height" | "radius" | "offset") => {
     e.preventDefault();
     e.stopPropagation();
@@ -924,14 +1021,14 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     const onMove = (ev: PointerEvent) => {
       const dx = ev.clientX - startX;
       const dy = ev.clientY - startY;
-      if (mode === "width") setElProp("width", `${Math.max(10, Math.round(startW + dx))}px`);
-      else if (mode === "height") setElProp("height", `${Math.max(10, Math.round(startH + dy))}px`);
+      if (mode === "width") setElProp("width", `${Math.max(10, snapPx(startW + dx))}px`);
+      else if (mode === "height") setElProp("height", `${Math.max(10, snapPx(startH + dy))}px`);
       else if (mode === "radius")
-        setElProp("border-radius", `${Math.max(0, Math.min(200, Math.round(startR + (dx + dy) / 2)))}px`);
+        setElProp("border-radius", `${Math.max(0, Math.min(200, snapPx(startR + (dx + dy) / 2)))}px`);
       else
         setElPropsMulti({
-          "margin-left": `${Math.round(startML + dx)}px`,
-          "margin-top": `${Math.round(startMT + dy)}px`,
+          "margin-left": `${snapPx(startML + dx)}px`,
+          "margin-top": `${snapPx(startMT + dy)}px`,
         });
     };
     const onUp = () => {
@@ -951,6 +1048,53 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       /* optional */
     }
   };
+
+  const changeGridSize = (nextSize: number) => {
+    setGridSize(nextSize);
+    try {
+      window.localStorage.setItem(GRID_SIZE_KEY, String(nextSize));
+    } catch {
+      /* optional */
+    }
+  };
+
+  const toggleSnapToGrid = () => {
+    const next = !snapToGrid;
+    setSnapToGrid(next);
+    try {
+      window.localStorage.setItem(GRID_SNAP_KEY, next ? "1" : "0");
+    } catch {
+      /* optional */
+    }
+  };
+
+  // Pfeiltasten verschieben das aktuell gewählte Element (Shift = doppelter Schritt / 10px)
+  useEffect(() => {
+    if (!picked || textMode) return;
+    const onArrowKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+      e.preventDefault();
+      const step = e.shiftKey ? (snapToGrid ? gridSize * 2 : 10) : (snapToGrid ? gridSize : 1);
+      const curML = parseFloat(elProps["margin-left"] ?? "") || pxNum(picked.marginLeft);
+      const curMT = parseFloat(elProps["margin-top"] ?? "") || pxNum(picked.marginTop);
+      let nextML = curML;
+      let nextMT = curMT;
+      if (e.key === "ArrowLeft") nextML = snapPx(curML - step);
+      else if (e.key === "ArrowRight") nextML = snapPx(curML + step);
+      else if (e.key === "ArrowUp") nextMT = snapPx(curMT - step);
+      else if (e.key === "ArrowDown") nextMT = snapPx(curMT + step);
+      setElPropsMulti({
+        "margin-left": `${nextML}px`,
+        "margin-top": `${nextMT}px`,
+      });
+      setStatus(`Verschoben: margin-left ${nextML}px, margin-top ${nextMT}px (Pfeiltasten)`);
+    };
+    window.addEventListener("keydown", onArrowKey);
+    return () => window.removeEventListener("keydown", onArrowKey);
+  }, [picked, textMode, elProps, gridSize, snapToGrid, snapPx]);
 
   const parseLengthToken = (raw: string | undefined, fallbackSeed: number): { num: number; unit: "px" | "%" | "auto" | "none" | "other"; display: string } => {
     const s = (raw ?? "").trim();
@@ -983,11 +1127,15 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
             type="range"
             min={sliderMin}
             max={sliderMax}
-            step={1}
+            step={snapToGrid && unitSuffix === "px" ? gridSize : 1}
             disabled={isKeyword}
             value={sliderVal}
             aria-label={`${label} (Regler)`}
-            onChange={(e) => setElProp(prop, `${e.target.value}${unitSuffix}`)}
+            onChange={(e) => {
+              const rawVal = Number(e.target.value);
+              const val = snapToGrid && unitSuffix === "px" ? Math.round(rawVal / gridSize) * gridSize : rawVal;
+              setElProp(prop, `${val}${unitSuffix}`);
+            }}
             className="min-w-0 flex-1 accent-[var(--ds-accent)]"
           />
           <div className="flex w-32 shrink-0 items-center gap-1">
@@ -1262,7 +1410,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
           style={{
             backgroundImage:
               "linear-gradient(to right, rgba(239,35,60,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(239,35,60,0.16) 1px, transparent 1px)",
-            backgroundSize: "8px 8px",
+            backgroundSize: `${gridSize}px ${gridSize}px`,
           }}
         />
       )}
@@ -1363,9 +1511,31 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                 variant={gridOn ? "primary" : "secondary"}
                 size="xs"
                 onClick={toggleGrid}
+                title="Raster-Overlay ein-/ausblenden"
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
-                8-px-Raster
+                {gridSize}-px-Raster
+              </Button>
+              <select
+                value={gridSize}
+                onChange={(e) => changeGridSize(Number(e.target.value))}
+                aria-label="Rastergröße"
+                title="Rastergröße in Pixeln"
+                className="h-6 rounded-[var(--ds-radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1.5 font-mono text-[11px] text-[var(--ds-text-primary)]"
+              >
+                {GRID_SIZES.map((sz) => (
+                  <option key={sz} value={sz}>
+                    {sz}px
+                  </option>
+                ))}
+              </select>
+              <Button
+                variant={snapToGrid ? "primary" : "secondary"}
+                size="xs"
+                onClick={toggleSnapToGrid}
+                title="Elemente beim Ziehen, Schieben und mit Pfeiltasten am Raster einrasten"
+              >
+                {snapToGrid ? "Einrasten: An" : "Einrasten: Aus"}
               </Button>
               <Button
                 variant="secondary"
@@ -1563,7 +1733,10 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                           { id: "", label: "Normal" },
                           { id: ":hover", label: ":hover" },
                           { id: ":focus", label: ":focus" },
+                          { id: ":focus-visible", label: ":focus-visible" },
                           { id: ":active", label: ":active" },
+                          { id: ":disabled", label: ":disabled" },
+                          { id: "::placeholder", label: "::placeholder" },
                         ] as const
                       ).map((st) => (
                         <Button
@@ -1798,7 +1971,8 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                             onChange={(e) => {
                               const nextOnly = e.target.checked;
                               setOnlyActive(nextOnly);
-                              const nextSel = nextOnly ? `${pickedBaseSel}${pickedActiveSuffix}` : pickedBaseSel;
+                              const rootSel = globalBaustein && pickedOsClass ? `.${pickedOsClass}` : pickedBaseSel;
+                              const nextSel = nextOnly ? `${rootSel}${pickedActiveSuffix}` : rootSel;
                               setPicked({ ...picked, selector: nextSel });
                               const rk = makeRuleKey(nextSel, breakpoint, pseudoState);
                               setElProps(elementRules[rk] ? { ...elementRules[rk] } : {});
@@ -1806,6 +1980,27 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                             className="accent-[var(--ds-accent)]"
                           />
                           <span>Nur aktiver Zustand ({pickedActiveSuffix}) — schützt inaktive Elemente</span>
+                        </label>
+                      )}
+                      {pickedOsClass && pickedBaseSel && (
+                        <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--ds-text-primary)]">
+                          <input
+                            type="checkbox"
+                            checked={globalBaustein}
+                            onChange={(e) => {
+                              const nextGlobal = e.target.checked;
+                              setGlobalBaustein(nextGlobal);
+                              const rootSel = nextGlobal ? `.${pickedOsClass}` : pickedBaseSel;
+                              const nextSel = onlyActive && pickedActiveSuffix ? `${rootSel}${pickedActiveSuffix}` : rootSel;
+                              setPicked({ ...picked, selector: nextSel });
+                              const rk = makeRuleKey(nextSel, breakpoint, pseudoState);
+                              setElProps(elementRules[rk] ? { ...elementRules[rk] } : {});
+                            }}
+                            className="accent-[var(--ds-accent)]"
+                          />
+                          <span>
+                            Baustein global (<code>.{pickedOsClass}</code>) — ändert alle Elemente dieses Typs
+                          </span>
                         </label>
                       )}
                     </div>
@@ -1832,7 +2027,15 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "border-width": "0px", "box-shadow": "none", "border-radius": "6px" })}>Flach</Button>
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "border-width": "1px", "border-style": "solid", "border-color": "var(--ds-border)", "border-radius": "10px", "box-shadow": "0 1px 3px rgba(15,23,42,0.08)" })}>Karte</Button>
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "box-shadow": "0 10px 24px rgba(15,23,42,0.14)", "border-radius": "12px" })}>Schatten</Button>
+                        <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "box-shadow": "inset 0 2px 6px rgba(15,23,42,0.14)", "border-radius": "10px" })}>Mulde</Button>
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "border-width": "2px", "border-style": "solid", "border-color": "#ef233c", "border-radius": "10px" })}>Akzent-Rahmen</Button>
+                        <Button
+                          size="xs"
+                          variant={elProps.display === "none" ? "primary" : "secondary"}
+                          onClick={() => setElProp("display", elProps.display === "none" ? "" : "none")}
+                        >
+                          {elProps.display === "none" ? "Einblenden" : "Ausblenden"}
+                        </Button>
                       </div>
                     </div>
 
@@ -1901,6 +2104,78 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                               />
                             </div>
                           </FormField>
+                          {renderPxRow("Buchstabenabstand (letter-spacing)", "letter-spacing", 0, -4, 16)}
+                          <div className="grid grid-cols-2 gap-2">
+                            <FormField label="Schreibweise (text-transform)">
+                              <Select
+                                value={elProps["text-transform"] ?? ""}
+                                onChange={(e) => setElProp("text-transform", e.target.value)}
+                                aria-label="text-transform"
+                              >
+                                <option value="">— unverändert —</option>
+                                <option value="none">Normal (none)</option>
+                                <option value="uppercase">GROSSBUCHSTABEN</option>
+                                <option value="lowercase">kleinbuchstaben</option>
+                                <option value="capitalize">Wortanfang Groß</option>
+                              </Select>
+                            </FormField>
+                            <FormField label="Dekoration (text-decoration)">
+                              <Select
+                                value={elProps["text-decoration"] ?? ""}
+                                onChange={(e) => setElProp("text-decoration", e.target.value)}
+                                aria-label="text-decoration"
+                              >
+                                <option value="">— unverändert —</option>
+                                <option value="none">Keine (none)</option>
+                                <option value="underline">Unterstrichen</option>
+                                <option value="line-through">Durchgestrichen</option>
+                              </Select>
+                            </FormField>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <FormField label="Umbruch (white-space)">
+                              <Select
+                                value={elProps["white-space"] ?? ""}
+                                onChange={(e) => setElProp("white-space", e.target.value)}
+                                aria-label="white-space"
+                              >
+                                <option value="">— unverändert —</option>
+                                <option value="normal">normal</option>
+                                <option value="nowrap">Einzeilig (nowrap)</option>
+                                <option value="pre-wrap">pre-wrap</option>
+                              </Select>
+                            </FormField>
+                            <FormField label="Text-Überlauf (text-overflow)">
+                              <Select
+                                value={elProps["text-overflow"] ?? ""}
+                                onChange={(e) => setElProp("text-overflow", e.target.value)}
+                                aria-label="text-overflow"
+                              >
+                                <option value="">— unverändert —</option>
+                                <option value="clip">clip</option>
+                                <option value="ellipsis">Punkte (ellipsis)</option>
+                              </Select>
+                            </FormField>
+                          </div>
+                          <FormField label="Text-Schatten (text-shadow)">
+                            <div className="flex flex-wrap gap-1">
+                              {[
+                                { label: "Keiner", value: "none" },
+                                { label: "Dezent", value: "0 1px 2px rgba(15,23,42,0.2)" },
+                                { label: "Hart", value: "0 2px 4px rgba(15,23,42,0.45)" },
+                                { label: "Glow", value: "0 0 8px rgba(239,35,60,0.55)" },
+                              ].map((ts) => (
+                                <Button
+                                  key={ts.label}
+                                  variant={elProps["text-shadow"] === ts.value ? "primary" : "secondary"}
+                                  size="xs"
+                                  onClick={() => setElProp("text-shadow", ts.value)}
+                                >
+                                  {ts.label}
+                                </Button>
+                              ))}
+                            </div>
+                          </FormField>
                         </div>
                       )}
                     </div>
@@ -1918,7 +2193,44 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                       {openAcc.bg && (
                         <div className="space-y-2.5 border-t border-[var(--ds-border)] p-3">
                           {renderColorRow("Hintergrund (background-color)", "background-color", picked.backgroundColor)}
-                          <FormField label="Deckkraft (opacity)">
+                          <FormField label="Hintergrund-Transparenz (Alpha / ohne Text)">
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="range"
+                                min={0}
+                                max={100}
+                                step={5}
+                                value={(() => {
+                                  const cur = elProps["background-color"] ?? "";
+                                  if (cur === "transparent") return 0;
+                                  const m = cur.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/i);
+                                  return m ? Math.round(Number(m[1]) * 100) : 100;
+                                })()}
+                                aria-label="Hintergrund-Transparenz (%)"
+                                onChange={(e) => {
+                                  const alpha = Number(e.target.value) / 100;
+                                  if (alpha <= 0) {
+                                    setElProp("background-color", "transparent");
+                                    return;
+                                  }
+                                  const hex = toHexColor(elProps["background-color"] ?? picked.backgroundColor) ?? "#ffffff";
+                                  const r = parseInt(hex.slice(1, 3), 16) || 255;
+                                  const g = parseInt(hex.slice(3, 5), 16) || 255;
+                                  const b = parseInt(hex.slice(5, 7), 16) || 255;
+                                  setElProp("background-color", alpha >= 1 ? hex : `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(2)})`);
+                                }}
+                                className="min-w-0 flex-1 accent-[var(--ds-accent)]"
+                              />
+                              <Button
+                                size="xs"
+                                variant={elProps["background-color"] === "transparent" ? "primary" : "secondary"}
+                                onClick={() => setElProp("background-color", "transparent")}
+                              >
+                                Transparent
+                              </Button>
+                            </div>
+                          </FormField>
+                          <FormField label="Deckkraft gesamt (opacity)">
                             <div className="flex items-center gap-2">
                               <input
                                 type="range"
@@ -1955,7 +2267,14 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                                 size="xs"
                                 onClick={() => setElProp("background-image", `linear-gradient(${gradDeg}deg, ${gradC1}, ${gradC2})`)}
                               >
-                                Anwenden
+                                Linear
+                              </Button>
+                              <Button
+                                variant="secondary"
+                                size="xs"
+                                onClick={() => setElProp("background-image", `radial-gradient(circle, ${gradC1}, ${gradC2})`)}
+                              >
+                                Radial
                               </Button>
                               {elProps["background-image"] && (
                                 <Button variant="ghost" size="xs" onClick={() => setElProp("background-image", "")}>
@@ -1996,6 +2315,38 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                           </FormField>
                           {renderColorRow("Rahmenfarbe (border-color)", "border-color", picked.borderColor)}
                           {renderPxRow("Eckenradius (border-radius)", "border-radius", pxNum(picked.borderRadius), 0, 64)}
+                          <div className="grid grid-cols-2 gap-1.5 border-t border-[var(--ds-border)] pt-2">
+                            {renderPxRow("Ecke oben-links", "border-top-left-radius", pxNum(picked.borderRadius), 0, 64)}
+                            {renderPxRow("Ecke oben-rechts", "border-top-right-radius", pxNum(picked.borderRadius), 0, 64)}
+                            {renderPxRow("Ecke unten-links", "border-bottom-left-radius", pxNum(picked.borderRadius), 0, 64)}
+                            {renderPxRow("Ecke unten-rechts", "border-bottom-right-radius", pxNum(picked.borderRadius), 0, 64)}
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5 border-t border-[var(--ds-border)] pt-2">
+                            {renderPxRow("Rahmen oben", "border-top-width", pxNum(picked.borderWidth), 0, 12)}
+                            {renderPxRow("Rahmen rechts", "border-right-width", pxNum(picked.borderWidth), 0, 12)}
+                            {renderPxRow("Rahmen unten", "border-bottom-width", pxNum(picked.borderWidth), 0, 12)}
+                            {renderPxRow("Rahmen links", "border-left-width", pxNum(picked.borderWidth), 0, 12)}
+                          </div>
+                          <FormField label="Außenkontur / Fokus-Ring (outline)">
+                            <div className="flex flex-wrap gap-1">
+                              {[
+                                { label: "Aus", value: "none" },
+                                { label: "1px Akzent", value: "1px solid #ef233c" },
+                                { label: "2px Akzent", value: "2px solid #ef233c" },
+                                { label: "2px Dezent", value: "2px solid rgba(15,23,42,0.2)" },
+                              ].map((ol) => (
+                                <Button
+                                  key={ol.label}
+                                  variant={elProps.outline === ol.value ? "primary" : "secondary"}
+                                  size="xs"
+                                  onClick={() => setElProp("outline", ol.value)}
+                                >
+                                  {ol.label}
+                                </Button>
+                              ))}
+                            </div>
+                          </FormField>
+                          {renderPxRow("Kontur-Abstand (outline-offset)", "outline-offset", 0, -4, 16)}
                         </div>
                       )}
                     </div>
@@ -2168,6 +2519,112 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                               </Button>
                             )}
                           </div>
+                          <div className="space-y-2 border-t border-[var(--ds-border)] pt-2">
+                            <FormField label="Element-Filter (filter)">
+                              <div className="flex flex-wrap gap-1">
+                                {[
+                                  { label: "Normal", value: "none" },
+                                  { label: "Graustufen", value: "grayscale(100%)" },
+                                  { label: "Heller", value: "brightness(1.12)" },
+                                  { label: "Kontrast+", value: "contrast(1.2)" },
+                                  { label: "Satt", value: "saturate(1.5)" },
+                                  { label: "Weich", value: "blur(2px)" },
+                                ].map((fl) => (
+                                  <Button
+                                    key={fl.label}
+                                    variant={elProps.filter === fl.value ? "primary" : "secondary"}
+                                    size="xs"
+                                    onClick={() => setElProp("filter", fl.value)}
+                                  >
+                                    {fl.label}
+                                  </Button>
+                                ))}
+                              </div>
+                            </FormField>
+                            <div className="grid grid-cols-2 gap-2">
+                              <FormField label="Mischmodus (mix-blend-mode)">
+                                <Select
+                                  value={elProps["mix-blend-mode"] ?? ""}
+                                  onChange={(e) => setElProp("mix-blend-mode", e.target.value)}
+                                  aria-label="mix-blend-mode"
+                                >
+                                  <option value="">— unverändert —</option>
+                                  <option value="normal">normal</option>
+                                  <option value="multiply">multiply</option>
+                                  <option value="screen">screen</option>
+                                  <option value="overlay">overlay</option>
+                                </Select>
+                              </FormField>
+                              <FormField label="Schnittmaske (clip-path)">
+                                <Select
+                                  value={elProps["clip-path"] ?? ""}
+                                  onChange={(e) => setElProp("clip-path", e.target.value)}
+                                  aria-label="clip-path"
+                                >
+                                  <option value="">— unverändert —</option>
+                                  <option value="none">Keine (none)</option>
+                                  <option value="circle(50%)">Kreis (circle)</option>
+                                  <option value="inset(0 round 16px)">Abgerundet</option>
+                                  <option value="polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)">Raute</option>
+                                </Select>
+                              </FormField>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <FormField label="Mauszeiger (cursor)">
+                                <Select
+                                  value={elProps.cursor ?? ""}
+                                  onChange={(e) => setElProp("cursor", e.target.value)}
+                                  aria-label="cursor"
+                                >
+                                  <option value="">— unverändert —</option>
+                                  <option value="auto">auto</option>
+                                  <option value="pointer">Hand (pointer)</option>
+                                  <option value="default">Pfeil (default)</option>
+                                  <option value="grab">Greifen (grab)</option>
+                                  <option value="not-allowed">Gesperrt (not-allowed)</option>
+                                  <option value="text">Text</option>
+                                </Select>
+                              </FormField>
+                              <FormField label="Textauswahl (user-select)">
+                                <Select
+                                  value={elProps["user-select"] ?? ""}
+                                  onChange={(e) => setElProp("user-select", e.target.value)}
+                                  aria-label="user-select"
+                                >
+                                  <option value="">— unverändert —</option>
+                                  <option value="auto">auto</option>
+                                  <option value="none">Gesperrt (none)</option>
+                                  <option value="text">Text (text)</option>
+                                  <option value="all">Alles (all)</option>
+                                </Select>
+                              </FormField>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <FormField label="Klicks (pointer-events)">
+                                <Select
+                                  value={elProps["pointer-events"] ?? ""}
+                                  onChange={(e) => setElProp("pointer-events", e.target.value)}
+                                  aria-label="pointer-events"
+                                >
+                                  <option value="">— unverändert —</option>
+                                  <option value="auto">Aktiv (auto)</option>
+                                  <option value="none">Durchlässig (none)</option>
+                                </Select>
+                              </FormField>
+                              <FormField label="Endlos-Animation">
+                                <Select
+                                  value={elProps.animation ?? ""}
+                                  onChange={(e) => setElProp("animation", e.target.value)}
+                                  aria-label="animation"
+                                >
+                                  <option value="">— keine —</option>
+                                  <option value="none">Aus (none)</option>
+                                  <option value="archon-pulse 2s infinite">Pulsieren</option>
+                                  <option value="archon-float 3s ease-in-out infinite">Schweben</option>
+                                </Select>
+                              </FormField>
+                            </div>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -2279,6 +2736,18 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                               />
                             </div>
                           </FormField>
+                          <FormField label="Scroll-Einrasten (scroll-snap-type)">
+                            <Select
+                              value={elProps["scroll-snap-type"] ?? ""}
+                              onChange={(e) => setElProp("scroll-snap-type", e.target.value)}
+                              aria-label="scroll-snap-type"
+                            >
+                              <option value="">— unverändert —</option>
+                              <option value="none">Aus (none)</option>
+                              <option value="y mandatory">Vertikal (y mandatory)</option>
+                              <option value="x mandatory">Horizontal (x mandatory)</option>
+                            </Select>
+                          </FormField>
                         </div>
                       )}
                     </div>
@@ -2334,6 +2803,12 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                               className="font-mono"
                             />
                           </FormField>
+                          <div className="grid grid-cols-2 gap-1.5 border-t border-[var(--ds-border)] pt-2">
+                            {renderPxRow("Oben (top)", "top", 0, -200, 400)}
+                            {renderPxRow("Rechts (right)", "right", 0, -200, 400)}
+                            {renderPxRow("Unten (bottom)", "bottom", 0, -200, 400)}
+                            {renderPxRow("Links (left)", "left", 0, -200, 400)}
+                          </div>
                         </div>
                       )}
                     </div>
@@ -2380,6 +2855,32 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                           )}
                           {renderPxRow("Höhe (height)", "height", pxNum(picked.height), 0, 900)}
                           {renderPxRow("Mindesthöhe (min-height)", "min-height", pxNum(picked.minHeight), 0, 900)}
+                          <div className="grid grid-cols-2 gap-2">
+                            <FormField label="Seitenverhältnis (aspect-ratio)">
+                              <Select
+                                value={elProps["aspect-ratio"] ?? ""}
+                                onChange={(e) => setElProp("aspect-ratio", e.target.value)}
+                                aria-label="aspect-ratio"
+                              >
+                                <option value="">— unverändert —</option>
+                                <option value="auto">auto</option>
+                                <option value="1 / 1">1 : 1 (Quadrat)</option>
+                                <option value="16 / 9">16 : 9 (Breitbild)</option>
+                                <option value="4 / 3">4 : 3</option>
+                              </Select>
+                            </FormField>
+                            <FormField label="Box-Modell (box-sizing)">
+                              <Select
+                                value={elProps["box-sizing"] ?? ""}
+                                onChange={(e) => setElProp("box-sizing", e.target.value)}
+                                aria-label="box-sizing"
+                              >
+                                <option value="">— unverändert —</option>
+                                <option value="border-box">border-box</option>
+                                <option value="content-box">content-box</option>
+                              </Select>
+                            </FormField>
+                          </div>
                           <label className="flex cursor-pointer items-center gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2">
                             <input
                               type="checkbox"
@@ -2423,10 +2924,21 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
               >
                 {status ?? "ziehen zum Verschieben · Ecke zum Größenändern"}
               </span>
-              <Button variant="primary" size="xs" onClick={() => void saveAllNow()} className="shrink-0">
-                <Save className="h-3.5 w-3.5" />
-                Speichern
-              </Button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => void bakeIntoMainDesign()}
+                  title="Alle Live-Regeln dauerhaft in static/custom_studio.css einbrennen"
+                  className="shrink-0"
+                >
+                  Einbrennen
+                </Button>
+                <Button variant="primary" size="xs" onClick={() => void saveAllNow()} className="shrink-0">
+                  <Save className="h-3.5 w-3.5" />
+                  Speichern
+                </Button>
+              </div>
             </div>
           </div>
         )}

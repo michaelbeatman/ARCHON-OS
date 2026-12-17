@@ -11,6 +11,7 @@ import {
   DollarSign,
   History,
 } from "lucide-react";
+import { ProviderModelPicker } from "@/components/ui";
 
 export type ChatMessage = { id?: string | number; role: "user" | "agent" | "system"; text: string; ts?: string };
 export type ChatProfile = {
@@ -98,8 +99,8 @@ export function ChatCore({
   reasoning = "mittel",
   context = null,
   prices,
-  models,
-  providers,
+  models: _models,
+  providers: _providers,
   onSelectProvider,
   onSelectModel,
   onOpenPriceCatalog,
@@ -469,46 +470,26 @@ export function ChatCore({
       {/* Fußzeile */}
       {!compactFooter && (
         <div className="mx-3 mb-3 flex flex-wrap items-center gap-3 text-xs">
-          <span className="font-mono text-[var(--muted-foreground)]">Provider:</span>
-          <span className="relative">
-            <select
-              value={footer.provider}
-              onChange={(e) => onSelectProvider?.(e.target.value)}
-              className="h-7 appearance-none rounded-md border border-[var(--border)] bg-[var(--card)] pl-2 pr-6 font-mono cursor-pointer focus:outline-none"
-            >
-              {footer.provider && !(providers ?? []).includes(footer.provider) && (
-                <option value={footer.provider}>{footer.provider}</option>
-              )}
-              {(providers ?? []).map((p) => (
-                <option key={p} value={p}>{p}</option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-1 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--muted-foreground)]" />
-          </span>
+          <div className="min-w-[320px] max-w-[460px] flex-1">
+            <ProviderModelPicker
+              compact
+              placement="top"
+              provider={footer.provider}
+              model={footer.model}
+              onChange={({ provider, model }) => {
+                if (provider !== footer.provider) onSelectProvider?.(provider);
+                if (model !== footer.model) onSelectModel?.(model);
+              }}
+            />
+          </div>
           <button
             type="button"
             onClick={onOpenPriceCatalog ?? onRefreshCosts}
             title="Preis-Katalog öffnen"
-            className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-100 px-1.5 py-0.5 text-emerald-700 hover:bg-emerald-200 transition"
+            className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-100 px-1.5 py-0.5 text-emerald-700 hover:bg-emerald-200 transition cursor-pointer"
           >
             <DollarSign className="h-3 w-3" />
           </button>
-          <span className="font-mono text-[var(--muted-foreground)]">Modell:</span>
-          <span className="relative">
-            <select
-              value={footer.model}
-              onChange={(e) => onSelectModel?.(e.target.value)}
-              className="h-7 appearance-none rounded-md border border-[var(--border)] bg-[var(--card)] pl-2 pr-6 font-mono cursor-pointer focus:outline-none"
-            >
-              {footer.model && !(models ?? []).includes(footer.model) && (
-                <option value={footer.model}>{footer.model}</option>
-              )}
-              {(models ?? []).map((m) => (
-                <option key={m} value={m}>{m}</option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-1 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--muted-foreground)]" />
-          </span>
           <button
             type="button"
             onClick={onRefreshCosts}

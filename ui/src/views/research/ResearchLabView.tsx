@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
-import { Microscope, RefreshCw } from "lucide-react";
-import { Badge, Button, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
+import { Microscope } from "lucide-react";
+import { Badge, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { ResearchRunRequest } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -160,16 +160,12 @@ export function ResearchLabView() {
             </span>
           }
           actions={
-            <Button
-              size="sm"
-              variant="secondary"
+            <SyncHeaderButton
               onClick={reload}
               disabled={lab.refreshing || lab.running}
+              spinning={lab.refreshing}
               title={t("ui.research_lab.refresh_title", "Provider, Quellen und Archiv neu laden")}
-            >
-              <RefreshCw className={cn("w-3.5 h-3.5", lab.refreshing && "animate-spin")} />
-              {t("ui.research_lab.refresh", "Aktualisieren")}
-            </Button>
+            />
           }
           tabs={
             <Tabs

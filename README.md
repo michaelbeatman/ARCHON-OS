@@ -1,5 +1,5 @@
 
-Current release: v0.6.9.4 (pre-1.0).
+Current release: v0.7.0 (pre-1.0).
 
 <div align="center">
 
@@ -10,14 +10,14 @@ Current release: v0.6.9.4 (pre-1.0).
 **Self-Hosted Multi-Agent Orchestration Suite — Governance-First, Fail-Closed Zero-Egress & Local Second Brain**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: v0.6.9.4](https://img.shields.io/badge/Release-v0.6.9.4-6366f1.svg)](CHANGELOG.md)
+[![Release: v0.7.0](https://img.shields.io/badge/Release-v0.7.0-6366f1.svg)](CHANGELOG.md)
 [![Agents: 72 Profiles](https://img.shields.io/badge/Profiles-72%20in%208%20Domains%20(EN%2FDE)-emerald.svg)](agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
 [![Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](Dockerfile)
 [![Security: Zero-Trust](https://img.shields.io/badge/Security-Zero--Trust%20Socket%20Proxy-10b981.svg)](SECURITY.md)
 [![Glama MCP Score](https://glama.ai/mcp/servers/michaelbeatman/ARCHON-OS/badges/score.svg)](https://glama.ai/mcp/servers/michaelbeatman/ARCHON-OS)
 
-**🇬🇧 English** · [🇩🇪 Deutsch](README.de.md) · [🇪🇸 Español](docs/readme/README.es.md) · [🇫🇷 Français](docs/readme/README.fr.md) · [🇵🇹 Português](docs/readme/README.pt.md) · [🇷🇺 Русский](docs/readme/README.ru.md) · [🇯🇵 日本語](docs/readme/README.ja.md) · [🇰🇷 한국어](docs/readme/README.ko.md) · [🇨🇳 中文](docs/readme/README.zh.md) · [🇮🇹 Italiano](docs/readme/README.it.md) · [🇳🇱 Nederlands](docs/readme/README.nl.md)
+**🇬🇧 English** · [🇩🇪 Deutsch](README.de.md) · [🇪🇸 Español](docs/readme/README.es.md) · [🇫🇷 Français](docs/readme/README.fr.md) · [🇵🇹 Português](docs/readme/README.pt.md) · [🇷🇺 Русский](docs/readme/README.ru.md) · [🇯🇵 日本語](docs/readme/README.ja.md) · [🇰🇷 한국어](docs/readme/README.ko.md) · [🇨🇳 中文](docs/readme/README.zh.md) · [🇮🇹 Italiano](docs/readme/README.it.md) · [🇳🇱 Nederlands](docs/readme/README.nl.md) · [🇵🇱 Polski](docs/readme/README.pl.md) · [🇹🇷 Türkçe](docs/readme/README.tr.md)
 
 [🌐 Live Landing Page](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 AI Agent Install Protocol](INSTALL_AGENT.md) | [⚡ Zero-Key Live Demo](#option-c-instant-zero-key-read-only-demo-archon_demo_modetrue) | [📘 Manuals & PDFs](#documentation--manuals-pdf)
 
@@ -44,7 +44,7 @@ Archon OS is a **self-hosted, governance-first multi-agent orchestration suite**
 
 **Pre-1.0, and we say that up front:** interfaces and config keys may still evolve before `v1.0`, the ERP/CRM suite is Alpha, and multi-user role enforcement is continuously hardened. Issues and PRs are welcome.
 
-### Current Release State (`v0.6.9.4`, 2026-12-15)
+### Current Release State (`v0.7.0`, 2026-12-16)
 
 The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions since `v0.5.6.0`:
 
@@ -75,7 +75,7 @@ The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions s
 
 | Document | English (EN) | Deutsch (DE) | Scope |
 |---|---|---|---|
-| **User & Company Manual** | [**ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf**](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf) *(97 pp., 1.9 MB)* | [ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf](docs/system/ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf) *(97 pp., 1.9 MB)* | Installation, Chapters 1–19, 5 Use Cases, Encryption/GDPR Overview & A–Z Glossary |
+| **User & Company Manual (13 Languages)** | [**ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf**](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf) *(97 pp., 1.9 MB)* | [ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf](docs/system/ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf) *(97 pp., 1.9 MB)* | Installation, Chapters 1–19, 5 Use Cases, Encryption/GDPR Overview & A–Z Glossary · All 13 Languages (PDF): [DE](docs/system/ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf) · [EN](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf) · [ES](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_ES.pdf) · [FR](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_FR.pdf) · [IT](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_IT.pdf) · [JA](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_JA.pdf) · [KO](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_KO.pdf) · [NL](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_NL.pdf) · [PL](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_PL.pdf) · [PT](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_PT.pdf) · [RU](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_RU.pdf) · [TR](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_TR.pdf) · [ZH](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_ZH.pdf) |
 | **Complete Feature List (PDF: v0.5.2.1 — see CHANGELOG for v0.6.0.1)** | [**ARCHON_OS_FEATURE_LIST_2026_EN.pdf**](docs/system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf) | [ARCHON_OS_FEATURELISTE_2026.pdf](docs/system/ARCHON_OS_FEATURELISTE_2026.pdf) | Full module catalog, Bilingual Global Edition, Live Demo Mode, First-Run Wizard, FinOps & Security |
 | **AI Boardroom: 80 Frameworks** | [**ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf**](docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf) | [ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf](docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf) | All 80 structured Decision Engine methodologies (EN & DE) & index |
 

@@ -13,7 +13,7 @@
 [![Многоплатформенность](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](../../Dockerfile)
 [![Безопасность: Нулевая Вера](https://img.shields.io/badge/Безопасность-Нулевая%20Вера%20Сокет%20Прокси-10b981.svg)](../../SECURITY.md)
 
-[🇬🇧 English](../../README.md) · [🇩🇪 Deutsch](../../README.de.md) · [🇪🇸 Español](../../README.es.md) · [🇫🇷 Français](../../README.fr.md) · [🇮🇹 Italiano](../../README.it.md) · [🇯🇵 日本語](../../README.ja.md) · [🇰🇷 한국어](../../README.ko.md) · [🇳🇱 Nederlands](../../README.nl.md) · [🇵🇹 Português](../../README.pt.md) · **🇷🇺 Русский** · [🇨🇳 中文](../../README.zh.md)
+[🇬🇧 English](../../README.md) · [🇩🇪 Deutsch](../../README.de.md) · [🇪🇸 Español](README.es.md) · [🇫🇷 Français](README.fr.md) · [🇮🇹 Italiano](README.it.md) · [🇯🇵 日本語](README.ja.md) · [🇰🇷 한국어](README.ko.md) · [🇳🇱 Nederlands](README.nl.md) · [🇵🇹 Português](README.pt.md) · **🇷🇺 Русский** · [🇨🇳 中文](README.zh.md) · [🇵🇱 Polski](README.pl.md) · [🇹🇷 Türkçe](README.tr.md)
 
 [🌐 Живая Страница Входа](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 Протокол Установки Агента AI](../../INSTALL_AGENT.md) | [⚡ Демоверсия Нулевой Ключ](#option-c-instant-zero-key-read-only-demo-archon_demo_modetrue) | [📘 Руководства & PDF](#documentation--manuals-pdf) | [🗺️ Маршрут (M0–M138)](../system/ROADMAP_2026.md)
 

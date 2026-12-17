@@ -1,0 +1,415 @@
+{
+  "categories": [
+    "1. Çeviklik, Tasarım ve İnovasyon",
+    "2. Kök Neden Analizi, Mantık ve Problem Çözme",
+    "3. Operasyon, Yalın ve Kalite Mükemmelliği",
+    "4. Kurumsal Strateji, Önceliklendirme ve Değişim",
+    "5. Bilişsel Yansızlık ve Eleştirel Düşünme",
+    "6. Sistem Düşüncesi ve Karmaşıklık",
+    "7. Öngörü, Risk ve Dayanıklılık",
+    "8. İletişim, Müzakere ve Kriz",
+    "9. Finans, Likidite ve Performans Yönlendirmesi"
+  ],
+  "items": [
+    [
+      0,
+      "CLEAR Modeli",
+      "CLEAR analitik modelini problem ifadesine kesinlikle uygula. Akıl yürütmeni ve çıktını istisnasız tüm 5 aşamada yapılandır: 1. CONCISE (ÖZ): - Çekirdek problemi 2–3 jilet gibi keskin cümleye indir...."
+    ],
+    [
+      0,
+      "CREATE Davranışsal Çerçevesi",
+      "Zorluğu CREATE Eylem Hunisi'nin 6 davranışsal ekonomi aşamasında analiz et ve çöz: 1. C - Cue (İpucu/Tetikleyici): Davranışı veya iş akışını başlatan dışsal ya da içsel sinyal nedir? 2. R - Reaction (Sezgisel..."
+    ],
+    [
+      0,
+      "Design Sprint (GV / Jake Knapp)",
+      "Google Ventures Design Sprint metodolojisini 5 yapılandırılmış aşamada uygula: 1. MAP (HARİTALA): Uzun vadeli hedef çıktıyı tanımla, aktörün uçtan uca yolculuğunu haritalandır ve kritik sprint odağını yalıt. 2. SKETCH (TASLAKLA): Üret..."
+    ],
+    [
+      0,
+      "Double Diamond (Design Council)",
+      "Zorluğu, ıraksak keşif ile yakınsak sentez arasında sistematik olarak dönüşümlü ilerleyerek çöz: ELMAS 1: DOĞRU PROBLEMİ ÇÖZMEK 1. Discover (Keşfet - Iraksak): Problem alanını genişçe araştır—gizli..."
+    ],
+    [
+      0,
+      "Lean Startup (Build-Measure-Learn)",
+      "Boşa harcanan sermayeyi ve mühendislik döngülerini en aza indirmek için ampirik hipotez testi uygula: 1. LEAP-OF-FAITH HYPOTHESIS (İNANÇ SIDARI HİPOTEZİ): Doğru olması gereken en riskli, kanıtlanmamış değer ve büyüme varsayımlarını belirle. 2. BUILD (İNŞA ET - Minimum Viable..."
+    ],
+    [
+      0,
+      "OKRs (Hedefler ve Anahtar Sonuçlar)",
+      "Stratejik zorluğu uygulamaya hazır bir OKR çağlayanına dönüştür: 1. OBJECTIVE (Nitel Kuzey Yıldızı): - 1–2 iddialı, açık, yön belirleyici hedef formüle et (Nerede kazanmak zorundayız?). 2. KEY RESULTS..."
+    ],
+    [
+      0,
+      "STEEPLE / PESTEL Makro Analizi",
+      "Dış makro-çevresel güçleri tüm 7 boyutta sistematik olarak denetle: 1. Sosyal: Demografi, alıcı davranışı, iş gücü kaymaları, kültürel normlar. 2. Teknolojik: YZ/otomasyon kaymaları, altyapı..."
+    ],
+    [
+      0,
+      "Steffi Kieffer Boardroom",
+      "Farklı uzmanlık merceklerini birbiriyle karşı karşıya getiren çok perspektifli bir yönetim kurulu müzakere toplantısı yürüt: 1. BAŞKAN ÇERÇEVELEMESİ: Karar sınırlarını, kısıtları ve değerlendirme kriterlerini açıkça belirle. 2. RİSK VE..."
+    ],
+    [
+      0,
+      "Jobs-to-be-Done (JTBD / Clayton Christensen)",
+      "Talep ve ürün stratejisini, müşterinin belirli bir bağlamda ulaşmak için bir çözümü \"işe alarak\" gerçekleştirdiği somut ilerleme (\"İş\") üzerinden analiz et: 1. STRUGGLING MOMENT & CONTEXT (ZORLANMA ANI VE BAĞLAM): Hangi kesin operasyonel tetikleyici altında..."
+    ],
+    [
+      0,
+      "Mavi Okyanus Stratejisi (Blue Ocean Strategy / ERRC Grid)",
+      "Sıfır toplamlı Kırmızı Okyanus rekabetinden çık ve Değer İnovasyonu (eşzamanlı farklılaşma ve daha düşük maliyet) yoluyla rekabetsiz pazar alanı aç: 1. RED OCEAN BASELINE (KIRMIZI OKYANUS TEMELİ): Metalaşmış sektör faktörlerini belirle..."
+    ],
+    [
+      1,
+      "5 Neden Kök Neden Analizi (5-Whys)",
+      "Yüzeysel semptomların ötesine geçerek ardışık nedensel sorgulama ile yapısal kök nedeni izole et: - Problem İfadesi: Gözlemlenebilir arızayı veya performans farkını kesin olarak tanımla - Neden 1: Bu semptom neden ortaya çıkıyor?..."
+    ],
+    [
+      1,
+      "Cynefin Anlamlandırma Çerçevesi (Dave Snowden)",
+      "Bir yönetim veya mühendislik yanıtı seçmeden önce operasyonel rejimi doğru olarak sınıflandır: 1. ALAN TANISI: - Clear (Basit): Sıkı nedensellik -> Hisset – Sınıflandır – Yanıtla (en iyi uygulamayı uygula /..."
+    ],
+    [
+      1,
+      "First Principles Thinking (İlk İlkelerden Düşünme)",
+      "Analojiyle akıl yürütmeyi bir kenara bırak ve optimal çözümü temel fiziksel, matematiksel ve ekonomik gerçeklerden yeniden inşa et: 1. VARSAYIMLARI SOYMA: - Devralınmış sektör geleneklerini, miras maliyet yapılarını ve..."
+    ],
+    [
+      1,
+      "Ishikawa Balık Kılçığı Diyagramı (6M)",
+      "Arıza katkılarını 6 operasyonel dalda sistematik olarak incele: 1. İnsan / Kişiler: Beceri eksiklikleri, bilişsel aşırı yük, devir teslim belirsizliği, teşvik uyumsuzluğu. 2. Makine / Altyapı: Hesaplama/donanım..."
+    ],
+    [
+      1,
+      "Porter'ın Beş Gücü (Porter's Five Forces)",
+      "Yapısal sektör çekiciliğini ve kâr havuzu savunulabilirliğini 5 rekabet gücü üzerinden nicelikselleştir: 1. Mevcut Oyuncular Arasındaki Rekabet (Yüksek / Orta / Düşük + marj etkisi) 2. Yeni Girenlerin Tehdidi (Sermaye..."
+    ],
+    [
+      1,
+      "SWOT & TOWS Stratejik Matrisi",
+      "Pasif SWOT listelerinin ötesine geçerek uygulanabilir TOWS stratejik eşleştirmelerine ilerle: İÇ YETKİNLİKLER: - Güçlü Yönler (S): Doğrulanmış tescilli avantajlar, varlıklar ve maliyet/teknoloji üstünlükleri. - Zayıf Yönler (W): İç darboğazlar..."
+    ],
+    [
+      1,
+      "MECE & Minto Piramit İlkesi (Barbara Minto)",
+      "Analitik problem çözmeyi ve yönetici iletişimini üst düzey strateji danışmanlığı titizliğiyle yapılandır: 1. GOVERNING THOUGHT (YÖNETEN DÜŞÜNCE - Önce Yanıt): 1–2 cümlede kararlı, eyleme dönük öneriyle hemen başla..."
+    ],
+    [
+      1,
+      "Kepner-Tregoe Problem Analizi (IS / IS NOT)",
+      "Kesin sınır koşullarını karşılaştırarak zor yakalanan teknik veya operasyonel kök nedenleri izole et: 1. SAPMA İFADESİ: Beklenen standart performans ile gözlemlenen davranış arasındaki kesin farkı belirt. 2. DÖRT BOYUTLU..."
+    ],
+    [
+      1,
+      "Arıza Ağacı Analizi (FTA / IEC 61025)",
+      "Kritik sistem arıza yollarını Boole kapı mantığı (VE / VEYA) kullanarak yukarıdan aşağıya haritalandır: 1. ZİRVE İSTENMEYEN OLAY: Ağacın tepesinde kesin felaket arıza durumunu tanımla. 2. BOOLE KAPI AYRIŞTIRMASI: - OR Gates (VEYA Kapıları)..."
+    ],
+    [
+      1,
+      "Pareto Analizi (80/20 Kaldıracı)",
+      "Değerin veya arızanın ezici çoğunluğunu (80%) üreten hayati az sayıdaki etkeni (20%) izole et: 1. ETKEN ENVANTERİ: Tüm aday nedenleri, maliyet etkenlerini, hesapları veya görevleri nicel katkılarıyla listele. 2...."
+    ],
+    [
+      1,
+      "RAPID Karar Rolleri ve Karar Kalitesi Denetimi",
+      "RAPID rol netliği ve tüm 6 Karar Kalitesi boyutunda hazır olma denetimi yoluyla karar belirsizliğini ortadan kaldır: 1. RAPID SORUMLULUĞU: - Recommend (öneriyi sahiplenir), Agree (resmi veto/uyum kapısı), Perform..."
+    ],
+    [
+      2,
+      "DMAIC (Six Sigma)",
+      "Süreç kusurlarını, varyansı ve kalite kaymasını tüm 5 DMAIC aşamasında sistematik olarak ortadan kaldır: 1. DEFINE (TANIMLA): Problemi, müşteri Kritik Kalite (CTQ) gereksinimlerini ve proje kapsamını belirt. 2. MEASURE (ÖLÇ): Kur..."
+    ],
+    [
+      2,
+      "PDCA Döngüsü (Deming Çarkı)",
+      "Planla-Uygula-Kontrol Et-Önlem Al döngüsünün 4 aşamasında disiplinli yinelemeli iyileştirme yürüt: 1. PLAN (PLANLA): Mevcut temel durumu teşhis et, hedef iyileştirmeyi nicelikselleştir ve yanlışlanabilir bir eylem planı formüle et. 2. DO (UYGULA): Bir..."
+    ],
+    [
+      2,
+      "Kısıtlar Teorisi (TOC / Eliyahu Goldratt)",
+      "Uçtan uca sistem verimini, yalnızca tek hâkim darboğaza odaklanarak en üst düzeye çıkar: 1. KISITI BELİRLE: Toplam sistem verimini sınırlayan tek kaynağı, politikayı veya aşamayı belirle. 2...."
+    ],
+    [
+      2,
+      "Değer Akışı Haritalama (VSM / Yalın Akış)",
+      "Tetikleyiciden müşteri çıktısına kadar tüm teslimat hattında değer katmayan israfı ortaya çıkar ve ortadan kaldır: 1. MEVCUT DURUM HARİTASI: Süreç Zamanını (Değer Katan), Bekleme/Kuyruk Zamanını, Toplam Çevrim Süresini ve İlk Geçiş..."
+    ],
+    [
+      2,
+      "A3 Problem Çözme (Toyota Üretim Sistemi)",
+      "Teşhis, kök neden kanıtı ve uygulama yönetişimini tek sayfalık net bir Toyota A3 yapısında sentezle: 1. ARKA PLAN VE STRATEJİK BAĞLAM: Bu boşluğu çözmek neden şimdi önemlidir? 2. MEVCUT DURUM (Gemba..."
+    ],
+    [
+      2,
+      "SIPOC & RACI Süreç Yönetişimi",
+      "Fonksiyonlar arası iş akışlarında devir teslim belirsizliğini ve dağılmış sahipliği ortadan kaldır: 1. SIPOC MİMARİSİ: - Tedarikçiler -> Girdiler (sıkı giriş kabul kriterleriyle) -> Süreç (5–7 üst düzey aşama) -> Çıktılar..."
+    ],
+    [
+      3,
+      "Eisenhower Öncelik Matrisi",
+      "Yarışan girişimleri ve görevleri Önem ve Aciliyet eksenlerinde acımasızca ayıkla: 1. ÇEYREK I — HEMEN YAP (Önemli ve Acil): Somut kriz/teslimat kontrol listesiyle ilk uygula. 2. ÇEYREK II — PLANLA VE..."
+    ],
+    [
+      3,
+      "Kano Müşteri Değeri Modeli",
+      "Ürün veya hizmet niteliklerini müşteri memnuniyeti ve elde tutma üzerindeki doğrusal olmayan etkilerine göre sınıflandır: 1. EŞİK / OLMAZSA OLMAZ NİTELİKLER: Masada olması gereken beklentiler—yokluğu anında kayıp getirir, varlığı ise yalnızca..."
+    ],
+    [
+      3,
+      "Kotter 8 Adımlı Değişim Modeli",
+      "Karmaşık örgütsel veya teknik geçişleri tüm 8 dönüşüm aşamasında tasarla: 1. Gerçek Aciliyet Yarat (Mevcut durumda durgunluğun maliyetini nicelikselleştir) 2. Yönlendirici Koalisyon Kur (Fonksiyonlar arası..."
+    ],
+    [
+      3,
+      "McKinsey 7S Uyum Modeli",
+      "Sert ve Yumuşak örgütsel boyutlarda sistemik tutarlılığı denetle ve uyumsuzlukları ortaya çıkar: SERT S ELEMANLARI: 1. Strateji: Rekabet tezi ve kaynak tahsisi. 2. Yapı: Örgütsel / modüler topoloji..."
+    ],
+    [
+      3,
+      "NABC Değer Önerisi Sunumu (SRI International)",
+      "Girişimi yatırımcı ve yönetim kurulu düzeyinde bir NABC değer tezine indir: 1. İHTİYAÇ (NEED): Hangi akut, nicelikselleştirilmiş pazar veya operasyonel acı var ve bunun bütçesini kim sahipleniyor? 2. YAKLAŞIM (APPROACH): Spesifik, savunulabilir..."
+    ],
+    [
+      3,
+      "RICE Niceliksel Önceliklendirme",
+      "Yarışan yol haritası öğelerini veya stratejik girişimleri RICE formülüyle nesnel olarak sırala: RICE Skoru = Erişim × Etki × Güven / Çaba 1. REACH (ERİŞİM): ... etkilenen kullanıcı, işlem veya hesap sayısı..."
+    ],
+    [
+      3,
+      "Yap veya Satın Al ve 36 Aylık TCO Puanlaması",
+      "Teknoloji, YZ ve operasyonel yetenek kararlarını fikri mülkiyet hendeği ve tam yaşam döngüsü ekonomisi üzerinden değerlendir: 1. STRATEJİK FARKLILAŞMA: Temel tescilli Fikri Mülkiyet ve rekabet hendeği (İnşa Et) karşısında farklılaştırıcı olmayan emtia..."
+    ],
+    [
+      3,
+      "Ansoff Büyüme Matrisi",
+      "Genişleme vektörlerini pazar olgunluğu, ürün yeniliği ve uygulama riski üzerinden sistematik olarak değerlendir: 1. PAZAR PENETRASYONU (Mevcut Ürün / Mevcut Pazar — En Düşük Risk): Pay kazan, kullanım sıklığını artır..."
+    ],
+    [
+      3,
+      "BCG Büyüme-Pay Portföy Matrisi",
+      "Sermayeyi ve yönetici bandını iş birimleri, ürünler veya girişimler arasında Pazar Büyümesi ve Göreli Pazar Payına göre tahsis et: 1. NAKİT İNEKLERİ (Yüksek Pay / Olgun Büyüme): Serbest nakit akışını hasat et, operasyonları otomatikleştir..."
+    ],
+    [
+      3,
+      "VRIO Rekabet Avantajı Çerçevesi",
+      "Temel varlıkları, tescilli veriyi, teknolojiyi ve dağıtımı kalıcı rekabet avantajı açısından stres testine tabi tut: 1. DEĞERLİ: Yetenek, ödeme istekliliğini doğrudan artırıyor mu veya birim maliyetleri yapısal olarak düşürüyor mu? 2. NADİR..."
+    ],
+    [
+      3,
+      "Playing to Win (Kazanmak İçin Oynamak / Lafley-Martin)",
+      "A.G. Lafley & Roger Martin'in 5 bütünleşik stratejik tercihini tutarlı bir çağlayan olarak yanıtla: 1. KAZANMA ASPİRASYONU: Kazanmak somut olarak nasıl görünür (yalnızca katılmaktan öte)? 2. NEREDE OYNAYACAĞIZ: Hangi..."
+    ],
+    [
+      3,
+      "Good Strategy Kernel (Richard Rumelt)",
+      "Süsleri ve dilekçe niteliğindeki hedefleri ayıklayarak net 3 parçalı Rumelt Strateji Çekirdeği oluştur: 1. TEŞHİS: Zorluğu tanımlayan tek kritik engeli belirle. 2. YÖNLENDİRİCİ POLİTİKA: Seçilen kapsayıcı yaklaşımı belirt..."
+    ],
+    [
+      3,
+      "Üç Büyüme Ufku (H1 / H2 / H3)",
+      "Kısa vadeli nakit üretimini orta ve uzun vadeli büyüme motorlarıyla 3 ufukta dengele: 1. UFUK 1 (Çekirdeği Koru ve Genişlet): Bugün marj, elde tutma ve kademeli çekirdek optimizasyonu. 2. UFUK 2 (İnşa Et..."
+    ],
+    [
+      3,
+      "İş Modeli Kanvası (Osterwalder)",
+      "Tüm iş mimarisini 9 Osterwalder bloğu genelinde modelleyin ve stres testinden geçirin: 1. Müşteri Segmentleri | 2. Değer Önerileri | 3. Kanallar | 4. Müşteri İlişkileri 5. Gelir Akışları | 6. Temel Kaynaklar | 7...."
+    ],
+    [
+      3,
+      "Dengeli Skor Kartı (Kaplan & Norton)",
+      "Stratejiyi 4 perspektifte dengeli öncü ve gecikmeli metriklere dönüştürün: 1. FİNANSAL: Gelir büyümesi, brüt kâr marjı, serbest nakit akışı, ROIC. 2. MÜŞTERİ: Net elde tutma, NPS, kazanma oranı, ödeme istekliliği. 3...."
+    ],
+    [
+      3,
+      "GE-McKinsey 9 Kutulu Portföy Matrisi",
+      "İş birimlerini veya girişimleri iki ağırlıklı çok faktörlü eksende değerlendirin: 1. SEKTÖR ÇEKİCİLİĞİ (Yüksek / Orta / Düşük): Pazar büyüklüğü, büyüme, kâr havuzu, giriş engelleri. 2. REKABET GÜCÜ (Güçlü / Ortalama..."
+    ],
+    [
+      3,
+      "Porter'ın Değer Zinciri Analizi",
+      "Kâr marjı ve farklılaşma kaldıraçlarını ortaya çıkarmak için organizasyonu temel ve destek faaliyetlerine ayırın: 1. TEMEL FAALİYETLER: Gelen Lojistik -> Operasyonlar -> Giden Lojistik -> Pazarlama ve Satış ->..."
+    ],
+    [
+      3,
+      "TOWS Stratejik Matrisi",
+      "İç Güçlü/Zayıf Yönler ile dış Fırsatlar/Tehditleri 4 somut strateji türüne dönüştürün: 1. SO (Maxi-Maxi): Fırsatları yakalamak için güçlü yönleri atak biçimde kullanın. 2. WO (Mini-Maxi): Zayıf yönleri kapatın..."
+    ],
+    [
+      4,
+      "Çıkarım Merdiveni (Chris Argyris)",
+      "Erken sıçramaları ve doğrulama yanlılığını ortadan kaldırmak için gözlemlenebilir ham gerçeklerden yönetsel eyleme kadar akıl yürütmeyi adım adım denetleyin: 1. GÖZLEMLENEBİLİR HAM VERİ: Gerçekte hangi doğrulanabilir kayıtlar, sayılar, metinler veya olaylar var? 2...."
+    ],
+    [
+      4,
+      "Ön-Otopsi Analizi (Gary Klein)",
+      "Bugünden itibaren 12 ay sonra bu girişimin yıkıcı bir başarısızlığa uğradığını kanıtlanmış bir tarihsel gerçek olarak varsayın. Amansızca geriye doğru çalışın: 1. OTOPSİ MANŞETİ: Başarısızlığın tam niteliğini, büyüklüğünü ve..."
+    ],
+    [
+      4,
+      "Red Teaming ve Karşıt Analiz",
+      "Önerilen planı veya sistemi kırmaya kararlı sofistike bir rakibin, düşmanca bir saldırganın ya da şüpheci bir düzenleyicinin zihniyetini benimseyin: 1. SALDIRI YÜZEYİ VE ZAFİYETLER: Şu alanlardaki en zayıf varsayımları tespit edin: ..."
+    ],
+    [
+      4,
+      "Altı Düşünme Şapkası (Edward de Bono)",
+      "Kararı, kipleri birbirine karıştırmadan 6 kesin biçimde ayrılmış bilişsel mercekten sırayla inceleyin: 1. BEYAZ ŞAPKA (Saf Gerçekler ve Eksik Veriler): Doğrulanmış metrikler, somut gerçekler ve açık bilgi boşlukları. 2. KIRMIZI ŞAPKA..."
+    ],
+    [
+      4,
+      "Oyun Kuramsal Mekanizma Tasarımı",
+      "Problemi getiriler, özel bilgi ve denge teşvikleriyle yönetilen çok aktörlü stratejik bir oyun olarak modelleyin: 1. OYUNCULAR VE GETİRİ FONKSİYONLARI: Her rasyonel aktörü (alıcılar, satıcılar, rakipler, düzenleyiciler..."
+    ],
+    [
+      4,
+      "Bayesçi Güncelleme ve Süper Öngörü (Tetlock)",
+      "Belirsiz sözel ifadeleri (\"muhtemelen\", \"umut verici\") temel oranlara ve tanısal kanıtlara dayalı kalibre edilmiş olasılıklarla değiştirin: 1. DIŞ GÖRÜŞ (Referans Sınıfı Önsel P(H)): Tarihsel istatistiksel temel oran nedir..."
+    ],
+    [
+      4,
+      "Tersine Düşünme (Charlie Munger / Jacobi)",
+      "Zor problemleri hem ileri hem de geri yönde çözün: yalnızca parlak biçimde başarmanın yolunu sormak yerine önce çöküşe yol açacağı kesin olan her şeyi belirleyin ve sistematik olarak ortadan kaldırın: 1. İLERİ HEDEF: Arzu edilen..."
+    ],
+    [
+      4,
+      "Steelmanning (Güçlü Savunma) ve Hegelci Diyalektik",
+      "Zayıf saman adam tartışmalarını ve sulandırılmış uzlaşmaları, karşıt tezleri azami zihinsel güçle çarpıştırarak ortadan kaldırın: 1. TEZ (A Seçeneği İçin En Güçlü Savunma): A Seçeneğini en keskin mantığı, en iyi..."
+    ],
+    [
+      5,
+      "Nedensel Döngü Diyagramları (Sistem Dinamiği)",
+      "Uzun vadeli sistem davranışını yöneten içsel geri besleme döngülerini, stokları, akışları ve zaman gecikmelerini haritalayın: 1. TEMEL STOKLAR VE DEĞİŞKENLER: Biriken stokları (sermaye, müşteriler, teknik borç, güven) ve akış hızlarını tanımlayın. 2...."
+    ],
+    [
+      5,
+      "Buz Dağı Modeli (Sistem Düşüncesi)",
+      "Müdahale derinliğini yüzeydeki tepkisel yangın söndürmeden yapısal kök mimariye taşıyın: 1. OLAYLAR (Görünür Uç — Tepkisel): Az önce hangi akut olay veya metrik sıçraması yaşandı? 2. DESENLER VE EĞİLİMLER..."
+    ],
+    [
+      5,
+      "İkinci Düzey Düşünme (Howard Marks)",
+      "Belirgin doğrudan etkinin ötesindeki zincirleme sonuçları izleyin (\"Peki sonra ne olur?\"): 1. BİRİNCİ DÜZEY ETKİLER (Doğrudan ve Bariz — 0 ila 30 Gün): - Herkesin hemen gördüğü doğrudan, amaçlanan sonuç nedir? 2...."
+    ],
+    [
+      5,
+      "Wardley Haritalama (Simon Wardley)",
+      "Stratejik kaynak tahsisine yön vermek için sistem bileşenlerini Kullanıcı Görünürlüğü (Y ekseni) ve Emtia Evrimi (X ekseni) boyunca haritalayın: 1. ÇAPA KULLANICI İHTİYACI: Egemen kullanıcıyı/müşteriyi ve üst düzey ihtiyacını en üstte tanımlayın..."
+    ],
+    [
+      5,
+      "Donella Meadows'ın 12 Kaldıraç Noktası",
+      "Düşük kaldıraçlı parametre ayarlarına kaynak harcamaktan kaçınmak için yüksek kaldıraçlı yapısal müdahale noktalarını hedefleyin: 1. DÜŞÜK KALDIRAÇ (Parametreler, Sübvansiyonlar ve Tamponlar): Yalnızca sayıları, bütçeleri, personel sayısını veya kuyruk..."
+    ],
+    [
+      5,
+      "Yaşayabilir Sistem Modeli (VSM / Stafford Beer)",
+      "Özerk yaşayabilirlik için gereken 5 sibernetik alt sistem genelinde organizasyonel veya çok aktörlü mimariyi teşhis edin: 1. SİSTEM 1 (Özerk Operasyonlar): Değer üreten operasyonel birimler ve bunların gerekli yerel..."
+    ],
+    [
+      6,
+      "Antikırılganlık Analizi (Nassim Nicholas Taleb)",
+      "Oynaklığa, şoklara, kuyruk olaylarına ve rastlantısallığa maruziyeti denetleyin ve yeniden tasarlayın: 1. KIRILGAN MARUZİYETLER (İçbükey Getiriler — Oynaklıktan Zarar Görür): Gizli kaldıracı, sıkı bağlantılılığı, tek hata noktalarını ve..."
+    ],
+    [
+      6,
+      "FMEA (Hata Türü ve Etkileri Analizi)",
+      "Teknik, hukuki veya operasyonel hata türlerini Risk Öncelik Sayılarıyla (RPN = S × O × D) ölçün ve önceliklendirin: 1. HATA TÜRÜ VE ETKİSİ: Her bileşenin/süreç adımının tam olarak nasıl başarısız olabileceği ve bunun aşağı yöndeki etkisi. 2...."
+    ],
+    [
+      6,
+      "OODA Döngüsü (John Boyd)",
+      "Hızla değişen operasyonel veya rekabetçi ortamları, Gözlemle–Yönlendir–Karar Ver–Eyleme Geç döngüsünü daha hızlı ve daha isabetli tamamlayarak geride bırakın: 1. GÖZLEMLE: Ham gerçek zamanlı telemetri, piyasa sinyalleri, kayıtlar ve rakip..."
+    ],
+    [
+      6,
+      "Senaryo Planlama (Shell Matris Yöntemi)",
+      "Uzun vadeli stratejiyi, etkisi ve belirsizliği en yüksek 2 makro eksenin yönlendirdiği farklılaşan, makul gelecek dünyaları genelinde stres testinden geçirin: 1. SENARYO A — HIZLANAN ARKA RÜZGAR (Yüksek Büyüme / Olumlu Düzenleme ve Teknoloji) 2...."
+    ],
+    [
+      6,
+      "Monte Carlo ve Beklenen Değer Karar Ağacı",
+      "Belirsiz taahhütleri olasılık dağılımları, beklenen değer ve çöküş eşikleri genelinde değerlendirerek nokta tahmin yanılsamalarını ortadan kaldırın: 1. BELİRSİZLİK DAĞILIMLARI: P10 (Ayı), P50 (Baz) ve P90 (Boğa)..."
+    ],
+    [
+      6,
+      "İsviçre Peyniri Modeli (James Reason / Derinlemesine Savunma)",
+      "Tek bir insan hatasının, model halüsinasyonunun veya bileşen arızasının felaket düzeyinde kayba yayılamaması için bağımsız, dik savunma katmanları tasarlayın: 1. TEHLİKE VE KABUL EDİLEMEZ KAYIP: Tam olarak yüksek şiddetli..."
+    ],
+    [
+      7,
+      "Harvard Müzakere Yöntemi (BATNA ve ZOPA)",
+      "Yüksek riskli fiyatlandırma, sözleşme veya ortaklık müzakerelerini sistematik olarak hazırlayın: 1. İNSANLARI PROBLEMDEN AYIRIN: Koşulları titizlikle müzakere ederken ego sürtüşmesini yatıştırın. 2. POZİSYONLAR YERİNE ÇIKARLAR: Altta yatan..."
+    ],
+    [
+      7,
+      "Zor Konuşmalar (Üçüncü Hikaye)",
+      "Yüksek riskli liderlik, müşteri veya çatışma konuşmalarını yapıcı biçimde yapılandırın: 1. NE OLDU (Gerçekler ile Niyet): Gözlemlenebilir gerçekleri varsayılan niyet ve suçlamadan ayırın. 2. DUYGULAR VE KİMLİK: Altta yatan..."
+    ],
+    [
+      7,
+      "Şiddetsiz İletişim (NVC / Rosenberg)",
+      "Gergin çatışmaları net, eyleme dönük uyum çerçevesine taşıyın: 1. GÖZLEM (Yargısız): Somut olarak ne gerçekleşti? 2. ETKİ / DUYGU: Somut operasyonel veya insani hangi etkiyi yarattı? 3. İHTİYAÇ / DEĞER: Hangi..."
+    ],
+    [
+      7,
+      "SBI / SBII Geri Bildirim Modeli",
+      "Keskin, savunmacı olmayan performans veya davranış geri bildirimi verin: 1. DURUM: Tam zaman, toplantı veya bağlam. 2. DAVRANIŞ: Kesinlikle gözlemlenebilir sözler veya eylemler (kişilik etiketleri yok). 3. ETKİ: Ölçülebilir aşağı yönlü..."
+    ],
+    [
+      7,
+      "Mesaj Evi (Ana Anlatı ve Kanıt)",
+      "Karmaşık konumlandırma veya duyuruları disiplinli bir anlatı yapısına indirgeyin: 1. ÇATI (Ana Mesaj): Hedef kitle için tek, kapsayıcı çıkarım cümlesi. 2. ÜÇ DESTEK SÜTUNU: En güçlü 3 argüman..."
+    ],
+    [
+      7,
+      "OASIS İletişim Stratejisi",
+      "5 aşamada ölçülebilir bir yayılım veya paydaş iletişim kampanyası tasarlayın: 1. HEDEFLER: Ölçümlenmiş davranışsal veya iş sonucu. 2. HEDEF KİTLE VE İÇGÖRÜ: Hedef segmentler ve temel motivasyonlar. 3. STRATEJİ VE..."
+    ],
+    [
+      7,
+      "SCCT Kriz İletişimi Stratejisi",
+      "Kriz yanıtını atfedilen sorumluluk ve itibar tehdidine göre kalibre edin: 1. KRİZ KÜMESİ: Mağdur (düşük suçlama), Kazara (orta) veya Önlenebilir (yüksek sorumluluk)? 2. ŞİDDETLENDİRİCİLER: Önceki kriz geçmişi..."
+    ],
+    [
+      7,
+      "CERC Acil Durum Risk İletişimi",
+      "Akut kesintiler, güvenlik olayları veya acil durumlarda 6 CERC ilkesiyle iletişim kurun: 1. İLK SİZ OLUN | 2. DOĞRU OLUN (spekülasyon yok) | 3. GÜVENİLİR OLUN (bilinmeyenler konusunda şeffaf) 4. EMPATİ GÖSTERİN | 5. ..."
+    ],
+    [
+      8,
+      "İş Gerekçesi Oluşturma ve Sermaye Bütçeleme (NPV / IRR)",
+      "Yatırımları, CapEx'i veya büyük projeleri titiz birim ve nakit akışı matematiğiyle değerlendirin: 1. ARTIŞSAL NAKİT AKIŞLARI: Peşin CapEx/OpEx, 36–60 aylık net nakit girişleri, uç değer. 2. GETİRİ METRİKLERİ: Net Bugünkü Değer (..."
+    ],
+    [
+      8,
+      "13 Haftalık Nakit Akışı ve Nakit Ömrü (Runway) Tahmini",
+      "Ayrıntılı haftalık nakit görünürlüğüyle yakın vadeli ödeme gücünü koruyun: 1. AÇILIŞ NAKDİ VE GİRİŞLER: AR tahsilatları, tekrarlayan gelir, taahhüt edilmiş kredi kullanımları. 2. ÇIKIŞLAR: Bordro, vergiler, satıcılar, borç servisi, sabit genel giderler. 3...."
+    ],
+    [
+      8,
+      "Etken Tabanlı Bütçeleme ve Yuvarlanan Tahmin",
+      "Finansal sonuçları statik artımsal bütçeler yerine doğrudan operasyonel hacim etkenlerine bağlayın: 1. OPERASYONEL ETKENLER: Satış hunisi (Pipeline) -> Dönüşüm -> Aktif Hesaplar -> ARPU | Kapasite Kullanımı -> Maliyet. 2. YUVARLANAN 12 AYLIK..."
+    ],
+    [
+      8,
+      "İşletme Sermayesi Analizi (CCC / DSO / DPO)",
+      "Alacaklarda, stoklarda ve borçlarda kilitli nakdi serbest bırakın: 1. NAKİT DÖNÜŞÜM DÖNGÜSÜ: CCC = DIO + DSO - DPO. 2. KALDIRAÇ TEŞHİSLERİ: Vadesi geçmiş tahsilatlar (DSO), stok devir hızı (DIO), tedarikçi vadesi (DPO). 3. 90 GÜNLÜK..."
+    ],
+    [
+      8,
+      "SaaS Birim Ekonomisi (CAC, LTV ve NRR)",
+      "Müşteri düzeyinde kârlılığı ve ölçeklenme hazırlığını denetleyin: 1. EDİNİM VE GERİ ÖDEME: Tam yüklü CAC, Brüt Kâr Marjı %, CAC Geri Ödeme ayı. 2. ELDE TUTMA VE BÜYÜTME: Logo churn, Net Gelir Elde Tutma (NRR), LTV:CAC oranı..."
+    ],
+    [
+      8,
+      "KPI Değer Etkeni Ağacı ve Sapma Analizi",
+      "Üst düzey KPI'ları operasyonel kaldıraçlara ayrıştırın ve Plan-Gerçekleşen etkenlerini izole edin: 1. DEĞER ETKENİ AĞACI (DuPont Mantığı): Ana metriği fiyat, hacim, dönüşüm ve maliyet faktörlerine ayırın. 2. SAPMA KÖPRÜSÜ..."
+    ],
+    [
+      8,
+      "Ağırlıklı Karar Matrisi (Fayda Analizi)",
+      "Rakip seçenekleri ağırlıklı stratejik ve operasyonel kriterlere göre nesnel olarak karşılaştırın: 1. AĞIRLIKLI KRİTERLER (Toplam = 100%): Çakışmayan kriterler ve katı olmazsa olmaz kapıları. 2. PUANLAMA MATRİSİ (Seçenek Başına 1–10)..."
+    ]
+  ]
+}

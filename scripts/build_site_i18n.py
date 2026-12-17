@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build all 11 GitHub Pages landing pages + Phase 3 SEO/GEO HTML subpages + sitemap/llms/robots.
+"""Build all 13 GitHub Pages landing pages + Phase 3 SEO/GEO HTML subpages + sitemap/llms/robots.
 
 Usage:
     python scripts/build_site_i18n.py                         # regenerate full site
@@ -66,6 +66,8 @@ LANGS: dict[str, tuple[str, str]] = {
     "pt": ("pt", "PT · Português"),
     "ru": ("ru", "RU · Русский"),
     "zh": ("zh-CN", "ZH · 中文"),
+    "pl": ("pl", "PL · Polski"),
+    "tr": ("tr", "TR · Türkçe"),
 }
 
 OG_LOCALES: dict[str, str] = {
@@ -80,6 +82,8 @@ OG_LOCALES: dict[str, str] = {
     "pt": "pt_PT",
     "ru": "ru_RU",
     "zh": "zh_CN",
+    "pl": "pl_PL",
+    "tr": "tr_TR",
 }
 
 SHOT_TABS: dict[str, tuple[str, str, str, str, str, str]] = {
@@ -94,6 +98,8 @@ SHOT_TABS: dict[str, tuple[str, str, str, str, str, str]] = {
     "pt": ("Mission Control", "Frota de Agentes", "AI Boardroom", "Workflows", "Token Guard", "Organograma"),
     "ru": ("Mission Control", "Флот агентов", "AI Boardroom", "Воркфлоу", "Token Guard", "Оргструктура"),
     "zh": ("Mission Control", "智能体舰队", "AI Boardroom", "工作流", "Token Guard", "组织架构"),
+    "pl": ("Mission Control", "Flota agentów", "AI Boardroom", "Workflowy", "Token Guard", "Hierarchia organizacji"),
+    "tr": ("Mission Control", "Ajan Filosu", "AI Boardroom", "İş Akışları", "Token Guard", "Organizasyon Şeması"),
 }
 
 STRUCTURAL_VARS = {
@@ -304,7 +310,7 @@ def build_json_ld(lang: str, cat: dict[str, str], version_bare: str, base_url: s
                     {"@type": "PropertyValue", "name": "Prompt templates", "value": 832},
                     {"@type": "PropertyValue", "name": "Active skills", "value": 18},
                     {"@type": "PropertyValue", "name": "MCP servers", "value": 6},
-                    {"@type": "PropertyValue", "name": "Supported languages", "value": 11},
+                    {"@type": "PropertyValue", "name": "Supported languages", "value": 13},
                     {"@type": "PropertyValue", "name": "Default Docker containers", "value": 8},
                 ],
                 "offers": {
@@ -464,7 +470,7 @@ def build_hub_section(lang: str) -> str:
     cards = hub_cfg["cards"]
     assert isinstance(cards, list)
     def _card(i: int, c: list[str]) -> str:
-        local = i == 3  # Boardroom-Katalog existiert in allen 11 Sprachen
+        local = i == 3  # Boardroom-Katalog existiert in allen 13 Sprachen
         mark = "" if (lang in ("en", "de") or local) else " (EN)"
         return (f'<a class="hub-card" href="{hrefs[i]}">'
                 f'<span class="hub-kicker">{c[0]}</span><strong>{c[1]}{mark}</strong><span>{c[2]}</span></a>')

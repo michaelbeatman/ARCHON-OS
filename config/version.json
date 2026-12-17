@@ -1,10 +1,11 @@
 {
-  "version": "v0.6.9.4",
-  "codename": "React Baustein-Design-System (25 Bausteine), Optik-Parität & Peak-Performance",
-  "released_at": "2026-12-15",
-  "previous_version": "v0.6.9.3",
-  "commit": "tag: v0.6.9.4",
+  "version": "v0.7.0",
+  "codename": "Hermes-Style Model Picker, Unified UI & 13-Language Manual",
+  "released_at": "2026-12-16",
+  "previous_version": "v0.6.9.4",
+  "commit": "tag: v0.7.0",
   "features": [
+    "v0.7.0 Hermes-Style Model Picker, Unified UI & 13-Language Manual: Durchsuchbare Provider-/Modellauswahl (ProviderModelPicker + /api/v1/models/catalog) mit Preisen, Context-Window, Free-/Reasoning-Filtern und DSGVO-/Key-Status in Agentenkader, Master-Chat, Research Lab und Boardroom (MoA & Slot-Overrides); persistente Profil-SSOT im Read-Only-Container (MEMORY_DIR), globales NewTaskModal, einheitliche 32x32 Kader- & SyncHeaderButton-Icons, Agentenkader Work/Aktiv/Zzz ohne Fav-Sterne sowie System-Handbuch in 13 Sprachen (inkl. PL & TR)",
     "v0.6.9.4 React Baustein-Design-System & Peak-Performance: Zentrale --ds-* Design-Tokens + 25 konsolidierte Bausteine auf allen 17 Views, klassische Optik-Parität (80px PageHeader, Schwarz/Rot-DNA, Kader-Icons), nativer 5-Schritte-Setup-Wizard (inkl. Dead-Man-Switch), freies CSS-Live-Studio (Drag/Resize/Picker/Gizmo, px/%/auto-Einheiten), Passkey-geschützter Host-Updater sowie massive Performance-Fixes (FileAnchorStore-Shared-Index -10s/Event, ceo_inbox-Cache 4,79MB->500, /api/hermes/profiles 10.953ms->28,9ms, /api/system/health parallel+15s-Cache, 0,2-1,5% Idle-CPU)",
     "v0.6.9 Hardware Agent Authenticator & Governance Hardening: M66 Phase 1 FIDO2/WebAuthn USB/NFC Hardware Keys (4 Schutzstufen, cross-platform Hardware-Key-Only, Dynamic Linking Action-Hash, ADR-006), M115–M119/M122 (wasmtime-Selektor, Runtime-Lockfile archon-tools.lock, DAG decide-Knoten, on_behalf_of-Delegationsketten, fail-closed OpenBao KMS, Per-Agent Egress-Enforcer), M135–M138 (Lazy-Loader, 11-Sprachen-Paritaet, Hot-Path-Wiring von 11 Kernmodulen, War-Room-Tab, ADRs 001–006), 4 P0-Audit-Blocker geschlossen, Kanban-Sidecar 0664 & Rate-Limit GET-Fix sowie 100% verdrahtete Core-UI-Handler in React (ui/)",
     "v0.6.8.1 Enterprise Scale & Isolation: M115 Stufe 2 MicroVM-Runtime-Selektor (backend/sandbox_runtime.py fuer gVisor runsc / Kata Containers mit strict_microvm Fail-Closed-Policy) und Multi-Worker PostgreSQL 16.4 Opt-in-Overlay (backend/db_backend.py + docker-compose.scale.yml profile: postgres mit Fail-Closed SQLite+Multi-Worker-Guard) — 42 neue Regressionstests, 0 neue Import-Zyklen",

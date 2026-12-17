@@ -6,7 +6,7 @@ import json
 import logging
 import os
 import sys
-from typing import Optional
+from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi import Depends as _ArchonDepends
@@ -56,6 +56,127 @@ def _validate_agent_id(agent_id: str) -> str:
     return agent_id
 
 
+def _build_initial_personalakte_md(agent_id: str) -> str:
+    prof = None
+    try:
+        from archon.core.profiles import api_get_hermes_profiles
+        for p in api_get_hermes_profiles():
+            if isinstance(p, dict) and p.get("id") == agent_id:
+                prof = p
+                break
+    except Exception:
+        prof = None
+    if prof:
+        person_name = prof.get("person_name") or agent_id
+        role = prof.get("name") or agent_id
+        cat = prof.get("category") or "—"
+        provider = prof.get("provider") or "—"
+        model = prof.get("model") or "—"
+        status = prof.get("status") or "active"
+        desc = (prof.get("description") or "").strip() or "Keine Kurzbeschreibung hinterlegt."
+        skills = prof.get("skills") or []
+        skills_md = ", ".join(str(s) for s in skills) if skills else "Keine zugewiesen"
+        return (
+            f"# Personalakte: {person_name}\n\n"
+            f"- **Profil-ID:** `{agent_id}`\n"
+            f"- **Rolle / Stelle:** {role}\n"
+            f"- **Domäne:** {cat}\n"
+            f"- **Status:** {status}\n"
+            f"- **Provider / Modell:** `{provider}` / `{model}`\n\n"
+            f"## Aufgabenprofil\n\n{desc}\n\n"
+            f"## Zugewiesene Skills ({len(skills)})\n\n{skills_md}\n"
+        )
+    return f"# Personalakte für {agent_id}\n\nNoch keine Akte vorhanden."
+
+
+def record_personalakte_activity(
+    agent_id: str,
+    task_title: str,
+    summary: str,
+    artifacts: str = "",
+    status: str = "completed",
+    task_id: str = "chat",
+) -> Dict[str, Any]:
+    """Protokolliert eine Agenten-Aktivität persistent in der Personalakte (Vault)."""
+    _validate_agent_id(agent_id)
+    from archon.core.provider_registry import get_provider
+    app_main = get_provider("app_main")
+
+    vault_dir = app_main.OBSIDIAN_VAULT_DIR
+    personalakten_dir = os.path.join(vault_dir, "00_HR_Agenten", "Personalakten")
+    os.makedirs(personalakten_dir, exist_ok=True)
+    file_path = os.path.join(personalakten_dir, f"{agent_id}.md")
+
+    now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    clean_title = " ".join(str(task_title or "Aktivität").splitlines()).strip()[:120]
+    clean_summary = " ".join(str(summary or "").splitlines()).strip()[:400]
+    entry = (
+        f"\n\n### [{now_str}] {clean_title} (ID: `{task_id}`)\n"
+        f"- **Status:** `{status}`\n"
+        f"- **Zusammenfassung:** {clean_summary}\n"
+    )
+    if artifacts:
+        entry += f"- **Erzeugte Artefakte & Notizen:** {artifacts}\n"
+
+    if os.path.exists(file_path):
+        try:
+            with open(file_path, "r", encoding="utf-8") as f:
+                content = f.read()
+        except Exception:
+            content = _build_initial_personalakte_md(agent_id)
+    else:
+        content = _build_initial_personalakte_md(agent_id)
+
+    content += entry
+    with open(file_path, "w", encoding="utf-8") as f:
+        f.write(content)
+
+    if os.path.exists(app_main.OBSIDIAN_VAULT):
+        c_dir = os.path.join(app_main.OBSIDIAN_VAULT, "00_HR_Agenten", "Personalakten")
+        os.makedirs(c_dir, exist_ok=True)
+        mirror = os.path.join(c_dir, f"{agent_id}.md")
+        if os.path.abspath(mirror) != os.path.abspath(file_path):
+            with open(mirror, "w", encoding="utf-8") as f2:
+                f2.write(content)
+
+    return {"status": "success", "agent_id": agent_id, "logged_at": now_str, "file_path": file_path}
+
+
+_MILESTONE_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Regel / Verbot", ("verbot", "verboten", "niemals", "nie wieder", "ab sofort", "merke dir", "wichtige regel", "nicht mehr", "darf nicht", "strengstens")),
+    ("Neugelerntes", ("gelernt", "erkenntnis", "learning", "beachte künftig", "merksatz", "lesson learned")),
+    ("Misserfolg / Korrektur", ("fehlgeschlagen", "gescheitert", "misserfolg", "abgelehnt", "korrektur:", "fehler:", "blocked")),
+    ("Erfolg / Ergebnis", ("bewerbung", "anschreiben", "lebenslauf", "dossier", "bericht", "vertrag", "gespeichert unter", "erstellt:", "abgeschlossen", "erfolgreich")),
+)
+
+
+def maybe_record_personalakte_milestone(
+    agent_id: str,
+    user_msg: str,
+    reply_text: str,
+    source_id: str = "chat",
+) -> Optional[Dict[str, Any]]:
+    """Schreibt nur echte Meilensteine (Ergebnisse, Erfolge/Misserfolge, Lernpunkte, Verbote) in die Personalakte."""
+    combined = f"{user_msg}\n{reply_text}".lower()
+    if len((reply_text or "").strip()) < 60:
+        return None
+    matched_kind: Optional[str] = None
+    for kind, keywords in _MILESTONE_RULES:
+        if any(kw in combined for kw in keywords):
+            matched_kind = kind
+            break
+    if not matched_kind:
+        return None
+    title = f"{matched_kind}: {(' '.join((user_msg or '').splitlines())).strip()[:70]}"
+    return record_personalakte_activity(
+        agent_id=agent_id,
+        task_title=title,
+        summary=reply_text[:320],
+        status=matched_kind.lower(),
+        task_id=source_id,
+    )
+
+
 @router.get("/api/v1/hr/personalakte/{agent_id}")
 def api_get_personalakte(agent_id: str):
     _validate_agent_id(agent_id)
@@ -67,6 +188,7 @@ def api_get_personalakte(agent_id: str):
         os.path.join(vault_dir, "00_HR_Agenten", "Personalakten", f"{agent_id}.md"),
         os.path.join(app_main.PERSONALAKTEN_DIR, f"{agent_id}.md"),
         os.path.join(app_main.OBSIDIAN_VAULT, "00_HR_Agenten", "Personalakten", f"{agent_id}.md"),
+        os.path.join(getattr(app_main, "WORKSPACE_DIR", "/app/agent_workspace"), "personalakten", f"{agent_id}.md"),
     ]
     file_path = None
     for c in candidates:
@@ -75,10 +197,11 @@ def api_get_personalakte(agent_id: str):
             break
 
     if not file_path:
+        initial_md = _build_initial_personalakte_md(agent_id)
         return {
             "status": "not_found",
             "agent_id": agent_id,
-            "markdown": f"# Personalakte für {agent_id}\n\nNoch keine Akte vorhanden.",
+            "markdown": initial_md,
             "file_path": candidates[0],
         }
 
@@ -432,40 +555,16 @@ def api_save_hermes_soul(request: Request, agent_id: str, req: SaveSoulReq):
 @router.post("/api/v1/hr/personalakte/{agent_id}/log_activity")
 def api_log_personalakte_activity(request: Request, agent_id: str, req: LogActivityReq):
     _require_admin(request)
-    _validate_agent_id(agent_id)
-    from archon.core.provider_registry import get_provider
-    app_main = get_provider("app_main")
-
-    vault_dir = app_main.OBSIDIAN_VAULT_DIR
-    personalakten_dir = os.path.join(vault_dir, "00_HR_Agenten", "Personalakten")
-    os.makedirs(personalakten_dir, exist_ok=True)
-    file_path = os.path.join(personalakten_dir, f"{agent_id}.md")
-
-    now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-    entry = f"\n\n### [{now_str}] Heartbeat / Task: {req.task_title} (ID: `{req.task_id}`)\n- **Status:** `{req.status}`\n- **Zusammenfassung:** {req.summary}\n- **Erzeugte Artefakte & Notizen:** {req.artifacts}\n"
-
-    content = ""
-    if os.path.exists(file_path):
-        try:
-            with open(file_path, "r", encoding="utf-8") as f:
-                content = f.read()
-        except Exception:
-            content = f"# Personalakte für {agent_id}\n\n"
-    else:
-        content = f"# Personalakte für {agent_id}\n\n"
-
-    content += entry
-
     try:
-        with open(file_path, "w", encoding="utf-8") as f:
-            f.write(content)
-
-        if os.path.exists(app_main.OBSIDIAN_VAULT):
-            c_dir = os.path.join(app_main.OBSIDIAN_VAULT, "00_HR_Agenten", "Personalakten")
-            os.makedirs(c_dir, exist_ok=True)
-            with open(os.path.join(c_dir, f"{agent_id}.md"), "w", encoding="utf-8") as f2:
-                f2.write(content)
-
-        return {"status": "success", "agent_id": agent_id, "logged_at": now_str, "file_path": file_path}
+        return record_personalakte_activity(
+            agent_id=agent_id,
+            task_title=req.task_title,
+            summary=req.summary,
+            artifacts=req.artifacts,
+            status=req.status,
+            task_id=req.task_id,
+        )
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

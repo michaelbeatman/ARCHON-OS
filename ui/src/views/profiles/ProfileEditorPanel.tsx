@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useState, type RefObject } from "react";
-import { Cpu, Save, Star, Trash2, UserRound } from "lucide-react";
+import { Cpu, Save, Trash2, UserRound } from "lucide-react";
 import { Badge, Button, Card, EmptyState } from "@/components/ui";
-import { cn } from "@/lib/cn";
 import type { AgentProfile } from "@/lib/api";
 import { DeleteProtectedHint } from "@/views/profiles/ProfileDeleteDialog";
 import { ProfileEditorFields, type ProfileDraft } from "@/views/profiles/ProfileEditorFields";
@@ -30,7 +29,7 @@ export interface ProfileEditorPanelProps {
   /** Optionaler Handle für Speichern/Löschen aus der Katalog-Aktionsleiste. */
   handleRef?: RefObject<ProfileEditorHandle | null>;
   onSave: (payload: SaveProfilePayload) => void;
-  onToggleFavorite: (profileId: string) => void;
+  onToggleFavorite?: (profileId: string) => void;
   onRequestDelete: (profileId: string) => void;
   /** Optionaler Avatar-Draft aus dem Header-Overlay (wird mit Speichern persistiert). */
   avatarDraft?: string | null;
@@ -38,6 +37,8 @@ export interface ProfileEditorPanelProps {
   externalAvatarError?: string | null;
   /** Sofort-Save bei Provider-/Modell-/Reasoning-Selects (Live-Verhalten). */
   onModelCommit?: (profileId: string, provider: string, model: string, reasoningLevel: string) => void;
+  /** Schnell-Umschalten zwischen active und inactive (Schlafmodus). */
+  onToggleInactive?: (profileId: string, nextStatus: "active" | "inactive") => void;
 }
 
 export function draftFrom(profile: AgentProfile): ProfileDraft {
@@ -71,11 +72,11 @@ export function ProfileEditorPanel({
   t,
   handleRef,
   onSave,
-  onToggleFavorite,
   onRequestDelete,
   avatarDraft,
   externalAvatarError,
   onModelCommit,
+  onToggleInactive,
 }: ProfileEditorPanelProps) {
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
 
@@ -165,7 +166,6 @@ export function ProfileEditorPanel({
   }
 
   const locked = isProtectedProfile(profile.id);
-  const favorite = Boolean(profile.is_favorite);
   const statusLabel = STATUS_OPTIONS.find((option) => option.value === draft.status);
   const invalid = !draft.name.trim() || !draft.person_name.trim() || !draft.model.trim();
 
@@ -191,26 +191,6 @@ export function ProfileEditorPanel({
             {draft.model || t("view.agent_profiles.no_model", "kein Modell")}
           </Badge>
         </div>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => onToggleFavorite(profile.id)}
-          aria-pressed={favorite}
-          title={
-            favorite
-              ? t("ui.agent_profiles.favorite_remove", "Aus Favoriten entfernen")
-              : t("ui.agent_profiles.favorite_add", "Zu Favoriten hinzufügen")
-          }
-          className={cn(
-            "rounded-[var(--radius-xs)] p-1 transition-colors cursor-pointer",
-            favorite
-              ? "text-[var(--status-warning)]"
-              : "text-[var(--text-muted)] hover:text-[var(--status-warning)]",
-            busy && "opacity-40 cursor-not-allowed",
-          )}
-        >
-          <Star className={cn("w-3.5 h-3.5", favorite && "fill-current")} />
-        </button>
       </div>
 
       {/* Der Editor bleibt in der Shell gemountet (hidden statt Unmount),
@@ -223,13 +203,40 @@ export function ProfileEditorPanel({
         )}
 
         <div className="flex-1 min-h-0 overflow-y-auto">
-          <ProfileEditorFields
-            draft={draft}
-            models={models}
-            t={t}
-            onChange={patch}
-            onCommitModel={onModelCommit ? commitModel : undefined}
-          />
+          {!locked && draft.status === "inactive" ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1 font-mono text-sm font-black text-[var(--text-muted)]">
+                Zzz
+              </span>
+              <div className="max-w-sm space-y-1">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
+                  Profil ist im Schlafmodus (Inaktiv)
+                </p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Inaktive Profile werden beim Laden übersprungen und sind zur Bearbeitung gesperrt. Aktiviere das Profil, um den Ordner physisch einzulesen und es zu bearbeiten.
+                </p>
+              </div>
+              {onToggleInactive && (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  disabled={busy}
+                  onClick={() => onToggleInactive(profile.id, "active")}
+                >
+                  Profil jetzt aktivieren
+                </Button>
+              )}
+            </div>
+          ) : (
+            <ProfileEditorFields
+              profileId={profile.id}
+              draft={draft}
+              models={models}
+              t={t}
+              onChange={patch}
+              onCommitModel={onModelCommit ? commitModel : undefined}
+            />
+          )}
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5">
@@ -263,10 +270,29 @@ export function ProfileEditorPanel({
           {locked ? (
             <DeleteProtectedHint profileId={profile.id} t={t} />
           ) : (
-            <Button size="sm" variant="danger" onClick={() => onRequestDelete(profile.id)} disabled={busy}>
-              <Trash2 className="w-3.5 h-3.5" />
-              {t("ui.agent_profiles.delete", "Löschen")}
-            </Button>
+            <div className="flex items-center gap-1.5">
+              {onToggleInactive && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    onToggleInactive(profile.id, draft.status === "inactive" ? "active" : "inactive")
+                  }
+                  title={
+                    draft.status === "inactive"
+                      ? "Profil wieder aktivieren"
+                      : "Profil inaktivieren (Schlafmodus, wird beim Cold-Cache-Scan übersprungen)"
+                  }
+                >
+                  {draft.status === "inactive" ? "Aktivieren" : "Inaktivieren (Zzz)"}
+                </Button>
+              )}
+              <Button size="sm" variant="danger" onClick={() => onRequestDelete(profile.id)} disabled={busy}>
+                <Trash2 className="w-3.5 h-3.5" />
+                {t("ui.agent_profiles.delete", "Löschen")}
+              </Button>
+            </div>
           )}
         </div>
       </div>

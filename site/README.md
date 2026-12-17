@@ -2,7 +2,7 @@
 
 Static GitHub Pages site generated from a single source of truth:
 
-- `site/index.template.html` — Landing page template (11 languages)
+- `site/index.template.html` — Landing page template (13 languages)
 - `site/i18n/<lang>.json` — Localized translation catalogs (`en`, `de`, `es`, `fr`, `it`, `ja`, `ko`, `nl`, `pt`, `ru`, `zh`)
 - `site/assets/site.css` & `site/assets/site.js` — Horological Copperplate × Enterprise Telemetry design system, self-hosted `Geist` / `Geist Mono` fonts, interactive Cockpit switcher, dark/light theme toggle
 - `scripts/site_svg_assets.py` — Mathematically meshing animated Copperplate Clockwork, Vault Lock & Zero-Egress circuit SVGs

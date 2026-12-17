@@ -11,7 +11,7 @@
 import { useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { Blocks, Puzzle, RefreshCw, Search, Settings2 } from "lucide-react";
-import { Badge, Button, Card, EmptyState, Input, PageHeader, PageShell } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Input, PageHeader, PageShell, SyncHeaderButton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { PluginConfigDialog } from "./PluginConfigDialog";
@@ -71,10 +71,12 @@ export function PluginsView() {
                 <Blocks className="h-3.5 w-3.5" aria-hidden />
                 Discover
               </Button>
-              <Button variant="secondary" size="sm" onClick={() => void ctrl.reload()} disabled={ctrl.loading}>
-                <RefreshCw className={cn("h-3.5 w-3.5", ctrl.loading && "animate-spin")} aria-hidden />
-                Aktualisieren
-              </Button>
+              <SyncHeaderButton
+                onClick={() => void ctrl.reload()}
+                disabled={ctrl.loading}
+                spinning={ctrl.loading}
+                title="Plugins neu laden (Sync)"
+              />
             </>
           }
         />

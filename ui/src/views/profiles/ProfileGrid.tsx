@@ -26,6 +26,7 @@ export interface ProfileGridProps {
   onResetFilters: () => void;
   onSelect: (profileId: string) => void;
   onToggleFavorite: (profileId: string) => void;
+  onActivateProfile?: (profileId: string) => void;
 }
 
 export function ProfileGrid({
@@ -41,21 +42,24 @@ export function ProfileGrid({
   onResetFilters,
   onSelect,
   onToggleFavorite,
+  onActivateProfile,
 }: ProfileGridProps) {
   const domains = useMemo(() => availableDomains(profiles), [profiles]);
   const visible = useMemo(() => {
     const base = filterProfiles(profiles, {
       ...filter,
-      status: liveActiveIds && filter.status === "active" ? "all" : filter.status,
+      status: filter.status === "work" ? "all" : filter.status,
+      favoritesOnly: false,
     });
     const gated =
-      liveActiveIds && filter.status === "active"
-        ? base.filter((p) => liveActiveIds.has(p.id))
+      filter.status === "work"
+        ? base.filter((p) => (liveActiveIds ? liveActiveIds.has(p.id) : p.id === "default"))
         : base;
     return sortProfiles(gated);
   }, [profiles, filter, liveActiveIds]);
 
-  const liveActiveCount = liveActiveIds ? liveActiveIds.size : counts.active;
+  const workCount = liveActiveIds ? profiles.filter((p) => liveActiveIds.has(p.id)).length : 1;
+  const activeCount = counts.active + counts.standby;
 
   const filtersDirty =
     filter.query.trim() !== "" || filter.domain !== "all" || filter.status !== "all" || filter.favoritesOnly;
@@ -105,42 +109,45 @@ export function ProfileGrid({
       <div className="flex items-center justify-between gap-1 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-0.5 text-[10.5px]">
         <button
           type="button"
+          onClick={() => onFilterChange({ status: "work", favoritesOnly: false })}
+          aria-pressed={filter.status === "work"}
+          title="Gerade laufende / aktive Agenten-Gateways"
+          className={cn(
+            "flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-semibold transition-colors cursor-pointer whitespace-nowrap",
+            filter.status === "work"
+              ? "border border-[var(--text-primary)] bg-[var(--surface-elevated)] text-[var(--text-primary)]"
+              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+          )}
+        >
+          Work ({workCount})
+        </button>
+        <button
+          type="button"
           onClick={() => onFilterChange({ status: "active", favoritesOnly: false })}
-          aria-pressed={filter.status === "active" && !filter.favoritesOnly}
+          aria-pressed={filter.status === "active"}
+          title="Alle freigeschalteten / aktiven Profile"
           className={cn(
             "flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-semibold transition-colors cursor-pointer whitespace-nowrap",
-            filter.status === "active" && !filter.favoritesOnly
+            filter.status === "active"
               ? "border border-[var(--text-primary)] bg-[var(--surface-elevated)] text-[var(--text-primary)]"
               : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
           )}
         >
-          {t("ui.agent_profiles.status_active", "Aktiv")} ({liveActiveCount})
+          {t("ui.agent_profiles.status_active", "Aktiv")} ({activeCount})
         </button>
         <button
           type="button"
-          onClick={() => onFilterChange({ status: "all", favoritesOnly: !filter.favoritesOnly })}
-          aria-pressed={filter.favoritesOnly}
+          onClick={() => onFilterChange({ status: "inactive", favoritesOnly: false })}
+          aria-pressed={filter.status === "inactive"}
+          title={t("ui.agent_profiles.status_inactive", "Inaktive Profile (Schlafmodus)")}
           className={cn(
-            "flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-semibold transition-colors cursor-pointer whitespace-nowrap",
-            filter.favoritesOnly
+            "flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-mono font-bold transition-colors cursor-pointer whitespace-nowrap",
+            filter.status === "inactive"
               ? "border border-[var(--text-primary)] bg-[var(--surface-elevated)] text-[var(--text-primary)]"
               : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
           )}
         >
-          {t("view.agent_profiles.kpi_favorites", "Favoriten")} ({counts.favorites})
-        </button>
-        <button
-          type="button"
-          onClick={() => onFilterChange({ status: "all", favoritesOnly: false })}
-          aria-pressed={filter.status === "all" && !filter.favoritesOnly}
-          className={cn(
-            "flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-semibold transition-colors cursor-pointer whitespace-nowrap",
-            filter.status === "all" && !filter.favoritesOnly
-              ? "border border-[var(--text-primary)] bg-[var(--surface-elevated)] text-[var(--text-primary)]"
-              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
-          )}
-        >
-          {t("view.agent_profiles.alle", "Alle")} ({counts.total})
+          Zzz ({counts.inactive})
         </button>
       </div>
       {filtersDirty && (
@@ -192,6 +199,7 @@ export function ProfileGrid({
                 t={t}
                 onSelect={() => onSelect(profile.id)}
                 onToggleFavorite={() => onToggleFavorite(profile.id)}
+                onActivate={onActivateProfile ? () => onActivateProfile(profile.id) : undefined}
               />
             ))}
           </div>

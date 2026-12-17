@@ -115,7 +115,7 @@ export function DesignSystemCatalog() {
   );
 
   return (
-    <div className="space-y-3">
+    <div data-design-catalog="1" className="space-y-3">
       <p className="text-[11px] leading-snug text-[var(--ds-text-muted)]">
         Alle 25 Bausteine live — interaktive Elemente (Modal, Dialoge, Drawer, Menü, Schalter, Tabs, Kopieren)
         funktionieren. Theme in Hell/Dunkel/System oben umschalten und die Vorschau erneut betrachten.

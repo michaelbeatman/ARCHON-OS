@@ -45,6 +45,7 @@ export default function OperationsKanbanView() {
   // Externe „Neue Aufgabe"-Aufrufe (Paket 4a-Brücke): Die Operations-Shell
   // leitet archon:open-dialog {name:"…newtask…", args} hierher um.
   // Args-Semantik: [columnId, …] (Org/Bus) oder [title, body] (Inbox).
+  const reloadBoard = controller.reload;
   useEffect(() => {
     const handler = (ev: Event) => {
       const detail = (ev as CustomEvent<{ args?: unknown[]; assignee?: string }>).detail;
@@ -62,8 +63,15 @@ export default function OperationsKanbanView() {
       setNewTaskOpen(true);
     };
     window.addEventListener("archon:ops-new-task", handler as EventListener);
-    return () => window.removeEventListener("archon:ops-new-task", handler as EventListener);
-  }, []);
+    const onCreated = () => {
+      void reloadBoard();
+    };
+    window.addEventListener("archon:ops-task-created", onCreated);
+    return () => {
+      window.removeEventListener("archon:ops-new-task", handler as EventListener);
+      window.removeEventListener("archon:ops-task-created", onCreated);
+    };
+  }, [reloadBoard]);
 
   const { tasks, archived, total, wip, stats, profiles, gantt, graph } = controller.data;
 

@@ -190,7 +190,7 @@ export function useAgentProfiles(): AgentProfilesController {
           setGate(result.gate);
         } else if (result.ok) {
           if (successMessage) setNotice(successMessage);
-          void load(true);
+          await load(true);
         }
         return result;
       } catch (error) {
@@ -245,6 +245,13 @@ export function useAgentProfiles(): AgentProfilesController {
           `${PROFILES_API}/${encodeURIComponent(profileId)}/status`,
           { method: "POST", body: { status }, timeoutMs: ACTION_TIMEOUT_MS },
         );
+        if (response.status === "success") {
+          setProfiles((prev) =>
+            prev.map((p) =>
+              p.id === profileId ? { ...p, status, runtime_status: status } : p,
+            ),
+          );
+        }
         return { ok: response.status === "success", message: response.message };
       }, "Status aktualisiert."),
     [run],

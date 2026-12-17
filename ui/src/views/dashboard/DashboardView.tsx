@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { useI18n } from "@/lib/i18n";
-import { Button, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
+import { Button, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 
 const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 
@@ -449,19 +449,13 @@ export function DashboardView() {
                 onChange={setSegment}
                 aria-label={t("dashboard.view_switch_label", "Ansicht wechseln")}
               />
-              <Button
-                variant="ghost"
-                size="icon"
-                id="btn-sync"
+              <SyncHeaderButton
                 title={t("dashboard.sync_title", "Inhalte aktualisieren (Sync)")}
-                aria-label="Sync"
                 onClick={() => {
                   void loadRef.current();
                   zeigen(t("dashboard.sync_done", "Sync abgeschlossen — Live-Daten aktualisiert"));
                 }}
-              >
-                ⟳
-              </Button>
+              />
               <Button
                 variant="ghost"
                 size="icon"

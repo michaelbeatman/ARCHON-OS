@@ -1944,6 +1944,18 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
             await asyncio.to_thread(
                 _record_session_model_usage, session_id, model, prompt_tokens, completion_tokens, total_cost_val
             )
+            try:
+                from archon.routers.hr import record_personalakte_activity
+                await asyncio.to_thread(
+                    record_personalakte_activity,
+                    agent_id,
+                    f"Chat-Session: {user_msg[:80]}",
+                    full_assistant_text[:320],
+                    status="completed",
+                    task_id=str(session_id),
+                )
+            except Exception as pa_err:
+                logger.debug("[Personalakte] Chat-Log uebersprungen: %s", pa_err)
         done_payload: Dict[str, Any] = {"type": "done", "session_id": session_id, "tokens": completion_tokens}
         if synced_subagents is not None:
             done_payload["subagents_count"] = synced_subagents

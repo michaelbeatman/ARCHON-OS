@@ -27,7 +27,7 @@ Dieser Skill wurde durch menschliches Vormachen im Bot-Screen (Programming by De
 ## Ausführung
 **Keine CUA-Runtime angebunden — dieses Skill ist eine Aufzeichnung, keine
 ausfuehrbare Automatisierung.** Der Aufruf des generierten Skripts
-(`scripts\dynamic_tools\auto_senior_applicant_screener.py`) wirft `RuntimeError`
+(`scripts/dynamic_tools/auto_senior_applicant_screener.py`) wirft `RuntimeError`
 (`CUA_RUNTIME_UNAVAILABLE_MESSAGE`); es werden keine Klicks, Tastatureingaben
 oder Navigationen ausgefuehrt. Fuer echten Betrieb muss zuerst ein
 Browser-/Desktop-Treiber im Chokepoint angebunden und verifiziert werden.

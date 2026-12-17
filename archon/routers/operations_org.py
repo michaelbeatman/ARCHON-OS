@@ -974,6 +974,13 @@ def export_audit_log(request: Request, format: str = Query(default="json")):
     from backend.tenant_context import tenant_context
     tid = tenant_context.get_active_tenant_id()
     res = chained_audit_log.generate_compliance_export(format_type=format, company_id=tid)
+    # #50: Herkunftsnachweis des Exports in der Audit-Chain vermerken (best effort;
+    # der Block selbst steht bereits im Export bzw. in den Metadaten).
+    prov = (res.get("metadata") or {}).get("provenance")
+    if prov:
+        from backend.provenance import record_provenance
+
+        record_provenance(prov, action="audit_export_marked", agent_id="archon-audit-log")
     return Response(
         content=res["content"],
         media_type=res["content_type"],

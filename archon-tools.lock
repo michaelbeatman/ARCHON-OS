@@ -12,6 +12,7 @@
     ".agents/skills/codex/SKILL.md": "1b15b57bcaba128b83ebe9f050b6873958198a1570bc801d4ca0406fb7e3271d",
     ".agents/skills/frontend-reverse-engineer/SKILL.md": "db50e315a2a82f63c81959b7123d1bf4ec93f11245c5b9317a29690ae204d40f",
     ".agents/skills/hermes-agent/SKILL.md": "c14f545a0a0dd00cb009408faedad563878d78039a7c7a80369aac847cdfb7f8",
+    ".agents/skills/humanizer/SKILL.md": "455b618afabfef488eca3e0bce76f6b90e3f2852ee0c6ca4af2a037a4d16614e",
     ".agents/skills/kinocut-repurpose/SKILL.md": "e5e0ee941062ca47a3ca318a8251f8304a5c8b90a117ee8d2089fcbb8cd1ef88",
     ".agents/skills/kinocut/SKILL.md": "ae2572223c90d228790cce8e9587322360f28329297797e87fcf9902e6379d03",
     ".agents/skills/li-audit/SKILL.md": "bdb5b12c699ca5d512b785f7168f8e494e020a1ff1195aaa9a58cd5b193c1bf2",
@@ -43,6 +44,6 @@
     "plugins/security_audit_hook/plugin.json": "373a0acf48cbcaf3f102bc572821df2a31cb4c49db9fa909873f82b6e58c59a3",
     "plugins/system_metrics/plugin.json": "03a0b93d5e9906cdebe4b994f69b144fcdd1e86c19e6ec48a95ee4af58be10e0"
   },
-  "entry_count": 42,
+  "entry_count": 43,
   "schema_version": 1
 }

@@ -28,18 +28,17 @@ import logging
 import os
 import re
 import secrets
-import urllib.request
 from datetime import timedelta
 from typing import Any, Dict, List, Optional
 
 from backend.db_paths import get_db_connection
+
 # Batch C: geteilte, konservative Rechte-Helfer (keine erfundenen Lizenzen).
 from backend.research_sources import (
-    apply_rights_defaults,
-    classify_rights,
-    rights_from_html,
     DEFAULT_LICENSE,
     DEFAULT_RIGHTS,
+    classify_rights,
+    rights_from_html,
 )
 
 logger = logging.getLogger("archon.content_machine")
@@ -149,8 +148,10 @@ def _conn(db_path: Optional[str] = None):
 def _load_content_asset_sync(asset_id: str, db_path: Optional[str] = None) -> Optional[Any]:
     # D08/HIGH-01: read-only + kurzer Timeout + close() im finally; nur via to_thread.
     import sqlite3
+
     from backend.db_paths import DB_BUSY_TIMEOUT_S, resolve_db
-    path = str(db_path or "business.db"); path = path if os.path.isabs(path) else resolve_db(path)
+    path = str(db_path or "business.db")
+    path = path if os.path.isabs(path) else resolve_db(path)
     conn = sqlite3.connect(f"file:{path.replace(os.sep, '/')}?mode=ro", uri=True, timeout=DB_BUSY_TIMEOUT_S)
     try:
         conn.row_factory = sqlite3.Row
@@ -1531,10 +1532,16 @@ def get_content_overview(db_path: Optional[str] = None) -> Dict[str, Any]:
 # =========================================================================
 
 _CORE_REVIEW_SKILL = "li-human"
+# #58 (Ideen-Tabelle 15.12.2026): `humanizer` (Wikipedia „Signs of AI writing“)
+# gilt kanaluebergreifend - die inhaltlichen KI-Muster sind in jedem Format
+# dieselben. Bestehende Kanal-Skills bleiben unveraendert.
 _CHANNEL_SKILLS: Dict[str, tuple] = {
-    "linkedin": ("li-post", "li-carousel", "anti-ai-slop"),
-    "x_threads": ("li-post", "anti-ai-slop"),
-    "newsletter": ("anti-ai-slop",),
+    "linkedin": ("li-post", "li-carousel", "anti-ai-slop", "humanizer"),
+    "youtube_longform": ("humanizer",),
+    "youtube_shorts": ("humanizer",),
+    "tiktok": ("humanizer",),
+    "x_threads": ("li-post", "anti-ai-slop", "humanizer"),
+    "newsletter": ("anti-ai-slop", "humanizer"),
 }
 _SKILL_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 

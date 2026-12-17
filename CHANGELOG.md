@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-16 (Ideen-Umsetzung: GEO-Audit, Provenance, Humanizer)
+
+- **GEO-Auswertung aus ChatGPTs Netzwerk-JSON (#55):** `backend/geo_chatgpt_audit.py` + `scripts/geo_chatgpt_audit.py` lesen einen ChatGPT-Netzwerk-Dump (JSON oder SSE) und liefern Fan-out-Queries, zitierte vs. nur abgerufene Seiten, Domänen-Muster und eine priorisierte Maßnahmenliste (`--brand`, `--brand-url`, `--out`, `--json`). Stdlib-only, tolerante rekursive Extraktion.
+- **Herkunftsnachweis in Export und Audit-Chain (#50):** `backend/provenance.py` baut einen prüfbaren Provenance-Block (`schema`, `content_sha256`, `provenance_id`, `notice` nach Art. 50 VO (EU) 2024/1689), hängt ihn an Markdown-/JSON-Exporte und vermerkt ihn in der Audit-Chain (`category="provenance"`). Verdrahtet in `audit_log.generate_compliance_export` (JSON-Block + Metadaten), `eu_ai_act_inventory.export_report_markdown`, `compliance_inventory.export_policy_markdown` sowie die Export-Routen; CLI `scripts/provenance_stamp.py` für beliebige Dateien.
+- **Humanizer-Skill (#58):** `.agents/skills/humanizer/` (SKILL.md + `check.py`) nach Wikipedias „Signs of AI writing“ — Significance-Puffery, oberflächliche Analysen, vage Zuschreibungen, Negative Parallelisms, Rule of Three, Outline-Fazits; kanalübergreifend in `content_machine._CHANNEL_SKILLS` verdrahtet, `archon-tools.lock` neu erzeugt (43 Einträge).
+
 ## [v0.7.0] — 2026-12-16 (Hermes-Style Model Picker, Unified UI & 13-Language Manual)
 
 - **Hermes-Style Provider- & Modellauswahl:**

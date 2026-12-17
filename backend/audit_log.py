@@ -9,19 +9,16 @@ mit 1-Klick Prüfer-Export (JSON/CSV) und kryptografischer Integritätsprüfung.
 import contextlib
 import csv
 import datetime
-import functools
 import hashlib
 import hmac
 import io
-import ipaddress
 import json
 import logging
 import os
 import sqlite3
 import tempfile
 import threading
-from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -35,21 +32,13 @@ except Exception:
     DB_BUSY_TIMEOUT_MS = 5000  # Fallback: SSOT (backend.db_paths) nicht importierbar
 GENESIS_HASH = "0" * 64
 
-from backend.audit_crypto import (
-    _FABRICATED_PROMPT_VERSIONS,
-    _INTERNAL_GATEWAY_HOSTS,
-    _LOCAL_ON_PREM_HOSTS,
-    _PLACEHOLDER_VERSIONS,
-    _SENSITIVE_QUERY_ALLOWLIST,
-    _SENSITIVE_QUERY_KEYS,
-    _SENSITIVE_QUERY_SUBSTRINGS,
-    _TRACE_CONTEXT_KEYS,
+from backend.audit_crypto import (  # noqa: E402
     ANCHOR_INTERVAL_SEC,
     HMAC_PREFIX,
-    _anchor_key,
-    _anchor_key_epochs,
-    _anchor_key_for_epoch,
-    _anchor_known_keys,
+    _anchor_key,  # noqa: F401
+    _anchor_key_epochs,  # noqa: F401
+    _anchor_key_for_epoch,  # noqa: F401
+    _anchor_known_keys,  # noqa: F401 - Lazy-Proxy (audit_verify_anchor) loest backend.audit_log._anchor_known_keys auf
     _anchor_signing_key,
     _chain_hash,
     _forced_audit_sampling_1_0,
@@ -57,17 +46,14 @@ from backend.audit_crypto import (
     _hmac_epochs,
     _hmac_key,
     _is_fabricated_prompt_version,
-    _is_failed_dispatch_action,
     _is_placeholder_version,
-    _is_sensitive_query_key,
     _is_synthetic_egress_endpoint,
-    _key_for_block,
-    _read_snapshot,
+    _key_for_block,  # noqa: F401
     _span_id_from_event_context,
     _trace_id_from_event_context,
     _verify_hash,
     sanitize_llm_endpoint,
-    sign_block,
+    sign_block,  # noqa: F401 - Re-Export fuer backend.operations_kanban_crud
 )
 
 # M3/D05-H: ein gemeinsamer Prozess-Lock für ALLE Anker-Schreiber.
@@ -118,7 +104,7 @@ def _dispatch_audit_enforced() -> bool:
     )
 
 
-from backend.audit_verify import AuditVerifyMixin
+from backend.audit_verify import AuditVerifyMixin  # noqa: E402
 
 
 class ChainedAuditLog(AuditVerifyMixin):
@@ -1004,6 +990,23 @@ class ChainedAuditLog(AuditVerifyMixin):
             "latest_hash": verification.get("latest_hash", GENESIS_HASH),
         }
 
+        # #50 (Ideen-Tabelle 15.12.2026): Herkunftsnachweis in den Export legen.
+        # Der Hash laeuft ueber die exportierten Zeilen (nicht ueber das Dokument,
+        # das den Block selbst enthaelt) und bleibt damit auch nach dem Einfuegen
+        # pruefbar. Der Provenance-Eintrag in die Audit-Chain kommt vom Aufrufer
+        # (Route/CLI via backend.provenance.record_provenance), damit ein lokaler
+        # ChainedAuditLog nicht in die globale Kette schreibt.
+        from backend.provenance import build_provenance
+
+        provenance = build_provenance(
+            json.dumps(rows, sort_keys=True, ensure_ascii=False, default=str),
+            origin="ai_assisted",
+            model="archon-audit-export",
+            agent_id="archon-audit-log",
+            source="audit_log.generate_compliance_export",
+        )
+        meta["provenance"] = provenance
+
         if format_type.lower() == "csv":
             output = io.StringIO()
             writer = csv.writer(output, delimiter=";", quoting=csv.QUOTE_MINIMAL)
@@ -1041,6 +1044,7 @@ class ChainedAuditLog(AuditVerifyMixin):
         else:
             export_doc = {
                 "audit_meta": meta,
+                "provenance": provenance,
                 "verification_proof": (
                     verification if not filtered else {
                         "scope": "tenant_filtered",
@@ -1061,22 +1065,22 @@ class ChainedAuditLog(AuditVerifyMixin):
             }
 
 
-from backend.audit_anchors import (
-    CHAIN_ANCHOR_CATEGORY,
-    SECONDARY_CHAIN_HEADS,
-    SECONDARY_CHAIN_TRIGGERS,
+from backend.audit_anchors import (  # noqa: E402
+    CHAIN_ANCHOR_CATEGORY,  # noqa: F401 - Re-Export (Tests/Consumer lesen backend.audit_log.CHAIN_ANCHOR_CATEGORY)
+    SECONDARY_CHAIN_HEADS,  # noqa: F401 - Re-Export
+    SECONDARY_CHAIN_TRIGGERS,  # noqa: F401 - Re-Export
     _allow_insecure_audit_dev,
     _anchor_failure_is_fatal,
     _is_audit_strict,
     _is_production,
-    _secondary_chain_hashes,
-    _secondary_db_path,
-    anchor_secondary_chains,
-    finalize_secondary_chain_verification,
-    get_chain_anchor,
-    get_chain_anchors,
-    get_secondary_chain_head,
-    record_chain_anchor,
+    _secondary_chain_hashes,  # noqa: F401 - Re-Export (Tests patchen backend.audit_log._secondary_chain_hashes)
+    _secondary_db_path,  # noqa: F401 - Re-Export
+    anchor_secondary_chains,  # noqa: F401 - Re-Export (background_loops importiert ueber backend.audit_log)
+    finalize_secondary_chain_verification,  # noqa: F401 - Re-Export (api_key_manager, approval_policy_engine, ...)
+    get_chain_anchor,  # noqa: F401 - Re-Export
+    get_chain_anchors,  # noqa: F401 - Re-Export
+    get_secondary_chain_head,  # noqa: F401 - Re-Export (startup_security)
+    record_chain_anchor,  # noqa: F401 - Re-Export (approval_policy_engine, startup_security, Tests)
 )
 
 
@@ -1153,3 +1157,17 @@ def ledger_hmac_active() -> bool:
 from backend.autonomy_settings import register_autonomy_hooks as _reg_autonomy  # noqa: E402
 
 _reg_autonomy(audit_enforced=_dispatch_audit_enforced)
+
+
+# #50: Importrichtung einbahnig halten (audit_log -> provenance, kein Rueckimport).
+# provenance.record_provenance schreibt ueber diesen Sink in die globale Kette,
+# statt audit_log selbst zu importieren (waere ein Architektur-Importzyklus).
+def _provenance_audit_sink(prov: Any, action: str, agent_id: str) -> Optional[Dict[str, Any]]:
+    return chained_audit_log.record_event(
+        category="provenance", action=action, agent_id=agent_id, payload=dict(prov)
+    )
+
+
+from backend import provenance as _provenance_module  # noqa: E402
+
+_provenance_module.set_audit_sink(_provenance_audit_sink)

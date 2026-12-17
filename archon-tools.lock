@@ -6,7 +6,7 @@
     ".agents/skills/asd-ste100-prompter/SKILL.md": "15f867c1d1a1332065e2f351d92da28bd1f942571904a676a7f67ac44c717d74",
     ".agents/skills/auto-calculate-vat-split/SKILL.md": "9a18b6533309fdceae35159c7b8367fb773bc1d1f7b53b8bd0b32eb54ae2f1e3",
     ".agents/skills/auto-docker-backup/SKILL.md": "7c3ff53eb4603baddcc5af3540536af18e02053c5d813072cd6e067bcab08424",
-    ".agents/skills/auto_senior_applicant_screener/SKILL.md": "b2f1623aadeaf0d16c478436d9ef1a9a1f4f8b41076768d6b0708baea9794de2",
+    ".agents/skills/auto_senior_applicant_screener/SKILL.md": "55ffc2097091479f5c5be1e4e39f034f951d2d565e8df8d051d5a7229e9b150e",
     ".agents/skills/canonry/SKILL.md": "9cd0c900d5880398d4e66dfb71d501889cd0c332665d897e64e11cdbc6b347bf",
     ".agents/skills/claude-code/SKILL.md": "5a5cc2dca7d600700c7c182c5b54a2e427c5d1ec37f70ca84a28d28c83cb44ac",
     ".agents/skills/codex/SKILL.md": "1b15b57bcaba128b83ebe9f050b6873958198a1570bc801d4ca0406fb7e3271d",

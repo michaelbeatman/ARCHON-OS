@@ -194,7 +194,7 @@
       "anthropics-pptx",
       "skill-task-delegation"
     ],
-    "status": "inactive",
+    "status": "active",
     "tools": [
       "web_search",
       "browser",
@@ -421,7 +421,7 @@
       "avoid-ai-writing",
       "opendockit"
     ],
-    "status": "inactive",
+    "status": "deprecated",
     "tools": [
       "web_search",
       "skills",

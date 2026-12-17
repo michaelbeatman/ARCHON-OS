@@ -557,11 +557,14 @@ def api_get_hermes_profiles(lang: Optional[str] = None):
     # archon/core/agent_profiles.json (im git versioniert), statt in der SSOT
     # agent_profiles.json im Repo-Root (APP_ROOT aus archon.core.runtime).
     json_fallback_map = {}
-    for cand in [
-        os.path.join(MEMORY_DIR, "agent_profiles.json"),
-        os.path.join(APP_ROOT, "agent_profiles.json"),
-        "agent_profiles.json",
-    ]:
+    app_ssot = os.path.join(APP_ROOT, "agent_profiles.json")
+    mem_ssot = os.path.join(MEMORY_DIR, "agent_profiles.json")
+    candidates = (
+        [app_ssot, mem_ssot, "agent_profiles.json"]
+        if (os.path.exists(app_ssot) and os.access(app_ssot, os.W_OK))
+        else [mem_ssot, app_ssot, "agent_profiles.json"]
+    )
+    for cand in candidates:
         if os.path.exists(cand):
             try:
                 with open(cand, "r", encoding="utf-8") as f:

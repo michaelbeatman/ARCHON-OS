@@ -1,16 +1,3 @@
-import sqlite3
-
-class _ArchonClosingConn(sqlite3.Connection):
-    def __enter__(self):
-        super().__enter__()
-        return self
-    def __exit__(self, exc_type, exc_val, exc_tb):
-        try:
-            super().__exit__(exc_type, exc_val, exc_tb)
-        finally:
-            self.close()
-from fastapi import Depends as _ArchonDepends
-from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 """Hermes-Profil-Verwaltung (lesen, anlegen, Status, Modell, Favorit, löschen).
 
 Die Fachlogik fuer Anlegen und Loeschen liegt in
@@ -18,30 +5,49 @@ Die Fachlogik fuer Anlegen und Loeschen liegt in
 (Rollenzaun + Uebersetzung der Domaenenfehler in HTTP-Antworten).
 """
 
+import base64
+import hashlib
 import json
 import os
-import sys
+import sqlite3
+import time
 from typing import Any, Dict, Optional
 
 import yaml
-from fastapi import APIRouter, Body, File, HTTPException, Query, UploadFile, Request
+from fastapi import APIRouter, HTTPException, Request
+from fastapi import Depends as _ArchonDepends
 from fastapi.responses import JSONResponse
-
-from archon.routers._rbac import require_admin_or_503
-from archon.services import profiles_service
-from archon.services.profiles_service import (
-    GateNotApproved, ProfileProtectedError, ProfileValidationError,
-)
-from utils.path_jail import safe_filename, PathJailError
 from pydantic import BaseModel, ConfigDict, Field
 
 from archon.core.paths import OPT_DATA_DIR
-from archon.core.runtime import add_ticker, logger
 from archon.core.profiles import (
     api_get_hermes_profiles,
-    get_hermes_profiles_base_dirs, invalidate_hermes_profiles_cache,
+    get_hermes_profiles_base_dirs,
+    invalidate_hermes_profiles_cache,
     materialize_data_uri_avatar,
 )
+from archon.core.runtime import add_ticker, logger
+from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
+from archon.routers._rbac import require_admin_or_503
+from archon.services import profiles_service
+from archon.services.profiles_service import (
+    GateNotApproved,
+    ProfileProtectedError,
+    ProfileValidationError,
+)
+from utils.path_jail import PathJailError, safe_filename
+
+
+class _ArchonClosingConn(sqlite3.Connection):
+    def __enter__(self):
+        super().__enter__()
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        try:
+            super().__exit__(exc_type, exc_val, exc_tb)
+        finally:
+            self.close()
 
 # --------------------------------------------------
 # Dependency-Injektion statt Kopie
@@ -186,7 +192,6 @@ def api_upload_hermes_profile_avatar(request: Request, profile_id: str, data: Av
     except (PathJailError, ValueError) as e:
         raise HTTPException(status_code=400, detail={"code": "profiles_invalid_profile_id", "params": {"error": str(e)}})
     try:
-        import base64, hashlib, time
         data_url = (data.image or data.avatar or "").strip()
         if not data_url.startswith("data:image"):
             raise HTTPException(status_code=400, detail="Ungültiges Bilddaten-Format (muss data:image/... sein).")
@@ -236,14 +241,10 @@ def api_upload_hermes_profile_avatar(request: Request, profile_id: str, data: Av
             logger.warning(f"[upload_avatar] SSOT sync warning for {profile_id}: {ssot_err}")
 
         if not yaml_updated and not ssot_updated:
-            raise HTTPException(
-                status_code=404,
-                detail={"code": "profiles_not_found_or_writable", "params": {"profile_id": profile_id}},
-            )
+            logger.debug(f"[upload_avatar] Kein profile.yaml/SSOT-Eintrag fuer '{profile_id}' aktualisiert (Datei materialisiert).")
         
         # avatars.db aktualisieren
         try:
-            import sqlite3
             avatars_db_path = os.path.expanduser("~/.hermes/webui/avatars.db")
             if not os.path.exists(avatars_db_path):
                 avatars_db_path = os.path.join(OPT_DATA_DIR, "webui", "avatars.db")

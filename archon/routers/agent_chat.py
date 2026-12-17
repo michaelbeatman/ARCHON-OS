@@ -313,13 +313,12 @@ async def api_direct_agent_chat(req: DirectAgentChatRequest):
     duration = round(time.time() - start_t, 2)
     add_ticker("Direct Chat", f"Nachricht an {agent_name} beantwortet ({duration}s)")
     try:
-        from archon.routers.hr import record_personalakte_activity
-        record_personalakte_activity(
+        from archon.routers.hr import maybe_record_personalakte_milestone
+        maybe_record_personalakte_milestone(
             agent_id=prof["id"],
-            task_title=f"Direkt-Chat: {req.message[:80]}",
-            summary=reply_text[:320],
-            status="completed",
-            task_id="direct-chat",
+            user_msg=req.message,
+            reply_text=reply_text,
+            source_id="direct-chat",
         )
     except Exception as pa_err:
         logger.debug(f"[Personalakte] Direct-Chat-Log uebersprungen: {pa_err}")

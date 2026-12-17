@@ -142,6 +142,41 @@ def record_personalakte_activity(
     return {"status": "success", "agent_id": agent_id, "logged_at": now_str, "file_path": file_path}
 
 
+_MILESTONE_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Regel / Verbot", ("verbot", "verboten", "niemals", "nie wieder", "ab sofort", "merke dir", "wichtige regel", "nicht mehr", "darf nicht", "strengstens")),
+    ("Neugelerntes", ("gelernt", "erkenntnis", "learning", "beachte künftig", "merksatz", "lesson learned")),
+    ("Misserfolg / Korrektur", ("fehlgeschlagen", "gescheitert", "misserfolg", "abgelehnt", "korrektur:", "fehler:", "blocked")),
+    ("Erfolg / Ergebnis", ("bewerbung", "anschreiben", "lebenslauf", "dossier", "bericht", "vertrag", "gespeichert unter", "erstellt:", "abgeschlossen", "erfolgreich")),
+)
+
+
+def maybe_record_personalakte_milestone(
+    agent_id: str,
+    user_msg: str,
+    reply_text: str,
+    source_id: str = "chat",
+) -> Optional[Dict[str, Any]]:
+    """Schreibt nur echte Meilensteine (Ergebnisse, Erfolge/Misserfolge, Lernpunkte, Verbote) in die Personalakte."""
+    combined = f"{user_msg}\n{reply_text}".lower()
+    if len((reply_text or "").strip()) < 60:
+        return None
+    matched_kind: Optional[str] = None
+    for kind, keywords in _MILESTONE_RULES:
+        if any(kw in combined for kw in keywords):
+            matched_kind = kind
+            break
+    if not matched_kind:
+        return None
+    title = f"{matched_kind}: {(' '.join((user_msg or '').splitlines())).strip()[:70]}"
+    return record_personalakte_activity(
+        agent_id=agent_id,
+        task_title=title,
+        summary=reply_text[:320],
+        status=matched_kind.lower(),
+        task_id=source_id,
+    )
+
+
 @router.get("/api/v1/hr/personalakte/{agent_id}")
 def api_get_personalakte(agent_id: str):
     _validate_agent_id(agent_id)

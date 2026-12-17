@@ -104,7 +104,9 @@ export function AgentProfilesView() {
 
   const handleSave = useCallback(
     (payload: SaveProfilePayload) => {
-      void controller.save(payload);
+      void controller.save(payload).then((res) => {
+        if (res.ok) setAvatarDraft(null);
+      });
     },
     [controller],
   );
@@ -120,7 +122,9 @@ export function AgentProfilesView() {
 
   const handleAvatar = useCallback(
     (profileId: string, dataUrl: string) => {
-      void controller.uploadAvatar(profileId, dataUrl);
+      void controller.uploadAvatar(profileId, dataUrl).then((res) => {
+        if (res.ok) setAvatarDraft(null);
+      });
     },
     [controller],
   );

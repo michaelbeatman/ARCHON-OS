@@ -131,7 +131,7 @@
       "archon/routers/guardian.py": 1255,
       "archon/routers/hermes_config.py": 776,
       "archon/routers/hermes_ops.py": 225,
-      "archon/routers/hermes_profiles.py": 495,
+      "archon/routers/hermes_profiles.py": 520,
       "archon/routers/hermes_proxy.py": 402,
       "archon/routers/hr.py": 570,
       "archon/routers/inbox_tools.py": 96,

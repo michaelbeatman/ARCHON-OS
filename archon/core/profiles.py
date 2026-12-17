@@ -728,7 +728,7 @@ def api_get_hermes_profiles(lang: Optional[str] = None):
             name = name or "Hermes Default (Root Engine)"
             person_name = person_name or "Hermes Orchestrator"
             is_fav = True
-            if not (avatar_val and "avatar_" in avatar_val and "avatar_001.jpg" not in avatar_val):
+            if not (avatar_val and "avatar_001.jpg" not in avatar_val and "dicebear.com" not in avatar_val):
                 avatar_val = "/static/avatars/hermes_default_avatar.png"
             if not soul_prompt:
                 prompt = prompt or "You are Hermes Agent, an intelligent AI assistant created by Nous Research. You are helpful, knowledgeable, and direct. You assist users with a wide range of tasks including answering questions, writing and editing code, analyzing information, creative work, and executing actions via your tools."

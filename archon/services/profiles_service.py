@@ -504,6 +504,7 @@ def save_profile(profile_data: Dict[str, Any], *,
                     item["category"] = profile_data.get("category", item.get("category", ""))
                     item["description"] = profile_data.get("description", item.get("description", ""))
                     item["avatar"] = clean_avatar
+                    item["avatar_url"] = clean_avatar
                     item["model"] = model_val
                     item["provider"] = provider_val
                     item["reasoning_level"] = reasoning_val

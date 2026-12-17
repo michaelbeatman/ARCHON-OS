@@ -203,6 +203,7 @@ def api_upload_hermes_profile_avatar(request: Request, profile_id: str, data: Av
         raw_bytes = base64.b64decode(b64)
 
         # In profile.yaml aller aktiven Profile-Verzeichnisse aktualisieren
+        yaml_updated = False
         for p_base in get_hermes_profiles_base_dirs():
             py_path = os.path.join(p_base, profile_id, "profile.yaml")
             if os.path.exists(py_path):
@@ -213,8 +214,32 @@ def api_upload_hermes_profile_avatar(request: Request, profile_id: str, data: Av
                     ydata["avatar_url"] = avatar_url
                     with open(py_path, "w", encoding="utf-8") as f:
                         yaml.dump(ydata, f, allow_unicode=True, sort_keys=False)
+                    yaml_updated = True
                 except Exception as py_err:
                     logger.warning(f"Could not update profile.yaml avatar for {profile_id}: {py_err}")
+
+        # Kanonische SSOT (agent_profiles.json) synchronisieren, damit der Avatar nach F5 bleibt
+        ssot_updated = False
+        try:
+            from archon.core.profiles_ssot import mutate_agent_profiles_ssot
+
+            def _set_avatar(ap_list: list[dict[str, Any]]) -> bool:
+                for item in ap_list:
+                    if isinstance(item, dict) and item.get("id") == profile_id:
+                        item["avatar"] = avatar_url
+                        item["avatar_url"] = avatar_url
+                        return True
+                return False
+
+            ssot_updated = mutate_agent_profiles_ssot(_set_avatar)
+        except Exception as ssot_err:
+            logger.warning(f"[upload_avatar] SSOT sync warning for {profile_id}: {ssot_err}")
+
+        if not yaml_updated and not ssot_updated:
+            raise HTTPException(
+                status_code=404,
+                detail={"code": "profiles_not_found_or_writable", "params": {"profile_id": profile_id}},
+            )
         
         # avatars.db aktualisieren
         try:

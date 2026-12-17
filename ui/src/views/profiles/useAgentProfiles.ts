@@ -297,6 +297,15 @@ export function useAgentProfiles(): AgentProfilesController {
           `${PROFILES_API}/${encodeURIComponent(profileId)}/avatar`,
           { method: "POST", body: { image: dataUrl }, timeoutMs: AVATAR_TIMEOUT_MS },
         );
+        if (response.status === "success" && response.avatar_url) {
+          setProfiles((prev) =>
+            prev.map((p) =>
+              p.id === profileId
+                ? { ...p, avatar: response.avatar_url, avatar_url: response.avatar_url }
+                : p,
+            ),
+          );
+        }
         return { ok: response.status === "success", message: response.avatar_url };
       }, "Avatar gespeichert."),
     [run],

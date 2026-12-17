@@ -1,5 +1,5 @@
 
-Aktualne wydanie: v0.6.9.4 (pre-1.0).
+Aktualne wydanie: v0.7.0 (pre-1.0).
 
 <div align="center">
 
@@ -10,7 +10,7 @@ Aktualne wydanie: v0.6.9.4 (pre-1.0).
 **Samohostowana wieloagentowa platforma orkiestracji — Governance-First, Fail-Closed Zero-Egress i lokalny Drugi Mózg**
 
 [![Licencja: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
-[![Wydanie: v0.6.9.4](https://img.shields.io/badge/Release-v0.6.9.4-6366f1.svg)](../../CHANGELOG.md)
+[![Wydanie: v0.7.0](https://img.shields.io/badge/Release-v0.7.0-6366f1.svg)](../../CHANGELOG.md)
 [![Agenci: 72 profile](https://img.shields.io/badge/Profiles-72%20in%208%20Domains%20(EN%2FDE)-emerald.svg)](../../agent_profiles.json)
 [![Prompty i frameworki](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](../../prompt_studio_catalog.json)
 [![Wieloarchitektura](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](../../Dockerfile)
@@ -44,7 +44,7 @@ Archon OS to **samohostowany, stawiający ład na pierwszym miejscu wieloagentow
 
 **Pre-1.0 i mówimy o tym otwarcie:** Interfejsy i klucze konfiguracji mogą się jeszcze zmieniać przed `v1.0`, pakiet ERP/CRM jest w fazie Alpha, a egzekwowanie ról dla wielu użytkowników jest stale hartowane. Zgłoszenia i PR-y są mile widziane.
 
-### Bieżący stan wydania (`v0.6.9.4`, 2026-12-15)
+### Bieżący stan wydania (`v0.7.0`, 2026-12-16)
 
 Wiążącym stanem wydania jest [CHANGELOG.md](../../CHANGELOG.md). Najważniejsze dodatki od `v0.5.6.0`:
 
@@ -55,7 +55,7 @@ Wiążącym stanem wydania jest [CHANGELOG.md](../../CHANGELOG.md). Najważniejs
 - **Obserwowalność i narzędzia:** Ślady OTel w rdzeniu LLM i DAG, fixtures do odtwarzania śladów w ewaluacji, Python 3.13, rozdzielone wymagania testowe.
 - **Obszar roboczy:** Kreator wdrożenia v2 w 5 krokach, kalendarz operacyjny i 11 umiejętności LinkedIn.
 
-> **Uwaga dotycząca konfiguracji i bezpieczeństwa (audyt 23.11.2026):** Dostarczany `settings.json` **nie zawiera żadnego bloku `auth`**. System działa zatem w celowym **lokalnym trybie jednego użytkownika** (administrator zapasowy, brak logowania) przy powiązaniu z `127.0.0.1`. **Ten tryb jest przeznaczony wyłącznie do użytku lokalnego na pulpicie.** Powiązania spoza pętli lokalnej już wymuszają uwierzytelnianie przez `_must_force_auth()`, ale przed jakimkolwiek wystawieniem na LAN lub produkcję musisz dodać `"auth": {"enabled": true}`. Flagi egress są również domyślnie wyłączone (`privacy.zero_egress = false`, `zero_egress_strict = false`; tylko `hard_block_on_local_offline = true`). `config/version.json` wskazuje **v0.6.9.1**; podręcznik PDF nadal dotyczy v0.5.2.1 — *PDF nadal opiera się na v0.5.2.1, patrz [CHANGELOG.md](../../CHANGELOG.md) dla v0.6.0.1*.
+> **Uwaga dotycząca konfiguracji i bezpieczeństwa (audyt 23.11.2026):** Dostarczany `settings.json` **nie zawiera żadnego bloku `auth`**. System działa zatem w celowym **lokalnym trybie jednego użytkownika** (administrator zapasowy, brak logowania) przy powiązaniu z `127.0.0.1`. **Ten tryb jest przeznaczony wyłącznie do użytku lokalnego na pulpicie.** Powiązania spoza pętli lokalnej już wymuszają uwierzytelnianie przez `_must_force_auth()`, ale przed jakimkolwiek wystawieniem na LAN lub produkcję musisz dodać `"auth": {"enabled": true}`. Flagi egress są również domyślnie wyłączone (`privacy.zero_egress = false`, `zero_egress_strict = false`; tylko `hard_block_on_local_offline = true`). `config/version.json` wskazuje **v0.7.0**; podręcznik PDF nadal dotyczy v0.5.2.1 — *PDF nadal opiera się na v0.5.2.1, patrz [CHANGELOG.md](../../CHANGELOG.md) dla v0.6.0.1*.
 
 > **Liczby zmierzone w tym checkoucie:** 72 wpisy w `agent_profiles.json`, 72 role w `roles.json`, 72 zsynchronizowane profile w `.hermes/profiles/`, 312 zasobów portretów w `static/avatars/`, 832 szablony promptów i 11 języków interfejsu. Podręczniki PDF zostały wygenerowane dla `v0.5.2.1` i nie zostały jeszcze ponownie wygenerowane dla `v0.6.0.1` — zobacz [CHANGELOG.md](../../CHANGELOG.md) dla v0.6.0.1.
 

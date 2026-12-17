@@ -7,8 +7,8 @@
 **Самостоятельная МногоАгентная Операционная Система для Фондеров, Команд и Специалистов по Доменам**
 
 [![Лицензия: MIT](https://img.shields.io/badge/License-MIT-синий.svg)](../../LICENSE)
-[![Выпуск: v0.6.0.1](https://img.shields.io/badge/Выпуск-v0.6.0.1-6366f1.svg)](../../CHANGELOG.md)
-[![Агенты: 71 Профили](https://img.shields.io/badge/Профили-71%20в%208%20Доменах%20(EN%2FDE)-емerald.svg)](../../agent_profiles.json)
+[![Release: v0.7.0](https://img.shields.io/badge/Release-v0.7.0-6366f1.svg)](../../CHANGELOG.md)
+[![Агенты: 72 Профили](https://img.shields.io/badge/Профили-72%20в%208%20Доменах%20(EN%2FDE)-емerald.svg)](../../agent_profiles.json)
 [![Повестки & Фреймворки](https://img.shields.io/badge/Повестки-832%20%7C%2080%20Фреймворки-0ea5e9.svg)](../../prompt_studio_catalog.json)
 [![Многоплатформенность](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](../../Dockerfile)
 [![Безопасность: Нулевая Вера](https://img.shields.io/badge/Безопасность-Нулевая%20Вера%20Сокет%20Прокси-10b981.svg)](../../SECURITY.md)

@@ -7,7 +7,7 @@
 **Sistema Operativo Multi-Agente Self-Hosted per Fondatori, Team e Specialisti di Dominio**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
-[![Release: v0.6.9](https://img.shields.io/badge/Release-v0.6.9-6366f1.svg)](../../CHANGELOG.md)
+[![Release: v0.7.0](https://img.shields.io/badge/Release-v0.7.0-6366f1.svg)](../../CHANGELOG.md)
 [![Agents: 72 Profiles](https://img.shields.io/badge/Profiles-72%20in%208%20Domains%20(EN%2FDE)-emerald.svg)](../../agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](../../prompt_studio_catalog.json)
 [![Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](../../Dockerfile)

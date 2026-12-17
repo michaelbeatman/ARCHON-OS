@@ -1,5 +1,5 @@
 
-Güncel sürüm: v0.6.9.4 (1.0 öncesi).
+Güncel sürüm: v0.7.0 (1.0 öncesi).
 
 <div align="center">
 
@@ -10,7 +10,7 @@ Güncel sürüm: v0.6.9.4 (1.0 öncesi).
 **Kendi Sunucunuzda Barındırılan Çoklu Ajan Orkestrasyon Paketi — Yönetişim Öncelikli, Fail-Closed Sıfır Dışa Çıkış ve Yerel İkinci Beyin**
 
 [![Lisans: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
-[![Sürüm: v0.6.9.4](https://img.shields.io/badge/Release-v0.6.9.4-6366f1.svg)](../../CHANGELOG.md)
+[![Sürüm: v0.7.0](https://img.shields.io/badge/Release-v0.7.0-6366f1.svg)](../../CHANGELOG.md)
 [![Ajanlar: 72 Profil](https://img.shields.io/badge/Profiles-72%20in%208%20Domains%20(EN%2FDE)-emerald.svg)](../../agent_profiles.json)
 [![İstemler ve Çerçeveler](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](../../prompt_studio_catalog.json)
 [![Çoklu Mimari](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](../../Dockerfile)
@@ -44,7 +44,7 @@ Archon OS, [Hermes Agent](https://github.com/NousResearch/hermes-agent) (Nous Re
 
 **1.0 öncesi ve bunu baştan söylüyoruz:** arayüzler ve yapılandırma anahtarları `v1.0` öncesinde hâlâ gelişebilir, ERP/CRM paketi Alpha aşamasındadır ve çok kullanıcılı rol uygulaması sürekli sertleştirilmektedir. Issue ve PR'lar memnuniyetle karşılanır.
 
-### Güncel Sürüm Durumu (`v0.6.9.4`, 2026-12-15)
+### Güncel Sürüm Durumu (`v0.7.0`, 2026-12-16)
 
 Yetkili sürüm durumu [CHANGELOG.md](../../CHANGELOG.md) dosyasındadır. `v0.5.6.0` sürümünden bu yana önemli eklemeler:
 
@@ -55,7 +55,7 @@ Yetkili sürüm durumu [CHANGELOG.md](../../CHANGELOG.md) dosyasındadır. `v0.5
 - **Gözlemlenebilirlik ve araçlar:** LLM çekirdeği ve DAG'de OTel izleri, izden değerlendirmeye yeniden oynatma fikstürleri (trace-to-eval), Python 3.13, ayrılmış test gereksinimleri.
 - **Çalışma Alanı:** 5 adımlı kurulum sihirbazı v2, operasyon takvimi ve 11 LinkedIn becerisi.
 
-> **Yapılandırma ve güvenlik notu (denetim 23.11.2026):** teslim edilen `settings.json` dosyasında **hiçbir `auth` bloğu yoktur**. Bu nedenle sistem, `127.0.0.1` adresine bağlandığında kasıtlı olarak **yerel tek kullanıcı modunda** çalışır (yedek yönetici, giriş yok). **Bu mod yalnızca yerel masaüstü kullanımı içindir.** Loopback dışı bağlamalar `_must_force_auth()` aracılığıyla kimlik doğrulamayı zaten zorunlu kılar; ancak herhangi bir LAN veya üretim ortamına açmadan önce `"auth": {"enabled": true}` eklemelisiniz. Dışa çıkış bayrakları da varsayılan olarak kapalıdır (`privacy.zero_egress = false`, `zero_egress_strict = false`; yalnızca `hard_block_on_local_offline = true`). `config/version.json` **v0.6.9.1** bildirir; PDF kılavuzu hâlâ v0.5.2.1 sürümünü hedefler — *PDF hâlâ v0.5.2.1 tabanlıdır, v0.6.0.1 için [CHANGELOG.md](../../CHANGELOG.md) sayfasına bakın*.
+> **Yapılandırma ve güvenlik notu (denetim 23.11.2026):** teslim edilen `settings.json` dosyasında **hiçbir `auth` bloğu yoktur**. Bu nedenle sistem, `127.0.0.1` adresine bağlandığında kasıtlı olarak **yerel tek kullanıcı modunda** çalışır (yedek yönetici, giriş yok). **Bu mod yalnızca yerel masaüstü kullanımı içindir.** Loopback dışı bağlamalar `_must_force_auth()` aracılığıyla kimlik doğrulamayı zaten zorunlu kılar; ancak herhangi bir LAN veya üretim ortamına açmadan önce `"auth": {"enabled": true}` eklemelisiniz. Dışa çıkış bayrakları da varsayılan olarak kapalıdır (`privacy.zero_egress = false`, `zero_egress_strict = false`; yalnızca `hard_block_on_local_offline = true`). `config/version.json` **v0.7.0** bildirir; PDF kılavuzu hâlâ v0.5.2.1 sürümünü hedefler — *PDF hâlâ v0.5.2.1 tabanlıdır, v0.6.0.1 için [CHANGELOG.md](../../CHANGELOG.md) sayfasına bakın*.
 
 > **Bu çalışma kopyasında ölçülen sayılar:** `agent_profiles.json` içinde 72 giriş, `roles.json` içinde 72 rol, `.hermes/profiles/` içinde 72 eşitlenmiş profil, `static/avatars/` içinde 312 portre varlığı, 832 istem şablonu ve 11 arayüz dili. PDF kılavuzları `v0.5.2.1` için oluşturulmuştur ve `v0.6.0.1` için henüz yeniden üretilmemiştir — v0.6.0.1 için [CHANGELOG.md](../../CHANGELOG.md) sayfasına bakın.
 

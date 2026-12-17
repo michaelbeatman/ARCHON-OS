@@ -93,9 +93,9 @@ def record_personalakte_activity(
     agent_id: str,
     task_title: str,
     summary: str,
-    artifacts: str = "",
-    status: str = "completed",
-    task_id: str = "chat",
+    artifacts: Optional[str] = "",
+    status: Optional[str] = "completed",
+    task_id: Optional[str] = "chat",
 ) -> Dict[str, Any]:
     """Protokolliert eine Agenten-Aktivität persistent in der Personalakte (Vault)."""
     _validate_agent_id(agent_id)

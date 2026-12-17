@@ -391,9 +391,8 @@ def api_get_models_catalog(provider: str = Query("omniroute")):
         p = "google"
 
     prices_res = get_llm_prices(refresh=0)
-    prices: Dict[str, Any] = prices_res.get("prices") if isinstance(prices_res, dict) else {}
-    if not isinstance(prices, dict):
-        prices = {}
+    raw_prices = prices_res.get("prices") if isinstance(prices_res, dict) else None
+    prices: Dict[str, Any] = raw_prices if isinstance(raw_prices, dict) else {}
 
     configured = p in ("omniroute", "ollama")
     try:

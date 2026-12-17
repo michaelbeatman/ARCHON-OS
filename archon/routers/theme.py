@@ -1,5 +1,3 @@
-from fastapi import Depends as _ArchonDepends
-from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 """Theme, Design Themes & Live Overrides Router.
 
 Verwaltet Custom-Themes, Live-Studio-Overrides, CSS-Baking
@@ -7,20 +5,24 @@ und Background-Uploads.
 """
 
 import asyncio
+import datetime
 import json
 import os
 import re
 import shutil
 import sys
 import time
-import datetime
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Body, HTTPException, Request, UploadFile, File
-from archon.core.paths import THEMES_DIR, THEME_FILE, THEME_LIVE_FILE
+from fastapi import APIRouter, Body, File, HTTPException, Request, UploadFile
+from fastapi import Depends as _ArchonDepends
+
+from archon.core.paths import THEME_FILE, THEME_LIVE_FILE, THEMES_DIR
 from archon.core.runtime import _load_json, _save_json
+from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
 from archon.routers._validated_body import PassthroughBody, as_payload
+
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["theme"])
 
 os.makedirs(THEMES_DIR, exist_ok=True)
@@ -453,11 +455,6 @@ def _text_edit_jailed_path(rel_path: str) -> Optional[str]:
     """Nur static/index.html, static/views/*.html und die beiden Locale-Dateien."""
     clean = str(rel_path or "").replace("\\", "/").lstrip("/").lstrip("./")
     root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    allowed_dirs = (
-        os.path.join(root_dir, "static", "views"),
-        os.path.join(root_dir, "static", "locales"),
-        root_dir,
-    )
     candidate = os.path.normpath(os.path.join(root_dir, clean))
     ok = (
         candidate == os.path.join(root_dir, "static", "index.html")

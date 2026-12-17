@@ -87,7 +87,7 @@
       "avatar": "/static/avatars/custom_executive_decision_architect.png?v=1795419380062",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "inactive",
+      "status": "active",
       "person_name": "Jenson",
       "provider": "omniroute",
       "reasoning_level": "high",
@@ -921,7 +921,7 @@
       "avatar": "/static/avatars/avatar_006.jpg",
       "model": "strict-free-tier-combo-Reasoning",
       "active_tasks": 0,
-      "status": "inactive",
+      "status": "deprecated",
       "person_name": "Lisa",
       "provider": "omniroute",
       "is_approval_authority": false

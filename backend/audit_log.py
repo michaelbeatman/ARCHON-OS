@@ -35,6 +35,9 @@ GENESIS_HASH = "0" * 64
 from backend.audit_crypto import (  # noqa: E402
     ANCHOR_INTERVAL_SEC,
     HMAC_PREFIX,
+    _anchor_key,  # noqa: F401
+    _anchor_key_epochs,  # noqa: F401
+    _anchor_key_for_epoch,  # noqa: F401
     _anchor_known_keys,  # noqa: F401 - Lazy-Proxy (audit_verify_anchor) loest backend.audit_log._anchor_known_keys auf
     _anchor_signing_key,
     _chain_hash,

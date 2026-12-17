@@ -223,7 +223,7 @@
       "backend/async_write_batcher.py": 431,
       "backend/audit_anchors.py": 385,
       "backend/audit_crypto.py": 395,
-      "backend/audit_log.py": 1170,
+      "backend/audit_log.py": 1173,
       "backend/audit_verify.py": 391,
       "backend/audit_verify_anchor.py": 225,
       "backend/auth_service.py": 943,

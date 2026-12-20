@@ -25,6 +25,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, Field
 
 from backend.api_key_manager import RateLimitError
 from backend.mcp_gateway import mcp_gateway
@@ -350,7 +351,7 @@ def _card_zero_egress_active() -> bool:
 
 @router.get("/.well-known/agent-card.json")
 def a2a_agent_card(request: Request) -> JSONResponse:
-    """M120 (Phase 1): Rein lesende A2A-Discovery-Agent-Card (ohne Secrets/Prompts)."""
+    """M120 (Phase 1+2): Rein lesende A2A-Discovery-Agent-Card (ohne Secrets/Prompts)."""
     from backend.a2a_agent_card import build_agent_card
 
     trust_proxy = os.environ.get("ARCHON_TRUST_PROXY_HEADERS", "").strip() == "1"
@@ -361,3 +362,79 @@ def a2a_agent_card(request: Request) -> JSONResponse:
         trust_proxy_headers=trust_proxy,
     )
     return JSONResponse(content=card, headers={"Cache-Control": "no-store"})
+
+
+class A2ATaskSubmitBody(BaseModel):
+    sender_agent: str = Field(..., min_length=1, max_length=120)
+    prompt: str = Field(..., min_length=1, max_length=8000)
+    skill_id: str = Field("general", max_length=120)
+    on_behalf_of: str = Field("", max_length=160)
+    payload: Dict[str, Any] = Field(default_factory=dict)
+    priority: str = Field("normal", max_length=24)
+    requires_hitl: Optional[bool] = None
+
+
+class A2ATaskDecisionBody(BaseModel):
+    decision: str = Field(..., pattern="^(approve|reject)$")
+    note: str = Field("", max_length=1000)
+
+
+@router.post("/api/a2a/tasks")
+def api_a2a_submit_task(body: A2ATaskSubmitBody, request: Request):
+    """M120 Phase 2: A2A-Task-Ingress (fail-closed Opt-in + HITL-Gate)."""
+    from backend.a2a_task_ingress import is_a2a_ingress_enabled, submit_a2a_task
+
+    if not is_a2a_ingress_enabled():
+        raise HTTPException(
+            status_code=503,
+            detail="A2A_INGRESS_DISABLED: Setze ARCHON_A2A_INGRESS_ENABLED=1 zum Aktivieren.",
+        )
+    try:
+        task = submit_a2a_task(
+            sender_agent=body.sender_agent,
+            prompt=body.prompt,
+            skill_id=body.skill_id,
+            on_behalf_of=body.on_behalf_of,
+            payload=body.payload,
+            priority=body.priority,
+            requires_hitl=body.requires_hitl,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"ok": True, "task": task}
+
+
+@router.get("/api/a2a/tasks")
+def api_a2a_list_tasks(limit: int = 50, state: Optional[str] = None):
+    """M120 Phase 2: Listet eingegangene A2A-Tasks inkl. HITL-Status."""
+    from backend.a2a_task_ingress import list_a2a_tasks
+
+    tasks = list_a2a_tasks(limit=limit, state=state)
+    return {"tasks": tasks, "count": len(tasks)}
+
+
+@router.get("/api/a2a/tasks/{task_id}")
+def api_a2a_get_task(task_id: str):
+    """M120 Phase 2: Liest Status eines einzelnen A2A-Tasks."""
+    from backend.a2a_task_ingress import get_a2a_task
+
+    task = get_a2a_task(task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="A2A-Task nicht gefunden")
+    return {"task": task}
+
+
+@router.post("/api/a2a/tasks/{task_id}/decision")
+def api_a2a_decide_task(task_id: str, body: A2ATaskDecisionBody, request: Request):
+    """M120 Phase 2: HITL-Freigabe oder Ablehnung fuer einen A2A-Task."""
+    from backend.a2a_task_ingress import decide_a2a_task
+
+    user = getattr(request.state, "user", None)
+    actor = str(getattr(user, "username", "") or "admin")
+    try:
+        task = decide_a2a_task(task_id, decision=body.decision, decision_by=actor, note=body.note)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if task is None:
+        raise HTTPException(status_code=404, detail="A2A-Task nicht gefunden")
+    return {"ok": True, "task": task}

@@ -27,13 +27,14 @@ import { LiveFeed } from "./LiveFeed";
 import { SetupForm } from "./SetupForm";
 import { TradingDeskPanel } from "./TradingDeskPanel";
 import { VerdictCard, downloadTranscript } from "./VerdictCard";
+import { VcSimulationTab } from "./VcSimulationTab";
 import { WarRoomTab } from "./WarRoomTab";
 import { useBoardroomDebate } from "./useBoardroomDebate";
 import { useBoardroomFrameworks } from "./useBoardroomFrameworks";
 import { useBoardroomHistory } from "./useBoardroomHistory";
 import { useBoardroomInputs } from "./useBoardroomInputs";
 
-type BoardroomTab = "debate" | "history" | "frameworks" | "warroom" | "desk";
+type BoardroomTab = "debate" | "history" | "frameworks" | "warroom" | "desk" | "vc";
 
 /** Prefix for the tab/panel DOM ids (`<prefix>-tab-<id>`, `<prefix>-panel-<id>`). */
 const TAB_BASE_ID = "boardroom-tabs";
@@ -90,6 +91,11 @@ export function BoardroomView() {
         id: "desk" as const,
         label: t("ui.boardroom.tab_desk", "Trading Desk"),
         icon: <img src="/static/img/cadre_icons/finance_analytics.png" alt="" className="h-10 w-10 object-contain" />,
+      },
+      {
+        id: "vc" as const,
+        label: t("ui.boardroom.tab_vc", "VC-Simulation"),
+        icon: <img src="/static/img/cadre_icons/berichte.png" alt="" className="h-10 w-10 object-contain" />,
       },
     ],
     [t, history.items.length],
@@ -308,6 +314,20 @@ export function BoardroomView() {
 
       <div {...panel("desk")}>
         <TradingDeskPanel t={t} lang={lang} debate={desk} inputs={inputs} history={history} />
+      </div>
+
+      <div {...panel("vc")}>
+        {tab === "vc" && (
+          <VcSimulationTab
+            onLaunchDebate={(taskPrompt) => {
+              onStart({
+                task: taskPrompt,
+                rounds: 2,
+                framework: "six_thinking_hats",
+              });
+            }}
+          />
+        )}
       </div>
       </div>
     </PageShell>

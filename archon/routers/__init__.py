@@ -226,6 +226,12 @@ def register_late_routers(
         logger.warning(f"[Router] scrum nicht geladen: {_e2_scrum}")
         load_errors.append("scrum: " + str(_e2_scrum))
     try:
+        from archon.routers.channels import router as _channels_router
+        app.include_router(_channels_router)
+    except Exception as _e2_channels:
+        logger.warning(f"[Router] channels nicht geladen: {_e2_channels}")
+        load_errors.append("channels: " + str(_e2_channels))
+    try:
         from archon.routers.governance import (
             configure as _governance_configure,
         )

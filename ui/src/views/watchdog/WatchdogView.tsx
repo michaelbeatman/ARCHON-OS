@@ -18,9 +18,11 @@ import { useI18n } from "@/lib/i18n";
 import { Badge, Button, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
 import { BasketTab } from "@/views/watchdog/BasketTab";
 import { FreeTierTab } from "@/views/watchdog/FreeTierTab";
+import { MarketRadarTab } from "@/views/watchdog/MarketRadarTab";
 import { RadarTab, type NewTargetDraft } from "@/views/watchdog/RadarTab";
 import { SourcesTab } from "@/views/watchdog/SourcesTab";
 import { OptionsTab } from "@/views/watchdog/OptionsTab";
+import { YouTubeRadarTab } from "@/views/watchdog/YouTubeRadarTab";
 import {
   FREE_TIER_BASE,
   WATCHDOG_BASE,
@@ -392,6 +394,18 @@ export function WatchdogView() {
             (counts.gateway_exclusive ?? 0) || undefined,
       },
       {
+        id: "youtube",
+        label: t("view.watchdog.tab_youtube", "YouTube"),
+        title: t("view.watchdog.title_tab_youtube", "YouTube-Trend-Radar & Kanal-Watchlist"),
+        icon: <img src="/static/img/cadre_icons/endprodukte.png" alt="" className="h-10 w-10 object-contain" />,
+      },
+      {
+        id: "market",
+        label: t("view.watchdog.tab_market", "Markt (M143)"),
+        title: t("view.watchdog.title_tab_market", "Read-Only Markt-Radar & Trading-Desk-Feed"),
+        icon: <img src="/static/img/cadre_icons/finance_analytics.png" alt="" className="h-10 w-10 object-contain" />,
+      },
+      {
         id: "basket",
         label: t("view.watchdog.tab_basket", "Korb"),
         title: t("view.watchdog.title_tab_basket", "Sammelkorb & Content-Synthese"),
@@ -588,6 +602,10 @@ export function WatchdogView() {
           onCopy={handleCopy}
         />
       )}
+
+      {subTab === "youtube" && <YouTubeRadarTab />}
+
+      {subTab === "market" && <MarketRadarTab />}
 
       {subTab === "basket" && (
         <BasketTab

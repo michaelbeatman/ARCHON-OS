@@ -232,6 +232,12 @@ def register_late_routers(
         logger.warning(f"[Router] channels nicht geladen: {_e2_channels}")
         load_errors.append("channels: " + str(_e2_channels))
     try:
+        from archon.routers.watchdog_radars import router as _watchdog_radars_router
+        app.include_router(_watchdog_radars_router)
+    except Exception as _e2_wr:
+        logger.warning(f"[Router] watchdog_radars nicht geladen: {_e2_wr}")
+        load_errors.append("watchdog_radars: " + str(_e2_wr))
+    try:
         from archon.routers.governance import (
             configure as _governance_configure,
         )

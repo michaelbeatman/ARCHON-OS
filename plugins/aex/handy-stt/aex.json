@@ -1,0 +1,44 @@
+{
+  "aex_version": "1.0",
+  "id": "handy-stt",
+  "name": "Handy Offline Speech-to-Text",
+  "version": "1.0.0",
+  "description": "Lokale Offline-Transkription von Audio- und Meeting-Aufnahmen ohne Cloud-API.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": true,
+  "trust_tier": "sandboxed",
+  "expose_as": ["workflow_node", "agent_tool"],
+  "adapter": {
+    "type": "http",
+    "endpoint": "http://host.docker.internal:8192/v1/audio/transcriptions",
+    "timeout_sec": 300,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "settings": {
+    "model": "whisper-large-v3-turbo",
+    "language": "de",
+    "timestamps": true
+  },
+  "inputs": {
+    "audio_path": {
+      "type": "media_audio",
+      "required": true,
+      "description": "Pfad zur lokalen Audio-Datei (wav, mp3, m4a)",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "transcript": {
+      "type": "text",
+      "filename": "transcript.txt",
+      "description": "Erzeugtes Transkript"
+    }
+  },
+  "source": {
+    "repo_url": "https://github.com/cjpais/Handy",
+    "commit_sha": ""
+  }
+}

@@ -10,7 +10,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FolderOpen, GitBranch, LayoutGrid, Play, Plus, Save, Settings } from "lucide-react";
+import { Copy, FolderOpen, GitBranch, LayoutGrid, Play, Plus, Save, Settings } from "lucide-react";
 import type { WorkflowTemplate } from "./contracts";
 import {
   WorkflowCanvasPalette,
@@ -336,6 +336,28 @@ export function WorkflowMatrixEditor({
     }
   }, [wfId, title, description, nodes, edges, onReloadTemplates]);
 
+  const handleExportMermaid = useCallback(async () => {
+    const lines = ["flowchart LR"];
+    for (const n of nodes) {
+      const safeId = n.id.replace(/[^a-zA-Z0-9_]/g, "_");
+      const safeLabel = (n.title || n.id).replace(/"/g, "'");
+      lines.push(`  ${safeId}["${safeLabel} (${n.type})"]`);
+    }
+    for (const e of edges) {
+      const fromId = e.from.replace(/[^a-zA-Z0-9_]/g, "_");
+      const toId = e.to.replace(/[^a-zA-Z0-9_]/g, "_");
+      const lbl = e.condition && e.condition !== "on_success" ? `|${e.condition}|` : "";
+      lines.push(`  ${fromId} -->${lbl} ${toId}`);
+    }
+    const mermaid = lines.join("\n");
+    try {
+      await navigator.clipboard.writeText(mermaid);
+      setNotice("Mermaid-Diagramm in Zwischenablage kopiert");
+    } catch {
+      setNotice("Mermaid erzeugt (Clipboard nicht verfügbar)");
+    }
+  }, [nodes, edges]);
+
   const handlePlay = useCallback(async () => {
     let tpl = templates.find((x) => x.id === wfId) ?? null;
     if (!tpl || dirty) {
@@ -425,6 +447,17 @@ export function WorkflowMatrixEditor({
           >
             <Save className="w-3.5 h-3.5" />
             <span>{saving ? "Speichert…" : "Speichern"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleExportMermaid()}
+            disabled={nodes.length === 0}
+            title="Aktuellen Ablaufplan als Mermaid-Diagramm kopieren (M121)"
+            className="px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] hover:bg-[var(--surface-muted)] text-xs font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+          >
+            <Copy className="w-3.5 h-3.5" />
+            <span>Mermaid</span>
           </button>
 
           {notice && (

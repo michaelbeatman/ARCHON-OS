@@ -246,6 +246,29 @@ def build_agent_card(
         f"Archon OS — europaeisches Multi-Agenten-Betriebssystem mit {len(skills)} "
         "Spezialisten (Strategie, Legal, ERP, CRM, Content) und Human-in-the-Loop-Freigaben."
     )
+    extensions = [
+        {"uri": "urn:archon-os:capability:mcp", "description": "MCP Gateway"},
+        {"uri": "urn:archon-os:capability:boardroom",
+         "description": "Multi-Agenten-Boardroom"},
+    ]
+    try:
+        from backend.aex_loader import discover_aex_manifests
+        for entry in discover_aex_manifests():
+            if not entry.get("valid"):
+                continue
+            mf = entry.get("manifest") or {}
+            if mf.get("enabled", True) is False:
+                continue
+            aid = redact_public_text(str(mf.get("id") or ""), limit=48)
+            aname = redact_public_text(str(mf.get("name") or aid), limit=80)
+            if aid:
+                extensions.append({
+                    "uri": f"urn:archon-os:aex:{aid}",
+                    "description": aname or aid,
+                })
+    except Exception:
+        pass
+
     return {
         "name": CARD_NAME,
         "description": _one_line(description, _MAX_DESCRIPTION),
@@ -259,11 +282,7 @@ def build_agent_card(
             "streaming": True,
             "pushNotifications": False,
             "stateTransitionHistory": False,
-            "extensions": [
-                {"uri": "urn:archon-os:capability:mcp", "description": "MCP Gateway"},
-                {"uri": "urn:archon-os:capability:boardroom",
-                 "description": "Multi-Agenten-Boardroom"},
-            ],
+            "extensions": extensions,
         },
         "supportsAuthenticatedExtendedCard": False,
         "defaultInputModes": ["text/plain", "application/json"],

@@ -1,0 +1,50 @@
+{
+  "aex_version": "1.0",
+  "id": "omnivoice",
+  "name": "OmniVoice Local Voice Cloning",
+  "version": "1.0.0",
+  "description": "Lokales Voice-Cloning und Sprachsynthese ohne Cloud-Upload (Zero-Egress-tauglich).",
+  "category": "media",
+  "license": "Apache-2.0",
+  "enabled": false,
+  "builtin": true,
+  "trust_tier": "sandboxed",
+  "expose_as": ["workflow_node", "agent_tool"],
+  "adapter": {
+    "type": "http",
+    "endpoint": "http://host.docker.internal:8190/v1/tts",
+    "timeout_sec": 180,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "settings": {
+    "speaker_profile": "default",
+    "sample_rate": 24000,
+    "language": "de"
+  },
+  "inputs": {
+    "text": {
+      "type": "text",
+      "required": true,
+      "description": "Zu sprechender Text",
+      "default": ""
+    },
+    "reference_audio": {
+      "type": "media_audio",
+      "required": false,
+      "description": "Optionale Referenz-Audiodatei für Voice-Cloning",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "audio_file": {
+      "type": "media_audio",
+      "filename": "omnivoice.wav",
+      "description": "Generierte lokale Audiodatei"
+    }
+  },
+  "source": {
+    "repo_url": "https://github.com/k2-fsa/OmniVoice",
+    "commit_sha": ""
+  }
+}

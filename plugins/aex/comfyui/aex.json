@@ -1,0 +1,51 @@
+{
+  "aex_version": "1.0",
+  "id": "comfyui",
+  "name": "ComfyUI Local Image Pipeline",
+  "version": "1.0.0",
+  "description": "Lokale Bild- und Workflow-Generierung über eine selbst gehostete ComfyUI-Instanz (Zero-Egress-tauglich).",
+  "category": "media",
+  "license": "GPL-3.0",
+  "enabled": false,
+  "builtin": true,
+  "trust_tier": "sandboxed",
+  "expose_as": ["workflow_node", "agent_tool"],
+  "adapter": {
+    "type": "http",
+    "endpoint": "http://host.docker.internal:8188/prompt",
+    "timeout_sec": 300,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "settings": {
+    "checkpoint": "flux1-schnell.safetensors",
+    "steps": 8,
+    "width": 1024,
+    "height": 1024
+  },
+  "inputs": {
+    "prompt": {
+      "type": "text",
+      "required": true,
+      "description": "Positiver Bild-Prompt",
+      "default": ""
+    },
+    "workflow_json": {
+      "type": "json",
+      "required": false,
+      "description": "Optionales ComfyUI-API-Workflow-JSON",
+      "default": "{}"
+    }
+  },
+  "outputs": {
+    "image": {
+      "type": "file_path",
+      "filename": "comfy_output.png",
+      "description": "Pfad zum generierten Bild"
+    }
+  },
+  "source": {
+    "repo_url": "https://github.com/Comfy-Org/ComfyUI",
+    "commit_sha": ""
+  }
+}

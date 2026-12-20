@@ -1,5 +1,26 @@
 # Changelog
 
+## [v0.7.1] — 2026-12-20 (AEX v1 Extension Standard, SCRUM Engine, VC Boardroom, `wasmtime` Sandbox & Multi-Channel Adapters)
+
+- **M123 — Archon Extension Standard (AEX v1) & Local Media Stack (M147):**
+  - Deklaratives Plugin-/Tool-System (`backend/aex_loader.py`, `backend/aex_runtime.py`, `archon/routers/aex.py`) mit `aex.json`-Manifesten, Trust-Tiers (`sandboxed` / `host_verified`), Supply-Chain-Guard, zweistufigem GitHub-**Inspect → Approve**-Import, manuellem Plugin-Formular sowie Toggle/Konfiguration/Löschen in `PluginsView.tsx`.
+  - 9 produktive AEX-Erweiterungen (`ffmpeg-transcode`, `opencode-agent`, `kinocut`, `tts`, `suno`, `image-gen`, `calendar-publish`, `linkedin-publish`, `n8n-webhook`) plus 3 lokal-first Open-Source-Media-Starter (`comfyui`, `omnivoice`, `handy-stt`, initial deaktiviert, Zero-Egress-kompatibel).
+- **M121 — Workflow Studio Upgrades:**
+  - 3-Tab-Stations-Konfigurationsmodal (`WorkflowStationConfigModal.tsx`: Prompt & Agent, dynamisches AEX-/Plugin-Param-Schema, Ausführung & HITL), neuer Palette-Tab `AEX & Tools`, persistente Matrix-Entwürfe über Tab-Wechsel (`sessionStorage`) sowie 1-Klick-**Mermaid**-Export (`flowchart LR`).
+- **M125 — SCRUM-Mechanik neben dem Kanban:**
+  - WAL-SQLite-Engine (`backend/scrum_service.py`, `archon/routers/scrum.py`) und neuer **Scrum**-Tab (`ui/src/views/operations/ScrumPanel.tsx`) direkt neben `Board | Gantt | Graph` für Sprint-Ziele, Kapazität, Backlog-Zuweisung mit Story-Points, Definition-of-Done-Checklisten und Retrospektiven.
+- **M148 — AI-Boardroom VC- & Investor-Simulation:**
+  - Eigener 6. Boardroom-Tab **VC-Simulation** (`ui/src/views/boardroom/VcSimulationTab.tsx`) mit 11-Faktoren-/55-Punkte-Ideen-Scorecard, automatischer Top-3-Red-Flag-Erkennung, 10-Slide-Sequoia-Struktur-Checkliste und 1-Klick-Start als kritische Investor-Debatte.
+- **M115 — Echte `wasmtime`-Tool-Sandbox:**
+  - `backend/wasm_sandbox.py` + `code_mode_sandbox.py::execute_wasm` mit Fuel- und Linear-Memory-Limits (`StoreLimits`), deaktivierten WASI-Dateisystem-/Netzwerk-Preopens, Capability-Broker-ABI (`archon.call_capability`, `archon.log_utf8`) und fail-closed `require_wasm`.
+- **M120 Phase 2 — A2A-Task-Ingress & AEX-Discovery:**
+  - Aktive AEX-Erweiterungen werden automatisch in `/.well-known/agent-card.json` publiziert (`urn:archon-os:aex:<id>`); neuer A2A-Task-Ingress (`backend/a2a_task_ingress.py`, `POST/GET /api/a2a/tasks`, `POST /api/a2a/tasks/{id}/decision`) mit fail-closed Opt-in (`ARCHON_A2A_INGRESS_ENABLED=1`) und automatischem HITL-Gate.
+- **M133 — Multi-Kanal-Adapter-Architektur (Phase 1):**
+  - Normalisierte Adapter-Schicht (`backend/channel_adapters.py`, `archon/routers/channels.py`) für **Slack, Discord, Matrix, Signal-Bridge & generische Webhooks** mit SSRF-Host-Schutz, optionalem HITL-Gate und WAL-Audit-Log.
+- **UI-Parität, 25-Baustein-Design-System, M96 & M145 Legacy-Abbau:**
+  - Alle 25 `.os-*`-Bausteine in `BausteinStyleEditor.tsx` mit Live-Komponenten-Vorschau verdrahtet; M96 Drag-and-Drop Telegram-/Desktop-Popup-/App-Report-Designer (`ReportTemplateDesigner.tsx`); Legacy-Optik-Parität für Kanban (5-Spalten-Farben, zentriertes Detail-Modal), Master-Chat, Org-Flowchart und Usecase-Workflow-Dialog mit Uwe.
+  - 19 ungenutzte `ui/src/views/classic/*.html`-Templates (`-11.472` Zeilen Alt-HTML) entfernt; CSS-Bundle auf `164 kB` reduziert.
+
 ## [v0.7.0] — 2026-12-16 (Hermes-Style Model Picker, Unified UI & 13-Language Manual)
 
 - **Hermes-Style Provider- & Modellauswahl:**

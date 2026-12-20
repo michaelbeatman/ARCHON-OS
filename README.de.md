@@ -1,5 +1,5 @@
 
-Current release: v0.7.0 (pre-1.0).
+Current release: v0.7.1 (pre-1.0).
 
 <div align="center">
 
@@ -10,7 +10,7 @@ Current release: v0.7.0 (pre-1.0).
 **Self-Hosted Multi-Agenten-Orchestrierungs-Suite — Governance-First, Fail-Closed Zero-Egress & Lokales Second Brain**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: v0.7.0](https://img.shields.io/badge/Release-v0.7.0-6366f1.svg)](CHANGELOG.md)
+[![Release: v0.7.1](https://img.shields.io/badge/Release-v0.7.1-6366f1.svg)](CHANGELOG.md)
 [![Agenten: 72 Profile](https://img.shields.io/badge/Profile-72%20in%208%20Dom%C3%A4nen%20(DE%2FEN)-emerald.svg)](agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
 [![Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](Dockerfile)
@@ -42,17 +42,17 @@ Archon OS ist eine **selbst gehostete, Governance-first Multi-Agenten-Orchestrie
 
 ---
 
-### Aktueller Release-Stand (`v0.7.0`, 16.12.2026)
+### Aktueller Release-Stand (`v0.7.1`, 20.12.2026)
 
-Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen seit `v0.5.6.0`:
+Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen in `v0.7.1` und den jüngsten Releases:
 
-- **M110 Execution Hardening:** Effect-Ledger mit `UNKNOWN` und verpflichtender Reconciliation, Worker-Leases/Heartbeats mit Liveness-Check, Pre-Execution-Validator für DAGs und ein `replan_count`-Deckel.
-- **Governance:** eine zentrale PolicyEngine und eine atomare BudgetBank (`reserve → settle/release`); signierte Warrants sind jetzt für privilegierte Tools wie `pay` / `mcp__*` zwingend.
-- **Zuverlässigkeit:** Idempotency-Keys und eine Outbox mit Retry/DLQ für Events, Webhooks und Scheduler; das Audit-Log nutzt jetzt HMAC mit Env-Key und einen blockierungsfreien Hintergrund-Anker.
-- **Observability & Tooling:** OTel-Traces in LLM-Kernel und DAG, Trace-to-Eval-Replay-Fixtures, Python 3.13, getrennte Test-Requirements.
-- **Workspace:** 5-Stufen-Onboarding-Wizard v2, Operations-Kalender und 11 LinkedIn-Skills.
+- **AEX v1 Extension Standard (M123) & Lokaler Media-Stack (M147):** Deklarative `aex.json`-Manifeste, Trust-Tiers (`sandboxed`/`host_verified`), GitHub **Inspect → Approve**-Import, einheitliche Plugin-Verwaltung sowie Zero-Egress-kompatible lokale Media-Starter (`comfyui`, `omnivoice`, `handy-stt`).
+- **Workflow Studio (M121), SCRUM (M125) & VC-Boardroom (M148):** 3-Tab-Stations-Konfigurationsmodal & 1-Klick-Mermaid-Export im Matrix-Editor; eigener **Scrum**-Tab neben dem Kanban (Sprints, Story-Points, DoD-Checklisten, Retrospektiven); eigener **VC-Simulation**-Tab im AI-Boardroom (11-Faktoren-/55-Punkte-Scorecard & 10-Slide-Sequoia-Review).
+- **Gehärtete Sandbox, A2A-Ingress & Multi-Kanal-Adapter (M115, M120, M133):** `wasmtime`-Tool-Sandbox mit Fuel-/Memory-Limits und Capability-Broker-ABI (`archon.call_capability`), fail-closed A2A-Task-Ingress (`POST /api/a2a/tasks`) mit HITL-Gate und AEX-Export in `/.well-known/agent-card.json` sowie normalisierte Kanal-Adapter für Slack, Discord, Matrix, Signal-Bridge & Webhooks.
+- **25-Baustein-Design-System, M96 Report-Designer & M145 Legacy-Abbau:** Alle 25 `.os-*`-Bausteine live verdrahtet, Drag-and-Drop-Report-Builder für Telegram/Popup/App, Legacy-UI-Parität und Entfernung von 19 ungenutzten Classic-Templates.
+- **Governance & Betriebssicherheit (M66, M110):** FIDO2/WebAuthn Hardware-Keys, zentrale PolicyEngine, atomare BudgetBank (`reserve → settle/release`), signierte Tool-Warrants, Effect-Ledger mit Reconciliation, HMAC-SHA256 Audit-Chain und 24/7 `/livez`-Heartbeat.
 
-> **Konfigurations- & Sicherheitshinweis (Audit 23.11.2026):** Die mitgelieferte `settings.json` enthält **keinen `auth`-Block**. Das System läuft daher bei Bindung auf `127.0.0.1` bewusst im **lokalen Single-User-Modus** (Fallback-Admin, kein Login). **Dieser Modus ist ausschließlich für die lokale Desktop-Nutzung gedacht.** Nicht-Loopback-Binds erzwingen Auth bereits über `_must_force_auth()`; vor LAN- oder Produktionsbetrieb muss zusätzlich `"auth": {"enabled": true}` gesetzt werden. Auch die Egress-Flags sind standardmäßig aus (`privacy.zero_egress = false`, `zero_egress_strict = false`; nur `hard_block_on_local_offline = true`). `config/version.json` meldet **v0.7.0** (veröffentlicht 2026-12-16, Tag `v0.7.0`) und stimmt damit mit dem Badge überein; **PDF basiert weiter auf v0.5.2.1, siehe [CHANGELOG.md](CHANGELOG.md) für v0.6.0.1**.
+> **Konfigurations- & Sicherheitshinweis (Audit 23.11.2026):** Die mitgelieferte `settings.json` enthält **keinen `auth`-Block**. Das System läuft daher bei Bindung auf `127.0.0.1` bewusst im **lokalen Single-User-Modus** (Fallback-Admin, kein Login). **Dieser Modus ist ausschließlich für die lokale Desktop-Nutzung gedacht.** Nicht-Loopback-Binds erzwingen Auth bereits über `_must_force_auth()`; vor LAN- oder Produktionsbetrieb muss zusätzlich `"auth": {"enabled": true}` gesetzt werden. Auch die Egress-Flags sind standardmäßig aus (`privacy.zero_egress = false`, `zero_egress_strict = false`; nur `hard_block_on_local_offline = true`). `config/version.json` meldet **v0.7.1** (veröffentlicht 2026-12-16, Tag `v0.7.1`) und stimmt damit mit dem Badge überein; **PDF basiert weiter auf v0.5.2.1, siehe [CHANGELOG.md](CHANGELOG.md) für v0.6.0.1**.
 
 > **In diesem Checkout gemessene Zahlen:** 72 Einträge in `agent_profiles.json`, 72 Rollen in `roles.json`, 72 synchronisierte Profile in `.hermes/profiles/`, 312 Portrait-Assets in `static/avatars/`, 832 Prompt-Templates und 11 UI-Sprachen. Die PDF-Handbücher wurden für `v0.5.2.1` erzeugt und noch nicht für `v0.6.0.1` aktualisiert (PDF basiert weiter auf v0.5.2.1, siehe CHANGELOG für v0.6.0.1).
 

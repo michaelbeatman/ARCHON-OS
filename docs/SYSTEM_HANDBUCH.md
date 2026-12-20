@@ -1,10 +1,10 @@
 # ARCHON AGENTIC OS 2026
 ## Offizielles System-Handbuch, Modul-Referenz & Praxisführer
 
-> **System-Version:** v0.7.0 (Hermes-Style Model Picker, Unified UI, Profil-SSOT & 13-Sprachen-Handbuch)  
+> **System-Version:** v0.7.1 (AEX v1 Extension Standard, SCRUM Engine, VC Boardroom, wasmtime Sandbox & Multi-Channel Adapters)  
 > **Klassifizierung:** Intern / Streng Vertraulich (GoBD, EU AI Act & ISO 27001 konform)  
-> **Stand:** 08. Dezember 2026  
-> **Geltungsbereich:** Gesamtes Archon OS Ökosystem (72 Agenten-Profile, 3 konsolidierte Domänen-Datenbanken `ops.db`/`business.db`/`memory.db`, Workflow-DAG-Engine, React-19-UI `ui/` unter `/app/`, Daemon-Kernel, FIDO2/WebAuthn Hardware Agent Authenticator M66, Zero-Egress & Governance-ADRs 001–006)
+> **Stand:** 20. Dezember 2026  
+> **Geltungsbereich:** Gesamtes Archon OS Ökosystem (72 Agenten-Profile, 3 konsolidierte Domänen-Datenbanken `ops.db`/`business.db`/`memory.db`, AEX v1 Extension-Runtime, Workflow-DAG-Engine mit Mermaid-Export, Kanban + SCRUM-Engine, AI-Boardroom inkl. War-Room/Trading-Desk/VC-Simulation, React-19-UI `ui/` unter `/app/`, `wasmtime`-Tool-Sandbox, A2A-Ingress, Multi-Kanal-Adapter, FIDO2/WebAuthn Hardware Agent Authenticator M66, Zero-Egress & Governance-ADRs 001–006)
 
 ---
 

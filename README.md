@@ -1,5 +1,5 @@
 
-Current release: v0.7.0 (pre-1.0).
+Current release: v0.7.1 (pre-1.0).
 
 <div align="center">
 
@@ -10,7 +10,7 @@ Current release: v0.7.0 (pre-1.0).
 **Self-Hosted Multi-Agent Orchestration Suite — Governance-First, Fail-Closed Zero-Egress & Local Second Brain**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: v0.7.0](https://img.shields.io/badge/Release-v0.7.0-6366f1.svg)](CHANGELOG.md)
+[![Release: v0.7.1](https://img.shields.io/badge/Release-v0.7.1-6366f1.svg)](CHANGELOG.md)
 [![Agents: 72 Profiles](https://img.shields.io/badge/Profiles-72%20in%208%20Domains%20(EN%2FDE)-emerald.svg)](agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
 [![Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](Dockerfile)
@@ -44,18 +44,17 @@ Archon OS is a **self-hosted, governance-first multi-agent orchestration suite**
 
 **Pre-1.0, and we say that up front:** interfaces and config keys may still evolve before `v1.0`, the ERP/CRM suite is Alpha, and multi-user role enforcement is continuously hardened. Issues and PRs are welcome.
 
-### Current Release State (`v0.7.0`, 2026-12-16)
+### Current Release State (`v0.7.1`, 2026-12-20)
 
-The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions since `v0.5.6.0`:
+The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions in `v0.7.1` and recent releases:
 
-- **M110 Execution Hardening:** effect ledger with `UNKNOWN` + mandatory reconciliation, worker leases/heartbeats with a liveness check, pre-execution DAG validator and a `replan_count` cap.
-- **24/7 Liveness & UI Performance:** real async event-loop heartbeat in `/livez` (returns `503` on stall) wired into the Docker healthcheck, external dead-man-switch webhook support (`ARCHON_HEARTBEAT_WEBHOOK_URL`), and 180 ms debounced search + 60-item batch rendering in Prompt Studio.
-- **Governance:** one central PolicyEngine and an atomic BudgetBank (`reserve → settle/release`); signed warrants are now mandatory for privileged tools such as `pay` / `mcp__*`.
-- **Reliability:** idempotency keys and an outbox with retry/DLQ for events, webhooks and the scheduler; the audit log now uses HMAC with an env key and a non-blocking background anchor.
-- **Observability & tooling:** OTel traces in the LLM kernel and DAG, trace-to-eval replay fixtures, Python 3.13, split test requirements.
-- **Workspace:** 5-step onboarding wizard v2, operations calendar and 11 LinkedIn skills.
+- **AEX v1 Extension Standard (M123) & Local Media Stack (M147):** Declarative `aex.json` plugin manifests, trust tiers (`sandboxed`/`host_verified`), GitHub **Inspect → Approve** import, unified plugin configuration, and zero-egress-ready local media starter manifests (`comfyui`, `omnivoice`, `handy-stt`).
+- **Workflow Studio (M121), SCRUM (M125) & VC Boardroom (M148):** 3-tab workflow station config modal + 1-click Mermaid export; native **Scrum** mode alongside Kanban (sprints, story points, DoD checklists, retrospectives); dedicated **VC-Simulation** tab in AI Boardroom (11-factor / 55-point scorecard + 10-slide Sequoia review).
+- **Hardened Sandbox, A2A Ingress & Multi-Channel Adapters (M115, M120, M133):** `wasmtime` tool sandbox with fuel/memory caps and Capability-Broker ABI (`archon.call_capability`), fail-closed A2A task ingress (`POST /api/a2a/tasks`) with automatic HITL gating and active AEX discovery in `/.well-known/agent-card.json`, plus normalized channel adapters for Slack, Discord, Matrix, Signal-Bridge, and generic webhooks.
+- **25-Element Design System, M96 Report Builder & M145 Cleanup:** Live-wired 25-element `.os-*` design editor, drag-and-drop Telegram/Popup/App report designer, full React UI parity, and removal of 19 unused classic HTML templates.
+- **Core Governance & Reliability (M66, M110):** FIDO2/WebAuthn hardware keys, central PolicyEngine, atomic BudgetBank (`reserve → settle/release`), signed tool warrants, Effect Ledger with reconciliation, HMAC-SHA256 audit chain, and 24/7 `/livez` event-loop heartbeat.
 
-> **Configuration & security note (audit 23.11.2026):** the shipped `settings.json` has **no `auth` block at all**. The system therefore runs in an intentional **local single-user mode** (fallback admin, no login) when bound to `127.0.0.1`. **This mode is for local desktop use only.** Non-loopback binds already force auth via `_must_force_auth()`, but you must add `"auth": {"enabled": true}` before any LAN or production exposure. Egress flags are also off by default (`privacy.zero_egress = false`, `zero_egress_strict = false`; only `hard_block_on_local_offline = true`). `config/version.json` reports **v0.7.0**; the PDF manual still targets v0.5.2.1 — *PDF basiert weiter auf v0.5.2.1, siehe [CHANGELOG.md](CHANGELOG.md) für v0.6.0.1*.
+> **Configuration & security note (audit 23.11.2026):** the shipped `settings.json` has **no `auth` block at all**. The system therefore runs in an intentional **local single-user mode** (fallback admin, no login) when bound to `127.0.0.1`. **This mode is for local desktop use only.** Non-loopback binds already force auth via `_must_force_auth()`, but you must add `"auth": {"enabled": true}` before any LAN or production exposure. Egress flags are also off by default (`privacy.zero_egress = false`, `zero_egress_strict = false`; only `hard_block_on_local_offline = true`). `config/version.json` reports **v0.7.1**; the PDF manual still targets v0.5.2.1 — *PDF basiert weiter auf v0.5.2.1, siehe [CHANGELOG.md](CHANGELOG.md) für v0.6.0.1*.
 
 > **Counts measured in this checkout:** 72 entries in `agent_profiles.json`, 72 roles in `roles.json`, 72 synced profiles in `.hermes/profiles/`, 312 portrait assets in `static/avatars/`, 832 prompt templates and 11 UI locales. The PDF manuals were generated for `v0.5.2.1` and have not yet been regenerated for `v0.6.0.1` — see [CHANGELOG.md](CHANGELOG.md) for v0.6.0.1.
 

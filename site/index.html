@@ -107,8 +107,8 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.7.0",
-      "dateModified": "2026-12-10",
+      "softwareVersion": "0.7.1",
+      "dateModified": "2026-12-20",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/",
       "codeRepository": "https://github.com/michaelbeatman/ARCHON-OS",
@@ -136,7 +136,7 @@
         ]
       },
       "featureList": [
-        "AI BoardroomDecisions run as isolated multi-perspective debates with critic cross-examination and synthesis, across 80 frameworks from OKR to Pre-Mortem.",
+        "AI Boardroom & VC SimulationDecisions run as isolated multi-perspective debates with critic cross-examination and synthesis across 80 frameworks — plus dedicated War-Room, Trading Desk, and 11-factor / 55-point VC & Investor Simulation tabs.",
         "Zero-Egress & GDPR / DSGVOFinance, HR, contract, and CRM data stays on local models inside an isolated Docker network with no internet route. Fails closed when enabled - Zero-Egress is off by default and can be activated with local models or EU-based providers.",
         "Atomic BudgetBank & Signed WarrantsToken and cost budgets are reserved transactionally before execution (BEGIN IMMEDIATE). Privileged tools require time-bound HMAC-SHA256 warrants.",
         "Hardware Agent Authenticator (FIDO2 / USB & NFC)Bind Archon OS to standard third-party FIDO2 hardware keys (YubiKey, Nitrokey, SoloKeys, Token2 via USB/NFC) or platform passkeys (Windows Hello, Touch ID). Choose from 4 protection tiers (off, guard, strict, paranoid), optional Hardware-Key-Only enforcement (cross-platform), and cryptographic Dynamic Linking binding every approval to the exact action hash.",
@@ -362,7 +362,7 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.0 &middot; Zero-Egress &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.1 &middot; Zero-Egress &middot; MIT Open Source</span></div>
         <h1>A GDPR-capable multi-agent operating system with Zero-Egress (compliance depends on configuration), built for business - and for you.</h1>
         <p class="hero-lead">72 specialist agents get work done in your operation - with hard budget caps, passkey approvals and a tamper-evident audit log. A chatbot answers; Archon OS executes. Zero-Egress is fully implemented.</p>
         <div class="btnrow">
@@ -373,7 +373,7 @@
         </div>
         <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
-          <span class="badge">v0.7.0 &middot; pre-1.0</span>
+          <span class="badge">v0.7.1 &middot; pre-1.0</span>
           <span class="badge">GDPR / EU AI Act: compliance depends on configuration</span>
           <span class="badge">72 specialists · 8 domains</span>
           <span class="badge">80 decision frameworks</span>
@@ -518,15 +518,15 @@
 
     <h2 class="sec">What it does</h2>
     <div class="feats" data-reveal>
-      <div class="feat"><h3>AI Boardroom</h3><p>Decisions run as isolated multi-perspective debates with critic cross-examination and synthesis, across 80 frameworks from OKR to Pre-Mortem.</p></div>
+      <div class="feat"><h3>AI Boardroom &amp; VC Simulation</h3><p>Decisions run as isolated multi-perspective debates with critic cross-examination and synthesis across 80 frameworks — plus dedicated War-Room, Trading Desk, and 11-factor / 55-point VC &amp; Investor Simulation tabs.</p></div>
       <div class="feat"><h3>OmniRoute cost control</h3><p>A central switchboard routes every request to local (Ollama, LM Studio) or cloud models. Budgets are checked before dispatch and attributed per model and per task.</p></div>
       <div class="feat"><h3>Zero-Egress &amp; GDPR / DSGVO</h3><p>Finance, HR, contract, and CRM data stays on local models inside an isolated Docker network with no internet route. Fails closed when enabled - Zero-Egress is off by default and can be activated with local models or EU-based providers.</p></div>
       <div class="feat"><h3>Audit Log, EU AI Act &amp; GoBD</h3><p>An HMAC-SHA256 hash-chained log records every dispatch (provider, model, host) tamper-evidently, paired with an EU AI Act risk registry and 1-click GoBD procedural documentation export.</p></div>
       <div class="feat"><h3>Obsidian vault + RAG</h3><p>Your vault is the knowledge base. Documents and scans are OCR-read, converted to Markdown and indexed into AnythingLLM/Chroma - locally.</p></div>
-      <div class="feat"><h3>Kanban with approval gates</h3><p>Tasks move through a four-eyes gate: approve, reject with a reason, or escalate on expiry. Email triage, CRM and an ERP suite (alpha) sit on top.</p></div>
+      <div class="feat"><h3>Kanban, SCRUM &amp; AEX Workflows</h3><p>Tasks move through four-eyes gates alongside a native SCRUM engine (sprints, story points, DoD, retrospectives) and visual DAG workflows powered by the AEX v1 extension standard with 1-click Mermaid export.</p></div>
       <div class="feat"><h3>24/7 monitoring</h3><p>A heartbeat reports a stall immediately (<code>/livez</code> returns 503) and restarts hung services. An external watchdog raises an additional alarm.</p></div>
-      <div class="feat"><h3>IP-Pinned SSRF &amp; Fail-Closed Auth</h3><p>IP-pinned SSRF blocking (DNS-rebinding safe) with strict 3xx redirect stops, fail-closed Auth-Gate with scoped tokens &amp; IP lockout, capped uploads, Pydantic input bounds, Dual-LLM prompt-injection quarantine, and distributed trace IDs.</p></div>
-      <div class="feat"><h3>Telegram, Email &amp; CRM</h3><p>Triage incoming emails and Telegram messages into Kanban tasks, sync contacts, and manage quotes and contracts in one workspace.</p></div>
+      <div class="feat"><h3>wasmtime Sandbox, A2A &amp; Fail-Closed Auth</h3><p>Fuel- and memory-capped <code>wasmtime</code> tool sandbox, fail-closed A2A task ingress with HITL gates, IP-pinned SSRF blocking, scoped tokens, Pydantic input bounds, Dual-LLM prompt-injection quarantine, and distributed trace IDs.</p></div>
+      <div class="feat"><h3>Telegram &amp; Multi-Channel Mesh</h3><p>Connect Telegram, Slack, Discord, Matrix, Signal bridges, and generic webhooks through one normalized adapter layer with SSRF protection, HITL approvals, and a unified audit log.</p></div>
       <div class="feat"><h3>Hardware Agent Authenticator (FIDO2 / USB &amp; NFC)</h3><p>Bind Archon OS to standard third-party FIDO2 hardware keys (<strong>YubiKey, Nitrokey, SoloKeys, Token2</strong> via USB/NFC) or platform passkeys (Windows Hello, Touch ID). Choose from <strong>4 protection tiers</strong> (<code>off</code>, <code>guard</code>, <code>strict</code>, <code>paranoid</code>), optional <strong>Hardware-Key-Only</strong> enforcement (<code>cross-platform</code>), and cryptographic <strong>Dynamic Linking</strong> binding every approval to the exact action hash.</p></div>
       <div class="feat"><h3>Atomic BudgetBank &amp; Signed Warrants</h3><p>Token and cost budgets are reserved transactionally before execution (<code>BEGIN IMMEDIATE</code>). Privileged tools require time-bound HMAC-SHA256 warrants.</p></div>
       <div class="feat"><h3>No duplicate actions</h3><p>External effects are recorded before dispatch and reconciled after a crash. A payment is not executed twice.</p></div>

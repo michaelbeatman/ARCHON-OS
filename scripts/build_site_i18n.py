@@ -51,7 +51,7 @@ REPO_URL = "https://github.com/michaelbeatman/ARCHON-OS"
 REPO_BLOB = REPO_URL + "/blob/main/"
 LINKEDIN_URL = "https://www.linkedin.com/in/michael-keller-a43b6611b/"
 CONTACT_EMAIL = "archon.os.system@gmail.com"
-LASTMOD = "2026-12-10"
+LASTMOD = "2026-12-20"
 
 # code -> (html lang, native label, og:locale)
 LANGS: dict[str, tuple[str, str]] = {

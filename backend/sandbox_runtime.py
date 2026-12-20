@@ -37,6 +37,8 @@ __all__ = [
     "SandboxRuntimeUnavailableError",
     "build_runtime_docker_flags",
     "detect_available_runtimes",
+    "detect_wasmtime_available",
+    "select_code_sandbox_backend",
     "select_sandbox_runtime",
 ]
 

@@ -9,6 +9,7 @@ import { GanttPanel, GraphPanel } from "@/views/operations/GanttGraphPanel";
 import { KanbanBoard } from "@/views/operations/KanbanBoard";
 import { KanbanToolbar } from "@/views/operations/KanbanToolbar";
 import { NewTaskModal } from "@/views/operations/NewTaskModal";
+import { ScrumPanel } from "@/views/operations/ScrumPanel";
 import { TaskDetailDrawer } from "@/views/operations/TaskDetailDrawer";
 import {
   COLUMNS,
@@ -223,6 +224,13 @@ export default function OperationsKanbanView() {
             loading={controller.loading}
             t={t}
             onOpen={(taskId) => void controller.openDetail(taskId)}
+          />
+        )}
+
+        {controller.mode === "scrum" && (
+          <ScrumPanel
+            tasks={tasks}
+            onOpenTask={(taskId) => void controller.openDetail(taskId)}
           />
         )}
       </div>

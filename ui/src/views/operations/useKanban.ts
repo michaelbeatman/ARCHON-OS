@@ -26,7 +26,7 @@ import { readWipLimits } from "@/views/operations/format";
 import { describeError, type KanbanError } from "@/views/operations/errors";
 import { useKanbanActions } from "@/views/operations/useKanbanActions";
 
-export type ViewMode = "board" | "gantt" | "graph";
+export type ViewMode = "board" | "gantt" | "graph" | "scrum";
 export type BulkKind = "move" | "assign" | "tag" | "delete";
 
 export interface BulkOutcome {

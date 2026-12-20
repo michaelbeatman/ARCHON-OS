@@ -220,6 +220,12 @@ def register_late_routers(
 
         load_errors.append("aex: " + str(_e2_aex))
     try:
+        from archon.routers.scrum import router as _scrum_router
+        app.include_router(_scrum_router)
+    except Exception as _e2_scrum:
+        logger.warning(f"[Router] scrum nicht geladen: {_e2_scrum}")
+        load_errors.append("scrum: " + str(_e2_scrum))
+    try:
         from archon.routers.governance import (
             configure as _governance_configure,
         )

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BarChart3, Blocks, GanttChartSquare, Plus, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
+import { BarChart3, Blocks, GanttChartSquare, Plus, RefreshCw, Repeat, Search, SlidersHorizontal, X } from "lucide-react";
 import { Button, Input, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { AgentProfile, KanbanStatsResponse } from "@/lib/api";
@@ -38,6 +38,7 @@ const MODES: readonly { id: ViewMode; labelKey: string; fallback: string; icon: 
   { id: "board", labelKey: "view.operations.mode_board", fallback: "Board", icon: Blocks },
   { id: "gantt", labelKey: "view.operations.mode_gantt", fallback: "Gantt", icon: GanttChartSquare },
   { id: "graph", labelKey: "view.operations.mode_graph", fallback: "Graph", icon: BarChart3 },
+  { id: "scrum", labelKey: "view.operations.mode_scrum", fallback: "Scrum", icon: Repeat },
 ] as const;
 
 /** Werkzeugleiste: Suche, Filter, Sortierung, Modus, WIP-Limits. */

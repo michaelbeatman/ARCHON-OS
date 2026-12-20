@@ -43,6 +43,7 @@ __all__ = [
     "validate_sandbox_source",
     "SandboxResult",
     "execute_code",
+    "execute_wasm",
 ]
 
 
@@ -663,3 +664,44 @@ def execute_code(
             temp_dir.cleanup()
         except OSError:
             pass
+
+
+def execute_wasm(
+    wasm_source: bytes | bytearray | str,
+    *,
+    broker: Optional[Any] = None,
+    allowed_capabilities: Optional[Iterable[str]] = None,
+    fuel_limit: int = 500_000,
+    max_memory_bytes: int = 16 * 1024 * 1024,
+    entry_export: str = "run",
+    args: tuple[Any, ...] = (),
+    require_wasm: bool = True,
+    wasmtime_mod: Optional[Any] = None,
+) -> SandboxResult:
+    """M115: Fuehrt ein WASM-Modul ueber ``backend.wasm_sandbox`` aus und mappt auf ``SandboxResult``."""
+    from backend.wasm_sandbox import WasmSandboxConfig, execute_wasm_module
+
+    cfg = WasmSandboxConfig(
+        fuel_limit=fuel_limit,
+        max_memory_bytes=max_memory_bytes,
+        entry_export=entry_export,
+    )
+    res = execute_wasm_module(
+        wasm_source,
+        config=cfg,
+        broker=broker,
+        allowed_capabilities=allowed_capabilities,
+        args=args,
+        require_wasm=require_wasm,
+        wasmtime_mod=wasmtime_mod,
+    )
+    return SandboxResult(
+        ok=res.ok,
+        stdout=res.stdout,
+        stderr="" if res.ok else res.error,
+        exit_code=0 if res.ok else 1,
+        timed_out=(res.error_code == "WASM_FUEL_EXHAUSTED"),
+        error=res.error,
+        duration_ms=res.duration_ms,
+        error_class=res.error_code,
+    )

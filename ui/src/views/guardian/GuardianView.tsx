@@ -35,7 +35,7 @@ export function GuardianView() {
         id: def.id,
         label: t(def.labelKey, def.labelFallback),
         title: t(def.titleKey, def.titleFallback),
-        icon: <img src={iconMap[def.id]} alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src={iconMap[def.id]} alt="" className="h-10 w-10 object-contain" />,
         badge:
           def.id === "plugins"
             ? guardian.plugins.filter((plugin) => plugin.enabled).length || undefined

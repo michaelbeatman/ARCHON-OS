@@ -145,9 +145,8 @@ export function Tabs<T extends string>({
                         : "border-transparent text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)]",
                     ]
                   : [
-                      // V1: klassische Kader-Kachel — kompakt (62px), aktive mit
-                      // 2px-Rahmen + rotem Text wie in /legacy.
-                      "os-tab-tile inline-flex h-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[var(--ds-tab-radius,var(--ds-radius-md))] border-2 py-1 text-[10px] font-mono font-bold tracking-tight [&>svg]:h-8 [&>svg]:w-8",
+                      // V1: klassische Kader-Kachel — 40px Icons + roter aktiver Text wie in /legacy.
+                      "os-tab-tile inline-flex h-[68px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[var(--ds-tab-radius,var(--ds-radius-md))] border-2 py-1 text-[10px] font-mono font-bold tracking-tight [&>img]:h-10 [&>img]:w-10 [&>svg]:h-9 [&>svg]:w-9",
                       tileSizeClass,
                       active
                         ? "is-active bg-[var(--ds-tab-active-bg,var(--ds-bg-surface))] text-[var(--ds-accent)] border-[var(--ds-text-primary)]"

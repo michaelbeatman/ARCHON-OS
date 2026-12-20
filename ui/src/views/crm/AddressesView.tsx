@@ -755,7 +755,7 @@ export function AddressesView() {
               aria-label="Sync"
               className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1.5 py-1 hover:opacity-80"
             >
-              <img src="/static/img/sync_icon.png" alt="Sync" className="h-7 w-7 object-contain" />
+              <img src="/static/img/sync_icon.png" alt="Sync" className="h-10 w-10 object-contain" />
               <span className="text-[9px] font-bold tracking-wider text-[var(--ds-danger)] uppercase">Sync</span>
             </button>
           }

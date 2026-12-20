@@ -13,22 +13,22 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   // V1-Farb-DNA: Primary ist tiefes Schwarz (Dark: helles Weiß) — das
   // Archon-Rot bleibt der Akzent (Links, aktive Tabs, Badges).
   primary:
-    "bg-[var(--ds-text-primary)] text-[var(--ds-bg-page)] hover:opacity-90 border border-transparent shadow-[var(--shadow-xs)]",
+    "bg-[var(--ds-text-primary)] text-[var(--ds-bg-page)] hover:opacity-90 border border-transparent shadow-[var(--ds-shadow-xs)]",
   secondary:
-    "bg-[var(--surface-card)] text-[var(--text-primary)] hover:bg-[var(--surface-muted)] border border-[var(--border-default)] shadow-[var(--shadow-xs)]",
+    "bg-[var(--ds-bg-surface)] text-[var(--ds-text-primary)] hover:bg-[var(--ds-bg-subtle)] border border-[var(--ds-border-strong)] shadow-[var(--ds-shadow-xs)]",
   ghost:
-    "bg-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] border border-transparent",
+    "bg-transparent text-[var(--ds-text-secondary)] hover:bg-[var(--ds-bg-subtle)] hover:text-[var(--ds-text-primary)] border border-transparent",
   danger:
-    "bg-[var(--ds-danger)] text-[var(--ds-on-accent)] hover:opacity-90 border border-transparent shadow-[var(--shadow-xs)]",
+    "bg-[var(--ds-danger)] text-[var(--ds-on-accent)] hover:opacity-90 border border-transparent shadow-[var(--ds-shadow-xs)]",
   success:
-    "bg-[var(--ds-success)] text-[var(--ds-on-accent)] hover:opacity-90 border border-transparent shadow-[var(--shadow-xs)]",
+    "bg-[var(--ds-success)] text-[var(--ds-on-accent)] hover:opacity-90 border border-transparent shadow-[var(--ds-shadow-xs)]",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  xs: "h-7 px-2.5 text-xs rounded-[var(--radius-sm)] gap-1.5",
-  sm: "h-8 px-3 text-xs rounded-[var(--radius-md)] gap-1.5",
-  md: "h-9 px-4 text-sm rounded-[var(--radius-md)] gap-2",
-  icon: "h-8 w-8 p-0 rounded-[var(--radius-md)] justify-center",
+  xs: "h-7 px-2.5 text-xs rounded-[var(--ds-btn-radius,var(--ds-radius-sm))] gap-1.5",
+  sm: "h-8 px-3 text-xs rounded-[var(--ds-btn-radius,var(--ds-radius-md))] gap-1.5",
+  md: "h-9 px-4 text-sm rounded-[var(--ds-btn-radius,var(--ds-radius-md))] gap-2",
+  icon: "h-8 w-8 p-0 rounded-[var(--ds-btn-radius,var(--ds-radius-md))] justify-center",
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(

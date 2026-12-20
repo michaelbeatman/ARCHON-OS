@@ -7,13 +7,16 @@ import { FilterBar } from "@/views/usecases/FilterBar";
 import { PAGE_SIZE, StatusBanner, deriveCategories } from "@/views/usecases/shared";
 import { SourcesPanel } from "@/views/usecases/SourcesPanel";
 import { UsecaseCard } from "@/views/usecases/UsecaseCard";
+import { UsecaseWorkflowDialog } from "@/views/usecases/UsecaseWorkflowDialog";
 import { useUsecaseCatalog } from "@/views/usecases/useUsecaseCatalog";
+import type { UsecaseEntry } from "@/lib/api";
 
 export function UsecaseCatalogView() {
   const { t, lang } = useI18n();
   const catalog = useUsecaseCatalog({ t, pageSize: PAGE_SIZE });
 
   const [sourcesOpen, setSourcesOpen] = useState<boolean>(false);
+  const [workflowEntry, setWorkflowEntry] = useState<UsecaseEntry | null>(null);
 
   const categories = useMemo(() => deriveCategories(catalog.items), [catalog.items]);
 
@@ -164,6 +167,7 @@ export function UsecaseCatalogView() {
                 onRate={catalog.handleRate}
                 onDiscard={catalog.handleDiscard}
                 onDelete={catalog.handleDelete}
+                onBuildWorkflow={setWorkflowEntry}
               />
             ))}
           </div>
@@ -197,6 +201,12 @@ export function UsecaseCatalogView() {
           onNotify={(message, tone) => catalog.setBanner({ message, tone })}
         />
       )}
+
+      <UsecaseWorkflowDialog
+        entry={workflowEntry}
+        lang={lang}
+        onClose={() => setWorkflowEntry(null)}
+      />
     </div>
   );
 }

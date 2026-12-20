@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Check, MessageSquarePlus, Pencil, RotateCw, Search, X } from "lucide-react";
+import { Check, Pencil, Plus, Search, User, Users, X } from "lucide-react";
 
 import { Badge, Button, EmptyState, Input, Skeleton } from "@/components/ui";
 import { formatDay } from "@/components/chat";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 
-import { SESSION_FILTERS, sessionTitle, sessionTypeTone, type ChatSessionItem, type SessionFilter } from "./shared";
+import { sessionTitle, sessionTypeTone, type ChatSessionItem } from "./shared";
 
 /**
  * Session list with search, type filter and inline rename.
@@ -34,12 +34,11 @@ export function SessionSidebar({
   onSelect,
   onNewSession,
   onRename,
-  onReload,
   className,
 }: SessionSidebarProps) {
   const { t, lang } = useI18n();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<SessionFilter>("all");
+  const [filter, setFilter] = useState<"all" | "group">("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
@@ -93,40 +92,47 @@ export function SessionSidebar({
   return (
     <aside
       className={cn(
-        "flex flex-col min-h-0 border-r border-[var(--border-subtle)] bg-[var(--surface-card)]",
+        "flex flex-col min-h-0 border-l border-[var(--border-subtle)] bg-[var(--surface-card)]",
         className,
       )}
     >
-      <div className="px-3 py-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
-        <h2 className="text-xs font-semibold tracking-tight text-[var(--text-primary)]">
-          {t("ui.chat.sessions_title", "Sitzungen")}
-          <span className="ml-1.5 font-mono text-[10px] text-[var(--text-muted)]">
+      {/* Legacy-Stil 2-Tab-Header: Agenten | Gruppe */}
+      <div className="grid grid-cols-2 border-b border-[var(--border-subtle)] p-1.5 gap-1">
+        <button
+          type="button"
+          onClick={() => setFilter("all")}
+          className={cn(
+            "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer",
+            filter !== "group"
+              ? "bg-[var(--surface-muted)] text-[var(--text-primary)]"
+              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+          )}
+        >
+          <User className="w-3.5 h-3.5" />
+          <span>Agenten</span>
+          <span className="rounded bg-[var(--surface-card)] px-1.5 py-0.5 font-mono text-[10px]">
             {sessions.length}
           </span>
-        </h2>
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onReload}
-            title={t("ui.dashboard.sync", "Aktualisieren")}
-            aria-label={t("ui.dashboard.sync", "Aktualisieren")}
-          >
-            <RotateCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
-          </Button>
-          <Button
-            variant="primary"
-            size="xs"
-            onClick={onNewSession}
-            title={t("view.master_chat.title_new_chat", "Neuen Chat starten")}
-          >
-            <MessageSquarePlus className="w-3.5 h-3.5" />
-            {t("view.master_chat.action_new_chat", "Neuer Chat")}
-          </Button>
-        </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setFilter("group")}
+          className={cn(
+            "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer",
+            filter === "group"
+              ? "bg-[var(--surface-muted)] text-[var(--text-primary)]"
+              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+          )}
+        >
+          <Users className="w-3.5 h-3.5" />
+          <span>Gruppe</span>
+          <span className="rounded bg-[var(--surface-card)] px-1.5 py-0.5 font-mono text-[10px]">
+            {sessions.filter((s) => (s.chat_type ?? "").toLowerCase() === "group").length}
+          </span>
+        </button>
       </div>
 
-      <div className="px-3 py-2 space-y-2 border-b border-[var(--border-subtle)]">
+      <div className="px-2.5 py-2 border-b border-[var(--border-subtle)]">
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -134,23 +140,6 @@ export function SessionSidebar({
           leadingIcon={<Search className="w-3 h-3" />}
           aria-label={t("view.master_chat.ph_session_search", "Sessions durchsuchen...")}
         />
-        <div className="flex flex-wrap gap-1">
-          {SESSION_FILTERS.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              onClick={() => setFilter(entry.id)}
-              className={cn(
-                "rounded-[var(--radius-full)] border px-2 py-0.5 font-mono text-[10px] font-semibold transition-colors cursor-pointer",
-                filter === entry.id
-                  ? "bg-[var(--accent-soft)] border-[var(--accent-primary)]/30 text-[var(--accent-primary)]"
-                  : "bg-[var(--surface-muted)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]",
-              )}
-            >
-              {t(entry.labelKey, entry.fallback)}
-            </button>
-          ))}
-        </div>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-1.5 py-1.5">
@@ -264,6 +253,18 @@ export function SessionSidebar({
             );
           })
         )}
+      </div>
+
+      {/* Legacy-Stil: Voller + Neuer Chat Button ganz unten */}
+      <div className="border-t border-[var(--border-subtle)] p-2.5">
+        <button
+          type="button"
+          onClick={onNewSession}
+          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[var(--ds-text-primary)] px-3 py-2 text-xs font-semibold text-[var(--ds-bg-page)] transition hover:opacity-90"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>{t("view.master_chat.action_new_chat", "Neuer Chat")}</span>
+        </button>
       </div>
     </aside>
   );

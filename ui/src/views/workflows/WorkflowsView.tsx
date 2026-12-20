@@ -87,7 +87,6 @@ export function WorkflowsView() {
   );
 
   const templateIds = useMemo(() => templates.templates.map((tpl) => tpl.id), [templates.templates]);
-  const currentHint = WORKFLOWS_TABS.find((tab) => tab.id === active)?.hintFallback ?? "";
 
   const closePending = () => {
     setPending(null);
@@ -114,22 +113,13 @@ export function WorkflowsView() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2">
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
-            {t("view.workflows.title", "Workflows & Automationen")}
-          </h1>
-          <p className="mt-0.5 max-w-3xl text-[10.5px] leading-snug text-[var(--text-muted)]">{currentHint}</p>
-        </div>
-      </header>
-
+    <div className="flex h-full min-h-0 flex-col gap-2 p-2.5">
       <div className="overflow-x-auto">
         <Tabs items={items} value={active} onChange={setActive} />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pb-4">
-        {active === "studio" && (
+        <div className={active === "studio" ? "block h-full" : "hidden"}>
           <WorkflowMatrixEditor
             templates={templates.templates}
             initialTemplate={studioTemplate}
@@ -140,7 +130,7 @@ export function WorkflowsView() {
             onOpenSchedules={() => setActive("schedule")}
             onOpenTemplatesTab={() => setActive("templates")}
           />
-        )}
+        </div>
 
         {active === "templates" && (
           <TemplatesTab

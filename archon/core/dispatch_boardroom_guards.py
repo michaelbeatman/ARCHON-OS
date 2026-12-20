@@ -61,6 +61,81 @@ def boardroom_guardrail_result(
     return out
 
 
+# =============================================================================
+# Block 2: Institutionalisiertes Skeptiker-/Inspector-Vetorecht & Kunden-Panel
+# =============================================================================
+
+_VETO_MARKERS = ("VETO:", "[VETO]", "BLOCK:", "ABGELEHNT:", "UNBELEGTE BEHAUPTUNG")
+
+
+def evaluate_skeptic_veto(
+    inspector_text: str,
+    *,
+    sources: Optional[List[str]] = None,
+    require_evidence: bool = True,
+) -> Dict[str, Any]:
+    """Block 2: Prüft das Votum des Boardroom-Skeptikers/Inspectors auf ein formales Veto
+    oder fehlende Belege (REM-Evidenzpflicht).
+
+    Gibt ein strukturiertes Ergebnis zurück, das eine Boardroom-Entscheidung vor
+    Freigabe stoppt und in Kanban-HITL eskaliert.
+    """
+    text = str(inspector_text or "").strip()
+    upper = text.upper()
+    explicit_veto = any(marker in upper for marker in _VETO_MARKERS)
+    clean_sources = [str(s).strip() for s in (sources or []) if str(s).strip()]
+    missing_evidence = bool(require_evidence and not clean_sources)
+
+    vetoed = explicit_veto or missing_evidence
+    reasons: List[str] = []
+    if explicit_veto:
+        reasons.append("Formales Skeptiker-/Inspector-Veto ausgelöst.")
+    if missing_evidence:
+        reasons.append("Evidenzpflicht verletzt: Keine prüfbaren Quellen/Belege hinterlegt.")
+
+    return {
+        "vetoed": vetoed,
+        "explicit_veto": explicit_veto,
+        "missing_evidence": missing_evidence,
+        "evidence_count": len(clean_sources),
+        "reasons": reasons,
+        "requires_hitl": vetoed,
+    }
+
+
+DEFAULT_CUSTOMER_SEGMENTS: List[Dict[str, str]] = [
+    {"id": "kmu_ceo", "role": "KMU-Geschäftsführer", "focus": "ROI, Zeitersparnis, kein Vendor-Lock-in"},
+    {"id": "cfo_controller", "role": "Finanz-/Budget-Controller", "focus": "Planbare Kosten, Token-Deckel, Lizenzrisiken"},
+    {"id": "dpo_compliance", "role": "Datenschutzbeauftragter (DSGVO/EU AI Act)", "focus": "Zero-Egress, Audit-Chain, Nachvollziehbarkeit"},
+    {"id": "ops_poweruser", "role": "Operativer Team-Lead", "focus": "Alltagstauglichkeit, Onboarding-Reibung, Zuverlässigkeit"},
+]
+
+
+def build_customer_panel_prompt_pack(
+    topic: str,
+    *,
+    competitor_pains: Optional[List[str]] = None,
+    segments: Optional[List[Dict[str, str]]] = None,
+) -> Dict[str, Any]:
+    """Block 2 (Founder-Skill-Muster): Erzeugt ein strukturiertes Boardroom-Debattenpaket
+    für das Framework `customer_panel_audit` (Kunden-Panel + Competitor-Pain-Abgleich)."""
+    active_segments = segments or DEFAULT_CUSTOMER_SEGMENTS
+    pains = [str(p).strip() for p in (competitor_pains or []) if str(p).strip()]
+    return {
+        "framework": "customer_panel_audit",
+        "topic": str(topic or "").strip(),
+        "competitor_pains": pains,
+        "panel_segments": active_segments,
+        "required_outputs": [
+            "top_objections_by_segment",
+            "willingness_to_pay_signal",
+            "competitor_pain_fit",
+            "skeptic_evidence_check",
+            "go_no_go_verdict",
+        ],
+    }
+
+
 async def gather_with_cancellation(tasks: Iterable[Any], token: Any = None) -> List[Any]:
     """Fan-out mit garantiertem Abbruch aller Geschwister-Tasks bei Fehler/Cancel."""
     task_list = list(tasks)

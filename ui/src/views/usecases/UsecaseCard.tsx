@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Trash2, X } from "lucide-react";
+import { Trash2, Workflow, X } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { UsecaseEntry } from "@/lib/api";
@@ -23,9 +23,10 @@ export interface UsecaseCardProps {
   onRate: (entry: UsecaseEntry, rating: number) => void;
   onDiscard: (entry: UsecaseEntry) => void;
   onDelete: (entry: UsecaseEntry) => void;
+  onBuildWorkflow?: (entry: UsecaseEntry) => void;
 }
 
-export function UsecaseCard({ entry, lang, t, busy = false, onRate, onDiscard, onDelete }: UsecaseCardProps) {
+export function UsecaseCard({ entry, lang, t, busy = false, onRate, onDiscard, onDelete, onBuildWorkflow }: UsecaseCardProps) {
   const [hoverStar, setHoverStar] = useState<number | null>(null);
 
   const title = localizedField(entry, "name", lang) || entry.id;
@@ -127,6 +128,18 @@ export function UsecaseCard({ entry, lang, t, busy = false, onRate, onDiscard, o
           >
             <X className="w-3 h-3" />
           </Button>
+          {onBuildWorkflow && (
+            <Button
+              size="xs"
+              variant="secondary"
+              onClick={() => onBuildWorkflow(entry)}
+              data-testid={`uc-build-btn-${entry.id}`}
+              title={t("view.usecase_catalog.card_build", "Workflow mit Uwe entwickeln")}
+            >
+              <Workflow className="w-3 h-3" />
+              {t("view.usecase_catalog.card_build", "Workflow entwickeln")}
+            </Button>
+          )}
           <Button
             size="xs"
             variant="ghost"

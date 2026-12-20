@@ -50,31 +50,34 @@ export function Modal({
       role="dialog"
       aria-modal="true"
       aria-labelledby={headingId}
+      data-testid="ui.modal.backdrop"
+      data-state="open"
       onClick={onClose}
-      className="archon-modal-layer archon-modal-shade fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45"
+      className="archon-modal-layer archon-modal-shade fixed inset-0 flex items-center justify-center p-4"
     >
       <div
+        data-testid="ui.modal"
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "os-modal archon-modal-surface w-full max-h-[88vh] flex flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--text-primary)] shadow-[var(--shadow-lg)]",
+          "os-modal archon-modal-surface w-full max-h-[88vh] flex flex-col overflow-hidden rounded-[var(--ds-modal-radius,var(--ds-radius-lg))] border border-[var(--ds-modal-border,var(--ds-border))] bg-[var(--ds-modal-bg,var(--ds-bg-surface))] text-[var(--ds-text-primary)] shadow-[var(--ds-shadow-lg)]",
           SIZE_CLASSES[size],
           className,
         )}
       >
-        <div className="archon-modal-header px-5 py-3.5 border-b border-[var(--border-subtle)] flex items-start justify-between gap-3 shrink-0">
+        <div className="archon-modal-header px-5 py-3.5 border-b border-[var(--ds-border)] flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <h3 id={headingId} className="archon-modal-title text-sm font-bold tracking-tight truncate">
               {title}
             </h3>
             {subtitle ? (
-              <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5 truncate">{subtitle}</div>
+              <div className="text-[11px] font-mono text-[var(--ds-text-muted)] mt-0.5 truncate">{subtitle}</div>
             ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Schließen"
-            className="archon-modal-close p-1.5 rounded-[var(--radius-md)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-muted)] transition cursor-pointer shrink-0"
+            className="archon-modal-close p-1.5 rounded-[var(--ds-radius-md)] text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)] hover:bg-[var(--ds-bg-subtle)] transition cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -83,7 +86,7 @@ export function Modal({
         <div className="flex-1 min-h-0 overflow-y-auto p-5 custom-scrollbar">{children}</div>
 
         {footer ? (
-          <div className="px-5 py-3 border-t border-[var(--border-subtle)] flex items-center justify-end gap-2 shrink-0">
+          <div className="px-5 py-3 border-t border-[var(--ds-border)] flex items-center justify-end gap-2 shrink-0">
             {footer}
           </div>
         ) : null}

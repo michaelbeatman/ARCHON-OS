@@ -61,7 +61,7 @@ export function ResearchLabView() {
                   : "/static/img/cadre_icons/research_labor.png"
             }
             alt=""
-            className="h-8 w-8 object-contain"
+            className="h-10 w-10 object-contain"
           />
         ),
         badge:

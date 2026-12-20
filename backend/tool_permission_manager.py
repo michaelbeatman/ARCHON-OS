@@ -27,9 +27,16 @@ _ALLOWED_INSTALL_BINS = frozenset({
     "python", "python3", os.path.basename(sys.executable).lower(), "git",
 })
 
+# Block 1A (Supply-Chain-Schutz): niemals blinde Auto-Confirm-Flags oder Shell-Pipes zulassen.
+_FORBIDDEN_INSTALL_FLAGS = frozenset({
+    "-y", "--yes", "--assume-yes", "--force", "-f", "--no-confirm", "--noconfirm",
+})
+_FORBIDDEN_SHELL_TOKENS = ("|", "&&", "||", ";", "$(", "`", "\n", "\r")
+
 
 def _validate_install_command(cmd_args: Any) -> List[str]:
-    """Erlaubt ausschließlich definierte Paketmanager-/Build-Binaries ohne Inline-Code-Flags."""
+    """Erlaubt ausschließlich definierte Paketmanager-/Build-Binaries ohne Inline-Code,
+    Shell-Metazeichen oder blinde Auto-Confirm-Flags (-y / --yes / --force)."""
     if not isinstance(cmd_args, (list, tuple)) or not cmd_args:
         raise ValueError("Ungültiger Installationsbefehl (leer)")
     args = [str(a) for a in cmd_args]
@@ -38,6 +45,12 @@ def _validate_install_command(cmd_args: Any) -> List[str]:
         raise ValueError(f"Sicherheits-Block: Binary '{binary}' ist für autonome Installationen nicht freigegeben.")
     if binary.startswith("python") and any(a in ("-c", "--command") or a.startswith("-c") for a in args[1:]):
         raise ValueError("Sicherheits-Block: Inline-Python-Ausführung (-c) ist über tool_permissions gesperrt.")
+    for arg in args[1:]:
+        low = arg.strip().lower()
+        if low in _FORBIDDEN_INSTALL_FLAGS:
+            raise ValueError(f"Sicherheits-Block: Blindes Auto-Confirm-/Force-Flag '{arg}' ist nicht erlaubt (HITL-Pflicht).")
+        if any(tok in arg for tok in _FORBIDDEN_SHELL_TOKENS):
+            raise ValueError(f"Sicherheits-Block: Shell-Metazeichen in Installationsargument '{arg}' sind gesperrt.")
     return args
 
 class ToolPermissionManager:
@@ -79,6 +92,10 @@ class ToolPermissionManager:
                 command = f"npm install -g {tool_name}"
             else:
                 command = f"# Manueller Installationsbefehl fuer {tool_name}"
+        elif not command.strip().startswith("#"):
+            # Block 1A: Supply-Chain-Prüfung bereits bei Einreichung (Fail-Closed Intake)
+            import shlex
+            _validate_install_command(shlex.split(command))
 
         with self._get_conn() as conn:
             conn.execute("""

@@ -718,16 +718,23 @@ class OpenTelemetryTracer:
                             "value": {"stringValue": hop["traceparent"]},
                         })
                     otlp_url = otlp_ep if otlp_ep.rstrip("/").endswith("/v1/traces") else f"{otlp_ep.rstrip('/')}/v1/traces"
-                    payload = json.dumps(payload_obj).encode("utf-8")
-                    req = urllib.request.Request(
-                        otlp_url,
-                        data=payload,
-                        headers=headers,
-                        method="POST",
-                    )
-                    with urllib.request.urlopen(req, timeout=5):
-                        pass
-                    self._export_stats["success"] += 1  # type: ignore[operator]
+                    # Core-Hardening P0-3: Kein externer Telemetrie-Abfluss bei aktivem Zero-Egress
+                    from urllib.parse import urlparse as _up
+                    from backend.privacy_router import get_privacy_config as _gpc
+                    _otlp_host = (_up(otlp_url).hostname or "").strip().lower()
+                    if bool(_gpc().get("zero_egress_strict")) and _otlp_host not in ("127.0.0.1", "localhost", "::1", "host.docker.internal"):
+                        _archon_exc_logger.info("[otel_tracer] OTLP-Export unter Zero-Egress blockiert (%s).", _otlp_host)
+                    else:
+                        payload = json.dumps(payload_obj).encode("utf-8")
+                        req = urllib.request.Request(
+                            otlp_url,
+                            data=payload,
+                            headers=headers,
+                            method="POST",
+                        )
+                        with urllib.request.urlopen(req, timeout=5):
+                            pass
+                        self._export_stats["success"] += 1  # type: ignore[operator]
                 except Exception as exc:
                     self._export_stats["failures"] += 1  # type: ignore[operator]
                     self._export_stats["last_error"] = f"otlp: {exc}"
@@ -771,16 +778,23 @@ class OpenTelemetryTracer:
                     })
                     batch[0]["body"]["metadata"] = dict(batch[0]["body"].get("metadata") or {})
                     batch[0]["body"]["metadata"]["traceparent"] = hop["traceparent"]
-                    payload = json.dumps({"batch": batch}).encode("utf-8")
-                    req = urllib.request.Request(
-                        f"{lf_host.rstrip('/')}/api/public/ingestion",
-                        data=payload,
-                        headers=headers,
-                        method="POST",
-                    )
-                    with urllib.request.urlopen(req, timeout=5):
-                        pass
-                    self._export_stats["success"] += 1  # type: ignore[operator]
+                    lf_url = f"{lf_host.rstrip('/')}/api/public/ingestion"
+                    from urllib.parse import urlparse as _up_lf
+                    from backend.privacy_router import get_privacy_config as _gpc_lf
+                    _lf_hostname = (_up_lf(lf_url).hostname or "").strip().lower()
+                    if bool(_gpc_lf().get("zero_egress_strict")) and _lf_hostname not in ("127.0.0.1", "localhost", "::1", "host.docker.internal"):
+                        _archon_exc_logger.info("[otel_tracer] Langfuse-Export unter Zero-Egress blockiert (%s).", _lf_hostname)
+                    else:
+                        payload = json.dumps({"batch": batch}).encode("utf-8")
+                        req = urllib.request.Request(
+                            lf_url,
+                            data=payload,
+                            headers=headers,
+                            method="POST",
+                        )
+                        with urllib.request.urlopen(req, timeout=5):
+                            pass
+                        self._export_stats["success"] += 1  # type: ignore[operator]
                 except Exception as exc:
                     self._export_stats["failures"] += 1  # type: ignore[operator]
                     self._export_stats["last_error"] = f"langfuse: {exc}"

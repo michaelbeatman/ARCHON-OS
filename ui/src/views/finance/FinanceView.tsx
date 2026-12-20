@@ -425,7 +425,7 @@ export function FinanceView() {
         id: tile.id,
         label: tile.label,
         title: tile.label,
-        icon: <img src={tile.icon} alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src={tile.icon} alt="" className="h-10 w-10 object-contain" />,
       })),
     [],
   );

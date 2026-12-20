@@ -17,7 +17,7 @@ export interface FormFieldProps extends React.HTMLAttributes<HTMLDivElement> {
 /** FormField — einheitlicher Wrapper für Label + Feld + Hint/Error. */
 export function FormField({ label, htmlFor, hint, error, required, className, children, ...props }: FormFieldProps) {
   return (
-    <div className={cn("space-y-1.5", className)} {...props}>
+    <div data-testid="ui.form-field" className={cn("os-form-field space-y-1.5", className)} {...props}>
       {label ? (
         <label
           htmlFor={htmlFor}

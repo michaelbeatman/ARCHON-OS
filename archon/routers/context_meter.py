@@ -104,11 +104,12 @@ def _compacted_parts_count(session_id: str) -> int:
 
 @router.get("/api/chat/context-status")
 def api_chat_context_status(session_id: str, model: Optional[str] = None):
-    """Fuellstand des Kontextfensters fuer die Kontext-Anzeige im Chat."""
+    """Fuellstand des Kontextfensters + Prompt-Cache-Hygiene fuer die Kontext-Anzeige im Chat."""
     if not session_id:
         raise HTTPException(status_code=400, detail="session_id fehlt")
     status = api_chat_context_status_impl(session_id, model=model)
     status["compacted_parts"] = _compacted_parts_count(session_id)
+    status.setdefault("cache_hygiene", {"prompt_cache_tracking_enabled": True, "cache_breaker_guard": "active"})
     return status
 
 

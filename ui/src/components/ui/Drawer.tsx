@@ -35,13 +35,16 @@ export function Drawer({ open, onClose, title, subtitle, headerActions, footer, 
       role="dialog"
       aria-modal="true"
       aria-label={typeof title === "string" ? title : "Detailansicht"}
-      className="fixed inset-0 z-50 bg-black/45"
+      data-testid="ui.drawer.backdrop"
+      data-state="open"
+      className="archon-modal-layer archon-modal-shade fixed inset-0"
       onClick={onClose}
     >
       <aside
+        data-testid="ui.drawer"
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "os-drawer absolute right-0 top-0 flex h-full max-w-[92vw] flex-col border-l border-[var(--ds-border)] bg-[var(--ds-bg-elevated)] text-[var(--ds-text-primary)] shadow-[var(--shadow-lg)] animate-[ds-drawer-in_180ms_ease-out]",
+          "os-drawer absolute right-0 top-0 flex h-full max-w-[92vw] flex-col border-l border-[var(--ds-border)] bg-[var(--ds-drawer-bg,var(--ds-bg-elevated))] text-[var(--ds-text-primary)] shadow-[var(--ds-shadow-lg)] animate-[ds-drawer-in_180ms_ease-out]",
           widthClassName,
           className,
         )}
@@ -57,7 +60,7 @@ export function Drawer({ open, onClose, title, subtitle, headerActions, footer, 
               type="button"
               onClick={onClose}
               aria-label="Schließen"
-              className="shrink-0 cursor-pointer rounded-md p-1.5 text-[var(--ds-text-muted)] transition hover:bg-[var(--ds-bg-subtle)] hover:text-[var(--ds-text-primary)]"
+              className="shrink-0 cursor-pointer rounded-[var(--ds-radius-md)] p-1.5 text-[var(--ds-text-muted)] transition hover:bg-[var(--ds-bg-subtle)] hover:text-[var(--ds-text-primary)]"
             >
               <X className="h-4 w-4" />
             </button>

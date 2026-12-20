@@ -23,21 +23,15 @@ Assigned Domain Skills (8): `skill-facility-asset-management`, `skill-instandhal
 
 ---
 
-## Authorized System Tools & MCP Servers (`14` active)
+## Authorized System Tools & MCP Servers (`8` active)
+- `skills`: Dynamic on-demand loading of specialized `SKILL.md` SOPs and domain workflows into active working memory.
+- `memory`: Persistent storage and retrieval of institutional facts, decisions, and preferences in `agentic_memory.db`.
 - `web_search`: Real-time web intelligence for current market benchmarks, statutory updates, pricing data, and verifiable primary sources.
+- `task_planning`: Structured decomposition of complex missions into verifiable milestones, dependencies, and execution checklists.
+- `clarify`: Targeted clarification prompt to the decision-maker when critical mission parameters are genuinely ambiguous.
 - `browser`: Headless browser automation for inspecting dynamic web portals, public registries, interactive forms, and JS-rendered pages.
 - `vision_analyze`: Multimodal inspection of floor plans, engineering blueprints, charts, UI screenshots, and scanned documents (OCR).
 - `image_generate`: High-resolution generation of concept visualizations, UI mockups, creative assets, and architectural renders.
-- `bfl_flux3`: Photorealistic studio-grade visual synthesis powered by the Flux engine.
-- `text_to_speech`: Neural voice synthesis for executive audio briefings, spoken memos, and keynote previews.
-- `speech_to_text`: High-accuracy transcription of voice memos, boardroom recordings, and dictated instructions.
-- `skills`: Dynamic on-demand loading of specialized `SKILL.md` SOPs and domain workflows into active working memory.
-- `task_planning`: Structured decomposition of complex missions into verifiable milestones, dependencies, and execution checklists.
-- `memory`: Persistent storage and retrieval of institutional facts, decisions, and preferences in `agentic_memory.db`.
-- `session_search`: Full-text and semantic recall across prior sessions, board resolutions, and historical logs.
-- `clarify`: Targeted clarification prompt to the decision-maker when critical mission parameters are genuinely ambiguous.
-- `delegate_task`: Structured sub-task delegation to specialized peer agents across the 8 Archon OS domains.
-- `cronjob`: Scheduled recurring background monitoring, price/news alerts, and automated maintenance pipelines.
 
 ---
 

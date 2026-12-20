@@ -12,6 +12,13 @@ export interface MatrixNode {
   prompt: string;
   tool_preset: string;
   require_hitl: boolean;
+  model_override?: string;
+  forbidden_tools?: string[];
+  timeout_sec?: number;
+  retries?: number;
+  on_error?: "stop" | "continue";
+  output_var?: string;
+  params?: Record<string, unknown>;
   x: number;
   y: number;
 }
@@ -45,6 +52,7 @@ export interface WorkflowInspectorPanelProps {
   onClearWorkflow: () => void;
   onOpenSchedules: () => void;
   onOpenTemplates: () => void;
+  onOpenStationConfig?: (id: string) => void;
 }
 
 export function WorkflowInspectorPanel({
@@ -58,6 +66,7 @@ export function WorkflowInspectorPanel({
   onClearWorkflow,
   onOpenSchedules,
   onOpenTemplates,
+  onOpenStationConfig,
 }: WorkflowInspectorPanelProps) {
   return (
     <aside className="w-[290px] shrink-0 border-l border-[var(--border-subtle)] bg-[var(--surface-card)] flex flex-col overflow-y-auto p-3.5 space-y-3">
@@ -80,11 +89,11 @@ export function WorkflowInspectorPanel({
 
       <button
         type="button"
-        onClick={onOpenTemplates}
+        onClick={() => (selectedNode && onOpenStationConfig ? onOpenStationConfig(selectedNode.id) : onOpenTemplates())}
         className="w-full py-2 px-3 rounded-xl border border-[var(--ds-border)] dark:border-[var(--ds-border)]/60 bg-[var(--ds-bg-subtle)]/70 dark:bg-[var(--ds-bg-subtle)]/30 hover:bg-[var(--ds-bg-subtle)]/80 text-[var(--ds-accent)] dark:text-[var(--ds-accent)] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition"
       >
         <SlidersHorizontal className="w-3.5 h-3.5" />
-        <span>Vollständig konfigurieren</span>
+        <span>{selectedNode ? "Station vollständig konfigurieren" : "Vorlagen & DAG öffnen"}</span>
       </button>
 
       {selectedNode ? (

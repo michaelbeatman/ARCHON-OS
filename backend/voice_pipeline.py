@@ -134,9 +134,42 @@ def _audit_voice_dispatch(
     )
 
 
+async def _try_local_stt(data: bytes, filename: str, language: str, cfg: dict) -> Optional[str]:
+    """Block 3A: Lokaler STT-Adapter (z. B. whisper.cpp / Handy-STT-Bridge).
+
+    Akzeptiert ausschließlich Loopback-/Docker-Host-URLs (SSRF-geschützt),
+    damit Spracheingaben auch im strikten Zero-Egress-Modus funktionieren.
+    """
+    from urllib.parse import urlparse
+    from backend.privacy_router import _ALLOWED_LOCAL_LLM_HOSTS
+
+    raw_url = str(os.getenv("LOCAL_STT_URL") or cfg.get("local_stt_url") or "").strip()
+    if not raw_url:
+        return None
+    parsed = urlparse(raw_url)
+    host = (parsed.hostname or "").strip().lower()
+    if parsed.scheme not in ("http", "https") or host not in (_ALLOWED_LOCAL_LLM_HOSTS | {"localhost"}):
+        logger.warning("[Voice] LOCAL_STT_URL '%s' abgelehnt (nur Loopback/Docker-Host erlaubt).", raw_url)
+        return None
+    try:
+        import httpx
+        files = {"file": (filename, data, "audio/ogg")}
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.post(raw_url, files=files, data={"language": language, "model": "whisper-local"})
+            if resp.status_code == 200:
+                payload = resp.json()
+                txt = str(payload.get("text", "") or "").strip()
+                if txt:
+                    logger.info("[Voice] Lokale STT-Transkription erfolgreich (%d Zeichen).", len(txt))
+                    return txt
+    except Exception as e:
+        logger.warning("[Voice] Lokaler STT-Endpunkt nicht erreichbar (%s): %s", raw_url, e)
+    return None
+
+
 async def transcribe_audio_bytes(data: bytes, filename: str = "audio.ogg", language: str = "de") -> str:
     """
-    Transkribiert rohe Audio-Bytes (Zero-Egress-geschuetzt).
+    Transkribiert rohe Audio-Bytes (Zero-Egress-geschuetzt, inkl. lokalem STT-Hook).
     """
     # P0-4: is_zero_egress_active existiert nicht in llm_egress_guard →
     # ImportError; der TypeError mit data_category= liess den Guard nie laufen.
@@ -144,8 +177,15 @@ async def transcribe_audio_bytes(data: bytes, filename: str = "audio.ogg", langu
     from backend.privacy_router import get_privacy_config
 
     attempt_errors: list[str] = []
-    if bool(get_privacy_config().get("zero_egress_strict")):
-        logger.warning("[Voice] Zero-Egress aktiv — Cloud-Transkription (Groq/OpenAI/Gemini) blockiert.")
+    cfg = get_privacy_config()
+
+    # 0. Lokales STT (whisper.cpp / Handy-STT-Bridge) immer zuerst versuchen, wenn konfiguriert
+    local_txt = await _try_local_stt(data, filename, language, cfg)
+    if local_txt:
+        return local_txt
+
+    if bool(cfg.get("zero_egress_strict")):
+        logger.warning("[Voice] Zero-Egress aktiv & kein lokaler STT erreichbar — Cloud-Transkription blockiert.")
         return _voice_failure_text(["ZERO_EGRESS_BLOCKED"])
 
     # 1. Groq Whisper (extrem schnell & präzise)

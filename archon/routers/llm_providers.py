@@ -1076,3 +1076,80 @@ def api_test_provider_connection(request: Request, payload: ProviderConnectionTe
     except Exception as e:
         logger.error(f"[test-connection] Error: {e}", exc_info=True)
         return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+
+
+# =============================================================================
+# M146: Profil-spezifischer Provider-Credential-Status (Boolean-only, keine Secrets)
+# =============================================================================
+
+_M146_PROVIDER_SPEC = (
+    ("omniroute", ("OMNIROUTE_API_KEY",), False, "http://127.0.0.1:20128/v1"),
+    ("openrouter", ("OPENROUTER_API_KEY",), False, "https://openrouter.ai/api/v1"),
+    ("openai", ("OPENAI_API_KEY",), False, "https://api.openai.com/v1"),
+    ("anthropic", ("ANTHROPIC_API_KEY",), False, "https://api.anthropic.com/v1"),
+    ("google", ("GEMINI_API_KEY", "GOOGLE_API_KEY"), False, "https://generativelanguage.googleapis.com/v1beta"),
+    ("groq", ("GROQ_API_KEY",), False, "https://api.groq.com/openai/v1"),
+    ("nvidia", ("NVIDIA_API_KEY",), False, "https://integrate.api.nvidia.com/v1"),
+    ("mistral", ("MISTRAL_API_KEY",), False, "https://api.mistral.ai/v1"),
+    ("ollama", (), True, "http://127.0.0.1:11434/v1"),
+    ("lmstudio", (), True, "http://127.0.0.1:1234/v1"),
+    ("bitnet", (), True, "http://127.0.0.1:8081/v1"),
+    ("magnitude", (), True, "http://127.0.0.1:8082/v1"),
+)
+
+
+from pathlib import Path as _M146Path
+
+
+def _read_env_key_presence(env_file: _M146Path) -> set[str]:
+    """Liest ausschließlich vorhandene, nicht-leere Key-Namen aus einer .env-Datei (nie Werte)."""
+    present: set[str] = set()
+    if not env_file.exists():
+        return present
+    try:
+        for line in env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+            s = line.strip()
+            if not s or s.startswith("#") or "=" not in s:
+                continue
+            k, v = s.split("=", 1)
+            k = k.strip()
+            v = v.strip().strip('"').strip("'")
+            if k and v:
+                present.add(k)
+    except Exception:
+        pass
+    return present
+
+
+def get_profile_provider_status(profile_id: str) -> Dict[str, Any]:
+    """Liefert den Boolean-Credential-Status pro Provider für ein Agent-Profil (M146)."""
+    safe_id = "".join(c for c in str(profile_id or "") if c.isalnum() or c in ("_", "-"))
+    root_dir = _M146Path(__file__).resolve().parents[2]
+    root_env_keys = _read_env_key_presence(root_dir / ".env")
+    prof_env_keys = _read_env_key_presence(root_dir / "hermes_profiles" / safe_id / ".env") if safe_id else set()
+
+    providers: Dict[str, Dict[str, Any]] = {}
+    for prov, env_vars, is_local, default_url in _M146_PROVIDER_SPEC:
+        if is_local:
+            configured = True
+            source = "local"
+        else:
+            in_prof = any(k in prof_env_keys for k in env_vars)
+            in_os = any(bool(os.getenv(k, "").strip()) for k in env_vars)
+            in_root = any(k in root_env_keys for k in env_vars)
+            configured = in_prof or in_os or in_root
+            source = "profile_env" if in_prof else ("env" if (in_os or in_root) else "missing")
+        providers[prov] = {
+            "provider": prov,
+            "configured": configured,
+            "is_local": is_local,
+            "source": source,
+            "default_base_url": default_url,
+        }
+    return {"status": "ok", "profile_id": safe_id, "providers": providers}
+
+
+@router.get("/api/llm-providers/profile-status/{profile_id}")
+def api_get_profile_provider_status(profile_id: str):
+    """M146: Boolean-Credential-Status pro Provider für den geführten Agentenkader-Editor."""
+    return get_profile_provider_status(profile_id)

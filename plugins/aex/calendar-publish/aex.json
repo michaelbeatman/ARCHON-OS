@@ -1,0 +1,46 @@
+{
+  "aex_version": "1.0",
+  "id": "calendar-publish",
+  "name": "Kalender & Publishing",
+  "version": "1.0.0",
+  "description": "Plant Veröffentlichungen, Deadlines und Redaktions-Slots im Operations-Kalender.",
+  "category": "automation",
+  "license": "MIT",
+  "enabled": true,
+  "builtin": true,
+  "workflow_node_id": "calendar_publish",
+  "trust_tier": "sandboxed",
+  "expose_as": ["workflow_node", "agent_tool"],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.workflow_node_plugins",
+    "timeout_sec": 60,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "settings": {
+    "default_calendar": "redaktion",
+    "timezone": "Europe/Berlin",
+    "reminder_minutes": 30
+  },
+  "inputs": {
+    "title": {
+      "type": "text",
+      "required": true,
+      "description": "Titel des Termins oder Publikations-Slots",
+      "default": ""
+    },
+    "scheduled_at": {
+      "type": "text",
+      "required": false,
+      "description": "ISO-Zeitpunkt (YYYY-MM-DDTHH:MM)",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "event": {
+      "type": "json",
+      "description": "Erstellter Kalendereintrag"
+    }
+  }
+}

@@ -27,7 +27,7 @@ export function SyncHeaderButton({
       title={title}
       aria-label="Sync"
       className={cn(
-        "flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border-0 bg-transparent px-1.5 py-1 transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50",
+        "os-sync-btn flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[var(--ds-radius-lg)] border-0 bg-transparent px-1.5 py-1 transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
     >
@@ -36,7 +36,7 @@ export function SyncHeaderButton({
         alt="Sync"
         className={cn("pointer-events-none h-7 w-7 object-contain", spinning && "animate-spin")}
       />
-      <span className="pointer-events-none text-[9px] font-bold uppercase leading-none tracking-[0.06em] text-[#DE2A34]">
+      <span className="pointer-events-none text-[9px] font-bold uppercase leading-none tracking-[0.06em] text-[var(--ds-accent)]">
         SYNC
       </span>
     </button>

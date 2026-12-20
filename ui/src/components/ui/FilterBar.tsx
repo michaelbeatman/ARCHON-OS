@@ -8,8 +8,9 @@ export interface FilterBarProps extends React.HTMLAttributes<HTMLDivElement> {
 export function FilterBar({ className, actions, children, ...props }: FilterBarProps) {
   return (
     <div
+      data-testid="ui.filter-bar"
       className={cn(
-        "os-filter-bar shrink-0 px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/90 flex items-center justify-between gap-2 flex-wrap",
+        "os-filter-bar shrink-0 px-4 py-2.5 border-b border-[var(--ds-border)] bg-[var(--ds-bg-surface)]/90 flex items-center justify-between gap-2 flex-wrap",
         className,
       )}
       {...props}
@@ -29,11 +30,13 @@ export function FilterPill({ active, count, className, children, ...props }: Fil
   return (
     <button
       type="button"
+      data-testid="ui.filter-pill"
+      data-state={active ? "active" : "inactive"}
       className={cn(
-        "os-filter-pill px-3 py-1.5 rounded-[var(--radius-md)] text-xs transition cursor-pointer inline-flex items-center gap-1.5",
+        "os-filter-pill px-3 py-1.5 rounded-[var(--ds-filter-radius,var(--ds-radius-md))] text-xs transition cursor-pointer inline-flex items-center gap-1.5",
         active
-          ? "is-active font-semibold bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] shadow-[var(--shadow-xs)]"
-          : "font-medium border border-[var(--border-subtle)] bg-[var(--surface-card)] hover:bg-[var(--surface-muted)] text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+          ? "is-active font-semibold bg-[var(--ds-accent)] text-[var(--ds-accent-fg)] shadow-[var(--ds-shadow-xs)]"
+          : "font-medium border border-[var(--ds-border)] bg-[var(--ds-filter-bg,var(--ds-bg-surface))] hover:bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)]",
         className,
       )}
       {...props}
@@ -42,8 +45,10 @@ export function FilterPill({ active, count, className, children, ...props }: Fil
       {count !== undefined && (
         <span
           className={cn(
-            "px-1.5 py-0.2 rounded-full text-[10px] font-mono",
-            active ? "bg-white/20" : "bg-[var(--surface-muted)] text-[var(--text-muted)]",
+            "px-1.5 py-0.2 rounded-[var(--ds-radius-full)] text-[10px] font-mono",
+            active
+              ? "bg-[color-mix(in_srgb,var(--ds-on-accent)_20%,transparent)]"
+              : "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)]",
           )}
         >
           {count}

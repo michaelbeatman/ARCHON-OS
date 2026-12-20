@@ -1043,6 +1043,23 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
         if not _cross.get("passed"):
             verdict = dict(verdict)
             verdict["status"] = "blocked"
+
+        # Block 1 Live-Wiring: Verifier-Fehlschläge/Blocks automatisch ins Napkin-Fehlerlog schreiben
+        if verdict.get("status") in ("blocked", "retry") and assignee:
+            try:
+                from local_memory_bridge import LocalMemoryBridge
+                _nap_reason = str(verdict.get("reason") or _cross.get("reason") or "Verifier-Check fehlgeschlagen")[:180]
+                _nb_err = LocalMemoryBridge()
+                await asyncio.to_thread(
+                    _nb_err.record_mistake,
+                    str(assignee),
+                    f"Kanban-Task {task_id} ({verdict.get('status')})",
+                    _nap_reason,
+                    "Vor Abschluss Proof-Command & Akzeptanzkriterien vollständig verifizieren.",
+                    severity="high" if verdict.get("status") == "blocked" else "medium",
+                )
+            except Exception as _nap_exc:
+                logger.debug("[OpsExec] Napkin-Auto-Log uebersprungen: %s", _nap_exc)
             verdict["block_kind"] = _cross.get("block_kind") or "cross_model_verification_failed_hitl"
             verdict["reason"] = _cross.get("reason") or "Cross-Modell-Verifier abgelehnt."
             verdict["hitl_options"] = ["override_budget", "retry", "abort"]

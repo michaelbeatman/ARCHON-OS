@@ -3,11 +3,11 @@
  * Native replacement for the generated SettingsKeysTab (classic
  * `system_settings.js` loadApiKeys/submitCreateApiKey/revoke/deleteApiKey).
  * Contracts from `archon/routers/operations_keys.py` (admin-only):
- *   GET    /api/operations/keys            → {status, keys}
- *   POST   /api/operations/keys            → {status, result:{raw_token,…}} (shown once)
- *   GET    /api/operations/keys/scopes     → {status, scopes:[{scope,description}]}
- *   POST   /api/operations/keys/{id}/revoke
- *   DELETE /api/operations/keys/{id}
+ * GET /api/operations/keys → {status, keys}
+ * POST /api/operations/keys → {status, result:{raw_token,…}} (shown once)
+ * GET /api/operations/keys/scopes → {status, scopes:[{scope,description}]}
+ * POST /api/operations/keys/{id}/revoke
+ * DELETE /api/operations/keys/{id}
  * The plaintext token exists only in this component's state after creation;
  * closing the alert clears it.
  */
@@ -229,18 +229,18 @@ export function ApiKeysTab() {
       >
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
           {scopes.map((s) => (
-            <div key={s.scope} className="space-y-1 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
-              <span className={`inline-block rounded border px-1.5 py-0.2 font-mono text-[9.5px] font-bold ${SCOPE_BADGE[s.scope] ?? "bg-zinc-500/10 text-zinc-500 border-zinc-500/20"}`}>
+            <div key={s.scope} className="space-y-1 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3">
+              <span className={`inline-block rounded border px-1.5 py-0.2 font-mono text-[9.5px] font-bold ${SCOPE_BADGE[s.scope] ?? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]"}`}>
                 {s.scope}
               </span>
-              <p className="text-[10.5px] text-[var(--text-muted)]">{s.description}</p>
+              <p className="text-[10.5px] text-[var(--ds-text-muted)]">{s.description}</p>
             </div>
           ))}
         </div>
       </Panel>
 
       {newToken && (
-        <div className="space-y-2 rounded-[var(--radius-md)] border border-emerald-500/30 bg-emerald-500/10 p-4">
+        <div className="space-y-2 rounded-[var(--ds-radius-md)] border border-emerald-500/30 bg-emerald-500/10 p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
               {t("settings.keys.token_alert_title", "API-Key erfolgreich generiert!")}
@@ -248,13 +248,13 @@ export function ApiKeysTab() {
             <button
               type="button"
               onClick={() => setNewToken(null)}
-              className="cursor-pointer text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="cursor-pointer text-xs text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)]"
               aria-label={t("common.close", "Schließen")}
             >
               <X className="h-4 w-4" />
             </button>
           </div>
-          <p className="text-[11px] text-[var(--text-primary)]">
+          <p className="text-[11px] text-[var(--ds-text-primary)]">
             {t("settings.keys.copy_prefix", "Kopiere diesen Key")} <strong>{t("settings.keys.copy_now", "jetzt")}</strong>
             {t("settings.keys.copy_mid", ". Gemäß ISO 27001 & GoBD-Rechtssicherheit wird der Klartext-Token")}
             <strong> {t("settings.keys.copy_once", "nur ein einziges Mal")}</strong>
@@ -288,18 +288,18 @@ export function ApiKeysTab() {
               <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide">
                 {t("settings.keys.field_scopes", "Berechtigungen (Scopes)")}
               </span>
-              <div className="grid grid-cols-2 gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-2.5">
+              <div className="grid grid-cols-2 gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--surface-canvas)] p-2.5">
                 {scopes.map((s) => (
                   <label key={s.scope} className="flex cursor-pointer items-center gap-2">
                     <input
                       type="checkbox"
                       checked={selectedScopes.includes(s.scope)}
                       onChange={() => toggleScope(s.scope)}
-                      className="rounded border-zinc-400 accent-[var(--ds-accent)]"
+                      className="rounded border-[var(--ds-border)] accent-[var(--ds-accent)]"
                     />
                     <span>
                       <span className="block font-mono text-[11px] font-bold">{s.scope}</span>
-                      <span className="block text-[9.5px] text-[var(--text-muted)]">{s.description}</span>
+                      <span className="block text-[9.5px] text-[var(--ds-text-muted)]">{s.description}</span>
                     </span>
                   </label>
                 ))}
@@ -308,11 +308,11 @@ export function ApiKeysTab() {
             <div className="grid grid-cols-2 gap-3">
               <Field label={t("settings.keys.limit_rpm", "Limit / Minute (RPM)")} htmlFor="new-key-rpm">
                 <input id="new-key-rpm" type="number" min={0} value={rpm} onChange={(e) => setRpm(e.target.value)} className={inputCls} />
-                <span className="text-[9.5px] text-[var(--text-muted)]">{t("settings.keys.limit_unlimited", "0 = unbegrenzt")}</span>
+                <span className="text-[9.5px] text-[var(--ds-text-muted)]">{t("settings.keys.limit_unlimited", "0 = unbegrenzt")}</span>
               </Field>
               <Field label={t("settings.keys.limit_rpd", "Limit / Tag (RPD)")} htmlFor="new-key-rpd">
                 <input id="new-key-rpd" type="number" min={0} value={rpd} onChange={(e) => setRpd(e.target.value)} className={inputCls} />
-                <span className="text-[9.5px] text-[var(--text-muted)]">{t("settings.keys.limit_unlimited", "0 = unbegrenzt")}</span>
+                <span className="text-[9.5px] text-[var(--ds-text-muted)]">{t("settings.keys.limit_unlimited", "0 = unbegrenzt")}</span>
               </Field>
             </div>
             {formError && <Banner tone="danger" title={formError} />}
@@ -330,15 +330,15 @@ export function ApiKeysTab() {
 
       <Panel
         title={t("settings.keys.table_title", "Aktive & Widerrufene API-Keys")}
-        actions={<span className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-2 py-0.5 font-mono text-[10px] font-bold">{keys.length} Keys</span>}
+        actions={<span className="rounded-full border border-[var(--ds-border)] bg-[var(--surface-canvas)] px-2 py-0.5 font-mono text-[10px] font-bold">{keys.length} Keys</span>}
       >
         {isLoading ? (
           <LoadingBlock t={t} label={t("settings.keys.loading", "Lade API-Keys…")} />
         ) : keys.length === 0 ? (
           <div className="flex flex-col items-center gap-1.5 py-8 text-center">
-            <KeyRound className="mb-1 h-6 w-6 text-zinc-400" />
+            <KeyRound className="mb-1 h-6 w-6 text-[var(--ds-text-muted)]" />
             <span className="text-xs font-bold">{t("settings.keys.no_keys", "Noch keine API-Keys vorhanden")}</span>
-            <span className="text-[11px] text-[var(--text-muted)]">
+            <span className="text-[11px] text-[var(--ds-text-muted)]">
               {t("settings.keys.api_keys_hint", "Klicke oben rechts auf \"+ Neuen API-Key generieren\", um n8n oder Clients anzubinden.")}
             </span>
           </div>
@@ -346,7 +346,7 @@ export function ApiKeysTab() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[var(--border)] bg-[var(--surface-canvas)] font-mono text-[10.5px] uppercase text-[var(--text-muted)]">
+                <tr className="border-b border-[var(--border)] bg-[var(--surface-canvas)] font-mono text-[10.5px] uppercase text-[var(--ds-text-muted)]">
                   <th className="px-4 py-2.5 font-bold">{t("settings.keys.col_name", "Name / Verwendungszweck")}</th>
                   <th className="px-3 py-2.5 font-bold">{t("settings.keys.col_prefix", "Key-Präfix")}</th>
                   <th className="px-3 py-2.5 font-bold">{t("settings.keys.col_scopes", "Scopes")}</th>
@@ -362,27 +362,27 @@ export function ApiKeysTab() {
                   const active = Boolean(k.is_active);
                   return (
                     <tr key={k.key_id} className="transition-colors hover:bg-[var(--surface-canvas)]">
-                      <td className="px-4 py-2.5 font-sans font-bold text-[var(--text-primary)]">{k.name}</td>
-                      <td className="px-3 py-2.5 text-[var(--text-muted)]">{k.key_prefix || "—"}</td>
+                      <td className="px-4 py-2.5 font-sans font-bold text-[var(--ds-text-primary)]">{k.name}</td>
+                      <td className="px-3 py-2.5 text-[var(--ds-text-muted)]">{k.key_prefix || "—"}</td>
                       <td className="px-3 py-2.5">
                         <div className="flex flex-wrap gap-1">
                           {(k.scopes ?? []).map((s) => (
-                            <span key={s} className={`rounded border px-1.5 py-0.2 font-mono text-[9.5px] font-bold ${SCOPE_BADGE[s] ?? "bg-zinc-500/10 text-zinc-500 border-zinc-500/20"}`}>
+                            <span key={s} className={`rounded border px-1.5 py-0.2 font-mono text-[9.5px] font-bold ${SCOPE_BADGE[s] ?? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]"}`}>
                               {s}
                             </span>
                           ))}
                         </div>
                       </td>
-                      <td className="px-3 py-2.5 text-[10px] text-[var(--text-muted)]">
+                      <td className="px-3 py-2.5 text-[10px] text-[var(--ds-text-muted)]">
                         {k.rate_limit_rpm ? `${k.rate_limit_rpm} / Min` : "∞"} | {k.rate_limit_rpd ? `${k.rate_limit_rpd} / Tag` : "∞"}
                       </td>
-                      <td className="px-3 py-2.5 text-[10px] text-[var(--text-muted)]">{fmtDate(k.created_at)}</td>
-                      <td className="px-3 py-2.5 text-[10px] text-[var(--text-muted)]">{k.last_used_at ? fmtDate(k.last_used_at) : t("settings.keys.never", "Nie")}</td>
+                      <td className="px-3 py-2.5 text-[10px] text-[var(--ds-text-muted)]">{fmtDate(k.created_at)}</td>
+                      <td className="px-3 py-2.5 text-[10px] text-[var(--ds-text-muted)]">{k.last_used_at ? fmtDate(k.last_used_at) : t("settings.keys.never", "Nie")}</td>
                       <td className="px-3 py-2.5">
                         {active ? (
                           <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 font-mono text-[9.5px] font-bold text-emerald-600 dark:text-emerald-400">AKTIV</span>
                         ) : (
-                          <span className="rounded-full bg-zinc-500/10 px-2 py-0.5 font-mono text-[9.5px] font-bold text-zinc-500">WIDERRUFEN</span>
+                          <span className="rounded-full bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono text-[9.5px] font-bold text-[var(--ds-text-muted)]">WIDERRUFEN</span>
                         )}
                       </td>
                       <td className="px-4 py-2.5 text-right">

@@ -171,6 +171,15 @@ export function OrgHierarchyPanel({
         <Button
           variant="secondary"
           size="sm"
+          onClick={() => setConfirmStep("armed")}
+          disabled={resetting}
+          title={t("view.operations.title_org_reset", "Setzt auf die 6 Standard-Teams zurück")}
+        >
+          {t("view.operations.action_org_reset", "Reset (6 Teams)")}
+        </Button>
+        <Button
+          variant="primary"
+          size="sm"
           onClick={handleSave}
           disabled={saving || !hierarchyData}
           title={t("view.operations.action_org_save", "Hierarchie speichern")}
@@ -179,15 +188,6 @@ export function OrgHierarchyPanel({
           {saving
             ? t("common.loading", "Lädt...")
             : t("view.operations.action_org_save", "Hierarchie speichern")}
-        </Button>
-        <Button
-          variant="danger"
-          size="sm"
-          onClick={() => setConfirmStep("armed")}
-          disabled={resetting}
-          title={t("view.operations.title_org_reset", "Setzt auf die 6 Standard-Teams zurück")}
-        >
-          {t("view.operations.action_org_reset", "Reset (6 Teams)")}
         </Button>
       </div>
 

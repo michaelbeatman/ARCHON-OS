@@ -3,16 +3,16 @@
  *
  * Verträge (Classic-Originale wissensbibliothek.js, guardian.js,
  * skill_markt.js, M98-Fragment static/views/api_credentials_view.html):
- *   Services:    GET|POST /api/v1/services (Array), GET /api/v1/models,
- *                GET /api/roles, GET /api/settings (workspace_dir),
- *                GET /api/hermes/settings (loaded_path)
- *   Cache:       POST /api/guardian/cache/clear, POST /api/ticker/clear,
- *                POST /api/agents (rohes Array — Reset wie Classic)
- *   Frameworks:  GET|POST /api/boardroom/frameworks (kategorisiert),
- *                POST /api/boardroom/frameworks/reset
- *   Credentials: GET|POST /api/operations/keys (+/scopes, /{id}/rotate,
- *                /{id}/revoke), GET|POST|DELETE /api/provider-keys,
- *                POST /api/provider-keys/omniroute/scope
+ * Services: GET|POST /api/v1/services (Array), GET /api/v1/models,
+ * GET /api/roles, GET /api/settings (workspace_dir),
+ * GET /api/hermes/settings (loaded_path)
+ * Cache: POST /api/guardian/cache/clear, POST /api/ticker/clear,
+ * POST /api/agents (rohes Array — Reset wie Classic)
+ * Frameworks: GET|POST /api/boardroom/frameworks (kategorisiert),
+ * POST /api/boardroom/frameworks/reset
+ * Credentials: GET|POST /api/operations/keys (+/scopes, /{id}/rotate,
+ * /{id}/revoke), GET|POST|DELETE /api/provider-keys,
+ * POST /api/provider-keys/omniroute/scope
  *
  * Sicherheitsinvariante Credentials: Frische Tokens erscheinen nur in der
  * Einmal-Anzeige (React-State, nie persistiert/geloggt); Provider-Keys
@@ -41,8 +41,8 @@ function TabShell({ title, description, children }: { title: string; description
   return (
     <div className="h-full space-y-3 overflow-y-auto pr-1">
       <div>
-        <h4 className="mb-1 text-sm font-bold text-[var(--text-primary)]">{title}</h4>
-        <p className="text-[11px] leading-snug text-[var(--text-muted)]">{description}</p>
+        <h4 className="mb-1 text-sm font-bold text-[var(--ds-text-primary)]">{title}</h4>
+        <p className="text-[11px] leading-snug text-[var(--ds-text-muted)]">{description}</p>
       </div>
       {children}
     </div>
@@ -227,7 +227,7 @@ export function SettingsServicesTab() {
             }
           >
             {services.length === 0 ? (
-              <p className="py-4 text-center text-[11px] text-[var(--text-muted)]">
+              <p className="py-4 text-center text-[11px] text-[var(--ds-text-muted)]">
                 {t("settings.services.none", "Keine Dienste vom Server erhalten.")}
               </p>
             ) : (
@@ -241,11 +241,11 @@ export function SettingsServicesTab() {
                     <div key={id} className="flex items-start justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs">
                       <div className="min-w-0 flex-1 space-y-1 text-xs">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className={`inline-block h-2 w-2 rounded-full ${svc.online ? "bg-zinc-900 dark:bg-zinc-100" : "bg-zinc-400 dark:bg-zinc-600"}`} />
+                          <span className={`inline-block h-2 w-2 rounded-full ${svc.online ? "bg-[var(--ds-text-primary)] " : "bg-zinc-400 dark:bg-zinc-600"}`} />
                           <span className="text-xs font-bold uppercase">{sStr(svc, "name") || id}</span>
                           <span className="rounded bg-[var(--secondary)] px-1.5 py-0.5 font-mono text-[9px]">@{id}</span>
                         </div>
-                        <p className="text-[10px] leading-tight text-[var(--text-muted)]">{sStr(svc, "description")}</p>
+                        <p className="text-[10px] leading-tight text-[var(--ds-text-muted)]">{sStr(svc, "description")}</p>
                         <div className="mt-2 flex gap-2 border-t border-[var(--border)] pt-2">
                           <label className="min-w-0 flex-1">
                             <span className="mb-0.5 block text-[8px] font-bold uppercase">{t("settings.services.model", "Modell")}</span>
@@ -284,7 +284,7 @@ export function SettingsServicesTab() {
                         </div>
                       </div>
                       <div className="flex h-full flex-col items-end justify-between gap-2 text-xs">
-                        <span className={`text-[9px] font-bold tracking-wider uppercase ${svc.active ? "" : "text-[var(--text-muted)]"}`}>
+                        <span className={`text-[9px] font-bold tracking-wider uppercase ${svc.active ? "" : "text-[var(--ds-text-muted)]"}`}>
                           {svc.active ? t("settings.services.coupled", "GEKOPPELT") : t("settings.services.inactive", "INAKTIV")}
                         </span>
                         <input
@@ -306,10 +306,10 @@ export function SettingsServicesTab() {
             <div className="space-y-3">
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <Field label={t("settings.services.workspace_dir", "Workspace Hauptverzeichnis")} htmlFor="setting-workspace-dir">
-                  <input id="setting-workspace-dir" type="text" readOnly className={`${inputCls} cursor-not-allowed text-[var(--text-muted)]`} value={workspaceDir} />
+                  <input id="setting-workspace-dir" type="text" readOnly className={`${inputCls} cursor-not-allowed text-[var(--ds-text-muted)]`} value={workspaceDir} />
                 </Field>
                 <Field label={t("settings.services.active_cfg", "Aktive Hermes-Konfiguration")} htmlFor="hermes-active-cfg-path-display">
-                  <input id="hermes-active-cfg-path-display" type="text" readOnly className={`${inputCls} cursor-not-allowed text-[var(--text-muted)]`} value={hermesCfgPath} />
+                  <input id="hermes-active-cfg-path-display" type="text" readOnly className={`${inputCls} cursor-not-allowed text-[var(--ds-text-muted)]`} value={hermesCfgPath} />
                 </Field>
               </div>
               <div className="flex flex-wrap gap-2 border-t border-[var(--border)] pt-3">
@@ -321,7 +321,7 @@ export function SettingsServicesTab() {
                   <Busy pending={actionBusy}>{t("settings.services.reset_system", "System-Cache & Session-Daten bereinigen")}</Busy>
                 </Button>
               </div>
-              <p className="text-[10.5px] text-[var(--text-muted)]">
+              <p className="text-[10.5px] text-[var(--ds-text-muted)]">
                 {t(
                   "settings.services.reset_hint",
                   "Hinweis: Das Bereinigen setzt zusätzlich die konfigurierten Agenten auf leer zurück (Werkszustand) und lädt die Seite neu — wie bisher im Classic.",
@@ -871,7 +871,7 @@ export function SettingsCredentialsTab() {
                         />
                         <span>
                           <span className="text-[11px] font-bold">{s.scope}</span>
-                          <span className="block text-[9.5px] text-[var(--text-muted)]">{s.description}</span>
+                          <span className="block text-[9.5px] text-[var(--ds-text-muted)]">{s.description}</span>
                         </span>
                       </label>
                     ))}
@@ -896,7 +896,7 @@ export function SettingsCredentialsTab() {
                   <tbody className="divide-y divide-[var(--border)] font-mono text-[11px]">
                     {keys.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-5 text-center text-[var(--text-muted)]">
+                        <td colSpan={6} className="py-5 text-center text-[var(--ds-text-muted)]">
                           {t("settings.credentials.no_tokens", "Keine Tokens vorhanden.")}
                         </td>
                       </tr>
@@ -937,10 +937,10 @@ export function SettingsCredentialsTab() {
               {scopes.length > 0 && (
                 <div className="border-t border-[var(--border)] pt-2">
                   <span className="text-[10px] font-bold uppercase">{t("settings.credentials.scope_catalog", "Scope-Katalog")}:</span>
-                  <div className="mt-1 grid grid-cols-1 gap-1.5 text-[10.5px] text-[var(--text-muted)] md:grid-cols-2">
+                  <div className="mt-1 grid grid-cols-1 gap-1.5 text-[10.5px] text-[var(--ds-text-muted)] md:grid-cols-2">
                     {scopes.map((s) => (
                       <div key={s.scope}>
-                        <span className="font-bold text-[var(--text-primary)]">{s.scope}</span> — {s.description}
+                        <span className="font-bold text-[var(--ds-text-primary)]">{s.scope}</span> — {s.description}
                       </div>
                     ))}
                   </div>
@@ -965,7 +965,7 @@ export function SettingsCredentialsTab() {
                   <tbody className="divide-y divide-[var(--border)] font-mono text-[11px]">
                     {providers.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="py-5 text-center text-[var(--text-muted)]">
+                        <td colSpan={5} className="py-5 text-center text-[var(--ds-text-muted)]">
                           {t("settings.credentials.no_provider_keys", "Keine Provider-Keys vorhanden.")}
                         </td>
                       </tr>
@@ -974,7 +974,7 @@ export function SettingsCredentialsTab() {
                         <tr key={p.provider}>
                           <td className="px-4 py-2">{p.name || p.provider}</td>
                           <td className="px-3 py-2">
-                            {p.has_key ? p.key_masked || "••••" : <span className="text-[var(--text-muted)]">{t("settings.credentials.not_set", "nicht gesetzt")}</span>}
+                            {p.has_key ? p.key_masked || "••••" : <span className="text-[var(--ds-text-muted)]">{t("settings.credentials.not_set", "nicht gesetzt")}</span>}
                           </td>
                           <td className="px-3 py-2">{p.source || "none"}</td>
                           <td className="px-3 py-2">{p.provider === "omniroute" ? p.base_url || "—" : "—"}</td>
@@ -1012,7 +1012,7 @@ export function SettingsCredentialsTab() {
                 </table>
               </div>
               <div className="space-y-2 border-t border-[var(--border)] pt-3">
-                <p className="font-mono text-[10.5px] font-bold uppercase text-[var(--text-muted)]">
+                <p className="font-mono text-[10.5px] font-bold uppercase text-[var(--ds-text-muted)]">
                   {t("settings.credentials.omni_scope_title", "OmniRoute-Scope")}
                 </p>
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-4">

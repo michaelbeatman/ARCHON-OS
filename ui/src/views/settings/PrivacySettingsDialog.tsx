@@ -179,14 +179,14 @@ export function PrivacySettingsDialog() {
         onChange={(e) => onChange(e.target.checked)}
       />
       <div
-        className={`w-9 h-5 bg-zinc-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${accent}`}
+        className={`w-9 h-5 bg-zinc-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[var(--ds-bg-surface)] after:border-[var(--ds-border)] after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${accent}`}
       />
     </label>
   );
 
   const testBox = (result: TestResult | null, busyText: string) => {
     if (busyText) {
-      return <div className="p-2 rounded-lg text-[11px] font-mono bg-zinc-500/10 text-[var(--muted-foreground)]">{busyText}</div>;
+      return <div className="p-2 rounded-lg text-[11px] font-mono bg-[var(--ds-bg-subtle)] text-[var(--muted-foreground)]">{busyText}</div>;
     }
     if (!result) return null;
     return (

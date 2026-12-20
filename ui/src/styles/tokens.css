@@ -155,30 +155,77 @@
   --ds-border-strong: var(--border-strong, var(--border-default));
   --ds-accent: var(--accent-primary);
   --ds-accent-hover: var(--accent-primary-hover, var(--accent-primary));
+  --ds-accent-soft: var(--accent-soft, rgba(239, 35, 60, 0.10));
   --ds-accent-fg: var(--accent-primary-fg, #ffffff);
   --ds-on-accent: #ffffff;
+  --ds-ring: var(--ring-color, var(--ds-accent));
 
-  /* Status-Toene (+ weiche Flaechen fuer Banner/Badge) */
+  /* Status-Toene (+ weiche Flaechen & Rahmen fuer Banner/Badge) */
   --ds-info: var(--status-info);
   --ds-info-soft: var(--status-info-bg);
+  --ds-info-border: var(--status-info-border, var(--status-info));
   --ds-success: var(--status-success);
   --ds-success-soft: var(--status-success-bg);
+  --ds-success-border: var(--status-success-border, var(--status-success));
   --ds-warning: var(--status-warning);
   --ds-warning-soft: var(--status-warning-bg);
+  --ds-warning-border: var(--status-warning-border, var(--status-warning));
   --ds-danger: var(--status-danger);
   --ds-danger-soft: var(--status-danger-bg);
+  --ds-danger-border: var(--status-danger-border, var(--status-danger));
 
   /* Layout & Masse */
   --ds-header-height: 80px;
   --ds-header-px: 20px;
   --ds-page-px: 24px;
 
-  /* Radien & Schriften */
+  /* Radien, Schatten & Schriften */
   --ds-radius-sm: var(--radius-sm);
   --ds-radius-md: var(--radius-md);
   --ds-radius-lg: var(--radius-lg);
-  --ds-font-sans: var(--font-sans);
-  --ds-font-mono: var(--font-mono);
+  --ds-radius-full: var(--radius-full, 9999px);
+  --ds-shadow-xs: var(--shadow-xs);
+  --ds-shadow-sm: var(--shadow-sm);
+  --ds-shadow-md: var(--shadow-md, var(--shadow-sm));
+  --ds-shadow-lg: var(--shadow-lg, var(--shadow-tile));
+  --ds-font-display: "Outfit", "Inter", system-ui, sans-serif;
+  --ds-font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ds-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* ========================================================================
+   * Modulare Baustein-Tokens (alle 25 Bausteine in 5 Gruppen — SSOT)
+   * ====================================================================== */
+  /* G1: Cards & Kacheln */
+  --ds-card-bg: var(--ds-bg-surface);
+  --ds-card-border: var(--ds-border);
+  --ds-card-radius: var(--ds-radius-lg);
+  --ds-card-shadow: var(--ds-shadow-xs);
+
+  /* G2: Navigation (Tabs, Filter, Toolbar) */
+  --ds-tab-bg: var(--ds-bg-subtle);
+  --ds-tab-active-bg: var(--ds-bg-surface);
+  --ds-tab-radius: var(--ds-radius-md);
+  --ds-filter-bg: var(--ds-bg-surface);
+  --ds-filter-radius: var(--ds-radius-md);
+
+  /* G3: Formulare (Buttons, Inputs, Selects, Textarea, Switch) */
+  --ds-btn-radius: var(--ds-radius-md);
+  --ds-input-bg: var(--ds-bg-page);
+  --ds-input-border: var(--ds-border);
+  --ds-input-radius: var(--ds-radius-md);
+
+  /* G4: Daten & Status (Listen, Tabellen, Badges, KPIs) */
+  --ds-list-bg: var(--ds-bg-surface);
+  --ds-list-border: var(--ds-border);
+  --ds-list-hover: var(--ds-bg-subtle);
+  --ds-list-radius: var(--ds-radius-lg);
+  --ds-badge-radius: var(--ds-radius-full);
+
+  /* G5: Overlays & Inhalt (Modals, Drawer, Code, Markdown) */
+  --ds-modal-bg: var(--ds-bg-surface);
+  --ds-modal-border: var(--ds-border);
+  --ds-modal-radius: var(--ds-radius-lg);
+  --ds-drawer-bg: var(--ds-bg-elevated);
 }
 
 @keyframes ds-drawer-in {

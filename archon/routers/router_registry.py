@@ -107,6 +107,16 @@ STANDARD_ROUTERS: Tuple[RouteSpec, ...] = (
 
 # Aufruf-Zaehler: erlaubt Tests zu beweisen, dass die Funktion NICHT doppelt
 # laeuft (doppelte ``include_router`` wuerden Pfade verdoppeln).
+# Core-Hardening P2-6: Optionale Router werden ueber module_registry.is_module_enabled() gegatet.
+OPTIONAL_ROUTER_MODULE_MAP: Dict[str, str] = {
+    "archon.routers.content_machine": "content_media_studio",
+    "archon.routers.oracle_seo": "content_media_studio",
+    "archon.routers.prompts": "prompt_studio",
+    "archon.routers.deals": "erp_alpha",
+    "archon.routers.hr": "erp_alpha",
+    "archon.routers.marketplace": "squad_packs",
+}
+
 _REGISTERED_ORDER: List[str] = []
 
 
@@ -136,8 +146,18 @@ def register_standard_routers(
         registrierten Aliase und die Fehlertexte (Praefix ``<alias>: ``).
     """
     registered: List[str] = []
+    skipped: List[str] = []
     errors: List[str] = []
+    try:
+        from backend.module_registry import is_module_enabled
+    except Exception:
+        is_module_enabled = None  # type: ignore[assignment]
+
     for spec in STANDARD_ROUTERS:
+        opt_mod = OPTIONAL_ROUTER_MODULE_MAP.get(spec.module)
+        if opt_mod and is_module_enabled is not None and not is_module_enabled(opt_mod):
+            skipped.append(spec.alias)
+            continue
         try:
             module = importlib.import_module(spec.module)
             router = getattr(module, "router")
@@ -152,4 +172,4 @@ def register_standard_routers(
             app.include_router(router)
         registered.append(spec.alias)
     _REGISTERED_ORDER[:] = registered
-    return {"registered": registered, "errors": errors}
+    return {"registered": registered, "skipped": skipped, "errors": errors}

@@ -1,0 +1,47 @@
+{
+  "aex_version": "1.0",
+  "id": "opencode-agent",
+  "name": "OpenCode CLI Agent (OmniRoute-Proxy)",
+  "version": "1.0.0",
+  "description": "Bindet den externen OpenCode-CLI-Agenten gekapselt über Archons lokalen OmniRoute-Proxy ein.",
+  "category": "coding",
+  "license": "MIT",
+  "enabled": true,
+  "builtin": true,
+  "trust_tier": "sandboxed",
+  "expose_as": ["workflow_node", "agent_tool"],
+  "adapter": {
+    "type": "cli",
+    "command": ["opencode", "run", "{{inputs.prompt}}"],
+    "timeout_sec": 600,
+    "network": "local",
+    "omniroute_proxy": true
+  },
+  "settings": {
+    "default_model": "auto",
+    "max_turns": 25,
+    "auto_commit": false
+  },
+  "inputs": {
+    "prompt": {
+      "type": "text",
+      "required": true,
+      "description": "Klar abgegrenzter Coding-Auftrag"
+    },
+    "workspace_dir": {
+      "type": "directory",
+      "required": true,
+      "description": "Zielverzeichnis im isolierten Projekt-Workspace"
+    }
+  },
+  "outputs": {
+    "result": {
+      "type": "json",
+      "description": "Strukturierte Zusammenfassung der ausgeführten Änderungen"
+    }
+  },
+  "source": {
+    "repo_url": "https://github.com/opencode-ai/opencode",
+    "commit_sha": ""
+  }
+}

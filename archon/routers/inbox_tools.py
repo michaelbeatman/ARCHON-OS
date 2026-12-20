@@ -94,3 +94,108 @@ def api_resolve_tool_proposal(request: Request, permission_id: str, payload: Pas
 
     action = data.get("action", "grant")
     return tool_permission_manager.resolve_proposal(permission_id, action=action)
+
+
+def _extract_meeting_action_items(transcript: str) -> list[str]:
+    """Deterministische Action-Item-Extraktion aus lokalen Meeting-Transkripten (z. B. Cicada)."""
+    import re
+    items: list[str] = []
+    patterns = (
+        re.compile(r"^\s*[-*]\s*\[\s*\]\s*(.+)$", re.IGNORECASE),
+        re.compile(r"^\s*(?:TODO|ACTION|AUFGABE|NEXT\s*STEP)\s*[:\-]\s*(.+)$", re.IGNORECASE),
+    )
+    for line in (transcript or "").splitlines():
+        for pat in patterns:
+            m = pat.match(line)
+            if m:
+                txt = m.group(1).strip()
+                if txt and txt not in items:
+                    items.append(txt)
+                break
+    return items
+
+
+from pydantic import BaseModel, Field
+
+
+class MeetingTranscriptRequest(BaseModel):
+    title: str = Field(default="meeting", max_length=160)
+    transcript: str = Field(..., min_length=1, max_length=200_000)
+    source: str = Field(default="cicada", max_length=48)
+    speakers: list[str] = Field(default_factory=list)
+
+
+@router.post("/api/inbox/meetings")
+def api_ingest_meeting_transcript(request: Request, payload: MeetingTranscriptRequest):
+    """Block 3A: Lokaler Meeting-Transkript-Ingest (Cicada / Handy / lokale Mitschriften).
+
+    Speichert das Transkript 100 % lokal unter `data/inbox/meetings/` und extrahiert
+    deterministisch Action-Items ohne Cloud-LLM-Call (Zero-Egress-tauglich).
+    """
+    import datetime
+    import re
+    from pathlib import Path
+
+    transcript = payload.transcript.strip()
+    if not transcript:
+        return {"status": "error", "detail": "transcript darf nicht leer sein."}
+
+    title = payload.title.strip() or "meeting"
+    source = payload.source.strip().lower() or "cicada"
+    speakers = payload.speakers
+    actor = _require_session_actor(request)
+
+    slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", title).strip("_")[:48] or "meeting"
+    ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    out_dir = Path("data") / "inbox" / "meetings"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_file = out_dir / f"{ts}_{slug}.md"
+
+    action_items = _extract_meeting_action_items(transcript)
+    md_lines = [
+        f"# {title}",
+        f"- **Quelle:** {source}",
+        f"- **Zeitstempel (UTC):** {ts}",
+        f"- **Erfasst von:** {actor}",
+    ]
+    if speakers:
+        md_lines.append(f"- **Teilnehmer:** {', '.join(str(s) for s in speakers)}")
+    if action_items:
+        md_lines.append("\n## Extrahierte Action-Items")
+        md_lines.extend(f"- [ ] {item}" for item in action_items)
+    md_lines.append("\n## Transkript\n")
+    md_lines.append(transcript)
+    out_file.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
+
+    return {
+        "status": "success",
+        "source": source,
+        "title": title,
+        "file_path": str(out_file),
+        "action_items": action_items,
+        "action_item_count": len(action_items),
+        "chars": len(transcript),
+    }
+
+
+@router.get("/api/operations/projects/index")
+def api_query_operations_project_index(
+    q: str = "",
+    status: str = "",
+    limit: int = 50,
+    offset: int = 0,
+):
+    """M139: Serverseitig paginierte FTS5-Suche über indizierte Operations-Projekte (ops.db)."""
+    from backend.project_index import operations_project_index
+
+    return operations_project_index.query_projects(q=q, status=status, limit=limit, offset=offset)
+
+
+@router.post("/api/operations/projects/index/sync")
+def api_sync_operations_project_index(request: Request):
+    """M139: Indiziert Projekt-Metadaten aus dem Obsidian-Vault inkrementell in ops.db."""
+    _require_admin(request)
+    from backend.project_index import operations_project_index
+
+    vault_dir = os.getenv("ARCHON_OBSIDIAN_DIR", "./obsidian_vault")
+    return operations_project_index.sync_vault_projects(vault_dir)

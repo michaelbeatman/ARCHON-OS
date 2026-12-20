@@ -247,9 +247,9 @@ export function DialogHost() {
   const Comp = DIALOG_COMPONENTS[key];
   if (!Comp) return null;
 
-  // V5: Setup-Wizard und NewTaskDialog tragen eigene Modal-Chrome (Backdrop + ✕) —
-  // kein zusätzlicher Host-Rahmen/doppeltes ✕.
-  if (key === "setupwizard" || key === "newtask") {
+  // M97: Setup-Wizard, NewTaskDialog und SystemSettingsModal tragen eigene Modal-Chrome (Backdrop + ✕) —
+  // kein zusätzlicher Host-Rahmen / Doppel-Backdrop / doppeltes ✕.
+  if (key === "setupwizard" || key === "newtask" || key === "systemsettings") {
     return (
       <Suspense fallback={null}>
         <Comp
@@ -268,17 +268,19 @@ export function DialogHost() {
     <>
       <div
         onClick={() => setKey(null)}
+        className="archon-modal-layer archon-modal-shade"
         style={{
           position: "fixed",
           inset: 0,
-          background: "rgba(0,0,0,.45)",
-          zIndex: 2000,
+          background: "var(--archon-modal-backdrop-color, rgba(0, 0, 0, 0.72))",
+          backdropFilter: "blur(var(--archon-modal-blur, 4px))",
+          zIndex: 100,
         }}
       />
       <div
         role="presentation"
         onClick={(e) => e.stopPropagation()}
-        style={{ position: "fixed", inset: 0, zIndex: 2001, overflow: "auto", pointerEvents: "none" }}
+        style={{ position: "fixed", inset: 0, zIndex: 110, overflow: "auto", pointerEvents: "none" }}
       >
         <div style={{ pointerEvents: "auto" }} key={seq} ref={hostRef}>
           <Suspense fallback={null}>
@@ -291,16 +293,17 @@ export function DialogHost() {
         type="button"
         onClick={() => setKey(null)}
         title="Dialog schließen (Esc)"
+        data-testid="shell.dialog-host.close"
         style={{
           position: "fixed",
           top: 14,
           right: 14,
-          zIndex: 2002,
+          zIndex: 115,
           padding: "6px 12px",
-          borderRadius: 8,
-          border: "1px solid #e2e8f0",
-          background: "#fff",
-          color: "#0f172a",
+          borderRadius: "var(--ds-radius-md, 8px)",
+          border: "1px solid var(--ds-border, #e2e8f0)",
+          background: "var(--ds-bg-surface, #fff)",
+          color: "var(--ds-text-primary, #0f172a)",
           fontSize: 12,
           fontWeight: 600,
           cursor: "pointer",

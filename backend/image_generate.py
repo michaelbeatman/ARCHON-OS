@@ -118,6 +118,29 @@ async def api_tool_image_generate(req: ImageGenerateToolRequest) -> Dict[str, An
         or_key = all_keys.get("OPENROUTER_API_KEY")
         if not gate.get("routed_to_local") and not or_key:
             raise HTTPException(status_code=400, detail={"code": "chat_openrouter_key_missing", "params": {}})
+
+        # Core-Hardening P1-4: Cloud-Bildgenerierung gegen BudgetBank absichern
+        _img_reservation_id = ""
+        if not gate.get("routed_to_local"):
+            try:
+                from backend.role_budget_engine import budget_bank
+                _b_res = budget_bank.reserve(
+                    agent_id="image_generate",
+                    task_id="",
+                    estimated_tokens=1500,
+                    estimated_cost_eur=0.04,
+                    node_id="image_generate",
+                )
+                if not _b_res.get("allowed", False):
+                    raise HTTPException(
+                        status_code=429,
+                        detail={"code": "BUDGET_EXCEEDED", "message": str(_b_res.get("reason") or "BudgetBank limit erreicht")},
+                    )
+                _img_reservation_id = str(_b_res.get("reservation_id") or "")
+            except HTTPException:
+                raise
+            except Exception as _be:
+                logger.warning("[image_generate] BudgetBank-Check fehlgeschlagen: %s", _be)
         headers = {
             "Content-Type": "application/json",
             "HTTP-Referer": "http://localhost:8501",

@@ -42,11 +42,11 @@ export default function ShowroomView() {
         label: tf(entry.labelKey, entry.labelFallback),
         icon:
           entry.id === "files" ? (
-            <img src="/static/img/cadre_icons/explorer.png" alt="" className="h-8 w-8 object-contain" />
+            <img src="/static/img/cadre_icons/explorer.png" alt="" className="h-10 w-10 object-contain" />
           ) : entry.id === "reports" ? (
-            <img src="/static/img/cadre_icons/berichte.png" alt="" className="h-8 w-8 object-contain" />
+            <img src="/static/img/cadre_icons/berichte.png" alt="" className="h-10 w-10 object-contain" />
           ) : (
-            <img src="/static/img/cadre_icons/showroom.png" alt="" className="h-8 w-8 object-contain" />
+            <img src="/static/img/cadre_icons/showroom.png" alt="" className="h-10 w-10 object-contain" />
           ),
         badge:
           entry.id === "files"
@@ -73,16 +73,9 @@ export default function ShowroomView() {
             "Projekt-Artefakte, Berichte und Micro-Apps an einem Ort.",
           )}
           badge={
-            <span className="flex items-center gap-1.5">
-              <Badge tone="accent" className="font-mono text-[10px]">
-                {controller.projects.length} Projekte
-              </Badge>
-              {controller.treeCached && (
-                <Badge tone="neutral" className="font-mono text-[9px]">
-                  cache
-                </Badge>
-              )}
-            </span>
+            <Badge tone="accent" className="font-mono text-[10px]">
+              {controller.projects.length} Projekte
+            </Badge>
           }
           actions={
             <SyncHeaderButton
@@ -117,7 +110,7 @@ export default function ShowroomView() {
       <div className="min-h-0 flex-1 overflow-hidden">
         {tab === "files" ? (
           <div className="flex h-full min-h-0 flex-col gap-2">
-            <div className="grid min-h-0 flex-1 gap-2 md:grid-cols-[320px_minmax(0,1fr)]">
+            <div className="grid min-h-0 flex-1 gap-2 md:grid-cols-[260px_minmax(0,1fr)]">
               <div className="flex min-h-0 min-w-0 flex-col gap-2">
                 <FileTreePanel controller={controller} t={tf} />
                 <TrashPanel

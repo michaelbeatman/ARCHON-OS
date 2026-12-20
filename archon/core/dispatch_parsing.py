@@ -95,17 +95,61 @@ def parse_omniroute_response(resp_text: Any) -> str:
 
 
 def _extract_tokens_usage(resp_text: Any, prompt_str: str, reply_str: str) -> Tuple[int, int]:
-    inp, out = max(50, len(prompt_str.split()) * 2), max(20, len(reply_str.split()) * 2)
+    usage = extract_usage_with_cache(resp_text, prompt_str, reply_str)
+    return usage["input_tokens"], usage["output_tokens"]
+
+
+def extract_usage_with_cache(resp_text: Any, prompt_str: str, reply_str: str) -> Dict[str, Any]:
+    """Block 1A (Cache-Meter): Extrahiert Input/Output + Prompt-Cache-Tokens
+    (Anthropic `cache_read_input_tokens` / `cache_creation_input_tokens` sowie
+    OpenAI/OpenRouter `prompt_tokens_details.cached_tokens`)."""
+    inp = max(50, len(prompt_str.split()) * 2)
+    out = max(20, len(reply_str.split()) * 2)
+    cache_read = 0
+    cache_create = 0
     try:
         d = json.loads(resp_text) if isinstance(resp_text, str) else resp_text
         if isinstance(d, dict):
             u = d.get("usage", {})
             if isinstance(u, dict):
-                inp = u.get("prompt_tokens") or u.get("input_tokens") or inp
-                out = u.get("completion_tokens") or u.get("output_tokens") or out
+                inp = int(u.get("prompt_tokens") or u.get("input_tokens") or inp)
+                out = int(u.get("completion_tokens") or u.get("output_tokens") or out)
+                cache_read = int(u.get("cache_read_input_tokens") or 0)
+                cache_create = int(u.get("cache_creation_input_tokens") or 0)
+                details = u.get("prompt_tokens_details")
+                if isinstance(details, dict) and not cache_read:
+                    cache_read = int(details.get("cached_tokens") or 0)
     except (ValueError, TypeError, AttributeError) as exc:
         logger.debug(f"[Dispatcher] Token-Usage-Parsing fehlgeschlagen, nutze Schaetzung: {exc}")
-    return int(inp), int(out)
+    denom = max(1, int(inp) + int(cache_read))
+    hit_ratio = round(int(cache_read) / denom, 4) if cache_read > 0 else 0.0
+    return {
+        "input_tokens": int(inp),
+        "output_tokens": int(out),
+        "cache_read_tokens": int(cache_read),
+        "cache_creation_tokens": int(cache_create),
+        "cache_hit_ratio": hit_ratio,
+    }
+
+
+_CACHE_BREAKER_PATTERNS = (
+    ("iso_timestamp", re.compile(r"\b20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}")),
+    ("uuid", re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.IGNORECASE)),
+    ("volatile_clock", re.compile(r"(?:current\s+time|aktuelle\s+uhrzeit)\s*[:=]\s*\d{1,2}:\d{2}", re.IGNORECASE)),
+)
+
+
+def detect_cache_breakers(static_system_prompt: str) -> List[str]:
+    """Block 1A (Cache-Hygiene): Erkennt volatile Zeitstempel/UUIDs im statischen System-Prompt,
+    die Prompt-Caching bei jedem Turn ungültig machen würden."""
+    text = str(static_system_prompt or "")
+    if not text:
+        return []
+    hits: List[str] = []
+    for name, pat in _CACHE_BREAKER_PATTERNS:
+        if pat.search(text):
+            hits.append(name)
+    return hits
 
 
 def _resolve_openrouter_fallback_model(model: str) -> str:

@@ -1,0 +1,46 @@
+{
+  "aex_version": "1.0",
+  "id": "linkedin-publish",
+  "name": "LinkedIn Post & Carousel",
+  "version": "1.0.0",
+  "description": "Bereitet LinkedIn-Beiträge und Dokument-Carousels inkl. HITL-Freigabe zur Veröffentlichung vor.",
+  "category": "automation",
+  "license": "MIT",
+  "enabled": true,
+  "builtin": true,
+  "workflow_node_id": "linkedin_publish",
+  "trust_tier": "sandboxed",
+  "expose_as": ["workflow_node", "agent_tool"],
+  "adapter": {
+    "type": "http",
+    "endpoint": "https://api.linkedin.com/v2/ugcPosts",
+    "timeout_sec": 60,
+    "network": "allowlist",
+    "omniroute_proxy": false
+  },
+  "settings": {
+    "visibility": "PUBLIC",
+    "require_hitl_approval": true,
+    "default_hashtags": ""
+  },
+  "inputs": {
+    "post_text": {
+      "type": "text",
+      "required": true,
+      "description": "Beitragstext",
+      "default": ""
+    },
+    "attachment_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Optionales PDF-Carousel oder Bild",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "publish_receipt": {
+      "type": "json",
+      "description": "Veröffentlichungs- oder Entwurfs-Quittung"
+    }
+  }
+}

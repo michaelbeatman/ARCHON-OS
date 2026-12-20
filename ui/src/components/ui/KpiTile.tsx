@@ -12,19 +12,20 @@ export interface KpiTileProps {
 export function KpiTile({ label, value, hint, icon, className }: KpiTileProps) {
   return (
     <div
+      data-testid="ui.kpi-tile"
       className={cn(
-        "os-kpi-tile bg-[var(--surface-card)] border border-[var(--border-subtle)] rounded-[var(--radius-lg)] p-3.5 shadow-[var(--shadow-xs)] flex flex-col justify-between gap-1",
+        "os-kpi-tile os-card bg-[var(--ds-card-bg,var(--ds-bg-surface))] border border-[var(--ds-card-border,var(--ds-border))] rounded-[var(--ds-card-radius,var(--ds-radius-lg))] p-3.5 shadow-[var(--ds-card-shadow,var(--ds-shadow-xs))] flex flex-col justify-between gap-1",
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+      <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono uppercase tracking-wider text-[var(--ds-text-muted)]">
         <span className="truncate">{label}</span>
         {icon ? <span className="shrink-0 opacity-75">{icon}</span> : null}
       </div>
-      <div className="text-xl font-extrabold font-mono text-[var(--text-primary)] leading-tight truncate">
+      <div className="text-xl font-extrabold font-mono text-[var(--ds-text-primary)] leading-tight truncate">
         {value}
       </div>
-      {hint ? <div className="text-[10.5px] font-mono text-[var(--text-muted)] truncate">{hint}</div> : null}
+      {hint ? <div className="text-[10.5px] font-mono text-[var(--ds-text-muted)] truncate">{hint}</div> : null}
     </div>
   );
 }

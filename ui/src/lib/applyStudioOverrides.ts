@@ -17,11 +17,25 @@ interface LiveOverridesPayload {
   reset_all?: boolean;
 }
 
+const BP_MEDIA: Record<string, string> = {
+  desktop: "(min-width: 1024px)",
+  tablet: "(min-width: 640px) and (max-width: 1023px)",
+  mobile: "(max-width: 639px)",
+};
+
 function buildCssFromRules(rules?: Record<string, Record<string, string>>): string {
   if (!rules || typeof rules !== "object") return "";
   const chunks: string[] = [];
-  for (const [selector, props] of Object.entries(rules)) {
-    if (!selector || !props || typeof props !== "object") continue;
+  for (const [rawKey, props] of Object.entries(rules)) {
+    if (!rawKey || !props || typeof props !== "object") continue;
+    let bp = "";
+    let selector = rawKey;
+    const m = /^@(desktop|tablet|mobile)\|(.*)$/.exec(rawKey);
+    if (m) {
+      bp = m[1] ?? "";
+      selector = m[2] ?? "";
+    }
+    if (!selector) continue;
     const decls: string[] = [];
     for (const [prop, val] of Object.entries(props)) {
       if (!prop || val == null || val === "") continue;
@@ -29,7 +43,9 @@ function buildCssFromRules(rules?: Record<string, Record<string, string>>): stri
       decls.push(`  ${prop}: ${cleanVal};`);
     }
     if (decls.length > 0) {
-      chunks.push(`${selector} {\n${decls.join("\n")}\n}`);
+      const ruleBlock = `${selector} {\n${decls.join("\n")}\n}`;
+      const media = bp ? BP_MEDIA[bp] : "";
+      chunks.push(media ? `@media ${media} {\n${ruleBlock}\n}` : ruleBlock);
     }
   }
   return chunks.join("\n");

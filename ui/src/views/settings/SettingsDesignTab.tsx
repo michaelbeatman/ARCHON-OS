@@ -1,15 +1,8 @@
 /**
- * Design-Tab (Paket 6b) — schlanker nativer Ersatz für das alte
- * CDS-Capture (1.371 Zeilen):
- *   1. Theme-Modus Hell/Dunkel/System über den ThemeProvider
- *      (System folgt der OS-Einstellung und reagiert live auf Wechsel).
- *   2. Öffner für das native Brain-Theme-Studio (Galaxy & Quartz).
- *   3. Baustein-Katalog (DS-1): Live-Vorschau aller 25 Bausteine in
- *      DesignSystemCatalog.tsx zum Begutachten in Hell & Dunkel.
- *
- * Bewusst NICHT enthalten: das klassische Component-Design-Studio,
- * Freeze-Endpunkte oder ein globaler Speichern-Button — Theme- und
- * Studio-Änderungen wirken sofort.
+ * Design-Tab (Paket 6b) — zentrales Design-System & Theme-Studio:
+ *   1. Theme-Modus Hell/Dunkel/System
+ *   2. Brain-Theme-Studio & CSS-Live-Studio
+ *   3. BAUSTEIN-DESIGN-SYSTEM: Live-Einzelbearbeitung aller 25 Bausteine + Live-Katalog
  */
 import { lazy, Suspense, useState } from "react";
 import { BookOpen, LayoutGrid, Monitor, Moon, SlidersHorizontal, Sun } from "lucide-react";
@@ -17,6 +10,7 @@ import { Button } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { useTheme, type ThemeMode } from "@/lib/theme";
+import { BausteinStyleEditor } from "./BausteinStyleEditor";
 import { Panel } from "./SettingsKit";
 
 const DesignSystemCatalog = lazy(() =>
@@ -32,7 +26,7 @@ const MODES: Array<{ mode: ThemeMode; labelKey: string; fallback: string; icon: 
 export function SettingsDesignTab() {
   const { t } = useI18n();
   const { theme, resolvedTheme, setTheme } = useTheme();
-  const [showCatalog, setShowCatalog] = useState(false);
+  const [showCatalog, setShowCatalog] = useState(true);
 
   const openBrainStudio = () => {
     window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openBrainThemeStudioModal" } }));
@@ -48,7 +42,7 @@ export function SettingsDesignTab() {
         <p className="text-[11px] leading-snug text-[var(--text-muted)]">
           {t(
             "settings.design.native_intro",
-            "Erscheinungsbild und Theme-Studio. Änderungen wirken sofort — kein separater Speichern-Schritt nötig.",
+            "Erscheinungsbild, Theme-Studio und das zentrale Baustein-Design-System. Änderungen wirken sofort global.",
           )}
         </p>
       </div>
@@ -94,6 +88,32 @@ export function SettingsDesignTab() {
       </Panel>
 
       <Panel
+        title={t("settings.design.bausteine_title", "BAUSTEIN-DESIGN-SYSTEM (25 EINZEL-BAUSTEINE)")}
+        description={t(
+          "settings.design.bausteine_desc",
+          "Wähle einen beliebigen der 25 Bausteine und ändere Farben, Rahmen, Radius, Padding, Schriftgröße oder Schatten mit sofortiger Live-Wirkung in ganz Archon OS.",
+        )}
+        actions={
+          <Button size="sm" variant={showCatalog ? "secondary" : "primary"} onClick={() => setShowCatalog((v) => !v)}>
+            <BookOpen className="h-3.5 w-3.5" />
+            {showCatalog
+              ? t("settings.design.catalog_close", "Live-Katalog schließen")
+              : t("settings.design.catalog_open", "Live-Katalog (25 Bausteine) anzeigen")}
+          </Button>
+        }
+      >
+        <BausteinStyleEditor />
+
+        {showCatalog && (
+          <div className="border-t border-[var(--ds-border)] p-3">
+            <Suspense fallback={<p className="p-4 text-xs text-[var(--ds-text-muted)]">Katalog wird geladen …</p>}>
+              <DesignSystemCatalog />
+            </Suspense>
+          </div>
+        )}
+      </Panel>
+
+      <Panel
         title={t("settings.design.brain_studio_title", "BRAIN-THEME-STUDIO")}
         description={t(
           "settings.design.brain_studio_desc",
@@ -109,43 +129,9 @@ export function SettingsDesignTab() {
         <p className="p-3 text-[11px] leading-snug text-[var(--text-muted)]">
           {t(
             "settings.design.css_studio_hint",
-            "CSS live schreiben und als Theme speichern: über den Palette-Knopf in der Sidebar oder mit Alt+S (CSS-Live-Studio).",
+            "CSS live schreiben und als Theme speichern: über den Palette-Knopf in der Sidebar oder mit Alt+S (CSS-Live-Studio). Für Telegram- & Report-Templates nutze den eigenen Tab „REPORT-DESIGNER“.",
           )}
         </p>
-      </Panel>
-
-      <Panel
-        title={t("settings.design.bausteine_title", "BAUSTEIN-DESIGN-SYSTEM")}
-        description={t(
-          "settings.design.bausteine_desc",
-          "Zentrale Baustein-Bibliothek (DS-1): 25 Bausteine in 5 Gruppen auf den --ds-*-Tokens. Hier live begutachten — der Umbau der Views folgt in DS-2/DS-3.",
-        )}
-        actions={
-          <Button size="sm" variant={showCatalog ? "secondary" : "primary"} onClick={() => setShowCatalog((v) => !v)}>
-            <BookOpen className="h-3.5 w-3.5" />
-            {showCatalog
-              ? t("settings.design.catalog_close", "Katalog schließen")
-              : t("settings.design.catalog_open", "Baustein-Katalog (25 Bausteine)")}
-          </Button>
-        }
-      >
-        {showCatalog ? (
-          <div className="p-3">
-            <Suspense fallback={<p className="p-4 text-xs text-[var(--text-muted)]">Katalog wird geladen …</p>}>
-              <DesignSystemCatalog />
-            </Suspense>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-2 p-6 text-center">
-            <LayoutGrid className="h-8 w-8 text-[var(--text-muted)]" aria-hidden />
-            <p className="max-w-md text-[11px] leading-snug text-[var(--text-muted)]">
-              {t(
-                "settings.design.bausteine_placeholder",
-                "Der Katalog zeigt alle 25 Bausteine in allen Varianten — inklusive interaktiver Tests für Modal, Dialoge, Drawer, Menü und Schalter.",
-              )}
-            </p>
-          </div>
-        )}
       </Panel>
     </div>
   );

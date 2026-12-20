@@ -23,20 +23,15 @@ Assigned Domain Skills (4): `avoid-ai-writing`, `note-taking`, `github`, `telegr
 
 ---
 
-## Authorized System Tools & MCP Servers (`13` active)
-- `web_search`: Real-time web intelligence for current market benchmarks, statutory updates, pricing data, and verifiable primary sources.
-- `browser`: Headless browser automation for inspecting dynamic web portals, public registries, interactive forms, and JS-rendered pages.
-- `terminal`: Direct shell execution for system diagnostics, Git workflows, CLI automation scripts, and non-blocking background agent delegations (`hermes -p`).
-- `filesystem`: Atomic read/write access to project repositories, contracts, financial models, configuration files, and the Obsidian Vault.
-- `execute_code`: Sandboxed Python/Bash execution for exact financial, tax, DCF, statistical, and engineering calculations.
-- `vision_analyze`: Multimodal inspection of floor plans, engineering blueprints, charts, UI screenshots, and scanned documents (OCR).
-- `skills`: Dynamic on-demand loading of specialized `SKILL.md` SOPs and domain workflows into active working memory.
-- `task_planning`: Structured decomposition of complex missions into verifiable milestones, dependencies, and execution checklists.
-- `memory`: Persistent storage and retrieval of institutional facts, decisions, and preferences in `agentic_memory.db`.
-- `session_search`: Full-text and semantic recall across prior sessions, board resolutions, and historical logs.
-- `clarify`: Targeted clarification prompt to the decision-maker when critical mission parameters are genuinely ambiguous.
+## Authorized System Tools & MCP Servers (`8` active)
 - `delegate_task`: Structured sub-task delegation to specialized peer agents across the 8 Archon OS domains.
-- `cronjob`: Scheduled recurring background monitoring, price/news alerts, and automated maintenance pipelines.
+- `session_search`: Full-text and semantic recall across prior sessions, board resolutions, and historical logs.
+- `filesystem`: Atomic read/write access to project repositories, contracts, financial models, configuration files, and the Obsidian Vault.
+- `browser`: Headless browser automation for inspecting dynamic web portals, public registries, interactive forms, and JS-rendered pages.
+- `skills`: Dynamic on-demand loading of specialized `SKILL.md` SOPs and domain workflows into active working memory.
+- `memory`: Persistent storage and retrieval of institutional facts, decisions, and preferences in `agentic_memory.db`.
+- `web_search`: Real-time web intelligence for current market benchmarks, statutory updates, pricing data, and verifiable primary sources.
+- `task_planning`: Structured decomposition of complex missions into verifiable milestones, dependencies, and execution checklists.
 
 ---
 

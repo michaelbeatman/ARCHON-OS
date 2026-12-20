@@ -32,6 +32,49 @@ _ALLOWED_PROOF_BINARIES = frozenset({
 _PROOF_SHELL_METACHARS = (";", "&&", "||", "|", "`", "$(", ">", "<", "\n", "\r")
 
 
+def validate_card_spec_preflight(
+    *,
+    title: str,
+    description: str = "",
+    acceptance_criteria: str = "",
+    proof_command: str = "",
+    require_proof: bool = True,
+) -> Dict[str, Any]:
+    """Block 1A (Spec-Kit Preflight Gate): Prüft eine Kanban-Card VOR dem LLM-Dispatch
+    auf klaren Scope, Akzeptanzkriterien und ein gültiges Proof-Kommando, damit keine
+    Tokens an unter-spezifizierte oder unprüfbare Tasks verschwendet werden."""
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    if len((title or "").strip()) < 5:
+        errors.append("SPEC_MISSING_TITLE: Titel zu kurz (< 5 Zeichen).")
+    if len((description or "").strip()) < 15:
+        errors.append("SPEC_MISSING_DESCRIPTION: Beschreibung zu kurz (< 15 Zeichen).")
+    if not (acceptance_criteria or "").strip():
+        warnings.append("SPEC_NO_ACCEPTANCE_CRITERIA: Keine expliziten Akzeptanzkriterien hinterlegt.")
+
+    cmd = (proof_command or "").strip()
+    if require_proof and not cmd:
+        errors.append("SPEC_MISSING_PROOF_COMMAND: Proof-Kommando fehlt vor Dispatch.")
+    elif cmd:
+        if any(mc in cmd for mc in _PROOF_SHELL_METACHARS):
+            errors.append("SPEC_UNSAFE_PROOF_COMMAND: Shell-Metazeichen im Proof-Kommando nicht erlaubt.")
+        else:
+            try:
+                parts = shlex.split(cmd)
+                binary = os.path.basename(parts[0]).lower() if parts else ""
+                if binary not in _ALLOWED_PROOF_BINARIES:
+                    errors.append(f"SPEC_DISALLOWED_PROOF_BINARY: '{binary}' nicht in Allowlist.")
+            except ValueError as exc:
+                errors.append(f"SPEC_INVALID_PROOF_SYNTAX: {exc}")
+
+    return {
+        "ok": len(errors) == 0,
+        "errors": errors,
+        "warnings": warnings,
+    }
+
+
 def run_proof_command(
     proof_command: str,
     cwd: Optional[str] = None,

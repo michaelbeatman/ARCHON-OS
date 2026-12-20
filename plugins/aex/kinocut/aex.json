@@ -1,0 +1,47 @@
+{
+  "aex_version": "1.0",
+  "id": "kinocut",
+  "name": "KinoCut AI Repurpose",
+  "version": "1.0.0",
+  "description": "Zerlegt lange Videos in plattformfertige Kurz-Clips inkl. Untertitel und Review-Manifest.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": true,
+  "builtin": true,
+  "workflow_node_id": "kinocut",
+  "trust_tier": "sandboxed",
+  "expose_as": ["workflow_node", "agent_tool"],
+  "adapter": {
+    "type": "cli",
+    "command": ["kinocut", "repurpose", "{{inputs.video_path}}"],
+    "timeout_sec": 600,
+    "network": "none",
+    "omniroute_proxy": false
+  },
+  "settings": {
+    "aspect_ratio": "9:16",
+    "max_clip_seconds": 55,
+    "burn_subtitles": true,
+    "language": "de"
+  },
+  "inputs": {
+    "video_path": {
+      "type": "media_video",
+      "required": true,
+      "description": "Pfad zum Rohvideo",
+      "default": ""
+    },
+    "platform": {
+      "type": "text",
+      "required": false,
+      "description": "Zielplattform (youtube_shorts, linkedin, tiktok, reels)",
+      "default": "youtube_shorts"
+    }
+  },
+  "outputs": {
+    "clip_package": {
+      "type": "directory",
+      "description": "Erzeugtes Clip-Paket inkl. Manifest"
+    }
+  }
+}

@@ -67,25 +67,25 @@ export function ApprovalPoliciesView() {
         id: "policies",
         label: t("view.approval_policies.tab_policies", "Richtlinien & Freigaben"),
         title: t("view.approval_policies.subtitle", "Schwellenwerte, 4-Augen-Prinzip, 24h-Eskalationsfristen"),
-        icon: <img src="/static/img/cadre_icons/approvals.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/approvals.png" alt="" className="h-10 w-10 object-contain" />,
       },
       {
         id: "autonomy",
         label: t("view.approval_policies.tab_autonomy", "Autonomie & Module"),
         title: t("view.approval_policies.tab_autonomy_title", "36 Autonomie-Module & Gedächtnis-Konsolidierung"),
-        icon: <img src="/static/img/cadre_icons/approval_autonomy.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/approval_autonomy.png" alt="" className="h-10 w-10 object-contain" />,
       },
       {
         id: "compliance",
         label: t("view.approval_policies.tab_compliance", "AI Act / GoBD"),
         title: t("ui.eu_ai_act_studio.tile_title", "EU AI Act & GoBD Verfahrensdokumentation (M49)"),
-        icon: <img src="/static/img/cadre_icons/approval_system.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/approval_system.png" alt="" className="h-10 w-10 object-contain" />,
       },
       {
         id: "audit",
         label: t("view.approval_policies.tab_audit", "Audit-Chain"),
         title: t("view.approval_policies.audit_title", "GoBD SHA-256 Hashverkettung"),
-        icon: <img src="/static/img/cadre_icons/telemetry_audit.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/telemetry_audit.png" alt="" className="h-10 w-10 object-contain" />,
       },
     ],
     [t],
@@ -163,13 +163,13 @@ export function ApprovalPoliciesView() {
     >
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-4 archon-scroll">
         {layout === "policies" ? (
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-3 items-start">
-            <div className="xl:col-span-2 space-y-3 min-w-0">
-              <PendingRequestsPanel t={t} onChanged={bump} />
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 items-start">
+            <div className="space-y-3 min-w-0">
+              <PoliciesEditorPanel t={t} onChanged={bump} />
+              <DelegationCard t={t} onChanged={bump} />
             </div>
             <div className="space-y-3 min-w-0">
-              <DelegationCard t={t} onChanged={bump} />
-              <PoliciesEditorPanel t={t} onChanged={bump} />
+              <PendingRequestsPanel t={t} onChanged={bump} />
             </div>
           </div>
         ) : layout === "autonomy" ? (

@@ -1,22 +1,17 @@
-import { AlertOctagon, CalendarClock, CheckSquare, MessageSquare, Zap } from "lucide-react";
+import { AlertOctagon, ChevronRight, CheckSquare, Clock, Folder } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { KanbanTask } from "@/lib/api";
 import { AssigneeAvatar } from "@/views/operations/Feedback";
 import {
-  STATUS_BADGES,
   normalizePriority,
-  priorityLabel,
   priorityShort,
   priorityTone,
   type ColumnId,
   type TFn,
 } from "@/views/operations/shared";
 import {
-  assigneeId,
   assigneeLabel,
-  formatDue,
-  formatRelative,
   taskTags,
   taskTitle,
   truncate,
@@ -34,13 +29,20 @@ export interface KanbanCardProps {
   onDragEnd: () => void;
 }
 
-/**
- * Aufgabenkarte. Ziehbar (HTML5 DnD) und per Klick zu oeffnen; die
- * Auswahl-Checkbox ist ein eigenes `<button>` — kein verschachtelter Button.
- */
+function formatShortDateTime(raw: unknown): string {
+  if (!raw) return "";
+  const num = Number(raw);
+  const d = Number.isFinite(num) && num > 1_000_000_000 ? new Date(num < 1e12 ? num * 1000 : num) : new Date(String(raw));
+  if (Number.isNaN(d.getTime())) return "";
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const hh = String(d.getHours()).padStart(2, "0");
+  const min = String(d.getMinutes()).padStart(2, "0");
+  return `${dd}.${mm}. ${hh}:${min}`;
+}
+
 export function KanbanCard({
   task,
-  column,
   selected,
   busy,
   t,
@@ -50,16 +52,16 @@ export function KanbanCard({
   onDragEnd,
 }: KanbanCardProps) {
   const priority = normalizePriority(task.priority);
-  const statusBadge = STATUS_BADGES[String(task.status ?? "").trim().toLowerCase()];
   const name = assigneeLabel(task, t);
   const tags = taskTags(task);
-  const due = formatDue(task.due_date, column === "done");
   const awaitingApproval = String(task.block_kind ?? "") === "approval";
-  const review = task.quality_review;
-  const reviewStatus = String(review?.status ?? "").trim();
+  const rec = task as Record<string, unknown>;
+  const description = String(rec.description ?? rec.body ?? rec.prompt ?? "").trim();
+  const projectLabel = String(rec.project_folder ?? rec.project_id ?? "").trim();
+  const modelLabel = String(rec.model ?? rec.model_override ?? "").trim();
+  const createdLabel = formatShortDateTime(task.created_at);
 
   const handleOpen = () => {
-    // Textselektion nicht als Klick missdeuten (Modellnamen/IDs kopierbar).
     if (window.getSelection()?.toString().trim()) return;
     onOpen();
   };
@@ -84,15 +86,19 @@ export function KanbanCard({
         }
       }}
       className={cn(
-        "group relative flex cursor-pointer flex-col gap-1.5 rounded-[var(--radius-sm)] border p-2 transition-colors",
+        "os-card group relative flex cursor-pointer flex-col gap-2 rounded-xl border p-3 shadow-xs transition",
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]",
         selected
-          ? "border-[var(--accent-primary)] bg-[var(--accent-soft)]"
-          : "border-[var(--border-subtle)] bg-[var(--surface-card)] hover:border-[var(--border-strong)]",
+          ? "border-[var(--ds-accent)] bg-[var(--accent-soft)]"
+          : "border-[var(--ds-border)] bg-[var(--ds-bg-surface)] hover:border-[var(--ds-border-strong)] hover:shadow-sm",
         busy && "opacity-50",
       )}
     >
-      <div className="flex items-start gap-1.5">
+      {/* Titel + Auswahl-Checkbox rechts (wie Legacy) */}
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 flex-1 text-xs font-bold leading-snug text-[var(--ds-text-primary)] line-clamp-2">
+          {taskTitle(task)}
+        </p>
         <button
           type="button"
           onClick={(event) => {
@@ -101,95 +107,84 @@ export function KanbanCard({
           }}
           aria-pressed={selected}
           aria-label={t("view.operations.action_select", "Auswählen")}
-          title={t("ui.operations_kanban.mark_task_hint", "Aufgabe markieren (Strg+Klick)")}
           className={cn(
-            "mt-px shrink-0 rounded-[var(--radius-xs)] p-0.5 transition-colors cursor-pointer",
-            "focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]",
+            "shrink-0 rounded p-0.5 transition cursor-pointer",
             selected
-              ? "text-[var(--accent-primary)]"
-              : "text-[var(--text-muted)] opacity-0 group-hover:opacity-100 hover:text-[var(--text-primary)]",
+              ? "text-[var(--ds-accent)]"
+              : "text-[var(--ds-text-muted)] opacity-40 group-hover:opacity-100 hover:text-[var(--ds-text-primary)]",
           )}
         >
-          <CheckSquare className={cn("w-3 h-3", selected && "fill-current")} />
+          <CheckSquare className={cn("w-3.5 h-3.5", selected && "fill-current")} />
         </button>
-
-        <p className="min-w-0 flex-1 text-[11.5px] font-semibold leading-tight text-[var(--text-primary)]">
-          {truncate(taskTitle(task), 96)}
-        </p>
       </div>
 
-      {awaitingApproval && (
-        <p className="flex items-center gap-1 rounded-[var(--radius-xs)] bg-[var(--status-warning-bg)] px-1.5 py-0.5 text-[9.5px] font-semibold text-[var(--status-warning)]">
-          <AlertOctagon className="w-2.5 h-2.5 shrink-0" />
-          {t("view.operations.card_awaiting_approval", "Wartet auf Freigabe")}
-        </p>
-      )}
-
-      <div className="flex flex-wrap items-center gap-1">
-        <Badge tone={priorityTone(priority)} className="text-[9px] font-mono">
+      {/* Meta-Zeile: ID + Datum + Priorität */}
+      <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+        <span className="rounded bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 text-[var(--ds-text-muted)]">
+          {truncate(task.id, 18)}
+        </span>
+        {createdLabel && (
+          <span className="inline-flex items-center gap-1 rounded bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 text-[var(--ds-text-muted)]">
+            <Clock className="h-2.5 w-2.5" />
+            {createdLabel}
+          </span>
+        )}
+        <Badge tone={priorityTone(priority)} className="text-[9.5px] font-mono">
           {priorityShort(priority)}
         </Badge>
-        {statusBadge && (
-          <Badge tone={statusBadge.tone} className="text-[9px]">
-            {t(statusBadge.key, statusBadge.fallback)}
-          </Badge>
-        )}
-        {reviewStatus && (
-          <Badge tone={reviewStatus === "approved" ? "success" : "warning"} className="text-[9px]">
-            {reviewStatus === "approved"
-              ? t("view.operations.card_review_ok", "QA ✓")
-              : t("view.operations.card_review_changes", "QA ↺")}
-          </Badge>
-        )}
       </div>
 
-      {tags.length > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {tags.slice(0, 3).map((tag) => (
-            <span
-              key={tag}
-              className="rounded-[var(--radius-xs)] bg-[var(--surface-muted)] px-1 py-px text-[9px] text-[var(--text-secondary)]"
-            >
-              #{truncate(tag, 16)}
-            </span>
-          ))}
-          {tags.length > 3 && (
-            <span className="text-[9px] text-[var(--text-muted)]">+{tags.length - 3}</span>
-          )}
+      {modelLabel && (
+        <div>
+          <span className="inline-block max-w-full truncate rounded border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 font-mono text-[9.5px] text-[var(--ds-text-secondary)]">
+            {truncate(modelLabel, 26)}
+          </span>
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-1.5">
-        <span className="flex min-w-0 items-center gap-1">
-          <AssigneeAvatar name={name} avatar={task.assignee_avatar} />
-          <span className="truncate text-[9.5px] text-[var(--text-secondary)]">{truncate(name, 20)}</span>
-        </span>
-
-        <span className="flex shrink-0 items-center gap-1.5 text-[9px] text-[var(--text-muted)]">
-          {due.text && (
-            <span className={cn("flex items-center gap-0.5", due.overdue && "text-[var(--status-danger)] font-semibold")}>
-              <CalendarClock className="w-2.5 h-2.5" />
-              {due.text}
-            </span>
-          )}
-          {typeof task.tokens === "number" && task.tokens > 0 && (
-            <span className="flex items-center gap-0.5" title={t("view.operations.card_tokens", "Verbrauchte Tokens")}>
-              <Zap className="w-2.5 h-2.5" />
-              {task.tokens > 999 ? `${Math.round(task.tokens / 1000)}k` : task.tokens}
-            </span>
-          )}
-          <span className="flex items-center gap-0.5" title={priorityLabel(priority).fallback}>
-            <MessageSquare className="w-2.5 h-2.5" />
-            {formatRelative(task.created_at)}
-          </span>
-        </span>
-      </div>
-
-      {!assigneeId(task) && (
-        <p className="text-[9px] italic text-[var(--text-muted)]">
-          {t("view.operations.card_unassigned", "Kein Agent zugewiesen")}
+      {/* Beschreibungsvorschau */}
+      {description && (
+        <p className="text-[11px] leading-snug text-[var(--ds-text-secondary)] line-clamp-3">
+          {description}
         </p>
       )}
+
+      {/* Projekt-Ordner-Badge */}
+      {projectLabel && (
+        <div className="inline-flex items-center gap-1.5 rounded-md bg-[var(--ds-bg-subtle)] px-2 py-1 font-mono text-[10px] text-[var(--ds-text-secondary)]">
+          <Folder className="h-3 w-3 shrink-0 text-amber-500" />
+          <span className="truncate">{projectLabel}</span>
+        </div>
+      )}
+
+      {/* Orangefarbener Freigabe-Button bei ausstehendem HITL */}
+      {awaitingApproval && (
+        <div className="flex items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-2.5 py-1.5 text-[11px] font-semibold text-white">
+          <AlertOctagon className="h-3.5 w-3.5 shrink-0" />
+          <span>Freigeben &amp; starten</span>
+        </div>
+      )}
+
+      {/* Footer: Avatar + Agent + Tags + Pfeil */}
+      <div className="mt-0.5 flex items-center justify-between gap-1.5 border-t border-[var(--ds-border)]/60 pt-2">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <AssigneeAvatar name={name} avatar={task.assignee_avatar} />
+          <span className="truncate text-[10.5px] font-medium text-[var(--ds-text-secondary)]">
+            {truncate(name, 22)}
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1">
+          {tags.slice(0, 1).map((tag) => (
+            <span
+              key={tag}
+              className="rounded bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 font-mono text-[9.5px] text-[var(--ds-accent)]"
+            >
+              #{truncate(tag, 12)}
+            </span>
+          ))}
+          <ChevronRight className="h-3.5 w-3.5 text-[var(--ds-text-muted)]" />
+        </span>
+      </div>
     </div>
   );
 }

@@ -44,7 +44,7 @@ export function ActionMenu({ trigger, items, align = "end", className }: ActionM
   }, [open]);
 
   return (
-    <div ref={rootRef} className={cn("relative inline-block", className)}>
+    <div ref={rootRef} data-testid="ui.action-menu" className={cn("os-action-menu relative inline-block", className)}>
       <div
         onClick={() => setOpen((v) => !v)}
         role="presentation"
@@ -56,7 +56,7 @@ export function ActionMenu({ trigger, items, align = "end", className }: ActionM
         <div
           role="menu"
           className={cn(
-            "absolute top-full z-50 mt-1 min-w-[180px] rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-elevated)] p-1 shadow-[var(--shadow-md)] animate-[ds-pop-in_120ms_ease-out]",
+            "os-action-menu-panel absolute top-full z-50 mt-1 min-w-[180px] rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-elevated)] p-1 shadow-[var(--ds-shadow-md)] animate-[ds-pop-in_120ms_ease-out]",
             align === "end" ? "right-0" : "left-0",
           )}
         >

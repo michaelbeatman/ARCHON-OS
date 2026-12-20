@@ -253,20 +253,23 @@ def _verify_all_audit_chains() -> Dict[str, Dict[str, Any]]:
     from backend.event_ledger import get_event_ledger
     from backend.execution_receipt_ledger import execution_receipt_ledger
     from backend.gdpr_compliance_engine import verify_gdpr_audit_chain
-    from backend.treasury_engine import verify_treasury_chain
+    from backend.module_registry import is_module_enabled
 
-    verifiers = (
+    verifiers_list = [
         ("Zentrale Audit-Kette", _audit_chain.verify_integrity),
         ("Approval-Kette", _approval_chain.verify_audit_integrity),
         ("API-Key-Kette", _api_key_chain.verify_integrity),
         ("Receipt-Kette", execution_receipt_ledger.verify_chain_integrity),
-        ("Treasury-Kette", verify_treasury_chain),
         ("Email-Draft-Kette", verify_email_draft_chain),
         ("DSGVO-Audit-Kette", verify_gdpr_audit_chain),
         # F1b/HIGH: die achte behauptete Kette bekommt erst jetzt einen
         # Verify-Konsumenten im Startup-/30-s-Pfad (M112 war Lese-Theater).
         ("Event-Ledger", lambda: get_event_ledger().verify_ledger()),
-    )
+    ]
+    if is_module_enabled("erp_alpha"):
+        from backend.treasury_engine import verify_treasury_chain
+        verifiers_list.insert(4, ("Treasury-Kette", verify_treasury_chain))
+    verifiers = tuple(verifiers_list)
     results: Dict[str, Dict[str, Any]] = {}
     for label, verify_fn in verifiers:
         try:

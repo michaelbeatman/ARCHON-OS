@@ -58,6 +58,9 @@ const SettingsFrameworksTab = lazy(() =>
 const SettingsDesignTab = lazy(() =>
   import("@/views/settings/SettingsDesignTab").then((m) => ({ default: m.SettingsDesignTab })),
 );
+const SettingsReportDesignerTab = lazy(() =>
+  import("@/views/settings/ReportTemplateDesigner").then((m) => ({ default: m.ReportTemplateDesigner })),
+);
 const SettingsCommTab = lazy(() =>
   import("@/views/settings/SettingsCommTab").then((m) => ({ default: m.SettingsCommTab })),
 );
@@ -79,6 +82,7 @@ const SETTINGS_TABS = {
   frameworks: SettingsFrameworksTab,
   comm: SettingsCommTab,
   design: SettingsDesignTab,
+  "report-designer": SettingsReportDesignerTab,
   corporate: SettingsCorporateTab,
   users: SettingsUsersTab,
   update: SettingsUpdateTab,
@@ -99,6 +103,7 @@ const TAB_DEFS: Array<{ id: Exclude<SettingsTabId, "search-results">; labelKey: 
   { id: "frameworks", labelKey: "settings.general.tab_frameworks", fallback: "METHODIKEN" },
   { id: "comm", labelKey: "settings.general.tab_comm", fallback: "KOMMUNIKATION" },
   { id: "design", labelKey: "settings.general.tab_design", fallback: "DESIGN" },
+  { id: "report-designer", labelKey: "settings.general.tab_report_designer", fallback: "REPORT-DESIGNER" },
   { id: "corporate", labelKey: "settings.general.tab_corporate_short", fallback: "CORPORATE" },
   { id: "users", labelKey: "settings.general.tab_users_short", fallback: "BENUTZER" },
   { id: "update", labelKey: "settings.general.tab_update_short", fallback: "UPDATE" },
@@ -245,7 +250,9 @@ export function SystemSettingsModal({ onClose }: { onClose?: () => void }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="system-settings-modal-heading"
-      className="fixed inset-0 z-[2100] flex items-center justify-center p-4 archon-modal-layer archon-modal-shade"
+      data-testid="settings.modal.backdrop"
+      data-state="open"
+      className="fixed inset-0 flex items-center justify-center p-4 archon-modal-layer archon-modal-shade"
       onClick={close}
     >
       <div
@@ -372,7 +379,7 @@ export function SystemSettingsModal({ onClose }: { onClose?: () => void }) {
         <div className="mt-2 flex justify-end gap-2 border-t border-[var(--border)] pt-3">
           <button
             onClick={close}
-            className="cursor-pointer rounded border border-[var(--border)] bg-[var(--background)] px-4 py-1.5 text-xs font-semibold text-[var(--foreground)] transition hover:bg-neutral-200 dark:hover:bg-neutral-800"
+            className="cursor-pointer rounded border border-[var(--border)] bg-[var(--background)] px-4 py-1.5 text-xs font-semibold text-[var(--foreground)] transition hover:bg-[var(--ds-bg-subtle)]"
           >
             {t("common.cancel", "Abbrechen")}
           </button>

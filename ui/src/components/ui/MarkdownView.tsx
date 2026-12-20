@@ -125,7 +125,7 @@ export interface MarkdownViewProps {
 export function MarkdownView({ blocks, text, className }: MarkdownViewProps) {
   const resolved = blocks ?? (text ? parseMarkdownBlocks(text) : []);
   return (
-    <div className={cn("space-y-2 select-text", className)}>
+    <div data-testid="ui.markdown" className={cn("os-markdown space-y-2 select-text", className)}>
       {resolved.map((block, index) => (
         <MarkdownBlock key={index} block={block} />
       ))}

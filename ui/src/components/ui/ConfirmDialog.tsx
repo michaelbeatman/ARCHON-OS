@@ -51,6 +51,7 @@ export function ConfirmDialog({
       size="sm"
       title={title}
       subtitle={description}
+      className="os-confirm-dialog"
       footer={
         <>
           <Button variant="secondary" size="sm" onClick={onClose} disabled={effectiveLoading}>

@@ -27,13 +27,14 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   return (
     <div
+      data-testid="ui.data-table"
       className={cn(
-        "os-table-wrap overflow-auto rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)]",
+        "os-table-wrap os-list overflow-auto rounded-[var(--ds-list-radius,var(--ds-radius-lg))] border border-[var(--ds-list-border,var(--ds-border))] bg-[var(--ds-list-bg,var(--ds-bg-surface))]",
         className,
       )}
     >
       <table className="os-table w-full text-left border-collapse text-xs">
-        <thead className="bg-[var(--surface-muted)]/70 border-b border-[var(--border-subtle)] text-[10.5px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+        <thead className="bg-[var(--ds-bg-subtle)]/70 border-b border-[var(--ds-list-border,var(--ds-border))] text-[10.5px] font-mono uppercase tracking-wider text-[var(--ds-text-muted)]">
           <tr>
             {columns.map((c) => (
               <th key={c.key} className={cn("py-2.5 px-3 font-semibold whitespace-nowrap", c.className)}>
@@ -42,10 +43,10 @@ export function DataTable<T>({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[var(--border-subtle)]">
+        <tbody className="divide-y divide-[var(--ds-list-border,var(--ds-border))]">
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="py-10 text-center font-mono text-xs text-[var(--text-muted)]">
+              <td colSpan={columns.length} className="py-10 text-center font-mono text-xs text-[var(--ds-text-muted)]">
                 {emptyText}
               </td>
             </tr>
@@ -55,7 +56,7 @@ export function DataTable<T>({
                 key={rowKey(row, idx)}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={cn(
-                  "hover:bg-[var(--surface-muted)]/60 transition-colors",
+                  "hover:bg-[var(--ds-list-hover,var(--ds-bg-subtle))]/60 transition-colors",
                   onRowClick && "cursor-pointer",
                 )}
               >

@@ -2,8 +2,8 @@
  *
  * Native Portierung der generierten Capture-Tab; Vertrag aus
  * `static/js/system_settings.js` (loadHermesFormSettings/saveHermesFormSettings):
- *   GET  /api/hermes/settings[?path=]  → {settings, available_configs, loaded_path|active_path, raw_yaml}
- *   POST /api/hermes/settings          ← {config_path, settings:{...flache Keys...}}
+ * GET /api/hermes/settings[?path=] → {settings, available_configs, loaded_path|active_path, raw_yaml}
+ * POST /api/hermes/settings ← {config_path, settings:{...flache Keys...}}
  * Felder sind datengetrieben (SECTIONS unten) und spiegeln die Classic-
  * Feld-IDs (hermes-cfg-*) sowie die Defaults aus dem Classic-Lader.
  * Der globale SOUL-Modus-Switch und der Archon-Context-Compactor (M99)
@@ -696,7 +696,7 @@ export function HermesConfigTab() {
         ? "bg-rose-500/10 text-rose-600 border-rose-500/20"
         : badge === "saving"
           ? "bg-amber-500/10 text-amber-600 border-amber-500/20"
-          : "bg-zinc-200 dark:bg-zinc-800 text-[var(--text-muted)]";
+          : "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)]";
   const badgeText =
     badge === "loading"
       ? t("ui.system_settings.loading_profile", "Lade Profil...")
@@ -809,7 +809,7 @@ export function HermesConfigTab() {
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                {ccStatus && <span className="font-mono text-[10.5px] text-[var(--text-muted)]">{ccStatus}</span>}
+                {ccStatus && <span className="font-mono text-[10.5px] text-[var(--ds-text-muted)]">{ccStatus}</span>}
                 <Button size="sm" variant="primary" onClick={() => void saveCompactor()} disabled={ccSaving}>
                   <Busy pending={ccSaving}>{t("settings.kernel.cc_save", "Compactor speichern")}</Busy>
                 </Button>
@@ -846,7 +846,7 @@ export function HermesConfigTab() {
         description={t("settings.kernel.steuere_llm_routing_reasoning_tiefe_kontex", "Steuere LLM-Routing, Reasoning-Tiefe, Kontextlimits und Ausführungsregeln.")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[10px] uppercase text-[var(--text-muted)]">{t("settings.kernel.profil", "Profil:")}</span>
+            <span className="font-mono text-[10px] uppercase text-[var(--ds-text-muted)]">{t("settings.kernel.profil", "Profil:")}</span>
             <select
               id="hermes-cfg-select"
               className="max-w-xs rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1 font-mono text-xs font-bold focus:outline-none"
@@ -877,7 +877,7 @@ export function HermesConfigTab() {
           <LoadingBlock t={t} label={t("ui.system_settings.loading_profile", "Lade Profil...")} />
         ) : (
           <>
-            <p className="mb-2 truncate font-mono text-[10px] text-[var(--text-muted)]" title={activePath}>
+            <p className="mb-2 truncate font-mono text-[10px] text-[var(--ds-text-muted)]" title={activePath}>
               {activePath}
             </p>
             <div className="space-y-3">
@@ -897,7 +897,7 @@ export function HermesConfigTab() {
                     {sectionFields(sec)}
                     {sec.num === 1 && (
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                        <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">
                           {t("settings.kernel.schnellauswahl", "Schnellauswahl:")}
                         </span>
                         {QUICK_MODELS.map((q) => (
@@ -923,7 +923,7 @@ export function HermesConfigTab() {
               <Panel
                 title={`5. ${t("settings.kernel.5_befehls_allowlist_code_execution_limits", "Befehls-Allowlist & Code-Execution Limits (command_allowlist & code_execution)")}`}
                 actions={
-                  <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                  <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">
                     {t("settings.kernel.zero_trust_ausfuehrungsberechtigungen", "Zero-Trust Ausführungsberechtigungen")}
                   </span>
                 }
@@ -992,7 +992,7 @@ export function HermesConfigTab() {
           </div>
         }
       >
-        {soulMsg && <p className="text-[11px] text-[var(--text-muted)]">{soulMsg}</p>}
+        {soulMsg && <p className="text-[11px] text-[var(--ds-text-muted)]">{soulMsg}</p>}
       </Panel>
 
       {/* Sektion 15: Break-Glass */}
@@ -1020,13 +1020,13 @@ export function HermesConfigTab() {
             <div className="space-y-1">
               <div className="font-semibold">
                 {t("settings.kernel.notfall_archiv", "Notfall-Archiv:")}{" "}
-                <span className="font-mono text-[11px] text-[var(--text-muted)]">data/backups/break_glass_vault.enc</span>
+                <span className="font-mono text-[11px] text-[var(--ds-text-muted)]">data/backups/break_glass_vault.enc</span>
               </div>
-              <div className="text-[11px] text-[var(--text-muted)]">
+              <div className="text-[11px] text-[var(--ds-text-muted)]">
                 {t("settings.kernel.enthaelt_verschluesselt", "Enthält verschlüsselt:")}{" "}
                 <code>.env, settings.json, agentic_memory.db, privacy_routing.json</code>
               </div>
-              {bgMeta && <div className="truncate font-mono text-[10px] text-[var(--text-muted)]">{bgMeta}</div>}
+              {bgMeta && <div className="truncate font-mono text-[10px] text-[var(--ds-text-muted)]">{bgMeta}</div>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Button
@@ -1047,7 +1047,7 @@ export function HermesConfigTab() {
                 <span className="font-mono text-xs font-bold uppercase text-rose-600 dark:text-rose-400">
                   {t("settings.kernel.neuer_notfallschluessel_generiert", "Neuer Notfallschlüssel generiert:")}
                 </span>
-                <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">
                   {t("settings.kernel.einmalige_anzeige", "Einmalige Anzeige!")}
                 </span>
               </div>
@@ -1057,7 +1057,7 @@ export function HermesConfigTab() {
                   {t("settings.kernel.kopieren", "Kopieren")}
                 </Button>
               </div>
-              <p className="text-[11px] text-[var(--text-muted)]">
+              <p className="text-[11px] text-[var(--ds-text-muted)]">
                 {t("settings.kernel.drucken_sie_das", "Drucken Sie das")}{" "}
                 <strong>{t("settings.kernel.recovery_kit", "Recovery-Kit")}</strong>{" "}
                 {t("settings.kernel.sofort_aus_oder_hinterlegen_sie_diesen_sch", "sofort aus oder hinterlegen Sie diesen Schlüssel in einem sicheren Tresor.")}
@@ -1075,7 +1075,7 @@ export function HermesConfigTab() {
       {/* Footer */}
       <div className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:flex-row sm:items-center">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-[var(--text-muted)]">
+          <span className="text-xs text-[var(--ds-text-muted)]">
             {statusMsg || t("settings.kernel.changes_direct", "Änderungen werden direkt in das Profil übernommen.")}
           </span>
         </div>
@@ -1106,7 +1106,7 @@ export function HermesConfigTab() {
       </div>
 
       <details className="group rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
-        <summary className="flex cursor-pointer items-center justify-between text-xs font-mono text-[var(--text-muted)] select-none hover:text-[var(--text-primary)]">
+        <summary className="flex cursor-pointer items-center justify-between text-xs font-mono text-[var(--ds-text-muted)] select-none hover:text-[var(--ds-text-primary)]">
           <span>{t("settings.kernel.erweiterte_roh_datenansicht_yaml_quelltext", "Erweiterte Roh-Datenansicht (YAML-Quelltext einsehen)")}</span>
           <span className="text-[10px] group-open:hidden">
             {t("settings.kernel.klicken_zum_ausklappen", "Klicken zum Ausklappen")}
@@ -1121,7 +1121,7 @@ export function HermesConfigTab() {
             value={rawYaml}
             className="w-full cursor-text rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 font-mono text-xs leading-relaxed opacity-85 focus:outline-none"
           />
-          <span className="text-[11px] italic text-[var(--text-muted)]">
+          <span className="text-[11px] italic text-[var(--ds-text-muted)]">
             {t("settings.kernel.hinweis_die_bearbeitung_erfolgt_primaer_ue", "Hinweis: Die Bearbeitung erfolgt primär über die obigen Eingabefelder und Schalter.")}
           </span>
         </div>

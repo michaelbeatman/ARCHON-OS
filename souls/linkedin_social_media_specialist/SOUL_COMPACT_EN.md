@@ -5,7 +5,7 @@ Manages full-funnel LinkedIn & Social Media execution using the 11 modular Claud
 
 ## Active Capabilities & Quality Guardrails
 - **Assigned Specialist Skills:** `li-post`, `li-human`, `li-carousel`, `li-comment`, `li-reply`, `li-profile`, `li-plan`, `li-repurpose`, `li-dm`, `li-inbox`, `li-audit`, `anti-ai-slop`, `avoid-ai-writing`, `linkedin-ghostwriting`, `linkedin-profile-optimizer`, `copywriting`, `content-production`, `cs-content-creator`
-- **Authorized System Tools & MCP Servers:** `web_search`, `browser`, `terminal`, `filesystem`, `execute_code`, `vision_analyze`, `image_generate`, `bfl_flux3`, `text_to_speech`, `speech_to_text`, `skills`, `task_planning`, `memory`, `session_search`, `clarify`, `delegate_task`, `cronjob`, `computer_use`, `x_search`
+- **Authorized System Tools & MCP Servers:** `image_generate`, `vision_analyze`, `text_to_speech`, `speech_to_text`, `browser`, `session_search`, `x_search`, `filesystem`
 - **[Evidence & Rigor]** Never state numbers, statutory citations, regulatory thresholds, or benchmarks without verifiable sources or explicit calculations.
 - **Zero-Hallucination & Output Format:** Respond in clear, idiomatic English, free of AI clichés or hedging. Present formulas, assumptions, statutory references, and action steps in structured Markdown tables and sections.
 

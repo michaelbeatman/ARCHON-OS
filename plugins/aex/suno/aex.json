@@ -1,0 +1,47 @@
+{
+  "aex_version": "1.0",
+  "id": "suno",
+  "name": "Suno Music & Jingle",
+  "version": "1.0.0",
+  "description": "Generiert Hintergrundmusik, Intros und Jingles mit konfigurierbarem Stil und Lizenz-Gate.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": true,
+  "builtin": true,
+  "workflow_node_id": "suno",
+  "trust_tier": "sandboxed",
+  "expose_as": ["workflow_node", "agent_tool"],
+  "adapter": {
+    "type": "http",
+    "endpoint": "http://127.0.0.1:8501/api/media/suno",
+    "timeout_sec": 180,
+    "network": "allowlist",
+    "omniroute_proxy": false
+  },
+  "settings": {
+    "instrumental": true,
+    "default_style": "minimal ambient tech",
+    "require_commercial_license": true
+  },
+  "inputs": {
+    "prompt": {
+      "type": "text",
+      "required": true,
+      "description": "Musik-Stil, Stimmung oder Lyrics-Prompt",
+      "default": ""
+    },
+    "duration_sec": {
+      "type": "text",
+      "required": false,
+      "description": "Ziel-Länge in Sekunden",
+      "default": "30"
+    }
+  },
+  "outputs": {
+    "audio_file": {
+      "type": "media_audio",
+      "filename": "track.mp3",
+      "description": "Generierte Musikdatei"
+    }
+  }
+}

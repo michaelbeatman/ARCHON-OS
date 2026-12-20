@@ -7,31 +7,76 @@
  * angewendet, bis der Nutzer sie im Studio zurücksetzt.
  */
 
+export type DsTokenGroup =
+  | "Flächen"
+  | "Text & Akzent"
+  | "Layout & Radien"
+  | "G1 Cards & Kacheln"
+  | "G2 Navigation (Tabs & Filter)"
+  | "G3 Formulare (Buttons & Inputs)"
+  | "G4 Listen, Tabellen & Badges"
+  | "G5 Overlays (Modals & Drawer)";
+
 export interface DsTokenDef {
   /** CSS-Variablenname, z. B. "--ds-bg-page". */
   name: string;
   label: string;
-  group: "Flächen" | "Text & Akzent" | "Layout & Radien";
+  group: DsTokenGroup;
   kind: "color" | "length";
   /** Für Längen-Regler (px). */
   min?: number;
   max?: number;
+  /** Legacy-/Alias-Variablen, die beim Setzen automatisch mitgespiegelt werden,
+   *  damit alle Views & Bausteine (auch noch nicht migrierte) sofort reagieren. */
+  mirrors?: ReadonlyArray<string>;
 }
 
 export const DS_TOKEN_DEFS: ReadonlyArray<DsTokenDef> = [
-  { name: "--ds-bg-page", label: "Fläche Seite", group: "Flächen", kind: "color" },
-  { name: "--ds-bg-surface", label: "Fläche Oberfläche", group: "Flächen", kind: "color" },
-  { name: "--ds-bg-subtle", label: "Fläche dezent", group: "Flächen", kind: "color" },
-  { name: "--ds-text-primary", label: "Text primär", group: "Text & Akzent", kind: "color" },
-  { name: "--ds-text-muted", label: "Text gedämpft", group: "Text & Akzent", kind: "color" },
-  { name: "--ds-accent", label: "Akzent", group: "Text & Akzent", kind: "color" },
-  { name: "--ds-border", label: "Rahmen", group: "Text & Akzent", kind: "color" },
-  { name: "--ds-header-height", label: "Kopfhöhe", group: "Layout & Radien", kind: "length", min: 48, max: 140 },
+  // Basis-Paletten
+  { name: "--ds-bg-page", label: "Fläche Seite", group: "Flächen", kind: "color", mirrors: ["--surface-page", "--page-bg", "--surface-canvas", "--surface-base"] },
+  { name: "--ds-bg-surface", label: "Fläche Oberfläche", group: "Flächen", kind: "color", mirrors: ["--surface-card", "--card", "--bg-surface"] },
+  { name: "--ds-bg-subtle", label: "Fläche dezent", group: "Flächen", kind: "color", mirrors: ["--surface-muted", "--surface-subtle", "--secondary", "--muted"] },
+  { name: "--ds-text-primary", label: "Text primär", group: "Text & Akzent", kind: "color", mirrors: ["--text-primary", "--foreground", "--heading"] },
+  { name: "--ds-text-muted", label: "Text gedämpft", group: "Text & Akzent", kind: "color", mirrors: ["--text-muted", "--muted-foreground"] },
+  { name: "--ds-accent", label: "Akzent", group: "Text & Akzent", kind: "color", mirrors: ["--accent", "--accent-primary", "--ring-color"] },
+  { name: "--ds-border", label: "Rahmen", group: "Text & Akzent", kind: "color", mirrors: ["--border", "--border-subtle", "--border-default"] },
+  { name: "--ds-header-height", label: "Kopfhöhe", group: "Layout & Radien", kind: "length", min: 48, max: 140, mirrors: ["--header-height"] },
   { name: "--ds-header-px", label: "Kopf-Abstand", group: "Layout & Radien", kind: "length", min: 0, max: 48 },
   { name: "--ds-page-px", label: "Seiten-Abstand", group: "Layout & Radien", kind: "length", min: 0, max: 64 },
-  { name: "--ds-radius-sm", label: "Radius klein", group: "Layout & Radien", kind: "length", min: 0, max: 16 },
-  { name: "--ds-radius-md", label: "Radius mittel", group: "Layout & Radien", kind: "length", min: 0, max: 24 },
-  { name: "--ds-radius-lg", label: "Radius groß", group: "Layout & Radien", kind: "length", min: 0, max: 32 },
+  { name: "--ds-radius-sm", label: "Radius klein", group: "Layout & Radien", kind: "length", min: 0, max: 16, mirrors: ["--radius-sm"] },
+  { name: "--ds-radius-md", label: "Radius mittel", group: "Layout & Radien", kind: "length", min: 0, max: 24, mirrors: ["--radius-md"] },
+  { name: "--ds-radius-lg", label: "Radius groß", group: "Layout & Radien", kind: "length", min: 0, max: 32, mirrors: ["--radius-lg"] },
+
+  // G1: Cards & Kacheln
+  { name: "--ds-card-bg", label: "Cards: Hintergrund", group: "G1 Cards & Kacheln", kind: "color", mirrors: ["--surface-card", "--card", "--bg-surface"] },
+  { name: "--ds-card-border", label: "Cards: Rahmen", group: "G1 Cards & Kacheln", kind: "color", mirrors: ["--border-subtle", "--border-default"] },
+  { name: "--ds-card-radius", label: "Cards: Rundung", group: "G1 Cards & Kacheln", kind: "length", min: 0, max: 32, mirrors: ["--radius-lg"] },
+
+  // G2: Navigation (Tabs, Filter, Toolbar)
+  { name: "--ds-tab-bg", label: "Tabs: Hintergrund", group: "G2 Navigation (Tabs & Filter)", kind: "color" },
+  { name: "--ds-tab-active-bg", label: "Tabs: Aktiv-Fläche", group: "G2 Navigation (Tabs & Filter)", kind: "color" },
+  { name: "--ds-tab-radius", label: "Tabs: Rundung", group: "G2 Navigation (Tabs & Filter)", kind: "length", min: 0, max: 24 },
+  { name: "--ds-filter-bg", label: "Filter-Pills: Fläche", group: "G2 Navigation (Tabs & Filter)", kind: "color" },
+  { name: "--ds-filter-radius", label: "Filter-Pills: Rundung", group: "G2 Navigation (Tabs & Filter)", kind: "length", min: 0, max: 24 },
+
+  // G3: Formulare (Buttons, Inputs, Selects, Switch)
+  { name: "--ds-btn-radius", label: "Buttons: Rundung", group: "G3 Formulare (Buttons & Inputs)", kind: "length", min: 0, max: 24 },
+  { name: "--ds-input-bg", label: "Inputs/Selects: Fläche", group: "G3 Formulare (Buttons & Inputs)", kind: "color" },
+  { name: "--ds-input-border", label: "Inputs/Selects: Rahmen", group: "G3 Formulare (Buttons & Inputs)", kind: "color" },
+  { name: "--ds-input-radius", label: "Inputs/Selects: Rundung", group: "G3 Formulare (Buttons & Inputs)", kind: "length", min: 0, max: 24 },
+
+  // G4: Listen, Tabellen & Badges
+  { name: "--ds-list-bg", label: "Listen/Tabellen: Fläche", group: "G4 Listen, Tabellen & Badges", kind: "color" },
+  { name: "--ds-list-border", label: "Listen/Tabellen: Trennlinie", group: "G4 Listen, Tabellen & Badges", kind: "color" },
+  { name: "--ds-list-hover", label: "Listen/Tabellen: Hover", group: "G4 Listen, Tabellen & Badges", kind: "color" },
+  { name: "--ds-list-radius", label: "Listen/Tabellen: Rundung", group: "G4 Listen, Tabellen & Badges", kind: "length", min: 0, max: 24 },
+  { name: "--ds-badge-radius", label: "Badges: Rundung", group: "G4 Listen, Tabellen & Badges", kind: "length", min: 0, max: 24 },
+
+  // G5: Overlays (Modals & Drawer)
+  { name: "--ds-modal-bg", label: "Modals: Hintergrund", group: "G5 Overlays (Modals & Drawer)", kind: "color" },
+  { name: "--ds-modal-border", label: "Modals: Rahmen", group: "G5 Overlays (Modals & Drawer)", kind: "color" },
+  { name: "--ds-modal-radius", label: "Modals: Rundung", group: "G5 Overlays (Modals & Drawer)", kind: "length", min: 0, max: 32 },
+  { name: "--ds-drawer-bg", label: "Drawer: Hintergrund", group: "G5 Overlays (Modals & Drawer)", kind: "color" },
 ];
 
 export const TOKEN_OVERRIDES_KEY = "archon:ds-token-overrides:v1";
@@ -64,13 +109,32 @@ export function saveTokenOverrides(overrides: TokenOverrides): void {
   }
 }
 
-/** Setzt für jeden definierten Token den Inline-Wert (oder entfernt ihn). */
+/** Setzt für jeden definierten Token (und dessen Legacy-Mirrors) den Inline-Wert
+ *  oder entfernt ihn sauber. Spezifische Baustein-Tokens (z. B. --ds-card-bg)
+ *  überschreiben dabei allgemeine Basis-Tokens (--ds-bg-surface), weil sie
+ *  in DS_TOKEN_DEFS danach kommen. */
 export function applyTokenOverrides(overrides: TokenOverrides): void {
   const root = document.documentElement;
+  const activeMirrors = new Set<string>();
   for (const def of DS_TOKEN_DEFS) {
     const v = overrides[def.name];
-    if (v) root.style.setProperty(def.name, v);
-    else root.style.removeProperty(def.name);
+    if (v) {
+      root.style.setProperty(def.name, v);
+      if (def.mirrors) {
+        for (const m of def.mirrors) {
+          root.style.setProperty(m, v);
+          activeMirrors.add(m);
+        }
+      }
+    } else {
+      root.style.removeProperty(def.name);
+    }
+  }
+  for (const def of DS_TOKEN_DEFS) {
+    if (!def.mirrors) continue;
+    for (const m of def.mirrors) {
+      if (!activeMirrors.has(m)) root.style.removeProperty(m);
+    }
   }
 }
 

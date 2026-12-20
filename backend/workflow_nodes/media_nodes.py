@@ -15,7 +15,47 @@ import asyncio
 import json
 from typing import Any, Callable, Dict, List, Optional
 
-__all__ = ["execute_media_node"]
+__all__ = ["execute_media_node", "validate_storyboard_and_license_gate"]
+
+_NON_COMMERCIAL_MODEL_MARKERS = ("non-commercial", "non_commercial", "voicestudio-default", "cc-by-nc")
+
+
+def validate_storyboard_and_license_gate(storyboard: Dict[str, Any]) -> Dict[str, Any]:
+    """Block 3B: Storyboard-HITL- & kommerzielles Lizenz-Gate (Blotato- & VoiceStudio-Muster).
+
+    Verhindert unkontrolliertes Rendern ohne menschliche Szenen-Freigabe sowie den
+    Einsatz nicht-kommerzieller Voice-/Media-Modelle in kommerziellen Projekten.
+    """
+    errors: List[str] = []
+    if not isinstance(storyboard, dict):
+        return {"ok": False, "errors": ["STORYBOARD_INVALID"], "requires_hitl": True}
+
+    scenes = storyboard.get("scenes")
+    if not isinstance(scenes, list) or len(scenes) == 0:
+        errors.append("STORYBOARD_EMPTY_SCENES: Mindestens eine Szene erforderlich.")
+
+    hitl_status = str(storyboard.get("hitl_status") or "pending_review").strip().lower()
+    if hitl_status != "approved":
+        errors.append(f"STORYBOARD_HITL_REQUIRED: Aktueller Status ist '{hitl_status}' (erforderlich: 'approved').")
+
+    commercial = bool(storyboard.get("commercial_use", True))
+    if commercial and isinstance(scenes, list):
+        for idx, sc in enumerate(scenes, start=1):
+            if not isinstance(sc, dict):
+                continue
+            tier = str(sc.get("license_tier") or "").strip().lower()
+            vmodel = str(sc.get("voice_model") or "").strip().lower()
+            if tier == "non_commercial" or any(m in vmodel for m in _NON_COMMERCIAL_MODEL_MARKERS):
+                errors.append(
+                    f"NON_COMMERCIAL_LICENSE_BLOCKED: Szene {idx} nutzt nicht-kommerzielles Modell '{vmodel or tier}'."
+                )
+
+    return {
+        "ok": len(errors) == 0,
+        "errors": errors,
+        "requires_hitl": hitl_status != "approved",
+        "scene_count": len(scenes) if isinstance(scenes, list) else 0,
+    }
 
 
 async def execute_media_node(
@@ -37,6 +77,27 @@ async def execute_media_node(
         from backend.content_machine import generate_video_clip_matrix
 
         mcfg = dict(node.get("media_config") or {})
+        if isinstance(mcfg.get("storyboard"), dict):
+            gate = validate_storyboard_and_license_gate(mcfg["storyboard"])
+            if not gate["ok"]:
+                reason = "; ".join(gate["errors"])
+                await asyncio.to_thread(
+                    kanban_update,
+                    kanban_task_id,
+                    "blocked",
+                    result=reason,
+                    block_kind="hitl_approval_required" if gate["requires_hitl"] else "license_policy_blocked",
+                    event_kind="workflow_node_blocked",
+                    event_payload={"node_id": node.get("id"), "type": node_type, "errors": gate["errors"]},
+                )
+                return {
+                    "status": "blocked",
+                    "node_id": node.get("id"),
+                    "agent_id": str(node.get("agent_id") or "media_engine"),
+                    "reason": reason,
+                    "gate": gate,
+                    "kanban_task_id": kanban_task_id,
+                }
         up_texts: List[str] = []
         for _dv in (upstream or {}).values():
             if isinstance(_dv, dict):

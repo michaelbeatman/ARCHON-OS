@@ -132,9 +132,9 @@ export function Tabs<T extends string>({
               "os-tab transition-all cursor-pointer select-none whitespace-nowrap",
               ...(variant === "segmented"
                 ? [
-                    "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--ds-radius-sm)] text-xs font-medium",
+                    "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--ds-tab-radius,var(--ds-radius-sm))] text-xs font-medium",
                     active
-                      ? "is-active bg-[var(--ds-bg-surface)] text-[var(--ds-text-primary)] shadow-[var(--shadow-xs)] border border-[var(--ds-border)] font-semibold"
+                      ? "is-active bg-[var(--ds-tab-active-bg,var(--ds-bg-surface))] text-[var(--ds-text-primary)] shadow-[var(--ds-shadow-xs)] border border-[var(--ds-border)] font-semibold"
                       : "text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)] border border-transparent",
                   ]
                 : variant === "underline"
@@ -147,10 +147,10 @@ export function Tabs<T extends string>({
                   : [
                       // V1: klassische Kader-Kachel — kompakt (62px), aktive mit
                       // 2px-Rahmen + rotem Text wie in /legacy.
-                      "os-tab-tile inline-flex h-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[var(--ds-radius-md)] border-2 py-1 text-[10px] font-mono font-bold tracking-tight [&>svg]:h-8 [&>svg]:w-8",
+                      "os-tab-tile inline-flex h-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[var(--ds-tab-radius,var(--ds-radius-md))] border-2 py-1 text-[10px] font-mono font-bold tracking-tight [&>svg]:h-8 [&>svg]:w-8",
                       tileSizeClass,
                       active
-                        ? "is-active bg-[var(--ds-bg-surface)] text-[var(--ds-accent)] border-[var(--ds-text-primary)]"
+                        ? "is-active bg-[var(--ds-tab-active-bg,var(--ds-bg-surface))] text-[var(--ds-accent)] border-[var(--ds-text-primary)]"
                         : "bg-transparent text-[var(--ds-text-muted)] border-transparent hover:text-[var(--ds-text-primary)] hover:border-[var(--ds-border)]",
                     ]),
             )}
@@ -160,10 +160,10 @@ export function Tabs<T extends string>({
             {item.badge !== undefined && (
               <span
                 className={cn(
-                  "px-1.5 py-0.2 rounded-[var(--radius-full)] text-[10px] font-mono",
+                  "px-1.5 py-0.2 rounded-[var(--ds-badge-radius,var(--ds-radius-full))] text-[10px] font-mono",
                   active
-                    ? "bg-[var(--accent-soft)] text-[var(--accent-primary)] font-bold"
-                    : "bg-[var(--surface-subtle)]/70 text-[var(--text-muted)]",
+                    ? "bg-[var(--ds-accent-soft)] text-[var(--ds-accent)] font-bold"
+                    : "bg-[var(--ds-bg-subtle)]/70 text-[var(--ds-text-muted)]",
                 )}
               >
                 {item.badge}

@@ -100,7 +100,7 @@ export function ResearchFormPanel({
             <p className="text-[10.5px] text-[var(--text-muted)]">
               {t(
                 "ui.research_lab.query_hint",
-                "Maximal 4000 Zeichen — eine leere Frage wird vom Server mit 400 abgelehnt.",
+                "Formuliere eine konkrete Forschungsfrage inkl. gewünschtem Zeitraum, Region oder Vergleichsrahmen.",
               )}
             </p>
             <span className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums">

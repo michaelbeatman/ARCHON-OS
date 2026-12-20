@@ -1247,6 +1247,18 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
         # hier still weiter (logger.debug + Fallthrough).
         logger.error("[Chat] Dual-LLM-Sanitizer fehlgeschlagen — Eingabe blockiert: %s", san_exc)
         blocked_reason = "input_sanitizer_unavailable"
+        _hint = ""
+        try:
+            from backend.privacy_router import get_privacy_config
+            _pc = get_privacy_config()
+            if _pc.get("zero_egress_strict") and "omniroute" in str(_pc.get("local_llm_url") or "").lower():
+                blocked_reason = "zero_egress_local_llm_misconfigured"
+                _hint = (
+                    " Zero-Egress Strict ist aktiv, aber local_llm_url zeigt auf OmniRoute (INTERNAL_GATEWAY). "
+                    "Bitte in Einstellungen -> Datenschutz entweder Zero-Egress Strict deaktivieren oder einen lokalen Ollama/LM-Studio-Host eintragen."
+                )
+        except Exception:
+            pass
         try:
             from backend.audit_log import chained_audit_log
             await asyncio.to_thread(
@@ -1266,9 +1278,13 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
             logger.error("[Chat] Audit-Eintrag fuer blockierte Eingabe fehlgeschlagen: %s", audit_exc)
 
         blocked_msg = (
-            "🛑 [PROMPT-INJECTION-GUARD]: Eingabe blockiert — "
-            "Eingabeprüfung nicht verfügbar (input_sanitizer_unavailable). "
-            "Bitte später erneut versuchen."
+            f"🛑 [PROMPT-INJECTION-GUARD]: Eingabe blockiert ({blocked_reason}).{_hint}"
+            if _hint
+            else (
+                "🛑 [PROMPT-INJECTION-GUARD]: Eingabe blockiert — "
+                "Eingabeprüfung nicht verfügbar (input_sanitizer_unavailable). "
+                "Bitte später erneut versuchen."
+            )
         )
 
         async def _sanitizer_unavailable_sse():

@@ -61,10 +61,14 @@ def classify_source_tier(url: str) -> str:
 
 
 def _default_fetcher(url: str, timeout: float = 2.0) -> Dict[str, Any]:
-    """Echter, SSRF-gepruefter Abruf einer Quelle (fail-closed)."""
+    """Echter, SSRF- & Zero-Egress-gepruefter Abruf einer Quelle (fail-closed)."""
     try:
         import urllib.request
+        from backend.privacy_router import get_privacy_config
         from utils.egress_guard import check_public_url
+
+        if bool(get_privacy_config().get("zero_egress_strict")):
+            return {"ok": False, "error": "ZERO_EGRESS_BLOCKED: Externer Web-Abruf im Zero-Egress-Modus gesperrt."}
 
         target = check_public_url(str(url or ""))
         req = urllib.request.Request(

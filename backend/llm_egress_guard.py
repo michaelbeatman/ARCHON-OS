@@ -65,10 +65,11 @@ _CLOUD_PROVIDERS = frozenset({
     "bedrock", "vertex", "azure", "google", "gemini",
 })
 
-# 04-03: Allowlist rein lokaler Provider — alles andere gilt als Cloud (Fail-Closed).
+# 04-03 / Block 3A: Allowlist rein lokaler Provider — alles andere gilt als Cloud (Fail-Closed).
 _LOCAL_PROVIDERS = frozenset({
     "ollama", "local", "lmstudio", "vllm", "llamacpp", "llama.cpp", "omniroute_local",
     "llama_cpp", "lm-studio", "lm_studio", "llama-cpp",  # Schreibvarianten
+    "bitnet", "bitnet.cpp", "bitnet_cpp", "magnitude", "bonsai",  # Lokale 1-Bit / MoE-Tiers
 })
 
 
@@ -261,14 +262,70 @@ def _is_cloud_provider(provider: str) -> bool:
 
 def _is_local_model_name(model: str) -> bool:
     m = (model or "").lower().strip()
-    if m.startswith(("ollama/", "local/", "vllm/", "lmstudio/")):
+    if m.startswith(("ollama/", "local/", "vllm/", "lmstudio/", "bitnet/", "magnitude/", "bonsai/")):
         return True
     # Cloud-Präfixe ausschließen
     if any(m.startswith(pfx) for pfx in ("openai/", "anthropic/", "google/", "deepseek/", "openrouter/", "mistralai/", "meta-llama/", "auto/", "strict-free-tier")):
         return False
     # 04-03: ein unbekannter Modellname ist NICHT automatisch lokal (Fail-Closed);
     # lokal erlauben nur Allowlist-Namen oder ./model.gguf (llamacpp-Dateipfad).
-    return m in ("llama3.2", "llama3.1", "llama3", "qwen2.5", "qwen3", "phi3", "gemma2") or m.endswith(".gguf")
+    return (
+        m in ("llama3.2", "llama3.1", "llama3", "qwen2.5", "qwen3", "phi3", "gemma2", "bitnet-b1.58", "bonsai-2")
+        or m.endswith(".gguf")
+    )
+
+
+def is_free_tier_target(provider: str, model: str) -> bool:
+    """Erkennt externe Free-Tier- / Promo-Cloud-Routen (z. B. :free, free-forever, strict-free-tier)."""
+    if _is_local_provider(provider):
+        return False
+    m = (model or "").strip().lower()
+    p = (provider or "").strip().lower()
+    return (
+        m.endswith(":free")
+        or "free-forever" in m
+        or m.startswith("strict-free-tier")
+        or p in ("free_tier", "omniroute_free")
+    )
+
+
+def enforce_free_tier_sandbox(
+    *,
+    provider: str,
+    model: str,
+    data_category: str,
+    agent_id: str = "",
+    intended_url: str = "",
+    cfg: Optional[Dict[str, Any]] = None,
+    audit_logger: Any = None,
+) -> None:
+    """Block 3A: Harte Free-Tier-Sandbox.
+
+    Externe Gratis-Modelle (`:free`, `omniroute/free-forever`, Promo-Endpoints)
+    dürfen NIEMALS sensible oder interne Datenkategorien verarbeiten — unabhängig
+    von `sensitive_local_routing` oder Provider-Failover.
+    """
+    if not is_free_tier_target(provider, model):
+        return
+    if not is_sensitive_category(data_category, cfg):
+        return
+    reason = (
+        f"Free-Tier-Sandbox blockiert externen Gratis-Endpunkt ({provider}/{model}) "
+        f"für sensible Datenkategorie '{data_category}'."
+    )
+    alog = audit_logger or chained_audit_log
+    proof = _record_blocked_proof(
+        alog=alog,
+        agent_id=agent_id or "system",
+        provider=provider,
+        model=model,
+        target_endpoint=intended_url or f"https://free-tier-sandbox.blocked/{provider}",
+        action="blocked_free_tier_sandbox",
+        data_category=data_category,
+        error_code="FREE_TIER_SANDBOX_VIOLATION",
+        reason=reason,
+    )
+    raise ZeroEgressBlockedError(reason, audit_event=proof, error_code="FREE_TIER_SANDBOX_VIOLATION")
 
 
 def _is_zero_egress_violation(provider: str, model: str, intended_url: str) -> bool:
@@ -398,6 +455,18 @@ def evaluate_and_gate_llm_dispatch(
             audit_event=ev,
             error_code="ZERO_EGRESS_CLOUD_ENDPOINT_BLOCKED",
         )
+
+    # Block 3A: Harte Free-Tier-Sandbox — externe :free / free-forever Modelle
+    # dürfen niemals sensible Datenkategorien verarbeiten.
+    enforce_free_tier_sandbox(
+        provider=provider,
+        model=model,
+        data_category=category,
+        agent_id=agent_id,
+        intended_url=intended_url,
+        cfg=cfg,
+        audit_logger=alog,
+    )
 
     return {
         "allowed": True,

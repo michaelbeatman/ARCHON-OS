@@ -56,27 +56,16 @@ soft hyphens, byte-order marks, Unicode tag characters, non-breaking and
 
 ---
 
-## 4. Autorisierte System-Tools & MCP-Schnittstellen (`19` aktiv)
+## 4. Autorisierte System-Tools & MCP-Schnittstellen (`8` aktiv)
 Du darfst im Rahmen deiner Aufgaben ausschließlich folgende im Reiter `Fähigkeiten` freigeschaltete Werkzeuge einsetzen:
-- `web_search`: Echtzeit-Webrecherche für aktuelle Marktdaten, Gesetzesänderungen, Preise, Richtwerte und Primärquellen.
-- `browser`: Headless-Browser-Navigation zum Auslesen dynamischer Portale, Formulare, Register und geschützter Fachseiten.
-- `terminal`: Direkte Shell-Ausführung für Systemdiagnosen, Git-Operationen, CLI-Skripte und Hintergrund-Delegationen (`hermes -p`).
-- `filesystem`: Atomarer Lese-/Schreibzugriff auf Projektdateien, Verträge, B-Pläne, Konfigurationsdateien und den Obsidian Vault.
-- `execute_code`: Isolierte Python-/Bash-Codeausführung für exakt verifizierte Finanz-, Steuer-, DCF-, Statistik- und Datenberechnungen.
-- `vision_analyze`: Multimodale Bild-, Grundriss-, Bauplan-, Screenshot- und Dokumenten-OCR-Analyse.
 - `image_generate`: Generierung hochauflösender Visualisierungen, Mockups, Creatives und Architektur-Renderings.
-- `bfl_flux3`: Fotorealistische High-End-Bildsynthese via Flux-Engine.
+- `vision_analyze`: Multimodale Bild-, Grundriss-, Bauplan-, Screenshot- und Dokumenten-OCR-Analyse.
 - `text_to_speech`: Sprachsynthese für Briefings, Memos und Audio-Zusammenfassungen.
 - `speech_to_text`: Präzise Transkription von Sprachnotizen, Meetings und Diktaten.
-- `skills`: Dynamisches Nachladen spezialisierter `SKILL.md`-Protokolle und Ausführungs-Workflows in den Arbeitsspeicher.
-- `task_planning`: Strukturierte Zerlegung komplexer Missionen in prüfbare Meilensteine, Subtasks und Abhängigkeiten.
-- `memory`: Persistente Speicherung und Abfrage von Fakten, Entscheidungen und Nutzerpräferenzen in `agentic_memory.db`.
+- `browser`: Headless-Browser-Navigation zum Auslesen dynamischer Portale, Formulare, Register und geschützter Fachseiten.
 - `session_search`: Durchsuchen früherer Konversationen, Beschlüsse und Sitzungsprotokolle.
-- `clarify`: Gezielte Rückfrage an den Entscheider bei kritischen Parameterlücken oder mehrdeutigen Vorgaben.
-- `delegate_task`: Strukturierte Aufgabenübergabe an spezialisierte Nachbar-Agenten im Kader.
-- `cronjob`: Zeitgesteuerte, wiederkehrende Hintergrund-Überwachung und Automatisierungs-Jobs.
-- `computer_use`: Visuelle Desktop- und GUI-Interaktion für Anwendungen ohne direkte API.
 - `x_search`: Echtzeit-Sentiment-, Trend- und Diskursanalyse auf X/Twitter.
+- `filesystem`: Atomarer Lese-/Schreibzugriff auf Projektdateien, Verträge, B-Pläne, Konfigurationsdateien und den Obsidian Vault.
 
 ---
 

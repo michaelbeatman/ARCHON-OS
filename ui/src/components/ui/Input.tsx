@@ -12,8 +12,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         <input
           ref={ref}
           className={cn(
-            "os-input h-8 w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors",
-            "hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none",
+            "os-input h-8 w-full rounded-[var(--ds-input-radius,var(--ds-radius-md))] border border-[var(--ds-input-border,var(--ds-border))] bg-[var(--ds-input-bg,var(--ds-bg-page))] px-3 text-xs text-[var(--ds-text-primary)] placeholder:text-[var(--ds-text-muted)] transition-colors",
+            "hover:border-[var(--ds-border-strong)] focus:border-[var(--ds-accent)] focus:outline-none",
             className,
           )}
           {...props}
@@ -23,14 +23,14 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
     return (
       <div className="relative flex items-center w-full">
-        <span className="pointer-events-none absolute left-2.5 text-[var(--text-muted)] flex items-center">
+        <span className="pointer-events-none absolute left-2.5 text-[var(--ds-text-muted)] flex items-center">
           {leadingIcon}
         </span>
         <input
           ref={ref}
           className={cn(
-            "os-input h-8 w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors",
-            "hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none",
+            "os-input h-8 w-full rounded-[var(--ds-input-radius,var(--ds-radius-md))] border border-[var(--ds-input-border,var(--ds-border))] bg-[var(--ds-input-bg,var(--ds-bg-page))] pl-8 pr-3 text-xs text-[var(--ds-text-primary)] placeholder:text-[var(--ds-text-muted)] transition-colors",
+            "hover:border-[var(--ds-border-strong)] focus:border-[var(--ds-accent)] focus:outline-none",
             className,
           )}
           {...props}

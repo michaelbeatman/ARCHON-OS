@@ -26,6 +26,28 @@ WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PRIVACY_CFG_FILE = os.path.join(WORKSPACE_DIR, "data", "privacy_routing.json")
 ROOT_SETTINGS_FILE = os.path.join(WORKSPACE_DIR, "settings.json")
 
+# Block 3A: 3-Stufen-Registry fuer lokale Zero-Egress-Inferenz (CPU 1-Bit / Laptop 16 GB / GPU)
+DEFAULT_LOCAL_TIERS: Dict[str, Dict[str, Any]] = {
+    "cpu_1bit": {
+        "provider": "bitnet",
+        "url": "http://127.0.0.1:8081/v1",
+        "model": "bitnet/bitnet-b1.58-2b-4t",
+        "hardware": "CPU-only (1-Bit, kein VRAM erforderlich)",
+    },
+    "laptop_mid": {
+        "provider": "magnitude",
+        "url": "http://127.0.0.1:8082/v1",
+        "model": "magnitude/bonsai-2-27b",
+        "hardware": "Laptop 16 GB RAM (MoE / 2-Bit Offloading)",
+    },
+    "gpu_full": {
+        "provider": "ollama",
+        "url": "http://127.0.0.1:11434/v1",
+        "model": "llama3.2",
+        "hardware": "Dedizierte GPU (Ollama / vLLM)",
+    },
+}
+
 DEFAULT_PRIVACY_CONFIG: Dict[str, Any] = {
     "zero_egress_strict": False,
     "sensitive_local_routing": True,
@@ -33,6 +55,9 @@ DEFAULT_PRIVACY_CONFIG: Dict[str, Any] = {
     "block_crm_erp_prefetch_on_cloud": True,
     "local_llm_url": "http://127.0.0.1:11434/v1",
     "local_llm_model": "llama3.2",
+    "local_tier_default": "gpu_full",
+    "local_tiers": DEFAULT_LOCAL_TIERS,
+    "local_stt_url": "",
     "fallback_to_eu": False,
     "mistral_api_key": "",
     "mistral_model": "mistral-large-latest",
@@ -76,7 +101,33 @@ OPERATOR_OVERRIDE_KEY = "allow_operator_disable"
 # `archon/routers/llm_providers.py`. Keine client-kontrollierten Ports, keine
 # RFC1918-/Link-Local-Ziele (IMDS-Nachbarn wie 169.254.170.2 eingeschlossen).
 _ALLOWED_LOCAL_LLM_HOSTS = frozenset({"127.0.0.1", "::1", "host.docker.internal"})
-_ALLOWED_LOCAL_LLM_PORTS = frozenset({11434, 1234, 8000, 8080, 5000})
+_ALLOWED_LOCAL_LLM_PORTS = frozenset({11434, 1234, 8000, 8080, 8081, 8082, 8178, 5000})
+
+
+def resolve_local_tier(tier: Optional[str] = None, cfg: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Löst eine lokale Inferenz-Stufe (`cpu_1bit`, `laptop_mid`, `gpu_full`) auf.
+
+    Fällt bei unbekanntem Tier sicher auf `local_llm_url` / `local_llm_model` zurück.
+    """
+    effective_cfg = cfg if isinstance(cfg, dict) else get_privacy_config()
+    tiers = effective_cfg.get("local_tiers") or DEFAULT_LOCAL_TIERS
+    key = (tier or effective_cfg.get("local_tier_default") or "gpu_full").strip().lower()
+    entry = tiers.get(key) if isinstance(tiers, dict) else None
+    if isinstance(entry, dict) and entry.get("url"):
+        return {
+            "tier": key,
+            "provider": str(entry.get("provider") or "local"),
+            "url": str(entry["url"]),
+            "model": str(entry.get("model") or effective_cfg.get("local_llm_model") or "llama3.2"),
+            "hardware": str(entry.get("hardware") or ""),
+        }
+    return {
+        "tier": "gpu_full",
+        "provider": "local",
+        "url": str(effective_cfg.get("local_llm_url") or "http://127.0.0.1:11434/v1"),
+        "model": str(effective_cfg.get("local_llm_model") or "llama3.2"),
+        "hardware": "Default local endpoint",
+    }
 _ORIGINAL_URLOPEN = urllib.request.urlopen
 
 _LOCAL_PING_CACHE: Dict[str, Any] = {

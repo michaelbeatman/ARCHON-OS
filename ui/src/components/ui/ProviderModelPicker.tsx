@@ -194,7 +194,7 @@ export function ProviderModelPicker({
           <div className="flex items-center justify-between gap-1.5">
             <label
               htmlFor={providerId}
-              className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]"
+              className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]"
             >
               Provider
             </label>
@@ -227,7 +227,7 @@ export function ProviderModelPicker({
             disabled={disabled}
             onChange={(e) => handleProviderChange(e.target.value)}
             className={cn(
-              "os-input w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-card)] px-2.5 text-[11.5px] text-[var(--text-primary)] outline-none focus:border-[var(--accent-primary)] focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]",
+              "os-input w-full rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 text-[11.5px] text-[var(--ds-text-primary)] outline-none focus:border-[var(--ds-accent)] focus-visible:ring-2 focus-visible:ring-[var(--ds-ring)]",
               compact ? "h-8" : "h-9",
             )}
           >
@@ -247,12 +247,12 @@ export function ProviderModelPicker({
         <div className="flex items-center justify-between gap-1.5">
           <label
             htmlFor={modelId}
-            className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]"
+            className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]"
           >
             Modell
           </label>
           {selectedMeta && (
-            <span className="font-mono text-[9.5px] text-[var(--text-muted)]">
+            <span className="font-mono text-[9.5px] text-[var(--ds-text-muted)]">
               {formatPrice(selectedMeta)}
               {selectedMeta.context_length > 0 && ` · ${formatContext(selectedMeta.context_length)}`}
             </span>
@@ -265,39 +265,39 @@ export function ProviderModelPicker({
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           className={cn(
-            "os-input flex w-full items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-card)] px-2.5 text-left text-[11.5px] text-[var(--text-primary)] transition hover:border-[var(--border-strong)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer",
+            "os-input flex w-full items-center justify-between gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 text-left text-[11.5px] text-[var(--ds-text-primary)] transition hover:border-[var(--ds-border-strong)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-ring)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer",
             compact ? "h-8" : "h-9",
           )}
         >
           <span className="flex min-w-0 items-center gap-1.5 truncate">
-            <Cpu className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+            <Cpu className="h-3.5 w-3.5 shrink-0 text-[var(--ds-text-muted)]" />
             <span className="truncate font-mono text-[11px]">
               {model || (loading ? "Lade Modelle…" : "Modell wählen…")}
             </span>
           </span>
-          <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform", open && "rotate-180")} />
+          <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 text-[var(--ds-text-muted)] transition-transform", open && "rotate-180")} />
         </button>
 
         {open && (
           <div
             className={cn(
-              "absolute left-0 right-0 z-50 flex max-h-80 w-full min-w-[290px] flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--surface-card)] shadow-[var(--shadow-lg)]",
+              "absolute left-0 right-0 z-50 flex max-h-80 w-full min-w-[290px] flex-col overflow-hidden rounded-[var(--ds-radius-lg)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] shadow-[var(--ds-shadow-lg)]",
               placement === "top" ? "bottom-full mb-1" : "top-full mt-1",
             )}
           >
-            <div className="flex items-center gap-1.5 border-b border-[var(--border-subtle)] px-2.5 py-2">
-              <Search className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+            <div className="flex items-center gap-1.5 border-b border-[var(--ds-border)] px-2.5 py-2">
+              <Search className="h-3.5 w-3.5 shrink-0 text-[var(--ds-text-muted)]" />
               <input
                 ref={searchRef}
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={`${normProvider}-Modelle suchen oder ID eingeben…`}
-                className="w-full bg-transparent text-[11.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                className="w-full bg-transparent text-[11.5px] text-[var(--ds-text-primary)] placeholder:text-[var(--ds-text-muted)] focus:outline-none"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2 py-1.5">
+            <div className="flex flex-wrap items-center gap-1 border-b border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2 py-1.5">
               {(
                 [
                   ["all", `Alle (${models.length})`],
@@ -313,8 +313,8 @@ export function ProviderModelPicker({
                   className={cn(
                     "cursor-pointer rounded-full px-2 py-0.5 font-mono text-[9.5px] font-semibold transition",
                     chip === id
-                      ? "bg-[var(--accent-primary)] text-white"
-                      : "bg-[var(--surface-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+                      ? "bg-[var(--ds-accent)] text-white"
+                      : "bg-[var(--ds-bg-surface)] text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)]",
                   )}
                 >
                   {label}
@@ -334,16 +334,16 @@ export function ProviderModelPicker({
                       setOpen(false);
                     }}
                     className={cn(
-                      "flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-md)] px-2 py-1.5 text-left transition",
+                      "flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--ds-radius-md)] px-2 py-1.5 text-left transition",
                       active
-                        ? "bg-[var(--accent-primary)]/12 text-[var(--text-primary)]"
-                        : "hover:bg-[var(--surface-muted)]",
+                        ? "bg-[var(--ds-accent)]/12 text-[var(--ds-text-primary)]"
+                        : "hover:bg-[var(--ds-bg-subtle)]",
                     )}
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        {active && <Check className="h-3 w-3 shrink-0 text-[var(--accent-primary)]" />}
-                        <span className="truncate font-mono text-[11px] font-semibold text-[var(--text-primary)]">
+                        {active && <Check className="h-3 w-3 shrink-0 text-[var(--ds-accent)]" />}
+                        <span className="truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">
                           {entry.id}
                         </span>
                       </div>
@@ -359,13 +359,13 @@ export function ProviderModelPicker({
                           </span>
                         )}
                         {entry.context_length > 0 && (
-                          <span className="rounded bg-[var(--surface-muted)] px-1 py-0.2 font-mono text-[8.5px] text-[var(--text-muted)]">
+                          <span className="rounded bg-[var(--ds-bg-subtle)] px-1 py-0.2 font-mono text-[8.5px] text-[var(--ds-text-muted)]">
                             {formatContext(entry.context_length)}
                           </span>
                         )}
                       </div>
                     </div>
-                    <span className="shrink-0 font-mono text-[9.5px] text-[var(--text-muted)]">
+                    <span className="shrink-0 font-mono text-[9.5px] text-[var(--ds-text-muted)]">
                       {formatPrice(entry)}
                     </span>
                   </button>
@@ -379,7 +379,7 @@ export function ProviderModelPicker({
                     onChange({ provider: normProvider, model: customQuery });
                     setOpen(false);
                   }}
-                  className="mt-1 flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-md)] border border-dashed border-[var(--border-default)] px-2 py-1.5 text-left text-[11px] text-[var(--accent-primary)] hover:bg-[var(--surface-muted)]"
+                  className="mt-1 flex w-full cursor-pointer items-center justify-between rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border)] px-2 py-1.5 text-left text-[11px] text-[var(--ds-accent)] hover:bg-[var(--ds-bg-subtle)]"
                 >
                   <span className="font-mono">Übernehmen: &quot;{customQuery}&quot;</span>
                   <span className="font-mono text-[9.5px]">Benutzerdefiniert</span>
@@ -387,7 +387,7 @@ export function ProviderModelPicker({
               )}
 
               {filtered.length === 0 && !customQuery && (
-                <p className="px-2 py-3 text-center text-[11px] text-[var(--text-muted)]">
+                <p className="px-2 py-3 text-center text-[11px] text-[var(--ds-text-muted)]">
                   {loading ? "Lade Modellkatalog…" : "Keine passenden Modelle gefunden."}
                 </p>
               )}

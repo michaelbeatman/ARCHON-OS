@@ -243,6 +243,10 @@ def verify_warrant_for_call(
     if not hmac.compare_digest(str(warrant["signature"]), expected_sig):
         return {"allowed": False, "reason": "Warrant-Signatur ungueltig (Manipulation erkannt)."}
 
+    wid = str(payload.get("warrant_id") or "").strip()
+    if wid and is_warrant_revoked(wid):
+        return {"allowed": False, "reason": f"Warrant '{wid}' wurde widerrufen.", "reason_code": "warrant_revoked"}
+
     now = now_ts if now_ts is not None else time.time()
     if float(payload.get("expires_at", 0)) <= now:
         return {"allowed": False, "reason": "Warrant abgelaufen."}

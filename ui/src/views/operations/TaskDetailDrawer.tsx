@@ -1,30 +1,24 @@
 import { useEffect, useState } from "react";
-import { CheckCheck, RefreshCw, ShieldCheck, Send, Sparkles, Trash2, X } from "lucide-react";
-import { Badge, Button, Drawer, Skeleton } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import {
+  Check,
+  Clock,
+  Folder,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Send,
+  ThumbsDown,
+  ThumbsUp,
+  Trash2,
+  X,
+} from "lucide-react";
+import { Button, Modal, Skeleton } from "@/components/ui";
 import type { KanbanTask, KanbanTaskDetailResponse } from "@/lib/api";
 import { AssigneeAvatar } from "@/views/operations/Feedback";
-import {
-  CommentList,
-  DescriptionBlock,
-  DetailSection,
-  EventList,
-  QualityReviewBlock,
-  StatusPicker,
-} from "@/views/operations/TaskDetailParts";
-import {
-  columnForStatus,
-  normalizePriority,
-  priorityLabel,
-  type TFn,
-} from "@/views/operations/shared";
-import {
-  assigneeLabel,
-  formatRelative,
-  taskTags,
-  taskTitle,
-  truncate,
-} from "@/views/operations/format";
+import { CommentList, EventList } from "@/views/operations/TaskDetailParts";
+import { type TFn } from "@/views/operations/shared";
+import { assigneeLabel, taskTitle } from "@/views/operations/format";
 
 export interface TaskDetailDrawerProps {
   taskId: string | null;
@@ -41,14 +35,28 @@ export interface TaskDetailDrawerProps {
   onArchive: (taskId: string) => void;
 }
 
-/**
- * Detail-Drawer zu einer Karte.
- *
- * Der Freigabe-Button erscheint nur, wenn der Task wirklich auf die
- * Autonomie-Genehmigung wartet (`block_kind === "approval"` +
- * Status `awaiting_approval`/`blocked`) — sonst antwortet der Server mit 409
- * `NOT_APPROVABLE` und der Knopf waere eine Falle.
- */
+const STATUS_OPTIONS = [
+  { value: "todo", label: "To-Do" },
+  { value: "in_progress", label: "In Bearbeitung" },
+  { value: "review", label: "Review & QA" },
+  { value: "blocked", label: "Blockiert / Eskalation" },
+  { value: "done", label: "Abgeschlossen" },
+];
+
+function formatFullDate(raw: unknown): string {
+  if (!raw) return "";
+  const num = Number(raw);
+  const d = Number.isFinite(num) && num > 1_000_000_000 ? new Date(num < 1e12 ? num * 1000 : num) : new Date(String(raw));
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("de-DE", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }) + " Uhr";
+}
+
 export function TaskDetailDrawer({
   taskId,
   detail,
@@ -64,215 +72,305 @@ export function TaskDetailDrawer({
   onArchive,
 }: TaskDetailDrawerProps) {
   const [comment, setComment] = useState("");
+  const [feedbackSent, setFeedbackSent] = useState<"good" | "bad" | null>(null);
 
   useEffect(() => {
-    if (!taskId) setComment("");
+    if (!taskId) {
+      setComment("");
+      setFeedbackSent(null);
+    }
   }, [taskId]);
 
   if (!taskId) return null;
 
   const task: KanbanTask | undefined = detail?.task;
-  const status = String(task?.status ?? "").trim();
-  const blockKind = String(task?.block_kind ?? "").trim();
-  const approvable = Boolean(task) && blockKind === "approval" && (status === "awaiting_approval" || status === "blocked");
-  const canHitl = Boolean(task) && (status === "blocked" || status === "failed");
+  const rec = (task ?? {}) as Record<string, unknown>;
+  const status = String(task?.status ?? "todo").trim().toLowerCase();
   const comments = Array.isArray(detail?.comments) ? detail.comments : [];
   const events = Array.isArray(detail?.events) ? detail.events : [];
-  const subtasks = Array.isArray(detail?.subtasks) ? detail.subtasks : [];
-  const tags = task ? taskTags(task) : [];
-  const priority = normalizePriority(task?.priority);
-  const column = columnForStatus(status);
+  const description = String(rec.description ?? rec.body ?? rec.prompt ?? "").trim();
+  const deliverable = String(rec.result ?? rec.output ?? rec.deliverable ?? rec.last_error ?? "").trim();
+  const projectLabel = String(rec.project_folder ?? rec.project_id ?? "").trim();
+  const modelLabel = String(rec.model ?? rec.model_override ?? "OmniRoute Auto").trim();
+  const createdStr = formatFullDate(task?.created_at);
+
+  const sendFeedback = (kind: "good" | "bad") => {
+    setFeedbackSent(kind);
+    onComment(
+      kind === "good"
+        ? "[HUMAN-FEEDBACK] Positiv bewertet (Gut / Akzeptiert)"
+        : "[HUMAN-FEEDBACK] Mangelhaft — Nachbesserung / Regressionstest angefordert",
+    );
+  };
 
   return (
-    <Drawer
+    <Modal
       open={Boolean(taskId)}
       onClose={onClose}
-      widthClassName="w-full max-w-[34rem]"
+      size="lg"
       title={
-        <>
-            <p className="font-mono text-[9px] uppercase tracking-wide text-[var(--ds-text-muted)]">
-              {t("ui.operations_kanban.task", "Aufgabe")} {taskId}
-            </p>
-            <span className="mt-0.5 block break-words text-[13px] font-bold leading-tight text-[var(--ds-text-primary)] select-text">
-              {task ? taskTitle(task) : taskId}
+        <div className="flex flex-wrap items-center gap-2 pr-6">
+          <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--ds-accent)]">
+            {taskId}
+          </span>
+          {createdStr && (
+            <span className="inline-flex items-center gap-1 rounded-md bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--ds-text-muted)]">
+              <Clock className="h-3 w-3" />
+              {createdStr}
             </span>
-            {task && (
-              <div className="mt-1 flex flex-wrap items-center gap-1">
-                <Badge tone={column === "blocked" ? "danger" : column === "done" ? "success" : "neutral"} className="text-[9px]">
-                  {t("view.operations.label_column", "Spalte")}: {column}
-                </Badge>
-                <Badge tone="neutral" className="text-[9px] font-mono">
-                  {priorityLabel(priority).fallback}
-                </Badge>
-                {typeof task.tokens === "number" && task.tokens > 0 && (
-                  <Badge tone="info" className="text-[9px] font-mono">
-                    {task.tokens} tok
-                  </Badge>
-                )}
-                <span className="flex items-center gap-1 text-[9.5px] text-[var(--ds-text-muted)]">
+          )}
+          <span className="text-sm font-bold text-[var(--ds-text-primary)]">
+            {task ? taskTitle(task) : taskId}
+          </span>
+        </div>
+      }
+    >
+      <div className="space-y-4" data-testid="kanban-task-detail-modal">
+        {loading && !task ? (
+          <div className="space-y-2.5">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-28 w-full" />
+          </div>
+        ) : !task ? (
+          <p className="text-xs text-[var(--ds-text-muted)]">
+            {t("ui.operations_kanban.task_load_failed", "Task konnte nicht geladen werden.")}
+          </p>
+        ) : (
+          <>
+            {/* 3-Spalten-Steuerung: Status | Verantwortlicher Agent | Modell/Route */}
+            <div className="grid gap-3 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/40 p-3 md:grid-cols-3">
+              <label className="space-y-1">
+                <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                  Status
+                </span>
+                <select
+                  value={STATUS_OPTIONS.some((o) => o.value === status) ? status : "todo"}
+                  disabled={busy}
+                  onChange={(e) => onStatusChange(e.target.value)}
+                  className="os-select w-full rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ds-text-primary)]"
+                >
+                  {STATUS_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="space-y-1">
+                <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                  Verantwortlicher Agent
+                </span>
+                <div className="flex items-center gap-2 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ds-text-primary)]">
                   <AssigneeAvatar name={assigneeLabel(task, t)} avatar={task.assignee_avatar} />
-                  {truncate(assigneeLabel(task, t), 24)}
+                  <span className="truncate">{assigneeLabel(task, t)}</span>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                  Modell / Route
+                </span>
+                <div className="truncate rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5 font-mono text-xs text-[var(--ds-text-secondary)]">
+                  {modelLabel}
+                </div>
+              </div>
+            </div>
+
+            {/* Schnellaktionen-Leiste (1:1 Legacy) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/30 px-3 py-2">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                Schnellaktionen:
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onStatusChange("in_progress")}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  <Play className="h-3 w-3 fill-current" />
+                  Jetzt starten
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onHitl(taskId, "retry")}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  Wiederholen
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onStatusChange("review")}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-50"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Nachbesserung
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onArchive(taskId)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                >
+                  <Trash2 className="h-3 w-3" />
+                  Archivieren
+                </button>
+              </div>
+            </div>
+
+            {/* Aufgabenstellung & Ziel */}
+            <div className="space-y-1">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                Aufgabenstellung &amp; Ziel
+              </div>
+              <div className="rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3 text-xs leading-relaxed text-[var(--ds-text-primary)] whitespace-pre-wrap">
+                {description || "Keine Beschreibung hinterlegt."}
+              </div>
+            </div>
+
+            {/* Ergebnis / Deliverable */}
+            <div className="space-y-1">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                Ergebnis / Deliverable
+              </div>
+              <div className="min-h-[84px] rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs leading-relaxed text-[var(--ds-text-primary)] whitespace-pre-wrap">
+                {deliverable || "Noch kein Ergebnis / Deliverable protokolliert."}
+              </div>
+            </div>
+
+            {/* Projekt-Ordner */}
+            {projectLabel && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/30 px-3 py-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">
+                  <Folder className="h-3.5 w-3.5 text-amber-500" />
+                  PROJEKT: {projectLabel}
                 </span>
               </div>
             )}
-        </>
-      }
-      headerActions={
-        <>
-            <button
-              type="button"
-              onClick={onQualityReview}
-              disabled={busy || loading}
-              title={t("view.operations.action_quality_review", "4-Augen-Review starten")}
-              aria-label={t("view.operations.action_quality_review", "4-Augen-Review starten")}
-              className="rounded-[var(--radius-xs)] p-1 text-[var(--ds-text-muted)] hover:bg-[var(--ds-bg-subtle)] hover:text-[var(--ds-accent)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]"
-            >
-              <Sparkles className={cn("w-3.5 h-3.5", busy && "animate-pulse")} />
-            </button>
-            <button
-              type="button"
-              onClick={() => onArchive(taskId)}
-              disabled={busy}
-              title={t("view.operations.title_archive_selected", "Ausgewählte Aufgaben archivieren")}
-              aria-label={t("view.operations.action_archive_selected", "Archivieren")}
-              className="rounded-[var(--radius-xs)] p-1 text-[var(--ds-text-muted)] hover:bg-[var(--ds-bg-subtle)] hover:text-[var(--ds-danger)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-3">
-          {loading && !task ? (
-            <>
-              <Skeleton className="h-4 w-1/3" />
-              <Skeleton className="h-16 w-full" />
-              <Skeleton className="h-10 w-full" />
-            </>
-          ) : !task ? (
-            <p className="text-[11px] text-[var(--text-muted)]">
-              {t("ui.operations_kanban.task_load_failed", "Task konnte nicht geladen werden")}
-            </p>
-          ) : (
-            <>
-              <DetailSection title={t("view.operations.label_status", "Status")}>
-                <StatusPicker current={status} busy={busy} t={t} onChange={onStatusChange} />
-              </DetailSection>
 
-              {approvable && (
-                <div className="flex flex-wrap items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-2">
-                  <p className="min-w-0 flex-1 text-[10.5px] text-[var(--status-warning)]">
-                    {t("view.operations.hitl_pending", "Wartet auf Autonomie-Freigabe.")}
-                  </p>
-                  <Button variant="success" size="xs" disabled={busy} onClick={() => onApprove(taskId)}>
-                    <ShieldCheck className="w-3 h-3" />
-                    {t("view.operations.action_approve", "Freigeben")}
-                  </Button>
+            {/* 4-Augen Qualitäts-Gate */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/40 p-3">
+              <div>
+                <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]">
+                  4-Augen Qualitäts-Gate
                 </div>
-              )}
-
-              {canHitl && (
-                <DetailSection title={t("view.operations.label_hitl", "HITL-Auflösung")}>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Button variant="secondary" size="xs" disabled={busy} onClick={() => onHitl(taskId, "retry")}>
-                      <RefreshCw className="w-3 h-3" />
-                      {t("view.operations.action_retry", "Erneut starten")}
-                    </Button>
-                    <Button variant="danger" size="xs" disabled={busy} onClick={() => onHitl(taskId, "abort")}>
-                      <X className="w-3 h-3" />
-                      {t("view.operations.action_abort", "Abbrechen")}
-                    </Button>
-                    <span className="text-[9.5px] text-[var(--text-muted)]">
-                      {t(
-                        "view.operations.hitl_hint",
-                        "Ein Override verlangt Passkey, echtes Proof-Kommando und Cross-Modell-Call.",
-                      )}
-                    </span>
-                  </div>
-                </DetailSection>
-              )}
-
-              <DetailSection title={t("view.operations.field_body", "Beschreibung")}>
-                <DescriptionBlock task={task} t={t} />
-              </DetailSection>
-
-              {tags.length > 0 && (
-                <DetailSection title={t("view.operations.label_tags", "Tags")}>
-                  <div className="flex flex-wrap gap-1">
-                    {tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-[var(--radius-xs)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)] select-text"
-                      >
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-                </DetailSection>
-              )}
-
-              <DetailSection title={t("view.operations.label_quality", "Qualitäts-Review")}>
-                <QualityReviewBlock review={task.quality_review} t={t} />
-              </DetailSection>
-
-              <DetailSection
-                title={`${t("view.operations.label_comments", "Kommentare")} (${comments.length})`}
-              >
-                <CommentList comments={comments} t={t} />
-                <form
-                  className="mt-1.5 flex items-end gap-1.5"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    const body = comment.trim();
-                    if (!body) return;
-                    onComment(body);
-                    setComment("");
-                  }}
+                <div className="text-[11px] text-[var(--ds-text-muted)]">
+                  Unabhängiges Peer-Review vor dem Verschieben auf „Abgeschlossen“
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onQualityReview}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
                 >
-                  <textarea
-                    value={comment}
-                    onChange={(event) => setComment(event.target.value)}
-                    rows={2}
-                    placeholder={t("view.operations.ph_comment", "Kommentar schreiben…")}
-                    className={cn(
-                      "min-h-[2.2rem] w-full resize-y rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-card)] px-2 py-1",
-                      "text-[11px] leading-snug text-[var(--text-primary)] select-text",
-                      "placeholder:text-[var(--text-muted)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]",
-                    )}
-                  />
-                  <Button type="submit" variant="primary" size="xs" disabled={busy || !comment.trim()}>
-                    <Send className="w-3 h-3" />
-                  </Button>
-                </form>
-              </DetailSection>
+                  <Search className="h-3 w-3" />
+                  Review starten
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onApprove(taskId)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
+                >
+                  <Check className="h-3 w-3" />
+                  Freigeben
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onHitl(taskId, "abort")}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                >
+                  <X className="h-3 w-3" />
+                  Ablehnen
+                </button>
+              </div>
+            </div>
 
-              {subtasks.length > 0 && (
-                <DetailSection title={`${t("view.operations.subtasks_tab", "Teilaufgaben")} (${subtasks.length})`}>
-                  <ul className="flex flex-col gap-1">
-                    {subtasks.map((sub) => (
-                      <li
-                        key={sub.id}
-                        className="flex items-center gap-1.5 rounded-[var(--radius-xs)] bg-[var(--surface-subtle)] px-1.5 py-1 text-[10px]"
-                      >
-                        <CheckCheck className="w-2.5 h-2.5 shrink-0 text-[var(--text-muted)]" />
-                        <span className="min-w-0 flex-1 truncate text-[var(--text-secondary)]">{taskTitle(sub)}</span>
-                        <span className="shrink-0 font-mono text-[9px] text-[var(--text-muted)]">{sub.status ?? "—"}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </DetailSection>
-              )}
+            {/* Human-Feedback-Loop */}
+            <div className="space-y-2 rounded-xl border border-amber-400/40 bg-amber-500/5 p-3">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                  Human-Feedback-Loop
+                </span>
+                {feedbackSent && (
+                  <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                    {feedbackSent === "good" ? "Positiv bewertet" : "Nachbesserung gemeldet"}
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => sendFeedback("good")}
+                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                >
+                  <ThumbsUp className="h-3.5 w-3.5" />
+                  Gut (Akzeptiert)
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => sendFeedback("bad")}
+                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 py-2 text-xs font-semibold text-rose-800 transition hover:bg-rose-100"
+                >
+                  <ThumbsDown className="h-3.5 w-3.5" />
+                  Mangelhaft (Regressionstest)
+                </button>
+              </div>
+            </div>
 
-              <DetailSection title={t("view.operations.label_events", "Events")}>
-                <EventList events={events} t={t} />
-              </DetailSection>
+            {/* Kommentare & Verlauf */}
+            <div className="space-y-2 border-t border-[var(--ds-border)] pt-3">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                Kommentare ({comments.length})
+              </div>
+              <CommentList comments={comments} t={t} />
+              <form
+                className="flex items-end gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const body = comment.trim();
+                  if (!body) return;
+                  onComment(body);
+                  setComment("");
+                }}
+              >
+                <textarea
+                  value={comment}
+                  onChange={(event) => setComment(event.target.value)}
+                  rows={2}
+                  placeholder={t("view.operations.ph_comment", "Kommentar oder Rückmeldung schreiben…")}
+                  className="os-textarea flex-1 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ds-text-primary)]"
+                />
+                <Button type="submit" size="sm" variant="primary" disabled={busy || !comment.trim()}>
+                  <Send className="h-3.5 w-3.5" />
+                  Senden
+                </Button>
+              </form>
+            </div>
 
-              <p className="pb-1 text-[9px] text-[var(--text-muted)]">
-                {t("ui.operations_kanban.created_at", "Erstellt am")}: {formatRelative(task.created_at)}
-              </p>
-            </>
-          )}
+            {events.length > 0 && (
+              <details className="rounded-lg border border-[var(--ds-border)] px-3 py-2 text-xs">
+                <summary className="cursor-pointer font-mono text-[10px] font-bold uppercase text-[var(--ds-text-muted)]">
+                  Audit-Events ({events.length})
+                </summary>
+                <div className="mt-2">
+                  <EventList events={events} t={t} />
+                </div>
+              </details>
+            )}
+          </>
+        )}
       </div>
-    </Drawer>
+    </Modal>
   );
 }

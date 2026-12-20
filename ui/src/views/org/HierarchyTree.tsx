@@ -172,14 +172,14 @@ export function HierarchyTree({
   }, [detailNodeId]);
 
   const canvasSize = useMemo(() => {
-    let maxX = Number(hierarchyData?.canvas_width || 1280);
-    let maxY = Number(hierarchyData?.canvas_height || 760);
+    let maxX = 960;
+    let maxY = 560;
     for (const n of nodes) {
-      maxX = Math.max(maxX, n.x + CARD_W + 80);
-      maxY = Math.max(maxY, n.y + CARD_H + 80);
+      maxX = Math.max(maxX, n.x + CARD_W + 48);
+      maxY = Math.max(maxY, n.y + CARD_H + 48);
     }
     return { w: maxX, h: maxY };
-  }, [nodes, hierarchyData?.canvas_width, hierarchyData?.canvas_height]);
+  }, [nodes]);
 
   const openNodeDetail = useCallback(
     (id: string) => {
@@ -254,8 +254,8 @@ export function HierarchyTree({
   const detailNode = detailNodeId ? nodeById.get(detailNodeId) ?? null : null;
 
   return (
-    <div className="relative w-full h-[68vh] min-h-[520px] overflow-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-base)] bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:20px_20px]">
-      <div className="relative" style={{ width: canvasSize.w, height: canvasSize.h }}>
+    <div className="relative w-full h-[calc(100vh-215px)] min-h-[580px] overflow-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-base)] bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:20px_20px]">
+      <div className="relative min-w-full min-h-full" style={{ width: canvasSize.w, height: canvasSize.h }}>
         {/* SVG Bézier-Verbindungslinien */}
         <svg
           width={canvasSize.w}
@@ -303,8 +303,8 @@ export function HierarchyTree({
               onPointerMove={handlePointerMove}
               onPointerUp={() => handlePointerUp(node.id)}
               style={{ left: node.x, top: node.y, width: CARD_W, height: CARD_H }}
-              className={`absolute select-none rounded-2xl bg-[var(--surface-card)] border-2 transition-shadow cursor-pointer flex flex-col justify-between shadow-sm hover:shadow-lg hover:border-[#d42a2b] ${
-                isSelected ? "border-[#d42a2b] ring-2 ring-rose-500/20" : "border-zinc-200 dark:border-zinc-700"
+              className={`absolute select-none rounded-2xl bg-[var(--ds-bg-surface)] border transition-shadow cursor-pointer flex flex-col justify-between shadow-sm hover:shadow-md hover:border-[var(--ds-accent)] ${
+                isSelected ? "border-[var(--ds-accent)] ring-2 ring-[var(--ds-accent)]/25" : "border-[var(--ds-border)]"
               }`}
             >
               {/* Oberer Port */}

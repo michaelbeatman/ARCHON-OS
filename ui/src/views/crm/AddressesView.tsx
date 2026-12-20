@@ -2,10 +2,10 @@
  *
  * Ersetzt AddressesView (Capture) + 11 Substate-Kopien. Vertrag:
  * static/js/crm_studio.js + backend/crm_service.py:
- *   GET  /api/crm/contacts?search&status&role&region&sort_by=updated&sort_order=desc&page&limit=50
- *   GET  /api/crm/messages?search&channel&direction&sort&page=1&limit=40
- *   GET  /api/crm/calendar, GET /api/crm/report
- *   POST /api/crm/contacts {name,status:'Vernetzt',rating:1} (Neuer Kontakt)
+ * GET /api/crm/contacts?search&status&role&region&sort_by=updated&sort_order=desc&page&limit=50
+ * GET /api/crm/messages?search&channel&direction&sort&page=1&limit=40
+ * GET /api/crm/calendar, GET /api/crm/report
+ * POST /api/crm/contacts {name,status:'Vernetzt',rating:1} (Neuer Kontakt)
  *
  * Kunden/Lieferanten rendern dieselbe Tabelle mit role-Filter (customers/
  * suppliers) statt der Banner-only-Captures der Classic-Ansicht; der
@@ -310,7 +310,7 @@ export function AddressesView() {
         id: tab.id,
         label: tab.label,
         title: tab.title,
-        icon: <img src={tab.icon} alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src={tab.icon} alt="" className="h-10 w-10 object-contain" />,
       })),
     [],
   );
@@ -336,11 +336,11 @@ export function AddressesView() {
       )}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[var(--border)] pb-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <span className="shrink-0 rounded-xl bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold dark:bg-slate-800">
+          <span className="shrink-0 rounded-xl bg-[var(--ds-bg-subtle)] px-2.5 py-1 font-mono text-xs font-bold ">
             {t("view.crm.hits", "{count} Treffer", { count: contactsTotal })}
           </span>
           <div className="relative min-w-[220px] max-w-sm flex-1">
-            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">🔍</span>
+            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[var(--ds-text-muted)]">🔍</span>
             <input
               id="crm-search-input"
               type="text"
@@ -389,7 +389,7 @@ export function AddressesView() {
             type="button"
             onClick={resetFilters}
             title={t("view.crm.reset_filters_title", "Filter zurücksetzen")}
-            className="cursor-pointer rounded-xl bg-[var(--secondary)] p-1.5 text-xs transition hover:bg-slate-200 dark:hover:bg-slate-700"
+            className="cursor-pointer rounded-xl bg-[var(--secondary)] p-1.5 text-xs transition hover:bg-[var(--ds-bg-subtle)] "
           >
             🔄
           </button>
@@ -398,7 +398,7 @@ export function AddressesView() {
           <button
             type="button"
             onClick={() => setCreating((v) => !v)}
-            className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
+            className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--ds-text-primary)] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[var(--ds-text-primary)] dark:hover:bg-[var(--ds-bg-subtle)]"
           >
             <span>+</span>
             <span>{t("view.crm.new_contact", "Neuer Kontakt")}</span>
@@ -430,10 +430,10 @@ export function AddressesView() {
       {contactsError && <ErrorBanner error={contactsError} t={t} />}
       <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-[var(--border)]">
         <table className="w-full border-collapse text-left">
-          <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-slate-50 text-[11px] font-bold tracking-wider text-slate-500 uppercase select-none dark:bg-slate-900/80">
+          <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--ds-bg-page)] text-[11px] font-bold tracking-wider text-[var(--ds-text-muted)] uppercase select-none ">
             <tr>
               <th className="w-8 p-2.5 text-center">
-                <input type="checkbox" aria-label={t("view.crm.select_all", "Alle auswählen")} className="rounded border-slate-300" />
+                <input type="checkbox" aria-label={t("view.crm.select_all", "Alle auswählen")} className="rounded border-[var(--ds-border)]" />
               </th>
               <th className="p-2.5 whitespace-nowrap text-emerald-600 dark:text-emerald-400">T {t("view.crm.th_name", "NAME")} ↑</th>
               <th className="p-2.5 whitespace-nowrap">T {t("view.crm.th_company", "UNTERNEHMEN")}</th>
@@ -450,13 +450,13 @@ export function AddressesView() {
           <tbody className="divide-y divide-[var(--border)] bg-[var(--card)]">
             {contactsLoading ? (
               <tr>
-                <td colSpan={11} className="py-8 text-center font-mono text-xs text-[var(--text-muted)]">
+                <td colSpan={11} className="py-8 text-center font-mono text-xs text-[var(--ds-text-muted)]">
                   {t("view.crm.contacts_loading", "Lade Kontakte...")}
                 </td>
               </tr>
             ) : contacts.length === 0 ? (
               <tr>
-                <td colSpan={11} className="py-8 text-center font-mono text-xs text-[var(--text-muted)]">
+                <td colSpan={11} className="py-8 text-center font-mono text-xs text-[var(--ds-text-muted)]">
                   {t("view.crm.contacts_empty", "Keine Kontakte gefunden.")}
                 </td>
               </tr>
@@ -469,10 +469,10 @@ export function AddressesView() {
                   <tr
                     key={id}
                     onClick={() => openDrawer(id)}
-                    className="group cursor-pointer border-b border-[var(--border)] text-xs transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    className="group cursor-pointer border-b border-[var(--border)] text-xs transition-colors hover:bg-[var(--ds-bg-page)] /50"
                   >
                     <td className="p-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-                      <input type="checkbox" aria-label={sStr(k, "name")} className="rounded border-slate-300 text-[var(--ds-accent)] focus:ring-0" />
+                      <input type="checkbox" aria-label={sStr(k, "name")} className="rounded border-[var(--ds-border)] text-[var(--ds-accent)] focus:ring-0" />
                     </td>
                     <td className="p-2.5 font-bold whitespace-nowrap">
                       <div className="flex items-center gap-2">
@@ -484,7 +484,7 @@ export function AddressesView() {
                         </span>
                       </div>
                     </td>
-                    <td className="max-w-[170px] truncate p-2.5 text-[var(--text-muted)]">{sStr(k, "unternehmen") || "—"}</td>
+                    <td className="max-w-[170px] truncate p-2.5 text-[var(--ds-text-muted)]">{sStr(k, "unternehmen") || "—"}</td>
                     <td className="max-w-[170px] truncate p-2.5">{sStr(k, "rolle") || "—"}</td>
                     <td className="p-2.5 text-center">
                       {avatar ? (
@@ -506,7 +506,7 @@ export function AddressesView() {
                           {ratingStars(sNum(k, "rating"))}
                         </span>
                       ) : (
-                        <span className="text-[10px] text-slate-300 dark:text-slate-600">—</span>
+                        <span className="text-[10px] text-slate-300 dark:text-[var(--ds-text-secondary)]">—</span>
                       )}
                     </td>
                     <td className="p-2.5 whitespace-nowrap">
@@ -526,8 +526,8 @@ export function AddressesView() {
                         {msgCount > 0 && <span className="text-[10px] font-bold">({msgCount})</span>}
                       </button>
                     </td>
-                    <td className="p-2.5 font-mono text-[11px] whitespace-nowrap text-slate-500">{dateShort(k.vernetzt_am)}</td>
-                    <td className="max-w-[140px] truncate p-2.5 text-[11px] text-slate-500">{sStr(k, "naechster_schritt") || "—"}</td>
+                    <td className="p-2.5 font-mono text-[11px] whitespace-nowrap text-[var(--ds-text-muted)]">{dateShort(k.vernetzt_am)}</td>
+                    <td className="max-w-[140px] truncate p-2.5 text-[11px] text-[var(--ds-text-muted)]">{sStr(k, "naechster_schritt") || "—"}</td>
                     <td className="p-2.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                       <button
                         type="button"
@@ -546,12 +546,12 @@ export function AddressesView() {
         </table>
       </div>
       <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--border)] pt-2">
-        <div className="flex items-center gap-2 font-mono text-xs text-[var(--text-muted)]">
+        <div className="flex items-center gap-2 font-mono text-xs text-[var(--ds-text-muted)]">
           <span className="h-2 w-2 rounded-full bg-emerald-500" />
           <span>{t("view.crm.sqlite_hint", "SQLite WAL Engine · Direkter DB-Zugriff")}</span>
         </div>
         {totalPages <= 1 ? (
-          <span className="font-mono text-xs text-[var(--text-muted)]">
+          <span className="font-mono text-xs text-[var(--ds-text-muted)]">
             {t("view.crm.pagination_range", "{from}–{to} von {total}", {
               from: contactsTotal === 0 ? 0 : (page - 1) * PAGE_SIZE + 1,
               to: Math.min(page * PAGE_SIZE, contactsTotal),
@@ -564,16 +564,16 @@ export function AddressesView() {
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-slate-700"
+              className="cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1 transition hover:bg-[var(--ds-bg-subtle)] disabled:cursor-not-allowed disabled:opacity-30 "
             >
               {t("view.crm.prev_page", "◀ Vorige")}
             </button>
-            <span className="text-[var(--text-muted)]">{t("view.crm.page_of", "Seite {page} von {total}", { page, total: totalPages })}</span>
+            <span className="text-[var(--ds-text-muted)]">{t("view.crm.page_of", "Seite {page} von {total}", { page, total: totalPages })}</span>
             <button
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-slate-700"
+              className="cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1 transition hover:bg-[var(--ds-bg-subtle)] disabled:cursor-not-allowed disabled:opacity-30 "
             >
               {t("view.crm.next_page", "Nächste ▶")}
             </button>
@@ -590,7 +590,7 @@ export function AddressesView() {
       onClick={() => setMsgDirection(id)}
       className={`cursor-pointer rounded-lg px-3 py-1 transition ${
         msgDirection === id
-          ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+          ? "bg-[var(--ds-text-primary)] text-white "
           : "text-[var(--foreground)] hover:bg-[var(--secondary)]"
       }`}
     >
@@ -614,9 +614,9 @@ export function AddressesView() {
 
   let lastMsgDate = "";
   const messagesFeed = messagesLoading ? (
-    <div className="p-8 text-center font-mono text-xs text-[var(--text-muted)]">{t("view.crm.messages_loading", "Lade Nachrichten...")}</div>
+    <div className="p-8 text-center font-mono text-xs text-[var(--ds-text-muted)]">{t("view.crm.messages_loading", "Lade Nachrichten...")}</div>
   ) : messages.length === 0 ? (
-    <div className="p-8 text-center font-mono text-xs text-[var(--text-muted)]">{t("view.crm.messages_empty", "Keine Nachrichten für diesen Filter gefunden.")}</div>
+    <div className="p-8 text-center font-mono text-xs text-[var(--ds-text-muted)]">{t("view.crm.messages_empty", "Keine Nachrichten für diesen Filter gefunden.")}</div>
   ) : (
     messages.map((m) => {
       const mid = sStr(m, "message_id") || `${sStr(m, "contact_id")}-${sStr(m, "date")}-${sStr(m, "text").slice(0, 24)}`;
@@ -632,7 +632,7 @@ export function AddressesView() {
           {showSep && (
             <div className="my-4 flex items-center">
               <div className="flex-grow border-t border-[var(--border)]" />
-              <span className="mx-3 flex-shrink rounded-full border border-[var(--border)] bg-[var(--secondary)] px-3 py-1 font-mono text-[11px] font-bold text-slate-500">{msgDate}</span>
+              <span className="mx-3 flex-shrink rounded-full border border-[var(--border)] bg-[var(--secondary)] px-3 py-1 font-mono text-[11px] font-bold text-[var(--ds-text-muted)]">{msgDate}</span>
               <div className="flex-grow border-t border-[var(--border)]" />
             </div>
           )}
@@ -641,7 +641,7 @@ export function AddressesView() {
               <button
                 type="button"
                 onClick={() => sStr(m, "contact_id") && openDrawer(sStr(m, "contact_id"))}
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-slate-800 text-xs font-bold text-white"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--ds-text-primary)] text-xs font-bold text-white"
               >
                 {initialsOf(sStr(m, "contact_name") || "??")}
               </button>
@@ -654,14 +654,14 @@ export function AddressesView() {
                   >
                     {sStr(m, "contact_name")}
                   </button>
-                  <span className="text-[11px] text-[var(--text-muted)]">{sStr(m, "contact_company")}</span>
+                  <span className="text-[11px] text-[var(--ds-text-muted)]">{sStr(m, "contact_company")}</span>
                   {channel === "linkedin" ? (
                     <span className="rounded-full border border-sky-300/40 bg-sky-100 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:bg-sky-950 dark:text-sky-300">LinkedIn</span>
                   ) : (
-                    <span className="rounded-full border border-slate-300/40 bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">{channel}</span>
+                    <span className="rounded-full border border-[var(--ds-border)]/40 bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--ds-text-secondary)] ">{channel}</span>
                   )}
-                  <span className="font-mono text-[11px] text-slate-400">{sStr(m, "date") || sStr(m, "timestamp")}</span>
-                  <span className="font-mono text-[11px] text-[var(--text-muted)]">— {sStr(m, "sender")}</span>
+                  <span className="font-mono text-[11px] text-[var(--ds-text-muted)]">{sStr(m, "date") || sStr(m, "timestamp")}</span>
+                  <span className="font-mono text-[11px] text-[var(--ds-text-muted)]">— {sStr(m, "sender")}</span>
                 </div>
                 <div className="mt-1.5 font-sans text-xs leading-relaxed whitespace-pre-line">{isLong && !expanded ? `${text.slice(0, 280)}...` : text}</div>
                 {isLong && (
@@ -693,12 +693,12 @@ export function AddressesView() {
     <div key={label} className="mb-2.5 space-y-1">
       <div className="flex items-center justify-between text-xs">
         <span className="font-medium">{label}</span>
-        <span className="font-mono font-bold text-slate-500">
+        <span className="font-mono font-bold text-[var(--ds-text-muted)]">
           {count}
           {pct !== undefined && pct !== null ? ` (${pct} %)` : ""}
         </span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--ds-bg-subtle)] ">
         <div className={`h-2 rounded-full transition-all duration-500 ${barClass}`} style={{ width: `${Math.min(Math.max(pct || 0, 0), 100)}%` }} />
       </div>
     </div>
@@ -708,16 +708,16 @@ export function AddressesView() {
     <div
       key={sStr(c, "id")}
       onClick={() => openDrawer(sStr(c, "id"))}
-      className="mb-1.5 flex cursor-pointer items-center justify-between rounded-xl border border-transparent p-2 transition hover:border-[var(--border)] hover:bg-slate-50 dark:hover:bg-slate-800/60"
+      className="mb-1.5 flex cursor-pointer items-center justify-between rounded-xl border border-transparent p-2 transition hover:border-[var(--border)] hover:bg-[var(--ds-bg-page)] /60"
     >
       <div className="flex min-w-0 items-center gap-2.5">
-        <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${dark ? "bg-slate-800" : "bg-slate-700"}`}>{initials}</div>
+        <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${dark ? "bg-[var(--ds-text-primary)]" : "bg-slate-700"}`}>{initials}</div>
         <div className="min-w-0">
           <div className="truncate text-xs font-bold">{sStr(c, "name")}</div>
-          <div className="truncate text-[10px] text-[var(--text-muted)]">{sStr(c, "company")}</div>
+          <div className="truncate text-[10px] text-[var(--ds-text-muted)]">{sStr(c, "company")}</div>
         </div>
       </div>
-      <span className="ml-2 shrink-0 font-mono text-[10px] text-slate-400">{sStr(c, "date")}</span>
+      <span className="ml-2 shrink-0 font-mono text-[10px] text-[var(--ds-text-muted)]">{sStr(c, "date")}</span>
     </div>
   );
 
@@ -784,7 +784,7 @@ export function AddressesView() {
             <div className="flex shrink-0 flex-col gap-2.5 border-b border-[var(--border)] pb-3">
               <div className="flex flex-wrap items-center gap-3">
                 <div className="relative min-w-[260px] flex-1">
-                  <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">🔍</span>
+                  <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[var(--ds-text-muted)]">🔍</span>
                   <input
                     type="text"
                     value={msgSearch}
@@ -837,9 +837,9 @@ export function AddressesView() {
                 <LoadingBlock t={t} label={t("view.crm.calendar_loading", "Lade Kalendertermine & Follow-ups...")} />
               ) : events.length === 0 ? (
                 <div className="p-12 text-center">
-                  <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-xl text-slate-400 dark:bg-slate-800">📅</div>
+                  <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--ds-bg-subtle)] text-xl text-[var(--ds-text-muted)] ">📅</div>
                   <div className="text-sm font-bold">{t("view.crm.calendar_empty_title", "Keine anstehenden Termine")}</div>
-                  <div className="mt-1 text-xs text-[var(--text-muted)]">
+                  <div className="mt-1 text-xs text-[var(--ds-text-muted)]">
                     {t("view.crm.calendar_empty_hint", "Über den Datensatz-Drawer können Sie neue Google- und CRM-Termine anlegen.")}
                   </div>
                 </div>
@@ -853,11 +853,11 @@ export function AddressesView() {
                         </div>
                         <div>
                           <div className="text-xs font-bold">{sStr(ev, "title")}</div>
-                          <div className="mt-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                          <div className="mt-0.5 font-mono text-[11px] text-[var(--ds-text-muted)]">
                             {sStr(ev, "start")}
                             {sStr(ev, "location") ? ` · 📍 ${sStr(ev, "location")}` : ""}
                           </div>
-                          {sStr(ev, "notes") && <div className="mt-1 text-xs text-slate-500">{sStr(ev, "notes")}</div>}
+                          {sStr(ev, "notes") && <div className="mt-1 text-xs text-[var(--ds-text-muted)]">{sStr(ev, "notes")}</div>}
                         </div>
                       </div>
                       {sStr(ev, "contact_id") && (
@@ -888,7 +888,7 @@ export function AddressesView() {
                 <div className="mb-4 grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                   {reportCards.map((c) => (
                     <div key={c.label} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 shadow-xs">
-                      <div className="mb-1 flex items-center justify-between text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+                      <div className="mb-1 flex items-center justify-between text-[10px] font-bold tracking-wider text-[var(--ds-text-muted)] uppercase">
                         <span>{c.label}</span>
                         <span className="text-sm">{c.icon}</span>
                       </div>
@@ -928,7 +928,7 @@ export function AddressesView() {
                       </h3>
                       <div className="space-y-1">
                         {(Array.isArray(report.recent_contacts) ? (report.recent_contacts as Rec[]) : []).length === 0 ? (
-                          <div className="text-xs text-slate-400">{t("view.crm.latest_empty", "Keine Kontakte geladen.")}</div>
+                          <div className="text-xs text-[var(--ds-text-muted)]">{t("view.crm.latest_empty", "Keine Kontakte geladen.")}</div>
                         ) : (
                           (report.recent_contacts as Rec[]).map((rc) => reportPersonRow(rc, sStr(rc, "initials") || initialsOf(sStr(rc, "name"))))
                         )}
@@ -939,7 +939,7 @@ export function AddressesView() {
                         <span className="text-amber-500">📅</span>
                         <span>{t("view.crm.next_appointments", "Nächste Termine & Interviews")}</span>
                       </h3>
-                      <div className="py-2 text-xs text-slate-500 italic">
+                      <div className="py-2 text-xs text-[var(--ds-text-muted)] italic">
                         {t("view.crm.next_appointments_hint", "{count} anstehende Termine — Details im Kalender-Tab.", { count: sNum(report, "next_termine_count") })}
                       </div>
                     </div>
@@ -958,7 +958,7 @@ export function AddressesView() {
                             <span>⏱️</span>
                             <span>{t("view.crm.todo_check", "Aktive Kontakte prüfen")}</span>
                           </span>
-                          <span className="font-mono text-slate-400">{sNum(report, "stagnated_count")}</span>
+                          <span className="font-mono text-[var(--ds-text-muted)]">{sNum(report, "stagnated_count")}</span>
                         </div>
                         {(Array.isArray(report.action_items_check) ? (report.action_items_check as Rec[]) : []).map((ac) =>
                           reportPersonRow(ac, initialsOf(sStr(ac, "name")), true),
@@ -970,7 +970,7 @@ export function AddressesView() {
                             <span>🎯</span>
                             <span>{t("view.crm.todo_recruiters", "Recruiter / Executive-Search ansprechen")}</span>
                           </span>
-                          <span className="font-mono text-slate-400">
+                          <span className="font-mono text-[var(--ds-text-muted)]">
                             {Array.isArray(report.action_items_recruiter) ? report.action_items_recruiter.length : 0}
                           </span>
                         </div>

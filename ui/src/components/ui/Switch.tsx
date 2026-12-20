@@ -15,7 +15,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
       if (!disabled) onCheckedChange(!checked);
     };
     return (
-      <div className={cn("flex items-center gap-2.5", className)}>
+      <div data-testid="ui.switch" className={cn("os-switch flex items-center gap-2.5", className)}>
         <button
           ref={ref}
           type="button"

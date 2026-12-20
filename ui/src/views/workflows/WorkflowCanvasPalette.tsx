@@ -14,6 +14,17 @@ export interface PaletteItem {
   adapter?: string;
 }
 
+export interface NodePluginParamField {
+  key?: string;
+  name?: string;
+  label?: string;
+  type?: string;
+  port_type?: string;
+  required?: boolean;
+  description?: string;
+  default?: unknown;
+}
+
 export interface NodePluginEntry {
   plugin_id: string;
   label: string;
@@ -21,10 +32,13 @@ export interface NodePluginEntry {
   icon?: string;
   description?: string;
   adapter?: string;
+  aex?: boolean;
+  params_schema?: NodePluginParamField[];
 }
 
 export const PALETTE_CATEGORIES = [
   { id: "standard", label: "Standard", icon: "⚙️" },
+  { id: "aex", label: "AEX & Tools", icon: "🧩" },
   { id: "audio", label: "Musik & Audio", icon: "🎵" },
   { id: "video", label: "Video & Schnitt", icon: "🎬" },
   { id: "design", label: "Bild & Design", icon: "🖼️" },
@@ -56,15 +70,22 @@ export function WorkflowCanvasPalette({
 
   const items = useMemo<PaletteItem[]>(() => {
     if (cat === "standard") return [...STANDARD_PALETTE_ITEMS];
-    return plugins
-      .filter((p) => (p.category || "business") === cat)
-      .map((p) => ({
-        type: p.plugin_id,
-        label: p.label,
-        icon: p.icon || "🔌",
-        desc: p.description || "",
-        adapter: p.adapter || "local",
-      }));
+    const filtered =
+      cat === "aex"
+        ? plugins.filter((p) => p.aex || p.plugin_id.startsWith("aex:") || ["coding", "automation", "security"].includes(p.category || ""))
+        : plugins.filter((p) => {
+            const pcat = p.category || "business";
+            if (cat === "video" && pcat === "media") return true;
+            if (cat === "business" && pcat === "automation") return true;
+            return pcat === cat;
+          });
+    return filtered.map((p) => ({
+      type: p.plugin_id,
+      label: p.label,
+      icon: p.icon || "🔌",
+      desc: p.description || "",
+      adapter: p.adapter || "local",
+    }));
   }, [cat, plugins]);
 
   return (

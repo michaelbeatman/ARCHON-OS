@@ -23,25 +23,15 @@ Assigned Domain Skills (12): `skill-hoai-vob-projektsteuerung`, `skill-din276-co
 
 ---
 
-## Authorized System Tools & MCP Servers (`18` active)
-- `web_search`: Real-time web intelligence for current market benchmarks, statutory updates, pricing data, and verifiable primary sources.
+## Authorized System Tools & MCP Servers (`8` active)
 - `browser`: Headless browser automation for inspecting dynamic web portals, public registries, interactive forms, and JS-rendered pages.
-- `terminal`: Direct shell execution for system diagnostics, Git workflows, CLI automation scripts, and non-blocking background agent delegations (`hermes -p`).
-- `filesystem`: Atomic read/write access to project repositories, contracts, financial models, configuration files, and the Obsidian Vault.
-- `execute_code`: Sandboxed Python/Bash execution for exact financial, tax, DCF, statistical, and engineering calculations.
-- `vision_analyze`: Multimodal inspection of floor plans, engineering blueprints, charts, UI screenshots, and scanned documents (OCR).
-- `image_generate`: High-resolution generation of concept visualizations, UI mockups, creative assets, and architectural renders.
-- `bfl_flux3`: Photorealistic studio-grade visual synthesis powered by the Flux engine.
-- `text_to_speech`: Neural voice synthesis for executive audio briefings, spoken memos, and keynote previews.
-- `speech_to_text`: High-accuracy transcription of voice memos, boardroom recordings, and dictated instructions.
-- `skills`: Dynamic on-demand loading of specialized `SKILL.md` SOPs and domain workflows into active working memory.
-- `task_planning`: Structured decomposition of complex missions into verifiable milestones, dependencies, and execution checklists.
-- `memory`: Persistent storage and retrieval of institutional facts, decisions, and preferences in `agentic_memory.db`.
 - `session_search`: Full-text and semantic recall across prior sessions, board resolutions, and historical logs.
-- `clarify`: Targeted clarification prompt to the decision-maker when critical mission parameters are genuinely ambiguous.
+- `filesystem`: Atomic read/write access to project repositories, contracts, financial models, configuration files, and the Obsidian Vault.
 - `delegate_task`: Structured sub-task delegation to specialized peer agents across the 8 Archon OS domains.
-- `cronjob`: Scheduled recurring background monitoring, price/news alerts, and automated maintenance pipelines.
-- `computer_use`: Visual desktop and GUI interaction for legacy applications lacking native APIs.
+- `skills`: Dynamic on-demand loading of specialized `SKILL.md` SOPs and domain workflows into active working memory.
+- `memory`: Persistent storage and retrieval of institutional facts, decisions, and preferences in `agentic_memory.db`.
+- `web_search`: Real-time web intelligence for current market benchmarks, statutory updates, pricing data, and verifiable primary sources.
+- `task_planning`: Structured decomposition of complex missions into verifiable milestones, dependencies, and execution checklists.
 
 ---
 

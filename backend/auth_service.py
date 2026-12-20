@@ -345,10 +345,12 @@ class AuthService:
                 pwd_hash, salt = _hash_password(initial_pwd)
                 admin_id = f"usr_{uuid.uuid4().hex[:12]}"
                 cur.execute("""
-                    INSERT INTO users (id, username, display_name, email, password_hash, salt, role, is_active)
+                    INSERT OR IGNORE INTO users (id, username, display_name, email, password_hash, salt, role, is_active)
                     VALUES (?, ?, ?, ?, ?, ?, 'admin', 1)
                 """, (admin_id, "admin", "Archon Administrator", "admin@archon.local", pwd_hash, salt))
                 conn.commit()
+                if cur.rowcount == 0:
+                    return
                 if generated:
                     # Einmalige Ausgabe an den Operator — danach nur noch Hash
                     # in der DB. Datei liegt im Runtime-State (nicht im Repo).

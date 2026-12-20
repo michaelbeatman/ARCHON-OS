@@ -151,7 +151,7 @@ export function GatewayManagerDialog() {
             <OctagonX className="w-3.5 h-3.5" aria-hidden />
             Alle stoppen (außer Default)
           </Button>
-          <span className="ml-auto text-[10px] text-[var(--text-muted)] font-mono">Archon OS v2.0 · Hermes Control</span>
+          <span className="ml-auto text-[10px] text-[var(--ds-text-muted)] font-mono">Archon OS v2.0 · Hermes Control</span>
         </>
       }
     >
@@ -167,7 +167,7 @@ export function GatewayManagerDialog() {
             className="w-16 text-center font-mono"
             aria-label="Auto-Stop nach Inaktivität in Minuten"
           />
-          <span className="text-[var(--text-muted)]">Minuten</span>
+          <span className="text-[var(--ds-text-muted)]">Minuten</span>
           <Button
             variant="secondary"
             size="xs"
@@ -176,7 +176,7 @@ export function GatewayManagerDialog() {
           >
             Speichern
           </Button>
-          <span className="ml-auto text-[11px] text-[var(--text-muted)] italic">Autostart-Profile bleiben immer aktiv</span>
+          <span className="ml-auto text-[11px] text-[var(--ds-text-muted)] italic">Autostart-Profile bleiben immer aktiv</span>
           <Button variant="ghost" size="icon" onClick={() => void load()} title="Aktualisieren" aria-label="Aktualisieren">
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} aria-hidden />
           </Button>
@@ -188,7 +188,7 @@ export function GatewayManagerDialog() {
           </div>
         )}
 
-        <div className="grid grid-cols-[1fr_auto_auto_auto] gap-3 px-3 py-1.5 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider border-b border-[var(--border-subtle)] font-mono">
+        <div className="grid grid-cols-[1fr_auto_auto_auto] gap-3 px-3 py-1.5 text-[10px] font-bold text-[var(--ds-text-muted)] uppercase tracking-wider border-b border-[var(--ds-border)] font-mono">
           <span>Profil</span>
           <span className="w-20 text-center">Status</span>
           <span className="w-20 text-center">Autostart</span>
@@ -197,9 +197,9 @@ export function GatewayManagerDialog() {
 
         <div className="space-y-1" aria-live="polite">
           {loading && profiles.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[var(--text-muted)] font-mono">Lade Profile …</div>
+            <div className="py-8 text-center text-xs text-[var(--ds-text-muted)] font-mono">Lade Profile …</div>
           ) : profiles.length === 0 && !error ? (
-            <div className="py-8 text-center text-xs text-[var(--text-muted)] font-mono">Keine Profile gefunden.</div>
+            <div className="py-8 text-center text-xs text-[var(--ds-text-muted)] font-mono">Keine Profile gefunden.</div>
           ) : (
             profiles.map((p) => {
               const id = p.id || "";
@@ -213,14 +213,14 @@ export function GatewayManagerDialog() {
                   className={`grid grid-cols-[1fr_auto_auto_auto] items-center gap-3 px-3 py-2 rounded-xl transition ${
                     isRunning
                       ? "bg-emerald-50/80 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30"
-                      : "bg-[var(--surface-muted)] border border-transparent hover:border-[var(--border-default)]"
+                      : "bg-[var(--ds-bg-subtle)] border border-transparent hover:border-[var(--ds-border)]"
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className={`w-2.5 h-2.5 rounded-full shrink-0 ${isRunning ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)] animate-pulse" : "bg-slate-300 dark:bg-slate-600"}`}
+                      className={`w-2.5 h-2.5 rounded-full shrink-0 ${isRunning ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)] animate-pulse" : "bg-[var(--ds-bg-subtle)] dark:bg-slate-600"}`}
                     />
-                    <span className={`text-xs truncate font-mono ${isRunning ? "text-[var(--text-primary)] font-bold" : "text-[var(--text-secondary)] font-semibold"}`}>
+                    <span className={`text-xs truncate font-mono ${isRunning ? "text-[var(--ds-text-primary)] font-bold" : "text-[var(--text-secondary)] font-semibold"}`}>
                       {id}
                       {isDefault && (
                         <span className="ml-1.5 text-[9px] font-bold text-[var(--ds-accent)] dark:text-[var(--ds-accent)] bg-[var(--ds-bg-subtle)] dark:bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 rounded border border-[var(--ds-border)] dark:border-[color-mix(in_srgb,var(--ds-accent)_35%,transparent)]">
@@ -232,7 +232,7 @@ export function GatewayManagerDialog() {
                   <div className="w-20 text-center">
                     <span
                       className={`inline-block text-[10px] font-bold font-mono px-2 py-0.5 rounded-full ${
-                        isRunning ? "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300" : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
+                        isRunning ? "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300" : "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-secondary)] "
                       }`}
                     >
                       {isRunning ? "Running" : "Stopped"}
@@ -245,14 +245,14 @@ export function GatewayManagerDialog() {
                       aria-label={`Autostart für ${id} ${auto ? "deaktivieren" : "aktivieren"}`}
                       aria-pressed={auto}
                       onClick={() => void post("/api/v1/gateway/autostart", { profile_id: id, autostart: !p.autostart }, id)}
-                      className={`relative w-8 h-4 rounded-full transition-colors ${auto ? "bg-[var(--ds-text-primary)]" : "bg-slate-300 dark:bg-slate-600"} ${isDefault || busy ? "opacity-50 cursor-default" : "cursor-pointer"}`}
+                      className={`relative w-8 h-4 rounded-full transition-colors ${auto ? "bg-[var(--ds-text-primary)]" : "bg-[var(--ds-bg-subtle)] dark:bg-slate-600"} ${isDefault || busy ? "opacity-50 cursor-default" : "cursor-pointer"}`}
                     >
-                      <span className={`absolute top-0.5 ${auto ? "translate-x-4" : "translate-x-0.5"} left-0.5 w-3 h-3 bg-white rounded-full transition-transform`} />
+                      <span className={`absolute top-0.5 ${auto ? "translate-x-4" : "translate-x-0.5"} left-0.5 w-3 h-3 bg-[var(--ds-bg-surface)] rounded-full transition-transform`} />
                     </button>
                   </div>
                   <div className="w-24 flex justify-center">
                     {isDefault ? (
-                      <span className="text-[10px] text-[var(--text-muted)] font-mono italic">immer aktiv</span>
+                      <span className="text-[10px] text-[var(--ds-text-muted)] font-mono italic">immer aktiv</span>
                     ) : isRunning ? (
                       <Button
                         variant="secondary"

@@ -82,7 +82,16 @@ const GRID_SIZE_KEY = "archon:css-studio-grid-size:v1";
 const GRID_SNAP_KEY = "archon:css-studio-grid-snap:v1";
 const GRID_SIZES = [4, 8, 12, 16, 24, 32] as const;
 
-const GROUPS = ["Flächen", "Text & Akzent", "Layout & Radien"] as const;
+const GROUPS = [
+  "G1 Cards & Kacheln",
+  "G2 Navigation (Tabs & Filter)",
+  "G3 Formulare (Buttons & Inputs)",
+  "G4 Listen, Tabellen & Badges",
+  "G5 Overlays (Modals & Drawer)",
+  "Flächen",
+  "Text & Akzent",
+  "Layout & Radien",
+] as const;
 
 interface PanelPos {
   x: number;
@@ -564,8 +573,10 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     const baseSel = buildSelector(el);
     const suffix = detectActiveSuffix(el);
     const osClass = detectOsBausteinClass(el);
-    const inCatalog = Boolean(el.closest("[data-design-catalog]"));
-    const useGlobal = Boolean(osClass && inCatalog);
+    // Modulares Baustein-System: Sobald ein Element eine .os-*-Klasse trägt (z. B. .os-card,
+    // .os-list, .os-modal, .os-btn), gilt "Baustein global" standardmäßig überall in der App
+    // (nicht nur im Katalog). Einzel-Element lässt sich weiterhin bewusst abwählen.
+    const useGlobal = Boolean(osClass);
     setPickedBaseSel(baseSel);
     setPickedActiveSuffix(suffix);
     setOnlyActive(Boolean(suffix));

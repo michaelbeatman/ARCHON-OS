@@ -1,15 +1,15 @@
 /* Posteingang & Triage nativ (P5b, 14.12.2026) — ersetzt InboxView-Capture,
  * 6 Substates, InboxDetailModal-Capture und die Portal-Datenschicht
  * (InboxData.tsx). Verträge:
- *   GET  /api/views/inbox/items → {webhooks|webhook, internal|intern, emails|email, telegram|messenger}
- *        (Fallback: CEO-Inbox /api/ceo-inbox/messages, wenn Intern leer —
- *         klar als Nebenzweig gekennzeichnet, wie InboxData)
- *   GET  /api/views/inbox/file?path= (nur absolute Pfade, Detailinhalt)
- *   POST /api/v1/inbox/emails/sync (Sync-Knopf)
- *   GET  /api/operations/email-drafts → {status, drafts[], counts}
- *   POST /api/operations/email-drafts/{id}/approve {approver_id}
- *   PUT  /api/operations/email-drafts/{id} {recipient, subject, body_text, updated_by}
- *   POST .../snooze {hours, user_id} | .../regenerate {feedback, user_id} | .../reject {reason, user_id}
+ * GET /api/views/inbox/items → {webhooks|webhook, internal|intern, emails|email, telegram|messenger}
+ * (Fallback: CEO-Inbox /api/ceo-inbox/messages, wenn Intern leer —
+ * klar als Nebenzweig gekennzeichnet, wie InboxData)
+ * GET /api/views/inbox/file?path= (nur absolute Pfade, Detailinhalt)
+ * POST /api/v1/inbox/emails/sync (Sync-Knopf)
+ * GET /api/operations/email-drafts → {status, drafts[], counts}
+ * POST /api/operations/email-drafts/{id}/approve {approver_id}
+ * PUT /api/operations/email-drafts/{id} {recipient, subject, body_text, updated_by}
+ * POST .../snooze {hours, user_id} | .../regenerate {feedback, user_id} | .../reject {reason, user_id}
  *
  * Analyze-Verdrahtung („In Konsole“): setzt sessionStorage-Intent +
  * dispatcht archon:inbox-to-chat; MasterChatCore konsumiert beides
@@ -103,7 +103,7 @@ export function InboxView() {
   const [catalogCollapsed, setCatalogCollapsed] = useState(false);
 
   const [buckets, setBuckets] = useState<Record<ChannelId, EnrichedItem[]> | null>(null);
-  const [ceoNote, setCeoNote] = useState<string | null>(null);
+  const [, setCeoNote] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [syncBusy, setSyncBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -436,7 +436,7 @@ export function InboxView() {
         id: tile.id,
         label: tile.label,
         title: tile.title,
-        icon: <img src={tile.icon} alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src={tile.icon} alt="" className="h-10 w-10 object-contain" />,
         badge: tile.id === "approvals" && pendingDrafts.length > 0 ? pendingDrafts.length : undefined,
       })),
     // tiles wird pro Render neu gebaut (t-abhängig) — bewusst nur pendingDrafts als Trigger.
@@ -463,11 +463,11 @@ export function InboxView() {
           </span>
           <span className="flex shrink-0 items-center gap-1">
             {pinned && <span aria-label="pinned">📌</span>}
-            <span className="font-mono text-[9.5px] text-[var(--text-muted)]">{itemMeta(item)}</span>
+            <span className="font-mono text-[9.5px] text-[var(--ds-text-muted)]">{itemMeta(item)}</span>
           </span>
         </div>
         <h4 className="mb-1 line-clamp-1 font-mono text-xs font-bold group-hover:text-black dark:group-hover:text-white">{itemTitle(item)}</h4>
-        <div className="mb-1 flex items-center gap-1 truncate font-mono text-[10px] text-[var(--text-muted)]">
+        <div className="mb-1 flex items-center gap-1 truncate font-mono text-[10px] text-[var(--ds-text-muted)]">
           <span className="truncate">{itemSender(item)}</span>
         </div>
         {(item.preview || item.content) && (
@@ -496,7 +496,7 @@ export function InboxView() {
                 <span className="rounded border border-[var(--border)] bg-[var(--secondary)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
                   {item.badge || item.channel.toUpperCase()}
                 </span>
-                <span className="font-mono text-xs text-[var(--text-muted)]">{itemMeta(item)}</span>
+                <span className="font-mono text-xs text-[var(--ds-text-muted)]">{itemMeta(item)}</span>
                 <span className="ml-2 flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--background)] px-2 py-0.5" aria-label={t("view.inbox.color_picker_label", "Farbmarker")}>
                   {COLOR_DOTS.map((d) => (
                     <button
@@ -546,14 +546,14 @@ export function InboxView() {
                 type="button"
                 onClick={() => analyzeItem(item)}
                 title={t("view.inbox.analyze_console", "In Master Console analysieren")}
-                className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 font-mono text-xs font-bold text-white shadow-xs transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+                className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--ds-text-primary)] px-3 py-1.5 font-mono text-xs font-bold text-white shadow-xs transition hover:bg-[var(--ds-text-primary)] dark:hover:bg-[var(--ds-bg-subtle)]"
               >
                 <span>✨</span>
                 <span className="hidden sm:inline">{inModal ? t("view.inbox.analyze_console_long", "In Master Console analysieren") : t("view.inbox.open_console", "In Konsole")}</span>
               </button>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-2.5 font-mono text-xs text-[var(--text-muted)]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-2.5 font-mono text-xs text-[var(--ds-text-muted)]">
             <div className="flex items-center gap-1.5">
               <strong className="text-[var(--foreground)]">{t("view.inbox.from_label", "Von:")}</strong>
               <span>{sender}</span>
@@ -562,7 +562,7 @@ export function InboxView() {
                 onClick={() => toggleTrust(sender)}
                 title={t("view.inbox.trust_title", "Klicken, um diesen Absender als vertrauenswürdig [T] einzustufen (Dual-LLM Quarantäne Bypass)")}
                 className={`flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold shadow-2xs transition ${
-                  isTrusted ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-600" : "border border-zinc-500/20 bg-zinc-500/10 text-zinc-400 hover:border-zinc-400"
+                  isTrusted ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-600" : "border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] hover:border-[var(--ds-border)]"
                 }`}
               >
                 <span className="font-bold">T</span>
@@ -587,14 +587,14 @@ export function InboxView() {
               <button
                 type="button"
                 onClick={() => setBodyMode("html")}
-                className={`cursor-pointer rounded px-2.5 py-0.5 ${bodyMode === "html" ? "bg-[var(--card)] font-bold text-blue-600 shadow-2xs dark:text-blue-400" : "text-[var(--text-muted)] hover:text-[var(--foreground)]"}`}
+                className={`cursor-pointer rounded px-2.5 py-0.5 ${bodyMode === "html" ? "bg-[var(--card)] font-bold text-blue-600 shadow-2xs dark:text-blue-400" : "text-[var(--ds-text-muted)] hover:text-[var(--foreground)]"}`}
               >
                 HTML
               </button>
               <button
                 type="button"
                 onClick={() => setBodyMode("text")}
-                className={`cursor-pointer rounded px-2.5 py-0.5 ${bodyMode === "text" ? "bg-[var(--card)] font-bold text-blue-600 shadow-2xs dark:text-blue-400" : "text-[var(--text-muted)] hover:text-[var(--foreground)]"}`}
+                className={`cursor-pointer rounded px-2.5 py-0.5 ${bodyMode === "text" ? "bg-[var(--card)] font-bold text-blue-600 shadow-2xs dark:text-blue-400" : "text-[var(--ds-text-muted)] hover:text-[var(--foreground)]"}`}
               >
                 Text
               </button>
@@ -603,9 +603,9 @@ export function InboxView() {
         )}
         <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
           {detailLoading && selectedKey === item.key ? (
-            <p className="font-mono text-xs text-[var(--text-muted)]">{t("view.inbox.detail_loading", "Lade Inhalt…")}</p>
+            <p className="font-mono text-xs text-[var(--ds-text-muted)]">{t("view.inbox.detail_loading", "Lade Inhalt…")}</p>
           ) : bodyMode === "html" && body.html ? (
-            <iframe title={t("view.inbox.detail_html_title", "HTML-Ansicht")} sandbox="" srcDoc={body.html} className="min-h-[400px] w-full rounded border-none bg-white text-black" />
+            <iframe title={t("view.inbox.detail_html_title", "HTML-Ansicht")} sandbox="" srcDoc={body.html} className="min-h-[400px] w-full rounded border-none bg-[var(--ds-bg-surface)] text-black" />
           ) : (
             <pre className="m-0 font-mono text-xs leading-relaxed whitespace-pre-wrap text-[var(--foreground)] select-text">{body.text || t("view.inbox.detail_no_content", "Kein Inhalt verfügbar.")}</pre>
           )}
@@ -667,7 +667,7 @@ export function InboxView() {
             <button
               type="button"
               onClick={() => setQuickFilter("all")}
-              className={`cursor-pointer rounded px-2.5 py-1 transition ${quickFilter === "all" ? "bg-[var(--card)] font-bold text-red-600 shadow-2xs dark:text-red-400" : "text-[var(--text-muted)] hover:text-[var(--foreground)]"}`}
+              className={`cursor-pointer rounded px-2.5 py-1 transition ${quickFilter === "all" ? "bg-[var(--card)] font-bold text-red-600 shadow-2xs dark:text-red-400" : "text-[var(--ds-text-muted)] hover:text-[var(--foreground)]"}`}
             >
               {t("view.inbox.quick_filter_all", "Alle")}
             </button>
@@ -675,7 +675,7 @@ export function InboxView() {
               type="button"
               title={t("view.inbox.quick_pinned_title", "Nur angepinnte / markierte Nachrichten")}
               onClick={() => setQuickFilter("pinned")}
-              className={`flex cursor-pointer items-center gap-1 rounded px-2.5 py-1 transition ${quickFilter === "pinned" ? "bg-[var(--card)] font-bold text-red-600 shadow-2xs dark:text-red-400" : "text-[var(--text-muted)] hover:text-[var(--foreground)]"}`}
+              className={`flex cursor-pointer items-center gap-1 rounded px-2.5 py-1 transition ${quickFilter === "pinned" ? "bg-[var(--card)] font-bold text-red-600 shadow-2xs dark:text-red-400" : "text-[var(--ds-text-muted)] hover:text-[var(--foreground)]"}`}
             >
               <span>📌</span> <span>{t("view.inbox.quick_filter_pinned", "Schwarzes Brett")}</span>
               <span className="ml-0.5 rounded-full bg-amber-500/15 px-1 text-[9px] font-bold text-amber-600 dark:text-amber-400">{pinnedItems.length}</span>
@@ -683,7 +683,7 @@ export function InboxView() {
           </div>
           <div className="h-4 w-px shrink-0 bg-[var(--border)]" />
           <div className="flex shrink-0 items-center gap-1.5" title={t("view.inbox.marker_title", "Nach Farbmarkierung filtern")}>
-            <span className="hidden text-[10px] tracking-wider text-[var(--text-muted)] uppercase md:inline">{t("view.inbox.marker_label", "Marker:")}</span>
+            <span className="hidden text-[10px] tracking-wider text-[var(--ds-text-muted)] uppercase md:inline">{t("view.inbox.marker_label", "Marker:")}</span>
             {COLOR_DOTS.map((d) => (
               <button
                 key={d.id}
@@ -712,7 +712,7 @@ export function InboxView() {
                 type="button"
                 onClick={() => setColorFilter(null)}
                 title={t("view.inbox.reset_filter_title", "Farbfilter aufheben")}
-                className="ml-1 cursor-pointer rounded border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)] hover:bg-[var(--secondary)] hover:text-[var(--foreground)]"
+                className="ml-1 cursor-pointer rounded border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-[10px] text-[var(--ds-text-muted)] hover:bg-[var(--secondary)] hover:text-[var(--foreground)]"
               >
                 ✕ {t("view.inbox.reset_filter", "Reset")}
               </button>
@@ -721,7 +721,7 @@ export function InboxView() {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <div className="relative h-7 w-44 sm:w-56 lg:w-64">
-            <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[var(--text-muted)]">🔍</span>
+            <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[var(--ds-text-muted)]">🔍</span>
             <input
               type="text"
               id="inbox-search-input"
@@ -737,7 +737,7 @@ export function InboxView() {
                 onClick={() => setQuery("")}
                 title={t("view.inbox.search_clear_title", "Suche zurücksetzen")}
                 aria-label={t("view.inbox.search_clear_title", "Suche zurücksetzen")}
-                className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer text-xs font-bold text-[var(--text-muted)] hover:text-[var(--foreground)]"
+                className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer text-xs font-bold text-[var(--ds-text-muted)] hover:text-[var(--foreground)]"
               >
                 ✕
               </button>
@@ -792,9 +792,9 @@ export function InboxView() {
               </div>
               <div className="my-1.5 min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5 text-xs">
                 {draftsLoading ? (
-                  <p className="font-mono text-[11px] text-[var(--text-muted)]">{t("view.inbox.drafts_loading", "Lade Entwürfe…")}</p>
+                  <p className="font-mono text-[11px] text-[var(--ds-text-muted)]">{t("view.inbox.drafts_loading", "Lade Entwürfe…")}</p>
                 ) : pendingDrafts.length === 0 ? (
-                  <p className="font-mono text-[11px] text-[var(--text-muted)]">{t("view.inbox.drafts_none", "Keine ausstehenden Entwürfe.")}</p>
+                  <p className="font-mono text-[11px] text-[var(--ds-text-muted)]">{t("view.inbox.drafts_none", "Keine ausstehenden Entwürfe.")}</p>
                 ) : (
                   pendingDrafts.slice(0, 12).map((d) => (
                     <button
@@ -804,7 +804,7 @@ export function InboxView() {
                       className="block w-full cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--secondary)]/30 p-2 text-left transition hover:bg-[var(--secondary)]/60"
                     >
                       <span className="block truncate font-mono text-[11px] font-bold">{sStr(d, "subject") || "—"}</span>
-                      <span className="block truncate text-[10px] text-[var(--text-muted)]">
+                      <span className="block truncate text-[10px] text-[var(--ds-text-muted)]">
                         {sStr(d, "recipient")} · {sStr(d, "created_at").slice(0, 16).replace("T", " ")}
                       </span>
                     </button>
@@ -833,7 +833,7 @@ export function InboxView() {
               </div>
               <div className="my-1.5 min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5 text-xs">
                 {pinnedItems.length === 0 ? (
-                  <p className="font-mono text-[11px] text-[var(--text-muted)]">{t("view.inbox.pinned_none", "Noch nichts angepinnt.")}</p>
+                  <p className="font-mono text-[11px] text-[var(--ds-text-muted)]">{t("view.inbox.pinned_none", "Noch nichts angepinnt.")}</p>
                 ) : (
                   pinnedItems.map((item) => (
                     <button
@@ -846,7 +846,7 @@ export function InboxView() {
                       className="block w-full cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--secondary)]/30 p-2 text-left transition hover:bg-[var(--secondary)]/60"
                     >
                       <span className="block truncate font-mono text-[11px] font-bold">{itemTitle(item)}</span>
-                      <span className="block truncate text-[10px] text-[var(--text-muted)]">
+                      <span className="block truncate text-[10px] text-[var(--ds-text-muted)]">
                         {item.channel.toUpperCase()} · {itemSender(item)}
                       </span>
                     </button>
@@ -894,7 +894,7 @@ export function InboxView() {
                         {t("view.inbox.hitl_badge", "HITL-Gate aktiv")}
                       </span>
                     </h3>
-                    <p className="truncate font-mono text-[11px] text-[var(--text-muted)]">
+                    <p className="truncate font-mono text-[11px] text-[var(--ds-text-muted)]">
                       {t("view.inbox.approvals_desc", "Menschliche Freigabe für KI-generierte E-Mails · GoBD-konforme SHA-256 Hash-Kette")}
                     </p>
                   </div>
@@ -915,7 +915,7 @@ export function InboxView() {
                         type="button"
                         onClick={() => setDraftFilter(id)}
                         className={`cursor-pointer rounded px-2.5 py-1 transition ${
-                          draftFilter === id ? "bg-[var(--card)] font-bold shadow-2xs" : "font-medium text-[var(--text-muted)] hover:text-[var(--foreground)]"
+                          draftFilter === id ? "bg-[var(--card)] font-bold shadow-2xs" : "font-medium text-[var(--ds-text-muted)] hover:text-[var(--foreground)]"
                         }`}
                       >
                         {label}
@@ -935,9 +935,9 @@ export function InboxView() {
               </div>
               <div id="inbox-approvals-table" className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1">
                 {draftsLoading ? (
-                  <p className="font-mono text-xs text-[var(--text-muted)]">{t("view.inbox.drafts_loading", "Lade Entwürfe…")}</p>
+                  <p className="font-mono text-xs text-[var(--ds-text-muted)]">{t("view.inbox.drafts_loading", "Lade Entwürfe…")}</p>
                 ) : filteredDrafts.length === 0 ? (
-                  <p className="py-8 text-center font-mono text-xs text-[var(--text-muted)]">{t("view.inbox.drafts_empty", "Keine Entwürfe in dieser Auswahl.")}</p>
+                  <p className="py-8 text-center font-mono text-xs text-[var(--ds-text-muted)]">{t("view.inbox.drafts_empty", "Keine Entwürfe in dieser Auswahl.")}</p>
                 ) : (
                   filteredDrafts.map((d) => {
                     const status = sStr(d, "status");
@@ -951,7 +951,7 @@ export function InboxView() {
                         <span className="flex flex-wrap items-center justify-between gap-2">
                           <span className="min-w-0">
                             <span className="block truncate font-mono text-xs font-bold">{sStr(d, "subject") || "—"}</span>
-                            <span className="block truncate text-[11px] text-[var(--text-muted)]">
+                            <span className="block truncate text-[11px] text-[var(--ds-text-muted)]">
                               {t("view.inbox.draft_to", "An:")} {sStr(d, "recipient")} · {sStr(d, "agent_name") || sStr(d, "agent_id")} · {sStr(d, "created_at").slice(0, 16).replace("T", " ")}
                             </span>
                           </span>
@@ -969,7 +969,7 @@ export function InboxView() {
                             {status}
                           </span>
                         </span>
-                        <span className="mt-1 line-clamp-2 block font-mono text-[11px] text-[var(--text-muted)]">{sStr(d, "body_text") || sStr(d, "body")}</span>
+                        <span className="mt-1 line-clamp-2 block font-mono text-[11px] text-[var(--ds-text-muted)]">{sStr(d, "body_text") || sStr(d, "body")}</span>
                       </button>
                     );
                   })
@@ -992,11 +992,8 @@ export function InboxView() {
                       </span>
                     </div>
                     <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
-                      {ch.id === "internal" && ceoNote && (
-                        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 font-mono text-[9.5px] leading-snug text-amber-700 dark:text-amber-300">{ceoNote}</div>
-                      )}
                       {rows.length === 0 ? (
-                        <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--secondary)]/20 p-6 text-center font-mono text-xs text-[var(--text-muted)]">
+                        <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--secondary)]/20 p-6 text-center font-mono text-xs text-[var(--ds-text-muted)]">
                           {query || quickFilter !== "all" || colorFilter ? t("view.inbox.no_matches", "Keine Treffer für die aktuellen Filter.") : ch.empty}
                         </div>
                       ) : (
@@ -1023,7 +1020,7 @@ export function InboxView() {
                 </div>
                 <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
                   {singleChannel && rowsFor(singleChannel).length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--secondary)]/20 p-6 text-center font-mono text-xs text-[var(--text-muted)]">
+                    <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--secondary)]/20 p-6 text-center font-mono text-xs text-[var(--ds-text-muted)]">
                       {t("view.inbox.no_matches", "Keine Treffer für die aktuellen Filter.")}
                     </div>
                   ) : (
@@ -1035,7 +1032,7 @@ export function InboxView() {
                 {selectedItem ? (
                   renderDetailPanel(selectedItem, false)
                 ) : (
-                  <div className="flex h-full flex-col items-center justify-center p-8 text-center font-mono text-xs text-[var(--text-muted)]">
+                  <div className="flex h-full flex-col items-center justify-center p-8 text-center font-mono text-xs text-[var(--ds-text-muted)]">
                     <p className="mb-3 text-5xl opacity-50">📥</p>
                     <p className="mb-1 text-sm font-bold text-[var(--foreground)]">{t("view.inbox.no_selection", "Kein Eintrag ausgewählt")}</p>
                     <p className="max-w-sm text-xs">{t("view.inbox.no_selection_hint", "Wähle eine Nachricht aus der Liste links, um den vollständigen Inhalt, JSON-Payloads oder E-Mails einzusehen.")}</p>
@@ -1060,12 +1057,12 @@ export function InboxView() {
                   {itemTitle(modalItem)}
                 </h3>
               </div>
-              <button type="button" onClick={() => setModalItem(null)} aria-label={t("view.crm.close", "Schließen")} className="cursor-pointer rounded-lg p-1 text-[var(--text-muted)] transition hover:bg-[var(--card)] hover:text-[var(--foreground)]">
+              <button type="button" onClick={() => setModalItem(null)} aria-label={t("view.crm.close", "Schließen")} className="cursor-pointer rounded-lg p-1 text-[var(--ds-text-muted)] transition hover:bg-[var(--card)] hover:text-[var(--foreground)]">
                 ✕
               </button>
             </div>
             <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--secondary)]/40 px-5 py-2.5 font-mono text-xs">
-              <div className="max-w-md truncate text-[11px] text-[var(--text-muted)]">
+              <div className="max-w-md truncate text-[11px] text-[var(--ds-text-muted)]">
                 {itemSender(modalItem)} · {itemMeta(modalItem)}
               </div>
               <div className="flex items-center gap-2">
@@ -1088,14 +1085,14 @@ export function InboxView() {
                   <button
                     type="button"
                     onClick={() => setModalMode("formatted")}
-                    className={`cursor-pointer rounded px-2.5 py-1 transition ${modalMode === "formatted" ? "bg-[var(--card)] font-semibold shadow-2xs" : "font-medium text-[var(--text-muted)] hover:text-[var(--foreground)]"}`}
+                    className={`cursor-pointer rounded px-2.5 py-1 transition ${modalMode === "formatted" ? "bg-[var(--card)] font-semibold shadow-2xs" : "font-medium text-[var(--ds-text-muted)] hover:text-[var(--foreground)]"}`}
                   >
                     {t("view.inbox.view_formatted", "Formatierte Ansicht")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setModalMode("raw")}
-                    className={`cursor-pointer rounded px-2.5 py-1 transition ${modalMode === "raw" ? "bg-[var(--card)] font-semibold shadow-2xs" : "font-medium text-[var(--text-muted)] hover:text-[var(--foreground)]"}`}
+                    className={`cursor-pointer rounded px-2.5 py-1 transition ${modalMode === "raw" ? "bg-[var(--card)] font-semibold shadow-2xs" : "font-medium text-[var(--ds-text-muted)] hover:text-[var(--foreground)]"}`}
                   >
                     {t("view.inbox.view_raw", "Rohdaten")}
                   </button>
@@ -1104,7 +1101,7 @@ export function InboxView() {
             </div>
             <div className="min-h-[300px] flex-1 space-y-3 overflow-y-auto bg-[var(--card)] px-5 py-4 text-xs">
               {detailLoading ? (
-                <p className="font-mono text-xs text-[var(--text-muted)]">{t("view.inbox.detail_loading", "Lade Inhalt…")}</p>
+                <p className="font-mono text-xs text-[var(--ds-text-muted)]">{t("view.inbox.detail_loading", "Lade Inhalt…")}</p>
               ) : modalMode === "formatted" ? (
                 renderDetailPanel(modalItem, true)
               ) : (
@@ -1126,7 +1123,7 @@ export function InboxView() {
               <button
                 type="button"
                 onClick={() => analyzeItem(modalItem)}
-                className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-1.5 font-mono text-xs font-bold text-white shadow-xs transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+                className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--ds-text-primary)] px-4 py-1.5 font-mono text-xs font-bold text-white shadow-xs transition hover:bg-[var(--ds-text-primary)] dark:hover:bg-[var(--ds-bg-subtle)]"
               >
                 <span>✨</span>
                 <span>{t("view.inbox.analyze_console", "In Master Console analysieren")}</span>
@@ -1150,7 +1147,7 @@ export function InboxView() {
                   {t("view.inbox.draft_title", "E-Mail Entwurf prüfen & freigeben")}
                 </h3>
               </div>
-              <button type="button" onClick={() => setReviewDraft(null)} aria-label={t("view.crm.close", "Schließen")} className="cursor-pointer rounded-lg p-1 text-[var(--text-muted)] transition hover:bg-[var(--card)] hover:text-[var(--foreground)]">
+              <button type="button" onClick={() => setReviewDraft(null)} aria-label={t("view.crm.close", "Schließen")} className="cursor-pointer rounded-lg p-1 text-[var(--ds-text-muted)] transition hover:bg-[var(--card)] hover:text-[var(--foreground)]">
                 ✕
               </button>
             </div>
@@ -1160,7 +1157,7 @@ export function InboxView() {
                   <strong>{t("view.inbox.agent_label", "Agent:")}</strong> <span>{sStr(reviewDraft, "agent_name") || sStr(reviewDraft, "agent_id") || "—"}</span>
                 </span>
                 <span>
-                  <strong>{t("view.inbox.created_label", "Erstellt:")}</strong> <span className="text-[var(--text-muted)]">{sStr(reviewDraft, "created_at").slice(0, 19).replace("T", " ")}</span>
+                  <strong>{t("view.inbox.created_label", "Erstellt:")}</strong> <span className="text-[var(--ds-text-muted)]">{sStr(reviewDraft, "created_at").slice(0, 19).replace("T", " ")}</span>
                 </span>
                 {sStr(reviewDraft, "source_task_id") && (
                   <span>
@@ -1169,7 +1166,7 @@ export function InboxView() {
                 )}
               </div>
               <div className="flex items-center gap-1.5 text-[10px]">
-                <span className="text-[var(--text-muted)]">{t("view.inbox.gobd_hash_label", "GoBD-Hash:")}</span>
+                <span className="text-[var(--ds-text-muted)]">{t("view.inbox.gobd_hash_label", "GoBD-Hash:")}</span>
                 <code className="rounded border border-[var(--border)] bg-[var(--card)] px-1.5 py-0.5 font-mono text-[9.5px] text-emerald-600 select-all dark:text-emerald-400" title={t("view.inbox.hash_title", "Kryptografischer Hash-Prüfpfad")}>
                   {(sStr(reviewDraft, "hash") || sStr(reviewDraft, "gobd_hash") || sStr(reviewDraft, "content_hash") || "—").slice(0, 24)}
                 </code>
@@ -1178,27 +1175,27 @@ export function InboxView() {
             <div className="flex-1 space-y-3.5 overflow-y-auto bg-[var(--card)] px-5 py-4 text-xs">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block font-mono text-[11px] font-bold text-[var(--text-muted)]" htmlFor="modal-draft-recipient">
+                  <label className="mb-1 block font-mono text-[11px] font-bold text-[var(--ds-text-muted)]" htmlFor="modal-draft-recipient">
                     {t("view.inbox.field_recipient", "Empfänger (An:)")}
                   </label>
                   <input id="modal-draft-recipient" type="email" className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 font-mono text-xs focus:ring-1 focus:ring-amber-500 focus:outline-none" value={dRecipient} disabled={draftBusy} onChange={(e) => setDRecipient(e.target.value)} />
                 </div>
                 <div>
-                  <label className="mb-1 block font-mono text-[11px] font-bold text-[var(--text-muted)]" htmlFor="modal-draft-sender">
+                  <label className="mb-1 block font-mono text-[11px] font-bold text-[var(--ds-text-muted)]" htmlFor="modal-draft-sender">
                     {t("view.inbox.field_sender", "Absender")}
                   </label>
-                  <input id="modal-draft-sender" type="text" readOnly className="w-full cursor-not-allowed rounded-lg border border-[var(--border)] bg-[var(--secondary)]/50 px-3 py-1.5 font-mono text-xs text-[var(--text-muted)]" value={dBody} />
+                  <input id="modal-draft-sender" type="text" readOnly className="w-full cursor-not-allowed rounded-lg border border-[var(--border)] bg-[var(--secondary)]/50 px-3 py-1.5 font-mono text-xs text-[var(--ds-text-muted)]" value={dBody} />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block font-mono text-[11px] font-bold text-[var(--text-muted)]" htmlFor="modal-draft-subject">
+                <label className="mb-1 block font-mono text-[11px] font-bold text-[var(--ds-text-muted)]" htmlFor="modal-draft-subject">
                   {t("view.inbox.field_subject", "Betreff")}
                 </label>
                 <input id="modal-draft-subject" type="text" className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 font-mono text-xs font-semibold focus:ring-1 focus:ring-amber-500 focus:outline-none" value={dSubject} disabled={draftBusy} onChange={(e) => setDSubject(e.target.value)} />
               </div>
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="font-mono text-[11px] font-bold text-[var(--text-muted)]" htmlFor="modal-draft-body">
+                  <label className="font-mono text-[11px] font-bold text-[var(--ds-text-muted)]" htmlFor="modal-draft-body">
                     {t("view.inbox.field_body", "E-Mail Text (Direkt editierbar)")}
                   </label>
                   <span className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">✓ {t("view.inbox.edit_notice", "Manuelle Bearbeitung wird GoBD-protokolliert")}</span>
@@ -1211,7 +1208,7 @@ export function InboxView() {
                     <span>✨ {t("view.inbox.regen_label", "Instruktionen an Agenten zur Neu-Generierung")}</span>
                     <button type="button" onClick={() => setRegenOpen(false)} aria-label={t("view.crm.close", "Schließen")} className="cursor-pointer text-xs hover:opacity-80">✕</button>
                   </div>
-                  <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                  <p className="font-mono text-[11px] text-[var(--ds-text-muted)]">
                     {t("view.inbox.regen_hint", "Beschreibe, was geändert oder ergänzt werden soll (z.B. \"Tonalität sachlicher fassen, Frist auf 14 Tage verkürzen\"):")}
                   </p>
                   <div className="flex gap-2">

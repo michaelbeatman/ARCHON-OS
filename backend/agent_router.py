@@ -1177,6 +1177,14 @@ class AgentRouter:
             except BudgetExceededError:
                 raise
             except Exception as exc:
+                # Core-Hardening P1-4: Kein Reservation-Leak bei unerwarteter Exception in reserve_hop
+                if check.get("reservation_id"):
+                    try:
+                        await asyncio.to_thread(
+                            budget_bank.release, check.get("reservation_id"), "trajectory_gate_unavailable"  # type: ignore[arg-type]
+                        )
+                    except Exception:
+                        pass
                 logger.error("[AgentRouter] Trajectory-Hop nicht reservierbar — fail-closed: %s", exc)
                 raise BudgetExceededError(f"[TRAJECTORY_GATE_UNAVAILABLE]: {exc}") from exc
 

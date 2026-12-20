@@ -82,6 +82,23 @@ async def prepare_llm_dispatch(
         if agent_id:
             query_hint = prompt[:100] if prompt else ""
             tenant_id = cd._llm_active_tenant_id()
+            # Block 1 Live-Wiring: Napkin-Anti-Patterns (Top 3) vor allgemeinen Learnings injizieren
+            napkin_lines: List[str] = []
+            try:
+                from local_memory_bridge import LocalMemoryBridge
+                _nb = LocalMemoryBridge()
+                _mistakes = await asyncio.to_thread(
+                    _nb.get_active_mistakes,
+                    str(agent_id),
+                    limit=3,
+                    tenant_id=str(tenant_id or ""),
+                )
+                napkin_lines = [
+                    f"- {m.get('summary')}" for m in (_mistakes or []) if m.get("summary")
+                ]
+            except Exception as nap_err:
+                logger.debug("[Dispatcher] Napkin-Injection uebersprungen: %s", nap_err)
+
             learnings = await asyncio.to_thread(
                 cd._llm_search_learnings,
                 query_hint,
@@ -90,7 +107,13 @@ async def prepare_llm_dispatch(
                 tenant_id=tenant_id,
             )
         else:
+            napkin_lines = []
             learnings = []
+        if napkin_lines:
+            memory_context_addon += (
+                "\n\n### [NAPKIN FEHLER-LOG / VERMEIDE DIESE FEHLER]:\n"
+                + "\n".join(napkin_lines)
+            )
         if learnings:
             lines = [
                 f"- [{item.get('category', 'Allgemein')}] {item.get('summary')}"
@@ -98,7 +121,7 @@ async def prepare_llm_dispatch(
                 if item.get("summary")
             ]
             if lines:
-                memory_context_addon = (
+                memory_context_addon += (
                     "\n\n### [RELEVANTE ERKENNTNISSE AUS DEINEM LANGZEITGEDÄCHTNIS]:\n"
                     + "\n".join(lines)
                 )
@@ -116,6 +139,17 @@ async def prepare_llm_dispatch(
     cd._PROMPT_VERSION_CTX.set(prompt_version_info)
 
     static_system_prompt = f"Du bist {agent_name} (Rolle: {role}). {system_prompt}".strip()
+    try:
+        from archon.core.dispatch_parsing import detect_cache_breakers
+        _breakers = detect_cache_breakers(static_system_prompt)
+        if _breakers:
+            logger.warning(
+                "[Dispatcher][CacheHygiene] Volatile Muster im statischen System-Prompt für '%s': %s",
+                agent_id or agent_name,
+                ", ".join(_breakers),
+            )
+    except Exception:
+        pass
     dynamic_system_addon = f"{core_mem_addon}{memory_context_addon}{prefetch_addon}".strip()
     full_system_prompt = (
         f"{static_system_prompt}\n\n{dynamic_system_addon}".strip()

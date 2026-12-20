@@ -7,15 +7,15 @@
  * (Classic-Fallback der getActiveCompanyId).
  *
  * Vertrag (erp_studio.js-Originale):
- *   GET  /api/erp/documents?company_id=        → {items:[...]}
- *   POST /api/erp/documents                     ← {company_id, doc_type, status, entity_id, notes, lines}
- *   POST /api/erp/documents/{id}/convert        ← {company_id, target_doc_type:"invoice"}
- *   GET  /api/erp/documents/{id}/xrechnung.xml | zugferd.pdf (Download)
- *   GET  /api/erp/export/datev.csv?company_id=
- *   GET  /api/erp/bank/transactions?company_id=
- *   POST /api/erp/bank/import                   ← {company_id, content, format:"auto", auto_mark_paid}
- *   GET  /api/erp/items?company_id=&item_type=all (Builder-Auswahl)
- *   GET  /api/erp/entities?company_id=          (Builder + Pipeline)
+ * GET /api/erp/documents?company_id= → {items:[...]}
+ * POST /api/erp/documents ← {company_id, doc_type, status, entity_id, notes, lines}
+ * POST /api/erp/documents/{id}/convert ← {company_id, target_doc_type:"invoice"}
+ * GET /api/erp/documents/{id}/xrechnung.xml | zugferd.pdf (Download)
+ * GET /api/erp/export/datev.csv?company_id=
+ * GET /api/erp/bank/transactions?company_id=
+ * POST /api/erp/bank/import ← {company_id, content, format:"auto", auto_mark_paid}
+ * GET /api/erp/items?company_id=&item_type=all (Builder-Auswahl)
+ * GET /api/erp/entities?company_id= (Builder + Pipeline)
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -303,7 +303,7 @@ export function OperationsErpView() {
     const s = str(status);
     if (s === "paid_applied") return "bg-emerald-500/15 text-emerald-600";
     if (s === "matched") return "bg-amber-500/15 text-amber-600";
-    return "bg-slate-500/15 text-[var(--muted-foreground)]";
+    return "bg-[var(--ds-bg-subtle)] text-[var(--muted-foreground)]";
   };
 
   // DS-2b: Subtabs als zentrale Tiles-Tabs im PageHeader.
@@ -312,7 +312,7 @@ export function OperationsErpView() {
       SUBTABS.map((tab) => ({
         id: tab.id,
         label: t(tab.labelKey, tab.fallback),
-        icon: <img src={tab.icon} alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src={tab.icon} alt="" className="h-10 w-10 object-contain" />,
       })),
     [t],
   );
@@ -419,7 +419,7 @@ export function OperationsErpView() {
                       <div key={docId || str(d.doc_number)} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/30 p-3">
                         <div className="min-w-0 flex-1 basis-48">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold ${DOC_BADGE[dtype] ?? "bg-zinc-500/10 text-zinc-500 border-zinc-500/20"}`}>
+                            <span className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold ${DOC_BADGE[dtype] ?? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]"}`}>
                               {str(d.doc_number) || "—"}
                             </span>
                             <span className="text-xs font-bold text-[var(--foreground)]">{entityName(d.entity_id)}</span>

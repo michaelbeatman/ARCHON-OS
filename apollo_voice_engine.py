@@ -24,13 +24,24 @@ class ApolloVoiceEngine:
         self.voice = voice
 
     async def synthesize_speech(self, text: str, voice: Optional[str] = None) -> bytes:
-        """Wandelt Text asynchron in MP3-Audiodaten um."""
-        import edge_tts
+        """Wandelt Text asynchron in MP3-Audiodaten um (Zero-Egress-geschuetzt)."""
+        from backend.voice_pipeline import _gate_cloud_voice_dispatch
+
         target_voice = voice or self.voice
         clean_text = text.strip()
         if not clean_text:
             clean_text = "Kein Text angegeben."
 
+        # Block 3A Security Fix: Edge-TTS ist ein Cloud-WebSocket (Bing) — niemals am
+        # Zero-Egress-Gate vorbeilassen.
+        _gate_cloud_voice_dispatch(
+            "wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1",
+            provider="edge_tts",
+            model=target_voice,
+            metadata={"voice": target_voice, "chars": len(clean_text)},
+        )
+
+        import edge_tts
         communicate = edge_tts.Communicate(clean_text, target_voice)
         audio_stream = io.BytesIO()
         async for chunk in communicate.stream():

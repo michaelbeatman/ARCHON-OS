@@ -14,7 +14,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertOctagon, Gavel } from "lucide-react";
+import { AlertOctagon } from "lucide-react";
 import { Badge, Button, PageHeader, PageShell, SyncHeaderButton, Tabs } from "@/components/ui";
 import { tabPanelProps } from "@/components/ui/Tabs";
 import { useI18n } from "@/lib/i18n";
@@ -69,27 +69,27 @@ export function BoardroomView() {
 
   const tabs = useMemo(
     () => [
-      { id: "debate" as const, label: t("ui.boardroom.tab_debate", "Debatte"), icon: <img src="/static/img/cadre_icons/debate.png" alt="" className="h-8 w-8 object-contain" /> },
+      { id: "debate" as const, label: t("ui.boardroom.tab_debate", "Debatte"), icon: <img src="/static/img/cadre_icons/debate.png" alt="" className="h-10 w-10 object-contain" /> },
       {
         id: "history" as const,
         label: t("ui.boardroom.tab_overview", "Übersicht"),
-        icon: <img src="/static/img/cadre_icons/overview.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/overview.png" alt="" className="h-10 w-10 object-contain" />,
         badge: history.items.length || undefined,
       },
       {
         id: "frameworks" as const,
         label: t("ui.boardroom.frameworks", "Decision Frameworks"),
-        icon: <img src="/static/img/cadre_icons/workflows.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/workflows.png" alt="" className="h-10 w-10 object-contain" />,
       },
       {
         id: "warroom" as const,
         label: t("ui.boardroom.tab_warroom", "War-Room"),
-        icon: <img src="/static/img/cadre_icons/watchdog_radar.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/watchdog_radar.png" alt="" className="h-10 w-10 object-contain" />,
       },
       {
         id: "desk" as const,
         label: t("ui.boardroom.tab_desk", "Trading Desk"),
-        icon: <img src="/static/img/cadre_icons/finance_analytics.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/finance_analytics.png" alt="" className="h-10 w-10 object-contain" />,
       },
     ],
     [t, history.items.length],
@@ -107,19 +107,16 @@ export function BoardroomView() {
 
   const budgetHint = BUDGET_PRESETS.find((preset) => preset.id === "balanced");
 
+  const tabLabel = tabs.find((x) => x.id === tab)?.label ?? "Übersicht";
+
   return (
     <PageShell
       noScroll
       padded={false}
       header={
         <PageHeader
-          title={
-            <span className="flex items-center gap-2">
-              <Gavel className="h-6 w-6 shrink-0 text-[var(--ds-accent)]" aria-hidden />
-              {t("ui.boardroom.title", "AI-Boardroom · Übersicht")}
-            </span>
-          }
-          subtitle={t("ui.boardroom.subtitle", "Historie, frühere Debatten & strategische Konsens-Ergebnisse")}
+          title={`AI-Boardroom · ${tabLabel}`}
+          subtitle={t("ui.boardroom.subtitle", "C-Level Debatten, Konsens-Beschlüsse & strategische Analysen")}
           actions={
             <>
               {debate.state.phase === "running" && (
@@ -164,7 +161,7 @@ export function BoardroomView() {
           onClick={() => void onKillSwitch()}
           title={t(
             "view.boardroom.kill_switch_hint",
-            "POST /api/boardroom/cancel ohne Body: globaler Admin-Kill-Switch, stoppt ALLE laufenden Debatten.",
+            "Globaler Admin-Kill-Switch: stoppt alle laufenden Debatten sofort.",
           )}
         >
           <AlertOctagon className="w-3 h-3 text-[var(--status-warning)]" />

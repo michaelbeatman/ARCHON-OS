@@ -129,6 +129,7 @@ def test_local_provider_allowlist_is_explicit_and_cloud_default_is_fail_closed()
         {
             "ollama", "local", "lmstudio", "vllm", "llamacpp", "llama.cpp", "omniroute_local",
             "llama_cpp", "lm-studio", "lm_studio", "llama-cpp",  # Schreibvarianten
+            "bitnet", "bitnet.cpp", "bitnet_cpp", "magnitude", "bonsai",  # Lokale 1-Bit / MoE-Tiers (Block 3A)
         }
     )
     for cloud in ("groq", "together", "fireworks", "mistral", "cohere", "perplexity",

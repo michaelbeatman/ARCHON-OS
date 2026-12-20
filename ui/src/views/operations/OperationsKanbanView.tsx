@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { KanbanSquare, Layers } from "lucide-react";
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState } from "@/components/ui";
+import { useCallback, useEffect, useState } from "react";
+import { KanbanSquare } from "lucide-react";
+import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { ArchivePanel } from "@/views/operations/ArchivePanel";
 import { BulkActionBar, UndoBanner } from "@/views/operations/BulkActionBar";
@@ -13,7 +13,6 @@ import { TaskDetailDrawer } from "@/views/operations/TaskDetailDrawer";
 import {
   COLUMNS,
   EMPTY_FILTERS,
-  countByColumn,
   type ColumnId,
   type KanbanFilters,
 } from "@/views/operations/shared";
@@ -73,9 +72,7 @@ export default function OperationsKanbanView() {
     };
   }, [reloadBoard]);
 
-  const { tasks, archived, total, wip, stats, profiles, gantt, graph } = controller.data;
-
-  const counts = useMemo(() => countByColumn(tasks), [tasks]);
+  const { tasks, archived, wip, stats, profiles, gantt, graph } = controller.data;
 
   // Esc hebt die Mehrfachauswahl auf (Legacy-Verhalten).
   useEffect(() => {
@@ -113,33 +110,8 @@ export default function OperationsKanbanView() {
     [controller, t],
   );
 
-  const openTaskIds = controller.selection.size > 0;
-
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 p-3">
-      <header className="flex flex-wrap items-center gap-2">
-        <KanbanSquare className="w-4 h-4 text-[var(--accent-primary)]" />
-        <h1 className="text-[13px] font-bold text-[var(--text-primary)]">
-          {t("view.operations.title", "Operations-Kanban")}
-        </h1>
-        <Badge tone="neutral" className="text-[9.5px]">
-          {total} {t("ui.operations_kanban.tasks", "Aufgaben")}
-        </Badge>
-        {COLUMNS.map((column) => (
-          <Badge key={column.id} tone="neutral" className="text-[9px] font-mono">
-            {t(column.labelKey, column.labelFallback)} {counts[column.id]}
-          </Badge>
-        ))}
-        {openTaskIds && (
-          <Badge tone="accent" className="text-[9.5px]">
-            {controller.selection.size} {t("view.operations.label_selected", "ausgewählt")}
-          </Badge>
-        )}
-        <span className="ml-auto flex items-center gap-1.5 text-[9.5px] text-[var(--text-muted)]">
-          <Layers className="w-3 h-3" />
-          {profiles.length} {t("ui.operations_kanban.agents", "Agenten")}
-        </span>
-      </header>
+    <div className="flex h-full min-h-0 flex-col gap-2.5 p-3">
 
       {controller.loadError && (
         <ErrorBanner error={controller.loadError} t={t} />

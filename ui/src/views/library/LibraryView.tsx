@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Database } from "lucide-react";
 import { Badge, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { BooksCatalogPanel } from "./BooksCatalogPanel";
@@ -43,7 +42,7 @@ export default function LibraryView() {
                   : "/static/img/cadre_icons/library_rag.png"
             }
             alt=""
-            className="h-8 w-8 object-contain"
+            className="h-10 w-10 object-contain"
           />
         ),
         badge:
@@ -108,13 +107,6 @@ export default function LibraryView() {
       }
     >
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
-
-      {vault.vaultPath && (
-        <div className="flex items-center gap-1.5 font-mono text-[9.5px] text-[var(--text-muted)]">
-          <Database className="h-3 w-3 shrink-0" />
-          <span className="truncate">{vault.vaultPath}</span>
-        </div>
-      )}
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {tab === "vault" ? (

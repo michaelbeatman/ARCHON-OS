@@ -9,24 +9,25 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
   neutral:
-    "bg-[var(--surface-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)]",
+    "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-secondary)] border-[var(--ds-border)]",
   success:
-    "bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]",
+    "bg-[var(--ds-success-soft)] text-[var(--ds-success)] border-[var(--ds-success-border)]",
   warning:
-    "bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)]",
+    "bg-[var(--ds-warning-soft)] text-[var(--ds-warning)] border-[var(--ds-warning-border)]",
   danger:
-    "bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]",
+    "bg-[var(--ds-danger-soft)] text-[var(--ds-danger)] border-[var(--ds-danger-border)]",
   info:
-    "bg-[var(--status-info-bg)] text-[var(--status-info)] border-[var(--status-info-border)]",
+    "bg-[var(--ds-info-soft)] text-[var(--ds-info)] border-[var(--ds-info-border)]",
   accent:
-    "bg-[var(--accent-soft)] text-[var(--accent-primary)] border-[var(--accent-primary)]/30",
+    "bg-[var(--ds-accent-soft)] text-[var(--ds-accent)] border-[var(--ds-accent)]/30",
 };
 
 export function Badge({ className, tone = "neutral", ...props }: BadgeProps) {
   return (
     <span
+      data-testid="ui.badge"
       className={cn(
-        "os-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-full)] border text-[11px] font-mono font-semibold leading-none whitespace-nowrap",
+        "os-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ds-badge-radius,var(--ds-radius-full))] border text-[11px] font-mono font-semibold leading-none whitespace-nowrap",
         TONE_CLASSES[tone],
         className,
       )}

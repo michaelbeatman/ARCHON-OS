@@ -1,0 +1,46 @@
+{
+  "aex_version": "1.0",
+  "id": "n8n-webhook",
+  "name": "n8n Automation Webhook",
+  "version": "1.0.0",
+  "description": "Triggert lokale n8n-Workflows über typisierte JSON-Payloads.",
+  "category": "automation",
+  "license": "MIT",
+  "enabled": true,
+  "builtin": true,
+  "workflow_node_id": "n8n_webhook",
+  "trust_tier": "sandboxed",
+  "expose_as": ["workflow_node", "agent_tool"],
+  "adapter": {
+    "type": "http",
+    "endpoint": "http://n8n:5678/webhook/archon",
+    "timeout_sec": 90,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "settings": {
+    "webhook_base_url": "http://n8n:5678/webhook",
+    "http_method": "POST",
+    "auth_header_env": "N8N_WEBHOOK_TOKEN"
+  },
+  "inputs": {
+    "webhook_path": {
+      "type": "text",
+      "required": true,
+      "description": "Pfad-Segment des n8n-Webhooks",
+      "default": "archon"
+    },
+    "payload": {
+      "type": "json",
+      "required": false,
+      "description": "JSON-Übergabedaten an den n8n-Flow",
+      "default": "{}"
+    }
+  },
+  "outputs": {
+    "response": {
+      "type": "json",
+      "description": "Antwort des n8n-Workflows"
+    }
+  }
+}

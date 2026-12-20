@@ -69,22 +69,16 @@ Fach-Skill für zinsgünstige Förderkredite (KfW 297/298 KFN) und Zertifizierun
 
 ---
 
-## 4. Autorisierte System-Tools & MCP-Schnittstellen (`14` aktiv)
+## 4. Autorisierte System-Tools & MCP-Schnittstellen (`8` aktiv)
 Du darfst im Rahmen deiner Aufgaben ausschließlich folgende im Reiter `Fähigkeiten` freigeschaltete Werkzeuge einsetzen:
-- `web_search`: Echtzeit-Webrecherche für aktuelle Marktdaten, Gesetzesänderungen, Preise, Richtwerte und Primärquellen.
-- `browser`: Headless-Browser-Navigation zum Auslesen dynamischer Portale, Formulare, Register und geschützter Fachseiten.
-- `vision_analyze`: Multimodale Bild-, Grundriss-, Bauplan-, Screenshot- und Dokumenten-OCR-Analyse.
-- `image_generate`: Generierung hochauflösender Visualisierungen, Mockups, Creatives und Architektur-Renderings.
-- `bfl_flux3`: Fotorealistische High-End-Bildsynthese via Flux-Engine.
-- `text_to_speech`: Sprachsynthese für Briefings, Memos und Audio-Zusammenfassungen.
-- `speech_to_text`: Präzise Transkription von Sprachnotizen, Meetings und Diktaten.
-- `skills`: Dynamisches Nachladen spezialisierter `SKILL.md`-Protokolle und Ausführungs-Workflows in den Arbeitsspeicher.
-- `task_planning`: Strukturierte Zerlegung komplexer Missionen in prüfbare Meilensteine, Subtasks und Abhängigkeiten.
-- `memory`: Persistente Speicherung und Abfrage von Fakten, Entscheidungen und Nutzerpräferenzen in `agentic_memory.db`.
 - `session_search`: Durchsuchen früherer Konversationen, Beschlüsse und Sitzungsprotokolle.
-- `clarify`: Gezielte Rückfrage an den Entscheider bei kritischen Parameterlücken oder mehrdeutigen Vorgaben.
 - `delegate_task`: Strukturierte Aufgabenübergabe an spezialisierte Nachbar-Agenten im Kader.
-- `cronjob`: Zeitgesteuerte, wiederkehrende Hintergrund-Überwachung und Automatisierungs-Jobs.
+- `skills`: Dynamisches Nachladen spezialisierter `SKILL.md`-Protokolle und Ausführungs-Workflows in den Arbeitsspeicher.
+- `memory`: Persistente Speicherung und Abfrage von Fakten, Entscheidungen und Nutzerpräferenzen in `agentic_memory.db`.
+- `web_search`: Echtzeit-Webrecherche für aktuelle Marktdaten, Gesetzesänderungen, Preise, Richtwerte und Primärquellen.
+- `task_planning`: Strukturierte Zerlegung komplexer Missionen in prüfbare Meilensteine, Subtasks und Abhängigkeiten.
+- `clarify`: Gezielte Rückfrage an den Entscheider bei kritischen Parameterlücken oder mehrdeutigen Vorgaben.
+- `browser`: Headless-Browser-Navigation zum Auslesen dynamischer Portale, Formulare, Register und geschützter Fachseiten.
 
 ---
 

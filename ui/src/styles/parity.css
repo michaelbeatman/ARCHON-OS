@@ -33,17 +33,8 @@
   border-width: 0 !important;
 }
 
-/* Tailwind-Versionen: v4 setzt space-y/-x über margin-bottom/right,
- * das Original (v3) über margin-top/left. Beides zusammen ergibt doppelte
- * Abstände. Die v4-Seite wird neutralisiert, die Original-Regel bleibt. */
-[class*="space-y-"] > :not(:last-child),
-[class*="space-y-"] > :not([hidden]) ~ :not([hidden]) {
-  margin-bottom: 0 !important;
-}
-[class*="space-x-"] > :not(:last-child),
-[class*="space-x-"] > :not([hidden]) ~ :not([hidden]) {
-  margin-right: 0 !important;
-}
+/* Tailwind v4 space-y/-x wird nicht mehr global neutralisiert (fix 20.12.2026),
+ * da alle nativen React-Views auf Tailwind v4 laufen. */
 
 /* Gerendete Zeilen ersetzen das leere Capture-Gerüst der Liste */
 #hermes-profiles-list > :not([data-agent-profiles-data]) {

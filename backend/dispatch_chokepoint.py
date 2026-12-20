@@ -169,10 +169,19 @@ async def reserve_guarded(*, agent_id: str, task_id: str = "", reason: str = "ll
                         estimated_cost_eur=reserv.estimated_cost_eur,
                         node_id=f"dispatch-chokepoint:{aid}")
     reserv.budget_reservation_id = str(bank.get("reservation_id") or "")
-    tok = await _guard("Token-Reservierung", "TOKEN_CAP_REACHED", reserve_tokens, tid, wanted,
-                       reason=f"llm_call:{aid}", agent_id=aid,
-                       source_key=(f"chokepoint:{reserv.budget_reservation_id}"
-                                   if reserv.budget_reservation_id else ""))
+    try:
+        tok = await _guard("Token-Reservierung", "TOKEN_CAP_REACHED", reserve_tokens, tid, wanted,
+                           reason=f"llm_call:{aid}", agent_id=aid,
+                           source_key=(f"chokepoint:{reserv.budget_reservation_id}"
+                                       if reserv.budget_reservation_id else ""))
+    except Exception:
+        # Core-Hardening P1-4: Kein Reservation-Leak bei Fehler in reserve_tokens
+        if reserv.budget_reservation_id:
+            try:
+                await asyncio.to_thread(budget_bank.release, reserv.budget_reservation_id, "token_cap_blocked")
+            except Exception as rel_exc:
+                logger.warning("[Chokepoint] Budget-Release nach Token-Cap-Fehler fehlgeschlagen: %s", rel_exc)
+        raise
     reserv.token_reservation_id = str(tok.get("reservation_id") or "")
     reserv.token_source_key = str(tok.get("source_key") or "")
     return reserv

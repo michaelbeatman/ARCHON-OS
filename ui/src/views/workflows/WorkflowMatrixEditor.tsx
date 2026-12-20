@@ -10,7 +10,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FolderOpen, GitBranch, LayoutGrid, Play, Plus, Save } from "lucide-react";
+import { FolderOpen, GitBranch, LayoutGrid, Play, Plus, Save, Settings } from "lucide-react";
 import type { WorkflowTemplate } from "./contracts";
 import {
   WorkflowCanvasPalette,
@@ -23,11 +23,41 @@ import {
   type MatrixNode,
 } from "./WorkflowInspectorPanel";
 import { WorkflowPresetBrowserModal } from "./WorkflowPresetBrowserModal";
+import { WorkflowStationConfigModal } from "./WorkflowStationConfigModal";
 
 const GRID = 20;
 const NODE_W = 216;
 const NODE_H = 88;
+const DRAFT_STORAGE_KEY = "archon_wf_matrix_draft_v1";
 const snap = (v: number) => Math.max(20, Math.round(v / GRID) * GRID);
+
+function loadSavedDraft(): {
+  id: string;
+  title: string;
+  description: string;
+  nodes: MatrixNode[];
+  edges: MatrixEdge[];
+  dirty: boolean;
+} | null {
+  try {
+    const raw = window.sessionStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
+      return {
+        id: String(parsed.id || `wf_${Date.now().toString(36)}`),
+        title: String(parsed.title || "Neuer Workflow"),
+        description: String(parsed.description || ""),
+        nodes: parsed.nodes as MatrixNode[],
+        edges: parsed.edges as MatrixEdge[],
+        dirty: Boolean(parsed.dirty),
+      };
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
 
 function templateToMatrix(tpl: WorkflowTemplate | null): {
   id: string;
@@ -128,23 +158,40 @@ export function WorkflowMatrixEditor({
   onOpenSchedules,
   onOpenTemplatesTab,
 }: WorkflowMatrixEditorProps) {
-  const init = useMemo(() => templateToMatrix(initialTemplate ?? null), [initialTemplate]);
+  const init = useMemo(() => {
+    if (initialTemplate) return { ...templateToMatrix(initialTemplate), dirty: false };
+    const draft = loadSavedDraft();
+    if (draft) return { ...draft, builtin: false };
+    return { ...templateToMatrix(null), dirty: false };
+  }, [initialTemplate]);
   const [wfId, setWfId] = useState(init.id);
   const [title, setTitle] = useState(init.title);
   const [description, setDescription] = useState(init.description);
   const [nodes, setNodes] = useState<MatrixNode[]>(init.nodes);
   const [edges, setEdges] = useState<MatrixEdge[]>(init.edges);
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(init.dirty);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [connectMode, setConnectMode] = useState(false);
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [configNodeId, setConfigNodeId] = useState<string | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<{ from: string; to: string } | null>(null);
   const [openMenu, setOpenMenu] = useState(false);
   const [plugins, setPlugins] = useState<NodePluginEntry[]>([]);
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ id: string; startX: number; startY: number; origX: number; origY: number } | null>(null);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(
+        DRAFT_STORAGE_KEY,
+        JSON.stringify({ id: wfId, title, description, nodes, edges, dirty }),
+      );
+    } catch {
+      /* ignore */
+    }
+  }, [wfId, title, description, nodes, edges, dirty]);
 
   useEffect(() => {
     if (!initialTemplate) return;
@@ -255,6 +302,13 @@ export function WorkflowMatrixEditor({
           prompt: n.prompt,
           tool_preset: n.tool_preset,
           require_hitl: n.require_hitl,
+          model_override: n.model_override,
+          forbidden_tools: n.forbidden_tools,
+          timeout_sec: n.timeout_sec,
+          retries: n.retries,
+          on_error: n.on_error,
+          output_var: n.output_var,
+          params: n.params,
           position: { x: n.x, y: n.y },
           depends_on: edges.filter((e) => e.to === n.id).map((e) => e.from),
         })),
@@ -312,7 +366,7 @@ export function WorkflowMatrixEditor({
     : null;
 
   return (
-    <div className="flex flex-col h-[72vh] min-h-[540px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] overflow-hidden">
+    <div className="flex flex-col h-[calc(100vh-195px)] min-h-[560px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] overflow-hidden">
       {/* Top Toolbar (1:1 Classic Studio) */}
       <div className="px-3 py-2 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex flex-wrap items-center gap-1.5 relative">
@@ -406,7 +460,7 @@ export function WorkflowMatrixEditor({
             type="button"
             onClick={() => void handlePlay()}
             title="Workflow starten"
-            className="w-10 h-10 rounded-xl bg-[var(--ds-text-primary)] hover:bg-[var(--ds-accent)] text-[var(--ds-bg-page)] flex items-center justify-center shadow-sm cursor-pointer transition"
+            className="w-10 h-10 rounded-xl bg-[var(--ds-accent)] hover:opacity-90 text-white flex items-center justify-center shadow-sm cursor-pointer transition"
           >
             <Play className="w-4 h-4 fill-current" />
           </button>
@@ -445,9 +499,9 @@ export function WorkflowMatrixEditor({
             </div>
           )}
 
-          <div className="relative min-w-[1200px] min-h-[600px]">
+          <div className="relative min-w-full min-h-full">
             {/* SVG Edges */}
-            <svg width="1600" height="900" className="absolute inset-0 pointer-events-none">
+            <svg width="100%" height="100%" className="absolute inset-0 pointer-events-none min-w-[900px] min-h-[520px]">
               {edges.map((e) => {
                 const src = nodeById.get(e.from);
                 const dst = nodeById.get(e.to);
@@ -507,20 +561,43 @@ export function WorkflowMatrixEditor({
                     dragRef.current = null;
                   }}
                   onClick={(ev) => ev.stopPropagation()}
+                  onDoubleClick={(ev) => {
+                    ev.stopPropagation();
+                    setSelectedNodeId(node.id);
+                    setConfigNodeId(node.id);
+                  }}
                   style={{ left: node.x, top: node.y, width: NODE_W, height: NODE_H }}
-                  className={`absolute select-none rounded-xl border-2 bg-[var(--surface-card)] p-2.5 shadow-sm hover:shadow-md cursor-grab active:cursor-grabbing flex flex-col justify-between ${
+                  className={`absolute select-none rounded-xl border bg-[var(--surface-card)] p-2.5 shadow-sm hover:shadow-md cursor-grab active:cursor-grabbing flex flex-col justify-between ${
                     isSel
-                      ? "border-[var(--ds-accent)] ring-2 ring-[var(--ds-accent)]"
+                      ? "border-[var(--ds-accent)] ring-2 ring-[var(--ds-accent)]/40"
                       : connectFrom === node.id
-                        ? "border-amber-500"
+                        ? "border-amber-500 border-2"
                         : "border-[var(--border-subtle)]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] font-mono font-bold uppercase text-[var(--ds-accent)] dark:text-[var(--ds-accent)]">
+                    <span className="text-[10px] font-mono font-bold uppercase text-[var(--ds-accent)] truncate">
                       {node.type}
                     </span>
-                    <span className="text-[9.5px] font-mono text-[var(--text-muted)] truncate">{node.agent_id}</span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className="text-[9.5px] font-mono text-[var(--text-muted)] max-w-[68px] truncate">
+                        {node.agent_id}
+                      </span>
+                      <button
+                        type="button"
+                        title="Station, Prompt & Parameter konfigurieren"
+                        aria-label={`Station ${node.title} konfigurieren`}
+                        data-testid={`wf-node-gear-${node.id}`}
+                        onClick={(ev) => {
+                          ev.stopPropagation();
+                          setSelectedNodeId(node.id);
+                          setConfigNodeId(node.id);
+                        }}
+                        className="p-0.5 rounded-md text-[var(--text-muted)] hover:text-[var(--ds-accent)] hover:bg-[var(--ds-bg-subtle)] cursor-pointer transition"
+                      >
+                        <Settings className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                   <div className="text-xs font-bold text-[var(--text-primary)] truncate" title={node.title}>
                     {node.title}
@@ -575,10 +652,11 @@ export function WorkflowMatrixEditor({
           onClearWorkflow={handleNew}
           onOpenSchedules={onOpenSchedules}
           onOpenTemplates={onOpenTemplatesTab}
+          onOpenStationConfig={(id) => setConfigNodeId(id)}
         />
       </div>
 
-      {/* Untere 7-Kategorien Baustein-Palette */}
+      {/* Untere 8-Kategorien Baustein-Palette */}
       <WorkflowCanvasPalette
         plugins={plugins}
         onAddStation={(it) => addStation(it)}
@@ -594,6 +672,27 @@ export function WorkflowMatrixEditor({
           onClose={() => setOpenMenu(false)}
         />
       )}
+
+      <WorkflowStationConfigModal
+        node={configNodeId ? nodeById.get(configNodeId) ?? null : null}
+        pluginSpec={
+          configNodeId
+            ? plugins.find((p) => p.plugin_id === nodeById.get(configNodeId)?.type) ?? null
+            : null
+        }
+        onClose={() => setConfigNodeId(null)}
+        onSave={(id, patch) => {
+          setNodes((prev) => prev.map((n) => (n.id === id ? { ...n, ...patch } : n)));
+          setDirty(true);
+        }}
+        onDelete={(id) => {
+          setNodes((prev) => prev.filter((n) => n.id !== id));
+          setEdges((prev) => prev.filter((e) => e.from !== id && e.to !== id));
+          setSelectedNodeId(null);
+          setConfigNodeId(null);
+          setDirty(true);
+        }}
+      />
     </div>
   );
 }

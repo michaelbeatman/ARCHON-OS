@@ -273,11 +273,91 @@ class LocalMemoryBridge:
     @staticmethod
     def _derive_memory_tier(category: str) -> str:
         cat = str(category or "").lower()
+        if "napkin" in cat or "mistake" in cat or "anti_pattern" in cat:
+            return "anti_pattern"
         if "voice" in cat or "brand" in cat or "stil" in cat or "style" in cat:
             return "procedural"
         if "run" in cat or "ergebnis" in cat or "result" in cat or "episod" in cat:
             return "episodic"
         return "semantic"
+
+    def record_mistake(
+        self,
+        agent_id: str,
+        pattern: str,
+        root_cause: str,
+        corrective_rule: str,
+        *,
+        severity: str = "medium",
+        tenant_id: str = "",
+        project_id: str = "",
+    ) -> Dict[str, Any]:
+        """Block 1A (Napkin-Fehlerlog): Speichert ein strukturiertes Anti-Pattern in `learnings`.
+
+        Bei wiederholtem Auftreten desselben Musters wird der bestehende Eintrag
+        dedupliziert und in `importance` & `accesses` hochgestuft.
+        """
+        sev = (severity or "medium").strip().lower()
+        imp_map = {"low": 2.0, "medium": 4.0, "high": 7.0, "critical": 10.0}
+        base_imp = imp_map.get(sev, 4.0)
+        summary = f"[{sev.upper()}] {pattern.strip()} -> REGEL: {corrective_rule.strip()} (Ursache: {root_cause.strip()})"
+        with self._get_conn() as conn:
+            cur = conn.cursor()
+            cur.execute(
+                """
+                SELECT id, importance, accesses FROM learnings
+                WHERE agent_id = ? AND memory_tier = 'anti_pattern'
+                  AND tenant_id = ? AND project_id = ?
+                  AND summary LIKE ?
+                LIMIT 1
+                """,
+                (agent_id, str(tenant_id or ""), str(project_id or ""), f"%{pattern.strip()}%"),
+            )
+            row = cur.fetchone()
+            if row:
+                new_imp = min(10.0, float(row["importance"] or base_imp) + 1.0)
+                new_acc = int(row["accesses"] or 1) + 1
+                cur.execute(
+                    "UPDATE learnings SET importance = ?, accesses = ?, last_accessed = CURRENT_TIMESTAMP WHERE id = ?",
+                    (new_imp, new_acc, row["id"]),
+                )
+                conn.commit()
+                return {"id": row["id"], "deduplicated": True, "importance": new_imp, "recurrence": new_acc}
+
+            cur.execute(
+                """
+                INSERT INTO learnings (agent_id, category, summary, obsidian_link, tenant_id, project_id, memory_tier, importance, accesses)
+                VALUES (?, 'napkin_mistake', ?, NULL, ?, ?, 'anti_pattern', ?, 1)
+                """,
+                (agent_id, summary, str(tenant_id or ""), str(project_id or ""), base_imp),
+            )
+            lid = cur.lastrowid
+            conn.commit()
+            return {"id": lid, "deduplicated": False, "importance": base_imp, "recurrence": 1}
+
+    def get_active_mistakes(
+        self,
+        agent_id: str,
+        *,
+        limit: int = 3,
+        tenant_id: str = "",
+        project_id: str = "",
+    ) -> List[Dict[str, Any]]:
+        """Liefert die wichtigsten Napkin-Anti-Patterns für den Agenten (priorisiert nach Importance)."""
+        with self._get_conn() as conn:
+            cur = conn.cursor()
+            cur.execute(
+                """
+                SELECT id, agent_id, category, summary, importance, accesses, created_at
+                FROM learnings
+                WHERE agent_id = ? AND memory_tier = 'anti_pattern'
+                  AND tenant_id = ? AND (? = '' OR project_id = ? OR project_id = '')
+                ORDER BY importance DESC, accesses DESC, id DESC
+                LIMIT ?
+                """,
+                (agent_id, str(tenant_id or ""), str(project_id or ""), str(project_id or ""), max(1, int(limit))),
+            )
+            return [dict(r) for r in cur.fetchall()]
 
     def record_learning(self, agent_id, category, summary, detailed_note=None, tenant_id: str = "", project_id: str = "", memory_tier: Optional[str] = None):
         # D03/MED: ERST der DB-Satz (mit vorbereitetem Link), DANN die Notiz.

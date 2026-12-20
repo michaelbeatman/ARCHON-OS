@@ -15,7 +15,7 @@ import {
 } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
-import { Badge, Button, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
+import { Badge, Button, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
 import { BasketTab } from "@/views/watchdog/BasketTab";
 import { FreeTierTab } from "@/views/watchdog/FreeTierTab";
 import { RadarTab, type NewTargetDraft } from "@/views/watchdog/RadarTab";
@@ -377,14 +377,14 @@ export function WatchdogView() {
         id: "radar",
         label: t("view.watchdog.tab_radar", "Radar"),
         title: t("view.watchdog.title_tab_radar", "Web-Radar & Funde-Triage"),
-        icon: <img src="/static/img/cadre_icons/watchdog_radar.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/watchdog_radar.png" alt="" className="h-10 w-10 object-contain" />,
         badge: findings.length || undefined,
       },
       {
         id: "freetier",
         label: t("view.watchdog.ft_tab_label", "Free-Tier"),
         title: t("view.watchdog.ft_title_tab", "Free-Tier-Radar (Stealth-Promos & 0-$-Modelle)"),
-        icon: <img src="/static/img/cadre_icons/live.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/live.png" alt="" className="h-10 w-10 object-contain" />,
         badge:
           (counts.fresh_drop ?? 0) +
             (counts.curated_promo ?? 0) +
@@ -395,21 +395,21 @@ export function WatchdogView() {
         id: "basket",
         label: t("view.watchdog.tab_basket", "Korb"),
         title: t("view.watchdog.title_tab_basket", "Sammelkorb & Content-Synthese"),
-        icon: <img src="/static/img/cadre_icons/watchdog_basket.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/watchdog_basket.png" alt="" className="h-10 w-10 object-contain" />,
         badge: basket.length || undefined,
       },
       {
         id: "sources",
         label: t("view.watchdog.tab_sources", "Quellen"),
         title: t("view.watchdog.title_tab_sources", "Radar-Quellen & RSS-Feeds"),
-        icon: <img src="/static/img/cadre_icons/watchdog_sources.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/watchdog_sources.png" alt="" className="h-10 w-10 object-contain" />,
         badge: targets.length || undefined,
       },
       {
         id: "options",
         label: t("view.watchdog.tab_options", "Optionen"),
         title: t("view.watchdog.title_tab_options", "Taktung, Alarm-Keywords & Kanäle"),
-        icon: <img src="/static/img/cadre_icons/watchdog_settings.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/watchdog_settings.png" alt="" className="h-10 w-10 object-contain" />,
       },
     ],
     [t, findings.length, counts, basket.length, targets.length],
@@ -480,35 +480,30 @@ export function WatchdogView() {
             </span>
           }
           actions={
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="hidden font-mono text-[10px] text-[var(--ds-text-muted)] xl:inline">
+                {config?.last_run
+                  ? t("ui.watchdog_controller.last_scan_at", "Letzter Scan: {time} Uhr", {
+                      time: formatClock(config.last_run, lang),
+                    })
+                  : t("ui.watchdog_controller.last_scan_never", "Letzter Scan: --:--")}
+              </span>
               <Button
                 size="sm"
                 variant="secondary"
                 disabled={scanning || freeTierScanning}
                 onClick={() => void handleRunNow()}
-                title={`${
+                title={
                   subTab === "freetier"
                     ? t("view.watchdog.ft_scan_title", "OpenCode Zen, Kilo Gateway & OpenRouter jetzt live abfragen")
                     : t("view.watchdog.title_scan", "Alle aktiven Quellen sofort abfragen")
-                } · ${
-                  config?.last_run
-                    ? t("ui.watchdog_controller.last_scan_at", "Letzter Scan: {time} Uhr", {
-                        time: formatClock(config.last_run, lang),
-                      })
-                    : t("ui.watchdog_controller.last_scan_never", "Letzter Scan: Noch keiner")
-                }`}
+                }
               >
                 <RefreshCw className={cn("w-3.5 h-3.5", (scanning || freeTierScanning) && "animate-spin")} />
                 {subTab === "freetier"
                   ? t("view.watchdog.ft_live_scan", "Live-Scan")
                   : t("view.watchdog.scan_btn", "Scan")}
               </Button>
-              <SyncHeaderButton
-                onClick={() => void handleRunNow()}
-                disabled={scanning || freeTierScanning}
-                spinning={scanning || freeTierScanning}
-                title={t("view.watchdog.sync_title", "Watchdog aktualisieren (Sync)")}
-              />
             </div>
           }
           tabs={

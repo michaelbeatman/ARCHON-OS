@@ -47,6 +47,10 @@ def _get_llm_prices_locked(refresh: int = 0) -> Dict[str, Any]:
             or _price_cache is None
             or (now - _price_timestamp > _PRICE_TTL_SECONDS)
         ):
+            # Core-Hardening P0-3: Kein externer OpenRouter-Abruf bei Zero-Egress
+            from backend.privacy_router import get_privacy_config
+            if bool(get_privacy_config().get("zero_egress_strict")):
+                return {"status": "success", "cached": True, "zero_egress_skipped": True, "prices": _price_cache or {}}
             req = urllib.request.Request(
                 "https://openrouter.ai/api/v1/models",
                 headers={"User-Agent": "Mozilla/5.0"},

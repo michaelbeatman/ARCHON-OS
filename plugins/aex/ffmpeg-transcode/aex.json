@@ -1,0 +1,48 @@
+{
+  "aex_version": "1.0",
+  "id": "ffmpeg-transcode",
+  "name": "FFmpeg Video & Audio",
+  "version": "1.0.0",
+  "description": "Lokale Video-/Audio-Verarbeitung, Schnitt, Transcoding und Frame-Extraktion via FFmpeg.",
+  "category": "media",
+  "license": "LGPL-2.1",
+  "enabled": true,
+  "builtin": true,
+  "workflow_node_id": "ffmpeg",
+  "trust_tier": "sandboxed",
+  "expose_as": ["workflow_node", "agent_tool"],
+  "adapter": {
+    "type": "cli",
+    "command": ["ffmpeg", "-i", "{{inputs.input_video}}", "-c:v", "libx264", "-crf", "23", "{{outputs.output_video}}"],
+    "timeout_sec": 300,
+    "network": "none",
+    "omniroute_proxy": false
+  },
+  "settings": {
+    "video_codec": "libx264",
+    "crf": 23,
+    "audio_bitrate": "192k",
+    "preset": "medium"
+  },
+  "inputs": {
+    "input_video": {
+      "type": "media_video",
+      "required": true,
+      "description": "Pfad zur Quell-Videodatei im Projekt-Workspace",
+      "default": ""
+    },
+    "target_format": {
+      "type": "text",
+      "required": false,
+      "description": "Zielformat (mp4, webm, mp3, wav)",
+      "default": "mp4"
+    }
+  },
+  "outputs": {
+    "output_video": {
+      "type": "media_video",
+      "filename": "transcoded.mp4",
+      "description": "Verarbeitete Mediendatei im Artefakt-Ordner"
+    }
+  }
+}

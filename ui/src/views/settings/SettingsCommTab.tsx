@@ -2,15 +2,15 @@
  * Comm-Capture-Tab (SMTP / Telegram / n8n gestapelt wie im Classic).
  *
  * Verträge:
- *   SMTP:     GET|POST /api/v1/settings/smtp, POST /api/v1/settings/smtp/test
- *             (Test speichert zuerst, wie Classic testSmtpConnection)
- *   Telegram: GET|POST /api/guardian/plugins/evey-telegram-ux/config
- *             Token wird nur maskiert vom Server geliefert; gesendet wird
- *             ein neues Token nur, wenn der Nutzer eins eingegeben hat
- *             (Server behandelt Maskenwerte als unverändert).
- *   n8n:      kein Persistenz-Endpunkt (Classic hatte hartcodierte Werte
- *             und einen Fake-Ping) — native Fassung führt einen echten
- *             Health-Check gegen {origin}/healthz aus und sagt das offen.
+ * SMTP: GET|POST /api/v1/settings/smtp, POST /api/v1/settings/smtp/test
+ * (Test speichert zuerst, wie Classic testSmtpConnection)
+ * Telegram: GET|POST /api/guardian/plugins/evey-telegram-ux/config
+ * Token wird nur maskiert vom Server geliefert; gesendet wird
+ * ein neues Token nur, wenn der Nutzer eins eingegeben hat
+ * (Server behandelt Maskenwerte als unverändert).
+ * n8n: kein Persistenz-Endpunkt (Classic hatte hartcodierte Werte
+ * und einen Fake-Ping) — native Fassung führt einen echten
+ * Health-Check gegen {origin}/healthz aus und sagt das offen.
  *
  * Die Kalender-Sync-Karte der generierten Tab war im React-Modal bereits
  * tot (Classic bindet seine eigene DOM-Kopie in der Kalender-Ansicht,
@@ -233,10 +233,10 @@ export function SettingsCommTab() {
       ) : (
         <>
           <div>
-            <h4 className="mb-1 text-sm font-bold text-[var(--text-primary)]">
+            <h4 className="mb-1 text-sm font-bold text-[var(--ds-text-primary)]">
               {t("settings.comm.smtp_title", "E-Mail & SMTP Benachrichtigungen")}
             </h4>
-            <p className="text-[11px] leading-snug text-[var(--text-muted)]">
+            <p className="text-[11px] leading-snug text-[var(--ds-text-muted)]">
               {t(
                 "settings.comm.smtp_desc",
                 "Hinterlege hier die SMTP-Zugangsdaten deines Mail-Servers. Fertige Berichte, wichtige Zwischenberichte und HITL-Approval-Anfragen können bei aktiver Option vollautomatisch an deine Adresse versendet werden.",
@@ -248,7 +248,7 @@ export function SettingsCommTab() {
             actions={
               <div className="flex items-center gap-2">
                 <span className={`h-2.5 w-2.5 rounded-full ${smtpEnabled && smtpHost ? "bg-emerald-500" : "bg-zinc-400"}`} />
-                <span className="text-[10px] font-mono text-[var(--text-muted)]">{smtpStatus}</span>
+                <span className="text-[10px] font-mono text-[var(--ds-text-muted)]">{smtpStatus}</span>
               </div>
             }
           >
@@ -313,10 +313,10 @@ export function SettingsCommTab() {
           </Panel>
 
           <div className="border-t border-[var(--border)] pt-4">
-            <h4 className="mb-1 text-sm font-bold text-[var(--text-primary)]">
+            <h4 className="mb-1 text-sm font-bold text-[var(--ds-text-primary)]">
               {t("settings.comm.telegram_title", "Telegram Bot Anbindung & 2-Way Stream")}
             </h4>
-            <p className="text-[11px] leading-snug text-[var(--text-muted)]">
+            <p className="text-[11px] leading-snug text-[var(--ds-text-muted)]">
               {t("settings.comm.telegram_desc", "Der Telegram-Bot streamt mobile Eingaben direkt in den Triage-Eingang und ermöglicht das Steuern von Tasks via Messenger.")}
             </p>
           </div>
@@ -376,7 +376,7 @@ export function SettingsCommTab() {
                 disabled={tgBusy}
               />
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
-                <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                <span className="font-mono text-[11px] text-[var(--ds-text-muted)]">
                   {t("settings.comm.telegram_profile_hint", "Verbindung über Hermes Profil 'telegram_bot'.")}
                 </span>
                 <Button size="sm" variant="primary" onClick={() => void saveTelegram()} disabled={tgBusy}>
@@ -387,10 +387,10 @@ export function SettingsCommTab() {
           </Panel>
 
           <div className="border-t border-[var(--border)] pt-4">
-            <h4 className="mb-1 text-sm font-bold text-[var(--text-primary)]">
+            <h4 className="mb-1 text-sm font-bold text-[var(--ds-text-primary)]">
               {t("settings.comm.n8n_title", "n8n Workflow Automation Mesh")}
             </h4>
-            <p className="text-[11px] leading-snug text-[var(--text-muted)]">
+            <p className="text-[11px] leading-snug text-[var(--ds-text-muted)]">
               {t("settings.comm.n8n_desc", "Autonome Workflows, Webhook-Trigger und Daten-Pipelines. Ermöglicht Agenten das Ausführen komplexer Multi-Step-Automationen ohne eigene API-Keys.")}
             </p>
           </div>
@@ -417,14 +417,14 @@ export function SettingsCommTab() {
                 </Field>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
-                <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                <span className="font-mono text-[11px] text-[var(--ds-text-muted)]">
                   {n8nPingResult ?? "MCP Tool: 'mcp__n8n__trigger_workflow'"}
                 </span>
                 <Button size="sm" variant="primary" onClick={() => void pingN8n()} disabled={n8nPingBusy}>
                   <Busy pending={n8nPingBusy}>{t("settings.comm.ping", "Ping senden")}</Busy>
                 </Button>
               </div>
-              <p className="text-[10.5px] text-[var(--text-muted)]">
+              <p className="text-[10.5px] text-[var(--ds-text-muted)]">
                 {t("settings.comm.n8n_hint", "Hinweis: URL/Key werden nicht persistiert — die n8n-Anbindung läuft über die Server-Umgebung und das MCP-Mesh.")}
               </p>
             </div>

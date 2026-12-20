@@ -23,34 +23,34 @@ export function LogStreamView() {
         id: "containers",
         label: t("view.log_stream.tab_containers", "Container"),
         title: t("view.log_stream.title_tab_containers", "Docker Container Logs"),
-        icon: <img src="/static/img/cadre_icons/telemetry_containers.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/telemetry_containers.png" alt="" className="h-10 w-10 object-contain" />,
         badge: AVAILABLE_CONTAINERS.length,
       },
       {
         id: "profiles",
         label: t("view.log_stream.tab_agents", "Agenten"),
         title: t("view.log_stream.title_tab_agents", "Hermes Agenten Logs"),
-        icon: <img src="/static/img/cadre_icons/telemetry_agents.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/telemetry_agents.png" alt="" className="h-10 w-10 object-contain" />,
         badge: stream.profiles.length || undefined,
       },
       {
         id: "audit",
         label: t("view.log_stream.tab_audit", "Audit"),
         title: t("view.log_stream.title_tab_audit", "GoBD / ISO 27001 Audit-Log"),
-        icon: <img src="/static/img/cadre_icons/telemetry_audit.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/telemetry_audit.png" alt="" className="h-10 w-10 object-contain" />,
       },
       {
         id: "events",
         label: t("view.log_stream.tab_events", "Events"),
         title: t("view.log_stream.title_tab_events", "Event-Bus & Workflow-Events"),
-        icon: <img src="/static/img/cadre_icons/telemetry_eventbus.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/telemetry_eventbus.png" alt="" className="h-10 w-10 object-contain" />,
         badge: eventsCount || undefined,
       },
       {
         id: "comm",
         label: t("view.log_stream.tab_comm", "Kommunikation"),
         title: t("view.log_stream.title_tab_comm", "Agenten-Kommunikation & Funkverkehr"),
-        icon: <img src="/static/img/cadre_icons/telemetry_comm.png" alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src="/static/img/cadre_icons/telemetry_comm.png" alt="" className="h-10 w-10 object-contain" />,
         badge: commCount || undefined,
       },
     ],
@@ -64,13 +64,15 @@ export function LogStreamView() {
         : `Container: ${stream.selectedContainer}`
       : `Hermes Profil: ${stream.activeProfile?.person_name || stream.activeProfile?.name || stream.selectedProfileId || "default"}`;
 
+  const activeTabLabel = subTabItems.find((x) => x.id === subTab)?.label ?? "Container";
+
   return (
     <PageShell
       noScroll
       padded={false}
       header={
         <PageHeader
-          title="Telemetrie & Logs"
+          title={`Telemetrie & Logs — ${activeTabLabel}`}
           subtitle="Docker-Streams, Hermes Agentenprotokolle, GoBD/ISO-27001 Hash-Chain und Funkverkehr"
           badge={
             <Badge

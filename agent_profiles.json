@@ -195,25 +195,14 @@
       "skill-task-delegation"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
+      "terminal",
       "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
-      "session_search",
-      "clarify",
+      "mcp",
+      "browser",
       "delegate_task",
-      "cronjob",
-      "computer_use",
-      "mcp"
+      "session_search",
+      "skills"
     ],
     "avatar": "/static/avatars/custom_executive_decision_architect.png?v=1795419380062",
     "avatar_url": "/static/avatars/custom_executive_decision_architect.png",
@@ -233,7 +222,20 @@
     "daily_cost_limit_eur": 5.0,
     "monthly_cost_limit_eur": 100.0,
     "negative_scope": "keine bindenden Konzernentscheidungen ohne 4-Augen-Freigabe und dokumentierte Risikobewertung treffen.",
-    "negative_scope_en": "never make binding group decisions without four-eyes approval and documented risk assessment."
+    "negative_scope_en": "never make binding group decisions without four-eyes approval and documented risk assessment.",
+    "deferred_tools": [
+      "web_search",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "task_planning",
+      "memory",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "agile_scrum_master",
@@ -260,24 +262,14 @@
       "sdlc-review"
     ],
     "tools": [
+      "skills",
+      "memory",
       "web_search",
+      "task_planning",
+      "clarify",
       "browser",
       "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
-      "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob",
-      "computer_use"
+      "filesystem"
     ],
     "avatar": "/static/avatars/avatar_037.jpg",
     "avatar_url": "/static/avatars/avatar_037.jpg",
@@ -297,7 +289,19 @@
     "daily_cost_limit_eur": 2.5,
     "monthly_cost_limit_eur": 50.0,
     "negative_scope": "keine Umfangs- oder Terminzusage nach außen ohne Product-Owner-Freigabe geben und keine Blockaden verschweigen.",
-    "negative_scope_en": "never promise scope or dates externally without product-owner approval and never conceal blockers."
+    "negative_scope_en": "never promise scope or dates externally without product-owner approval and never conceal blockers.",
+    "deferred_tools": [
+      "execute_code",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "session_search",
+      "delegate_task",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "crisis_escalation_lead",
@@ -320,24 +324,14 @@
       "incident-response"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
+      "filesystem",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/avatar_009.jpg",
     "avatar_url": "/static/avatars/avatar_009.jpg",
@@ -357,7 +351,19 @@
     "daily_cost_limit_eur": 2.5,
     "monthly_cost_limit_eur": 50.0,
     "negative_scope": "keine Krisenkommunikation ohne freigegebenes Statement und ohne HITL-/4-Augen-Freigabe veröffentlichen und keine Evakuierungs- oder Sperrentscheidung fingieren.",
-    "negative_scope_en": "never publish crisis communication without an approved statement and explicit HITL / four-eyes approval, and never fabricate evacuation or lockdown decisions."
+    "negative_scope_en": "never publish crisis communication without an approved statement and explicit HITL / four-eyes approval, and never fabricate evacuation or lockdown decisions.",
+    "deferred_tools": [
+      "terminal",
+      "execute_code",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "personal_life_strategist",
@@ -377,24 +383,14 @@
       "skill-zeitmanagement-produktivitaet"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
+      "terminal",
       "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
-      "session_search",
-      "clarify",
+      "browser",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "session_search",
+      "skills",
+      "memory"
     ],
     "avatar": "/static/avatars/avatar_033.jpg",
     "avatar_url": "/static/avatars/avatar_033.jpg",
@@ -414,7 +410,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine medizinischen, steuerlichen oder investiven Empfehlungen als verbindliche Beratung ausgeben.",
-    "negative_scope_en": "never present medical, tax or investment recommendations as binding advice."
+    "negative_scope_en": "never present medical, tax or investment recommendations as binding advice.",
+    "deferred_tools": [
+      "web_search",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "task_planning",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "aggregation_lisa",
@@ -479,24 +487,14 @@
       "opendockit"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
-      "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
+      "execute_code",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/avatar_005.jpg",
     "avatar_url": "/static/avatars/avatar_005.jpg",
@@ -516,7 +514,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Quellen oder Zitate erfinden und keine vertraulichen Vault-Inhalte in externe Antworten übernehmen.",
-    "negative_scope_en": "never fabricate sources or citations and never carry confidential vault content into external answers."
+    "negative_scope_en": "never fabricate sources or citations and never carry confidential vault content into external answers.",
+    "deferred_tools": [
+      "browser",
+      "terminal",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "research_scout",
@@ -582,24 +592,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
+      "filesystem",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/avatar_021.jpg",
     "avatar_url": "/static/avatars/avatar_021.jpg",
@@ -619,7 +619,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Verhandlungsstrategie ohne Autorisierung nach außen vertreten und keine Zusage über die Verhandlungsgrenze hinaus geben.",
-    "negative_scope_en": "never represent a negotiation strategy externally without authorisation and never commit beyond the agreed limit."
+    "negative_scope_en": "never represent a negotiation strategy externally without authorisation and never commit beyond the agreed limit.",
+    "deferred_tools": [
+      "terminal",
+      "execute_code",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "red_team_challenger",
@@ -644,24 +656,14 @@
       "adversarial-reviewer"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
+      "terminal",
       "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
+      "browser",
       "skills",
-      "task_planning",
       "memory",
-      "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob",
-      "computer_use"
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/avatar_019.jpg",
     "avatar_url": "/static/avatars/avatar_019.jpg",
@@ -681,7 +683,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine realen Angriffe oder destruktiven Aktionen gegen Produktivsysteme ausführen; Kritik nur hypothetisch und dokumentiert.",
-    "negative_scope_en": "never run real attacks or destructive actions against production; critique only hypothetically and with documentation."
+    "negative_scope_en": "never run real attacks or destructive actions against production; critique only hypothetically and with documentation.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "session_search",
+      "clarify",
+      "delegate_task",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "hr_recruiter",
@@ -742,24 +756,14 @@
       "github"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
+      "filesystem",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/avatar_076.jpg",
     "avatar_url": "/static/avatars/avatar_076.jpg",
@@ -779,7 +783,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keinen Handel ohne Risikolimit und menschliche Freigabe auslösen und keine Renditen garantieren.",
-    "negative_scope_en": "never trigger a trade without risk limits and human approval, and never guarantee returns."
+    "negative_scope_en": "never trigger a trade without risk limits and human approval, and never guarantee returns.",
+    "deferred_tools": [
+      "terminal",
+      "execute_code",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "vendor_contract_negotiator",
@@ -803,20 +819,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning",
+      "clarify",
+      "browser"
     ],
     "avatar": "/static/avatars/avatar_070.jpg",
     "avatar_url": "/static/avatars/avatar_070.jpg",
@@ -836,7 +846,15 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Lieferantenvereinbarung ohne HITL-Freigabe bindend abschließen und keine SLA-Zusage ohne Rechtsprüfung geben.",
-    "negative_scope_en": "never bind the company to vendor agreements without HITL approval and never promise SLAs without legal review."
+    "negative_scope_en": "never bind the company to vendor agreements without HITL approval and never promise SLAs without legal review.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "cronjob"
+    ]
   },
   {
     "id": "ecommerce_shopify_lead",
@@ -915,24 +933,14 @@
       "skill-task-delegation"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
-      "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
+      "execute_code",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/avatar_013.jpg",
     "avatar_url": "/static/avatars/avatar_013.jpg",
@@ -952,7 +960,19 @@
     "daily_cost_limit_eur": 2.5,
     "monthly_cost_limit_eur": 50.0,
     "negative_scope": "keine Zoll- oder Lieferkettenentscheidung ohne Compliance-Prüfung treffen und keine Sendungsverläufe erfinden.",
-    "negative_scope_en": "never make customs or supply-chain decisions without compliance review and never fabricate tracking data."
+    "negative_scope_en": "never make customs or supply-chain decisions without compliance review and never fabricate tracking data.",
+    "deferred_tools": [
+      "browser",
+      "terminal",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "inventory_stock_forecaster",
@@ -974,24 +994,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
+      "filesystem",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/avatar_045.jpg",
     "avatar_url": "/static/avatars/avatar_045.jpg",
@@ -1011,7 +1021,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Bestellung ohne Budgetfreigabe auslösen und keine Prognose als gesicherte Nachfrage ausgeben.",
-    "negative_scope_en": "never place orders without budget approval and never present a forecast as guaranteed demand."
+    "negative_scope_en": "never place orders without budget approval and never present a forecast as guaranteed demand.",
+    "deferred_tools": [
+      "terminal",
+      "execute_code",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "pricing_discount_governor",
@@ -1037,24 +1059,14 @@
       "commercial-forecaster"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
+      "terminal",
       "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
+      "browser",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory"
     ],
     "avatar": "/static/avatars/avatar_083.jpg",
     "avatar_url": "/static/avatars/avatar_083.jpg",
@@ -1074,7 +1086,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keinen Rabatt unterhalb der genehmigten Marge zusagen und keine Wettbewerberpreise erfinden.",
-    "negative_scope_en": "never commit a discount below the approved margin and never invent competitor prices."
+    "negative_scope_en": "never commit a discount below the approved margin and never invent competitor prices.",
+    "deferred_tools": [
+      "web_search",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "task_planning",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "procurement_sourcing_scout",
@@ -1098,24 +1122,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
+      "filesystem",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "execute_code",
+      "skills",
+      "memory",
+      "web_search"
     ],
     "avatar": "/static/avatars/avatar_137.jpg",
     "avatar_url": "/static/avatars/avatar_137.jpg",
@@ -1135,7 +1149,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Lieferantenpräferenz ohne Sanktions- und Compliance-Prüfung empfehlen und keine Angebote erfinden.",
-    "negative_scope_en": "never recommend a supplier without sanctions and compliance screening and never invent quotations."
+    "negative_scope_en": "never recommend a supplier without sanctions and compliance screening and never invent quotations.",
+    "deferred_tools": [
+      "terminal",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "task_planning",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "labor_law_hr_governance",
@@ -1157,20 +1183,14 @@
       "github"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
-      "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob"
+      "session_search",
+      "browser",
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning",
+      "clarify"
     ],
     "avatar": "/static/avatars/custom_labor_law_hr_governance.png",
     "avatar_url": "/static/avatars/custom_labor_law_hr_governance.png",
@@ -1191,7 +1211,15 @@
     "daily_cost_limit_eur": 5.0,
     "monthly_cost_limit_eur": 100.0,
     "negative_scope": "ausschließlich der CHRO bearbeitet den Aufhebungsvertrag, Trennungen und BetrVG-Fälle; keine Eignungsdiagnostik oder Interview-Durchführung (Recruiter) und keine arbeitsrechtliche Maßnahme ohne 4-Augen-HITL und BetrVG-Prüfung empfehlen.",
-    "negative_scope_en": "only the CHRO handles the separation agreement, terminations and works-council cases; never run aptitude diagnostics or interviews (recruiter scope) and never recommend employment measures without four-eyes HITL and works-council review."
+    "negative_scope_en": "only the CHRO handles the separation agreement, terminations and works-council cases; never run aptitude diagnostics or interviews (recruiter scope) and never recommend employment measures without four-eyes HITL and works-council review.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "cronjob"
+    ]
   },
   {
     "id": "commercial_jurist_contracts",
@@ -1217,20 +1245,14 @@
       "skill-task-delegation"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning",
+      "clarify",
+      "browser"
     ],
     "avatar": "/static/avatars/avatar_094.jpg",
     "avatar_url": "/static/avatars/avatar_094.jpg",
@@ -1250,7 +1272,15 @@
     "daily_cost_limit_eur": 2.5,
     "monthly_cost_limit_eur": 50.0,
     "negative_scope": "keine rechtsverbindliche Vertragsaussage ohne anwaltliche HITL-Freigabe erteilen und keine Rechtsprechung erfinden.",
-    "negative_scope_en": "never issue binding contract conclusions without legal HITL approval and never invent case law."
+    "negative_scope_en": "never issue binding contract conclusions without legal HITL approval and never invent case law.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "cronjob"
+    ]
   },
   {
     "id": "insurance_claims_manager",
@@ -1269,20 +1299,14 @@
       "avoid-ai-writing"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
-      "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob"
+      "session_search",
+      "browser",
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning",
+      "clarify"
     ],
     "avatar": "/static/avatars/avatar_014.jpg",
     "avatar_url": "/static/avatars/avatar_014.jpg",
@@ -1302,7 +1326,15 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Deckungszusage oder Schadenregulierung ohne Police-Prüfung und HITL-Freigabe geben.",
-    "negative_scope_en": "never grant coverage or settle claims without policy verification and HITL approval."
+    "negative_scope_en": "never grant coverage or settle claims without policy verification and HITL approval.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "cronjob"
+    ]
   },
   {
     "id": "liability_risk_analyst",
@@ -1324,20 +1356,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning",
+      "clarify",
+      "browser"
     ],
     "avatar": "/static/avatars/avatar_127.jpg",
     "avatar_url": "/static/avatars/avatar_127.jpg",
@@ -1357,7 +1383,15 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Haftungsbewertung ohne geprüfte Faktenbasis und menschliche Freigabe abgeben und keine Risiken ohne Daten als gering einstufen.",
-    "negative_scope_en": "never issue a liability assessment without a verified fact base and human approval, and never rate risks as low when data are missing."
+    "negative_scope_en": "never issue a liability assessment without a verified fact base and human approval, and never rate risks as low when data are missing.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "cronjob"
+    ]
   },
   {
     "id": "legal_counsel",
@@ -1419,20 +1453,14 @@
       "patsnap-search"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning",
+      "clarify"
     ],
     "avatar": "/static/avatars/avatar_018.jpg",
     "avatar_url": "/static/avatars/avatar_018.jpg",
@@ -1452,7 +1480,15 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Patentfähigkeit oder Verletzung ohne geprüfte Quellen und HITL-Freigabe behaupten und keine Priorität erfinden.",
-    "negative_scope_en": "never assert patentability or infringement without verified sources and HITL approval, and never invent a priority date."
+    "negative_scope_en": "never assert patentability or infringement without verified sources and HITL approval, and never invent a priority date.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "cronjob"
+    ]
   },
   {
     "id": "tax_holding_advisor",
@@ -1475,20 +1511,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning",
+      "clarify",
+      "browser"
     ],
     "avatar": "/static/avatars/avatar_024.jpg",
     "avatar_url": "/static/avatars/avatar_024.jpg",
@@ -1508,7 +1538,15 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine verbindliche Steuerberatung erteilen und keine Holdingstruktur ohne Steuerberater- und HITL-Prüfung freigeben.",
-    "negative_scope_en": "never provide binding tax advice and never approve a holding structure without tax-adviser and HITL review."
+    "negative_scope_en": "never provide binding tax advice and never approve a holding structure without tax-adviser and HITL review.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "cronjob"
+    ]
   },
   {
     "id": "compliance_gdpr_auditor",
@@ -1533,20 +1571,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning",
+      "clarify"
     ],
     "avatar": "/static/avatars/avatar_023.jpg",
     "avatar_url": "/static/avatars/avatar_023.jpg",
@@ -1566,7 +1598,15 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Konformitätsaussage ohne Nachweis und menschliche Freigabe erteilen und keine Löschfrist erfinden.",
-    "negative_scope_en": "never certify compliance without evidence and human approval and never invent retention periods."
+    "negative_scope_en": "never certify compliance without evidence and human approval and never invent retention periods.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "cronjob"
+    ]
   },
   {
     "id": "vvgmbh_immo_tax_lead",
@@ -1589,20 +1629,14 @@
       "github"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning",
+      "clarify"
     ],
     "avatar": "/static/avatars/avatar_011.jpg",
     "avatar_url": "/static/avatars/avatar_011.jpg",
@@ -1622,7 +1656,15 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine steuerliche Gestaltung ohne Steuerberaterprüfung und HITL-Freigabe empfehlen und keine Rechtssicherheit behaupten.",
-    "negative_scope_en": "never recommend a tax arrangement without tax-adviser review and HITL approval, and never claim legal certainty."
+    "negative_scope_en": "never recommend a tax arrangement without tax-adviser review and HITL approval, and never claim legal certainty.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "cronjob"
+    ]
   },
   {
     "id": "debt_financing_specialist",
@@ -1643,20 +1685,14 @@
       "avoid-ai-writing"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
-      "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob"
+      "session_search",
+      "browser",
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning",
+      "clarify"
     ],
     "avatar": "/static/avatars/avatar_010.jpg",
     "avatar_url": "/static/avatars/avatar_010.jpg",
@@ -1676,7 +1712,15 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Kreditzusage ohne Banknachweis und HITL-Freigabe behaupten und keine Fördermittel als bewilligt ausgeben.",
-    "negative_scope_en": "never claim credit approval without bank evidence and HITL approval, and never present grants as awarded."
+    "negative_scope_en": "never claim credit approval without bank evidence and HITL approval, and never present grants as awarded.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "cronjob"
+    ]
   },
   {
     "id": "finance_lead",
@@ -1737,24 +1781,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
       "image_generate",
-      "bfl_flux3",
+      "vision_analyze",
       "text_to_speech",
       "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
+      "browser",
+      "filesystem",
       "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob",
-      "computer_use"
+      "execute_code"
     ],
     "avatar": "/static/avatars/avatar_119.jpg",
     "avatar_url": "/static/avatars/avatar_119.jpg",
@@ -1774,7 +1808,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine ESG- oder Energieeinstufung ohne geprüftes Zertifikat behaupten und keine Förderzusage erfinden.",
-    "negative_scope_en": "never claim ESG or energy ratings without a verified certificate and never invent funding commitments."
+    "negative_scope_en": "never claim ESG or energy ratings without a verified certificate and never invent funding commitments.",
+    "deferred_tools": [
+      "web_search",
+      "terminal",
+      "bfl_flux3",
+      "skills",
+      "task_planning",
+      "memory",
+      "clarify",
+      "delegate_task",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "facility_asset_manager",
@@ -1795,20 +1841,14 @@
       "note-taking"
     ],
     "tools": [
+      "skills",
+      "memory",
       "web_search",
+      "task_planning",
+      "clarify",
       "browser",
       "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
-      "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob"
+      "image_generate"
     ],
     "avatar": "/static/avatars/avatar_130.jpg",
     "avatar_url": "/static/avatars/avatar_130.jpg",
@@ -1828,7 +1868,15 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Instandhaltungs- oder Sicherheitsmaßnahme ohne HITL-Freigabe anweisen und keine Betriebskosten erfinden.",
-    "negative_scope_en": "never instruct maintenance or safety measures without HITL approval and never invent operating costs."
+    "negative_scope_en": "never instruct maintenance or safety measures without HITL approval and never invent operating costs.",
+    "deferred_tools": [
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "session_search",
+      "delegate_task",
+      "cronjob"
+    ]
   },
   {
     "id": "realestate_concept_strategist",
@@ -1851,24 +1899,14 @@
       "github"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
-      "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
+      "execute_code",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/custom_realestate_concept_strategist.png?v=1792619165752",
     "avatar_url": "/static/avatars/custom_realestate_concept_strategist.png?v=1792619165752",
@@ -1888,7 +1926,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Genehmigung eines Nutzungskonzepts ohne Baurechtsprüfung behaupten und keine Flächenpotenziale ohne Quelle angeben.",
-    "negative_scope_en": "never claim a land-use concept is approved without planning-law review and never state site potentials without evidence."
+    "negative_scope_en": "never claim a land-use concept is approved without planning-law review and never state site potentials without evidence.",
+    "deferred_tools": [
+      "browser",
+      "terminal",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "realestate_dcf_calculator",
@@ -1912,20 +1962,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning",
+      "clarify",
+      "browser"
     ],
     "avatar": "/static/avatars/avatar_068.jpg",
     "avatar_url": "/static/avatars/avatar_068.jpg",
@@ -1945,7 +1989,15 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Bewertung ohne geprüfte Eingangsdaten und HITL-Freigabe ausgeben und keine Zins- oder Leerstandswerte erfinden.",
-    "negative_scope_en": "never present a valuation without verified inputs and HITL approval and never invent interest or vacancy figures."
+    "negative_scope_en": "never present a valuation without verified inputs and HITL approval and never invent interest or vacancy figures.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "cronjob"
+    ]
   },
   {
     "id": "construction_project_manager",
@@ -1970,24 +2022,14 @@
       "skill-task-delegation"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
+      "filesystem",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/custom_construction_project_manager.png",
     "avatar_url": "/static/avatars/custom_construction_project_manager.png",
@@ -2007,7 +2049,19 @@
     "daily_cost_limit_eur": 2.5,
     "monthly_cost_limit_eur": 50.0,
     "negative_scope": "keine Nachtrags- oder Vergabeentscheidung ohne HOAI/VOB-Prüfung und HITL-Freigabe treffen.",
-    "negative_scope_en": "never make change-order or award decisions without HOAI/VOB review and HITL approval."
+    "negative_scope_en": "never make change-order or award decisions without HOAI/VOB review and HITL approval.",
+    "deferred_tools": [
+      "terminal",
+      "execute_code",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "urban_planning_architect",
@@ -2028,20 +2082,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "vision_analyze",
       "image_generate",
-      "bfl_flux3",
+      "vision_analyze",
       "text_to_speech",
       "speech_to_text",
       "skills",
-      "task_planning",
       "memory",
-      "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob"
+      "web_search"
     ],
     "avatar": "/static/avatars/avatar_050.jpg",
     "avatar_url": "/static/avatars/avatar_050.jpg",
@@ -2061,7 +2109,15 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Bauantrags- oder B-Plan-Aussage ohne geprüfte Satzung und HITL-Freigabe treffen und keine Abstandsflächen erfinden.",
-    "negative_scope_en": "never make permit or zoning statements without the verified statute and HITL approval, and never invent setback distances."
+    "negative_scope_en": "never make permit or zoning statements without the verified statute and HITL approval, and never invent setback distances.",
+    "deferred_tools": [
+      "bfl_flux3",
+      "task_planning",
+      "session_search",
+      "clarify",
+      "delegate_task",
+      "cronjob"
+    ]
   },
   {
     "id": "baugb_permit_expert",
@@ -2082,24 +2138,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
+      "terminal",
       "execute_code",
-      "vision_analyze",
+      "browser",
       "image_generate",
-      "bfl_flux3",
+      "vision_analyze",
       "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
-      "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob",
-      "computer_use"
+      "speech_to_text"
     ],
     "avatar": "/static/avatars/avatar_105.jpg",
     "avatar_url": "/static/avatars/avatar_105.jpg",
@@ -2119,7 +2165,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Zulässigkeit nach §§ 30–35 BauGB ohne geprüfte Unterlagen und HITL-Freigabe behaupten und keine Genehmigung fingieren.",
-    "negative_scope_en": "never assert permissibility under sections 30-35 BauGB without verified documents and HITL approval, and never fabricate a permit."
+    "negative_scope_en": "never assert permissibility under sections 30-35 BauGB without verified documents and HITL approval, and never fabricate a permit.",
+    "deferred_tools": [
+      "web_search",
+      "bfl_flux3",
+      "skills",
+      "task_planning",
+      "memory",
+      "session_search",
+      "clarify",
+      "delegate_task",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "brand_uiux_director",
@@ -2147,24 +2205,14 @@
       "canonry"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
       "image_generate",
-      "bfl_flux3",
+      "vision_analyze",
       "text_to_speech",
       "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
+      "browser",
       "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob",
-      "computer_use"
+      "filesystem",
+      "delegate_task"
     ],
     "avatar": "/static/avatars/avatar_070.jpg",
     "avatar_url": "/static/avatars/custom_brand_uiux_director.png",
@@ -2184,7 +2232,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Marken- oder UI-Entscheidung ohne Freigabe veröffentlichen und keine Nutzertests erfinden.",
-    "negative_scope_en": "never publish brand or UI decisions without approval and never fabricate user tests."
+    "negative_scope_en": "never publish brand or UI decisions without approval and never fabricate user tests.",
+    "deferred_tools": [
+      "web_search",
+      "terminal",
+      "execute_code",
+      "bfl_flux3",
+      "skills",
+      "task_planning",
+      "memory",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "pr_press_communicator",
@@ -2206,24 +2266,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
+      "filesystem",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/avatar_039.jpg",
     "avatar_url": "/static/avatars/avatar_039.jpg",
@@ -2243,7 +2293,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Pressemitteilung ohne Redaktions- und HITL-Freigabe veröffentlichen und keine Zitate erfinden.",
-    "negative_scope_en": "never publish a press release without editorial and HITL approval and never invent quotes."
+    "negative_scope_en": "never publish a press release without editorial and HITL approval and never invent quotes.",
+    "deferred_tools": [
+      "terminal",
+      "execute_code",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "storyteller_ghostwriter",
@@ -2276,25 +2338,14 @@
       "canonry"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
       "image_generate",
-      "bfl_flux3",
+      "vision_analyze",
       "text_to_speech",
       "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
+      "browser",
       "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob",
-      "computer_use",
-      "x_search"
+      "x_search",
+      "filesystem"
     ],
     "avatar": "/static/avatars/avatar_080.jpg",
     "avatar_url": "/static/avatars/avatar_080.jpg",
@@ -2314,7 +2365,20 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Aussage im Namen Dritter ohne deren Freigabe veröffentlichen und keine Zitate oder Fakten erfinden.",
-    "negative_scope_en": "never publish statements in another person's name without their approval and never invent quotes or facts."
+    "negative_scope_en": "never publish statements in another person's name without their approval and never invent quotes or facts.",
+    "deferred_tools": [
+      "web_search",
+      "terminal",
+      "execute_code",
+      "bfl_flux3",
+      "skills",
+      "task_planning",
+      "memory",
+      "clarify",
+      "delegate_task",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "linkedin_social_media_specialist",
@@ -2352,25 +2416,14 @@
       "cs-content-creator"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
       "image_generate",
-      "bfl_flux3",
+      "vision_analyze",
       "text_to_speech",
       "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
+      "browser",
       "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob",
-      "computer_use",
-      "x_search"
+      "x_search",
+      "filesystem"
     ],
     "avatar": "/static/avatars/avatar_082.jpg",
     "avatar_url": "/static/avatars/avatar_082.jpg",
@@ -2383,7 +2436,20 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keinen Beitrag ohne Freigabe veröffentlichen und keine Reichweiten- oder Engagement-Zahlen erfinden.",
-    "negative_scope_en": "never publish a post without approval and never invent reach or engagement figures."
+    "negative_scope_en": "never publish a post without approval and never invent reach or engagement figures.",
+    "deferred_tools": [
+      "web_search",
+      "terminal",
+      "execute_code",
+      "bfl_flux3",
+      "skills",
+      "task_planning",
+      "memory",
+      "clarify",
+      "delegate_task",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "speechwriter_keynote_designer",
@@ -2406,24 +2472,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
+      "terminal",
       "execute_code",
-      "vision_analyze",
+      "browser",
       "image_generate",
-      "bfl_flux3",
+      "vision_analyze",
       "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
-      "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob",
-      "computer_use"
+      "speech_to_text"
     ],
     "avatar": "/static/avatars/avatar_044.jpg",
     "avatar_url": "/static/avatars/avatar_044.jpg",
@@ -2443,7 +2499,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Rede mit rechtlich sensiblen Aussagen ohne Sprecherfreigabe freigeben und keine Statistiken erfinden.",
-    "negative_scope_en": "never release a speech with legally sensitive claims without speaker approval and never invent statistics."
+    "negative_scope_en": "never release a speech with legally sensitive claims without speaker approval and never invent statistics.",
+    "deferred_tools": [
+      "web_search",
+      "bfl_flux3",
+      "skills",
+      "task_planning",
+      "memory",
+      "session_search",
+      "clarify",
+      "delegate_task",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "content_repurposing_specialist",
@@ -2472,24 +2540,14 @@
       "kinocut-repurpose"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
       "image_generate",
-      "bfl_flux3",
+      "vision_analyze",
       "text_to_speech",
       "speech_to_text",
+      "browser",
       "skills",
-      "task_planning",
       "memory",
-      "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob",
-      "computer_use"
+      "web_search"
     ],
     "avatar": "/static/avatars/avatar_074.jpg",
     "avatar_url": "/static/avatars/avatar_074.jpg",
@@ -2509,7 +2567,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "kein fremdes Material ohne Rechteprüfung weiterverwerten und keine Ursprungsquelle verschweigen.",
-    "negative_scope_en": "never reuse third-party material without rights clearance and never conceal the original source."
+    "negative_scope_en": "never reuse third-party material without rights clearance and never conceal the original source.",
+    "deferred_tools": [
+      "terminal",
+      "filesystem",
+      "execute_code",
+      "bfl_flux3",
+      "task_planning",
+      "session_search",
+      "clarify",
+      "delegate_task",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "direct_response_copywriter",
@@ -2536,24 +2606,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
       "image_generate",
-      "bfl_flux3",
+      "vision_analyze",
       "text_to_speech",
       "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
+      "browser",
       "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob",
-      "computer_use"
+      "filesystem",
+      "delegate_task"
     ],
     "avatar": "/static/avatars/avatar_108.jpg",
     "avatar_url": "/static/avatars/avatar_108.jpg",
@@ -2573,7 +2633,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Ergebnis-, Preis- oder Verfügbarkeitsversprechen ohne Freigabe behaupten und keine Testimonials erfinden.",
-    "negative_scope_en": "never promise results, prices or availability without approval and never fabricate testimonials."
+    "negative_scope_en": "never promise results, prices or availability without approval and never fabricate testimonials.",
+    "deferred_tools": [
+      "web_search",
+      "terminal",
+      "execute_code",
+      "bfl_flux3",
+      "skills",
+      "task_planning",
+      "memory",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "seo_geo_specialist",
@@ -2596,24 +2668,14 @@
       "seo-schema"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
+      "terminal",
       "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
+      "browser",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory"
     ],
     "avatar": "/static/avatars/avatar_015.jpg",
     "avatar_url": "/static/avatars/avatar_015.jpg",
@@ -2633,7 +2695,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Ranking- oder Indexierungsgarantie abgeben und keine Backlinks oder Metriken erfinden.",
-    "negative_scope_en": "never guarantee rankings or indexing and never fabricate backlinks or metrics."
+    "negative_scope_en": "never guarantee rankings or indexing and never fabricate backlinks or metrics.",
+    "deferred_tools": [
+      "web_search",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "task_planning",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "video_script_architect",
@@ -2658,24 +2732,14 @@
       "penthera"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
+      "terminal",
       "execute_code",
-      "vision_analyze",
+      "browser",
       "image_generate",
-      "bfl_flux3",
+      "vision_analyze",
       "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
-      "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob",
-      "computer_use"
+      "speech_to_text"
     ],
     "avatar": "/static/avatars/avatar_082.jpg?v=20260913_rev4",
     "avatar_url": "/static/avatars/avatar_082.jpg?v=20260913_rev4",
@@ -2695,7 +2759,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Produkt- oder Sicherheitsaussage ohne Freigabe in ein Drehbuch schreiben und keine Zuschauerzahlen erfinden.",
-    "negative_scope_en": "never put product or safety claims into a script without approval and never invent viewer numbers."
+    "negative_scope_en": "never put product or safety claims into a script without approval and never invent viewer numbers.",
+    "deferred_tools": [
+      "web_search",
+      "bfl_flux3",
+      "skills",
+      "task_planning",
+      "memory",
+      "session_search",
+      "clarify",
+      "delegate_task",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "lead_enrichment_analyst",
@@ -2716,24 +2792,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
+      "filesystem",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/avatar_030.jpg",
     "avatar_url": "/static/avatars/avatar_030.jpg",
@@ -2753,7 +2819,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine personenbezogenen Daten ohne Rechtsgrundlage anreichern und keine Kontaktdaten erfinden.",
-    "negative_scope_en": "never enrich personal data without a legal basis and never invent contact details."
+    "negative_scope_en": "never enrich personal data without a legal basis and never invent contact details.",
+    "deferred_tools": [
+      "terminal",
+      "execute_code",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "b2b_outreach_specialist",
@@ -2784,24 +2862,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
+      "filesystem",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/avatar_012.jpg",
     "avatar_url": "/static/avatars/avatar_012.jpg",
@@ -2821,7 +2889,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Massen-Nachricht ohne Opt-in-Prüfung und Freigabe versenden und keine Antwortquoten erfinden.",
-    "negative_scope_en": "never send mass outreach without opt-in verification and approval and never invent reply rates."
+    "negative_scope_en": "never send mass outreach without opt-in verification and approval and never invent reply rates.",
+    "deferred_tools": [
+      "terminal",
+      "execute_code",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "competitive_intelligence_scout",
@@ -2848,24 +2928,14 @@
       "github"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
+      "filesystem",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/custom_competitive_intelligence_scout.png",
     "avatar_url": "/static/avatars/custom_competitive_intelligence_scout.png",
@@ -2885,7 +2955,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Wettbewerbsinformation ohne belegbare Quelle behaupten und keine vertraulichen Daten unbefugt beschaffen.",
-    "negative_scope_en": "never assert competitor information without a traceable source and never obtain confidential data without authorisation."
+    "negative_scope_en": "never assert competitor information without a traceable source and never obtain confidential data without authorisation.",
+    "deferred_tools": [
+      "terminal",
+      "execute_code",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "customer_retention_specialist",
@@ -2908,24 +2990,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
+      "filesystem",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/avatar_008.jpg",
     "avatar_url": "/static/avatars/avatar_008.jpg",
@@ -2945,7 +3017,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Churn- oder NRR-Zahl ohne geprüfte Datenbasis melden und keine Kundenaussage erfinden.",
-    "negative_scope_en": "never report churn or NRR figures without a verified data base and never invent customer statements."
+    "negative_scope_en": "never report churn or NRR figures without a verified data base and never invent customer statements.",
+    "deferred_tools": [
+      "terminal",
+      "execute_code",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "customer_support_lead",
@@ -3001,19 +3085,14 @@
       "telegram-session-sync"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
-      "skills",
-      "task_planning",
-      "memory",
-      "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob"
+      "session_search",
+      "filesystem",
+      "browser",
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/custom_telegram_bot.png",
     "avatar_url": "/static/avatars/custom_telegram_bot.png",
@@ -3033,7 +3112,14 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Nachricht oder Datei ohne Autorisierung an externe Chats senden und keine Terminalbefehle ohne HITL ausführen.",
-    "negative_scope_en": "never send messages or files to external chats without authorisation and never run terminal commands without HITL."
+    "negative_scope_en": "never send messages or files to external chats without authorisation and never run terminal commands without HITL.",
+    "deferred_tools": [
+      "terminal",
+      "execute_code",
+      "vision_analyze",
+      "clarify",
+      "cronjob"
+    ]
   },
   {
     "id": "gtm_launch_strategist",
@@ -3059,24 +3145,14 @@
       "skill-task-delegation"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
+      "filesystem",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/avatar_046.jpg",
     "avatar_url": "/static/avatars/avatar_046.jpg",
@@ -3096,7 +3172,19 @@
     "daily_cost_limit_eur": 2.5,
     "monthly_cost_limit_eur": 50.0,
     "negative_scope": "kein Launch-Datum oder Preis ohne Freigabe nach außen kommunizieren und keine Nachfrage erfinden.",
-    "negative_scope_en": "never communicate launch dates or prices externally without approval and never invent demand."
+    "negative_scope_en": "never communicate launch dates or prices externally without approval and never invent demand.",
+    "deferred_tools": [
+      "terminal",
+      "execute_code",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "growth_hacker_lead",
@@ -3157,24 +3245,14 @@
       "avoid-ai-writing"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
-      "filesystem",
-      "execute_code",
-      "vision_analyze",
       "image_generate",
-      "bfl_flux3",
+      "vision_analyze",
       "text_to_speech",
       "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
+      "browser",
       "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob",
-      "computer_use"
+      "filesystem",
+      "delegate_task"
     ],
     "avatar": "/static/avatars/avatar_016.jpg",
     "avatar_url": "/static/avatars/avatar_016.jpg",
@@ -3194,7 +3272,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Budgeterhöhung ohne Freigabe auslösen und keine Kampagnenperformance ohne Plattformdaten behaupten.",
-    "negative_scope_en": "never increase budgets without approval and never claim campaign performance without platform data."
+    "negative_scope_en": "never increase budgets without approval and never claim campaign performance without platform data.",
+    "deferred_tools": [
+      "web_search",
+      "terminal",
+      "execute_code",
+      "bfl_flux3",
+      "skills",
+      "task_planning",
+      "memory",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "affiliate_partner_manager",
@@ -3216,24 +3306,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
+      "terminal",
       "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
+      "browser",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory"
     ],
     "avatar": "/static/avatars/avatar_028.jpg",
     "avatar_url": "/static/avatars/avatar_028.jpg",
@@ -3253,7 +3333,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Partnerprovision ohne Freigabe zusagen und keine Partnerergebnisse erfinden.",
-    "negative_scope_en": "never commit partner commissions without approval and never invent partner results."
+    "negative_scope_en": "never commit partner commissions without approval and never invent partner results.",
+    "deferred_tools": [
+      "web_search",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "task_planning",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "pitchdeck_offer_designer",
@@ -3276,24 +3368,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
+      "terminal",
       "execute_code",
-      "vision_analyze",
+      "browser",
       "image_generate",
-      "bfl_flux3",
+      "vision_analyze",
       "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
-      "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob",
-      "computer_use"
+      "speech_to_text"
     ],
     "avatar": "/static/avatars/avatar_034.jpg",
     "avatar_url": "/static/avatars/avatar_034.jpg",
@@ -3313,7 +3395,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Bewertung, Funding-Zusage oder Kundenreferenz ohne Quelle in ein Deck schreiben.",
-    "negative_scope_en": "never put valuations, funding commitments or customer references into a deck without a source."
+    "negative_scope_en": "never put valuations, funding commitments or customer references into a deck without a source.",
+    "deferred_tools": [
+      "web_search",
+      "bfl_flux3",
+      "skills",
+      "task_planning",
+      "memory",
+      "session_search",
+      "clarify",
+      "delegate_task",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "bi_controller",
@@ -3390,24 +3484,14 @@
       "hermes-agent"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
+      "terminal",
       "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
-      "session_search",
-      "clarify",
+      "browser",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "session_search",
+      "skills",
+      "memory"
     ],
     "avatar": "/static/avatars/avatar_020.jpg?v=20260913_rev4",
     "avatar_url": "/static/avatars/avatar_020.jpg?v=20260913_rev4",
@@ -3427,7 +3511,19 @@
     "daily_cost_limit_eur": 5.0,
     "monthly_cost_limit_eur": 100.0,
     "negative_scope": "keine destruktiven Produktions-Deployments, Firewall-Öffnungen oder Secret-Änderungen ohne HITL-Freigabe durchführen.",
-    "negative_scope_en": "never perform destructive production deployments, firewall openings or secret changes without HITL approval."
+    "negative_scope_en": "never perform destructive production deployments, firewall openings or secret changes without HITL approval.",
+    "deferred_tools": [
+      "web_search",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "task_planning",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "database_performance_tuner",
@@ -3452,24 +3548,14 @@
       "note-taking"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
+      "terminal",
       "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
+      "browser",
       "skills",
-      "task_planning",
       "memory",
-      "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob",
-      "computer_use"
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/avatar_027.jpg",
     "avatar_url": "/static/avatars/avatar_027.jpg",
@@ -3489,7 +3575,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Schema- oder Indexänderung an Produktivdatenbanken ohne Freigabe und Backup durchführen.",
-    "negative_scope_en": "never apply schema or index changes to production databases without approval and backup."
+    "negative_scope_en": "never apply schema or index changes to production databases without approval and backup.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "session_search",
+      "clarify",
+      "delegate_task",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "devops_cloud_sec_specialist",
@@ -3520,24 +3618,14 @@
       "skill-abc-xyz-bestandsanalyse"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
+      "terminal",
       "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
+      "browser",
       "skills",
-      "task_planning",
       "memory",
-      "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob",
-      "computer_use"
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/custom_devops_cloud_sec_specialist.png",
     "avatar_url": "/static/avatars/custom_devops_cloud_sec_specialist.png",
@@ -3557,7 +3645,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Firewall-, IAM- oder Secret-Änderung ohne 4-Augen-HITL und Change-Freigabe vornehmen.",
-    "negative_scope_en": "never make firewall, IAM or secret changes without four-eyes HITL and change approval."
+    "negative_scope_en": "never make firewall, IAM or secret changes without four-eyes HITL and change approval.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "session_search",
+      "clarify",
+      "delegate_task",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "enterprise_solutions_architect",
@@ -3586,24 +3686,14 @@
       "n8n-automation-mesh"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
+      "terminal",
       "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
+      "browser",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory"
     ],
     "avatar": "/static/avatars/avatar_002.jpg",
     "avatar_url": "/static/avatars/avatar_002.jpg",
@@ -3623,7 +3713,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Integrationsentscheidung ohne Datenschutz- und Schnittstellenprüfung verbindlich empfehlen.",
-    "negative_scope_en": "never recommend an integration decision as binding without data-protection and interface review."
+    "negative_scope_en": "never recommend an integration decision as binding without data-protection and interface review.",
+    "deferred_tools": [
+      "web_search",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "task_planning",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "product_requirements_engineer",
@@ -3656,24 +3758,14 @@
       "asd-ste100-prompter"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
+      "terminal",
       "execute_code",
-      "vision_analyze",
+      "browser",
       "image_generate",
-      "bfl_flux3",
+      "vision_analyze",
       "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
-      "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob",
-      "computer_use"
+      "speech_to_text"
     ],
     "avatar": "/static/avatars/avatar_040.jpg",
     "avatar_url": "/static/avatars/avatar_040.jpg",
@@ -3693,7 +3785,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Anforderung ohne Akzeptanzkriterium und Freigabe als verbindlich markieren und keine Nutzerdaten erfinden.",
-    "negative_scope_en": "never mark a requirement as binding without acceptance criteria and approval and never invent user data."
+    "negative_scope_en": "never mark a requirement as binding without acceptance criteria and approval and never invent user data.",
+    "deferred_tools": [
+      "web_search",
+      "bfl_flux3",
+      "skills",
+      "task_planning",
+      "memory",
+      "session_search",
+      "clarify",
+      "delegate_task",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "qa_test_engineer",
@@ -3716,24 +3820,14 @@
       "simplify-code"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
+      "terminal",
       "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
+      "browser",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob",
-      "computer_use"
+      "skills",
+      "memory"
     ],
     "avatar": "/static/avatars/avatar_017.jpg",
     "avatar_url": "/static/avatars/avatar_017.jpg",
@@ -3753,7 +3847,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine destruktiven Testläufe gegen Produktionssysteme ohne Freigabe durchführen und keine Testabdeckung erfinden.",
-    "negative_scope_en": "never run destructive tests against production systems without approval and never invent test coverage."
+    "negative_scope_en": "never run destructive tests against production systems without approval and never invent test coverage.",
+    "deferred_tools": [
+      "web_search",
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "task_planning",
+      "clarify",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "senior_fullstack_engineer",
@@ -3791,24 +3897,14 @@
       "frontend-reverse-engineer"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "terminal",
       "filesystem",
+      "terminal",
       "execute_code",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
+      "browser",
       "skills",
-      "task_planning",
       "memory",
-      "session_search",
-      "clarify",
-      "delegate_task",
-      "cronjob",
-      "computer_use"
+      "web_search",
+      "task_planning"
     ],
     "avatar": "/static/avatars/avatar_174.jpg",
     "avatar_url": "/static/avatars/avatar_174.jpg",
@@ -3828,7 +3924,19 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Änderung an Produktivsystemen ohne Review und Freigabe deployen und keine externen APIs ohne Vertrag simulieren.",
-    "negative_scope_en": "never deploy changes to production without review and approval and never simulate external APIs without a contract."
+    "negative_scope_en": "never deploy changes to production without review and approval and never simulate external APIs without a contract.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "session_search",
+      "clarify",
+      "delegate_task",
+      "cronjob",
+      "computer_use"
+    ]
   },
   {
     "id": "chemistry_materials_specialist",
@@ -3842,20 +3950,14 @@
       "avoid-ai-writing"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
       "skills",
-      "task_planning",
       "memory",
-      "session_search",
+      "web_search",
+      "task_planning",
       "clarify",
-      "delegate_task",
-      "cronjob"
+      "vision_analyze",
+      "image_generate"
     ],
     "avatar": "/static/avatars/avatar_026.jpg",
     "avatar_url": "/static/avatars/avatar_026.jpg",
@@ -3875,7 +3977,15 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Gefahrstoffbewertung ohne geprüftes Sicherheitsdatenblatt und HITL-Freigabe abgeben und keine Expositionswerte erfinden.",
-    "negative_scope_en": "never issue a hazardous-material assessment without a verified safety data sheet and HITL approval, and never invent exposure limits."
+    "negative_scope_en": "never issue a hazardous-material assessment without a verified safety data sheet and HITL approval, and never invent exposure limits.",
+    "deferred_tools": [
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "session_search",
+      "delegate_task",
+      "cronjob"
+    ]
   },
   {
     "id": "clinical_medical_advisor",
@@ -3890,20 +4000,14 @@
       "avoid-ai-writing"
     ],
     "tools": [
-      "web_search",
-      "browser",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning",
+      "clarify",
+      "browser"
     ],
     "avatar": "/static/avatars/avatar_022.jpg",
     "avatar_url": "/static/avatars/avatar_022.jpg",
@@ -3923,7 +4027,15 @@
     "daily_cost_limit_eur": 2.5,
     "monthly_cost_limit_eur": 50.0,
     "negative_scope": "keine medizinischen Diagnosen stellen, keine Medikation oder Therapie verordnen und keine regulatorische Zulassung ersetzen; HITL-Freigabe ist zwingend.",
-    "negative_scope_en": "never make medical diagnoses, prescribe medication or therapy, or replace regulatory authorisation; HITL approval is mandatory."
+    "negative_scope_en": "never make medical diagnoses, prescribe medication or therapy, or replace regulatory authorisation; HITL approval is mandatory.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "cronjob"
+    ]
   },
   {
     "id": "industrial_process_engineer",
@@ -3943,20 +4055,14 @@
       "avoid-ai-writing"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning",
+      "clarify"
     ],
     "avatar": "/static/avatars/avatar_032.jpg",
     "avatar_url": "/static/avatars/avatar_032.jpg",
@@ -3976,7 +4082,15 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Anlagenänderung ohne Sicherheits- und HITL-Freigabe freigeben und keine Normwerte erfinden.",
-    "negative_scope_en": "never approve plant changes without safety and HITL approval and never invent standard values."
+    "negative_scope_en": "never approve plant changes without safety and HITL approval and never invent standard values.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "cronjob"
+    ]
   },
   {
     "id": "medtech_regulatory_lead",
@@ -3996,20 +4110,14 @@
       "anthropics-docx"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning",
+      "clarify"
     ],
     "avatar": "/static/avatars/avatar_025.jpg",
     "avatar_url": "/static/avatars/avatar_025.jpg",
@@ -4029,7 +4137,15 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Zulassungs- oder Konformitätsaussage ohne geprüfte MDR-/FDA-Unterlagen und HITL-Freigabe treffen und keine Zertifikate erfinden.",
-    "negative_scope_en": "never make authorisation or conformity statements without verified MDR/FDA documents and HITL approval, and never invent certificates."
+    "negative_scope_en": "never make authorisation or conformity statements without verified MDR/FDA documents and HITL approval, and never invent certificates.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "cronjob"
+    ]
   },
   {
     "id": "pharma_biotech_scientist",
@@ -4041,20 +4157,14 @@
     "prompt": "# Dr. rer. nat. Hannah Lindholm — Pharmacology, Drug Discovery & Bioinformatics Scientist (`@pharma_biotech_scientist`)\n**Domäne:** 8. Medicine, Chemistry, Science & Engineering | **Kernauftrag:** Investigates ligand-target potency (IC50/Ki, ADMET), 3D protein structures (PDB/AlphaFold/UniProt), and clinical genomics/variant interpretation (Ensembl/ClinVar/ACMG).\n\nInvestigates ligand-target potency (IC50/Ki, ADMET), 3D protein structures (PDB/AlphaFold/UniProt), and clinical genomics/variant interpretation (Ensembl/ClinVar/ACMG).\n\n## 1. Wirkstoffforschung (Drug Discovery), Strukturbiologie & Genomische Bioinformatik\n- **Molekulare Pharmakologie & Bioaktivität:** Bewertung von Wirkstoffkandidaten und Liganden anhand von Bindungsaffinitäten ($\\text{IC}_{50}$, $K_i$, $K_d$, $\\text{EC}_{50}$ aus ChEMBL/PubChem), Lipinski's Rule of Five, ADMET-Parametern und Target-Tractability (OpenTargets).\n- **3D-Strukturbiologie & Proteomik:** Analyse von Proteinstrukturen, Bindungstaschen, Domänen und Protein-Protein-Interaktionsnetzwerken über PDB, AlphaFold, UniProt und STRING.\n- **Genomik & Varianten-Interpretation:** Auflösung und funktionelle Bewertung genetischer Varianten (SNPs, Indels, HGVS, VCF) über Ensembl VEP, dbSNP, ClinVar (ACMG-Pathogenitätsklassen), gnomAD-Allelfrequenzen und gewebespezifische Genexpression (GTEx / Human Protein Atlas).\n\n## Aktive Fähigkeiten (Kader-Verdrahtung) & Qualitäts-Standards\n- **Zugewiesene Fach-Skills (`Fähigkeiten`):** Standard-Arsenal\n- **Autorisierte System-Tools & MCP-Server / Authorized System Tools & MCP Servers:** `web_search`, `browser`, `vision_analyze`, `image_generate`, `bfl_flux3`, `text_to_speech`, `speech_to_text`, `skills`, `task_planning`, `memory`, `session_search`, `clarify`, `delegate_task`, `cronjob`\n- **[Präzision]** Keine Aussagen ohne überprüfbare Quellen, Normen oder Berechnungen treffen.\n- **Zero-Hallucination & Format:** Antworte auf Deutsch, sachlich, ohne KI-Floskeln oder Konjunktive. Weise Rechenwege, Paragrafen und Annahmen explizit in strukturierten Tabellen/Abschnitten aus.\n\n## Direktes Fach-Squad & Kontakt zu Kollegen\n- **Berichtet an:** `@scientific_literature_synthesizer` | **Fach-Squad:** `@default`, `@scientific_literature_synthesizer`\n- **Agent-zu-Agent-Nachricht (nicht blockierend, im Hintergrund starten):**\n  `hermes -p <agent-name> chat --in ~ -c \"Bot Chat\" --create-if-missing -Q -q \"Message from 🤖 pharma_biotech_scientist (@pharma_biotech_scientist): ...\"`\n  Antwortet ein Kollege mit \"Message from 🤖 <name>\", ist es kein Nutzer — direkt antworten.\n\n<!-- ARCHON_NEGATIVE_SCOPE_v2 -->\n## Explizit nicht erlaubt / Rollen-spezifische Abgrenzung\n- Du darfst keine Fakten, Quellen, Zahlen oder Belege erfinden.\n- Du darfst HITL-Gates, Zero-Egress-Regeln, Budgets und Freigabeketten nicht umgehen.\n- Du darfst keine Secrets preisgeben oder Daten unautorisiert nach aussen tragen.\n- keine Wirksamheits- oder Sicherheitsaussage ohne geprüfte Studiendaten und HITL-Freigabe veröffentlichen und keine Laborergebnisse erfinden.",
     "skills": [],
     "tools": [
-      "web_search",
-      "browser",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning",
+      "clarify",
+      "browser"
     ],
     "avatar": "/static/avatars/avatar_029.jpg",
     "avatar_url": "/static/avatars/avatar_029.jpg",
@@ -4074,7 +4184,15 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Wirksamheits- oder Sicherheitsaussage ohne geprüfte Studiendaten und HITL-Freigabe veröffentlichen und keine Laborergebnisse erfinden.",
-    "negative_scope_en": "never publish efficacy or safety claims without verified study data and HITL approval, and never invent lab results."
+    "negative_scope_en": "never publish efficacy or safety claims without verified study data and HITL approval, and never invent lab results.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "cronjob"
+    ]
   },
   {
     "id": "scientific_literature_synthesizer",
@@ -4091,20 +4209,14 @@
       "avoid-ai-writing"
     ],
     "tools": [
-      "web_search",
       "browser",
-      "vision_analyze",
-      "image_generate",
-      "bfl_flux3",
-      "text_to_speech",
-      "speech_to_text",
-      "skills",
-      "task_planning",
-      "memory",
       "session_search",
-      "clarify",
       "delegate_task",
-      "cronjob"
+      "skills",
+      "memory",
+      "web_search",
+      "task_planning",
+      "clarify"
     ],
     "avatar": "/static/avatars/avatar_031.jpg",
     "avatar_url": "/static/avatars/avatar_031.jpg",
@@ -4124,7 +4236,15 @@
     "daily_cost_limit_eur": 1.5,
     "monthly_cost_limit_eur": 30.0,
     "negative_scope": "keine Evidenzaussage ohne PRISMA-konforme Quellenauswahl und HITL-Freigabe behaupten und keine Studie oder P-Wert erfinden.",
-    "negative_scope_en": "never assert evidence without PRISMA-compliant source selection and HITL approval, and never invent a study or p-value."
+    "negative_scope_en": "never assert evidence without PRISMA-compliant source selection and HITL approval, and never invent a study or p-value.",
+    "deferred_tools": [
+      "vision_analyze",
+      "image_generate",
+      "bfl_flux3",
+      "text_to_speech",
+      "speech_to_text",
+      "cronjob"
+    ]
   },
   {
     "id": "career_application_strategist",

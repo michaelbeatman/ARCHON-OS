@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BarChart3, Blocks, GanttChartSquare, Plus, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
-import { Badge, Button, Input, Select } from "@/components/ui";
+import { Button, Input, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { AgentProfile, KanbanStatsResponse } from "@/lib/api";
 import {
@@ -73,9 +73,18 @@ export function KanbanToolbar({
     (filters.assignee ? 1 : 0) + (filters.priority ? 1 : 0) + (filters.query.trim() ? 1 : 0);
 
   return (
-    <div className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <div className="relative min-w-[13rem] flex-1">
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={onNewTask}
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>{t("view.operations.action_new_task", "Neue Aufgabe")}</span>
+        </button>
+
+        <div className="relative min-w-[12rem] flex-1 max-w-xs">
           <Input
             value={filters.query}
             onChange={(event) => patch({ query: event.target.value })}
@@ -168,10 +177,10 @@ export function KanbanToolbar({
                   onClick={() => onModeChange(entry.id)}
                   aria-pressed={active}
                   className={cn(
-                    "flex items-center gap-1 rounded-[var(--radius-xs)] px-1.5 py-0.5 text-[10.5px] font-semibold transition-colors cursor-pointer",
+                    "flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer",
                     "focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]",
                     active
-                      ? "bg-[var(--surface-card)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]"
+                      ? "bg-[var(--ds-accent)] text-white shadow-xs"
                       : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]",
                   )}
                 >
@@ -203,38 +212,8 @@ export function KanbanToolbar({
           <Button variant="secondary" size="xs" onClick={onReload} disabled={loading} title={t("view.operations.title_refresh", "Aktualisieren")}>
             <RefreshCw className={cn("w-3 h-3", loading && "animate-spin")} />
           </Button>
-
-          <Button variant="primary" size="xs" onClick={onNewTask}>
-            <Plus className="w-3 h-3" />
-            {t("view.operations.action_new_task", "Neue Aufgabe")}
-          </Button>
         </div>
       </div>
-
-      {stats && (
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-1.5">
-          <Badge tone="neutral" className="text-[9.5px]">
-            {t("ui.operations_kanban.tasks", "Aufgaben")}: <span className="ml-1 font-mono">{stats.active_total ?? 0}</span>
-          </Badge>
-          <Badge tone="danger" className="text-[9.5px]">
-            {t("view.operations.opt_col_blocked", "Blockiert")}: <span className="ml-1 font-mono">{stats.blocked ?? 0}</span>
-          </Badge>
-          <Badge tone="success" className="text-[9.5px]">
-            {t("ui.operations_kanban.done_last_7d", "Erledigt in den letzten 7 Tagen")}:{" "}
-            <span className="ml-1 font-mono">{stats.done_7d ?? 0}</span>
-          </Badge>
-          <Badge tone="info" className="text-[9.5px]">
-            {t("ui.operations_kanban.avg_cycle_time", "Ø Durchlaufzeit (Start → Ende)")}:{" "}
-            <span className="ml-1 font-mono">
-              {stats.avg_cycle_hours == null ? "—" : `${stats.avg_cycle_hours} h`}
-            </span>
-          </Badge>
-          <Badge tone="neutral" className="text-[9.5px]">
-            {t("ui.operations_kanban.created_at", "Erstellt am")} 7d:{" "}
-            <span className="ml-1 font-mono">{stats.created_7d ?? 0}</span>
-          </Badge>
-        </div>
-      )}
 
       {wipOpen && (
         <div className="flex flex-col gap-2 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-elevated)] p-2">

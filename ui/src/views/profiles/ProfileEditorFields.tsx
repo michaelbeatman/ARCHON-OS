@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { DollarSign } from "lucide-react";
-import { ProviderModelPicker } from "@/components/ui";
+import { CheckCircle2, DollarSign, PlugZap, AlertTriangle } from "lucide-react";
+import { Badge, ProviderModelPicker } from "@/components/ui";
 import { Field, FieldSelect, SectionLabel } from "@/views/profiles/Fields";
 import {
   DOMAINS,
@@ -60,7 +60,7 @@ function loadModelPrices(): Promise<Record<string, ModelPriceInfo>> {
 }
 
 const INPUT_CLASS =
-  "h-8 w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2 text-[11.5px] text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none";
+  "os-input h-8 w-full rounded-[var(--ds-input-radius,var(--ds-radius-md))] border border-[var(--ds-input-border,var(--ds-border))] bg-[var(--ds-input-bg,var(--ds-bg-page))] px-2 text-[11.5px] text-[var(--ds-text-primary)] focus:border-[var(--ds-accent)] focus:outline-none";
 
 /**
  * Reines Formular des Profil-Editors — ohne eigenen State.
@@ -79,9 +79,57 @@ export function ProfileEditorFields({
   onCommitModel,
 }: ProfileEditorFieldsProps) {
   const [prices, setPrices] = useState<Record<string, ModelPriceInfo>>(() => cachedPrices ?? {});
+  const [providerStatus, setProviderStatus] = useState<
+    Record<string, { configured: boolean; is_local: boolean; source: string; default_base_url: string }>
+  >({});
+  const [testState, setTestState] = useState<{ status: "idle" | "testing" | "ok" | "error"; detail?: string }>({
+    status: "idle",
+  });
   const commit = (patch: Partial<ProfileDraft>) => {
     onChange(patch);
     onCommitModel?.(patch);
+  };
+
+  useEffect(() => {
+    if (!profileId) return;
+    let alive = true;
+    fetch(`/api/llm-providers/profile-status/${encodeURIComponent(profileId)}`, {
+      headers: { Accept: "application/json" },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (alive && d?.providers) setProviderStatus(d.providers);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [profileId]);
+
+  const handleTestProvider = async () => {
+    const provKey = (draft.provider || "omniroute").trim().toLowerCase();
+    const meta = providerStatus[provKey];
+    setTestState({ status: "testing" });
+    try {
+      const res = await fetch("/api/llm-providers/test-connection", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          provider: meta?.is_local ? "local" : provKey,
+          url: meta?.default_base_url || "",
+          model: draft.model || "",
+        }),
+      });
+      const data = await res.json();
+      const ok = Boolean(data?.result?.available ?? (res.ok && data?.status === "ok"));
+      const ms = data?.result?.latency_ms;
+      setTestState({
+        status: ok ? "ok" : "error",
+        detail: ok ? (ms ? `OK (${ms} ms)` : "Erreichbar") : String(data?.result?.error || data?.message || "Nicht erreichbar"),
+      });
+    } catch {
+      setTestState({ status: "error", detail: "Netzwerkfehler" });
+    }
   };
 
   useEffect(() => {
@@ -184,33 +232,67 @@ export function ProfileEditorFields({
             modelId="prof-model"
             onChange={({ provider, model }) => commit({ provider, model })}
           />
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-1.5">
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {(() => {
-                const info = prices[draft.model] ?? prices[draft.model.replace(/^~[^/]+\//, "")];
-                if (!info) return "Preis: —";
-                const inp = info.input_per_1m;
-                const out = info.output_per_1m;
-                if (inp === 0 && out === 0) return "Kostenlos (Free Tier)";
-                if (typeof inp === "number" && typeof out === "number") {
-                  return `In: $${inp.toFixed(2)} / Out: $${out.toFixed(2)} je 1M`;
-                }
-                return "Preis: —";
+                const provKey = (draft.provider || "omniroute").trim().toLowerCase();
+                const ps = providerStatus[provKey];
+                if (!ps) return null;
+                return (
+                  <Badge
+                    tone={ps.configured ? (ps.is_local ? "info" : "success") : "warning"}
+                    data-testid="profiles.m146.provider-status"
+                  >
+                    {ps.configured ? (
+                      <CheckCircle2 className="h-3 w-3" />
+                    ) : (
+                      <AlertTriangle className="h-3 w-3" />
+                    )}
+                    {ps.is_local ? "Lokal" : ps.configured ? "Key aktiv" : "Key fehlt"}
+                  </Badge>
+                );
               })()}
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                window.dispatchEvent(
-                  new CustomEvent("archon:open-dialog", { detail: { name: "openPriceCatalogForProfileEditor" } }),
-                )
-              }
-              className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
-              title="LLM-Preiskatalog & Modellkosten öffnen"
-            >
-              <DollarSign className="h-3 w-3" />
-              Preiskatalog
-            </button>
+              <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">
+                {(() => {
+                  const info = prices[draft.model] ?? prices[draft.model.replace(/^~[^/]+\//, "")];
+                  if (!info) return "Preis: —";
+                  const inp = info.input_per_1m;
+                  const out = info.output_per_1m;
+                  const ctx = info.context_length ? ` · ${Math.round(info.context_length / 1000)}k ctx` : "";
+                  if (inp === 0 && out === 0) return `Kostenlos (Free Tier)${ctx}`;
+                  if (typeof inp === "number" && typeof out === "number") {
+                    return `In: $${inp.toFixed(2)} / Out: $${out.toFixed(2)} je 1M${ctx}`;
+                  }
+                  return `Preis: —${ctx}`;
+                })()}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => void handleTestProvider()}
+                disabled={testState.status === "testing"}
+                data-testid="profiles.m146.test-connection"
+                className="os-btn inline-flex cursor-pointer items-center gap-1 rounded-[var(--ds-btn-radius,var(--ds-radius-sm))] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ds-text-primary)] hover:border-[var(--ds-accent)] hover:text-[var(--ds-accent)] disabled:opacity-50"
+                title="Live-Verbindung zum gewählten Provider prüfen (M146)"
+              >
+                <PlugZap className="h-3 w-3" />
+                {testState.status === "testing" ? "Teste…" : testState.detail ?? "Testen"}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  window.dispatchEvent(
+                    new CustomEvent("archon:open-dialog", { detail: { name: "openPriceCatalogForProfileEditor" } }),
+                  )
+                }
+                className="os-btn inline-flex cursor-pointer items-center gap-1 rounded-[var(--ds-btn-radius,var(--ds-radius-sm))] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ds-text-primary)] hover:border-[var(--ds-accent)] hover:text-[var(--ds-accent)]"
+                title="LLM-Preiskatalog & Modellkosten öffnen"
+              >
+                <DollarSign className="h-3 w-3" />
+                Preiskatalog
+              </button>
+            </div>
           </div>
         </div>
 

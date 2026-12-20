@@ -9,9 +9,9 @@
  * (Platzhalter ohne Datenanbindung) entfällt.
  *
  * Vertrag (`archon/routers/erp.py` via erp_studio.js-Originale):
- *   GET  /api/erp/items?company_id=&item_type=all  → {items:[...]}
- *   POST /api/erp/items                            → {status, result?}
- *   GET  /api/erp/entities?company_id=             → {entities|items}
+ * GET /api/erp/items?company_id=&item_type=all → {items:[...]}
+ * POST /api/erp/items → {status, result?}
+ * GET /api/erp/entities?company_id= → {entities|items}
  * Mandant standardmäßig "archon-systems" (Classic-Fallback); eine
  * Firmen-Auswahl existiert nur im Corporate-Tab (eigener Schritt).
  */
@@ -319,7 +319,7 @@ export function ItemsView() {
       TYPE_TABS.map((tab) => ({
         id: tab.id,
         label: t(tab.labelKey, tab.fallback),
-        icon: <img src={tab.icon} alt="" className="h-8 w-8 object-contain" />,
+        icon: <img src={tab.icon} alt="" className="h-10 w-10 object-contain" />,
       })),
     [t],
   );
@@ -437,7 +437,7 @@ export function ItemsView() {
                         <span className="rounded bg-[var(--card)] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[var(--foreground)] border border-[var(--border)]">
                           {str(it.item_no) || "—"}
                         </span>
-                        <span className={`rounded border px-1.5 py-0.5 font-mono text-[9.5px] ${TYPE_BADGE[type] ?? "bg-zinc-500/10 text-zinc-500 border-zinc-500/20"}`}>
+                        <span className={`rounded border px-1.5 py-0.5 font-mono text-[9.5px] ${TYPE_BADGE[type] ?? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]"}`}>
                           {TYPE_LABEL[type] ?? type}
                         </span>
                         <span className="truncate text-xs font-bold text-[var(--foreground)]">{str(it.title)}</span>

@@ -1,15 +1,15 @@
 /* Corporate & Mandanten nativ (P1g, 13.12.2026) — ersetzt die generierte
  * Capture-Tab. Vertrag: static/js/corporate_controller.js.
  *
- *   GET  /api/corporate/companies                 → {companies:[...]}
- *   GET  /api/corporate/companies/{id}            → Firmendetail (nested/flach)
- *   POST /api/corporate/companies/{id}/set-active
- *   POST /api/corporate/companies                 ← Stammdaten-Payload
- *   GET|POST /api/corporate/template-layout       ← {template_type, company_id, layout}
- *   POST /api/corporate/render-template           → {html, data_sufficient, status, compliance, placeholders}
- *   POST /api/corporate/render-pdf                → Blob (nur nach gültiger Vorschau)
- *   GET  /api/erp/documents?company_id=&limit=40  (Beleg-Verknüpfung)
- *   GET  /api/erp/entities?company_id=            (Empfänger aus Adressstamm)
+ * GET /api/corporate/companies → {companies:[...]}
+ * GET /api/corporate/companies/{id} → Firmendetail (nested/flach)
+ * POST /api/corporate/companies/{id}/set-active
+ * POST /api/corporate/companies ← Stammdaten-Payload
+ * GET|POST /api/corporate/template-layout ← {template_type, company_id, layout}
+ * POST /api/corporate/render-template → {html, data_sufficient, status, compliance, placeholders}
+ * POST /api/corporate/render-pdf → Blob (nur nach gültiger Vorschau)
+ * GET /api/erp/documents?company_id=&limit=40 (Beleg-Verknüpfung)
+ * GET /api/erp/entities?company_id= (Empfänger aus Adressstamm)
  *
  * Die Live-Vorschau wird in einer sandbox-iframe (srcDoc, keine Skripte)
  * gerendert statt per innerHTML wie das Classic-Original — Server-HTML
@@ -38,7 +38,7 @@ const sStr = (r: Rec, k: string): string => (typeof r[k] === "string" ? (r[k] as
 
 const inputCls =
   "w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
-const labelCls = "mb-1 block text-[11px] font-medium text-[var(--text-muted)]";
+const labelCls = "mb-1 block text-[11px] font-medium text-[var(--ds-text-muted)]";
 
 const TEMPLATE_TYPES = [
   { value: "letterhead", label: "DIN 5008 Geschäftsbrief (Briefkopf)" },
@@ -673,12 +673,12 @@ export function SettingsCorporateTab() {
                 onClick={() => openContextHelp("corporate")}
                 title={t("view.corporate.title_help", "Hilfe zu Corporate & Mandanten")}
                 aria-label={t("view.corporate.title_help", "Hilfe zu Corporate & Mandanten")}
-                className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-muted)] transition hover:bg-[var(--secondary)] hover:text-sky-500"
+                className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--ds-text-muted)] transition hover:bg-[var(--secondary)] hover:text-sky-500"
               >
                 <HelpCircle className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+            <p className="mt-0.5 text-[11px] text-[var(--ds-text-muted)]">
               {t("view.corporate.subtitle", "Unternehmensdaten, Corporate Design & Rechtssichere Vorlagen")}
             </p>
           </div>
@@ -690,7 +690,7 @@ export function SettingsCorporateTab() {
               type="button"
               onClick={() => setSubtab("master")}
               className={`cursor-pointer border-b-2 px-3 py-1.5 text-xs font-semibold transition ${
-                subtab === "master" ? "border-[var(--ds-accent)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)]" : "border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]"
+                subtab === "master" ? "border-[var(--ds-accent)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)]" : "border-transparent text-[var(--ds-text-muted)] hover:text-[var(--foreground)]"
               }`}
             >
               {t("view.corporate.tab_master", "Stammdaten & Design")}
@@ -703,7 +703,7 @@ export function SettingsCorporateTab() {
                 setPreviewTick((n) => n + 1);
               }}
               className={`cursor-pointer border-b-2 px-3 py-1.5 text-xs font-medium transition ${
-                subtab === "templates" ? "border-[var(--ds-accent)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)]" : "border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]"
+                subtab === "templates" ? "border-[var(--ds-accent)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)]" : "border-transparent text-[var(--ds-text-muted)] hover:text-[var(--foreground)]"
               }`}
             >
               {t("view.corporate.tab_templates", "Formulare & Vorlagen-Studio")}
@@ -711,7 +711,7 @@ export function SettingsCorporateTab() {
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5 text-xs">
-              <span className="hidden font-mono text-[11px] text-[var(--text-muted)] sm:inline">
+              <span className="hidden font-mono text-[11px] text-[var(--ds-text-muted)] sm:inline">
                 {t("view.corporate.company_label", "Unternehmen:")}
               </span>
               <select
@@ -774,7 +774,7 @@ export function SettingsCorporateTab() {
             <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs">
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
                 <span className="text-xs font-bold tracking-wider uppercase">{t("view.corporate.card_master_title", "Unternehmens-Stammdaten")}</span>
-                <span className="font-mono text-[10px] text-[var(--text-muted)]">{t("view.corporate.card_master_sub", "Rechtsform & Sitz")}</span>
+                <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">{t("view.corporate.card_master_sub", "Rechtsform & Sitz")}</span>
               </div>
               <div className="grid grid-cols-3 gap-2.5">
                 <div className="col-span-2">
@@ -829,7 +829,7 @@ export function SettingsCorporateTab() {
             <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs">
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
                 <span className="text-xs font-bold tracking-wider uppercase">{t("view.corporate.card_registry_title", "Handelsregister & Steuern")}</span>
-                <span className="font-mono text-[10px] text-[var(--text-muted)]">{t("view.corporate.card_registry_sub", "HGB & UStG konform")}</span>
+                <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">{t("view.corporate.card_registry_sub", "HGB & UStG konform")}</span>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
@@ -856,7 +856,7 @@ export function SettingsCorporateTab() {
                 </div>
               </div>
               <label className="flex cursor-pointer items-center gap-2 pt-1">
-                <input id="corp-check-smallbiz" type="checkbox" className="cursor-pointer rounded border-zinc-400 accent-[var(--ds-accent)]" checked={smallbiz} disabled={savingCompany} onChange={(e) => setSmallbiz(e.target.checked)} />
+                <input id="corp-check-smallbiz" type="checkbox" className="cursor-pointer rounded border-[var(--ds-border)] accent-[var(--ds-accent)]" checked={smallbiz} disabled={savingCompany} onChange={(e) => setSmallbiz(e.target.checked)} />
                 <span className="cursor-pointer text-xs select-none">{t("view.corporate.field_smallbiz", "Kleinunternehmer nach § 19 UStG (keine Umsatzsteuer ausweisen)")}</span>
               </label>
               <div className="space-y-2 border-t border-[var(--border)]/60 pt-2">
@@ -881,7 +881,7 @@ export function SettingsCorporateTab() {
             <div className="col-span-1 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs md:col-span-2">
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
                 <span className="text-xs font-bold tracking-wider uppercase">{t("view.corporate.card_design_title", "Corporate Design & Farbpalette")}</span>
-                <span className="font-mono text-[10px] text-[var(--text-muted)]">{t("view.corporate.card_design_sub", "Visuelle Identität")}</span>
+                <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">{t("view.corporate.card_design_sub", "Visuelle Identität")}</span>
               </div>
               <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-4">
                 <div>
@@ -935,7 +935,7 @@ export function SettingsCorporateTab() {
                 <label htmlFor="tmpl-select-erp-doc" className="text-[10.5px] font-bold tracking-wider text-[var(--ds-accent)] uppercase">
                   {t("view.corporate.field_erp_doc", "ERP-Beleg verknüpfen")}
                 </label>
-                <span className="font-mono text-[9.5px] text-[var(--text-muted)]">{t("view.corporate.badge_live_sync", "Live-Sync")}</span>
+                <span className="font-mono text-[9.5px] text-[var(--ds-text-muted)]">{t("view.corporate.badge_live_sync", "Live-Sync")}</span>
               </div>
               <select id="tmpl-select-erp-doc" value={erpDocId} onChange={(e) => applyDocSelection(e.target.value)} className={`${inputCls} cursor-pointer`}>
                 <option value="">{t("view.corporate.opt_erp_doc_placeholder", "-- Optional: Live-Beleg aus ERP laden --")}</option>
@@ -952,7 +952,7 @@ export function SettingsCorporateTab() {
                 <span className="font-mono text-[9.5px] text-[var(--ds-accent)]">{t("view.corporate.recipient_badge", "Live-CRM")}</span>
               </div>
               <div>
-                <label className="block text-[10px] text-[var(--text-muted)]" htmlFor="tmpl-select-crm-entity">
+                <label className="block text-[10px] text-[var(--ds-text-muted)]" htmlFor="tmpl-select-crm-entity">
                   {t("view.corporate.field_crm_pick", "Aus Adressstamm (Mandanten-DB) übernehmen")}
                 </label>
                 <select id="tmpl-select-crm-entity" defaultValue="" onChange={(e) => applyCrmEntity(e.target.value)} className={`${inputCls} cursor-pointer font-semibold`}>
@@ -965,20 +965,20 @@ export function SettingsCorporateTab() {
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] text-[var(--text-muted)]" htmlFor="tmpl-input-rec-name">{t("view.corporate.field_rec_name", "Firma / Name")}</label>
+                <label className="block text-[10px] text-[var(--ds-text-muted)]" htmlFor="tmpl-input-rec-name">{t("view.corporate.field_rec_name", "Firma / Name")}</label>
                 <input id="tmpl-input-rec-name" type="text" className={inputCls} value={recName} onChange={(e) => setRecName(e.target.value)} />
               </div>
               <div>
-                <label className="block text-[10px] text-[var(--text-muted)]" htmlFor="tmpl-input-rec-contact">{t("view.corporate.field_rec_contact", "Zu Händen / Ansprechpartner")}</label>
+                <label className="block text-[10px] text-[var(--ds-text-muted)]" htmlFor="tmpl-input-rec-contact">{t("view.corporate.field_rec_contact", "Zu Händen / Ansprechpartner")}</label>
                 <input id="tmpl-input-rec-contact" type="text" className={inputCls} value={recContact} onChange={(e) => setRecContact(e.target.value)} />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[10px] text-[var(--text-muted)]" htmlFor="tmpl-input-rec-street">{t("view.corporate.field_rec_street", "Straße & Nr.")}</label>
+                  <label className="block text-[10px] text-[var(--ds-text-muted)]" htmlFor="tmpl-input-rec-street">{t("view.corporate.field_rec_street", "Straße & Nr.")}</label>
                   <input id="tmpl-input-rec-street" type="text" className={inputCls} value={recStreet} onChange={(e) => setRecStreet(e.target.value)} />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-[var(--text-muted)]" htmlFor="tmpl-input-rec-city">{t("view.corporate.field_rec_city", "PLZ & Ort")}</label>
+                  <label className="block text-[10px] text-[var(--ds-text-muted)]" htmlFor="tmpl-input-rec-city">{t("view.corporate.field_rec_city", "PLZ & Ort")}</label>
                   <input id="tmpl-input-rec-city" type="text" className={inputCls} value={recCity} onChange={(e) => setRecCity(e.target.value)} />
                 </div>
               </div>
@@ -987,11 +987,11 @@ export function SettingsCorporateTab() {
             {!isCommercial ? (
               <div id="tmpl-controls-letter" className="space-y-2">
                 <div>
-                  <label className="block text-[10.5px] font-medium text-[var(--text-muted)]" htmlFor="tmpl-input-subject">{t("view.corporate.field_subject", "Betreffzeile")}</label>
+                  <label className="block text-[10.5px] font-medium text-[var(--ds-text-muted)]" htmlFor="tmpl-input-subject">{t("view.corporate.field_subject", "Betreffzeile")}</label>
                   <input id="tmpl-input-subject" type="text" className={inputCls} value={subject} onChange={(e) => setSubject(e.target.value)} />
                 </div>
                 <div>
-                  <label className="block text-[10.5px] font-medium text-[var(--text-muted)]" htmlFor="tmpl-input-body">{t("view.corporate.field_body", "Nachrichtentext")}</label>
+                  <label className="block text-[10.5px] font-medium text-[var(--ds-text-muted)]" htmlFor="tmpl-input-body">{t("view.corporate.field_body", "Nachrichtentext")}</label>
                   <textarea
                     id="tmpl-input-body"
                     rows={6}
@@ -1007,11 +1007,11 @@ export function SettingsCorporateTab() {
               <div id="tmpl-controls-invoice" className="space-y-2">
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[10px] text-[var(--text-muted)]" htmlFor="tmpl-input-inv-num">{t("view.corporate.field_inv_num", "Rechnungs-Nr.")}</label>
+                    <label className="block text-[10px] text-[var(--ds-text-muted)]" htmlFor="tmpl-input-inv-num">{t("view.corporate.field_inv_num", "Rechnungs-Nr.")}</label>
                     <input id="tmpl-input-inv-num" type="text" className={`${inputCls} font-mono`} value={invNum} onChange={(e) => setInvNum(e.target.value)} />
                   </div>
                   <div>
-                    <label className="block text-[10px] text-[var(--text-muted)]" htmlFor="tmpl-input-inv-due">{t("view.corporate.field_inv_due", "Zahlungsziel")}</label>
+                    <label className="block text-[10px] text-[var(--ds-text-muted)]" htmlFor="tmpl-input-inv-due">{t("view.corporate.field_inv_due", "Zahlungsziel")}</label>
                     <input id="tmpl-input-inv-due" type="text" className={inputCls} value={invDue} onChange={(e) => setInvDue(e.target.value)} />
                   </div>
                 </div>
@@ -1031,7 +1031,7 @@ export function SettingsCorporateTab() {
                     </div>
                   </div>
                 )}
-                <div className="text-[11px] text-[var(--text-muted)]">
+                <div className="text-[11px] text-[var(--ds-text-muted)]">
                   {t("view.corporate.hint_auto_items", "Standard-Leistungsposten werden automatisch aus dem Mandantenkatalog berechnet (19% MwSt. bzw. § 19 UStG).")}
                 </div>
               </div>
@@ -1046,18 +1046,18 @@ export function SettingsCorporateTab() {
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-[10px] text-[var(--text-muted)]" htmlFor="tmpl-layout-margin">{t("view.corporate.field_margin_mm", "Rand (mm)")}</label>
+                  <label className="block text-[10px] text-[var(--ds-text-muted)]" htmlFor="tmpl-layout-margin">{t("view.corporate.field_margin_mm", "Rand (mm)")}</label>
                   <input id="tmpl-layout-margin" type="number" min="8" max="30" className={`${inputCls} font-mono`} value={margin} onChange={(e) => setMargin(e.target.value)} />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-[var(--text-muted)]" htmlFor="tmpl-layout-footer-cols">{t("view.corporate.field_footer_cols", "Fußzeile")}</label>
+                  <label className="block text-[10px] text-[var(--ds-text-muted)]" htmlFor="tmpl-layout-footer-cols">{t("view.corporate.field_footer_cols", "Fußzeile")}</label>
                   <select id="tmpl-layout-footer-cols" value={footerCols} onChange={(e) => setFooterCols(e.target.value)} className={`${inputCls} cursor-pointer`}>
                     <option value="3">{t("view.corporate.opt_cols_3", "3 Spalten")}</option>
                     <option value="2">{t("view.corporate.opt_cols_2", "2 Spalten")}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] text-[var(--text-muted)]" htmlFor="tmpl-layout-header-style">{t("view.corporate.field_header_style", "Kopfzeile")}</label>
+                  <label className="block text-[10px] text-[var(--ds-text-muted)]" htmlFor="tmpl-layout-header-style">{t("view.corporate.field_header_style", "Kopfzeile")}</label>
                   <select id="tmpl-layout-header-style" value={headerStyle} onChange={(e) => setHeaderStyle(e.target.value)} className={`${inputCls} cursor-pointer`}>
                     <option value="bar">{t("view.corporate.opt_hdr_bar", "CI-Balken")}</option>
                     <option value="minimal">{t("view.corporate.opt_hdr_min", "Minimal")}</option>
@@ -1084,7 +1084,7 @@ export function SettingsCorporateTab() {
               </div>
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="text-[10px] text-[var(--text-muted)]" htmlFor="tmpl-input-intro">{t("view.corporate.field_intro_block", "Einleitung / Zusatzblock")}</label>
+                  <label className="text-[10px] text-[var(--ds-text-muted)]" htmlFor="tmpl-input-intro">{t("view.corporate.field_intro_block", "Einleitung / Zusatzblock")}</label>
                   <div id="tmpl-placeholder-chips" className="flex flex-wrap gap-1">
                     {placeholders.map((tok) => (
                       <button
@@ -1109,7 +1109,7 @@ export function SettingsCorporateTab() {
                 />
               </div>
               <div>
-                <label className="block text-[10px] text-[var(--text-muted)]" htmlFor="tmpl-input-outro">{t("view.corporate.field_outro_block", "Schlusssatz / Steuer-Hinweis")}</label>
+                <label className="block text-[10px] text-[var(--ds-text-muted)]" htmlFor="tmpl-input-outro">{t("view.corporate.field_outro_block", "Schlusssatz / Steuer-Hinweis")}</label>
                 <textarea
                   id="tmpl-input-outro"
                   rows={2}
@@ -1132,7 +1132,7 @@ export function SettingsCorporateTab() {
                   {compliance ? `${Number(compliance.score_pct ?? 0)}% (${compliance.passed_count || 0}/${compliance.total_count || 0})` : "--%"}
                 </span>
               </div>
-              <ul id="tmpl-ustg-check-list" className="space-y-1 text-[10.5px] text-[var(--text-muted)]">
+              <ul id="tmpl-ustg-check-list" className="space-y-1 text-[10.5px] text-[var(--ds-text-muted)]">
                 {(compliance?.checks ?? []).map((chk, i) => (
                   <li key={i} className="flex items-start gap-1.5">
                     <span className={chk.ok ? "shrink-0 font-bold text-emerald-500" : chk.severity === "error" ? "shrink-0 font-bold text-red-500" : "shrink-0 font-bold text-amber-500"}>
@@ -1156,7 +1156,7 @@ export function SettingsCorporateTab() {
             </div>
           </div>
 
-          <div className={`flex flex-1 flex-col items-center gap-3 overflow-y-auto rounded-xl bg-zinc-100 p-4 dark:bg-zinc-950 ${fullscreen ? "fixed inset-0 z-[70] overflow-y-auto" : ""}`}>
+          <div className={`flex flex-1 flex-col items-center gap-3 overflow-y-auto rounded-xl bg-[var(--ds-bg-subtle)] p-4 ${fullscreen ? "fixed inset-0 z-[70] overflow-y-auto" : ""}`}>
             <div className="flex w-full max-w-[850px] justify-end">
               <button
                 type="button"
@@ -1167,10 +1167,10 @@ export function SettingsCorporateTab() {
                 <span id="btn-corp-template-fullscreen-label">{fullscreen ? t("view.corporate.btn_exit_fullscreen", "Vollbild schließen") : t("view.corporate.btn_fullscreen", "Vollbild")}</span>
               </button>
             </div>
-            {previewBusy && <p className="font-mono text-[11px] text-[var(--text-muted)]">{t("view.corporate.preview_loading", "Aktualisiere Vorschau …")}</p>}
+            {previewBusy && <p className="font-mono text-[11px] text-[var(--ds-text-muted)]">{t("view.corporate.preview_loading", "Aktualisiere Vorschau …")}</p>}
             <div id="tmpl-preview-container" className="w-full max-w-[850px] transition-all">
               {previewHtml ? (
-                <iframe title={t("view.corporate.preview_title", "Vorlagen-Vorschau")} sandbox="" srcDoc={previewHtml} className="min-h-[620px] w-full rounded-lg border border-[var(--border)] bg-white" />
+                <iframe title={t("view.corporate.preview_title", "Vorlagen-Vorschau")} sandbox="" srcDoc={previewHtml} className="min-h-[620px] w-full rounded-lg border border-[var(--border)] bg-[var(--ds-bg-surface)]" />
               ) : (
                 <div data-preview-state="unavailable" style={{ background: "#fff1f2", borderLeft: "4px solid #e11d48", padding: "18px", color: "#9f1239" }}>
                   <strong>{t("view.corporate.preview_unavailable", "Vorschau nicht verfügbar")}</strong>

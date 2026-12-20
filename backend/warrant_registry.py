@@ -12,9 +12,36 @@ Zustand (Register, Widerrufe) und loest Warrants fail-closed pro
 
 from __future__ import annotations
 
+import os
+import sqlite3
 import threading
 import time
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
+
+_WORKSPACE_DIR = Path(__file__).resolve().parents[1]
+try:
+    from backend.db_paths import resolve_db as _resolve_db
+    _REVOCATION_DB_PATH = Path(_resolve_db("ops.db"))
+except Exception:
+    _REVOCATION_DB_PATH = _WORKSPACE_DIR / "data" / "ops.db"
+
+
+def _revocation_conn(db_path: Optional[Path] = None) -> sqlite3.Connection:
+    target = Path(db_path or _REVOCATION_DB_PATH)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(target), timeout=5.0)
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA busy_timeout=5000;")
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS revoked_tool_warrants (
+            warrant_id TEXT PRIMARY KEY,
+            revoked_at REAL NOT NULL
+        )
+        """
+    )
+    return conn
 
 # Serverseitiges Warrant-Registry: der Client soll sein Warrant NICHT self-
 # an den Tool-Endpunkt liefern können. Ausgestellte Warrants werden hier
@@ -53,7 +80,7 @@ def session_entries(session_id: str) -> List[Dict[str, Any]]:
 
 
 def revoke_warrant(warrant_id: str) -> bool:
-    """Widerruft ein Warrant dauerhaft (Registry + Lookup lehnen es ab)."""
+    """Widerruft ein Warrant dauerhaft (RAM + SQLite WAL, ueberlebt Neustarts)."""
     wid = str(warrant_id or "").strip()
     if not wid:
         return False
@@ -64,12 +91,37 @@ def revoke_warrant(warrant_id: str) -> bool:
                 w for w in entries
                 if str((w.get("payload") or {}).get("warrant_id") or "") != wid
             ]
+        try:
+            with _revocation_conn() as conn:
+                conn.execute(
+                    "INSERT OR REPLACE INTO revoked_tool_warrants (warrant_id, revoked_at) VALUES (?, ?)",
+                    (wid, time.time()),
+                )
+                conn.commit()
+        except Exception:
+            pass
     return True
 
 
 def is_warrant_revoked(warrant_id: str) -> bool:
+    wid = str(warrant_id or "").strip()
+    if not wid:
+        return False
     with _REGISTRY_LOCK:
-        return str(warrant_id or "").strip() in _REVOKED_WARRANT_IDS
+        if wid in _REVOKED_WARRANT_IDS:
+            return True
+        try:
+            with _revocation_conn() as conn:
+                row = conn.execute(
+                    "SELECT 1 FROM revoked_tool_warrants WHERE warrant_id = ? LIMIT 1",
+                    (wid,),
+                ).fetchone()
+                if row:
+                    _REVOKED_WARRANT_IDS.add(wid)
+                    return True
+        except Exception:
+            pass
+        return False
 
 
 def _deny(reason: str, code: str) -> Dict[str, Any]:
@@ -110,7 +162,7 @@ def lookup_warrant_strict(
         if wid:
             if cid != wid:
                 continue
-        elif cid in _REVOKED_WARRANT_IDS or payload.get("used_at"):
+        elif is_warrant_revoked(cid) or payload.get("used_at"):
             continue
         if tool not in set(payload.get("allowed_tools") or []):
             continue

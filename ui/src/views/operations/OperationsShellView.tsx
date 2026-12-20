@@ -81,17 +81,31 @@ export function OperationsShellView() {
 
   const tabs = useMemo<ReadonlyArray<TabItem<OpsShellTab>>>(
     () => [
-      { id: "projects", label: t("ui.ops.tab_operations", "Projekte"), icon: <img src="/static/img/cadre_icons/overview.png" alt="" className="h-8 w-8 object-contain" /> },
-      { id: "chat", label: t("ui.ops.tab_chat", "Master-Chat"), icon: <img src="/static/img/cadre_icons/chat.png" alt="" className="h-8 w-8 object-contain" /> },
-      { id: "kanban", label: t("ui.ops.tab_kanban", "Kanban"), icon: <img src="/static/img/cadre_icons/kanban.png?v=2026111113" alt="" className="h-8 w-8 object-contain" /> },
-      { id: "org", label: t("ui.ops.tab_organisation", "Organisation"), icon: <img src="/static/img/cadre_icons/organisation.png?v=2026111113" alt="" className="h-8 w-8 object-contain" /> },
-      { id: "workflows", label: t("ui.ops.tab_workflows", "Workflows"), icon: <img src="/static/img/cadre_icons/workflows.png?v=2026112045" alt="" className="h-8 w-8 object-contain" /> },
-      { id: "automation", label: t("ui.ops.tab_n8n", "n8n-Automation"), icon: <img src="/static/img/cadre_icons/n8n.png?v=2026111113" alt="" className="h-8 w-8 object-contain" /> },
-      { id: "calendar", label: t("ui.ops.tab_calendar", "Kalender"), icon: <img src="/static/img/cadre_icons/calendar.png?v=2026112045" alt="" className="h-8 w-8 object-contain" /> },
-      { id: "usecase", label: t("ui.ops.tab_usecase", "Usecases"), icon: <img src="/static/img/cadre_icons/skills.png" alt="" className="h-8 w-8 object-contain" /> },
+      { id: "projects", label: t("ui.ops.tab_operations", "Operations"), icon: <img src="/static/img/cadre_icons/overview.png" alt="" className="h-10 w-10 object-contain" /> },
+      { id: "chat", label: t("ui.ops.tab_chat", "Master Chat"), icon: <img src="/static/img/cadre_icons/chat.png" alt="" className="h-10 w-10 object-contain" /> },
+      { id: "kanban", label: t("ui.ops.tab_kanban", "KANBAN"), icon: <img src="/static/img/cadre_icons/kanban.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> },
+      { id: "org", label: t("ui.ops.tab_organisation", "Organisation"), icon: <img src="/static/img/cadre_icons/organisation.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> },
+      { id: "workflows", label: t("ui.ops.tab_workflows", "Workflows"), icon: <img src="/static/img/cadre_icons/workflows.png?v=2026112045" alt="" className="h-10 w-10 object-contain" /> },
+      { id: "automation", label: t("ui.ops.tab_n8n", "n8n-Automation"), icon: <img src="/static/img/cadre_icons/n8n.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> },
+      { id: "calendar", label: t("ui.ops.tab_calendar", "Kalender"), icon: <img src="/static/img/cadre_icons/calendar.png?v=2026112045" alt="" className="h-10 w-10 object-contain" /> },
+      { id: "usecase", label: t("ui.ops.tab_usecase", "Usecases"), icon: <img src="/static/img/cadre_icons/skills.png" alt="" className="h-10 w-10 object-contain" /> },
     ],
     [t],
   );
+
+  const headerMeta = useMemo(() => {
+    const map: Record<OpsShellTab, { title: string; subtitle: string }> = {
+      projects: { title: t("nav.operations", "Operations"), subtitle: t("view.operations.shell_subtitle", "Projekte, Aufgaben & operative Steuerung") },
+      chat: { title: t("ui.ops.tab_chat", "Master Chat"), subtitle: "Direktkommunikation mit Orchestrator & Spezialisten" },
+      kanban: { title: t("ui.ops.tab_kanban", "Kanban"), subtitle: "Aufgaben-Board, Delegation & Qualitäts-Gates" },
+      org: { title: t("ui.ops.tab_organisation", "Organisation"), subtitle: "Ablaufdiagramm, Hierarchien & Kader-Struktur" },
+      workflows: { title: t("ui.ops.tab_workflows", "Workflows"), subtitle: "Visueller Multi-Agent Prozessablaufplan & DAG-Vorlagen" },
+      automation: { title: t("ui.ops.tab_n8n", "n8n-Automation"), subtitle: "Webhook-Brücke & lokale Automations-Flows" },
+      calendar: { title: t("ui.ops.tab_calendar", "Kalender"), subtitle: "Redaktions-, Projekt- & Operations-Termine" },
+      usecase: { title: t("ui.ops.tab_usecase", "Usecases"), subtitle: "Erprobte Agenten-Anwendungsfälle & Blueprints" },
+    };
+    return map[tab];
+  }, [tab, t]);
 
   const paneClass = (id: OpsShellTab) => (tab === id ? "absolute inset-0 overflow-y-auto" : "hidden");
 
@@ -101,8 +115,8 @@ export function OperationsShellView() {
       padded={false}
       header={
         <PageHeader
-          title={t("nav.operations", "Operations")}
-          subtitle={t("view.operations.shell_subtitle", "Projekte, Master-Chat, Kanban, Organisation, Workflows, n8n, Kalender & Usecases")}
+          title={headerMeta.title}
+          subtitle={headerMeta.subtitle}
           actions={
             <SyncHeaderButton
               onClick={() => window.dispatchEvent(new CustomEvent("archon:sync"))}

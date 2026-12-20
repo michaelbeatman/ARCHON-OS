@@ -33,14 +33,60 @@ export interface KanbanBoardProps {
   onAddTask: (column: ColumnId) => void;
 }
 
-const HEADER_TONE: Record<string, string> = {
-  neutral: "border-t-[var(--border-strong)]",
-  info: "border-t-[var(--status-info)]",
-  accent: "border-t-[var(--accent-primary)]",
-  warning: "border-t-[var(--status-warning)]",
-  danger: "border-t-[var(--status-danger)]",
-  success: "border-t-[var(--status-success)]",
+const LEGACY_COL_STYLES: Record<
+  Exclude<ColumnId, "backlog">,
+  {
+    label: string;
+    headerBg: string;
+    headerText: string;
+    borderColor: string;
+    bodyBg: string;
+    badgeText: string;
+  }
+> = {
+  todo: {
+    label: "TO-DO",
+    headerBg: "var(--kanban-todo-header, #F3E8DE)",
+    headerText: "var(--kanban-todo-text, #6b5d4f)",
+    borderColor: "var(--kanban-todo-border, #F3E8DE)",
+    bodyBg: "var(--kanban-todo-bg, rgba(243,232,222,0.10))",
+    badgeText: "#6b5d4f",
+  },
+  in_progress: {
+    label: "IN BEARBEITUNG",
+    headerBg: "var(--kanban-in_progress-header, #EED65B)",
+    headerText: "var(--kanban-in_progress-text, #6b5c10)",
+    borderColor: "var(--kanban-in_progress-border, #EED65B)",
+    bodyBg: "var(--kanban-in_progress-bg, rgba(238,214,91,0.10))",
+    badgeText: "#6b5c10",
+  },
+  review: {
+    label: "REVIEW & QA",
+    headerBg: "var(--kanban-review-header, #7CA982)",
+    headerText: "var(--kanban-review-text, #2f4a33)",
+    borderColor: "var(--kanban-review-border, #7CA982)",
+    bodyBg: "var(--kanban-review-bg, rgba(124,169,130,0.10))",
+    badgeText: "#2f4a33",
+  },
+  blocked: {
+    label: "BLOCKIERT / ESKALATION",
+    headerBg: "var(--kanban-blocked-header, #C15C53)",
+    headerText: "var(--kanban-blocked-text, #ffffff)",
+    borderColor: "var(--kanban-blocked-border, #C15C53)",
+    bodyBg: "var(--kanban-blocked-bg, rgba(193,92,83,0.10))",
+    badgeText: "#C15C53",
+  },
+  done: {
+    label: "ABGESCHLOSSEN",
+    headerBg: "var(--kanban-done-header, #4A6D88)",
+    headerText: "var(--kanban-done-text, #ffffff)",
+    borderColor: "var(--kanban-done-border, #4A6D88)",
+    bodyBg: "var(--kanban-done-bg, rgba(74,109,136,0.10))",
+    badgeText: "#4A6D88",
+  },
 };
+
+const VISIBLE_COLUMNS = COLUMNS.filter((c) => c.id !== "backlog");
 
 /**
  * Board mit 6 sichtbaren Spalten. Der Server liefert 9 Maschinen-Status —
@@ -68,12 +114,11 @@ export function KanbanBoard({
 
   if (loading) {
     return (
-      <div className="grid grid-cols-6 gap-2">
-        {COLUMNS.map((column) => (
+      <div className="grid grid-cols-5 gap-3">
+        {VISIBLE_COLUMNS.map((column) => (
           <div key={column.id} className="flex flex-col gap-2">
-            <Skeleton className="h-7 w-full" />
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-9 w-full rounded-xl" />
+            <Skeleton className="h-24 w-full rounded-xl" />
           </div>
         ))}
       </div>
@@ -81,17 +126,20 @@ export function KanbanBoard({
   }
 
   return (
-    <div className="grid min-h-0 grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
-      {COLUMNS.map((column) => {
-        const items = grouped[column.id];
+    <div className="grid min-h-[calc(100vh-230px)] grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      {VISIBLE_COLUMNS.map((column) => {
+        // Backlog-Tasks verlustfrei in TO-DO anzeigen (wie Legacy 5-Spalten-Board)
+        const items =
+          column.id === "todo" ? [...grouped.backlog, ...grouped.todo] : grouped[column.id];
         const limit = wipFor(wip, column.id);
         const exceeded = isWipExceeded(wip, column.id, items.length);
         const isTarget = dropTarget === column.id;
+        const style = LEGACY_COL_STYLES[column.id as Exclude<ColumnId, "backlog">];
 
         return (
           <section
             key={column.id}
-            aria-label={t(column.labelKey, column.labelFallback)}
+            aria-label={style.label}
             onDragOver={(event) => {
               if (!dragId) return;
               event.preventDefault();
@@ -112,17 +160,28 @@ export function KanbanBoard({
               if (task && String(task.status ?? "").toLowerCase() === column.writeStatus) return;
               onMove(taskId, column.id, column.writeStatus);
             }}
+            style={{
+              borderColor: style.borderColor,
+              backgroundColor: style.bodyBg,
+            }}
             className={cn(
-              "flex min-h-[16rem] flex-col gap-2 rounded-[var(--radius-md)] border border-t-2 p-2 transition-colors",
-              "border-[var(--border-subtle)] bg-[var(--surface-subtle)]",
-              HEADER_TONE[column.tone] ?? HEADER_TONE.neutral,
-              isTarget && "border-[var(--accent-primary)] bg-[var(--accent-soft)]",
+              "os-kanban-col flex min-h-[24rem] flex-col overflow-hidden rounded-xl border transition-colors",
+              isTarget && "ring-2 ring-[var(--ds-accent)]",
             )}
           >
-            <header className="flex items-center justify-between gap-1">
-              <h3 className="flex min-w-0 items-center gap-1 text-[10.5px] font-bold uppercase tracking-wide text-[var(--text-secondary)]">
-                <span className="truncate">{t(column.labelKey, column.labelFallback)}</span>
-                <span className="font-mono text-[9.5px] font-normal text-[var(--text-muted)]">
+            <header
+              style={{
+                background: style.headerBg,
+                color: style.headerText,
+              }}
+              className="flex items-center justify-between gap-1.5 px-3 py-2"
+            >
+              <h3 className="flex min-w-0 items-center gap-2 text-[11px] font-bold uppercase tracking-wide">
+                <span className="truncate">{style.label}</span>
+                <span
+                  style={{ backgroundColor: "#ffffff", color: style.badgeText }}
+                  className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-bold"
+                >
                   {items.length}
                 </span>
               </h3>
@@ -137,12 +196,14 @@ export function KanbanBoard({
                   onClick={() => onAddTask(column.id)}
                   title={t("ui.operations_kanban.add_task_here", "Aufgabe hier hinzufügen")}
                   aria-label={t("ui.operations_kanban.add_task_here", "Aufgabe hier hinzufügen")}
-                  className="rounded-[var(--radius-xs)] p-0.5 text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]"
+                  className="rounded p-0.5 opacity-80 transition hover:bg-black/10 hover:opacity-100 cursor-pointer"
                 >
-                  <Plus className="w-3 h-3" />
+                  <Plus className="w-3.5 h-3.5" />
                 </button>
               </div>
             </header>
+
+            <div className="flex flex-1 flex-col gap-2.5 p-2.5">
 
             {exceeded && (
               <p className="flex items-center gap-1 rounded-[var(--radius-xs)] bg-[var(--status-danger-bg)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--status-danger)]">
@@ -175,6 +236,7 @@ export function KanbanBoard({
                   />
                 ))
               )}
+            </div>
             </div>
           </section>
         );

@@ -63,13 +63,13 @@ def resolve_domain_timeout_hours(policies: Dict[str, str], domain: str) -> int:
         return DEFAULT_TIMEOUT_HOURS
     return hours if hours > 0 else DEFAULT_TIMEOUT_HOURS
 
-# 14-02: DB-Override darf die YAML-SSOT nie *oeffnen* -> max(SSOT, Override).
+# 14-02 / Core-Hardening P0-1: DB-Override darf die YAML-SSOT nie *oeffnen* -> min(SSOT, Override).
 def resolve_amount_thresholds(policies: Dict[str, str]) -> Dict[str, Any]:
     """auto/four_eyes/admin-Schwelle + policy_version/sha256 fuer Audit."""
     ssot = load_policy_ssot()
     auto = float(policies.get("finance_auto_approval_max", ssot.auto_max_eur))
     four = float(policies.get("finance_four_eyes_min", ssot.four_eyes_min_eur))
-    return {"auto_max": max(ssot.auto_max_eur, auto), "four_eyes_min": max(ssot.four_eyes_min_eur, four),
+    return {"auto_max": min(ssot.auto_max_eur, auto), "four_eyes_min": min(ssot.four_eyes_min_eur, four),
             "admin_min": ssot.admin_min_eur, "policy_version": ssot.version, "policy_sha256": ssot.sha256}
 
 # D04/HIGH (A4-Handoff): harter Mindestabstand zwischen der Auto-Freigabe- und

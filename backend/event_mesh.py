@@ -884,14 +884,22 @@ class EventMesh:
                 }
         finally:
             conn.close()
-        # Effekt VOR dem Senden reservationsbuchhalterisch erfassen (M110).
-        self.effect_ledger.reserve(
+        # Effekt VOR dem Senden reservationsbuchhalterisch erfassen (M110 / P1-5).
+        eff_res = self.effect_ledger.reserve(
             idem,
             tool="http_post",
             target=webhook_url,
             payload_hash=hashlib.sha256(payload_str.encode("utf-8")).hexdigest(),
             tenant_id=tenant_id,
         )
+        if isinstance(eff_res, dict) and not eff_res.get("reserved", True):
+            return {
+                "duplicate": {
+                    "status": "duplicate",
+                    "idempotency_key": idem,
+                    "effect_status": eff_res.get("status", "unknown"),
+                }
+            }
         return {
             "idem": idem, "outbox_id": outbox_id, "trace": trace,
             "payload_str": payload_str, "tenant_id": tenant_id,

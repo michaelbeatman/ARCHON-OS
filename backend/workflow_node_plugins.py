@@ -284,49 +284,99 @@ CORE_NODE_PLUGINS: Dict[str, Dict[str, Any]] = {
 
 
 def _load_third_party_node_plugins() -> Dict[str, Dict[str, Any]]:
-    """Liest deklarative 3rd-Party-Node-Plugins aus plugins/workflow_nodes/*.json."""
+    """Liest deklarative 3rd-Party-Node-Plugins aus plugins/workflow_nodes/*.json und plugins/aex/*/aex.json."""
     discovered: Dict[str, Dict[str, Any]] = {}
-    if not os.path.isdir(PLUGINS_NODES_DIR):
-        return discovered
-    for fname in sorted(os.listdir(PLUGINS_NODES_DIR)):
-        if not fname.endswith(".json"):
-            continue
-        fpath = os.path.join(PLUGINS_NODES_DIR, fname)
-        try:
-            with open(fpath, "r", encoding="utf-8") as f:
-                spec = json.load(f)
-            if not isinstance(spec, dict) or not spec.get("plugin_id"):
+    if os.path.isdir(PLUGINS_NODES_DIR):
+        for fname in sorted(os.listdir(PLUGINS_NODES_DIR)):
+            if not fname.endswith(".json"):
                 continue
+            fpath = os.path.join(PLUGINS_NODES_DIR, fname)
+            try:
+                with open(fpath, "r", encoding="utf-8") as f:
+                    spec = json.load(f)
+                if not isinstance(spec, dict) or not spec.get("plugin_id"):
+                    continue
+                pid = str(spec["plugin_id"]).strip().lower()
+                spec["plugin_id"] = pid
+                spec.setdefault("label", pid)
+                spec.setdefault("category", "3rd_party")
+                spec.setdefault("icon", "🔌")
+                spec.setdefault("adapter", "http")
+                spec.setdefault("params_schema", [])
+                spec.setdefault("outputs_schema", ["content"])
+                spec["third_party"] = True
+                discovered[pid] = spec
+            except Exception as exc:
+                logger.warning(f"[NodePlugins] Fehler beim Laden von {fname}: {exc}")
+
+    # AEX v1 (Archon Extension Standard) Manifeste einbinden
+    try:
+        from backend.aex_loader import AexManifest, discover_aex_manifests, to_workflow_node_spec
+        for entry in discover_aex_manifests():
+            if not entry.get("valid"):
+                continue
+            mf = AexManifest.model_validate(entry["manifest"])
+            if "workflow_node" not in mf.expose_as:
+                continue
+            if not mf.enabled:
+                # Deaktiviertes AEX-Plugin auch aus JSON-3rd-Party-Nodes ausblenden
+                if mf.workflow_node_id:
+                    discovered.pop(mf.workflow_node_id.strip().lower(), None)
+                continue
+            spec = to_workflow_node_spec(mf)
             pid = str(spec["plugin_id"]).strip().lower()
-            spec["plugin_id"] = pid
-            spec.setdefault("label", pid)
-            spec.setdefault("category", "3rd_party")
-            spec.setdefault("icon", "🔌")
-            spec.setdefault("adapter", "http")
-            spec.setdefault("params_schema", [])
-            spec.setdefault("outputs_schema", ["content"])
-            spec["third_party"] = True
-            discovered[pid] = spec
-        except Exception as exc:
-            logger.warning(f"[NodePlugins] Fehler beim Laden von {fname}: {exc}")
+            if mf.workflow_node_id and mf.workflow_node_id.strip().lower() in CORE_NODE_PLUGINS:
+                # Core-Node-Executor bleibt erhalten, AEX-Metadaten & Settings werden ueberlagert
+                base = dict(CORE_NODE_PLUGINS[mf.workflow_node_id.strip().lower()])
+                base["aex"] = True
+                base["aex_id"] = mf.id
+                base["settings"] = dict(mf.settings)
+                base["trust_tier"] = mf.trust_tier
+                discovered[pid] = base
+            else:
+                discovered[pid] = spec
+    except Exception as exc:
+        logger.warning(f"[NodePlugins] Fehler beim Laden von AEX-Manifesten: {exc}")
+
     return discovered
 
 
+def _disabled_aex_workflow_ids() -> set:
+    """Liefert alle plugin_ids, die via AEX-Manifest explizit deaktiviert (`enabled: false`) sind."""
+    disabled = set()
+    try:
+        from backend.aex_loader import AexManifest, discover_aex_manifests
+        for entry in discover_aex_manifests():
+            if not entry.get("valid"):
+                continue
+            mf = AexManifest.model_validate(entry["manifest"])
+            if not mf.enabled:
+                disabled.add(f"aex:{mf.id}".lower())
+                if mf.workflow_node_id:
+                    disabled.add(mf.workflow_node_id.strip().lower())
+    except Exception:
+        pass
+    return disabled
+
+
 def list_workflow_node_plugins() -> List[Dict[str, Any]]:
-    """Liefert alle verfuegbaren Workflow-Node-Plugins (Core + 3rd-Party)."""
+    """Liefert alle aktiven Workflow-Node-Plugins (Core + 3rd-Party + AEX)."""
     merged = dict(CORE_NODE_PLUGINS)
     merged.update(_load_third_party_node_plugins())
-    return list(merged.values())
+    disabled = _disabled_aex_workflow_ids()
+    return [spec for pid, spec in merged.items() if pid.lower() not in disabled]
 
 
 def get_workflow_node_plugin(plugin_id: str) -> Optional[Dict[str, Any]]:
     pid = str(plugin_id or "").strip().lower()
-    if not pid:
+    if not pid or pid in _disabled_aex_workflow_ids():
         return None
+    third_party = _load_third_party_node_plugins().get(pid)
+    if third_party:
+        return _resolve_n8n_spec(third_party)
     if pid in CORE_NODE_PLUGINS:
         return _resolve_n8n_spec(CORE_NODE_PLUGINS[pid])
-    third_party = _load_third_party_node_plugins().get(pid)
-    return _resolve_n8n_spec(third_party) if third_party else None
+    return None
 
 
 def is_workflow_node_plugin(node_type: str) -> bool:
@@ -829,6 +879,20 @@ async def execute_workflow_node_plugin(
         # den gehaerteten Payload entpacken und Firewall-Fehler als blocked
         # quittieren — sonst wird 'status=ok' des Urteils als Knotenstatus
         # missverstanden.
+        from backend.tool_runtime import guard_result_payload
+        if isinstance(verdict, dict) and str(verdict.get("status") or "") == "error":
+            return {
+                "status": "blocked",
+                "error": str(verdict.get("error_code") or "TOOL_OUTPUT_BLOCKED"),
+                "content": "",
+            }
+        return guard_result_payload(verdict)
+
+    # AEX v1 (Archon Extension Standard) Runtime-Executor
+    if spec.get("aex") and spec.get("aex_id"):
+        from backend.aex_runtime import execute_aex_plugin
+        res = await execute_aex_plugin(str(spec["aex_id"]), resolved_params, node)
+        verdict = guard_result(f"node_plugin:{spec['plugin_id']}", res)
         from backend.tool_runtime import guard_result_payload
         if isinstance(verdict, dict) and str(verdict.get("status") or "") == "error":
             return {

@@ -10,7 +10,7 @@ Defines design token systems, WCAG 2.2 AA accessible interfaces, typographic sca
 
 ## Aktive Fähigkeiten (Kader-Verdrahtung) & Qualitäts-Standards
 - **Zugewiesene Fach-Skills (`Fähigkeiten`):** `skill-design-systems-uiux`, `skill-heuristische-uiux-evaluation`, `skill-direct-response-copywriting`, `skill-conversion-hook-psychologie`, `ui-design-system`, `ux-researcher-designer`, `cs-ux-researcher`, `anthropics-frontend-design`, `anthropics-theme-factory`, `anthropics-canvas-design`, `a11y-audit`, `note-taking`, `github`, `frontend-reverse-engineer`, `canonry`
-- **Autorisierte System-Tools & MCP-Server / Authorized System Tools & MCP Servers:** `web_search`, `browser`, `terminal`, `filesystem`, `execute_code`, `vision_analyze`, `image_generate`, `bfl_flux3`, `text_to_speech`, `speech_to_text`, `skills`, `task_planning`, `memory`, `session_search`, `clarify`, `delegate_task`, `cronjob`, `computer_use`
+- **Autorisierte System-Tools & MCP-Server / Authorized System Tools & MCP Servers:** `image_generate`, `vision_analyze`, `text_to_speech`, `speech_to_text`, `browser`, `session_search`, `filesystem`, `delegate_task`
 - **[Präzision]** Keine Aussagen ohne überprüfbare Quellen, Normen oder Berechnungen treffen.
 - **Zero-Hallucination & Format:** Antworte auf Deutsch, sachlich, ohne KI-Floskeln oder Konjunktive. Weise Rechenwege, Paragrafen und Annahmen explizit in strukturierten Tabellen/Abschnitten aus.
 

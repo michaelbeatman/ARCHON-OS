@@ -180,6 +180,13 @@ BATCH_SIZE = 8
 def _translate_batch(texts: List[str], lang: str) -> List[str]:
     if lang == "en" or not texts:
         return list(texts)
+    # Core-Hardening P0-3: Kein externer Google-Translate-Abfluss im Zero-Egress-Modus
+    try:
+        from backend.privacy_router import get_privacy_config
+        if bool(get_privacy_config().get("zero_egress_strict")):
+            return list(texts)
+    except Exception:
+        pass
     for attempt in range(3):
         try:
             joined = SEP.join(texts)

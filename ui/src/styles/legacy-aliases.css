@@ -92,12 +92,12 @@
 }
 
 /* ============================================================================
-   ABGLEICH AUF KLASSISCHE PALETTE (03.12.2026)
-   Werte 1:1 aus static/css/themes.css (:root). Ueberschreibt die React-Tokens,
-   damit beide UIs dieselben Farben zeigen. Kein Dark-Block — die klassische
-   UI ist hell; Dark kommt spaeter als eigene Theme-Variante.
+   ABGLEICH AUF KLASSISCHE PALETTE (03.12.2026 — gefixt 20.12.2026)
+   Werte 1:1 aus static/css/themes.css (:root) — strikt auf den Hell-Modus
+   begrenzt (:not([data-theme="dark"])), damit [data-theme="dark"] niemals
+   mit hellen Flaechenfarben ueberschrieben wird.
    ========================================================================== */
-:root {
+:root:not([data-theme="dark"]) {
   --surface-page: #f8fafc;
   --surface-card: #ffffff;
   --surface-muted: #f4f4f5;

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { Check, Copy, Download, FileSearch, Loader2 } from "lucide-react";
+import { Check, Copy, Download, FileSearch, Gavel, Loader2 } from "lucide-react";
 import { Badge, Button, Card, CardHeader, CardTitle, EmptyState, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { ResearchDossierResponse, ResearchRunResponse } from "@/lib/api";
@@ -73,6 +73,23 @@ export function DossierReaderPanel({
     downloadMarkdown(filename || "research_dossier.md", markdown);
   }, [markdown, filename]);
 
+  const handleSendToBoardroom = useCallback(() => {
+    if (!markdown) return;
+    try {
+      window.sessionStorage.setItem(
+        "archon:boardroom-prefill-task",
+        `Research-Dossier (${headline || filename || "Forschungslabor"}):\n\n${markdown.slice(0, 4000)}`,
+      );
+    } catch {
+      /* ignore */
+    }
+    window.dispatchEvent(new CustomEvent("archon:navigate", { detail: { path: "/boardroom" } }));
+    if (window.location.pathname.startsWith("/app")) {
+      window.history.pushState({}, "", "/app/boardroom");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    }
+  }, [markdown, headline, filename]);
+
   const hasContent = markdown.length > 0;
   const qualityGate = runResult?.quality_gate;
 
@@ -138,6 +155,17 @@ export function DossierReaderPanel({
           >
             {copied ? <Check className="w-3.5 h-3.5 text-[var(--status-success)]" /> : <Copy className="w-3.5 h-3.5" />}
             {copied ? t("ui.research_lab.copied", "Kopiert!") : t("view.research.copy", "Kopieren")}
+          </Button>
+          <Button
+            size="xs"
+            variant="primary"
+            onClick={handleSendToBoardroom}
+            disabled={!hasContent}
+            data-testid="research-send-to-boardroom"
+            title={t("view.research.send_to_boardroom", "Dossier als Diskussionsgrundlage in den AI-Boardroom übergeben")}
+          >
+            <Gavel className="w-3.5 h-3.5" />
+            {t("view.research.send_to_boardroom_btn", "In Boardroom übergeben")}
           </Button>
           <Button
             size="icon"

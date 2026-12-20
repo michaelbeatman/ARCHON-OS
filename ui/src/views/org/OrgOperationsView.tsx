@@ -36,7 +36,7 @@ import { ProjectsOverviewPanel } from "./ProjectsOverviewPanel";
 import { isAdminGated } from "./errors";
 import { concurrencyFromResponse, useOrgActions } from "./useOrgActions";
 import { useOrgOperations } from "./useOrgOperations";
-import { ORG_CHART_API, type OrgTab, type TFn } from "./shared";
+import { type OrgTab, type TFn } from "./shared";
 
 export default function OrgOperationsView() {
   const { t, lang } = useI18n();
@@ -142,19 +142,9 @@ export default function OrgOperationsView() {
   }, [controller]);
 
   return (
-    <div className="flex flex-col gap-3 p-3 h-full min-h-0 overflow-y-auto">
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="text-base font-bold text-[var(--text-primary)]">
-            {typedT("view.operations.org_title", "Organigramm & Teams")}
-          </h1>
-          <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
-            {typedT(
-              "ui.org.subtitle",
-              "Hierarchie, Rollen-Budgets, Concurrency-Drosselung und Projekt-Zentrale an einem Ort.",
-            )}
-          </p>
-        </div>
+    <div className="flex flex-col gap-2.5 p-3 h-full min-h-0 overflow-y-auto">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Tabs items={tabs} value={tab} onChange={setTab} className="self-start" />
         <div className="flex items-center gap-1.5">
           {controller.data.budgets && (
             <Badge tone={pausedCount > 0 ? "danger" : "success"}>
@@ -182,11 +172,9 @@ export default function OrgOperationsView() {
               : typedT("common.refresh", "Aktualisieren")}
           </Button>
         </div>
-      </header>
+      </div>
 
       {showGate && <GateBanner t={typedT} />}
-
-      <Tabs items={tabs} value={tab} onChange={setTab} className="self-start" />
 
       <div className="flex-1 min-h-0">
         {tab === "org" && (
@@ -240,15 +228,6 @@ export default function OrgOperationsView() {
           />
         )}
       </div>
-
-      <footer className="pt-1 text-[10px] font-mono text-[var(--text-muted)]">
-        {typedT("ui.org.footer_source", "Quellen: {chart} · {hierarchy} · {budgets} · {projects}", {
-          chart: ORG_CHART_API,
-          hierarchy: "/api/operations/org-hierarchy",
-          budgets: "/api/operations/org/budgets",
-          projects: "/api/operations/projects/overview",
-        })}
-      </footer>
     </div>
   );
 }

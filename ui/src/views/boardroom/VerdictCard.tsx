@@ -32,15 +32,20 @@ export function VerdictCard({
   const verdict = result.consensusVerdict ?? result.consensusStatus ?? "—";
   const synthesis = result.synthesis?.trim() ?? "";
   const transcript = result.transcript?.trim() ?? "";
+  const textVetoDetected = /\bVETO:|\[VETO\]|UNBELEGTE BEHAUPTUNG/i.test(`${synthesis}\n${result.critique ?? ""}`);
+  const effectiveTone = textVetoDetected ? "danger" : tone;
 
   return (
-    <section className="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 space-y-2">
+    <section
+      data-testid="boardroom.verdict-card"
+      className="os-card rounded-[var(--ds-card-radius,var(--ds-radius-lg))] border border-[var(--ds-card-border,var(--ds-border))] bg-[var(--ds-card-bg,var(--ds-bg-surface))] p-3 space-y-2 shadow-[var(--ds-card-shadow,var(--ds-shadow-xs))]"
+    >
       <PanelHeading
         title={t("ui.boardroom.detail_synthesis", "Finale Synthese & Konsens-Ergebnis")}
-        badge={<Badge tone={tone}>{verdict}</Badge>}
+        badge={<Badge tone={effectiveTone}>{textVetoDetected ? "SKEPTIKER-VETO (HITL)" : verdict}</Badge>}
         actions={
           <>
-            {result.isFinalDecision === true && (
+            {result.isFinalDecision === true && !textVetoDetected && (
               <Badge tone="success">
                 <Gavel className="w-3 h-3" />
                 {t("view.boardroom.final_decision", "Beschluss")}
@@ -55,23 +60,35 @@ export function VerdictCard({
         }
       />
 
-      {tone === "danger" && result.vetoBy && (
-        <p className="text-[11px] text-[var(--status-danger)]">
-          Veto von <span className="font-semibold">{result.vetoBy}</span> — kein Konsens.
-        </p>
+      {((effectiveTone === "danger" && result.vetoBy) || textVetoDetected) && (
+        <div
+          role="alert"
+          data-testid="boardroom.verdict.veto-banner"
+          className="os-banner rounded-[var(--ds-radius-md)] border border-[var(--ds-danger-border)] bg-[var(--ds-danger-soft)] px-2.5 py-2 text-[11px] text-[var(--ds-danger)]"
+        >
+          {result.vetoBy ? (
+            <>
+              Veto von <span className="font-semibold">{result.vetoBy}</span> — kein Konsens (HITL-Prüfung erforderlich).
+            </>
+          ) : (
+            <>
+              Skeptiker-/Evidenz-Veto erkannt — Freigabe bis zur Quellen- und HITL-Klärung gesperrt.
+            </>
+          )}
+        </div>
       )}
 
       {synthesis ? (
         <MarkdownBody text={synthesis} />
       ) : (
-        <p className="text-[11px] italic text-[var(--text-muted)]">
+        <p className="text-[11px] italic text-[var(--ds-text-muted)]">
           {t("view.boardroom.no_synthesis", "Der Lauf enthielt keine Synthese.")}
         </p>
       )}
 
       {result.critique && (
-        <div className="rounded-[var(--radius-md)] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-2">
-          <div className="mb-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--status-warning)]">
+        <div className="rounded-[var(--ds-radius-md)] border border-[var(--ds-warning-border)] bg-[var(--ds-warning-soft)] p-2">
+          <div className="mb-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--ds-warning)]">
             {t("view.boardroom.critique", "Adversarial Review")}
           </div>
           <MarkdownBody text={result.critique} />
@@ -103,8 +120,8 @@ export function VerdictCard({
           {showTranscript && (
             <div
               className={cn(
-                "mt-1.5 max-h-80 overflow-y-auto rounded-[var(--radius-md)] border p-2.5",
-                "border-[var(--border-subtle)] bg-[var(--surface-muted)]",
+                "mt-1.5 max-h-80 overflow-y-auto rounded-[var(--ds-radius-md)] border p-2.5",
+                "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]",
               )}
             >
               <MarkdownBody text={transcript} />

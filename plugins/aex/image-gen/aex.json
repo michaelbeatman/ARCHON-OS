@@ -1,0 +1,47 @@
+{
+  "aex_version": "1.0",
+  "id": "image-gen",
+  "name": "Bild & Thumbnail Generator",
+  "version": "1.0.0",
+  "description": "Erstellt Grafiken, Cover und YouTube-/LinkedIn-Thumbnails über den BudgetBank-geschützten Bild-Router.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": true,
+  "builtin": true,
+  "workflow_node_id": "image_gen",
+  "trust_tier": "sandboxed",
+  "expose_as": ["workflow_node", "agent_tool"],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.image_generate",
+    "timeout_sec": 180,
+    "network": "allowlist",
+    "omniroute_proxy": true
+  },
+  "settings": {
+    "aspect_ratio": "16:9",
+    "quality": "high",
+    "style_preset": "editorial"
+  },
+  "inputs": {
+    "prompt": {
+      "type": "text",
+      "required": true,
+      "description": "Bildbeschreibung",
+      "default": ""
+    },
+    "aspect_ratio": {
+      "type": "text",
+      "required": false,
+      "description": "Seitenverhältnis (16:9, 1:1, 9:16)",
+      "default": "16:9"
+    }
+  },
+  "outputs": {
+    "image_path": {
+      "type": "file_path",
+      "filename": "generated.png",
+      "description": "Pfad zum generierten Bild"
+    }
+  }
+}

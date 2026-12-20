@@ -5,6 +5,14 @@ __pycache__/
 *.pyd
 .Python
 .venv/
+.ci_venv/
+.venv-tools/
+archon_os.egg-info/
+workbuddy_prompts/
+.workbuddy-ai/
+roles.json.ssot_backup_m9
+sketches/
+CRM/
 venv/
 ENV/
 env/
@@ -56,6 +64,7 @@ agent_workspace/
 **/*Report*
 **/*report*
 !ui/src/views/showroom/ReportsPanel.tsx
+!ui/src/views/settings/ReportTemplateDesigner.tsx
 **/Bewerbung*/
 **/Bewerbungen*/
 **/*Lebensläufe*
@@ -200,3 +209,14 @@ docs/hermes_marketplace_analyse.xlsx
 
 # Generierter Cost-Guard-Test-Stand
 plugins/cost_guard/daily_burn.json
+
+# Lokale Scratch-, Debug-, Log- und Altlast-Dateien (nicht für das öffentliche Repo)
+.k_tabs.txt
+.k_views.txt
+scratch_oai.json
+crm-neu-bauen.bat
+docker-compose.override.yml.disabled
+live_overrides_current.json
+static/quartz-garden/agent_logs/
+dr_replicas/
+quickchat_sessions/

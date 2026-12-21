@@ -76,6 +76,7 @@ def list_unified_requests(
     if os.path.isfile(db_path):
         try:
             conn = sqlite3.connect(db_path, timeout=5.0)
+            conn.execute("PRAGMA busy_timeout=5000")
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
                 "SELECT id, title, status, created_at, meta_json FROM tasks "
@@ -193,6 +194,7 @@ def decide_unified_request(
         if not os.path.isfile(db_path):
             return None
         conn = sqlite3.connect(db_path, timeout=5.0)
+        conn.execute("PRAGMA busy_timeout=5000")
         conn.row_factory = sqlite3.Row
         row = conn.execute("SELECT id, title, meta_json FROM tasks WHERE id=?", (task_id,)).fetchone()
         if not row:

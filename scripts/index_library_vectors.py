@@ -86,6 +86,7 @@ def main() -> int:
 
     db_path = rag._resolve_db_path()
     conn = sqlite3.connect(db_path, timeout=30.0)
+    conn.execute("PRAGMA busy_timeout=30000")
     conn.execute("PRAGMA journal_mode=WAL")
 
     sql = (

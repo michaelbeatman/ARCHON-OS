@@ -79,9 +79,9 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
   const detail = catalog.detail;
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3">
+    <div className="flex h-full min-h-0 flex-col gap-3 overflow-hidden p-3">
       {/* Zugewiesene Skills */}
-      <section className="space-y-1.5" aria-label={t("view.agent_profiles.skills_assigned", "Zugewiesene Skills")}>
+      <section className="shrink-0 max-h-[88px] space-y-1.5 overflow-y-auto pr-1" aria-label={t("view.agent_profiles.skills_assigned", "Zugewiesene Skills")}>
         <h3 className="text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
           {t("view.agent_profiles.skills_assigned", "Zugewiesene Skills")} ({assignedSkills.length})
         </h3>
@@ -111,8 +111,8 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
       </section>
 
       {/* Katalog + Inspektor */}
-      <section className="grid min-h-0 flex-1 gap-3 lg:grid-cols-2" aria-label={t("view.agent_profiles.skills_catalog", "Skill-Katalog")}>
-        <div className="flex min-h-0 flex-col gap-1.5">
+      <section className="grid min-h-0 flex-1 gap-3 overflow-hidden lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]" aria-label={t("view.agent_profiles.skills_catalog", "Skill-Katalog")}>
+        <div className="flex h-full min-h-0 flex-col gap-1.5 overflow-hidden">
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
             <Input
@@ -172,7 +172,7 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
           </div>
         </div>
 
-        <div className="min-h-0 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
+        <div className="h-full min-h-0 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
           {catalog.detailLoading ? (
             <Skeleton className="h-32 w-full" />
           ) : catalog.detailNotWired ? (
@@ -235,22 +235,25 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
       </section>
 
       {/* Tools */}
-      <section className="space-y-1.5" aria-label={t("view.agent_profiles.tools_title", "Tools")}>
-        <h3 className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
-          <Wrench className="h-3 w-3" />
-          {t("view.agent_profiles.tools_title", "Tools")} ({assignedTools.length}/{TOOL_CATALOG.length})
-        </h3>
-        <div className="relative max-w-sm">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
-          <Input
-            value={toolQuery}
-            onChange={(e) => setToolQuery(e.target.value)}
-            placeholder={t("view.agent_profiles.tools_search_ph", "Tools durchsuchen …")}
-            aria-label={t("view.agent_profiles.tools_search_ph", "Tools durchsuchen …")}
-            className="pl-8"
-          />
+      <section className="flex min-h-[175px] max-h-[36%] shrink-0 flex-col gap-2 overflow-hidden border-t border-[var(--border-subtle)] pt-3" aria-label={t("view.agent_profiles.tools_title", "Tools")}>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+            <Wrench className="h-3 w-3" />
+            {t("view.agent_profiles.tools_title", "Tools")} ({assignedTools.length}/{TOOL_CATALOG.length})
+          </h3>
+          <div className="relative w-full max-w-xs">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
+            <Input
+              value={toolQuery}
+              onChange={(e) => setToolQuery(e.target.value)}
+              placeholder={t("view.agent_profiles.tools_search_ph", "Tools durchsuchen …")}
+              aria-label={t("view.agent_profiles.tools_search_ph", "Tools durchsuchen …")}
+              className="pl-8"
+            />
+          </div>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+          <div className="flex flex-wrap gap-1.5">
           {visibleTools.map((tool) => {
             const has = assignedTools.includes(tool.id);
             return (
@@ -279,8 +282,9 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
               </span>
             );
           })}
+          </div>
         </div>
-        <p className="text-[10px] text-[var(--text-muted)]">
+        <p className="shrink-0 text-[10px] text-[var(--text-muted)]">
           {t("view.agent_profiles.tools_gate_hint", "Neue Tool-Zuweisung löst serverseitig das Owner-Gate aus (Banner statt stiller Erfolg).")}
         </p>
       </section>

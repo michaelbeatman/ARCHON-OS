@@ -235,42 +235,44 @@ export function AgentProfilesView() {
     >
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 py-3">
 
-      {/* Meldungen */}
-      <div className="shrink-0 space-y-2">
-        {controller.loadError && (
-          <ErrorBanner
-            error={controller.loadError}
-            t={t}
-            title={t("view.agent_profiles.load_error", "Profilliste nicht erreichbar")}
-            onDismiss={() => void controller.reload(false)}
-          />
-        )}
-        {controller.modelsError && !controller.loadError && (
-          <ErrorBanner
-            error={controller.modelsError}
-            t={t}
-            title={t("view.agent_profiles.models_error", "Modellkatalog nicht erreichbar")}
-          />
-        )}
-        {controller.gate && (
-          <GateBanner gate={controller.gate} t={t} onDismiss={controller.dismissGate} />
-        )}
-        {controller.actionError && (
-          <ErrorBanner
-            error={controller.actionError}
-            t={t}
-            title={t("view.agent_profiles.action_error", "Aktion fehlgeschlagen")}
-            onDismiss={controller.dismissError}
-          />
-        )}
-        {controller.notice && (
-          <Banner
-            tone="success"
-            title={controller.notice}
-            onDismiss={controller.dismissNotice}
-          />
-        )}
-      </div>
+      {/* Meldungen als schwebende Toast-Box unten rechts — verschiebt nie das Layout oder den Header */}
+      {(controller.loadError || (controller.modelsError && !controller.loadError) || controller.gate || controller.actionError || controller.notice) && (
+        <div className="fixed bottom-5 right-5 z-50 flex w-[calc(100vw-2.5rem)] max-w-md flex-col gap-2 drop-shadow-xl">
+          {controller.loadError && (
+            <ErrorBanner
+              error={controller.loadError}
+              t={t}
+              title={t("view.agent_profiles.load_error", "Profilliste nicht erreichbar")}
+              onDismiss={() => void controller.reload(false)}
+            />
+          )}
+          {controller.modelsError && !controller.loadError && (
+            <ErrorBanner
+              error={controller.modelsError}
+              t={t}
+              title={t("view.agent_profiles.models_error", "Modellkatalog nicht erreichbar")}
+            />
+          )}
+          {controller.gate && (
+            <GateBanner gate={controller.gate} t={t} onDismiss={controller.dismissGate} />
+          )}
+          {controller.actionError && (
+            <ErrorBanner
+              error={controller.actionError}
+              t={t}
+              title={t("view.agent_profiles.action_error", "Aktion fehlgeschlagen")}
+              onDismiss={controller.dismissError}
+            />
+          )}
+          {controller.notice && (
+            <Banner
+              tone="success"
+              title={controller.notice}
+              onDismiss={controller.dismissNotice}
+            />
+          )}
+        </div>
+      )}
 
       {/* Arbeitsbereich: 3-Spalten-Legacy-Layout (250px Katalog | Editor | Aktivitäts-Log) */}
       <div className="flex min-h-0 flex-1 flex-row gap-3 overflow-hidden">

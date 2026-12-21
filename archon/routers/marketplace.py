@@ -366,14 +366,17 @@ def api_marketplace_recruit(request: Request, data: PassthroughBody = Body(...))
         skills_sub = os.path.join(prof_dir, "skills")
         os.makedirs(skills_sub, exist_ok=True)
 
-        # Also write to host ~/.hermes/profiles
+        # Also write to host ~/.hermes/profiles (optional; skipped on read-only container rootfs)
         if os.path.exists(host_profiles_dir):
-            os.makedirs(host_prof_folder, exist_ok=True)
-            with open(os.path.join(host_prof_folder, "SOUL.md"), "w", encoding="utf-8") as f:
-                f.write(prompt + "\n")
-            with open(os.path.join(host_prof_folder, "profile.yaml"), "w", encoding="utf-8") as f:
-                f.write(f'name: "{profile_name}"\ncategory: "{category}"\ndescription: "{description}"\nrole_id: "{profile_id}"\n')
-            os.makedirs(os.path.join(host_prof_folder, "skills"), exist_ok=True)
+            try:
+                os.makedirs(host_prof_folder, exist_ok=True)
+                with open(os.path.join(host_prof_folder, "SOUL.md"), "w", encoding="utf-8") as f:
+                    f.write(prompt + "\n")
+                with open(os.path.join(host_prof_folder, "profile.yaml"), "w", encoding="utf-8") as f:
+                    f.write(f'name: "{profile_name}"\ncategory: "{category}"\ndescription: "{description}"\nrole_id: "{profile_id}"\n')
+                os.makedirs(os.path.join(host_prof_folder, "skills"), exist_ok=True)
+            except OSError:
+                pass
 
         # Kanonisches SOUL-Artefakt = Pin-Quelle auf denselben Text setzen,
         # der auch in die Prompt-SSOT und in den Runtime-Cache geschrieben wird.

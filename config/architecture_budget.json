@@ -148,7 +148,7 @@
       "archon/routers/inbox_tools.py": 201,
       "archon/routers/kanban.py": 473,
       "archon/routers/llm_providers.py": 1171,
-      "archon/routers/marketplace.py": 463,
+      "archon/routers/marketplace.py": 466,
       "archon/routers/mcp_gateway.py": 440,
       "archon/routers/memory.py": 326,
       "archon/routers/memory_ops.py": 321,

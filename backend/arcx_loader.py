@@ -27,7 +27,7 @@ WORKSPACE_DIR = Path(__file__).resolve().parents[1]
 AEX_ROOT_DIR = WORKSPACE_DIR / "plugins" / "arcx"
 NEXUS_LOCAL_DIR = WORKSPACE_DIR / "archon-nexus"
 NEXUS_DEFAULT_REGISTRY_URL = "https://raw.githubusercontent.com/michaelbeatman/archon-nexus/main/registry.json"
-ENV_FILE_PATH = WORKSPACE_DIR / ".env"
+ENV_FILE_PATH = Path("/opt/data/.env") if Path("/opt/data").is_dir() else (WORKSPACE_DIR / ".env")
 
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,47}$")
 _ENV_KEY_RE = re.compile(r"^[A-Z][A-Z0-9_]{2,63}$")

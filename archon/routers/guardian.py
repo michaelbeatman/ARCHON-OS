@@ -1088,9 +1088,7 @@ def api_save_plugin_config(request: Request, plugin_id: str, payload: PluginConf
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
         elif plugin_id == "evey-watchdog":
-            path = os.path.expanduser("~/.hermes/workspace/watchdog-state.json")
-            if not os.path.exists(path) and os.path.exists(os.path.join(OPT_DATA_DIR, "workspace")):
-                path = os.path.join(OPT_DATA_DIR, "workspace", "watchdog-state.json")
+            path = os.path.join(OPT_DATA_DIR, "workspace", "watchdog-state.json") if os.path.exists(OPT_DATA_DIR) else os.path.expanduser("~/.hermes/workspace/watchdog-state.json")
             os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
             data = {
                 "silent_threshold_minutes": int(cfg.get("silent_threshold_minutes", 120)),
@@ -1101,9 +1099,7 @@ def api_save_plugin_config(request: Request, plugin_id: str, payload: PluginConf
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
         elif plugin_id == "evey-proactive":
-            path = os.path.expanduser("~/.hermes/workspace/manager/proactive-state.json")
-            if not os.path.exists(path) and os.path.exists(os.path.join(OPT_DATA_DIR, "workspace", "manager")):
-                path = os.path.join(OPT_DATA_DIR, "workspace", "manager", "proactive-state.json")
+            path = os.path.join(OPT_DATA_DIR, "workspace", "manager", "proactive-state.json") if os.path.exists(OPT_DATA_DIR) else os.path.expanduser("~/.hermes/workspace/manager/proactive-state.json")
             os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
             data = {
                 "max_messages_per_day": int(cfg.get("max_messages_per_day", 5)),
@@ -1114,9 +1110,7 @@ def api_save_plugin_config(request: Request, plugin_id: str, payload: PluginConf
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
         elif plugin_id == "evey-sandbox":
-            path = os.path.expanduser("~/.hermes/config/sandbox.yaml")
-            if not os.path.exists(path) and os.path.exists(os.path.join(OPT_DATA_DIR, "config")):
-                path = os.path.join(OPT_DATA_DIR, "config", "sandbox.yaml")
+            path = os.path.join(OPT_DATA_DIR, "config", "sandbox.yaml") if os.path.exists(OPT_DATA_DIR) else os.path.expanduser("~/.hermes/config/sandbox.yaml")
             os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
             raw_folders = cfg.get("allowed_folders_str", "")
             folders = [f.strip() for f in raw_folders.split(",") if f.strip()] if isinstance(raw_folders, str) else cfg.get("allowed_folders", [])

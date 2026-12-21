@@ -47,7 +47,7 @@ def test_all_four_hermes_plugins_match_unified_sdk_contract():
         js_src = (pdir / "desktop" / "plugin.js").read_text(encoding="utf-8")
         imports = set(import_re.findall(js_src))
         assert imports.issubset(ALLOWED_DESKTOP_IMPORTS), f"{pid}: illegal desktop imports {imports}"
-        assert f"id: ID" in js_src and f"const ID = '{pid}'" in js_src
+        assert "id: ID" in js_src and f"const ID = '{pid}'" in js_src
         assert "github.com/michaelbeatman/" in js_src
 
 

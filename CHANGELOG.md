@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.7.2] — 2026-12-21 (`ARCX v1.1`, `ARCHON-NEXUS` Fair-Use Registry, Opt-In UI-Surfaces, Watchdog 2.0 & SSOT Hardening)
+
+- **`ARCX v1.1` (Archon Extension Standard) & `ARCHON-NEXUS` Fair-Use Registry:**
+  - Offizielle Umbenennung auf **`ARCX v1.1`** (`arcx.json`, 100 % abwärtskompatibel zu `aex.json` und `/api/aex/*`) mit 9 produktiven Zero-Bloat-Adaptern (`cli`, `http`, `mcp`, `python_module`, `wasm`, `core_hook`, `a2a`, `mqtt`, `ros2`) und 31 validierten Starter-Extensions inkl. 4 DACH-/KMU-ERP-Konnektoren (`erp-odoo`, `erp-lexoffice`, `erp-sevdesk`, `erp-datev-zugferd`).
+  - Eigenständiges, kostenloses Fair-Use-Registry-Paket **`ARCHON-NEXUS`** (`archon-nexus/registry.json`, `CONTRIBUTING.md`, MIT-Lizenz, `.github/workflows/validate-registry.yml`) mit 27 öffentlichen Extensions, kanonischen SHA-256-Prüfsummen (fail-closed Tamper-Erkennung), `community_adapter: true` / `official_vendor: false`-Kennzeichnung und 1-Klick-Katalog-Tab im UI (*Plugins → ARCHON-NEXUS / Neu*, Offline-Default für Zero-Egress + optionaler GitHub Live-Sync).
+- **Opt-In `ui_surface` (Modulares Archon-Menü & Gesandboxte Ansichten):**
+  - Neues `expose_as`-Ziel `ui_surface` + Endpoint `GET /api/arcx/surfaces`: Große Erweiterungen können optional eigene Menüpunkte (`slot: "sidebar"`) oder Operations-Tabs (`slot: "operations_tab"`) bereitstellen.
+  - Strenges Opt-In bei der Installation (Checkbox im ARCHON-NEXUS-Katalog) sowie jederzeit steuerbar im Plugin-Studio (`Menüpunkt & Ansicht` mit Live-Update ohne Reload).
+  - Externe Ansichten laufen isoliert in `ExtensionSurfaceView.tsx` (`iframe_sandbox`, Zero-Egress-Guard bei `network: "none"`). `n8n-webhook` steuert den Operations-Tab **n8n-Automation** dynamisch, `core-obsidian-vault` bindet die **Zentralbibliothek** als Core-Surface ein, und `comfyui` liefert die erste Opt-In-Sandbox-Surface.
+- **Watchdog 2.0 — YouTube-Trend-Radar & M143 Read-Only Market Radar:**
+  - Integrierter YouTube-Trend-Radar (`backend/youtube_radar.py`, `YouTubeRadarTab.tsx`) und M143 Read-Only Market Radar (`backend/market_radar.py`, `MarketRadarTab.tsx`: Yahoo Finance & CoinGecko, SMA-20/50, RSI-14, 1-Klick-Übergabe ans AI-Boardroom).
+- **UI- & CI-Stabilität:**
+  - `PluginsView.tsx`: Vollhöhen-3-Spalten-Layout (`lg:grid-rows-[minmax(0,1fr)]`) und Browser-Autofill-Schutz gegen fälschliches „admin“-Eintragen im Suchfilter nach F5; einheitliche 40-px Header- & Sync-Icons.
+  - **Dauerhafter Profil-SSOT-Fix:** `save_all_agent_profiles()` in `archon/core/profiles.py` projiziert `roles.json` ab sofort atomar mit, und `.git/hooks/pre-commit` synchronisiert `roles.json` automatisch bei Änderungen an `agent_profiles.json`; veraltete `CRM/docker-compose.yml`-Referenz aus `.github/workflows/ci.yml` bereinigt.
+
 ## [v0.7.1] — 2026-12-20 (AEX v1 Extension Standard, SCRUM Engine, VC Boardroom, `wasmtime` Sandbox & Multi-Channel Adapters)
 
 - **M123 — Archon Extension Standard (AEX v1.1), 9 Adapter, ERP-Pack & 3-Spalten-Studio:**

@@ -1068,6 +1068,36 @@ def save_all_agent_profiles(profiles_list: List[Dict[str, Any]]):
             _sync_hermes_profile_files(profiles_list)
         except Exception as exc:
             logger.error(f"[Profiles] profile.yaml/SOUL.md-Rueckschreiben fehlgeschlagen: {exc}")
+        # K-4/D15: Abgeleitete Rollen-Projektion (roles.json) direkt mitsynchronisieren,
+        # damit agent_profiles.json und roles.json niemals auseinanderdriften.
+        try:
+            _role_fields = (
+                "id", "name", "name_en", "person_name", "callsign", "category", "category_en",
+                "description", "description_en", "prompt", "prompt_en", "system_prompt",
+                "system_prompt_en", "negative_scope", "negative_scope_en", "soul_mode",
+                "skills", "status", "tools", "avatar", "avatar_url", "model", "provider",
+                "reasoning_level", "is_favorite",
+            )
+            projected_roles = [
+                {k: p[k] for k in _role_fields if k in p}
+                for p in profiles_list
+                if isinstance(p, dict) and p.get("id")
+            ]
+            roles_target = os.path.join(APP_ROOT, "roles.json")
+            if os.path.exists(roles_target) and os.access(roles_target, os.W_OK):
+                roles_real = os.path.realpath(os.path.abspath(roles_target))
+                fd_r, tmp_r = tempfile.mkstemp(dir=os.path.dirname(roles_real) or ".", suffix=".tmp")
+                try:
+                    with os.fdopen(fd_r, "w", encoding="utf-8") as fr:
+                        json.dump(projected_roles, fr, indent=2, ensure_ascii=False)
+                        fr.write("\n")
+                    os.replace(tmp_r, roles_real)
+                except Exception:
+                    if os.path.exists(tmp_r):
+                        os.unlink(tmp_r)
+                    raise
+        except Exception as exc:
+            logger.debug(f"[Profiles] roles.json-Projektion uebersprungen: {exc}")
 
 
 # ---------------------------------------------------------------------------

@@ -137,7 +137,8 @@ jobs:
           print('OK: alle externen Images @sha256:-gepinnt')
           PY
           }
-          for f in docker-compose.yml CRM/docker-compose.yml pocketbase/docker-compose.yml; do
+          for f in docker-compose.yml pocketbase/docker-compose.yml; do
+            [ -f "$f" ] || continue
             echo "Digest-Gate: $f"
             COMPOSE_PROFILES="$PROFILES" docker compose -f "$f" config --format json > /tmp/compose-resolved.json
             check_digest /tmp/compose-resolved.json

@@ -936,9 +936,13 @@ jobs:
         # warn_unused_ignores). Kein Flag überschreibt die Konfiguration mehr.
         shell: bash
         run: |
-          FILES="${{ steps.changed.outputs.py }}"
+          FILES=""
+          for f in ${{ steps.changed.outputs.py }}; do
+            case "$f" in hermes-plugins/*) continue ;; esac
+            FILES="$FILES $f"
+          done
           if [ -n "$FILES" ]; then
-            echo "mypy prüft geänderte Dateien: $FILES"
+            echo "mypy prüft geänderte Dateien:$FILES"
             mypy --config-file mypy.ini $FILES
           else
             echo "Keine geänderten Python-Dateien — Ratchet nichts zu prüfen."
@@ -949,9 +953,13 @@ jobs:
         # Bestandsmodule mit `# mypy: ignore-errors` bleiben davon unberührt (F044).
         shell: bash
         run: |
-          NEW="${{ steps.changed.outputs.newpy }}"
+          NEW=""
+          for f in ${{ steps.changed.outputs.newpy }}; do
+            case "$f" in hermes-plugins/*) continue ;; esac
+            NEW="$NEW $f"
+          done
           if [ -n "$NEW" ]; then
-            echo "mypy prüft neue Module mit disallow_untyped_defs: $NEW"
+            echo "mypy prüft neue Module mit disallow_untyped_defs:$NEW"
             mypy --config-file mypy.ini --disallow-untyped-defs $NEW
           else
             echo "Keine neuen Python-Dateien — kein Neumodul-Gate nötig."

@@ -56,7 +56,8 @@
       "scraping",
       "research",
       "watchdog"
-    ]
+    ],
+    "surface": null
   },
   "settings": {
     "stealth_mode": false,

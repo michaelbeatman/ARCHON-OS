@@ -48,7 +48,8 @@
     "banner_color": "#dc2626",
     "logo_url": "",
     "docs_url": "",
-    "tags": []
+    "tags": [],
+    "surface": null
   },
   "settings": {
     "aspect_ratio": "9:16",

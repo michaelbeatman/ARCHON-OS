@@ -55,7 +55,8 @@
       "animation",
       "react",
       "remotion"
-    ]
+    ],
+    "surface": null
   },
   "settings": {
     "fps": 30,

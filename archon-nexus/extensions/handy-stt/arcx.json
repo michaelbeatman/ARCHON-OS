@@ -44,7 +44,8 @@
     "banner_color": "#059669",
     "logo_url": "",
     "docs_url": "",
-    "tags": []
+    "tags": [],
+    "surface": null
   },
   "settings": {
     "model": "whisper-large-v3-turbo",

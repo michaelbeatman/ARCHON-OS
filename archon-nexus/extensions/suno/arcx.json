@@ -44,7 +44,8 @@
     "banner_color": "#c026d3",
     "logo_url": "",
     "docs_url": "",
-    "tags": []
+    "tags": [],
+    "surface": null
   },
   "settings": {
     "instrumental": true,

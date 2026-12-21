@@ -49,7 +49,8 @@
       "timeseries",
       "m143",
       "finance"
-    ]
+    ],
+    "surface": null
   },
   "settings": {
     "horizon_steps": 14,

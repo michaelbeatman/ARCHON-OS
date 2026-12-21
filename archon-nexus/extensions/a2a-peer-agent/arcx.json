@@ -57,7 +57,8 @@
       "federation",
       "multi-agent",
       "m120"
-    ]
+    ],
+    "surface": null
   },
   "settings": {
     "default_skill": "general",

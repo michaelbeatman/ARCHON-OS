@@ -64,7 +64,8 @@
       "iot",
       "home-assistant",
       "esp32"
-    ]
+    ],
+    "surface": null
   },
   "settings": {
     "default_topic": "archon/iot/events",

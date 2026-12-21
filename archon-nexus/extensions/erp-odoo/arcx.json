@@ -64,7 +64,8 @@
       "odoo",
       "jsonrpc",
       "crm"
-    ]
+    ],
+    "surface": null
   },
   "settings": {
     "dry_run_default": true,

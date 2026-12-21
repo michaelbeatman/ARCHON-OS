@@ -44,7 +44,8 @@
     "banner_color": "#0284c7",
     "logo_url": "",
     "docs_url": "",
-    "tags": []
+    "tags": [],
+    "surface": null
   },
   "settings": {
     "default_calendar": "redaktion",

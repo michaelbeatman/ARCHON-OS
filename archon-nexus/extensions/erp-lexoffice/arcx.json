@@ -57,7 +57,8 @@
       "dach",
       "lexoffice",
       "buchhaltung"
-    ]
+    ],
+    "surface": null
   },
   "settings": {
     "dry_run_default": true,

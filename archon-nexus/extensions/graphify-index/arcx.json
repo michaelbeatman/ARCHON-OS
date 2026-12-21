@@ -55,7 +55,8 @@
       "tokens",
       "coding",
       "rag"
-    ]
+    ],
+    "surface": null
   },
   "settings": {
     "max_hops": 2,

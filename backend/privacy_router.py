@@ -709,6 +709,7 @@ def test_endpoint_sync(provider: str, url: str, api_key: Optional[str] = None, m
             hdrs = {"User-Agent": "Archon-OS/2026"}
             if key:
                 hdrs["Authorization"] = f"Bearer {key}"
+            from utils.safe_http import safe_http_request
             status, _headers, raw_data = safe_http_request(
                 probe_url, allowed=allow_hosts, timeout=5.0, max_bytes=2 * 1024 * 1024, headers=hdrs,
             )

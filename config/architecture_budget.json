@@ -416,7 +416,7 @@
       "backend/plugin_manager.py": 583,
       "backend/post_task_pipeline.py": 644,
       "backend/precedent_log.py": 224,
-      "backend/privacy_router.py": 988,
+      "backend/privacy_router.py": 989,
       "backend/process_lock.py": 206,
       "backend/project_index.py": 215,
       "backend/prompt_compressor.py": 532,

@@ -212,7 +212,7 @@
       "archon/services/lifecycle.py": 274,
       "archon/services/mission_sync.py": 306,
       "archon/services/orchestration_bridge.py": 231,
-      "archon/services/profiles_service.py": 644,
+      "archon/services/profiles_service.py": 651,
       "archon/services/runtime_endpoints.py": 451,
       "archon/services/service_tokens.py": 290,
       "archon/services/session_compaction.py": 235,

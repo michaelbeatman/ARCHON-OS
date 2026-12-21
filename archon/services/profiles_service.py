@@ -407,8 +407,13 @@ def save_profile(profile_data: Dict[str, Any], *,
 
             soul_path = os.path.join(target_pdir, "SOUL.md")
             create_rolling_backup(soul_path, max_backups=3)
-            with open(soul_path, "w", encoding="utf-8") as f:
-                f.write(prompt_text + "\n")
+            try:
+                _soul_tmp = soul_path + ".tmp"
+                with open(_soul_tmp, "w", encoding="utf-8") as f:
+                    f.write(prompt_text + "\n")
+                os.replace(_soul_tmp, soul_path)
+            except Exception as _soul_err:
+                logger.warning(f"[Profiles] Could not write SOUL.md for {p_id} in {p_base}: {_soul_err}")
 
             yaml_path = os.path.join(target_pdir, "profile.yaml")
             create_rolling_backup(yaml_path, max_backups=3)
@@ -435,8 +440,10 @@ def save_profile(profile_data: Dict[str, Any], *,
                     "reasoning_level": reasoning_val
                 }
             }
-            with open(yaml_path, "w", encoding="utf-8") as f:
+            _yaml_tmp = yaml_path + ".tmp"
+            with open(_yaml_tmp, "w", encoding="utf-8") as f:
                 yaml.dump(y_payload, f, allow_unicode=True, sort_keys=False)
+            os.replace(_yaml_tmp, yaml_path)
 
             # Hermes config.yaml anlegen ODER Modell/Provider aktualisieren
             config_path = os.path.join(target_pdir, "config.yaml")

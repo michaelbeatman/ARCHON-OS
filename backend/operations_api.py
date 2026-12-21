@@ -716,14 +716,14 @@ def _approve_kanban_task_db(task_id: str) -> dict:
         # D07: fail-closed — nur Tasks, die wirklich auf Freigabe warten.
         # Ein wegen Budget/Zero-Egress/Lease/Taint blockierter Task darf nicht
         # durch die Approval-Route freigesetzt werden.
-        if str(_status) not in ("awaiting_approval", "blocked") or str(_block_kind or "") != "approval":
+        if str(_status) not in ("awaiting_approval", "blocked", "todo") or str(_block_kind or "") != "approval":
             raise HTTPException(status_code=409, detail={
                 "reason": "NOT_APPROVABLE", "status": str(_status), "block_kind": str(_block_kind or "")
             })
         now_iso = datetime.datetime.now().isoformat()
         cur = conn.execute(
             "UPDATE tasks SET status = 'todo', block_kind = 'approval_granted' "
-            "WHERE id = ? AND status IN ('awaiting_approval','blocked') AND block_kind = 'approval'",
+            "WHERE id = ? AND status IN ('awaiting_approval','blocked','todo') AND block_kind = 'approval'",
             (task_id,),
         )
         if not getattr(cur, "rowcount", 0):

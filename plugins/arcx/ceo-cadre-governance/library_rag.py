@@ -390,6 +390,22 @@ def search_library_hybrid(query_text: str, top_k: int = 5) -> Dict[str, Any]:
                     rrf_scores[cid] = rrf_scores.get(cid, 0.0) + 1.4 / (60.0 + rank)
                 vector_used = bool(vec_scored)
 
+        # Bibliografie-/Verzeichnis-Chunks abwerten, damit echte Inhaltskapitel vorn liegen
+        _BIB_MARKERS = (
+            "literaturverzeichnis",
+            "bücher, die weiterhelfen",
+            "weiterführende literatur",
+            "inhaltsverzeichnis",
+            "stichwortverzeichnis",
+            "quellenverzeichnis",
+            "isbn ",
+        )
+        for cid in list(rrf_scores.keys()):
+            _rel, _hdg, _cnt = chunk_meta[cid]
+            _blob = f"{_hdg}\n{_cnt[:400]}".lower()
+            if any(m in _blob for m in _BIB_MARKERS):
+                rrf_scores[cid] *= 0.20
+
         ranked_ids = sorted(rrf_scores.keys(), key=lambda cid: rrf_scores[cid], reverse=True)
         hits: List[Dict[str, str]] = []
         seen_paths: Dict[str, int] = {}

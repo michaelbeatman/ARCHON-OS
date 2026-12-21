@@ -17,7 +17,7 @@ from archon.core.paths import (
     PROJEKTE_DIR,
     STATE_DB_PATH,
 )
-from archon.core.runtime import WORKSPACE_DIR, resolve_obsidian_vault_path
+from archon.core.runtime import MEMORY_DIR, WORKSPACE_DIR, resolve_obsidian_vault_path
 from utils.path_jail import safe_filename
 
 logger = logging.getLogger("archon.services.mission_sync")
@@ -278,16 +278,15 @@ def _get_live_telemetry_metrics() -> Dict[str, Any]:
             if con:
                 con.close()
 
+    from archon.services.budget_telemetry import merge_archon_sparkline_usage
+    _a15, _acost, _ats, _amdl, _atok, _fb = merge_archon_sparkline_usage(MEMORY_DIR, now_ts, today_start_ts, minute_buckets, model_breakdown)
+    tokens_last_15m, today_cost = tokens_last_15m + _a15, today_cost + _acost
+    if _ats > 0: all_sessions.append((_ats, _amdl, _atok, 0, _acost, _atok))
     all_sessions.sort(key=lambda x: x[0], reverse=True)
     if all_sessions:
-        latest_model = all_sessions[0][1] or latest_model
-        latest_tokens = all_sessions[0][5] or latest_tokens
-
-    # Echter Durchsatz: Tokens der letzten 15 Min geteilt durch 15 Minuten
+        latest_model, latest_tokens = all_sessions[0][1] or latest_model, all_sessions[0][5] or latest_tokens
     tpm_real = int(tokens_last_15m / 15) if tokens_last_15m > 0 else 0
-
-    # Sparkline: Wenn in den letzten 15 Min aktiv, dann die echten Minuten-Buckets. Sonst flache Null-Linie.
-    sparkline_vals = minute_buckets
+    sparkline_vals = minute_buckets if any(v > 0 for v in minute_buckets) else (_fb or minute_buckets)
 
     top_models_cost = sorted(model_breakdown.items(), key=lambda x: x[1], reverse=True)[:5]
 

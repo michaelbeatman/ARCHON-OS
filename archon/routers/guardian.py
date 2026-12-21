@@ -219,6 +219,9 @@ def api_get_guardian_stats(timeframe: str = "all"):
             if con:
                 con.close()
             
+    from archon.services.budget_telemetry import merge_archon_guardian_usage
+    _at, _ac, _an, _am = merge_archon_guardian_usage(MEMORY_DIR, min_ts, profiles_stats, models_stats, daily_trend, all_sessions_list)
+    grand_total_tokens, grand_total_cost, grand_total_calls, max_overall_ts = grand_total_tokens + _at, grand_total_cost + _ac, grand_total_calls + _an, max(max_overall_ts, _am)
     profiles_stats.sort(key=lambda x: x["total_tokens"], reverse=True)
     models_list = [{"model": k, "calls": v["calls"], "total_tokens": v["total_tokens"], "cost": round(v["cost"], 4)} for k, v in models_stats.items()]
     models_list.sort(key=lambda x: x["total_tokens"], reverse=True)
@@ -260,7 +263,7 @@ def api_get_guardian_stats(timeframe: str = "all"):
         "grand_total_tokens": grand_total_tokens,
         "grand_cache_read_tokens": grand_cache_tokens,
         "window_note": "Zeitraum filtert Sitzungen nach letzter Aktivitaet; Token-Summen umfassen die gesamte Sitzung.",
-        "grand_total_cost": round(grand_total_cost, 2),
+        "grand_total_cost": round(grand_total_cost, 4),
         "grand_total_calls": grand_total_calls,
         "max_last_seen": max_overall_ts,
         "last_activity_str": last_activity_str,

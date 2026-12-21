@@ -1949,7 +1949,9 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
         if not provider_failed:
             yield "data: " + json.dumps(_sse_event_payload({"type": "delta", "delta": transparency_tag}, _stream_trace_id), ensure_ascii=False) + "\n\n"
             full_assistant_text += transparency_tag
-            await asyncio.to_thread(_save_message_to_db, session_id, "assistant", full_assistant_text, completion_tokens)
+            await asyncio.to_thread(
+                _save_message_to_db, session_id, "assistant", full_assistant_text, completion_tokens
+            )
         try:
             total_cost_val = float(cost_str)
         except (ValueError, TypeError):

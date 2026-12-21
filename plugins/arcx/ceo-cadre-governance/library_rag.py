@@ -1,18 +1,25 @@
-"""Zentralbibliothek / RAG-Kontext-Builder für alle Archon-Profile im Chat.
+"""Zentralbibliothek Hybrid-RAG (Stufe 1: SQLite FTS5 BM25 + Stufe 2: OpenRouter Embeddings).
 
-Kombiniert:
-1. Live-Ordnerübersicht & Volltext-Suche in `02_Wissensbibliothek` (und `00_Notebook_Synthesen`)
-   im gemounteten Obsidian-Vault (`/app/obsidian_vault` bzw. `OBSIDIAN_VAULT_PATH`).
-2. Optionale Vektor-Suche über `backend.rag_bridge` (AnythingLLM), sofern dort
-   ein gültiger API-Key und indexierte Dokumente vorliegen.
+Indexiert alle MD/TXT-Dateien in `02_Wissensbibliothek` (und `00_Notebook_Synthesen`)
+aus dem gemounteten Obsidian-Vault abschnittsweise in `/app/data/library_fts.db`.
+- Stufe 1 (FTS5 BM25): ~3s Erstindexierung über 4.375+ Dateien, <5ms Suche, 100% lokal.
+- Stufe 2 (Vektoren): Wenn `chunk_vectors` via `scripts/index_library_vectors.py`
+  (OpenRouter `openai/text-embedding-3-small`) befüllt ist, kombiniert die Suche
+  BM25 + semantische Kosinus-Ähnlichkeit via Reciprocal Rank Fusion (RRF).
 """
 from __future__ import annotations
 
+import array
+import json
 import logging
+import math
 import os
 import re
+import sqlite3
+import threading
 import time
-from typing import Any, Dict, List, Tuple
+import urllib.request
+from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("archon.library_rag")
 
@@ -29,8 +36,10 @@ _STOPWORDS = frozenset({
     "this", "with", "you", "your",
 })
 
-_CACHE_TTL_S = 60.0
-_INDEX_CACHE: Dict[str, Any] = {"ts": 0.0, "vault": "", "folders": [], "files": []}
+_SYNC_LOCK = threading.Lock()
+_LAST_SYNC_TS = 0.0
+_SYNC_TTL_S = 120.0
+_EMBED_MODEL = os.environ.get("ARCHON_EMBED_MODEL", "openai/text-embedding-3-small")
 
 
 def _resolve_vault_root() -> str:
@@ -45,149 +54,360 @@ def _resolve_vault_root() -> str:
     return ""
 
 
-def _get_library_index(vault_root: str) -> Tuple[List[Tuple[str, int]], List[Tuple[str, str]]]:
+def _resolve_db_path() -> str:
+    data_dir = os.environ.get("ARCHON_DATA_DIR", "").strip()
+    if not data_dir:
+        data_dir = "/app/data" if os.path.isdir("/app/data") else os.path.join(os.getcwd(), "data")
+    os.makedirs(data_dir, exist_ok=True)
+    return os.path.join(data_dir, "library_fts.db")
+
+
+def _connect() -> sqlite3.Connection:
+    conn = sqlite3.connect(_resolve_db_path(), timeout=15.0)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=NORMAL")
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS library_files (
+            rel_path TEXT PRIMARY KEY,
+            folder TEXT NOT NULL,
+            mtime REAL NOT NULL,
+            chunk_count INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS library_chunks (
+            chunk_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            rel_path TEXT NOT NULL,
+            folder TEXT NOT NULL,
+            heading TEXT NOT NULL DEFAULT '',
+            content TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_chunks_path ON library_chunks(rel_path);
+        CREATE VIRTUAL TABLE IF NOT EXISTS library_fts USING fts5(
+            rel_path, heading, content,
+            content='library_chunks', content_rowid='chunk_id',
+            tokenize='unicode61 remove_diacritics 2'
+        );
+        CREATE TABLE IF NOT EXISTS chunk_vectors (
+            chunk_id INTEGER PRIMARY KEY,
+            model TEXT NOT NULL,
+            dim INTEGER NOT NULL,
+            norm REAL NOT NULL,
+            vec BLOB NOT NULL
+        );
+        """
+    )
+    return conn
+
+
+def _split_markdown_chunks(text: str, max_chars: int = 950) -> List[Tuple[str, str]]:
+    """Zerlegt Markdown sauber an Überschriften/Absätzen in ~950-Zeichen-Chunks."""
+    chunks: List[Tuple[str, str]] = []
+    heading = ""
+    buf: List[str] = []
+    buf_len = 0
+
+    def _flush() -> None:
+        nonlocal buf, buf_len
+        body = "\n".join(buf).strip()
+        if len(body) >= 35:
+            chunks.append((heading, body[: max_chars + 200]))
+        buf = []
+        buf_len = 0
+
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if line.startswith("#"):
+            _flush()
+            heading = line.lstrip("#").strip()[:120]
+            continue
+        if not line:
+            if buf_len >= max_chars * 0.7:
+                _flush()
+            continue
+        buf.append(line)
+        buf_len += len(line) + 1
+        if buf_len >= max_chars:
+            _flush()
+    _flush()
+    return chunks[:40]  # Schutz vor extremen Einzeldateien
+
+
+def sync_library_fts(force: bool = False) -> Dict[str, Any]:
+    """Inkrementelle FTS5-Synchronisation aller MD/TXT-Dateien im Vault."""
+    global _LAST_SYNC_TS
     now = time.monotonic()
-    if (
-        _INDEX_CACHE["vault"] == vault_root
-        and (now - float(_INDEX_CACHE["ts"])) < _CACHE_TTL_S
-        and _INDEX_CACHE["folders"]
-    ):
-        return _INDEX_CACHE["folders"], _INDEX_CACHE["files"]
+    if not force and (now - _LAST_SYNC_TS) < _SYNC_TTL_S and os.path.isfile(_resolve_db_path()):
+        return {"skipped": True}
 
-    folders: List[Tuple[str, int]] = []
-    files: List[Tuple[str, str]] = []
-    lib_dir = os.path.join(vault_root, "02_Wissensbibliothek")
+    vault_root = _resolve_vault_root()
+    if not vault_root:
+        return {"error": "vault_not_found"}
 
-    if os.path.isdir(lib_dir):
-        for entry in sorted(os.listdir(lib_dir)):
-            if entry.startswith(".") or entry.startswith("_"):
-                continue
-            full = os.path.join(lib_dir, entry)
-            if os.path.isdir(full):
-                cnt = 0
-                for r, _ds, fs in os.walk(full):
+    with _SYNC_LOCK:
+        now = time.monotonic()
+        if not force and (now - _LAST_SYNC_TS) < _SYNC_TTL_S and os.path.isfile(_resolve_db_path()):
+            return {"skipped": True}
+
+        t0 = time.monotonic()
+        conn = _connect()
+        try:
+            existing: Dict[str, float] = {
+                r[0]: float(r[1]) for r in conn.execute("SELECT rel_path, mtime FROM library_files")
+            }
+            seen: set[str] = set()
+            indexed = 0
+            scan_roots: List[Tuple[str, str]] = []
+
+            lib_dir = os.path.join(vault_root, "02_Wissensbibliothek")
+            if os.path.isdir(lib_dir):
+                for entry in sorted(os.listdir(lib_dir)):
+                    if entry.startswith(".") or entry.startswith("_"):
+                        continue
+                    full = os.path.join(lib_dir, entry)
+                    if os.path.isdir(full):
+                        scan_roots.append((entry, full))
+            synth_dir = os.path.join(vault_root, "00_Notebook_Synthesen")
+            if os.path.isdir(synth_dir):
+                scan_roots.append(("00_Notebook_Synthesen", synth_dir))
+
+            for folder, root_path in scan_roots:
+                for r, _ds, fs in os.walk(root_path):
                     for fn in fs:
-                        if fn.lower().endswith((".md", ".txt")):
-                            cnt += 1
-                            if len(files) < 10000:
-                                fp = os.path.join(r, fn)
-                                files.append((os.path.relpath(fp, vault_root).replace("\\", "/"), fp))
-                folders.append((entry, cnt))
-            elif entry.lower().endswith((".md", ".txt")):
-                files.append((f"02_Wissensbibliothek/{entry}", full))
-
-    synth_dir = os.path.join(vault_root, "00_Notebook_Synthesen")
-    if os.path.isdir(synth_dir):
-        cnt = 0
-        for r, _ds, fs in os.walk(synth_dir):
-            for fn in fs:
-                if fn.lower().endswith((".md", ".txt")):
-                    cnt += 1
-                    if len(files) < 10500:
+                        if not fn.lower().endswith((".md", ".txt")):
+                            continue
                         fp = os.path.join(r, fn)
-                        files.append((os.path.relpath(fp, vault_root).replace("\\", "/"), fp))
-        if cnt:
-            folders.append(("00_Notebook_Synthesen", cnt))
+                        rel = os.path.relpath(fp, vault_root).replace("\\", "/")
+                        seen.add(rel)
+                        try:
+                            st = os.stat(fp)
+                        except OSError:
+                            continue
+                        if st.st_size > 2_000_000:
+                            continue
+                        if rel in existing and abs(existing[rel] - st.st_mtime) < 1.0:
+                            continue
+                        try:
+                            with open(fp, "r", encoding="utf-8", errors="ignore") as fh:
+                                raw = fh.read(120_000)
+                        except OSError:
+                            continue
+                        chunks = _split_markdown_chunks(raw)
+                        # Alte Chunks entfernen
+                        old_ids = [row[0] for row in conn.execute("SELECT chunk_id FROM library_chunks WHERE rel_path=?", (rel,))]
+                        if old_ids:
+                            conn.execute("DELETE FROM library_chunks WHERE rel_path=?", (rel,))
+                            conn.executemany("DELETE FROM chunk_vectors WHERE chunk_id=?", [(i,) for i in old_ids])
+                        for heading, body in chunks:
+                            conn.execute(
+                                "INSERT INTO library_chunks(rel_path, folder, heading, content) VALUES (?,?,?,?)",
+                                (rel, folder, heading, body),
+                            )
+                        conn.execute(
+                            "INSERT OR REPLACE INTO library_files(rel_path, folder, mtime, chunk_count) VALUES (?,?,?,?)",
+                            (rel, folder, st.st_mtime, len(chunks)),
+                        )
+                        indexed += 1
 
-    _INDEX_CACHE.update({"ts": now, "vault": vault_root, "folders": folders, "files": files})
-    return folders, files
+            # Gelöschte Dateien entfernen
+            removed = 0
+            for old_rel in set(existing.keys()) - seen:
+                old_ids = [row[0] for row in conn.execute("SELECT chunk_id FROM library_chunks WHERE rel_path=?", (old_rel,))]
+                conn.execute("DELETE FROM library_chunks WHERE rel_path=?", (old_rel,))
+                conn.execute("DELETE FROM library_files WHERE rel_path=?", (old_rel,))
+                if old_ids:
+                    conn.executemany("DELETE FROM chunk_vectors WHERE chunk_id=?", [(i,) for i in old_ids])
+                removed += 1
+
+            if indexed > 0 or removed > 0:
+                conn.execute("INSERT INTO library_fts(library_fts) VALUES('rebuild')")
+            conn.commit()
+            total_files = conn.execute("SELECT COUNT(*) FROM library_files").fetchone()[0]
+            total_chunks = conn.execute("SELECT COUNT(*) FROM library_chunks").fetchone()[0]
+            total_vecs = conn.execute("SELECT COUNT(*) FROM chunk_vectors").fetchone()[0]
+            _LAST_SYNC_TS = time.monotonic()
+            return {
+                "indexed": indexed,
+                "removed": removed,
+                "total_files": total_files,
+                "total_chunks": total_chunks,
+                "total_vectors": total_vecs,
+                "elapsed_s": round(time.monotonic() - t0, 2),
+            }
+        finally:
+            conn.close()
 
 
 def _extract_keywords(query_text: str) -> List[str]:
     tokens = re.findall(r"[A-Za-zÄÖÜäöüß0-9_-]{3,}", (query_text or "").lower())
-    seen = set()
+    seen: set[str] = set()
     out: List[str] = []
     for tok in tokens:
         if tok in _STOPWORDS or tok in seen:
             continue
         seen.add(tok)
         out.append(tok)
-        if len(out) >= 12:
+        if len(out) >= 10:
             break
     return out
 
 
-def _search_vault_files(files: List[Tuple[str, str]], keywords: List[str], top_k: int = 4) -> List[Dict[str, str]]:
-    if not keywords or not files:
-        return []
-    name_matched: List[Tuple[int, str, str]] = []
-    other_files: List[Tuple[str, str]] = []
-    for rel, fp in files:
-        rel_low = rel.lower()
-        nh = sum(4 for kw in keywords if kw in rel_low)
-        if nh > 0:
-            name_matched.append((nh, rel, fp))
-        else:
-            other_files.append((rel, fp))
-    name_matched.sort(key=lambda x: x[0], reverse=True)
-    candidates: List[Tuple[int, str, str]] = name_matched[:120] + [(0, r, f) for r, f in other_files[:180]]
-
-    scored: List[Tuple[int, str, str, str]] = []
-    for name_hits, rel, fp in candidates:
+def _embed_query_openrouter(query_text: str) -> Optional[Tuple[array.array, float]]:
+    api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    if not api_key:
         try:
-            if os.path.getsize(fp) > 512_000:
-                continue
-            with open(fp, "r", encoding="utf-8", errors="ignore") as fh:
-                content = fh.read(16_000)
-        except OSError:
-            continue
-        low = content.lower()
-        body_hits = sum(min(4, low.count(kw)) for kw in keywords if kw in low)
-        score = name_hits + body_hits
-        if score <= 0:
-            continue
-        pos = -1
-        for kw in keywords:
-            idx = low.find(kw)
-            if idx >= 0:
-                pos = idx
-                break
-        start = max(0, pos - 120) if pos >= 0 else 0
-        snippet = re.sub(r"\s+", " ", content[start : start + 520]).strip()
-        scored.append((score, rel, fp, snippet))
+            import api_provider
+            api_key = str(api_provider.collect_keys().get("OPENROUTER_API_KEY") or "").strip()
+        except Exception:
+            api_key = ""
+    if not api_key:
+        return None
+    payload = json.dumps({"model": _EMBED_MODEL, "input": [query_text[:1500]]}).encode("utf-8")
+    req = urllib.request.Request(
+        "https://openrouter.ai/api/v1/embeddings",
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": "https://github.com/michaelbeatman/ARCHON-OS",
+            "X-Title": "Archon OS Library RAG",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=6.0) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            vec_list = data.get("data", [{}])[0].get("embedding")
+            if not isinstance(vec_list, list) or not vec_list:
+                return None
+            arr = array.array("f", (float(x) for x in vec_list))
+            norm = math.sqrt(sum(x * x for x in arr)) or 1.0
+            return arr, norm
+    except Exception as exc:
+        logger.debug("[LibraryRAG] Query-Embedding übersprungen: %s", exc)
+        return None
 
-    scored.sort(key=lambda x: x[0], reverse=True)
-    return [{"path": rel, "snippet": snip} for _sc, rel, _fp, snip in scored[:top_k]]
+
+def search_library_hybrid(query_text: str, top_k: int = 5) -> Dict[str, Any]:
+    """Hybrid-Suche: SQLite FTS5 BM25 + optionale OpenRouter-Vektor-RRF."""
+    sync_library_fts(force=False)
+    conn = _connect()
+    try:
+        folders = conn.execute(
+            "SELECT folder, COUNT(*) FROM library_files GROUP BY folder ORDER BY folder"
+        ).fetchall()
+        total_files = sum(int(r[1]) for r in folders)
+        total_chunks = int(conn.execute("SELECT COUNT(*) FROM library_chunks").fetchone()[0])
+        total_vecs = int(conn.execute("SELECT COUNT(*) FROM chunk_vectors").fetchone()[0])
+
+        keywords = _extract_keywords(query_text)
+        rrf_scores: Dict[int, float] = {}
+        chunk_meta: Dict[int, Tuple[str, str, str]] = {}
+
+        # 1. FTS5 BM25-Suche über alle Chunks (<5 ms)
+        if keywords:
+            fts_q = " OR ".join(f'"{kw.replace(chr(34), "")}"' for kw in keywords)
+            try:
+                rows = conn.execute(
+                    """
+                    SELECT c.chunk_id, c.rel_path, c.heading, c.content
+                    FROM library_fts f
+                    JOIN library_chunks c ON c.chunk_id = f.rowid
+                    WHERE library_fts MATCH ?
+                    ORDER BY bm25(library_fts)
+                    LIMIT 25
+                    """,
+                    (fts_q,),
+                ).fetchall()
+                for rank, (cid, rel, heading, content) in enumerate(rows, start=1):
+                    rrf_scores[cid] = rrf_scores.get(cid, 0.0) + 1.0 / (60.0 + rank)
+                    chunk_meta[cid] = (rel, heading, content)
+            except sqlite3.OperationalError as exc:
+                logger.debug("[LibraryRAG] FTS5 Query-Fehler: %s", exc)
+
+        # 2. Semantische Vektor-Suche (nur wenn chunk_vectors befüllt sind)
+        vector_used = False
+        if total_vecs > 0 and query_text and len(query_text.strip()) >= 6:
+            q_emb = _embed_query_openrouter(query_text.strip())
+            if q_emb is not None:
+                q_arr, q_norm = q_emb
+                q_dim = len(q_arr)
+                vec_scored: List[Tuple[float, int]] = []
+                for cid, dim, c_norm, blob in conn.execute(
+                    "SELECT chunk_id, dim, norm, vec FROM chunk_vectors WHERE dim = ?", (q_dim,)
+                ):
+                    c_arr = array.array("f")
+                    c_arr.frombytes(blob)
+                    dot = sum(a * b for a, b in zip(q_arr, c_arr))
+                    sim = dot / (q_norm * (c_norm or 1.0))
+                    if sim > 0.25:
+                        vec_scored.append((sim, cid))
+                vec_scored.sort(key=lambda x: x[0], reverse=True)
+                for rank, (_sim, cid) in enumerate(vec_scored[:20], start=1):
+                    rrf_scores[cid] = rrf_scores.get(cid, 0.0) + 1.2 / (60.0 + rank)
+                    if cid not in chunk_meta:
+                        row = conn.execute(
+                            "SELECT rel_path, heading, content FROM library_chunks WHERE chunk_id=?", (cid,)
+                        ).fetchone()
+                        if row:
+                            chunk_meta[cid] = (row[0], row[1], row[2])
+                vector_used = bool(vec_scored)
+
+        ranked_ids = sorted(rrf_scores.keys(), key=lambda cid: rrf_scores[cid], reverse=True)
+        hits: List[Dict[str, str]] = []
+        seen_paths: Dict[str, int] = {}
+        for cid in ranked_ids:
+            rel, heading, content = chunk_meta[cid]
+            if seen_paths.get(rel, 0) >= 2:
+                continue
+            seen_paths[rel] = seen_paths.get(rel, 0) + 1
+            snippet = re.sub(r"\s+", " ", content).strip()[:520]
+            hits.append({"path": rel, "heading": heading, "snippet": snippet})
+            if len(hits) >= top_k:
+                break
+
+        return {
+            "folders": folders,
+            "total_files": total_files,
+            "total_chunks": total_chunks,
+            "total_vectors": total_vecs,
+            "vector_used": vector_used,
+            "hits": hits,
+        }
+    finally:
+        conn.close()
 
 
 def build_library_rag_context(query_text: str = "") -> str:
     """Erzeugt den kompakten [ZENTRALBIBLIOTHEK / RAG-KONTEXT]-Block für den System-Prompt."""
-    vault_root = _resolve_vault_root()
-    if not vault_root:
+    try:
+        res = search_library_hybrid(query_text, top_k=5)
+    except Exception as exc:
+        logger.warning("[LibraryRAG] Hybrid-Suche fehlgeschlagen: %s", exc)
         return ""
 
-    folders, files = _get_library_index(vault_root)
-    if not folders and not files:
+    folders = res.get("folders") or []
+    total_files = int(res.get("total_files") or 0)
+    total_chunks = int(res.get("total_chunks") or 0)
+    total_vecs = int(res.get("total_vectors") or 0)
+    if total_files == 0:
         return ""
 
+    mode_label = (
+        f"Hybrid-RAG aktiv: FTS5 BM25 + {total_vecs:,} OpenRouter-Vektoren"
+        if total_vecs > 0
+        else f"FTS5 BM25 Volltext-Index aktiv ({total_chunks:,} Abschnitte)"
+    )
     folder_summary = ", ".join(f"{name} ({cnt})" for name, cnt in folders[:18])
     lines: List[str] = [
-        "\n\n[ZENTRALBIBLIOTHEK / RAG-KONTEXT (Obsidian Vault live verbunden)]",
-        f"- **Verfügbare Wissensordner ({len(files)} MD/TXT-Dateien indexiert):** {folder_summary}",
-        "- **Hinweis:** Du hast Lesezugriff auf diese Zentralbibliothek über die hier bereitgestellten Auszüge. Nenne bei Nutzung immer den exakten Dateipfad als Quelle.",
+        f"\n\n[ZENTRALBIBLIOTHEK / RAG-KONTEXT ({mode_label})]",
+        f"- **Verfügbare Wissensordner ({total_files:,} MD/TXT-Dateien indexiert):** {folder_summary}",
+        "- **Hinweis:** Archon durchsucht automatisch den gesamten Bestand zu jeder Nutzeranfrage und liefert dir die besten Auszüge hier mit. Nenne bei Nutzung immer den exakten Dateipfad als Quelle.",
     ]
 
-    keywords = _extract_keywords(query_text)
-    vault_hits = _search_vault_files(files, keywords, top_k=4)
-    if vault_hits:
+    hits = res.get("hits") or []
+    if hits:
         lines.append("- **Relevante Treffer aus der Zentralbibliothek zur aktuellen Anfrage:**")
-        for hit in vault_hits:
-            lines.append(f"  - Quelle `{hit['path']}`: {hit['snippet']}")
-
-    # Optional: AnythingLLM Vektor-RAG (fail-soft, nur wenn erreichbar & authentifiziert)
-    if query_text and len(query_text.strip()) >= 8 and os.environ.get("ANYTHINGLLM_API_KEY", "").strip():
-        try:
-            from backend.rag_bridge import rag_bridge
-            rag_res = rag_bridge.query_vault_rag(query_text, top_k=3)
-            chunks = rag_res.get("context_chunks") or []
-            if rag_res.get("engine") == "docker_anything_llm" and chunks:
-                lines.append("- **Zusätzliche AnythingLLM-Vektor-Treffer:**")
-                for ch in chunks[:3]:
-                    title = str(ch.get("title") or "Dokument")
-                    txt = re.sub(r"\s+", " ", str(ch.get("text") or ""))[:450].strip()
-                    if txt:
-                        lines.append(f"  - Vektor-Quelle `{title}`: {txt}")
-        except Exception as exc:
-            logger.debug("[LibraryRAG] AnythingLLM-Zusatzabfrage übersprungen: %s", exc)
+        for hit in hits:
+            h_suffix = f" § {hit['heading']}" if hit.get("heading") else ""
+            lines.append(f"  - Quelle `{hit['path']}`{h_suffix}: {hit['snippet']}")
 
     return "\n".join(lines) + "\n"

@@ -7,8 +7,10 @@ from typing import Any, Dict, Optional
 
 _HANDLER_PATH = os.path.join(os.path.dirname(__file__), "ceo-cadre-governance", "handler.py")
 _RAG_PATH = os.path.join(os.path.dirname(__file__), "ceo-cadre-governance", "library_rag.py")
+_UNIFIER_PATH = os.path.join(os.path.dirname(__file__), "ceo-cadre-governance", "approval_unifier.py")
 _MOD: Any = None
 _RAG_MOD: Any = None
+_UNIFIER_MOD: Any = None
 
 
 def _load() -> Any:
@@ -33,6 +35,26 @@ def _load_rag() -> Any:
         spec.loader.exec_module(mod)
         _RAG_MOD = mod
     return _RAG_MOD
+
+
+def _load_unifier() -> Any:
+    global _UNIFIER_MOD
+    if _UNIFIER_MOD is None:
+        spec = importlib.util.spec_from_file_location("_arcx_approval_unifier", _UNIFIER_PATH)
+        if spec is None or spec.loader is None:
+            raise ImportError(f"ApprovalUnifier nicht gefunden: {_UNIFIER_PATH}")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _UNIFIER_MOD = mod
+    return _UNIFIER_MOD
+
+
+def list_unified_requests(base_requests: list, *, status: Optional[str] = None, domain: Optional[str] = None) -> list:
+    return _load_unifier().list_unified_requests(base_requests, status=status, domain=domain)
+
+
+def decide_unified_request(request_id: str, decision: str, actor: str = "operator", reason: str = "") -> Optional[Dict[str, Any]]:
+    return _load_unifier().decide_unified_request(request_id, decision, actor=actor, reason=reason)
 
 
 def get_ceo_cadre_prompt(agent_id: str) -> str:

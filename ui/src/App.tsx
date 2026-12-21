@@ -4,6 +4,7 @@ import { Sidebar } from "@/shell/Sidebar";
 import { ErrorBoundary } from "@/shell/ErrorBoundary";
 import { ROUTE_VIEWS } from "@/views/routes";
 import { DialogHost } from "@/shell/DialogHost";
+import { GlobalApprovalOverlay } from "@/shell/GlobalApprovalOverlay";
 import { LoginDialog } from "@/shell/LoginDialog";
 import { I18nProvider } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
@@ -218,6 +219,10 @@ function AppShell() {
         )}
       </main>
 
+      <GlobalApprovalOverlay
+        enabled={authState === "authenticated"}
+        onOpenApprovals={() => navigate("/approval-policies")}
+      />
       <LoginDialog open={showLogin} onClose={() => setShowLogin(false)} onSuccess={handleLoginSuccess} />
     </div>
   );

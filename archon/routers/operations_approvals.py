@@ -186,11 +186,12 @@ def api_approve_policy_change_proposal(request: Request, proposal_id: str):
 
 @router.get("/approvals/requests")
 def api_get_approval_requests(request: Request, status: Optional[str] = None, domain: Optional[str] = None):
-    """Gibt Freigabeanfragen aus der Warteschlange zurück (inkl. Beträge/Payloads)."""
+    """Gibt Freigabeanfragen aus der Warteschlange zurück (inkl. Permission-Gates & Decision-Tasks)."""
     require_admin_or_503(request)
     try:
         from backend.approval_policy_engine import approval_engine
-        requests = approval_engine.get_requests(status=status, domain=domain)
+        from plugins.arcx.ceo_cadre_governance_bridge import list_unified_requests
+        requests = list_unified_requests(approval_engine.get_requests(status=status, domain=domain), status=status, domain=domain)
         return {"status": "success", "requests": requests}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -235,6 +236,9 @@ def api_approve_request(request: Request, request_id: str):
     require_admin_or_503(request)
     approver_id = require_session_actor(request)
     try:
+        from plugins.arcx.ceo_cadre_governance_bridge import decide_unified_request
+        if (unified := decide_unified_request(request_id, "approve", actor=approver_id)) is not None:
+            return {"status": "success", "result": unified}
         from backend.approval_policy_engine import approval_engine
         # Audit D04/D14: Vier-Augen auch hier. Der Engine-Check in
         # approve_request() gehoert einem anderen Agenten (Handoff); dieser
@@ -269,14 +273,7 @@ def api_approve_request(request: Request, request_id: str):
         res = approval_engine.approve_request(request_id, approver_id=approver_id)
         try:
             from backend.workflow_scheduler import dispatch_workflow_event
-            dispatch_workflow_event(
-                source="approval",
-                event_type="approved",
-                title=f"Freigabe erteilt: {request_id}",
-                summary=f"Freigegeben durch {approver_id}",
-                payload={"request_id": request_id, "approver": approver_id},
-                correlation_id=f"apr-{request_id}",
-            )
+            dispatch_workflow_event(source="approval", event_type="approved", title=f"Freigabe erteilt: {request_id}", summary=f"Freigegeben durch {approver_id}", payload={"request_id": request_id, "approver": approver_id}, correlation_id=f"apr-{request_id}")
         except Exception as exc:
             logger.debug(f"Event-Bus-Event fuer Freigabe {request_id} konnte nicht gesendet werden: {exc}")
         return {"status": "success", "result": res}
@@ -292,20 +289,15 @@ def api_reject_request(request: Request, request_id: str, req: ApprovalRejectReq
     require_admin_or_503(request)
     rejected_by = require_session_actor(request)
     reason = req.reason.strip()
-
     try:
+        from plugins.arcx.ceo_cadre_governance_bridge import decide_unified_request
+        if (unified := decide_unified_request(request_id, "reject", actor=rejected_by, reason=reason)) is not None:
+            return {"status": "success", "result": unified}
         from backend.approval_policy_engine import approval_engine
         res = approval_engine.reject_request(request_id, rejected_by=rejected_by, reason=reason)
         try:
             from backend.workflow_scheduler import dispatch_workflow_event
-            dispatch_workflow_event(
-                source="approval",
-                event_type="rejected",
-                title=f"Freigabe abgelehnt: {request_id}",
-                summary=reason,
-                payload={"request_id": request_id, "rejected_by": rejected_by},
-                correlation_id=f"rej-{request_id}",
-            )
+            dispatch_workflow_event(source="approval", event_type="rejected", title=f"Freigabe abgelehnt: {request_id}", summary=reason, payload={"request_id": request_id, "rejected_by": rejected_by}, correlation_id=f"rej-{request_id}")
         except Exception as exc:
             logger.debug(f"Event-Bus-Event fuer Ablehnung {request_id} konnte nicht gesendet werden: {exc}")
         return {"status": "success", "result": res}

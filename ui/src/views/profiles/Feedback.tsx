@@ -112,6 +112,10 @@ export function GateBanner({
           "Neue Tools sind eine Rechte-Erweiterung und warten auf deine Bestätigung.",
         );
 
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("archon:approvals-changed"));
+  }, [gate.gateId]);
+
   return (
     <Banner
       tone="info"
@@ -119,8 +123,7 @@ export function GateBanner({
       message={gate.message || defaultMessage}
       hint={t(
         "ui.agent_profiles.gate_reply_hint",
-        "Antworte im Telegram-Chat: 'Erlauben {gate}' oder 'Verbieten {gate}'.",
-        { gate: gate.gateId || "—" },
+        "Bestätige direkt im Freigabe-Overlay oben rechts oder unter Autonomie & Freigaben.",
       )}
       onDismiss={onDismiss}
     >

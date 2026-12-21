@@ -69,7 +69,7 @@ def _get_library_index(vault_root: str) -> Tuple[List[Tuple[str, int]], List[Tup
                     for fn in fs:
                         if fn.lower().endswith((".md", ".txt")):
                             cnt += 1
-                            if len(files) < 1500:
+                            if len(files) < 10000:
                                 fp = os.path.join(r, fn)
                                 files.append((os.path.relpath(fp, vault_root).replace("\\", "/"), fp))
                 folders.append((entry, cnt))
@@ -83,7 +83,7 @@ def _get_library_index(vault_root: str) -> Tuple[List[Tuple[str, int]], List[Tup
             for fn in fs:
                 if fn.lower().endswith((".md", ".txt")):
                     cnt += 1
-                    if len(files) < 1800:
+                    if len(files) < 10500:
                         fp = os.path.join(r, fn)
                         files.append((os.path.relpath(fp, vault_root).replace("\\", "/"), fp))
         if cnt:
@@ -110,15 +110,25 @@ def _extract_keywords(query_text: str) -> List[str]:
 def _search_vault_files(files: List[Tuple[str, str]], keywords: List[str], top_k: int = 4) -> List[Dict[str, str]]:
     if not keywords or not files:
         return []
-    scored: List[Tuple[int, str, str, str]] = []
+    name_matched: List[Tuple[int, str, str]] = []
+    other_files: List[Tuple[str, str]] = []
     for rel, fp in files:
         rel_low = rel.lower()
-        name_hits = sum(3 for kw in keywords if kw in rel_low)
+        nh = sum(4 for kw in keywords if kw in rel_low)
+        if nh > 0:
+            name_matched.append((nh, rel, fp))
+        else:
+            other_files.append((rel, fp))
+    name_matched.sort(key=lambda x: x[0], reverse=True)
+    candidates: List[Tuple[int, str, str]] = name_matched[:120] + [(0, r, f) for r, f in other_files[:180]]
+
+    scored: List[Tuple[int, str, str, str]] = []
+    for name_hits, rel, fp in candidates:
         try:
             if os.path.getsize(fp) > 512_000:
                 continue
             with open(fp, "r", encoding="utf-8", errors="ignore") as fh:
-                content = fh.read(24_000)
+                content = fh.read(16_000)
         except OSError:
             continue
         low = content.lower()
@@ -126,7 +136,6 @@ def _search_vault_files(files: List[Tuple[str, str]], keywords: List[str], top_k
         score = name_hits + body_hits
         if score <= 0:
             continue
-        # Besten Ausschnitt rund um den ersten Treffer extrahieren
         pos = -1
         for kw in keywords:
             idx = low.find(kw)

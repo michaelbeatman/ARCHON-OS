@@ -1,0 +1,95 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "core-obsidian-vault",
+  "name": "Obsidian Knowledge Vault (Zentralbibliothek)",
+  "version": "1.0.0",
+  "description": "Lokaler Markdown-Wissensspeicher, Obsidian-Vault-Sync & Zentralbibliothek als integrierte ARCX Core-Surface (100 % DSGVO / Zero-Egress).",
+  "category": "core",
+  "license": "MIT",
+  "enabled": true,
+  "builtin": true,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "agent_tool",
+    "kernel_hook",
+    "ui_surface"
+  ],
+  "adapter": {
+    "type": "core_hook",
+    "protocol": "hook",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "obsidian_vault",
+    "timeout_sec": 30,
+    "network": "none",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "write_reversible",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "📚",
+    "banner_color": "#7c3aed",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": [
+      "core",
+      "knowledge",
+      "obsidian",
+      "ui-surface",
+      "dsgvo"
+    ],
+    "surface": {
+      "enabled": true,
+      "slot": "sidebar",
+      "sidebar_section": "kognition",
+      "embed_mode": "native_route",
+      "label": "Zentralbibliothek",
+      "subtitle": "AnythingLLM, Erfasser & Vault",
+      "route": "/library",
+      "iframe_url": ""
+    }
+  },
+  "settings": {
+    "vault_path": "obsidian_vault",
+    "auto_index_markdown": true,
+    "boardroom_auto_archive": true
+  },
+  "inputs": {
+    "query": {
+      "type": "text",
+      "required": true,
+      "description": "Suchbegriff oder Dokumentpfad im Obsidian-Vault",
+      "filename": "",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "notes": {
+      "type": "json",
+      "required": false,
+      "description": "Gefundene Markdown-Notizen & Metadaten",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "https://github.com/michaelbeatman/ARCHON-OS",
+    "commit_sha": "",
+    "homepage": "",
+    "author": "Archon OS Core"
+  }
+}

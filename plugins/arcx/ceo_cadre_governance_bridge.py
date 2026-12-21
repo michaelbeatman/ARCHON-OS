@@ -6,7 +6,9 @@ import os
 from typing import Any, Dict, Optional
 
 _HANDLER_PATH = os.path.join(os.path.dirname(__file__), "ceo-cadre-governance", "handler.py")
+_RAG_PATH = os.path.join(os.path.dirname(__file__), "ceo-cadre-governance", "library_rag.py")
 _MOD: Any = None
+_RAG_MOD: Any = None
 
 
 def _load() -> Any:
@@ -21,12 +23,26 @@ def _load() -> Any:
     return _MOD
 
 
+def _load_rag() -> Any:
+    global _RAG_MOD
+    if _RAG_MOD is None:
+        spec = importlib.util.spec_from_file_location("_arcx_library_rag", _RAG_PATH)
+        if spec is None or spec.loader is None:
+            raise ImportError(f"LibraryRAG nicht gefunden: {_RAG_PATH}")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _RAG_MOD = mod
+    return _RAG_MOD
+
+
 def get_ceo_cadre_prompt(agent_id: str) -> str:
     mod = _load()
     return mod.CEO_CADRE_PROTOCOL_PROMPT if str(agent_id or "").strip() in mod.AUTHORIZED_PROPOSERS else ""
 
 
-def enrich_chat_system_prompt(system_prompt: str, agent_id: str, akte_content: Optional[str]) -> str:
+def enrich_chat_system_prompt(
+    system_prompt: str, agent_id: str, akte_content: Optional[str], user_msg: str = ""
+) -> str:
     if not akte_content:
         try:
             from archon.routers.hr import _build_initial_personalakte_md
@@ -35,6 +51,10 @@ def enrich_chat_system_prompt(system_prompt: str, agent_id: str, akte_content: O
             akte_content = ""
     if akte_content:
         system_prompt += f"\n\n[OBSIDIAN PERSONALAKTE & STATUS]\n{akte_content}\n"
+    try:
+        system_prompt += _load_rag().build_library_rag_context(user_msg)
+    except Exception:
+        pass
     try:
         system_prompt += get_ceo_cadre_prompt(agent_id)
     except Exception:

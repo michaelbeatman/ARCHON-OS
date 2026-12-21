@@ -1006,7 +1006,7 @@ def _prepare_chat_stream_context(
                     akte_content = f_akte.read().strip()
                 break
         from plugins.arcx.ceo_cadre_governance_bridge import enrich_chat_system_prompt
-        system_prompt = enrich_chat_system_prompt(system_prompt, safe_agent_id, akte_content)
+        system_prompt = enrich_chat_system_prompt(system_prompt, safe_agent_id, akte_content, user_msg)
     except Exception as akte_err:
         logger.warning(f"[Chat Stream] Konnte Personalakte für {agent_id} nicht laden: {akte_err}")
 

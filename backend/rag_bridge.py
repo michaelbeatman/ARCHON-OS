@@ -15,7 +15,7 @@ import urllib.request
 import urllib.parse
 from typing import Dict, Any, List, Optional
 
-ANYTHINGLLM_URL = os.environ.get("ANYTHINGLLM_URL", "http://127.0.0.1:3001/api/v1")
+ANYTHINGLLM_URL = os.environ.get("ANYTHINGLLM_URL", "http://anything-llm:3001/api/v1" if os.path.exists("/.dockerenv") else "http://127.0.0.1:3001/api/v1")
 ANYTHINGLLM_API_KEY = os.environ.get("ANYTHINGLLM_API_KEY", "")
 WORKSPACE_SLUG = os.environ.get("ANYTHINGLLM_WORKSPACE", "mein-workspace")
 
@@ -54,7 +54,7 @@ class RAGBridge:
                     return False
                 return bool(
                     str(data.get("status") or "").lower() in ("ok", "pong", "healthy")
-                    or data.get("success") is True or data.get("alive") is True
+                    or data.get("success") is True or data.get("alive") is True or data.get("online") is True
                 )
         except Exception:
             return False

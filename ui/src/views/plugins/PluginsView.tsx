@@ -51,6 +51,7 @@ export function PluginsView() {
 
   // Linke Spalte: Suche, Themen-Filter & Auswahl
   const [query, setQuery] = useState("");
+  const [searchUnlocked, setSearchUnlocked] = useState(false);
   const [themeId, setThemeId] = useState("all");
   const [selectedId, setSelectedId] = useState("");
   const [importOpen, setImportOpen] = useState(false);
@@ -342,17 +343,28 @@ export function PluginsView() {
         </div>
       )}
 
-      {/* 3-Spalten Master-Detail-Docs Layout (wie Agentenkader) */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 divide-y divide-[var(--ds-border)] overflow-hidden lg:grid-cols-[300px_minmax(0,1fr)_390px] lg:divide-x lg:divide-y-0 xl:grid-cols-[310px_minmax(0,1fr)_440px]">
+      {/* 3-Spalten Master-Detail-Docs Layout (volle Seitenhöhe, wie Agentenkader) */}
+      <div className="grid h-full min-h-0 flex-1 grid-cols-1 gap-3 overflow-hidden p-3 lg:grid-cols-[300px_minmax(0,1fr)_390px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[310px_minmax(0,1fr)_440px]">
         {/* ==================== SPALTE 1 (LINKS): THEMEN & LISTE ==================== */}
-        <aside className="flex min-h-0 flex-col bg-[var(--ds-bg-subtle)]/40">
-          <div className="space-y-2 border-b border-[var(--ds-border)] p-3">
+        <aside className="flex h-full min-h-0 flex-col overflow-hidden rounded-[var(--ds-radius-lg)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)]">
+          <div className="space-y-2 border-b border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/40 p-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ds-text-muted)]" />
               <Input
+                type="search"
+                name="arcx_extension_filter_search"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-form-type="other"
+                readOnly={!searchUnlocked}
+                onFocus={() => setSearchUnlocked(true)}
+                onMouseDown={() => setSearchUnlocked(true)}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="AEX, Adapter, Thema suchen…"
+                placeholder="ARCX, Adapter, Thema suchen…"
                 className="h-8 pl-8 text-xs"
               />
             </div>
@@ -433,7 +445,7 @@ export function PluginsView() {
         </aside>
 
         {/* ==================== SPALTE 2 (MITTE): PARAMETER & ZUGANGSDATEN ==================== */}
-        <section className="flex min-h-0 flex-col overflow-y-auto p-4">
+        <section className="flex h-full min-h-0 flex-col overflow-y-auto rounded-[var(--ds-radius-lg)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-4">
           {!selected ? (
             <div className="py-12 text-center text-xs text-[var(--ds-text-muted)]">
               Wähle links eine Extension aus, um Parameter, Zugangsdaten und Adapter zu konfigurieren.
@@ -531,6 +543,10 @@ export function PluginsView() {
                       </div>
                       <Input
                         type="password"
+                        name={`arcx_secret_${cred.env_key}`}
+                        autoComplete="new-password"
+                        data-lpignore="true"
+                        data-1p-ignore="true"
                         value={secretInputs[cred.env_key] ?? ""}
                         onChange={(e) => setSecretInputs((prev) => ({ ...prev, [cred.env_key]: e.target.value }))}
                         placeholder={cred.configured ? "•••••••• (leer lassen zum Behalten)" : cred.description || "Neuen Wert eingeben…"}
@@ -680,9 +696,9 @@ export function PluginsView() {
         </section>
 
         {/* ==================== SPALTE 3 (RECHTS): BANNER, QUELLE & README ==================== */}
-        <aside className="flex min-h-0 flex-col overflow-y-auto bg-[var(--ds-bg-subtle)]/30">
+        <aside className="flex h-full min-h-0 flex-col overflow-y-auto rounded-[var(--ds-radius-lg)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)]">
           {selected && (
-            <>
+            <div className="flex min-h-full flex-col">
               {/* Banner oben drüber mit Logo/Icon */}
               <div
                 className="relative flex flex-col gap-2 px-4 py-5 text-white"
@@ -715,7 +731,7 @@ export function PluginsView() {
               </div>
 
               {/* Metadaten, Quelle & Schnittstellen */}
-              <div className="space-y-3 p-4 text-xs">
+              <div className="flex flex-1 flex-col space-y-3 p-4 text-xs">
                 <div className="space-y-1.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3">
                   <div className="font-bold text-[var(--ds-text-primary)]">Quelle &amp; Schnittstellen</div>
                   {selected.manifest.source?.repo_url && (
@@ -758,7 +774,7 @@ export function PluginsView() {
                 </div>
 
                 {/* Gerenderte README / GitHub-Dokumentation */}
-                <div className="space-y-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3">
+                <div className="flex flex-1 flex-col space-y-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/30 p-3">
                   <div className="flex items-center justify-between gap-2 border-b border-[var(--ds-border)] pb-2">
                     <span className="flex items-center gap-1.5 font-bold text-[var(--ds-text-primary)]">
                       <BookOpen className="h-4 w-4 text-[var(--ds-accent)]" />
@@ -791,7 +807,7 @@ export function PluginsView() {
                   )}
                 </div>
               </div>
-            </>
+            </div>
           )}
         </aside>
       </div>

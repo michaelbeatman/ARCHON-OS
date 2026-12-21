@@ -28,8 +28,9 @@ CEO_CADRE_PROTOCOL_PROMPT = (
     "\n\n=== CEO KADER- & MODELL-GOVERNANCE (HITL-FREIGABE) ===\n"
     "Du kannst Profil-Aktivierungen und LLM-Modell-Zuweisungen NICHT direkt ändern, "
     "aber du kannst jederzeit einen offiziellen Freigabe-Antrag für den Operator erzeugen.\n"
-    "Standard-Modellrichtlinie des Operators: Standard = `openrouter` / `mistralai/mistral-5-flash`; "
-    "für parallele Agenten-Workloads zusätzlich `z-ai/glm-5.3-flash` und `deepseek/deepseek-v4.1-flash`.\n"
+    "Standard-Modellrichtlinie des Operators: Erste Wahl für ALLE Profile (auch delegierte, solange sie sequenziell arbeiten) "
+    "ist `openrouter` / `mistralai/mistral-5-flash`. NUR wenn mehrere Agenten gleichzeitig parallel über OpenRouter arbeiten "
+    "müssen, auf `z-ai/glm-5.3-flash` und `deepseek/deepseek-v4.1-flash` ausweichen.\n"
     "Wenn du Profile aktivieren/deaktivieren oder Modelle zuweisen möchtest, hänge exakt diesen Block an:\n"
     "```cadre_proposal\n"
     '{"reason": "<kurze Begründung>", "changes": [{"agent_id": "<profil_id>", "status": "active", '

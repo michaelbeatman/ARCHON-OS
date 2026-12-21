@@ -7,12 +7,12 @@
 **Maximum Connectivity under EU AI Act & GDPR Governance — 1-Click Manifests for Tools, ERPs, Media, IoT & Robotics**
 
 [![Archon OS Core](https://img.shields.io/badge/Archon%20OS-v0.7.2%20Core-111827.svg)](https://github.com/michaelbeatman/ARCHON-OS)
-[![Standard: ARCX v1.1](https://img.shields.io/badge/Standard-ARCX%20v1.1-ef233c.svg)](https://github.com/michaelbeatman/ARCHON-OS/blob/main/docs/system/AEX_EXTENSION_STANDARD_SPEC.md)
+[![Standard: ARCX v1.1](https://img.shields.io/badge/Standard-ARCX%20v1.1-ef233c.svg)](https://github.com/michaelbeatman/ARCHON-OS/blob/main/docs/system/ARCX_EXTENSION_STANDARD_SPEC.md)
 [![Registry: 27 Extensions](https://img.shields.io/badge/Extensions-27%20Verified%20Manifests-6366f1.svg)](registry.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981.svg)](LICENSE)
 [![EU AI Act & GDPR](https://img.shields.io/badge/Governance-EU%20AI%20Act%20%26%20GDPR%20Ready-0ea5e9.svg)](https://michaelbeatman.github.io/ARCHON-OS/gdpr-zero-egress/)
 
-[🏠 **Archon OS Core Repository**](https://github.com/michaelbeatman/ARCHON-OS) | [🌐 **Landing Page (EN)**](https://michaelbeatman.github.io/ARCHON-OS/) | [🇩🇪 **Landing Page (DE)**](https://michaelbeatman.github.io/ARCHON-OS/de/) | [📘 **ARCX v1.1 Spec**](https://github.com/michaelbeatman/ARCHON-OS/blob/main/docs/system/AEX_EXTENSION_STANDARD_SPEC.md) | [🤝 **Contribute a PR**](CONTRIBUTING.md)
+[🏠 **Archon OS Core Repository**](https://github.com/michaelbeatman/ARCHON-OS) | [🌐 **Landing Page (EN)**](https://michaelbeatman.github.io/ARCHON-OS/) | [🇩🇪 **Landing Page (DE)**](https://michaelbeatman.github.io/ARCHON-OS/de/) | [📘 **ARCX v1.1 Spec**](https://github.com/michaelbeatman/ARCHON-OS/blob/main/docs/system/ARCX_EXTENSION_STANDARD_SPEC.md) | [🤝 **Contribute a PR**](CONTRIBUTING.md)
 
 <br />
 
@@ -87,6 +87,6 @@ Instead of locking users into proprietary ecosystems or bundling bloated monolit
 
 - **Archon OS Core Runtime (MIT):** https://github.com/michaelbeatman/ARCHON-OS
 - **Official Website (EN / DE / 13 Languages):** https://michaelbeatman.github.io/ARCHON-OS/
-- **ARCX v1.1 Technical Specification:** https://github.com/michaelbeatman/ARCHON-OS/blob/main/docs/system/AEX_EXTENSION_STANDARD_SPEC.md
+- **ARCX v1.1 Technical Specification:** https://github.com/michaelbeatman/ARCHON-OS/blob/main/docs/system/ARCX_EXTENSION_STANDARD_SPEC.md
 - **GDPR & Zero-Egress Architecture:** https://michaelbeatman.github.io/ARCHON-OS/gdpr-zero-egress/
 - **Author:** Michael Keller ([@michaelbeatman](https://github.com/michaelbeatman))

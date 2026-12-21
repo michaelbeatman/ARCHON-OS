@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from backend.aex_loader import (  # noqa: E402
+from backend.arcx_loader import (  # noqa: E402
     AEX_ROOT_DIR,
     NEXUS_LOCAL_DIR,
     AexManifest,

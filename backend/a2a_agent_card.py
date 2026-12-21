@@ -252,7 +252,7 @@ def build_agent_card(
          "description": "Multi-Agenten-Boardroom"},
     ]
     try:
-        from backend.aex_loader import discover_aex_manifests
+        from backend.arcx_loader import discover_aex_manifests
         for entry in discover_aex_manifests():
             if not entry.get("valid"):
                 continue

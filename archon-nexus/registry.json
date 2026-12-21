@@ -3,7 +3,7 @@
   "spec_version": "1.1",
   "standard": "ARCX",
   "license": "MIT",
-  "generated_at": "2026-12-21T12:40:30+00:00",
+  "generated_at": "2026-12-21T14:50:29+00:00",
   "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
   "count": 27,
   "extensions": [
@@ -192,7 +192,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/erp-datev-zugferd/arcx.json",
       "readme_path": "extensions/erp-datev-zugferd/README.md",
-      "sha256": "7a95aa46fa3aae7e7df97f342660d2baa9640ca3c9f1c80444c5874d09d7e997"
+      "sha256": "c585ca2d9d66075e9d1f8ce44a3816b211a88578d8b0b13c7dbbc2c6f31caefe"
     },
     {
       "id": "erp-lexoffice",

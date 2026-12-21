@@ -22,7 +22,7 @@
     "command": [],
     "endpoint": "",
     "openapi_url": "",
-    "module_path": "backend.aex_erp_datev_bridge",
+    "module_path": "backend.arcx_erp_datev_bridge",
     "wasm_path": "",
     "topic": "",
     "ros_action": "",

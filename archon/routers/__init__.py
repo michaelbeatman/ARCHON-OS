@@ -213,7 +213,7 @@ def register_late_routers(
 
         load_errors.append("plugins: " + str(_e2_plugins))
     try:
-        from archon.routers.aex import router as _aex_router
+        from archon.routers.arcx import router as _aex_router
         app.include_router(_aex_router)
     except Exception as _e2_aex:
         logger.warning(f"[Router] aex nicht geladen: {_e2_aex}")

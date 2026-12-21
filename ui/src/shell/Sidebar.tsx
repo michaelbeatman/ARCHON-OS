@@ -3,7 +3,7 @@ import { Activity, Cpu, Moon, Palette, Puzzle, Settings, SlidersHorizontal, Sun 
 import { DASHBOARD, NAV_PILLARS, type NavItem } from "../nav/navigation";
 import { applySavedStudioOverrides } from "@/lib/applyStudioOverrides";
 import { useTheme } from "@/lib/theme";
-import type { ArcxSurfaceItem } from "@/views/plugins/aexTypes";
+import type { ArcxSurfaceItem } from "@/views/plugins/arcxTypes";
 import { SidebarIdentityBar } from "./SidebarIdentityBar";
 
 const CssLiveStudio = lazy(() => import("@/views/CssLiveStudio").then((m) => ({ default: m.CssLiveStudio })));

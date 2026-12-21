@@ -284,7 +284,7 @@ CORE_NODE_PLUGINS: Dict[str, Dict[str, Any]] = {
 
 
 def _load_third_party_node_plugins() -> Dict[str, Dict[str, Any]]:
-    """Liest deklarative 3rd-Party-Node-Plugins aus plugins/workflow_nodes/*.json und plugins/aex/*/aex.json."""
+    """Liest deklarative 3rd-Party-Node-Plugins aus plugins/workflow_nodes/*.json und plugins/arcx/*/aex.json."""
     discovered: Dict[str, Dict[str, Any]] = {}
     if os.path.isdir(PLUGINS_NODES_DIR):
         for fname in sorted(os.listdir(PLUGINS_NODES_DIR)):
@@ -311,7 +311,7 @@ def _load_third_party_node_plugins() -> Dict[str, Dict[str, Any]]:
 
     # AEX v1 (Archon Extension Standard) Manifeste einbinden
     try:
-        from backend.aex_loader import AexManifest, discover_aex_manifests, to_workflow_node_spec
+        from backend.arcx_loader import AexManifest, discover_aex_manifests, to_workflow_node_spec
         for entry in discover_aex_manifests():
             if not entry.get("valid"):
                 continue
@@ -345,7 +345,7 @@ def _disabled_aex_workflow_ids() -> set:
     """Liefert alle plugin_ids, die via AEX-Manifest explizit deaktiviert (`enabled: false`) sind."""
     disabled = set()
     try:
-        from backend.aex_loader import AexManifest, discover_aex_manifests
+        from backend.arcx_loader import AexManifest, discover_aex_manifests
         for entry in discover_aex_manifests():
             if not entry.get("valid"):
                 continue
@@ -890,7 +890,7 @@ async def execute_workflow_node_plugin(
 
     # AEX v1 (Archon Extension Standard) Runtime-Executor
     if spec.get("aex") and spec.get("aex_id"):
-        from backend.aex_runtime import execute_aex_plugin
+        from backend.arcx_runtime import execute_aex_plugin
         res = await execute_aex_plugin(str(spec["aex_id"]), resolved_params, node)
         verdict = guard_result(f"node_plugin:{spec['plugin_id']}", res)
         from backend.tool_runtime import guard_result_payload

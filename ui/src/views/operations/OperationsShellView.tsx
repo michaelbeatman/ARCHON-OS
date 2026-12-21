@@ -22,7 +22,7 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
-import type { ArcxSurfaceItem } from "@/views/plugins/aexTypes";
+import type { ArcxSurfaceItem } from "@/views/plugins/arcxTypes";
 import { ProjectsPanel } from "./ProjectsPanel";
 
 const MasterChatView = lazy(() => import("@/views/chat/MasterChatView").then((m) => ({ default: m.MasterChatView })));

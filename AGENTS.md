@@ -34,12 +34,12 @@ Wenn Kernmodule in **Archon OS** verbessert oder erweitert werden, müssen zusta
 |---|---|---|---|
 | `backend/privacy_router.py`, `backend/eu_ai_act_inventory.py` | `hermes-plugins/archon-eu-guard/core.py` | PII-/IBAN-/Steuer-ID-Scanner, EU-Provider-Allowlist, EU-AI-Act-Regeln, SHA-256-Audit-Chain-Format | Multi-Mandanten-DBs, FIDO2-Passkeys, GoBD-PDF-Export, Docker-Zero-Egress-Netz |
 | `archon/core/dispatcher_frameworks.py` (Boardroom) | `hermes-plugins/archon-ai-boardroom/core.py` | Phase-2-Isolationslogik, Kritiker-Pre-Screen, Verbesserungen an den 12 Starter-Frameworks | Vollständiger 80-Frameworks-Katalog, 72 Spezialisten, `Full-SOUL.md`-Profile (niemals ins Plugin spiegeln!), VC-Simulator, Obsidian-Archiv |
-| `backend/aex_loader.py`, `backend/aex_runtime.py`, `plugins/aex/*` | `archon-nexus/` (`scripts/build_nexus_registry.py`) & `hermes-plugins/archon-nexus-bridge/core.py` | Kanonische SHA-256-Prüfung, `arcx.json`-Schema, Safety-Gates (`physical_actuation`, verbotene CLI-Flags), neue öffentliche Manifeste | Interne `core_hook`-Adapter, visueller DAG-Workflow-Editor, Cron-Scheduler |
+| `backend/arcx_loader.py`, `backend/arcx_runtime.py`, `plugins/arcx/*` | `archon-nexus/` (`scripts/build_nexus_registry.py`) & `hermes-plugins/archon-nexus-bridge/core.py` | Kanonische SHA-256-Prüfung, `arcx.json`-Schema, Safety-Gates (`physical_actuation`, verbotene CLI-Flags), neue öffentliche Manifeste | Interne `core_hook`-Adapter, visueller DAG-Workflow-Editor, Cron-Scheduler |
 | `archon/routers/llm_providers.py` (Free-Tier-/Ollama-Logik) | `hermes-plugins/archon-free-tier-radar/core.py` | `$0`-OpenRouter-Filter, Ollama-Erkennung, Task-Ranking (`coding`/`reasoning`/`long-context`/`local`) | OmniRoute-Proxy, automatisches Failover, atomare BudgetBank |
 | `backend/tool_warrants.py`, `backend/delegation_isolation.py`, `backend/effect_ledger.py` | `hermes-plugins/archon-governance-kernel/core.py` | HMAC-SHA256 Tool-Warrants (Parameter-Hash, TTL, Single-Use), Session Taint Guard, Effect-Ledger-Idempotenz, Kill-Switch | Hardware-FIDO2/WebAuthn-Passkeys (YubiKey), 4-Augen-Kanban, Multi-Mandanten-DBs, GoBD-PDF |
 
 **Verbindlicher Abschluss nach jeder Core-Änderung in diesen 4 Bereichen:**
 1. Zugehörige `hermes-plugins/<id>/core.py` (und ggf. `desktop/plugin.js`) nachziehen (strikt ohne externe Abhängigkeiten / nur stdlib + `@hermes/plugin-sdk`).
 2. Bei ARCX-/Manifest-Änderungen `python scripts/build_nexus_registry.py` ausführen.
-3. `pytest tests/test_hermes_plugins_m126.py tests/test_aex_standard.py` grün fahren.
+3. `pytest tests/test_hermes_plugins_m126.py tests/test_arcx_standard.py` grün fahren.
 

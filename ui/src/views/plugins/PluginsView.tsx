@@ -34,13 +34,13 @@ import {
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
-import { AexCreateImportModal } from "./AexCreateImportModal";
+import { AexCreateImportModal } from "./ArcxCreateImportModal";
 import {
   ADAPTER_LABELS,
   PLUGIN_THEME_BUCKETS,
   themeForCategory,
   type AexItem,
-} from "./aexTypes";
+} from "./arcxTypes";
 
 export function PluginsView() {
   const { t } = useI18n();

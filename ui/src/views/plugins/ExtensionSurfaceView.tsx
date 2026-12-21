@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ExternalLink, Puzzle, RefreshCw, ShieldAlert, SlidersHorizontal } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { Badge, Button, PageHeader, PageShell } from "@/components/ui";
-import type { ArcxSurfaceItem } from "./aexTypes";
+import type { ArcxSurfaceItem } from "./arcxTypes";
 
 export interface ExtensionSurfaceViewProps {
   extensionId: string;

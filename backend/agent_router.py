@@ -1418,8 +1418,7 @@ class AgentRouter:
             logger.error("[AgentRouter] Quota-Route nicht pruefbar: %s", _quota_exc)
 
         reservation, tokens, eur, hop_tid = await self._reserve_task_budget(
-            agent_id, task_id, messages, model, provider, max_tokens,
-            trajectory_key=tid,
+            agent_id, task_id, messages, model, provider, max_tokens, trajectory_key=tid
         )
         try:
             text = await self._chat_completion_unreserved(

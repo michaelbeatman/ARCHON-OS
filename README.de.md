@@ -1,5 +1,5 @@
 
-Current release: v0.7.2 (pre-1.0).
+Current release: v0.7.2.1 (pre-1.0).
 
 <div align="center">
 
@@ -10,7 +10,7 @@ Current release: v0.7.2 (pre-1.0).
 **Self-Hosted Multi-Agenten-Orchestrierungs-Suite — Governance-First, Fail-Closed Zero-Egress & Lokales Second Brain**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: v0.7.2](https://img.shields.io/badge/Release-v0.7.2-6366f1.svg)](CHANGELOG.md)
+[![Release: v0.7.2.1](https://img.shields.io/badge/Release-v0.7.2.1-6366f1.svg)](CHANGELOG.md)
 [![ARCHON-NEXUS: ARCX v1.1](https://img.shields.io/badge/ARCHON--NEXUS-ARCX%20v1.1%20Registry-ef233c.svg)](https://github.com/michaelbeatman/archon-nexus)
 [![Agenten: 72 Profile](https://img.shields.io/badge/Profile-72%20in%208%20Dom%C3%A4nen%20(DE%2FEN)-emerald.svg)](agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
@@ -43,9 +43,9 @@ Archon OS ist eine **selbst gehostete, Governance-first Multi-Agenten-Orchestrie
 
 ---
 
-### Aktueller Release-Stand (`v0.7.2`, 20.12.2026)
+### Aktueller Release-Stand (`v0.7.2.1`, 21.12.2026)
 
-Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen in `v0.7.2` und den jüngsten Releases:
+Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen in `v0.7.2.1` und den jüngsten Releases:
 
 - **ARCX v1.1 Unified Extension Standard, Opt-In UI-Surfaces & [ARCHON-NEXUS](https://github.com/michaelbeatman/archon-nexus) (M123, 9 Adapter & 31 Starter-Extensions):** Verbinde beliebige Tools, APIs, ERPs, IoT-Broker oder Roboter über ein einziges deklaratives `arcx.json`-Manifest — mit **9 realen Adaptern** (`cli`, `http` REST/JSON-RPC/GraphQL/OpenAPI/Webhook, `mcp`, `python_module`, `wasm` M115, `core_hook`, `a2a`, `mqtt`, `ros2`), strengen Opt-In **UI-Surfaces** (`ui_surface` für Seitenleiste & Operations-Tabs inkl. gesandboxter Ansicht), einheitlichem `safety`-Profil (`physical_actuation` erzwingt HITL + FIDO2-Passkey + Simulate-First), `.env`-Credential-Tresor, offenem **[ARCHON-NEXUS](https://github.com/michaelbeatman/archon-nexus)**-Katalog (SHA-256-Prüfung & Fair-Use Community-Adapter), GitHub **Inspect → Approve**, **3-Spalten-Extension-Studio** und **4 ERP-Konnektoren** (`erp-odoo`, `erp-lexoffice`, `erp-sevdesk`, `erp-datev-zugferd`). Siehe [ARCX v1.1 Spezifikation & Quickstart](docs/system/ARCX_EXTENSION_STANDARD_SPEC.md).
 - **Workflow Studio (M121), SCRUM (M125) & VC-Boardroom (M148):** 3-Tab-Stations-Konfigurationsmodal & 1-Klick-Mermaid-Export im Matrix-Editor; eigener **Scrum**-Tab neben dem Kanban (Sprints, Story-Points, DoD-Checklisten, Retrospektiven); eigener **VC-Simulation**-Tab im AI-Boardroom (11-Faktoren-/55-Punkte-Scorecard & 10-Slide-Sequoia-Review).
@@ -53,7 +53,7 @@ Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen in 
 - **25-Baustein-Design-System, M96 Report-Designer & M145 Legacy-Abbau:** Alle 25 `.os-*`-Bausteine live verdrahtet, Drag-and-Drop-Report-Builder für Telegram/Popup/App, Legacy-UI-Parität und Entfernung von 19 ungenutzten Classic-Templates.
 - **Governance & Betriebssicherheit (M66, M110):** FIDO2/WebAuthn Hardware-Keys, zentrale PolicyEngine, atomare BudgetBank (`reserve → settle/release`), signierte Tool-Warrants, Effect-Ledger mit Reconciliation, HMAC-SHA256 Audit-Chain und 24/7 `/livez`-Heartbeat.
 
-> **Konfigurations- & Sicherheitshinweis (Audit 23.11.2026):** Die mitgelieferte `settings.json` enthält **keinen `auth`-Block**. Das System läuft daher bei Bindung auf `127.0.0.1` bewusst im **lokalen Single-User-Modus** (Fallback-Admin, kein Login). **Dieser Modus ist ausschließlich für die lokale Desktop-Nutzung gedacht.** Nicht-Loopback-Binds erzwingen Auth bereits über `_must_force_auth()`; vor LAN- oder Produktionsbetrieb muss zusätzlich `"auth": {"enabled": true}` gesetzt werden. Auch die Egress-Flags sind standardmäßig aus (`privacy.zero_egress = false`, `zero_egress_strict = false`; nur `hard_block_on_local_offline = true`). `config/version.json` meldet **v0.7.2** (veröffentlicht 2026-12-16, Tag `v0.7.2`) und stimmt damit mit dem Badge überein; **PDF basiert weiter auf v0.5.2.1, siehe [CHANGELOG.md](CHANGELOG.md) für v0.6.0.1**.
+> **Konfigurations- & Sicherheitshinweis (Audit 23.11.2026):** Die mitgelieferte `settings.json` enthält **keinen `auth`-Block**. Das System läuft daher bei Bindung auf `127.0.0.1` bewusst im **lokalen Single-User-Modus** (Fallback-Admin, kein Login). **Dieser Modus ist ausschließlich für die lokale Desktop-Nutzung gedacht.** Nicht-Loopback-Binds erzwingen Auth bereits über `_must_force_auth()`; vor LAN- oder Produktionsbetrieb muss zusätzlich `"auth": {"enabled": true}` gesetzt werden. Auch die Egress-Flags sind standardmäßig aus (`privacy.zero_egress = false`, `zero_egress_strict = false`; nur `hard_block_on_local_offline = true`). `config/version.json` meldet **v0.7.2.1** (veröffentlicht 2026-12-21, Tag `v0.7.2.1`) und stimmt damit mit dem Badge überein; **PDF basiert weiter auf v0.5.2.1, siehe [CHANGELOG.md](CHANGELOG.md) für v0.6.0.1**.
 
 > **In diesem Checkout gemessene Zahlen:** 72 Einträge in `agent_profiles.json`, 72 Rollen in `roles.json`, 72 synchronisierte Profile in `.hermes/profiles/`, 312 Portrait-Assets in `static/avatars/`, 832 Prompt-Templates und 11 UI-Sprachen. Die PDF-Handbücher wurden für `v0.5.2.1` erzeugt und noch nicht für `v0.6.0.1` aktualisiert (PDF basiert weiter auf v0.5.2.1, siehe CHANGELOG für v0.6.0.1).
 

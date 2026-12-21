@@ -661,6 +661,7 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
       let accumulated = "";
       let tokenCount: number | undefined;
       let lastMeta: ChatMessage["meta"];
+      let sawError = false;
       const patch = (next: Partial<ChatMessage>) => {
         setMessages((current) =>
           current.map((message) =>
@@ -689,6 +690,7 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
             onNotices: (list) => patch({ notices: list.length ? [...list] : undefined }),
             onMarker: (marker) => patch({ marker }),
             onError: (streamErr) => {
+              sawError = true;
               setError(streamErr);
               patch({ error: streamErr.message });
             },
@@ -709,7 +711,7 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
               ? { ...lastMeta, tokens: tokenCount }
               : undefined,
         });
-        if (!result.sawDone && !accumulated.trim()) {
+        if (!result.sawDone && !sawError && !accumulated.trim()) {
           setError({
             kind: "provider",
             status: 0,

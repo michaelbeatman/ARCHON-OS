@@ -18,7 +18,17 @@ import { cn } from "@/lib/cn";
 const WIZARD_STRINGS = {
   "de": {
     "err_company_required": "Bitte geben Sie einen Firmen- bzw. Organisationsnamen ein.",
+    "err_operator_required": "Bitte tragen Sie einen verantwortlichen Bediener ein und bestätigen Sie Art. 4 EU AI Act (schaltet HIGH_RISK-Agenten frei).",
     "err_domain_required": "Bitte lassen Sie mindestens eine Spezialisten-Domäne aktiviert.",
+    "art4_section": "EU AI Act Art. 4 — Verantwortlicher Bediener (Pflicht für HIGH_RISK-Agenten)",
+    "art4_desc": "Hochrisiko-Profile (z. B. CEO, Finanzen, Recht, HR) dürfen laut EU AI Act Art. 4 erst genutzt werden, wenn mindestens ein aktiver Bediener mit KI-Kompetenznachweis registriert ist.",
+    "art4_ready_badge": "✓ Art.-4-Register aktiv ({count})",
+    "art4_required_badge": "Pflicht für Erststart",
+    "art4_operator_name": "Name des verantwortlichen Bedieners *",
+    "art4_operator_name_placeholder": "z. B. Max Mustermann",
+    "art4_operator_role": "Rolle / Funktion",
+    "art4_operator_role_placeholder": "Geschäftsführung / Operator",
+    "art4_confirm": "Ich bestätige meine KI-Kompetenz gemäß EU AI Act Art. 4 & HITL-Freigabeprotokoll (schaltet alle Risiko-Stufen inkl. HIGH_RISK frei).",
     "completed_toast": "Archon OS Einrichtung abgeschlossen!",
     "brand_invalid_file": "Bitte wählen Sie ein PNG-, JPG-, WEBP- oder GIF-Bild unter 240 KB aus.",
     "brand_preset_standard": "Archon OS Standard",
@@ -159,6 +169,16 @@ const WIZARD_STRINGS = {
     "lang_en": "English (Global)",
     "lang_de": "Deutsch (DACH)",
     "err_company_required": "Please enter a Company / Organization Name to continue.",
+    "err_operator_required": "Please enter a responsible operator name and confirm EU AI Act Art. 4 (unlocks HIGH_RISK agents).",
+    "art4_section": "EU AI Act Art. 4 — Responsible Operator (Required for HIGH_RISK Agents)",
+    "art4_desc": "High-risk profiles (e.g. CEO, Finance, Legal, HR) require at least one registered operator with Art. 4 AI literacy attestation before activation.",
+    "art4_ready_badge": "✓ Art. 4 Register Active ({count})",
+    "art4_required_badge": "Required for First Run",
+    "art4_operator_name": "Responsible Operator Name *",
+    "art4_operator_name_placeholder": "e.g. Alex Morgan",
+    "art4_operator_role": "Role / Function",
+    "art4_operator_role_placeholder": "Managing Director / Operator",
+    "art4_confirm": "I confirm AI literacy per EU AI Act Art. 4 & HITL approval protocol (unlocks all tiers incl. HIGH_RISK).",
     "existing_banner_title": "Existing Archon OS Data Detected",
     "existing_banner_desc": "Skipping keeps all existing databases, settings, and API keys untouched. You can reopen this assistant anytime in Settings.",
     "step2_title": "AI Providers & Zero-Egress Privacy Routing",
@@ -288,6 +308,9 @@ interface WizardForm {
   dead_man_switch_enabled: boolean;
   heartbeat_webhook_url: string;
   active_domains: string[];
+  operator_name: string;
+  operator_role: string;
+  art4_confirmed: boolean;
 }
 
 const DEFAULT_FORM: WizardForm = {
@@ -326,6 +349,9 @@ const DEFAULT_FORM: WizardForm = {
   dead_man_switch_enabled: false,
   heartbeat_webhook_url: "",
   active_domains: [],
+  operator_name: "",
+  operator_role: "Geschäftsführung / Operator",
+  art4_confirmed: true,
 };
 
 const FALLBACK_PROVIDERS: ProviderEntry[] = [
@@ -417,6 +443,7 @@ export function SetupWizardDialog() {
   const [activeProfileIds, setActiveProfileIds] = useState<Set<string>>(() => new Set(["default"]));
   const [profileQuery, setProfileQuery] = useState("");
   const [statusData, setStatusData] = useState<Record<string, unknown>>({});
+  const [literacyCount, setLiteracyCount] = useState<number>(0);
   const [errorMsg, setErrorMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [probeResults, setProbeResults] = useState<Record<string, ProbeResult>>({});
@@ -467,6 +494,16 @@ export function SetupWizardDialog() {
         const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
         if (!alive) return;
         setStatusData(data);
+        try {
+          const litRes = await fetch("/api/v1/governance/ai-act/literacy-register", { headers: { Accept: "application/json" } });
+          if (litRes.ok && alive) {
+            const litData = (await litRes.json().catch(() => ({}))) as Record<string, unknown>;
+            const entries = Array.isArray(litData.entries) ? litData.entries : [];
+            setLiteracyCount(entries.length);
+          }
+        } catch {
+          /* optional */
+        }
         const cp = asRecord(data.company_profile);
         const ch = asRecord(data.channels);
         const intg = asRecord(data.integrations);
@@ -555,6 +592,10 @@ export function SetupWizardDialog() {
         setErrorMsg(wt("err_company_required"));
         return false;
       }
+      if (idx === 0 && literacyCount === 0 && (!form.operator_name.trim() || !form.art4_confirmed)) {
+        setErrorMsg(wt("err_operator_required"));
+        return false;
+      }
       if (idx === 4 && form.active_domains.length === 0) {
         setErrorMsg(wt("err_domain_required"));
         return false;
@@ -562,7 +603,7 @@ export function SetupWizardDialog() {
       setErrorMsg("");
       return true;
     },
-    [form.company_name, form.active_domains.length, wt],
+    [form.company_name, form.operator_name, form.art4_confirmed, form.active_domains.length, literacyCount, wt],
   );
 
   const gotoStep = (target: number) => {
@@ -734,6 +775,18 @@ export function SetupWizardDialog() {
         setErrorMsg(errText(data, res.status));
         setBusy(false);
         return;
+      }
+      if (form.operator_name.trim() && form.art4_confirmed) {
+        await fetch("/api/v1/governance/ai-act/literacy-register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            person_name: form.operator_name.trim(),
+            role: form.operator_role.trim() || "Operator",
+            training_module: "Art. 4 EU AI Act KI-Kompetenz & HITL-Freigabeprotokoll (Setup-Wizard)",
+            scope_tiers: ["HIGH_RISK", "SPECIFIC_TRANSPARENCY", "MINIMAL_RISK"],
+          }),
+        }).catch(() => {});
       }
       if (wizardProfiles.length > 0) {
         await fetch("/api/hermes/profiles/batch-status", {
@@ -937,6 +990,42 @@ export function SetupWizardDialog() {
           </Select>
         </FormField>
       </div>
+      <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-amber-500/35 bg-amber-500/5 p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-[12.5px] font-bold text-[var(--text-primary)]">{wt("art4_section")}</div>
+          {literacyCount > 0 ? (
+            <Badge tone="success" className="text-[9.5px]">{wt("art4_ready_badge", { count: literacyCount })}</Badge>
+          ) : (
+            <Badge tone="warning" className="text-[9.5px]">{wt("art4_required_badge")}</Badge>
+          )}
+        </div>
+        <p className="text-[11.5px] leading-snug text-[var(--text-muted)]">{wt("art4_desc")}</p>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <FormField label={wt("art4_operator_name")}>
+            <Input
+              value={form.operator_name}
+              placeholder={wt("art4_operator_name_placeholder")}
+              onChange={(e) => patch({ operator_name: e.target.value })}
+            />
+          </FormField>
+          <FormField label={wt("art4_operator_role")}>
+            <Input
+              value={form.operator_role}
+              placeholder={wt("art4_operator_role_placeholder")}
+              onChange={(e) => patch({ operator_role: e.target.value })}
+            />
+          </FormField>
+        </div>
+        <label className="flex cursor-pointer items-start gap-2 text-[11.5px] text-[var(--text-secondary)]">
+          <input
+            type="checkbox"
+            checked={form.art4_confirmed}
+            onChange={(e) => patch({ art4_confirmed: e.target.checked })}
+            className="mt-0.5 accent-[var(--ds-accent)]"
+          />
+          <span>{wt("art4_confirm")}</span>
+        </label>
+      </section>
     </div>
   );
 

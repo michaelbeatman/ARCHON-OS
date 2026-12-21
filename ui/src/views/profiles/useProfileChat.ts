@@ -354,6 +354,7 @@ export function useProfileChat(profile: AgentProfile | null): ProfileChatControl
       let accumulated = "";
       let tokenCount: number | undefined;
       let lastMeta: ChatMessage["meta"];
+      let sawError = false;
       const patchAssistant = (next: Partial<ChatMessage>) => {
         patch(id, (current) => ({
           ...current,
@@ -382,6 +383,7 @@ export function useProfileChat(profile: AgentProfile | null): ProfileChatControl
             onNotices: (list) => patchAssistant({ notices: list.length ? [...list] : undefined }),
             onMarker: (marker) => patchAssistant({ marker }),
             onError: (streamErr) => {
+              sawError = true;
               setErrorFor({ id, error: streamErr });
               patchAssistant({ error: streamErr.message });
             },
@@ -398,7 +400,7 @@ export function useProfileChat(profile: AgentProfile | null): ProfileChatControl
           content: accumulated,
           meta: lastMeta || tokenCount !== undefined ? { ...lastMeta, tokens: tokenCount } : undefined,
         });
-        if (!result.sawDone && !accumulated.trim()) {
+        if (!result.sawDone && !sawError && !accumulated.trim()) {
           const emptyErr: ChatError = {
             kind: "provider",
             status: 0,

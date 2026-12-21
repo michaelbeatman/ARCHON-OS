@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.7.2.1] — 2026-12-21 (First-Run Onboarding, Direct-Chat & Read-Only Container Stability Hotfix)
+
+- **Setup-Wizard — EU AI Act Art. 4 Bediener-Registrierung in Schritt 1:**
+  - `SetupWizardDialog.tsx` erfasst beim Erststart direkt den verantwortlichen Bediener inkl. Art.-4-Kompetenzbestätigung und legt den Eintrag über `POST /api/v1/governance/ai-act/literacy-register` an. Damit sind `HIGH_RISK`-Agenten (z. B. CEO, Finanzen, Recht, HR) ab dem ersten Chat legal und ohne versteckte Blocker nutzbar.
+- **Direct-Chat & Stream-Fehlertransparenz:**
+  - `backend/agent_router.py`: Übergibt bei Direkt-Chats ohne Kanban-Ticket wieder die echte `task_id` (`""` → `None`) an `budget_bank.reserve`, statt eine synthetische ID (`agent-router:<id>`) mit `TASK_BUDGET_NOT_REGISTERED` zu blockieren.
+  - `useProfileChat.ts` & `useMasterChat.ts`: Echte Provider-/Compliance-Fehlermeldungen aus dem SSE-Stream werden nicht mehr vom Fallback *„Der Stream endete ohne Antwort und ohne done-Frame.“* überschrieben.
+  - `local_security_guard.py` & `backend/dual_llm_sanitizer.py`: Deaktiviert Reasoning-Tokens (`reasoning.enabled=false`), erhöht `max_tokens` auf `1024`, ergänzt eine frische `scan_id`-Nonce gegen veraltete OmniRoute-502-Cache-Treffer und schreibt Quarantäne-Dateien nach `data/quarantine/` (schreibbar im Read-Only-Container).
+- **Read-Only Docker-Container & Provider-Fixes:**
+  - Zero-Egress-Toggle speichert jetzt sauber in `/app/data/privacy_routing.json` und zeigt aktiven Strict-Modus klar in der Footer-LED; OpenRouter-Zentral-Key, Live-Preiskatalog (`484+` Modelle), Verbindungstest (`openrouter`/`openai`/`groq`/`nvidia`/`omniroute`), Profil-Avatar-Speicherung und SOUL-Modus-Wechsel (`Standard`/`Pro`/`Full`) vollständig im gehärteten `read_only: true`-Container verifiziert.
+  - Persistentes 3-Spuren-VoiceOver-Studio (`backend/voiceover_studio.py`, `VoiceOverStudioModal.tsx`), globale Entwurfs-Persistenz-Option und CSS-Live-Studio LVHA-Button-Zustände.
+
 ## [v0.7.2] — 2026-12-21 (`ARCX v1.1`, `ARCHON-NEXUS` Fair-Use Registry, Opt-In UI-Surfaces, Watchdog 2.0 & SSOT Hardening)
 
 - **`ARCX v1.1` (Archon Extension Standard) & `ARCHON-NEXUS` Fair-Use Registry:**

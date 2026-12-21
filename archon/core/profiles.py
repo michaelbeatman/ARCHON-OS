@@ -341,15 +341,24 @@ def _compute_profiles_mtime() -> float:
         pdir = get_primary_hermes_profiles_dir()
         if os.path.exists(pdir):
             max_m = max(max_m, os.path.getmtime(pdir))
-        ap_file = os.path.join(APP_ROOT, "agent_profiles.json")
-        if os.path.exists(ap_file):
-            max_m = max(max_m, os.path.getmtime(ap_file))
+        for ap_file in (
+            os.path.join(MEMORY_DIR, "agent_profiles.json"),
+            os.path.join(APP_ROOT, "agent_profiles.json"),
+        ):
+            if os.path.exists(ap_file):
+                max_m = max(max_m, os.path.getmtime(ap_file))
     except OSError as exc:
         logger.debug(f"[Profiles] mtime-Ermittlung fehlgeschlagen: {exc}")
     return max_m
 
 try:
-    _init_pfile = os.path.join(APP_ROOT, "agent_profiles.json")
+    _app_pfile = os.path.join(APP_ROOT, "agent_profiles.json")
+    _mem_pfile = os.path.join(MEMORY_DIR, "agent_profiles.json")
+    _init_pfile = (
+        _app_pfile
+        if (os.path.exists(_app_pfile) and os.access(_app_pfile, os.W_OK))
+        else (_mem_pfile if os.path.exists(_mem_pfile) else _app_pfile)
+    )
     _primary_dir = get_primary_hermes_profiles_dir()
     _disk_count = (
         sum(1 for d in os.listdir(_primary_dir) if os.path.isdir(os.path.join(_primary_dir, d)) and not d.startswith("."))

@@ -34,6 +34,15 @@ _STOPWORDS = frozenset({
     "unser", "unter", "vom", "von", "vor", "war", "was", "weil", "wenn", "wer", "wie", "wir",
     "wird", "wo", "zum", "zur", "about", "and", "are", "for", "from", "have", "that", "the",
     "this", "with", "you", "your",
+    # Missions- / Orchestrierungs-Metawörter (verhindern False Positives wie "Apollo-Missionen")
+    "mission", "start", "station", "pilot", "short", "arbeite", "strikt", "sequenziell",
+    "parallele", "agenten", "projektordner", "name", "harte", "kostengrenze", "api", "kosten",
+    "protokolliere", "jeden", "kostenpflichtigen", "schritt", "finale", "freigabe", "liegt",
+    "ausschließlich", "beim", "operator", "hitl", "prüfe", "zuerst", "liefere", "quellen",
+    "quelle", "gate", "exaktem", "dateipfad", "seitenzahl", "jede", "verwendete", "sowie",
+    "zuordnung", "inhalte", "nutze", "beleg", "stopp", "fehlen", "erstelle", "skript",
+    "starte", "produktion", "titel", "auftrag", "details", "archon", "projektaufgabe",
+    "folgende", "führe", "workflow", "template", "übergabe", "research", "scout",
 })
 
 _SYNC_LOCK = threading.Lock()
@@ -244,7 +253,8 @@ def sync_library_fts(force: bool = False) -> Dict[str, Any]:
 
 
 def _extract_keywords(query_text: str) -> List[str]:
-    tokens = re.findall(r"[A-Za-zÄÖÜäöüß0-9_-]{3,}", (query_text or "").lower())
+    # Bindestriche & Unterstriche aufteilen, damit z.B. "Winter-Rezepte" -> ["winter", "rezepte"]
+    tokens = re.findall(r"[A-Za-zÄÖÜäöüß]{3,}", (query_text or "").lower())
     seen: set[str] = set()
     out: List[str] = []
     for tok in tokens:
@@ -252,7 +262,7 @@ def _extract_keywords(query_text: str) -> List[str]:
             continue
         seen.add(tok)
         out.append(tok)
-        if len(out) >= 10:
+        if len(out) >= 16:
             break
     return out
 
@@ -308,22 +318,46 @@ def search_library_hybrid(query_text: str, top_k: int = 5) -> Dict[str, Any]:
         rrf_scores: Dict[int, float] = {}
         chunk_meta: Dict[int, Tuple[str, str, str]] = {}
 
+        # Explizit genannte Wissensordner aus dem Prompt erkennen (in Reihenfolge des Vorkommens)
+        q_low = (query_text or "").lower()
+        mentioned_folders: List[Tuple[int, str]] = []
+        for f_name, _cnt in folders:
+            pos = q_low.find(str(f_name).lower())
+            if pos >= 0:
+                mentioned_folders.append((pos, str(f_name)))
+        mentioned_folders.sort(key=lambda x: x[0])
+        primary_folder = mentioned_folders[0][1] if mentioned_folders else ""
+
         # 1. FTS5 BM25-Kandidaten über alle 138k+ Chunks (<50 ms)
         candidate_ids: List[int] = []
         if keywords:
             fts_q = " OR ".join(f'"{kw.replace(chr(34), "")}"' for kw in keywords)
             try:
-                rows = conn.execute(
-                    """
-                    SELECT c.chunk_id, c.rel_path, c.heading, c.content
-                    FROM library_fts f
-                    JOIN library_chunks c ON c.chunk_id = f.rowid
-                    WHERE library_fts MATCH ?
-                    ORDER BY bm25(library_fts)
-                    LIMIT 300
-                    """,
-                    (fts_q,),
-                ).fetchall()
+                rows: List[Tuple[int, str, str, str]] = []
+                if primary_folder:
+                    rows = conn.execute(
+                        """
+                        SELECT c.chunk_id, c.rel_path, c.heading, c.content
+                        FROM library_fts f
+                        JOIN library_chunks c ON c.chunk_id = f.rowid
+                        WHERE library_fts MATCH ? AND c.rel_path LIKE ?
+                        ORDER BY bm25(library_fts)
+                        LIMIT 300
+                        """,
+                        (fts_q, f"%/{primary_folder}/%"),
+                    ).fetchall()
+                if not rows:
+                    rows = conn.execute(
+                        """
+                        SELECT c.chunk_id, c.rel_path, c.heading, c.content
+                        FROM library_fts f
+                        JOIN library_chunks c ON c.chunk_id = f.rowid
+                        WHERE library_fts MATCH ?
+                        ORDER BY bm25(library_fts)
+                        LIMIT 300
+                        """,
+                        (fts_q,),
+                    ).fetchall()
                 for rank, (cid, rel, heading, content) in enumerate(rows, start=1):
                     candidate_ids.append(cid)
                     if rank <= 30:

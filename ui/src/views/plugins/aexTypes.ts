@@ -23,12 +23,44 @@ export interface AexSafetySpec {
   simulate_first: boolean;
 }
 
+export interface AexUiSurfaceSpec {
+  enabled: boolean;
+  slot: "none" | "sidebar" | "operations_tab";
+  sidebar_section: "operative" | "kognition" | "wirtschaft" | "infrastruktur" | "extensions";
+  embed_mode: "native_route" | "iframe_sandbox";
+  label?: string;
+  subtitle?: string;
+  route?: string;
+  iframe_url?: string;
+}
+
 export interface AexUiSpec {
   icon?: string;
   banner_color?: string;
   logo_url?: string;
   docs_url?: string;
   tags?: string[];
+  surface?: AexUiSurfaceSpec | null;
+}
+
+export interface ArcxSurfaceItem {
+  id: string;
+  name: string;
+  icon: string;
+  banner_color: string;
+  builtin: boolean;
+  extension_enabled: boolean;
+  surface_enabled: boolean;
+  active: boolean;
+  slot: "none" | "sidebar" | "operations_tab";
+  sidebar_section: string;
+  embed_mode: "native_route" | "iframe_sandbox";
+  label: string;
+  subtitle: string;
+  route: string;
+  iframe_url: string;
+  network: "none" | "local" | "allowlist";
+  safety?: AexSafetySpec;
 }
 
 export interface AexAdapterSpec {

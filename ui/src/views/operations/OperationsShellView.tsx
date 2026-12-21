@@ -22,6 +22,7 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
+import type { ArcxSurfaceItem } from "@/views/plugins/aexTypes";
 import { ProjectsPanel } from "./ProjectsPanel";
 
 const MasterChatView = lazy(() => import("@/views/chat/MasterChatView").then((m) => ({ default: m.MasterChatView })));
@@ -32,8 +33,11 @@ const WorkflowsView = lazy(() => import("@/views/workflows/WorkflowsView").then(
 const N8nAutomationView = lazy(() => import("@/views/automation/N8nAutomationView").then((m) => ({ default: m.N8nAutomationView })));
 const CalendarView = lazy(() => import("@/views/calendar/CalendarView"));
 const UsecaseCatalogView = lazy(() => import("@/views/usecases/UsecaseCatalogView").then((m) => ({ default: m.UsecaseCatalogView })));
+const ExtensionSurfaceView = lazy(() =>
+  import("@/views/plugins/ExtensionSurfaceView").then((m) => ({ default: m.ExtensionSurfaceView })),
+);
 
-export type OpsShellTab = "projects" | "chat" | "kanban" | "org" | "workflows" | "automation" | "calendar" | "usecase";
+export type OpsShellTab = "projects" | "chat" | "kanban" | "org" | "workflows" | "automation" | "calendar" | "usecase" | `ext:${string}`;
 
 const TAB_IDS: OpsShellTab[] = ["projects", "chat", "kanban", "org", "workflows", "automation", "calendar", "usecase"];
 
@@ -61,6 +65,36 @@ function PanelFallback() {
 export function OperationsShellView() {
   const { t } = useI18n();
   const [tab, setTab] = useState<OpsShellTab>(() => tabFromUrl() ?? (hasInboxPending() ? "chat" : "projects"));
+  const [arcxSurfaces, setArcxSurfaces] = useState<ArcxSurfaceItem[]>([]);
+
+  useEffect(() => {
+    const loadSurfaces = () => {
+      fetch("/api/arcx/surfaces", { headers: { Accept: "application/json" } })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d && Array.isArray(d.surfaces)) setArcxSurfaces(d.surfaces as ArcxSurfaceItem[]);
+        })
+        .catch(() => {
+          /* optional */
+        });
+    };
+    loadSurfaces();
+    window.addEventListener("archon:aex-updated", loadSurfaces);
+    return () => window.removeEventListener("archon:aex-updated", loadSurfaces);
+  }, []);
+
+  const n8nSurface = useMemo(() => arcxSurfaces.find((s) => s.id === "n8n-webhook") ?? null, [arcxSurfaces]);
+  const n8nVisible = n8nSurface ? n8nSurface.active : true;
+  const customOpsSurfaces = useMemo(
+    () => arcxSurfaces.filter((s) => s.active && s.slot === "operations_tab" && s.embed_mode === "iframe_sandbox"),
+    [arcxSurfaces],
+  );
+
+  useEffect(() => {
+    if (!n8nVisible && tab === "automation") {
+      setTab("projects");
+    }
+  }, [n8nVisible, tab]);
 
   // Deep-Link per ?tab= auch nachträglich übernehmen (popstate nach Redirects).
   useEffect(() => {
@@ -79,22 +113,39 @@ export function OperationsShellView() {
     return () => window.removeEventListener("archon:inbox-to-chat", onInbox as EventListener);
   }, []);
 
-  const tabs = useMemo<ReadonlyArray<TabItem<OpsShellTab>>>(
-    () => [
+  const tabs = useMemo<ReadonlyArray<TabItem<OpsShellTab>>>(() => {
+    const base: Array<TabItem<OpsShellTab>> = [
       { id: "projects", label: t("ui.ops.tab_operations", "Operations"), icon: <img src="/static/img/cadre_icons/overview.png" alt="" className="h-10 w-10 object-contain" /> },
       { id: "chat", label: t("ui.ops.tab_chat", "Master Chat"), icon: <img src="/static/img/cadre_icons/chat.png" alt="" className="h-10 w-10 object-contain" /> },
       { id: "kanban", label: t("ui.ops.tab_kanban", "KANBAN"), icon: <img src="/static/img/cadre_icons/kanban.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> },
       { id: "org", label: t("ui.ops.tab_organisation", "Organisation"), icon: <img src="/static/img/cadre_icons/organisation.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> },
       { id: "workflows", label: t("ui.ops.tab_workflows", "Workflows"), icon: <img src="/static/img/cadre_icons/workflows.png?v=2026112045" alt="" className="h-10 w-10 object-contain" /> },
-      { id: "automation", label: t("ui.ops.tab_n8n", "n8n-Automation"), icon: <img src="/static/img/cadre_icons/n8n.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> },
+      ...(n8nVisible
+        ? [{ id: "automation" as const, label: n8nSurface?.label || t("ui.ops.tab_n8n", "n8n-Automation"), icon: <img src="/static/img/cadre_icons/n8n.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> }]
+        : []),
       { id: "calendar", label: t("ui.ops.tab_calendar", "Kalender"), icon: <img src="/static/img/cadre_icons/calendar.png?v=2026112045" alt="" className="h-10 w-10 object-contain" /> },
       { id: "usecase", label: t("ui.ops.tab_usecase", "Usecases"), icon: <img src="/static/img/cadre_icons/skills.png" alt="" className="h-10 w-10 object-contain" /> },
-    ],
-    [t],
-  );
+    ];
+    for (const s of customOpsSurfaces) {
+      base.push({
+        id: `ext:${s.id}`,
+        label: s.label || s.name,
+        icon: <span className="flex h-10 w-10 items-center justify-center text-2xl">{s.icon || "🧩"}</span>,
+      });
+    }
+    return base;
+  }, [t, n8nVisible, n8nSurface?.label, customOpsSurfaces]);
 
   const headerMeta = useMemo(() => {
-    const map: Record<OpsShellTab, { title: string; subtitle: string }> = {
+    if (tab.startsWith("ext:")) {
+      const extId = tab.slice(4);
+      const found = customOpsSurfaces.find((s) => s.id === extId);
+      return {
+        title: found?.label || found?.name || extId,
+        subtitle: found?.subtitle || "ARCX v1.1 Sandboxed UI-Surface",
+      };
+    }
+    const map: Record<string, { title: string; subtitle: string }> = {
       projects: { title: t("nav.operations", "Operations"), subtitle: t("view.operations.shell_subtitle", "Projekte, Aufgaben & operative Steuerung") },
       chat: { title: t("ui.ops.tab_chat", "Master Chat"), subtitle: "Direktkommunikation mit Orchestrator & Spezialisten" },
       kanban: { title: t("ui.ops.tab_kanban", "Kanban"), subtitle: "Aufgaben-Board, Delegation & Qualitäts-Gates" },
@@ -104,8 +155,8 @@ export function OperationsShellView() {
       calendar: { title: t("ui.ops.tab_calendar", "Kalender"), subtitle: "Redaktions-, Projekt- & Operations-Termine" },
       usecase: { title: t("ui.ops.tab_usecase", "Usecases"), subtitle: "Erprobte Agenten-Anwendungsfälle & Blueprints" },
     };
-    return map[tab];
-  }, [tab, t]);
+    return map[tab] ?? map.projects!;
+  }, [tab, t, customOpsSurfaces]);
 
   const paneClass = (id: OpsShellTab) => (tab === id ? "absolute inset-0 overflow-y-auto" : "hidden");
 
@@ -185,6 +236,18 @@ export function OperationsShellView() {
             <UsecaseCatalogView />
           </Suspense>
         </section>
+
+        {customOpsSurfaces.map((s) => (
+          <section
+            key={s.id}
+            className={tab === `ext:${s.id}` ? "absolute inset-0 flex flex-col min-h-0" : "hidden"}
+            aria-label={s.label || s.name}
+          >
+            <Suspense fallback={<PanelFallback />}>
+              <ExtensionSurfaceView extensionId={s.id} />
+            </Suspense>
+          </section>
+        ))}
       </div>
     </PageShell>
   );

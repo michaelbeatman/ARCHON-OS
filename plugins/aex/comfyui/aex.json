@@ -12,7 +12,8 @@
   "trust_tier": "sandboxed",
   "expose_as": [
     "workflow_node",
-    "agent_tool"
+    "agent_tool",
+    "ui_surface"
   ],
   "adapter": {
     "type": "http",
@@ -43,7 +44,21 @@
     "banner_color": "#4f46e5",
     "logo_url": "",
     "docs_url": "",
-    "tags": []
+    "tags": [
+      "media",
+      "local-ai",
+      "ui-surface"
+    ],
+    "surface": {
+      "enabled": false,
+      "slot": "sidebar",
+      "sidebar_section": "extensions",
+      "embed_mode": "iframe_sandbox",
+      "label": "ComfyUI Studio",
+      "subtitle": "Lokale Bild- & Video-Pipelines",
+      "route": "",
+      "iframe_url": "http://127.0.0.1:8188"
+    }
   },
   "settings": {
     "checkpoint": "flux1-schnell.safetensors",

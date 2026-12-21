@@ -63,7 +63,10 @@ AdapterProtocol = Literal[
 
 AuthType = Literal["none", "api_key", "bearer", "basic", "oauth2", "mtls"]
 SideEffectLevel = Literal["read_only", "write_reversible", "write_irreversible", "physical_actuation"]
-ExposeTarget = Literal["workflow_node", "agent_tool", "kernel_hook"]
+ExposeTarget = Literal["workflow_node", "agent_tool", "kernel_hook", "ui_surface"]
+SurfaceSlot = Literal["none", "sidebar", "operations_tab"]
+SurfaceEmbedMode = Literal["native_route", "iframe_sandbox"]
+SurfaceSection = Literal["operative", "kognition", "wirtschaft", "infrastruktur", "extensions"]
 
 
 class AexPortSpec(BaseModel):
@@ -114,14 +117,39 @@ class AexSafetySpec(BaseModel):
         return self
 
 
+class AexUiSurfaceSpec(BaseModel):
+    """Optionale UI-Ansicht (Menüpunkt / Tab) einer ARCX-Extension (strenges Opt-In)."""
+
+    enabled: bool = False
+    slot: SurfaceSlot = "none"
+    sidebar_section: SurfaceSection = "extensions"
+    embed_mode: SurfaceEmbedMode = "iframe_sandbox"
+    label: str = ""
+    subtitle: str = ""
+    route: str = ""
+    iframe_url: str = ""
+
+    @field_validator("iframe_url")
+    @classmethod
+    def _validate_iframe_url(cls, value: str) -> str:
+        v = (value or "").strip()
+        if not v:
+            return ""
+        parsed = urlparse(v)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError("ui.surface.iframe_url muss eine gültige http(s):// URL sein.")
+        return v
+
+
 class AexUiSpec(BaseModel):
-    """Darstellungs-Metadaten fuer das 3-Spalten-Plugin-Studio (Banner, Icon, Links)."""
+    """Darstellungs-Metadaten fuer das 3-Spalten-Plugin-Studio (Banner, Icon, Links & UI-Surface)."""
 
     icon: str = ""
     banner_color: str = ""
     logo_url: str = ""
     docs_url: str = ""
     tags: List[str] = Field(default_factory=list)
+    surface: Optional[AexUiSurfaceSpec] = None
 
 
 class AexAdapterSpec(BaseModel):
@@ -839,9 +867,48 @@ def load_nexus_registry(
     }
 
 
+def discover_ui_surfaces(root_dir: Optional[Path] = None) -> List[Dict[str, Any]]:
+    """Liefert alle ARCX-Extensions, die eine UI-Ansicht (`ui_surface`) deklarieren."""
+    surfaces: List[Dict[str, Any]] = []
+    for entry in discover_aex_manifests(root_dir):
+        if not entry.get("valid"):
+            continue
+        mf = AexManifest.model_validate(entry["manifest"])
+        if "ui_surface" not in mf.expose_as or mf.ui.surface is None:
+            continue
+        surf = mf.ui.surface
+        # Externe Extensions dürfen niemals native_route kapern
+        embed_mode = surf.embed_mode if mf.builtin else "iframe_sandbox"
+        active = bool(mf.enabled and surf.enabled and surf.slot != "none")
+        surfaces.append(
+            {
+                "id": mf.id,
+                "name": mf.name,
+                "icon": mf.ui.icon or "🧩",
+                "banner_color": mf.ui.banner_color or "#334155",
+                "builtin": mf.builtin,
+                "extension_enabled": mf.enabled,
+                "surface_enabled": surf.enabled,
+                "active": active,
+                "slot": surf.slot,
+                "sidebar_section": surf.sidebar_section,
+                "embed_mode": embed_mode,
+                "label": surf.label or mf.name,
+                "subtitle": surf.subtitle or mf.description[:60],
+                "route": surf.route if embed_mode == "native_route" else f"/ext/{mf.id}",
+                "iframe_url": surf.iframe_url,
+                "network": mf.adapter.network,
+                "safety": mf.safety.model_dump(mode="json"),
+            }
+        )
+    return surfaces
+
+
 def install_from_nexus_registry(
     extension_id: str,
     *,
+    enable_ui_surface: bool = False,
+    ui_surface_slot: Optional[str] = None,
     local_dir: Optional[Path] = None,
     target_root: Optional[Path] = None,
 ) -> Dict[str, Any]:
@@ -879,6 +946,15 @@ def install_from_nexus_registry(
     # Extern/Registry darf niemals core_hook installieren
     if parsed.adapter.type == "core_hook":
         raise ValueError("core_hook darf nicht über ARCHON-NEXUS installiert werden.")
+
+    # Opt-In-Steuerung für UI-Surfaces (Externe Extensions bleiben stets iframe_sandbox)
+    if "ui_surface" in parsed.expose_as and parsed.ui.surface is not None:
+        if not parsed.builtin:
+            parsed.ui.surface.embed_mode = "iframe_sandbox"
+            parsed.ui.surface.route = ""
+        parsed.ui.surface.enabled = bool(enable_ui_surface)
+        if ui_surface_slot in ("none", "sidebar", "operations_tab"):
+            parsed.ui.surface.slot = ui_surface_slot  # type: ignore[assignment]
 
     saved = approve_and_save_aex_manifest(parsed.model_dump(mode="json"), root_dir=target_root)
 

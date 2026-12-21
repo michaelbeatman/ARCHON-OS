@@ -33,6 +33,9 @@ interface NexusEntry {
   sha256: string;
   installed: boolean;
   community_adapter?: boolean;
+  has_ui_surface?: boolean;
+  ui_surface_slot?: string;
+  ui_surface_label?: string;
 }
 
 export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImportModalProps) {
@@ -45,6 +48,7 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
   const [nexusQuery, setNexusQuery] = useState("");
   const [nexusLoading, setNexusLoading] = useState(false);
   const [nexusSource, setNexusSource] = useState("");
+  const [surfaceOptIn, setSurfaceOptIn] = useState<Record<string, boolean>>({});
 
   // Tab 2: GitHub Inspect -> Approve
   const [repoUrl, setRepoUrl] = useState("");
@@ -98,14 +102,20 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
 
   if (!open) return null;
 
-  const handleInstallNexus = async (extId: string) => {
+  const handleInstallNexus = async (ext: NexusEntry) => {
     setBusy(true);
     setError(null);
     try {
+      const enableSurface = Boolean(ext.has_ui_surface && surfaceOptIn[ext.id]);
       const res = await apiFetch<{ id: string }>("/api/arcx/nexus/install", {
         method: "POST",
-        body: JSON.stringify({ extension_id: extId }),
+        body: JSON.stringify({
+          extension_id: ext.id,
+          enable_ui_surface: enableSurface,
+          ui_surface_slot: enableSurface ? (ext.ui_surface_slot || "sidebar") : undefined,
+        }),
       });
+      window.dispatchEvent(new CustomEvent("archon:aex-updated"));
       onCreated(res.id);
       await loadNexus(false);
     } catch (e) {
@@ -283,8 +293,21 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
                       <div className="flex flex-wrap gap-1 pt-0.5 text-[10px]">
                         <Badge tone="neutral">{ext.license}</Badge>
                         {ext.safety?.side_effects === "physical_actuation" && <Badge tone="danger">PHY-Gate</Badge>}
+                        {ext.has_ui_surface && <Badge tone="warning">Eigene Ansicht</Badge>}
                         {ext.community_adapter && <Badge tone="info">Community Adapter</Badge>}
                       </div>
+                      {ext.has_ui_surface && !ext.installed && (
+                        <label className="mt-1.5 flex cursor-pointer items-center gap-1.5 rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2 py-1 text-[10.5px] text-[var(--ds-text-primary)]">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(surfaceOptIn[ext.id])}
+                            onChange={(e) => setSurfaceOptIn((prev) => ({ ...prev, [ext.id]: e.target.checked }))}
+                          />
+                          <span>
+                            Menüpunkt „{ext.ui_surface_label || ext.name}“ direkt einblenden (Opt-In)
+                          </span>
+                        </label>
+                      )}
                     </div>
                     <div className="flex items-center justify-between border-t border-[var(--ds-border)] pt-2">
                       <span className="font-mono text-[9.5px] text-[var(--ds-text-muted)]">
@@ -293,7 +316,7 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
                       {ext.installed ? (
                         <Badge tone="success">✓ Installiert</Badge>
                       ) : (
-                        <Button variant="primary" size="xs" onClick={() => void handleInstallNexus(ext.id)} disabled={busy}>
+                        <Button variant="primary" size="xs" onClick={() => void handleInstallNexus(ext)} disabled={busy}>
                           <Download className="h-3 w-3" />
                           Installieren
                         </Button>

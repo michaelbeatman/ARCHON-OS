@@ -1,8 +1,9 @@
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, Cpu, Moon, Palette, Settings, SlidersHorizontal, Sun } from "lucide-react";
+import { Activity, Cpu, Moon, Palette, Puzzle, Settings, SlidersHorizontal, Sun } from "lucide-react";
 import { DASHBOARD, NAV_PILLARS, type NavItem } from "../nav/navigation";
 import { applySavedStudioOverrides } from "@/lib/applyStudioOverrides";
 import { useTheme } from "@/lib/theme";
+import type { ArcxSurfaceItem } from "@/views/plugins/aexTypes";
 import { SidebarIdentityBar } from "./SidebarIdentityBar";
 
 const CssLiveStudio = lazy(() => import("@/views/CssLiveStudio").then((m) => ({ default: m.CssLiveStudio })));
@@ -128,6 +129,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
     return set;
   });
   const [disabledModules, setDisabledModules] = useState<Set<string>>(() => new Set());
+  const [arcxSurfaces, setArcxSurfaces] = useState<ArcxSurfaceItem[]>([]);
   const [showSections, setShowSections] = useState(false);
   const [activeAgents, setActiveAgents] = useState<Array<{ id: string; status: string }>>([]);
   const [showSettings, setShowSettings] = useState(false);
@@ -257,16 +259,62 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const loadSurfaces = () => {
+      fetch("/api/arcx/surfaces", { headers: { Accept: "application/json" } })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d && Array.isArray(d.surfaces)) setArcxSurfaces(d.surfaces as ArcxSurfaceItem[]);
+        })
+        .catch(() => {
+          /* optional */
+        });
+    };
+    loadSurfaces();
+    window.addEventListener("archon:aex-updated", loadSurfaces);
+    return () => window.removeEventListener("archon:aex-updated", loadSurfaces);
+  }, []);
+
   useEffect(() => writeSet(COLLAPSE_KEY, collapsed), [collapsed]);
   useEffect(() => writeSet(HIDDEN_KEY, hidden), [hidden]);
 
-  const pillars = useMemo(
-    () =>
-      NAV_PILLARS.filter(
-        (p) => !hidden.has(p.id) && (!p.moduleId || !disabledModules.has(p.moduleId)),
-      ),
-    [hidden, disabledModules],
+  const hiddenNativeRoutes = useMemo(() => {
+    const off = new Set<string>();
+    for (const s of arcxSurfaces) {
+      if (s.embed_mode === "native_route" && s.route && !s.active) {
+        off.add(s.route);
+      }
+    }
+    return off;
+  }, [arcxSurfaces]);
+
+  const customSidebarSurfaces = useMemo(
+    () => arcxSurfaces.filter((s) => s.active && s.slot === "sidebar" && s.embed_mode === "iframe_sandbox"),
+    [arcxSurfaces],
   );
+
+  const pillars = useMemo(() => {
+    const base = NAV_PILLARS.filter(
+      (p) => !hidden.has(p.id) && (!p.moduleId || !disabledModules.has(p.moduleId)),
+    ).map((p) => ({
+      ...p,
+      items: p.items.filter((item) => !hiddenNativeRoutes.has(item.path)),
+    }));
+    if (customSidebarSurfaces.length > 0) {
+      base.push({
+        id: "arcx_extensions",
+        title: "ERWEITERUNGEN (ARCX)",
+        items: customSidebarSurfaces.map((s) => ({
+          id: `ext-${s.id}`,
+          title: s.label || s.name,
+          subtitle: s.subtitle || "ARCX Surface",
+          path: s.route || `/ext/${s.id}`,
+          icon: Puzzle,
+        })),
+      });
+    }
+    return base;
+  }, [hidden, disabledModules, hiddenNativeRoutes, customSidebarSurfaces]);
 
   const toggleCollapse = (id: string) => {
     setCollapsed((prev) => {

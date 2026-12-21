@@ -17,6 +17,7 @@ from backend.aex_loader import (
     approve_and_save_aex_manifest,
     delete_aex_manifest,
     discover_aex_manifests,
+    discover_ui_surfaces,
     inspect_github_repo_for_aex,
     install_from_nexus_registry,
     load_aex_readme,
@@ -54,6 +55,8 @@ class TestAexRequest(BaseModel):
 
 class NexusInstallRequest(BaseModel):
     extension_id: str = Field(..., min_length=2, max_length=64)
+    enable_ui_surface: bool = False
+    ui_surface_slot: Optional[str] = None
 
 
 class UpdateAexConfigRequest(BaseModel):
@@ -95,6 +98,19 @@ def api_list_aex():
     }
 
 
+@router.get("/api/aex/surfaces")
+@router.get("/api/arcx/surfaces")
+def api_list_arcx_surfaces():
+    """Liefert alle ARCX-Extensions mit deklarierter UI-Ansicht (`ui_surface`) für Sidebar & Tabs."""
+    items = discover_ui_surfaces()
+    return {
+        "status": "ok",
+        "count": len(items),
+        "active_count": sum(1 for i in items if i.get("active")),
+        "surfaces": items,
+    }
+
+
 @router.get("/api/aex/nexus/catalog")
 @router.get("/api/arcx/nexus/catalog")
 def api_nexus_catalog(remote: bool = False):
@@ -113,7 +129,11 @@ def api_nexus_install(request: Request, body: NexusInstallRequest):
     """Installiert eine Extension aus ARCHON-NEXUS nach SHA-256- & Policy-Prüfung (HITL)."""
     require_admin_or_503(request)
     try:
-        return install_from_nexus_registry(body.extension_id)
+        return install_from_nexus_registry(
+            body.extension_id,
+            enable_ui_surface=body.enable_ui_surface,
+            ui_surface_slot=body.ui_surface_slot,
+        )
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except ValueError as exc:

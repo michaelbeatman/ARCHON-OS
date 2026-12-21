@@ -371,3 +371,33 @@ def test_archon_nexus_registry_load_install_and_tamper_detection(tmp_path):
     )
     with pytest.raises(ValueError, match="SHA-256"):
         install_from_nexus_registry("erp-odoo", local_dir=fake_nexus, target_root=tmp_path / "dest")
+
+
+def test_arcx_ui_surfaces_discovery_and_opt_in_install(tmp_path):
+    from backend.aex_loader import discover_ui_surfaces, install_from_nexus_registry
+
+    surfaces = discover_ui_surfaces()
+    by_id = {s["id"]: s for s in surfaces}
+    assert "n8n-webhook" in by_id
+    assert by_id["n8n-webhook"]["slot"] == "operations_tab"
+    assert by_id["n8n-webhook"]["embed_mode"] == "native_route"
+    assert "core-obsidian-vault" in by_id
+    assert by_id["core-obsidian-vault"]["route"] == "/library"
+    assert "comfyui" in by_id
+    assert by_id["comfyui"]["embed_mode"] == "iframe_sandbox"
+    # ComfyUI ist standardmäßig Opt-In (aus)
+    assert by_id["comfyui"]["active"] is False
+
+    # Installation aus ARCHON-NEXUS mit explizitem UI-Surface Opt-In
+    install_from_nexus_registry(
+        "comfyui",
+        enable_ui_surface=True,
+        ui_surface_slot="sidebar",
+        target_root=tmp_path,
+    )
+    installed_surfaces = discover_ui_surfaces(root_dir=tmp_path)
+    assert len(installed_surfaces) == 1
+    assert installed_surfaces[0]["surface_enabled"] is True
+    assert installed_surfaces[0]["slot"] == "sidebar"
+    assert installed_surfaces[0]["embed_mode"] == "iframe_sandbox"
+    assert installed_surfaces[0]["route"] == "/ext/comfyui"

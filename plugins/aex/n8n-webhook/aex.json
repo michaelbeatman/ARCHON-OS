@@ -12,7 +12,8 @@
   "trust_tier": "sandboxed",
   "expose_as": [
     "workflow_node",
-    "agent_tool"
+    "agent_tool",
+    "ui_surface"
   ],
   "adapter": {
     "type": "http",
@@ -43,7 +44,21 @@
     "banner_color": "#ea580c",
     "logo_url": "",
     "docs_url": "",
-    "tags": []
+    "tags": [
+      "automation",
+      "webhook",
+      "ui-surface"
+    ],
+    "surface": {
+      "enabled": true,
+      "slot": "operations_tab",
+      "sidebar_section": "operative",
+      "embed_mode": "native_route",
+      "label": "n8n-Automation",
+      "subtitle": "Webhook-Brücke & lokale Automations-Flows",
+      "route": "/operations?tab=automation",
+      "iframe_url": ""
+    }
   },
   "settings": {
     "webhook_base_url": "http://n8n:5678/webhook",

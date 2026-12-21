@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { DASHBOARD, NAV_ITEMS } from "@/nav/navigation";
 import { Sidebar } from "@/shell/Sidebar";
 import { ErrorBoundary } from "@/shell/ErrorBoundary";
@@ -7,6 +7,10 @@ import { DialogHost } from "@/shell/DialogHost";
 import { LoginDialog } from "@/shell/LoginDialog";
 import { I18nProvider } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
+
+const ExtensionSurfaceView = lazy(() =>
+  import("@/views/plugins/ExtensionSurfaceView").then((m) => ({ default: m.ExtensionSurfaceView })),
+);
 
 const BASE_PATH = "/app";
 
@@ -133,8 +137,9 @@ function AppShell() {
   }, []);
 
   const isDashboard = path === DASHBOARD.path || path === "/";
+  const extSurfaceId = path.startsWith("/ext/") ? path.slice("/ext/".length).split("/")[0] || "" : "";
   const navItem = NAV_ITEMS.find((i) => i.path === path);
-  const key = isDashboard ? "dashboard" : navItem?.id ?? "";
+  const key = isDashboard ? "dashboard" : extSurfaceId ? `ext:${extSurfaceId}` : navItem?.id ?? "";
   const View = ROUTE_VIEWS[key];
 
   return (
@@ -188,7 +193,18 @@ function AppShell() {
             </button>
           </div>
         )}
-        {View ? (
+        {extSurfaceId ? (
+          <ErrorBoundary resetKey={`${key}:${authEpoch}`}>
+            <Suspense fallback={<div style={{ padding: 24, fontSize: 13, color: "#94a3b8" }}>ARCX-Ansicht wird geladen …</div>}>
+              <ExtensionSurfaceView
+                key={`${extSurfaceId}:${authEpoch}`}
+                extensionId={extSurfaceId}
+                onOpenPlugins={() => navigate("/plugins")}
+              />
+              <DialogHost />
+            </Suspense>
+          </ErrorBoundary>
+        ) : View ? (
           <ErrorBoundary resetKey={`${key}:${authEpoch}`}>
             <Suspense fallback={<div style={{ padding: 24, fontSize: 13, color: "#94a3b8" }}>Ansicht wird geladen …</div>}>
               <View key={authEpoch} />

@@ -68,6 +68,27 @@ API-Keys, Tokens und Passwörter stehen **niemals** in `aex.json`. Das Manifest 
 - `GET /api/aex` liefert ausschließlich den Boolean-Status (`configured: true | false`), niemals Klartextwerte.
 - `POST /api/aex/{id}/credentials` akzeptiert nur im Manifest deklarierte Keys und speichert sie geschützt in `.env` (`chmod 0600`).
 
+### 3.3 Optionale UI-Surfaces (`expose_as: ["ui_surface"]` — striktes Opt-In)
+Große Integrationen (z. B. **n8n**, **Obsidian / Zentralbibliothek**, **ComfyUI**, **Odoo** oder lokale Dashboards) können optional eine eigene Ansicht als Menüpunkt in der linken Seitenleiste (`slot: "sidebar"`) oder als Tab in Operations (`slot: "operations_tab"`) deklarieren:
+
+```json
+"expose_as": ["workflow_node", "agent_tool", "ui_surface"],
+"ui": {
+  "icon": "🖼️",
+  "surface": {
+    "enabled": false,
+    "slot": "sidebar",
+    "embed_mode": "iframe_sandbox",
+    "label": "ComfyUI Studio",
+    "iframe_url": "http://127.0.0.1:8188"
+  }
+}
+```
+
+- **Strenges Opt-In:** Externe Extensions aus `ARCHON-NEXUS` werden standardmäßig mit `surface.enabled: false` ausgeliefert; Nutzer entscheiden beim Installieren per Checkbox oder jederzeit in den Plugin-Settings, ob ein Menüpunkt erscheint.
+- **Zero-Trust-Isolation:** Externe Extensions laufen ausschließlich im Modus `iframe_sandbox` (`sandbox="allow-scripts allow-forms allow-downloads allow-popups"`, `referrerPolicy="no-referrer"`, kein fremdes JS im Archon-DOM) und respektieren die `network`-Policy (`none` blockiert externe Frames). Nur `builtin`-Core-Module (z. B. `n8n-webhook`, `core-obsidian-vault`) dürfen `native_route` verwenden.
+- **API:** `GET /api/arcx/surfaces` (Alias `/api/aex/surfaces`).
+
 ---
 
 ## 4. Eigenes Projekt in 2 Minuten mit Archon OS verbinden (Quickstart)

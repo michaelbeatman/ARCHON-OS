@@ -41,8 +41,12 @@ def build_registry(source_root: Path = AEX_ROOT_DIR, nexus_dir: Path = NEXUS_LOC
             continue
 
         mf_dump = mf.model_dump(mode="json")
-        # In der Registry sind Dritt-Integrationen standardmäßig deaktiviert bis zum Admin-Toggle
+        # In der Registry sind Dritt-Integrationen und deren UI-Surfaces standardmäßig Opt-In (aus)
         mf_dump["builtin"] = False
+        if isinstance(mf_dump.get("ui"), dict) and isinstance(mf_dump["ui"].get("surface"), dict):
+            mf_dump["ui"]["surface"]["enabled"] = False
+            mf_dump["ui"]["surface"]["embed_mode"] = "iframe_sandbox"
+            mf_dump["ui"]["surface"]["route"] = ""
         parsed_pub = AexManifest.model_validate(mf_dump)
         sha256 = compute_manifest_sha256(parsed_pub)
 
@@ -57,6 +61,7 @@ def build_registry(source_root: Path = AEX_ROOT_DIR, nexus_dir: Path = NEXUS_LOC
         if src_readme.is_file():
             (dest_dir / "README.md").write_text(src_readme.read_text(encoding="utf-8"), encoding="utf-8")
 
+        has_surface = "ui_surface" in parsed_pub.expose_as and parsed_pub.ui.surface is not None
         catalog_items.append({
             "id": parsed_pub.id,
             "name": parsed_pub.name,
@@ -69,6 +74,9 @@ def build_registry(source_root: Path = AEX_ROOT_DIR, nexus_dir: Path = NEXUS_LOC
             "trust_tier": parsed_pub.trust_tier,
             "safety": parsed_pub.safety.model_dump(mode="json"),
             "ui": parsed_pub.ui.model_dump(mode="json"),
+            "has_ui_surface": has_surface,
+            "ui_surface_slot": parsed_pub.ui.surface.slot if has_surface and parsed_pub.ui.surface else "none",
+            "ui_surface_label": (parsed_pub.ui.surface.label or parsed_pub.name) if has_surface and parsed_pub.ui.surface else "",
             "source": parsed_pub.source.model_dump(mode="json"),
             "credentials_required": [c.env_key for c in parsed_pub.credentials if c.required],
             "community_adapter": True,

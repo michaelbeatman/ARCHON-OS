@@ -67,6 +67,10 @@ export function PluginsView() {
   const [topicDraft, setTopicDraft] = useState("");
   const [timeoutDraft, setTimeoutDraft] = useState("120");
   const [networkDraft, setNetworkDraft] = useState<"none" | "local" | "allowlist">("none");
+  const [surfaceEnabledDraft, setSurfaceEnabledDraft] = useState(false);
+  const [surfaceSlotDraft, setSurfaceSlotDraft] = useState<"none" | "sidebar" | "operations_tab">("none");
+  const [surfaceLabelDraft, setSurfaceLabelDraft] = useState("");
+  const [surfaceUrlDraft, setSurfaceUrlDraft] = useState("");
   const [secretInputs, setSecretInputs] = useState<Record<string, string>>({});
   const [testResult, setTestResult] = useState<string | null>(null);
 
@@ -144,6 +148,10 @@ export function PluginsView() {
     setTopicDraft(mf.adapter.topic || mf.adapter.ros_action || "");
     setTimeoutDraft(String(mf.adapter.timeout_sec ?? 120));
     setNetworkDraft(mf.adapter.network ?? "none");
+    setSurfaceEnabledDraft(Boolean(mf.ui?.surface?.enabled));
+    setSurfaceSlotDraft(mf.ui?.surface?.slot ?? "none");
+    setSurfaceLabelDraft(mf.ui?.surface?.label || mf.name);
+    setSurfaceUrlDraft(mf.ui?.surface?.iframe_url || "");
     setSecretInputs({});
     setTestResult(null);
   }, [selected?.manifest.id, selected?.sha256]);
@@ -178,6 +186,7 @@ export function PluginsView() {
         body: JSON.stringify({ enabled: nextEnabled }),
       });
       setNotice(`${item.manifest.name}: ${nextEnabled ? "aktiviert" : "deaktiviert"}.`);
+      window.dispatchEvent(new CustomEvent("archon:aex-updated"));
       await loadCatalog(item.manifest.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Umschalten fehlgeschlagen.");
@@ -215,15 +224,44 @@ export function PluginsView() {
       if (mf.adapter.type === "mqtt") nextAdapter.topic = topicDraft.trim();
       if (mf.adapter.type === "ros2") nextAdapter.ros_action = topicDraft.trim();
 
+      const hasSurfaceIntent =
+        Boolean(mf.ui?.surface) || surfaceEnabledDraft || surfaceSlotDraft !== "none" || Boolean(surfaceUrlDraft.trim());
+      const nextExpose = Array.from(
+        new Set([
+          ...(mf.expose_as ?? ["workflow_node", "agent_tool"]),
+          ...(hasSurfaceIntent ? ["ui_surface"] : []),
+        ]),
+      );
+      const nextUi = {
+        ...(mf.ui ?? {}),
+        ...(hasSurfaceIntent
+          ? {
+              surface: {
+                enabled: surfaceEnabledDraft,
+                slot: surfaceSlotDraft,
+                sidebar_section: mf.ui?.surface?.sidebar_section ?? "extensions",
+                embed_mode: mf.builtin && mf.ui?.surface?.embed_mode === "native_route" ? "native_route" : "iframe_sandbox",
+                label: surfaceLabelDraft.trim() || mf.name,
+                subtitle: mf.ui?.surface?.subtitle || (mf.description ?? "").slice(0, 60),
+                route: mf.builtin && mf.ui?.surface?.embed_mode === "native_route" ? mf.ui?.surface?.route || "" : "",
+                iframe_url: surfaceUrlDraft.trim(),
+              },
+            }
+          : {}),
+      };
+
       await apiFetch(`/api/aex/${encodeURIComponent(mf.id)}/config`, {
         method: "PUT",
         body: JSON.stringify({
+          expose_as: nextExpose,
+          ui: nextUi,
           settings: settingsDraft,
           inputs: nextInputs,
           adapter: nextAdapter,
         }),
       });
       setNotice(`Konfiguration für „${mf.name}“ gespeichert.`);
+      window.dispatchEvent(new CustomEvent("archon:aex-updated"));
       await loadCatalog(mf.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Speichern fehlgeschlagen.");
@@ -280,6 +318,7 @@ export function PluginsView() {
     try {
       await apiFetch(`/api/aex/${encodeURIComponent(selected.manifest.id)}`, { method: "DELETE" });
       setNotice(`Extension „${selected.manifest.name}“ entfernt.`);
+      window.dispatchEvent(new CustomEvent("archon:aex-updated"));
       await loadCatalog();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Entfernen fehlgeschlagen.");
@@ -643,6 +682,53 @@ export function PluginsView() {
                   </div>
                 </div>
               )}
+
+              {/* Menüpunkt & Ansicht (ARCX UI-Surface — Opt-In) */}
+              <div className="space-y-2.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[var(--ds-text-primary)]">
+                    Menüpunkt &amp; Ansicht (ARCX UI-Surface)
+                  </span>
+                  <Switch checked={surfaceEnabledDraft} onCheckedChange={setSurfaceEnabledDraft} disabled={busy} />
+                </div>
+                <p className="text-[11px] text-[var(--ds-text-muted)]">
+                  Strenges Opt-In: Blendet diese Erweiterung als eigenen Menüpunkt oder Operations-Tab in dein Archon ein (externe Ansichten laufen strikt isoliert in einer Sandbox).
+                </p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <label className="flex flex-col gap-1 text-[11px]">
+                    <span className="text-[var(--ds-text-muted)]">Platzierung im Menü</span>
+                    <Select
+                      value={surfaceSlotDraft}
+                      onChange={(e) => setSurfaceSlotDraft(e.target.value as "none" | "sidebar" | "operations_tab")}
+                      className="h-8 text-xs"
+                    >
+                      <option value="none">Kein Menüpunkt (nur Workflow/Tool)</option>
+                      <option value="sidebar">Linke Seitenleiste (eigener Menüpunkt)</option>
+                      <option value="operations_tab">Operations (eigener Tab)</option>
+                    </Select>
+                  </label>
+                  <label className="flex flex-col gap-1 text-[11px]">
+                    <span className="text-[var(--ds-text-muted)]">Menü-Titel</span>
+                    <Input
+                      value={surfaceLabelDraft}
+                      onChange={(e) => setSurfaceLabelDraft(e.target.value)}
+                      placeholder={selected.manifest.name}
+                      className="h-8 text-xs"
+                    />
+                  </label>
+                </div>
+                {!(selected.manifest.builtin && selected.manifest.ui?.surface?.embed_mode === "native_route") && (
+                  <label className="flex flex-col gap-1 text-[11px]">
+                    <span className="text-[var(--ds-text-muted)]">Ansichts-URL (lokal / Sandbox-iframe)</span>
+                    <Input
+                      value={surfaceUrlDraft}
+                      onChange={(e) => setSurfaceUrlDraft(e.target.value)}
+                      placeholder="http://127.0.0.1:8188"
+                      className="h-8 font-mono text-xs"
+                    />
+                  </label>
+                )}
+              </div>
 
               {/* Adapter & Verbindung */}
               <div className="space-y-2.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] p-3">

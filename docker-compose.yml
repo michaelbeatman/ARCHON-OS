@@ -237,7 +237,7 @@ services:
       # Archiv unter ./data erhalten, werden aber nicht mehr einghaengt.
       - archon_data:/app/data
       - ./agent_workspace:/app/agent_workspace
-      - ./obsidian_vault:/app/obsidian_vault
+      - ${ARCHON_OBSIDIAN_DIR:-./obsidian_vault}:/app/obsidian_vault
       - ./plugins:/app/plugins
       - ./config:/app/config
       # B4: dasselbe Replikat wie im `litestream`-Dienst, aber NUR lesend —

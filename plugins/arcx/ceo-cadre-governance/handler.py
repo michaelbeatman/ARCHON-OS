@@ -215,10 +215,22 @@ def apply_approved_cadre_changes(dec: Dict[str, Any], approved_by: str = "operat
             errors.append(aid)
 
     try:
-        from archon.core.profiles import invalidate_hermes_profiles_cache
+        from archon.core.profiles import api_get_hermes_profiles, invalidate_hermes_profiles_cache, save_all_agent_profiles
+        by_id = {str(item.get("agent_id") or "").strip(): item for item in changes if isinstance(item, dict) and item.get("agent_id")}
+        all_profs = api_get_hermes_profiles()
+        changed_ssot = False
+        for p in all_profs:
+            upd = by_id.get(str(p.get("id") or ""))
+            if upd:
+                for key in ("status", "provider", "model", "reasoning_level"):
+                    if upd.get(key):
+                        p[key] = upd[key]
+                        changed_ssot = True
+        if changed_ssot:
+            save_all_agent_profiles(all_profs)
         invalidate_hermes_profiles_cache()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("[CEO-Cadre] SSOT-Sync fehlgeschlagen: %s", exc)
 
     try:
         from backend.audit_log import chained_audit_log

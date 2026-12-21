@@ -228,7 +228,7 @@ function LiveBausteinPreview({ id, demoTab, setDemoTab, demoSwitch, setDemoSwitc
       return (
         <KeyValueList
           items={[
-            { label: "Standard", value: "AEX v1" },
+            { label: "Standard", value: "ARCX v1.1" },
             { label: "Modus", value: "Lokal / Zero-Egress" },
           ]}
         />

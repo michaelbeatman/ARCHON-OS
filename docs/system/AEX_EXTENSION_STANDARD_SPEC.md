@@ -9,7 +9,7 @@
 
 ## 1. Kernprinzip: Ein einheitlicher Standard für jede Erweiterung
 
-Der **Archon Extension Standard (AEX v1.1)** vereint alle Erweiterungsformen von Archon OS — von internen Kernel-Hooks über lokale CLI-Tools, ERP-REST/JSON-RPC-APIs, MCP-Server und `wasmtime`-Module bis hin zu föderierten A2A-Agenten, MQTT-IoT-Geräten und ROS-2-Robotern — unter **einem** deklarativen Manifest (`plugins/aex/<id>/aex.json`), **einem** Sicherheitsmodell und **einer** 3-Spalten-Oberfläche (`Erweiterungen & AEX v1.1 Studio`).
+Der **Archon Extension Standard (ARCX v1.1)** vereint alle Erweiterungsformen von Archon OS — von internen Kernel-Hooks über lokale CLI-Tools, ERP-REST/JSON-RPC-APIs, MCP-Server und `wasmtime`-Module bis hin zu föderierten A2A-Agenten, MQTT-IoT-Geräten und ROS-2-Robotern — unter **einem** deklarativen Manifest (`plugins/aex/<id>/arcx.json` bzw. `aex.json`), **einem** Sicherheitsmodell und **einer** 3-Spalten-Oberfläche (`Erweiterungen & ARCX v1.1 Studio`).
 
 Jede Extension besteht aus einem Verzeichnis unter `plugins/aex/<id>/`:
 - `aex.json` — strikt gegen das Pydantic-Schema (`AexManifest`) validiertes Manifest
@@ -17,7 +17,7 @@ Jede Extension besteht aus einem Verzeichnis unter `plugins/aex/<id>/`:
 
 ---
 
-## 2. Alle 9 produktiven AEX-v1.1-Adapter (0 Fremd-Bloat)
+## 2. Alle 9 produktiven ARCX-v1.1-Adapter (0 Fremd-Bloat)
 
 | `adapter.type` | Protokoll / Ausführung | Typische Einsatzgebiete | Zero-Dependency / Sandbox |
 |---|---|---|---|
@@ -36,7 +36,7 @@ Jede Extension besteht aus einem Verzeichnis unter `plugins/aex/<id>/`:
 ## 3. Einheitliches Sicherheits- & Zugangsdaten-Modell
 
 ### 3.1 `safety`-Block (inkl. Robotik- & ERP-Schutz)
-Jede AEX deklariert ihr Wirkungsprofil im Manifest. Das Pydantic-Schema erzwingt dabei harte Untergrenzen (fail-closed):
+Jede ARCX-Erweiterung deklariert ihr Wirkungsprofil im Manifest. Das Pydantic-Schema erzwingt dabei harte Untergrenzen (fail-closed):
 
 ```json
 "safety": {

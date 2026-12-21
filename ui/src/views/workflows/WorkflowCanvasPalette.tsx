@@ -38,7 +38,7 @@ export interface NodePluginEntry {
 
 export const PALETTE_CATEGORIES = [
   { id: "standard", label: "Standard", icon: "⚙️" },
-  { id: "aex", label: "AEX & Tools", icon: "🧩" },
+  { id: "aex", label: "ARCX & Tools", icon: "🧩" },
   { id: "audio", label: "Musik & Audio", icon: "🎵" },
   { id: "video", label: "Video & Schnitt", icon: "🎬" },
   { id: "design", label: "Bild & Design", icon: "🖼️" },

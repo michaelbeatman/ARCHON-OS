@@ -1,7 +1,7 @@
 /**
- * PluginsView — Einheitliches 3-Spalten AEX v1.1 Extension Studio.
+ * PluginsView — Einheitliches 3-Spalten ARCX v1.1 Extension Studio.
  *
- * Links:  Kategorisierte Liste aller installierten AEX-Extensions (inkl. Core-Hooks, ERP, Media, Robotik/IoT)
+ * Links:  Kategorisierte Liste aller installierten ARCX-Extensions (inkl. Core-Hooks, ERP, Media, Robotik/IoT)
  * Mitte:  Parameter- & Steuerungs-Editor (Aktivieren, sichere .env-API-Keys, Einstellungen, Ports, Adapter, Dry-Run)
  * Rechts: Banner mit Logo/Icon, Metadaten, GitHub-Quelle & gerenderte README.md
  */
@@ -92,7 +92,7 @@ export function PluginsView() {
         return list[0]?.manifest.id ?? "";
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "AEX-Katalog konnte nicht geladen werden.");
+      setError(e instanceof Error ? e.message : "ARCX-Katalog konnte nicht geladen werden.");
     } finally {
       setLoading(false);
     }
@@ -360,7 +360,7 @@ export function PluginsView() {
                 onClick={() => void loadCatalog(selectedId)}
                 disabled={loading}
                 spinning={loading}
-                title="AEX-Katalog neu laden (Sync)"
+                title="ARCX-Katalog neu laden (Sync)"
               />
             </>
           }

@@ -15,23 +15,23 @@
   - `PluginsView.tsx`: Vollhöhen-3-Spalten-Layout (`lg:grid-rows-[minmax(0,1fr)]`) und Browser-Autofill-Schutz gegen fälschliches „admin“-Eintragen im Suchfilter nach F5; einheitliche 40-px Header- & Sync-Icons.
   - **Dauerhafter Profil-SSOT-Fix:** `save_all_agent_profiles()` in `archon/core/profiles.py` projiziert `roles.json` ab sofort atomar mit, und `.git/hooks/pre-commit` synchronisiert `roles.json` automatisch bei Änderungen an `agent_profiles.json`; veraltete `CRM/docker-compose.yml`-Referenz aus `.github/workflows/ci.yml` bereinigt.
 
-## [v0.7.1] — 2026-12-20 (AEX v1 Extension Standard, SCRUM Engine, VC Boardroom, `wasmtime` Sandbox & Multi-Channel Adapters)
+## [v0.7.1] — 2026-12-20 (ARCX v1.1 Extension Standard, SCRUM Engine, VC Boardroom, `wasmtime` Sandbox & Multi-Channel Adapters)
 
-- **M123 — Archon Extension Standard (AEX v1.1), 9 Adapter, ERP-Pack & 3-Spalten-Studio:**
+- **M123 — Archon Extension Standard (ARCX v1.1), 9 Adapter, ERP-Pack & 3-Spalten-Studio:**
   - Deklaratives Plugin-/Konnektivitäts-System (`backend/aex_loader.py`, `backend/aex_runtime.py`, `archon/routers/aex.py`) mit **9 realen Adaptern** ohne Fremd-Bloat: `cli`, `http` (REST/JSON-RPC/GraphQL/OpenAPI/Webhook), `mcp`, `python_module`, `wasm` (M115 `wasmtime`), `core_hook` (In-Process-Bridge für `cost-guard`, `security-audit-hook`, `system-metrics` — extern fail-closed geblockt), `a2a` (M120), `mqtt` (Stdlib MQTT 3.1.1) und `ros2` (`rosbridge_suite` JSON-over-WebSocket).
   - Einheitliches `safety`-Profil (`read_only` / `write_reversible` / `write_irreversible` / `physical_actuation` mit HITL-, FIDO2-Passkey- und Simulate-First-Zwang) sowie sicherer `.env`-Credentials-Tresor (`POST /api/aex/{id}/credentials`, 0600, nie Klartext in API/JSON) und Dry-Run-Test (`POST /api/aex/{id}/test`).
-  - **30 kategorisierte Starter-Extensions** inkl. `README.md`: 3 Core-Hooks, **4 ERP-Konnektoren** (`erp-odoo`, `erp-lexoffice`, `erp-sevdesk`, `erp-datev-zugferd`), 8 Audit-Extensions (`okria-ocr`, `scrapling-fetch`, `timesfm-forecast`, `meeting-transcribe`, `graphify-index`, `yue2-music`, `remotion-render`, `paper-orchestra`), 3 Zukunfts-/USP-Bridges (`ros2-robot-bridge`, `mqtt-iot-bridge`, `a2a-peer-agent`) sowie die 12 Bestands-AEX inkl. lokalem Media-Stack (M147).
+  - **30 kategorisierte Starter-Extensions** inkl. `README.md`: 3 Core-Hooks, **4 ERP-Konnektoren** (`erp-odoo`, `erp-lexoffice`, `erp-sevdesk`, `erp-datev-zugferd`), 8 Audit-Extensions (`okria-ocr`, `scrapling-fetch`, `timesfm-forecast`, `meeting-transcribe`, `graphify-index`, `yue2-music`, `remotion-render`, `paper-orchestra`), 3 Zukunfts-/USP-Bridges (`ros2-robot-bridge`, `mqtt-iot-bridge`, `a2a-peer-agent`) sowie die 12 Bestands-ARCX inkl. lokalem Media-Stack (M147).
   - Kompletter Neubau von `PluginsView.tsx` als **3-Spalten-Extension-Studio** (Links: Themen-Filter & Liste | Mitte: Aktivieren, API-Keys, Einstellungen, Übergabeparameter, Adapter & Dry-Run | Rechts: Themen-Banner mit Logo, GitHub-Quelle & gerenderte `README.md` inkl. Live-GitHub-README-Abruf). Dokumentation vollständig in `docs/system/AEX_EXTENSION_STANDARD_SPEC.md`, `README.md` und `README.de.md` aktualisiert.
 - **M121 — Workflow Studio Upgrades:**
-  - 3-Tab-Stations-Konfigurationsmodal (`WorkflowStationConfigModal.tsx`: Prompt & Agent, dynamisches AEX-/Plugin-Param-Schema, Ausführung & HITL), neuer Palette-Tab `AEX & Tools`, persistente Matrix-Entwürfe über Tab-Wechsel (`sessionStorage`) sowie 1-Klick-**Mermaid**-Export (`flowchart LR`).
+  - 3-Tab-Stations-Konfigurationsmodal (`WorkflowStationConfigModal.tsx`: Prompt & Agent, dynamisches ARCX-/Plugin-Param-Schema, Ausführung & HITL), neuer Palette-Tab `ARCX & Tools`, persistente Matrix-Entwürfe über Tab-Wechsel (`sessionStorage`) sowie 1-Klick-**Mermaid**-Export (`flowchart LR`).
 - **M125 — SCRUM-Mechanik neben dem Kanban:**
   - WAL-SQLite-Engine (`backend/scrum_service.py`, `archon/routers/scrum.py`) und neuer **Scrum**-Tab (`ui/src/views/operations/ScrumPanel.tsx`) direkt neben `Board | Gantt | Graph` für Sprint-Ziele, Kapazität, Backlog-Zuweisung mit Story-Points, Definition-of-Done-Checklisten und Retrospektiven.
 - **M148 — AI-Boardroom VC- & Investor-Simulation:**
   - Eigener 6. Boardroom-Tab **VC-Simulation** (`ui/src/views/boardroom/VcSimulationTab.tsx`) mit 11-Faktoren-/55-Punkte-Ideen-Scorecard, automatischer Top-3-Red-Flag-Erkennung, 10-Slide-Sequoia-Struktur-Checkliste und 1-Klick-Start als kritische Investor-Debatte.
 - **M115 — Echte `wasmtime`-Tool-Sandbox:**
   - `backend/wasm_sandbox.py` + `code_mode_sandbox.py::execute_wasm` mit Fuel- und Linear-Memory-Limits (`StoreLimits`), deaktivierten WASI-Dateisystem-/Netzwerk-Preopens, Capability-Broker-ABI (`archon.call_capability`, `archon.log_utf8`) und fail-closed `require_wasm`.
-- **M120 Phase 2 — A2A-Task-Ingress & AEX-Discovery:**
-  - Aktive AEX-Erweiterungen werden automatisch in `/.well-known/agent-card.json` publiziert (`urn:archon-os:aex:<id>`); neuer A2A-Task-Ingress (`backend/a2a_task_ingress.py`, `POST/GET /api/a2a/tasks`, `POST /api/a2a/tasks/{id}/decision`) mit fail-closed Opt-in (`ARCHON_A2A_INGRESS_ENABLED=1`) und automatischem HITL-Gate.
+- **M120 Phase 2 — A2A-Task-Ingress & ARCX-Discovery:**
+  - Aktive ARCX-Erweiterungen werden automatisch in `/.well-known/agent-card.json` publiziert (`urn:archon-os:aex:<id>`); neuer A2A-Task-Ingress (`backend/a2a_task_ingress.py`, `POST/GET /api/a2a/tasks`, `POST /api/a2a/tasks/{id}/decision`) mit fail-closed Opt-in (`ARCHON_A2A_INGRESS_ENABLED=1`) und automatischem HITL-Gate.
 - **M133 — Multi-Kanal-Adapter-Architektur (Phase 1):**
   - Normalisierte Adapter-Schicht (`backend/channel_adapters.py`, `archon/routers/channels.py`) für **Slack, Discord, Matrix, Signal-Bridge & generische Webhooks** mit SSRF-Host-Schutz, optionalem HITL-Gate und WAL-Audit-Log.
 - **UI-Parität, 25-Baustein-Design-System, M96 & M145 Legacy-Abbau:**

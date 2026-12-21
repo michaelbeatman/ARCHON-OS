@@ -1,6 +1,6 @@
 /**
  * WorkflowStationConfigModal — Umfangreiches Stations-Konfigurationsfenster für
- * den Workflow-Matrix-Editor (Prompt, Agent/Modell, dynamische AEX-/Plugin-Parameter,
+ * den Workflow-Matrix-Editor (Prompt, Agent/Modell, dynamische ARCX-/Plugin-Parameter,
  * Tools, HITL-Gate, Timeout/Retries).
  */
 import { useEffect, useState } from "react";
@@ -283,7 +283,7 @@ export function WorkflowStationConfigModal({
           </div>
         )}
 
-        {/* Tab 2: Dynamische Baustein- & AEX-Übergabeparameter */}
+        {/* Tab 2: Dynamische Baustein- & ARCX-Übergabeparameter */}
         {tab === "params" && (
           <div className="space-y-3">
             <p className="text-[11px] text-[var(--ds-text-muted)]">

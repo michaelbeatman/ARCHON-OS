@@ -1,6 +1,6 @@
 # ERP Connector: Odoo (JSON-RPC)
 
-Bindet bestehende **Odoo**-Instanzen (Community & Enterprise) sauber über AEX an Archon OS an — kein eigenes ERP nötig.
+Bindet bestehende **Odoo**-Instanzen (Community & Enterprise) sauber über ARCX an Archon OS an — kein eigenes ERP nötig.
 
 ## Unterstützte Aktionen
 - `list_contacts` — Kunden & Lieferanten abfragen

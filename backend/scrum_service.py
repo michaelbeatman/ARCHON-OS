@@ -182,7 +182,7 @@ def _row_to_sprint(row: sqlite3.Row, conn: sqlite3.Connection) -> Dict[str, Any]
             "updated_at": "",
         }
 
-    total_points = sum(t["story_points"] for t in tasks)
+    total_points = sum(int(str(t["story_points"])) for t in tasks)
     dod_done = sum(1 for d in dod if bool(d["done"]))
     return {
         "id": sid,

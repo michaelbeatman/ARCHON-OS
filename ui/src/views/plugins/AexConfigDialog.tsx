@@ -1,5 +1,5 @@
 /**
- * AexConfigDialog — Baustein-spezifischer Konfigurationsdialog für AEX-Plugins.
+ * AexConfigDialog — Baustein-spezifischer Konfigurationsdialog für ARCX-Plugins.
  *
  * Erlaubt das Bearbeiten von:
  * 1. Globalen Baustein-Einstellungen (`settings`, z. B. Codec, Webhook-URL, Modell)

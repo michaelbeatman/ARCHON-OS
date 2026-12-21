@@ -1,6 +1,6 @@
 # ERP Connector: Lexoffice (REST API)
 
-Direkte AEX-Brücke zu **Lexoffice / Lexware Office** für DACH-Unternehmen.
+Direkte ARCX-Brücke zu **Lexoffice / Lexware Office** für DACH-Unternehmen.
 
 ## Typische Workflows
 1. Eingehende PDF-Rechnung mit `okria-ocr` lokal auslesen

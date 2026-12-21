@@ -1,7 +1,7 @@
 /**
- * AexExtensionsSection — Einheitliche Archon Extension (AEX v1) Plugin-Zentrale:
+ * AexExtensionsSection — Einheitliche Archon Extension (ARCX v1.1) Plugin-Zentrale:
  * - Neues Plugin hinzufügen (GitHub „Inspect → Approve“ ODER manuelles Formular)
- * - Alle AEX-Plugins (inkl. aller Workflow-Bausteine) in einer einheitlichen Liste
+ * - Alle ARCX-Plugins (inkl. aller Workflow-Bausteine) in einer einheitlichen Liste
  *   mit An/Aus-Toggle, Konfigurieren-Dialog (Einstellungen & Übergabeparameter) und Entfernen.
  */
 import { useCallback, useEffect, useState } from "react";
@@ -125,7 +125,7 @@ export function AexExtensionsSection() {
       const data = await res.json();
       setItems(Array.isArray(data?.items) ? data.items : []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "AEX-Plugins konnten nicht geladen werden.");
+      setError(err instanceof Error ? err.message : "ARCX-Plugins konnten nicht geladen werden.");
     } finally {
       setLoading(false);
     }
@@ -222,7 +222,7 @@ export function AexExtensionsSection() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(String(data?.detail || `HTTP ${res.status}`));
       setNotice(
-        `AEX „${String(data?.id || parsed?.id || "")}“ gespeichert — sofort als Workflow-Baustein & Agent-Tool verfügbar.`,
+        `ARCX „${String(data?.id || parsed?.id || "")}“ gespeichert — sofort als Workflow-Baustein & Agent-Tool verfügbar.`,
       );
       setInspectResult(null);
       setDraftJson("");
@@ -271,7 +271,7 @@ export function AexExtensionsSection() {
       id: cleanId,
       name: cleanName,
       version: "1.0.0",
-      description: manualDescription.trim() || `${cleanName} (AEX-Plugin)`,
+      description: manualDescription.trim() || `${cleanName} (ARCX-Plugin)`,
       category: manualCategory,
       license: "MIT",
       enabled: true,
@@ -329,14 +329,14 @@ export function AexExtensionsSection() {
     <section
       className="space-y-4 rounded-[var(--ds-radius-lg)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/40 p-4"
       data-testid="aex-extensions-section"
-      aria-label="Archon Extensions (AEX) & Workflow-Bausteine"
+      aria-label="Archon Extensions (ARCX) & Workflow-Bausteine"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
             <Layers className="h-4 w-4 text-[var(--ds-accent)]" aria-hidden />
             <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--ds-text-primary)]">
-              Archon Extensions (AEX) — Plugins &amp; Workflow-Bausteine
+              Archon Extensions (ARCX) — Plugins &amp; Workflow-Bausteine
             </h2>
             <Badge tone="neutral" className="font-mono text-[10px]">
               {activeCount} / {items.length} aktiv
@@ -438,7 +438,7 @@ export function AexExtensionsSection() {
                 value={repoUrl}
                 onChange={(e) => setRepoUrl(e.target.value)}
                 placeholder="https://github.com/owner/repo"
-                aria-label="GitHub Repository URL für AEX-Import"
+                aria-label="GitHub Repository URL für ARCX-Import"
                 data-testid="aex-github-url-input"
                 className="min-w-[240px] flex-1 font-mono text-[11px]"
               />
@@ -653,21 +653,21 @@ export function AexExtensionsSection() {
         )}
       </Card>
 
-      {/* Einheitliche Liste aller AEX-Plugins */}
+      {/* Einheitliche Liste aller ARCX-Plugins */}
       {error ? (
         <div
           role="alert"
           className="rounded-[var(--ds-radius-md)] border border-rose-500/30 bg-rose-500/10 px-3 py-2 font-mono text-[11px] text-rose-600 dark:text-rose-400"
         >
-          AEX-Fehler: {error}
+          ARCX-Fehler: {error}
         </div>
       ) : loading && items.length === 0 ? (
         <p className="py-3 text-center font-mono text-[11px] text-[var(--ds-text-muted)]">
-          Lade AEX-Plugins …
+          Lade ARCX-Plugins …
         </p>
       ) : items.length === 0 ? (
         <p className="py-2 text-[11px] text-[var(--ds-text-muted)]">
-          Keine AEX-Plugins vorhanden. Lege oben ein neues Plugin an oder importiere ein GitHub-Repo.
+          Keine ARCX-Plugins vorhanden. Lege oben ein neues Plugin an oder importiere ein GitHub-Repo.
         </p>
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="aex-cards-grid">

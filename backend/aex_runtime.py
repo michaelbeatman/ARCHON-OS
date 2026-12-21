@@ -481,20 +481,28 @@ async def execute_aex_plugin(
             }
 
         from utils.safe_http import safe_http_request
-        resp = await asyncio.to_thread(
+
+        headers.setdefault("Content-Type", "application/json")
+        body_bytes = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        status_code, _resp_headers, raw_bytes = await asyncio.to_thread(
             safe_http_request,
-            "POST",
             endpoint,
+            method="POST",
             headers=headers,
-            json_body=payload,
-            timeout=timeout_sec,
+            data=body_bytes,
+            timeout=float(timeout_sec),
         )
-        ok = 200 <= int(resp.get("status_code", 500)) < 300
-        _record_aex_audit(manifest.id, "ok" if ok else "failed", {"adapter": "http", "protocol": proto, "status_code": resp.get("status_code")})
+        body_text = raw_bytes.decode("utf-8", errors="replace")
+        try:
+            parsed_json: Any = json.loads(body_text) if body_text.strip() else None
+        except Exception:
+            parsed_json = None
+        ok = 200 <= status_code < 300
+        _record_aex_audit(manifest.id, "ok" if ok else "failed", {"adapter": "http", "protocol": proto, "status_code": status_code})
         return {
             "status": "ok" if ok else "error",
-            "content": str(resp.get("text") or resp.get("body") or ""),
-            "data": resp.get("json"),
+            "content": body_text,
+            "data": parsed_json,
             "artifact_dir": str(artifact_dir),
             "aex_id": manifest.id,
         }
@@ -571,11 +579,15 @@ async def execute_aex_plugin(
 
     # 6) Core-Hook-Adapter (In-Process Bridge auf PluginManager)
     if adapter_type == "core_hook":
-        from backend.plugin_manager import WIRED_HOOKS, plugin_manager
+        from backend.plugin_manager import WIRED_HOOKS, get_plugin_manager
+
+        pm = get_plugin_manager()
         pid = manifest.adapter.core_plugin_id
-        if pid not in plugin_manager.plugins:
-            plugin_manager.discover_and_load_all()
-        plug = plugin_manager.plugins.get(pid)
+        if not pid:
+            return {"status": "error", "error": f"AEX '{manifest.id}': core_plugin_id fehlt.", "content": ""}
+        if pid not in pm.plugins:
+            pm.load_all_plugins()
+        plug = pm.plugins.get(pid)
         if plug is None:
             return {"status": "error", "error": f"Core-Hook-Plugin '{pid}' nicht geladen.", "content": ""}
         wired = [h for h in plug.declared_hooks if h in WIRED_HOOKS]
@@ -616,21 +628,29 @@ async def execute_aex_plugin(
                 "aex_id": manifest.id,
             }
         from utils.safe_http import safe_http_request
+
         headers = _build_http_auth_headers(manifest, cred_values)
-        resp = await asyncio.to_thread(
+        headers.setdefault("Content-Type", "application/json")
+        a2a_bytes = json.dumps(task_payload, ensure_ascii=False).encode("utf-8")
+        a2a_status, _a2a_headers, a2a_raw = await asyncio.to_thread(
             safe_http_request,
-            "POST",
             f"{endpoint}/api/a2a/tasks",
+            method="POST",
             headers=headers,
-            json_body=task_payload,
-            timeout=timeout_sec,
+            data=a2a_bytes,
+            timeout=float(timeout_sec),
         )
-        ok = 200 <= int(resp.get("status_code", 500)) < 300
+        a2a_text = a2a_raw.decode("utf-8", errors="replace")
+        try:
+            a2a_json: Any = json.loads(a2a_text) if a2a_text.strip() else None
+        except Exception:
+            a2a_json = None
+        ok = 200 <= a2a_status < 300
         _record_aex_audit(manifest.id, "ok" if ok else "failed", {"adapter": "a2a", "endpoint": endpoint})
         return {
             "status": "ok" if ok else "error",
-            "content": str(resp.get("text") or resp.get("body") or ""),
-            "data": resp.get("json"),
+            "content": a2a_text,
+            "data": a2a_json,
             "aex_id": manifest.id,
         }
 
@@ -641,7 +661,7 @@ async def execute_aex_plugin(
             return {"status": "blocked", "error": "ZERO_EGRESS_BLOCKED: Externer MQTT-Broker gesperrt.", "content": ""}
         parsed = urlparse(endpoint if "://" in endpoint else f"mqtt://{endpoint}")
         host = parsed.hostname or "127.0.0.1"
-        port = parsed.port or 1883
+        mqtt_port: int = int(parsed.port or 1883)
         topic = str(merged_inputs.get("topic") or manifest.adapter.topic or manifest.settings.get("default_topic") or "archon/events")
         msg_obj = merged_inputs.get("payload") if merged_inputs.get("payload") is not None else merged_inputs
         raw_payload = json.dumps(msg_obj, ensure_ascii=False).encode("utf-8") if not isinstance(msg_obj, str) else msg_obj.encode("utf-8")
@@ -650,17 +670,17 @@ async def execute_aex_plugin(
                 "status": "ok",
                 "dry_run": True,
                 "adapter": "mqtt",
-                "broker": f"{host}:{port}",
+                "broker": f"{host}:{mqtt_port}",
                 "topic": topic,
                 "bytes": len(raw_payload),
-                "content": f"[DRY-RUN] MQTT PUBLISH → {host}:{port} Topic '{topic}' ({len(raw_payload)} Bytes).",
+                "content": f"[DRY-RUN] MQTT PUBLISH → {host}:{mqtt_port} Topic '{topic}' ({len(raw_payload)} Bytes).",
                 "aex_id": manifest.id,
             }
         user_val = cred_values.get("MQTT_USERNAME", "")
         pass_val = cred_values.get("MQTT_PASSWORD", "")
         res = await _mqtt_publish_async(
             host,
-            port,
+            mqtt_port,
             topic=topic,
             payload=raw_payload,
             client_id=f"archon-{manifest.id[:12]}",

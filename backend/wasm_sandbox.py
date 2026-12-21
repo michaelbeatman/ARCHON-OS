@@ -77,7 +77,7 @@ def get_wasm_sandbox_status() -> Dict[str, Any]:
     version = ""
     if available:
         try:
-            import wasmtime  # type: ignore
+            import wasmtime
 
             version = str(getattr(wasmtime, "__version__", "installed"))
         except Exception:
@@ -100,7 +100,7 @@ def _load_wasmtime(wasmtime_mod: Optional[Any]) -> Optional[Any]:
     if not detect_wasmtime_available():
         return None
     try:
-        import wasmtime  # type: ignore
+        import wasmtime
 
         return wasmtime
     except Exception:

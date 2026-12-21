@@ -32,7 +32,7 @@ ein neues `# type: ignore`, ein neuer MyPy-Fehler oder eine neue Importkante ent
 | `main.py` Router-Imports | 355 | 313 (sha256-Marker `7ab0edf…`) | 40 neu / Ziel 0; kein Wachstum, kein Austausch |
 | `PassthroughBody`-Handler | 32 | 31 | 2 neu (Text-Edit-Endpunkte in v0.6.8.3) / Ziel 0 |
 | Zyklische Modulpaare | 49 | 48 | 0 neu; 0 auf Modulebene (hart) |
-| `# type: ignore` (TYPE_IGNORE-Ratchet, MyPy-Scope) | 274 | 362 Marker in 74 Dateien | 0 neu / Ziel 0 |
+| `# type: ignore` (TYPE_IGNORE-Ratchet, MyPy-Scope) | 274 | 360 Marker in 73 Dateien | 0 neu / Ziel 0 |
 | MyPy-Full-Run-Fehler | nicht gemessen | 23 echte Fehler / 11 Baseline-Keys / 626 Dateien (Core `archon/`, `backend/`, `utils/`, `main.py` = 0 Fehler) | 0 neu; Abnahme erst bei 0 |
 
 Die Zahlen sind mit demselben Gate neu erzeugt worden, der sie prüft

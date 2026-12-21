@@ -187,6 +187,10 @@ class AexSourceSpec(BaseModel):
     author: str = ""
 
 
+def _default_expose_as() -> List[ExposeTarget]:
+    return ["workflow_node", "agent_tool"]
+
+
 class AexManifest(BaseModel):
     aex_version: Literal["1.0", "1.1"] = "1.1"
     arcx_version: Literal["1.1"] = "1.1"
@@ -200,9 +204,7 @@ class AexManifest(BaseModel):
     builtin: bool = False
     workflow_node_id: Optional[str] = None
     trust_tier: Literal["sandboxed", "host_verified"] = "sandboxed"
-    expose_as: List[ExposeTarget] = Field(
-        default_factory=lambda: ["workflow_node", "agent_tool"]
-    )
+    expose_as: List[ExposeTarget] = Field(default_factory=_default_expose_as)
     adapter: AexAdapterSpec
     safety: AexSafetySpec = Field(default_factory=AexSafetySpec)
     credentials: List[AexCredentialSpec] = Field(default_factory=list)
@@ -409,19 +411,21 @@ def _sync_core_hook_to_plugin_manager(manifest: AexManifest, *, enabled: Optiona
     if manifest.adapter.type != "core_hook" or not manifest.adapter.core_plugin_id:
         return
     try:
-        from backend.plugin_manager import plugin_manager
+        from backend.plugin_manager import get_plugin_manager
+
+        pm = get_plugin_manager()
         pid = manifest.adapter.core_plugin_id
-        if pid not in plugin_manager.plugins:
-            plugin_manager.discover_and_load_all()
-        if pid not in plugin_manager.plugins:
+        if pid not in pm.plugins:
+            pm.load_all_plugins()
+        if pid not in pm.plugins:
             return
         if enabled is not None:
             if enabled:
-                plugin_manager.enable_plugin(pid)
+                pm.enable_plugin(pid)
             else:
-                plugin_manager.disable_plugin(pid)
+                pm.disable_plugin(pid)
         if settings is not None:
-            plugin_manager.plugins[pid].save_config(settings)
+            pm.plugins[pid].save_config(settings)
     except Exception:
         pass
 
@@ -430,11 +434,13 @@ def _read_core_hook_runtime_info(manifest: AexManifest) -> Dict[str, Any]:
     if manifest.adapter.type != "core_hook" or not manifest.adapter.core_plugin_id:
         return {}
     try:
-        from backend.plugin_manager import WIRED_HOOKS, plugin_manager
+        from backend.plugin_manager import WIRED_HOOKS, get_plugin_manager
+
+        pm = get_plugin_manager()
         pid = manifest.adapter.core_plugin_id
-        if pid not in plugin_manager.plugins:
-            plugin_manager.discover_and_load_all()
-        plug = plugin_manager.plugins.get(pid)
+        if pid not in pm.plugins:
+            pm.load_all_plugins()
+        plug = pm.plugins.get(pid)
         if plug is None:
             return {}
         wired = [h for h in plug.declared_hooks if h in WIRED_HOOKS]

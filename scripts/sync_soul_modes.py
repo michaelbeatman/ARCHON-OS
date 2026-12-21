@@ -1692,7 +1692,10 @@ def get_profile_directories() -> List[str]:
     ]
     for cand in candidates:
         if cand and os.path.exists(os.path.dirname(cand)):
-            os.makedirs(cand, exist_ok=True)
+            try:
+                os.makedirs(cand, exist_ok=True)
+            except OSError:
+                continue
             real = os.path.realpath(cand)
             if all(os.path.realpath(x) != real for x in dirs):
                 dirs.append(cand)

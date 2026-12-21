@@ -1,0 +1,25 @@
+id: archon-governance-kernel
+name: Archon Governance Kernel (Tool Warrants, Taint Guard & Effect-Ledger)
+version: 1.1.0
+author: Michael Keller (Archon OS)
+license: MIT
+homepage: https://github.com/michaelbeatman/ARCHON-OS
+description: >-
+  Cryptographic execution governance for Hermes Agent: HMAC-SHA256 parameter-bound
+  single-use Tool Warrants, Session Taint Guard against indirect prompt injection,
+  crash-safe Idempotent Effect-Ledger, emergency Kill-Switch & audit report export.
+entry: __init__.py
+api: dashboard/plugin_api.py
+desktop: desktop/plugin.js
+skills:
+  - skills/archon-governance-kernel
+hooks:
+  - pre_tool_call
+  - post_tool_call
+tools:
+  - governance_status
+  - governance_issue_warrant
+  - governance_check_tool_call
+  - governance_mark_tainted
+  - governance_toggle_killswitch
+  - governance_export_report

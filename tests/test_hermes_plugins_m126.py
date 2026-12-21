@@ -14,6 +14,7 @@ EXPECTED_PLUGINS = (
     "archon-ai-boardroom",
     "archon-nexus-bridge",
     "archon-free-tier-radar",
+    "archon-governance-kernel",
 )
 ALLOWED_DESKTOP_IMPORTS = {"@hermes/plugin-sdk", "react", "react/jsx-runtime"}
 
@@ -145,3 +146,67 @@ def test_archon_free_tier_radar_offline_and_local_recommendation():
     assert rec["recommended"] is not None
     assert rec["recommended"]["local_gdpr"] is True
     assert "hermes config set" in rec["recommended"]["hermes_cmd"]
+
+
+def test_archon_governance_kernel_warrants_taint_ledger_and_killswitch(tmp_path):
+    core = _load_core("archon-governance-kernel")
+
+    # 1) Untrusted read automatically taints the session
+    taint_res = core.evaluate_tool_call("web_search", {"q": "invoice"}, session_id="s1", state_dir=tmp_path)
+    assert taint_res["allowed"] is True and taint_res["session_tainted"] is True
+
+    # 2) Privileged tool without warrant MUST be blocked fail-closed
+    no_warrant = core.evaluate_tool_call(
+        "send_email", {"to": "ceo@example.com", "amount": 50}, session_id="s1", state_dir=tmp_path
+    )
+    assert no_warrant["allowed"] is False and no_warrant["gate"] == "warrant_required"
+
+    # 3) Issue parameter-bound HMAC warrant -> tampered args MUST fail closed
+    w = core.issue_warrant("send_email", {"to": "ceo@example.com", "amount": 50}, state_dir=tmp_path)
+    tampered = core.evaluate_tool_call(
+        "send_email",
+        {"to": "attacker@evil.example", "amount": 5000},
+        session_id="s1",
+        warrant_id=w["warrant_id"],
+        state_dir=tmp_path,
+    )
+    assert tampered["allowed"] is False and "PARAM_TAMPERING" in tampered["reason"]
+
+    # 4) Exact args + fresh idempotency_key -> ALLOWED and warrant consumed (single-use)
+    ok = core.evaluate_tool_call(
+        "send_email",
+        {"to": "ceo@example.com", "amount": 50},
+        session_id="s1",
+        warrant_id=w["warrant_id"],
+        idempotency_key="mail-2026-001",
+        state_dir=tmp_path,
+    )
+    assert ok["allowed"] is True
+
+    # 5) Replay of consumed warrant -> BLOCKED
+    replay = core.evaluate_tool_call(
+        "send_email",
+        {"to": "ceo@example.com", "amount": 50},
+        session_id="s1",
+        warrant_id=w["warrant_id"],
+        state_dir=tmp_path,
+    )
+    assert replay["allowed"] is False and "REPLAY_BLOCKED" in replay["reason"]
+
+    # 6) Duplicate Effect-Ledger idempotency_key -> BLOCKED even with a brand-new warrant
+    w2 = core.issue_warrant("send_email", {"to": "ceo@example.com", "amount": 50}, state_dir=tmp_path)
+    dup = core.evaluate_tool_call(
+        "send_email",
+        {"to": "ceo@example.com", "amount": 50},
+        session_id="s1",
+        warrant_id=w2["warrant_id"],
+        idempotency_key="mail-2026-001",
+        state_dir=tmp_path,
+    )
+    assert dup["allowed"] is False and dup["gate"] == "effect_ledger"
+
+    # 7) Global Kill-Switch blocks everything privileged immediately
+    core.set_kill_switch(True, reason="Incident test", state_dir=tmp_path)
+    killed = core.evaluate_tool_call("terminal", {"cmd": "ls"}, session_id="s2", state_dir=tmp_path)
+    assert killed["allowed"] is False and killed["gate"] == "kill_switch"
+    assert "Archon Governance Kernel" in core.export_governance_report(state_dir=tmp_path)

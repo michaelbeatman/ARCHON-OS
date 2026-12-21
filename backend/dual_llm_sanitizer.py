@@ -93,7 +93,7 @@ def _quarantine_raw_text(raw_text: str, source_id: str, source_type: str, digest
     Rückgabe ist ein relativer Pfad (gegenüber ``ARCHON_DATA_DIR`` bzw.
     ``WORKSPACE_DIR``), damit der GoBD-Block portabel und nachprüfbar bleibt.
     """
-    root = str(os.environ.get("ARCHON_DATA_DIR", "") or "").strip() or WORKSPACE_DIR
+    root = str(os.environ.get("ARCHON_DATA_DIR", "") or "").strip() or os.path.join(WORKSPACE_DIR, "data")
     rel = os.path.join("quarantine", "prompt_injection", f"{digest}.json")
     target = os.path.join(root, rel)
     os.makedirs(os.path.dirname(target), exist_ok=True)

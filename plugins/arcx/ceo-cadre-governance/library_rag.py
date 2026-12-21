@@ -63,8 +63,8 @@ def _resolve_db_path() -> str:
 
 
 def _connect() -> sqlite3.Connection:
-    conn = sqlite3.connect(_resolve_db_path(), timeout=15.0)
-    conn.execute("PRAGMA busy_timeout=15000")
+    conn = sqlite3.connect(_resolve_db_path(), timeout=5.0)
+    conn.execute("PRAGMA busy_timeout=5000")
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=NORMAL")
     conn.executescript(

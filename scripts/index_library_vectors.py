@@ -85,8 +85,8 @@ def main() -> int:
     print("FTS5 SYNC:", sync_info, flush=True)
 
     db_path = rag._resolve_db_path()
-    conn = sqlite3.connect(db_path, timeout=30.0)
-    conn.execute("PRAGMA busy_timeout=30000")
+    conn = sqlite3.connect(db_path, timeout=5.0)
+    conn.execute("PRAGMA busy_timeout=5000")
     conn.execute("PRAGMA journal_mode=WAL")
 
     sql = (

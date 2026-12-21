@@ -11,6 +11,7 @@ Current release: v0.7.2 (pre-1.0).
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Release: v0.7.2](https://img.shields.io/badge/Release-v0.7.2-6366f1.svg)](CHANGELOG.md)
+[![ARCHON-NEXUS: ARCX v1.1](https://img.shields.io/badge/ARCHON--NEXUS-ARCX%20v1.1%20Registry-ef233c.svg)](https://github.com/michaelbeatman/archon-nexus)
 [![Agents: 72 Profiles](https://img.shields.io/badge/Profiles-72%20in%208%20Domains%20(EN%2FDE)-emerald.svg)](agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
 [![Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](Dockerfile)
@@ -19,7 +20,7 @@ Current release: v0.7.2 (pre-1.0).
 
 **🇬🇧 English** · [🇩🇪 Deutsch](README.de.md) · [🇪🇸 Español](docs/readme/README.es.md) · [🇫🇷 Français](docs/readme/README.fr.md) · [🇵🇹 Português](docs/readme/README.pt.md) · [🇷🇺 Русский](docs/readme/README.ru.md) · [🇯🇵 日本語](docs/readme/README.ja.md) · [🇰🇷 한국어](docs/readme/README.ko.md) · [🇨🇳 中文](docs/readme/README.zh.md) · [🇮🇹 Italiano](docs/readme/README.it.md) · [🇳🇱 Nederlands](docs/readme/README.nl.md) · [🇵🇱 Polski](docs/readme/README.pl.md) · [🇹🇷 Türkçe](docs/readme/README.tr.md)
 
-[🌐 Live Landing Page](https://michaelbeatman.github.io/ARCHON-OS/) | [🤖 AI Agent Install Protocol](INSTALL_AGENT.md) | [⚡ Zero-Key Live Demo](#option-c-instant-zero-key-read-only-demo-archon_demo_modetrue) | [📘 Manuals & PDFs](#documentation--manuals-pdf)
+[🌐 Live Landing Page](https://michaelbeatman.github.io/ARCHON-OS/) | [🧩 ARCHON-NEXUS Registry](https://github.com/michaelbeatman/archon-nexus) | [🤖 AI Agent Install Protocol](INSTALL_AGENT.md) | [⚡ Zero-Key Live Demo](#option-c-instant-zero-key-read-only-demo-archon_demo_modetrue) | [📘 Manuals & PDFs](#documentation--manuals-pdf)
 
 </div>
 
@@ -48,7 +49,7 @@ Archon OS is a **self-hosted, governance-first multi-agent orchestration suite**
 
 The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions in `v0.7.2` and recent releases:
 
-- **ARCX v1.1 Unified Extension Standard & ARCHON-NEXUS (M123, 9 Adapters & 30 Starter Extensions):** Connect any external tool, API, ERP, IoT broker, or robot through one declarative `arcx.json` manifest — supporting **9 real adapters** (`cli`, `http` REST/JSON-RPC/GraphQL/OpenAPI/Webhook, `mcp`, `python_module`, `wasm` M115, `core_hook`, `a2a`, `mqtt`, `ros2`), a unified `safety` profile (`physical_actuation` enforces HITL + FIDO2 Passkey + Simulate-First), `.env` secret isolation, the open **ARCHON-NEXUS** registry (`archon-nexus/registry.json` with SHA-256 verification & Fair-Use community adapters), GitHub **Inspect → Approve**, a **3-column Extension Studio** (List | Params & Keys | Banner & README), and **4 ERP connectors** (`erp-odoo`, `erp-lexoffice`, `erp-sevdesk`, `erp-datev-zugferd`). See [ARCX v1.1 Spec & Quickstart](docs/system/AEX_EXTENSION_STANDARD_SPEC.md).
+- **ARCX v1.1 Unified Extension Standard, Opt-In UI Surfaces & [ARCHON-NEXUS](https://github.com/michaelbeatman/archon-nexus) (M123, 9 Adapters & 31 Starter Extensions):** Connect any external tool, API, ERP, IoT broker, or robot through one declarative `arcx.json` manifest — supporting **9 real adapters** (`cli`, `http` REST/JSON-RPC/GraphQL/OpenAPI/Webhook, `mcp`, `python_module`, `wasm` M115, `core_hook`, `a2a`, `mqtt`, `ros2`), Opt-In **UI Surfaces** (`ui_surface` for Sidebar & Operations tabs with sandboxed iframe isolation), a unified `safety` profile (`physical_actuation` enforces HITL + FIDO2 Passkey + Simulate-First), `.env` secret isolation, the open **[ARCHON-NEXUS](https://github.com/michaelbeatman/archon-nexus)** Fair-Use registry (SHA-256 verification & 1-click catalog), GitHub **Inspect → Approve**, a **3-column Extension Studio**, and **4 ERP connectors** (`erp-odoo`, `erp-lexoffice`, `erp-sevdesk`, `erp-datev-zugferd`). See [ARCX v1.1 Spec & Quickstart](docs/system/AEX_EXTENSION_STANDARD_SPEC.md).
 - **Workflow Studio (M121), SCRUM (M125) & VC Boardroom (M148):** 3-tab workflow station config modal + 1-click Mermaid export; native **Scrum** mode alongside Kanban (sprints, story points, DoD checklists, retrospectives); dedicated **VC-Simulation** tab in AI Boardroom (11-factor / 55-point scorecard + 10-slide Sequoia review).
 - **Hardened Sandbox, A2A Ingress & Multi-Channel Adapters (M115, M120, M133):** `wasmtime` tool sandbox with fuel/memory caps and Capability-Broker ABI (`archon.call_capability`), fail-closed A2A task ingress (`POST /api/a2a/tasks`) with automatic HITL gating and active AEX discovery in `/.well-known/agent-card.json`, plus normalized channel adapters for Slack, Discord, Matrix, Signal-Bridge, and generic webhooks.
 - **25-Element Design System, M96 Report Builder & M145 Cleanup:** Live-wired 25-element `.os-*` design editor, drag-and-drop Telegram/Popup/App report designer, full React UI parity, and removal of 19 unused classic HTML templates.

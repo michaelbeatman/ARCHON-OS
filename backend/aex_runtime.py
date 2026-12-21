@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import asyncio
 import base64
-import hashlib
 import importlib
 import inspect
 import json
@@ -29,8 +28,8 @@ from urllib.parse import urlparse
 
 from backend.aex_loader import (
     AEX_ROOT_DIR,
-    AexManifest,
     WORKSPACE_DIR,
+    AexManifest,
     build_external_agent_env,
     compute_manifest_sha256,
     resolve_aex_credential_values,
@@ -549,7 +548,11 @@ async def execute_aex_plugin(
 
     # 5) WASM-Adapter (M115 wasmtime-Sandbox)
     if adapter_type == "wasm":
-        from backend.wasm_sandbox import WasmSandboxConfig, execute_wasm_module, get_wasm_sandbox_status
+        from backend.wasm_sandbox import (
+            WasmSandboxConfig,
+            execute_wasm_module,
+            get_wasm_sandbox_status,
+        )
         wasm_file = str(manifest.adapter.wasm_path or "").strip()
         if dry_run:
             return {

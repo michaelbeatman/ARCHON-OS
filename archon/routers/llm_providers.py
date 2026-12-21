@@ -399,7 +399,12 @@ def api_get_models_catalog(provider: str = Query("omniroute")):
         import api_provider
         keys = api_provider.collect_keys() or {}
         if p not in ("omniroute", "ollama"):
-            configured = bool(keys.get(p) or keys.get(p.upper()))
+            configured = bool(
+                keys.get(p)
+                or keys.get(p.upper())
+                or keys.get(f"{p.upper()}_API_KEY")
+                or (p == "google" and (keys.get("GEMINI_API_KEY") or keys.get("GOOGLE_API_KEY")))
+            )
     except Exception:
         keys = {}
 
@@ -1126,7 +1131,18 @@ def get_profile_provider_status(profile_id: str) -> Dict[str, Any]:
     safe_id = "".join(c for c in str(profile_id or "") if c.isalnum() or c in ("_", "-"))
     root_dir = _M146Path(__file__).resolve().parents[2]
     root_env_keys = _read_env_key_presence(root_dir / ".env")
-    prof_env_keys = _read_env_key_presence(root_dir / "hermes_profiles" / safe_id / ".env") if safe_id else set()
+    root_env_keys |= _read_env_key_presence(_M146Path("/opt/data/.env"))
+    root_env_keys |= _read_env_key_presence(root_dir / ".hermes" / ".env")
+    try:
+        import api_provider
+        collected = api_provider.collect_keys() or {}
+        root_env_keys |= {k for k, v in collected.items() if str(v or "").strip()}
+    except Exception:
+        pass
+    prof_env_keys = set()
+    if safe_id:
+        for base in (root_dir / "hermes_profiles", _M146Path("/opt/data/profiles"), root_dir / ".hermes" / "profiles"):
+            prof_env_keys |= _read_env_key_presence(base / safe_id / ".env")
 
     providers: Dict[str, Dict[str, Any]] = {}
     for prov, env_vars, is_local, default_url in _M146_PROVIDER_SPEC:

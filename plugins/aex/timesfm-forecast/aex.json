@@ -1,0 +1,88 @@
+{
+  "aex_version": "1.1",
+  "id": "timesfm-forecast",
+  "name": "Google TimesFM Forecasting",
+  "version": "1.0.0",
+  "description": "Open-Source Foundation-Model für Zeitreihenprognosen (Markt-Radar M143, Cashflow, Lagerbestand).",
+  "category": "finance",
+  "license": "Apache-2.0",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "sandboxed",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "http",
+    "protocol": "rest",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "http://127.0.0.1:8082/forecast",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 120,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "📈",
+    "banner_color": "#059669",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": [
+      "forecasting",
+      "timeseries",
+      "m143",
+      "finance"
+    ]
+  },
+  "settings": {
+    "horizon_steps": 14,
+    "frequency": "daily"
+  },
+  "inputs": {
+    "series": {
+      "type": "json",
+      "required": true,
+      "description": "JSON-Array numerischer Zeitreihenwerte",
+      "filename": "",
+      "default": null
+    },
+    "horizon": {
+      "type": "text",
+      "required": false,
+      "description": "Prognose-Horizont (Schritte)",
+      "filename": "",
+      "default": "14"
+    }
+  },
+  "outputs": {
+    "forecast": {
+      "type": "json",
+      "required": false,
+      "description": "",
+      "filename": "forecast.json",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "https://github.com/google-research/timesfm",
+    "commit_sha": "",
+    "homepage": "",
+    "author": "Google Research"
+  }
+}

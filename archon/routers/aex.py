@@ -1,8 +1,8 @@
-"""archon/routers/aex.py — API für den Archon Extension Standard (AEX v1).
+"""archon/routers/aex.py — API für den Archon Extension Standard (AEX v1.1).
 
-Stellt die Endpunkte für Discovery, GitHub-Inspect (rein lesend), HITL-Approve,
-Toggle (Ein/Aus), Konfiguration (Settings & Übergabeparameter) und Entfernen
-bereit — 100 % typisierte Pydantic-Bodies.
+Endpunkte für Discovery, GitHub-Inspect (rein lesend), HITL-Approve,
+Toggle (Ein/Aus), Konfiguration (Settings, Parameter, Safety & Adapter),
+sichere `.env`-Credentials, README-Dokumentation und Dry-Run-Test.
 """
 from __future__ import annotations
 
@@ -18,11 +18,14 @@ from backend.aex_loader import (
     delete_aex_manifest,
     discover_aex_manifests,
     inspect_github_repo_for_aex,
+    load_aex_readme,
+    save_aex_credentials,
     to_agent_tool_spec,
     to_workflow_node_spec,
     toggle_aex_manifest,
     update_aex_manifest,
 )
+from backend.aex_runtime import execute_aex_plugin
 
 router = APIRouter(dependencies=[Depends(forbid_viewer_writes)], tags=["aex"])
 
@@ -39,6 +42,14 @@ class ToggleAexRequest(BaseModel):
     enabled: bool
 
 
+class SaveAexCredentialsRequest(BaseModel):
+    secrets: Dict[str, str] = Field(default_factory=dict)
+
+
+class TestAexRequest(BaseModel):
+    params: Dict[str, Any] = Field(default_factory=dict)
+
+
 class UpdateAexConfigRequest(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
@@ -47,14 +58,18 @@ class UpdateAexConfigRequest(BaseModel):
     trust_tier: Optional[str] = None
     expose_as: Optional[List[str]] = None
     adapter: Optional[Dict[str, Any]] = None
+    safety: Optional[Dict[str, Any]] = None
+    credentials: Optional[List[Dict[str, Any]]] = None
+    ui: Optional[Dict[str, Any]] = None
     settings: Optional[Dict[str, Any]] = None
     inputs: Optional[Dict[str, Any]] = None
     outputs: Optional[Dict[str, Any]] = None
+    source: Optional[Dict[str, Any]] = None
 
 
 @router.get("/api/aex")
 def api_list_aex():
-    """Listet alle AEX-Plugins inkl. Workflow-Node- & Agent-Tool-Projektionen."""
+    """Listet alle AEX-Plugins inkl. Workflow-Node-, Agent-Tool-, Core-Hook- & Credential-Status."""
     entries = discover_aex_manifests()
     items = []
     for entry in entries:
@@ -66,10 +81,44 @@ def api_list_aex():
         items.append(item)
     return {
         "status": "ok",
+        "aex_spec_version": "1.1",
+        "supported_adapters": ["cli", "http", "mcp", "python_module", "wasm", "core_hook", "a2a", "mqtt", "ros2"],
         "count": len(items),
         "active_count": sum(1 for i in items if i.get("valid") and i.get("manifest", {}).get("enabled", True)),
         "items": items,
     }
+
+
+@router.get("/api/aex/{aex_id}/readme")
+def api_get_aex_readme(aex_id: str, remote: bool = False):
+    """Lädt die lokale `README.md` (oder optional live von GitHub) für die rechte Info-Spalte."""
+    try:
+        return load_aex_readme(aex_id, fetch_remote=remote)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.post("/api/aex/{aex_id}/credentials")
+def api_save_aex_credentials(aex_id: str, request: Request, body: SaveAexCredentialsRequest):
+    """Speichert deklarierte API-Keys/Zugangsdaten sicher in `.env` (0600, nie Klartext zurück)."""
+    require_admin_or_503(request)
+    try:
+        return save_aex_credentials(aex_id, body.secrets)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.post("/api/aex/{aex_id}/test")
+async def api_test_aex_dry_run(aex_id: str, request: Request, body: TestAexRequest):
+    """Führt einen gefahrlosen Dry-Run-Test (`dry_run=True`) für das gewählte AEX-Plugin aus."""
+    require_admin_or_503(request)
+    return await execute_aex_plugin(aex_id, body.params, dry_run=True)
 
 
 @router.post("/api/aex/inspect-github")
@@ -96,7 +145,7 @@ def api_approve_aex(request: Request, body: ApproveAexRequest):
 
 @router.post("/api/aex/{aex_id}/toggle")
 def api_toggle_aex(aex_id: str, request: Request, body: ToggleAexRequest):
-    """Schaltet ein AEX-Plugin ein oder aus (wirkt live auf Workflow Studio & Agent-Tools)."""
+    """Schaltet ein AEX-Plugin ein oder aus (wirkt live auf Workflow Studio, Agent-Tools & Core-Hooks)."""
     require_admin_or_503(request)
     try:
         return toggle_aex_manifest(aex_id, body.enabled)
@@ -108,7 +157,7 @@ def api_toggle_aex(aex_id: str, request: Request, body: ToggleAexRequest):
 
 @router.put("/api/aex/{aex_id}/config")
 def api_update_aex_config(aex_id: str, request: Request, body: UpdateAexConfigRequest):
-    """Aktualisiert baustein-spezifische Einstellungen, Übergabeparameter und Adapter-Config."""
+    """Aktualisiert baustein-spezifische Einstellungen, Übergabeparameter, Safety und Adapter-Config."""
     require_admin_or_503(request)
     try:
         return update_aex_manifest(aex_id, body.model_dump(exclude_none=True))

@@ -1,66 +1,131 @@
-# Archon Extension Standard (AEX v1) — Technische Spezifikation
+# Archon Extension Standard (AEX v1.1) — Technische Spezifikation & Entwickler-Guide
 
-**Status:** Design verabschiedet (M123-Grundlage) · **Datum:** 20.12.2026  
-**Bezug:** `backend/workflow_node_plugins.py`, `backend/plugin_manager.py`, `backend/tool_lockfile.py`, `backend/module_registry.py`
-
----
-
-## 1. Architektur-Entscheidungen (verbindlich)
-
-1. **Einheitliches Manifest (`aex.json`):** Jede Archon-Extension (AEX) wird über genau eine deklarative `aex.json` beschrieben und kann über `expose_as` sowohl als **Workflow-Baustein (DAG-Node)** als auch als **Agent-Tool** bereitgestellt werden.
-2. **Zwei Vertrauensstufen (Trust Tiers) ohne User-`docker build`:**
-   - **`sandboxed` (Default):** Läuft im vorgebauten, generischen Runner-Image `archon-aex-sandbox` (enthält Python/`uv`, Node, `git`, `ffmpeg`) mit `non-root`, RAM-/CPU-Limit und `archon-worker-zero-egress_net` (`internal: true`, sofern keine explizite Egress-Allowlist freigegeben wurde).
-   - **`host_verified`:** Nur nach expliziter Admin-/Passkey-Freigabe und SHA-256-Pin in `archon-tools.lock` für lokale Host-Binaries/MCPs (z. B. `ffmpeg`, `uvx kinocut`, `opencode`).
-3. **Zweistufiger GitHub-Import („Inspect → Approve“):**
-   - **Stufe 1 (`Inspect`, rein lesend, 0 Code-Ausführung):** Ein Inspector liest `README`, Paketdateien und Lizenz (`MIT`, `Apache-2.0`, `AGPL`, `Non-Commercial`), erkennt den Einstiegspunkt, generiert einen `aex.json`-Entwurf und zeigt eine Risiko-Ampel.
-   - **Stufe 2 (`Approve`, HITL):** Erst nach menschlicher Freigabe wird der exakte Git-Commit-Hash in `archon-tools.lock` gepinnt und die AEX im `sandboxed`-Tier aktiviert.
-4. **Vier Adapter-Typen:**
-   - `cli` — Kommandozeilen-Tools & externe Agenten (`ffmpeg`, `opencode`, `codex`, Skripte) mit Parameter-Template, Wall-Clock-Timeout und Exit-Code-Check. Externe KI-CLI-Agenten werden über `OPENAI_BASE_URL` / `ANTHROPIC_BASE_URL` auf Archons lokalen **OmniRoute-Proxy** gebogen (Zero-Egress, BudgetBank & Audit-Chain bleiben aktiv).
-   - `mcp` — Model-Context-Protocol-Server (`kinocut`, `rem`, `blender-mcp`).
-   - `http` — lokale oder freigegebene Webhooks/REST-Services (`n8n`, `OmniVoice`, `ComfyUI`).
-   - `python_module` — interne Archon-Erweiterungsmodule (angebunden über `backend/module_registry.py`).
-5. **Typisierte JSON-Ports & Projekt-Artefakt-Bus:**
-   - Jede AEX deklariert `inputs` und `outputs` mit Typen (`text`, `json`, `file_path`, `media_audio`, `media_video`, `directory`).
-   - Große Dateien (Video, Audio, PDFs, Repositories) laufen **nicht** durch den LLM-Kontext, sondern über gemeinsame Projekt-Pfade (`01_PROJEKTE/<id>/02_Arbeitsdaten/<run_id>/`).
-6. **Offene Host-Engine (MIT):** Manifest-Standard, AEX-Loader, Sandbox-Runner und GitHub-Inspector sind Bestandteil des offenen Archon-Kerns.
+**Status:** Produktiv umgesetzt (M123 / AEX v1.1) · **Datum:** 21.12.2026  
+**Code-SSOT:** `backend/aex_loader.py`, `backend/aex_runtime.py`, `archon/routers/aex.py`, `ui/src/views/plugins/PluginsView.tsx`, `plugins/aex/*/aex.json`
 
 ---
 
-## 2. Beispiel-Manifest (`aex.json`)
+## 1. Kernprinzip: Ein einheitlicher Standard für jede Erweiterung
+
+Der **Archon Extension Standard (AEX v1.1)** vereint alle Erweiterungsformen von Archon OS — von internen Kernel-Hooks über lokale CLI-Tools, ERP-REST/JSON-RPC-APIs, MCP-Server und `wasmtime`-Module bis hin zu föderierten A2A-Agenten, MQTT-IoT-Geräten und ROS-2-Robotern — unter **einem** deklarativen Manifest (`plugins/aex/<id>/aex.json`), **einem** Sicherheitsmodell und **einer** 3-Spalten-Oberfläche (`Erweiterungen & AEX v1.1 Studio`).
+
+Jede Extension besteht aus einem Verzeichnis unter `plugins/aex/<id>/`:
+- `aex.json` — strikt gegen das Pydantic-Schema (`AexManifest`) validiertes Manifest
+- `README.md` — Dokumentation, die direkt in der rechten Spalte des Extension Studios gerendert wird (optional live per 1-Klick von GitHub abrufbar)
+
+---
+
+## 2. Alle 9 produktiven AEX-v1.1-Adapter (0 Fremd-Bloat)
+
+| `adapter.type` | Protokoll / Ausführung | Typische Einsatzgebiete | Zero-Dependency / Sandbox |
+|---|---|---|---|
+| **`cli`** | Lokale Binaries & CLI-Agenten (`shell=False`, Argv-Templates, OmniRoute-Proxy) | `ffmpeg`, `opencode`, `kinocut`, `scrapling`, `graphify`, `remotion` | Prozess-Isolation, kein Auto-Confirm (`-y`/`--force` geblockt) |
+| **`http`** | `rest`, `jsonrpc`, `graphql`, `openapi`, `webhook` + Auth (`bearer`, `api_key`, `basic`, `oauth2`, `mtls`) | **ERP-Konnektoren** (`erp-odoo`, `erp-lexoffice`, `erp-sevdesk`), `comfyui`, `omnivoice`, `okria-ocr`, `timesfm`, `yue2-music` | SSRF-Schutz (`safe_http.py`), Zero-Egress-Guard, `.env`-Credentials |
+| **`mcp`** | Model Context Protocol via `backend/tool_runtime.py` | Externe MCP-Tool-Server | PolicyEngine & Warrant-Gate |
+| **`python_module`** | Verifizierte Python-Adapter (`backend.*` / `plugins.*` mit `run_aex()`) | `erp-datev-zugferd` & interne Workflow-Bausteine | Namespace-Whitelist |
+| **`wasm`** | Echte M115 `wasmtime`-Sandbox (`backend/wasm_sandbox.py`) | Plattformunabhängige Drittanbieter-Plugins | Fuel- & RAM-Limit, 0 WASI-FS/Netz |
+| **`core_hook`** | In-Process-Bridge auf `backend/plugin_manager.py` (`WIRED_HOOKS`) | `cost-guard`, `security-audit-hook`, `system-metrics` | **Nur `builtin: true` + `host_verified`** (GitHub-Import fail-closed geblockt) |
+| **`a2a`** | Agent-to-Agent Protocol (`/.well-known/agent-card.json` + `/api/a2a/tasks`, M120) | Föderierte Archon-Instanzen, Partner-Agenten | `on_behalf_of`-Weitergabe, HITL-Gate |
+| **`mqtt`** | Reines Stdlib-Asyncio MQTT v3.1.1 (`CONNECT`/`PUBLISH`/`DISCONNECT`) | Home Assistant, ESP32-Sensoren, Industrie 4.0 | 0 externe Pakete, Zero-Egress-Guard |
+| **`ros2`** | ROS 2 `rosbridge_suite` JSON-over-WebSocket (`publish`, `call_service`, `send_action_goal`) | Roboterarme, AMRs, Drohnen, 3D-Drucker/CNC | **Supervisory Control Only** + zwingendes `physical_actuation`-Gate |
+
+---
+
+## 3. Einheitliches Sicherheits- & Zugangsdaten-Modell
+
+### 3.1 `safety`-Block (inkl. Robotik- & ERP-Schutz)
+Jede AEX deklariert ihr Wirkungsprofil im Manifest. Das Pydantic-Schema erzwingt dabei harte Untergrenzen (fail-closed):
 
 ```json
-{
-  "aex_version": "1.0",
-  "id": "ffmpeg-transcode",
-  "name": "FFmpeg Media Transcoder",
-  "version": "1.0.0",
-  "license": "MIT",
-  "trust_tier": "sandboxed",
-  "expose_as": ["workflow_node", "agent_tool"],
-  "adapter": {
-    "type": "cli",
-    "command": ["ffmpeg", "-y", "-i", "{{inputs.source_video}}", "-vf", "scale=1080:-2", "{{outputs.rendered_video}}"],
-    "timeout_sec": 300,
-    "network": "none",
-    "omniroute_proxy": false
-  },
-  "inputs": {
-    "source_video": { "type": "media_video", "required": true }
-  },
-  "outputs": {
-    "rendered_video": { "type": "media_video", "filename": "output_1080p.mp4" }
-  },
-  "source": {
-    "repo_url": "",
-    "commit_sha": ""
-  }
+"safety": {
+  "side_effects": "read_only | write_reversible | write_irreversible | physical_actuation",
+  "require_hitl": false,
+  "require_passkey": false,
+  "dry_run_supported": true,
+  "simulate_first": false
 }
 ```
 
+- **`write_irreversible`:** Erzwingt automatisch `require_hitl: true`.
+- **`physical_actuation` (Robotik / Aktoren):** Erzwingt automatisch `require_hitl: true`, `require_passkey: true` (FIDO2 Hardware-Key M66), `simulate_first: true` (Digital-Twin-/Dry-Run-Pflicht) und `dry_run_supported: true`. Harte Echtzeit-E-Stops und Kollisionsschutz verbleiben strikt auf dem lokalen Roboter-Controller (ISO 10218).
+
+### 3.2 Sichere Zugangsdaten (`credentials` → `.env`, 0600)
+API-Keys, Tokens und Passwörter stehen **niemals** in `aex.json`. Das Manifest deklariert nur die benötigten Env-Namen:
+
+```json
+"credentials": [
+  {
+    "env_key": "LEXOFFICE_API_KEY",
+    "label": "Lexoffice Bearer API-Key",
+    "required": true,
+    "description": "API-Key aus dem Lexoffice Entwicklerportal"
+  }
+]
+```
+
+- `GET /api/aex` liefert ausschließlich den Boolean-Status (`configured: true | false`), niemals Klartextwerte.
+- `POST /api/aex/{id}/credentials` akzeptiert nur im Manifest deklarierte Keys und speichert sie geschützt in `.env` (`chmod 0600`).
+
 ---
 
-## 3. Geplante Umsetzungs-Schritte
+## 4. Eigenes Projekt in 2 Minuten mit Archon OS verbinden (Quickstart)
 
-1. **AEX-Schema & Loader (`backend/aex_loader.py`):** Validierung von `aex.json`, Discovery unter `plugins/aex/*/aex.json`, automatische Brücke in `workflow_node_plugins.py` (Workflow-Palette) und `tool_runtime.py` (Agent-Tool-Registry).
-2. **GitHub-Inspector („Inspect → Approve“):** Read-only-Repo-Analyse (`POST /api/aex/inspect-github`), Lizenz-/Risiko-Check, generierter `aex.json`-Vorschlag + HITL-Freigabe (`POST /api/aex/approve`) mit automatischem Eintrag in `archon-tools.lock`.
-3. **Generisches Sandbox-Runner-Profil (`archon-aex-sandbox`):** Ein vorgebautes Docker-Profil für alle `sandboxed`-AEX-Bausteine ohne User-`docker build`, plus Artefakt-Bus-Mount auf `/work`.
+### Weg A — Über das UI (GitHub Inspect → Approve)
+1. Öffne **Plugins / Erweiterungen** → klicke oben rechts auf **+ Neu / GitHub Import**.
+2. Füge eine GitHub-URL (`https://github.com/<owner>/<repo>`) ein und klicke **Inspect** (rein lesend, 0 Code-Ausführung).
+3. Prüfe Lizenz-Ampel und generiertes `aex.json` → klicke **Approve & Installieren**.
+4. Konfiguriere API-Keys (falls nötig) in der mittleren Spalte und teste per **Dry-Run Test**.
+
+### Weg B — Eigenes Manifest anlegen (`plugins/aex/mein-tool/aex.json`)
+```json
+{
+  "aex_version": "1.1",
+  "id": "mein-api-tool",
+  "name": "Mein Firmen-API-Adapter",
+  "version": "1.0.0",
+  "description": "Verbindet unser internes CRM/ERP mit Archon-Workflows.",
+  "category": "erp",
+  "license": "MIT",
+  "enabled": true,
+  "trust_tier": "sandboxed",
+  "expose_as": ["workflow_node", "agent_tool"],
+  "adapter": {
+    "type": "http",
+    "protocol": "rest",
+    "auth_type": "bearer",
+    "endpoint": "https://api.example.com/v1/action",
+    "timeout_sec": 60,
+    "network": "allowlist"
+  },
+  "safety": {
+    "side_effects": "write_reversible",
+    "require_hitl": true,
+    "dry_run_supported": true
+  },
+  "credentials": [
+    { "env_key": "MEIN_API_TOKEN", "label": "API Token", "required": true }
+  ],
+  "inputs": {
+    "payload": { "type": "json", "required": true, "description": "Anfrage-Nutzdaten" }
+  },
+  "outputs": {
+    "result": { "type": "json", "filename": "result.json" }
+  },
+  "ui": {
+    "icon": "🔌",
+    "banner_color": "#0284c7",
+    "tags": ["api", "custom"]
+  }
+}
+```
+Ergänze optional eine `plugins/aex/mein-tool/README.md` — sie erscheint automatisch rechts im 3-Spalten-Plugin-Studio.
+
+---
+
+## 5. Mitgelieferter Starter-Katalog (30 Extensions)
+- **Sicherheit & Core (`core_hook`):** `cost-guard`, `security-audit-hook`, `system-metrics`
+- **Konnektivität & ERP (`erp`):** `erp-odoo`, `erp-lexoffice`, `erp-sevdesk`, `erp-datev-zugferd`, `calendar-publish`, `linkedin-publish`
+- **Media & Audio (`media`):** `ffmpeg-transcode`, `kinocut`, `comfyui`, `omnivoice`, `handy-stt`, `meeting-transcribe`, `yue2-music`, `remotion-render`, `tts`, `suno`, `image-gen`
+- **Wissen, OCR & Research (`knowledge`, `research`, `finance`):** `okria-ocr`, `scrapling-fetch`, `paper-orchestra`, `timesfm-forecast`
+- **Coding & Automation (`coding`, `automation`):** `opencode-agent`, `graphify-index`, `n8n-webhook`, `a2a-peer-agent`
+- **Robotik & IoT (`robotics`, `iot`):** `ros2-robot-bridge`, `mqtt-iot-bridge`

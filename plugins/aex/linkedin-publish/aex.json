@@ -1,5 +1,5 @@
 {
-  "aex_version": "1.0",
+  "aex_version": "1.1",
   "id": "linkedin-publish",
   "name": "LinkedIn Post & Carousel",
   "version": "1.0.0",
@@ -10,13 +10,40 @@
   "builtin": true,
   "workflow_node_id": "linkedin_publish",
   "trust_tier": "sandboxed",
-  "expose_as": ["workflow_node", "agent_tool"],
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
   "adapter": {
     "type": "http",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
     "endpoint": "https://api.linkedin.com/v2/ugcPosts",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
     "timeout_sec": 60,
     "network": "allowlist",
     "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": false,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "💼",
+    "banner_color": "#0a66c2",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": []
   },
   "settings": {
     "visibility": "PUBLIC",
@@ -28,19 +55,30 @@
       "type": "text",
       "required": true,
       "description": "Beitragstext",
+      "filename": "",
       "default": ""
     },
     "attachment_path": {
       "type": "file_path",
       "required": false,
       "description": "Optionales PDF-Carousel oder Bild",
+      "filename": "",
       "default": ""
     }
   },
   "outputs": {
     "publish_receipt": {
       "type": "json",
-      "description": "Veröffentlichungs- oder Entwurfs-Quittung"
+      "required": false,
+      "description": "Veröffentlichungs- oder Entwurfs-Quittung",
+      "filename": "",
+      "default": null
     }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "",
+    "author": ""
   }
 }

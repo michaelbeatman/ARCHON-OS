@@ -1,5 +1,5 @@
 {
-  "aex_version": "1.0",
+  "aex_version": "1.1",
   "id": "kinocut",
   "name": "KinoCut AI Repurpose",
   "version": "1.0.0",
@@ -10,13 +10,44 @@
   "builtin": true,
   "workflow_node_id": "kinocut",
   "trust_tier": "sandboxed",
-  "expose_as": ["workflow_node", "agent_tool"],
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
   "adapter": {
     "type": "cli",
-    "command": ["kinocut", "repurpose", "{{inputs.video_path}}"],
+    "protocol": "",
+    "auth_type": "none",
+    "command": [
+      "kinocut",
+      "repurpose",
+      "{{inputs.video_path}}"
+    ],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
     "timeout_sec": 600,
     "network": "none",
     "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": false,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "✂️",
+    "banner_color": "#dc2626",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": []
   },
   "settings": {
     "aspect_ratio": "9:16",
@@ -29,19 +60,30 @@
       "type": "media_video",
       "required": true,
       "description": "Pfad zum Rohvideo",
+      "filename": "",
       "default": ""
     },
     "platform": {
       "type": "text",
       "required": false,
       "description": "Zielplattform (youtube_shorts, linkedin, tiktok, reels)",
+      "filename": "",
       "default": "youtube_shorts"
     }
   },
   "outputs": {
     "clip_package": {
       "type": "directory",
-      "description": "Erzeugtes Clip-Paket inkl. Manifest"
+      "required": false,
+      "description": "Erzeugtes Clip-Paket inkl. Manifest",
+      "filename": "",
+      "default": null
     }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "",
+    "author": ""
   }
 }

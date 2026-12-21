@@ -1,11 +1,15 @@
-"""backend/aex_loader.py — Archon Extension Standard (AEX v1) Loader & GitHub Inspector.
+"""backend/aex_loader.py — Archon Extension Standard (AEX v1.1) Loader, Credentials Vault & Inspector.
 
 Einheitlicher, rein technischer Extension-Standard für Archon OS:
-- Deklarative Manifeste (`plugins/aex/<id>/aex.json`)
-- Einheitliche Brücke zu Workflow-Nodes (`workflow_node_plugins`) und Agent-Tools (`tool_runtime`)
-- Zwei Trust-Tiers (`sandboxed` im generischen Runner-Container, `host_verified` per Admin/Lockfile)
+- Deklarative Manifeste (`plugins/aex/<id>/aex.json`) + `README.md`
+- 9 reale Adapter-Typen: `cli`, `http` (REST/JSON-RPC/GraphQL/OpenAPI/Webhook),
+  `mcp`, `python_module`, `wasm` (M115 wasmtime), `core_hook` (nur builtin + host_verified),
+  `a2a` (M120 Agent-to-Agent), `mqtt` (IoT/PubSub) und `ros2` (Robotik/rosbridge)
+- Einheitliches `safety`-Profil (`read_only` | `write_reversible` | `write_irreversible` | `physical_actuation`)
+- Sichere Secret-Trennung: API-Keys/Zugangsdaten werden über `credentials` deklariert,
+  ausschließlich in `.env` (0600) gespeichert und niemals als Klartext an die UI ausgeliefert
 - Zweistufiger GitHub-Import („Inspect → Approve“) ohne blinde Code-Ausführung
-- OmniRoute-Proxy-Umleitung für externe CLI-Agenten (`OpenCode`, `Codex`, etc.)
+- Live-Bridge für `core_hook`-Extensions auf `backend.plugin_manager`
 """
 from __future__ import annotations
 
@@ -17,15 +21,47 @@ from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional
 from urllib.parse import urlparse
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 WORKSPACE_DIR = Path(__file__).resolve().parents[1]
 AEX_ROOT_DIR = WORKSPACE_DIR / "plugins" / "aex"
+ENV_FILE_PATH = WORKSPACE_DIR / ".env"
 
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,47}$")
+_ENV_KEY_RE = re.compile(r"^[A-Z][A-Z0-9_]{2,63}$")
 _FORBIDDEN_CLI_FLAGS = frozenset({"-y", "--yes", "--assume-yes", "--force", "--no-confirm", "--noconfirm"})
 _FORBIDDEN_SHELL_CHARS = ("|", "&&", "||", ";", "$(", "`", "\n", "\r")
 _GITHUB_REPO_RE = re.compile(r"^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?/?$")
+
+AdapterType = Literal[
+    "cli",
+    "mcp",
+    "http",
+    "python_module",
+    "wasm",
+    "core_hook",
+    "a2a",
+    "mqtt",
+    "ros2",
+]
+
+AdapterProtocol = Literal[
+    "",
+    "rest",
+    "jsonrpc",
+    "graphql",
+    "openapi",
+    "webhook",
+    "wasi",
+    "a2a_v1",
+    "mqtt311",
+    "rosbridge",
+    "hook",
+]
+
+AuthType = Literal["none", "api_key", "bearer", "basic", "oauth2", "mtls"]
+SideEffectLevel = Literal["read_only", "write_reversible", "write_irreversible", "physical_actuation"]
+ExposeTarget = Literal["workflow_node", "agent_tool", "kernel_hook"]
 
 
 class AexPortSpec(BaseModel):
@@ -36,11 +72,68 @@ class AexPortSpec(BaseModel):
     default: Optional[Any] = None
 
 
+class AexCredentialSpec(BaseModel):
+    """Deklariert ein Secret (API-Key/Token/Passwort), das sicher in `.env` gespeichert wird."""
+
+    env_key: str
+    label: str = ""
+    required: bool = False
+    description: str = ""
+    auth_header: str = ""
+
+    @field_validator("env_key")
+    @classmethod
+    def _validate_env_key(cls, value: str) -> str:
+        v = (value or "").strip().upper()
+        if not _ENV_KEY_RE.match(v):
+            raise ValueError(f"Ungültiger Credential-Env-Key: {value!r} (erwartet GROSSBUCHSTABEN_MIT_UNTERSTRICH)")
+        return v
+
+
+class AexSafetySpec(BaseModel):
+    """Einheitliches Sicherheits- & Robotik-Profil (AEX v1.1)."""
+
+    side_effects: SideEffectLevel = "read_only"
+    require_hitl: bool = False
+    require_passkey: bool = False
+    dry_run_supported: bool = False
+    simulate_first: bool = False
+
+    @model_validator(mode="after")
+    def _enforce_safety_floors(self) -> "AexSafetySpec":
+        # Harte Sicherheits-Untergrenzen fuer irreversible Schreibzugriffe und Robotik
+        if self.side_effects == "write_irreversible":
+            self.require_hitl = True
+        elif self.side_effects == "physical_actuation":
+            self.require_hitl = True
+            self.require_passkey = True
+            self.simulate_first = True
+            self.dry_run_supported = True
+        return self
+
+
+class AexUiSpec(BaseModel):
+    """Darstellungs-Metadaten fuer das 3-Spalten-Plugin-Studio (Banner, Icon, Links)."""
+
+    icon: str = ""
+    banner_color: str = ""
+    logo_url: str = ""
+    docs_url: str = ""
+    tags: List[str] = Field(default_factory=list)
+
+
 class AexAdapterSpec(BaseModel):
-    type: Literal["cli", "mcp", "http", "python_module"]
+    type: AdapterType
+    protocol: AdapterProtocol = ""
+    auth_type: AuthType = "none"
     command: List[str] = Field(default_factory=list)
     endpoint: str = ""
+    openapi_url: str = ""
     module_path: str = ""
+    wasm_path: str = ""
+    topic: str = ""
+    ros_action: str = ""
+    core_plugin_id: str = ""
     timeout_sec: int = Field(default=120, ge=5, le=3600)
     network: Literal["none", "local", "allowlist"] = "none"
     omniroute_proxy: bool = False
@@ -60,10 +153,12 @@ class AexAdapterSpec(BaseModel):
 class AexSourceSpec(BaseModel):
     repo_url: str = ""
     commit_sha: str = ""
+    homepage: str = ""
+    author: str = ""
 
 
 class AexManifest(BaseModel):
-    aex_version: Literal["1.0"] = "1.0"
+    aex_version: Literal["1.0", "1.1"] = "1.1"
     id: str
     name: str
     version: str = "1.0.0"
@@ -74,10 +169,13 @@ class AexManifest(BaseModel):
     builtin: bool = False
     workflow_node_id: Optional[str] = None
     trust_tier: Literal["sandboxed", "host_verified"] = "sandboxed"
-    expose_as: List[Literal["workflow_node", "agent_tool"]] = Field(
+    expose_as: List[ExposeTarget] = Field(
         default_factory=lambda: ["workflow_node", "agent_tool"]
     )
     adapter: AexAdapterSpec
+    safety: AexSafetySpec = Field(default_factory=AexSafetySpec)
+    credentials: List[AexCredentialSpec] = Field(default_factory=list)
+    ui: AexUiSpec = Field(default_factory=AexUiSpec)
     settings: Dict[str, Any] = Field(default_factory=dict)
     inputs: Dict[str, AexPortSpec] = Field(default_factory=dict)
     outputs: Dict[str, AexPortSpec] = Field(default_factory=dict)
@@ -91,10 +189,232 @@ class AexManifest(BaseModel):
             raise ValueError("AEX id muss 2-48 Zeichen (a-z, 0-9, -, _) haben.")
         return v
 
+    @model_validator(mode="after")
+    def _enforce_core_hook_policy(self) -> "AexManifest":
+        if self.adapter.type == "core_hook":
+            if not self.builtin or self.trust_tier != "host_verified":
+                raise ValueError("Adapter-Typ 'core_hook' ist ausschließlich für builtin + host_verified Kernel-Extensions erlaubt.")
+        return self
+
 
 def compute_manifest_sha256(manifest: AexManifest) -> str:
     canonical = json.dumps(manifest.model_dump(mode="json"), sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(canonical).hexdigest()
+
+
+def _read_env_map(env_path: Optional[Path] = None) -> Dict[str, str]:
+    target = Path(env_path) if env_path else ENV_FILE_PATH
+    out: Dict[str, str] = {}
+    if not target.is_file():
+        return out
+    try:
+        for line in target.read_text(encoding="utf-8", errors="replace").splitlines():
+            s = line.strip()
+            if not s or s.startswith("#") or "=" not in s:
+                continue
+            k, v = s.split("=", 1)
+            key = k.strip()
+            val = v.strip().strip('"').strip("'")
+            if key:
+                out[key] = val
+    except Exception:
+        return out
+    return out
+
+
+def get_aex_credential_status(
+    manifest: AexManifest,
+    *,
+    env_path: Optional[Path] = None,
+) -> List[Dict[str, Any]]:
+    """Liefert NUR den Boolean-Status (konfiguriert ja/nein) fuer deklarierte Secrets — NIE Werte."""
+    env_map = _read_env_map(env_path)
+    items: List[Dict[str, Any]] = []
+    for cred in manifest.credentials:
+        raw_val = os.environ.get(cred.env_key) or env_map.get(cred.env_key) or ""
+        items.append({
+            "env_key": cred.env_key,
+            "label": cred.label or cred.env_key,
+            "required": cred.required,
+            "description": cred.description,
+            "auth_header": cred.auth_header,
+            "configured": bool(str(raw_val).strip()),
+        })
+    return items
+
+
+def resolve_aex_credential_values(
+    manifest: AexManifest,
+    *,
+    env_path: Optional[Path] = None,
+) -> Dict[str, str]:
+    """Interne Laufzeit-Hilfsfunktion: laedt NUR die im Manifest deklarierten Keys."""
+    env_map = _read_env_map(env_path)
+    resolved: Dict[str, str] = {}
+    for cred in manifest.credentials:
+        val = os.environ.get(cred.env_key) or env_map.get(cred.env_key) or ""
+        if str(val).strip():
+            resolved[cred.env_key] = str(val).strip()
+    return resolved
+
+
+def save_aex_credentials(
+    aex_id: str,
+    secrets: Dict[str, str],
+    *,
+    root_dir: Optional[Path] = None,
+    env_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Speichert ausschliesslich im Manifest deklarierte Secret-Keys sicher in `.env` (0600)."""
+    target_dir = _resolve_aex_dir(aex_id, root_dir)
+    mf_path = target_dir / "aex.json"
+    if not mf_path.is_file():
+        raise FileNotFoundError(f"AEX-Plugin nicht gefunden: {aex_id}")
+    manifest = AexManifest.model_validate(json.loads(mf_path.read_text(encoding="utf-8")))
+    declared_keys = {c.env_key for c in manifest.credentials}
+    if not declared_keys:
+        raise ValueError(f"AEX '{manifest.id}' deklariert keine Zugangsdaten.")
+
+    updates: Dict[str, str] = {}
+    for k, v in (secrets or {}).items():
+        clean_k = str(k or "").strip().upper()
+        if clean_k not in declared_keys:
+            raise ValueError(f"Key '{clean_k}' ist im Manifest '{manifest.id}' nicht deklariert.")
+        clean_v = str(v or "").replace("\r", "").replace("\n", "").strip()
+        updates[clean_k] = clean_v
+
+    target_env = Path(env_path) if env_path else ENV_FILE_PATH
+    lines: List[str] = []
+    if target_env.is_file():
+        lines = target_env.read_text(encoding="utf-8", errors="replace").splitlines()
+
+    seen: set[str] = set()
+    new_lines: List[str] = []
+    for line in lines:
+        s = line.strip()
+        if s and not s.startswith("#") and "=" in s:
+            key = s.split("=", 1)[0].strip()
+            if key in updates:
+                seen.add(key)
+                if updates[key]:
+                    new_lines.append(f"{key}={updates[key]}")
+                    os.environ[key] = updates[key]
+                else:
+                    os.environ.pop(key, None)
+                continue
+        new_lines.append(line)
+
+    for key, val in updates.items():
+        if key not in seen and val:
+            new_lines.append(f"{key}={val}")
+            os.environ[key] = val
+
+    target_env.parent.mkdir(parents=True, exist_ok=True)
+    target_env.write_text("\n".join(new_lines) + ("\n" if new_lines else ""), encoding="utf-8")
+    try:
+        os.chmod(target_env, 0o600)
+    except OSError:
+        pass
+
+    return {
+        "status": "ok",
+        "id": manifest.id,
+        "credential_status": get_aex_credential_status(manifest, env_path=target_env),
+    }
+
+
+def load_aex_readme(
+    aex_id: str,
+    *,
+    fetch_remote: bool = False,
+    root_dir: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Liest `plugins/aex/<id>/README.md` oder laedt optional die GitHub-README (read-only)."""
+    target_dir = _resolve_aex_dir(aex_id, root_dir)
+    mf_path = target_dir / "aex.json"
+    if not mf_path.is_file():
+        raise FileNotFoundError(f"AEX-Plugin nicht gefunden: {aex_id}")
+    manifest = AexManifest.model_validate(json.loads(mf_path.read_text(encoding="utf-8")))
+
+    readme_path = target_dir / "README.md"
+    local_md = readme_path.read_text(encoding="utf-8", errors="replace") if readme_path.is_file() else ""
+
+    if fetch_remote and manifest.source.repo_url:
+        m = _GITHUB_REPO_RE.match(manifest.source.repo_url.strip())
+        if m:
+            from backend.privacy_router import get_privacy_config
+            if bool(get_privacy_config().get("zero_egress_strict")):
+                raise RuntimeError("ZERO_EGRESS_BLOCKED: GitHub-README-Abruf im Zero-Egress-Modus gesperrt.")
+            owner, repo = m.group(1), m.group(2)
+            import urllib.request
+            for branch in ("main", "master"):
+                raw_url = f"https://raw.githubusercontent.com/{owner}/{repo}/{branch}/README.md"
+                try:
+                    req = urllib.request.Request(raw_url, headers={"User-Agent": "ArchonOS-AEX-Docs/1.1"})
+                    with urllib.request.urlopen(req, timeout=8) as resp:
+                        remote_md = resp.read(256_000).decode("utf-8", errors="replace")
+                        if remote_md.strip():
+                            return {
+                                "status": "ok",
+                                "id": manifest.id,
+                                "source": raw_url,
+                                "remote": True,
+                                "markdown": remote_md,
+                            }
+                except Exception:
+                    continue
+
+    return {
+        "status": "ok",
+        "id": manifest.id,
+        "source": str(readme_path) if local_md else "",
+        "remote": False,
+        "markdown": local_md or f"# {manifest.name}\n\n{manifest.description or 'Keine README hinterlegt.'}\n",
+    }
+
+
+def _sync_core_hook_to_plugin_manager(manifest: AexManifest, *, enabled: Optional[bool] = None, settings: Optional[Dict[str, Any]] = None) -> None:
+    """Delegiert Status & Config fuer `core_hook`-Extensions live an `backend.plugin_manager`."""
+    if manifest.adapter.type != "core_hook" or not manifest.adapter.core_plugin_id:
+        return
+    try:
+        from backend.plugin_manager import plugin_manager
+        pid = manifest.adapter.core_plugin_id
+        if pid not in plugin_manager.plugins:
+            plugin_manager.discover_and_load_all()
+        if pid not in plugin_manager.plugins:
+            return
+        if enabled is not None:
+            if enabled:
+                plugin_manager.enable_plugin(pid)
+            else:
+                plugin_manager.disable_plugin(pid)
+        if settings is not None:
+            plugin_manager.plugins[pid].save_config(settings)
+    except Exception:
+        pass
+
+
+def _read_core_hook_runtime_info(manifest: AexManifest) -> Dict[str, Any]:
+    if manifest.adapter.type != "core_hook" or not manifest.adapter.core_plugin_id:
+        return {}
+    try:
+        from backend.plugin_manager import WIRED_HOOKS, plugin_manager
+        pid = manifest.adapter.core_plugin_id
+        if pid not in plugin_manager.plugins:
+            plugin_manager.discover_and_load_all()
+        plug = plugin_manager.plugins.get(pid)
+        if plug is None:
+            return {}
+        wired = [h for h in plug.declared_hooks if h in WIRED_HOOKS]
+        return {
+            "core_plugin_id": pid,
+            "runtime_enabled": bool(plug.enabled),
+            "wired_hooks": wired,
+            "runtime_config": dict(plug.config),
+        }
+    except Exception:
+        return {}
 
 
 def discover_aex_manifests(root_dir: Optional[Path] = None) -> List[Dict[str, Any]]:
@@ -110,10 +430,19 @@ def discover_aex_manifests(root_dir: Optional[Path] = None) -> List[Dict[str, An
         try:
             raw = json.loads(mf.read_text(encoding="utf-8"))
             parsed = AexManifest.model_validate(raw)
+            mf_dict = parsed.model_dump(mode="json")
+            core_info = _read_core_hook_runtime_info(parsed) if root_dir is None else {}
+            if core_info:
+                mf_dict["enabled"] = bool(core_info.get("runtime_enabled", mf_dict["enabled"]))
+                if core_info.get("runtime_config"):
+                    mf_dict["settings"] = {**mf_dict.get("settings", {}), **core_info["runtime_config"]}
             loaded.append({
-                "manifest": parsed.model_dump(mode="json"),
+                "manifest": mf_dict,
                 "sha256": compute_manifest_sha256(parsed),
                 "path": str(mf),
+                "readme_available": (entry / "README.md").is_file(),
+                "credential_status": get_aex_credential_status(parsed),
+                "core_hook_info": core_info or None,
                 "valid": True,
             })
         except Exception as exc:
@@ -121,6 +450,9 @@ def discover_aex_manifests(root_dir: Optional[Path] = None) -> List[Dict[str, An
                 "manifest": {"id": entry.name},
                 "sha256": "",
                 "path": str(mf),
+                "readme_available": (entry / "README.md").is_file(),
+                "credential_status": [],
+                "core_hook_info": None,
                 "valid": False,
                 "error": str(exc),
             })
@@ -135,15 +467,22 @@ def to_workflow_node_spec(manifest: AexManifest) -> Dict[str, Any]:
         "research": "🔎",
         "security": "🛡️",
         "automation": "⚙️",
+        "erp": "🏢",
+        "knowledge": "📚",
+        "finance": "📈",
+        "robotics": "🤖",
+        "iot": "📡",
     }
     return {
         "plugin_id": manifest.workflow_node_id or f"aex:{manifest.id}",
         "label": manifest.name,
         "category": manifest.category,
-        "icon": icon_map.get(manifest.category, "🧩"),
+        "icon": manifest.ui.icon or icon_map.get(manifest.category, "🧩"),
         "description": manifest.description,
         "adapter": manifest.adapter.type,
+        "protocol": manifest.adapter.protocol,
         "trust_tier": manifest.trust_tier,
+        "safety": manifest.safety.model_dump(mode="json"),
         "enabled": manifest.enabled,
         "builtin": manifest.builtin,
         "third_party": not manifest.builtin,
@@ -182,7 +521,7 @@ def to_agent_tool_spec(manifest: AexManifest) -> Dict[str, Any]:
             req.append(k)
     return {
         "name": f"aex__{manifest.id.replace('-', '_')}",
-        "description": f"[AEX:{manifest.trust_tier}] {manifest.name} — {manifest.description}".strip(),
+        "description": f"[AEX:{manifest.adapter.type}|{manifest.trust_tier}] {manifest.name} — {manifest.description}".strip(),
         "parameters": {"type": "object", "properties": props, "required": req},
     }
 
@@ -202,6 +541,8 @@ def build_external_agent_env(
         env["OPENAI_BASE_URL"] = base
         env["ANTHROPIC_BASE_URL"] = base
         env["ARCHON_PROXY_ENFORCED"] = "1"
+    # Deklarierte Credentials gezielt durchreichen
+    env.update(resolve_aex_credential_values(manifest))
     return env
 
 
@@ -210,11 +551,7 @@ def inspect_github_repo_for_aex(
     *,
     metadata_override: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Stufe 1 („Inspect“): Rein lesende Analyse eines GitHub-Repos (0 Code-Ausführung).
-
-    Erstellt eine Risiko-Ampel (`green` | `yellow` | `red`) und einen fertigen
-    `aex.json`-Entwurf im `sandboxed`-Tier zur anschließenden HITL-Freigabe.
-    """
+    """Stufe 1 („Inspect“): Rein lesende Analyse eines GitHub-Repos (0 Code-Ausführung)."""
     clean_url = (repo_url or "").strip()
     m = _GITHUB_REPO_RE.match(clean_url)
     if not m:
@@ -228,7 +565,7 @@ def inspect_github_repo_for_aex(
             raise RuntimeError("ZERO_EGRESS_BLOCKED: GitHub-Metadaten-Abruf im Zero-Egress-Modus gesperrt.")
         import urllib.request
         api_url = f"https://api.github.com/repos/{owner}/{repo}"
-        req = urllib.request.Request(api_url, headers={"User-Agent": "ArchonOS-AEX-Inspector/1.0", "Accept": "application/vnd.github+json"})
+        req = urllib.request.Request(api_url, headers={"User-Agent": "ArchonOS-AEX-Inspector/1.1", "Accept": "application/vnd.github+json"})
         with urllib.request.urlopen(req, timeout=8) as resp:
             meta = json.loads(resp.read(256_000).decode("utf-8", errors="replace"))
 
@@ -239,40 +576,44 @@ def inspect_github_repo_for_aex(
     default_branch = str(meta.get("default_branch") or "main")
     commit_sha = str(meta.get("commit_sha") or "")
 
-    # Risiko-Ampel bestimmen
     risk_notes: List[str] = []
     risk_level: Literal["green", "yellow", "red"] = "green"
     if license_spdx.upper() in ("UNKNOWN", "NOASSERTION", ""):
         risk_level = "yellow"
-        risk_notes.append("Lizenz unklar — vor kommerzieller Nutzung prüfen.")
+        risk_notes.append("Lizenz unklar — vor produktiver Nutzung prüfen.")
     elif "AGPL" in license_spdx.upper() or "NC" in license_spdx.upper():
         risk_level = "yellow"
         risk_notes.append(f"Lizenzhinweis ({license_spdx}) — Copyleft/Non-Commercial-Pflichten beachten.")
 
     is_mcp = "mcp" in topics or "mcp" in repo.lower() or "model-context-protocol" in desc.lower()
-    adapter_type: Literal["cli", "mcp", "http", "python_module"] = "mcp" if is_mcp else "cli"
+    is_ros = "ros2" in topics or "robotics" in topics or "ros2" in repo.lower()
+    adapter_type: AdapterType = "ros2" if is_ros else ("mcp" if is_mcp else "cli")
     suggested_cmd = ["uvx", repo.lower()] if language == "python" else (["npx", repo.lower()] if language in ("typescript", "javascript") else [repo.lower()])
 
     slug = re.sub(r"[^a-z0-9_-]+", "-", repo.lower()).strip("-")[:48] or "aex-plugin"
     draft = AexManifest(
+        aex_version="1.1",
         id=slug,
         name=repo,
         version="0.1.0",
         description=desc or f"GitHub AEX Draft ({owner}/{repo})",
-        category="mcp" if is_mcp else "community",
+        category="robotics" if is_ros else ("mcp" if is_mcp else "community"),
         license=license_spdx,
         trust_tier="sandboxed",
         expose_as=["workflow_node", "agent_tool"],
         adapter=AexAdapterSpec(
             type=adapter_type,
-            command=suggested_cmd,
+            protocol="rosbridge" if is_ros else "",
+            command=[] if is_ros else suggested_cmd,
+            endpoint="ws://127.0.0.1:9090" if is_ros else "",
             timeout_sec=180,
-            network="none",
+            network="local" if is_ros else "none",
             omniroute_proxy=False,
         ),
+        safety=AexSafetySpec(side_effects="physical_actuation" if is_ros else "read_only"),
         inputs={"input": AexPortSpec(type="text", required=True, description="Eingabe für den Baustein")},
         outputs={"result": AexPortSpec(type="json", description="Strukturierte Ausgabe")},
-        source=AexSourceSpec(repo_url=f"https://github.com/{owner}/{repo}", commit_sha=commit_sha),
+        source=AexSourceSpec(repo_url=f"https://github.com/{owner}/{repo}", commit_sha=commit_sha, author=owner),
     )
     return {
         "status": "inspected",
@@ -292,6 +633,11 @@ def approve_and_save_aex_manifest(
     root_dir: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Stufe 2 („Approve“): Validiert und speichert ein freigegebenes `aex.json` sicher unter `plugins/aex/<id>/`."""
+    # Fail-Closed: externe Imports duerfen niemals core_hook sein
+    if isinstance(manifest_data, dict):
+        ad = manifest_data.get("adapter") or {}
+        if isinstance(ad, dict) and str(ad.get("type") or "") == "core_hook" and not manifest_data.get("builtin"):
+            raise ValueError("core_hook darf nicht über externe/Community-Imports registriert werden.")
     parsed = AexManifest.model_validate(manifest_data)
     base = Path(root_dir) if root_dir else AEX_ROOT_DIR
     target_dir = (base / parsed.id).resolve()
@@ -300,6 +646,12 @@ def approve_and_save_aex_manifest(
     target_dir.mkdir(parents=True, exist_ok=True)
     mf_path = target_dir / "aex.json"
     mf_path.write_text(json.dumps(parsed.model_dump(mode="json"), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    readme_path = target_dir / "README.md"
+    if not readme_path.is_file():
+        readme_path.write_text(
+            f"# {parsed.name}\n\n{parsed.description}\n\n- **Adapter:** `{parsed.adapter.type}`\n- **Trust-Tier:** `{parsed.trust_tier}`\n- **Safety:** `{parsed.safety.side_effects}`\n",
+            encoding="utf-8",
+        )
     return {
         "status": "approved",
         "id": parsed.id,
@@ -326,7 +678,7 @@ def toggle_aex_manifest(
     *,
     root_dir: Optional[Path] = None,
 ) -> Dict[str, Any]:
-    """Aktiviert oder deaktiviert ein installiertes AEX-Plugin persistent in `aex.json`."""
+    """Aktiviert oder deaktiviert ein installiertes AEX-Plugin persistent in `aex.json` (+ PluginManager bei core_hook)."""
     target_dir = _resolve_aex_dir(aex_id, root_dir)
     mf_path = target_dir / "aex.json"
     if not mf_path.is_file():
@@ -335,6 +687,8 @@ def toggle_aex_manifest(
     raw["enabled"] = bool(enabled)
     parsed = AexManifest.model_validate(raw)
     mf_path.write_text(json.dumps(parsed.model_dump(mode="json"), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if root_dir is None:
+        _sync_core_hook_to_plugin_manager(parsed, enabled=parsed.enabled)
     return {
         "status": "ok",
         "id": parsed.id,
@@ -349,7 +703,7 @@ def update_aex_manifest(
     *,
     root_dir: Optional[Path] = None,
 ) -> Dict[str, Any]:
-    """Aktualisiert Einstellungen, Übergabeparameter, Adapter oder Metadaten eines AEX-Plugins."""
+    """Aktualisiert Einstellungen, Übergabeparameter, Safety, Adapter oder Metadaten eines AEX-Plugins."""
     target_dir = _resolve_aex_dir(aex_id, root_dir)
     mf_path = target_dir / "aex.json"
     if not mf_path.is_file():
@@ -363,15 +717,21 @@ def update_aex_manifest(
         "trust_tier",
         "expose_as",
         "adapter",
+        "safety",
+        "credentials",
+        "ui",
         "settings",
         "inputs",
         "outputs",
+        "source",
     }
     for key, val in (updates or {}).items():
         if key in allowed_fields and val is not None:
             raw[key] = val
     parsed = AexManifest.model_validate(raw)
     mf_path.write_text(json.dumps(parsed.model_dump(mode="json"), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if root_dir is None:
+        _sync_core_hook_to_plugin_manager(parsed, enabled=parsed.enabled, settings=parsed.settings)
     return {
         "status": "ok",
         "id": parsed.id,
@@ -385,11 +745,16 @@ def delete_aex_manifest(
     *,
     root_dir: Optional[Path] = None,
 ) -> Dict[str, Any]:
-    """Entfernt ein AEX-Plugin-Verzeichnis (`plugins/aex/<id>/`) sicher."""
+    """Entfernt ein AEX-Plugin-Verzeichnis (`plugins/aex/<id>/`) sicher (blockiert builtin core_hooks)."""
     import shutil
 
     target_dir = _resolve_aex_dir(aex_id, root_dir)
     if not target_dir.is_dir():
         raise FileNotFoundError(f"AEX-Plugin nicht gefunden: {aex_id}")
+    mf_path = target_dir / "aex.json"
+    if mf_path.is_file():
+        raw = json.loads(mf_path.read_text(encoding="utf-8"))
+        if raw.get("builtin") and (raw.get("adapter") or {}).get("type") == "core_hook":
+            raise ValueError("Builtin Core-Hook-Extensions können deaktiviert, aber nicht gelöscht werden.")
     shutil.rmtree(target_dir)
     return {"status": "deleted", "id": target_dir.name}

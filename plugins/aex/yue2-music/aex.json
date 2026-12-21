@@ -1,0 +1,88 @@
+{
+  "aex_version": "1.1",
+  "id": "yue2-music",
+  "name": "YuE2 Local Music Studio",
+  "version": "1.0.0",
+  "description": "Lokaler Open-Source-Musikgenerator als Zero-Egress-Alternative zu Suno (Teil von M147 Media-Stack).",
+  "category": "media",
+  "license": "Apache-2.0",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "sandboxed",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "http",
+    "protocol": "rest",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "http://127.0.0.1:8083/generate",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 300,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "🎵",
+    "banner_color": "#9333ea",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": [
+      "music",
+      "audio",
+      "local",
+      "m147"
+    ]
+  },
+  "settings": {
+    "genre": "cinematic ambient",
+    "duration_sec": 30
+  },
+  "inputs": {
+    "lyrics": {
+      "type": "text",
+      "required": false,
+      "description": "Optionaler Songtext / Struktur",
+      "filename": "",
+      "default": null
+    },
+    "style_prompt": {
+      "type": "text",
+      "required": true,
+      "description": "Stil-, Stimmungs- und Instrumentierungs-Prompt",
+      "filename": "",
+      "default": null
+    }
+  },
+  "outputs": {
+    "audio": {
+      "type": "media_audio",
+      "required": false,
+      "description": "",
+      "filename": "yue2_track.wav",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "https://github.com/multimodal-art-projection/YuE",
+    "commit_sha": "",
+    "homepage": "",
+    "author": "M-A-P"
+  }
+}

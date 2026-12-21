@@ -1,0 +1,89 @@
+{
+  "aex_version": "1.1",
+  "id": "meeting-transcribe",
+  "name": "Local Meeting Transcriber",
+  "version": "1.0.0",
+  "description": "Lokale Meeting-Transkription & Protokoll-Extraktion ohne Cloud-Bot (inkl. §201-StGB-Einwilligungs-Gate).",
+  "category": "media",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "sandboxed",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "http",
+    "protocol": "rest",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "http://127.0.0.1:8080/inference",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 300,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": true,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "🎙️",
+    "banner_color": "#db2777",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": [
+      "audio",
+      "meeting",
+      "stt",
+      "dsgvo"
+    ]
+  },
+  "settings": {
+    "language": "de",
+    "require_stgb201_consent": true,
+    "diarize": true
+  },
+  "inputs": {
+    "audio_file": {
+      "type": "media_audio",
+      "required": true,
+      "description": "Lokale Audio-/Meeting-Aufnahme",
+      "filename": "",
+      "default": null
+    },
+    "consent_confirmed": {
+      "type": "text",
+      "required": true,
+      "description": "Einwilligung aller Teilnehmer (§ 201 StGB)",
+      "filename": "",
+      "default": "yes"
+    }
+  },
+  "outputs": {
+    "transcript": {
+      "type": "text",
+      "required": false,
+      "description": "",
+      "filename": "meeting_transcript.md",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "",
+    "author": "Archon Local Media Stack"
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "aex_version": "1.0",
+  "aex_version": "1.1",
   "id": "tts",
   "name": "Voice / Edge-TTS",
   "version": "1.0.0",
@@ -10,13 +10,40 @@
   "builtin": true,
   "workflow_node_id": "tts",
   "trust_tier": "sandboxed",
-  "expose_as": ["workflow_node", "agent_tool"],
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
   "adapter": {
     "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
     "module_path": "backend.workflow_nodes.media_nodes",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
     "timeout_sec": 120,
     "network": "local",
     "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": false,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "🗣️",
+    "banner_color": "#7c3aed",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": []
   },
   "settings": {
     "voice": "de-DE-ConradNeural",
@@ -28,20 +55,30 @@
       "type": "text",
       "required": true,
       "description": "Zu sprechender Text",
+      "filename": "",
       "default": ""
     },
     "voice": {
       "type": "text",
       "required": false,
       "description": "Stimmen-ID (überschreibt Standard-Einstellung)",
+      "filename": "",
       "default": "de-DE-ConradNeural"
     }
   },
   "outputs": {
     "audio_file": {
       "type": "media_audio",
+      "required": false,
+      "description": "Erzeugte Audiodatei",
       "filename": "voiceover.mp3",
-      "description": "Erzeugte Audiodatei"
+      "default": null
     }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "",
+    "author": ""
   }
 }

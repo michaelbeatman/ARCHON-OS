@@ -1,0 +1,64 @@
+{
+  "aex_version": "1.1",
+  "id": "system-metrics",
+  "name": "System & Container Telemetrie",
+  "version": "1.0.0",
+  "description": "Stellt Agenten und Dashboards Live-Metriken zu CPU, RAM, Festplatte und Docker-Containern bereit.",
+  "category": "security",
+  "license": "MIT",
+  "enabled": true,
+  "builtin": true,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "kernel_hook",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "core_hook",
+    "protocol": "hook",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "archon.tool.system_metrics",
+    "timeout_sec": 120,
+    "network": "none",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": false,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "📊",
+    "banner_color": "#1d4ed8",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": [
+      "core",
+      "telemetry",
+      "docker"
+    ]
+  },
+  "settings": {
+    "warning_threshold_ram_percent": 85.0,
+    "include_container_logs": false
+  },
+  "inputs": {},
+  "outputs": {},
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "",
+    "author": "Archon OS Core Team"
+  }
+}

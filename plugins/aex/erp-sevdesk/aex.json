@@ -1,0 +1,95 @@
+{
+  "aex_version": "1.1",
+  "id": "erp-sevdesk",
+  "name": "ERP Connector: sevDesk",
+  "version": "1.0.0",
+  "description": "DACH-KMU-Anbindung an sevDesk REST API für Kontakte, Rechnungen und Beleg-Archivierung.",
+  "category": "erp",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": true,
+  "workflow_node_id": null,
+  "trust_tier": "sandboxed",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "http",
+    "protocol": "rest",
+    "auth_type": "api_key",
+    "command": [],
+    "endpoint": "https://my.sevdesk.de/api/v1/Contact",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 60,
+    "network": "allowlist",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "write_reversible",
+    "require_hitl": true,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false
+  },
+  "credentials": [
+    {
+      "env_key": "SEVDESK_API_TOKEN",
+      "label": "sevDesk API-Token",
+      "required": true,
+      "description": "API-Token aus sevDesk Benutzerverwaltung",
+      "auth_header": "Authorization"
+    }
+  ],
+  "ui": {
+    "icon": "📑",
+    "banner_color": "#0369a1",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": [
+      "erp",
+      "dach",
+      "sevdesk",
+      "buchhaltung"
+    ]
+  },
+  "settings": {
+    "dry_run_default": true
+  },
+  "inputs": {
+    "action": {
+      "type": "text",
+      "required": true,
+      "description": "list_contacts | create_invoice | upload_voucher",
+      "filename": "",
+      "default": "list_contacts"
+    },
+    "payload": {
+      "type": "json",
+      "required": false,
+      "description": "sevDesk JSON-Objekt",
+      "filename": "",
+      "default": null
+    }
+  },
+  "outputs": {
+    "result": {
+      "type": "json",
+      "required": false,
+      "description": "",
+      "filename": "sevdesk_result.json",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "https://api.sevdesk.de/",
+    "author": "Archon Connectivity"
+  }
+}

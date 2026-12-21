@@ -1,5 +1,5 @@
 {
-  "aex_version": "1.0",
+  "aex_version": "1.1",
   "id": "n8n-webhook",
   "name": "n8n Automation Webhook",
   "version": "1.0.0",
@@ -10,13 +10,40 @@
   "builtin": true,
   "workflow_node_id": "n8n_webhook",
   "trust_tier": "sandboxed",
-  "expose_as": ["workflow_node", "agent_tool"],
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
   "adapter": {
     "type": "http",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
     "endpoint": "http://n8n:5678/webhook/archon",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
     "timeout_sec": 90,
     "network": "local",
     "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": false,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "⚡",
+    "banner_color": "#ea580c",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": []
   },
   "settings": {
     "webhook_base_url": "http://n8n:5678/webhook",
@@ -28,19 +55,30 @@
       "type": "text",
       "required": true,
       "description": "Pfad-Segment des n8n-Webhooks",
+      "filename": "",
       "default": "archon"
     },
     "payload": {
       "type": "json",
       "required": false,
       "description": "JSON-Übergabedaten an den n8n-Flow",
+      "filename": "",
       "default": "{}"
     }
   },
   "outputs": {
     "response": {
       "type": "json",
-      "description": "Antwort des n8n-Workflows"
+      "required": false,
+      "description": "Antwort des n8n-Workflows",
+      "filename": "",
+      "default": null
     }
+  },
+  "source": {
+    "repo_url": "https://github.com/n8n-io/n8n",
+    "commit_sha": "",
+    "homepage": "",
+    "author": ""
   }
 }

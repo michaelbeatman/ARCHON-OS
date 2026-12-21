@@ -1,5 +1,5 @@
 {
-  "aex_version": "1.0",
+  "aex_version": "1.1",
   "id": "ffmpeg-transcode",
   "name": "FFmpeg Video & Audio",
   "version": "1.0.0",
@@ -10,13 +10,49 @@
   "builtin": true,
   "workflow_node_id": "ffmpeg",
   "trust_tier": "sandboxed",
-  "expose_as": ["workflow_node", "agent_tool"],
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
   "adapter": {
     "type": "cli",
-    "command": ["ffmpeg", "-i", "{{inputs.input_video}}", "-c:v", "libx264", "-crf", "23", "{{outputs.output_video}}"],
+    "protocol": "",
+    "auth_type": "none",
+    "command": [
+      "ffmpeg",
+      "-i",
+      "{{inputs.input_video}}",
+      "-c:v",
+      "libx264",
+      "-crf",
+      "23",
+      "{{outputs.output_video}}"
+    ],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
     "timeout_sec": 300,
     "network": "none",
     "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": false,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "🎬",
+    "banner_color": "#be123c",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": []
   },
   "settings": {
     "video_codec": "libx264",
@@ -29,20 +65,30 @@
       "type": "media_video",
       "required": true,
       "description": "Pfad zur Quell-Videodatei im Projekt-Workspace",
+      "filename": "",
       "default": ""
     },
     "target_format": {
       "type": "text",
       "required": false,
       "description": "Zielformat (mp4, webm, mp3, wav)",
+      "filename": "",
       "default": "mp4"
     }
   },
   "outputs": {
     "output_video": {
       "type": "media_video",
+      "required": false,
+      "description": "Verarbeitete Mediendatei im Artefakt-Ordner",
       "filename": "transcoded.mp4",
-      "description": "Verarbeitete Mediendatei im Artefakt-Ordner"
+      "default": null
     }
+  },
+  "source": {
+    "repo_url": "https://github.com/FFmpeg/FFmpeg",
+    "commit_sha": "",
+    "homepage": "",
+    "author": ""
   }
 }

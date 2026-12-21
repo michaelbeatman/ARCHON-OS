@@ -1,5 +1,5 @@
 {
-  "aex_version": "1.0",
+  "aex_version": "1.1",
   "id": "handy-stt",
   "name": "Handy Offline Speech-to-Text",
   "version": "1.0.0",
@@ -8,14 +8,42 @@
   "license": "MIT",
   "enabled": false,
   "builtin": true,
+  "workflow_node_id": null,
   "trust_tier": "sandboxed",
-  "expose_as": ["workflow_node", "agent_tool"],
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
   "adapter": {
     "type": "http",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
     "endpoint": "http://host.docker.internal:8192/v1/audio/transcriptions",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
     "timeout_sec": 300,
     "network": "local",
     "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": false,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "🎤",
+    "banner_color": "#059669",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": []
   },
   "settings": {
     "model": "whisper-large-v3-turbo",
@@ -27,18 +55,23 @@
       "type": "media_audio",
       "required": true,
       "description": "Pfad zur lokalen Audio-Datei (wav, mp3, m4a)",
+      "filename": "",
       "default": ""
     }
   },
   "outputs": {
     "transcript": {
       "type": "text",
+      "required": false,
+      "description": "Erzeugtes Transkript",
       "filename": "transcript.txt",
-      "description": "Erzeugtes Transkript"
+      "default": null
     }
   },
   "source": {
     "repo_url": "https://github.com/cjpais/Handy",
-    "commit_sha": ""
+    "commit_sha": "",
+    "homepage": "",
+    "author": ""
   }
 }

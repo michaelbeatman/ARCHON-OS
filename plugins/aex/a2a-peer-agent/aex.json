@@ -1,0 +1,96 @@
+{
+  "aex_version": "1.1",
+  "id": "a2a-peer-agent",
+  "name": "A2A Peer-Agent Connector",
+  "version": "1.0.0",
+  "description": "Delegiert Aufgaben per Agent-to-Agent-Protokoll (M120) an entfernte Archon- oder Partner-Agenten inkl. on_behalf_of.",
+  "category": "automation",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "sandboxed",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "a2a",
+    "protocol": "a2a_v1",
+    "auth_type": "bearer",
+    "command": [],
+    "endpoint": "http://127.0.0.1:8502",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 120,
+    "network": "allowlist",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "write_reversible",
+    "require_hitl": true,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false
+  },
+  "credentials": [
+    {
+      "env_key": "A2A_PEER_TOKEN",
+      "label": "A2A Peer Bearer Token",
+      "required": false,
+      "description": "Optionales Auth-Token für den Ziel-Agenten",
+      "auth_header": ""
+    }
+  ],
+  "ui": {
+    "icon": "🤝",
+    "banner_color": "#4338ca",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": [
+      "a2a",
+      "federation",
+      "multi-agent",
+      "m120"
+    ]
+  },
+  "settings": {
+    "default_skill": "general",
+    "dry_run_default": true
+  },
+  "inputs": {
+    "prompt": {
+      "type": "text",
+      "required": true,
+      "description": "Aufgabenbeschreibung für den entfernten A2A-Agenten",
+      "filename": "",
+      "default": null
+    },
+    "skill_id": {
+      "type": "text",
+      "required": false,
+      "description": "Ziel-Skill auf der entfernten Agent-Card",
+      "filename": "",
+      "default": "general"
+    }
+  },
+  "outputs": {
+    "task_response": {
+      "type": "json",
+      "required": false,
+      "description": "",
+      "filename": "a2a_response.json",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "https://github.com/a2aproject/A2A",
+    "commit_sha": "",
+    "homepage": "",
+    "author": "Archon Federation"
+  }
+}

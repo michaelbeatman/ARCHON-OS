@@ -113,6 +113,9 @@ def test_aex_wired_into_workflow_studio_and_fastapi():
     assert "/api/aex/approve" in paths
     assert "/api/aex/{aex_id}/toggle" in paths
     assert "/api/aex/{aex_id}/config" in paths
+    assert "/api/aex/{aex_id}/readme" in paths
+    assert "/api/aex/{aex_id}/credentials" in paths
+    assert "/api/aex/{aex_id}/test" in paths
     assert "/api/aex/{aex_id}" in paths
 
 
@@ -218,3 +221,119 @@ async def test_aex_runtime_cli_execution_and_guards(tmp_path, monkeypatch):
     res_egress = await execute_aex_plugin("ext-http", {}, root_dir=aex_root, artifact_base_dir=art_root)
     assert res_egress["status"] == "blocked"
     assert "ZERO_EGRESS_BLOCKED" in res_egress["error"]
+
+
+def test_aex_v11_all_30_catalog_manifests_and_readmes_valid():
+    from backend.aex_loader import load_aex_readme
+
+    entries = discover_aex_manifests()
+    assert len(entries) >= 30
+    invalid = [e for e in entries if not e.get("valid")]
+    assert invalid == [], f"Ungültige AEX-Manifeste: {invalid}"
+    by_id = {e["manifest"]["id"]: e for e in entries}
+
+    # Core-Hooks, 4 ERP-Konnektoren, Audit-AEX & ROS2/MQTT/A2A vorhanden
+    for expected in (
+        "cost-guard",
+        "security-audit-hook",
+        "system-metrics",
+        "erp-odoo",
+        "erp-lexoffice",
+        "erp-sevdesk",
+        "erp-datev-zugferd",
+        "okria-ocr",
+        "scrapling-fetch",
+        "timesfm-forecast",
+        "ros2-robot-bridge",
+        "mqtt-iot-bridge",
+        "a2a-peer-agent",
+    ):
+        assert expected in by_id, f"Fehlende AEX-Extension: {expected}"
+        assert by_id[expected]["readme_available"] is True
+
+    rd = load_aex_readme("ros2-robot-bridge")
+    assert "Supervisory Control" in rd["markdown"]
+
+
+def test_aex_v11_core_hook_blocked_for_external_import():
+    with pytest.raises(ValueError, match="core_hook"):
+        approve_and_save_aex_manifest({
+            "id": "evil-hook",
+            "name": "Evil Hook",
+            "builtin": False,
+            "trust_tier": "sandboxed",
+            "adapter": {"type": "core_hook", "core_plugin_id": "archon.security.audit_hook"},
+        })
+
+
+def test_aex_v11_credentials_vault_never_leaks_and_enforces_schema(tmp_path):
+    from backend.aex_loader import get_aex_credential_status, save_aex_credentials
+
+    approve_and_save_aex_manifest(
+        {
+            "aex_version": "1.1",
+            "id": "erp-demo",
+            "name": "ERP Demo",
+            "adapter": {"type": "http", "protocol": "rest", "auth_type": "bearer", "endpoint": "https://api.example.com/v1"},
+            "credentials": [{"env_key": "DEMO_ERP_TOKEN", "label": "Demo Token", "required": True}],
+        },
+        root_dir=tmp_path,
+    )
+    env_file = tmp_path / ".env"
+    with pytest.raises(ValueError, match="nicht deklariert"):
+        save_aex_credentials("erp-demo", {"UNDECLARED_KEY": "abc"}, root_dir=tmp_path, env_path=env_file)
+
+    res = save_aex_credentials("erp-demo", {"DEMO_ERP_TOKEN": "placeholder-token-123"}, root_dir=tmp_path, env_path=env_file)
+    assert res["credential_status"][0]["configured"] is True
+    assert "placeholder-token-123" not in str(res)
+
+
+@pytest.mark.asyncio
+async def test_aex_v11_ros2_safety_gate_mqtt_packets_and_datev_bridge(tmp_path):
+    from backend.aex_runtime import build_mqtt_publish_packets, execute_aex_plugin
+
+    # 1) ROS 2 physical_actuation: Dry-Run erlaubt, Live ohne HITL+Passkey hart blockiert
+    sim_res = await execute_aex_plugin(
+        "ros2-robot-bridge",
+        {"msg": {"x": 1.0, "y": 2.0}},
+        dry_run=True,
+        artifact_base_dir=tmp_path,
+    )
+    assert sim_res["status"] == "ok"
+    assert sim_res["simulation_mode"] is True
+
+    # Temporäre aktivierte Kopie für Live-Block-Test
+    approve_and_save_aex_manifest(
+        {
+            "aex_version": "1.1",
+            "id": "ros2-live-test",
+            "name": "ROS2 Live Test",
+            "enabled": True,
+            "adapter": {"type": "ros2", "protocol": "rosbridge", "endpoint": "ws://127.0.0.1:9090", "network": "local"},
+            "safety": {"side_effects": "physical_actuation"},
+            "inputs": {"msg": {"type": "json", "required": True}},
+        },
+        root_dir=tmp_path,
+    )
+    blocked = await execute_aex_plugin(
+        "ros2-live-test",
+        {"msg": {"x": 1.0}},
+        root_dir=tmp_path,
+        artifact_base_dir=tmp_path,
+    )
+    assert blocked["status"] == "blocked"
+    assert blocked["error_code"] == "PHYSICAL_ACTUATION_GATE_REQUIRED"
+
+    # 2) MQTT v3.1.1 Paket-Encoder + Dry-Run
+    p_conn, p_pub, p_disc = build_mqtt_publish_packets(client_id="archon-test", topic="archon/test", payload=b"hello")
+    assert p_conn[0] == 0x10 and p_pub[0] == 0x30 and p_disc == b"\xe0\x00"
+    mqtt_res = await execute_aex_plugin("mqtt-iot-bridge", {"payload": {"temp": 21.5}}, dry_run=True, artifact_base_dir=tmp_path)
+    assert mqtt_res["status"] == "ok" and mqtt_res["adapter"] == "mqtt"
+
+    # 3) A2A Dry-Run + DATEV/ZUGFeRD Python-Bridge
+    a2a_res = await execute_aex_plugin("a2a-peer-agent", {"prompt": "Status prüfen"}, dry_run=True, artifact_base_dir=tmp_path)
+    assert a2a_res["status"] == "ok" and a2a_res["adapter"] == "a2a"
+
+    datev_res = await execute_aex_plugin("erp-datev-zugferd", {"period": "2026-12"}, artifact_base_dir=tmp_path)
+    assert datev_res["status"] == "ok"
+    assert "ZUGFeRD" in datev_res["content"]

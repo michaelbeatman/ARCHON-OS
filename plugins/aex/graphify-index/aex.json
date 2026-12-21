@@ -1,0 +1,94 @@
+{
+  "aex_version": "1.1",
+  "id": "graphify-index",
+  "name": "Graphify Code & Knowledge Graph",
+  "version": "1.0.0",
+  "description": "Baut lokale Code- und Wissensgraphen statt roher Volltexte — spart massiv LLM-Tokens bei großen Projekten.",
+  "category": "coding",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "sandboxed",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "cli",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [
+      "graphify",
+      "query",
+      "{{inputs.repo_path}}",
+      "--q",
+      "{{inputs.question}}"
+    ],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 120,
+    "network": "none",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "🕸️",
+    "banner_color": "#4f46e5",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": [
+      "graph",
+      "tokens",
+      "coding",
+      "rag"
+    ]
+  },
+  "settings": {
+    "max_hops": 2,
+    "include_symbols": true
+  },
+  "inputs": {
+    "repo_path": {
+      "type": "directory",
+      "required": true,
+      "description": "Lokales Repo- oder Vault-Verzeichnis",
+      "filename": "",
+      "default": null
+    },
+    "question": {
+      "type": "text",
+      "required": true,
+      "description": "Such- oder Architekturfrage",
+      "filename": "",
+      "default": null
+    }
+  },
+  "outputs": {
+    "graph_context": {
+      "type": "json",
+      "required": false,
+      "description": "",
+      "filename": "graph_context.json",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "",
+    "author": "Community"
+  }
+}

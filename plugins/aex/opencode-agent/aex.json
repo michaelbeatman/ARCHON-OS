@@ -1,5 +1,5 @@
 {
-  "aex_version": "1.0",
+  "aex_version": "1.1",
   "id": "opencode-agent",
   "name": "OpenCode CLI Agent (OmniRoute-Proxy)",
   "version": "1.0.0",
@@ -8,14 +8,46 @@
   "license": "MIT",
   "enabled": true,
   "builtin": true,
+  "workflow_node_id": null,
   "trust_tier": "sandboxed",
-  "expose_as": ["workflow_node", "agent_tool"],
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
   "adapter": {
     "type": "cli",
-    "command": ["opencode", "run", "{{inputs.prompt}}"],
+    "protocol": "",
+    "auth_type": "none",
+    "command": [
+      "opencode",
+      "run",
+      "{{inputs.prompt}}"
+    ],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
     "timeout_sec": 600,
     "network": "local",
     "omniroute_proxy": true
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": false,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "💻",
+    "banner_color": "#1e293b",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": []
   },
   "settings": {
     "default_model": "auto",
@@ -26,22 +58,31 @@
     "prompt": {
       "type": "text",
       "required": true,
-      "description": "Klar abgegrenzter Coding-Auftrag"
+      "description": "Klar abgegrenzter Coding-Auftrag",
+      "filename": "",
+      "default": null
     },
     "workspace_dir": {
       "type": "directory",
       "required": true,
-      "description": "Zielverzeichnis im isolierten Projekt-Workspace"
+      "description": "Zielverzeichnis im isolierten Projekt-Workspace",
+      "filename": "",
+      "default": null
     }
   },
   "outputs": {
     "result": {
       "type": "json",
-      "description": "Strukturierte Zusammenfassung der ausgeführten Änderungen"
+      "required": false,
+      "description": "Strukturierte Zusammenfassung der ausgeführten Änderungen",
+      "filename": "",
+      "default": null
     }
   },
   "source": {
     "repo_url": "https://github.com/opencode-ai/opencode",
-    "commit_sha": ""
+    "commit_sha": "",
+    "homepage": "",
+    "author": ""
   }
 }

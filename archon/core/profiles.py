@@ -338,27 +338,16 @@ _HERMES_PROFILES_CACHE_TTL = 300.0
 def _compute_profiles_mtime() -> float:
     max_m = 0.0
     try:
-        pdir = get_primary_hermes_profiles_dir()
-        if os.path.exists(pdir):
-            max_m = max(max_m, os.path.getmtime(pdir))
-        for ap_file in (
-            os.path.join(MEMORY_DIR, "agent_profiles.json"),
-            os.path.join(APP_ROOT, "agent_profiles.json"),
-        ):
-            if os.path.exists(ap_file):
-                max_m = max(max_m, os.path.getmtime(ap_file))
+        for p in (get_primary_hermes_profiles_dir(), os.path.join(MEMORY_DIR, "agent_profiles.json"), os.path.join(APP_ROOT, "agent_profiles.json")):
+            if os.path.exists(p):
+                max_m = max(max_m, os.path.getmtime(p))
     except OSError as exc:
         logger.debug(f"[Profiles] mtime-Ermittlung fehlgeschlagen: {exc}")
     return max_m
 
 try:
-    _app_pfile = os.path.join(APP_ROOT, "agent_profiles.json")
-    _mem_pfile = os.path.join(MEMORY_DIR, "agent_profiles.json")
-    _init_pfile = (
-        _app_pfile
-        if (os.path.exists(_app_pfile) and os.access(_app_pfile, os.W_OK))
-        else (_mem_pfile if os.path.exists(_mem_pfile) else _app_pfile)
-    )
+    _app_p, _mem_p = os.path.join(APP_ROOT, "agent_profiles.json"), os.path.join(MEMORY_DIR, "agent_profiles.json")
+    _init_pfile = _app_p if (os.path.exists(_app_p) and os.access(_app_p, os.W_OK)) else (_mem_p if os.path.exists(_mem_p) else _app_p)
     _primary_dir = get_primary_hermes_profiles_dir()
     _disk_count = (
         sum(1 for d in os.listdir(_primary_dir) if os.path.isdir(os.path.join(_primary_dir, d)) and not d.startswith("."))

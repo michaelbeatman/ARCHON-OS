@@ -913,12 +913,10 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
             )
             precedent_block = format_precedents_for_prompt(_matched_precs)
         except Exception as exc:
-            print(
-                f"[OperationsAPI] Fallback _execute_kanban_task_async: Exception im Fehler-/Fallback-Pfad: {exc}",
-                file=sys.stderr,
-            )
-
-        task_prompt = f"Führe bitte folgende Projektaufgabe in Archon OS durch:\n\nTITEL: {title}\nAUFTRAG / DETAILS:\n{body}{proj_context}{precedent_block}\n\nLiefere eine klare, fundierte Ausarbeitung sowie die wichtigsten Handlungsschritte."
+            print(f"[OperationsAPI] Fallback _execute_kanban_task_async: Exception im Fehler-/Fallback-Pfad: {exc}", file=sys.stderr)
+        from plugins.arcx.ceo_cadre_governance_bridge import build_library_rag_context
+        library_rag_block = await asyncio.to_thread(build_library_rag_context, f"{title}\n{body}")
+        task_prompt = f"Führe bitte folgende Projektaufgabe in Archon OS durch:\n\nTITEL: {title}\nAUFTRAG / DETAILS:\n{body}{proj_context}{precedent_block}{library_rag_block}\n\nLiefere eine klare, fundierte Ausarbeitung sowie die wichtigsten Handlungsschritte."
         _check_cancel()
         if lease_token:
             from backend.deadlock_supervisor import deadlock_supervisor as _fence

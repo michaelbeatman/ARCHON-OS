@@ -62,6 +62,13 @@ def get_ceo_cadre_prompt(agent_id: str) -> str:
     return mod.CEO_CADRE_PROTOCOL_PROMPT if str(agent_id or "").strip() in mod.AUTHORIZED_PROPOSERS else ""
 
 
+def build_library_rag_context(user_msg: str = "") -> str:
+    try:
+        return str(_load_rag().build_library_rag_context(user_msg) or "")
+    except Exception:
+        return ""
+
+
 def enrich_chat_system_prompt(
     system_prompt: str, agent_id: str, akte_content: Optional[str], user_msg: str = ""
 ) -> str:

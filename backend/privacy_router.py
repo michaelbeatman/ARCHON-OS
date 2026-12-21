@@ -243,10 +243,10 @@ def get_privacy_config() -> Dict[str, Any]:
         and env_ze not in ("1", "true", "yes", "on")
     ):
         for key in _STRENGTHENING_KEYS:
-            if key in gov_raw:
-                merged[key] = bool(gov_raw[key])
-            elif key in routing_raw:
+            if key in routing_raw:
                 merged[key] = bool(routing_raw[key])
+            elif key in gov_raw:
+                merged[key] = bool(gov_raw[key])
 
     # Invariante: Im strikten Zero-Egress-Modus darf kein einziger Call das Haus verlassen.
     if bool(merged.get("zero_egress_strict")):
@@ -390,8 +390,13 @@ def save_privacy_config(cfg: Dict[str, Any], operator: str = "operator") -> Dict
     with open(PRIVACY_CFG_FILE, "w", encoding="utf-8") as f:
         json.dump(current, f, indent=2, ensure_ascii=False)
     if new_sdata is not None:
-        with open(ROOT_SETTINGS_FILE, "w", encoding="utf-8") as sf:
-            json.dump(new_sdata, sf, indent=2, ensure_ascii=False)
+        try:
+            with open(ROOT_SETTINGS_FILE, "w", encoding="utf-8") as sf:
+                json.dump(new_sdata, sf, indent=2, ensure_ascii=False)
+        except OSError as write_err:
+            # Read-only Single-File-Mount im Container (/app/settings.json):
+            # privacy_routing.json im beschreibbaren /app/data-Volume fuehrt dann.
+            logger.warning(f"[PrivacyRouter] settings.json read-only ({write_err}); Nutze privacy_routing.json.")
 
     _LOCAL_PING_CACHE["ts"] = 0.0
     return current

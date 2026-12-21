@@ -158,6 +158,7 @@ export function PrivacySettingsDialog() {
         setMistralKey("");
       }
       setStatus("Datenschutz-Einstellungen gespeichert");
+      window.dispatchEvent(new CustomEvent("archon:privacy-updated"));
       closeDialog();
     } catch (e) {
       setStatus(`Fehler beim Speichern: ${e instanceof Error ? e.message : "Fehler"}`);

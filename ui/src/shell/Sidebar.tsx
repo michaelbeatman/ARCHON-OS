@@ -134,7 +134,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
   const [activeAgents, setActiveAgents] = useState<Array<{ id: string; status: string }>>([]);
   const [showSettings, setShowSettings] = useState(false);
   const [showStudio, setShowStudio] = useState(false);
-  const [health, setHealth] = useState<{ archon?: string; core?: string; local?: boolean; dsgvo?: boolean }>({});
+  const [health, setHealth] = useState<{ archon?: string; core?: string; local?: boolean; dsgvo?: boolean; zeroEgress?: boolean }>({});
   const [healthStatus, setHealthStatus] = useState<"idle" | "ok" | "error">("idle");
   const [killswitch, setKillswitch] = useState<string | null>(null);
   const [versions, setVersions] = useState<{ archon?: string; core?: string; archonUpdate?: boolean; coreUpdate?: boolean }>({});
@@ -177,17 +177,33 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
     fetch("/api/system/health", { headers: { Accept: "application/json" } })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d) => {
-        setHealth({
+        setHealth((prev) => ({
+          ...prev,
           archon: typeof d.version === "string" ? d.version : undefined,
           core: typeof d.core_version === "string" ? d.core_version : undefined,
           local: d.local_llm === true || d.llm_local === true,
           dsgvo: d.dsgvo === true,
-        });
+        }));
         setKillswitch(typeof d.killswitch === "string" && d.killswitch ? d.killswitch : null);
         setHealthStatus("ok");
       })
       .catch(() => setHealthStatus("error"));
+    fetch("/api/llm-providers/privacy-status", { headers: { Accept: "application/json" } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p) => {
+        if (p && typeof p === "object") {
+          const ze = Boolean((p as { config?: { zero_egress_strict?: boolean } }).config?.zero_egress_strict);
+          setHealth((prev) => ({ ...prev, zeroEgress: ze }));
+        }
+      })
+      .catch(() => {});
   };
+
+  useEffect(() => {
+    const onPrivUpdated = () => refreshHealth();
+    window.addEventListener("archon:privacy-updated", onPrivUpdated);
+    return () => window.removeEventListener("archon:privacy-updated", onPrivUpdated);
+  }, []);
 
   // V1: echte Versionswerte wie in /legacy (Archon + Hermes-Core aus den
   // Update-Check-Endpunkten statt hartcodierter Fallbacks).
@@ -603,11 +619,17 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
             onClick={() =>
               window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openPrivacySettingsModal" } }))
             }
-            title="Datenschutz & Lokales LLM (OmniRoute) öffnen"
+            title={
+              health.zeroEgress
+                ? "Zero-Egress (Strikt) AKTIV — externe Cloud-APIs wie OpenRouter sind blockiert (klicken zum Umstellen)"
+                : "Datenschutz & Lokales LLM (OmniRoute) öffnen"
+            }
             style={footerLink}
           >
-            <span id="dot-dsgvo" style={dotStyle(health.dsgvo ? "#22c55e" : "#a1a1aa")} />
-            <span>DSGVO</span>
+            <span id="dot-dsgvo" style={dotStyle(health.zeroEgress ? "#f59e0b" : health.dsgvo ? "#22c55e" : "#a1a1aa")} />
+            <span style={health.zeroEgress ? { color: "#d97706", fontWeight: 700 } : undefined}>
+              {health.zeroEgress ? "Zero-Egress" : "DSGVO"}
+            </span>
           </button>
         </div>
 

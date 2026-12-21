@@ -307,7 +307,8 @@ def search_library_hybrid(query_text: str, top_k: int = 5) -> Dict[str, Any]:
         rrf_scores: Dict[int, float] = {}
         chunk_meta: Dict[int, Tuple[str, str, str]] = {}
 
-        # 1. FTS5 BM25-Suche über alle Chunks (<5 ms)
+        # 1. FTS5 BM25-Kandidaten über alle 138k+ Chunks (<50 ms)
+        candidate_ids: List[int] = []
         if keywords:
             fts_q = " OR ".join(f'"{kw.replace(chr(34), "")}"' for kw in keywords)
             try:
@@ -318,26 +319,30 @@ def search_library_hybrid(query_text: str, top_k: int = 5) -> Dict[str, Any]:
                     JOIN library_chunks c ON c.chunk_id = f.rowid
                     WHERE library_fts MATCH ?
                     ORDER BY bm25(library_fts)
-                    LIMIT 25
+                    LIMIT 300
                     """,
                     (fts_q,),
                 ).fetchall()
                 for rank, (cid, rel, heading, content) in enumerate(rows, start=1):
-                    rrf_scores[cid] = rrf_scores.get(cid, 0.0) + 1.0 / (60.0 + rank)
+                    candidate_ids.append(cid)
+                    if rank <= 30:
+                        rrf_scores[cid] = rrf_scores.get(cid, 0.0) + 1.0 / (60.0 + rank)
                     chunk_meta[cid] = (rel, heading, content)
             except sqlite3.OperationalError as exc:
                 logger.debug("[LibraryRAG] FTS5 Query-Fehler: %s", exc)
 
-        # 2. Semantische Vektor-Suche (nur wenn chunk_vectors befüllt sind)
+        # 2. Semantisches Vektor-Reranking über die Top-Kandidaten (<50 ms ohne numpy)
         vector_used = False
-        if total_vecs > 0 and query_text and len(query_text.strip()) >= 6:
+        if total_vecs > 0 and candidate_ids and query_text and len(query_text.strip()) >= 6:
             q_emb = _embed_query_openrouter(query_text.strip())
             if q_emb is not None:
                 q_arr, q_norm = q_emb
                 q_dim = len(q_arr)
                 vec_scored: List[Tuple[float, int]] = []
+                placeholders = ",".join("?" for _ in candidate_ids)
                 for cid, dim, c_norm, blob in conn.execute(
-                    "SELECT chunk_id, dim, norm, vec FROM chunk_vectors WHERE dim = ?", (q_dim,)
+                    f"SELECT chunk_id, dim, norm, vec FROM chunk_vectors WHERE dim = ? AND chunk_id IN ({placeholders})",
+                    [q_dim, *candidate_ids],
                 ):
                     c_arr = array.array("f")
                     c_arr.frombytes(blob)
@@ -346,14 +351,8 @@ def search_library_hybrid(query_text: str, top_k: int = 5) -> Dict[str, Any]:
                     if sim > 0.25:
                         vec_scored.append((sim, cid))
                 vec_scored.sort(key=lambda x: x[0], reverse=True)
-                for rank, (_sim, cid) in enumerate(vec_scored[:20], start=1):
-                    rrf_scores[cid] = rrf_scores.get(cid, 0.0) + 1.2 / (60.0 + rank)
-                    if cid not in chunk_meta:
-                        row = conn.execute(
-                            "SELECT rel_path, heading, content FROM library_chunks WHERE chunk_id=?", (cid,)
-                        ).fetchone()
-                        if row:
-                            chunk_meta[cid] = (row[0], row[1], row[2])
+                for rank, (_sim, cid) in enumerate(vec_scored[:25], start=1):
+                    rrf_scores[cid] = rrf_scores.get(cid, 0.0) + 1.4 / (60.0 + rank)
                 vector_used = bool(vec_scored)
 
         ranked_ids = sorted(rrf_scores.keys(), key=lambda cid: rrf_scores[cid], reverse=True)

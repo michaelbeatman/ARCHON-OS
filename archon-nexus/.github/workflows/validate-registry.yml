@@ -1,0 +1,46 @@
+name: Validate ARCHON-NEXUS Registry
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate manifests, Fair-Use rules & SHA-256 checksums
+        run: |
+          python - <<'PY'
+          import hashlib, json, re
+          from pathlib import Path
+
+          reg = json.loads(Path("registry.json").read_text(encoding="utf-8"))
+          forbidden_flags = {"-y", "--yes", "--force", "--noconfirm"}
+          shell_chars = ("|", "&&", "||", ";", "$(", "`")
+          entries = {e["id"]: e for e in reg.get("extensions", [])}
+          assert entries, "registry.json must contain extensions"
+
+          for ext_dir in sorted(Path("extensions").iterdir()):
+              if not ext_dir.is_dir():
+                  continue
+              mf_path = ext_dir / "arcx.json"
+              assert mf_path.is_file(), f"Missing arcx.json in {ext_dir}"
+              mf = json.loads(mf_path.read_text(encoding="utf-8"))
+              eid = mf["id"]
+              assert eid == ext_dir.name, f"ID mismatch: {eid} != {ext_dir.name}"
+              ad = mf.get("adapter") or {}
+              assert ad.get("type") != "core_hook", f"core_hook forbidden in registry: {eid}"
+              for arg in ad.get("command") or []:
+                  assert str(arg).lower() not in forbidden_flags, f"Forbidden flag in {eid}: {arg}"
+                  assert not any(c in str(arg) for c in shell_chars), f"Shell char in {eid}: {arg}"
+              assert eid in entries, f"{eid} missing from registry.json"
+              canonical = json.dumps(mf, sort_keys=True, separators=(",", ":")).encode("utf-8")
+              actual_sha = hashlib.sha256(canonical).hexdigest()
+              assert entries[eid]["sha256"] == actual_sha, f"SHA-256 mismatch for {eid}"
+          print(f"OK: {len(entries)} ARCHON-NEXUS extensions verified.")
+          PY

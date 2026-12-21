@@ -337,3 +337,37 @@ async def test_aex_v11_ros2_safety_gate_mqtt_packets_and_datev_bridge(tmp_path):
     datev_res = await execute_aex_plugin("erp-datev-zugferd", {"period": "2026-12"}, artifact_base_dir=tmp_path)
     assert datev_res["status"] == "ok"
     assert "ZUGFeRD" in datev_res["content"]
+
+
+def test_archon_nexus_registry_load_install_and_tamper_detection(tmp_path):
+    import json
+    from backend.aex_loader import install_from_nexus_registry, load_nexus_registry
+
+    cat = load_nexus_registry()
+    assert cat["registry"] == "ARCHON-NEXUS"
+    assert cat["count"] >= 27
+    ids = {e["id"] for e in cat["extensions"]}
+    # Interne core_hooks dürfen NICHT in der öffentlichen Nexus-Registry stehen
+    assert "cost-guard" not in ids
+    assert "security-audit-hook" not in ids
+    # ERP, OCR, ROS2 & MQTT müssen enthalten sein
+    for expected in ("erp-odoo", "erp-lexoffice", "okria-ocr", "ros2-robot-bridge", "mqtt-iot-bridge"):
+        assert expected in ids
+
+    # Saubere Installation in ein temporäres Zielverzeichnis
+    installed = install_from_nexus_registry("erp-odoo", target_root=tmp_path)
+    assert installed["status"] == "installed"
+    assert (tmp_path / "erp-odoo" / "aex.json").is_file()
+    assert (tmp_path / "erp-odoo" / "README.md").is_file()
+
+    # SHA-256-Manipulationserkennung (fail-closed)
+    fake_nexus = tmp_path / "fake_nexus"
+    (fake_nexus / "extensions" / "erp-odoo").mkdir(parents=True)
+    mf_src = json.loads((tmp_path / "erp-odoo" / "aex.json").read_text(encoding="utf-8"))
+    (fake_nexus / "extensions" / "erp-odoo" / "arcx.json").write_text(json.dumps(mf_src), encoding="utf-8")
+    (fake_nexus / "registry.json").write_text(
+        json.dumps({"registry": "ARCHON-NEXUS", "extensions": [{"id": "erp-odoo", "sha256": "0" * 64}]}),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="SHA-256"):
+        install_from_nexus_registry("erp-odoo", local_dir=fake_nexus, target_root=tmp_path / "dest")

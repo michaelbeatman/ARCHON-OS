@@ -1,0 +1,90 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "kinocut",
+  "name": "KinoCut AI Repurpose",
+  "version": "1.0.0",
+  "description": "Zerlegt lange Videos in plattformfertige Kurz-Clips inkl. Untertitel und Review-Manifest.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": true,
+  "builtin": false,
+  "workflow_node_id": "kinocut",
+  "trust_tier": "sandboxed",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "cli",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [
+      "kinocut",
+      "repurpose",
+      "{{inputs.video_path}}"
+    ],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 600,
+    "network": "none",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": false,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "✂️",
+    "banner_color": "#dc2626",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": []
+  },
+  "settings": {
+    "aspect_ratio": "9:16",
+    "max_clip_seconds": 55,
+    "burn_subtitles": true,
+    "language": "de"
+  },
+  "inputs": {
+    "video_path": {
+      "type": "media_video",
+      "required": true,
+      "description": "Pfad zum Rohvideo",
+      "filename": "",
+      "default": ""
+    },
+    "platform": {
+      "type": "text",
+      "required": false,
+      "description": "Zielplattform (youtube_shorts, linkedin, tiktok, reels)",
+      "filename": "",
+      "default": "youtube_shorts"
+    }
+  },
+  "outputs": {
+    "clip_package": {
+      "type": "directory",
+      "required": false,
+      "description": "Erzeugtes Clip-Paket inkl. Manifest",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "",
+    "author": ""
+  }
+}

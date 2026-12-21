@@ -1,0 +1,82 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "okria-ocr",
+  "name": "Okria Local PDF-OCR",
+  "version": "1.0.0",
+  "description": "Schnelles, 100 % lokales PDF- & Scan-OCR (Zero-Egress) für Rechnungen, Verträge und Obsidian-Vault-Belege.",
+  "category": "knowledge",
+  "license": "Apache-2.0",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "sandboxed",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "http",
+    "protocol": "rest",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "http://127.0.0.1:8081/ocr",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 180,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "📄",
+    "banner_color": "#0d9488",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": [
+      "ocr",
+      "pdf",
+      "zero-egress",
+      "local"
+    ]
+  },
+  "settings": {
+    "language": "de+en",
+    "output_format": "markdown"
+  },
+  "inputs": {
+    "file_path": {
+      "type": "file_path",
+      "required": true,
+      "description": "Pfad zur lokalen PDF- oder Bilddatei",
+      "filename": "",
+      "default": null
+    }
+  },
+  "outputs": {
+    "markdown": {
+      "type": "text",
+      "required": false,
+      "description": "",
+      "filename": "ocr_result.md",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "",
+    "author": "Community / Okria Nano One"
+  }
+}

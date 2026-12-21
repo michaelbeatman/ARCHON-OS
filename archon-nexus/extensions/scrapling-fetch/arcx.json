@@ -1,0 +1,89 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "scrapling-fetch",
+  "name": "Scrapling Web Fetcher",
+  "version": "1.0.0",
+  "description": "Schneller, robuster Open-Source-Web-Scraper für Research Lab & Watchdog hinter Archons SSRF-/Egress-Firewall.",
+  "category": "research",
+  "license": "BSD-3-Clause",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "sandboxed",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "cli",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [
+      "python",
+      "-m",
+      "scrapling",
+      "extract",
+      "get",
+      "{{inputs.url}}",
+      "{{outputs.extracted}}"
+    ],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 90,
+    "network": "allowlist",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "🕷️",
+    "banner_color": "#2563eb",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": [
+      "scraping",
+      "research",
+      "watchdog"
+    ]
+  },
+  "settings": {
+    "stealth_mode": false,
+    "max_chars": 50000
+  },
+  "inputs": {
+    "url": {
+      "type": "text",
+      "required": true,
+      "description": "Ziel-URL für den Datenabruf",
+      "filename": "",
+      "default": null
+    }
+  },
+  "outputs": {
+    "extracted": {
+      "type": "text",
+      "required": false,
+      "description": "",
+      "filename": "scraped.md",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "https://github.com/D4Vinci/Scrapling",
+    "commit_sha": "",
+    "homepage": "",
+    "author": "D4Vinci"
+  }
+}

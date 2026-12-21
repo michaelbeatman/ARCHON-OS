@@ -1,0 +1,95 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "remotion-render",
+  "name": "Remotion Code-Video Renderer",
+  "version": "1.0.0",
+  "description": "Rendert programmatische React-/GSAP-Produktvideos und Animationen direkt aus Agenten-Workflows.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "sandboxed",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "cli",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [
+      "npx",
+      "remotion",
+      "render",
+      "{{inputs.composition}}",
+      "{{outputs.video}}"
+    ],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 300,
+    "network": "none",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "write_reversible",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "🎞️",
+    "banner_color": "#e11d48",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": [
+      "video",
+      "animation",
+      "react",
+      "remotion"
+    ]
+  },
+  "settings": {
+    "fps": 30,
+    "codec": "h264"
+  },
+  "inputs": {
+    "composition": {
+      "type": "text",
+      "required": true,
+      "description": "Remotion Composition-ID",
+      "filename": "",
+      "default": "MainVideo"
+    },
+    "props_json": {
+      "type": "json",
+      "required": false,
+      "description": "Dynamische Video-Props (Titel, Zahlen, Texte)",
+      "filename": "",
+      "default": null
+    }
+  },
+  "outputs": {
+    "video": {
+      "type": "media_video",
+      "required": false,
+      "description": "",
+      "filename": "remotion_render.mp4",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "https://github.com/remotion-dev/remotion",
+    "commit_sha": "",
+    "homepage": "",
+    "author": "Remotion"
+  }
+}

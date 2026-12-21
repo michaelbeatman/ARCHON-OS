@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { CheckCircle2, Github, Plus, ShieldAlert, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CheckCircle2, Download, Github, Globe, Plus, RefreshCw, Search, ShieldAlert, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { Badge, Button, Input, Select } from "@/components/ui";
+import { ADAPTER_LABELS } from "./aexTypes";
 
 export interface AexCreateImportModalProps {
   open: boolean;
@@ -17,16 +18,39 @@ interface InspectResult {
   draft_sha256: string;
 }
 
+interface NexusEntry {
+  id: string;
+  name: string;
+  version: string;
+  description: string;
+  category: string;
+  license: string;
+  adapter_type: string;
+  protocol?: string;
+  trust_tier: string;
+  safety?: { side_effects?: string; require_hitl?: boolean; require_passkey?: boolean };
+  ui?: { icon?: string };
+  sha256: string;
+  installed: boolean;
+  community_adapter?: boolean;
+}
+
 export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImportModalProps) {
-  const [tab, setTab] = useState<"github" | "manual">("github");
+  const [tab, setTab] = useState<"nexus" | "github" | "manual">("nexus");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // GitHub Inspect -> Approve
+  // Tab 1: ARCHON-NEXUS Katalog
+  const [nexusItems, setNexusItems] = useState<NexusEntry[]>([]);
+  const [nexusQuery, setNexusQuery] = useState("");
+  const [nexusLoading, setNexusLoading] = useState(false);
+  const [nexusSource, setNexusSource] = useState("");
+
+  // Tab 2: GitHub Inspect -> Approve
   const [repoUrl, setRepoUrl] = useState("");
   const [inspected, setInspected] = useState<InspectResult | null>(null);
 
-  // Manuelles Plugin
+  // Tab 3: Manuelles ARCX-Plugin
   const [mId, setMId] = useState("");
   const [mName, setMName] = useState("");
   const [mCat, setMCat] = useState("automation");
@@ -38,7 +62,58 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
   const [mSideEffects, setMSideEffects] = useState("read_only");
   const [mRepo, setMRepo] = useState("");
 
+  const loadNexus = useCallback(async (remote = false) => {
+    setNexusLoading(true);
+    setError(null);
+    try {
+      const res = await apiFetch<{ extensions?: NexusEntry[]; source?: string }>(
+        `/api/arcx/nexus/catalog${remote ? "?remote=true" : ""}`,
+      );
+      setNexusItems(Array.isArray(res.extensions) ? res.extensions : []);
+      setNexusSource(res.source || "");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "ARCHON-NEXUS Katalog konnte nicht geladen werden.");
+    } finally {
+      setNexusLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (open && tab === "nexus") {
+      void loadNexus(false);
+    }
+  }, [open, tab, loadNexus]);
+
+  const filteredNexus = useMemo(() => {
+    const q = nexusQuery.trim().toLowerCase();
+    if (!q) return nexusItems;
+    return nexusItems.filter((e) =>
+      [e.id, e.name, e.description, e.category, e.adapter_type, e.license]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [nexusItems, nexusQuery]);
+
   if (!open) return null;
+
+  const handleInstallNexus = async (extId: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await apiFetch<{ id: string }>("/api/arcx/nexus/install", {
+        method: "POST",
+        body: JSON.stringify({ extension_id: extId }),
+      });
+      onCreated(res.id);
+      await loadNexus(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Installation aus ARCHON-NEXUS fehlgeschlagen.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleInspect = async () => {
     if (!repoUrl.trim()) return;
@@ -96,10 +171,7 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
       if (["http", "a2a", "mqtt", "ros2"].includes(mAdapter)) {
         adapter.endpoint = mEndpoint.trim();
       } else if (mAdapter === "cli") {
-        adapter.command = mCommand
-          .trim()
-          .split(/\s+/)
-          .filter(Boolean);
+        adapter.command = mCommand.trim().split(/\s+/).filter(Boolean);
       } else if (mAdapter === "python_module") {
         adapter.module_path = mEndpoint.trim();
       } else if (mAdapter === "wasm") {
@@ -108,6 +180,7 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
 
       const manifest = {
         aex_version: "1.1",
+        arcx_version: "1.1",
         id: cleanId,
         name: mName.trim(),
         version: "1.0.0",
@@ -138,25 +211,29 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]">
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[var(--ds-radius-lg)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] shadow-2xl">
+      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-[var(--ds-radius-lg)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] shadow-2xl">
         <div className="flex items-center justify-between border-b border-[var(--ds-border)] px-4 py-3">
           <div className="flex items-center gap-2">
-            <Plus className="h-4 w-4 text-[var(--ds-accent)]" />
-            <h2 className="text-sm font-bold text-[var(--ds-text-primary)]">AEX v1.1 Extension hinzufügen</h2>
+            <Globe className="h-4 w-4 text-[var(--ds-accent)]" />
+            <h2 className="text-sm font-bold text-[var(--ds-text-primary)]">ARCHON-NEXUS &amp; ARCX v1.1 Extension hinzufügen</h2>
           </div>
           <button type="button" onClick={onClose} className="cursor-pointer rounded p-1 text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)]">
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex gap-2 border-b border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-4 py-2">
+        <div className="flex flex-wrap gap-2 border-b border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-4 py-2">
+          <Button variant={tab === "nexus" ? "primary" : "ghost"} size="xs" onClick={() => setTab("nexus")}>
+            <Globe className="h-3.5 w-3.5" />
+            ARCHON-NEXUS Katalog ({nexusItems.length})
+          </Button>
           <Button variant={tab === "github" ? "primary" : "ghost"} size="xs" onClick={() => setTab("github")}>
             <Github className="h-3.5 w-3.5" />
             GitHub Import (Inspect → Approve)
           </Button>
           <Button variant={tab === "manual" ? "primary" : "ghost"} size="xs" onClick={() => setTab("manual")}>
             <Plus className="h-3.5 w-3.5" />
-            Manuelles AEX-Plugin
+            Manuelles ARCX-Plugin
           </Button>
         </div>
 
@@ -167,10 +244,71 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
             </div>
           )}
 
-          {tab === "github" ? (
+          {tab === "nexus" && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ds-text-muted)]" />
+                  <Input
+                    value={nexusQuery}
+                    onChange={(e) => setNexusQuery(e.target.value)}
+                    placeholder="ARCHON-NEXUS durchsuchen (ERP, OCR, ROS 2, MQTT, Media…)"
+                    className="h-8 pl-8 text-xs"
+                  />
+                </div>
+                <Button variant="secondary" size="xs" onClick={() => void loadNexus(true)} disabled={nexusLoading}>
+                  <RefreshCw className={`h-3 w-3 ${nexusLoading ? "animate-spin" : ""}`} />
+                  GitHub Live-Sync
+                </Button>
+              </div>
+              <p className="text-[11px] text-[var(--ds-text-muted)]">
+                Offener, kostenloser Community-Katalog (nur Manifeste &amp; SHA-256-Prüfsummen, keine Dritt-Binaries). Quelle: <code>{nexusSource || "lokal"}</code>
+              </p>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {filteredNexus.map((ext) => (
+                  <div
+                    key={ext.id}
+                    className="flex flex-col justify-between gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/40 p-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 font-bold text-[var(--ds-text-primary)]">
+                          <span>{ext.ui?.icon || "🧩"}</span>
+                          <span className="truncate">{ext.name}</span>
+                        </span>
+                        <Badge tone="neutral">{ADAPTER_LABELS[ext.adapter_type] ?? ext.adapter_type}</Badge>
+                      </div>
+                      <p className="line-clamp-2 text-[11px] text-[var(--ds-text-muted)]">{ext.description}</p>
+                      <div className="flex flex-wrap gap-1 pt-0.5 text-[10px]">
+                        <Badge tone="neutral">{ext.license}</Badge>
+                        {ext.safety?.side_effects === "physical_actuation" && <Badge tone="danger">PHY-Gate</Badge>}
+                        {ext.community_adapter && <Badge tone="info">Community Adapter</Badge>}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between border-t border-[var(--ds-border)] pt-2">
+                      <span className="font-mono text-[9.5px] text-[var(--ds-text-muted)]">
+                        SHA: {ext.sha256.slice(0, 12)}…
+                      </span>
+                      {ext.installed ? (
+                        <Badge tone="success">✓ Installiert</Badge>
+                      ) : (
+                        <Button variant="primary" size="xs" onClick={() => void handleInstallNexus(ext.id)} disabled={busy}>
+                          <Download className="h-3 w-3" />
+                          Installieren
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {tab === "github" && (
             <>
               <p className="text-[var(--ds-text-muted)]">
-                Stufe 1 liest das Repository rein passiv (0 Code-Ausführung), prüft Lizenz & Adapter und erstellt einen sicheren <code>sandboxed</code>-Entwurf zur Freigabe.
+                Stufe 1 liest das Repository rein passiv (0 Code-Ausführung), prüft Lizenz &amp; Adapter und erstellt einen sicheren <code>sandboxed</code>-ARCX-Entwurf zur Freigabe.
               </p>
               <div className="flex gap-2">
                 <Input
@@ -214,10 +352,12 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
                 </div>
               )}
             </>
-          ) : (
+          )}
+
+          {tab === "manual" && (
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <label className="flex flex-col gap-1">
-                <span className="font-semibold">AEX-ID (Slug)</span>
+                <span className="font-semibold">ARCX-ID (Slug)</span>
                 <Input value={mId} onChange={(e) => setMId(e.target.value)} placeholder="z. B. mein-erp-sync" className="h-8 text-xs" />
               </label>
               <label className="flex flex-col gap-1">
@@ -238,7 +378,7 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
                 </Select>
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-semibold">Adapter-Typ (AEX v1.1)</span>
+                <span className="font-semibold">Adapter-Typ (ARCX v1.1)</span>
                 <Select value={mAdapter} onChange={(e) => setMAdapter(e.target.value)} className="h-8 text-xs">
                   <option value="http">HTTP / REST / JSON-RPC / GraphQL</option>
                   <option value="cli">CLI / Lokales Programm</option>
@@ -301,7 +441,7 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
                   Wird im Trust-Tier <code>sandboxed</code> gespeichert.
                 </span>
                 <Button variant="primary" size="sm" onClick={() => void handleManualCreate()} disabled={busy}>
-                  AEX-Plugin anlegen
+                  ARCX-Plugin anlegen
                 </Button>
               </div>
             </div>

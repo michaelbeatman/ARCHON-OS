@@ -1,0 +1,85 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "calendar-publish",
+  "name": "Kalender & Publishing",
+  "version": "1.0.0",
+  "description": "Plant Veröffentlichungen, Deadlines und Redaktions-Slots im Operations-Kalender.",
+  "category": "automation",
+  "license": "MIT",
+  "enabled": true,
+  "builtin": false,
+  "workflow_node_id": "calendar_publish",
+  "trust_tier": "sandboxed",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "backend.workflow_node_plugins",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 60,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": false,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "📅",
+    "banner_color": "#0284c7",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": []
+  },
+  "settings": {
+    "default_calendar": "redaktion",
+    "timezone": "Europe/Berlin",
+    "reminder_minutes": 30
+  },
+  "inputs": {
+    "title": {
+      "type": "text",
+      "required": true,
+      "description": "Titel des Termins oder Publikations-Slots",
+      "filename": "",
+      "default": ""
+    },
+    "scheduled_at": {
+      "type": "text",
+      "required": false,
+      "description": "ISO-Zeitpunkt (YYYY-MM-DDTHH:MM)",
+      "filename": "",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "event": {
+      "type": "json",
+      "required": false,
+      "description": "Erstellter Kalendereintrag",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "",
+    "author": ""
+  }
+}

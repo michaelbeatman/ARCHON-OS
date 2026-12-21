@@ -1,0 +1,97 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "ros2-robot-bridge",
+  "name": "ROS 2 Robot-Agent Bridge",
+  "version": "1.0.0",
+  "description": "Verbindet Roboter & Cyber-Physical Systems über ROS 2 rosbridge (WebSocket) als Workflow-Agenten — mit zwingendem Safety-Gate.",
+  "category": "robotics",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "sandboxed",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "ros2",
+    "protocol": "rosbridge",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "ws://127.0.0.1:9090",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "/archon/goal",
+    "ros_action": "/navigate_to_pose",
+    "core_plugin_id": "",
+    "timeout_sec": 60,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "physical_actuation",
+    "require_hitl": true,
+    "require_passkey": true,
+    "dry_run_supported": true,
+    "simulate_first": true
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "🤖",
+    "banner_color": "#ea580c",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": [
+      "ros2",
+      "robotics",
+      "cps",
+      "safety"
+    ]
+  },
+  "settings": {
+    "default_op": "publish",
+    "geofence_zone": "lab_safe_zone",
+    "dry_run_default": true
+  },
+  "inputs": {
+    "op": {
+      "type": "text",
+      "required": false,
+      "description": "publish | call_service | send_action_goal",
+      "filename": "",
+      "default": "publish"
+    },
+    "topic": {
+      "type": "text",
+      "required": false,
+      "description": "ROS 2 Topic oder Action-Name",
+      "filename": "",
+      "default": "/archon/goal"
+    },
+    "msg": {
+      "type": "json",
+      "required": true,
+      "description": "ROS 2 Ziel-Nachricht (High-Level Intent)",
+      "filename": "",
+      "default": null
+    }
+  },
+  "outputs": {
+    "ack": {
+      "type": "json",
+      "required": false,
+      "description": "",
+      "filename": "ros2_ack.json",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "https://github.com/RobotWebTools/rosbridge_suite",
+    "commit_sha": "",
+    "homepage": "",
+    "author": "Archon Robotics"
+  }
+}

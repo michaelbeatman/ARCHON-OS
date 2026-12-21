@@ -1,0 +1,104 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "mqtt-iot-bridge",
+  "name": "MQTT IoT & Smart-Home Bridge",
+  "version": "1.0.0",
+  "description": "Leichtgewichtiger Pure-Python MQTT-3.1.1-Adapter für Home Assistant, ESP32-Sensoren und Industrie-4.0-Broker.",
+  "category": "iot",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "sandboxed",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "mqtt",
+    "protocol": "mqtt311",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "mqtt://127.0.0.1:1883",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "archon/iot/events",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 30,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "write_reversible",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false
+  },
+  "credentials": [
+    {
+      "env_key": "MQTT_USERNAME",
+      "label": "MQTT Benutzername",
+      "required": false,
+      "description": "Optionaler Broker-Login",
+      "auth_header": ""
+    },
+    {
+      "env_key": "MQTT_PASSWORD",
+      "label": "MQTT Passwort",
+      "required": false,
+      "description": "Optionales Broker-Passwort",
+      "auth_header": ""
+    }
+  ],
+  "ui": {
+    "icon": "📡",
+    "banner_color": "#0284c7",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": [
+      "mqtt",
+      "iot",
+      "home-assistant",
+      "esp32"
+    ]
+  },
+  "settings": {
+    "default_topic": "archon/iot/events",
+    "dry_run_default": true
+  },
+  "inputs": {
+    "topic": {
+      "type": "text",
+      "required": false,
+      "description": "Ziel-Topic am MQTT-Broker",
+      "filename": "",
+      "default": "archon/iot/events"
+    },
+    "payload": {
+      "type": "json",
+      "required": true,
+      "description": "JSON- oder Text-Nachricht",
+      "filename": "",
+      "default": null
+    }
+  },
+  "outputs": {
+    "delivery": {
+      "type": "json",
+      "required": false,
+      "description": "",
+      "filename": "mqtt_delivery.json",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "https://github.com/eclipse-mosquitto/mosquitto",
+    "commit_sha": "",
+    "homepage": "",
+    "author": "Archon Connectivity"
+  }
+}

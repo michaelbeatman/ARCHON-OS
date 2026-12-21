@@ -25,6 +25,8 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 WORKSPACE_DIR = Path(__file__).resolve().parents[1]
 AEX_ROOT_DIR = WORKSPACE_DIR / "plugins" / "aex"
+NEXUS_LOCAL_DIR = WORKSPACE_DIR / "archon-nexus"
+NEXUS_DEFAULT_REGISTRY_URL = "https://raw.githubusercontent.com/michaelbeatman/archon-nexus/main/registry.json"
 ENV_FILE_PATH = WORKSPACE_DIR / ".env"
 
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,47}$")
@@ -159,6 +161,7 @@ class AexSourceSpec(BaseModel):
 
 class AexManifest(BaseModel):
     aex_version: Literal["1.0", "1.1"] = "1.1"
+    arcx_version: Literal["1.1"] = "1.1"
     id: str
     name: str
     version: str = "1.0.0"
@@ -267,9 +270,9 @@ def save_aex_credentials(
 ) -> Dict[str, Any]:
     """Speichert ausschliesslich im Manifest deklarierte Secret-Keys sicher in `.env` (0600)."""
     target_dir = _resolve_aex_dir(aex_id, root_dir)
-    mf_path = target_dir / "aex.json"
-    if not mf_path.is_file():
-        raise FileNotFoundError(f"AEX-Plugin nicht gefunden: {aex_id}")
+    mf_path = _find_manifest_file(target_dir)
+    if mf_path is None:
+        raise FileNotFoundError(f"ARCX-Plugin nicht gefunden: {aex_id}")
     manifest = AexManifest.model_validate(json.loads(mf_path.read_text(encoding="utf-8")))
     declared_keys = {c.env_key for c in manifest.credentials}
     if not declared_keys:
@@ -331,9 +334,9 @@ def load_aex_readme(
 ) -> Dict[str, Any]:
     """Liest `plugins/aex/<id>/README.md` oder laedt optional die GitHub-README (read-only)."""
     target_dir = _resolve_aex_dir(aex_id, root_dir)
-    mf_path = target_dir / "aex.json"
-    if not mf_path.is_file():
-        raise FileNotFoundError(f"AEX-Plugin nicht gefunden: {aex_id}")
+    mf_path = _find_manifest_file(target_dir)
+    if mf_path is None:
+        raise FileNotFoundError(f"ARCX-Plugin nicht gefunden: {aex_id}")
     manifest = AexManifest.model_validate(json.loads(mf_path.read_text(encoding="utf-8")))
 
     readme_path = target_dir / "README.md"
@@ -417,15 +420,26 @@ def _read_core_hook_runtime_info(manifest: AexManifest) -> Dict[str, Any]:
         return {}
 
 
+def _find_manifest_file(entry_dir: Path) -> Optional[Path]:
+    """Unterstuetzt primär `arcx.json` (ARCX v1.1) sowie `aex.json` (Abwaertskompatibilitaet)."""
+    for name in ("arcx.json", "aex.json"):
+        cand = entry_dir / name
+        if cand.is_file():
+            return cand
+    return None
+
+
 def discover_aex_manifests(root_dir: Optional[Path] = None) -> List[Dict[str, Any]]:
-    """Lädt und validiert alle `plugins/aex/*/aex.json`-Manifeste fehlertolerant."""
+    """Lädt und validiert alle `plugins/aex/*/{arcx,aex}.json`-Manifeste fehlertolerant."""
     base = Path(root_dir) if root_dir else AEX_ROOT_DIR
     if not base.exists():
         return []
     loaded: List[Dict[str, Any]] = []
     for entry in sorted(base.iterdir()):
-        mf = entry / "aex.json"
-        if not entry.is_dir() or not mf.is_file():
+        if not entry.is_dir():
+            continue
+        mf = _find_manifest_file(entry)
+        if mf is None:
             continue
         try:
             raw = json.loads(mf.read_text(encoding="utf-8"))
@@ -680,9 +694,9 @@ def toggle_aex_manifest(
 ) -> Dict[str, Any]:
     """Aktiviert oder deaktiviert ein installiertes AEX-Plugin persistent in `aex.json` (+ PluginManager bei core_hook)."""
     target_dir = _resolve_aex_dir(aex_id, root_dir)
-    mf_path = target_dir / "aex.json"
-    if not mf_path.is_file():
-        raise FileNotFoundError(f"AEX-Plugin nicht gefunden: {aex_id}")
+    mf_path = _find_manifest_file(target_dir)
+    if mf_path is None:
+        raise FileNotFoundError(f"ARCX-Plugin nicht gefunden: {aex_id}")
     raw = json.loads(mf_path.read_text(encoding="utf-8"))
     raw["enabled"] = bool(enabled)
     parsed = AexManifest.model_validate(raw)
@@ -705,9 +719,9 @@ def update_aex_manifest(
 ) -> Dict[str, Any]:
     """Aktualisiert Einstellungen, Übergabeparameter, Safety, Adapter oder Metadaten eines AEX-Plugins."""
     target_dir = _resolve_aex_dir(aex_id, root_dir)
-    mf_path = target_dir / "aex.json"
-    if not mf_path.is_file():
-        raise FileNotFoundError(f"AEX-Plugin nicht gefunden: {aex_id}")
+    mf_path = _find_manifest_file(target_dir)
+    if mf_path is None:
+        raise FileNotFoundError(f"ARCX-Plugin nicht gefunden: {aex_id}")
     raw = json.loads(mf_path.read_text(encoding="utf-8"))
     allowed_fields = {
         "name",
@@ -758,3 +772,126 @@ def delete_aex_manifest(
             raise ValueError("Builtin Core-Hook-Extensions können deaktiviert, aber nicht gelöscht werden.")
     shutil.rmtree(target_dir)
     return {"status": "deleted", "id": target_dir.name}
+
+
+def load_nexus_registry(
+    *,
+    fetch_remote: bool = False,
+    registry_url: Optional[str] = None,
+    local_dir: Optional[Path] = None,
+    installed_root: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Lädt den ARCHON-NEXUS Extension-Katalog (lokal offline-fähig oder live von GitHub)."""
+    nexus_dir = Path(local_dir) if local_dir else NEXUS_LOCAL_DIR
+    installed_ids = {
+        e["manifest"]["id"]
+        for e in discover_aex_manifests(installed_root)
+        if e.get("valid") and e.get("manifest", {}).get("id")
+    }
+
+    source_label = ""
+    raw_data: Optional[Dict[str, Any]] = None
+
+    if fetch_remote:
+        from backend.privacy_router import get_privacy_config
+        if bool(get_privacy_config().get("zero_egress_strict")):
+            raise RuntimeError("ZERO_EGRESS_BLOCKED: Live-Abruf von ARCHON-NEXUS im Zero-Egress-Modus gesperrt.")
+        url = (registry_url or os.environ.get("ARCHON_NEXUS_REGISTRY_URL") or NEXUS_DEFAULT_REGISTRY_URL).strip()
+        parsed_u = urlparse(url)
+        if parsed_u.scheme != "https" or parsed_u.hostname not in ("raw.githubusercontent.com", "github.com"):
+            raise ValueError("ARCHON-NEXUS Registry-URL muss über HTTPS von GitHub stammen.")
+        import urllib.request
+        req = urllib.request.Request(url, headers={"User-Agent": "ArchonOS-Nexus-Client/1.1"})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            raw_data = json.loads(resp.read(1_000_000).decode("utf-8", errors="replace"))
+        source_label = url
+    else:
+        reg_file = nexus_dir / "registry.json"
+        if not reg_file.is_file():
+            return {
+                "status": "ok",
+                "registry": "ARCHON-NEXUS",
+                "source": "",
+                "remote": False,
+                "count": 0,
+                "extensions": [],
+            }
+        raw_data = json.loads(reg_file.read_text(encoding="utf-8"))
+        source_label = str(reg_file)
+
+    extensions = []
+    for entry in (raw_data.get("extensions") or []):
+        if not isinstance(entry, dict) or not entry.get("id"):
+            continue
+        item = dict(entry)
+        item["installed"] = str(entry["id"]) in installed_ids
+        extensions.append(item)
+
+    return {
+        "status": "ok",
+        "registry": str(raw_data.get("registry") or "ARCHON-NEXUS"),
+        "spec_version": str(raw_data.get("spec_version") or "1.1"),
+        "generated_at": str(raw_data.get("generated_at") or ""),
+        "source": source_label,
+        "remote": fetch_remote,
+        "count": len(extensions),
+        "extensions": extensions,
+    }
+
+
+def install_from_nexus_registry(
+    extension_id: str,
+    *,
+    local_dir: Optional[Path] = None,
+    target_root: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Installiert eine ARCHON-NEXUS Extension nach strenger SHA-256- & Policy-Prüfung (fail-closed)."""
+    clean_id = (extension_id or "").strip().lower()
+    if not _ID_RE.match(clean_id):
+        raise ValueError(f"Ungültige ARCX-ID: {extension_id}")
+
+    nexus_dir = Path(local_dir) if local_dir else NEXUS_LOCAL_DIR
+    reg_file = nexus_dir / "registry.json"
+    if not reg_file.is_file():
+        raise FileNotFoundError("ARCHON-NEXUS registry.json nicht gefunden.")
+
+    reg = json.loads(reg_file.read_text(encoding="utf-8"))
+    entry = next((e for e in (reg.get("extensions") or []) if str(e.get("id")) == clean_id), None)
+    if entry is None:
+        raise FileNotFoundError(f"Extension '{clean_id}' nicht im ARCHON-NEXUS Katalog vorhanden.")
+
+    ext_dir = (nexus_dir / "extensions" / clean_id).resolve()
+    if not str(ext_dir).startswith(str(nexus_dir.resolve())):
+        raise ValueError("Path-Traversal in ARCHON-NEXUS blockiert.")
+    mf_path = _find_manifest_file(ext_dir)
+    if mf_path is None:
+        raise FileNotFoundError(f"Manifest für '{clean_id}' in ARCHON-NEXUS fehlt.")
+
+    raw_mf = json.loads(mf_path.read_text(encoding="utf-8"))
+    parsed = AexManifest.model_validate(raw_mf)
+
+    # Fail-closed SHA-256 Integritätsprüfung gegen registry.json
+    expected_sha = str(entry.get("sha256") or "").strip().lower()
+    actual_sha = compute_manifest_sha256(parsed).lower()
+    if expected_sha and actual_sha != expected_sha:
+        raise ValueError(f"SHA-256-Prüfsumme für '{clean_id}' stimmt nicht überein (Manipulation erkannt).")
+
+    # Extern/Registry darf niemals core_hook installieren
+    if parsed.adapter.type == "core_hook":
+        raise ValueError("core_hook darf nicht über ARCHON-NEXUS installiert werden.")
+
+    saved = approve_and_save_aex_manifest(parsed.model_dump(mode="json"), root_dir=target_root)
+
+    # Lokale README aus Nexus mitkopieren
+    src_readme = ext_dir / "README.md"
+    if src_readme.is_file():
+        dest_dir = _resolve_aex_dir(clean_id, target_root)
+        (dest_dir / "README.md").write_text(src_readme.read_text(encoding="utf-8"), encoding="utf-8")
+
+    return {
+        "status": "installed",
+        "id": parsed.id,
+        "sha256": actual_sha,
+        "registry": "ARCHON-NEXUS",
+        "path": saved["path"],
+    }

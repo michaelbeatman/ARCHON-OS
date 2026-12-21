@@ -1,7 +1,9 @@
-# Archon Extension Standard (AEX v1.1) — Technische Spezifikation & Entwickler-Guide
+# Archon Extension Standard (`ARCX v1.1`) & ARCHON-NEXUS — Technische Spezifikation
 
-**Status:** Produktiv umgesetzt (M123 / AEX v1.1) · **Datum:** 21.12.2026  
-**Code-SSOT:** `backend/aex_loader.py`, `backend/aex_runtime.py`, `archon/routers/aex.py`, `ui/src/views/plugins/PluginsView.tsx`, `plugins/aex/*/aex.json`
+**Status:** Produktiv umgesetzt (M123 / ARCX v1.1 + ARCHON-NEXUS) · **Datum:** 21.12.2026  
+**Code-SSOT:** `backend/aex_loader.py`, `backend/aex_runtime.py`, `archon/routers/aex.py`, `ui/src/views/plugins/PluginsView.tsx`, `plugins/aex/*/{arcx,aex}.json`, `archon-nexus/registry.json`
+
+> **Namens-Hinweis:** Der offizielle Standardname lautet **`ARCX`** (**Archon Extension**, Manifest `arcx.json`, Katalog **`ARCHON-NEXUS`**). Bestehende `aex.json`-Dateien und `/api/aex/*`-Endpunkte bleiben 100 % abwärtskompatibel.
 
 ---
 

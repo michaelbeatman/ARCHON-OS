@@ -300,10 +300,10 @@ export function PluginsView() {
           title={
             <span className="flex items-center gap-2.5">
               <Puzzle className="h-6 w-6 shrink-0 text-[var(--ds-accent)]" aria-hidden />
-              {t("view.plugins.title", "Erweiterungen & AEX v1.1 Studio")}
+              {t("view.plugins.title", "Erweiterungen & ARCX v1.1 Studio")}
             </span>
           }
-          subtitle="Einheitlicher Archon Extension Standard — Core-Hooks, ERP-Konnektoren, Media, OCR, WASM, A2A, MQTT & ROS 2"
+          subtitle="Archon Extension Standard (ARCX) & ARCHON-NEXUS — Core-Hooks, ERP, Media, OCR, WASM, A2A, MQTT & ROS 2"
           onHelp={() => openContextHelp("plugins")}
           badge={
             <Badge tone="neutral" className="font-mono text-[10px]">
@@ -314,7 +314,7 @@ export function PluginsView() {
             <>
               <Button variant="primary" size="sm" onClick={() => setImportOpen(true)}>
                 <Plus className="h-3.5 w-3.5" />
-                Neu / GitHub Import
+                ARCHON-NEXUS / Neu
               </Button>
               <SyncHeaderButton
                 onClick={() => void loadCatalog(selectedId)}
@@ -484,7 +484,7 @@ export function PluginsView() {
               <div className="rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] p-3">
                 <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[var(--ds-text-primary)]">
                   <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                  Safety &amp; Governance (AEX v1.1)
+                  Safety &amp; Governance (ARCX v1.1)
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   <Badge

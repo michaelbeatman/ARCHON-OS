@@ -116,9 +116,14 @@ def _load_manifest_by_id(aex_id: str, root_dir: Optional[Path] = None) -> AexMan
     clean_id = str(aex_id or "").strip().lower()
     if clean_id.startswith("aex:"):
         clean_id = clean_id[4:]
-    mf_path = (base / clean_id / "aex.json").resolve()
-    if not str(mf_path).startswith(str(base)) or not mf_path.is_file():
-        raise FileNotFoundError(f"AEX-Manifest nicht gefunden: {clean_id}")
+    if clean_id.startswith("arcx:"):
+        clean_id = clean_id[5:]
+    target_dir = (base / clean_id).resolve()
+    if not str(target_dir).startswith(str(base)):
+        raise FileNotFoundError(f"ARCX-Manifest nicht gefunden: {clean_id}")
+    mf_path = next((target_dir / n for n in ("arcx.json", "aex.json") if (target_dir / n).is_file()), None)
+    if mf_path is None:
+        raise FileNotFoundError(f"ARCX-Manifest nicht gefunden: {clean_id}")
     raw = json.loads(mf_path.read_text(encoding="utf-8"))
     return AexManifest.model_validate(raw)
 

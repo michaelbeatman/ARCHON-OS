@@ -1,0 +1,86 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "comfyui",
+  "name": "ComfyUI Local Image Pipeline",
+  "version": "1.0.0",
+  "description": "Lokale Bild- und Workflow-Generierung über eine selbst gehostete ComfyUI-Instanz (Zero-Egress-tauglich).",
+  "category": "media",
+  "license": "GPL-3.0",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "sandboxed",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "http",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "http://host.docker.internal:8188/prompt",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 300,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": false,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "🖼️",
+    "banner_color": "#4f46e5",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": []
+  },
+  "settings": {
+    "checkpoint": "flux1-schnell.safetensors",
+    "steps": 8,
+    "width": 1024,
+    "height": 1024
+  },
+  "inputs": {
+    "prompt": {
+      "type": "text",
+      "required": true,
+      "description": "Positiver Bild-Prompt",
+      "filename": "",
+      "default": ""
+    },
+    "workflow_json": {
+      "type": "json",
+      "required": false,
+      "description": "Optionales ComfyUI-API-Workflow-JSON",
+      "filename": "",
+      "default": "{}"
+    }
+  },
+  "outputs": {
+    "image": {
+      "type": "file_path",
+      "required": false,
+      "description": "Pfad zum generierten Bild",
+      "filename": "comfy_output.png",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "https://github.com/Comfy-Org/ComfyUI",
+    "commit_sha": "",
+    "homepage": "",
+    "author": ""
+  }
+}

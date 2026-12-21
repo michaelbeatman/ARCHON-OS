@@ -63,6 +63,7 @@ COPY --chown=streamlituser:streamlitgroup archon/ archon/
 COPY --chown=streamlituser:streamlitgroup backend/ backend/
 COPY --chown=streamlituser:streamlitgroup utils/ utils/
 COPY --chown=streamlituser:streamlitgroup plugins/ plugins/
+COPY --chown=streamlituser:streamlitgroup archon-nexus/ archon-nexus/
 COPY --chown=streamlituser:streamlitgroup config/ config/
 COPY --chown=streamlituser:streamlitgroup scripts/ scripts/
 COPY --chown=streamlituser:streamlitgroup static/ static/

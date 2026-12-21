@@ -1,0 +1,1091 @@
+{
+  "registry": "ARCHON-NEXUS",
+  "spec_version": "1.1",
+  "standard": "ARCX",
+  "license": "MIT",
+  "generated_at": "2026-12-21T12:18:32+00:00",
+  "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
+  "count": 27,
+  "extensions": [
+    {
+      "id": "a2a-peer-agent",
+      "name": "A2A Peer-Agent Connector",
+      "version": "1.0.0",
+      "description": "Delegiert Aufgaben per Agent-to-Agent-Protokoll (M120) an entfernte Archon- oder Partner-Agenten inkl. on_behalf_of.",
+      "category": "automation",
+      "license": "MIT",
+      "adapter_type": "a2a",
+      "protocol": "a2a_v1",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "write_reversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🤝",
+        "banner_color": "#4338ca",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [
+          "a2a",
+          "federation",
+          "multi-agent",
+          "m120"
+        ]
+      },
+      "source": {
+        "repo_url": "https://github.com/a2aproject/A2A",
+        "commit_sha": "",
+        "homepage": "",
+        "author": "Archon Federation"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/a2a-peer-agent/arcx.json",
+      "readme_path": "extensions/a2a-peer-agent/README.md",
+      "sha256": "f6718bc37569a79d858164d07685c856b10a9df565ec5c47edfeabff0c9e028b"
+    },
+    {
+      "id": "calendar-publish",
+      "name": "Kalender & Publishing",
+      "version": "1.0.0",
+      "description": "Plant Veröffentlichungen, Deadlines und Redaktions-Slots im Operations-Kalender.",
+      "category": "automation",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": false,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "📅",
+        "banner_color": "#0284c7",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": []
+      },
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "",
+        "author": ""
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/calendar-publish/arcx.json",
+      "readme_path": "extensions/calendar-publish/README.md",
+      "sha256": "36a90a57f103e50f302db3db4536ab7790d98460e8ddab9c1b57d14650e243fe"
+    },
+    {
+      "id": "comfyui",
+      "name": "ComfyUI Local Image Pipeline",
+      "version": "1.0.0",
+      "description": "Lokale Bild- und Workflow-Generierung über eine selbst gehostete ComfyUI-Instanz (Zero-Egress-tauglich).",
+      "category": "media",
+      "license": "GPL-3.0",
+      "adapter_type": "http",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": false,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🖼️",
+        "banner_color": "#4f46e5",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": []
+      },
+      "source": {
+        "repo_url": "https://github.com/Comfy-Org/ComfyUI",
+        "commit_sha": "",
+        "homepage": "",
+        "author": ""
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/comfyui/arcx.json",
+      "readme_path": "extensions/comfyui/README.md",
+      "sha256": "60dfc3af757fb59b3ca2b55dcba5ae48abe064b08b17afbc73157261b56c3704"
+    },
+    {
+      "id": "erp-datev-zugferd",
+      "name": "DATEV & ZUGFeRD Bridge",
+      "version": "1.0.0",
+      "description": "Verbindet Workflows mit Archons nativen ZUGFeRD-2.2-, XRechnung- und DATEV-CSV-Exporten (100 % lokal).",
+      "category": "erp",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🇩🇪",
+        "banner_color": "#15803d",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [
+          "datev",
+          "zugferd",
+          "xrechnung",
+          "gobd"
+        ]
+      },
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "",
+        "author": "Archon OS Core Team"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/erp-datev-zugferd/arcx.json",
+      "readme_path": "extensions/erp-datev-zugferd/README.md",
+      "sha256": "e81c5c5c7d03e3be0daa80543a035e222c08c21d25f9000fbf0082779fc5eaa9"
+    },
+    {
+      "id": "erp-lexoffice",
+      "name": "ERP Connector: Lexoffice",
+      "version": "1.0.0",
+      "description": "DACH-KMU-Anbindung an Lexoffice / Lexware Office REST API (Kontakte, Rechnungen, Beleg-Upload).",
+      "category": "erp",
+      "license": "MIT",
+      "adapter_type": "http",
+      "protocol": "rest",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "write_reversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🧾",
+        "banner_color": "#0284c7",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [
+          "erp",
+          "dach",
+          "lexoffice",
+          "buchhaltung"
+        ]
+      },
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://developers.lexoffice.io/docs/",
+        "author": "Archon Connectivity"
+      },
+      "credentials_required": [
+        "LEXOFFICE_API_KEY"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/erp-lexoffice/arcx.json",
+      "readme_path": "extensions/erp-lexoffice/README.md",
+      "sha256": "45c12e69567707a778e08bab9f382acaf7738dc5a86bde849dedc09fa1d410c3"
+    },
+    {
+      "id": "erp-odoo",
+      "name": "ERP Connector: Odoo",
+      "version": "1.0.0",
+      "description": "Verbindet Archon OS per JSON-RPC mit bestehenden Odoo-Instanzen (Kontakte, Angebote, Rechnungen, Lager).",
+      "category": "erp",
+      "license": "MIT",
+      "adapter_type": "http",
+      "protocol": "jsonrpc",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "write_reversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🏢",
+        "banner_color": "#7c3aed",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [
+          "erp",
+          "odoo",
+          "jsonrpc",
+          "crm"
+        ]
+      },
+      "source": {
+        "repo_url": "https://github.com/odoo/odoo",
+        "commit_sha": "",
+        "homepage": "",
+        "author": "Archon Connectivity"
+      },
+      "credentials_required": [
+        "ODOO_API_KEY",
+        "ODOO_DB_NAME"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/erp-odoo/arcx.json",
+      "readme_path": "extensions/erp-odoo/README.md",
+      "sha256": "6d96f32121b8e41079e97b0dad8b0ef4591293a11b3c55f153043d2b0a68f8fe"
+    },
+    {
+      "id": "erp-sevdesk",
+      "name": "ERP Connector: sevDesk",
+      "version": "1.0.0",
+      "description": "DACH-KMU-Anbindung an sevDesk REST API für Kontakte, Rechnungen und Beleg-Archivierung.",
+      "category": "erp",
+      "license": "MIT",
+      "adapter_type": "http",
+      "protocol": "rest",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "write_reversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "📑",
+        "banner_color": "#0369a1",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [
+          "erp",
+          "dach",
+          "sevdesk",
+          "buchhaltung"
+        ]
+      },
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://api.sevdesk.de/",
+        "author": "Archon Connectivity"
+      },
+      "credentials_required": [
+        "SEVDESK_API_TOKEN"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/erp-sevdesk/arcx.json",
+      "readme_path": "extensions/erp-sevdesk/README.md",
+      "sha256": "999788c4bb8a4aaabca6e4472afe1d3051ce97845aff593d8b46ea5010007328"
+    },
+    {
+      "id": "ffmpeg-transcode",
+      "name": "FFmpeg Video & Audio",
+      "version": "1.0.0",
+      "description": "Lokale Video-/Audio-Verarbeitung, Schnitt, Transcoding und Frame-Extraktion via FFmpeg.",
+      "category": "media",
+      "license": "LGPL-2.1",
+      "adapter_type": "cli",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": false,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🎬",
+        "banner_color": "#be123c",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": []
+      },
+      "source": {
+        "repo_url": "https://github.com/FFmpeg/FFmpeg",
+        "commit_sha": "",
+        "homepage": "",
+        "author": ""
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/ffmpeg-transcode/arcx.json",
+      "readme_path": "extensions/ffmpeg-transcode/README.md",
+      "sha256": "34a94711bfe422154d95c75cbd7ee060dbadde2edfe2cacd9d8109bb58c410c5"
+    },
+    {
+      "id": "graphify-index",
+      "name": "Graphify Code & Knowledge Graph",
+      "version": "1.0.0",
+      "description": "Baut lokale Code- und Wissensgraphen statt roher Volltexte — spart massiv LLM-Tokens bei großen Projekten.",
+      "category": "coding",
+      "license": "MIT",
+      "adapter_type": "cli",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🕸️",
+        "banner_color": "#4f46e5",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [
+          "graph",
+          "tokens",
+          "coding",
+          "rag"
+        ]
+      },
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "",
+        "author": "Community"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/graphify-index/arcx.json",
+      "readme_path": "extensions/graphify-index/README.md",
+      "sha256": "3cf6c315af31b242fcbb62391f72b5f60c32245e5f5831442d73e4bd76b919f1"
+    },
+    {
+      "id": "handy-stt",
+      "name": "Handy Offline Speech-to-Text",
+      "version": "1.0.0",
+      "description": "Lokale Offline-Transkription von Audio- und Meeting-Aufnahmen ohne Cloud-API.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "http",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": false,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🎤",
+        "banner_color": "#059669",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": []
+      },
+      "source": {
+        "repo_url": "https://github.com/cjpais/Handy",
+        "commit_sha": "",
+        "homepage": "",
+        "author": ""
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/handy-stt/arcx.json",
+      "readme_path": "extensions/handy-stt/README.md",
+      "sha256": "419746f93e6247f951a68b05acf6fc4edc248973284675376b312faf97021e4f"
+    },
+    {
+      "id": "image-gen",
+      "name": "Bild & Thumbnail Generator",
+      "version": "1.0.0",
+      "description": "Erstellt Grafiken, Cover und YouTube-/LinkedIn-Thumbnails über den BudgetBank-geschützten Bild-Router.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": false,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🎨",
+        "banner_color": "#ea580c",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": []
+      },
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "",
+        "author": ""
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/image-gen/arcx.json",
+      "readme_path": "extensions/image-gen/README.md",
+      "sha256": "1139d237a87edbe96b85b7c5bce5fd7fc4de6479ee610c264c3a7e5e37fad3ab"
+    },
+    {
+      "id": "kinocut",
+      "name": "KinoCut AI Repurpose",
+      "version": "1.0.0",
+      "description": "Zerlegt lange Videos in plattformfertige Kurz-Clips inkl. Untertitel und Review-Manifest.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "cli",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": false,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "✂️",
+        "banner_color": "#dc2626",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": []
+      },
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "",
+        "author": ""
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/kinocut/arcx.json",
+      "readme_path": "extensions/kinocut/README.md",
+      "sha256": "282ede38ed0b41a1a17e0b5cac5b991632577fe4cc0343b8e140a95640fb240a"
+    },
+    {
+      "id": "linkedin-publish",
+      "name": "LinkedIn Post & Carousel",
+      "version": "1.0.0",
+      "description": "Bereitet LinkedIn-Beiträge und Dokument-Carousels inkl. HITL-Freigabe zur Veröffentlichung vor.",
+      "category": "automation",
+      "license": "MIT",
+      "adapter_type": "http",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": false,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "💼",
+        "banner_color": "#0a66c2",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": []
+      },
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "",
+        "author": ""
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/linkedin-publish/arcx.json",
+      "readme_path": "extensions/linkedin-publish/README.md",
+      "sha256": "314099d33cf9b22f5b7895f9cb7149550e9102472a69c8dfe52d0511d24aa120"
+    },
+    {
+      "id": "meeting-transcribe",
+      "name": "Local Meeting Transcriber",
+      "version": "1.0.0",
+      "description": "Lokale Meeting-Transkription & Protokoll-Extraktion ohne Cloud-Bot (inkl. §201-StGB-Einwilligungs-Gate).",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "http",
+      "protocol": "rest",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🎙️",
+        "banner_color": "#db2777",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [
+          "audio",
+          "meeting",
+          "stt",
+          "dsgvo"
+        ]
+      },
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "",
+        "author": "Archon Local Media Stack"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/meeting-transcribe/arcx.json",
+      "readme_path": "extensions/meeting-transcribe/README.md",
+      "sha256": "a1daaf65dbc866136d7639e04b6312b9ed80b466419f47de4d75128f9049e5ac"
+    },
+    {
+      "id": "mqtt-iot-bridge",
+      "name": "MQTT IoT & Smart-Home Bridge",
+      "version": "1.0.0",
+      "description": "Leichtgewichtiger Pure-Python MQTT-3.1.1-Adapter für Home Assistant, ESP32-Sensoren und Industrie-4.0-Broker.",
+      "category": "iot",
+      "license": "MIT",
+      "adapter_type": "mqtt",
+      "protocol": "mqtt311",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "write_reversible",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "📡",
+        "banner_color": "#0284c7",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [
+          "mqtt",
+          "iot",
+          "home-assistant",
+          "esp32"
+        ]
+      },
+      "source": {
+        "repo_url": "https://github.com/eclipse-mosquitto/mosquitto",
+        "commit_sha": "",
+        "homepage": "",
+        "author": "Archon Connectivity"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/mqtt-iot-bridge/arcx.json",
+      "readme_path": "extensions/mqtt-iot-bridge/README.md",
+      "sha256": "7fed0b3b634335817a5af6a149ad36a332666f79df8fbad86d7ec8ac02a041bb"
+    },
+    {
+      "id": "n8n-webhook",
+      "name": "n8n Automation Webhook",
+      "version": "1.0.0",
+      "description": "Triggert lokale n8n-Workflows über typisierte JSON-Payloads.",
+      "category": "automation",
+      "license": "MIT",
+      "adapter_type": "http",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": false,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "⚡",
+        "banner_color": "#ea580c",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": []
+      },
+      "source": {
+        "repo_url": "https://github.com/n8n-io/n8n",
+        "commit_sha": "",
+        "homepage": "",
+        "author": ""
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/n8n-webhook/arcx.json",
+      "readme_path": "extensions/n8n-webhook/README.md",
+      "sha256": "46228c707f5bba1af1762d684a1a892ffd8d1edd32e26d5b60760259c940118e"
+    },
+    {
+      "id": "okria-ocr",
+      "name": "Okria Local PDF-OCR",
+      "version": "1.0.0",
+      "description": "Schnelles, 100 % lokales PDF- & Scan-OCR (Zero-Egress) für Rechnungen, Verträge und Obsidian-Vault-Belege.",
+      "category": "knowledge",
+      "license": "Apache-2.0",
+      "adapter_type": "http",
+      "protocol": "rest",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "📄",
+        "banner_color": "#0d9488",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [
+          "ocr",
+          "pdf",
+          "zero-egress",
+          "local"
+        ]
+      },
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "",
+        "author": "Community / Okria Nano One"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/okria-ocr/arcx.json",
+      "readme_path": "extensions/okria-ocr/README.md",
+      "sha256": "e756c405daa981bfe98a97e973038c2fe94cb0b5ac3f4991c75d5182203455f9"
+    },
+    {
+      "id": "omnivoice",
+      "name": "OmniVoice Local Voice Cloning",
+      "version": "1.0.0",
+      "description": "Lokales Voice-Cloning und Sprachsynthese ohne Cloud-Upload (Zero-Egress-tauglich).",
+      "category": "media",
+      "license": "Apache-2.0",
+      "adapter_type": "http",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": false,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🔊",
+        "banner_color": "#0d9488",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": []
+      },
+      "source": {
+        "repo_url": "https://github.com/k2-fsa/OmniVoice",
+        "commit_sha": "",
+        "homepage": "",
+        "author": ""
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/omnivoice/arcx.json",
+      "readme_path": "extensions/omnivoice/README.md",
+      "sha256": "58b7c5695b39199a8a3d35d409a141df0ab7bb6767d6666c3ce19d9a0876b455"
+    },
+    {
+      "id": "opencode-agent",
+      "name": "OpenCode CLI Agent (OmniRoute-Proxy)",
+      "version": "1.0.0",
+      "description": "Bindet den externen OpenCode-CLI-Agenten gekapselt über Archons lokalen OmniRoute-Proxy ein.",
+      "category": "coding",
+      "license": "MIT",
+      "adapter_type": "cli",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": false,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "💻",
+        "banner_color": "#1e293b",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": []
+      },
+      "source": {
+        "repo_url": "https://github.com/opencode-ai/opencode",
+        "commit_sha": "",
+        "homepage": "",
+        "author": ""
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/opencode-agent/arcx.json",
+      "readme_path": "extensions/opencode-agent/README.md",
+      "sha256": "87501a545bb68e598df7c061c284a4f06396f1d13e1ab0655e20a1b29a242552"
+    },
+    {
+      "id": "paper-orchestra",
+      "name": "PaperOrchestra Research Builder",
+      "version": "1.0.0",
+      "description": "Verwandelt Rohnotizen, Quellen und Dossiers in strukturierte Whitepaper & Research-Berichte.",
+      "category": "research",
+      "license": "Apache-2.0",
+      "adapter_type": "http",
+      "protocol": "rest",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "📝",
+        "banner_color": "#0891b2",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [
+          "research",
+          "paper",
+          "writing",
+          "omniroute"
+        ]
+      },
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "",
+        "author": "Archon Research Lab"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/paper-orchestra/arcx.json",
+      "readme_path": "extensions/paper-orchestra/README.md",
+      "sha256": "bdd325cd8dda7d376717508d87483e10dc940ba38d0bd554fbe5aec1f7c48533"
+    },
+    {
+      "id": "remotion-render",
+      "name": "Remotion Code-Video Renderer",
+      "version": "1.0.0",
+      "description": "Rendert programmatische React-/GSAP-Produktvideos und Animationen direkt aus Agenten-Workflows.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "cli",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "write_reversible",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🎞️",
+        "banner_color": "#e11d48",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [
+          "video",
+          "animation",
+          "react",
+          "remotion"
+        ]
+      },
+      "source": {
+        "repo_url": "https://github.com/remotion-dev/remotion",
+        "commit_sha": "",
+        "homepage": "",
+        "author": "Remotion"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/remotion-render/arcx.json",
+      "readme_path": "extensions/remotion-render/README.md",
+      "sha256": "038509a6392d9cec5b57b8431a765ffed722ca42f73c7807fe900099a647227d"
+    },
+    {
+      "id": "ros2-robot-bridge",
+      "name": "ROS 2 Robot-Agent Bridge",
+      "version": "1.0.0",
+      "description": "Verbindet Roboter & Cyber-Physical Systems über ROS 2 rosbridge (WebSocket) als Workflow-Agenten — mit zwingendem Safety-Gate.",
+      "category": "robotics",
+      "license": "MIT",
+      "adapter_type": "ros2",
+      "protocol": "rosbridge",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "physical_actuation",
+        "require_hitl": true,
+        "require_passkey": true,
+        "dry_run_supported": true,
+        "simulate_first": true
+      },
+      "ui": {
+        "icon": "🤖",
+        "banner_color": "#ea580c",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [
+          "ros2",
+          "robotics",
+          "cps",
+          "safety"
+        ]
+      },
+      "source": {
+        "repo_url": "https://github.com/RobotWebTools/rosbridge_suite",
+        "commit_sha": "",
+        "homepage": "",
+        "author": "Archon Robotics"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/ros2-robot-bridge/arcx.json",
+      "readme_path": "extensions/ros2-robot-bridge/README.md",
+      "sha256": "b43de5768b4b257de0ec2892edea5784d4cb20285911ad32118b300a29f496db"
+    },
+    {
+      "id": "scrapling-fetch",
+      "name": "Scrapling Web Fetcher",
+      "version": "1.0.0",
+      "description": "Schneller, robuster Open-Source-Web-Scraper für Research Lab & Watchdog hinter Archons SSRF-/Egress-Firewall.",
+      "category": "research",
+      "license": "BSD-3-Clause",
+      "adapter_type": "cli",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🕷️",
+        "banner_color": "#2563eb",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [
+          "scraping",
+          "research",
+          "watchdog"
+        ]
+      },
+      "source": {
+        "repo_url": "https://github.com/D4Vinci/Scrapling",
+        "commit_sha": "",
+        "homepage": "",
+        "author": "D4Vinci"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/scrapling-fetch/arcx.json",
+      "readme_path": "extensions/scrapling-fetch/README.md",
+      "sha256": "fa5d1b14d5cc19534f1ff6494673923b32ad15d47c61bec5defc986af3336467"
+    },
+    {
+      "id": "suno",
+      "name": "Suno Music & Jingle",
+      "version": "1.0.0",
+      "description": "Generiert Hintergrundmusik, Intros und Jingles mit konfigurierbarem Stil und Lizenz-Gate.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "http",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": false,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🎼",
+        "banner_color": "#c026d3",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": []
+      },
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "",
+        "author": ""
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/suno/arcx.json",
+      "readme_path": "extensions/suno/README.md",
+      "sha256": "01603af3665d86a77a98e47e02d87dd31c88b65fd3970a89034cad26f35953d4"
+    },
+    {
+      "id": "timesfm-forecast",
+      "name": "Google TimesFM Forecasting",
+      "version": "1.0.0",
+      "description": "Open-Source Foundation-Model für Zeitreihenprognosen (Markt-Radar M143, Cashflow, Lagerbestand).",
+      "category": "finance",
+      "license": "Apache-2.0",
+      "adapter_type": "http",
+      "protocol": "rest",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "📈",
+        "banner_color": "#059669",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [
+          "forecasting",
+          "timeseries",
+          "m143",
+          "finance"
+        ]
+      },
+      "source": {
+        "repo_url": "https://github.com/google-research/timesfm",
+        "commit_sha": "",
+        "homepage": "",
+        "author": "Google Research"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/timesfm-forecast/arcx.json",
+      "readme_path": "extensions/timesfm-forecast/README.md",
+      "sha256": "0039e9cbc2ff8a4a681899fbafff71dd41bdf2ea7cd8515a1a1eaa65ad834760"
+    },
+    {
+      "id": "tts",
+      "name": "Voice / Edge-TTS",
+      "version": "1.0.0",
+      "description": "Erzeugt Sprachausgaben und Voiceovers aus Text-Skripten.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": false,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🗣️",
+        "banner_color": "#7c3aed",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": []
+      },
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "",
+        "author": ""
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/tts/arcx.json",
+      "readme_path": "extensions/tts/README.md",
+      "sha256": "6ddbe8245f44979b90f8655f408f90b8c5906204e2a82195a311fefd0e95e1ac"
+    },
+    {
+      "id": "yue2-music",
+      "name": "YuE2 Local Music Studio",
+      "version": "1.0.0",
+      "description": "Lokaler Open-Source-Musikgenerator als Zero-Egress-Alternative zu Suno (Teil von M147 Media-Stack).",
+      "category": "media",
+      "license": "Apache-2.0",
+      "adapter_type": "http",
+      "protocol": "rest",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🎵",
+        "banner_color": "#9333ea",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [
+          "music",
+          "audio",
+          "local",
+          "m147"
+        ]
+      },
+      "source": {
+        "repo_url": "https://github.com/multimodal-art-projection/YuE",
+        "commit_sha": "",
+        "homepage": "",
+        "author": "M-A-P"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/yue2-music/arcx.json",
+      "readme_path": "extensions/yue2-music/README.md",
+      "sha256": "cd753967709c49255a51e544f597869336f16fc2601921fb35adba5fddcc1be9"
+    }
+  ]
+}

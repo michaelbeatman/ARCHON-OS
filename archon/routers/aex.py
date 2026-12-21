@@ -18,7 +18,9 @@ from backend.aex_loader import (
     delete_aex_manifest,
     discover_aex_manifests,
     inspect_github_repo_for_aex,
+    install_from_nexus_registry,
     load_aex_readme,
+    load_nexus_registry,
     save_aex_credentials,
     to_agent_tool_spec,
     to_workflow_node_spec,
@@ -48,6 +50,10 @@ class SaveAexCredentialsRequest(BaseModel):
 
 class TestAexRequest(BaseModel):
     params: Dict[str, Any] = Field(default_factory=dict)
+
+
+class NexusInstallRequest(BaseModel):
+    extension_id: str = Field(..., min_length=2, max_length=64)
 
 
 class UpdateAexConfigRequest(BaseModel):
@@ -87,6 +93,31 @@ def api_list_aex():
         "active_count": sum(1 for i in items if i.get("valid") and i.get("manifest", {}).get("enabled", True)),
         "items": items,
     }
+
+
+@router.get("/api/aex/nexus/catalog")
+@router.get("/api/arcx/nexus/catalog")
+def api_nexus_catalog(remote: bool = False):
+    """ARCHON-NEXUS Katalog (offline-fähig lokal oder live von GitHub)."""
+    try:
+        return load_nexus_registry(fetch_remote=remote)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.post("/api/aex/nexus/install")
+@router.post("/api/arcx/nexus/install")
+def api_nexus_install(request: Request, body: NexusInstallRequest):
+    """Installiert eine Extension aus ARCHON-NEXUS nach SHA-256- & Policy-Prüfung (HITL)."""
+    require_admin_or_503(request)
+    try:
+        return install_from_nexus_registry(body.extension_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @router.get("/api/aex/{aex_id}/readme")

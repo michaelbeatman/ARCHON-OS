@@ -1,0 +1,90 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "erp-datev-zugferd",
+  "name": "DATEV & ZUGFeRD Bridge",
+  "version": "1.0.0",
+  "description": "Verbindet Workflows mit Archons nativen ZUGFeRD-2.2-, XRechnung- und DATEV-CSV-Exporten (100 % lokal).",
+  "category": "erp",
+  "license": "MIT",
+  "enabled": true,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "backend.aex_erp_datev_bridge",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 60,
+    "network": "none",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "🇩🇪",
+    "banner_color": "#15803d",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": [
+      "datev",
+      "zugferd",
+      "xrechnung",
+      "gobd"
+    ]
+  },
+  "settings": {
+    "format": "ZUGFeRD-2.2-EN16931",
+    "skr_frame": "SKR04",
+    "dry_run_default": true
+  },
+  "inputs": {
+    "action": {
+      "type": "text",
+      "required": false,
+      "description": "export_summary | datev_csv | zugferd_pdf",
+      "filename": "",
+      "default": "export_summary"
+    },
+    "period": {
+      "type": "text",
+      "required": false,
+      "description": "Buchungsperiode (YYYY-MM)",
+      "filename": "",
+      "default": "2026-12"
+    }
+  },
+  "outputs": {
+    "export_report": {
+      "type": "json",
+      "required": false,
+      "description": "",
+      "filename": "datev_zugferd_export.json",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "",
+    "author": "Archon OS Core Team"
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "suno",
+  "name": "Suno Music & Jingle",
+  "version": "1.0.0",
+  "description": "Generiert Hintergrundmusik, Intros und Jingles mit konfigurierbarem Stil und Lizenz-Gate.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": true,
+  "builtin": false,
+  "workflow_node_id": "suno",
+  "trust_tier": "sandboxed",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "http",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "http://127.0.0.1:8501/api/media/suno",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 180,
+    "network": "allowlist",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": false,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "🎼",
+    "banner_color": "#c026d3",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": []
+  },
+  "settings": {
+    "instrumental": true,
+    "default_style": "minimal ambient tech",
+    "require_commercial_license": true
+  },
+  "inputs": {
+    "prompt": {
+      "type": "text",
+      "required": true,
+      "description": "Musik-Stil, Stimmung oder Lyrics-Prompt",
+      "filename": "",
+      "default": ""
+    },
+    "duration_sec": {
+      "type": "text",
+      "required": false,
+      "description": "Ziel-Länge in Sekunden",
+      "filename": "",
+      "default": "30"
+    }
+  },
+  "outputs": {
+    "audio_file": {
+      "type": "media_audio",
+      "required": false,
+      "description": "Generierte Musikdatei",
+      "filename": "track.mp3",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "",
+    "author": ""
+  }
+}

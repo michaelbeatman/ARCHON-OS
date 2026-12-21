@@ -150,7 +150,10 @@ def decide_unified_request(
         if approve:
             kind = str(gate.get("kind") or "")
             payload = gate.get("payload") or {}
-            if kind == "tools_erweiterung" and isinstance(payload, dict) and payload.get("id"):
+            if kind == "cadre_model_change" and isinstance(payload, dict):
+                from plugins.arcx.ceo_cadre_governance_bridge import apply_approved_cadre_changes
+                applied_msg = apply_approved_cadre_changes({"id": rid, "task_id": rid, "extra": payload}, approved_by=actor)
+            elif kind == "tools_erweiterung" and isinstance(payload, dict) and payload.get("id"):
                 from plugins.arcx.ceo_cadre_governance_bridge import _load
                 handler = _load()
                 aid = str(payload["id"])

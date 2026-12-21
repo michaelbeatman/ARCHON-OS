@@ -22,7 +22,7 @@ AUTHORIZED_PROPOSERS = frozenset({"executive_decision_architect", "robert", "def
 ALLOWED_STATUSES = frozenset({"active", "inactive", "work", "zzz"})
 ALLOWED_REASONING = frozenset({"off", "none", "minimal", "low", "medium", "high", "max"})
 
-_PROPOSAL_RE = re.compile(r"```cadre_proposal\s*\n(.*?)\n```", re.DOTALL | re.IGNORECASE)
+_PROPOSAL_RE = re.compile(r"```(?:cadre_proposal|json)\s*\n(.*?)\n```", re.DOTALL | re.IGNORECASE)
 
 CEO_CADRE_PROTOCOL_PROMPT = (
     "\n\n=== CEO KADER- & MODELL-GOVERNANCE (HITL-FREIGABE) ===\n"
@@ -107,24 +107,25 @@ def propose_cadre_changes(
         return {"ok": False, "error": "Keine gültigen Profil-Änderungen gefunden."}
 
     summary_reason = str(reason or "CEO Kader- & Modell-Anpassung").strip()[:240]
-    body_md = f"**Begründung:** {summary_reason}\n\n**Geplante Änderungen ({len(normalized)}):**\n" + "\n".join(lines)
-    title = f"Kader-/Modell-Freigabe ({len(normalized)} Profil{'e' if len(normalized) != 1 else ''}): {summary_reason[:70]}"
+    detail_line = f"{summary_reason} ({', '.join(e['person_name'] for e in normalized)})"
+    import datetime, uuid as _uuid
+    from archon.routers.decisions import _load_permission_gates, _save_permission_gates
 
-    from archon.routers.decisions import create_decision
-
-    dec = create_decision(
-        "cadre_model_change",
-        titel=title,
-        kurzfassung=f"{len(normalized)} Profil-Änderung(en) von {proposer} zur 1-Klick-Freigabe.",
-        ref_id=f"cadre-{proposer}",
-        body=body_md,
-        extra={"changes": normalized, "reason": summary_reason, "proposed_by": proposer},
-        created_by=proposer,
-    )
-    if not dec:
-        return {"ok": False, "error": "HITL-Freigabe konnte nicht angelegt werden."}
-    dec_id = dec.get("task_id") or dec.get("id") or ""
-    return {"ok": True, "decision_id": dec_id, "count": len(normalized), "summary_lines": lines}
+    gate_id = f"gate-cadre-{datetime.datetime.now().strftime('%Y%m%d%H%M%S')}-{_uuid.uuid4().hex[:4]}"
+    gate_entry = {
+        "id": gate_id,
+        "kind": "cadre_model_change",
+        "detail": detail_line,
+        "requested_by": proposer,
+        "payload": {"changes": normalized, "reason": summary_reason, "proposed_by": proposer},
+        "status": "pending",
+        "created_at": datetime.datetime.now().isoformat(),
+    }
+    gates_data = _load_permission_gates()
+    gates_list = gates_data.setdefault("gates", [])
+    gates_list.append(gate_entry)
+    _save_permission_gates(gates_data)
+    return {"ok": True, "decision_id": gate_id, "count": len(normalized), "summary_lines": lines}
 
 
 def extract_and_propose_from_text(reply_text: str, agent_id: str) -> Optional[str]:

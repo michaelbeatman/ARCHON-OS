@@ -38,7 +38,7 @@ _STOPWORDS = frozenset({
 
 _SYNC_LOCK = threading.Lock()
 _LAST_SYNC_TS = 0.0
-_SYNC_TTL_S = 120.0
+_SYNC_TTL_S = 3600.0
 _EMBED_MODEL = os.environ.get("ARCHON_EMBED_MODEL", "openai/text-embedding-3-small")
 
 
@@ -136,8 +136,13 @@ def sync_library_fts(force: bool = False) -> Dict[str, Any]:
     """Inkrementelle FTS5-Synchronisation aller MD/TXT-Dateien im Vault."""
     global _LAST_SYNC_TS
     now = time.monotonic()
-    if not force and (now - _LAST_SYNC_TS) < _SYNC_TTL_S and os.path.isfile(_resolve_db_path()):
-        return {"skipped": True}
+    db_path = _resolve_db_path()
+    if not force and os.path.isfile(db_path):
+        if _LAST_SYNC_TS == 0.0 and os.path.getsize(db_path) > 65536:
+            _LAST_SYNC_TS = now
+            return {"skipped": True}
+        if (now - _LAST_SYNC_TS) < _SYNC_TTL_S:
+            return {"skipped": True}
 
     vault_root = _resolve_vault_root()
     if not vault_root:

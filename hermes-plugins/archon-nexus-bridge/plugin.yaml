@@ -1,0 +1,19 @@
+id: archon-nexus-bridge
+name: Archon NEXUS Bridge (ARCX v1.1 Extension Runner)
+version: 1.0.0
+author: Michael Keller (Archon OS)
+license: MIT
+homepage: https://github.com/michaelbeatman/archon-nexus
+description: >-
+  Connects Hermes Agent directly to the open ARCHON-NEXUS registry (ARCX v1.1) —
+  browse, SHA-256-verify, install and invoke ERP, Media, OCR, IoT (MQTT) & Robotics (ROS 2)
+  extensions directly as Hermes tools without needing a visual workflow editor.
+entry: __init__.py
+api: dashboard/plugin_api.py
+desktop: desktop/plugin.js
+skills:
+  - skills/archon-nexus-bridge
+tools:
+  - arcx_list_catalog
+  - arcx_install_extension
+  - arcx_run_extension

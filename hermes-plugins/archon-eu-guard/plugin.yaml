@@ -1,0 +1,25 @@
+id: archon-eu-guard
+name: Archon EU Guard (Zero-Egress, GDPR & EU AI Act)
+version: 1.0.0
+author: Michael Keller (Archon OS)
+license: MIT
+homepage: https://github.com/michaelbeatman/ARCHON-OS
+description: >-
+  Fail-closed Zero-Egress, GDPR PII/IBAN/Tax-ID blocker, EU AI Act risk classifier,
+  and SHA-256 hash-chained audit trail for Hermes Agent (CLI & Desktop App).
+entry: __init__.py
+api: dashboard/plugin_api.py
+desktop: desktop/plugin.js
+skills:
+  - skills/archon-eu-guard
+hooks:
+  - pre_llm_call
+tools:
+  - eu_guard_check_prompt
+  - eu_guard_verify_audit_chain
+  - eu_guard_status
+settings:
+  mode: strict
+  allow_eu_cloud: true
+  fallback_provider: ollama
+  fallback_model: qwen2.5:14b

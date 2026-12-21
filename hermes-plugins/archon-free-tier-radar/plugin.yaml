@@ -1,0 +1,18 @@
+id: archon-free-tier-radar
+name: Archon Free-Tier Radar (0-Cost LLM Finder)
+version: 1.0.0
+author: Michael Keller (Archon OS)
+license: MIT
+homepage: https://github.com/michaelbeatman/ARCHON-OS
+description: >-
+  Live $0 / Free-Tier & Local Ollama model radar for Hermes Agent — scans OpenRouter :free
+  models and local Ollama instances, ranks them by context window & task (coding/reasoning/privacy),
+  and gives 1-click Hermes model switch commands.
+entry: __init__.py
+api: dashboard/plugin_api.py
+desktop: desktop/plugin.js
+skills:
+  - skills/archon-free-tier-radar
+tools:
+  - free_tier_scan_models
+  - free_tier_recommend

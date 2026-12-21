@@ -1,0 +1,19 @@
+id: archon-ai-boardroom
+name: Archon AI Boardroom (Multi-Perspective Decision Engine)
+version: 1.0.0
+author: Michael Keller (Archon OS)
+license: MIT
+homepage: https://github.com/michaelbeatman/ARCHON-OS
+description: >-
+  Structured 3-phase executive deliberation for Hermes Agent with Phase-2 isolation,
+  6 compact C-Suite & Critic roles, 12 curated decision frameworks (incl. Pre-Mortem & VC Scorecard),
+  and a native Hermes Desktop App view.
+entry: __init__.py
+api: dashboard/plugin_api.py
+desktop: desktop/plugin.js
+skills:
+  - skills/archon-ai-boardroom
+tools:
+  - boardroom_list_frameworks
+  - boardroom_run_deliberation
+  - boardroom_history

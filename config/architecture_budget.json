@@ -203,7 +203,7 @@
       "archon/routers/usecase_catalog.py": 574,
       "archon/routers/v2_capabilities.py": 1417,
       "archon/routers/vault.py": 346,
-      "archon/routers/voice.py": 144,
+      "archon/routers/voice.py": 334,
       "archon/routers/watchdog.py": 435,
       "archon/routers/watchdog_radars.py": 161,
       "archon/services/__init__.py": 6,
@@ -481,6 +481,8 @@
       "backend/vision_pipeline.py": 52,
       "backend/visual_web_agent.py": 196,
       "backend/voice_pipeline.py": 491,
+      "backend/voiceover_render.py": 243,
+      "backend/voiceover_studio.py": 399,
       "backend/war_room_simulator.py": 335,
       "backend/warrant_audit.py": 94,
       "backend/warrant_registry.py": 189,
@@ -1317,7 +1319,7 @@
       "keys": 11,
       "measured_with": "full-run ueber --mypy-files (identischer Scope wie CI)",
       "mypy_version": "2.4.1",
-      "scope_files": 626,
+      "scope_files": 628,
       "total_errors": 23
     },
     "passthrough": {

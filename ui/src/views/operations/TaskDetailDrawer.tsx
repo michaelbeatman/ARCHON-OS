@@ -3,6 +3,7 @@ import {
   Check,
   Clock,
   Folder,
+  Mic,
   Play,
   RefreshCw,
   RotateCcw,
@@ -17,6 +18,7 @@ import { Button, Modal, Skeleton } from "@/components/ui";
 import type { KanbanTask, KanbanTaskDetailResponse } from "@/lib/api";
 import { AssigneeAvatar } from "@/views/operations/Feedback";
 import { CommentList, EventList } from "@/views/operations/TaskDetailParts";
+import { VoiceOverStudioModal } from "@/views/operations/VoiceOverStudioModal";
 import { type TFn } from "@/views/operations/shared";
 import { assigneeLabel, taskTitle } from "@/views/operations/format";
 
@@ -73,11 +75,13 @@ export function TaskDetailDrawer({
 }: TaskDetailDrawerProps) {
   const [comment, setComment] = useState("");
   const [feedbackSent, setFeedbackSent] = useState<"good" | "bad" | null>(null);
+  const [voOpen, setVoOpen] = useState(false);
 
   useEffect(() => {
     if (!taskId) {
       setComment("");
       setFeedbackSent(null);
+      setVoOpen(false);
     }
   }, [taskId]);
 
@@ -210,6 +214,15 @@ export function TaskDetailDrawer({
                 >
                   <RotateCcw className="h-3 w-3" />
                   Nachbesserung
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setVoOpen(true)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50"
+                >
+                  <Mic className="h-3 w-3" />
+                  VoiceOver-Studio
                 </button>
                 <button
                   type="button"
@@ -371,6 +384,19 @@ export function TaskDetailDrawer({
           </>
         )}
       </div>
+      <VoiceOverStudioModal
+        open={voOpen}
+        sessionId={taskId}
+        taskId={taskId}
+        title={task ? taskTitle(task) : taskId}
+        initialScript={deliverable || description}
+        onClose={() => setVoOpen(false)}
+        onExported={(inboxDir) =>
+          onComment(
+            `[VOICEOVER-EXPORT] Audio exportiert nach ${inboxDir} (voice_master.wav, full_mix.wav, timeline.json)`,
+          )
+        }
+      />
     </Modal>
   );
 }

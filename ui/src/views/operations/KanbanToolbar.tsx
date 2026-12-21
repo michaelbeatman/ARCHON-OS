@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { BarChart3, Blocks, GanttChartSquare, Plus, RefreshCw, Repeat, Search, SlidersHorizontal, X } from "lucide-react";
+import { BarChart3, Blocks, GanttChartSquare, Mic, Plus, RefreshCw, Repeat, Search, SlidersHorizontal, X } from "lucide-react";
 import { Button, Input, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { AgentProfile, KanbanStatsResponse } from "@/lib/api";
+import { VoiceOverStudioModal } from "@/views/operations/VoiceOverStudioModal";
 import {
   COLUMNS,
   PRIORITY_OPTIONS,
@@ -60,6 +61,7 @@ export function KanbanToolbar({
 }: KanbanToolbarProps) {
   const [wipOpen, setWipOpen] = useState(false);
   const [draft, setDraft] = useState<Record<string, number>>({});
+  const [studioOpen, setStudioOpen] = useState(false);
 
   const openWip = () => {
     const next: Record<string, number> = {};
@@ -84,6 +86,23 @@ export function KanbanToolbar({
           <Plus className="w-3.5 h-3.5" />
           <span>{t("view.operations.action_new_task", "Neue Aufgabe")}</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setStudioOpen(true)}
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300"
+          title="Persistentes 3-Spur VoiceOver-Studio (Mini-DAW) öffnen"
+        >
+          <Mic className="w-3.5 h-3.5" />
+          <span>VoiceOver-Studio</span>
+        </button>
+
+        <VoiceOverStudioModal
+          open={studioOpen}
+          sessionId="standalone-studio"
+          title="VoiceOver-Studio (Freie Session)"
+          onClose={() => setStudioOpen(false)}
+        />
 
         <div className="relative min-w-[12rem] flex-1 max-w-xs">
           <Input

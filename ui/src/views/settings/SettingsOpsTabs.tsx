@@ -24,6 +24,11 @@ import { RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import {
+  clearAllWorkspaceDrafts,
+  isWorkspacePersistenceEnabled,
+  setWorkspacePersistenceEnabled,
+} from "@/lib/workspacePersistence";
 import { Banner, Busy, ErrorBanner, Field, LoadingBlock, Panel } from "./SettingsKit";
 import { toSettingsError, type SettingsError } from "./shared";
 
@@ -80,6 +85,7 @@ export function SettingsServicesTab() {
   const [hermesCfgPath, setHermesCfgPath] = useState("");
   const [saving, setSaving] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
+  const [persistState, setPersistState] = useState<boolean>(() => isWorkspacePersistenceEnabled());
 
   const load = async () => {
     setIsLoading(true);
@@ -327,6 +333,49 @@ export function SettingsServicesTab() {
                   "Hinweis: Das Bereinigen setzt zusätzlich die konfigurierten Agenten auf leer zurück (Werkszustand) und lädt die Seite neu — wie bisher im Classic.",
                 )}
               </p>
+            </div>
+          </Panel>
+          <Panel title="Permanenter Arbeitszustand & Entwürfe">
+            <div className="space-y-2.5 text-xs">
+              <label className="flex cursor-pointer items-start gap-2.5">
+                <input
+                  type="checkbox"
+                  checked={persistState}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setPersistState(next);
+                    setWorkspacePersistenceEnabled(next);
+                    setNotice(
+                      next
+                        ? "Permanenter Arbeitszustand aktiviert — Entwürfe & Studio-Sessions bleiben bei Tab-Wechsel erhalten."
+                        : "Permanenter Arbeitszustand deaktiviert & lokale UI-Entwürfe geleert.",
+                    );
+                  }}
+                  className="mt-0.5 h-4 w-4 cursor-pointer rounded accent-emerald-600"
+                />
+                <span>
+                  <strong className="block text-[var(--ds-text-primary)]">
+                    Arbeitszustand &amp; Entwürfe lokal merken (empfohlen auf eigenem Rechner)
+                  </strong>
+                  <span className="text-[11px] text-[var(--ds-text-muted)]">
+                    Speichert offene Workflow-Entwürfe, aktive Sub-Tabs und VoiceOver-Sessions (Audio-Takes liegen zusätzlich dauerhaft serverseitig in{" "}
+                    <code className="font-mono">data/voiceover_sessions/</code>). Passwörter, API-Keys und Secrets werden niemals lokal gespeichert.
+                  </span>
+                </span>
+              </label>
+              <div>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    const n = clearAllWorkspaceDrafts();
+                    setNotice(`${n} lokale UI-Entwürfe geleert (serverseitige VoiceOver-Aufnahmen bleiben erhalten).`);
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Lokale UI-Entwürfe jetzt leeren</span>
+                </Button>
+              </div>
             </div>
           </Panel>
         </>

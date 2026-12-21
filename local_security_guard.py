@@ -382,7 +382,7 @@ def scan_prompt_injection(
             payload_obj = {
                 "model": model,
                 "messages": _messages,
-                "max_tokens": 10,
+                "max_tokens": 256,
                 "temperature": 0.0
             }
             gate = evaluate_and_gate_llm_dispatch(
@@ -518,7 +518,7 @@ def validate_ai_output(
             payload_obj = {
                 "model": judge_model,
                 "messages": _judge_messages,
-                "max_tokens": 60,
+                "max_tokens": 256,
                 "temperature": 0.0
             }
             gate = evaluate_and_gate_llm_dispatch(

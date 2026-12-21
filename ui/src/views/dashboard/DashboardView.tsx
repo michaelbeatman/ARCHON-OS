@@ -106,9 +106,12 @@ const css = `
   .process .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:800}
   .process strong{font-size:12px}
   .token{background:var(--karte);border-radius:var(--radius);padding:12px 16px}
-  .token-kopf{display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px}
+  .token-kopf{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;margin-bottom:8px}
   .token-kopf strong{font-size:12px}
   .token-kopf span{color:var(--muted);font-size:11px}
+  .token-res{display:inline-flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+  .token-res input[type="range"]{width:84px;accent-color:var(--moos);cursor:pointer}
+  .token-res b{color:var(--tinte);font-weight:700;min-width:52px}
   .band{width:100%;height:48px;display:block}
   .grid12{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;flex:1;min-height:280px;align-items:stretch}
   .kanban{grid-column:span 8;background:var(--karte);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column}
@@ -200,6 +203,10 @@ export function DashboardView() {
   const [aufgaben, setAufgaben] = useState<Array<{ name: string; cls: string }>>([]);
   const [watchdog, setWatchdog] = useState("");
   const [spark, setSpark] = useState<number[]>([]);
+  const [sparkSessions, setSparkSessions] = useState<Array<{ ts: number; tokens: number }>>([]);
+  const [sparkTrend, setSparkTrend] = useState<Array<{ date: string; tokens: number }>>([]);
+  const [sparkRes, setSparkRes] = useState<0 | 1 | 2>(0); // 0=10 Min, 1=Stunden, 2=Tage
+  const [sparkResManual, setSparkResManual] = useState(false);
   const [sys, setSys] = useState({ daemon: "", slots: "", slotsSub: "", tokens: "", puffer: "", tpm: "", peak: "" });
   const [eingeklappt, setEingeklappt] = useState(false);
   const [toast, setToast] = useState("");
@@ -359,8 +366,26 @@ export function DashboardView() {
       });
       void healthOk;
 
-      const sparkRaw = asRec(mcState).sparkline_data;
+      const mcRec = asRec(mcState);
+      const mcTel = asRec(mcRec.telemetry);
+      const sparkRaw = mcTel.sparkline_data ?? mcRec.sparkline_data;
       setSpark(Array.isArray(sparkRaw) ? sparkRaw.map((v) => (typeof v === "number" ? v : parseFloat(String(v)) || 0)) : []);
+
+      const gSessions: Rec[] = Array.isArray(g.sessions) ? (g.sessions as Rec[]) : [];
+      const parsedSess = gSessions
+        .map((s) => ({ ts: sNum(s, "last_seen_ts"), tokens: sNum(s, "total_tokens") }))
+        .filter((s) => s.ts > 0 && s.tokens > 0);
+      setSparkSessions(parsedSess);
+      const gTrend: Rec[] = Array.isArray(g.trend) ? (g.trend as Rec[]) : [];
+      setSparkTrend(gTrend.map((pt) => ({ date: sStr(pt, "date"), tokens: sNum(pt, "tokens") })));
+
+      if (!sparkResManual) {
+        const nowSec = Date.now() / 1000;
+        const has2h = parsedSess.some((s) => s.ts >= nowSec - 7200);
+        const has24h = parsedSess.some((s) => s.ts >= nowSec - 86400);
+        if (!has2h && has24h) setSparkRes(1);
+        else if (!has2h && !has24h && gTrend.length > 0) setSparkRes(2);
+      }
       setLive(true);
     };
 
@@ -406,11 +431,42 @@ export function DashboardView() {
     }
   };
 
-  const sparkMax = Math.max(...spark, 0);
+  const sparkSeries = (() => {
+    const nowSec = Date.now() / 1000;
+    if (sparkRes === 0) {
+      // 12 x 10-Minuten-Buckets (letzte 2 Stunden) in kTokens
+      const buckets = new Array<number>(12).fill(0);
+      for (const s of sparkSessions) {
+        const age = nowSec - s.ts;
+        if (age >= 0 && age < 7200) {
+          const idx = 11 - Math.min(11, Math.floor(age / 600));
+          buckets[idx] = (buckets[idx] ?? 0) + s.tokens / 1000;
+        }
+      }
+      return buckets.some((v) => v > 0) ? buckets : spark;
+    }
+    if (sparkRes === 1) {
+      // 24 x 1-Stunden-Buckets (letzte 24 Stunden) in kTokens
+      const buckets = new Array<number>(24).fill(0);
+      for (const s of sparkSessions) {
+        const age = nowSec - s.ts;
+        if (age >= 0 && age < 86400) {
+          const idx = 23 - Math.min(23, Math.floor(age / 3600));
+          buckets[idx] = (buckets[idx] ?? 0) + s.tokens / 1000;
+        }
+      }
+      return buckets;
+    }
+    // Tage aus Guardian-Trend in kTokens
+    return sparkTrend.length > 0 ? sparkTrend.slice(-14).map((pt) => pt.tokens / 1000) : spark;
+  })();
+
+  const sparkResMeta = sparkRes === 0 ? { label: "10 Min", unit: "k/10m" } : sparkRes === 1 ? { label: "Stunden", unit: "k/Std" } : { label: "Tage", unit: "k/Tag" };
+  const sparkMax = Math.max(...sparkSeries, 0);
   const sparkPeak = sparkMax.toFixed(1);
-  const sparkAvg = spark.length ? (spark.reduce((a, b) => a + b, 0) / spark.length).toFixed(1) : "0.0";
+  const sparkAvg = sparkSeries.length ? (sparkSeries.reduce((a, b) => a + b, 0) / sparkSeries.length).toFixed(1) : "0.0";
   const sparkLine = (() => {
-    const pts = spark.length > 1 ? spark : [0, 0];
+    const pts = sparkSeries.length > 1 ? sparkSeries : [0, sparkSeries[0] ?? 0];
     const step = 300 / Math.max(1, pts.length - 1);
     return pts
       .map((v, i) => `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)},${sparkMax > 0 ? (48 - (v / sparkMax) * 44).toFixed(1) : 48}`)
@@ -620,9 +676,25 @@ export function DashboardView() {
             <div className="token" aria-label={t("dashboard.token_label", "Token-Aktivität")}>
               <div className="token-kopf">
                 <strong>{t("dashboard.token_title", "Token-Aktivität (Guardian)")}</strong>
+                <label className="token-res" title={t("dashboard.token_res_title", "Auflösung der Zeitreihe: 10 Min / Stunden / Tage")}>
+                  <span>{t("dashboard.token_res_label", "Auflösung")}</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={2}
+                    step={1}
+                    value={sparkRes}
+                    onChange={(e) => {
+                      setSparkRes(Number(e.target.value) as 0 | 1 | 2);
+                      setSparkResManual(true);
+                    }}
+                    aria-label={t("dashboard.token_res_label", "Auflösung")}
+                  />
+                  <b>{sparkResMeta.label}</b>
+                </label>
                 <span>
                   {live
-                    ? `${t("dashboard.token_avg", "Ø {avg}k/m", { avg: sparkAvg })} · ${t("dashboard.token_peak", "Peak {peak}k/m", { peak: sparkPeak })}`
+                    ? `Ø ${sparkAvg}${sparkResMeta.unit} · Peak ${sparkPeak}${sparkResMeta.unit}`
                     : "…"}
                 </span>
               </div>

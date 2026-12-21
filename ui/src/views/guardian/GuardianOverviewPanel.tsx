@@ -288,39 +288,110 @@ function SessionTable({ t, sessions, empty }: { t: TFn; sessions: GuardianSessio
 /* Trend (CSS bars — no chart library is a dependency of ui/)                  */
 /* -------------------------------------------------------------------------- */
 
+type TrendResolution = 0 | 1 | 2; // 0 = 10 Min, 1 = Stündlich, 2 = Täglich
+
 function TrendCard({ t, stats, loading }: { t: TFn; stats: GuardianStats | null; loading: boolean }) {
-  const trend = stats?.trend ?? [];
-  const maxTokens = trend.reduce((max, point) => Math.max(max, point.tokens), 0);
+  const [resolution, setResolution] = useState<TrendResolution>(1);
+
+  const bars = useMemo(() => {
+    const sessions = stats?.sessions ?? [];
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (resolution === 0) {
+      // 12 x 10-Minuten-Buckets (letzte 2 Stunden)
+      const list = Array.from({ length: 12 }, (_, i) => {
+        const slotTs = (Math.floor(nowSec / 600) - (11 - i)) * 600;
+        const d = new Date(slotTs * 1000);
+        const label = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+        return { key: `m10-${i}`, label, full: label, tokens: 0, cost: 0, calls: 0 };
+      });
+      for (const s of sessions) {
+        const age = nowSec - (s.last_seen_ts || 0);
+        if (age >= 0 && age < 7200) {
+          const slot = list[11 - Math.min(11, Math.floor(age / 600))];
+          if (slot) {
+            slot.tokens += s.total_tokens || 0;
+            slot.cost += s.cost || 0;
+            slot.calls += s.calls || 0;
+          }
+        }
+      }
+      return list;
+    }
+    if (resolution === 1) {
+      // 24 x 1-Stunden-Buckets (letzte 24 Stunden)
+      const list = Array.from({ length: 24 }, (_, i) => {
+        const slotTs = (Math.floor(nowSec / 3600) - (23 - i)) * 3600;
+        const d = new Date(slotTs * 1000);
+        const label = `${String(d.getHours()).padStart(2, "0")}h`;
+        const full = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:00`;
+        return { key: `h1-${i}`, label, full, tokens: 0, cost: 0, calls: 0 };
+      });
+      for (const s of sessions) {
+        const age = nowSec - (s.last_seen_ts || 0);
+        if (age >= 0 && age < 86400) {
+          const slot = list[23 - Math.min(23, Math.floor(age / 3600))];
+          if (slot) {
+            slot.tokens += s.total_tokens || 0;
+            slot.cost += s.cost || 0;
+            slot.calls += s.calls || 0;
+          }
+        }
+      }
+      return list;
+    }
+    return (stats?.trend ?? []).slice(-30).map((point) => ({
+      key: point.date,
+      label: shortDate(point.date),
+      full: point.date,
+      tokens: point.tokens,
+      cost: point.cost,
+      calls: point.calls,
+    }));
+  }, [stats, resolution]);
+
+  const maxTokens = bars.reduce((max, point) => Math.max(max, point.tokens), 0);
+  const resLabel = resolution === 0 ? "10 Min (2h)" : resolution === 1 ? "Stündlich (24h)" : "Täglich";
 
   return (
     <Card>
       <CardHeader>
         <div className="flex items-center gap-2 min-w-0">
           <BarChart3 className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
-          <CardTitle>{t("view.guardian.chart_title", "Token- & Kostenverlauf (Spitzen & Tage)")}</CardTitle>
+          <CardTitle>{t("view.guardian.chart_title", "Token- & Kostenverlauf")}</CardTitle>
         </div>
-        <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0">
-          {t("view.guardian.chart_subtitle", "Visualisierung nach Tagen")}
-        </span>
+        <label className="flex items-center gap-2 text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+          <span>Auflösung:</span>
+          <input
+            type="range"
+            min={0}
+            max={2}
+            step={1}
+            value={resolution}
+            onChange={(e) => setResolution(Number(e.target.value) as TrendResolution)}
+            className="w-20 accent-[var(--accent-primary)] cursor-pointer"
+            aria-label="Zeitreihen-Auflösung"
+          />
+          <span className="font-semibold text-[var(--text-primary)] min-w-[78px]">{resLabel}</span>
+        </label>
       </CardHeader>
       <CardContent>
-        {loading && trend.length === 0 && <Skeleton className="h-24 w-full" />}
+        {loading && bars.length === 0 && <Skeleton className="h-24 w-full" />}
 
-        {!loading && trend.length === 0 && (
+        {!loading && bars.length === 0 && (
           <EmptyState
             icon={<BarChart3 className="w-5 h-5" />}
             title={t("ui.guardian.chart_no_data", "Keine Daten")}
           />
         )}
 
-        {trend.length > 0 && (
+        {bars.length > 0 && (
           <>
             <div className="flex items-end gap-1 h-28 select-text">
-              {trend.slice(-30).map((point) => (
+              {bars.map((point) => (
                 <div
-                  key={point.date}
+                  key={point.key}
                   className="flex-1 min-w-0 h-full flex flex-col justify-end items-center gap-1"
-                  title={`${point.date} · ${formatInt(point.tokens)} Tokens · ${formatCost(point.cost, 4)} · ${formatInt(point.calls)} Calls`}
+                  title={`${point.full} · ${formatInt(point.tokens)} Tokens · ${formatCost(point.cost, 4)} · ${formatInt(point.calls)} Calls`}
                 >
                   <div
                     className={cn(
@@ -329,17 +400,17 @@ function TrendCard({ t, stats, loading }: { t: TFn; stats: GuardianStats | null;
                     )}
                   />
                   <span className="text-[8px] font-mono text-[var(--text-muted)] whitespace-nowrap">
-                    {shortDate(point.date)}
+                    {point.label}
                   </span>
                 </div>
               ))}
             </div>
             <div className="flex items-center gap-3 mt-2 text-[9.5px] font-mono text-[var(--text-muted)] flex-wrap">
               <span>
-                {t("ui.guardian.chart_token_label", "Tokens (kTokens)")}: {compactNumber(maxTokens)}
+                Peak ({resLabel}): {compactNumber(maxTokens)} Tokens
               </span>
               <span>
-                {t("ui.guardian.chart_cost_label", "Kosten ($ USD)")}: {formatCost(stats?.grand_total_cost, 2)}
+                {t("ui.guardian.chart_cost_label", "Kosten ($ USD)")}: {formatCost(stats?.grand_total_cost, 4)}
               </span>
             </div>
           </>

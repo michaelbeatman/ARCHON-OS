@@ -114,17 +114,6 @@ export default function OperationsKanbanView() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-2.5 p-3">
 
-      {controller.loadError && (
-        <ErrorBanner error={controller.loadError} t={t} />
-      )}
-      {controller.actionError && (
-        <ErrorBanner error={controller.actionError} t={t} onDismiss={controller.dismissError} />
-      )}
-      {controller.notice && (
-        <Banner tone="success" onDismiss={controller.dismissNotice}>
-          {controller.notice}
-        </Banner>
-      )}
       {controller.bulk && (
         <UndoBanner
           label={controller.bulk.label}
@@ -234,6 +223,22 @@ export default function OperationsKanbanView() {
           />
         )}
       </div>
+
+      {(controller.loadError || controller.actionError || controller.notice) && (
+        <div className="shrink-0 space-y-1.5">
+          {controller.loadError && (
+            <ErrorBanner error={controller.loadError} t={t} />
+          )}
+          {controller.actionError && (
+            <ErrorBanner error={controller.actionError} t={t} onDismiss={controller.dismissError} />
+          )}
+          {controller.notice && (
+            <Banner tone="success" onDismiss={controller.dismissNotice}>
+              {controller.notice}
+            </Banner>
+          )}
+        </div>
+      )}
 
       <BulkActionBar
         count={controller.selection.size}

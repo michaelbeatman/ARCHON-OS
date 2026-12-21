@@ -206,7 +206,7 @@ export function UndoBanner({ label, count, t, busy, onUndo, onDismiss }: UndoBan
     <div
       role="status"
       className={cn(
-        "flex items-center gap-2 rounded-[var(--radius-sm)] border px-2.5 py-1.5 text-[11px]",
+        "fixed bottom-5 right-5 z-50 flex max-w-lg items-center gap-2 rounded-[var(--radius-md)] border px-3 py-2 text-[11.5px] shadow-xl",
         "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]",
       )}
     >

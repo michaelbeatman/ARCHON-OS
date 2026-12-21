@@ -382,8 +382,9 @@ def scan_prompt_injection(
             payload_obj = {
                 "model": model,
                 "messages": _messages,
-                "max_tokens": 256,
-                "temperature": 0.0
+                "max_tokens": 1024,
+                "temperature": 0.0,
+                "reasoning": {"enabled": False},
             }
             gate = evaluate_and_gate_llm_dispatch(
                 agent_id="security_guard",
@@ -518,8 +519,9 @@ def validate_ai_output(
             payload_obj = {
                 "model": judge_model,
                 "messages": _judge_messages,
-                "max_tokens": 256,
-                "temperature": 0.0
+                "max_tokens": 1024,
+                "temperature": 0.0,
+                "reasoning": {"enabled": False},
             }
             gate = evaluate_and_gate_llm_dispatch(
                 agent_id="security_guard",

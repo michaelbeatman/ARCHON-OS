@@ -43,14 +43,20 @@ export function LlmPriceCatalogDialog() {
   const [quick, setQuick] = useState<QuickFilter>("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [zeroEgressBlocked, setZeroEgressBlocked] = useState(false);
 
   const load = async (refresh: boolean) => {
     setLoading(true);
     setError(null);
+    setZeroEgressBlocked(false);
     try {
       const res = await fetch(`/api/llm-providers/prices${refresh ? "?refresh=1" : ""}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const d = (await res.json()) as { prices?: Record<string, PreisZeile> };
+      const d = (await res.json()) as {
+        prices?: Record<string, PreisZeile>;
+        zero_egress_skipped?: boolean;
+      };
+      if (d.zero_egress_skipped) setZeroEgressBlocked(true);
       const rows = Object.entries(d.prices || {}).map(([id, v]) => ({ ...v, id }));
       setZeilen(rows);
     } catch (e) {
@@ -74,7 +80,10 @@ export function LlmPriceCatalogDialog() {
   const sichtbar = useMemo(() => {
     const q = suchbegriff.trim().toLowerCase();
     let rows = zeilen.filter((z) => {
-      if (provider && inferPrefix(z.id) !== provider.toLowerCase()) return false;
+      const prov = provider.toLowerCase();
+      if (prov && prov !== "openrouter" && prov !== "all") {
+        if (inferPrefix(z.id) !== prov) return false;
+      }
       if (vendor && (z.id.split("/")[0] ?? "") !== vendor) return false;
       if (q && !`${z.id} ${z.name || ""}`.toLowerCase().includes(q)) return false;
       const idl = z.id.toLowerCase();
@@ -233,6 +242,16 @@ export function LlmPriceCatalogDialog() {
           <p className="font-mono text-[11px] text-rose-500" role="alert">
             Fehler beim Laden der Preise: {error}
           </p>
+        )}
+        {zeroEgressBlocked && zeilen.length === 0 && (
+          <div
+            role="status"
+            className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200"
+          >
+            <strong>Zero-Egress-Modus (Strikt) ist aktiv:</strong> Externe Live-Abrufe von{" "}
+            <code className="font-mono">openrouter.ai</code> werden blockiert. Um OpenRouter-Modelle
+            zu laden, deaktiviere unten links im Datenschutz-Dialog den strikten Zero-Egress-Modus.
+          </div>
         )}
 
         <div className="min-h-0 flex-1 overflow-y-auto">

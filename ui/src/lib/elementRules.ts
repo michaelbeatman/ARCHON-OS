@@ -88,8 +88,23 @@ function cleanValue(v: string): string {
   return v.replace(/[{};]/g, "").replace(/!important/g, "").trim();
 }
 
+const STATE_PRIORITY: Record<PseudoStateId, number> = {
+  "": 0,
+  "::placeholder": 1,
+  ":focus": 2,
+  ":focus-visible": 3,
+  ":hover": 4,
+  ":active": 5,
+  ":disabled": 6,
+};
+
 export function rulesToCssText(rules: ElementRules): string {
-  const body = Object.entries(rules)
+  const ordered = Object.entries(rules).sort(([a], [b]) => {
+    const pa = STATE_PRIORITY[parseRuleKey(a).state] ?? 0;
+    const pb = STATE_PRIORITY[parseRuleKey(b).state] ?? 0;
+    return pa - pb;
+  });
+  const body = ordered
     .map(([rawKey, props]) => {
       const cleanKey = cleanSelector(rawKey);
       if (!isSafeSelector(cleanKey)) return "";

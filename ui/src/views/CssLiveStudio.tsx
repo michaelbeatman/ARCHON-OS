@@ -1693,6 +1693,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                     <span className="text-[10.5px] text-[var(--ds-text-muted)]">Schnellwahl:</span>
                     {[
                       { sel: "body", label: "body" },
+                      { sel: ".os-btn", label: ".os-btn" },
                       { sel: ".os-page-header", label: ".os-page-header" },
                       { sel: ".os-card", label: ".os-card" },
                       { sel: "main", label: "main" },
@@ -1736,16 +1737,16 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                     </div>
                   )}
 
-                  {/* Zustände (:hover / :focus / :active) + Responsive Breakpoints */}
+                  {/* Zustände (Normal/Inaktiv, :hover, :active, :focus, :disabled) + Responsive Breakpoints */}
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <div className="flex items-center gap-1" role="group" aria-label="Element-Zustand">
+                    <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Element-Zustand">
                       {(
                         [
-                          { id: "", label: "Normal" },
+                          { id: "", label: "Normal / Inaktiv" },
                           { id: ":hover", label: ":hover" },
+                          { id: ":active", label: ":active" },
                           { id: ":focus", label: ":focus" },
                           { id: ":focus-visible", label: ":focus-visible" },
-                          { id: ":active", label: ":active" },
                           { id: ":disabled", label: ":disabled" },
                           { id: "::placeholder", label: "::placeholder" },
                         ] as const
@@ -1953,6 +1954,11 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                       <div className="flex items-center justify-between gap-2">
                         <code className="min-w-0 truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">
                           {picked.selector}
+                          {pseudoState && (
+                            <span className="ml-0.5 rounded bg-[var(--ds-accent)] px-1 py-0.5 text-[10px] text-[var(--ds-on-accent)]">
+                              {pseudoState}
+                            </span>
+                          )}
                         </code>
                         <div className="flex shrink-0 items-center gap-1">
                           {pickedElRef.current?.parentElement && pickedElRef.current.parentElement !== document.documentElement && (

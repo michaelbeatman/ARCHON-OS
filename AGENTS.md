@@ -23,3 +23,22 @@ Führe im Terminal aus: `python scripts/sync_telegram_sessions.py --fix` (bzw. `
 Wenn der Nutzer oder ein Agent ("Robert", "Micha", "Default") eine komplexe Entscheidung, Risikoabwägung oder ein Brainstorming untersuchen soll:
 Führe im Terminal aus: `python scripts/trigger_boardroom_debate.py --task "<FRAGESTELLUNG>" --framework "<FRAMEWORK>" --budget "<free|cheap|balanced|premium>"`
 Das Ergebnis wird automatisch im Obsidian Vault und in der Decision-Engine-Historie (`/api/boardroom/history`) archiviert.
+
+---
+
+## CORE → HERMES-PLUGINS & ARCHON-NEXUS SYNC-PFLICHT (M126 / ARCX v1.1)
+
+Wenn Kernmodule in **Archon OS** verbessert oder erweitert werden, müssen zustandslose Kern-Logik, Sicherheitsregeln und Schemas verbindlich auf die entsprechenden **Unified Hermes-Agent-Plugins** (`hermes-plugins/`) und die **`ARCHON-NEXUS`-Registry** (`archon-nexus/`) gespiegelt werden:
+
+| Archon-OS Core-Quelle | Ziel-Plugin / Registry | Was 1:1 synchronisiert wird | Was bewusst im Core bleibt |
+|---|---|---|---|
+| `backend/privacy_router.py`, `backend/eu_ai_act_inventory.py` | `hermes-plugins/archon-eu-guard/core.py` | PII-/IBAN-/Steuer-ID-Scanner, EU-Provider-Allowlist, EU-AI-Act-Regeln, SHA-256-Audit-Chain-Format | Multi-Mandanten-DBs, FIDO2-Passkeys, GoBD-PDF-Export, Docker-Zero-Egress-Netz |
+| `archon/core/dispatcher_frameworks.py` (Boardroom) | `hermes-plugins/archon-ai-boardroom/core.py` | Phase-2-Isolationslogik, Kritiker-Pre-Screen, Verbesserungen an den 12 Starter-Frameworks | Vollständiger 80-Frameworks-Katalog, 72 Spezialisten, `Full-SOUL.md`-Profile (niemals ins Plugin spiegeln!), VC-Simulator, Obsidian-Archiv |
+| `backend/aex_loader.py`, `backend/aex_runtime.py`, `plugins/aex/*` | `archon-nexus/` (`scripts/build_nexus_registry.py`) & `hermes-plugins/archon-nexus-bridge/core.py` | Kanonische SHA-256-Prüfung, `arcx.json`-Schema, Safety-Gates (`physical_actuation`, verbotene CLI-Flags), neue öffentliche Manifeste | Interne `core_hook`-Adapter, visueller DAG-Workflow-Editor, Cron-Scheduler |
+| `archon/routers/llm_providers.py` (Free-Tier-/Ollama-Logik) | `hermes-plugins/archon-free-tier-radar/core.py` | `$0`-OpenRouter-Filter, Ollama-Erkennung, Task-Ranking (`coding`/`reasoning`/`long-context`/`local`) | OmniRoute-Proxy, automatisches Failover, atomare BudgetBank |
+
+**Verbindlicher Abschluss nach jeder Core-Änderung in diesen 4 Bereichen:**
+1. Zugehörige `hermes-plugins/<id>/core.py` (und ggf. `desktop/plugin.js`) nachziehen (strikt ohne externe Abhängigkeiten / nur stdlib + `@hermes/plugin-sdk`).
+2. Bei ARCX-/Manifest-Änderungen `python scripts/build_nexus_registry.py` ausführen.
+3. `pytest tests/test_hermes_plugins_m126.py tests/test_aex_standard.py` grün fahren.
+

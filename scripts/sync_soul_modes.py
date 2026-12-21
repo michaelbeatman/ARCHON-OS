@@ -1928,19 +1928,31 @@ def apply_soul_mode(
         )
         audit_recorded = True
 
+    written_dirs = 0
     for pid, prof, disk_compact, disk_pro, disk_full, disk_active in pending_writes:
         for base_dir in prof_dirs:
-            pdir = os.path.join(base_dir, pid)
-            os.makedirs(pdir, exist_ok=True)
-            with open(os.path.join(pdir, "SOUL_COMPACT.md"), "w", encoding="utf-8", newline="\n") as fc:
-                fc.write(disk_compact)
-            with open(os.path.join(pdir, "SOUL_PRO.md"), "w", encoding="utf-8", newline="\n") as fp:
-                fp.write(disk_pro)
-            with open(os.path.join(pdir, "SOUL_FULL.md"), "w", encoding="utf-8", newline="\n") as ff:
-                ff.write(disk_full)
-            with open(os.path.join(pdir, "SOUL.md"), "w", encoding="utf-8", newline="\n") as fa:
-                fa.write(disk_active)
-            write_hermes_profile_yaml(pdir, prof, lang=resolved_lang)
+            try:
+                pdir = os.path.join(base_dir, pid)
+                os.makedirs(pdir, exist_ok=True)
+                for fname, content in (
+                    ("SOUL_COMPACT.md", disk_compact),
+                    ("SOUL_PRO.md", disk_pro),
+                    ("SOUL_FULL.md", disk_full),
+                    ("SOUL.md", disk_active),
+                ):
+                    fpath = os.path.join(pdir, fname)
+                    ftmp = fpath + ".tmp"
+                    with open(ftmp, "w", encoding="utf-8", newline="\n") as fh:
+                        fh.write(content)
+                    os.replace(ftmp, fpath)
+                write_hermes_profile_yaml(pdir, prof, lang=resolved_lang)
+                written_dirs += 1
+            except OSError as dir_err:
+                logging.getLogger("archon.soul_sync").warning(
+                    "[SoulSync] Verzeichnis %s nicht beschreibbar (%s) — überspringe.", base_dir, dir_err
+                )
+    if pending_writes and written_dirs == 0:
+        raise OSError("Kein Profil-Verzeichnis beschreibbar für SOUL-Modus-Wechsel.")
 
     # D15/LANG-GUARD: Dieser Sync besitzt Souls/Skills/Capabilities — NICHT die
     # Prompt-Texte. Die Prompt-Felder werden deshalb aus der SSOT auf der Platte
@@ -1970,15 +1982,22 @@ def apply_soul_mode(
         logging.getLogger("archon.soul_sync").debug(
             "[SoulSync] Prompt-Guard beim SSOT-Schreiben uebersprungen: %s", _guard_exc
         )
-    tmp_fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(PROFILES_JSON_PATH), suffix=".tmp")
     try:
-        with os.fdopen(tmp_fd, "w", encoding="utf-8") as f:
-            json.dump(profiles, f, indent=2, ensure_ascii=False)
-        os.replace(tmp_path, PROFILES_JSON_PATH)
-    except Exception:
-        if os.path.exists(tmp_path):
-            os.unlink(tmp_path)
-        raise
+        tmp_fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(PROFILES_JSON_PATH), suffix=".tmp")
+        try:
+            with os.fdopen(tmp_fd, "w", encoding="utf-8") as f:
+                json.dump(profiles, f, indent=2, ensure_ascii=False)
+            os.replace(tmp_path, PROFILES_JSON_PATH)
+        except Exception:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+            raise
+    except OSError as ssot_err:
+        logging.getLogger("archon.soul_sync").warning(
+            "[SoulSync] SSOT %s read-only (%s) — Profil-Verzeichnisse wurden dennoch aktualisiert.",
+            PROFILES_JSON_PATH,
+            ssot_err,
+        )
 
     if not target_agent_id and not os.environ.get("ARCHON_SKIP_SETTINGS_SYNC"):
         for sp in SETTINGS_PATHS:

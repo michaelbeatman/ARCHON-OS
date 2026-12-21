@@ -1005,8 +1005,8 @@ def _prepare_chat_stream_context(
                 with open(cand, "r", encoding="utf-8", errors="ignore") as f_akte:
                     akte_content = f_akte.read().strip()
                 break
-        if akte_content:
-            system_prompt += f"\n\n[OBSIDIAN PERSONALAKTE & STATUS]\n{akte_content}\n"
+        from plugins.arcx.ceo_cadre_governance_bridge import enrich_chat_system_prompt
+        system_prompt = enrich_chat_system_prompt(system_prompt, safe_agent_id, akte_content)
     except Exception as akte_err:
         logger.warning(f"[Chat Stream] Konnte Personalakte für {agent_id} nicht laden: {akte_err}")
 
@@ -1939,19 +1939,17 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
             delegation_receipts.append(f"⚠️ DELEGATION-FEHLER — Engine: {e}")
         if mission_task_id:
             synced_subagents = await asyncio.to_thread(_sync_subagents_count_from_store, mission_task_id)
+        if not provider_failed and full_assistant_text:
+            from plugins.arcx.ceo_cadre_governance_bridge import append_cadre_receipt as _acr
+            await asyncio.to_thread(_acr, delegation_receipts, full_assistant_text, agent_id)
         if delegation_receipts:
             receipt_text = "\n\n" + "\n".join(delegation_receipts)
-            payload = {"type": "delta", "delta": receipt_text}
-            yield "data: " + json.dumps(_sse_event_payload(payload, _stream_trace_id), ensure_ascii=False) + "\n\n"
+            yield "data: " + json.dumps(_sse_event_payload({"type": "delta", "delta": receipt_text}, _stream_trace_id), ensure_ascii=False) + "\n\n"
             full_assistant_text += receipt_text
         if not provider_failed:
-            payload_trans = {"type": "delta", "delta": transparency_tag}
-            yield "data: " + json.dumps(_sse_event_payload(payload_trans, _stream_trace_id), ensure_ascii=False) + "\n\n"
+            yield "data: " + json.dumps(_sse_event_payload({"type": "delta", "delta": transparency_tag}, _stream_trace_id), ensure_ascii=False) + "\n\n"
             full_assistant_text += transparency_tag
-        if not provider_failed:
-            await asyncio.to_thread(
-                _save_message_to_db, session_id, "assistant", full_assistant_text, completion_tokens
-            )
+            await asyncio.to_thread(_save_message_to_db, session_id, "assistant", full_assistant_text, completion_tokens)
         try:
             total_cost_val = float(cost_str)
         except (ValueError, TypeError):

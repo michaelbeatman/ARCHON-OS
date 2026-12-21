@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.1",
+  "id": "ceo-cadre-governance",
+  "name": "CEO Cadre & Model Governance (HITL)",
+  "version": "1.0.0",
+  "category": "governance",
+  "description": "Erlaubt dem CEO-Agenten (Jenson), Profil-Aktivierungen und LLM-Modell-Zuweisungen über das HITL-Freigabe-Gate (Autonomie & Freigaben) vorzuschlagen. Änderungen werden erst nach menschlicher 1-Klick-Freigabe atomar angewendet.",
+  "author": "Archon OS Core",
+  "license": "MIT",
+  "homepage": "https://github.com/michaelbeatman/ARCHON-OS",
+  "repository": "https://github.com/michaelbeatman/ARCHON-OS",
+  "tags": ["ceo", "governance", "hitl", "profiles", "models", "routing"],
+  "adapter": {
+    "type": "python_module",
+    "module": "plugins.arcx.ceo_cadre_governance_bridge",
+    "entry": "run_action",
+    "handler_path": "plugins/arcx/ceo-cadre-governance/handler.py"
+  },
+  "safety": {
+    "risk_level": "write_reversible",
+    "requires_hitl": true,
+    "network": "none",
+    "filesystem": "workspace_only"
+  },
+  "expose_as": ["agent_tool"],
+  "enabled_by_default": true,
+  "parameters": {
+    "default_provider": {
+      "type": "string",
+      "default": "openrouter",
+      "description": "Standard-Provider für vorgeschlagene Modell-Zuweisungen"
+    },
+    "default_model": {
+      "type": "string",
+      "default": "mistralai/mistral-5-flash",
+      "description": "Standard-Modell für reguläre Aufgaben"
+    },
+    "parallel_models": {
+      "type": "string",
+      "default": "z-ai/glm-5.3-flash,deepseek/deepseek-v4.1-flash",
+      "description": "Kommagetrennte Zusatzmodelle für parallele Agenten-Workloads"
+    }
+  }
+}

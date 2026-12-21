@@ -361,7 +361,7 @@ def _decision_kanban_status(typ: str, decision: str) -> str:
         "delegation_review": "todo" if approve else "archived",
         "synthesis_freigabe": "done" if approve else "archived",
         "mission_freigabe": "in_progress" if approve else "archived",
-        "permission_gate": "done" if approve else "archived",
+        "permission_gate": "done" if approve else "archived", "cadre_model_change": "done" if approve else "archived",
         "workflow_hitl_gate": "done" if approve else "blocked",
     }.get(typ, "todo" if approve else "archived")
 
@@ -977,15 +977,15 @@ async def _decision_followup(typ: str, dec: dict, decision: str, proof_token: st
             try:
                 from backend.workflow_scheduler import approve_and_replay_hitl_event
                 res = await asyncio.to_thread(approve_and_replay_hitl_event, ref)
-                trig = len(res.get("triggered") or [])
-                return f"{_FOLGE_OK}: Event-Bus HITL-Event {ref} freigegeben ({res.get('status')}, {trig} Workflow-Runs gestartet)."
+                return f"{_FOLGE_OK}: Event-Bus HITL-Event {ref} freigegeben ({res.get('status')}, {len(res.get('triggered') or [])} Workflow-Runs gestartet)."
             except Exception as exc:
                 return _folge_nicht(f"Event-Bus HITL-Freigabe {ref}", str(exc))
-        fn_fm = getattr(app_main, "_followup_mission_start", _followup_mission_start)
-        return await fn_fm(ref)
+        return await getattr(app_main, "_followup_mission_start", _followup_mission_start)(ref)
     if typ == "permission_gate":
-        fn_fp = getattr(app_main, "_followup_permission_gate", _followup_permission_gate)
-        return await fn_fp(ref, proof_token, proof_uid)
+        return await getattr(app_main, "_followup_permission_gate", _followup_permission_gate)(ref, proof_token, proof_uid)
+    if typ == "cadre_model_change":
+        from plugins.arcx.ceo_cadre_governance_bridge import apply_approved_cadre_changes
+        return await asyncio.to_thread(apply_approved_cadre_changes, dec, proof_uid or "operator")
     if typ == "boardroom_no_consensus":
         # D14 (Re-Audit): HITL-Auflösung darf kein Theater sein. Die manuelle
         # Auflösung wird als echter Decision-Eintrag archiviert und signiert

@@ -1,0 +1,67 @@
+"""Bridge module for plugins/arcx/ceo-cadre-governance/handler.py (ARCX v1.1 python_module)."""
+from __future__ import annotations
+
+import importlib.util
+import os
+from typing import Any, Dict, Optional
+
+_HANDLER_PATH = os.path.join(os.path.dirname(__file__), "ceo-cadre-governance", "handler.py")
+_MOD: Any = None
+
+
+def _load() -> Any:
+    global _MOD
+    if _MOD is None:
+        spec = importlib.util.spec_from_file_location("_arcx_ceo_cadre_governance", _HANDLER_PATH)
+        if spec is None or spec.loader is None:
+            raise ImportError(f"Handler nicht gefunden: {_HANDLER_PATH}")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _MOD = mod
+    return _MOD
+
+
+def get_ceo_cadre_prompt(agent_id: str) -> str:
+    mod = _load()
+    return mod.CEO_CADRE_PROTOCOL_PROMPT if str(agent_id or "").strip() in mod.AUTHORIZED_PROPOSERS else ""
+
+
+def enrich_chat_system_prompt(system_prompt: str, agent_id: str, akte_content: Optional[str]) -> str:
+    if not akte_content:
+        try:
+            from archon.routers.hr import _build_initial_personalakte_md
+            akte_content = _build_initial_personalakte_md(agent_id)
+        except Exception:
+            akte_content = ""
+    if akte_content:
+        system_prompt += f"\n\n[OBSIDIAN PERSONALAKTE & STATUS]\n{akte_content}\n"
+    try:
+        system_prompt += get_ceo_cadre_prompt(agent_id)
+    except Exception:
+        pass
+    return system_prompt
+
+
+def append_cadre_receipt(receipts: list, reply_text: str, agent_id: str) -> None:
+    try:
+        notice = extract_and_propose_from_text(reply_text, agent_id)
+        if notice:
+            receipts.append(notice.strip())
+    except Exception:
+        pass
+
+
+def extract_and_propose_from_text(reply_text: str, agent_id: str) -> Optional[str]:
+    return _load().extract_and_propose_from_text(reply_text, agent_id)
+
+
+def apply_approved_cadre_changes(dec: Dict[str, Any], approved_by: str = "operator") -> str:
+    return _load().apply_approved_cadre_changes(dec, approved_by=approved_by)
+
+
+def run_action(params: Dict[str, Any], **_kwargs: Any) -> Dict[str, Any]:
+    return _load().propose_cadre_changes(
+        changes=params.get("changes") or [],
+        reason=str(params.get("reason") or ""),
+        proposed_by=str(params.get("proposed_by") or "executive_decision_architect"),
+    )

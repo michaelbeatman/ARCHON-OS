@@ -59,7 +59,7 @@ _DECISION_TYPEN = ("delegation_review", "synthesis_freigabe",
                    "mission_freigabe", "permission_gate", "workflow_hitl_gate",
                    # D14 (Re-Audit): NO_CONSENSUS muss einen echten Eskalations-
                    # Task erzeugen statt still {} zurueckzugeben.
-                   "boardroom_no_consensus")
+                   "boardroom_no_consensus", "cadre_model_change")
 
 # Delegations-Protokoll, das jedem Agenten-Prompt vorangestellt wird.
 DELEGATION_PROTOCOL_PROMPT = """

@@ -169,6 +169,17 @@ function detectOsBausteinClass(el: HTMLElement): string {
 }
 
 function buildSelector(el: HTMLElement): string {
+  // Semantische Archon-Klassen (os-*) direkt bevorzugen, damit CSS-Live-Studio
+  // z. B. .os-chat-bubble-user / .os-chat-bubble-assistant / .os-btn sauber trifft.
+  let probe: HTMLElement | null = el;
+  for (let depth = 0; probe && depth < 3; depth++) {
+    const osClasses = Array.from(probe.classList).filter(
+      (c) => c.startsWith("os-") && c !== "os-markdown" && /^[a-zA-Z][a-zA-Z0-9_-]*$/.test(c),
+    );
+    const specific = osClasses.find((c) => c.startsWith("os-chat-bubble-")) || osClasses[osClasses.length - 1];
+    if (specific) return `.${specific}`;
+    probe = probe.parentElement;
+  }
   const parts: string[] = [];
   let cur: HTMLElement | null = el;
   while (cur && parts.length < 4) {

@@ -209,7 +209,8 @@ export function ChatMessageBubble({
         {/* Body */}
         <div
           className={cn(
-            "rounded-[var(--radius-md)] border shadow-[var(--shadow-xs)] select-text",
+            "os-chat-bubble rounded-[var(--radius-md)] border shadow-[var(--shadow-xs)] select-text text-[13.5px] text-[var(--ds-text-secondary)]",
+            isUser ? "os-chat-bubble-user" : role === "assistant" ? "os-chat-bubble-assistant" : "os-chat-bubble-system",
             BUBBLE_TONES[role],
             compact ? "px-2.5 py-2" : "px-3.5 py-2.5",
           )}

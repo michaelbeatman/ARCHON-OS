@@ -27,7 +27,7 @@ export function renderInline(tokens: ReadonlyArray<InlineToken>): React.ReactNod
       return (
         <code
           key={index}
-          className="px-1 py-0.5 rounded-[var(--ds-radius-sm)] bg-[var(--ds-bg-subtle)] border border-[var(--ds-border)] font-mono text-[11px] text-[var(--ds-text-primary)]"
+          className="px-1 py-0.5 rounded-[var(--ds-radius-sm)] bg-[var(--ds-bg-subtle)] border border-[var(--ds-border)] font-mono text-[0.9em] text-[var(--ds-text-primary)]"
         >
           {token.text}
         </code>
@@ -51,12 +51,12 @@ export function renderInline(tokens: ReadonlyArray<InlineToken>): React.ReactNod
 }
 
 const HEADING_CLASSES: Record<number, string> = {
-  1: "text-sm font-bold tracking-tight text-[var(--ds-text-primary)] mt-1",
-  2: "text-[13px] font-bold tracking-tight text-[var(--ds-text-primary)] mt-1",
-  3: "text-xs font-bold text-[var(--ds-text-primary)]",
-  4: "text-xs font-semibold text-[var(--ds-text-secondary)]",
-  5: "text-[11.5px] font-semibold text-[var(--ds-text-secondary)]",
-  6: "text-[11px] font-semibold uppercase tracking-wide text-[var(--ds-text-muted)]",
+  1: "text-[1.18em] font-bold tracking-tight text-[var(--ds-text-primary)] mt-1",
+  2: "text-[1.1em] font-bold tracking-tight text-[var(--ds-text-primary)] mt-1",
+  3: "text-[1.04em] font-bold text-[var(--ds-text-primary)]",
+  4: "text-[1em] font-semibold text-inherit",
+  5: "text-[0.96em] font-semibold text-inherit",
+  6: "text-[0.9em] font-semibold uppercase tracking-wide text-[var(--ds-text-muted)]",
 };
 
 function MarkdownBlock({ block }: { block: MdBlock }) {
@@ -71,7 +71,7 @@ function MarkdownBlock({ block }: { block: MdBlock }) {
     }
     case "paragraph":
       return (
-        <p className="text-[11.5px] leading-relaxed text-[var(--ds-text-secondary)]">
+        <p className="text-[length:inherit] leading-relaxed text-inherit">
           <InlineText text={block.text} />
         </p>
       );
@@ -79,7 +79,7 @@ function MarkdownBlock({ block }: { block: MdBlock }) {
       return (
         <ul className="space-y-1 pl-4 list-disc marker:text-[var(--ds-text-muted)]">
           {block.items.map((item, index) => (
-            <li key={index} className="text-[11.5px] leading-relaxed text-[var(--ds-text-secondary)]">
+            <li key={index} className="text-[length:inherit] leading-relaxed text-inherit">
               <InlineText text={item} />
             </li>
           ))}
@@ -87,9 +87,9 @@ function MarkdownBlock({ block }: { block: MdBlock }) {
       );
     case "ordered":
       return (
-        <ol className="space-y-1 pl-4 list-decimal marker:text-[var(--ds-text-muted)] marker:text-[10.5px]">
+        <ol className="space-y-1 pl-4 list-decimal marker:text-[var(--ds-text-muted)] marker:text-[0.9em]">
           {block.items.map((item, index) => (
-            <li key={index} className="text-[11.5px] leading-relaxed text-[var(--ds-text-secondary)]">
+            <li key={index} className="text-[length:inherit] leading-relaxed text-inherit">
               <InlineText text={item} />
             </li>
           ))}
@@ -97,7 +97,7 @@ function MarkdownBlock({ block }: { block: MdBlock }) {
       );
     case "quote":
       return (
-        <blockquote className="border-l-2 border-[color-mix(in_srgb,var(--ds-accent)_40%,transparent)] pl-3 py-0.5 text-[11.5px] leading-relaxed italic text-[var(--ds-text-secondary)]">
+        <blockquote className="border-l-2 border-[color-mix(in_srgb,var(--ds-accent)_40%,transparent)] pl-3 py-0.5 text-[length:inherit] leading-relaxed italic text-inherit">
           <InlineText text={block.text} />
         </blockquote>
       );
@@ -105,7 +105,7 @@ function MarkdownBlock({ block }: { block: MdBlock }) {
       return <hr className="border-t border-[var(--ds-border)] my-1" />;
     case "code":
       return (
-        <pre className="select-text whitespace-pre-wrap break-words rounded-[var(--ds-radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5 font-mono text-[11px] leading-relaxed text-[var(--ds-text-secondary)]">
+        <pre className="select-text whitespace-pre-wrap break-words rounded-[var(--ds-radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5 font-mono text-[0.9em] leading-relaxed text-inherit">
           {block.text}
         </pre>
       );

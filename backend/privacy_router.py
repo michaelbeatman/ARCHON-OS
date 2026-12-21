@@ -677,6 +677,54 @@ def test_endpoint_sync(provider: str, url: str, api_key: Optional[str] = None, m
                 "error": f"HTTP {status}",
                 "error_code": "MISTRAL_MODEL_UNVERIFIED",
             }
+        elif str(provider).strip().lower() in ("openrouter", "openai", "groq", "nvidia", "omniroute"):
+            prov_key = str(provider).strip().lower()
+            _CLOUD_PROBE_URLS = {
+                "openrouter": ("https://openrouter.ai/api/v1/models", "OPENROUTER_API_KEY", ["openrouter.ai:443"]),
+                "openai": ("https://api.openai.com/v1/models", "OPENAI_API_KEY", ["api.openai.com:443"]),
+                "groq": ("https://api.groq.com/openai/v1/models", "GROQ_API_KEY", ["api.groq.com:443"]),
+                "nvidia": ("https://integrate.api.nvidia.com/v1/models", "NVIDIA_API_KEY", ["integrate.api.nvidia.com:443"]),
+                "omniroute": ("http://omniroute:20128/v1/models", "OMNIROUTE_API_KEY", ["omniroute:20128"]),
+            }
+            probe_url, env_key, allow_hosts = _CLOUD_PROBE_URLS[prov_key]
+            if prov_key != "omniroute" and bool(get_privacy_config().get("zero_egress_strict")):
+                return {
+                    "available": False, "latency_ms": 0, "models": [],
+                    "error": "Zero-Egress (Strikt) aktiv — Cloud-Verbindungstest blockiert.",
+                    "error_code": "ZERO_EGRESS_BLOCKED",
+                }
+            key = (api_key or "").strip()
+            if not key:
+                try:
+                    import api_provider
+                    key = str((api_provider.collect_keys() or {}).get(env_key) or "").strip()
+                except Exception:
+                    key = ""
+            if not key and prov_key != "omniroute":
+                return {
+                    "available": False, "latency_ms": 0, "models": [],
+                    "error": f"{env_key} fehlt",
+                    "error_code": "PROVIDER_KEY_MISSING",
+                }
+            hdrs = {"User-Agent": "Archon-OS/2026"}
+            if key:
+                hdrs["Authorization"] = f"Bearer {key}"
+            status, _headers, raw_data = safe_http_request(
+                probe_url, allowed=allow_hosts, timeout=5.0, max_bytes=2 * 1024 * 1024, headers=hdrs,
+            )
+            latency = int((time.time() - start_t) * 1000)
+            if int(status) == 200:
+                data = json.loads(raw_data.decode("utf-8", errors="ignore"))
+                entries = data.get("data") if isinstance(data, dict) else []
+                models = [str(m.get("id") or "").strip() for m in entries if isinstance(m, dict) and m.get("id")]
+                return {
+                    "available": True, "latency_ms": latency,
+                    "models": models[:12], "error": None, "error_code": None,
+                }
+            return {
+                "available": False, "latency_ms": latency, "models": [],
+                "error": f"HTTP {status}", "error_code": "PROVIDER_UNVERIFIED",
+            }
         else:
             return {
                 "available": False, "latency_ms": 0, "models": [],

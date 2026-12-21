@@ -1,7 +1,7 @@
 # ARCHON AGENTIC OS 2026
 ## Offizielles System-Handbuch, Modul-Referenz & Praxisführer
 
-> **System-Version:** v0.7.2.1 (First-Run Onboarding, Direct-Chat & Read-Only Container Hotfix · ARCX v1.1 & ARCHON-NEXUS)  
+> **System-Version:** v0.7.2.2 (Hybrid Library RAG, CEO Cadre Governance HITL, Global 1-Click Approval Overlay & UI Polish)  
 > **Klassifizierung:** Intern / Streng Vertraulich (GoBD, EU AI Act & ISO 27001 konform)  
 > **Stand:** 21. Dezember 2026  
 > **Geltungsbereich:** Gesamtes Archon OS Ökosystem (72 Agenten-Profile, 3 konsolidierte Domänen-Datenbanken `ops.db`/`business.db`/`memory.db`, ARCX v1.1 Extension-Runtime, Workflow-DAG-Engine mit Mermaid-Export, Kanban + SCRUM-Engine, AI-Boardroom inkl. War-Room/Trading-Desk/VC-Simulation, React-19-UI `ui/` unter `/app/`, `wasmtime`-Tool-Sandbox, A2A-Ingress, Multi-Kanal-Adapter, FIDO2/WebAuthn Hardware Agent Authenticator M66, Zero-Egress & Governance-ADRs 001–006)

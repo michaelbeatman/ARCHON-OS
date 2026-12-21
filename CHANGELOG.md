@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.7.2.2] — 2026-12-21 (Hybrid Library RAG, CEO Cadre Governance HITL, Global 1-Click Approval Overlay & UI Polish)
+
+- **Zentralbibliothek Hybrid-RAG (FTS5 BM25 + OpenRouter Vektor-Reranking):**
+  - Live-Anbindung der Obsidian-Zentralbibliothek (`02_Wissensbibliothek`) in alle Profil-Chats (`plugins/arcx/ceo-cadre-governance/library_rag.py`) mit zweistufigem **SQLite FTS5 BM25 + OpenRouter `openai/text-embedding-3-small` Kosinus-Reranking** inkl. exakter Quellen-/Pfadangaben.
+  - Schnelles Batch-Vektorisierungsskript `scripts/index_library_vectors.py` (parallele Batches, wiederaufsetzbar) sowie Docker-Host- und `online: true`-Fix in `backend/rag_bridge.py` und `ARCHON_OBSIDIAN_DIR`-Mount-Parität in `docker-compose.yml`.
+- **HITL-geschützte CEO Cadre & Model Governance (`ceo-cadre-governance`):**
+  - Neue ARCX-v1.1-Extension `plugins/arcx/ceo-cadre-governance/`: Der CEO-Agent (`executive_decision_architect`) kann Profil-Aktivierungen und Modell-Zuweisungen über `cadre_proposal`-Blöcke zur 1-Klick-Freigabe (`cadre_model_change`) vorschlagen — atomare Übernahme & GoBD-Audit erst nach menschlicher Freigabe; automatischer Personalakten-Fallback im Chat.
+- **Vereinheitlichte Freigaben & Globales 1-Klick-Freigabe-Overlay:**
+  - `approval_unifier.py` + `operations_approvals.py`: Permission-Gates (`gate-*`) und Decision-Tasks (`cadre_model_change`, `mission_freigabe`, `workflow_hitl_gate`) erscheinen jetzt direkt in `/api/operations/approvals/requests` und unter *Autonomie & Freigaben*.
+  - `GlobalApprovalOverlay.tsx`: Schwebendes Freigabe-Overlay oben rechts über **allen** Ansichten mit direktem **✓ Freigeben**, **✗ Ablehnen** und **Alle öffnen** (kein Telegram-Zwang).
+- **UI- & CSS-Live-Studio-Feinschliff:**
+  - `MarkdownView.tsx`, `ChatMessageBubble.tsx` & `CssLiveStudio.tsx`: Lesbarer 13,5-px-Chat-Default, saubere `font-size`/`color`-Vererbung in Markdown-Absätzen, semantische `.os-chat-bubble-user` / `.os-chat-bubble-assistant`-Klassen und `os-*`-Selektor-Priorisierung im CSS-Live-Studio.
+  - `ProfileSkillsTab.tsx` & `AgentProfilesView.tsx`: Kein Überlaufen der Skill-Liste über den Tools-Bereich mehr, vergrößerter Tools-Bereich und schwebende Status-/Gate-Toasts unten rechts ohne Layout-Verschiebung.
+
 ## [v0.7.2.1] — 2026-12-21 (First-Run Onboarding, Direct-Chat & Read-Only Container Stability Hotfix)
 
 - **Setup-Wizard — EU AI Act Art. 4 Bediener-Registrierung in Schritt 1:**

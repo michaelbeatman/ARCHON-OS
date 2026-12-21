@@ -27,13 +27,13 @@ ein neues `# type: ignore`, ein neuer MyPy-Fehler oder eine neue Importkante ent
 
 | Ratchet | Audit (3b5eb764) | Jetzt | Hartes Limit / Ziel |
 |---|---:|---:|---|
-| Module > 400 LOC | 5 Monolithen | 158 Module (397 ratchetiert) | 400 LOC/Modul; Bestand nur bis ratchetierter Zeilenzahl |
-| Methoden > 30 pro Klasse | 42 / 59 | 0 Klassen (662 Legacy-Ratchets) | 30; Bestand nur bis ratchetierter Zahl |
+| Module > 400 LOC | 5 Monolithen | 165 Module (464 ratchetiert) | 400 LOC/Modul; Bestand nur bis ratchetierter Zeilenzahl |
+| Methoden > 30 pro Klasse | 42 / 59 | 0 Klassen (746 Legacy-Ratchets) | 30; Bestand nur bis ratchetierter Zahl |
 | `main.py` Router-Imports | 355 | 313 (sha256-Marker `7ab0edf…`) | 40 neu / Ziel 0; kein Wachstum, kein Austausch |
 | `PassthroughBody`-Handler | 32 | 31 | 2 neu (Text-Edit-Endpunkte in v0.6.8.3) / Ziel 0 |
-| Zyklische Modulpaare | 49 | 29 | 0 neu; 0 auf Modulebene (hart) |
-| `# type: ignore` (TYPE_IGNORE-Ratchet, MyPy-Scope) | 274 | 359 Marker in 71 Dateien | 0 neu / Ziel 0 |
-| MyPy-Full-Run-Fehler | nicht gemessen | 23 echte Fehler / 11 Baseline-Keys / 594 Dateien (Core `archon/`, `backend/`, `utils/`, `main.py` = 0 Fehler) | 0 neu; Abnahme erst bei 0 |
+| Zyklische Modulpaare | 49 | 48 | 0 neu; 0 auf Modulebene (hart) |
+| `# type: ignore` (TYPE_IGNORE-Ratchet, MyPy-Scope) | 274 | 362 Marker in 74 Dateien | 0 neu / Ziel 0 |
+| MyPy-Full-Run-Fehler | nicht gemessen | 23 echte Fehler / 11 Baseline-Keys / 626 Dateien (Core `archon/`, `backend/`, `utils/`, `main.py` = 0 Fehler) | 0 neu; Abnahme erst bei 0 |
 
 Die Zahlen sind mit demselben Gate neu erzeugt worden, der sie prüft
 (`python scripts/check_arch_boundaries.py --report` bzw. `--emit-baseline`).

@@ -585,7 +585,7 @@ def test_tool_permission_manager_blocks_late_c_flag_and_replay(tmp_path):
         _validate_install_command(["python", "-u", "-E", "-B", "-c", "print(1)"])
 
     mgr = ToolPermissionManager(db_path=str(tmp_path / "tp.db"))
-    prop = mgr.propose_tool_installation("demo-pkg", command="echo ok")
+    prop = mgr.propose_tool_installation("demo-pkg", command="pip install demo-pkg")
     r1 = mgr.resolve_proposal(prop["permission_id"], action="reject")
     assert r1["status"] == "rejected"
     r2 = mgr.resolve_proposal(prop["permission_id"], action="grant")

@@ -37,6 +37,8 @@ def test_dag_execute_all_tier1_no_unbound_local_error():
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
             "archive", "20261121_legacy_workflows", "dag_scheduler.py"
         )
+        if not os.path.exists(archive_path):
+            pytest.skip("Legacy-Archiv archive/20261121_legacy_workflows/dag_scheduler.py wurde entfernt.")
         spec = importlib.util.spec_from_file_location("dag_scheduler", archive_path)
         ds = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(ds)

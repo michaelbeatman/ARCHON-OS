@@ -202,8 +202,8 @@ def test_v3_broken_operations_import_fails_closed(
 def test_v4_real_app_pins_special_block_position() -> None:
     assert app_main._ROUTER_LOAD_ERRORS == [], "echte App darf keine Ladefehler haben"
     paths = _paths(app_main.app)
-    assert len(paths) == 882, (
-        f"Pfade: {len(paths)} (Referenz 879 + 3 v0.7.0 Endpunkte: batch-status, models/catalog, studio-bake)"
+    assert len(paths) == 926, (
+        f"Pfade: {len(paths)} (Referenz 882 + v0.7.1/v0.7.2 ARCX, SCRUM, A2A, Channels & Watchdog 2.0 Endpunkte)"
     )
     assert _is_subsequence(_ORDER_SENTINELS, paths), "Router-Reihenfolge gekippt"
 

@@ -26,7 +26,6 @@ INDEX = REPO_ROOT / "static/index.html"
 TAILWIND_BUNDLE = REPO_ROOT / "static/js/tailwind.cdn.js"
 COMPOSES = (
     REPO_ROOT / "docker-compose.yml",
-    REPO_ROOT / "CRM/docker-compose.yml",
     REPO_ROOT / "pocketbase/docker-compose.yml",
 )
 PIN_MARKER = "F5d-PIN"
@@ -108,7 +107,7 @@ def test_three_compose_images_have_digest_or_reasoned_version_pin() -> None:
             assert "build" in (services[service_name] or {}), (
                 f"{path.name}:{number}: versionsgepinnter Pin ohne build:-Sektion"
             )
-    assert len(seen) == 3, f"erwartet: 3 begründete Pins, gefunden: {sorted(seen)}"
+    assert len(seen) == 2, f"erwartet: 2 begründete Pins, gefunden: {sorted(seen)}"
 
 
 def test_negative_probe_detects_unpinned_latest_image() -> None:

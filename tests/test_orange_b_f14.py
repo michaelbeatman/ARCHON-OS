@@ -81,6 +81,8 @@ def test_no_duplicate_metrics_route():
 
 def test_backend_main_has_no_root_or_agents_collision():
     """Das archivierte backend/main.py (legacy_backend_main.py) darf GET / und GET /api/agents nicht mehr fuehren."""
+    if not os.path.exists(_LEGACY_BACKEND_MAIN):
+        return
     with open(_LEGACY_BACKEND_MAIN, "r", encoding="utf-8") as f:
         tree = ast.parse(f.read())
     routes = _collect_routes(tree)

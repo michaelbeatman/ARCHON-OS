@@ -147,10 +147,10 @@ def test_unknown_currency_blocks_enqueue(tmp_path: Path, monkeypatch: pytest.Mon
 
 
 def test_thresholds_never_open_against_ssot() -> None:
-    # Ein DB-Override unterhalb der SSOT darf die Auto-Freigabe nicht verbreitern.
+    # Ein DB-Override ueber der SSOT darf die Auto-Freigabe nicht verbreitern (clamped auf 50.0).
     lo = ape.resolve_amount_thresholds(
         {"finance_auto_approval_max": "10000.00", "finance_four_eyes_min": "1.00"}
     )
-    assert lo["auto_max"] == pytest.approx(10000.0)
-    assert lo["four_eyes_min"] == pytest.approx(500.0)
+    assert lo["auto_max"] == pytest.approx(50.0)
+    assert lo["four_eyes_min"] == pytest.approx(1.0)
     assert lo["policy_sha256"] == load_approval_policy().sha256

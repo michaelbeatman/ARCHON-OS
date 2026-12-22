@@ -600,9 +600,21 @@ async def _run_workflow_dag_locked(
                     _register_hitl_gate_decision, rid, wf_id, node, upstream, db_path,
                     tenant_id=tenant_id,
                 )
-                out = {"awaiting_gate": True, "decision_id": deci_id}
+                out = {"awaiting_gate": True, "decision_id": deci_id or ""}
                 st = "awaiting_gate"
-                await asyncio.to_thread(_update_kanban_task_status, node.get("kanban_task_id"), "blocked", result="Wartet auf HITL-Freigabe.", block_kind="hitl_gate")
+                if not deci_id:
+                    err_msg = "HITL-Freigabe konnte nicht angelegt werden (keine decision_id)."
+                    out["decision_error"] = err_msg
+                    logger.error("[WorkflowDAG] Run '%s' Gate '%s': %s", rid, nid, err_msg)
+                    await asyncio.to_thread(
+                        _update_kanban_task_status,
+                        node.get("kanban_task_id"),
+                        "blocked",
+                        result=f"FEHLER: {err_msg}",
+                        block_kind="hitl_decision_failed",
+                    )
+                else:
+                    await asyncio.to_thread(_update_kanban_task_status, node.get("kanban_task_id"), "blocked", result="Wartet auf HITL-Freigabe.", block_kind="hitl_gate")
         elif requires_gate and approvals.get(nid) is not True:
             if approvals.get(nid) is False:
                 out = {"approved": False, "status": "rejected"}
@@ -613,9 +625,21 @@ async def _run_workflow_dag_locked(
                     _register_hitl_gate_decision, rid, wf_id, node, upstream, db_path,
                     tenant_id=tenant_id,
                 )
-                out = {"awaiting_gate": True, "decision_id": deci_id}
+                out = {"awaiting_gate": True, "decision_id": deci_id or ""}
                 st = "awaiting_gate"
-                await asyncio.to_thread(_update_kanban_task_status, node.get("kanban_task_id"), "blocked", result="Wartet auf HITL-Freigabe vor Ausfuehrung.", block_kind="hitl_gate")
+                if not deci_id:
+                    err_msg = "HITL-Freigabe konnte nicht angelegt werden (keine decision_id)."
+                    out["decision_error"] = err_msg
+                    logger.error("[WorkflowDAG] Run '%s' Gate '%s': %s", rid, nid, err_msg)
+                    await asyncio.to_thread(
+                        _update_kanban_task_status,
+                        node.get("kanban_task_id"),
+                        "blocked",
+                        result=f"FEHLER: {err_msg}",
+                        block_kind="hitl_decision_failed",
+                    )
+                else:
+                    await asyncio.to_thread(_update_kanban_task_status, node.get("kanban_task_id"), "blocked", result="Wartet auf HITL-Freigabe vor Ausfuehrung.", block_kind="hitl_gate")
 
         elif _gate_unapproved:
             # Kein Tool-Call, kein Treiber, kein Seiteneffekt: der Run bleibt

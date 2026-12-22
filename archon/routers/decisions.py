@@ -366,17 +366,72 @@ def _decision_kanban_status(typ: str, decision: str) -> str:
     }.get(typ, "todo" if approve else "archived")
 
 
+import contextvars
+
+_DECISION_ACTOR: contextvars.ContextVar[str] = contextvars.ContextVar("_DECISION_ACTOR", default="")
+_APP_LOOP: Optional[asyncio.AbstractEventLoop] = None
+
+
+def _run_coro_on_app_loop(coro: Any, timeout: float) -> Any:
+    """Fuehrt eine Coroutine auf dem laufenden App-Event-Loop aus (kein asyncio.run im Thread)."""
+    loop = _APP_LOOP
+    if loop is None or not loop.is_running():
+        try:
+            running = asyncio.get_running_loop()
+            if running.is_running():
+                loop = running
+        except RuntimeError:
+            loop = None
+    if loop is None or not loop.is_running():
+        coro.close()
+        raise RuntimeError("Kein laufender App-Event-Loop fuer internen Kanban-Statuswechsel verfuegbar.")
+    fut = asyncio.run_coroutine_threadsafe(coro, loop)
+    return fut.result(timeout=timeout)
+
+
 def _decision_self_api(method: str, path: str, payload: dict = None, timeout: float = _DECISION_SELF_API_TIMEOUT_S):  # type: ignore[assignment]
-    """Selbstaufruf der eigenen API."""
+    """Interner Aufruf: Kanban direkt im Prozess, mission-control & permission-gates per HTTP."""
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
 
     if hasattr(app_main, "_decision_self_api") and app_main._decision_self_api != _decision_self_api:
         return app_main._decision_self_api(method, path, payload=payload, timeout=timeout)
 
+    m = str(method or "GET").upper().strip()
+    p = str(path or "").strip()
+
+    # Direkter In-Process-Pfad fuer alle Kanban-Endpunkte (ohne read_only Service-Token)
+    if p.startswith("/api/operations/kanban"):
+        import backend.operations_api as ops_api
+        from backend.operations_kanban_crud import TaskCreateRequest, TaskStatusUpdateRequest
+        from backend.operations_kanban_meta import KanbanMetaSaveRequest
+
+        if m == "POST" and p == "/api/operations/kanban/tasks":
+            actor = str(_DECISION_ACTOR.get() or "decision-service").strip() or "decision-service"
+            return ops_api._create_kanban_task_impl(TaskCreateRequest(**(payload or {})), actor)
+        if m == "GET" and p == "/api/operations/kanban/meta":
+            return ops_api.get_kanban_meta()
+        if m == "POST" and p == "/api/operations/kanban/meta":
+            return ops_api._persist_kanban_meta(KanbanMetaSaveRequest(**(payload or {})))
+        m_status = re.fullmatch(r"/api/operations/kanban/tasks/([^/]+)/status", p)
+        if m == "PATCH" and m_status:
+            tid = m_status.group(1)
+            actor = str(_DECISION_ACTOR.get() or "").strip()
+            if not actor:
+                raise ValueError("Kanban-Statuswechsel erfordert den angemeldeten Sitzungs-Akteur.")
+            coro = ops_api._update_task_status_impl(tid, actor, TaskStatusUpdateRequest(**(payload or {})))
+            return _run_coro_on_app_loop(coro, timeout=timeout)
+        m_detail = re.fullmatch(r"/api/operations/kanban/tasks/([^/]+)", p)
+        if m == "GET" and m_detail:
+            return ops_api.get_task_details(m_detail.group(1))
+        raise ValueError(f"Unbekannter interner Kanban-Pfad: {m} {p}")
+
+    if not (p.startswith("/api/mission-control/") or p.startswith("/api/permission-gates/")):
+        raise ValueError(f"Unbekannter interner Decision-Pfad: {m} {p}")
+
     import urllib.request
 
-    url = f"{os.environ.get('ARCHON_INTERNAL_API_URL', 'http://127.0.0.1:8501')}{path}"
+    url = f"{os.environ.get('ARCHON_INTERNAL_API_URL', 'http://127.0.0.1:8501')}{p}"
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     headers = {"Content-Type": "application/json"}
     try:
@@ -386,7 +441,7 @@ def _decision_self_api(method: str, path: str, payload: dict = None, timeout: fl
     except Exception as exc:
         # HIGH_SECURITY: Selbstaufrufe laufen ohne Service-Token dann ggf. ohne Auth-Header — sichtbar machen.
         logger.error(f"[Decision] FEHLER (HIGH_SECURITY) _decision_self_api: Service-Token konnte nicht geladen werden: {exc}")
-    req = urllib.request.Request(url, data=data, method=method, headers=headers)
+    req = urllib.request.Request(url, data=data, method=m, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         raw = r.read().decode("utf-8") or "{}"
         return json.loads(raw)
@@ -443,11 +498,30 @@ def register_decision(
         # Audit D14: created_by NACH extra setzen, damit ein Produktivaufrufer
         # den Ersteller nicht über `extra` überschreiben/spoofen kann.
         dec["created_by"] = creator
+        from backend.operations_kanban_crud import issue_decision_patch_proof
+
+        fn_self_api = getattr(app_main, "_decision_self_api", _decision_self_api)
+        # Bestehende Entscheidung niemals zurueck auf 'offen' setzen.
+        try:
+            existing_meta = fn_self_api(
+                "GET", "/api/operations/kanban/meta",
+                timeout=_DECISION_SELF_API_TIMEOUT_S,
+            ) or {}
+            existing_dec = ((existing_meta.get("tasks") or {}).get(task_id) or {}).get("decision")
+            if isinstance(existing_dec, dict) and str(existing_dec.get("status") or "").strip():
+                logger.warning(
+                    "[Decision] Task %s besitzt bereits eine Entscheidung (status=%s) — kein Reset auf 'offen'.",
+                    task_id, existing_dec.get("status"),
+                )
+                return {"task_id": task_id, "decision": existing_dec}
+        except Exception as _meta_chk_exc:
+            logger.debug("[Decision] Vorab-Meta-Check fuer %s uebersprungen: %s", task_id, _meta_chk_exc)
+
+        dec["cas_proof"] = issue_decision_patch_proof(task_id, "offen")
         _meta_payload = {"kind": "task", "task_id": task_id, "decision": dec}
         if obsidian and str(obsidian).strip():
             _meta_payload["obsidian"] = str(obsidian).strip()
 
-        fn_self_api = getattr(app_main, "_decision_self_api", _decision_self_api)
         fn_self_api(
             "POST", "/api/operations/kanban/meta", _meta_payload,
             timeout=_DECISION_SELF_API_TIMEOUT_S,
@@ -537,18 +611,22 @@ def create_decision(
         return {}
     try:
         fn_self_api = getattr(app_main, "_decision_self_api", _decision_self_api)
-        res = fn_self_api(
-            "POST",
-            "/api/operations/kanban/tasks",
-            {
-                "title": (titel or "Entscheidung")[:180],
-                "body": body or kurzfassung,
-                "assignee": "executive_decision_architect",
-                "column": "review",
-                "priority": 1,
-            },
-            timeout=_DECISION_SELF_API_TIMEOUT_S,
-        )
+        _actor_tok = _DECISION_ACTOR.set(creator)
+        try:
+            res = fn_self_api(
+                "POST",
+                "/api/operations/kanban/tasks",
+                {
+                    "title": (titel or "Entscheidung")[:180],
+                    "body": body or kurzfassung,
+                    "assignee": "executive_decision_architect",
+                    "column": "review",
+                    "priority": 1,
+                },
+                timeout=_DECISION_SELF_API_TIMEOUT_S,
+            )
+        finally:
+            _DECISION_ACTOR.reset(_actor_tok)
         task_id = res.get("task_id")
         if not task_id:
             logger.warning(f"[Decision] Task-Anlage lieferte keine ID: {res}")
@@ -1095,6 +1173,10 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
     if not task_id:
         raise HTTPException(status_code=400, detail="task_id fehlt")
 
+    global _APP_LOOP
+    _APP_LOOP = asyncio.get_running_loop()
+    _DECISION_ACTOR.set(von)
+
     fn_self_api = getattr(app_main, "_decision_self_api", _decision_self_api)
 
     # A (HITL-Bypass): Proof wird VOR dem CAS-Marker geprüft. Bei Fehlschlag
@@ -1340,7 +1422,12 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
             fn_self_api, "GET", f"/api/operations/kanban/tasks/{task_id}",
             timeout=_DECISION_SELF_API_TIMEOUT_S,
         )
-        status_nachher = str((task_nachher or {}).get("status") or "")
+        _task_obj = (task_nachher or {}).get("task") if isinstance(task_nachher, dict) else None
+        status_nachher = str(
+            (_task_obj.get("status") if isinstance(_task_obj, dict) else None)
+            or (task_nachher or {}).get("status")
+            or ""
+        )
         if status_nachher != ziel:
             verifikation_grund = f"Kanban-Status '{status_nachher}' statt '{ziel}'"
     except Exception as e:
@@ -1441,7 +1528,9 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
                     "entschieden_am": datetime.datetime.now().isoformat(),
                     "ergebnis_status": "ausgeführt" if folge["ok"] else "fehlgeschlagen",
                     "ergebnis": folge["ergebnis"][:600],
-                    "audit_event_id": str(audit_ereignis.get("id") or "")
+                    "audit_event_id": str(
+                        audit_ereignis.get("event_id") or audit_ereignis.get("id") or ""
+                    )
                     if isinstance(audit_ereignis, dict) else "",
                     "decision_hash": entscheidungs_hash,
                     "creator": str(dec.get("created_by") or ""),

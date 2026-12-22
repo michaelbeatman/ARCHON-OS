@@ -1423,6 +1423,8 @@ def launch_workflow_run(
         task_by_node,
     )
     run_id = str(res.get("run_id") or "")
+    if run_id and not dag_def.get("root_ticket_id"):
+        dag_def["root_ticket_id"] = run_id
     exec_info: Dict[str, Any] = {"execution": "skipped"}
     if execute and dag_def.get("nodes"):
         exec_info = _schedule_dag_execution(dag_def, run_id)

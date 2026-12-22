@@ -140,7 +140,7 @@ def _register_hitl_gate_decision(
         if isinstance(deci, dict):
             return str(deci.get("id") or deci.get("task_id") or "")
     except Exception as exc:
-        logger.debug(f"[WorkflowDAG] HITL-Decision konnte nicht angelegt werden: {exc}")
+        logger.warning(f"[WorkflowDAG] HITL-Decision konnte nicht angelegt werden: {exc}")
     return None
 
 

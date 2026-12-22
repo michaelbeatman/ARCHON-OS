@@ -68,7 +68,7 @@ def _has_verified_decision_resolved_audit(task_id: str, dec_in: Dict[str, Any]) 
         return False
     dec_hash = str(dec_in.get("decision_hash") or "").strip()
     for entry in entries:
-        if str(entry.get("id") or "").strip() != audit_id:
+        if str(entry.get("id") or entry.get("event_id") or "").strip() != audit_id:
             continue
         if str(entry.get("action") or "").strip() != "decision_resolved":
             continue
@@ -267,6 +267,19 @@ def persist_kanban_meta(body: KanbanMetaSaveRequest) -> Dict[str, Any]:
             if dec_in.get("clear"):
                 tmeta.pop("decision", None)
             else:
+                existing_dec = tmeta.get("decision")
+                if (
+                    marker == "offen"
+                    and isinstance(existing_dec, dict)
+                    and str(existing_dec.get("status") or "").strip().lower() in _DECIDED_STATUS_VALUES
+                ):
+                    raise HTTPException(
+                        status_code=409,
+                        detail={
+                            "code": "decision_already_finalized",
+                            "params": {"task_id": task_id},
+                        },
+                    )
                 dec = tmeta.setdefault("decision", {})
                 for k in (
                     "typ",
@@ -283,6 +296,15 @@ def persist_kanban_meta(body: KanbanMetaSaveRequest) -> Dict[str, Any]:
                 ):
                     if k in dec_in:
                         dec[k] = dec_in[k]
+                # created_by nur bei gueltigem Beleg fuer 'offen' und einmalig setzen (nie ueberschreibbar).
+                if (
+                    marker == "offen"
+                    and cas_proof_ok
+                    and "created_by" in dec_in
+                    and str(dec_in.get("created_by") or "").strip()
+                    and not str(dec.get("created_by") or "").strip()
+                ):
+                    dec["created_by"] = str(dec_in["created_by"]).strip()
                 tg = dec_in.get("telegram")
                 if isinstance(tg, dict):
                     dec.setdefault("telegram", {}).update(tg)

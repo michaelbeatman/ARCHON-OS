@@ -6,10 +6,16 @@ Rueckimporte in Router).
 """
 from __future__ import annotations
 
+import importlib
 import json
 import os
 import sqlite3
 from typing import Any, Dict, List, Optional, Set, Tuple
+
+
+def _dag_persistence_mod() -> Any:
+    """Lazy-Import ohne statische Kante workflow_gate_context -> dag_persistence."""
+    return importlib.import_module("backend.dag_persistence")
 
 
 def _candidate_workflow_db_paths(extra_db_path: Optional[str] = None) -> List[str]:
@@ -20,7 +26,7 @@ def _candidate_workflow_db_paths(extra_db_path: Optional[str] = None) -> List[st
         sibling_ops = os.path.join(os.path.dirname(os.path.abspath(extra_db_path)), "ops.db")
         candidates.append(sibling_ops)
     try:
-        from backend import dag_persistence as _dp
+        _dp = _dag_persistence_mod()
 
         if getattr(_dp, "DEFAULT_DB_PATH", None) != getattr(_dp, "_INITIAL_DEFAULT_DB_PATH", None):
             candidates.append(str(_dp.DEFAULT_DB_PATH))
@@ -39,10 +45,9 @@ def _candidate_workflow_db_paths(extra_db_path: Optional[str] = None) -> List[st
     except Exception:
         pass
     try:
-        from backend.dag_persistence import DEFAULT_DB_PATH
-
-        if DEFAULT_DB_PATH:
-            candidates.append(str(DEFAULT_DB_PATH))
+        _dp_default = getattr(_dag_persistence_mod(), "DEFAULT_DB_PATH", None)
+        if _dp_default:
+            candidates.append(str(_dp_default))
     except Exception:
         pass
 
@@ -108,7 +113,7 @@ def check_workflow_gate_waiting(
         return False, "Ungueltige Workflow-Referenz (run_id oder node_id fehlt)."
 
     try:
-        from backend import dag_persistence as _dp
+        _dp = _dag_persistence_mod()
 
         tenant_id = _dp._dag_tenant_id(None) if hasattr(_dp, "_dag_tenant_id") else _dp._ledger_tenant()
     except Exception:
@@ -215,7 +220,7 @@ def load_workflow_gate_context(
         return base
 
     try:
-        from backend import dag_persistence as _dp
+        _dp = _dag_persistence_mod()
 
         tenant_id = _dp._dag_tenant_id(None) if hasattr(_dp, "_dag_tenant_id") else _dp._ledger_tenant()
     except Exception:

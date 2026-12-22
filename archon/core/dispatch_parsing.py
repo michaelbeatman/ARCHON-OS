@@ -152,18 +152,7 @@ def detect_cache_breakers(static_system_prompt: str) -> List[str]:
     return hits
 
 
-def strip_openrouter_prefix(model: str) -> str:
-    """Entfernt ein fuehrendes ``openrouter/`` nur wenn danach Anbieter/Modell folgt.
-
-    ``openrouter/mistralai/mistral-5-flash`` -> ``mistralai/mistral-5-flash``.
-    ``openrouter/auto`` bleibt unveraendert.
-    """
-    raw = (model or "").strip()
-    if raw.lower().startswith("openrouter/"):
-        rest = raw.split("/", 1)[1].strip()
-        if "/" in rest:
-            return rest
-    return raw
+from backend.model_naming import strip_openrouter_prefix as strip_openrouter_prefix
 
 
 def _resolve_openrouter_fallback_model(model: str) -> str:

@@ -370,6 +370,10 @@ def invalidate_hermes_profiles_cache():
     _HERMES_PROFILES_CACHE_TIME = 0.0
     _HERMES_PROFILES_CACHE_MTIME = 0.0
 
+
+from archon.core.profiles_ssot import register_profiles_cache_invalidator as _reg_prof_inv  # noqa: E402
+_reg_prof_inv(invalidate_hermes_profiles_cache)
+
 _CATEGORY_DE_TO_EN = {
     "1. Strategie, Führung & Lebensplanung": "1. Strategy, Leadership & Life Architecture",
     "2. Handel, Beschaffung & E-Commerce": "2. Commerce, Procurement & E-Commerce",

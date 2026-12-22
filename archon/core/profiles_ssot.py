@@ -14,6 +14,13 @@ from typing import Any, Callable, Dict, List, Optional, Union
 from archon.core.runtime import APP_ROOT, MEMORY_DIR, PROFILE_SSOT_LOCK, atomic_write_json, logger
 
 MutatorResult = Union[bool, List[Dict[str, Any]]]
+_CACHE_INVALIDATORS: List[Callable[[], None]] = []
+
+
+def register_profiles_cache_invalidator(fn: Callable[[], None]) -> None:
+    """Registriert einen Cache-Invalidierungs-Callback ohne Rueckimport auf profiles."""
+    if fn not in _CACHE_INVALIDATORS:
+        _CACHE_INVALIDATORS.append(fn)
 
 
 def _is_writable_ssot_file(file_path: str) -> bool:
@@ -107,11 +114,10 @@ def mutate_agent_profiles_ssot(
             atomic_write_json(target, next_data)
 
     if changed and invalidate_cache:
-        try:
-            from archon.core.profiles import invalidate_hermes_profiles_cache
-
-            invalidate_hermes_profiles_cache()
-        except Exception as exc:
-            logger.debug("[ProfilesSSOT] Cache-Invalidierung uebersprungen: %s", exc)
+        for _inv in list(_CACHE_INVALIDATORS):
+            try:
+                _inv()
+            except Exception as exc:
+                logger.debug("[ProfilesSSOT] Cache-Invalidierung uebersprungen: %s", exc)
 
     return changed

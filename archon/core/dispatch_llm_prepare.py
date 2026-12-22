@@ -202,7 +202,7 @@ async def prepare_llm_dispatch(
             else "deepseek/deepseek-chat"
         )
     if prov_lower != "omniroute" and selected_model.lower().startswith("openrouter/"):
-        from archon.core.dispatch_parsing import strip_openrouter_prefix
+        from backend.model_naming import strip_openrouter_prefix
 
         selected_model = strip_openrouter_prefix(selected_model)
 

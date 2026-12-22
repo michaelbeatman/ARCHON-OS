@@ -36,7 +36,8 @@ RUNTIME_PREFIX: Final = "_"
 # Map-Varianten aus backend/dag_run.py (`map`, `dynamic_fanout`).
 NODE_TYPES: Final[Tuple[str, ...]] = (
     "agent", "research", "fanout", "gate", "quality_gate",
-    "media_render", "clip_matrix", "short_video_cut", "map", "dynamic_fanout",
+    "media_render", "clip_matrix", "short_video_cut", "short_video_upload",
+    "map", "dynamic_fanout",
 )
 # backend/dag_validation.py: `_edge_condition_matches` + templates-Normalisierung
 # (`on_success` ist dort der Default, `always` der Runner-Default).

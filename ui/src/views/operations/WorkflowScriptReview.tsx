@@ -271,10 +271,13 @@ function ScriptBody({
 export function WorkflowScriptReview({
   gateContext,
   hideHooks = false,
+  hidePackage = false,
 }: {
   gateContext: WorkflowGateContext;
   /** Einstiege weglassen, wenn sie schon als Auswahl darüber stehen. */
   hideHooks?: boolean;
+  /** Upload-Paket weglassen, wenn es schon als Eingabefelder darüber steht. */
+  hidePackage?: boolean;
 }) {
   const upstream = gateContext.upstream ?? {};
   const warnings = Array.isArray(gateContext.warnings) ? gateContext.warnings : [];
@@ -284,7 +287,7 @@ export function WorkflowScriptReview({
   const scriptNode = upstream.kv_script;
   const parsedScript = tryParseStructuredScript(scriptNode);
   const scriptRawText = String(scriptNode?.content ?? "").trim();
-  const packageText = String(upstream.kv_package?.content ?? "").trim();
+  const packageText = hidePackage ? "" : String(upstream.kv_package?.content ?? "").trim();
   const sources = extractSources(upstream);
 
   const otherNodes = Object.entries(upstream).filter(

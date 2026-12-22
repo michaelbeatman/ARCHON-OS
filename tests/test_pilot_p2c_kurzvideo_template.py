@@ -33,6 +33,7 @@ def test_kurzvideo_pilot_template_structure_and_validation():
         ("kv_cut", "short_video_cut", None, ["kv_material_gate"]),
         ("kv_package", "agent", "content_repurposing_specialist", ["kv_material_gate", "kv_script"]),
         ("kv_final_gate", "gate", None, ["kv_cut", "kv_package", "kv_script"]),
+        ("kv_upload", "short_video_upload", None, ["kv_final_gate", "kv_package", "kv_script"]),
     ]
 
     nodes = tpl.get("nodes") or []

@@ -47,6 +47,23 @@ export interface ForYouGate {
   clips_folder: string;
   /** Fertig geschnittenes Video, nur in der Endabnahme. */
   video: { file: string; bytes: number; mtime: number } | null;
+  /** Angaben für YouTube, nur wenn es ein Video gibt. */
+  upload: UploadMeta | null;
+}
+
+export interface UploadMeta {
+  title: string;
+  description: string;
+  hashtags: string;
+  enabled: boolean;
+}
+
+export interface VideoUpload {
+  run_id: string;
+  title: string;
+  status: "uploading" | "done" | "failed" | "unclear";
+  message: string;
+  url: string;
 }
 
 const BASE = "/api/needs-me/for-you";
@@ -56,7 +73,7 @@ const CUT_TIMEOUT_MS = 900_000;
 
 const gateUrl = (taskId: string) => `${BASE}/${encodeURIComponent(taskId)}`;
 
-export const fetchForYou = () => apiFetch<{ items: ForYouItem[] }>(BASE, { timeoutMs: 15_000 });
+export const fetchForYou = () => apiFetch<{ items: ForYouItem[]; uploads?: VideoUpload[] }>(BASE, { timeoutMs: 15_000 });
 
 export const fetchForYouGate = (taskId: string) => apiFetch<ForYouGate>(gateUrl(taskId), { timeoutMs: 20_000 });
 
@@ -84,6 +101,13 @@ export const exportVoice = (sessionId: string) =>
 /** Schneidet das Video neu, nachdem Stimme oder Clips geändert wurden. */
 export const recutVideo = (taskId: string) =>
   apiFetch<{ message: string }>(`${gateUrl(taskId)}/cut`, { method: "POST", timeoutMs: CUT_TIMEOUT_MS });
+
+/** Merkt sich die Angaben für YouTube; hochgeladen wird erst nach der Abnahme. */
+export const saveUploadMeta = (taskId: string, meta: UploadMeta) =>
+  apiFetch(`${gateUrl(taskId)}/upload`, { method: "PUT", body: meta });
+
+export const retryUpload = (runId: string) =>
+  apiFetch(`/api/needs-me/uploads/${encodeURIComponent(runId)}/retry`, { method: "POST", timeoutMs: CUT_TIMEOUT_MS });
 
 export const decideForYou = (taskId: string, decision: "approve" | "reject") =>
   apiFetch("/api/decisions/decide", {

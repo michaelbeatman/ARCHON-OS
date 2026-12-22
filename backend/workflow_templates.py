@@ -177,7 +177,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "max_upstream_chars": 12000,
                     "tool_preset": "minimal",
                     "soul_mode": "creative",
-                    "prompt": "Erstelle auf Basis des freigegebenen Skripts das Text-Upload-Paket fuer '{{topic}}' (Zielgruppe '{{audience}}'): 1) praegnanter Titel, 2) kurze Beschreibung, 3) passende Hashtags. Inhalt kulinarisch und kulturell, keine Heilversprechen.",
+                    "prompt": "Erstelle auf Basis des freigegebenen Skripts das Text-Upload-Paket fuer '{{topic}}' (Zielgruppe '{{audience}}'): Antworte mit genau drei Abschnitten in dieser Form, ohne Einleitung und ohne Varianten. 'Titel:' ein praegnanter Titel mit hoechstens 70 Zeichen. 'Beschreibung:' zwei bis vier kurze Saetze ohne Hashtags. 'Hashtags:' fuenf bis acht passende Hashtags in einer Zeile. Keine Heilversprechen.",
                     "depends_on": ["kv_material_gate", "kv_script"],
                     "require_hitl": False,
                 },
@@ -192,7 +192,19 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "depends_on": ["kv_cut", "kv_package", "kv_script"],
                     "require_hitl": True,
                     "user_actions": ["abnehmen"],
-                    "user_instruction": "Schau dir das fertige Video an, prüfe Titel, Beschreibung und Hashtags und nimm es ab.",
+                    "user_instruction": "Schau dir das fertige Video an und prüfe Titel, Beschreibung und Hashtags. Nach der Abnahme lädt Archon es privat auf YouTube hoch.",
+                },
+                {
+                    "id": "kv_upload",
+                    "title": "Privat auf YouTube hochladen",
+                    "type": "short_video_upload",
+                    "agent_id": "video_script_architect",
+                    "tool_preset": "minimal",
+                    "soul_mode": "strict",
+                    "prompt": "Laedt das abgenommene Video ueber n8n privat auf YouTube hoch. Laeuft ohne Sprachmodell.",
+                    "depends_on": ["kv_final_gate", "kv_package", "kv_script"],
+                    "require_hitl": False,
+                    "timeout_sec": 1200,
                 },
             ],
         },
@@ -974,7 +986,7 @@ def save_workflow_template(payload: Dict[str, Any]) -> Dict[str, Any]:
         # die nie stattfand. Boardroom-Debatten laufen ueber
         # core_dispatcher.run_boardroom_debate() (Router /api/boardroom/run),
         # nicht ueber Workflow-DAG-Knoten.
-        valid_types = {"agent", "fanout", "gate", "quality_gate", "research", "media_render", "clip_matrix", "short_video_cut"}
+        valid_types = {"agent", "fanout", "gate", "quality_gate", "research", "media_render", "clip_matrix", "short_video_cut", "short_video_upload"}
         if ntype not in valid_types:
             try:
                 from backend.workflow_node_plugins import is_workflow_node_plugin

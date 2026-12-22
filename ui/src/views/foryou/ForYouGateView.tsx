@@ -6,7 +6,9 @@ import {
   exportVoice,
   fetchForYouGate,
   prepareRecording,
+  saveUploadMeta,
   type ForYouGate,
+  type UploadMeta,
 } from "@/lib/api/forYou";
 import { cn } from "@/lib/cn";
 import { WorkflowScriptReview } from "@/views/operations/WorkflowScriptReview";
@@ -14,6 +16,7 @@ import { ActionBadge } from "./actionKinds";
 import { errorText } from "./errorText";
 import { FinalVideo } from "./FinalVideo";
 import { MaterialWorkspace } from "./MaterialWorkspace";
+import { UploadFields } from "./UploadFields";
 
 type Confirm = "reject" | "skip" | null;
 
@@ -60,6 +63,7 @@ export function ForYouGateView({
   const [busy, setBusy] = useState("");
   const [hook, setHook] = useState<number | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
+  const [upload, setUpload] = useState<UploadMeta | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -71,6 +75,8 @@ export function ForYouGateView({
       }
       setGate(next);
       setHook((prev) => prev ?? next.hook_index);
+      // Schon getippte Änderungen bleiben beim Nachladen stehen.
+      setUpload((prev) => prev ?? next.upload);
     } catch (e) {
       setError(errorText(e));
     }
@@ -83,7 +89,7 @@ export function ForYouGateView({
   const item = gate?.item;
   const isMaterial = Boolean(item && item.parts.length > 0);
   const needsHook = Boolean(item?.actions.includes("entscheiden") && gate && gate.hooks.length > 1);
-  const blocked = (needsHook && hook === null) || (isMaterial && !item?.ready);
+  const blocked = (needsHook && hook === null) || (isMaterial && !item?.ready) || (upload !== null && upload.enabled && !upload.title.trim());
 
   const finish = async (decision: "approve" | "reject", skip = false) => {
     if (!gate || !item) return;
@@ -99,6 +105,7 @@ export function ForYouGateView({
           setBusy("Stimme wird zusammengerechnet …");
           await exportVoice(gate.session_id);
         }
+        if (upload) await saveUploadMeta(taskId, { ...upload, title: upload.title.trim() || item.topic || "Kurzvideo" });
       }
       setBusy("Wird übernommen …");
       await decideForYou(taskId, decision);
@@ -106,7 +113,9 @@ export function ForYouGateView({
         decision === "reject"
           ? "Der Lauf ist beendet."
           : item.step === item.steps_total
-            ? "Abgenommen. Dieser Lauf ist fertig."
+            ? upload?.enabled
+              ? "Abgenommen. Archon lädt das Video jetzt privat auf YouTube hoch, den Stand siehst du hier."
+              : "Abgenommen. Dieser Lauf ist fertig."
             : "Erledigt. Der Ablauf arbeitet weiter, der nächste Punkt erscheint hier von selbst.",
       );
     } catch (e) {
@@ -167,7 +176,8 @@ export function ForYouGateView({
               {item.actions.includes("abnehmen") && (
                 <FinalVideo gate={gate} onChanged={load} onMessage={setError} onBusy={setBusy} />
               )}
-              <WorkflowScriptReview gateContext={gate.gate_context} hideHooks={needsHook} />
+              {upload && <UploadFields value={upload} onChange={setUpload} />}
+              <WorkflowScriptReview gateContext={gate.gate_context} hideHooks={needsHook} hidePackage={upload !== null} />
             </>
           )}
         </>
@@ -204,7 +214,9 @@ export function ForYouGateView({
                     : item.actions.includes("entscheiden")
                       ? "Mit diesem Einstieg weiter"
                       : item.actions.includes("abnehmen")
-                        ? "Abnehmen"
+                        ? upload?.enabled
+                          ? "Abnehmen und privat hochladen"
+                          : "Abnehmen"
                         : "Freigeben")}
               </Button>
               {isMaterial && !item.ready && (
@@ -219,7 +231,9 @@ export function ForYouGateView({
                 <span className="text-xs text-[var(--ds-text-muted)]">
                   {needsHook
                     ? "Wähle zuerst einen Einstieg."
-                    : `Noch offen: ${item.parts
+                    : !isMaterial
+                      ? "Das Video braucht einen Titel."
+                      : `Noch offen: ${item.parts
                         .filter((p) => p.done < p.total)
                         .map((p) => `${p.total - p.done} × ${p.label}`)
                         .join(", ")}.`}

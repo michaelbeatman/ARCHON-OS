@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { ActionBadge, ActionTiles, buttonLabel } from "./actionKinds";
 import { ForYouGateView } from "./ForYouGateView";
 import { useForYou } from "./ForYouContext";
+import { UploadList } from "./UploadList";
 
 /** „Stimme 2 von 5 · es fehlen 3" mit Balken. */
 export function PartProgress({ part }: { part: ForYouPart }) {
@@ -73,7 +74,7 @@ function ForYouCard({ item, onOpen }: { item: ForYouItem; onOpen: () => void }) 
 }
 
 export function ForYouView() {
-  const { items, error, openId, open, close, reload } = useForYou();
+  const { items, uploads, error, openId, open, close, reload } = useForYou();
   const [notice, setNotice] = useState("");
 
   if (openId) {
@@ -107,6 +108,7 @@ export function ForYouView() {
           Die Aufgaben konnten nicht geladen werden: {error}
         </p>
       )}
+      <UploadList title="YouTube-Upload" uploads={uploads.filter((u) => u.status !== "done")} onChanged={reload} />
       {items === null && !error && <p className="p-4 text-sm text-[var(--ds-text-muted)]">Lade deine Aufgaben …</p>}
       {items?.length === 0 && (
         <div className="rounded-2xl border border-dashed border-[var(--ds-border)] p-8 text-center">
@@ -130,6 +132,7 @@ export function ForYouView() {
           ))}
         </ul>
       )}
+      <UploadList title="Zuletzt hochgeladen" uploads={uploads.filter((u) => u.status === "done")} onChanged={reload} />
     </div>
   );
 }

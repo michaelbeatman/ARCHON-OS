@@ -1,0 +1,175 @@
+{
+  "id": "archonYtUpload01",
+  "name": "Archon: YouTube-Upload (privat)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "archon-youtube-upload",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "yt-webhook",
+      "name": "Video von Archon",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "archon-youtube-upload",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "archonUploadKey1",
+          "name": "Archon Upload-Schluessel"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "={{ $json.body.title }}",
+        "regionCode": "DE",
+        "categoryId": "={{ $json.body.category_id }}",
+        "binaryProperty": "video",
+        "options": {
+          "description": "={{ $json.body.description }}",
+          "tags": "={{ $json.body.tags || undefined }}",
+          "privacyStatus": "private",
+          "selfDeclaredMadeForKids": false,
+          "defaultLanguage": "={{ $json.body.language }}",
+          "notifySubscribers": false
+        }
+      },
+      "id": "yt-upload",
+      "name": "Privat hochladen",
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "archonYoutube001",
+          "name": "YouTube (Archon)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "https://www.googleapis.com/youtube/v3/videos?part=status",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ id: $json.uploadId, status: { privacyStatus: 'private', selfDeclaredMadeForKids: false, containsSyntheticMedia: true } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "yt-ai-label",
+      "name": "Als KI-Video kennzeichnen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        -100
+      ],
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "archonYoutube001",
+          "name": "YouTube (Archon)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, video_id: $('Privat hochladen').item.json.uploadId, ai_label: $json.status?.containsSyntheticMedia === true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "yt-ok",
+      "name": "Antwort: hochgeladen",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        720,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: String($json.error?.message ?? $json.error ?? 'Unbekannter Fehler').slice(0, 500) }) }}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "id": "yt-fail",
+      "name": "Antwort: Fehler",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        480,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Video von Archon": {
+      "main": [
+        [
+          {
+            "node": "Privat hochladen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Privat hochladen": {
+      "main": [
+        [
+          {
+            "node": "Als KI-Video kennzeichnen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Antwort: Fehler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Als KI-Video kennzeichnen": {
+      "main": [
+        [
+          {
+            "node": "Antwort: hochgeladen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "timezone": "Europe/Berlin"
+  }
+}

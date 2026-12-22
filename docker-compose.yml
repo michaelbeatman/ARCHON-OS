@@ -389,7 +389,9 @@ services:
       - N8N_HOST=localhost
       - N8N_EDITOR_BASE_URL=http://localhost:5678/
       - WEBHOOK_URL=http://localhost:5678/
-      - N8N_PREVIEW_MODE=true
+      # Im Vorschau-Modus blendet n8n die Ersteinrichtung aus: niemand kann ein
+      # Konto anlegen, es erscheint nur die Anmeldung.
+      - N8N_PREVIEW_MODE=false
       # Supply-Chain/Session-Haertung: X-Frame-Bypass und unpruefbare
       # Community-Pakete waren standardmaessig aktiv.
       - N8N_XFRAME_BYPASS=false

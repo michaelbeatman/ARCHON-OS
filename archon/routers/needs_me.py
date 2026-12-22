@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
-from backend import for_you, short_video_cut
+from backend import for_you, short_video_cut, short_video_upload
 from backend.auto_review import AutoReviewRequest, run_auto_review
 from backend.needs_me_panel import (
     NEEDS_ME_SSE_EVENT,
@@ -260,7 +260,7 @@ def _gate_session(gate: Mapping[str, Any]) -> dict[str, Any]:
 def api_for_you(request: Request) -> dict[str, Any]:
     require_approver(request)
     items = for_you.list_for_you()
-    return {"status": "success", "items": items, "total": len(items)}
+    return {"status": "success", "items": items, "total": len(items), "uploads": short_video_upload.list_uploads()}
 
 
 @router.get("/for-you/{task_id}")
@@ -318,6 +318,41 @@ def api_for_you_cut(request: Request, task_id: str) -> dict[str, Any]:
     except (for_you.ForYouError, ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return {"status": "success", "message": short_video_cut.describe(result), **result}
+
+
+class ForYouUploadBody(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    title: str = Field(max_length=300)
+    description: str = Field(default="", max_length=6000)
+    hashtags: str = Field(default="", max_length=1000)
+    enabled: bool = True
+
+
+@router.put("/for-you/{task_id}/upload")
+def api_for_you_upload_meta(request: Request, task_id: str, body: ForYouUploadBody) -> dict[str, Any]:
+    """Merkt sich Titel, Beschreibung und Hashtags; hochgeladen wird erst nach der Abnahme."""
+    require_approver(request)
+    gate = _load_gate(task_id)
+    if gate["upload"] is None:
+        raise HTTPException(status_code=409, detail="Zu diesem Lauf gibt es noch kein fertiges Video.")
+    try:
+        short_video_upload.save_meta(_gate_session(gate), gate["item"]["run_id"], body.model_dump())
+    except short_video_upload.UploadError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"status": "success"}
+
+
+@router.post("/uploads/{run_id}/retry")
+def api_upload_retry(request: Request, run_id: str) -> dict[str, Any]:
+    """Zweiter Versuch fuer ein abgenommenes Video, dessen Upload nicht geklappt hat."""
+    require_approver(request)
+    if run_id not in {u["run_id"] for u in short_video_upload.list_uploads(limit=50)}:
+        raise HTTPException(status_code=404, detail="Zu diesem Lauf gibt es keinen Upload.")
+    try:
+        return {"status": "success", "upload": short_video_upload.upload_video(run_id)}
+    except short_video_upload.UploadError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.get("/for-you/{task_id}/clips/{filename}")

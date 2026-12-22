@@ -346,6 +346,17 @@ def list_for_you() -> List[Dict[str, Any]]:
     return items
 
 
+def _upload_meta(session: Optional[Dict[str, Any]], context: Dict[str, Any], script: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Titel, Beschreibung und Hashtags fuer YouTube; nur, wenn es ein Video gibt."""
+    from backend.short_video_upload import load_meta
+
+    if not session or video_info(session) is None:
+        return None
+    package = str(((context.get("upstream") or {}).get("kv_package") or {}).get("content") or "")
+    meta = load_meta(session, package, script["titel"])
+    return {key: meta.get(key) for key in ("title", "description", "hashtags", "enabled")}
+
+
 def load_gate(task_id: str) -> Dict[str, Any]:
     """Alles fuer die Arbeitsflaeche eines offenen Haltepunkts."""
     for task in _load_open_tasks():
@@ -377,6 +388,7 @@ def load_gate(task_id: str) -> Dict[str, Any]:
             "hook_index": (session or {}).get("hook_index"),
             "scenes": scenes,
             "video": video_info(session) if "abnehmen" in item["actions"] else None,
+            "upload": _upload_meta(session, context, extra["script"]) if "abnehmen" in item["actions"] else None,
             "session_id": (session or {}).get("session_id") or "",
             "clips_folder": f"data/inbox/shorts/{session['project_slug']}/clips" if session else "",
             "script": extra["script"],

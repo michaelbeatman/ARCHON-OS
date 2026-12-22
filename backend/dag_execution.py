@@ -732,6 +732,11 @@ async def default_agent_node_executor(node: Dict[str, Any], upstream: Dict[str, 
 
         return await execute_cut_node(node, kanban_task_id, _update_kanban_task_status)
 
+    if node_type == "short_video_upload":
+        from backend.short_video_upload import execute_upload_node
+
+        return await execute_upload_node(node, upstream, kanban_task_id, _update_kanban_task_status)
+
     # B3/S2: Cluster 4 (Profil-Aufloesung + Prompt-Bau) nach
     # backend/workflow_nodes/prompt.py extrahiert. Reine Delegation, keine
     # Logikaenderung. Das PromptContext traegt auch die Werte, die C6-C10

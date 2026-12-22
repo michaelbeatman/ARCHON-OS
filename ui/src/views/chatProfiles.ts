@@ -8,6 +8,13 @@ import type { ChatProfile } from "./ChatCore";
 let cache: ChatProfile[] | null = null;
 let lade: Promise<ChatProfile[]> | null = null;
 
+if (typeof window !== "undefined") {
+  window.addEventListener("archon:profiles-changed", () => {
+    cache = null;
+    lade = null;
+  });
+}
+
 export function getChatProfiles(): Promise<ChatProfile[]> {
   if (cache) return Promise.resolve(cache);
   if (!lade) {
@@ -17,7 +24,7 @@ export function getChatProfiles(): Promise<ChatProfile[]> {
         const ctl = new AbortController();
         const to = window.setTimeout(() => ctl.abort(), 30000);
         try {
-          const r = await fetch("/api/hermes/profiles/lean", { signal: ctl.signal, headers: { Accept: "application/json" } });
+          const r = await fetch("/api/hermes/profiles/lean?active_only=true", { signal: ctl.signal, headers: { Accept: "application/json" } });
           const d = r.ok ? await r.json() : null;
           const pl: ChatProfile[] = d ? (Array.isArray(d) ? d : d.profiles || []) : [];
           if (pl.length) {

@@ -489,8 +489,13 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
   /* ------------------------------------------------------ overrides & co. */
 
   const activeProfile = profiles.find((p) => p.id === profileId) ?? profiles[0] ?? null;
-  const effectiveModel = modelOverride ?? activeProfile?.model ?? "";
   const effectiveProvider = providerOverride ?? activeProfile?.provider ?? "";
+  const rawEffectiveModel = modelOverride ?? activeProfile?.model ?? "";
+  // Schutz: OmniRoute-Combo-IDs (`strict-free-tier-*`) niemals an OpenRouter senden
+  const effectiveModel =
+    effectiveProvider === "openrouter" && rawEffectiveModel.startsWith("strict-free-tier")
+      ? (activeProfile?.model && activeProfile.model.includes("/") ? activeProfile.model : "mistralai/mistral-5-flash")
+      : rawEffectiveModel;
   const soulMode = soulOverride ?? (activeProfile?.soul_mode === "full" ? "full" : activeProfile?.soul_mode === "pro" ? "pro" : "standard");
   const quarantined = Boolean(activeProfile && quarantine[activeProfile.id]);
   const prices =
@@ -502,13 +507,16 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
   const selectProvider = useCallback(
     (prov: string) => {
       setProviderOverride(prov || null);
-      const passend = prov ? allModels.find((m) => inferProviderFromModel(m) === prov) : undefined;
+      const isValidForProv = (m: string) =>
+        prov === "openrouter" ? m.includes("/") && !m.startsWith("strict-free-tier") : inferProviderFromModel(m) === prov;
+      const profileMatch = activeProfile?.model && isValidForProv(activeProfile.model) ? activeProfile.model : undefined;
+      const passend = profileMatch ?? (prov ? allModels.find(isValidForProv) : undefined);
       if (passend) setModelOverride(passend);
       appendSystem(
         `Provider für diese Session: ${prov}${passend ? ` · Modell: ${passend}` : ""} (Standard im Profil bleibt ${activeProfile?.provider ?? "?"})`,
       );
     },
-    [allModels, activeProfile?.provider, appendSystem],
+    [allModels, activeProfile?.model, activeProfile?.provider, appendSystem],
   );
 
   const selectModel = useCallback(

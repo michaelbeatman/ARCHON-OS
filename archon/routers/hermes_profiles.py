@@ -110,13 +110,8 @@ def api_get_hermes_profiles_route(active_only: bool = False):
 
 
 @router.get("/api/hermes/profiles/lean")
-def api_get_hermes_profiles_lean():
-    """Schlank fuer Chat-Pulldowns/Katalog: nur Kopfdaten, KEINE Prompt-Texte.
-
-    Die Vollversion (/api/hermes/profiles) ist ~1 MB (72 Profile mit vollem
-    Prompt-Text) und blockiert im Browser-Verbindungsstau bis zu Minuten.
-    Die Prompt-Koerper braucht nur der Editor — der holt sie gezielt.
-    """
+def api_get_hermes_profiles_lean(active_only: bool = False):
+    """Schlank fuer Chat-Pulldowns/Katalog: nur Kopfdaten, KEINE Prompt-Texte (active_only filtert Zzz aus)."""
     full = api_get_hermes_profiles()
     lean_keys = (
         "id", "name", "name_en", "person_name", "callsign", "category", "category_en",
@@ -126,6 +121,7 @@ def api_get_hermes_profiles_lean():
     out = []
     for p in full:
         if isinstance(p, dict):
+            if active_only and str(p.get("status", "")).lower() == "inactive": continue
             out.append({k: p.get(k) for k in lean_keys if k in p})
         else:
             out.append(p)

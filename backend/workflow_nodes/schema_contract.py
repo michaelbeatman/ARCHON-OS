@@ -58,6 +58,36 @@ def validate_contract(raw_txt: str, schema: Dict[str, Any]) -> Tuple[bool, Any, 
     missing = [k for k in req_keys if k not in _obj]  # type: ignore[union-attr]
     if missing:
         return False, _obj, f"Fehlende Pflichtfelder: {', '.join(str(m) for m in missing)}"
+    props = schema.get("properties") if isinstance(schema.get("properties"), dict) else None
+    if props:
+        for key, spec in props.items():
+            if key not in _obj or not isinstance(spec, dict):
+                continue
+            val = _obj[key]
+            expected_type = spec.get("type")
+            if expected_type == "string" and (not isinstance(val, str) or not val.strip()):
+                return False, _obj, f"Feld '{key}' muss ein nicht-leerer Text sein."
+            if expected_type in ("integer", "number") and (isinstance(val, bool) or not isinstance(val, (int, float))):
+                return False, _obj, f"Feld '{key}' muss eine Zahl sein."
+            if expected_type == "array":
+                if not isinstance(val, list):
+                    return False, _obj, f"Feld '{key}' muss eine Liste sein."
+                if spec.get("minItems") is not None and len(val) < int(spec["minItems"]):
+                    return False, _obj, f"Feld '{key}' braucht mindestens {spec['minItems']} Eintraege (hat {len(val)})."
+                if spec.get("maxItems") is not None and len(val) > int(spec["maxItems"]):
+                    return False, _obj, f"Feld '{key}' darf hoechstens {spec['maxItems']} Eintraege haben (hat {len(val)})."
+                item_spec = spec.get("items") if isinstance(spec.get("items"), dict) else None
+                if item_spec:
+                    item_req = item_spec.get("required") if isinstance(item_spec.get("required"), list) else []
+                    for idx, item in enumerate(val):
+                        if item_spec.get("type") == "string" and (not isinstance(item, str) or not item.strip()):
+                            return False, _obj, f"Feld '{key}[{idx}]' muss ein nicht-leerer Text sein."
+                        if item_req:
+                            if not isinstance(item, dict):
+                                return False, _obj, f"Feld '{key}[{idx}]' muss ein Objekt sein."
+                            item_missing = [rk for rk in item_req if rk not in item or not str(item.get(rk) or "").strip()]
+                            if item_missing:
+                                return False, _obj, f"Feld '{key}[{idx}]' fehlt: {', '.join(item_missing)}"
     return True, _obj, ""
 
 

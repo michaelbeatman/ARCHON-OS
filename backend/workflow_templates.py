@@ -70,6 +70,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "agent_id": "research_scout",
                     "model": "openrouter/mistralai/mistral-5-flash",
                     "search_query": "{{topic}}",
+                    "engines": ["duckduckgo", "wikipedia"],
                     "tool_preset": "research",
                     "soul_mode": "analytical",
                     "prompt": "Recherchiere zu '{{topic}}' fuer die Zielgruppe '{{audience}}' aus kulinarischer und kultureller Perspektive (Herkunft, Geschmack, Tradition, Zubereitung). Keine Heilversprechen und keine medizinischen Aussagen. Belege jede Angabe mit nachpruefbarer Quelle.",
@@ -82,9 +83,45 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "type": "agent",
                     "agent_id": "video_script_architect",
                     "model": "openrouter/mistralai/mistral-5-flash",
+                    "max_upstream_chars": 12000,
                     "tool_preset": "minimal",
                     "soul_mode": "creative",
-                    "prompt": "Erstelle auf Basis der Recherche zu '{{topic}}' fuer '{{audience}}' ein 9:16-Kurzvideo-Skript (30-45 Sekunden) mit: 1) Sprechtext, 2) kurzen Untertitel-Segmenten und 3) konkreten Bild-/Clip-Prompts fuer Google Flow. Inhalt strikt kulinarisch und kulturell, keinerlei Heilversprechen oder medizinische Behauptungen.",
+                    "prompt": (
+                        "Schreibe auf Basis der Recherche zu '{{topic}}' fuer '{{audience}}' ein 9:16-Kurzvideo-Skript (30-45 Sekunden), "
+                        "das moeglichst viele Menschen erreicht.\n"
+                        "Stil- und Inhaltsvorgaben:\n"
+                        "- locker, persoenlich, per Du, in gesprochener Sprache mit kurzen Saetzen\n"
+                        "- in den ersten zwei Sekunden eine ueberraschende Aussage oder Frage\n"
+                        "- ein einziger klarer Gedanke, der bis zum Schluss neugierig haelt\n"
+                        "- am Ende eine konkrete Frage oder Aufforderung an die Zuschauer\n"
+                        "- kein Lexikonton und keine Hinweise zur Redaktion im Sprechtext\n"
+                        "- Tatsachen nur aus der Recherche, nichts dazuerfinden, keine Heilversprechen\n"
+                        "- Sprechtext und Untertitel deutsch und komplett ohne Markdown-Zeichen, flow_prompt englisch\n"
+                        "- Das Video beginnt mit dem ersten Satz aus 'einstiege'; die beiden anderen sind Alternativen.\n"
+                        "Antworte ausschliesslich als valides JSON-Objekt gemaess output_schema (titel, dauer_sekunden, einstiege [genau 3 kurze Saetze], szenen [zeit, sprechtext, untertitel, flow_prompt])."
+                    ),
+                    "output_schema": {
+                        "type": "object",
+                        "required": ["titel", "dauer_sekunden", "einstiege", "szenen"],
+                        "properties": {
+                            "titel": {"type": "string"},
+                            "dauer_sekunden": {"type": "integer"},
+                            "einstiege": {
+                                "type": "array",
+                                "minItems": 3,
+                                "maxItems": 3,
+                                "items": {"type": "string"},
+                            },
+                            "szenen": {
+                                "type": "array",
+                                "minItems": 1,
+                                "items": {
+                                    "type": "object",
+                                    "required": ["zeit", "sprechtext", "untertitel", "flow_prompt"],
+                                },
+                            },
+                        },
+                    },
                     "depends_on": ["kv_research"],
                     "require_hitl": False,
                 },
@@ -96,7 +133,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "tool_preset": "minimal",
                     "soul_mode": "strict",
                     "prompt": "Haltepunkt 2 (Skript): Pruefe Sprechtext, Untertitel und Google-Flow-Prompts zu '{{topic}}' (kulinarisch & kulturell, keine Heilversprechen) und gib das Skript frei.",
-                    "depends_on": ["kv_script"],
+                    "depends_on": ["kv_script", "kv_research"],
                     "require_hitl": True,
                 },
                 {
@@ -107,7 +144,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "tool_preset": "minimal",
                     "soul_mode": "strict",
                     "prompt": "Haltepunkt 3 (Stimme und Clips): Bestaetige, dass VoiceOver und Google-Flow-Clips fuer '{{topic}}' bereitliegen.",
-                    "depends_on": ["kv_script_gate"],
+                    "depends_on": ["kv_script_gate", "kv_script"],
                     "require_hitl": True,
                 },
                 {
@@ -116,10 +153,11 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "type": "agent",
                     "agent_id": "content_repurposing_specialist",
                     "model": "openrouter/mistralai/mistral-5-flash",
+                    "max_upstream_chars": 12000,
                     "tool_preset": "minimal",
                     "soul_mode": "creative",
-                    "prompt": "Erstelle das Text-Upload-Paket fuer '{{topic}}' (Zielgruppe '{{audience}}'): 1) praegnanter Titel, 2) kurze Beschreibung, 3) passende Hashtags. Inhalt kulinarisch und kulturell, keine Heilversprechen. Hinweis: Kein automatischer Videoschnitt in diesem Schritt.",
-                    "depends_on": ["kv_material_gate"],
+                    "prompt": "Erstelle auf Basis des freigegebenen Skripts das Text-Upload-Paket fuer '{{topic}}' (Zielgruppe '{{audience}}'): 1) praegnanter Titel, 2) kurze Beschreibung, 3) passende Hashtags. Inhalt kulinarisch und kulturell, keine Heilversprechen. Hinweis: Kein automatischer Videoschnitt in diesem Schritt.",
+                    "depends_on": ["kv_material_gate", "kv_script"],
                     "require_hitl": False,
                 },
                 {
@@ -130,7 +168,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "tool_preset": "minimal",
                     "soul_mode": "strict",
                     "prompt": "Haltepunkt 4 (Endabnahme): Pruefe Titel, Beschreibung und Hashtags fuer '{{topic}}' und nimm das Paket ab.",
-                    "depends_on": ["kv_package"],
+                    "depends_on": ["kv_package", "kv_script"],
                     "require_hitl": True,
                 },
             ],
@@ -944,6 +982,12 @@ def save_workflow_template(payload: Dict[str, Any]) -> Dict[str, Any]:
         for opt_str in ("channel", "model", "plugin_id", "search_query"):
             if raw.get(opt_str):
                 node_obj[opt_str] = str(raw[opt_str]).strip()
+        if isinstance(raw.get("engines"), list):
+            node_obj["engines"] = [str(e).strip() for e in raw["engines"] if str(e).strip()]
+        if raw.get("max_upstream_chars") is not None and raw.get("max_upstream_chars") != "":
+            node_obj["max_upstream_chars"] = int(raw["max_upstream_chars"])
+        if isinstance(raw.get("output_schema"), dict):
+            node_obj["output_schema"] = dict(raw["output_schema"])
         if isinstance(raw.get("plugin_params"), dict):
             node_obj["plugin_params"] = dict(raw["plugin_params"])
         if raw.get("save_to_showroom") is not None:
@@ -1263,6 +1307,7 @@ _DAG_NODE_PASSTHROUGH_KEYS = (
     "tool_preset", "model", "channel", "save_to_showroom",
     "max_revisions", "min_quality_score", "quality_gate",
     "max_turns", "output_schema", "media_config", "plugin_id", "plugin_params", "search_query",
+    "engines", "max_upstream_chars",
     # D13/HIGH: Run-Cap und Trajectory-Identitaet MUESSEN in den DAG.
     "max_budget_eur", "cost_limit_eur", "trajectory_id", "root_ticket_id",
 )

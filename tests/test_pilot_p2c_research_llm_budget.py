@@ -195,7 +195,16 @@ def _setup_p2c_env(tmp_path, monkeypatch, *, search_hits: bool = True, llm_statu
             elif "Synthese" in sys_txt:
                 content = "Kulinarische Synthese: Kardamom [1] und Zimt [2] sind seit Jahrhunderten zentrale Wintergewuerze."
             else:
-                content = "SPRECHTEXT: Im Winter duftet die Kueche nach Kardamom und Zimt.\nUNTERTITEL: 0-5s: Kardamom & Zimt.\nGOOGLE FLOW: Warmes Gewuerz-Stillleben 9:16."
+                content = (
+                    '{"titel": "Kardamom und Zimt im Winter", "dauer_sekunden": 35, '
+                    '"einstiege": ["Warum riecht der ganze Winter nach nur zwei Gewuerzen?", '
+                    '"Du kennst Zimt, aber hast du schon Kardamom dazu probiert?", '
+                    '"Zwei Gewuerze, ein Duft, der sofort an Winter erinnert."], '
+                    '"szenen": [{"zeit": "00:00-00:10", '
+                    '"sprechtext": "Warum riecht der ganze Winter nach nur zwei Gewuerzen? Kardamom und Zimt gehoeren seit Jahrhunderten in die Winterkueche.", '
+                    '"untertitel": "Kardamom und Zimt im Winter", '
+                    '"flow_prompt": "Vertical 9:16 macro shot of cardamom pods and cinnamon sticks on warm wood, soft winter light, no text."}]}'
+                )
             return _FakeHttpxResp({
                 "choices": [{"message": {"content": content}}],
                 "usage": {"prompt_tokens": 600, "completion_tokens": 300},
@@ -275,7 +284,7 @@ def test_kurzvideo_pilot_reaches_script_gate_with_clean_search_openrouter_model_
         # 1. Suchbegriff war nur das Thema, nicht der ganze Prompt; Wikipedia nutzte list=search; DDGS nutzte duckduckgo,brave
         assert any("list=search" in u and "Kardamom" in u and "Heilversprechen" not in u for u in env["captured"]["wiki_urls"]), env["captured"]["wiki_urls"]
         assert env["captured"]["ddgs_calls"], "DDGS wurde nicht aufgerufen"
-        assert all(c["backend"] == "duckduckgo,brave" for c in env["captured"]["ddgs_calls"]), env["captured"]["ddgs_calls"]
+        assert all(c["backend"] == "duckduckgo,mojeek" for c in env["captured"]["ddgs_calls"]), env["captured"]["ddgs_calls"]
         assert all("Heilversprechen" not in c["query"] for c in env["captured"]["ddgs_calls"]), env["captured"]["ddgs_calls"]
 
         # 2. Modellname bei OpenRouter ohne fuehrendes openrouter/

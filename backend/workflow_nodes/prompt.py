@@ -115,13 +115,26 @@ def build_agent_prompt(
                 if "{{item}}" in p_sec:
                     sections[p_idx] = p_sec.replace("{{item}}", item_str)
     if upstream:
+        raw_limit = node.get("max_upstream_chars")
+        try:
+            max_upstream_chars = max(500, int(raw_limit)) if raw_limit is not None else 4000
+        except (TypeError, ValueError):
+            max_upstream_chars = 4000
         up_blocks = []
         for dep_id, dep_val in upstream.items():
             if isinstance(dep_val, dict):
                 txt = dep_val.get("content") or dep_val.get("summary") or dep_val.get("result") or json.dumps(dep_val, ensure_ascii=False)
             else:
                 txt = str(dep_val)
-            up_blocks.append(f"### Vorlauf-Schritt `{dep_id}`:\n{str(txt)[:4000]}")
+            txt_s = str(txt)
+            if len(txt_s) > max_upstream_chars:
+                shown = (
+                    f"{txt_s[:max_upstream_chars]}\n"
+                    f"[Hinweis: Vorgaengerergebnis nach {max_upstream_chars} von {len(txt_s)} Zeichen gekuerzt.]"
+                )
+            else:
+                shown = txt_s
+            up_blocks.append(f"### Vorlauf-Schritt `{dep_id}`:\n{shown}")
         sections.append("[UPSTREAM-ERGEBNISSE AUS VORHERIGEN SCHRITTEN]\n" + "\n\n".join(up_blocks))
 
     full_prompt = "\n\n".join(sections)

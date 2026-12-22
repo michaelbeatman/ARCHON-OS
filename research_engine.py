@@ -304,6 +304,15 @@ def search_arxiv(query: str, max_results: int = 3) -> List[Dict[str, Any]]:
     return results
 
 
+def _is_valid_http_url(url: Any) -> bool:
+    """Prueft, ob eine Suchtreffer-Adresse eine vollstaendige http(s)-URL ist."""
+    raw = str(url or "").strip()
+    if not raw:
+        return False
+    parsed = urlparse(raw)
+    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+
+
 def search_duckduckgo(query: str, max_results: int = 5) -> List[Dict[str, Any]]:
     """Sucht via DuckDuckGo (unterstützt Bibliothek oder Instant-Answer Fallback)."""
     results = []
@@ -314,13 +323,13 @@ def search_duckduckgo(query: str, max_results: int = 5) -> List[Dict[str, Any]]:
         except ImportError:
             from duckduckgo_search import DDGS
         ddgs = DDGS()
-        ddg_res = list(ddgs.text(query, max_results=max_results, backend="duckduckgo,brave"))
+        ddg_res = list(ddgs.text(query, max_results=max_results, backend="duckduckgo,mojeek"))
         for r in ddg_res:
             title = r.get("title", "")
             body = r.get("body", "")
-            href = r.get("href", "")
-            if href and (title or body):
-                domain = urlparse(href).netloc or "duckduckgo.com"
+            href = str(r.get("href") or "").strip()
+            if _is_valid_http_url(href) and (title or body):
+                domain = urlparse(href).netloc
                 results.append({
                     "title": title,
                     "snippet": sanitize_injection_text(body),
@@ -344,7 +353,7 @@ def search_duckduckgo(query: str, max_results: int = 5) -> List[Dict[str, Any]]:
             abstract = data.get("AbstractText", "")
             abstract_url = data.get("AbstractURL", "")
             heading = data.get("Heading", query)
-            if abstract and abstract_url:
+            if abstract and _is_valid_http_url(abstract_url):
                 results.append({
                     "title": heading,
                     "snippet": sanitize_injection_text(abstract),
@@ -355,7 +364,7 @@ def search_duckduckgo(query: str, max_results: int = 5) -> List[Dict[str, Any]]:
                 })
             # Related Topics
             for topic in data.get("RelatedTopics", [])[:max_results]:
-                if isinstance(topic, dict) and topic.get("Text") and topic.get("FirstURL"):
+                if isinstance(topic, dict) and topic.get("Text") and _is_valid_http_url(topic.get("FirstURL")):
                     results.append({
                         "title": topic.get("Text")[:60] + "...",  # type: ignore[index]
                         "snippet": sanitize_injection_text(topic.get("Text")),  # type: ignore[arg-type]
@@ -455,9 +464,9 @@ def search_grokipedia(query: str, max_results: int = 2) -> List[Dict[str, Any]]:
             from ddgs import DDGS
         except ImportError:
             from duckduckgo_search import DDGS
-        for r in DDGS().text(f"site:grokipedia.com {query}", max_results=max_results * 3, backend="duckduckgo,brave"):
-            href = r.get("href", "")
-            if "grokipedia.com/page/" not in href:
+        for r in DDGS().text(f"site:grokipedia.com {query}", max_results=max_results * 3, backend="duckduckgo,mojeek"):
+            href = str(r.get("href") or "").strip()
+            if not _is_valid_http_url(href) or "grokipedia.com/page/" not in href:
                 continue
             title = r.get("title", "").replace(" - Grokipedia", "").replace(" \u2014 Grokipedia", "")
             results.append({

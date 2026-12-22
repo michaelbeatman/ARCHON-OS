@@ -220,6 +220,8 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
             run_kwargs["fast_model"] = step_model
         if search_query:
             run_kwargs["search_query"] = search_query
+        if isinstance(node.get("engines"), list) and node.get("engines"):
+            run_kwargs["engines"] = [str(e).strip() for e in node["engines"] if str(e).strip()]
         result = await asyncio.to_thread(
             research_engine_v2.run_research_mission_v2,
             query,
@@ -297,6 +299,15 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
         _repair_model_used="",
     )
 
+    unique_domains = sorted({
+        str(src.get("domain") or "").strip().lower()
+        for src in sources
+        if isinstance(src, dict) and str(src.get("domain") or "").strip() and not src.get("ai_generated")
+    })
+    source_warnings: List[str] = []
+    if ok and len(unique_domains) < 2:
+        source_warnings.append("Hinweis: Alle Quellen stammen von weniger als zwei unabhaengigen Domains.")
+
     out_dict: Dict[str, Any] = {
         "status": "success" if ok else "error",
         "content": content,
@@ -304,6 +315,7 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
         "sources": sources,
         "verdict": verdict,
         "total_sources": len(sources),
+        "unique_domains": len(unique_domains),
         "dossier_path": dossier_path,
         "agent_id": step_agent_id,
         "node_id": node.get("id"),
@@ -313,6 +325,8 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
         "cost_usd": r_cost_usd,
         "cost_unverified": r_cost_unverified,
     }
+    if source_warnings:
+        out_dict["warnings"] = source_warnings
     if not ok:
         out_dict["error"] = failure_reason
     return out_dict

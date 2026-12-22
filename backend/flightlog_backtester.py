@@ -282,7 +282,7 @@ def detect_silent_failures(
     events = [dict(r) for r in rows]
     flags: List[str] = []
 
-    hidden_errors = sum(1 for e in events if e["tool_ok"] == 0)
+    hidden_errors = sum(1 for e in events if e["tool_ok"] == 0 and e.get("tool_name") not in ("delegation_run_complete", "dag_run_complete"))
     if hidden_errors > 0 and final_status == "success":
         # D12/H-12-2: bewusst UNABHAENGIG von der Laenge des Finaltextes —
         # ein langer, halluzinierter Finaltext darf einen leeren Tool-Output

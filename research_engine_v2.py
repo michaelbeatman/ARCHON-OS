@@ -407,7 +407,13 @@ def _chat(model: str, system: str, user: str, max_tokens: int, timeout: int = 40
         raise
 
 
-def reflect(query: str, sources: List[Dict[str, Any]], asked: List[str], fast_model: str) -> Dict[str, Any]:
+def reflect(
+    query: str,
+    sources: List[Dict[str, Any]],
+    asked: List[str],
+    fast_model: str,
+    llm_call: Optional[Any] = None,
+) -> Dict[str, Any]:
     """Fragt ein schnelles Modell: reicht die Evidenz? Welche Folgesuchen fehlen?"""
     digest = "\n".join(
         f"[{i+1}] {s.get('domain', '')}: {s.get('title', '')[:90]} | {s.get('snippet', '')[:260]}"
@@ -423,7 +429,18 @@ def reflect(query: str, sources: List[Dict[str, Any]], asked: List[str], fast_mo
     )
     user = f"Frage: {query}\nBisherige Suchen: {asked}\nQuellen:\n{digest}"
     try:
-        raw = _chat(fast_model, system, user, max_tokens=300)
+        in_tok = 0
+        out_tok = 0
+        if callable(llm_call):
+            lres = llm_call(fast_model, system, user, 300, "research_reflect")
+            if not isinstance(lres, dict) or str(lres.get("status") or "").lower() in ("error", "blocked"):
+                err_txt = str((lres or {}).get("error") or (lres or {}).get("content") or "dispatch_failed")
+                raise RuntimeError(err_txt)
+            raw = str(lres.get("content") or lres.get("reply") or "")
+            in_tok = int(lres.get("input_tokens") or 0)
+            out_tok = int(lres.get("output_tokens") or 0)
+        else:
+            raw = _chat(fast_model, system, user, max_tokens=300)
         m = re.search(r"\{.*\}", raw, re.S)
         data = json.loads(m.group(0)) if m else {}
         return {
@@ -431,6 +448,8 @@ def reflect(query: str, sources: List[Dict[str, Any]], asked: List[str], fast_mo
             "gaps": [str(g) for g in data.get("gaps", [])][:5],
             "queries": [str(q) for q in data.get("queries", [])
                         if str(q).strip() and str(q).strip() not in asked][:3],
+            "input_tokens": in_tok,
+            "output_tokens": out_tok,
         }
     except AuditDispatchError:
         # D05-M1: Audit-Schreibfehler nie in "Reflexion nicht möglich" verbuchen.
@@ -534,6 +553,7 @@ def run_research_mission_v2(
     agent_role: str = "Lead Research Analyst",
     settings: Optional[Dict[str, Any]] = None,
     search_query: Optional[str] = None,
+    llm_call: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """Recherche mit Reflexionsschleife. Schreibt keine Dateien."""
     t0 = time.time()
@@ -549,6 +569,8 @@ def run_research_mission_v2(
     rounds_log: List[Dict[str, Any]] = []
     queries = [eff_search_query]
     search_errors: List[str] = []
+    total_in_tokens = 0
+    total_out_tokens = 0
 
     for rnd in range(1, max_rounds + 1):
         raw: List[Dict[str, Any]] = []
@@ -568,7 +590,9 @@ def run_research_mission_v2(
         if rnd == max_rounds:
             rounds_log.append(entry)
             break
-        ref = reflect(query, all_sources, asked, fast_model)
+        ref = reflect(query, all_sources, asked, fast_model, llm_call=llm_call)
+        total_in_tokens += int(ref.get("input_tokens") or 0)
+        total_out_tokens += int(ref.get("output_tokens") or 0)
         entry["reflection"] = ref
         rounds_log.append(entry)
         if ref["sufficient"] or not ref["queries"]:
@@ -589,6 +613,8 @@ def run_research_mission_v2(
             "failure_reason": reason,
             "rounds": rounds_log,
             "total_sources": 0,
+            "input_tokens": total_in_tokens,
+            "output_tokens": total_out_tokens,
             "duration_seconds": round(time.time() - t0, 2),
             "synthesis": "",
             "sources": [],
@@ -605,10 +631,50 @@ def run_research_mission_v2(
 
     # Quellen mit Volltext-Auszug zuerst, damit sie in den 8 Synthese-Slots landen
     ordered = sorted(all_sources, key=lambda s: 0 if s.get("scraped_with") else 1)
-    synth = base.query_omniroute_synthesis(
-        query=query, sources=ordered, profile=profile, adversarial=adversarial,
-        omniroute_url=OMNIROUTE_URL, model=model, agent_role=agent_role,
-    )
+    if callable(llm_call):
+        src_block = "\n\n".join(
+            f"[{i+1}] {s.get('title', '')} ({s.get('domain', '')})\nURL: {s.get('url', '')}\n{str(s.get('snippet') or '')[:900]}"
+            for i, s in enumerate(ordered[:8])
+        )
+        synth_system = (
+            f"Du bist {agent_role}. Erstelle eine praezise, quellenbasierte Synthese fuer den Auftrag. "
+            "Belege jede Aussage mit [Nr]-Quellenverweisen aus den gelieferten Quellen. "
+            "Erfinde keine Fakten und mache keine ungestuetzten Behauptungen."
+        )
+        synth_user = f"Auftrag:\n{query}\n\nQuellen:\n{src_block}"
+        try:
+            sres = llm_call(model, synth_system, synth_user, 2000, "research_synthesis")
+            total_in_tokens += int((sres or {}).get("input_tokens") or 0)
+            total_out_tokens += int((sres or {}).get("output_tokens") or 0)
+            if isinstance(sres, dict) and str(sres.get("status") or "").lower() not in ("error", "blocked") and str(sres.get("content") or "").strip():
+                synth = {
+                    "status": "success",
+                    "sufficient": True,
+                    "synthesis": str(sres.get("content") or "").strip(),
+                    "model_used": str(sres.get("model") or model),
+                }
+            else:
+                err_detail = str((sres or {}).get("error") or (sres or {}).get("content") or "empty_synthesis")
+                synth = {
+                    "status": "error",
+                    "sufficient": False,
+                    "error_code": "SYNTHESIS_MODEL_ERROR",
+                    "error": err_detail,
+                    "synthesis": "",
+                }
+        except Exception as _s_exc:
+            synth = {
+                "status": "error",
+                "sufficient": False,
+                "error_code": "SYNTHESIS_MODEL_ERROR",
+                "error": str(_s_exc),
+                "synthesis": "",
+            }
+    else:
+        synth = base.query_omniroute_synthesis(
+            query=query, sources=ordered, profile=profile, adversarial=adversarial,
+            omniroute_url=OMNIROUTE_URL, model=model, agent_role=agent_role,
+        )
     approx_ctx_words = sum(len(s.get("snippet", "").split()) for s in ordered[:8])
 
     # F10-2: success nur mit echter Nutzlast; leere Antwort bleibt ein Fehler.
@@ -630,6 +696,8 @@ def run_research_mission_v2(
         "search_query": eff_search_query,
         "model": model if synth_failed else str(synth.get("model_used") or model),
         "fast_model": fast_model,
+        "input_tokens": total_in_tokens,
+        "output_tokens": total_out_tokens,
         "duration_seconds": round(time.time() - t0, 2),
         "rounds": rounds_log,
         "triangulation_verdict": verdict,

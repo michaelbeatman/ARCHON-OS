@@ -201,6 +201,10 @@ async def prepare_llm_dispatch(
             if (model and model not in ("free-forever", "default"))
             else "deepseek/deepseek-chat"
         )
+    if prov_lower != "omniroute" and selected_model.lower().startswith("openrouter/"):
+        from archon.core.dispatch_parsing import strip_openrouter_prefix
+
+        selected_model = strip_openrouter_prefix(selected_model)
 
     try:
         fallback_plan = cd._llm_select_fallback_plan(preferred=prov_lower or "omniroute")

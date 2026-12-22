@@ -152,6 +152,20 @@ def detect_cache_breakers(static_system_prompt: str) -> List[str]:
     return hits
 
 
+def strip_openrouter_prefix(model: str) -> str:
+    """Entfernt ein fuehrendes ``openrouter/`` nur wenn danach Anbieter/Modell folgt.
+
+    ``openrouter/mistralai/mistral-5-flash`` -> ``mistralai/mistral-5-flash``.
+    ``openrouter/auto`` bleibt unveraendert.
+    """
+    raw = (model or "").strip()
+    if raw.lower().startswith("openrouter/"):
+        rest = raw.split("/", 1)[1].strip()
+        if "/" in rest:
+            return rest
+    return raw
+
+
 def _resolve_openrouter_fallback_model(model: str) -> str:
     """Normalizes OmniRoute/auto model aliases to direct OpenRouter model IDs."""
     raw = (model or "").strip()
@@ -167,4 +181,4 @@ def _resolve_openrouter_fallback_model(model: str) -> str:
         return "deepseek/deepseek-chat"
     if low.startswith("auto/") or raw in ("", "free-forever"):
         return "deepseek/deepseek-chat"
-    return raw
+    return strip_openrouter_prefix(raw)

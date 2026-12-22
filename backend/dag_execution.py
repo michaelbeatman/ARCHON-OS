@@ -163,13 +163,61 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
         query = f"{query}\n\nZusaetzlicher Kontext:\n" + "\n---\n".join(extra[:4])
 
     search_query = str(node.get("search_query") or "").strip() or None
+    step_model = str(node.get("model") or "").strip()
+    step_agent_id = str(node.get("agent_id") or "research_scout").strip() or "research_scout"
+    step_provider = str(node.get("provider") or "").strip()
+    if not step_provider and step_model.lower().startswith("openrouter/"):
+        step_provider = "openrouter"
+    loop = asyncio.get_running_loop()
+    agg_res: Dict[str, Any] = {"input_tokens": 0, "output_tokens": 0, "model": step_model}
+
+    def _workflow_research_llm_call(
+        call_model: str,
+        system_prompt: str,
+        user_prompt: str,
+        max_tokens: int = 1200,
+        phase: str = "research_llm",
+    ) -> Dict[str, Any]:
+        eff_model = str(call_model or step_model or "openrouter/mistralai/mistral-5-flash").strip()
+        eff_prov = step_provider or ("openrouter" if eff_model.lower().startswith("openrouter/") else "")
+        coro = _dispatch_with_node_budget(
+            node,
+            agg_res,
+            eff_model,
+            prompt=user_prompt,
+            agent_id=step_agent_id,
+            agent_name=str(node.get("title") or step_agent_id),
+            role="Lead Research Analyst",
+            system_prompt=system_prompt,
+            model=eff_model,
+            provider=eff_prov,
+            timeout=int(node.get("timeout_sec") or 120),
+            reasoning_level=str(node.get("reasoning_effort") or "medium"),
+            task_id=str(node.get("kanban_task_id") or node.get("id") or ""),
+            _phase=phase,
+        )
+        fut = asyncio.run_coroutine_threadsafe(coro, loop)
+        d_out, blocked = fut.result(timeout=float(node.get("timeout_sec") or 180))
+        if isinstance(d_out, dict):
+            agg_res["input_tokens"] = int(agg_res.get("input_tokens") or 0) + int(d_out.get("input_tokens") or 0)
+            agg_res["output_tokens"] = int(agg_res.get("output_tokens") or 0) + int(d_out.get("output_tokens") or 0)
+            if d_out.get("model"):
+                agg_res["model"] = str(d_out["model"])
+        if blocked:
+            return d_out if isinstance(d_out, dict) else {"status": "blocked", "error": "NODE_BUDGET_BLOCKED"}
+        return d_out if isinstance(d_out, dict) else {"status": "error", "error": "invalid_dispatch_response"}
+
     try:
         import research_engine_v2
         run_kwargs: Dict[str, Any] = {
             "max_rounds": max(1, min(4, int(node.get("max_rounds", 2)))),
             "max_pages": max(1, min(10, int(node.get("max_pages", 4)))),
             "depth": max(1, min(5, int(node.get("depth", 3)))),
+            "llm_call": _workflow_research_llm_call,
         }
+        if step_model:
+            run_kwargs["model"] = step_model
+            run_kwargs["fast_model"] = step_model
         if search_query:
             run_kwargs["search_query"] = search_query
         result = await asyncio.to_thread(
@@ -184,8 +232,10 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
             "status": "error",
             "error": reason,
             "content": f"Research fehlgeschlagen ({reason})",
-            "agent_id": "research_scout",
+            "agent_id": step_agent_id,
             "node_id": node.get("id"),
+            "input_tokens": int(agg_res.get("input_tokens") or 0),
+            "output_tokens": int(agg_res.get("output_tokens") or 0),
         }
 
     synthesis = str(result.get("synthesis") or "")

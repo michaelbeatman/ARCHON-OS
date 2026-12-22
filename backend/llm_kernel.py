@@ -207,16 +207,22 @@ def estimate_model_cost_usd(
         # {"status": ..., "prices": {model_id: {"prompt_1m", "completion_1m"}}}.
         # Vorher wurde "prices" nie ausgepackt und nach "input"/"prompt_per_1m"
         # gesucht -> Live-Preise griffen nie (Antigravity-Befund).
+        from archon.core.dispatch_parsing import strip_openrouter_prefix
         from backend.llm_prices import get_llm_prices
         result = get_llm_prices()
         prices = result.get("prices") if isinstance(result, dict) else None
+        price_key = model
+        if isinstance(prices, dict) and price_key not in prices:
+            alt_key = strip_openrouter_prefix(model)
+            if alt_key in prices:
+                price_key = alt_key
         if (
             isinstance(result, dict)
             and result.get("status") == "ok"
             and isinstance(prices, dict)
-            and model in prices
+            and price_key in prices
         ):
-            entry = prices[model]
+            entry = prices[price_key]
             if isinstance(entry, dict):
                 in_per_1m = float(entry.get("prompt_1m", in_per_1m) or in_per_1m)
                 out_per_1m = float(entry.get("completion_1m", out_per_1m) or out_per_1m)

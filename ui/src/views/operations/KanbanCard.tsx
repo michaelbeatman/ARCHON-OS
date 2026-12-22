@@ -1,4 +1,4 @@
-import { AlertOctagon, ChevronRight, CheckSquare, Clock, Folder } from "lucide-react";
+import { AlertOctagon, CheckCircle2, ChevronRight, CheckSquare, Clock, Folder } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { KanbanTask } from "@/lib/api";
@@ -25,6 +25,8 @@ export interface KanbanCardProps {
   t: TFn;
   onOpen: () => void;
   onToggleSelect: () => void;
+  onQuickApprove?: () => void;
+  onQuickAccept?: () => void;
   onDragStart: (taskId: string) => void;
   onDragEnd: () => void;
 }
@@ -43,11 +45,14 @@ function formatShortDateTime(raw: unknown): string {
 
 export function KanbanCard({
   task,
+  column,
   selected,
   busy,
   t,
   onOpen,
   onToggleSelect,
+  onQuickApprove,
+  onQuickAccept,
   onDragStart,
   onDragEnd,
 }: KanbanCardProps) {
@@ -157,12 +162,37 @@ export function KanbanCard({
         </div>
       )}
 
-      {/* Orangefarbener Freigabe-Button bei ausstehendem HITL */}
+      {/* Orangefarbener 1-Klick-Freigabe-Button bei ausstehendem HITL */}
       {awaitingApproval && (
-        <div className="flex items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-2.5 py-1.5 text-[11px] font-semibold text-white">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={(event) => {
+            event.stopPropagation();
+            if (onQuickApprove) onQuickApprove();
+            else onOpen();
+          }}
+          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-amber-600 disabled:opacity-50"
+        >
           <AlertOctagon className="h-3.5 w-3.5 shrink-0" />
           <span>Freigeben &amp; starten</span>
-        </div>
+        </button>
+      )}
+
+      {/* Grüner 1-Klick-Abnehmen-Button in Review & QA */}
+      {column === "review" && onQuickAccept && !awaitingApproval && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={(event) => {
+            event.stopPropagation();
+            onQuickAccept();
+          }}
+          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-300 disabled:opacity-50"
+        >
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+          <span>Abnehmen → Erledigt</span>
+        </button>
       )}
 
       {/* Footer: Avatar + Agent + Tags + Pfeil */}

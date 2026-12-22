@@ -122,6 +122,45 @@ def list_unified_requests(
         except Exception as exc:
             logger.debug("[ApprovalUnifier] Decision-Tasks nicht lesbar: %s", exc)
 
+    # 3. Kanban-Autonomie-Freigaben (`block_kind = 'approval'`) aus dem aktiven Tenant-Board
+    if not status_filter or status_filter == "pending":
+        if not domain_filter or domain_filter in ("kanban", "operations"):
+            try:
+                from backend.operations_api import _get_kanban_connection
+                kconn = _get_kanban_connection()
+                try:
+                    krows = kconn.execute(
+                        "SELECT id, title, assignee, status, created_at FROM tasks "
+                        "WHERE block_kind = 'approval' AND status IN ('blocked', 'awaiting_approval', 'todo') "
+                        "ORDER BY rowid DESC LIMIT 25"
+                    ).fetchall()
+                finally:
+                    kconn.close()
+                for kr in krows:
+                    ktid = str(kr["id"] or "")
+                    kid = f"kanban:{ktid}"
+                    if not ktid or kid in seen_ids or ktid in seen_ids:
+                        continue
+                    seen_ids.add(kid)
+                    assignee = str(kr["assignee"] or "Agent")
+                    title = str(kr["title"] or ktid)
+                    out.insert(0, {
+                        "id": kid,
+                        "domain": "kanban",
+                        "title": f"{assignee}: {title[:90]}",
+                        "amount": 0.0,
+                        "reference_id": ktid,
+                        "status": "pending",
+                        "requester_id": assignee,
+                        "created_at": str(kr["created_at"] or ""),
+                        "payload_json": json.dumps(
+                            {"source": "kanban_autonomy", "task_id": ktid, "assignee": assignee},
+                            ensure_ascii=False,
+                        ),
+                    })
+            except Exception as exc:
+                logger.debug("[ApprovalUnifier] Kanban-Freigaben nicht lesbar: %s", exc)
+
     return out
 
 
@@ -223,5 +262,37 @@ def decide_unified_request(
         conn.commit()
         conn.close()
         return {"status": "approved" if approve else "rejected", "task_id": task_id, "message": msg}
+
+    if rid.startswith("kanban:"):
+        ktask_id = rid[7:]
+        from backend.operations_api import (
+            _approve_kanban_task_db,
+            _execute_kanban_task_async,
+            _get_kanban_connection,
+        )
+        if approve:
+            _approve_kanban_task_db(ktask_id)
+            try:
+                import asyncio
+                from archon.core.task_registry import spawn as _spawn_tracked
+                try:
+                    loop = asyncio.get_running_loop()
+                    loop.call_soon_threadsafe(_spawn_tracked, _execute_kanban_task_async(ktask_id), f"kanban_task:{ktask_id}")
+                except RuntimeError:
+                    # Läuft im FastAPI-Threadpool -> über Haupt-Loop oder Hintergrund-Thread starten
+                    import threading
+                    def _run_bg() -> None:
+                        asyncio.run(_execute_kanban_task_async(ktask_id))
+                    threading.Thread(target=_run_bg, name=f"kanban-approve-{ktask_id}", daemon=True).start()
+            except Exception as exc:
+                logger.warning("[ApprovalUnifier] Kanban-Task-Start für %s fehlgeschlagen: %s", ktask_id, exc)
+            return {"status": "approved", "task_id": ktask_id, "message": f"Kanban-Task {ktask_id} freigegeben und gestartet."}
+        kconn = _get_kanban_connection(maintenance=True)
+        try:
+            kconn.execute("UPDATE tasks SET status = 'blocked', block_kind = 'rejected' WHERE id = ?", (ktask_id,))
+            kconn.commit()
+        finally:
+            kconn.close()
+        return {"status": "rejected", "task_id": ktask_id, "message": f"Kanban-Task {ktask_id} abgelehnt."}
 
     return None

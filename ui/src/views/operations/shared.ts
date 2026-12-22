@@ -39,8 +39,8 @@ export const COLUMN_ORDER: readonly ColumnId[] = [
   "backlog",
   "todo",
   "in_progress",
-  "review",
   "blocked",
+  "review",
   "done",
 ] as const;
 
@@ -106,22 +106,22 @@ export const COLUMNS: readonly ColumnMeta[] = [
     writeStatus: "in_progress",
   },
   {
+    id: "blocked",
+    labelKey: "view.operations.opt_col_blocked",
+    labelFallback: "Wartet auf dich",
+    emptyKey: "view.operations.empty_col_blocked",
+    emptyFallback: "Keine Freigabe offen",
+    tone: "danger",
+    writeStatus: "blocked",
+  },
+  {
     id: "review",
     labelKey: "view.operations.opt_col_review",
-    labelFallback: "Review",
+    labelFallback: "Review & QA",
     emptyKey: "view.operations.empty_col_review",
     emptyFallback: "Kein Review offen",
     tone: "warning",
     writeStatus: "review",
-  },
-  {
-    id: "blocked",
-    labelKey: "view.operations.opt_col_blocked",
-    labelFallback: "Blockiert",
-    emptyKey: "view.operations.empty_col_blocked",
-    emptyFallback: "Nichts blockiert",
-    tone: "danger",
-    writeStatus: "blocked",
   },
   {
     id: "done",

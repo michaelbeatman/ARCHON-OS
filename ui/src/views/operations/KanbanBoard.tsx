@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Lock, Plus } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Archive, FolderKanban, Lock, Plus } from "lucide-react";
 import { Badge, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { KanbanTask } from "@/lib/api";
@@ -31,6 +31,8 @@ export interface KanbanBoardProps {
   onToggleSelect: (taskId: string) => void;
   onMove: (taskId: string, column: ColumnId, status: string) => void;
   onAddTask: (column: ColumnId) => void;
+  onApprove?: (taskId: string) => void;
+  onArchiveDone?: (taskIds: string[]) => void;
 }
 
 const LEGACY_COL_STYLES: Record<
@@ -69,7 +71,7 @@ const LEGACY_COL_STYLES: Record<
     badgeText: "#2f4a33",
   },
   blocked: {
-    label: "BLOCKIERT / ESKALATION",
+    label: "WARTET AUF DICH",
     headerBg: "var(--kanban-blocked-header, #C15C53)",
     headerText: "var(--kanban-blocked-text, #ffffff)",
     borderColor: "var(--kanban-blocked-border, #C15C53)",
@@ -77,7 +79,7 @@ const LEGACY_COL_STYLES: Record<
     badgeText: "#C15C53",
   },
   done: {
-    label: "ABGESCHLOSSEN",
+    label: "ERLEDIGT",
     headerBg: "var(--kanban-done-header, #4A6D88)",
     headerText: "var(--kanban-done-text, #ffffff)",
     borderColor: "var(--kanban-done-border, #4A6D88)",
@@ -105,11 +107,35 @@ export function KanbanBoard({
   onToggleSelect,
   onMove,
   onAddTask,
+  onApprove,
+  onArchiveDone,
 }: KanbanBoardProps) {
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<ColumnId | null>(null);
+  const [activeProject, setActiveProject] = useState<string | null>(null);
 
-  const visible = sortTasks(filterTasks(tasks, filters), filters.sort);
+  const projectSummaries = useMemo(() => {
+    const map = new Map<string, { id: string; total: number; running: number; waiting: number; review: number; done: number }>();
+    for (const tk of tasks) {
+      const pid = String(tk.project_id ?? "").trim();
+      if (!pid) continue;
+      const st = String(tk.status ?? "").toLowerCase();
+      const bk = String(tk.block_kind ?? "");
+      const cur = map.get(pid) ?? { id: pid, total: 0, running: 0, waiting: 0, review: 0, done: 0 };
+      cur.total += 1;
+      if (st === "in_progress") cur.running += 1;
+      else if (st === "blocked" || st === "failed" || bk === "approval") cur.waiting += 1;
+      else if (st === "review") cur.review += 1;
+      else if (st === "done") cur.done += 1;
+      map.set(pid, cur);
+    }
+    return [...map.values()];
+  }, [tasks]);
+
+  const scopedTasks = activeProject
+    ? tasks.filter((tk) => String(tk.project_id ?? "").trim() === activeProject)
+    : tasks;
+  const visible = sortTasks(filterTasks(scopedTasks, filters), filters.sort);
   const grouped = groupByColumn(visible);
 
   if (loading) {
@@ -126,6 +152,51 @@ export function KanbanBoard({
   }
 
   return (
+    <div className="space-y-2.5">
+      {projectSummaries.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-3 py-1.5">
+          <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wide text-[var(--ds-text-muted)] mr-1">
+            <FolderKanban className="h-3.5 w-3.5" />
+            Aktive Projekte
+          </span>
+          <button
+            type="button"
+            onClick={() => setActiveProject(null)}
+            className={cn(
+              "cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition",
+              !activeProject
+                ? "bg-[var(--ds-accent)] text-white"
+                : "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-secondary)] hover:text-[var(--ds-text-primary)]",
+            )}
+          >
+            Alle ({tasks.length})
+          </button>
+          {projectSummaries.map((proj) => {
+            const isActive = activeProject === proj.id;
+            const dotCls = proj.waiting > 0 ? "bg-rose-500" : proj.running > 0 ? "bg-amber-400 animate-pulse" : proj.done === proj.total ? "bg-emerald-500" : "bg-sky-500";
+            return (
+              <button
+                key={proj.id}
+                type="button"
+                onClick={() => setActiveProject(isActive ? null : proj.id)}
+                className={cn(
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition",
+                  isActive
+                    ? "border-[var(--ds-accent)] bg-[var(--ds-accent)]/10 text-[var(--ds-text-primary)] font-semibold"
+                    : "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-text-secondary)] hover:border-[var(--ds-accent)]",
+                )}
+              >
+                <span className={cn("h-2 w-2 rounded-full shrink-0", dotCls)} />
+                <span className="max-w-[180px] truncate font-mono text-[10.5px]">{proj.id}</span>
+                <span className="text-[10px] text-[var(--ds-text-muted)]">
+                  {proj.done}/{proj.total}
+                  {proj.waiting > 0 ? ` · ${proj.waiting} wartet` : proj.review > 0 ? ` · ${proj.review} Review` : proj.running > 0 ? " · läuft" : ""}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     <div className="grid min-h-[calc(100vh-230px)] grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-5">
       {VISIBLE_COLUMNS.map((column) => {
         // Backlog-Tasks verlustfrei in TO-DO anzeigen (wie Legacy 5-Spalten-Board)
@@ -191,6 +262,18 @@ export function KanbanBoard({
                     {t("view.operations.label_wip", "WIP")} {items.length}/{limit}
                   </Badge>
                 )}
+                {column.id === "done" && items.length > 0 && onArchiveDone && (
+                  <button
+                    type="button"
+                    onClick={() => onArchiveDone(items.map((i) => i.id))}
+                    title="Alle erledigten Aufgaben archivieren"
+                    aria-label="Alle erledigten Aufgaben archivieren"
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9.5px] font-semibold opacity-90 transition hover:bg-black/15 hover:opacity-100 cursor-pointer"
+                  >
+                    <Archive className="w-3 h-3" />
+                    <span>Archiv</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => onAddTask(column.id)}
@@ -228,6 +311,8 @@ export function KanbanBoard({
                     t={t}
                     onOpen={() => onOpen(task.id)}
                     onToggleSelect={() => onToggleSelect(task.id)}
+                    onQuickApprove={onApprove ? () => onApprove(task.id) : undefined}
+                    onQuickAccept={column.id === "review" ? () => onMove(task.id, "done", "done") : undefined}
                     onDragStart={setDragId}
                     onDragEnd={() => {
                       setDragId(null);
@@ -241,6 +326,7 @@ export function KanbanBoard({
           </section>
         );
       })}
+    </div>
     </div>
   );
 }

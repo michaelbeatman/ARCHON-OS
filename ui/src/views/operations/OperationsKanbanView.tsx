@@ -194,6 +194,15 @@ export default function OperationsKanbanView() {
               onToggleSelect={controller.toggleSelect}
               onMove={(taskId, column, status) => void controller.moveTask(taskId, column, status)}
               onAddTask={openCreate}
+              onApprove={(taskId) => void controller.approveTask(taskId)}
+              onArchiveDone={(ids) =>
+                void controller.bulkAction(
+                  "delete",
+                  {},
+                  `${ids.length} erledigte Aufgaben archiviert.`,
+                  ids,
+                )
+              }
             />
           )
         )}

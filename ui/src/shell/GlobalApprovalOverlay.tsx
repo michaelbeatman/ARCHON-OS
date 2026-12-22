@@ -1,10 +1,12 @@
 /**
- * Globales HITL-Freigabe-Overlay (rechts oben schwebend über allen Ansichten).
+ * Globales HITL-Freigabe-Overlay (persistentes Windows-Toast-Badge am rechten Rand).
  *
  * Pollt `/api/operations/approvals/requests?status=pending` (vereinigt
- * Policy-Requests, Tool-Permission-Gates `gate-*`, CEO-Kader-Vorschläge
- * `cadre_model_change` und Mission-Freigaben) und erlaubt 1-Klick-Freigabe
- * oder direkten Sprung zu "Autonomie & Freigaben" aus jeder Ansicht heraus.
+ * Policy-Requests, Tool-Permission-Gates `gate-*`, CEO-Kader-Vorschläge,
+ * Decision-Tasks `dec:*` und Kanban-Autonomie-Freigaben `kanban:*`).
+ *
+ * Bleibt als kompaktes ~164x52px Badge dauerhaft am rechten Bildschirmrand
+ * sichtbar, bis der Operator draufklickt und die Freigabe entscheidet.
  */
 import { useCallback, useEffect, useState } from "react";
 import { Check, ChevronRight, ShieldAlert, X } from "lucide-react";
@@ -20,7 +22,7 @@ export interface GlobalApprovalOverlayProps {
 
 export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprovalOverlayProps) {
   const [items, setItems] = useState<ApprovalRequestItem[]>([]);
-  const [minimized, setMinimized] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -40,15 +42,19 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
     void loadPending();
     const timer = window.setInterval(() => {
       if (!document.hidden) void loadPending();
-    }, 20000);
+    }, 15000);
     const onChanged = () => {
-      setMinimized(false);
+      void loadPending();
+    };
+    const onFocus = () => {
       void loadPending();
     };
     window.addEventListener("archon:approvals-changed", onChanged);
+    window.addEventListener("focus", onFocus);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("archon:approvals-changed", onChanged);
+      window.removeEventListener("focus", onFocus);
     };
   }, [enabled, loadPending]);
 
@@ -62,10 +68,11 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
           ? { method: "POST" }
           : { method: "POST", body: JSON.stringify({ reason: "Im Schnell-Overlay abgelehnt" }) },
       );
-      setToastMsg(action === "approve" ? "✓ Freigegeben" : "Abgelehnt");
+      setToastMsg(action === "approve" ? "✓ Freigegeben & gestartet" : "Abgelehnt");
       window.setTimeout(() => setToastMsg(null), 2600);
       await loadPending();
       window.dispatchEvent(new CustomEvent("archon:approvals-changed"));
+      window.dispatchEvent(new CustomEvent("archon:kanban-refresh"));
     } catch (err) {
       setToastMsg(err instanceof Error ? err.message : "Aktion fehlgeschlagen");
     } finally {
@@ -77,22 +84,36 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
 
   if (items.length === 0 && toastMsg) {
     return (
-      <div className="fixed top-20 right-5 z-50 rounded-[var(--ds-radius-lg)] border border-emerald-500/40 bg-[var(--ds-bg-surface)] px-3.5 py-2 text-[12px] font-semibold text-emerald-700 shadow-lg dark:text-emerald-300">
+      <div className="fixed bottom-6 right-0 z-50 rounded-l-xl border border-r-0 border-emerald-500/45 bg-[var(--ds-bg-surface)] px-4 py-3 text-[12px] font-semibold text-emerald-700 shadow-2xl dark:text-emerald-300">
         {toastMsg}
       </div>
     );
   }
 
-  if (minimized) {
+  // Persistentes Windows-Benachrichtigungs-Badge (~164x52px) am rechten Rand —
+  // verschwindet nie automatisch, sondern bleibt bis zum Klick aktiv.
+  if (!expanded) {
     return (
       <button
         type="button"
-        onClick={() => setMinimized(false)}
-        className="fixed top-20 right-5 z-50 flex cursor-pointer items-center gap-2 rounded-full border border-amber-500/50 bg-[var(--ds-bg-surface)] px-3.5 py-2 text-[12px] font-bold text-[var(--ds-text-primary)] shadow-lg transition hover:border-[var(--ds-accent)]"
-        title="Offene Freigaben anzeigen"
+        onClick={() => setExpanded(true)}
+        className="fixed bottom-6 right-0 z-50 flex h-[52px] min-w-[164px] cursor-pointer items-center gap-2.5 rounded-l-xl border border-r-0 border-amber-500/70 bg-[var(--ds-bg-surface)] pl-3.5 pr-3 text-left shadow-2xl transition hover:border-amber-500 hover:bg-amber-50/70 dark:hover:bg-amber-950/30"
+        title="Offene Freigaben prüfen (bleibt aktiv bis geklickt)"
+        aria-label={`${items.length} offene Freigabe(n) prüfen`}
       >
-        <ShieldAlert className="h-4 w-4 text-amber-500" />
-        <span>{items.length} Freigabe{items.length > 1 ? "n" : ""}</span>
+        <span className="relative flex h-3 w-3 shrink-0">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+          <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-500" />
+        </span>
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block text-[12px] font-bold text-[var(--ds-text-primary)]">
+            {items.length} Freigabe{items.length > 1 ? "n" : ""}
+          </span>
+          <span className="block text-[10px] font-medium text-amber-600 dark:text-amber-400">
+            Jetzt prüfen ›
+          </span>
+        </span>
+        <ShieldAlert className="h-4 w-4 shrink-0 text-amber-500" />
       </button>
     );
   }
@@ -103,7 +124,7 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
   return (
     <aside
       aria-label="Offene Freigaben"
-      className="fixed top-20 right-5 z-50 w-[370px] max-w-[calc(100vw-2rem)] rounded-[var(--ds-radius-lg)] border border-amber-500/45 bg-[var(--ds-bg-surface)] p-3.5 shadow-2xl"
+      className="fixed bottom-6 right-0 z-50 w-[370px] max-w-[calc(100vw-1rem)] rounded-l-xl border border-r-0 border-amber-500/60 bg-[var(--ds-bg-surface)] p-3.5 shadow-2xl"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -115,10 +136,10 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
         </div>
         <button
           type="button"
-          onClick={() => setMinimized(true)}
+          onClick={() => setExpanded(false)}
           className="cursor-pointer rounded p-1 text-[var(--ds-text-muted)] hover:bg-[var(--ds-bg-subtle)] hover:text-[var(--ds-text-primary)]"
-          title="Minimieren"
-          aria-label="Minimieren"
+          title="Auf Badge verkleinern"
+          aria-label="Auf Badge verkleinern"
         >
           <X className="h-3.5 w-3.5" />
         </button>
@@ -164,7 +185,7 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
           variant="ghost"
           className="ml-auto text-[11px]"
           onClick={() => {
-            setMinimized(true);
+            setExpanded(false);
             onOpenApprovals();
           }}
         >

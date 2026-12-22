@@ -208,6 +208,18 @@ export function useKanban(): KanbanController {
 
   useEffect(() => {
     void reload();
+    const iv = window.setInterval(() => {
+      if (!document.hidden) void reload();
+    }, 12000);
+    const onRefresh = () => void reload();
+    const onFocus = () => void reload();
+    window.addEventListener("archon:kanban-refresh", onRefresh);
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.clearInterval(iv);
+      window.removeEventListener("archon:kanban-refresh", onRefresh);
+      window.removeEventListener("focus", onFocus);
+    };
   }, [reload]);
 
   // Gantt/Graph erst beim Umschalten laden (der Board-Pfad bleibt schlank).

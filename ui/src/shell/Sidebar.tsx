@@ -344,70 +344,91 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
     const active = activePath === item.path;
     const Icon = item.icon;
     return (
-      <button
+      <div
         key={item.id}
-        id={`nav-${item.id}`}
-        type="button"
-        onClick={() => onNavigate(item.path)}
-        title={item.subtitle}
-        style={{
-          width: "100%",
-          display: "flex",
-          alignItems: "center",
-          gap: "10px",
-          padding: "2px 8px",
-          marginBottom: 2,
-          borderRadius: 6,
-          border: active ? "2px solid #000000" : "1px solid transparent",
-          background: active ? "rgba(255,255,255,0.65)" : "transparent",
-          boxShadow: active
-            ? "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)"
-            : "none",
-          color: "#0f172a",
-          textAlign: "left",
-          cursor: "pointer",
-          transition: "background-color 150ms, color 150ms",
-        }}
-        onMouseEnter={(e) => {
-          if (!active) e.currentTarget.style.background = "#f4f4f5";
-        }}
-        onMouseLeave={(e) => {
-          if (!active) e.currentTarget.style.background = "transparent";
-        }}
+        className="group relative flex items-center"
+        style={{ marginBottom: 2 }}
       >
-        <Icon size={16} strokeWidth={2} style={{ flexShrink: 0, color: "#000" }} />
-        <span style={{ minWidth: 0, flex: 1 }}>
-          <span
-            style={{
-              display: "block",
-              fontSize: "11.662px",
-              fontWeight: 600,
-              lineHeight: "14px",
-              color: "#09090b",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-            }}
-          >
-            {item.title}
+        <a
+          id={`nav-${item.id}`}
+          href={item.path}
+          onClick={(e) => {
+            // Strg+Klick / Mittelklick / Meta+Klick öffnet nativ im neuen Tab/Fenster
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+            e.preventDefault();
+            onNavigate(item.path);
+          }}
+          title={`${item.subtitle} (Strg+Klick oder ↗ für neues Fenster)`}
+          style={{
+            width: "100%",
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            padding: "2px 24px 2px 8px",
+            borderRadius: 6,
+            border: active ? "2px solid #000000" : "1px solid transparent",
+            background: active ? "rgba(255,255,255,0.65)" : "transparent",
+            boxShadow: active
+              ? "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)"
+              : "none",
+            color: "#0f172a",
+            textAlign: "left",
+            textDecoration: "none",
+            cursor: "pointer",
+            transition: "background-color 150ms, color 150ms",
+          }}
+          onMouseEnter={(e) => {
+            if (!active) e.currentTarget.style.background = "#f4f4f5";
+          }}
+          onMouseLeave={(e) => {
+            if (!active) e.currentTarget.style.background = "transparent";
+          }}
+        >
+          <Icon size={16} strokeWidth={2} style={{ flexShrink: 0, color: "#000" }} />
+          <span style={{ minWidth: 0, flex: 1 }}>
+            <span
+              style={{
+                display: "block",
+                fontSize: "11.662px",
+                fontWeight: 600,
+                lineHeight: "14px",
+                color: "#09090b",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {item.title}
+            </span>
+            <span
+              style={{
+                display: "block",
+                fontSize: "9.5px",
+                fontFamily:
+                  '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+                lineHeight: "11.875px",
+                color: "#94a3b8",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {item.subtitle}
+            </span>
           </span>
-          <span
-            style={{
-              display: "block",
-              fontSize: "9.5px",
-              fontFamily:
-                '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-              lineHeight: "11.875px",
-              color: "#94a3b8",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-            }}
-          >
-            {item.subtitle}
-          </span>
-        </span>
-      </button>
+        </a>
+        <a
+          href={item.path}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`${item.title} in neuem Tab / Fenster öffnen`}
+          aria-label={`${item.title} in neuem Tab öffnen`}
+          className="absolute right-1.5 rounded px-1 py-0.5 text-[10px] font-bold text-zinc-400 opacity-0 transition hover:bg-zinc-200 hover:text-zinc-900 group-hover:opacity-100"
+          style={{ textDecoration: "none" }}
+        >
+          ↗
+        </a>
+      </div>
     );
   };
 

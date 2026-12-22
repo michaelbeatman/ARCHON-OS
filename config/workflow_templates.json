@@ -1,5 +1,84 @@
 [
   {
+    "id": "short_video_obsidian_pipeline",
+    "title": "Short-Video-Pipeline (Obsidian -> Skript & Flow -> VoiceOver -> Showroom)",
+    "category": "Video & Content",
+    "description": "Semi-automatische 9:16-Short-Produktion (TikTok / YouTube Shorts): Nils extrahiert belegte Buchstellen aus deiner Obsidian-Bibliothek, Vincent schreibt direkt VoiceOver-Skript + Google-Flow-Prompts, du sprichst ein & legst Clips ab (HITL-Gate), danach wird das fertige Showroom-Paket erstellt.",
+    "header_image": "",
+    "schedule_hint": "",
+    "n8n_webhook_hint": "",
+    "inputs": [
+      {
+        "key": "book_folder",
+        "label": "Buch-Ordner im Vault",
+        "default": "02_Wissensbibliothek/10_Medizin_Gesundheit/codex_humanus_band_1_3"
+      },
+      {
+        "key": "topic",
+        "label": "Thema / Fokus",
+        "default": "Traditionelle Gewuerz- & Kraeuterkunde im Winter"
+      },
+      {
+        "key": "project_slug",
+        "label": "Projektordner (data/inbox/shorts/...)",
+        "default": "pilot-winter-kraeuter-short-01"
+      }
+    ],
+    "builtin": false,
+    "nodes": [
+      {
+        "id": "n1_research_sources",
+        "title": "1A. Quellen- & Themen-Auswahl ({{topic}})",
+        "type": "agent",
+        "agent_id": "research_scout",
+        "tool_preset": "research",
+        "soul_mode": "analytical",
+        "prompt": "STATION 1A (Projekt {{project_slug}}): Nutze ausschliesslich die bereitgestellten Buchauszuege aus {{book_folder}} zum Thema \"{{topic}}\". Waehle 1 starkes, filmisch greifbares kulinarisch-kulturelles Thema aus (Gewuerze, Kraeuter, Kueche, Geschichte, Tradition). Liefere eine kompakte Tabelle mit: (1) Exakter Dateipfad, (2) Exakte Seitenzahl, (3) Kurzes Originalzitat, (4) Kulinarisch-kultureller Fakt fuer das Skript. COMPLIANCE-REGEL: Filtere medizinische Heilversprechen, Diagnosen, Therapien und Dosierungen strikt heraus und markiere sie in einer eigenen Ausschluss-Zeile. Erfinde keine Seitenzahlen oder Zitate.",
+        "depends_on": [],
+        "require_hitl": false
+      },
+      {
+        "id": "n2_script_and_flow",
+        "title": "1B. VoiceOver-Skript (45-60s) & Google-Flow-Prompts",
+        "type": "agent",
+        "agent_id": "video_script_architect",
+        "tool_preset": "minimal",
+        "soul_mode": "creative",
+        "prompt": "STATION 1B (Projekt {{project_slug}}): Erstelle auf Basis der freigegebenen Fakten aus Station 1A (Quelle: {{book_folder}}): 1. Ein sprechfertiges 45-60-Sekunden-VoiceOver-Skript auf Deutsch (ca. 110-135 Woerter) mit klarer Hook in den ersten 3 Sekunden, natuerlicher Sprache ohne KI-Floskeln und [PAUSE]-Markierungen zum Einsprechen. 2. 6-8 konkrete, visuelle Google-Flow-Szenen-Prompts im 9:16-Hochformat (auf Englisch, filmisch, passend zum Sprechtext, mit Zeitcode). 3. Quellen-Zuordnung (Pfad + Seitenzahl) fuer jede inhaltliche Aussage. STRIKT VERBOTEN: Heilversprechen, Diagnosen, Dosierungen oder medizinische Bildsprache.",
+        "depends_on": [
+          "n1_research_sources"
+        ],
+        "require_hitl": false
+      },
+      {
+        "id": "n3_operator_voiceover_clips",
+        "title": "2. Operator-Gate: VoiceOver einsprechen & Flow-Clips ablegen",
+        "type": "gate",
+        "agent_id": "executive_decision_architect",
+        "tool_preset": "minimal",
+        "soul_mode": "strict",
+        "prompt": "HITL-Uebergabe fuer Projekt {{project_slug}}: 1. VoiceOver-Skript aus Station 1B pruefen und im Archon VoiceOver-Studio einsprechen. 2. Die 6-8 Google-Flow-Prompts in Google Flow generieren und die Clips unter data/inbox/shorts/{{project_slug}}/ ablegen. 3. Sobald Audio und Clips bereitliegen, hier auf Freigeben klicken fuer das Showroom-Paket.",
+        "depends_on": [
+          "n2_script_and_flow"
+        ],
+        "require_hitl": true
+      },
+      {
+        "id": "n4_showroom_package",
+        "title": "3+4. Schnitt-Befehl (ffmpeg) & Showroom-Veroeffentlichungspaket",
+        "type": "agent",
+        "agent_id": "usecase_workflow_architect",
+        "tool_preset": "minimal",
+        "soul_mode": "strict",
+        "prompt": "STATION 3+4 (Projekt {{project_slug}}): Erstelle das vollstaendige, veroeffentlichungsfertige Showroom-Paket fuer TikTok & YouTube Shorts: 1. Exakter ffmpeg-Kommando-Block fuer 9:16-Schnitt (1080x1920), Audio-Mix und Untertitel-Einbindung aus data/inbox/shorts/{{project_slug}}/. 2. Fertige Untertitel im SRT-Format passend zum VoiceOver-Skript. 3. 3 Titel-Varianten, plattformfertige Beschreibung (ohne Heilversprechen), 8-12 relevante Hashtags und die vollstaendige Quellenliste (Pfad + Seitenzahl). Kein automatischer Upload — Veroeffentlichung erfolgt manuell durch den Operator.",
+        "depends_on": [
+          "n3_operator_voiceover_clips"
+        ],
+        "require_hitl": false
+      }
+    ]
+  },
+  {
     "id": "neuer_prozessablauf",
     "title": "Neuer Prozessablauf",
     "category": "Eigene Workflows",

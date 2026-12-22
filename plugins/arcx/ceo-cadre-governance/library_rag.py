@@ -337,7 +337,7 @@ def search_library_hybrid(query_text: str, top_k: int = 5) -> Dict[str, Any]:
         rrf_scores: Dict[int, float] = {}
         chunk_meta: Dict[int, Tuple[str, str, str]] = {}
 
-        # Explizit genannte Wissensordner aus dem Prompt erkennen (in Reihenfolge des Vorkommens)
+        # Explizit genannte Wissensordner & Buch-Unterordner aus dem Prompt erkennen
         q_low = (query_text or "").lower()
         mentioned_folders: List[Tuple[int, str]] = []
         for f_name, _cnt in folders:
@@ -347,16 +347,48 @@ def search_library_hybrid(query_text: str, top_k: int = 5) -> Dict[str, Any]:
         mentioned_folders.sort(key=lambda x: x[0])
         primary_folder = mentioned_folders[0][1] if mentioned_folders else ""
 
-        # 1. FTS5 BM25-Kandidaten über alle 138k+ Chunks (<50 ms)
+        # Konkreten Buch-Unterordner (z.B. `codex_humanus_band_1_3`) aus dem Prompt erkennen
+        primary_book = ""
+        m_path = re.search(r"02_wissensbibliothek/[^/\s\"']+/([a-z0-9_äöüß-]{4,})", q_low)
+        if m_path:
+            cand = m_path.group(1).rstrip("/.,;:)")
+            if conn.execute("SELECT 1 FROM library_files WHERE rel_path LIKE ? LIMIT 1", (f"%/{cand}/%",)).fetchone():
+                primary_book = cand
+        if not primary_book:
+            for (rel_p,) in conn.execute(
+                "SELECT DISTINCT rel_path FROM library_files" + (" WHERE folder = ?" if primary_folder else ""),
+                (primary_folder,) if primary_folder else (),
+            ):
+                parts = str(rel_p).split("/")
+                if len(parts) >= 4:
+                    slug = parts[2].lower()
+                    if len(slug) >= 6 and slug in q_low:
+                        primary_book = parts[2]
+                        break
+
+        # 1. FTS5 BM25-Kandidaten über alle 140k+ Chunks (<50 ms)
         candidate_ids: List[int] = []
         if keywords:
-            _folder_words = set(re.findall(r"[a-zäöüß]{3,}", primary_folder.lower())) if primary_folder else set()
-            _filtered_kws = [kw for kw in keywords if kw not in _folder_words and kw not in ("wissensbibliothek", "nils", "bergmann")]
+            _scope_words = set(re.findall(r"[a-zäöüß]{3,}", f"{primary_folder} {primary_book}".lower()))
+            _filtered_kws = [kw for kw in keywords if kw not in _scope_words and kw not in ("wissensbibliothek", "nils", "bergmann")]
             _terms = [_fts_term(kw) for kw in (_filtered_kws or keywords)]
             fts_q = " OR ".join(dict.fromkeys(t for t in _terms if t))
             try:
                 rows: List[Tuple[int, str, str, str]] = []
-                if primary_folder:
+                if primary_book:
+                    rows = conn.execute(
+                        """
+                        SELECT c.chunk_id, c.rel_path, c.heading, c.content
+                        FROM library_fts f
+                        JOIN library_chunks c ON c.chunk_id = f.rowid
+                        WHERE library_fts MATCH ? AND c.rel_path LIKE ?
+                          AND c.rel_path NOT LIKE '%/_Index_%' AND length(c.content) >= 220
+                        ORDER BY bm25(library_fts)
+                        LIMIT 300
+                        """,
+                        (fts_q, f"%/{primary_book}/%"),
+                    ).fetchall()
+                if not rows and primary_folder:
                     rows = conn.execute(
                         """
                         SELECT c.chunk_id, c.rel_path, c.heading, c.content

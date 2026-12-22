@@ -219,39 +219,47 @@ def get_available_providers(settings: Optional[Dict[str, Any]] = None) -> List[D
 
 
 def search_wikipedia(query: str, lang: str = "de", max_results: int = 3) -> List[Dict[str, Any]]:
-    """Fragt die offizielle Wikipedia-API nach Artikeln und Textauszügen ab."""
+    """Fragt die offizielle Wikipedia-API per Volltextsuche (action=query&list=search) ab."""
     results = []
     headers = {"User-Agent": "ArchonOS-ResearchLab/2.0 (mailto:admin@archon-os.internal)"}
     try:
         encoded_query = urllib.parse.quote(query)
-        url = f"https://{lang}.wikipedia.org/w/api.php?action=opensearch&search={encoded_query}&limit={max_results}&namespace=0&format=json"
+        url = (
+            f"https://{lang}.wikipedia.org/w/api.php"
+            f"?action=query&list=search&srsearch={encoded_query}"
+            f"&srlimit={max_results}&srnamespace=0&utf8=1&format=json"
+        )
         req = urllib.request.Request(url, headers=headers)
         with urllib.request.urlopen(req, timeout=6) as response:
             data = json.loads(response.read().decode("utf-8"))
-            if len(data) >= 2:
-                titles = data[1]
-                urls = data[3] if len(data) >= 4 else []
-                for i, title in enumerate(titles):
-                    link = urls[i] if i < len(urls) else f"https://{lang}.wikipedia.org/wiki/{urllib.parse.quote(title)}"
-                    snippet = ""
-                    try:
-                        sum_url = f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(title.replace(' ', '_'))}"
-                        sreq = urllib.request.Request(sum_url, headers=headers)
-                        with urllib.request.urlopen(sreq, timeout=4) as sresp:
-                            sdata = json.loads(sresp.read().decode("utf-8"))
-                            snippet = sdata.get("extract", "")
-                    except Exception as _exc:
-                        _archon_exc_logger.debug("[research_engine] Ignorierte Ausnahme (Z.168): %s", _exc)
-                    if not snippet:
-                        snippet = f"Wikipedia-Artikel: {title}"
-                    results.append({
-                        "title": title,
-                        "snippet": sanitize_injection_text(snippet[:500]),
-                        "url": link,
-                        "source": "Wikipedia",
-                        "domain": f"{lang}.wikipedia.org",
-                        "type": "encyclopedia"
-                    })
+            hits = ((data.get("query") or {}).get("search") or []) if isinstance(data, dict) else []
+            for hit in hits[:max_results]:
+                if not isinstance(hit, dict):
+                    continue
+                title = str(hit.get("title") or "").strip()
+                if not title:
+                    continue
+                link = f"https://{lang}.wikipedia.org/wiki/{urllib.parse.quote(title.replace(' ', '_'))}"
+                snippet = ""
+                try:
+                    sum_url = f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(title.replace(' ', '_'))}"
+                    sreq = urllib.request.Request(sum_url, headers=headers)
+                    with urllib.request.urlopen(sreq, timeout=4) as sresp:
+                        sdata = json.loads(sresp.read().decode("utf-8"))
+                        snippet = sdata.get("extract", "")
+                except Exception as _exc:
+                    _archon_exc_logger.debug("[research_engine] Ignorierte Ausnahme (Z.168): %s", _exc)
+                if not snippet:
+                    raw_snip = re.sub(r"<[^>]+>", "", str(hit.get("snippet") or "")).strip()
+                    snippet = raw_snip or f"Wikipedia-Artikel: {title}"
+                results.append({
+                    "title": title,
+                    "snippet": sanitize_injection_text(snippet[:500]),
+                    "url": link,
+                    "source": "Wikipedia",
+                    "domain": f"{lang}.wikipedia.org",
+                    "type": "encyclopedia"
+                })
     except Exception as e:
         print(f"[ResearchEngine] Wikipedia Suche fehlgeschlagen: {e}")
     return results
@@ -306,7 +314,7 @@ def search_duckduckgo(query: str, max_results: int = 5) -> List[Dict[str, Any]]:
         except ImportError:
             from duckduckgo_search import DDGS
         ddgs = DDGS()
-        ddg_res = list(ddgs.text(query, max_results=max_results))
+        ddg_res = list(ddgs.text(query, max_results=max_results, backend="duckduckgo,brave"))
         for r in ddg_res:
             title = r.get("title", "")
             body = r.get("body", "")
@@ -447,7 +455,7 @@ def search_grokipedia(query: str, max_results: int = 2) -> List[Dict[str, Any]]:
             from ddgs import DDGS
         except ImportError:
             from duckduckgo_search import DDGS
-        for r in DDGS().text(f"site:grokipedia.com {query}", max_results=max_results * 3):
+        for r in DDGS().text(f"site:grokipedia.com {query}", max_results=max_results * 3, backend="duckduckgo,brave"):
             href = r.get("href", "")
             if "grokipedia.com/page/" not in href:
                 continue

@@ -533,29 +533,35 @@ def run_research_mission_v2(
     profile: str = "deep",
     agent_role: str = "Lead Research Analyst",
     settings: Optional[Dict[str, Any]] = None,
+    search_query: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Recherche mit Reflexionsschleife. Schreibt keine Dateien."""
     t0 = time.time()
     engines = engines or ["duckduckgo", "grokipedia", "wikipedia", "arxiv"]
     fast_model = fast_model or model
     cfg = settings or {}
+    eff_search_query = str(search_query or "").strip() or query
 
     seen: set = set()
     all_sources: List[Dict[str, Any]] = []
     blocked_total = 0
-    asked = [query]
+    asked = [eff_search_query]
     rounds_log: List[Dict[str, Any]] = []
-    queries = [query]
+    queries = [eff_search_query]
+    search_errors: List[str] = []
 
     for rnd in range(1, max_rounds + 1):
         raw: List[Dict[str, Any]] = []
         # Folgerunden nur Websuche: Wikipedia/ArXiv liefern fuer Detailfragen wenig und drosseln (HTTP 429)
         round_engines = engines if rnd == 1 else [e for e in engines if e not in ("wikipedia", "arxiv")]
         for q in queries:
-            raw += _search_round(q, round_engines, depth, cfg)
+            try:
+                raw += _search_round(q, round_engines, depth, cfg)
+            except Exception as _sr_exc:
+                search_errors.append(str(_sr_exc))
         fresh, blocked = _clean(raw, seen)
         blocked_total += blocked
-        n_pages = _enrich(fresh, query, max_pages, scrapers)
+        n_pages = _enrich(fresh, eff_search_query, max_pages, scrapers)
         all_sources += fresh
         entry = {"round": rnd, "queries": list(queries), "new_sources": len(fresh), "pages_scraped": n_pages}
 
@@ -572,8 +578,21 @@ def run_research_mission_v2(
 
     if not all_sources:
         # Keine Evidenz: nicht aus dem Modellgedaechtnis antworten
-        return {"status": "no_evidence", "query": query, "rounds": rounds_log, "total_sources": 0,
-                "duration_seconds": round(time.time() - t0, 2), "synthesis": "", "sources": []}
+        reason = (
+            f"Suchdienst nicht erreichbar: {search_errors[0]}"
+            if search_errors else "keine Treffer gefunden"
+        )
+        return {
+            "status": "no_evidence",
+            "query": query,
+            "search_query": eff_search_query,
+            "failure_reason": reason,
+            "rounds": rounds_log,
+            "total_sources": 0,
+            "duration_seconds": round(time.time() - t0, 2),
+            "synthesis": "",
+            "sources": [],
+        }
 
     domains = set(s.get("domain", "") for s in all_sources
                   if s.get("domain") and not s.get("ai_generated"))
@@ -598,13 +617,17 @@ def run_research_mission_v2(
                     or str(synth.get("status") or "").strip().lower() in ("error", "unverified")
                     or bool(synth.get("error_code")) or not synthesis_text.strip())
     synth_code = str(synth.get("error_code") or base._EMPTY_SYNTHESIS_CODE)
+    synth_err_detail = str(synth.get("error") or synth.get("message") or synth_code or "").strip()
+    failure_reason = f"Modellfehler ({synth_err_detail})" if synth_failed else ""
 
     return {
         "status": "error" if synth_failed else "success",
         "sufficient": not synth_failed,
         "error_code": synth_code if synth_failed else "",
         "synthesis_error_code": synth_code if synth_failed else "",
+        "failure_reason": failure_reason,
         "query": query,
+        "search_query": eff_search_query,
         "model": model if synth_failed else str(synth.get("model_used") or model),
         "fast_model": fast_model,
         "duration_seconds": round(time.time() - t0, 2),

@@ -68,6 +68,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "type": "research",
                     "agent_id": "research_scout",
                     "model": "openrouter/mistralai/mistral-5-flash",
+                    "search_query": "{{topic}}",
                     "tool_preset": "research",
                     "soul_mode": "analytical",
                     "prompt": "Recherchiere zu '{{topic}}' fuer die Zielgruppe '{{audience}}' aus kulinarischer und kultureller Perspektive (Herkunft, Geschmack, Tradition, Zubereitung). Keine Heilversprechen und keine medizinischen Aussagen. Belege jede Angabe mit nachpruefbarer Quelle.",
@@ -939,7 +940,7 @@ def save_workflow_template(payload: Dict[str, Any]) -> Dict[str, Any]:
             "max_retries": int(raw.get("max_retries") or 1),
             "timeout_sec": int(raw.get("timeout_sec") or 300),
         }
-        for opt_str in ("channel", "model", "plugin_id"):
+        for opt_str in ("channel", "model", "plugin_id", "search_query"):
             if raw.get(opt_str):
                 node_obj[opt_str] = str(raw[opt_str]).strip()
         if isinstance(raw.get("plugin_params"), dict):
@@ -1260,7 +1261,7 @@ _DAG_NODE_PASSTHROUGH_KEYS = (
     "max_retries", "timeout_sec", "soul_mode", "reasoning_effort",
     "tool_preset", "model", "channel", "save_to_showroom",
     "max_revisions", "min_quality_score", "quality_gate",
-    "max_turns", "output_schema", "media_config", "plugin_id", "plugin_params",
+    "max_turns", "output_schema", "media_config", "plugin_id", "plugin_params", "search_query",
     # D13/HIGH: Run-Cap und Trajectory-Identitaet MUESSEN in den DAG.
     "max_budget_eur", "cost_limit_eur", "trajectory_id", "root_ticket_id",
 )
@@ -1288,7 +1289,7 @@ def _build_dag_def_from_template(
         for key in _DAG_NODE_PASSTHROUGH_KEYS:
             if node.get(key) is not None:
                 val = node[key]
-                if key == "expected_output" and isinstance(val, str):
+                if key in ("expected_output", "search_query") and isinstance(val, str):
                     val = _render_vars(val, resolved_inputs)
                 elif key in ("plugin_params", "media_config") and isinstance(val, dict):
                     val = {

@@ -162,20 +162,28 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
     if extra:
         query = f"{query}\n\nZusaetzlicher Kontext:\n" + "\n---\n".join(extra[:4])
 
+    search_query = str(node.get("search_query") or "").strip() or None
     try:
         import research_engine_v2
+        run_kwargs: Dict[str, Any] = {
+            "max_rounds": max(1, min(4, int(node.get("max_rounds", 2)))),
+            "max_pages": max(1, min(10, int(node.get("max_pages", 4)))),
+            "depth": max(1, min(5, int(node.get("depth", 3)))),
+        }
+        if search_query:
+            run_kwargs["search_query"] = search_query
         result = await asyncio.to_thread(
             research_engine_v2.run_research_mission_v2,
             query,
-            max_rounds=max(1, min(4, int(node.get("max_rounds", 2)))),
-            max_pages=max(1, min(10, int(node.get("max_pages", 4)))),
-            depth=max(1, min(5, int(node.get("depth", 3)))),
+            **run_kwargs,
         )
     except Exception as exc:
         logger.error("[WorkflowDAG] Research-Knoten fehlgeschlagen: %s", exc, exc_info=exc)
+        reason = f"Suchdienst nicht erreichbar: {exc}"
         return {
             "status": "error",
-            "content": f"Research fehlgeschlagen: {exc}",
+            "error": reason,
+            "content": f"Research fehlgeschlagen ({reason})",
             "agent_id": "research_scout",
             "node_id": node.get("id"),
         }
@@ -193,7 +201,18 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
         url = str(src.get("url") or src.get("link") or "")[:200]
         domain = str(src.get("domain") or "")
         source_lines.append(f"[{idx}] {title} — {domain} — {url}")
-    ok = bool(synthesis) and result.get("status") != "no_evidence"
+    ok = bool(synthesis) and result.get("status") not in ("no_evidence", "error")
+
+    failure_reason = ""
+    if not ok:
+        raw_reason = str(result.get("failure_reason") or "").strip()
+        if raw_reason:
+            failure_reason = raw_reason
+        elif result.get("status") == "no_evidence" or not sources:
+            failure_reason = "keine Treffer gefunden"
+        else:
+            err_code = str(result.get("error_code") or result.get("synthesis_error_code") or result.get("status") or "").strip()
+            failure_reason = f"Modellfehler ({err_code})" if err_code else "Modellfehler (leere Synthese)"
 
     # Batch D: Dossier aus dem strukturierten v2-Ergebnis schreiben (gleicher
     # Pfad wie run_research_mission_reflect). Fehler duerfen den Research-Knoten
@@ -209,12 +228,12 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
 
     content = (
         "### Research-Synthese (quellenbasiert)\n"
-        f"{synthesis or '(keine Synthese — Status: ' + str(result.get('status')) + ')'}\n\n"
+        f"{synthesis or ('(keine Synthese — Grund: ' + failure_reason + ')')}\n\n"
         f"### Verifikationsstatus\n{verdict}\n\n"
         f"### Belegquellen ({len(sources)})\n" + "\n".join(source_lines)
         + (f"\n\n### Research-Dossier\n{dossier_path}" if dossier_path else "")
     )
-    return {
+    out_dict: Dict[str, Any] = {
         "status": "success" if ok else "error",
         "content": content,
         "synthesis": synthesis,
@@ -225,6 +244,9 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
         "agent_id": "research_scout",
         "node_id": node.get("id"),
     }
+    if not ok:
+        out_dict["error"] = failure_reason
+    return out_dict
 
 
 def _estimate_dag_node_cost_eur(node: Dict[str, Any], model: str) -> float:

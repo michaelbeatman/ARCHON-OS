@@ -205,6 +205,11 @@ def _loop_evidence(event: Dict[str, Any]) -> str:
     return suffix
 
 
+# Lifecycle-Ereignisse des DAG-Runners sind keine Agent-Tool-Aufrufe und
+# duerfen bei mehrstufigen HITL-Pausen nicht als Werkzeugschleife zaehlen.
+_NON_TOOL_LOOP_EVENTS = frozenset({"dag_run_complete"})
+
+
 def _detect_tool_loops(events: List[Dict[str, Any]]) -> Tuple[List[str], List[Dict[str, Any]]]:  # noqa: F821  # type: ignore[name-definedname-definedname-defined]
     """D13-M2: Loop-Erkennung unabhaengig von identischen args_hash.
 
@@ -215,8 +220,12 @@ def _detect_tool_loops(events: List[Dict[str, Any]]) -> Tuple[List[str], List[Di
       3. zyklische Wiederholung eines `(agent_id, tool_name)`-Musters der
          Laenge 2..4 — auch ueber Agentgrenzen hinweg (A->x->B->y->A).
     """
+    tool_events = [
+        e for e in events
+        if str(e.get("tool_name") or "") not in _NON_TOOL_LOOP_EVENTS
+    ]
     found: Dict[str, Dict[str, Any]] = {}
-    n = len(events)
+    n = len(tool_events)
 
     def _add(key: str, event: Dict[str, Any], rule: str) -> None:
         if key not in found:
@@ -231,22 +240,22 @@ def _detect_tool_loops(events: List[Dict[str, Any]]) -> Tuple[List[str], List[Di
     streak = 1
     for i in range(1, n):
         same = (
-            events[i]["args_hash"] == events[i - 1]["args_hash"]
-            and events[i]["tool_name"] == events[i - 1]["tool_name"]
+            tool_events[i]["args_hash"] == tool_events[i - 1]["args_hash"]
+            and tool_events[i]["tool_name"] == tool_events[i - 1]["tool_name"]
         )
         streak = streak + 1 if same else 1
         if streak >= LOOP_MIN_REPEAT:
-            _add(f"tool_loop:{events[i]['tool_name']}", events[i], "args_hash_streak")
+            _add(f"tool_loop:{tool_events[i]['tool_name']}", tool_events[i], "args_hash_streak")
 
-    for i, event in enumerate(events):
-        window = events[max(0, i - LOOP_WINDOW + 1): i + 1]
+    for i, event in enumerate(tool_events):
+        window = tool_events[max(0, i - LOOP_WINDOW + 1): i + 1]
         count = sum(1 for e in window if e.get("tool_name") == event.get("tool_name"))
         if count >= LOOP_MIN_REPEAT:
             _add(f"tool_loop:{event['tool_name']}", event, "tool_name_frequency")
 
     pairs = [
         (str(e.get("agent_id") or ""), str(e.get("tool_name") or ""))
-        for e in events
+        for e in tool_events
     ]
     for length in range(2, min(4, n // 2) + 1):
         for end in range(2 * length, n + 1):
@@ -255,7 +264,7 @@ def _detect_tool_loops(events: List[Dict[str, Any]]) -> Tuple[List[str], List[Di
             if pattern == previous and len(set(pattern)) >= 2:
                 idx = end - 1
                 key = "tool_loop:cycle:" + "/".join(tool for _, tool in pattern)
-                _add(key, events[idx], "cyclic_agent_tool_pattern")
+                _add(key, tool_events[idx], "cyclic_agent_tool_pattern")
                 break
         if any(d["rule"] == "cyclic_agent_tool_pattern" for d in found.values()):
             break

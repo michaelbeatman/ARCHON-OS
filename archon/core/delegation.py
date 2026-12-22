@@ -51,8 +51,9 @@ class HandoffDelegationPayload(BaseModel):
     # nichts verloren (vorher: validiert + HMAC-signiert + persistiert).
     @field_validator("ziel_agent", "auftrag")
     @classmethod
-    def _reject_control_chars(cls, v: str) -> str:
-        if any(ord(ch) < 32 or ord(ch) == 127 for ch in v):
+    def _reject_control_chars(cls, v: str, info: Any = None) -> str:
+        allowed_ws = () if getattr(info, "field_name", "") == "ziel_agent" else ("\n", "\r", "\t")
+        if any((ord(ch) < 32 and ch not in allowed_ws) or ord(ch) == 127 for ch in v):
             raise ValueError("Steuerzeichen im Delegations-Payload nicht erlaubt.")
         return v
 

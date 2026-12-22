@@ -125,7 +125,7 @@ export function ForYouGateView({
     <div className="@container mx-auto w-full max-w-4xl space-y-4 p-3 pb-4" data-testid="for-you-gate">
       <Button variant="ghost" size="sm" onClick={onBack}>
         <ArrowLeft className="h-4 w-4" />
-        Zurück zu „Für dich“
+        Zurück zur Übersicht
       </Button>
 
       {!gate && errorBox}

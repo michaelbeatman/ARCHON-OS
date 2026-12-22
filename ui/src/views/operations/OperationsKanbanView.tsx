@@ -11,6 +11,7 @@ import { KanbanToolbar } from "@/views/operations/KanbanToolbar";
 import { NewTaskModal } from "@/views/operations/NewTaskModal";
 import { ScrumPanel } from "@/views/operations/ScrumPanel";
 import { TaskDetailDrawer } from "@/views/operations/TaskDetailDrawer";
+import { taskFromUrl } from "@/views/foryou/ForYouContext";
 import {
   COLUMNS,
   EMPTY_FILTERS,
@@ -73,13 +74,19 @@ export default function OperationsKanbanView() {
     };
   }, [reloadBoard]);
 
-  // „Für dich“ öffnet Karten ohne eigenes Werkzeug im bekannten Karten-Fenster.
+  // „Human Interaction“ öffnet Karten ohne eigenes Werkzeug im bekannten Karten-Fenster.
   const openDetail = controller.openDetail;
   useEffect(() => {
     const onOpenCard = (event: Event) => {
       const taskId = (event as CustomEvent<{ taskId?: string }>).detail?.taskId;
       if (taskId) void openDetail(taskId);
     };
+    const linked = taskFromUrl("kanban");
+    if (linked) {
+      // Direktlink nur einmal einlösen, sonst öffnet sich das Fenster bei jeder Rückkehr ins Kanban.
+      window.history.replaceState(null, "", `${window.location.pathname}?tab=kanban`);
+      void openDetail(linked);
+    }
     window.addEventListener("archon:ops-open-task", onOpenCard);
     return () => window.removeEventListener("archon:ops-open-task", onOpenCard);
   }, [openDetail]);

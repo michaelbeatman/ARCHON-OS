@@ -84,7 +84,7 @@ export function KanbanCard({
   const modelLabel = String(rec.model ?? rec.model_override ?? "").trim();
   const createdLabel = formatShortDateTime(task.created_at);
 
-  // Wartet die Karte auf den Menschen, führt sie in dasselbe Werkzeug wie „Für dich“.
+  // Wartet die Karte auf den Menschen, führt sie in dasselbe Werkzeug wie „Human Interaction“.
   const { items, open } = useForYou();
   const forYou = items?.find((entry) => entry.id === task.id);
   const openTask = () => (forYou ? open(forYou) : onOpen());

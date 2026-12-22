@@ -14,6 +14,12 @@ interface ForYouState {
   close: () => void;
 }
 
+/** `?tab=…&task=…`: Direktlink aus der Dashboard-Kachel in eine Aufgabe. */
+export function taskFromUrl(tab: "foryou" | "kanban"): string | null {
+  const params = new URLSearchParams(window.location.search);
+  return params.get("tab") === tab ? params.get("task") : null;
+}
+
 const ForYouContext = createContext<ForYouState>({
   items: null,
   error: "",
@@ -37,7 +43,7 @@ export function ForYouProvider({
 }) {
   const [items, setItems] = useState<ForYouItem[] | null>(null);
   const [error, setError] = useState("");
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(() => taskFromUrl("foryou"));
 
   const reload = useCallback(async () => {
     try {

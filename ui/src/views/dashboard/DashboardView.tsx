@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { useI18n } from "@/lib/i18n";
+import { HumanInteractionTile } from "@/views/foryou/HumanInteractionTile";
 import { Button, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 
 const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
@@ -571,7 +572,10 @@ export function DashboardView() {
         </aside>
 
         <main className="inhalt">
-          {showZones && (
+          {showZones && <HumanInteractionTile onNavigate={navigate} />}
+
+          {/* Nur bei offenen Richtlinien-Anfragen: „Keine offenen Freigaben“ würde der Kachel darüber widersprechen. */}
+          {showZones && gates.some((g) => g.id !== "-") && (
             <section className="karte" id="zone-freigaben" aria-label={t("dashboard.gates_label", "Freigaben und Blockaden")}>
               <div className="zone1-kopf">
                 <div>
@@ -579,7 +583,6 @@ export function DashboardView() {
                   <p>{t("dashboard.gates_sub", "Offene HITL-Freigaben, direkt aus der API")}</p>
                 </div>
               </div>
-              {gates.length === 0 && <p style={{ fontSize: 12, color: "var(--muted)" }}>{t("dashboard.loading", "lädt…")}</p>}
               {gates.map((g) => (
                 <div className="gate" key={g.id}>
                   <div className="gate-info">

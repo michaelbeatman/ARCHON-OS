@@ -1,4 +1,4 @@
-/** Ansicht „Für dich“ (`/api/needs-me/for-you`, `backend/for_you.py`). */
+/** Ansicht „Human Interaction“ (`/api/needs-me/for-you`, `backend/for_you.py`). */
 import { apiFetch } from "./client";
 import type { WorkflowGateContext } from "./kanban";
 

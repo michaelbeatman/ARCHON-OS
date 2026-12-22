@@ -1,0 +1,71 @@
+{
+  "id": "archonThemen0001",
+  "name": "Archon: Themenvorschläge um 8 Uhr",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0,30 8-20 * * *"
+            }
+          ]
+        }
+      },
+      "id": "themen-uhr",
+      "name": "Ab 8 Uhr, alle 30 Minuten",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Archon erzeugt nur eine Liste pro Tag. Die weiteren Anstösse holen sie nach, wenn der Rechner um 8 Uhr aus war."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://archon-os:8501/api/needs-me/topics/daily",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "themen-anstoss",
+      "name": "Archon sucht Themen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "archonUploadKey1",
+          "name": "Archon Upload-Schluessel"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Ab 8 Uhr, alle 30 Minuten": {
+      "main": [
+        [
+          {
+            "node": "Archon sucht Themen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  }
+}

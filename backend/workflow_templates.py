@@ -49,6 +49,8 @@ def _builtin_templates() -> List[Dict[str, Any]]:
             "inputs": [
                 {"key": "topic", "label": "Thema", "default": "Kardamom und Zimt in der Winterkueche"},
                 {"key": "audience", "label": "Zielgruppe", "default": "Genuss- und Kulturinteressierte (Kurzvideo 9:16)"},
+                {"key": "focus", "label": "Blickwinkel der Recherche", "default": "kulinarische und kulturelle Perspektive (Herkunft, Geschmack, Tradition, Zubereitung)"},
+                {"key": "material", "label": "Eigene Notizen (optional)", "default": ""},
             ],
             "builtin": True,
             "nodes": [
@@ -75,7 +77,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "engines": ["openrouter_web", "wikipedia", "duckduckgo", "youtube_hooks"],
                     "tool_preset": "research",
                     "soul_mode": "analytical",
-                    "prompt": "Recherchiere zu '{{topic}}' fuer die Zielgruppe '{{audience}}' aus kulinarischer und kultureller Perspektive (Herkunft, Geschmack, Tradition, Zubereitung). Keine Heilversprechen und keine medizinischen Aussagen. Belege jede Angabe mit nachpruefbarer Quelle.",
+                    "prompt": "Recherchiere zu '{{topic}}' fuer die Zielgruppe '{{audience}}'. Blickwinkel: {{focus}}. Keine Heilversprechen und keine medizinischen Aussagen. Belege jede Angabe mit nachpruefbarer Quelle.\n{{material}}",
                     "depends_on": ["kv_plan_gate"],
                     "require_hitl": False,
                 },

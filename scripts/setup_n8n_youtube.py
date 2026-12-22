@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Richtet den privaten YouTube-Upload in n8n ein (auf dem Rechner ausfuehren, Docker muss laufen).
+"""Richtet YouTube-Upload und taegliche Themenvorschlaege in n8n ein (auf dem Rechner ausfuehren, Docker muss laufen).
 
-Legt in n8n den Workflow aus scripts/n8n_youtube_upload.json, den Schluessel zwischen
+Legt in n8n die Workflows aus scripts/n8n_*.json, den Schluessel zwischen
 Archon und n8n und eine leere YouTube-Anmeldung an. Die Google-Anmeldung selbst macht
 der Mensch in n8n; eine vorhandene bleibt bei einem erneuten Aufruf unberuehrt.
 Mit --test wird danach ein kurzes Testvideo privat hochgeladen.
@@ -13,7 +13,8 @@ import sys
 from typing import Any
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WORKFLOW_FILE = os.path.join(ROOT, "scripts", "n8n_youtube_upload.json")
+WORKFLOW_FILES = [os.path.join(ROOT, "scripts", name)
+                  for name in ("n8n_youtube_upload.json", "n8n_themen_taeglich.json")]
 N8N = os.environ.get("N8N_CONTAINER_NAME", "n8n")
 ARCHON = os.environ.get("ARCHON_CONTAINER_NAME", "ARCHON-OS")
 KEY_ID, YOUTUBE_ID = "archonUploadKey1", "archonYoutube001"
@@ -79,16 +80,19 @@ def main() -> int:
         listed = _docker("exec", N8N, "n8n", "export:credentials", "--all", check=False)
         first_time = f'"{YOUTUBE_ID}"' not in listed
         _import("credentials", credentials(key, first_time))
-        with open(WORKFLOW_FILE, encoding="utf-8") as fh:
-            workflow = json.load(fh)
-        _import("workflow", [workflow])
-        _docker("exec", N8N, "n8n", "publish:workflow", f"--id={workflow['id']}")
-        # Erst der Neustart macht die Adresse des Workflows erreichbar.
+        workflows = []
+        for path in WORKFLOW_FILES:
+            with open(path, encoding="utf-8") as fh:
+                workflows.append(json.load(fh))
+        _import("workflow", workflows)
+        for workflow in workflows:
+            _docker("exec", N8N, "n8n", "publish:workflow", f"--id={workflow['id']}")
+        # Erst der Neustart macht Adresse und Zeitplan der Workflows scharf.
         _docker("restart", N8N)
     except (OSError, RuntimeError) as exc:
         print(f"FEHLER: {exc}")
         return 1
-    print("OK: Workflow eingerichtet." + (" Jetzt fehlt nur noch die Google-Anmeldung in n8n." if first_time else
+    print("OK: Workflows eingerichtet." + (" Jetzt fehlt nur noch die Google-Anmeldung in n8n." if first_time else
                                           " Die vorhandene Google-Anmeldung bleibt erhalten."))
     return 0
 

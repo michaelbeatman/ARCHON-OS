@@ -14,6 +14,7 @@ const taskUrl = (item: ForYouItem) =>
 /** Kachel für das Dashboard: wie viel wartet, und die drei am längsten wartenden Aufgaben. */
 export function HumanInteractionTile({ onNavigate }: { onNavigate: (url: string) => void }) {
   const [items, setItems] = useState<ForYouItem[] | null>(null);
+  const [topics, setTopics] = useState(0);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -23,6 +24,7 @@ export function HumanInteractionTile({ onNavigate }: { onNavigate: (url: string)
         .then((res) => {
           if (!alive) return;
           setItems(res.items ?? []);
+          setTopics(res.topics?.open.length ?? 0);
           setFailed(false);
         })
         .catch(() => alive && setFailed(true));
@@ -88,6 +90,17 @@ export function HumanInteractionTile({ onNavigate }: { onNavigate: (url: string)
             </li>
           ))}
         </ul>
+      )}
+      {topics > 0 && (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ds-border)] pt-3">
+          <p className="text-sm font-semibold text-[var(--ds-text-primary)]">
+            {topics === 1 ? "1 Themenvorschlag" : `${topics} Themenvorschläge`} für dein nächstes Video
+          </p>
+          <Button onClick={() => onNavigate("/app/operations?tab=foryou")}>
+            Themen ansehen
+            <ArrowRight className="h-4 w-4" />
+          </Button>
+        </div>
       )}
     </section>
   );

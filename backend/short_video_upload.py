@@ -188,9 +188,13 @@ def _explain(status_code: int, error: str) -> str:
     return f"Der Upload ist fehlgeschlagen: {error or f'n8n meldet Fehler {status_code}'}"
 
 
+def _n8n_base_url() -> str:
+    # Wie workflow_node_plugins.n8n_default_base_url; ein Import von dort waere ein Zyklus.
+    return str(os.environ.get("N8N_URL") or "").strip().rstrip("/") or "http://n8n:5678"
+
+
 def _send(video: Path, meta: Dict[str, Any]) -> Dict[str, Any]:
     from backend.privacy_router import get_privacy_config
-    from backend.workflow_node_plugins import n8n_default_base_url
 
     if bool(get_privacy_config().get("zero_egress_strict")):
         raise UploadError("Der strenge Datenschutz-Modus ist an, deshalb verlässt kein Video den Rechner.")
@@ -207,7 +211,7 @@ def _send(video: Path, meta: Dict[str, Any]) -> Dict[str, Any]:
     try:
         with video.open("rb") as handle, httpx.Client(trust_env=False, timeout=httpx.Timeout(UPLOAD_TIMEOUT_SEC, connect=10)) as client:
             res = client.post(
-                f"{n8n_default_base_url()}{WEBHOOK_PATH}",
+                f"{_n8n_base_url()}{WEBHOOK_PATH}",
                 headers={"X-Archon-Upload-Key": upload_key()},
                 data=fields,
                 files={"video": ("video.mp4", handle, "video/mp4")},

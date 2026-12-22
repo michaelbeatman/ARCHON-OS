@@ -66,6 +66,30 @@ export interface VideoUpload {
   url: string;
 }
 
+export interface TopicSuggestion {
+  id: string;
+  topic: string;
+  audience: string;
+  why: string;
+  trend: string;
+  chance: "hoch" | "mittel" | "niedrig";
+  /** Gemessene Zahlen in fertigen Sätzen. */
+  evidence: string[];
+  links: { title: string; url: string }[];
+  /** Passende Notizen aus der eigenen Wissensbibliothek. */
+  notes: { path: string; name: string; excerpt: string }[];
+}
+
+export interface TopicOverview {
+  day: string;
+  is_today: boolean;
+  status: "idle" | "running" | "done" | "failed";
+  message: string;
+  warnings: string[];
+  open: TopicSuggestion[];
+  parked: TopicSuggestion[];
+}
+
 const BASE = "/api/needs-me/for-you";
 const DECIDE_TIMEOUT_MS = 60_000;
 const RENDER_TIMEOUT_MS = 300_000;
@@ -73,7 +97,7 @@ const CUT_TIMEOUT_MS = 900_000;
 
 const gateUrl = (taskId: string) => `${BASE}/${encodeURIComponent(taskId)}`;
 
-export const fetchForYou = () => apiFetch<{ items: ForYouItem[]; uploads?: VideoUpload[] }>(BASE, { timeoutMs: 15_000 });
+export const fetchForYou = () => apiFetch<{ items: ForYouItem[]; uploads?: VideoUpload[]; topics?: TopicOverview }>(BASE, { timeoutMs: 15_000 });
 
 export const fetchForYouGate = (taskId: string) => apiFetch<ForYouGate>(gateUrl(taskId), { timeoutMs: 20_000 });
 
@@ -108,6 +132,16 @@ export const saveUploadMeta = (taskId: string, meta: UploadMeta) =>
 
 export const retryUpload = (runId: string) =>
   apiFetch(`/api/needs-me/uploads/${encodeURIComponent(runId)}/retry`, { method: "POST", timeoutMs: CUT_TIMEOUT_MS });
+
+/** Sucht jetzt neue Themen; die Liste erscheint nach etwa einer Minute. */
+export const refreshTopics = () => apiFetch("/api/needs-me/topics/refresh", { method: "POST" });
+
+export const decideTopic = (id: string, action: "start" | "park" | "discard") =>
+  apiFetch<{ run_id: string }>(`/api/needs-me/topics/${encodeURIComponent(id)}`, {
+    method: "POST",
+    body: { action },
+    timeoutMs: DECIDE_TIMEOUT_MS,
+  });
 
 export const decideForYou = (taskId: string, decision: "approve" | "reject") =>
   apiFetch("/api/decisions/decide", {

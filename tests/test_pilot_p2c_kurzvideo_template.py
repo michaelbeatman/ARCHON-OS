@@ -49,13 +49,14 @@ def test_kurzvideo_pilot_template_structure_and_validation():
         if exp_type == "gate":
             assert node.get("require_hitl") is True
 
-    # Inhaltliche Leitplanken: kulinarisch & kulturell, keine Heilversprechen
+    # Inhaltliche Leitplanken: ohne eigene Angabe kulinarisch & kulturell, keine Heilversprechen
     work_prompts = " ".join(
         str(n.get("prompt") or "").lower()
         for n in nodes
         if n["id"] in ("kv_research", "kv_script", "kv_package")
     )
-    assert "kulinarisch" in work_prompts
+    assert "{{focus}}" in work_prompts
+    assert "kulinarisch" in next(i["default"] for i in tpl["inputs"] if i["key"] == "focus")
     assert "heilversprechen" in work_prompts
 
     # Materialisiertes DAG ist gueltig und uebernimmt max_budget_eur + Modell

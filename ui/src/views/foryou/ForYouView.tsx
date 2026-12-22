@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { ActionBadge, ActionTiles, buttonLabel } from "./actionKinds";
 import { ForYouGateView } from "./ForYouGateView";
 import { useForYou } from "./ForYouContext";
+import { TopicList } from "./TopicList";
 import { UploadList } from "./UploadList";
 
 /** „Stimme 2 von 5 · es fehlen 3" mit Balken. */
@@ -74,7 +75,7 @@ function ForYouCard({ item, onOpen }: { item: ForYouItem; onOpen: () => void }) 
 }
 
 export function ForYouView() {
-  const { items, uploads, error, openId, open, close, reload } = useForYou();
+  const { items, uploads, topics, error, openId, open, close, reload } = useForYou();
   const [notice, setNotice] = useState("");
 
   if (openId) {
@@ -131,6 +132,13 @@ export function ForYouView() {
             />
           ))}
         </ul>
+      )}
+      {topics && (
+        <TopicList
+          topics={topics}
+          onNotice={setNotice}
+          onChanged={reload}
+        />
       )}
       <UploadList title="Zuletzt hochgeladen" uploads={uploads.filter((u) => u.status === "done")} onChanged={reload} />
     </div>

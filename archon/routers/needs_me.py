@@ -14,16 +14,17 @@ Entscheidungen vor, es erteilt sie nicht.
 from __future__ import annotations
 
 import asyncio
+import hmac
 import logging
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
-from backend import for_you, short_video_cut, short_video_upload
+from backend import for_you, short_video_cut, short_video_upload, topic_suggestions
 from backend.auto_review import AutoReviewRequest, run_auto_review
 from backend.needs_me_panel import (
     NEEDS_ME_SSE_EVENT,
@@ -260,7 +261,8 @@ def _gate_session(gate: Mapping[str, Any]) -> dict[str, Any]:
 def api_for_you(request: Request) -> dict[str, Any]:
     require_approver(request)
     items = for_you.list_for_you()
-    return {"status": "success", "items": items, "total": len(items), "uploads": short_video_upload.list_uploads()}
+    return {"status": "success", "items": items, "total": len(items), "uploads": short_video_upload.list_uploads(),
+            "topics": topic_suggestions.overview()}
 
 
 @router.get("/for-you/{task_id}")
@@ -353,6 +355,54 @@ def api_upload_retry(request: Request, run_id: str) -> dict[str, Any]:
         return {"status": "success", "upload": short_video_upload.upload_video(run_id)}
     except short_video_upload.UploadError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+# --------------------------------------------------------------------------
+# Themenvorschlaege: n8n stoesst taeglich an, der Mensch waehlt.
+# --------------------------------------------------------------------------
+# n8n hat keine Benutzerrolle: ohne den Rollenzaun des Routers, dafuer mit eigenem Schluessel.
+_n8n_router = APIRouter()
+
+
+@_n8n_router.post("/topics/daily")
+def api_topics_daily(request: Request) -> dict[str, Any]:
+    """Anstoss durch n8n. Eigener Schluessel statt Session, hoechstens eine Liste pro Tag."""
+    given = request.headers.get("x-archon-upload-key", "").encode("utf-8")
+    if not hmac.compare_digest(given, short_video_upload.upload_key().encode("utf-8")):
+        raise HTTPException(status_code=401, detail="Falscher Schlüssel.")
+    return {"status": "success", **topic_suggestions.start_generation()}
+
+
+router.routes.extend(_n8n_router.routes)
+
+
+@router.post("/topics/refresh")
+def api_topics_refresh(request: Request) -> dict[str, Any]:
+    require_approver(request)
+    return {"status": "success", **topic_suggestions.start_generation(manual=True)}
+
+
+class TopicActionBody(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    action: Literal["start", "park", "discard"]
+
+
+@router.post("/topics/{topic_id}")
+def api_topics_decide(request: Request, topic_id: str, body: TopicActionBody) -> dict[str, Any]:
+    """Auswahl des Menschen: Video starten, aufs Wartegleis legen oder verwerfen."""
+    require_approver(request)
+    run_id = ""
+    try:
+        if body.action == "start":
+            run_id = topic_suggestions.start_video(topic_id)
+        elif body.action == "park":
+            topic_suggestions.park(topic_id)
+        else:
+            topic_suggestions.discard(topic_id)
+    except topic_suggestions.TopicError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"status": "success", "run_id": run_id}
 
 
 @router.get("/for-you/{task_id}/clips/{filename}")

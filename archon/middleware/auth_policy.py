@@ -44,6 +44,10 @@ _AUTH_PUBLIC_EXACT: Set[str] = {
     # backend/operations_calendar.py — bewusst NUR dieser exakte Pfad, kein
     # Prefix, damit kein weiterer /api/-Pfad geoeffnet wird.
     "/api/v1/calendar/webhooks/push",
+    # Taeglicher Anstoss der Themenvorschlaege durch n8n, ohne Session-Token.
+    # Der Endpunkt prueft selbst den Schluessel X-Archon-Upload-Key (hmac)
+    # und startet hoechstens eine Themensuche pro Tag, nie einen Lauf.
+    "/api/needs-me/topics/daily",
 }
 
 # --- RAG-Sync-Zugang: Env statt Klartext, fail-fast ------------------------

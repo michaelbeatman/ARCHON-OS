@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { fetchForYou, type ForYouItem, type VideoUpload } from "@/lib/api/forYou";
+import { fetchForYou, type ForYouItem, type TopicOverview, type VideoUpload } from "@/lib/api/forYou";
 
 const POLL_MS = 10_000;
 
@@ -8,6 +8,8 @@ interface ForYouState {
   items: ForYouItem[] | null;
   /** Zuletzt abgenommene Videos mit ihrem YouTube-Stand. */
   uploads: VideoUpload[];
+  /** Themenvorschläge des Tages und Wartegleis. */
+  topics: TopicOverview | null;
   error: string;
   reload: () => Promise<void>;
   /** Geöffneter Haltepunkt (Karten-ID) oder `null` für die Liste. */
@@ -25,6 +27,7 @@ export function taskFromUrl(tab: "foryou" | "kanban"): string | null {
 const ForYouContext = createContext<ForYouState>({
   items: null,
   uploads: [],
+  topics: null,
   error: "",
   reload: async () => {},
   openId: null,
@@ -46,6 +49,7 @@ export function ForYouProvider({
 }) {
   const [items, setItems] = useState<ForYouItem[] | null>(null);
   const [uploads, setUploads] = useState<VideoUpload[]>([]);
+  const [topics, setTopics] = useState<TopicOverview | null>(null);
   const [error, setError] = useState("");
   const [openId, setOpenId] = useState<string | null>(() => taskFromUrl("foryou"));
 
@@ -54,6 +58,7 @@ export function ForYouProvider({
       const res = await fetchForYou();
       setItems(res.items ?? []);
       setUploads(res.uploads ?? []);
+      setTopics(res.topics ?? null);
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Aufgaben konnten nicht geladen werden.");
@@ -87,8 +92,8 @@ export function ForYouProvider({
   const close = useCallback(() => setOpenId(null), []);
 
   const value = useMemo(
-    () => ({ items, uploads, error, reload, openId, open, close }),
-    [items, uploads, error, reload, openId, open, close],
+    () => ({ items, uploads, topics, error, reload, openId, open, close }),
+    [items, uploads, topics, error, reload, openId, open, close],
   );
   return <ForYouContext.Provider value={value}>{children}</ForYouContext.Provider>;
 }

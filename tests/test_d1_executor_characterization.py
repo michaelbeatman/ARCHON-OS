@@ -48,6 +48,7 @@ _PROFILES = "archon.core.profiles.api_get_hermes_profiles"
 _TOOL_RUNTIME = "backend.tool_runtime.execute_agent_tool"
 _CLIP_MATRIX = "backend.content_machine.generate_video_clip_matrix"
 _COST = "backend.llm_kernel.estimate_model_cost_usd"
+_PRICES = "backend.llm_prices.get_llm_prices"
 
 
 def _ok(content: str = "Antwort", **extra: Any) -> Dict[str, Any]:
@@ -102,6 +103,8 @@ def _run(
         patch(_KANBAN),
         # api_get_hermes_profiles wird per asyncio.to_thread aufgerufen -> synchron.
         patch(_PROFILES, new=profiles),
+        # Ohne Live-Preisliste, sonst haengt der Sollwert vom Netz und vom Tagespreis ab.
+        patch(_PRICES, return_value={"status": "success", "prices": {}}),
     ]
     if extra_patches:
         patches.extend(extra_patches)

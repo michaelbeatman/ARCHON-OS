@@ -1319,7 +1319,7 @@
       "keys": 11,
       "measured_with": "full-run ueber --mypy-files (identischer Scope wie CI)",
       "mypy_version": "2.4.1",
-      "scope_files": 630,
+      "scope_files": 637,
       "total_errors": 23
     },
     "passthrough": {

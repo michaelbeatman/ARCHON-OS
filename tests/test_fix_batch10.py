@@ -35,6 +35,7 @@ def test_m19_hermes_profiles_writes_to_repo_root(tmp_path, monkeypatch):
 
     monkeypatch.setattr("archon.routers._rbac._checker", lambda r: {"role": "admin"})
     monkeypatch.setattr("archon.core.runtime.APP_ROOT", str(tmp_path))
+    monkeypatch.setattr("archon.core.profiles_ssot.APP_ROOT", str(tmp_path))
     monkeypatch.setattr(hp_mod, "get_hermes_profiles_base_dirs", lambda: [str(tmp_path / "profiles")])
     monkeypatch.setattr(api_provider, "set_profile_model", lambda p, m, provider: {"status": "ok"})
 

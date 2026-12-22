@@ -1857,7 +1857,7 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
             )
             cap = DEFAULT_MAX_DELEGATIONS_PER_RESPONSE
             payloads, invalid_blocks = _parse_delegation_blocks(
-                full_assistant_text, fanout_cap=max(cap, len(full_assistant_text) // 8 + 1)
+                full_assistant_text, fanout_cap=max(cap, len(full_assistant_text) // 8 + 1), session_id=str(session_id or "")
             )
             seen_hashes = {
                 f"{str(p.get('ziel_agent') or '')}:{str(p.get('auftrag') or '')[:40]}"

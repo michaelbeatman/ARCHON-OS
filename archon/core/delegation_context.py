@@ -214,7 +214,7 @@ def resolve_server_delegation_context(
     """Überschreibt client gelieferte Kontextfelder mit Server-Werten."""
     # B5: niemals die trajectory_id aus dem LLM-Payload lesen. Der Key kommt
     # ausschliesslich aus dem signierten Root-Ticket / der Server-Session.
-    tid = trajectory_id or _server_trajectory_id_from_payload(payload)
+    tid = trajectory_id or _server_trajectory_id_from_payload(payload, session_id=session_id, task_id=task_id)
     allocation = _server_budget_allocation(task_id)
     active_trace = _server_delegation_trace_context(payload)
     return {

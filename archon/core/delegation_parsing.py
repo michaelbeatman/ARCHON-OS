@@ -45,7 +45,7 @@ class DelegationIssueList(list):
     omitted_count: int = 0
 
 
-def _parse_delegation_blocks(text: str, fanout_cap: Optional[int] = None):
+def _parse_delegation_blocks(text: str, fanout_cap: Optional[int] = None, session_id: str = ""):
     """Findet alle ```delegation```-JSON-Blöcke sowie Fallback-JSON-Zeilen.
 
     D13/HIGH: zentraler Fan-out-Cap (5). Ueberschuss wird NICHT stillschweigend
@@ -66,7 +66,7 @@ def _parse_delegation_blocks(text: str, fanout_cap: Optional[int] = None):
             try:
                 # F030: EIN kanonisches Schema, EIN Aufruf, serverseitig
                 # aufgelöst und signiert (kein Freitext, keine Doppelprojektion).
-                payload = _core().canonicalize_delegation_payload(raw)
+                payload = _core().canonicalize_delegation_payload(raw, session_id=session_id)
                 h = f"{payload['ziel_agent']}:{payload['auftrag'][:40]}"
                 if h not in seen_hashes:
                     valid.append(payload)
@@ -79,7 +79,7 @@ def _parse_delegation_blocks(text: str, fanout_cap: Optional[int] = None):
     for m in re.finditer(r'\{[^{}]*"ziel_agent"\s*:\s*"[^"]+"[^{}]*"auftrag"\s*:\s*"[^"]+"[^{}]*\}', text, re.DOTALL):
         raw = m.group(0).strip()
         try:
-            payload = _core().canonicalize_delegation_payload(raw)
+            payload = _core().canonicalize_delegation_payload(raw, session_id=session_id)
             h = f"{payload['ziel_agent']}:{payload['auftrag'][:40]}"
             if h not in seen_hashes:
                 valid.append(payload)

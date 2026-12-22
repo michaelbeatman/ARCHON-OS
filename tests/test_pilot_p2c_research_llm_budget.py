@@ -297,7 +297,7 @@ def test_kurzvideo_pilot_reaches_script_gate_with_clean_search_openrouter_model_
         assert float(r_out.get("cost_usd") or 0.0) > 0.0, r_out
         assert float(s_out.get("cost_usd") or 0.0) > 0.0, s_out
         assert float(run.get("total_cost_usd") or 0.0) > 0.0, run
-        assert "SPRECHTEXT" in str(s_out.get("content") or "")
+        assert "sprechtext" in str(s_out.get("content") or "")
 
 
 def test_research_no_hits_fails_with_clear_reason(tmp_path, monkeypatch):

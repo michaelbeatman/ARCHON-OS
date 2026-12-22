@@ -176,6 +176,11 @@ def check_workflow_gate_waiting(
 
     if found_run_status is None:
         return False, f"Workflow-Lauf '{rid}' wurde im Workflow-Speicher nicht gefunden."
+    if found_run_status == "running" and found_node_status == "awaiting_gate":
+        return (
+            False,
+            f"Workflow-Lauf '{rid}' speichert den Haltepunkt gerade noch. Bitte in ein paar Sekunden erneut freigeben.",
+        )
     if found_run_status != "paused":
         return (
             False,

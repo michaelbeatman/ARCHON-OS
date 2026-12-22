@@ -189,9 +189,17 @@ def test_flightlog_audit_failure_is_escalated(tmp_path, monkeypatch):
 
     db = str(tmp_path / "dag.db")
     out = dag._finalize_run_sync(db, "run-flight", "wf", "completed", None, "traj-x", {})
-    assert out["final_status"] == "blocked"
-    assert "SILENT_FAILURE" in str(out["cycle_error"])
+    # Entscheidung 2d: Flightlog-Funde warnen sichtbar, stoppen den Lauf aber nicht.
+    assert out["final_status"] == "completed"
+    assert out["flight_flags"] == ["loop"]
+    assert any("loop" in w for w in out["warnings"])
+    # Der ausgefallene Audit-Eintrag muss weiterhin eskaliert werden ...
     assert "audit_write_failed" in escalations
+
+    # ... und im strikten Audit-Modus den Abschluss hart abbrechen.
+    monkeypatch.setenv("ARCHON_AUDIT_STRICT", "1")
+    with pytest.raises(RuntimeError, match="ARCHON_AUDIT_STRICT"):
+        dag._finalize_run_sync(db, "run-flight-strict", "wf", "completed", None, "traj-y", {})
 
 
 def test_recover_orphaned_runs_terminates_expired_lease(tmp_path):

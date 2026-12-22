@@ -28,10 +28,10 @@ def test_kurzvideo_pilot_template_structure_and_validation():
         ("kv_plan_gate", "gate", None, []),
         ("kv_research", "research", "research_scout", ["kv_plan_gate"]),
         ("kv_script", "agent", "video_script_architect", ["kv_research"]),
-        ("kv_script_gate", "gate", None, ["kv_script"]),
-        ("kv_material_gate", "gate", None, ["kv_script_gate"]),
-        ("kv_package", "agent", "content_repurposing_specialist", ["kv_material_gate"]),
-        ("kv_final_gate", "gate", None, ["kv_package"]),
+        ("kv_script_gate", "gate", None, ["kv_script", "kv_research"]),
+        ("kv_material_gate", "gate", None, ["kv_script_gate", "kv_script"]),
+        ("kv_package", "agent", "content_repurposing_specialist", ["kv_material_gate", "kv_script"]),
+        ("kv_final_gate", "gate", None, ["kv_package", "kv_script"]),
     ]
 
     nodes = tpl.get("nodes") or []

@@ -12,6 +12,8 @@ export type KanbanErrorKind =
   | "session"
   | "forbidden"
   | "not_approvable"
+  | "decision_required"
+  | "conflict"
   | "wip_exceeded"
   | "not_found"
   | "invalid"
@@ -67,7 +69,10 @@ function isApprovabilityCode(code?: string, message?: string): boolean {
 
 export function kindForStatus(status: number, code?: string, message?: string): KanbanErrorKind {
   if (status === 0) return "network";
-  if (status === 409) return isApprovabilityCode(code, message) ? "not_approvable" : "unknown";
+  if (status === 409) {
+    if (code === "decision_direct_patch_blocked") return "decision_required";
+    return isApprovabilityCode(code, message) ? "not_approvable" : "conflict";
+  }
   if (status === 503) return "session";
   if (status === 403) return "forbidden";
   if (status === 404) return "not_found";
@@ -124,6 +129,19 @@ export function errorCopy(error: KanbanError, t: TFn): ErrorCopy {
           "view.operations.err_not_approvable_hint",
           "Der Task wartet nicht mehr auf Autonomie-Freigabe. Bitte Board neu laden.",
         ),
+      };
+    case "decision_required":
+      return {
+        title: t("view.operations.err_decision", "Diese Karte braucht deine Entscheidung"),
+        hint: t(
+          "view.operations.err_decision_hint",
+          "Öffne die Karte und klicke unten im Kasten auf „Freigeben“ oder „Ablehnen“. Verschieben reicht nicht.",
+        ),
+      };
+    case "conflict":
+      return {
+        title: t("view.operations.err_conflict", "Im Moment nicht möglich"),
+        hint: t("view.operations.err_conflict_hint", "Der Grund steht in der Meldung unten."),
       };
     case "wip_exceeded":
       return {

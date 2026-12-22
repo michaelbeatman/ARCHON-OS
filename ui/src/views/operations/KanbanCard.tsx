@@ -73,6 +73,9 @@ export function KanbanCard({
   );
   const tags = taskTags(task);
   const awaitingApproval = String(task.block_kind ?? "") === "approval";
+  // Karten mit Entscheidung duerfen nie per Statuswechsel erledigt werden (Server: 409).
+  const hasDecision = Boolean(task.decision);
+  const openDecision = hasDecision && String(task.decision?.status ?? "offen").trim().toLowerCase() === "offen";
   const rec = task as Record<string, unknown>;
   const description = String(rec.description ?? rec.body ?? rec.prompt ?? "").trim();
   const projectLabel = String(rec.project_folder ?? rec.project_id ?? "").trim();
@@ -89,7 +92,7 @@ export function KanbanCard({
       role="button"
       tabIndex={0}
       aria-pressed={selected}
-      draggable={!busy}
+      draggable={!busy && !hasDecision}
       onDragStart={(event) => {
         event.dataTransfer.setData("text/plain", task.id);
         event.dataTransfer.effectAllowed = "move";
@@ -192,8 +195,24 @@ export function KanbanCard({
         </button>
       )}
 
+      {/* Entscheidungen werden im geöffneten Fenster geprüft und freigegeben */}
+      {openDecision && !awaitingApproval && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpen();
+          }}
+          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-amber-600 disabled:opacity-50"
+        >
+          <AlertOctagon className="h-3.5 w-3.5 shrink-0" />
+          <span>Prüfen und freigeben</span>
+        </button>
+      )}
+
       {/* Grüner 1-Klick-Abnehmen-Button in Review & QA (bei Workflow-JSON inkl. automatischem Import) */}
-      {column === "review" && onQuickAccept && !awaitingApproval && (
+      {column === "review" && onQuickAccept && !awaitingApproval && !hasDecision && (
         <button
           type="button"
           disabled={busy || importingWf}

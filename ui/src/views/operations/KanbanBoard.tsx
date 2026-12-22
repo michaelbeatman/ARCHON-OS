@@ -229,6 +229,10 @@ export function KanbanBoard({
               if (!taskId) return;
               const task = tasks.find((entry) => entry.id === taskId);
               if (task && String(task.status ?? "").toLowerCase() === column.writeStatus) return;
+              if (task?.decision) {
+                onOpen(taskId);
+                return;
+              }
               onMove(taskId, column.id, column.writeStatus);
             }}
             style={{

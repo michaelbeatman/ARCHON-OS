@@ -247,7 +247,7 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
         )
     except Exception as exc:
         logger.error("[WorkflowDAG] Research-Knoten fehlgeschlagen: %s", exc, exc_info=exc)
-        reason = f"Suchdienst nicht erreichbar: {exc}"
+        reason = f"Recherche abgebrochen ({type(exc).__name__}): {exc}"
         return {
             "status": "error",
             "error": reason,

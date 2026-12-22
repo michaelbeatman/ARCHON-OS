@@ -237,7 +237,8 @@ def _wait_for_gate(dres, run_id: str, node_id: str, wf_db: str, timeout: float =
         run = dres.get_workflow_run(run_id, db_path=wf_db)
         if run:
             node = (run.get("nodes") or {}).get(node_id) or {}
-            if node.get("status") == "awaiting_gate":
+            # Erst freigeben, wenn auch der Lauf selbst als pausiert gespeichert ist.
+            if node.get("status") == "awaiting_gate" and run.get("status") == "paused":
                 return run, str((node.get("output") or {}).get("decision_id") or "")
         time.sleep(0.05)
     raise AssertionError(f"Timeout waiting for gate {node_id} on {run_id}: {dres.get_workflow_run(run_id, db_path=wf_db)}")

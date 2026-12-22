@@ -45,6 +45,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
             "schedule_hint": "",
             "n8n_webhook_hint": "",
             "max_budget_eur": 2.0,
+            "token_budget": 200000,
             "inputs": [
                 {"key": "topic", "label": "Thema", "default": "Kardamom und Zimt in der Winterkueche"},
                 {"key": "audience", "label": "Zielgruppe", "default": "Genuss- und Kulturinteressierte (Kurzvideo 9:16)"},
@@ -1426,6 +1427,31 @@ def launch_workflow_run(
     run_id = str(res.get("run_id") or "")
     if run_id and not dag_def.get("root_ticket_id"):
         dag_def["root_ticket_id"] = run_id
+
+    # Budget fuer Agent- und Research-Schritte verbindlich registrieren (sonst TASK_BUDGET_NOT_REGISTERED).
+    budget_subtasks = [
+        {
+            "id": str(node.get("kanban_task_id") or ""),
+            "agent_id": str(node.get("agent_id") or "default"),
+            "title": str(node.get("title") or node.get("id") or ""),
+        }
+        for node in (dag_def.get("nodes") or [])
+        if str(node.get("type") or "").lower() in ("agent", "research") and node.get("kanban_task_id")
+    ]
+    if budget_subtasks:
+        from backend.role_budget_engine import allocate_task_budget_to_subagents
+
+        total_tokens = int((tpl or {}).get("token_budget") or 60000)
+        total_eur = float((tpl or {}).get("max_budget_eur") or 0.0)
+        alloc = allocate_task_budget_to_subagents(
+            parent_task_id=run_id,
+            total_token_budget=total_tokens,
+            subtasks=budget_subtasks,
+            total_cost_limit_eur=total_eur,
+        )
+        if not isinstance(alloc, dict) or str(alloc.get("status") or "").lower() in ("blocked", "error"):
+            raise RuntimeError(f"Workflow-Budget konnte nicht angelegt werden: {alloc}")
+
     exec_info: Dict[str, Any] = {"execution": "skipped"}
     if execute and dag_def.get("nodes"):
         exec_info = _schedule_dag_execution(dag_def, run_id)

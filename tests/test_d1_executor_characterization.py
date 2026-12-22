@@ -181,9 +181,7 @@ def test_meta_golden_layer_can_actually_fail():
 def test_c4_baseline_golden_output_and_negativprobe():
     out = _run(_node(), [_ok("Fertig.")])
 
-    # D12 (`INVARIANTS §3`): `_cost_usd = None` + `+=` wirft TypeError ->
-    # der except-Zweig setzt cost_usd=None / cost_unverified=True. Das ist der
-    # VERIFIZIERTE Normalfall, nicht der Fehlerfall. Nicht "bereinigen"!
+    # Echte Kostenberechnung fuer das genutzte Modell (10 in / 10 out): > 0 und verifiziert.
     expected = _golden(
         out,
         status="success",
@@ -194,12 +192,12 @@ def test_c4_baseline_golden_output_and_negativprobe():
         kanban_task_id=None,
         input_tokens=10,
         output_tokens=10,
-        cost_usd=None,
-        cost_unverified=True,
+        cost_usd=1.4e-05,
+        cost_unverified=False,
     )
     _assert_golden(out, expected)
     assert "model" in out and "cost_usd" in out and "cost_unverified" in out
-    _negativprobe(out, expected, "cost_usd", 0.0)
+    _negativprobe(out, expected, "cost_usd", None)
 
 
 # ---------------------------------------------------------------------------
@@ -484,16 +482,15 @@ def test_c10_cost_failure_is_none_not_zero_d12_and_negativprobe():
 
 
 def test_c10_d12_is_always_active_even_without_mocked_failure():
-    """VERIFIZIERT (25.11.): `_cost_usd = None` + `+= `_est_cost(...)` wirft
-    `TypeError: unsupported operand type(s) for +=: 'NoneType' and 'float'`.
-    Der except-Zweig ist damit der *Normalfall* — auch ohne gemockten Fehler.
-    Ein spaeterer Split darf das NICHT zu `0.0` 'vereinfachen' (INVARIANTS §3).
+    """Mit korrigiertem `_compute_node_cost` (Startwert 0.0) liefert der Normalfall
+    echte Kosten (`cost_unverified=False`), waehrend fehlende Token weiterhin
+    `cost_usd=None, cost_unverified=True` ergeben.
     """
     out = _run(_node(), [_ok("Fertig.")])
-    expected = _golden(out, status="success", cost_usd=None, cost_unverified=True)
+    expected = _golden(out, status="success", cost_usd=1.4e-05, cost_unverified=False)
     _assert_golden(out, expected)
-    _negativprobe(out, expected, "cost_usd", 0.0)
-    _negativprobe(out, expected, "cost_unverified", False)
+    _negativprobe(out, expected, "cost_usd", None)
+    _negativprobe(out, expected, "cost_unverified", True)
 
 
 # ---------------------------------------------------------------------------
@@ -849,8 +846,8 @@ def test_b0b_success_kanban_final_and_full_return_schema():
         "status": "success", "node_id": "n-char", "agent_id": "default",
         "model": "mock/model", "content": "Fertig.", "error": "",
         "input_tokens": 10, "output_tokens": 10, "kanban_task_id": "task-f",
-        "cost_usd": None, "cost_unverified": True,
+        "cost_usd": 1.4e-05, "cost_unverified": False,
     }
     assert set(expected).issubset(out)
     _assert_golden(out, expected)
-    _negativprobe(out, expected, "cost_unverified", False)
+    _negativprobe(out, expected, "cost_unverified", True)

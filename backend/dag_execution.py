@@ -187,7 +187,7 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
             prompt=user_prompt,
             agent_id=step_agent_id,
             agent_name=str(node.get("title") or step_agent_id),
-            role="Lead Research Analyst",
+            role="Research Analyst",
             system_prompt=system_prompt,
             model=eff_model,
             provider=eff_prov,
@@ -283,6 +283,20 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
         f"### Belegquellen ({len(sources)})\n" + "\n".join(source_lines)
         + (f"\n\n### Research-Dossier\n{dossier_path}" if dossier_path else "")
     )
+    r_in = int(agg_res.get("input_tokens") or result.get("input_tokens") or 0)
+    r_out = int(agg_res.get("output_tokens") or result.get("output_tokens") or 0)
+    r_model = str(agg_res.get("model") or result.get("model") or step_model or "")
+    r_cost_usd, r_cost_unverified = _compute_node_cost(
+        res={"input_tokens": r_in, "output_tokens": r_out},
+        model=r_model,
+        _esc_model="",
+        _repair_in=0,
+        _repair_out=0,
+        _esc_in=0,
+        _esc_out=0,
+        _repair_model_used="",
+    )
+
     out_dict: Dict[str, Any] = {
         "status": "success" if ok else "error",
         "content": content,
@@ -291,8 +305,13 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
         "verdict": verdict,
         "total_sources": len(sources),
         "dossier_path": dossier_path,
-        "agent_id": "research_scout",
+        "agent_id": step_agent_id,
         "node_id": node.get("id"),
+        "model": r_model,
+        "input_tokens": r_in,
+        "output_tokens": r_out,
+        "cost_usd": r_cost_usd,
+        "cost_unverified": r_cost_unverified,
     }
     if not ok:
         out_dict["error"] = failure_reason
@@ -459,7 +478,7 @@ def _compute_node_cost(
     Cluster 7 kommen als **gleichnamige Parameter** herein, ``locals()`` findet
     sie also exakt wie zuvor im Facade-Scope. Keine Mechanik-Aenderung.
     """
-    _cost_usd = None
+    _cost_usd: Optional[float] = 0.0
     _cost_unverified = True
     try:
         from backend.llm_kernel import estimate_model_cost_usd as _est_cost
@@ -469,13 +488,15 @@ def _compute_node_cost(
         _esc_out_tok = int(locals().get("_esc_out", 0) or 0)
         _base_in = int(res.get("input_tokens") or 0) - _rep_in_tok - _esc_in_tok
         _base_out = int(res.get("output_tokens") or 0) - _rep_out_tok - _esc_out_tok
+        if not (_base_in or _base_out or _rep_in_tok or _rep_out_tok or _esc_in_tok or _esc_out_tok):
+            return None, True
         if _base_in or _base_out:
-            _cost_usd += _est_cost(model, _base_in, _base_out)  # type: ignore[operator]
+            _cost_usd += _est_cost(model, _base_in, _base_out)
         if _rep_in_tok or _rep_out_tok:
-            _cost_usd += _est_cost(locals().get("_repair_model_used") or model, _rep_in_tok, _rep_out_tok)  # type: ignore[operator]
+            _cost_usd += _est_cost(locals().get("_repair_model_used") or model, _rep_in_tok, _rep_out_tok)
         if _esc_in_tok or _esc_out_tok:
-            _cost_usd += _est_cost(_esc_model or model, _esc_in_tok, _esc_out_tok)  # type: ignore[operator]
-        _cost_usd = round(_cost_usd, 6)  # type: ignore[arg-type]
+            _cost_usd += _est_cost(_esc_model or model, _esc_in_tok, _esc_out_tok)
+        _cost_usd = round(_cost_usd, 6)
         _cost_unverified = False
     except Exception as _cost_exc:
         # D12: kein 0.0 als realer Wert bei fehlgeschlagener Berechnung.

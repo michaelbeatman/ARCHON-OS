@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CUSTOM_TEMPLATES_PATH = os.path.join(WORKSPACE_DIR, "config", "workflow_templates.json")
+CUSTOM_TEMPLATES_PATH = os.path.join(os.environ.get("ARCHON_DATA_DIR") or ("/app/data" if os.path.isdir("/app/data") and os.access("/app/data", os.W_OK) else os.path.join(WORKSPACE_DIR, "config")), "workflow_templates.json")
 _FILE_LOCK = threading.Lock()
 logger = logging.getLogger(__name__)
 

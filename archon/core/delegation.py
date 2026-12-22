@@ -1819,13 +1819,12 @@ def _execute_delegation(delegator_id, payload, provider, all_keys, origin_sessio
             task_id = new_task_id
         finally:
             kconn.close()
-        # D11-H3: Annahme-Envelope VOR dem Dispatch anlegen. Der Gate im Worker
-        # darf nicht mehr durch `no_handoff_for_task` freigeschaltet werden.
+        try:
+            from backend.role_budget_engine import allocate_task_budget_to_subagents as _alloc_tb
+            _alloc_tb(parent_task_id=new_task_id, total_token_budget=int(_handoff_payload.get("token_budget") or 60000), subtasks=[], total_cost_limit_eur=0.50, orchestrator_reserve_pct=1.0)
+        except Exception as _ae: logger.warning("[Delegation] Budget-Allokation %s: %s", new_task_id, _ae)
         try:
             from backend.handoff_desk import handoff_desk
-
-            # N11-F02: correlation_id NUR aus dem signierten Payload; kein
-            # abgeleitetes "trace:<id>".
             _envelope = _create_child_handoff_envelope(
                 task_id=new_task_id,
                 from_agent=str(delegator_id or ""),

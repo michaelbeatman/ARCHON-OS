@@ -302,6 +302,25 @@ def _embed_query_openrouter(query_text: str) -> Optional[Tuple[array.array, floa
         return None
 
 
+def _fts_term(kw: str) -> str:
+    clean = re.sub(r"[^A-Za-zÄÖÜäöüß0-9]", "", kw or "").lower()
+    if not clean:
+        return ""
+    # Deutsche Komposita & Flexionen für FTS5-Präfixsuche aufbrechen (z.B. kräuterwissen -> kräuter*, rezepte -> rezept*)
+    if clean.endswith("wissen") and len(clean) >= 9:
+        return f"{clean[:-6]}*"
+    for suf in ("ischen", "ische", "liches", "liche", "ungen", "ende", "ende", "en", "er", "es", "e"):
+        if len(clean) >= len(suf) + 5 and clean.endswith(suf):
+            return f"{clean[:-len(suf)]}*"
+    return f"{clean}*" if len(clean) >= 5 else f'"{clean}"'
+
+
+def _is_ocr_garbage(text: str) -> bool:
+    if not text or len(text) < 40:
+        return True
+    return (text.count(" ") / len(text)) < 0.08
+
+
 def search_library_hybrid(query_text: str, top_k: int = 5) -> Dict[str, Any]:
     """Hybrid-Suche: SQLite FTS5 BM25 + optionale OpenRouter-Vektor-RRF."""
     sync_library_fts(force=False)
@@ -331,7 +350,10 @@ def search_library_hybrid(query_text: str, top_k: int = 5) -> Dict[str, Any]:
         # 1. FTS5 BM25-Kandidaten über alle 138k+ Chunks (<50 ms)
         candidate_ids: List[int] = []
         if keywords:
-            fts_q = " OR ".join(f'"{kw.replace(chr(34), "")}"' for kw in keywords)
+            _folder_words = set(re.findall(r"[a-zäöüß]{3,}", primary_folder.lower())) if primary_folder else set()
+            _filtered_kws = [kw for kw in keywords if kw not in _folder_words and kw not in ("wissensbibliothek", "nils", "bergmann")]
+            _terms = [_fts_term(kw) for kw in (_filtered_kws or keywords)]
+            fts_q = " OR ".join(dict.fromkeys(t for t in _terms if t))
             try:
                 rows: List[Tuple[int, str, str, str]] = []
                 if primary_folder:
@@ -360,10 +382,14 @@ def search_library_hybrid(query_text: str, top_k: int = 5) -> Dict[str, Any]:
                         """,
                         (fts_q,),
                     ).fetchall()
-                for rank, (cid, rel, heading, content) in enumerate(rows, start=1):
+                _kept = 0
+                for cid, rel, heading, content in rows:
+                    if _is_ocr_garbage(content):
+                        continue
+                    _kept += 1
                     candidate_ids.append(cid)
-                    if rank <= 30:
-                        rrf_scores[cid] = rrf_scores.get(cid, 0.0) + 1.0 / (60.0 + rank)
+                    if _kept <= 30:
+                        rrf_scores[cid] = rrf_scores.get(cid, 0.0) + 1.0 / (60.0 + _kept)
                     chunk_meta[cid] = (rel, heading, content)
             except sqlite3.OperationalError as exc:
                 logger.debug("[LibraryRAG] FTS5 Query-Fehler: %s", exc)

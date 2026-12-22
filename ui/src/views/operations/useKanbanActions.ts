@@ -129,6 +129,26 @@ export function useKanbanActions(host: KanbanActionsHost) {
     [run],
   );
 
+  const decideTask = useCallback(
+    (taskId: string, decision: "approve" | "reject") =>
+      run(
+        async () => {
+          const res = await apiFetch<{ status?: string; ergebnis?: string }>("/api/decisions/decide", {
+            method: "POST",
+            body: { task_id: taskId, decision },
+            timeoutMs: ACTION_TIMEOUT_MS,
+          });
+          setNotice(
+            decision === "approve"
+              ? res?.ergebnis || "Freigabe erteilt."
+              : res?.ergebnis || "Entscheidung abgelehnt (Workflow-Lauf beendet).",
+          );
+        },
+        { refreshDetail: true },
+      ),
+    [run, setNotice],
+  );
+
   /**
    * HITL-Aufloesung. `override` ist bewusst NICHT verdrahtet: der Server
    * verlangt Passkey-Proof, echtes Proof-Kommando und Cross-Modell-Call und
@@ -211,5 +231,5 @@ export function useKanbanActions(host: KanbanActionsHost) {
     [run],
   );
 
-  return { moveTask, createTask, addComment, runQualityReview, approveTask, resolveHitl, bulkAction, undoBulk, saveWip };
+  return { moveTask, createTask, addComment, runQualityReview, approveTask, decideTask, resolveHitl, bulkAction, undoBulk, saveWip };
 }

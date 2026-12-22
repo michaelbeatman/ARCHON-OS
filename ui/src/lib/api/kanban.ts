@@ -127,6 +127,21 @@ export interface KanbanArchivedResponse {
 }
 
 
+export interface WorkflowGateContext {
+  run_id: string;
+  node_id: string;
+  workflow_id: string;
+  workflow_title: string;
+  run_status: string;
+  node_status: string;
+  depends_on: string[];
+  upstream: Record<string, Record<string, unknown>>;
+  missing_upstream: string[];
+  missing_notice?: string;
+  warnings?: string[];
+}
+
+
 /** Antwort von `GET /kanban/tasks/{task_id}`. */
 export interface KanbanTaskDetailResponse {
   status?: string;
@@ -134,6 +149,7 @@ export interface KanbanTaskDetailResponse {
   comments?: KanbanComment[];
   events?: KanbanEvent[];
   subtasks?: KanbanTask[];
+  workflow_gate_context?: WorkflowGateContext;
 }
 
 

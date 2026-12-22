@@ -6,9 +6,10 @@ Rueckimporte in Router).
 """
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
-from typing import List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 
 def _candidate_workflow_db_paths(extra_db_path: Optional[str] = None) -> List[str]:
@@ -181,3 +182,167 @@ def check_workflow_gate_waiting(
             f"Haltepunkt '{nid}' in Lauf '{rid}' wartet nicht auf Freigabe (Knotenstatus: {found_node_status or 'unbekannt'}).",
         )
     return True, ""
+
+
+def load_workflow_gate_context(
+    ref_id: str,
+    db_path: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Laedt die vollstaendigen Ergebnisse direkter Vorgaenger eines HITL-Gates.
+
+    Nutzt denselben Mandanten-Kontext wie der Workflow-Speicher. Fehlt ein
+    Vorgaengerergebnis, wird es explizit unter `missing_upstream` und
+    `missing_notice` ausgewiesen.
+    """
+    rid, _, nid = str(ref_id or "").partition(":")
+    rid = rid.strip()
+    nid = nid.strip()
+    base: Dict[str, Any] = {
+        "run_id": rid,
+        "node_id": nid,
+        "workflow_id": "",
+        "workflow_title": "",
+        "run_status": "",
+        "node_status": "",
+        "depends_on": [],
+        "upstream": {},
+        "missing_upstream": [],
+        "missing_notice": "",
+        "warnings": [],
+    }
+    if not rid or not nid:
+        base["missing_notice"] = "Ungueltige Gate-Referenz (run_id:node_id fehlt)."
+        return base
+
+    try:
+        from backend import dag_persistence as _dp
+
+        tenant_id = _dp._dag_tenant_id(None) if hasattr(_dp, "_dag_tenant_id") else _dp._ledger_tenant()
+    except Exception:
+        _dp = None
+        tenant_id = "default"
+
+    run_row: Optional[Dict[str, Any]] = None
+    node_rows: Dict[str, Dict[str, Any]] = {}
+
+    def _read_from_conn(conn: sqlite3.Connection, tid: str) -> bool:
+        nonlocal run_row
+        rrow = conn.execute(
+            "SELECT workflow_id, status, dag_json FROM workflow_runs "
+            "WHERE tenant_id = ? AND run_id = ? LIMIT 1",
+            (tid, rid),
+        ).fetchone()
+        if rrow is None:
+            return False
+        run_row = dict(rrow)
+        for nr in conn.execute(
+            "SELECT node_id, status, output_json, updated_at FROM workflow_node_states "
+            "WHERE tenant_id = ? AND run_id = ?",
+            (tid, rid),
+        ).fetchall():
+            node_rows[str(nr["node_id"])] = dict(nr)
+        return True
+
+    found = False
+    if _dp is not None:
+        try:
+            with _dp._connect(db_path) as conn:
+                found = _read_from_conn(conn, _dp._ledger_tenant())
+        except Exception:
+            found = False
+
+    if not found:
+        for db_file in _candidate_workflow_db_paths(db_path):
+            conn = None
+            try:
+                conn = _open_ro_sqlite(db_file)
+                conn.row_factory = sqlite3.Row
+                has_tbl = conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='workflow_runs'"
+                ).fetchone()
+                if not has_tbl:
+                    continue
+                if _read_from_conn(conn, tenant_id):
+                    found = True
+                    break
+            except Exception:
+                continue
+            finally:
+                if conn is not None:
+                    try:
+                        conn.close()
+                    except Exception:
+                        pass
+
+    if not found or run_row is None:
+        base["missing_notice"] = f"Workflow-Lauf '{rid}' wurde im Workflow-Speicher nicht gefunden."
+        return base
+
+    base["workflow_id"] = str(run_row.get("workflow_id") or "")
+    base["run_status"] = str(run_row.get("status") or "")
+    if nid in node_rows:
+        base["node_status"] = str(node_rows[nid].get("status") or "")
+
+    dag: Dict[str, Any] = {}
+    try:
+        parsed_dag = json.loads(run_row.get("dag_json") or "{}")
+        if isinstance(parsed_dag, dict):
+            dag = parsed_dag
+    except Exception:
+        dag = {}
+
+    base["workflow_title"] = str(dag.get("title") or base["workflow_id"])
+    deps: List[str] = []
+    for node_def in (dag.get("nodes") or []):
+        if isinstance(node_def, dict) and str(node_def.get("id") or "") == nid:
+            deps = [str(d).strip() for d in (node_def.get("depends_on") or []) if str(d).strip()]
+            break
+    for edge in (dag.get("edges") or []):
+        if isinstance(edge, dict) and str(edge.get("to") or "") == nid:
+            src = str(edge.get("from") or "").strip()
+            if src and src not in deps:
+                deps.append(src)
+
+    base["depends_on"] = deps
+    upstream_out: Dict[str, Any] = {}
+    missing: List[str] = []
+    warnings: List[str] = []
+
+    for dep_id in deps:
+        nrow = node_rows.get(dep_id)
+        if not nrow or not nrow.get("output_json"):
+            missing.append(dep_id)
+            continue
+        try:
+            parsed_out = json.loads(nrow["output_json"])
+        except Exception:
+            parsed_out = {"content": str(nrow["output_json"])}
+        if isinstance(parsed_out, dict):
+            upstream_out[dep_id] = parsed_out
+            for w in (parsed_out.get("warnings") or []):
+                ws = str(w or "").strip()
+                if ws and ws not in warnings:
+                    warnings.append(ws)
+            # Falls ein Research-Schritt < 2 Domains hat und noch keine Warnung enthielt
+            if dep_id == "kv_research" or isinstance(parsed_out.get("sources"), list):
+                srcs = parsed_out.get("sources") or []
+                doms = {
+                    str(s.get("domain") or "").strip().lower()
+                    for s in srcs
+                    if isinstance(s, dict) and str(s.get("domain") or "").strip() and not s.get("ai_generated")
+                }
+                if srcs and len(doms) < 2:
+                    msg = "Hinweis: Alle Quellen stammen von weniger als zwei unabhaengigen Domains."
+                    if msg not in warnings:
+                        warnings.append(msg)
+        else:
+            upstream_out[dep_id] = {"content": str(parsed_out)}
+
+    base["upstream"] = upstream_out
+    base["missing_upstream"] = missing
+    if missing:
+        base["missing_notice"] = (
+            f"Ergebnis fuer Vorgaenger-Schritt(e) fehlt im Workflow-Speicher: {', '.join(missing)}."
+        )
+    base["warnings"] = warnings
+    return base

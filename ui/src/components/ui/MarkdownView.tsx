@@ -109,6 +109,39 @@ function MarkdownBlock({ block }: { block: MdBlock }) {
           {block.text}
         </pre>
       );
+    case "table":
+      return (
+        <div className="max-w-full overflow-x-auto rounded-[var(--ds-radius-sm)] border border-[var(--ds-border)]">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead className="bg-[var(--ds-bg-subtle)]">
+              <tr>
+                {block.headers.map((header, idx) => (
+                  <th
+                    key={idx}
+                    className="border-b border-[var(--ds-border)] px-2.5 py-1.5 font-semibold text-[var(--ds-text-primary)] align-top break-words"
+                  >
+                    <InlineText text={header} />
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, rIdx) => (
+                <tr key={rIdx} className="border-b border-[var(--ds-border)] last:border-b-0">
+                  {block.headers.map((_, cIdx) => (
+                    <td
+                      key={cIdx}
+                      className="px-2.5 py-1.5 align-top leading-relaxed text-inherit break-words"
+                    >
+                      <InlineText text={row[cIdx] ?? ""} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
     default:
       return null;
   }

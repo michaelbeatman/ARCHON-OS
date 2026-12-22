@@ -447,13 +447,21 @@ def fetch_task_details(task_id: str, deps: KanbanMetaDeps) -> Dict[str, Any]:
         )
         children = [dict(r) for r in cursor.fetchall()]
 
-        return {
+        res_payload: Dict[str, Any] = {
             "status": "success",
             "task": task,
             "comments": comments,
             "events": events,
             "subtasks": children,
         }
+        dec_obj = task.get("decision")
+        if isinstance(dec_obj, dict) and str(dec_obj.get("typ") or "") == "workflow_hitl_gate":
+            from backend.workflow_gate_context import load_workflow_gate_context
+
+            res_payload["workflow_gate_context"] = load_workflow_gate_context(
+                str(dec_obj.get("ref_id") or "")
+            )
+        return res_payload
     finally:
         conn.close()
 

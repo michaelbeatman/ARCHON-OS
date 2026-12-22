@@ -17,10 +17,12 @@ import {
   X,
 } from "lucide-react";
 import { Button, Modal, Skeleton } from "@/components/ui";
+import { MarkdownView } from "@/components/ui/MarkdownView";
 import type { KanbanTask, KanbanTaskDetailResponse } from "@/lib/api";
 import { AssigneeAvatar } from "@/views/operations/Feedback";
 import { CommentList, EventList } from "@/views/operations/TaskDetailParts";
 import { VoiceOverStudioModal } from "@/views/operations/VoiceOverStudioModal";
+import { WorkflowScriptReview } from "@/views/operations/WorkflowScriptReview";
 import {
   extractWorkflowTemplateFromText,
   saveExtractedWorkflowTemplate,
@@ -39,6 +41,7 @@ export interface TaskDetailDrawerProps {
   onComment: (body: string) => void;
   onQualityReview: () => void;
   onApprove: (taskId: string) => void;
+  onDecide?: (taskId: string, decision: "approve" | "reject") => void;
   onHitl: (taskId: string, action: "retry" | "abort") => void;
   onArchive: (taskId: string) => void;
 }
@@ -76,6 +79,7 @@ export function TaskDetailDrawer({
   onComment,
   onQualityReview,
   onApprove,
+  onDecide,
   onHitl,
   onArchive,
 }: TaskDetailDrawerProps) {
@@ -85,6 +89,7 @@ export function TaskDetailDrawer({
   const [wfSaving, setWfSaving] = useState(false);
   const [wfSavedTitle, setWfSavedTitle] = useState<string | null>(null);
   const [wfSaveError, setWfSaveError] = useState<string | null>(null);
+  const [confirmReject, setConfirmReject] = useState(false);
 
   useEffect(() => {
     if (!taskId) {
@@ -94,6 +99,9 @@ export function TaskDetailDrawer({
       setWfSaving(false);
       setWfSavedTitle(null);
       setWfSaveError(null);
+      setConfirmReject(false);
+    } else {
+      setConfirmReject(false);
     }
   }, [taskId]);
 
@@ -135,6 +143,13 @@ export function TaskDetailDrawer({
   const projectLabel = String(rec.project_folder ?? rec.project_id ?? "").trim();
   const modelLabel = String(rec.model ?? rec.model_override ?? "OmniRoute Auto").trim();
   const createdStr = formatFullDate(task?.created_at);
+  const decisionObj = (rec.decision && typeof rec.decision === "object"
+    ? (rec.decision as Record<string, unknown>)
+    : null);
+  const isWorkflowGate = String(decisionObj?.typ ?? "") === "workflow_hitl_gate";
+  const decisionStatus = String(decisionObj?.status ?? "offen").trim().toLowerCase();
+  const isOpenWorkflowGate = isWorkflowGate && decisionStatus === "offen";
+  const gateContext = detail?.workflow_gate_context;
 
   const sendFeedback = (kind: "good" | "bad") => {
     setFeedbackSent(kind);
@@ -186,18 +201,25 @@ export function TaskDetailDrawer({
                 <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
                   Status
                 </span>
-                <select
-                  value={STATUS_OPTIONS.some((o) => o.value === status) ? status : "todo"}
-                  disabled={busy}
-                  onChange={(e) => onStatusChange(e.target.value)}
-                  className="os-select w-full rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ds-text-primary)]"
-                >
-                  {STATUS_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                {isWorkflowGate ? (
+                  <div className="rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ds-text-primary)]">
+                    {STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status}
+                    {decisionStatus ? ` (${decisionStatus})` : ""}
+                  </div>
+                ) : (
+                  <select
+                    value={STATUS_OPTIONS.some((o) => o.value === status) ? status : "todo"}
+                    disabled={busy}
+                    onChange={(e) => onStatusChange(e.target.value)}
+                    className="os-select w-full rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ds-text-primary)]"
+                  >
+                    {STATUS_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </label>
 
               <div className="space-y-1">
@@ -220,66 +242,73 @@ export function TaskDetailDrawer({
               </div>
             </div>
 
-            {/* Schnellaktionen-Leiste (1:1 Legacy) */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/30 px-3 py-2">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
-                Schnellaktionen:
-              </span>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => onStatusChange("in_progress")}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
-                >
-                  <Play className="h-3 w-3 fill-current" />
-                  Jetzt starten
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => onHitl(taskId, "retry")}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"
-                >
-                  <RefreshCw className="h-3 w-3" />
-                  Wiederholen
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => onStatusChange("review")}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-50"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  Nachbesserung
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setVoOpen(true)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50"
-                >
-                  <Mic className="h-3 w-3" />
-                  VoiceOver-Studio
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => onArchive(taskId)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
-                >
-                  <Trash2 className="h-3 w-3" />
-                  Archivieren
-                </button>
+            {/* Schnellaktionen-Leiste — bei workflow_hitl_gate unpassende Aktionen ausblenden */}
+            {!isWorkflowGate && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/30 px-3 py-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                  Schnellaktionen:
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onStatusChange("in_progress")}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                  >
+                    <Play className="h-3 w-3 fill-current" />
+                    Jetzt starten
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onHitl(taskId, "retry")}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                    Wiederholen
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onStatusChange("review")}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-50"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Nachbesserung
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setVoOpen(true)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50"
+                  >
+                    <Mic className="h-3 w-3" />
+                    VoiceOver-Studio
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onArchive(taskId)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    Archivieren
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* Workflow-Freigabe-Kontext (Skript, Quellen, Paket) */}
+            {isWorkflowGate && gateContext && (
+              <WorkflowScriptReview gateContext={gateContext} />
+            )}
 
             {/* Aufgabenstellung & Ziel */}
             <div className="space-y-1">
               <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
                 Aufgabenstellung &amp; Ziel
               </div>
-              <div className="rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3 text-xs leading-relaxed text-[var(--ds-text-primary)] whitespace-pre-wrap">
+              <div className="min-w-0 break-words rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3 text-xs leading-relaxed text-[var(--ds-text-primary)] whitespace-pre-wrap">
                 {description || "Keine Beschreibung hinterlegt."}
               </div>
             </div>
@@ -325,14 +354,20 @@ export function TaskDetailDrawer({
             )}
 
             {/* Ergebnis / Deliverable */}
-            <div className="space-y-1">
-              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                Ergebnis / Deliverable
+            {(!isWorkflowGate || Boolean(deliverable)) && (
+              <div className="space-y-1">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  Ergebnis / Deliverable
+                </div>
+                <div className="min-h-[60px] min-w-0 break-words rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs leading-relaxed text-[var(--ds-text-primary)]">
+                  {deliverable ? (
+                    <MarkdownView text={deliverable} className="text-xs text-[var(--ds-text-primary)]" />
+                  ) : (
+                    "Noch kein Ergebnis / Deliverable protokolliert."
+                  )}
+                </div>
               </div>
-              <div className="min-h-[84px] rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs leading-relaxed text-[var(--ds-text-primary)] whitespace-pre-wrap">
-                {deliverable || "Noch kein Ergebnis / Deliverable protokolliert."}
-              </div>
-            </div>
+            )}
 
             {/* Projekt-Ordner */}
             {projectLabel && (
@@ -344,45 +379,97 @@ export function TaskDetailDrawer({
               </div>
             )}
 
-            {/* 4-Augen Qualitäts-Gate */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/40 p-3">
-              <div>
-                <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]">
-                  4-Augen Qualitäts-Gate
+            {/* Freigabe-Gate / 4-Augen Qualitäts-Gate */}
+            <div className="space-y-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/40 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]">
+                    {isWorkflowGate ? "Workflow-Freigabe" : "4-Augen Qualitäts-Gate"}
+                  </div>
+                  <div className="text-[11px] text-[var(--ds-text-muted)]">
+                    {isWorkflowGate
+                      ? isOpenWorkflowGate
+                        ? "Freigeben setzt den Workflow fort. Ablehnen beendet den gesamten Lauf."
+                        : `Entscheidung bereits abgeschlossen (${decisionStatus}).`
+                      : "Unabhängiges Peer-Review vor dem Verschieben auf „Abgeschlossen“"}
+                  </div>
                 </div>
-                <div className="text-[11px] text-[var(--ds-text-muted)]">
-                  Unabhängiges Peer-Review vor dem Verschieben auf „Abgeschlossen“
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {!isWorkflowGate && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={onQualityReview}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+                    >
+                      <Search className="h-3 w-3" />
+                      Review starten
+                    </button>
+                  )}
+                  {(!isWorkflowGate || isOpenWorkflowGate) && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          if (isOpenWorkflowGate && onDecide) {
+                            onDecide(taskId, "approve");
+                          } else {
+                            onApprove(taskId);
+                          }
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        Freigeben
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          if (isOpenWorkflowGate) {
+                            setConfirmReject(true);
+                          } else {
+                            onHitl(taskId, "abort");
+                          }
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        Ablehnen
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={onQualityReview}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
-                >
-                  <Search className="h-3 w-3" />
-                  Review starten
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => onApprove(taskId)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
-                >
-                  <Check className="h-3 w-3" />
-                  Freigeben
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => onHitl(taskId, "abort")}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
-                >
-                  <X className="h-3 w-3" />
-                  Ablehnen
-                </button>
-              </div>
+              {isOpenWorkflowGate && confirmReject && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-400/60 bg-rose-500/10 p-2.5 text-xs text-rose-900 dark:text-rose-200">
+                  <span className="min-w-0 flex-1 font-medium">
+                    Ablehnen beendet den gesamten Workflow-Lauf. Wirklich ablehnen?
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        setConfirmReject(false);
+                        onDecide?.(taskId, "reject");
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                    >
+                      Ja, Lauf beenden
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setConfirmReject(false)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--ds-text-primary)] hover:bg-[var(--ds-bg-subtle)]"
+                    >
+                      Abbrechen
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Human-Feedback-Loop */}

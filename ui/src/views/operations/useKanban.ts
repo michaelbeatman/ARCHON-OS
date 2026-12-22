@@ -71,6 +71,7 @@ export interface KanbanController {
   addComment: (body: string) => Promise<boolean>;
   runQualityReview: () => Promise<boolean>;
   approveTask: (taskId: string) => Promise<boolean>;
+  decideTask: (taskId: string, decision: "approve" | "reject") => Promise<boolean>;
   resolveHitl: (taskId: string, action: "retry" | "abort") => Promise<boolean>;
   toggleSelect: (taskId: string) => void;
   clearSelection: () => void;
@@ -372,6 +373,7 @@ export function useKanban(): KanbanController {
       addComment: actions.addComment,
       runQualityReview: actions.runQualityReview,
       approveTask: actions.approveTask,
+      decideTask: actions.decideTask,
       resolveHitl: actions.resolveHitl,
       toggleSelect,
       clearSelection,

@@ -12,7 +12,22 @@ export type MdBlock =
   | { kind: "ordered"; items: string[] }
   | { kind: "quote"; text: string }
   | { kind: "rule" }
-  | { kind: "code"; text: string };
+  | { kind: "code"; text: string }
+  | { kind: "table"; headers: string[]; rows: string[][] };
+
+function splitTableRow(line: string): string[] {
+  let s = line.trim();
+  if (s.startsWith("|")) s = s.slice(1);
+  if (s.endsWith("|")) s = s.slice(0, -1);
+  return s.split("|").map((cell) => cell.trim());
+}
+
+function isTableSeparator(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed.includes("|") || !trimmed.includes("-")) return false;
+  const cells = splitTableRow(trimmed);
+  return cells.length > 0 && cells.every((c) => /^:?-{2,}:?$/.test(c));
+}
 
 /**
  * Splits a dossier into renderable blocks. Deliberately minimal and lossless:
@@ -46,7 +61,8 @@ export function parseMarkdownBlocks(source: string): MdBlock[] {
     }
   };
 
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
     const trimmed = line.trim();
 
     if (code) {
@@ -65,6 +81,26 @@ export function parseMarkdownBlocks(source: string): MdBlock[] {
     }
     if (!trimmed) {
       flush();
+      continue;
+    }
+
+    // Markdown pipe table: header row + separator row (|---|---|) + body rows
+    const nextTrimmed = (lines[i + 1] ?? "").trim();
+    if (trimmed.includes("|") && isTableSeparator(nextTrimmed)) {
+      flush();
+      const headers = splitTableRow(trimmed);
+      const rows: string[][] = [];
+      i += 2;
+      while (i < lines.length) {
+        const rowLine = (lines[i] ?? "").trim();
+        if (!rowLine || !rowLine.includes("|")) {
+          i -= 1;
+          break;
+        }
+        rows.push(splitTableRow(rowLine));
+        i += 1;
+      }
+      blocks.push({ kind: "table", headers, rows });
       continue;
     }
 

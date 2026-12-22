@@ -313,6 +313,7 @@ export default function OperationsKanbanView() {
         onComment={(body) => void controller.addComment(body)}
         onQualityReview={() => void controller.runQualityReview()}
         onApprove={(taskId) => void controller.approveTask(taskId)}
+        onDecide={(taskId, decision) => void controller.decideTask(taskId, decision)}
         onHitl={(taskId, action) => void controller.resolveHitl(taskId, action)}
         onArchive={handleArchive}
       />

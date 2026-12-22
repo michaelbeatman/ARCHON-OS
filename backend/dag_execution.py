@@ -125,12 +125,30 @@ def _register_hitl_gate_decision(
         if create_decision is None:
             logger.debug("[WorkflowDAG] Decision-Factory nicht registriert — HITL-Gate bleibt ohne Decision-ID")
             return None
-        title = f"Workflow-Freigabe: {node.get('title') or node.get('id')} ({run_id})"
-        upstream_preview = json.dumps(upstream, ensure_ascii=False)[:1500]
+        node_title = str(node.get("title") or node.get("id") or "Haltepunkt").strip()
+        node_prompt = str(node.get("prompt") or "").strip()
+        title = f"Workflow-Freigabe: {node_title} ({run_id})"
+        gate_warnings: List[str] = []
+        for _up_val in (upstream or {}).values():
+            if isinstance(_up_val, dict):
+                for _w in (_up_val.get("warnings") or []):
+                    _ws = str(_w or "").strip()
+                    if _ws and _ws not in gate_warnings:
+                        gate_warnings.append(_ws)
+        summary_lines = [
+            f"Vorlage: {wf_id} (Lauf {run_id})",
+            f"Haltepunkt: {node_title} ({node_id})",
+        ]
+        if node_prompt:
+            summary_lines.append(f"Zu pruefen: {node_prompt}")
+        else:
+            summary_lines.append("Zu pruefen: Ergebnisse der vorherigen Schritte im Detailbereich pruefen und freigeben.")
+        if gate_warnings:
+            summary_lines.append("Warnung: " + " | ".join(gate_warnings))
         deci = create_decision(
             "workflow_hitl_gate",
             title,
-            f"Workflow '{wf_id}' (Run `{run_id}`) wartet am Knoten `{node.get('id')}` auf Freigabe.\n\nVorlauf-Ergebnisse:\n{upstream_preview}",
+            "\n".join(summary_lines),
             ref_id=f"{run_id}:{node.get('id')}",
             # A6/D04: Vier-Augen-Fail-Closed verlangt einen zuordenbaren Ersteller.
             # Hintergrund-DAG ohne interaktive Session -> dokumentierter

@@ -157,7 +157,7 @@ def update_session_meta(
 
     if isinstance(updates.get("title"), str) and updates["title"].strip():
         data["title"] = updates["title"].strip()[:160]
-    if isinstance(updates.get("project_slug"), str) and updates["project_slug"].strip():
+    if isinstance(updates.get("project_slug"), str) and updates["project_slug"].strip() and "hook_index" not in data:
         data["project_slug"] = sanitize_slug(updates["project_slug"], data["session_id"])
     if isinstance(updates.get("mastering"), dict):
         m = dict(data.get("mastering") or {})

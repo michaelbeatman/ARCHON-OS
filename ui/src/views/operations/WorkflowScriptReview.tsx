@@ -24,7 +24,7 @@ interface SourceItem {
   domain: string;
 }
 
-function CopyButton({ text, label = "Kopieren" }: { text: string; label?: string }) {
+export function CopyButton({ text, label = "Kopieren" }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -125,9 +125,11 @@ function extractSources(upstream: Record<string, Record<string, unknown>>): Sour
 function ScriptBody({
   script,
   sources,
+  hideHooks = false,
 }: {
   script: StructuredScript;
   sources: SourceItem[];
+  hideHooks?: boolean;
 }) {
   const fullSpeech = script.szenen
     .map((s) => s.sprechtext)
@@ -161,7 +163,7 @@ function ScriptBody({
       </div>
 
       {/* Drei Einstiege */}
-      {script.einstiege.length > 0 && (
+      {!hideHooks && script.einstiege.length > 0 && (
         <div className="space-y-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3">
           <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
             Einstiege (1 = Start, 2 &amp; 3 = Alternativen)
@@ -266,7 +268,14 @@ function ScriptBody({
   );
 }
 
-export function WorkflowScriptReview({ gateContext }: { gateContext: WorkflowGateContext }) {
+export function WorkflowScriptReview({
+  gateContext,
+  hideHooks = false,
+}: {
+  gateContext: WorkflowGateContext;
+  /** Einstiege weglassen, wenn sie schon als Auswahl darüber stehen. */
+  hideHooks?: boolean;
+}) {
   const upstream = gateContext.upstream ?? {};
   const warnings = Array.isArray(gateContext.warnings) ? gateContext.warnings : [];
   const missingNotice = String(gateContext.missing_notice ?? "").trim();
@@ -329,7 +338,7 @@ export function WorkflowScriptReview({ gateContext }: { gateContext: WorkflowGat
             </div>
           </details>
         ) : (
-          <ScriptBody script={parsedScript} sources={sources} />
+          <ScriptBody script={parsedScript} sources={sources} hideHooks={hideHooks} />
         )
       ) : scriptRawText ? (
         isFinalGate ? (

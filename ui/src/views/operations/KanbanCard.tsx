@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { AlertOctagon, CheckCircle2, ChevronRight, CheckSquare, Clock, Folder, Workflow } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { ActionBadge, buttonLabel } from "@/views/foryou/actionKinds";
+import { useForYou } from "@/views/foryou/ForYouContext";
 import type { KanbanTask } from "@/lib/api";
 import { AssigneeAvatar } from "@/views/operations/Feedback";
 import {
@@ -82,9 +84,14 @@ export function KanbanCard({
   const modelLabel = String(rec.model ?? rec.model_override ?? "").trim();
   const createdLabel = formatShortDateTime(task.created_at);
 
+  // Wartet die Karte auf den Menschen, führt sie in dasselbe Werkzeug wie „Für dich“.
+  const { items, open } = useForYou();
+  const forYou = items?.find((entry) => entry.id === task.id);
+  const openTask = () => (forYou ? open(forYou) : onOpen());
+
   const handleOpen = () => {
     if (window.getSelection()?.toString().trim()) return;
-    onOpen();
+    openTask();
   };
 
   return (
@@ -178,6 +185,14 @@ export function KanbanCard({
         </div>
       )}
 
+      {forYou && (
+        <div className="flex flex-wrap gap-1">
+          {forYou.actions.map((action) => (
+            <ActionBadge key={action} action={action} />
+          ))}
+        </div>
+      )}
+
       {/* Orangefarbener 1-Klick-Freigabe-Button bei ausstehendem HITL */}
       {awaitingApproval && (
         <button
@@ -202,12 +217,12 @@ export function KanbanCard({
           disabled={busy}
           onClick={(event) => {
             event.stopPropagation();
-            onOpen();
+            openTask();
           }}
           className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-amber-600 disabled:opacity-50"
         >
           <AlertOctagon className="h-3.5 w-3.5 shrink-0" />
-          <span>Prüfen und freigeben</span>
+          <span>{forYou ? buttonLabel(forYou.actions) : "Prüfen und freigeben"}</span>
         </button>
       )}
 

@@ -62,6 +62,8 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "prompt": "Haltepunkt 1 (Plan): Pruefe Thema '{{topic}}', Zielgruppe '{{audience}}', Team, Modell (openrouter/mistralai/mistral-5-flash) und Kostengrenze (2,00 EUR) und gib den Lauf frei.",
                     "depends_on": [],
                     "require_hitl": True,
+                    "user_actions": ["freigeben"],
+                    "user_instruction": "Schau kurz, ob Thema und Zielgruppe passen. Nach deiner Freigabe beginnt die Recherche.",
                 },
                 {
                     "id": "kv_research",
@@ -137,6 +139,8 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "prompt": "Haltepunkt 2 (Skript): Pruefe Sprechtext, Untertitel und Google-Flow-Prompts zu '{{topic}}' (kulinarisch & kulturell, keine Heilversprechen) und gib das Skript frei.",
                     "depends_on": ["kv_script", "kv_research"],
                     "require_hitl": True,
+                    "user_actions": ["entscheiden"],
+                    "user_instruction": "Wähle einen der Einstiege und lies das Skript durch. Damit gehst du in die Aufnahme.",
                 },
                 {
                     "id": "kv_material_gate",
@@ -148,6 +152,8 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "prompt": "Haltepunkt 3 (Stimme und Clips): Bestaetige, dass VoiceOver und Google-Flow-Clips fuer '{{topic}}' bereitliegen.",
                     "depends_on": ["kv_script_gate", "kv_script"],
                     "require_hitl": True,
+                    "user_actions": ["aufnehmen", "clips"],
+                    "user_instruction": "Sprich jede Szene ein und lege zu jeder Szene einen Clip aus Google Flow ab.",
                 },
                 {
                     "id": "kv_package",
@@ -172,6 +178,8 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "prompt": "Haltepunkt 4 (Endabnahme): Pruefe Titel, Beschreibung und Hashtags fuer '{{topic}}' und nimm das Paket ab.",
                     "depends_on": ["kv_package", "kv_script"],
                     "require_hitl": True,
+                    "user_actions": ["abnehmen"],
+                    "user_instruction": "Prüfe Titel, Beschreibung und Hashtags und nimm das Paket ab.",
                 },
             ],
         },
@@ -1356,6 +1364,12 @@ def _build_dag_def_from_template(
         "title": tpl.get("title") or "",
         "nodes": dag_nodes,
         "edges": [e for e in (tpl.get("edges") or []) if isinstance(e, dict)],
+        # Startangaben lesbar mitfuehren (Anzeige am ersten Haltepunkt).
+        "inputs": [
+            {"label": str(i.get("label") or i["key"]), "value": str(resolved_inputs.get(i["key"]) or "")}
+            for i in (tpl.get("inputs") or [])
+            if isinstance(i, dict) and i.get("key")
+        ],
     }
     # D13: expliziter Run-Cap aus dem Template — fehlt er, lehnt der Validator
     # den Run ab (kein stilles Minting eines Default-Caps).

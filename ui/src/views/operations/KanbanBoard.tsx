@@ -8,6 +8,7 @@ import {
   COLUMNS,
   filterTasks,
   groupByColumn,
+  isWorkflowStep,
   sortTasks,
   type ColumnId,
   type KanbanFilters,
@@ -113,6 +114,7 @@ export function KanbanBoard({
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<ColumnId | null>(null);
   const [activeProject, setActiveProject] = useState<string | null>(null);
+  const [showSteps, setShowSteps] = useState(false);
 
   const projectSummaries = useMemo(() => {
     const map = new Map<string, { id: string; total: number; running: number; waiting: number; review: number; done: number }>();
@@ -134,7 +136,10 @@ export function KanbanBoard({
 
   const scopedTasks = activeProject
     ? tasks.filter((tk) => String(tk.project_id ?? "").trim() === activeProject)
-    : tasks;
+    : showSteps
+      ? tasks
+      : tasks.filter((tk) => !isWorkflowStep(tk));
+  const stepCount = tasks.filter(isWorkflowStep).length;
   const visible = sortTasks(filterTasks(scopedTasks, filters), filters.sort);
   const grouped = groupByColumn(visible);
 
@@ -169,8 +174,14 @@ export function KanbanBoard({
                 : "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-secondary)] hover:text-[var(--ds-text-primary)]",
             )}
           >
-            Alle ({tasks.length})
+            Alle ({showSteps ? tasks.length : tasks.length - stepCount})
           </button>
+          {stepCount > 0 && (
+            <label className="order-last ml-auto inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--ds-text-secondary)]">
+              <input type="checkbox" checked={showSteps} onChange={(event) => setShowSteps(event.target.checked)} />
+              Technische Schritte zeigen ({stepCount})
+            </label>
+          )}
           {projectSummaries.map((proj) => {
             const isActive = activeProject === proj.id;
             const dotCls = proj.waiting > 0 ? "bg-rose-500" : proj.running > 0 ? "bg-amber-400 animate-pulse" : proj.done === proj.total ? "bg-emerald-500" : "bg-sky-500";

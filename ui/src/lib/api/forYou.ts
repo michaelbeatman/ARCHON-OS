@@ -1,0 +1,86 @@
+/** Ansicht „Für dich“ (`/api/needs-me/for-you`, `backend/for_you.py`). */
+import { apiFetch } from "./client";
+import type { WorkflowGateContext } from "./kanban";
+
+export type ForYouAction = "entscheiden" | "freigeben" | "aufnehmen" | "clips" | "abnehmen";
+
+export interface ForYouPart {
+  action: ForYouAction;
+  label: string;
+  done: number;
+  total: number;
+}
+
+export interface ForYouItem {
+  id: string;
+  source: "workflow" | "card";
+  title: string;
+  topic: string;
+  run_id: string;
+  node_id: string;
+  actions: ForYouAction[];
+  instruction: string;
+  step: number;
+  steps_total: number;
+  parts: ForYouPart[];
+  ready: boolean;
+  warnings: number;
+}
+
+export interface ForYouScene {
+  nr: number;
+  zeit: string;
+  text: string;
+  untertitel: string;
+  flow_prompt: string;
+  recorded: boolean;
+  clip: { file: string; bytes: number; mtime: number } | null;
+}
+
+export interface ForYouGate {
+  item: ForYouItem;
+  gate_context: WorkflowGateContext;
+  hooks: string[];
+  hook_index: number | null;
+  scenes: ForYouScene[];
+  session_id: string;
+  clips_folder: string;
+}
+
+const BASE = "/api/needs-me/for-you";
+const DECIDE_TIMEOUT_MS = 60_000;
+const RENDER_TIMEOUT_MS = 300_000;
+
+const gateUrl = (taskId: string) => `${BASE}/${encodeURIComponent(taskId)}`;
+
+export const fetchForYou = () => apiFetch<{ items: ForYouItem[] }>(BASE, { timeoutMs: 15_000 });
+
+export const fetchForYouGate = (taskId: string) => apiFetch<ForYouGate>(gateUrl(taskId), { timeoutMs: 20_000 });
+
+/** Legt die Aufnahme an: ein Take je Szene, Szene 1 mit dem gewählten Einstieg. */
+export const prepareRecording = (taskId: string, hookIndex: number) =>
+  apiFetch<{ session_id: string }>(`${gateUrl(taskId)}/session`, { method: "POST", body: { hook_index: hookIndex } });
+
+export function uploadClip(taskId: string, scene: number, file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  return apiFetch(`${gateUrl(taskId)}/clips/${scene}`, { method: "POST", body: form });
+}
+
+export const clipUrl = (taskId: string, clip: { file: string; mtime: number }) =>
+  `${gateUrl(taskId)}/clips/${encodeURIComponent(clip.file)}?v=${clip.mtime}`;
+
+/** Rechnet die Stimme zusammen und legt sie neben die Clips. */
+export const exportVoice = (sessionId: string) =>
+  apiFetch(`/api/voice/studio/sessions/${encodeURIComponent(sessionId)}/render`, {
+    method: "POST",
+    body: { export_to_inbox: true },
+    timeoutMs: RENDER_TIMEOUT_MS,
+  });
+
+export const decideForYou = (taskId: string, decision: "approve" | "reject") =>
+  apiFetch("/api/decisions/decide", {
+    method: "POST",
+    body: { task_id: taskId, decision },
+    timeoutMs: DECIDE_TIMEOUT_MS,
+  });

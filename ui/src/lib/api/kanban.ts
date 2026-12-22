@@ -139,6 +139,8 @@ export interface WorkflowGateContext {
   missing_upstream: string[];
   missing_notice?: string;
   warnings?: string[];
+  /** Startangaben des Laufs (Thema, Zielgruppe, Kostengrenze). */
+  facts?: Array<{ label: string; value: string }>;
 }
 
 

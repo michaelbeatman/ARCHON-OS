@@ -1,0 +1,365 @@
+# -*- coding: utf-8 -*-
+"""Ansicht „Für dich": sammelt, was gerade auf den Menschen wartet.
+
+Rein lesend bis auf zwei Ablagen, die der Mensch selbst ausloest: die
+Aufnahme-Sitzung (ein Take je Szene) und die hochgeladenen Clips. Freigaben
+laufen weiter ausschliesslich ueber `/api/decisions/decide`.
+"""
+from __future__ import annotations
+
+import datetime
+import json
+import os
+import re
+import uuid
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+from backend.workflow_gate_context import (
+    check_workflow_gate_waiting,
+    load_workflow_gate_context,
+)
+
+GATE_TYP = "workflow_hitl_gate"
+CLIP_EXTENSIONS = (".mp4", ".mov", ".webm")
+MAX_CLIP_BYTES = 300 * 1024 * 1024
+_CLIP_RE = re.compile(r"^szene_(\d{2})\.(mp4|mov|webm)$")
+
+# Standardsatz je Aufgabenart, falls eine Vorlage keinen eigenen mitbringt.
+_DEFAULT_INSTRUCTION = {
+    "entscheiden": "Hier brauchen wir deine Entscheidung.",
+    "freigeben": "Bitte ansehen und freigeben, dann geht es weiter.",
+    "aufnehmen": "Bitte die Sprechtexte aufnehmen.",
+    "clips": "Bitte die Clips erstellen und hochladen.",
+    "abnehmen": "Bitte das Ergebnis ansehen und abnehmen.",
+}
+
+
+class ForYouError(ValueError):
+    """Fachlicher Fehler mit fertigem deutschen Text fuer die Oberflaeche."""
+
+
+# --------------------------------------------------------------------------
+# Skript lesen
+# --------------------------------------------------------------------------
+def parse_script(node_out: Any) -> Dict[str, Any]:
+    """Liest Einstiege und Szenen aus dem Skript-Ergebnis (leer, wenn unlesbar)."""
+    empty: Dict[str, Any] = {"titel": "", "einstiege": [], "szenen": []}
+    if not isinstance(node_out, dict):
+        return empty
+    data = node_out.get("parsed_output")
+    if not isinstance(data, dict):
+        raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", str(node_out.get("content") or "").strip())
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            return empty
+    if not isinstance(data, dict):
+        return empty
+    scenes = []
+    for item in data.get("szenen") or []:
+        if not isinstance(item, dict):
+            continue
+        scene = {k: str(item.get(k) or "").strip() for k in ("zeit", "sprechtext", "untertitel", "flow_prompt")}
+        if scene["sprechtext"] or scene["flow_prompt"]:
+            scenes.append(scene)
+    return {
+        "titel": str(data.get("titel") or "").strip(),
+        "einstiege": [str(h).strip() for h in (data.get("einstiege") or []) if str(h or "").strip()],
+        "szenen": scenes,
+    }
+
+
+def apply_hook(script: Dict[str, Any], hook_index: int) -> List[str]:
+    """Sprechtexte je Szene; Szene 1 beginnt mit dem gewaehlten Einstieg."""
+    texts = [s["sprechtext"] for s in script["szenen"]]
+    hooks = script["einstiege"]
+    if not texts or hook_index <= 0 or hook_index >= len(hooks):
+        return texts
+    first, chosen, start = texts[0], hooks[hook_index], hooks[0]
+    if start and start in first:
+        texts[0] = first.replace(start, chosen, 1)
+    else:
+        # Das Skript beginnt laut Vorgabe mit dem Start-Einstieg: ersten Satz tauschen.
+        rest = re.split(r"(?<=[.!?…])\s+", first, maxsplit=1)
+        texts[0] = f"{chosen} {rest[1]}".strip() if len(rest) > 1 else chosen
+    return texts
+
+
+# --------------------------------------------------------------------------
+# Aufnahme und Clips je Lauf
+# --------------------------------------------------------------------------
+def _read_session(run_id: str) -> Optional[Dict[str, Any]]:
+    """Vorhandene Aufnahme-Sitzung des Laufs, ohne eine neue anzulegen."""
+    from backend import voiceover_studio as studio
+
+    sid = studio.sanitize_slug(run_id, "session")
+    meta = Path(studio.VOICEOVER_SESSIONS_DIR) / sid / "session.json"
+    if not meta.is_file():
+        return None
+    try:
+        data = json.loads(meta.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def prepare_session(run_id: str, title: str, script: Dict[str, Any], hook_index: int = 0) -> Dict[str, Any]:
+    """Legt die Aufnahme-Sitzung mit genau einem Take je Szene an.
+
+    Gibt es schon Aufnahmen, bleibt die Sitzung unveraendert.
+    """
+    from backend import voiceover_studio as studio
+
+    texts = apply_hook(script, hook_index)
+    if not texts:
+        raise ForYouError("Das Skript enthält keine lesbaren Szenen.")
+    # Lauf-Kennung im Ordnernamen: zwei Laeufe mit gleichem Titel duerfen keine Clips teilen.
+    slug = f"{datetime.date.today():%Y%m%d}-{title[:40]}-{run_id[-6:]}"
+    session = studio.load_or_create_session(run_id, title=title, script="", project_slug=slug)
+    takes = session.get("takes") or []
+    if any(t.get("audio_file") for t in takes):
+        return session
+    if len(takes) == len(texts) and session.get("hook_index") == hook_index:
+        return session
+    session["takes"] = [
+        {
+            "id": f"take_{idx:02d}",
+            "index": idx,
+            "text": text,
+            "audio_file": "",
+            "duration_sec": 0.0,
+            "trim_start_sec": 0.0,
+            "trim_end_sec": 0.0,
+            "pause_after_ms": 300,
+            "recorded_at": "",
+        }
+        for idx, text in enumerate(texts, start=1)
+    ]
+    # hook_index haelt zugleich den Ordnernamen fest (update_session_meta), weil die Clips darin liegen.
+    session["hook_index"] = hook_index
+    session["updated_at"] = studio.now_iso()
+    sdir = Path(studio.VOICEOVER_SESSIONS_DIR) / session["session_id"]
+    studio.write_json_atomic(sdir / "session.json", session)
+    return session
+
+
+def clips_dir(session: Dict[str, Any]) -> Path:
+    from backend import voiceover_render as render
+    from backend.voiceover_studio import sanitize_slug
+
+    base = Path(render.SHORTS_INBOX_DIR).resolve()
+    slug = sanitize_slug(str(session.get("project_slug") or session["session_id"]), session["session_id"])
+    target = (base / slug / "clips").resolve()
+    if not target.is_relative_to(base):
+        raise ForYouError("Ungültiger Projekt-Ordner.")
+    return target
+
+
+def list_clips(session: Optional[Dict[str, Any]]) -> Dict[int, Dict[str, Any]]:
+    if not session:
+        return {}
+    folder = clips_dir(session)
+    out: Dict[int, Dict[str, Any]] = {}
+    if folder.is_dir():
+        for path in sorted(folder.iterdir()):
+            match = _CLIP_RE.match(path.name)
+            if match and path.is_file():
+                stat = path.stat()
+                out[int(match.group(1))] = {"file": path.name, "bytes": stat.st_size, "mtime": int(stat.st_mtime)}
+    return out
+
+
+def clip_header_ok(head: bytes, ext: str) -> bool:
+    """Grobe Pruefung, ob der Inhalt wirklich ein Video ist."""
+    if ext == ".webm":
+        return head[:4] == b"\x1aE\xdf\xa3"
+    return head[4:8] in (b"ftyp", b"moov", b"mdat", b"wide", b"free", b"skip")
+
+
+def clip_target(session: Dict[str, Any], scene: int, scenes_total: int, filename: str) -> Tuple[Path, Path]:
+    """Liefert (Zwischendatei, Zieldatei) fuer den Clip einer Szene."""
+    if not 1 <= scene <= min(scenes_total, 99):
+        raise ForYouError("Diese Szene gibt es im Skript nicht.")
+    ext = os.path.splitext(filename or "")[1].lower()
+    if ext not in CLIP_EXTENSIONS:
+        raise ForYouError("Bitte ein Video als MP4, MOV oder WEBM ablegen.")
+    folder = clips_dir(session)
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder / f".upload_{uuid.uuid4().hex}.part", folder / f"szene_{scene:02d}{ext}"
+
+
+def store_clip(tmp: Path, target: Path) -> None:
+    """Uebernimmt die Zwischendatei und ersetzt einen frueheren Clip der Szene."""
+    os.replace(tmp, target)
+    for other in target.parent.glob(f"{target.stem}.*"):
+        if other != target and _CLIP_RE.match(other.name):
+            other.unlink()
+
+
+def resolve_clip(session: Dict[str, Any], filename: str) -> Path:
+    if not _CLIP_RE.match(filename or ""):
+        raise ForYouError("Ungültiger Clip-Name.")
+    path = clips_dir(session) / filename
+    if not path.is_file():
+        raise FileNotFoundError(filename)
+    return path
+
+
+# --------------------------------------------------------------------------
+# Offene Aufgaben
+# --------------------------------------------------------------------------
+def _gate_definition(workflow_id: str, node_id: str) -> Dict[str, Any]:
+    """Art, Satz und Position des Haltepunkts laut Vorlage."""
+    from backend.workflow_templates import get_workflow_template
+
+    nodes = (get_workflow_template(workflow_id) or {}).get("nodes") or []
+    gates = [n for n in nodes if n.get("type") == "gate" or n.get("require_hitl")]
+    node = next((n for n in gates if n.get("id") == node_id), {})
+    actions = [a for a in (node.get("user_actions") or []) if a in _DEFAULT_INSTRUCTION] or ["freigeben"]
+    return {
+        "actions": actions,
+        "instruction": str(node.get("user_instruction") or _DEFAULT_INSTRUCTION[actions[0]]),
+        "step": gates.index(node) + 1 if node else 0,
+        "steps_total": len(gates),
+    }
+
+
+def _load_open_tasks() -> List[Dict[str, Any]]:
+    """Karten mit offener Entscheidung oder Startfreigabe, aelteste zuerst."""
+    from backend import operations_api as api
+
+    meta = (api._load_kanban_meta() or {}).get("tasks") or {}
+    conn = api._get_kanban_connection()
+    try:
+        rows = conn.execute(
+            "SELECT id, title, status, block_kind, created_at FROM tasks "
+            "WHERE LOWER(COALESCE(status, '')) NOT IN ('done', 'archived') ORDER BY created_at, id"
+        ).fetchall()
+    finally:
+        conn.close()
+    out = []
+    for tid, title, _status, block_kind, created_at in rows:
+        decision = (meta.get(tid) or {}).get("decision")
+        is_open = isinstance(decision, dict) and str(decision.get("status") or "offen").strip().lower() == "offen"
+        kind = str(block_kind or "")
+        if is_open or (not decision and (kind == "approval" or kind.endswith("_hitl"))):
+            out.append(
+                {
+                    "id": str(tid),
+                    "title": str(title or ""),
+                    "block_kind": kind,
+                    "created_at": created_at,
+                    "decision": decision if is_open else None,
+                }
+            )
+    return out
+
+
+def _gate_item(task: Dict[str, Any], ref_id: str) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
+    run_id, _, node_id = ref_id.partition(":")
+    context = load_workflow_gate_context(ref_id)
+    gate = _gate_definition(context.get("workflow_id") or "", node_id)
+    script = parse_script((context.get("upstream") or {}).get("kv_script"))
+    scenes_total = len(script["szenen"])
+    parts: List[Dict[str, Any]] = []
+    session = None
+    if "aufnehmen" in gate["actions"] or "clips" in gate["actions"]:
+        session = _read_session(run_id)
+        recorded = sum(1 for t in (session or {}).get("takes") or [] if t.get("audio_file"))
+        takes_total = len((session or {}).get("takes") or []) or scenes_total
+        if "aufnehmen" in gate["actions"]:
+            parts.append({"action": "aufnehmen", "label": "Stimme", "done": recorded, "total": takes_total})
+        if "clips" in gate["actions"]:
+            clips = [n for n in list_clips(session) if n <= scenes_total]
+            parts.append({"action": "clips", "label": "Clips", "done": len(clips), "total": scenes_total})
+    item = {
+        "id": task["id"],
+        "source": "workflow",
+        "title": str(context.get("workflow_title") or "").strip() or task["title"],
+        "run_id": run_id,
+        "node_id": node_id,
+        "created_at": task["created_at"],
+        "parts": parts,
+        "ready": all(p["total"] > 0 and p["done"] >= p["total"] for p in parts),
+        "warnings": len(context.get("warnings") or []),
+        **gate,
+    }
+    topic = script["titel"] or _topic_from_title(task["title"])
+    item["topic"] = topic
+    return item, context, {"script": script, "session": session}
+
+
+def _topic_from_title(title: str) -> str:
+    """„Plan freigeben: Gebrannte Mandeln (wf-1)" -> „Gebrannte Mandeln"."""
+    return re.sub(r"\s*\(wf-[^)]*\)\s*$", "", title).rsplit(": ", 1)[-1].strip()
+
+
+def list_for_you() -> List[Dict[str, Any]]:
+    """Genau ein Eintrag je Aufgabe, die gerade auf den Menschen wartet."""
+    items: List[Dict[str, Any]] = []
+    for task in _load_open_tasks():
+        decision = task["decision"] or {}
+        if decision.get("typ") == GATE_TYP:
+            ref_id = str(decision.get("ref_id") or "")
+            waiting, _ = check_workflow_gate_waiting(*ref_id.partition(":")[::2])
+            if waiting:
+                items.append(_gate_item(task, ref_id)[0])
+            continue
+        action = "entscheiden" if decision else "freigeben"
+        items.append(
+            {
+                "id": task["id"],
+                "source": "card",
+                "title": task["title"],
+                "topic": "",
+                "run_id": "",
+                "node_id": "",
+                "created_at": task["created_at"],
+                "actions": [action],
+                "instruction": str(decision.get("kurzfassung") or "").strip()[:240] or _DEFAULT_INSTRUCTION[action],
+                "step": 0,
+                "steps_total": 0,
+                "parts": [],
+                "ready": True,
+                "warnings": 0,
+            }
+        )
+    return items
+
+
+def load_gate(task_id: str) -> Dict[str, Any]:
+    """Alles fuer die Arbeitsflaeche eines offenen Haltepunkts."""
+    for task in _load_open_tasks():
+        decision = task["decision"] or {}
+        if task["id"] != task_id or decision.get("typ") != GATE_TYP:
+            continue
+        ref_id = str(decision.get("ref_id") or "")
+        waiting, reason = check_workflow_gate_waiting(*ref_id.partition(":")[::2])
+        if not waiting:
+            raise ForYouError(reason)
+        item, context, extra = _gate_item(task, ref_id)
+        session = extra["session"]
+        clips = list_clips(session)
+        takes = (session or {}).get("takes") or []
+        scenes = [
+            {
+                **scene,
+                "nr": nr,
+                "text": takes[nr - 1].get("text") if nr <= len(takes) else scene["sprechtext"],
+                "recorded": bool(nr <= len(takes) and takes[nr - 1].get("audio_file")),
+                "clip": clips.get(nr),
+            }
+            for nr, scene in enumerate(extra["script"]["szenen"], start=1)
+        ]
+        return {
+            "item": item,
+            "gate_context": context,
+            "hooks": extra["script"]["einstiege"],
+            "hook_index": (session or {}).get("hook_index"),
+            "scenes": scenes,
+            "session_id": (session or {}).get("session_id") or "",
+            "clips_folder": f"data/inbox/shorts/{session['project_slug']}/clips" if session else "",
+            "script": extra["script"],
+        }
+    raise ForYouError("Diese Aufgabe ist nicht mehr offen.")

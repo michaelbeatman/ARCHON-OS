@@ -1,5 +1,5 @@
 /**
- * OperationsShellView — native Operations-Shell mit 8 Tabs (Paket 4a).
+ * OperationsShellView — native Operations-Shell mit 9 Tabs (Paket 4a).
  *
  * Ersetzt die drei Capture-Shells (Operations/Automation/MasterChat) und
  * ihre 24 Substates. Alle Panels sind gemountet und werden nur ein-/
@@ -7,6 +7,7 @@
  * Muster wie Boardroom-Desk). Das alte `opsTabs.ts` (6 Tabs, Platzhalter)
  * wird hier nicht mehr verwendet.
  *
+ * Erster Tab ist „Für dich“ (foryou): alles, was gerade auf den Menschen wartet.
  * Tab-Slugs wie die Capture-Panes: projects, chat, kanban, org,
  * workflows, automation, calendar, usecase. Deep-Link per `?tab=` in der
  * URL (Redirects: /master-chat→chat, /workflow-engine→workflows,
@@ -19,10 +20,13 @@
  *  - Event `archon:inbox-to-chat` → Shell schaltet auf Chat um
  *    (die Engine sendet die Nachricht selbst).
  */
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { UserRound } from "lucide-react";
 import { PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import type { ArcxSurfaceItem } from "@/views/plugins/arcxTypes";
+import { ForYouProvider, useForYou } from "@/views/foryou/ForYouContext";
+import { ForYouView } from "@/views/foryou/ForYouView";
 import { ProjectsPanel } from "./ProjectsPanel";
 
 const MasterChatView = lazy(() => import("@/views/chat/MasterChatView").then((m) => ({ default: m.MasterChatView })));
@@ -37,9 +41,9 @@ const ExtensionSurfaceView = lazy(() =>
   import("@/views/plugins/ExtensionSurfaceView").then((m) => ({ default: m.ExtensionSurfaceView })),
 );
 
-export type OpsShellTab = "projects" | "chat" | "kanban" | "org" | "workflows" | "automation" | "calendar" | "usecase" | `ext:${string}`;
+export type OpsShellTab = "foryou" | "projects" | "chat" | "kanban" | "org" | "workflows" | "automation" | "calendar" | "usecase" | `ext:${string}`;
 
-const TAB_IDS: OpsShellTab[] = ["projects", "chat", "kanban", "org", "workflows", "automation", "calendar", "usecase"];
+const TAB_IDS: OpsShellTab[] = ["foryou", "projects", "chat", "kanban", "org", "workflows", "automation", "calendar", "usecase"];
 
 function tabFromUrl(): OpsShellTab | null {
   try {
@@ -58,13 +62,54 @@ function hasInboxPending(): boolean {
   }
 }
 
+/** Symbol des Tabs mit der Zahl offener Aufgaben. */
+function ForYouIcon({ count }: { count: number }) {
+  return (
+    <span className="relative flex h-10 w-10 items-center justify-center">
+      <UserRound className="h-9 w-9" aria-hidden />
+      {count > 0 && (
+        <span
+          aria-label={`${count} offen`}
+          className="absolute -right-1.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--ds-accent)] px-1 text-[11px] font-bold text-[var(--ds-on-accent)]"
+        >
+          {count}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function PanelFallback() {
   return <div className="p-6 font-mono text-xs text-[var(--text-muted)]">Lade Bereich …</div>;
 }
 
 export function OperationsShellView() {
-  const { t } = useI18n();
   const [tab, setTab] = useState<OpsShellTab>(() => tabFromUrl() ?? (hasInboxPending() ? "chat" : "projects"));
+  const showForYou = useCallback(() => setTab("foryou"), []);
+  const showCard = useCallback((taskId: string) => {
+    setTab("kanban");
+    window.dispatchEvent(new CustomEvent("archon:ops-open-task", { detail: { taskId } }));
+  }, []);
+  return (
+    <ForYouProvider onShowForYou={showForYou} onShowCard={showCard}>
+      <OperationsShell tab={tab} setTab={setTab} />
+    </ForYouProvider>
+  );
+}
+
+function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsShellTab) => void }) {
+  const { t } = useI18n();
+  const { items: forYouItems, close: closeForYou } = useForYou();
+  const forYouCount = forYouItems?.length ?? 0;
+
+  // Wartet beim Öffnen etwas auf den Menschen, startet die Seite direkt dort (einmalig).
+  const startDecided = useRef(tabFromUrl() !== null || hasInboxPending());
+  useEffect(() => {
+    if (startDecided.current || forYouItems === null) return;
+    startDecided.current = true;
+    if (forYouItems.length > 0) setTab("foryou");
+  }, [forYouItems, setTab]);
+
   const [arcxSurfaces, setArcxSurfaces] = useState<ArcxSurfaceItem[]>([]);
 
   useEffect(() => {
@@ -115,6 +160,7 @@ export function OperationsShellView() {
 
   const tabs = useMemo<ReadonlyArray<TabItem<OpsShellTab>>>(() => {
     const base: Array<TabItem<OpsShellTab>> = [
+      { id: "foryou", label: t("ui.ops.tab_foryou", "Für dich"), icon: <ForYouIcon count={forYouCount} /> },
       { id: "projects", label: t("ui.ops.tab_operations", "Operations"), icon: <img src="/static/img/cadre_icons/overview.png" alt="" className="h-10 w-10 object-contain" /> },
       { id: "chat", label: t("ui.ops.tab_chat", "Master Chat"), icon: <img src="/static/img/cadre_icons/chat.png" alt="" className="h-10 w-10 object-contain" /> },
       { id: "kanban", label: t("ui.ops.tab_kanban", "KANBAN"), icon: <img src="/static/img/cadre_icons/kanban.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> },
@@ -134,7 +180,7 @@ export function OperationsShellView() {
       });
     }
     return base;
-  }, [t, n8nVisible, n8nSurface?.label, customOpsSurfaces]);
+  }, [t, n8nVisible, n8nSurface?.label, customOpsSurfaces, forYouCount]);
 
   const headerMeta = useMemo(() => {
     if (tab.startsWith("ext:")) {
@@ -146,6 +192,7 @@ export function OperationsShellView() {
       };
     }
     const map: Record<string, { title: string; subtitle: string }> = {
+      foryou: { title: t("ui.ops.tab_foryou", "Für dich"), subtitle: "Alles, was gerade auf dich wartet" },
       projects: { title: t("nav.operations", "Operations"), subtitle: t("view.operations.shell_subtitle", "Projekte, Aufgaben & operative Steuerung") },
       chat: { title: t("ui.ops.tab_chat", "Master Chat"), subtitle: "Direktkommunikation mit Orchestrator & Spezialisten" },
       kanban: { title: t("ui.ops.tab_kanban", "Kanban"), subtitle: "Aufgaben-Board, Delegation & Qualitäts-Gates" },
@@ -179,7 +226,11 @@ export function OperationsShellView() {
               variant="tiles"
               items={tabs}
               value={tab}
-              onChange={setTab}
+              onChange={(next) => {
+                startDecided.current = true;
+                if (next === "foryou") closeForYou();
+                setTab(next);
+              }}
               aria-label={t("nav.operations", "Operations")}
               className="pb-2.5"
             />
@@ -189,6 +240,10 @@ export function OperationsShellView() {
     >
 
       <div className="relative mt-3 min-h-0 flex-1">
+        <section className={paneClass("foryou")} aria-label={t("ui.ops.tab_foryou", "Für dich")}>
+          <ForYouView />
+        </section>
+
         <section className={paneClass("projects")} aria-label={t("ui.ops.tab_operations", "Projekte")}>
           <ProjectsPanel onOpenChat={() => setTab("chat")} />
         </section>

@@ -219,6 +219,7 @@ def load_workflow_gate_context(
         "missing_upstream": [],
         "missing_notice": "",
         "warnings": [],
+        "facts": [],
     }
     if not rid or not nid:
         base["missing_notice"] = "Ungueltige Gate-Referenz (run_id:node_id fehlt)."
@@ -301,6 +302,10 @@ def load_workflow_gate_context(
     except Exception:
         dag = {}
 
+    base["facts"] = [f for f in (dag.get("inputs") or []) if isinstance(f, dict) and f.get("value")]
+    if dag.get("max_budget_eur"):
+        cap = f"{float(dag['max_budget_eur']):.2f}".replace(".", ",")
+        base["facts"].append({"label": "Kostengrenze", "value": f"{cap} EUR"})
     base["workflow_title"] = str(dag.get("title") or base["workflow_id"])
     deps: List[str] = []
     for node_def in (dag.get("nodes") or []):

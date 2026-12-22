@@ -13,14 +13,17 @@ Entscheidungen vor, es erteilt sie nicht.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
+from backend import for_you
 from backend.auto_review import AutoReviewRequest, run_auto_review
 from backend.needs_me_panel import (
     NEEDS_ME_SSE_EVENT,
@@ -223,3 +226,96 @@ def api_escalation_preview(
         }
     )
     return {"status": "success", "item_id": item_id, "escalation": info.model_dump(), "event": event}
+
+
+# --------------------------------------------------------------------------
+# Ansicht „Für dich": Liste, Arbeitsflaeche, Aufnahme-Sitzung und Clips.
+# Auch hier gilt: keine Freigabe, nur Vorbereitung.
+# --------------------------------------------------------------------------
+class ForYouSessionBody(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    hook_index: int = Field(default=0, ge=0, le=20)
+
+
+def _load_gate(task_id: str) -> dict[str, Any]:
+    try:
+        return for_you.load_gate(task_id)
+    except for_you.ForYouError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+def _gate_session(gate: Mapping[str, Any]) -> dict[str, Any]:
+    """Aufnahme-Sitzung des Laufs; legt sie beim ersten Zugriff an."""
+    item = gate["item"]
+    try:
+        return for_you.prepare_session(
+            item["run_id"], item["topic"], gate["script"], int(gate["hook_index"] or 0)
+        )
+    except for_you.ForYouError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.get("/for-you")
+def api_for_you(request: Request) -> dict[str, Any]:
+    require_approver(request)
+    items = for_you.list_for_you()
+    return {"status": "success", "items": items, "total": len(items)}
+
+
+@router.get("/for-you/{task_id}")
+def api_for_you_gate(request: Request, task_id: str) -> dict[str, Any]:
+    require_approver(request)
+    return {"status": "success", **_load_gate(task_id)}
+
+
+@router.post("/for-you/{task_id}/session")
+def api_for_you_session(request: Request, task_id: str, body: ForYouSessionBody) -> dict[str, Any]:
+    """Bereitet die Aufnahme vor: ein Take je Szene, Szene 1 mit dem gewaehlten Einstieg."""
+    require_approver(request)
+    gate = _load_gate(task_id)
+    session = _gate_session({**gate, "hook_index": body.hook_index})
+    return {"status": "success", "session_id": session["session_id"]}
+
+
+@router.post("/for-you/{task_id}/clips/{scene}")
+async def api_for_you_upload_clip(
+    request: Request, task_id: str, scene: int, file: UploadFile = File(...)
+) -> dict[str, Any]:
+    """Schreibt den Clip blockweise auf die Platte (nie ganz in den Speicher)."""
+    require_approver(request)
+    gate = await asyncio.to_thread(_load_gate, task_id)
+    session = await asyncio.to_thread(_gate_session, gate)
+    try:
+        tmp, target = for_you.clip_target(session, scene, len(gate["scenes"]), file.filename or "")
+    except for_you.ForYouError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    written = 0
+    try:
+        with tmp.open("wb") as handle:
+            while chunk := await file.read(1024 * 1024):
+                if not written and not for_you.clip_header_ok(chunk[:16], target.suffix):
+                    raise HTTPException(status_code=400, detail="Die Datei ist kein lesbares Video.")
+                written += len(chunk)
+                if written > for_you.MAX_CLIP_BYTES:
+                    raise HTTPException(status_code=413, detail="Der Clip ist größer als 300 MB.")
+                await asyncio.to_thread(handle.write, chunk)
+        if not written:
+            raise HTTPException(status_code=400, detail="Die Datei ist leer.")
+        for_you.store_clip(tmp, target)
+    finally:
+        tmp.unlink(missing_ok=True)
+    return {"status": "success", "file": target.name, "bytes": written}
+
+
+@router.get("/for-you/{task_id}/clips/{filename}")
+def api_for_you_clip(request: Request, task_id: str, filename: str) -> FileResponse:
+    require_approver(request)
+    gate = _load_gate(task_id)
+    try:
+        path = for_you.resolve_clip(_gate_session(gate), filename)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Clip nicht gefunden.") from exc
+    except for_you.ForYouError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return FileResponse(path)

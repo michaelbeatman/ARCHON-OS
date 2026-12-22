@@ -73,6 +73,17 @@ export default function OperationsKanbanView() {
     };
   }, [reloadBoard]);
 
+  // „Für dich“ öffnet Karten ohne eigenes Werkzeug im bekannten Karten-Fenster.
+  const openDetail = controller.openDetail;
+  useEffect(() => {
+    const onOpenCard = (event: Event) => {
+      const taskId = (event as CustomEvent<{ taskId?: string }>).detail?.taskId;
+      if (taskId) void openDetail(taskId);
+    };
+    window.addEventListener("archon:ops-open-task", onOpenCard);
+    return () => window.removeEventListener("archon:ops-open-task", onOpenCard);
+  }, [openDetail]);
+
   const { tasks, archived, wip, stats, profiles, gantt, graph } = controller.data;
 
   // Esc hebt die Mehrfachauswahl auf (Legacy-Verhalten).

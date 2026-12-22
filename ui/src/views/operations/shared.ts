@@ -330,6 +330,12 @@ export function sortTasks(tasks: readonly KanbanTask[], mode: SortMode): KanbanT
   return copy;
 }
 
+/** Offene Entscheidungen warten auf den Menschen und stehen deshalb in „Wartet auf dich“. */
+function columnForTask(task: KanbanTask): ColumnId {
+  const decision = task.decision ? String(task.decision.status ?? "offen").trim().toLowerCase() : "";
+  return decision === "offen" ? "blocked" : columnForStatus(task.status);
+}
+
 /** Verteilt Tasks auf die 6 sichtbaren Spalten (bereits gefiltert + sortiert). */
 export function groupByColumn(tasks: readonly KanbanTask[]): Record<ColumnId, KanbanTask[]> {
   const buckets = {
@@ -341,7 +347,7 @@ export function groupByColumn(tasks: readonly KanbanTask[]): Record<ColumnId, Ka
     done: [] as KanbanTask[],
   };
   for (const task of tasks) {
-    buckets[columnForStatus(task.status)].push(task);
+    buckets[columnForTask(task)].push(task);
   }
   return buckets;
 }
@@ -350,7 +356,19 @@ export function groupByColumn(tasks: readonly KanbanTask[]): Record<ColumnId, Ka
 export function countByColumn(tasks: readonly KanbanTask[]): Record<ColumnId, number> {
   const counts = { backlog: 0, todo: 0, in_progress: 0, review: 0, blocked: 0, done: 0 };
   for (const task of tasks) {
-    counts[columnForStatus(task.status)] += 1;
+    counts[columnForTask(task)] += 1;
   }
   return counts;
+}
+
+/**
+ * Technische Schrittkarte eines Workflow-Laufs. Sie spiegelt nur den Ablauf und
+ * wird in der Standardansicht ausgeblendet. Fehlgeschlagene Schritte bleiben sichtbar.
+ */
+export function isWorkflowStep(task: KanbanTask): boolean {
+  const runId = String(task.project_id ?? "").trim();
+  if (task.created_by !== "Workflow-Studio" || !runId || runId === task.id || task.decision) return false;
+  const blockKind = String(task.block_kind ?? "");
+  const status = String(task.status ?? "").toLowerCase();
+  return status !== "failed" && !(status === "blocked" && blockKind && blockKind !== "hitl_gate");
 }

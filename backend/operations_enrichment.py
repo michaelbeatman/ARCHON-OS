@@ -385,7 +385,7 @@ def _enrich_task(
     task_dict["assignee_avatar"] = prof.get("avatar") or d.get_fallback_avatar(assignee_id or "")
     tmeta = (meta.get("tasks") or {}).get(task_dict.get("id")) or {}
     task_dict["due_date"] = tmeta.get("due") or None
-    task_dict["tags"] = tmeta.get("tags") or []
+    task_dict.update(tags=tmeta.get("tags") or [], project_id=task_dict.get("project_id") or tmeta.get("workflow_run_id"))
     tid = task_dict.get("id")
     if obsidian_map is not None:
         task_dict["obsidian"] = obsidian_map.get(tid)  # type: ignore[arg-type]

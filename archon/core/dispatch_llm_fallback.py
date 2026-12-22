@@ -151,7 +151,7 @@ async def try_fallback_chain_hops(
                 provider_id="openrouter",
                 model_id=or_model,
                 headers={"Authorization": f"Bearer {or_key}", "Content-Type": "application/json"},
-                json_body={"model": or_model, "messages": ctx.messages, "max_tokens": 4096},
+                json_body={"model": or_model, "messages": ctx.messages, "max_tokens": 8192},
                 timeout=ctx.timeout,
             )
             if resp.status_code == 200:

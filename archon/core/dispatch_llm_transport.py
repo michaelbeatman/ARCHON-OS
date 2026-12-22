@@ -316,16 +316,16 @@ async def try_direct_provider_hops(
     # 4. OpenRouter universal gateway
     if ctx.openrouter_api_key and ctx.prov_lower != "omniroute":
         try:
+            r_lvl = (ctx.reasoning_level or "medium").strip().lower()
+            effort_map = {"minimal": "low", "low": "low", "medium": "medium", "high": "high", "max": "high"}
             or_payload: Dict[str, Any] = {
                 "model": ctx.selected_model,
                 "messages": ctx.messages,
-                "max_tokens": 4096,
+                "max_tokens": 16384 if r_lvl in ("high", "max", "deep") else (12288 if r_lvl == "medium" else 8192),
                 "temperature": 0.4,
             }
             if ctx.pruned_tools:
                 or_payload["tools"] = ctx.pruned_tools
-            r_lvl = (ctx.reasoning_level or "medium").strip().lower()
-            effort_map = {"minimal": "low", "low": "low", "medium": "medium", "high": "high", "max": "high"}
             if r_lvl == "off":
                 or_payload["reasoning"] = {"exclude": True}
             elif r_lvl in effort_map:

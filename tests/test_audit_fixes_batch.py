@@ -480,7 +480,8 @@ def test_hermes_config_uses_app_root_for_agent_profiles():
     import archon.routers.hermes_config as hc
 
     src = inspect.getsource(hc)
-    assert 'os.path.join(APP_ROOT, "agent_profiles.json")' in src
+    assert "from archon.core.profiles_ssot import mutate_agent_profiles_ssot" in src
+    assert "mutate_agent_profiles_ssot(_sync_profile_ssot_fields, app_root=APP_ROOT)" in src
     assert 'os.path.join(os.path.dirname(os.path.abspath(__file__)), "agent_profiles.json")' not in src
 
 

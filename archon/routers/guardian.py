@@ -114,7 +114,8 @@ def api_get_guardian_stats(timeframe: str = "all"):
     
     from archon.services.budget_telemetry import filter_active_state_dbs
     for db in filter_active_state_dbs(MEMORY_DIR, state_dbs):
-        if not os.access(db, os.R_OK): continue
+        if not os.access(db, os.R_OK):
+            continue
         con = None
         try:
             prof_name = db.split('/')[-2] if 'profiles' in db else 'root'

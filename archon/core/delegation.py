@@ -1823,13 +1823,12 @@ def _execute_delegation(delegator_id, payload, provider, all_keys, origin_sessio
         try:
             from backend.role_budget_engine import allocate_task_budget_to_subagents as _alloc_tb
             _alloc_tb(parent_task_id=new_task_id, total_token_budget=int(_handoff_payload.get("token_budget") or 60000), subtasks=[], total_cost_limit_eur=0.50, orchestrator_reserve_pct=1.0)
-        except Exception as _ae: logger.warning("[Delegation] Budget-Allokation %s: %s", new_task_id, _ae)
+        except Exception as _ae:
+            logger.warning("[Delegation] Budget-Allokation %s: %s", new_task_id, _ae)
         try:
             from backend.handoff_desk import handoff_desk
             _envelope = _create_child_handoff_envelope(
-                task_id=new_task_id,
-                from_agent=str(delegator_id or ""),
-                to_agent=str(ziel or ""),
+                task_id=new_task_id, from_agent=str(delegator_id or ""), to_agent=str(ziel or ""),
                 deliverables={
                     "result": auftrag,
                     "status": "delegated",

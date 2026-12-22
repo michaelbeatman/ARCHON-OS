@@ -99,7 +99,8 @@ def api_get_hermes_profiles_route(active_only: bool = False):
     out = []
     for p in full:
         if isinstance(p, dict) and str(p.get("status", "")).lower() == "inactive":
-            if active_only: continue
+            if active_only:
+                continue
             slim = dict(p)
             slim.pop("prompt", None)
             slim.pop("system_prompt", None)
@@ -121,7 +122,8 @@ def api_get_hermes_profiles_lean(active_only: bool = False):
     out = []
     for p in full:
         if isinstance(p, dict):
-            if active_only and str(p.get("status", "")).lower() == "inactive": continue
+            if active_only and str(p.get("status", "")).lower() == "inactive":
+                continue
             out.append({k: p.get(k) for k in lean_keys if k in p})
         else:
             out.append(p)

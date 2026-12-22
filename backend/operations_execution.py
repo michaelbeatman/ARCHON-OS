@@ -1075,16 +1075,13 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
         is_success = verdict["status"] == "done" and res.get("status") == "success"
         _no_proof_review = (not _proof_cmd) and res.get("status") == "success" and (verdict.get("proof") or {}).get("error_code") == "EMPTY_PROOF_COMMAND"
         target_status = "done" if is_success else ("review" if _no_proof_review else ("blocked" if verdict["status"] == "blocked" else "failed"))
-        if _no_proof_review: verdict["block_kind"] = None
+        if _no_proof_review:
+            verdict["block_kind"] = None
         reply = raw_reply or f"Aufgabe '{title}' abgeschlossen ({target_status})."
         if not is_success and not _no_proof_review and verdict.get("reason"):
             reply = f"{reply}\n\n[VERIFIER / HITL]: {verdict['reason']}"
         await asyncio.to_thread(
-            _persist_kanban_result_sync,
-            task_id,
-            mode="result",
-            title=title,
-            assignee=assignee,
+            _persist_kanban_result_sync, task_id, mode="result", title=title, assignee=assignee,
             target_status=target_status,
             reply=reply,
             verdict=verdict,

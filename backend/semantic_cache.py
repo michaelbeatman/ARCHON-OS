@@ -112,8 +112,8 @@ def _cosine_similarity(vec_a: Dict[str, float], vec_b: Dict[str, float]) -> floa
 
 
 def _response_usable(value: Any) -> bool:
-    """D12/110: leerer String, None und Whitespace sind keine Cache-Nutzlast."""
-    return isinstance(value, str) and bool(value.strip())
+    """D12/110: leerer String, Whitespace und abgeschnittene Code-Fences sind keine Cache-Nutzlast."""
+    return isinstance(value, str) and bool(value.strip()) and value.count("```") % 2 == 0
 
 
 def _current_scope() -> str:

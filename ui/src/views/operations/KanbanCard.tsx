@@ -1,8 +1,13 @@
-import { AlertOctagon, CheckCircle2, ChevronRight, CheckSquare, Clock, Folder } from "lucide-react";
+import { useMemo, useState } from "react";
+import { AlertOctagon, CheckCircle2, ChevronRight, CheckSquare, Clock, Folder, Workflow } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { KanbanTask } from "@/lib/api";
 import { AssigneeAvatar } from "@/views/operations/Feedback";
+import {
+  extractWorkflowTemplateFromText,
+  saveExtractedWorkflowTemplate,
+} from "@/views/operations/workflowDeliverable";
 import {
   normalizePriority,
   priorityShort,
@@ -58,6 +63,14 @@ export function KanbanCard({
 }: KanbanCardProps) {
   const priority = normalizePriority(task.priority);
   const name = assigneeLabel(task, t);
+  const [importingWf, setImportingWf] = useState(false);
+  const extractedWf = useMemo(
+    () =>
+      column === "review"
+        ? extractWorkflowTemplateFromText((task as Record<string, unknown>).result)
+        : null,
+    [column, task],
+  );
   const tags = taskTags(task);
   const awaitingApproval = String(task.block_kind ?? "") === "approval";
   const rec = task as Record<string, unknown>;
@@ -179,19 +192,36 @@ export function KanbanCard({
         </button>
       )}
 
-      {/* Grüner 1-Klick-Abnehmen-Button in Review & QA */}
+      {/* Grüner 1-Klick-Abnehmen-Button in Review & QA (bei Workflow-JSON inkl. automatischem Import) */}
       {column === "review" && onQuickAccept && !awaitingApproval && (
         <button
           type="button"
-          disabled={busy}
-          onClick={(event) => {
+          disabled={busy || importingWf}
+          onClick={async (event) => {
             event.stopPropagation();
+            if (extractedWf) {
+              setImportingWf(true);
+              try {
+                await saveExtractedWorkflowTemplate(extractedWf);
+              } finally {
+                setImportingWf(false);
+              }
+            }
             onQuickAccept();
           }}
           className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-300 disabled:opacity-50"
         >
-          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-          <span>Abnehmen → Erledigt</span>
+          {extractedWf ? (
+            <>
+              <Workflow className="h-3.5 w-3.5 shrink-0" />
+              <span>{importingWf ? "Übernehme Workflow…" : "Als Workflow übernehmen & abnehmen"}</span>
+            </>
+          ) : (
+            <>
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>Abnehmen → Erledigt</span>
+            </>
+          )}
         </button>
       )}
 

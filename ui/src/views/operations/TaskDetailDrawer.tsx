@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Check,
   Clock,
+  ExternalLink,
   Folder,
   Mic,
   Play,
@@ -12,6 +13,7 @@ import {
   ThumbsDown,
   ThumbsUp,
   Trash2,
+  Workflow,
   X,
 } from "lucide-react";
 import { Button, Modal, Skeleton } from "@/components/ui";
@@ -19,6 +21,10 @@ import type { KanbanTask, KanbanTaskDetailResponse } from "@/lib/api";
 import { AssigneeAvatar } from "@/views/operations/Feedback";
 import { CommentList, EventList } from "@/views/operations/TaskDetailParts";
 import { VoiceOverStudioModal } from "@/views/operations/VoiceOverStudioModal";
+import {
+  extractWorkflowTemplateFromText,
+  saveExtractedWorkflowTemplate,
+} from "@/views/operations/workflowDeliverable";
 import { type TFn } from "@/views/operations/shared";
 import { assigneeLabel, taskTitle } from "@/views/operations/format";
 
@@ -76,14 +82,46 @@ export function TaskDetailDrawer({
   const [comment, setComment] = useState("");
   const [feedbackSent, setFeedbackSent] = useState<"good" | "bad" | null>(null);
   const [voOpen, setVoOpen] = useState(false);
+  const [wfSaving, setWfSaving] = useState(false);
+  const [wfSavedTitle, setWfSavedTitle] = useState<string | null>(null);
+  const [wfSaveError, setWfSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!taskId) {
       setComment("");
       setFeedbackSent(null);
       setVoOpen(false);
+      setWfSaving(false);
+      setWfSavedTitle(null);
+      setWfSaveError(null);
     }
   }, [taskId]);
+
+  const deliverableRaw = String(
+    ((detail?.task ?? {}) as Record<string, unknown>).result ??
+      ((detail?.task ?? {}) as Record<string, unknown>).output ??
+      ((detail?.task ?? {}) as Record<string, unknown>).deliverable ??
+      "",
+  ).trim();
+  const extractedWorkflow = useMemo(
+    () => extractWorkflowTemplateFromText(deliverableRaw),
+    [deliverableRaw],
+  );
+
+  const handleImportWorkflowAndAccept = async () => {
+    if (!extractedWorkflow || wfSaving) return;
+    setWfSaving(true);
+    setWfSaveError(null);
+    try {
+      const res = await saveExtractedWorkflowTemplate(extractedWorkflow);
+      setWfSavedTitle(res?.template?.title || extractedWorkflow.title);
+      onStatusChange("done");
+    } catch (err) {
+      setWfSaveError(err instanceof Error ? err.message : "Workflow-Import fehlgeschlagen");
+    } finally {
+      setWfSaving(false);
+    }
+  };
 
   if (!taskId) return null;
 
@@ -245,6 +283,46 @@ export function TaskDetailDrawer({
                 {description || "Keine Beschreibung hinterlegt."}
               </div>
             </div>
+
+            {/* 1-Klick-Workflow-Übernahme, wenn Agent ein Workflow-Template geliefert hat */}
+            {extractedWorkflow && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
+                <div className="min-w-0 flex-1">
+                  <div className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                    <Workflow className="h-3.5 w-3.5" />
+                    Workflow-Vorlage erkannt ({extractedWorkflow.nodes.length} Stationen)
+                  </div>
+                  <div className="truncate text-xs font-semibold text-[var(--ds-text-primary)]">
+                    {extractedWorkflow.title}
+                  </div>
+                  {wfSaveError && (
+                    <div className="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                      {wfSaveError}
+                    </div>
+                  )}
+                </div>
+                {wfSavedTitle ? (
+                  <a
+                    href="/app/operations?tab=workflows"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    Im Workflow-Studio öffnen
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy || wfSaving}
+                    onClick={() => void handleImportWorkflowAndAccept()}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                  >
+                    <Workflow className="h-3.5 w-3.5" />
+                    {wfSaving ? "Übernehme…" : "In Workflows übernehmen & abnehmen"}
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Ergebnis / Deliverable */}
             <div className="space-y-1">

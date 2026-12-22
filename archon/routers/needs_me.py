@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
-from backend import for_you
+from backend import for_you, short_video_cut
 from backend.auto_review import AutoReviewRequest, run_auto_review
 from backend.needs_me_panel import (
     NEEDS_ME_SSE_EVENT,
@@ -306,6 +306,18 @@ async def api_for_you_upload_clip(
     finally:
         tmp.unlink(missing_ok=True)
     return {"status": "success", "file": target.name, "bytes": written}
+
+
+@router.post("/for-you/{task_id}/cut")
+def api_for_you_cut(request: Request, task_id: str) -> dict[str, Any]:
+    """Schneidet das Video neu, zum Beispiel nach einer Neuaufnahme in der Endabnahme."""
+    require_approver(request)
+    gate = _load_gate(task_id)
+    try:
+        result = short_video_cut.cut_video(gate["item"]["run_id"])
+    except (for_you.ForYouError, ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"status": "success", "message": short_video_cut.describe(result), **result}
 
 
 @router.get("/for-you/{task_id}/clips/{filename}")

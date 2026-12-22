@@ -153,8 +153,20 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "prompt": "Haltepunkt 3 (Stimme und Clips): Bestaetige, dass VoiceOver und Google-Flow-Clips fuer '{{topic}}' bereitliegen.",
                     "depends_on": ["kv_script_gate", "kv_script"],
                     "require_hitl": True,
-                    "user_actions": ["aufnehmen", "clips"],
-                    "user_instruction": "Sprich jede Szene ein und lege zu jeder Szene einen Clip aus Google Flow ab.",
+                    "user_actions": ["clips", "aufnehmen"],
+                    "user_instruction": "Lege zuerst zu jeder Szene einen Clip aus Google Flow ab. Sprich dann jede Szene ein, dabei siehst du den Clip. Der Schnitt richtet sich nach deiner Stimme.",
+                },
+                {
+                    "id": "kv_cut",
+                    "title": "Video schneiden",
+                    "type": "short_video_cut",
+                    "agent_id": "video_script_architect",
+                    "tool_preset": "minimal",
+                    "soul_mode": "strict",
+                    "prompt": "Schneidet die Clips auf die Laenge der Stimme und blendet den Sprechtext ein. Laeuft ohne Sprachmodell.",
+                    "depends_on": ["kv_material_gate"],
+                    "require_hitl": False,
+                    "timeout_sec": 900,
                 },
                 {
                     "id": "kv_package",
@@ -165,7 +177,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "max_upstream_chars": 12000,
                     "tool_preset": "minimal",
                     "soul_mode": "creative",
-                    "prompt": "Erstelle auf Basis des freigegebenen Skripts das Text-Upload-Paket fuer '{{topic}}' (Zielgruppe '{{audience}}'): 1) praegnanter Titel, 2) kurze Beschreibung, 3) passende Hashtags. Inhalt kulinarisch und kulturell, keine Heilversprechen. Hinweis: Kein automatischer Videoschnitt in diesem Schritt.",
+                    "prompt": "Erstelle auf Basis des freigegebenen Skripts das Text-Upload-Paket fuer '{{topic}}' (Zielgruppe '{{audience}}'): 1) praegnanter Titel, 2) kurze Beschreibung, 3) passende Hashtags. Inhalt kulinarisch und kulturell, keine Heilversprechen.",
                     "depends_on": ["kv_material_gate", "kv_script"],
                     "require_hitl": False,
                 },
@@ -176,11 +188,11 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "agent_id": "executive_decision_architect",
                     "tool_preset": "minimal",
                     "soul_mode": "strict",
-                    "prompt": "Haltepunkt 4 (Endabnahme): Pruefe Titel, Beschreibung und Hashtags fuer '{{topic}}' und nimm das Paket ab.",
-                    "depends_on": ["kv_package", "kv_script"],
+                    "prompt": "Haltepunkt 4 (Endabnahme): Pruefe das Video sowie Titel, Beschreibung und Hashtags fuer '{{topic}}' und nimm das Paket ab.",
+                    "depends_on": ["kv_cut", "kv_package", "kv_script"],
                     "require_hitl": True,
                     "user_actions": ["abnehmen"],
-                    "user_instruction": "Prüfe Titel, Beschreibung und Hashtags und nimm das Paket ab.",
+                    "user_instruction": "Schau dir das fertige Video an, prüfe Titel, Beschreibung und Hashtags und nimm es ab.",
                 },
             ],
         },
@@ -962,7 +974,7 @@ def save_workflow_template(payload: Dict[str, Any]) -> Dict[str, Any]:
         # die nie stattfand. Boardroom-Debatten laufen ueber
         # core_dispatcher.run_boardroom_debate() (Router /api/boardroom/run),
         # nicht ueber Workflow-DAG-Knoten.
-        valid_types = {"agent", "fanout", "gate", "quality_gate", "research", "media_render", "clip_matrix"}
+        valid_types = {"agent", "fanout", "gate", "quality_gate", "research", "media_render", "clip_matrix", "short_video_cut"}
         if ntype not in valid_types:
             try:
                 from backend.workflow_node_plugins import is_workflow_node_plugin

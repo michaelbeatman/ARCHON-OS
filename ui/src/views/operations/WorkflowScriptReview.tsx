@@ -288,7 +288,7 @@ export function WorkflowScriptReview({
   const sources = extractSources(upstream);
 
   const otherNodes = Object.entries(upstream).filter(
-    ([nid]) => nid !== "kv_script" && nid !== "kv_package" && !(nid === "kv_research" && parsedScript),
+    ([nid]) => nid !== "kv_script" && nid !== "kv_package" && nid !== "kv_cut" && !(nid === "kv_research" && parsedScript),
   );
 
   return (

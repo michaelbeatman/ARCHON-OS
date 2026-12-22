@@ -51,7 +51,7 @@ export const ACTION_KINDS: Record<ForYouAction, ActionKind> = {
 };
 
 export function buttonLabel(actions: ForYouAction[]): string {
-  return actions.length > 1 ? "Aufnehmen und Clips ablegen" : ACTION_KINDS[actions[0] ?? "freigeben"].button;
+  return actions.length > 1 ? "Clips ablegen und aufnehmen" : ACTION_KINDS[actions[0] ?? "freigeben"].button;
 }
 
 export function ActionBadge({ action }: { action: ForYouAction }) {

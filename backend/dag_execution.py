@@ -726,6 +726,12 @@ async def default_agent_node_executor(node: Dict[str, Any], upstream: Dict[str, 
             _update_kanban_task_status,
         )
 
+    # Kurzvideo-Schnitt: eigener Code auf eigenen Dateien, kein Sprachmodell und kein Fremdergebnis.
+    if node_type == "short_video_cut":
+        from backend.short_video_cut import execute_cut_node
+
+        return await execute_cut_node(node, kanban_task_id, _update_kanban_task_status)
+
     # B3/S2: Cluster 4 (Profil-Aufloesung + Prompt-Bau) nach
     # backend/workflow_nodes/prompt.py extrahiert. Reine Delegation, keine
     # Logikaenderung. Das PromptContext traegt auch die Werte, die C6-C10

@@ -23,6 +23,7 @@ from backend.workflow_gate_context import (
 GATE_TYP = "workflow_hitl_gate"
 CLIP_EXTENSIONS = (".mp4", ".mov", ".webm")
 MAX_CLIP_BYTES = 300 * 1024 * 1024
+VIDEO_NAME = "fertig.mp4"
 _CLIP_RE = re.compile(r"^szene_(\d{2})\.(mp4|mov|webm)$")
 
 # Standardsatz je Aufgabenart, falls eine Vorlage keinen eigenen mitbringt.
@@ -156,6 +157,19 @@ def clips_dir(session: Dict[str, Any]) -> Path:
     return target
 
 
+def video_path(session: Dict[str, Any]) -> Path:
+    """Fertig geschnittenes Video; liegt neben dem Clip-Ordner."""
+    return clips_dir(session).parent / VIDEO_NAME
+
+
+def video_info(session: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    path = video_path(session) if session else None
+    if path is None or not path.is_file():
+        return None
+    stat = path.stat()
+    return {"file": path.name, "bytes": stat.st_size, "mtime": int(stat.st_mtime)}
+
+
 def list_clips(session: Optional[Dict[str, Any]]) -> Dict[int, Dict[str, Any]]:
     if not session:
         return {}
@@ -198,9 +212,12 @@ def store_clip(tmp: Path, target: Path) -> None:
 
 
 def resolve_clip(session: Dict[str, Any], filename: str) -> Path:
-    if not _CLIP_RE.match(filename or ""):
+    if filename == VIDEO_NAME:
+        path = video_path(session)
+    elif _CLIP_RE.match(filename or ""):
+        path = clips_dir(session) / filename
+    else:
         raise ForYouError("Ungültiger Clip-Name.")
-    path = clips_dir(session) / filename
     if not path.is_file():
         raise FileNotFoundError(filename)
     return path
@@ -264,7 +281,7 @@ def _gate_item(task: Dict[str, Any], ref_id: str) -> Tuple[Dict[str, Any], Dict[
     scenes_total = len(script["szenen"])
     parts: List[Dict[str, Any]] = []
     session = None
-    if "aufnehmen" in gate["actions"] or "clips" in gate["actions"]:
+    if {"aufnehmen", "clips", "abnehmen"} & set(gate["actions"]):
         session = _read_session(run_id)
         recorded = sum(1 for t in (session or {}).get("takes") or [] if t.get("audio_file"))
         takes_total = len((session or {}).get("takes") or []) or scenes_total
@@ -273,6 +290,7 @@ def _gate_item(task: Dict[str, Any], ref_id: str) -> Tuple[Dict[str, Any], Dict[
         if "clips" in gate["actions"]:
             clips = [n for n in list_clips(session) if n <= scenes_total]
             parts.append({"action": "clips", "label": "Clips", "done": len(clips), "total": scenes_total})
+        parts.sort(key=lambda p: gate["actions"].index(p["action"]))
     item = {
         "id": task["id"],
         "source": "workflow",
@@ -358,6 +376,7 @@ def load_gate(task_id: str) -> Dict[str, Any]:
             "hooks": extra["script"]["einstiege"],
             "hook_index": (session or {}).get("hook_index"),
             "scenes": scenes,
+            "video": video_info(session) if "abnehmen" in item["actions"] else None,
             "session_id": (session or {}).get("session_id") or "",
             "clips_folder": f"data/inbox/shorts/{session['project_slug']}/clips" if session else "",
             "script": extra["script"],

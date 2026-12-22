@@ -12,6 +12,7 @@ import { cn } from "@/lib/cn";
 import { WorkflowScriptReview } from "@/views/operations/WorkflowScriptReview";
 import { ActionBadge } from "./actionKinds";
 import { errorText } from "./errorText";
+import { FinalVideo } from "./FinalVideo";
 import { MaterialWorkspace } from "./MaterialWorkspace";
 
 type Confirm = "reject" | "skip" | null;
@@ -162,7 +163,12 @@ export function ForYouGateView({
           {isMaterial ? (
             <MaterialWorkspace gate={gate} onChanged={load} onMessage={setError} />
           ) : (
-            <WorkflowScriptReview gateContext={gate.gate_context} hideHooks={needsHook} />
+            <>
+              {item.actions.includes("abnehmen") && (
+                <FinalVideo gate={gate} onChanged={load} onMessage={setError} onBusy={setBusy} />
+              )}
+              <WorkflowScriptReview gateContext={gate.gate_context} hideHooks={needsHook} />
+            </>
           )}
         </>
       )}

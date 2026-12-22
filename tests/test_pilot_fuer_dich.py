@@ -83,8 +83,8 @@ def test_one_item_per_gate_and_material_workspace(env):
         # Haltepunkt 3: Stimme und Clips, beides noch offen
         _wait_for_gate(env["dres"], run_id, "kv_material_gate", env["wf_db"])
         (item,) = _items(client)
-        assert item["actions"] == ["aufnehmen", "clips"] and item["ready"] is False
-        assert [(p["action"], p["done"], p["total"]) for p in item["parts"]] == [("aufnehmen", 0, 2), ("clips", 0, 2)]
+        assert item["actions"] == ["clips", "aufnehmen"] and item["ready"] is False
+        assert [(p["action"], p["done"], p["total"]) for p in item["parts"]] == [("clips", 0, 2), ("aufnehmen", 0, 2)]
         base = f"/api/needs-me/for-you/{item['id']}"
         gate = client.get(base).json()
         assert [s["text"] for s in gate["scenes"]] == ["Der Duft ist ein Trick. Mehr nicht.", "Zucker in die Pfanne."]

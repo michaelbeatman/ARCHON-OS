@@ -45,11 +45,14 @@ export interface ForYouGate {
   scenes: ForYouScene[];
   session_id: string;
   clips_folder: string;
+  /** Fertig geschnittenes Video, nur in der Endabnahme. */
+  video: { file: string; bytes: number; mtime: number } | null;
 }
 
 const BASE = "/api/needs-me/for-you";
 const DECIDE_TIMEOUT_MS = 60_000;
 const RENDER_TIMEOUT_MS = 300_000;
+const CUT_TIMEOUT_MS = 900_000;
 
 const gateUrl = (taskId: string) => `${BASE}/${encodeURIComponent(taskId)}`;
 
@@ -77,6 +80,10 @@ export const exportVoice = (sessionId: string) =>
     body: { export_to_inbox: true },
     timeoutMs: RENDER_TIMEOUT_MS,
   });
+
+/** Schneidet das Video neu, nachdem Stimme oder Clips geändert wurden. */
+export const recutVideo = (taskId: string) =>
+  apiFetch<{ message: string }>(`${gateUrl(taskId)}/cut`, { method: "POST", timeoutMs: CUT_TIMEOUT_MS });
 
 export const decideForYou = (taskId: string, decision: "approve" | "reject") =>
   apiFetch("/api/decisions/decide", {

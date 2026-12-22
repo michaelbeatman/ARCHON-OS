@@ -55,7 +55,7 @@ function SceneRow({
       </div>
 
       <div className="grid gap-4 @2xl:grid-cols-2">
-        <div className="min-w-0 space-y-2">
+        <div className="order-2 min-w-0 space-y-2">
           <p className="break-words text-base leading-relaxed text-[var(--ds-text-primary)]">{scene.text}</p>
           <Button onClick={onRecord}>
             <Mic className="h-4 w-4 text-rose-600" />
@@ -63,7 +63,7 @@ function SceneRow({
           </Button>
         </div>
 
-        <div className="min-w-0 space-y-2">
+        <div className="order-1 min-w-0 space-y-2">
           {scene.flow_prompt && (
             <div className="space-y-1.5 rounded-xl bg-[var(--ds-bg-subtle)] p-2.5">
               <div className="flex items-center justify-between gap-2">
@@ -145,6 +145,7 @@ export function MaterialWorkspace({
   const [busyScene, setBusyScene] = useState<number | null>(null);
   const manyRef = useRef<HTMLInputElement>(null);
   const taskId = gate.item.id;
+  const clipUrls = Object.fromEntries(gate.scenes.flatMap((s) => (s.clip ? [[s.nr, clipUrl(taskId, s.clip)]] : [])));
 
   const upload = async (jobs: Array<{ scene: number; file: File }>, extra = "") => {
     onMessage("");
@@ -241,6 +242,7 @@ export function MaterialWorkspace({
           sessionId={gate.session_id}
           taskId={taskId}
           title={gate.item.topic}
+          clipUrls={clipUrls}
           onClose={() => {
             setStudioOpen(false);
             void onChanged();

@@ -79,6 +79,8 @@ export interface VoiceOverStudioModalProps {
   taskId?: string;
   title?: string;
   initialScript?: string;
+  /** Clip je Take-Nummer; läuft beim Aufnehmen stumm mit. */
+  clipUrls?: Record<number, string>;
   onClose: () => void;
   onExported?: (inboxDir: string, session: VoiceOverSession) => void;
 }
@@ -93,6 +95,7 @@ export function VoiceOverStudioModal({
   taskId = "",
   title = "",
   initialScript = "",
+  clipUrls = {},
   onClose,
   onExported,
 }: VoiceOverStudioModalProps) {
@@ -110,6 +113,7 @@ export function VoiceOverStudioModal({
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
+  const clipRefs = useRef<Record<string, HTMLVideoElement | null>>({});
 
   useEffect(() => {
     if (!open || !sessionId) return;
@@ -237,6 +241,12 @@ export function VoiceOverStudioModal({
       };
 
       rec.start(250);
+      const clip = clipRefs.current[takeId];
+      if (clip) {
+        clip.muted = true;
+        clip.currentTime = 0;
+        void clip.play().catch(() => undefined);
+      }
       setRecordingTakeId(takeId);
       setRecSeconds(0);
       timerRef.current = window.setInterval(() => setRecSeconds((s) => s + 1), 1000);
@@ -250,6 +260,7 @@ export function VoiceOverStudioModal({
   };
 
   const stopRecording = () => {
+    if (recordingTakeId) clipRefs.current[recordingTakeId]?.pause();
     if (recorderRef.current && recorderRef.current.state !== "inactive") {
       recorderRef.current.stop();
     }
@@ -522,19 +533,35 @@ export function VoiceOverStudioModal({
                         </div>
                       </div>
 
-                      <textarea
-                        rows={2}
-                        value={take.text}
-                        placeholder="Sprechertext für diesen Take eingeben …"
-                        onChange={(e) => {
-                          const takes = session.takes.map((t) =>
-                            t.id === take.id ? { ...t, text: e.target.value } : t,
-                          );
-                          setSession({ ...session, takes });
-                        }}
-                        onBlur={() => void persistMeta(session, true)}
-                        className="mt-2 w-full rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/30 px-3 py-2 text-sm leading-relaxed font-medium text-[var(--ds-text-primary)] focus:outline-none focus:ring-1 focus:ring-sky-500"
-                      />
+                      <div className="mt-2 flex items-start gap-3">
+                        {clipUrls[take.index] && (
+                          <video
+                            ref={(el) => {
+                              clipRefs.current[take.id] = el;
+                            }}
+                            src={clipUrls[take.index]}
+                            muted
+                            playsInline
+                            controls
+                            preload="metadata"
+                            className="h-52 max-w-[40%] shrink-0 rounded-lg bg-black"
+                            aria-label={`Clip zu Take ${idx + 1}`}
+                          />
+                        )}
+                        <textarea
+                          rows={clipUrls[take.index] ? 6 : 2}
+                          value={take.text}
+                          placeholder="Sprechertext für diesen Take eingeben …"
+                          onChange={(e) => {
+                            const takes = session.takes.map((t) =>
+                              t.id === take.id ? { ...t, text: e.target.value } : t,
+                            );
+                            setSession({ ...session, takes });
+                          }}
+                          onBlur={() => void persistMeta(session, true)}
+                          className="min-w-0 flex-1 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/30 px-3 py-2 text-sm leading-relaxed font-medium text-[var(--ds-text-primary)] focus:outline-none focus:ring-1 focus:ring-sky-500"
+                        />
+                      </div>
 
                       {hasAudio && (
                         <div className="mt-2 grid gap-2 rounded-lg bg-[var(--ds-bg-subtle)]/40 p-2 md:grid-cols-12 md:items-center">

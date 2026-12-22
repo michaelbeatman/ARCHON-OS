@@ -167,12 +167,14 @@ def _is_busy(result: Dict[str, Any]) -> bool:
 # Szenario 1 — 25-Thread-Budget-Sturm
 # ---------------------------------------------------------------------------
 
-def test_25_thread_budget_storm_never_exceeds_total_cap(bank_env) -> None:
+def test_25_thread_budget_storm_never_exceeds_total_cap(bank_env, monkeypatch) -> None:
     """25 parallele Tickets, zufaellige Kosten, knappes Gesamtbudget.
 
     Erwartung: Summe abgebuchter Kosten <= Gesamtbudget, 0 SQLITE_BUSY,
     0 negative Restbudgets. Alle Threads starten gleichzeitig ueber Barrier.
     """
+    # Geprueft wird die Rollengrenze. Das Tagesbudget aller Agenten hat eigene Tests.
+    monkeypatch.setenv("ARCHON_BUDGET_OVERRIDE", "true")
     bank, db = bank_env
     cap = 2.00
     _set_caps(db, cap)

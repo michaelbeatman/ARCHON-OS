@@ -341,6 +341,7 @@ def search_library_hybrid(query_text: str, top_k: int = 5) -> Dict[str, Any]:
                         FROM library_fts f
                         JOIN library_chunks c ON c.chunk_id = f.rowid
                         WHERE library_fts MATCH ? AND c.rel_path LIKE ?
+                          AND c.rel_path NOT LIKE '%/_Index_%' AND length(c.content) >= 220
                         ORDER BY bm25(library_fts)
                         LIMIT 300
                         """,
@@ -353,6 +354,7 @@ def search_library_hybrid(query_text: str, top_k: int = 5) -> Dict[str, Any]:
                         FROM library_fts f
                         JOIN library_chunks c ON c.chunk_id = f.rowid
                         WHERE library_fts MATCH ?
+                          AND c.rel_path NOT LIKE '%/_Index_%' AND length(c.content) >= 220
                         ORDER BY bm25(library_fts)
                         LIMIT 300
                         """,
@@ -414,7 +416,7 @@ def search_library_hybrid(query_text: str, top_k: int = 5) -> Dict[str, Any]:
             if seen_paths.get(rel, 0) >= 2:
                 continue
             seen_paths[rel] = seen_paths.get(rel, 0) + 1
-            snippet = re.sub(r"\s+", " ", content).strip()[:520]
+            snippet = re.sub(r"\s+", " ", content).strip()[:750]
             hits.append({"path": rel, "heading": heading, "snippet": snippet})
             if len(hits) >= top_k:
                 break

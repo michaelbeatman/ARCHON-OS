@@ -149,6 +149,7 @@ services:
       # leer = fail-closed in Produktion (kein stilles Inaktiv-Sein).
       - ARCHON_AUDIT_HMAC_KEY=${ARCHON_AUDIT_HMAC_KEY:-}
       - ARCHON_RECEIPT_HMAC_KEY=${ARCHON_RECEIPT_HMAC_KEY:-}
+      - ARCHON_DELEGATION_HMAC_KEY=${ARCHON_DELEGATION_HMAC_KEY:-}
       - ARCHON_AUDIT_ANCHOR_KEY=${ARCHON_AUDIT_ANCHOR_KEY:-}
       # D04/H-04-2: API-Key-Peppler nicht hartcodiert — Pflicht-Secret in Produktion.
       - ARCHON_API_KEY_PEPPER=${ARCHON_API_KEY_PEPPER:-}

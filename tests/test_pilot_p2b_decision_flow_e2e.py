@@ -141,7 +141,10 @@ def _build_isolated_env(tmp_path, monkeypatch):
         from fastapi import HTTPException
         raise HTTPException(status_code=403, detail="Service-Token besitzt keinen Schreib-Scope (nur read_only).")
 
-    monkeypatch.setattr(rbac_mod, "_checker", _auth_checker)
+    # Hinweis (Teil D Isolation): rbac_mod._checker NICHT vor dem Laden von main.py
+    # monkeypatchen (sonst setzt monkeypatch-Teardown _checker wieder auf None und
+    # nachfolgende Tests wie test_audit_fixes_batch.py scheitern mit 503).
+    # Die FastAPI-Routen werden unten isoliert ueber app.dependency_overrides geschuetzt.
     monkeypatch.setattr(rbac_mod, "require_session_actor", lambda req: _auth_checker(req)["username"])
     monkeypatch.setattr(ops_api, "require_admin_or_503", _auth_checker)
     monkeypatch.setattr(ops_api, "require_session_actor", lambda req: _auth_checker(req)["username"])

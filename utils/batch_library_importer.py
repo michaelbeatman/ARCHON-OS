@@ -19,7 +19,7 @@ import sys
 from typing import Any, Optional, cast
 
 from archon.core.config import config
-from archon.core.paths import OBSIDIAN_VAULT, OPT_DATA_DIR
+from archon.core.paths import MEMORY_DIR, OBSIDIAN_VAULT, OPT_DATA_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -79,19 +79,20 @@ def resolve_vault_path() -> str:
 
 
 def resolve_raw_docs_dir() -> str:
-    """Ermittelt das Verzeichnis für hochgeladene Rohdokumente."""
+    """Ermittelt ein beschreibbares Verzeichnis für hochgeladene Rohdokumente."""
     candidates = [
+        os.path.join(MEMORY_DIR, "library", "raw_docs"),
         os.path.join(OPT_DATA_DIR, "workspace", "library", "raw_docs"),
-        "/app/library/raw_docs",
-        "library/raw_docs",
-        r"./obsidian_vault\02_Wissensbibliothek\raw_docs"
+        os.path.join(resolve_vault_path(), "02_Wissensbibliothek", "_raw_docs"),
     ]
     for c in candidates:
-        if os.path.exists(c):
-            return c
-    
-    # Standard: ./library/raw_docs
-    default_dir = os.path.abspath("library/raw_docs")
+        try:
+            os.makedirs(c, exist_ok=True)
+            if os.access(c, os.W_OK):
+                return c
+        except OSError:
+            continue
+    default_dir = os.path.abspath(os.path.join("data", "library", "raw_docs"))
     os.makedirs(default_dir, exist_ok=True)
     return default_dir
 

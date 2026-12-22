@@ -227,6 +227,7 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
 
     try:
         import research_engine_v2
+        from backend.research_web_search import format_hook_examples
         run_kwargs: Dict[str, Any] = {
             "max_rounds": max(1, min(4, int(node.get("max_rounds", 2)))),
             "max_pages": max(1, min(10, int(node.get("max_pages", 4)))),
@@ -302,6 +303,7 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
         f"### Verifikationsstatus\n{verdict}\n\n"
         f"### Belegquellen ({len(sources)})\n" + "\n".join(source_lines)
         + (f"\n\n### Research-Dossier\n{dossier_path}" if dossier_path else "")
+        + format_hook_examples(result.get("hook_examples") or [])
     )
     r_in = int(agg_res.get("input_tokens") or result.get("input_tokens") or 0)
     r_out = int(agg_res.get("output_tokens") or result.get("output_tokens") or 0)
@@ -316,13 +318,14 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
         _esc_out=0,
         _repair_model_used="",
     )
+    r_cost_usd = float(r_cost_usd or 0.0) + float(result.get("search_cost_usd") or 0.0)
 
     unique_domains = sorted({
         str(src.get("domain") or "").strip().lower()
         for src in sources
         if isinstance(src, dict) and str(src.get("domain") or "").strip() and not src.get("ai_generated")
     })
-    source_warnings: List[str] = []
+    source_warnings: List[str] = [str(w) for w in (result.get("search_warnings") or [])]
     if ok and len(unique_domains) < 2:
         source_warnings.append("Hinweis: Alle Quellen stammen von weniger als zwei unabhaengigen Domains.")
 

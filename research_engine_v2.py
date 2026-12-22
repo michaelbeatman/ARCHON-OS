@@ -36,6 +36,7 @@ from typing import Any, Dict, List, Optional, Tuple  # noqa: E402
 from fastapi import HTTPException  # noqa: E402
 
 import research_engine as base  # noqa: E402
+from backend import research_web_search as web_search  # noqa: E402
 
 # D05-H1: zentraler, hart fail-closed Dispatch-Proof für den Reflexions-Call.
 try:
@@ -465,12 +466,16 @@ def reflect(
 # Pipeline
 # ---------------------------------------------------------------------------
 
-def _search_round(query: str, engines: List[str], depth: int, cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
+def _search_round(
+    query: str, engines: List[str], depth: int, cfg: Dict[str, Any], meter: Optional[Dict[str, Any]] = None,
+) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
     if "grokipedia" in engines:
         out += base.search_grokipedia(query, max_results=2)
     if "wikipedia" in engines:
-        out += base.search_wikipedia(query, lang="de", max_results=depth) or base.search_wikipedia(query, lang="en", max_results=depth)
+        out += web_search.wikipedia_with_fallback(base.search_wikipedia, query, depth, meter)
+    if "openrouter_web" in engines:
+        out += web_search.search_openrouter_web(query, max_results=max(5, depth), meter=meter)
     if "arxiv" in engines:
         out += base.search_arxiv(query, max_results=depth)
     if "duckduckgo" in engines:
@@ -569,16 +574,17 @@ def run_research_mission_v2(
     rounds_log: List[Dict[str, Any]] = []
     queries = [eff_search_query]
     search_errors: List[str] = []
+    meter: Dict[str, Any] = {"cost_usd": 0.0, "warnings": []}
     total_in_tokens = 0
     total_out_tokens = 0
 
     for rnd in range(1, max_rounds + 1):
         raw: List[Dict[str, Any]] = []
         # Folgerunden nur Websuche: Wikipedia/ArXiv liefern fuer Detailfragen wenig und drosseln (HTTP 429)
-        round_engines = engines if rnd == 1 else [e for e in engines if e not in ("wikipedia", "arxiv")]
+        round_engines = engines if rnd == 1 else [e for e in engines if e not in ("wikipedia", "arxiv", "openrouter_web")]
         for q in queries:
             try:
-                raw += _search_round(q, round_engines, depth, cfg)
+                raw += _search_round(q, round_engines, depth, cfg, meter)
             except Exception as _sr_exc:
                 search_errors.append(str(_sr_exc))
         fresh, blocked = _clean(raw, seen)
@@ -615,6 +621,8 @@ def run_research_mission_v2(
             "total_sources": 0,
             "input_tokens": total_in_tokens,
             "output_tokens": total_out_tokens,
+            "search_cost_usd": meter["cost_usd"],
+            "search_warnings": meter["warnings"],
             "duration_seconds": round(time.time() - t0, 2),
             "synthesis": "",
             "sources": [],
@@ -683,6 +691,9 @@ def run_research_mission_v2(
                     or str(synth.get("status") or "").strip().lower() in ("error", "unverified")
                     or bool(synth.get("error_code")) or not synthesis_text.strip())
     synth_code = str(synth.get("error_code") or base._EMPTY_SYNTHESIS_CODE)
+    hook_examples = (
+        web_search.youtube_hook_examples(eff_search_query, meter=meter) if "youtube_hooks" in engines and not synth_failed else []
+    )
     synth_err_detail = str(synth.get("error") or synth.get("message") or synth_code or "").strip()
     failure_reason = f"Modellfehler ({synth_err_detail})" if synth_failed else ""
 
@@ -698,6 +709,9 @@ def run_research_mission_v2(
         "fast_model": fast_model,
         "input_tokens": total_in_tokens,
         "output_tokens": total_out_tokens,
+        "search_cost_usd": meter["cost_usd"],
+        "search_warnings": meter["warnings"],
+        "hook_examples": hook_examples,
         "duration_seconds": round(time.time() - t0, 2),
         "rounds": rounds_log,
         "triangulation_verdict": verdict,

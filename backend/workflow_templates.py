@@ -70,7 +70,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                     "agent_id": "research_scout",
                     "model": "openrouter/mistralai/mistral-5-flash",
                     "search_query": "{{topic}}",
-                    "engines": ["duckduckgo", "wikipedia"],
+                    "engines": ["openrouter_web", "wikipedia", "duckduckgo", "youtube_hooks"],
                     "tool_preset": "research",
                     "soul_mode": "analytical",
                     "prompt": "Recherchiere zu '{{topic}}' fuer die Zielgruppe '{{audience}}' aus kulinarischer und kultureller Perspektive (Herkunft, Geschmack, Tradition, Zubereitung). Keine Heilversprechen und keine medizinischen Aussagen. Belege jede Angabe mit nachpruefbarer Quelle.",
@@ -93,6 +93,8 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                         "- locker, persoenlich, per Du, in gesprochener Sprache mit kurzen Saetzen\n"
                         "- in den ersten zwei Sekunden eine ueberraschende Aussage oder Frage\n"
                         "- ein einziger klarer Gedanke, der bis zum Schluss neugierig haelt\n"
+                        "- jeder Einstieg enthaelt etwas Konkretes, das neugierig macht (Zahl, Gegensatz oder kleines Geheimnis), nie eine Definition oder Pflanzenfamilie\n"
+                        "- die Titel unter 'Einstiegsideen von YouTube' zeigen nur, welche Form gut laeuft: nicht woertlich uebernehmen und nie als Tatsache verwenden\n"
                         "- am Ende eine konkrete Frage oder Aufforderung an die Zuschauer\n"
                         "- kein Lexikonton und keine Hinweise zur Redaktion im Sprechtext\n"
                         "- Tatsachen nur aus der Recherche, nichts dazuerfinden, keine Heilversprechen\n"

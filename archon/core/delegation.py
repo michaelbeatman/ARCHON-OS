@@ -1582,14 +1582,17 @@ def _execute_delegation(delegator_id, payload, provider, all_keys, origin_sessio
     t_prof = next((p for p in profiles if p["id"] == ziel), None)
     if not t_prof:
         return f"❌ DELEGATION ABGELEHNT — Ziel-Agent '{ziel}' existiert nicht im Agenten-Kader."
-    # M6/D02: deprecated Profile (z. B. aggregation_lisa / lisa) sind trotz
-    # Alias-Auflösung und leerer Tools hart gesperrt — vor jedem Hop, Task oder
-    # Warrant. Kein Eval-Gate oder Tool-Fallback darf diesen Zustand umgehen.
-    if str(t_prof.get("status") or "active").strip().lower() != "active":
+    # M6/D02: nicht-aktive Profile sind vor jedem Hop, Task oder Warrant hart
+    # gesperrt. Veraltete Profile melden DEPRECATED_TARGET, inaktive/standby
+    # Profile melden INACTIVE_TARGET.
+    _target_status = str(t_prof.get("status") or "active").strip().lower()
+    if _target_status != "active":
+        _block_reason = "DEPRECATED_TARGET" if _target_status == "deprecated" else "INACTIVE_TARGET"
+        _status_label = "veraltet" if _block_reason == "DEPRECATED_TARGET" else "inaktiv"
         return _block_receipt(
-            _tid, ziel, list(_chain), "DEPRECATED_TARGET",
+            _tid, ziel, list(_chain), _block_reason,
             f"Zielprofil '{ziel}' hat status='{t_prof.get('status')}' "
-            "(inaktiv, kein LLM-Dispatch erlaubt).",
+            f"({_status_label}, kein LLM-Dispatch erlaubt).",
         )
     d_prof = next((p for p in profiles if p["id"] == delegator_id), None)
     t_name = (t_prof.get("person_name") or t_prof.get("name") or ziel)

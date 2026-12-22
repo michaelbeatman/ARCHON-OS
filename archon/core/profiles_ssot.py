@@ -16,17 +16,33 @@ from archon.core.runtime import APP_ROOT, MEMORY_DIR, PROFILE_SSOT_LOCK, atomic_
 MutatorResult = Union[bool, List[Dict[str, Any]]]
 
 
-def get_agent_profiles_ssot_path(override_path: Optional[str] = None) -> str:
+def _is_writable_ssot_file(file_path: str) -> bool:
+    parent = os.path.dirname(os.path.abspath(file_path)) or "."
+    return (
+        os.path.exists(file_path)
+        and os.access(file_path, os.W_OK)
+        and os.access(parent, os.W_OK)
+    )
+
+
+def get_agent_profiles_ssot_path(
+    override_path: Optional[str] = None,
+    *,
+    app_root: Optional[str] = None,
+    memory_dir: Optional[str] = None,
+) -> str:
     """Return the canonical ``agent_profiles.json`` path (or an explicit override)."""
     if override_path:
         return override_path
-    app_ssot = os.path.join(APP_ROOT, "agent_profiles.json")
-    if os.path.exists(app_ssot) and os.access(app_ssot, os.W_OK):
+    eff_app_root = app_root or APP_ROOT
+    eff_memory_dir = memory_dir or MEMORY_DIR
+    app_ssot = os.path.join(eff_app_root, "agent_profiles.json")
+    if _is_writable_ssot_file(app_ssot):
         return app_ssot
-    mem_ssot = os.path.join(MEMORY_DIR, "agent_profiles.json")
+    mem_ssot = os.path.join(eff_memory_dir, "agent_profiles.json")
     if os.path.exists(mem_ssot):
         return mem_ssot
-    if os.path.isdir(MEMORY_DIR) and os.access(MEMORY_DIR, os.W_OK):
+    if os.path.isdir(eff_memory_dir) and os.access(eff_memory_dir, os.W_OK):
         return mem_ssot
     return app_ssot
 
@@ -35,6 +51,8 @@ def mutate_agent_profiles_ssot(
     mutator: Callable[[List[Dict[str, Any]]], MutatorResult],
     *,
     path: Optional[str] = None,
+    app_root: Optional[str] = None,
+    memory_dir: Optional[str] = None,
     backup_fn: Optional[Callable[..., Any]] = None,
     max_backups: int = 3,
     invalidate_cache: bool = False,
@@ -45,19 +63,34 @@ def mutate_agent_profiles_ssot(
     - Return ``True`` after mutating the list in place to persist changes.
     - Return ``False`` if nothing changed (skips disk write & backup).
     - Return a new ``list`` to replace the profile list (persisted unconditionally).
+
+    When ``APP_ROOT/agent_profiles.json`` is read-only and the writable
+    ``MEMORY_DIR/agent_profiles.json`` does not exist yet, the read-only file
+    serves as seed and the mutated list is persisted to ``MEMORY_DIR``.
     """
-    target = get_agent_profiles_ssot_path(path)
-    if not os.path.exists(target):
+    eff_app_root = app_root or APP_ROOT
+    target = get_agent_profiles_ssot_path(path, app_root=app_root, memory_dir=memory_dir)
+    app_seed = os.path.join(eff_app_root, "agent_profiles.json")
+
+    def _resolve_read_source() -> Optional[str]:
+        if os.path.exists(target):
+            return target
+        if path is None and os.path.exists(app_seed):
+            return app_seed
+        return None
+
+    if _resolve_read_source() is None:
         return False
 
     changed = False
     with PROFILE_SSOT_LOCK:
-        if not os.path.exists(target):
+        read_source = _resolve_read_source()
+        if read_source is None:
             return False
-        with open(target, "r", encoding="utf-8") as fh:
+        with open(read_source, "r", encoding="utf-8") as fh:
             data = json.load(fh)
         if not isinstance(data, list):
-            logger.warning("[ProfilesSSOT] %s enthaelt keine Liste — Mutation abgebrochen.", target)
+            logger.warning("[ProfilesSSOT] %s enthaelt keine Liste — Mutation abgebrochen.", read_source)
             return False
 
         result = mutator(data)
@@ -69,7 +102,7 @@ def mutate_agent_profiles_ssot(
             changed = bool(result)
 
         if changed:
-            if backup_fn is not None:
+            if backup_fn is not None and os.path.exists(target):
                 backup_fn(target, max_backups=max_backups)
             atomic_write_json(target, next_data)
 

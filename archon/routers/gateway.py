@@ -201,22 +201,24 @@ def _get_all_installed_profiles() -> list[str]:
     return ["default"]
 
 
-def _update_profile_status(profile_id: str, new_status: str):
+def _update_profile_status(profile_id: str, new_status: str) -> bool:
     app_main = get_provider("app_main")
-    from archon.core.profiles_ssot import mutate_agent_profiles_ssot
+    from archon.core.profiles_ssot import get_agent_profiles_ssot_path, mutate_agent_profiles_ssot
     from archon.core.runtime import PROFILE_SSOT_LOCK, atomic_write_json
 
+    def _set_status(profs: list[dict[str, Any]]) -> bool:
+        for p in profs:
+            if p.get("id") == profile_id:
+                p["status"] = new_status
+                return True
+        return False
+
+    changed = mutate_agent_profiles_ssot(_set_status, invalidate_cache=True)
+    if not changed:
+        target = get_agent_profiles_ssot_path()
+        raise RuntimeError(f"Profil '{profile_id}' konnte in {target} nicht auf '{new_status}' gesetzt werden.")
+
     try:
-        prof_file = os.path.join(app_main.WORKSPACE_DIR, "agent_profiles.json")
-
-        def _set_status(profs: list[dict[str, Any]]) -> bool:
-            for p in profs:
-                if p.get("id") == profile_id:
-                    p["status"] = new_status
-                    return True
-            return False
-
-        mutate_agent_profiles_ssot(_set_status, path=prof_file)
         hier_file = os.path.join(app_main.WORKSPACE_DIR, "config", "org_hierarchy.json")
         if os.path.exists(hier_file):
             with PROFILE_SSOT_LOCK:
@@ -228,7 +230,8 @@ def _update_profile_status(profile_id: str, new_status: str):
                         break
                 atomic_write_json(hier_file, hier)
     except Exception as e:
-        logger.warning(f"Error updating profile status for {profile_id}: {e}")
+        logger.warning(f"Error syncing org_hierarchy status for {profile_id}: {e}")
+    return True
 
 
 @router.get("/list")
@@ -290,7 +293,19 @@ async def api_gateway_start(request: Request, payload: GatewayStartRequest = Bod
     cfg.setdefault("last_used", {})
     cfg["last_used"][profile_id] = datetime.datetime.now().isoformat()
     app_main._save_gateway_config(cfg)
-    await asyncio.to_thread(app_main._update_profile_status, profile_id, "active")
+    try:
+        updated = await asyncio.to_thread(app_main._update_profile_status, profile_id, "active")
+    except Exception as exc:
+        logger.error(f"[Gateway] Profilstatus fuer '{profile_id}' konnte nicht aktiviert werden: {exc}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Profilstatus fuer '{profile_id}' konnte nicht aktiviert werden: {exc}",
+        )
+    if updated is False:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Profilstatus fuer '{profile_id}' konnte nicht aktiviert werden.",
+        )
 
     return {"ok": True, "profile_id": profile_id, "output": stdout or stderr}
 
@@ -319,7 +334,19 @@ async def api_gateway_stop(request: Request, payload: GatewayStopRequest = Body(
     cfg.setdefault("active_gateways", {})
     cfg["active_gateways"][profile_id] = False
     app_main._save_gateway_config(cfg)
-    await asyncio.to_thread(app_main._update_profile_status, profile_id, "standby")
+    try:
+        updated = await asyncio.to_thread(app_main._update_profile_status, profile_id, "standby")
+    except Exception as exc:
+        logger.error(f"[Gateway] Profilstatus fuer '{profile_id}' konnte nicht auf standby gesetzt werden: {exc}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Profilstatus fuer '{profile_id}' konnte nicht auf standby gesetzt werden: {exc}",
+        )
+    if updated is False:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Profilstatus fuer '{profile_id}' konnte nicht auf standby gesetzt werden.",
+        )
 
     return {"ok": True, "profile_id": profile_id, "output": stdout or stderr}
 

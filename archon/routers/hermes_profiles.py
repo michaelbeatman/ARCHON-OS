@@ -293,7 +293,15 @@ def api_batch_update_hermes_profile_status(request: Request, body: ProfileBatchS
             active_count += 1
         else:
             inactive_count += 1
-    _DEPS["save_all_agent_profiles"](roles_list)
+    try:
+        _DEPS["save_all_agent_profiles"](roles_list)
+    except Exception as exc:
+        logger.error(f"[Status] Batch-Status-Update konnte nicht gespeichert werden: {exc}")
+        add_ticker("Agenten-Kader", f"Batch-Aktivierung fehlgeschlagen: {exc}")
+        return JSONResponse(
+            status_code=500,
+            content={"status": "error", "message": f"Profilstatus konnte nicht gespeichert werden: {exc}"},
+        )
     _DEPS["invalidate_paperclip_agents_cache"]()
     invalidate_hermes_profiles_cache()
     add_ticker("Agenten-Kader", f"Setup-Wizard: {active_count} Profile aktiviert, {inactive_count} inaktiv (Zzz).")
@@ -314,7 +322,19 @@ def api_update_hermes_profile_status(request: Request, profile_id: str, body: Op
         
     prof["status"] = new_status
     prof["runtime_status"] = new_status
-    _DEPS["save_all_agent_profiles"](roles_list)
+    try:
+        _DEPS["save_all_agent_profiles"](roles_list)
+    except Exception as exc:
+        logger.error(f"[Status] Profil '{profile_id}' konnte nicht gespeichert werden: {exc}")
+        add_ticker("Agenten-Kader", f"Status-Update fuer '{profile_id}' fehlgeschlagen: {exc}")
+        return JSONResponse(
+            status_code=500,
+            content={
+                "status": "error",
+                "profile_id": profile_id,
+                "message": f"Profilstatus fuer '{profile_id}' konnte nicht gespeichert werden: {exc}",
+            },
+        )
     for p_base in get_hermes_profiles_base_dirs():
         py_path = os.path.join(p_base, profile_id, "profile.yaml")
         if os.path.exists(py_path):

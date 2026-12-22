@@ -798,9 +798,12 @@ async def _execute_mission_control_task(
                             logger.info(f"[Auto-Staffing] Sub-Task #{sub_task_id} für {sub_name} im Approval Gate angelegt.")
                             # --- AUTO-HIRE HOOK ---
                             try:
-                                _paperclip_hire_profile_by_id(sub_agent_id, profiles, current_task_id=sub_task_id)
+                                hired = _paperclip_hire_profile_by_id(sub_agent_id, profiles, current_task_id=sub_task_id)
+                                if not hired:
+                                    ticker("AutoHire", f"Status-Update für '{sub_name}' ({sub_agent_id}) fehlgeschlagen — Profil bleibt inaktiv.")
                             except Exception as _hire_err:
                                 logger.warning(f"[AutoHire/MusterB] {_hire_err}")
+                                ticker("AutoHire", f"Status-Update für '{sub_name}' ({sub_agent_id}) fehlgeschlagen: {_hire_err}")
 
                         # D01/MED: nach dem Fan-out die Prognose durch die echte
                         # Subtask-Anzahl ersetzen. Der Task wird in `_commit()` (finally)
@@ -926,6 +929,7 @@ def _paperclip_hire_profile_by_id(
             # R-19: kein Ticker/Erfolgslog, wenn das Status-Update den Agenten
             # nicht wirklich aktiviert hat (SSOT weg, Profil fehlt, Schreibfehler).
             logger.warning(f"[AutoHire] Status-Update für '{profile_id}' wirkungslos — Agent bleibt inaktiv.")
+            ticker("AutoHire", f"Status-Update für '{profile_id}' fehlgeschlagen — Agent bleibt inaktiv.")
             return False
         prof = next((p for p in profiles if p.get("id") == profile_id), None)
         person_name = (prof.get("person_name") or prof.get("name") or profile_id) if prof else profile_id
@@ -956,15 +960,13 @@ def _set_agent_profile_status(
         from archon.core.profiles import invalidate_hermes_profiles_cache as invalidate_profiles
 
     try:
-        # R-19: SSOT ist agent_profiles.json im REPO-ROOT (runtime.APP_ROOT).
-        # Vorher stand hier os.path.dirname(__file__) = archon/core — die
-        # Schattenkopie archon/core/agent_profiles.json wurde in git versioniert,
-        # die Wurzeldatei blieb unberuehrt.
-        ssot = os.path.join(APP_ROOT, "agent_profiles.json")
-        if not os.path.exists(ssot):
+        from archon.core.profiles_ssot import get_agent_profiles_ssot_path, mutate_agent_profiles_ssot
+
+        ssot = get_agent_profiles_ssot_path(app_root=APP_ROOT)
+        app_seed = os.path.join(APP_ROOT, "agent_profiles.json")
+        if not os.path.exists(ssot) and not os.path.exists(app_seed):
             logger.warning(f"[ProfileStatus] SSOT fehlt: {ssot} — Status-Update nicht moeglich.")
             return False
-        from archon.core.profiles_ssot import mutate_agent_profiles_ssot
 
         def _apply_status(all_profiles: list[dict[str, Any]]) -> bool:
             for p in all_profiles:
@@ -979,7 +981,7 @@ def _set_agent_profile_status(
 
         changed = mutate_agent_profiles_ssot(
             _apply_status,
-            path=ssot,
+            app_root=APP_ROOT,
             backup_fn=rolling_backup,
             max_backups=3,
         )
@@ -1250,9 +1252,12 @@ Gib deine Antwort AUSSCHLIESSLICH als valides JSON im folgenden Format zurück:
 
                     # --- AUTO-HIRE HOOK: Agent in Paperclip registrieren & Status auf 'active' ---
                     try:
-                        paperclip_hire(sub_agent_id, profiles, current_task_id=sub_task_id)
+                        hired = paperclip_hire(sub_agent_id, profiles, current_task_id=sub_task_id)
+                        if not hired:
+                            ticker("AutoHire", f"Status-Update für '{sub_name}' ({sub_agent_id}) fehlgeschlagen — Profil bleibt inaktiv.")
                     except Exception as hire_err:
                         logger.warning(f"[AutoHire] Hire fehlgeschlagen für '{sub_agent_id}': {hire_err}")
+                        ticker("AutoHire", f"Status-Update für '{sub_name}' ({sub_agent_id}) fehlgeschlagen: {hire_err}")
 
         if created_subtasks:
             try:

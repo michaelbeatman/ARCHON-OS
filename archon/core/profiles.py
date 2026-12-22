@@ -554,14 +554,13 @@ def api_get_hermes_profiles(lang: Optional[str] = None):
     # F-20: lokale _APP_ROOT-Schattenkopie entfernt — der Mirror landete so in
     # archon/core/agent_profiles.json (im git versioniert), statt in der SSOT
     # agent_profiles.json im Repo-Root (APP_ROOT aus archon.core.runtime).
+    from archon.core.profiles_ssot import get_agent_profiles_ssot_path
+
     json_fallback_map = {}
+    primary_ssot = get_agent_profiles_ssot_path(app_root=APP_ROOT, memory_dir=MEMORY_DIR)
     app_ssot = os.path.join(APP_ROOT, "agent_profiles.json")
     mem_ssot = os.path.join(MEMORY_DIR, "agent_profiles.json")
-    candidates = (
-        [app_ssot, mem_ssot, "agent_profiles.json"]
-        if (os.path.exists(app_ssot) and os.access(app_ssot, os.W_OK))
-        else [mem_ssot, app_ssot, "agent_profiles.json"]
-    )
+    candidates = list(dict.fromkeys([primary_ssot, mem_ssot, app_ssot, "agent_profiles.json"]))
     for cand in candidates:
         if os.path.exists(cand):
             try:
@@ -1042,14 +1041,20 @@ def save_all_agent_profiles(profiles_list: List[Dict[str, Any]]):
     with PROFILE_SSOT_LOCK:
         # Beschreibbares DATA/MEMORY-Volume zuerst sichern (auch wenn Datei noch nicht existiert),
         # da APP_ROOT im read_only-Container nicht beschreibbar ist.
+        last_ssot_error: Optional[Exception] = None
         try:
             _atomic_write_json(os.path.join(MEMORY_DIR, "agent_profiles.json"))
         except Exception as e:
+            last_ssot_error = e
             logger.error(f"[Save Profiles] Error writing DATA agent_profiles.json: {e}")
         try:
             _atomic_write_json(os.path.join(APP_ROOT, "agent_profiles.json"))
         except Exception as e:
+            if last_ssot_error is None:
+                last_ssot_error = e
             logger.debug(f"[Save Profiles] APP_ROOT agent_profiles.json read-only/skipped: {e}")
+        if not written_realpaths:
+            raise OSError(f"Konnte agent_profiles.json nicht speichern: {last_ssot_error}")
         mirror_candidates = (
             "agent_profiles.json",
             "/app/agent_profiles.json",

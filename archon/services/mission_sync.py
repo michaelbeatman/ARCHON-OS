@@ -196,7 +196,7 @@ def _get_live_telemetry_metrics() -> Dict[str, Any]:
     if (
         _LIVE_TELEMETRY_CACHE.get("tenant") == _tenant_id
         and _LIVE_TELEMETRY_CACHE["data"] is not None
-        and (now_ts - _LIVE_TELEMETRY_CACHE["ts"]) < 15.0  # type: ignore[operator, operator]
+        and (now_ts - _LIVE_TELEMETRY_CACHE["ts"]) < 30.0  # type: ignore[operator, operator]
     ):
         return _LIVE_TELEMETRY_CACHE["data"]  # type: ignore[return-value]
     all_dbs = sorted(glob.glob(os.path.join(HERMES_PROFILES_BASE, "*", "state.db")) + [STATE_DB_PATH])
@@ -215,7 +215,7 @@ def _get_live_telemetry_metrics() -> Dict[str, Any]:
     state_dbs = []
     for db in all_dbs:
         try:
-            if not os.path.exists(db):
+            if not os.path.exists(db) or not os.access(db, os.R_OK):
                 continue
             if db.endswith("state.db") and "/profiles/" not in db:
                 state_dbs.append(db)

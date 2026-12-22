@@ -38,7 +38,9 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
   useEffect(() => {
     if (!enabled) return;
     void loadPending();
-    const timer = window.setInterval(() => void loadPending(), 8000);
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void loadPending();
+    }, 20000);
     const onChanged = () => {
       setMinimized(false);
       void loadPending();

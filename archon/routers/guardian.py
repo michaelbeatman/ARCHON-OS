@@ -69,7 +69,7 @@ class PluginConfigSave(BaseModel):
 # Profil-DBs im Request aus. Jetzt: nur definierte Timeframes, Cache mit
 # TTL und fester Groessengrenze.
 _GUARDIAN_ALLOWED_TIMEFRAMES = ("all", "24h", "7d", "30d")
-_GUARDIAN_CACHE_TTL = 10.0
+_GUARDIAN_CACHE_TTL = 30.0
 _GUARDIAN_CACHE_MAX_ENTRIES = len(_GUARDIAN_ALLOWED_TIMEFRAMES)
 _GUARDIAN_STATS_CACHE: Dict[str, Any] = {}
 
@@ -113,6 +113,7 @@ def api_get_guardian_stats(timeframe: str = "all"):
         state_dbs = sorted(glob.glob(os.path.expanduser('~/.hermes/profiles/*/state.db')) + [os.path.expanduser('~/.hermes/state.db')])
     
     for db in state_dbs:
+        if not os.access(db, os.R_OK): continue
         con = None
         try:
             prof_name = db.split('/')[-2] if 'profiles' in db else 'root'

@@ -49,6 +49,35 @@ def _load_agent_models(memory_dir: str) -> Dict[str, str]:
     return mapping
 
 
+def filter_active_state_dbs(memory_dir: str, state_dbs: List[str]) -> List[str]:
+    """Filtert state.db-Pfade auf aktive Profile (+ globale root state.db), damit inaktive (Zzz) nicht gescannt werden."""
+    active: set[str] = {"default", "root"}
+    for candidate in (os.path.join(memory_dir, "agent_profiles.json"), "/app/agent_profiles.json"):
+        if not os.path.isfile(candidate):
+            continue
+        try:
+            with open(candidate, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            items = data.values() if isinstance(data, dict) else data
+            for item in items:
+                if isinstance(item, dict) and str(item.get("status") or "").lower() != "inactive":
+                    aid = str(item.get("id") or item.get("profile_id") or "").strip()
+                    if aid:
+                        active.add(aid)
+            break
+        except Exception:
+            continue
+    out: List[str] = []
+    for db in state_dbs:
+        if "/profiles/" not in db.replace("\\", "/"):
+            out.append(db)
+        else:
+            prof = os.path.basename(os.path.dirname(db))
+            if prof in active:
+                out.append(db)
+    return out
+
+
 def _fetch_settled_reservations(memory_dir: str) -> List[Tuple[str, str, str, str, int, float, float, float]]:
     db_path = os.path.join(memory_dir, "agentic_memory.db")
     if not os.path.isfile(db_path):

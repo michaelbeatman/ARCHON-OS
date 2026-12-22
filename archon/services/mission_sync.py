@@ -235,7 +235,8 @@ def _get_live_telemetry_metrics() -> Dict[str, Any]:
     # Minuten-Buckets für die 15-Minuten Sparkline
     minute_buckets = [0.0] * 15
 
-    for db in state_dbs:
+    from archon.services.budget_telemetry import filter_active_state_dbs
+    for db in filter_active_state_dbs(MEMORY_DIR, state_dbs):
         con = None
         try:
             con = sqlite3.connect(db, timeout=5.0)

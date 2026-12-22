@@ -112,7 +112,8 @@ def api_get_guardian_stats(timeframe: str = "all"):
     if not state_dbs:
         state_dbs = sorted(glob.glob(os.path.expanduser('~/.hermes/profiles/*/state.db')) + [os.path.expanduser('~/.hermes/state.db')])
     
-    for db in state_dbs:
+    from archon.services.budget_telemetry import filter_active_state_dbs
+    for db in filter_active_state_dbs(MEMORY_DIR, state_dbs):
         if not os.access(db, os.R_OK): continue
         con = None
         try:

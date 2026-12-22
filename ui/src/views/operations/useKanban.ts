@@ -182,7 +182,7 @@ export function useKanban(): KanbanController {
         needHeavy ? apiFetch<KanbanMetaResponse>(META_API, { timeoutMs: DETAIL_TIMEOUT_MS }) : Promise.resolve(undefined),
         apiFetch<KanbanStatsResponse>(STATS_API, { timeoutMs: DETAIL_TIMEOUT_MS }),
         needHeavy ? apiFetch<KanbanArchivedResponse>(`${TASKS_API}?archived=true`, { timeoutMs: BOARD_TIMEOUT_MS }) : Promise.resolve(undefined),
-        needHeavy ? apiFetch<AgentProfile[]>(PROFILES_API, { timeoutMs: BOARD_TIMEOUT_MS }) : Promise.resolve(undefined),
+        needHeavy ? apiFetch<AgentProfile[]>(`${PROFILES_API}?active_only=true`, { timeoutMs: BOARD_TIMEOUT_MS }) : Promise.resolve(undefined),
       ]);
       if (!aliveRef.current || seq !== seqRef.current) return;
 

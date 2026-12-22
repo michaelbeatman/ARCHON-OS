@@ -187,14 +187,18 @@ def load_profiles_list() -> List[Dict]:
         if hasattr(app_main, "__file__")
         else os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     )
-    for path in [
+    from archon.core.profiles_ssot import get_agent_profiles_ssot_path
+
+    primary_ssot = get_agent_profiles_ssot_path(app_root=_app_root, memory_dir=MEMORY_DIR)
+    for path in list(dict.fromkeys([
+        primary_ssot,
+        os.path.join(MEMORY_DIR, "agent_profiles.json"),
         os.path.join(_app_root, "agent_profiles.json"),
         "agent_profiles.json",
         "/app/agent_profiles.json",
-        os.path.join(MEMORY_DIR, "agent_profiles.json"),
         "/app/data/agent_profiles.json",
         os.path.join(WORKSPACE_DIR, "agent_profiles.json"),
-    ]:
+    ])):
         if os.path.exists(path):
             try:
                 stat = os.stat(path)

@@ -618,41 +618,25 @@ def api_save_hermes_form_config(request: Request, payload: PassthroughBody = Bod
                 pdata["llm"]["reasoning_level"] = r_eff
             with open(prof_yaml, "w", encoding="utf-8") as fy:
                 yaml.dump(pdata, fy, allow_unicode=True, sort_keys=False)
-            # agent_profiles.json nachziehen (SSOT im Projekt-Root)
-            ap_file = os.path.join(APP_ROOT, "agent_profiles.json")
-            if os.path.exists(ap_file):
-                with open(ap_file, "r", encoding="utf-8") as fap:
-                    ap_list = json.load(fap)
-                if isinstance(ap_list, list):
-                    for item in ap_list:
-                        if isinstance(item, dict) and item.get("id") == prof_id:
-                            if m_def:
-                                item["model"] = m_def
-                            if m_prov:
-                                item["provider"] = m_prov
-                            if r_eff:
-                                item["reasoning_level"] = r_eff
-                            break
-                    # F-06: Vorher stand hier ein Toter Zweig
-                    # (``json.dump(ap_list, f, ...) if False else None``) in
-                    # einem zweiten ``open(ap_file, "w")`` — der truncate
-                    # LEERTE die Profildatei, geschrieben wurde nichts, und
-                    # erst der folgende Write fuellte sie wieder. Crash oder
-                    # volle Platte in diesem Fenster = 0-Byte-Profildatei.
-                    # Jetzt: EIN atomarer Write (tmp + os.replace).
-                    ap_tmp = f"{ap_file}.tmp.{os.getpid()}"
-                    try:
-                        with open(ap_tmp, "w", encoding="utf-8") as fap:
-                            json.dump(ap_list, fap, indent=2, ensure_ascii=False)
-                            fap.flush()
-                            os.fsync(fap.fileno())
-                        os.replace(ap_tmp, ap_file)
-                    finally:
-                        if os.path.exists(ap_tmp):
-                            try:
-                                os.unlink(ap_tmp)
-                            except OSError as rm_exc:
-                                logger.debug(f"[HermesConfig] Temp-Datei {ap_tmp} nicht entfernt: {rm_exc}")
+            # agent_profiles.json ueber die kanonische beschreibbare SSOT nachziehen
+            from archon.core.profiles_ssot import mutate_agent_profiles_ssot
+
+            def _sync_profile_ssot_fields(ap_list: list[dict[str, Any]]) -> bool:
+                for item in ap_list:
+                    if isinstance(item, dict) and item.get("id") == prof_id:
+                        if m_def:
+                            item["model"] = m_def
+                        if m_prov:
+                            item["provider"] = m_prov
+                        if r_eff:
+                            item["reasoning_level"] = r_eff
+                        return True
+                return False
+
+            try:
+                mutate_agent_profiles_ssot(_sync_profile_ssot_fields, app_root=APP_ROOT)
+            except Exception as ssot_err:
+                logger.warning(f"[Hermes Settings] SSOT profile sync warning: {ssot_err}")
             _sync_fn = _DEPS.get("_sync_org_hierarchy_node")
             if _sync_fn:
                 _sync_fn(prof_id, provider=m_prov or None, model=m_def or None, reasoning_level=r_eff or None)

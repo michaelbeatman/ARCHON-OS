@@ -442,20 +442,19 @@ def api_set_hermes_profile_model(request: Request, profile_id: str, req: SetProf
                     logger.warning(f"Could not update config.yaml for {profile_id}: {cfg_err}")
 
         try:
-            from archon.core.runtime import APP_ROOT, atomic_write_json
-            ap_file = os.path.join(APP_ROOT, "agent_profiles.json")
-            if os.path.exists(ap_file):
-                with open(ap_file, "r", encoding="utf-8") as f:
-                    ap_list = json.load(f)
-                if isinstance(ap_list, list):
-                    for item in ap_list:
-                        if isinstance(item, dict) and item.get("id") == profile_id:
-                            item["model"] = mod
-                            item["provider"] = prov
-                            if reas:
-                                item["reasoning_level"] = reas
-                            break
-                    atomic_write_json(ap_file, ap_list)
+            from archon.core.profiles_ssot import mutate_agent_profiles_ssot
+
+            def _update_model_fields(ap_list: list[dict[str, Any]]) -> bool:
+                for item in ap_list:
+                    if isinstance(item, dict) and item.get("id") == profile_id:
+                        item["model"] = mod
+                        item["provider"] = prov
+                        if reas:
+                            item["reasoning_level"] = reas
+                        return True
+                return False
+
+            mutate_agent_profiles_ssot(_update_model_fields)
         except Exception as _ap_err:
             logger.warning(f"[set_profile_model] Error updating SSOT agent_profiles.json: {_ap_err}")
 

@@ -107,6 +107,7 @@ class TaskStatusUpdateRequest(BaseModel):
     # Beleg erzeugen. `source` ist reiner Client-Hinweis (Telegram-Dedup)
     # und NIE eine Autorität.
     decision_patch_proof: Optional[str] = None
+    block_kind: Optional[str] = None
 
 
 _DECISION_PATCH_PROOF_TTL_S = 300
@@ -555,6 +556,7 @@ def _update_task_status_db(
     actor: str = "",
     reason: str = "",
     override_evidence: Optional[Dict[str, Any]] = None,
+    block_kind: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Fix-Sprint Paket A (Punkt 2): der komplette synchrone SQLite-/Datei-Block
     von update_task_status — wird via asyncio.to_thread ausgefuehrt."""
@@ -606,24 +608,60 @@ def _update_task_status_db(
                     detail=f"4-Augen-Review blockiert Abschluss: {q_rev.get('reviewer', 'Qualitätsprüfer')} fordert Nachbesserung! ({critique_msg})",
                 )
 
-        cursor.execute(
-            """
-            UPDATE tasks
-            SET status = ?,
-                started_at = CASE
-                    WHEN ? = 'todo' THEN NULL
-                    WHEN ? = 'in_progress' AND started_at IS NULL THEN ?
-                    ELSE started_at
-                END,
-                completed_at = CASE
-                    WHEN ? = 'done' THEN ?
-                    ELSE NULL
-                END,
-                result = COALESCE(?, result)
-            WHERE id = ?
-        """,
-            (new_status, new_status, new_status, now_iso, new_status, now_iso, result, task_id),
-        )
+        has_block_kind = False
+        if block_kind is not None or new_status == "done":
+            try:
+                cursor.execute("PRAGMA table_info(tasks)")
+                rows = cursor.fetchall()
+                has_block_kind = any(len(r) > 1 and str(r[1]) == "block_kind" for r in (rows or []))
+            except Exception:
+                has_block_kind = False
+        if has_block_kind:
+            cursor.execute(
+                """
+                UPDATE tasks
+                SET status = ?,
+                    started_at = CASE
+                        WHEN ? = 'todo' THEN NULL
+                        WHEN ? = 'in_progress' AND started_at IS NULL THEN ?
+                        ELSE started_at
+                    END,
+                    completed_at = CASE
+                        WHEN ? = 'done' THEN ?
+                        ELSE NULL
+                    END,
+                    result = COALESCE(?, result),
+                    block_kind = CASE
+                        WHEN ? = 'blocked' THEN COALESCE(?, block_kind)
+                        WHEN ? = 'done' THEN NULL
+                        ELSE block_kind
+                    END
+                WHERE id = ?
+            """,
+                (
+                    new_status, new_status, new_status, now_iso, new_status, now_iso,
+                    result, new_status, block_kind, new_status, task_id,
+                ),
+            )
+        else:
+            cursor.execute(
+                """
+                UPDATE tasks
+                SET status = ?,
+                    started_at = CASE
+                        WHEN ? = 'todo' THEN NULL
+                        WHEN ? = 'in_progress' AND started_at IS NULL THEN ?
+                        ELSE started_at
+                    END,
+                    completed_at = CASE
+                        WHEN ? = 'done' THEN ?
+                        ELSE NULL
+                    END,
+                    result = COALESCE(?, result)
+                WHERE id = ?
+            """,
+                (new_status, new_status, new_status, now_iso, new_status, now_iso, result, task_id),
+            )
 
         status_payload: Dict[str, Any] = {
             "from": old_status,
@@ -741,16 +779,29 @@ async def update_task_status_impl(
         except RuntimeError as exc:
             raise HTTPException(status_code=503, detail=str(exc))
 
-    info = await asyncio.to_thread(
-        d.update_task_status_db,
-        task_id,
-        new_status,
-        req.result,
-        bool(req.force),
-        actor,
-        req.reason or "",
-        override_evidence,
-    )
+    if req.block_kind is not None:
+        info = await asyncio.to_thread(
+            d.update_task_status_db,
+            task_id,
+            new_status,
+            req.result,
+            bool(req.force),
+            actor,
+            req.reason or "",
+            override_evidence,
+            block_kind=req.block_kind,
+        )
+    else:
+        info = await asyncio.to_thread(
+            d.update_task_status_db,
+            task_id,
+            new_status,
+            req.result,
+            bool(req.force),
+            actor,
+            req.reason or "",
+            override_evidence,
+        )
     old_status = info["old_status"]
 
     try:

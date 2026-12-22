@@ -231,6 +231,8 @@ class DeadlockSupervisor:
                 has_claim_lock = "claim_lock" in cols
                 has_worker_pid = "worker_pid" in cols
                 has_claim_expires = "claim_expires" in cols
+                has_block_kind = "block_kind" in cols
+                has_project_id = "project_id" in cols
                 sel = "id, title, assignee, status, created_at, body"
                 if has_heartbeat:
                     sel += ", last_heartbeat_at"
@@ -238,13 +240,57 @@ class DeadlockSupervisor:
                     sel += ", claim_expires"
                 if has_worker_pid:
                     sel += ", worker_pid"
+                if has_block_kind:
+                    sel += ", block_kind"
+                if has_project_id:
+                    sel += ", project_id"
                 cur.execute(
                     f"SELECT {sel} FROM tasks WHERE status IN ('in_progress', 'blocked')"
                 )
                 active_tasks = cur.fetchall()
 
+                tables = {
+                    str(r[0]) for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+                }
+                has_workflow_runs = "workflow_runs" in tables
+
                 for t in active_tasks:
                     t_id = t["id"]
+                    # Blockierte Karten mit gesetztem block_kind warten auf einen
+                    # Menschen oder eine dokumentierte Ursache (z. B. hitl_gate,
+                    # hitl_rejected) und duerfen NIE auf todo/failed zurueckgesetzt werden.
+                    if t["status"] == "blocked" and has_block_kind and str(t["block_kind"] or "").strip():
+                        continue
+
+                    # Sammelkarten eines wartenden/pausierten Workflows ([Workflow] / wf-*)
+                    # duerfen nicht zurueckgesetzt werden, solange der Lauf pausiert ist
+                    # oder noch Kind-Karten mit gesetztem block_kind auf Freigabe warten.
+                    t_title = str(t["title"] or "")
+                    if t_title.startswith("[Workflow]") or str(t_id).startswith("wf-"):
+                        wf_waiting = False
+                        if has_workflow_runs:
+                            try:
+                                wf_row = conn.execute(
+                                    "SELECT status FROM workflow_runs WHERE run_id = ? LIMIT 1",
+                                    (t_id,),
+                                ).fetchone()
+                                if wf_row and str(wf_row["status"] or "").strip().lower() in ("paused", "running"):
+                                    wf_waiting = True
+                            except sqlite3.OperationalError:
+                                pass
+                        if not wf_waiting and has_project_id and has_block_kind:
+                            try:
+                                child_wait = conn.execute(
+                                    "SELECT 1 FROM tasks WHERE project_id = ? AND id != ? "
+                                    "AND status = 'blocked' AND COALESCE(TRIM(block_kind), '') != '' LIMIT 1",
+                                    (t_id, t_id),
+                                ).fetchone()
+                                if child_wait is not None:
+                                    wf_waiting = True
+                            except sqlite3.OperationalError:
+                                pass
+                        if wf_waiting:
+                            continue
                     # N-06: kanban.db speichert created_at als INTEGER (Epoch),
                     # nicht als ISO-String — fromisoformat warf, das except
                     # uebersprang jede Zeile: "Keine Deadlocks" fuer immer.

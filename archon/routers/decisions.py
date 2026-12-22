@@ -1342,11 +1342,18 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
     # Erfolgsquittung führen (früher nur eine Warnung im Log).
     patch_fehler = ""
     try:
+        patch_payload: Dict[str, Any] = {
+            "status": ziel,
+            "source": "decision",
+            "decision_patch_proof": patch_beleg,
+        }
+        if decision == "reject" and ziel == "blocked":
+            patch_payload["block_kind"] = "hitl_rejected"
         await asyncio.to_thread(
             fn_self_api,
             "PATCH",
             f"/api/operations/kanban/tasks/{task_id}/status",
-            {"status": ziel, "source": "decision", "decision_patch_proof": patch_beleg},
+            patch_payload,
             timeout=_DECISION_SELF_API_TIMEOUT_S,
         )
     except Exception as e:

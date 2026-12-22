@@ -1013,6 +1013,19 @@ async def _run_workflow_dag_locked(
     cycle_error = _final["cycle_error"]
     _flight_flags = _final["flight_flags"]
 
+    # Sammelkarte [Workflow] (id == rid) auf den echten Endstand nachziehen.
+    if final_status == "completed":
+        await asyncio.to_thread(
+            _update_kanban_task_status, rid, "done",
+            result=f"Workflow '{wf_id}' erfolgreich abgeschlossen.",
+        )
+    elif final_status in ("failed", "cancelled", "blocked"):
+        await asyncio.to_thread(
+            _update_kanban_task_status, rid, "blocked",
+            result=f"Workflow '{wf_id}' beendet ({final_status}): {cycle_error or ''}".strip(),
+            block_kind=f"workflow_{final_status}",
+        )
+
     result: Dict[str, Any] = {
         "run_id": rid,
         "workflow_id": wf_id,

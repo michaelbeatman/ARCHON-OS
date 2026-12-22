@@ -540,7 +540,25 @@ async def default_agent_node_executor(node: Dict[str, Any], upstream: Dict[str, 
 
     # P1/Content B1: nativer Research-Knoten mit echter Quellen-Triangulation.
     if node_type == "research":
-        return await _execute_research_dag_node(node, upstream)
+        await asyncio.to_thread(_update_kanban_task_status, kanban_task_id, "in_progress")
+        res = await _execute_research_dag_node(node, upstream)
+        if isinstance(res, dict) and res.get("status") == "error":
+            await asyncio.to_thread(
+                _update_kanban_task_status,
+                kanban_task_id,
+                "blocked",
+                result=str(res.get("content") or "Research fehlgeschlagen")[:4000],
+                block_kind="research_failed",
+            )
+        else:
+            await asyncio.to_thread(
+                _update_kanban_task_status,
+                kanban_task_id,
+                "done",
+                result=str((res or {}).get("content") or "Research abgeschlossen")[:4000]
+                if isinstance(res, dict) else "Research abgeschlossen",
+            )
+        return res
 
     # Standardisierte Node-Plugins ("VST-Schnittstelle": ffmpeg, kinocut, tts, suno, image_gen, calendar_publish, 3rd-Party)
     # B1/S2: Cluster 2 nach backend/workflow_nodes/plugin_nodes.py extrahiert.

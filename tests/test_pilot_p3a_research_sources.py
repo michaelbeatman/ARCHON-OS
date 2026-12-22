@@ -86,6 +86,18 @@ def test_missing_key_and_missing_cost_are_visible(audits, monkeypatch):
     assert "Schluessel" in meter["warnings"][0]
 
 
+def test_sentences_blocked_by_privacy_check_are_removed():
+    meter = {}
+    kept = ws.drop_blocked_sentences([
+        {"title": "Mandel", "snippet": "Mandeln sind Steinfruechte. Fettgehalt: 54 g. Sie schmecken suess."},
+        {"title": "Nur Zahl", "snippet": "Zuckergehalt 45 g."},
+        {"title": "Harmlos", "snippet": "Zimt duftet."},
+    ], meter)
+    assert [s["title"] for s in kept] == ["Mandel", "Harmlos"]
+    assert kept[0]["snippet"] == "Mandeln sind Steinfruechte. Sie schmecken suess."
+    assert "2 Textstellen" in meter["warnings"][0]
+
+
 def test_youtube_examples_sorted_by_views(monkeypatch):
     def video(vid, title, views):
         return {"videoRenderer": {"videoId": vid, "title": {"runs": [{"text": title}]},

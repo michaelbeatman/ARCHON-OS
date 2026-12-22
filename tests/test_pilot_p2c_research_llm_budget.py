@@ -176,6 +176,17 @@ def _setup_p2c_env(tmp_path, monkeypatch, *, search_hits: bool = True, llm_statu
 
     import sys
     monkeypatch.setitem(sys.modules, "ddgs", SimpleNamespace(DDGS=_FakeDDGS))
+
+    # Websuche, YouTube und Seitenabruf laufen nicht ueber urlopen: ebenfalls ohne Netz.
+    def _fake_web_search(url, **kw):
+        cite = {"url": "https://kochen.example/zimt", "title": "Zimt", "content": "Zimt duftet. Zuckergehalt: 45 g."}
+        notes = [{"type": "url_citation", "url_citation": cite}] if search_hits else []
+        return {"choices": [{"message": {"annotations": notes}}], "usage": {"cost": 0.007}}
+
+    monkeypatch.setattr("utils.safe_http.safe_http_json", _fake_web_search)
+    monkeypatch.setattr("utils.safe_http.safe_http_request", lambda url, **kw: (200, {}, b"<html></html>"))
+    monkeypatch.setattr("backend.llm_egress_guard.enforce_egress_firewall_for_url", lambda *a, **kw: {"allowed": True})
+    monkeypatch.setattr(rev2, "scrape_page", lambda *a, **kw: ("", ""))
     monkeypatch.setattr(rev2, "save_dossier_for_result", lambda *a, **kw: "")
 
     # 3. httpx.AsyncClient.post Netzwerk-Mock (Dispatcher + audited_post laufen komplett echt!)
@@ -257,7 +268,9 @@ def _wait_node(dres, run_id: str, node_id: str, wanted_statuses: set[str], wf_db
         run = dres.get_workflow_run(run_id, db_path=wf_db)
         if run:
             node = (run.get("nodes") or {}).get(node_id) or {}
-            if node.get("status") in wanted_statuses:
+            # Ein Haltepunkt ist erst freigebbar, wenn auch der Lauf als pausiert gespeichert ist.
+            saved = node.get("status") != "awaiting_gate" or run.get("status") == "paused"
+            if node.get("status") in wanted_statuses and saved:
                 return run, node
         time.sleep(0.05)
     raise AssertionError(f"Timeout waiting for {node_id} in {wanted_statuses}: {dres.get_workflow_run(run_id, db_path=wf_db)}")
@@ -298,6 +311,12 @@ def test_kurzvideo_pilot_reaches_script_gate_with_clean_search_openrouter_model_
         assert float(s_out.get("cost_usd") or 0.0) > 0.0, s_out
         assert float(run.get("total_cost_usd") or 0.0) > 0.0, run
         assert "sprechtext" in str(s_out.get("content") or "")
+
+        # 4. Websuche zaehlt mit: Quelle, Suchkosten und entfernte Textstelle sind sichtbar
+        assert any(s.get("domain") == "kochen.example" for s in r_out["sources"]), r_out["sources"]
+        assert float(r_out["cost_usd"]) > 0.007
+        assert "Zuckergehalt" not in str(r_out["sources"])
+        assert any("Textstellen" in w for w in r_out["warnings"]), r_out["warnings"]
 
 
 def test_research_no_hits_fails_with_clear_reason(tmp_path, monkeypatch):

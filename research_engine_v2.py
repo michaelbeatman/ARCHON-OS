@@ -590,6 +590,7 @@ def run_research_mission_v2(
         fresh, blocked = _clean(raw, seen)
         blocked_total += blocked
         n_pages = _enrich(fresh, eff_search_query, max_pages, scrapers)
+        fresh = web_search.drop_blocked_sentences(fresh, meter)
         all_sources += fresh
         entry = {"round": rnd, "queries": list(queries), "new_sources": len(fresh), "pages_scraped": n_pages}
 

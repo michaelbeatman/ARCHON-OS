@@ -75,6 +75,41 @@ def wikipedia_with_fallback(
     return hits
 
 
+def _cloud_allowed(text: str) -> bool:
+    from backend.data_classifier import DataClassifier
+
+    return DataClassifier.classify(text).get("cloud_llm_allowed") is True
+
+
+def drop_blocked_sentences(
+    sources: List[Dict[str, Any]],
+    meter: Optional[Dict[str, Any]] = None,
+) -> List[Dict[str, Any]]:
+    """Entfernt Saetze, die die Datenschutzpruefung spaeter sperren wuerde.
+
+    Ein einziger Satz wie "Fettgehalt: 54 g" (sieht aus wie eine Gehaltsangabe)
+    wuerde sonst den ganzen Lauf anhalten. Die Pruefung selbst bleibt unveraendert.
+    """
+    kept: List[Dict[str, Any]] = []
+    removed = 0
+    for source in sources:
+        title, snippet = str(source.get("title") or ""), str(source.get("snippet") or "")
+        if not _cloud_allowed(title):
+            removed += 1
+            continue
+        if not _cloud_allowed(snippet):
+            sentences = re.split(r"(?<=[.!?])\s+|\n+", snippet)
+            clean = [s for s in sentences if _cloud_allowed(s)]
+            removed += len(sentences) - len(clean)
+            source["snippet"] = " ".join(clean)
+            if not source["snippet"].strip() or not _cloud_allowed(source["snippet"]):
+                continue
+        kept.append(source)
+    if removed:
+        _new_warning(meter, f"{removed} Textstellen aus Webquellen entfernt (Datenschutzpruefung).")
+    return kept
+
+
 def _openrouter_key() -> str:
     key = os.environ.get("OPENROUTER_API_KEY", "").strip()
     if key:
@@ -209,7 +244,7 @@ def youtube_hook_examples(
     out: List[Dict[str, Any]] = []
     for video in sorted(videos, key=lambda v: int(v.get("views") or 0), reverse=True):
         title = " ".join(str(video.get("title") or "").split())[:120]
-        if not title or base.scan_prompt_injection(title).get("is_safe") is False:
+        if not title or base.scan_prompt_injection(title).get("is_safe") is False or not _cloud_allowed(title):
             continue
         out.append({
             "title": base.sanitize_injection_text(title),

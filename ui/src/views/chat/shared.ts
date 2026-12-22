@@ -17,7 +17,7 @@ export const CHAT_UPLOAD_API = "/api/chat/upload";
 export const CHAT_QUARANTINE_API = "/api/chat/quarantine";
 export const CHAT_COMPACT_API = "/api/chat/compact-session";
 export const HELP_ASK_API = "/api/help/ask";
-export const HERMES_PROFILES_API = "/api/hermes/profiles";
+export const HERMES_PROFILES_API = "/api/hermes/profiles?active_only=true";
 export const MODELS_API = "/api/llm-providers/models";
 export const PROVIDERS_API = "/api/llm-providers/available";
 export const PRICES_API = "/api/llm-providers/prices";

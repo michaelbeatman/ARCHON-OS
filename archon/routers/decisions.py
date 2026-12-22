@@ -1278,6 +1278,14 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
                         "status": proof_err.status_code,
                         "detail": proof_err.detail,
                     }
+            if str(dec_local.get("typ") or "") == "workflow_hitl_gate":
+                from backend.workflow_gate_context import check_workflow_gate_waiting
+
+                _wf_ref = str(dec_local.get("ref_id") or "")
+                _wf_rid, _, _wf_nid = _wf_ref.partition(":")
+                _wf_ok, _wf_reason = check_workflow_gate_waiting(_wf_rid, _wf_nid)
+                if not _wf_ok:
+                    return {"_error": "workflow_not_waiting", "detail": _wf_reason}
             try:
                 # N14-F04: der CAS-Marker ist ebenfalls ein Hoheitsakt und
                 # braucht den serverseitig signierten Beleg gegen Sidecar-Reset.
@@ -1315,6 +1323,8 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
         raise HTTPException(status_code=int(claim.get("status") or 403), detail=(claim.get("detail") or "Passkey-Verifizierung erforderlich.") + _PK_REG_HINT)
     if claim.get("_error") == "four_eyes_violation":
         raise HTTPException(status_code=403, detail=claim.get("detail") or "Vier-Augen-Prinzip verletzt.")
+    if claim.get("_error") == "workflow_not_waiting":
+        raise HTTPException(status_code=409, detail=claim.get("detail") or "Workflow wartet nicht an diesem Haltepunkt.")
     if claim.get("_error") == "authority_violation":
         raise HTTPException(status_code=int(claim.get("status") or 403), detail=claim.get("detail"))
     if claim.get("_error") == "already_decided":

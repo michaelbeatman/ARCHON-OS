@@ -312,7 +312,21 @@ def detect_silent_failures(
     loop_flags, loop_details = _detect_tool_loops(events)
     flags.extend(loop_flags)
 
-    total_tokens = sum(int(e["tokens_used"] or 0) for e in events)
+    dag_complete_tokens = [
+        int(e["tokens_used"] or 0)
+        for e in events
+        if str(e.get("tool_name") or "") == "dag_run_complete"
+    ]
+    non_dag_tokens = sum(
+        int(e["tokens_used"] or 0)
+        for e in events
+        if str(e.get("tool_name") or "") != "dag_run_complete"
+    )
+    total_tokens = (
+        max(max(dag_complete_tokens), non_dag_tokens)
+        if dag_complete_tokens
+        else non_dag_tokens
+    )
     if baseline_tokens > 0 and total_tokens > baseline_tokens * 3:
         flags.append(f"token_spike:{total_tokens}")
 

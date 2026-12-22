@@ -1012,17 +1012,24 @@ async def _run_workflow_dag_locked(
     final_status = _final["final_status"]
     cycle_error = _final["cycle_error"]
     _flight_flags = _final["flight_flags"]
+    _warnings = list(_final.get("warnings") or [])
+    _warn_suffix = f" | Warnung (Flightlog): {', '.join(_flight_flags)}" if _flight_flags else ""
 
     # Sammelkarte [Workflow] (id == rid) auf den echten Endstand nachziehen.
     if final_status == "completed":
         await asyncio.to_thread(
             _update_kanban_task_status, rid, "done",
-            result=f"Workflow '{wf_id}' erfolgreich abgeschlossen.",
+            result=f"Workflow '{wf_id}' erfolgreich abgeschlossen.{_warn_suffix}",
+        )
+    elif final_status == "paused" and _warn_suffix:
+        await asyncio.to_thread(
+            _update_kanban_task_status, rid, "in_progress",
+            result=f"Workflow '{wf_id}' pausiert.{_warn_suffix}",
         )
     elif final_status in ("failed", "cancelled", "blocked"):
         await asyncio.to_thread(
             _update_kanban_task_status, rid, "blocked",
-            result=f"Workflow '{wf_id}' beendet ({final_status}): {cycle_error or ''}".strip(),
+            result=f"Workflow '{wf_id}' beendet ({final_status}): {cycle_error or ''}{_warn_suffix}".strip(),
             block_kind=f"workflow_{final_status}",
         )
 
@@ -1033,6 +1040,8 @@ async def _run_workflow_dag_locked(
         "node_statuses": statuses,
         "outputs": outputs,
     }
+    if _warnings:
+        result["warnings"] = _warnings
     if cycle_error:
         result["error"] = cycle_error
     if final_status == "blocked":

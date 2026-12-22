@@ -258,9 +258,7 @@ def _finalize_run_sync(
             )
             flags = list(detected.get("flags") or [])
             if flags and final_status in ("completed", "paused"):
-                final_status = "blocked"
-                cycle_error = f"SILENT_FAILURE: {', '.join(flags)}"
-                logger.error("[WorkflowDAG] '%s' blockiert durch Flightlog: %s", rid, flags)
+                logger.warning("[WorkflowDAG] '%s' Flightlog-Warnung (kein harter Stopp): %s", rid, flags)
                 try:
                     from backend.trajectory_budget import _audit
                     _audit(tid, f"flightlog_flags:{flags}", rid)
@@ -310,8 +308,9 @@ def _finalize_run_sync(
             (final_status, time.time(), round(total_cost, 6), ledger_tenant, rid),
         )
         conn.commit()
+    warnings = [f"Flightlog-Warnung: {', '.join(flags)}"] if flags else []
     return {"final_status": final_status, "cycle_error": cycle_error,
-            "flight_flags": flags, "total_tokens": total_tokens}
+            "flight_flags": flags, "warnings": warnings, "total_tokens": total_tokens}
 
 
 def _recover_one_orphan(kernel: Any, run_id: str, db_path: Optional[str],

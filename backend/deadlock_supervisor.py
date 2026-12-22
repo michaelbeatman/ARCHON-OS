@@ -233,6 +233,7 @@ class DeadlockSupervisor:
                 has_claim_expires = "claim_expires" in cols
                 has_block_kind = "block_kind" in cols
                 has_project_id = "project_id" in cols
+                has_current_run_id = "current_run_id" in cols
                 sel = "id, title, assignee, status, created_at, body"
                 if has_heartbeat:
                     sel += ", last_heartbeat_at"
@@ -244,15 +245,16 @@ class DeadlockSupervisor:
                     sel += ", block_kind"
                 if has_project_id:
                     sel += ", project_id"
+                if has_current_run_id:
+                    sel += ", current_run_id"
                 cur.execute(
                     f"SELECT {sel} FROM tasks WHERE status IN ('in_progress', 'blocked')"
                 )
                 active_tasks = cur.fetchall()
 
-                tables = {
-                    str(r[0]) for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
-                }
-                has_workflow_runs = "workflow_runs" in tables
+                from backend.workflow_gate_context import active_workflow_run_ids
+
+                active_wf_runs = active_workflow_run_ids(self.db_path)
 
                 for t in active_tasks:
                     t_id = t["id"]
@@ -262,23 +264,18 @@ class DeadlockSupervisor:
                     if t["status"] == "blocked" and has_block_kind and str(t["block_kind"] or "").strip():
                         continue
 
-                    # Sammelkarten eines wartenden/pausierten Workflows ([Workflow] / wf-*)
-                    # duerfen nicht zurueckgesetzt werden, solange der Lauf pausiert ist
-                    # oder noch Kind-Karten mit gesetztem block_kind auf Freigabe warten.
+                    # Karten eines laufenden oder pausierten Workflow-Laufs (ueber
+                    # kanban.db + ops.db hinweg) darf der Supervisor nie zuruecksetzen.
+                    if (
+                        str(t_id) in active_wf_runs
+                        or (has_project_id and str(t["project_id"] or "") in active_wf_runs)
+                        or (has_current_run_id and str(t["current_run_id"] or "") in active_wf_runs)
+                    ):
+                        continue
+
                     t_title = str(t["title"] or "")
                     if t_title.startswith("[Workflow]") or str(t_id).startswith("wf-"):
-                        wf_waiting = False
-                        if has_workflow_runs:
-                            try:
-                                wf_row = conn.execute(
-                                    "SELECT status FROM workflow_runs WHERE run_id = ? LIMIT 1",
-                                    (t_id,),
-                                ).fetchone()
-                                if wf_row and str(wf_row["status"] or "").strip().lower() in ("paused", "running"):
-                                    wf_waiting = True
-                            except sqlite3.OperationalError:
-                                pass
-                        if not wf_waiting and has_project_id and has_block_kind:
+                        if has_project_id and has_block_kind:
                             try:
                                 child_wait = conn.execute(
                                     "SELECT 1 FROM tasks WHERE project_id = ? AND id != ? "
@@ -286,11 +283,9 @@ class DeadlockSupervisor:
                                     (t_id, t_id),
                                 ).fetchone()
                                 if child_wait is not None:
-                                    wf_waiting = True
+                                    continue
                             except sqlite3.OperationalError:
                                 pass
-                        if wf_waiting:
-                            continue
                     # N-06: kanban.db speichert created_at als INTEGER (Epoch),
                     # nicht als ISO-String — fromisoformat warf, das except
                     # uebersprang jede Zeile: "Keine Deadlocks" fuer immer.

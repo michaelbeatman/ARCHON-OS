@@ -215,7 +215,7 @@ def _gate_definition(workflow_id: str, node_id: str) -> Dict[str, Any]:
 
     nodes = (get_workflow_template(workflow_id) or {}).get("nodes") or []
     gates = [n for n in nodes if n.get("type") == "gate" or n.get("require_hitl")]
-    node = next((n for n in gates if n.get("id") == node_id), {})
+    node: Dict[str, Any] = next((n for n in gates if n.get("id") == node_id), {})
     actions = [a for a in (node.get("user_actions") or []) if a in _DEFAULT_INSTRUCTION] or ["freigeben"]
     return {
         "actions": actions,

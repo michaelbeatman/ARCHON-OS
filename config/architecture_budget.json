@@ -1440,7 +1440,7 @@
     "type_ignores_meta": {
       "files": 73,
       "note": "2026-12-21: backend/wasm_sandbox.py 2 -> 0 (unused type: ignore entfernt); Gesamtzahl 362 -> 360 in 73 Dateien.",
-      "total": 360
+      "total": 356
     }
   },
   "audit_context": {

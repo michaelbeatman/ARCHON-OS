@@ -68,7 +68,7 @@ def _open_ro_sqlite(db_file: str) -> sqlite3.Connection:
     from pathlib import Path
 
     uri = Path(os.path.abspath(db_file)).as_uri() + "?mode=ro"
-    return sqlite3.connect(uri, uri=True, timeout=3.0)
+    return sqlite3.connect(uri, uri=True, timeout=5.0)
 
 
 def active_workflow_run_ids(kanban_db_path: Optional[str] = None) -> Set[str]:

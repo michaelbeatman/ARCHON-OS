@@ -22,6 +22,7 @@ from archon.core.paths import (
     OPT_DATA_DIR,
     SETTINGS_FILE,
 )
+from archon.core.profile_files import write_text_atomic, write_yaml_atomic
 from archon.core.profiles import invalidate_hermes_profiles_cache
 from backend.platform_paths import HERMES_HOME
 from utils.path_jail import safe_path, PathJailError
@@ -561,8 +562,7 @@ def api_save_hermes_form_config(request: Request, payload: PassthroughBody = Bod
         if os.path.exists(target_path):
             shutil.copy2(target_path, target_path + ".bak")
         os.makedirs(os.path.dirname(target_path), exist_ok=True)
-        with open(target_path, "w", encoding="utf-8") as f:
-            yaml.dump(existing_data, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
+        write_yaml_atomic(target_path, existing_data)
 
         # Wenn die globale Basis-Konfiguration (HERMES_CONFIG_YAML) gespeichert wird,
         # synchronisiere model.default & model.provider auch nach default/config.yaml
@@ -584,8 +584,7 @@ def api_save_hermes_form_config(request: Request, payload: PassthroughBody = Bod
                                 dp_m["base_url"] = b_u
                             elif "base_url" in dp_m:
                                 del dp_m["base_url"]
-                        with open(def_prof_cfg, "w", encoding="utf-8") as f_dp:
-                            yaml.dump(dp_data, f_dp, default_flow_style=False, allow_unicode=True, sort_keys=False)
+                        write_yaml_atomic(def_prof_cfg, dp_data)
                 except Exception as dp_err:
                     logger.warning(f"[Hermes Settings] Default profile sync warning: {dp_err}")
     except Exception as e:
@@ -616,8 +615,7 @@ def api_save_hermes_form_config(request: Request, payload: PassthroughBody = Bod
                 pdata["llm"]["provider"] = m_prov
             if r_eff:
                 pdata["llm"]["reasoning_level"] = r_eff
-            with open(prof_yaml, "w", encoding="utf-8") as fy:
-                yaml.dump(pdata, fy, allow_unicode=True, sort_keys=False)
+            write_yaml_atomic(prof_yaml, pdata)
             # agent_profiles.json ueber die kanonische beschreibbare SSOT nachziehen
             from archon.core.profiles_ssot import mutate_agent_profiles_ssot
 
@@ -741,8 +739,7 @@ def api_save_hermes_raw_config(request: Request, payload: PassthroughBody = Body
             
         # 3. Datei schreiben
         os.makedirs(os.path.dirname(target_path), exist_ok=True)
-        with open(target_path, "w", encoding="utf-8") as f:
-            f.write(yaml_content)
+        write_text_atomic(target_path, yaml_content)
     except Exception as e:
         raise HTTPException(status_code=500, detail={"code": "hermes_config_write_failed", "params": {"error": str(e)}})
         

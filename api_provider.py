@@ -665,8 +665,8 @@ def _set_model_block(model: str, provider: str, base_url: Optional[str] = None,
 
     out.extend(block)
     try:
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("\n".join(out) + "\n")
+        from archon.core.profile_files import write_text_atomic
+        write_text_atomic(path, "\n".join(out) + "\n")
         return True
     except Exception as e:
         print(f"Fehler beim Schreiben model-Block: {e}", file=sys.stderr)

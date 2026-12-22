@@ -912,7 +912,7 @@ def write_hermes_profile_yaml(pdir: str, prof: Dict[str, Any], lang: str = "de")
         "model": existing.get("model") or prof.get("model") or "strict-free-tier-combo-Reasoning",
         "language": lang,
     }
-    with open(yaml_path, "w", encoding="utf-8") as yf:
+    with open(yaml_path + ".tmp", "w", encoding="utf-8") as yf:
         if yaml is not None:
             yaml.safe_dump(payload, yf, allow_unicode=True, sort_keys=False)
         else:
@@ -926,6 +926,7 @@ def write_hermes_profile_yaml(pdir: str, prof: Dict[str, Any], lang: str = "de")
                     yf.write(f"{k}: {'true' if v else 'false'}\n")
                 else:
                     yf.write(f"{k}: {json.dumps(str(v), ensure_ascii=False)}\n")
+    os.replace(yaml_path + ".tmp", yaml_path)
 
 
 def load_persona_sources(lang: str = "de") -> Dict[str, Dict[str, Any]]:
@@ -1767,16 +1768,15 @@ def sync_single_agent_capabilities_to_soul(
     target_dirs = base_dirs if base_dirs is not None else get_profile_directories()
     for base_dir in target_dirs:
         pdir = os.path.join(base_dir, agent_id)
-        if os.path.exists(os.path.dirname(pdir)):
+        if os.path.isdir(pdir) or os.access(base_dir, os.W_OK):
             os.makedirs(pdir, exist_ok=True)
-            with open(os.path.join(pdir, "SOUL_COMPACT.md"), "w", encoding="utf-8", newline="\n") as fc:
-                fc.write(compact_md)
-            with open(os.path.join(pdir, "SOUL_PRO.md"), "w", encoding="utf-8", newline="\n") as fp:
-                fp.write(pro_md)
-            with open(os.path.join(pdir, "SOUL_FULL.md"), "w", encoding="utf-8", newline="\n") as ff:
-                ff.write(full_md)
-            with open(os.path.join(pdir, "SOUL.md"), "w", encoding="utf-8", newline="\n") as fa:
-                fa.write(active_md)
+            # Ersetzen statt ueberschreiben: die Dateien koennen Hermes gehoeren.
+            for fname, content in (("SOUL_COMPACT.md", compact_md), ("SOUL_PRO.md", pro_md),
+                                   ("SOUL_FULL.md", full_md), ("SOUL.md", active_md)):
+                fpath = os.path.join(pdir, fname)
+                with open(fpath + ".tmp", "w", encoding="utf-8", newline="\n") as fh:
+                    fh.write(content)
+                os.replace(fpath + ".tmp", fpath)
             write_hermes_profile_yaml(pdir, prof, lang=resolved_lang)
 
     return active_md.strip()

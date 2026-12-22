@@ -22,6 +22,7 @@ from archon.core.config import config
 from archon.core.paths import OPT_DATA_DIR
 from archon.core.permissions import create_permission_gate as _create_permission_gate
 from archon.core.permissions import load_permission_gates as _load_permission_gates
+from archon.core.profile_files import write_text_atomic, write_yaml_atomic
 from archon.core.profiles import (
     DEFAULT_HERMES_TOOLS,
     api_get_hermes_profiles,
@@ -408,10 +409,7 @@ def save_profile(profile_data: Dict[str, Any], *,
             soul_path = os.path.join(target_pdir, "SOUL.md")
             create_rolling_backup(soul_path, max_backups=3)
             try:
-                _soul_tmp = soul_path + ".tmp"
-                with open(_soul_tmp, "w", encoding="utf-8") as f:
-                    f.write(prompt_text + "\n")
-                os.replace(_soul_tmp, soul_path)
+                write_text_atomic(soul_path, prompt_text + "\n")
             except Exception as _soul_err:
                 logger.warning(f"[Profiles] Could not write SOUL.md for {p_id} in {p_base}: {_soul_err}")
 
@@ -440,10 +438,7 @@ def save_profile(profile_data: Dict[str, Any], *,
                     "reasoning_level": reasoning_val
                 }
             }
-            _yaml_tmp = yaml_path + ".tmp"
-            with open(_yaml_tmp, "w", encoding="utf-8") as f:
-                yaml.dump(y_payload, f, allow_unicode=True, sort_keys=False)
-            os.replace(_yaml_tmp, yaml_path)
+            write_yaml_atomic(yaml_path, y_payload)
 
             # Hermes config.yaml anlegen ODER Modell/Provider aktualisieren
             config_path = os.path.join(target_pdir, "config.yaml")
@@ -465,8 +460,7 @@ def save_profile(profile_data: Dict[str, Any], *,
                         }
                     }
                 }
-                with open(config_path, "w", encoding="utf-8") as f:
-                    yaml.dump(default_cfg, f, allow_unicode=True, sort_keys=False)
+                write_yaml_atomic(config_path, default_cfg)
             else:
                 try:
                     with open(config_path, "r", encoding="utf-8") as f:
@@ -475,8 +469,7 @@ def save_profile(profile_data: Dict[str, Any], *,
                         existing_cfg["model"] = {}
                     existing_cfg["model"]["default"] = model_val
                     existing_cfg["model"]["provider"] = provider_val
-                    with open(config_path, "w", encoding="utf-8") as f:
-                        yaml.dump(existing_cfg, f, allow_unicode=True, sort_keys=False)
+                    write_yaml_atomic(config_path, existing_cfg)
                 except Exception as cfg_err:
                     logger.warning(f"[Profiles] Could not sync config.yaml for {p_id}: {cfg_err}")
 
@@ -498,6 +491,8 @@ def save_profile(profile_data: Dict[str, Any], *,
                 logger.debug(f"[Profiles] Skill-Sync fuer {p_id} fehlgeschlagen: {sk_err}")
         except Exception as e:
             logger.error(f"[Profiles] Error writing profile to {p_base}: {e}")
+            if p_base == get_hermes_profiles_base_dirs()[0]:
+                raise  # Der erste Ordner wird beim Laden gelesen: kein Scheinerfolg.
 
     # Synchronisiere agent_profiles.json für Operations-Kanban & Org-Chart (Single-Writer SSOT)
     try:

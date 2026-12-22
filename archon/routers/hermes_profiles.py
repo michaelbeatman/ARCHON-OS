@@ -20,6 +20,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from archon.core.paths import OPT_DATA_DIR
+from archon.core.profile_files import patch_profile_yaml
 from archon.core.profiles import (
     api_get_hermes_profiles,
     get_hermes_profiles_base_dirs,
@@ -170,6 +171,8 @@ def api_save_hermes_profile(request: Request, profile_data: ProfileSaveRequest):
         )
     except GateNotApproved as gate_err:
         raise HTTPException(status_code=403, detail=str(gate_err))
+    except OSError as os_err:
+        raise HTTPException(status_code=500, detail=f"Profil konnte nicht gespeichert werden: {os_err}")
 
 
 @router.post("/api/hermes/profiles/{profile_id}/avatar")
@@ -202,20 +205,10 @@ def api_upload_hermes_profile_avatar(request: Request, profile_id: str, data: Av
         raw_bytes = base64.b64decode(b64)
 
         # In profile.yaml aller aktiven Profile-Verzeichnisse aktualisieren
-        yaml_updated = False
-        for p_base in get_hermes_profiles_base_dirs():
-            py_path = os.path.join(p_base, profile_id, "profile.yaml")
-            if os.path.exists(py_path):
-                try:
-                    with open(py_path, "r", encoding="utf-8") as f:
-                        ydata = yaml.safe_load(f) or {}
-                    ydata["avatar"] = avatar_url
-                    ydata["avatar_url"] = avatar_url
-                    with open(py_path, "w", encoding="utf-8") as f:
-                        yaml.dump(ydata, f, allow_unicode=True, sort_keys=False)
-                    yaml_updated = True
-                except Exception as py_err:
-                    logger.warning(f"Could not update profile.yaml avatar for {profile_id}: {py_err}")
+        yaml_updated = patch_profile_yaml(
+            get_hermes_profiles_base_dirs(), profile_id, "profile.yaml",
+            lambda d: d.update(avatar=avatar_url, avatar_url=avatar_url),
+        )
 
         # Kanonische SSOT (agent_profiles.json) synchronisieren, damit der Avatar nach F5 bleibt
         ssot_updated = False
@@ -335,18 +328,11 @@ def api_update_hermes_profile_status(request: Request, profile_id: str, body: Op
                 "message": f"Profilstatus fuer '{profile_id}' konnte nicht gespeichert werden: {exc}",
             },
         )
-    for p_base in get_hermes_profiles_base_dirs():
-        py_path = os.path.join(p_base, profile_id, "profile.yaml")
-        if os.path.exists(py_path):
-            try:
-                with open(py_path, "r", encoding="utf-8") as f:
-                    yd = yaml.safe_load(f) or {}
-                if isinstance(yd, dict):
-                    yd["status"] = new_status
-                    with open(py_path, "w", encoding="utf-8") as f:
-                        yaml.safe_dump(yd, f, allow_unicode=True, sort_keys=False)
-            except Exception as _yaml_err:
-                logger.debug(f"[Status] profile.yaml sync fuer {profile_id} uebersprungen: {_yaml_err}")
+    try:
+        patch_profile_yaml(get_hermes_profiles_base_dirs(), profile_id, "profile.yaml",
+                           lambda d: d.update(status=new_status))
+    except Exception as _yaml_err:  # Status liest zuerst die SSOT, daher kein harter Fehler
+        logger.warning(f"[Status] profile.yaml sync fuer {profile_id} fehlgeschlagen: {_yaml_err}")
     _DEPS["invalidate_paperclip_agents_cache"]()
     invalidate_hermes_profiles_cache()
     
@@ -413,33 +399,18 @@ def api_set_hermes_profile_model(request: Request, profile_id: str, req: SetProf
         mod = req.model.strip()
         reas = (req.reasoning_level or "").strip().lower()
         res = api_provider.set_profile_model(profile_id, mod, provider=prov)
-        for p_base in get_hermes_profiles_base_dirs():
-            py_path = os.path.join(p_base, profile_id, "profile.yaml")
-            if os.path.exists(py_path):
-                try:
-                    with open(py_path, "r", encoding="utf-8") as f:
-                        p_data = yaml.safe_load(f) or {}
-                    p_data["provider"] = prov
-                    p_data["model"] = mod
-                    if reas:
-                        p_data["reasoning_level"] = reas
-                    with open(py_path, "w", encoding="utf-8") as f:
-                        yaml.dump(p_data, f, allow_unicode=True, sort_keys=False)
-                except Exception as py_err:
-                    logger.warning(f"Could not update profile.yaml for {profile_id}: {py_err}")
-            cfg_path = os.path.join(p_base, profile_id, "config.yaml")
-            if os.path.exists(cfg_path):
-                try:
-                    with open(cfg_path, "r", encoding="utf-8") as f:
-                        c_data = yaml.safe_load(f) or {}
-                    if not isinstance(c_data.get("model"), dict):
-                        c_data["model"] = {}
-                    c_data["model"]["default"] = mod
-                    c_data["model"]["provider"] = prov
-                    with open(cfg_path, "w", encoding="utf-8") as f:
-                        yaml.dump(c_data, f, allow_unicode=True, sort_keys=False)
-                except Exception as cfg_err:
-                    logger.warning(f"Could not update config.yaml for {profile_id}: {cfg_err}")
+        if isinstance(res, dict) and res.get("ok") is False:
+            raise OSError(f"config.yaml von '{profile_id}' konnte nicht geschrieben werden")
+        fields = {"provider": prov, "model": mod, **({"reasoning_level": reas} if reas else {})}
+
+        def _patch_config(cfg: Dict[str, Any]) -> None:
+            if not isinstance(cfg.get("model"), dict):
+                cfg["model"] = {}
+            cfg["model"].update(default=mod, provider=prov)
+
+        bases = get_hermes_profiles_base_dirs()
+        patch_profile_yaml(bases, profile_id, "profile.yaml", lambda d: d.update(fields))
+        patch_profile_yaml(bases, profile_id, "config.yaml", _patch_config)
 
         try:
             from archon.core.profiles_ssot import mutate_agent_profiles_ssot

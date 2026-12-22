@@ -988,22 +988,17 @@ def _set_agent_profile_status(
         if changed:
             # SSOT-Sync: auch profile.yaml im Hermes-Profilordner aktualisieren (falls vorhanden)
             try:
-                import yaml
-
+                from archon.core.profile_files import patch_profile_yaml
                 from archon.core.profiles import get_hermes_profiles_base_dirs
-                for bdir in get_hermes_profiles_base_dirs():
-                    ypath = os.path.join(bdir, profile_id, "profile.yaml")
-                    if os.path.isfile(ypath):
-                        with open(ypath, "r", encoding="utf-8") as yf:
-                            ydata = yaml.safe_load(yf) or {}
-                        if isinstance(ydata, dict):
-                            ydata["status"] = status
-                            if task_id:
-                                ydata["current_task_id"] = task_id
-                            elif "current_task_id" in ydata and status == "standby":
-                                del ydata["current_task_id"]
-                            with open(ypath, "w", encoding="utf-8") as yf:
-                                yaml.safe_dump(ydata, yf, allow_unicode=True, sort_keys=False)
+
+                def _yaml_status(ydata: Dict[str, Any]) -> None:
+                    ydata["status"] = status
+                    if task_id:
+                        ydata["current_task_id"] = task_id
+                    elif status == "standby":
+                        ydata.pop("current_task_id", None)
+
+                patch_profile_yaml(get_hermes_profiles_base_dirs(), profile_id, "profile.yaml", _yaml_status)
             except Exception as yaml_exc:
                 logger.debug(f"[ProfileStatus] profile.yaml Sync uebersprungen: {yaml_exc}")
             invalidate_profiles()

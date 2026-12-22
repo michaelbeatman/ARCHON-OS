@@ -156,50 +156,52 @@ export function useKanban(): KanbanController {
     });
   }, []);
 
-  const reload = useCallback(async () => {
+  const hasLoadedOnceRef = useRef(false);
+
+  const reload = useCallback(async (opts?: { silent?: boolean }) => {
+    const silent = Boolean(opts?.silent) || hasLoadedOnceRef.current;
     const seq = seqRef.current + 1;
     seqRef.current = seq;
-    setLoading(true);
+    if (!silent) setLoading(true);
     setLoadError(null);
     try {
-      const [board, meta, stats, archived, profiles] = await Promise.allSettled([
-        apiFetch<KanbanBoardResponse>(TASKS_API, { timeoutMs: BOARD_TIMEOUT_MS }),
-        apiFetch<KanbanMetaResponse>(META_API, { timeoutMs: DETAIL_TIMEOUT_MS }),
-        apiFetch<KanbanStatsResponse>(STATS_API, { timeoutMs: DETAIL_TIMEOUT_MS }),
-        apiFetch<KanbanArchivedResponse>(`${TASKS_API}?archived=true`, { timeoutMs: BOARD_TIMEOUT_MS }),
-        apiFetch<AgentProfile[]>(PROFILES_API, { timeoutMs: BOARD_TIMEOUT_MS }),
-      ]);
+      // Board-Tasks sofort laden & rendern, ohne auf 73 Profile oder das Archiv zu warten.
+      const boardValue = (await apiFetch<KanbanBoardResponse>(TASKS_API, { timeoutMs: BOARD_TIMEOUT_MS })) ?? {};
       if (!aliveRef.current || seq !== seqRef.current) return;
-
-      // Das Board ist der einzige harte Fehler — der Rest ist Komfort.
-      if (board.status === "rejected") throw board.reason;
-      const boardValue = board.value ?? {};
-      const archivedValue = archived.status === "fulfilled" ? archived.value : undefined;
-      const metaValue = meta.status === "fulfilled" ? meta.value : undefined;
-      const statsValue = stats.status === "fulfilled" ? stats.value : undefined;
-      const profilesValue = profiles.status === "fulfilled" ? profiles.value : undefined;
-
+      hasLoadedOnceRef.current = true;
       setData((prev) => ({
         ...prev,
         tasks: flattenBoard(boardValue),
         total: Number(boardValue.total_tasks ?? 0),
-        wip: readWipLimits(metaValue ?? {}),
-        stats: statsValue ?? null,
-        archived: Array.isArray(archivedValue?.tasks) ? archivedValue.tasks : [],
-        profiles: Array.isArray(profilesValue) ? profilesValue : [],
       }));
+      setLoading(false);
 
-      const failed = [meta, stats, archived, profiles].filter((r) => r.status === "rejected");
-      if (failed.length > 0) {
-        const first = failed[0] as PromiseRejectedResult;
-        const described = describeError(first.reason);
-        if (described) setActionError(described);
-      }
+      // Leichtgewichtige Metadaten nachziehen; Profile & Archiv nur beim Erstload (nicht alle 12s).
+      const needHeavy = !opts?.silent;
+      const [meta, stats, archived, profiles] = await Promise.allSettled([
+        needHeavy ? apiFetch<KanbanMetaResponse>(META_API, { timeoutMs: DETAIL_TIMEOUT_MS }) : Promise.resolve(undefined),
+        apiFetch<KanbanStatsResponse>(STATS_API, { timeoutMs: DETAIL_TIMEOUT_MS }),
+        needHeavy ? apiFetch<KanbanArchivedResponse>(`${TASKS_API}?archived=true`, { timeoutMs: BOARD_TIMEOUT_MS }) : Promise.resolve(undefined),
+        needHeavy ? apiFetch<AgentProfile[]>(PROFILES_API, { timeoutMs: BOARD_TIMEOUT_MS }) : Promise.resolve(undefined),
+      ]);
+      if (!aliveRef.current || seq !== seqRef.current) return;
+
+      const metaValue = meta.status === "fulfilled" ? meta.value : undefined;
+      const statsValue = stats.status === "fulfilled" ? stats.value : undefined;
+      const archivedValue = archived.status === "fulfilled" ? archived.value : undefined;
+      const profilesValue = profiles.status === "fulfilled" ? profiles.value : undefined;
+
+      setData((prev) => ({
+        ...prev,
+        wip: metaValue ? readWipLimits(metaValue) : prev.wip,
+        stats: statsValue ?? prev.stats,
+        archived: archivedValue && Array.isArray(archivedValue.tasks) ? archivedValue.tasks : prev.archived,
+        profiles: Array.isArray(profilesValue) ? profilesValue : prev.profiles,
+      }));
     } catch (error) {
       const described = describeError(error);
       if (aliveRef.current && seq === seqRef.current) {
-        setLoadError(described);
-        setData((prev) => ({ ...prev, tasks: [] }));
+        if (!silent) setLoadError(described);
       }
     } finally {
       if (aliveRef.current && seq === seqRef.current) setLoading(false);
@@ -209,10 +211,10 @@ export function useKanban(): KanbanController {
   useEffect(() => {
     void reload();
     const iv = window.setInterval(() => {
-      if (!document.hidden) void reload();
-    }, 12000);
-    const onRefresh = () => void reload();
-    const onFocus = () => void reload();
+      if (!document.hidden) void reload({ silent: true });
+    }, 15000);
+    const onRefresh = () => void reload({ silent: true });
+    const onFocus = () => void reload({ silent: true });
     window.addEventListener("archon:kanban-refresh", onRefresh);
     window.addEventListener("focus", onFocus);
     return () => {

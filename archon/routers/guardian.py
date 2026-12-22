@@ -530,7 +530,10 @@ def api_save_guardian_config(request: Request, payload: GuardianConfigSave):
         try:
             atomic_write_json(cost_budget_file, b_data)
         except Exception as e:
-            print(f"Error saving cost budget: {e}")
+            logger.error("[Guardian] Tagesbudget nicht speicherbar (%s): %s", cost_budget_file, e)
+            raise HTTPException(
+                status_code=500, detail="Das Tagesbudget konnte nicht gespeichert werden."
+            ) from e
 
     # D13/MED: die beiden Loop-Controls MUESSEN in die SSOT, die der
     # Circuit-Breaker liest (`circuit_breaker` in settings.json). Ohne diesen

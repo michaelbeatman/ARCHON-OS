@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger("archon.workflow_dag")
 
+from backend.daily_budget import cost_stop_message  # noqa: E402
 from backend.dag_execution import (  # noqa: E402
     _estimate_dag_node_cost_eur,
     _exec_with_retry_and_timeout,
@@ -496,16 +497,18 @@ async def _run_workflow_dag_locked(
     pending = set(node_map.keys())
     running_tasks: Dict[str, "asyncio.Task[None]"] = {}
     budget_blocked = False
+    budget_message = ""
 
     async def _run_one(nid: str) -> None:
-        nonlocal budget_blocked
+        nonlocal budget_blocked, budget_message
         node_started = time.perf_counter()
         node = node_map[nid]
         # D13/HIGH + F22: harte Laufzeit-Obergrenze VOR jedem Node-Dispatch
         # (auch fuer unbezifferte Nodes, sobald _spent >= _run_cap).
         _run_cap = float(dag_def.get("max_budget_eur") or 0.0)
         _remaining_cap = _run_cap
-        if _run_cap > 0.0:
+        # Ein reiner Haltepunkt kostet nichts und darf nie am Budget scheitern.
+        if _run_cap > 0.0 and str(node.get("type") or "").lower() != "gate":
             _spent = sum(
                 float((v or {}).get("cost_usd") or 0.0)
                 for v in outputs.values() if isinstance(v, dict)
@@ -518,11 +521,19 @@ async def _run_workflow_dag_locked(
             if _spent >= _run_cap - 1e-6 or (_spent + _node_est > _run_cap + 1e-6):
                 budget_blocked = True
                 statuses[nid] = "blocked"
+                budget_message = (
+                    f"Kostengrenze erreicht: Der Lauf darf {_run_cap:.2f} € kosten, bisher sind es {_spent:.2f}. "
+                    f"Gestoppt vor dem Schritt '{node.get('title') or nid}' (geschätzt {_node_est:.2f})."
+                )
                 outputs[nid] = {
                     "status": "blocked", "block_kind": "budget_exhausted",
                     "needs_human": True, "failure_reason": "BUDGET_EXHAUSTED",
-                    "error": f"Run-Cap {_run_cap:.2f} EUR erreicht (verbraucht {_spent:.2f}).",
+                    "error": budget_message,
                 }
+                await asyncio.to_thread(
+                    _update_kanban_task_status, node.get("kanban_task_id"), "blocked",
+                    result=budget_message, block_kind="budget_exhausted",
+                )
                 logger.error("[WorkflowDAG] '%s': Budget-Cap vor Node '%s' erreicht.", rid, nid)
                 return
         if cancel_token is not None:
@@ -988,11 +999,15 @@ async def _run_workflow_dag_locked(
         logger.error(f"[WorkflowDAG] Run '{rid}': {cycle_error}")
     elif unrecovered_fail:
         final_status = "failed"
+        cycle_error = next(
+            (msg for nid, out in outputs.items() if statuses.get(nid) == "failed"
+             and (msg := cost_stop_message(out))), None,
+        )
     elif has_awaiting_gate:
         final_status = "paused"
     elif budget_blocked:
         final_status = "blocked"
-        cycle_error = "BUDGET_EXHAUSTED — Run-Cap erreicht (HITL erforderlich)"
+        cycle_error = f"BUDGET_EXHAUSTED — {budget_message}"
     elif pending:
         # Kein Fortschritt moeglich und kein wartendes Gate: Zyklus / unresolvable dependency
         final_status = "failed"

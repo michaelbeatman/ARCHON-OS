@@ -1737,6 +1737,15 @@ class BudgetBank:
                             "error_code": "GLOBAL_DAILY_EUR_BUDGET_EXCEEDED",
                             "reason": f"Globales Tagesbudget von {global_cap_eur:.2f} EUR überschritten.",
                         }
+            # Guardian-Tagesbudget (USD) ueber alle Agenten, Chat und Workflows.
+            from backend.daily_budget import daily_block
+            day_msg = daily_block(conn, now, est_eur)
+            if day_msg:
+                conn.rollback()
+                return {
+                    "allowed": False, "agent_id": aid, "task_id": task_id,
+                    "error_code": "GLOBAL_DAILY_EUR_BUDGET_EXCEEDED", "reason": day_msg,
+                }
             # D13-M3/H1: dieselbe stabile Trajectory-Korrelation wie der
             # zentrale Gate-Helfer. Sie wird am Reservierungszeugnis
             # mitgefuehrt, damit settle/release die Token-Reservierung

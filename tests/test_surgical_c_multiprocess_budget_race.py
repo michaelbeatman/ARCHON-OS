@@ -74,6 +74,8 @@ def _alloc_task_row(db_path: str) -> None:
 def test_multiprocess_budget_race_no_busy_no_overrun(tmp_path, monkeypatch):
     monkeypatch.delenv("ARCHON_GLOBAL_DAILY_COST_CAP_EUR", raising=False)
     monkeypatch.delenv("ARCHON_ALLOW_HARD_CAP_OFF", raising=False)
+    # Geprueft wird die Rollengrenze (5 EUR). Das kleinere Tagesbudget aller Agenten hat eigene Tests.
+    monkeypatch.setenv("ARCHON_BUDGET_OVERRIDE", "true")
 
     db = str(tmp_path / "budget.db")
     init_budget_tables(db)

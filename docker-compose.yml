@@ -73,11 +73,10 @@ services:
       - "host.docker.internal:host-gateway"
     environment:
       - ARCHON_LANGUAGE=${ARCHON_LANGUAGE:-en}
-      # Notausstieg Token-Guard (agent_router._budget_override): der Tages-
-      # Budget-Vergleich rechnet aktuell "inf von $2.00" (defekte Nummer in
-      # der Flugbuchhaltung) und blockt saemtliche Chat-Dispatche. bis die
-      # Kostenbuchung repariert ist: Override aktiv (User-Freigabe 05.12.).
-      - ARCHON_BUDGET_OVERRIDE=true
+      # Notschalter fuer das Tagesbudget (backend/daily_budget.py). Normal aus:
+      # der Verbrauch kommt jetzt aus dem eigenen Buchungsbeleg. Nur im Notfall
+      # ARCHON_BUDGET_OVERRIDE=true setzen und den Container neu erstellen.
+      - ARCHON_BUDGET_OVERRIDE=${ARCHON_BUDGET_OVERRIDE:-false}
       # KRITISCH: auth_service._must_force_auth() liest diese Variablen.
       # Ohne Durchreichung glaubt die App im Container trotz 0.0.0.0-Bind
       # sie laufe lokal und bleibt unauthentifiziert offen.

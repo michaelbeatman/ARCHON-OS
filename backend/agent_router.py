@@ -330,6 +330,13 @@ class AgentRouter:
                 db_errors += 1
                 continue
 
+        # Der eigene Buchungsbeleg zaehlt immer mit. Er deckt auch den Fall ab, dass
+        # keine Hermes-state.db lesbar ist ("inf von $2.00", Notschalter vom 05.12.).
+        from backend.daily_budget import ledger_spend_usd
+        booked = ledger_spend_usd()
+        if booked is not None:
+            total, ok = max(total, booked), True
+
         # P0-9: Frueher galt Fail-Closed nur, wenn DBs vorhanden, aber unlesbar
         # waren. Ohnestate.db (frische Installation / falscher Pfad) blieb
         # ``ok=False`` und der Budget-Check wurde komplett uebersprungen.

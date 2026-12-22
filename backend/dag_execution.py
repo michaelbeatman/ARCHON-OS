@@ -169,6 +169,13 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
 
     Laeuft in einem Thread, weil die Research-Engine synchron HTTP + LLM macht.
     """
+    from backend.daily_budget import book_external_cost, exhausted_message
+    from backend.price_notice import price_warning
+    from backend.role_budget_engine import record_budget_usage
+    budget_stop = exhausted_message()
+    if budget_stop:
+        # Vor der ersten bezahlten Websuche stoppen, nicht erst beim Modellaufruf.
+        return {**_blocked_node_result(node, "GLOBAL_DAILY_EUR_BUDGET_EXCEEDED"), "content": budget_stop}
     query = str(node.get("query") or node.get("prompt") or "").strip()
     # Upstream-Kontext (z. B. Quell-Notizen der Campaign) anhaengen.
     extra = []
@@ -326,6 +333,10 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
         if isinstance(src, dict) and str(src.get("domain") or "").strip() and not src.get("ai_generated")
     })
     source_warnings: List[str] = [str(w) for w in (result.get("search_warnings") or [])]
+    source_warnings += [w for w in (
+        book_external_cost(record_budget_usage, step_agent_id, float(result.get("search_cost_usd") or 0.0)),
+        price_warning(r_model) if r_in or r_out else "",
+    ) if w]
     if ok and len(unique_domains) < 2:
         source_warnings.append("Hinweis: Alle Quellen stammen von weniger als zwei unabhaengigen Domains.")
 
@@ -621,6 +632,8 @@ async def default_agent_node_executor(node: Dict[str, Any], upstream: Dict[str, 
     und wurde als vorbestehender F401 entfernt.
     """
     from backend.agent_aliases import resolve_agent_id
+    from backend.daily_budget import cost_stop_message
+    from backend.price_notice import price_warning
 
     raw_agent = str(node.get("agent_id") or node.get("branch") or "default").strip()
     agent_id = resolve_agent_id(raw_agent)
@@ -754,7 +767,7 @@ async def default_agent_node_executor(node: Dict[str, Any], upstream: Dict[str, 
     if _dispatch_blocked:
         await asyncio.to_thread(
             _update_kanban_task_status, kanban_task_id, "blocked",
-            result=str(res.get("error")), block_kind="node_budget",
+            result=cost_stop_message(res) or str(res.get("error")), block_kind="node_budget",
             event_kind="workflow_node_failed",
         )
         return res
@@ -906,6 +919,13 @@ async def default_agent_node_executor(node: Dict[str, Any], upstream: Dict[str, 
         tool_trace=tool_trace,
         parsed_output=parsed_output,
     )
+    node_warnings = list(_schema_outcome.warnings)
+    if out["input_tokens"] or out["output_tokens"]:
+        price_note = price_warning(model)
+        if price_note:
+            node_warnings.append(price_note)
+    if node_warnings:
+        out["warnings"] = node_warnings
 
     await asyncio.to_thread(
         _finalize_kanban_status,

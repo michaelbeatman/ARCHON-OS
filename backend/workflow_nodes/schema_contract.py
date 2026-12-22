@@ -22,6 +22,8 @@ import json
 import re
 from typing import Any, Awaitable, Callable, Dict, NamedTuple, Optional, Tuple
 
+from backend.daily_budget import cost_stop_message
+
 __all__ = ["SchemaOutcome", "validate_contract", "validate_and_repair"]
 
 
@@ -29,6 +31,12 @@ def _mark_truncated(text: Any, limit: int, *, artifact: str) -> str:
     # Dynamischer Import: ein statischer bindet den Zyklus workflow_nodes <->
     # handoff_desk/dag_execution ins Arch-Gate (neuer Import-Zyklus).
     return importlib.import_module("backend.handoff_desk").mark_truncated(text, limit, artifact=artifact)
+
+
+def _stop_error(blocked_res: Dict[str, Any]) -> str:
+    code = str(blocked_res.get("error") or "NODE_TOKEN_BUDGET_EXCEEDED")
+    detail = cost_stop_message(blocked_res)
+    return f"{code}: {detail}" if detail and detail not in code else code
 
 
 class SchemaOutcome(NamedTuple):
@@ -43,6 +51,7 @@ class SchemaOutcome(NamedTuple):
     esc_in: int
     esc_out: int
     repair_model_used: str
+    warnings: Tuple[str, ...] = ()
 
 
 def validate_contract(raw_txt: str, schema: Dict[str, Any]) -> Tuple[bool, Any, str]:
@@ -116,6 +125,7 @@ async def validate_and_repair(
     esc_in = 0
     esc_out = 0
     repair_model_used = ""
+    warnings: Tuple[str, ...] = ()
 
     if not is_error and content and isinstance(output_schema, dict):
         ok_schema, parsed_obj, schema_err = validate_contract(content, output_schema)
@@ -140,14 +150,16 @@ async def validate_and_repair(
                 task_id=str(kanban_task_id or node.get("id") or ""),
                 _phase="schema_repair",
             )
-            if rep_blocked:
+            rep_failed = str(rep_res.get("status") or "success").lower() in ("error", "failed", "blocked")
+            if rep_blocked or (rep_failed and cost_stop_message(rep_res)):
                 is_error = True
-                res["error"] = str(rep_res.get("error") or "NODE_TOKEN_BUDGET_EXCEEDED")
+                res["error"] = _stop_error(rep_res)
             repair_in = int(rep_res.get("input_tokens") or 0)
             repair_out = int(rep_res.get("output_tokens") or 0)
             res["input_tokens"] = int(res.get("input_tokens") or 0) + repair_in
             res["output_tokens"] = int(res.get("output_tokens") or 0) + repair_out
-            rep_content = str(rep_res.get("content") or "").strip()
+            # Der Text einer Sperr- oder Fehlermeldung ist kein neuer Entwurf.
+            rep_content = "" if rep_failed else str(rep_res.get("content") or "").strip()
             if rep_content:
                 content = rep_content
                 ok_schema, parsed_obj, schema_err = validate_contract(content, output_schema)
@@ -173,20 +185,26 @@ async def validate_and_repair(
                 task_id=str(kanban_task_id or node.get("id") or ""),
                 _phase="frontier_escalation",
             )
-            if esc_blocked:
+            esc_failed = str(esc_res.get("status") or "success").lower() in ("error", "failed", "blocked")
+            if esc_blocked or (esc_failed and cost_stop_message(esc_res)):
                 is_error = True
-                res["error"] = str(esc_res.get("error") or "NODE_TOKEN_BUDGET_EXCEEDED")
+                res["error"] = _stop_error(esc_res)
             esc_in = int(esc_res.get("input_tokens") or 0)
             esc_out = int(esc_res.get("output_tokens") or 0)
             res["input_tokens"] = int(res.get("input_tokens") or 0) + esc_in
             res["output_tokens"] = int(res.get("output_tokens") or 0) + esc_out
-            esc_content = str(esc_res.get("content") or "").strip()
+            # Der Text einer Sperr- oder Fehlermeldung ist kein neuer Entwurf.
+            esc_content = "" if esc_failed else str(esc_res.get("content") or "").strip()
             if esc_content:
                 content = esc_content
                 ok_schema, parsed_obj, schema_err = validate_contract(content, output_schema)
         if ok_schema:
             parsed_output = parsed_obj
-        else:
+        elif node.get("schema_mode") == "warn" and not is_error:
+            # Formfehler: Ergebnis behalten, am naechsten Haltepunkt sichtbar warnen.
+            parsed_output = parsed_obj
+            warnings = (f"Formfehler im Ergebnis, bitte genau prüfen: {schema_err}",)
+        elif not is_error:
             is_error = True
             res["error"] = f"Output-Schema-Verletzung: {schema_err}"
 
@@ -200,4 +218,5 @@ async def validate_and_repair(
         esc_in=esc_in,
         esc_out=esc_out,
         repair_model_used=repair_model_used,
+        warnings=warnings,
     )

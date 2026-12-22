@@ -104,6 +104,7 @@ def _builtin_templates() -> List[Dict[str, Any]]:
                         "- Das Video beginnt mit dem ersten Satz aus 'einstiege'; die beiden anderen sind Alternativen.\n"
                         "Antworte ausschliesslich als valides JSON-Objekt gemaess output_schema (titel, dauer_sekunden, einstiege [genau 3 kurze Saetze], szenen [zeit, sprechtext, untertitel, flow_prompt])."
                     ),
+                    "schema_mode": "warn",
                     "output_schema": {
                         "type": "object",
                         "required": ["titel", "dauer_sekunden", "einstiege", "szenen"],
@@ -989,7 +990,7 @@ def save_workflow_template(payload: Dict[str, Any]) -> Dict[str, Any]:
             "max_retries": int(raw.get("max_retries") or 1),
             "timeout_sec": int(raw.get("timeout_sec") or 300),
         }
-        for opt_str in ("channel", "model", "plugin_id", "search_query"):
+        for opt_str in ("channel", "model", "plugin_id", "search_query", "schema_mode"):
             if raw.get(opt_str):
                 node_obj[opt_str] = str(raw[opt_str]).strip()
         if isinstance(raw.get("engines"), list):
@@ -1317,7 +1318,7 @@ _DAG_NODE_PASSTHROUGH_KEYS = (
     "tool_preset", "model", "channel", "save_to_showroom",
     "max_revisions", "min_quality_score", "quality_gate",
     "max_turns", "output_schema", "media_config", "plugin_id", "plugin_params", "search_query",
-    "engines", "max_upstream_chars",
+    "engines", "max_upstream_chars", "schema_mode",
     # D13/HIGH: Run-Cap und Trajectory-Identitaet MUESSEN in den DAG.
     "max_budget_eur", "cost_limit_eur", "trajectory_id", "root_ticket_id",
 )

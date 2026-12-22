@@ -107,8 +107,8 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.7.2.2",
-      "dateModified": "2026-12-21",
+      "softwareVersion": "0.7.3",
+      "dateModified": "2026-12-22",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/ru/",
       "codeRepository": "https://github.com/michaelbeatman/ARCHON-OS",
@@ -363,7 +363,7 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.2.2 &middot; Zero-Egress &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.3 &middot; Zero-Egress &middot; MIT Open Source</span></div>
         <h1>Мультиагентная операционная система с поддержкой GDPR и Zero-Egress (соответствие зависит от конфигурации), созданная для бизнеса - и для вас.</h1>
         <p class="hero-lead">Archon OS превращает Hermes Agent в агентную операционную систему с поддержкой GDPR (соответствие зависит от конфигурации): 72 профилей специалистов в 8 доменах, отказоустойчивая локальная маршрутизация Zero-Egress, лимиты затрат Atomic BudgetBank, подтверждения через Passkey WebAuthn, структурированные дебаты AI Boardroom и журнал аудита SHA-256, готовый к GoBD. Ваши документы, ваш хранилище Obsidian, ваши модели. Zero-Egress реализован.</p>
         <div class="btnrow">
@@ -374,7 +374,7 @@
         </div>
         <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
-          <span class="badge">v0.7.2.2 &middot; pre-1.0</span>
+          <span class="badge">v0.7.3 &middot; pre-1.0</span>
           <span class="badge">GDPR и EU AI Act: соответствие зависит от конфигурации</span>
           <span class="badge">72 специалист · 8 доменов</span>
           <span class="badge">80 фреймворков решений</span>
@@ -525,7 +525,7 @@
       <div class="feat"><h3>Zero-Egress и GDPR</h3><p>Финансовые, HR-, договорные и CRM-данные остаются на локальных моделях в изолированной сети Docker без маршрута в интернет. Fail-closed применяется только после включения: Zero-Egress по умолчанию выключен и требует локальных моделей или поставщиков из ЕС.</p></div>
       <div class="feat"><h3>Журнал аудита, EU AI Act &amp; GoBD</h3><p>Журнал с цепочкой хэшей SHA-256 защищённо от изменений фиксирует каждую отправку (провайдер, модель, хост), дополнен реестром рисков EU AI Act и экспортом процедурной документации GoBD в один клик.</p></div>
       <div class="feat"><h3>Хранилище Obsidian + RAG</h3><p>Ваше хранилище — база знаний. Документы и сканы распознаются через OCR, преобразуются в Markdown и индексируются в AnythingLLM/Chroma — локально.</p></div>
-      <div class="feat"><h3>Kanban с гейтами согласования</h3><p>Задачи проходят гейт четырёх глаз: согласовать, отклонить с причиной или эскалировать по истечении срока. Сверху — триаж почты, CRM и ERP-модуль (alpha).</p></div>
+      <div class="feat"><h3>Kanban с гейтами согласования</h3><p>Задачи проходят гейт четырёх глаз: согласовать, отклонить с причиной или эскалировать по истечении срока. Сверху — триаж почты, CRM и ERP-модуль (alpha). Раздел Human Interaction собирает всё, что ждёт вашего решения.</p></div>
       <div class="feat"><h3>Доступность 24/7 &amp; самовосстановление</h3><p>Асинхронный heartbeat событийного цикла питает <code>/livez</code> (503 при остановке) и автоперезапуск Docker, с внешним webhook «мёртвого человека».</p></div>
       <div class="feat"><h3>SSRF с привязкой IP &amp; Fail-Closed Auth</h3><p>Блокировка SSRF с привязкой IP (защита от DNS rebinding) и запретом 3xx-редиректов, fail-closed Auth-Gate с ограниченными токенами и блокировкой по IP, лимиты загрузок, границы Pydantic, карантин prompt-injection и распределённые trace ID.</p></div>
       <div class="feat"><h3>Telegram, Email &amp; CRM</h3><p>Триаж входящих писем и сообщений Telegram в задачи Kanban, синхронизация контактов и управление коммерческими предложениями и договорами в одном рабочем пространстве.</p></div>

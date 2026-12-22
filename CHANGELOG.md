@@ -1,5 +1,22 @@
 # Changelog
 
+## [v0.7.3] — 2026-12-22 (Human Interaction, Kurzvideo-Vorlage, Websuche mit Quellen & Tagesbudget für alle Agenten)
+
+- **Human Interaction (Operations → erster Tab, Kachel auf dem Dashboard):**
+  - Sammelt jede Aufgabe, die gerade auf den Menschen wartet, mit genau einem Eintrag je Aufgabe und klarer Tätigkeit (entscheiden, freigeben, aufnehmen, Clips, abnehmen). Die Dashboard-Kachel zeigt die Anzahl und bis zu drei Aufgaben mit direktem Einstieg (`backend/for_you.py`, `GET /api/needs-me/for-you`).
+  - Workflow-Haltepunkte sind lesbar: Skript, Quellen und Ergebnisse der Vorstufen stehen direkt an der Freigabe, Tabellen werden als Tabellen dargestellt.
+- **Workflow-Vorlage „Kurzvideo-Pilot (9:16)“ mit vier Haltepunkten:**
+  - Plan freigeben, Recherche, Skript mit drei Einstiegen, Stimme und Clips je Szene, Titel/Beschreibung/Hashtags, Endabnahme. Die Sprechtexte werden je Szene im Browser aufgenommen, die Clips (`mp4`, `mov`, `webm`, bis 300 MB) je Szene abgelegt.
+  - **Noch nicht enthalten:** automatischer Videoschnitt und Upload zu YouTube.
+- **Recherche in Workflows:**
+  - Neue Suchwege: Websuche über OpenRouter, DuckDuckGo (`ddgs`), Wikipedia mit schrittweise gekürzten Suchbegriffen und YouTube-Titel als Anregung für Einstiege (nie als Tatsachenquelle). Ausfälle erscheinen als lesbare Warnung; ohne Treffer endet der Schritt mit `no_evidence`, statt etwas zu erfinden.
+- **Tagesbudget für alle Agenten:**
+  - Der Betrag im Token Guard gilt jetzt gemeinsam für Chat, Workflows und Websuche und wird am eigenen Buchungsbeleg gemessen (`backend/daily_budget.py`). Kostenstopps nennen den Grund in Klartext.
+  - **Beim Update beachten:** `docker-compose.yml` setzt den Notschalter `ARCHON_BUDGET_OVERRIDE` nicht mehr dauerhaft auf `true`. Das Tagesbudget greift damit wirklich; ohne eigene Einstellung liegt es bei 2,00 USD pro Tag.
+- **Behobene Fehler:**
+  - Profil-Aktivierungen und Modellwechsel bleiben im Read-Only-Container erhalten; Aufträge an inaktive Profile melden `INACTIVE_TARGET`.
+  - Workflow-Schritte erhalten ihr Budget beim Start, Token werden nicht mehr doppelt gezählt, und wartende Workflow-Karten werden nicht mehr vom Supervisor verändert.
+
 ## [v0.7.2.2] — 2026-12-21 (Hybrid Library RAG, CEO Cadre Governance HITL, Global 1-Click Approval Overlay & UI Polish)
 
 - **Zentralbibliothek Hybrid-RAG (FTS5 BM25 + OpenRouter Vektor-Reranking):**

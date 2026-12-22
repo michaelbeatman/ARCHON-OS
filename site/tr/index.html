@@ -107,8 +107,8 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.7.2.2",
-      "dateModified": "2026-12-21",
+      "softwareVersion": "0.7.3",
+      "dateModified": "2026-12-22",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/tr/",
       "codeRepository": "https://github.com/michaelbeatman/ARCHON-OS",
@@ -363,7 +363,7 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.2.2 &middot; Zero-Egress &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.3 &middot; Zero-Egress &middot; MIT Open Source</span></div>
         <h1>GDPR'ye hazır, Zero-Egress destekli çoklu ajan işletim sistemi (uyumluluk yapılandırmaya bağlıdır); işletmeler ve sizin için tasarlandı.</h1>
         <p class="hero-lead">72 uzman ajan operasyonunuzda işleri tamamlar; sıkı bütçe sınırları, passkey onayları ve değiştirilemez denetim kaydıyla. Bir sohbet botu yanıt verir; Archon OS ise uygular. Zero-Egress tamamen uygulanmıştır.</p>
         <div class="btnrow">
@@ -374,7 +374,7 @@
         </div>
         <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
-          <span class="badge">v0.7.2.2 &middot; pre-1.0</span>
+          <span class="badge">v0.7.3 &middot; pre-1.0</span>
           <span class="badge">GDPR / AB Yapay Zeka Yasası: uyumluluk yapılandırmaya bağlı</span>
           <span class="badge">72 uzman · 8 alan</span>
           <span class="badge">80 karar çerçevesi</span>
@@ -525,7 +525,7 @@
       <div class="feat"><h3>Zero-Egress &amp; GDPR</h3><p>Finans, İK, sözleşme ve CRM verileri, internet erişimi olmayan izole bir Docker ağı içindeki yerel modellerde kalır. Etkinleştirildiğinde güvenli biçimde kapanır; Zero-Egress varsayılan olarak kapalıdır ve yerel modeller veya AB merkezli sağlayıcılarla etkinleştirilebilir.</p></div>
       <div class="feat"><h3>Denetim Kaydı, AB Yapay Zeka Yasası &amp; GoBD</h3><p>HMAC-SHA256 karma zincirli bir günlük, her gönderimi (sağlayıcı, model, ana bilgisayar) değiştirilemez biçimde kaydeder; buna AB Yapay Zeka Yasası risk kaydı ve tek tıkla GoBD prosedürel dokümantasyon dışa aktarımı eşlik eder.</p></div>
       <div class="feat"><h3>Obsidian kasası + RAG</h3><p>Kasanız bilgi tabanınızdır. Belgeler ve taramalar OCR ile okunur, Markdown'a dönüştürülür ve AnythingLLM/Chroma içine yerel olarak indekslenir.</p></div>
-      <div class="feat"><h3>Onay kapılı Kanban</h3><p>Görevler dört göz kapısından geçer: onayla, gerekçeli reddet veya süre aşımında üst kademeye ilet. Bunların üzerine e-posta triyajı, CRM ve bir ERP paketi (alfa) eklenir.</p></div>
+      <div class="feat"><h3>Onay kapılı Kanban</h3><p>Görevler dört göz kapısından geçer: onayla, gerekçeli reddet veya süre aşımında üst kademeye ilet. Bunların üzerine e-posta triyajı, CRM ve bir ERP paketi (alfa) eklenir. Human Interaction görünümü, sizi bekleyen her şeyi tek yerde toplar.</p></div>
       <div class="feat"><h3>7/24 izleme</h3><p>Bir kalp atışı takılmayı hemen bildirir (<code>/livez</code> 503 döndürür) ve takılan hizmetleri yeniden başlatır. Harici bir bekçi köpeği ek bir alarm üretir.</p></div>
       <div class="feat"><h3>IP Sabitlenmiş SSRF &amp; Kapalı Başarısız Kimlik Doğrulama</h3><p>IP sabitlenmiş SSRF engelleme (DNS yeniden bağlamaya dayanıklı) ve sıkı 3xx yönlendirme durdurmaları, kapsamlı token'lar &amp; IP kilidi içeren kapalı başarısız Auth-Gate, sınırlandırılmış yüklemeler, Pydantic giriş sınırları, Dual-LLM istem enjeksiyonu karantinası ve dağıtık iz kimlikleri.</p></div>
       <div class="feat"><h3>Telegram, E-posta &amp; CRM</h3><p>Gelen e-postaları ve Telegram mesajlarını Kanban görevlerine dönüştürerek triyaj yapın, kişileri eşitleyin ve teklifler ile sözleşmeleri tek bir çalışma alanında yönetin.</p></div>

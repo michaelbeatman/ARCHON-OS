@@ -107,8 +107,8 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.7.2.2",
-      "dateModified": "2026-12-21",
+      "softwareVersion": "0.7.3",
+      "dateModified": "2026-12-22",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/ko/",
       "codeRepository": "https://github.com/michaelbeatman/ARCHON-OS",
@@ -363,7 +363,7 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.2.2 &middot; Zero-Egress &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.3 &middot; Zero-Egress &middot; MIT Open Source</span></div>
         <h1>Zero-Egress 기능을 갖춘 GDPR 대응 멀티 에이전트 운영체제(준수 여부는 구성에 따라 다름), 비즈니스와 당신을 위해 개발.</h1>
         <p class="hero-lead">Archon OS는 Hermes Agent를 GDPR 준수 여부는 구성에 따라 달라지는 에이전트 운영체제로 확장합니다: 8개 도메인의 72개 전문가 프로필, 페일 클로즈 로컬 Zero-Egress 라우팅, Atomic BudgetBank 비용 상한, WebAuthn 패스키 승인, 구조화된 AI Boardroom 토론, GoBD 대응 SHA-256 감사 로그. 당신의 문서, 당신의 Obsidian Vault, 당신의 모델. Zero-Egress는 구현되었습니다.</p>
         <div class="btnrow">
@@ -374,7 +374,7 @@
         </div>
         <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
-          <span class="badge">v0.7.2.2 &middot; pre-1.0</span>
+          <span class="badge">v0.7.3 &middot; pre-1.0</span>
           <span class="badge">GDPR / EU AI Act: 설정에 따른 준수 운영</span>
           <span class="badge">72 전문가 · 8개 도메인</span>
           <span class="badge">80개 의사결정 프레임워크</span>
@@ -525,7 +525,7 @@
       <div class="feat"><h3>Zero-Egress 및 GDPR</h3><p>재무, 인사, 계약, CRM 데이터는 인터넷 경로가 없는 격리된 Docker 네트워크의 로컬 모델에 머뭅니다. 페일 클로즈는 활성화 후에만 적용됩니다. Zero-Egress는 기본값이 꺼져 있으며 로컬 모델 또는 EU 공급자가 필요합니다.</p></div>
       <div class="feat"><h3>감사 로그, EU AI Act &amp; GoBD</h3><p>SHA-256 해시 체인 로그가 모든 디스패치(공급자, 모델, 호스트)를 위변조 탐지 가능하게 기록하며, EU AI Act 위험 등록부와 원클릭 GoBD 절차 문서 내보내기를 제공합니다.</p></div>
       <div class="feat"><h3>Obsidian Vault + RAG</h3><p>Vault가 지식 베이스입니다. 문서와 스캔본은 OCR로 읽어 Markdown으로 변환한 뒤 AnythingLLM/Chroma에 로컬로 색인됩니다.</p></div>
-      <div class="feat"><h3>승인 게이트가 있는 칸반</h3><p>작업은 4-아이즈 게이트를 통과합니다: 승인, 사유와 함께 거부, 만료 시 에스컬레이션. 그 위에 이메일 트리아지, CRM, ERP 스위트(alpha)가 있습니다.</p></div>
+      <div class="feat"><h3>승인 게이트가 있는 칸반</h3><p>작업은 4-아이즈 게이트를 통과합니다: 승인, 사유와 함께 거부, 만료 시 에스컬레이션. 그 위에 이메일 트리아지, CRM, ERP 스위트(alpha)가 있습니다. Human Interaction 보기는 사용자의 처리를 기다리는 모든 작업을 한곳에 모아 보여 줍니다.</p></div>
       <div class="feat"><h3>24/7 상태 감시 &amp; 자가 복구</h3><p>비동기 이벤트 루프 하트비트가 <code>/livez</code>(정지 시 503)와 Docker 자동 재시작을 구동하며, 외부 데드맨 스위치 웹훅이 보완합니다.</p></div>
       <div class="feat"><h3>IP 고정 SSRF 차단 &amp; Fail-Closed 인증</h3><p>DNS 리바인딩을 막는 IP 고정 SSRF 차단과 엄격한 3xx 리디렉션 차단, 스코프 토큰 및 IP 잠금을 갖춘 Fail-Closed Auth-Gate, 업로드 상한, Pydantic 입력 제한, Dual-LLM 격리 및 분산 trace ID.</p></div>
       <div class="feat"><h3>Telegram, 이메일 &amp; CRM</h3><p>수신 이메일과 Telegram 메시지를 칸반 작업으로 분류하고, 연락처를 동기화하며, 견적과 계약을 하나의 워크스페이스에서 관리합니다.</p></div>

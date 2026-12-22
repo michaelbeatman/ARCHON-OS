@@ -107,8 +107,8 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.7.2.2",
-      "dateModified": "2026-12-21",
+      "softwareVersion": "0.7.3",
+      "dateModified": "2026-12-22",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/es/",
       "codeRepository": "https://github.com/michaelbeatman/ARCHON-OS",
@@ -363,7 +363,7 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.2.2 &middot; Zero-Egress &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.3 &middot; Zero-Egress &middot; MIT Open Source</span></div>
         <h1>Un sistema operativo multiagente apto para el cumplimiento del RGPD con función Zero-Egress (cumplimiento según configuración), desarrollado para empresas - y para ti.</h1>
         <p class="hero-lead">Archon OS convierte Hermes Agent en un Sistema Operativo Agentico cuya conformidad depende de la configuración: 72 perfiles especialistas en 8 dominios, enrutamiento local Zero-Egress a prueba de fallos, límites de coste con Atomic BudgetBank, aprobaciones con Passkey WebAuthn, debates estructurados en el AI Boardroom y un registro de auditoría SHA-256 listo para GoBD. Tus documentos, tu vault de Obsidian, tus modelos. Zero-Egress está implementado.</p>
         <div class="btnrow">
@@ -374,7 +374,7 @@
         </div>
         <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
-          <span class="badge">v0.7.2.2 &middot; pre-1.0</span>
+          <span class="badge">v0.7.3 &middot; pre-1.0</span>
           <span class="badge">RGPD y EU AI Act: funcionamiento conforme según configuración</span>
           <span class="badge">72 especialistas · 8 dominios</span>
           <span class="badge">80 marcos de decisión</span>
@@ -525,7 +525,7 @@
       <div class="feat"><h3>Zero-Egress &amp; RGPD</h3><p>Los datos de finanzas, RR. HH., contratos y CRM permanecen en modelos locales dentro de una red Docker aislada sin ruta a internet. El fail-closed solo se aplica tras activarlo: Zero-Egress se entrega desactivado y requiere modelos locales o proveedores de la UE.</p></div>
       <div class="feat"><h3>Registro de auditoría, EU AI Act &amp; GoBD</h3><p>Un registro encadenado por hash SHA-256 documenta cada envío (proveedor, modelo, host) a prueba de manipulación, junto con un registro de riesgos del EU AI Act y la exportación de documentación GoBD en un clic.</p></div>
       <div class="feat"><h3>Obsidian vault + RAG</h3><p>Tu vault es la base de conocimiento. Documentos y escaneos se leen por OCR, se convierten a Markdown y se indexan en AnythingLLM/Chroma - localmente.</p></div>
-      <div class="feat"><h3>Kanban con puertas de aprobación</h3><p>Las tareas pasan por una puerta de cuatro ojos: aprobar, rechazar con motivo o escalar al expirar. Encima se sitúan el triaje de correo, el CRM y una suite ERP (alpha).</p></div>
+      <div class="feat"><h3>Kanban con puertas de aprobación</h3><p>Las tareas pasan por una puerta de cuatro ojos: aprobar, rechazar con motivo o escalar al expirar. Encima se sitúan el triaje de correo, el CRM y una suite ERP (alpha). La vista Human Interaction reúne todo lo que espera tu decisión.</p></div>
       <div class="feat"><h3>Disponibilidad 24/7 &amp; autorreparación</h3><p>Un latido asíncrono del bucle de eventos alimenta <code>/livez</code> (503 si se bloquea) y el reinicio automático de Docker, respaldado por un webhook externo de hombre muerto.</p></div>
       <div class="feat"><h3>SSRF fijado por IP &amp; Auth Fail-Closed</h3><p>Bloqueo SSRF con fijación de IP (seguro contra DNS-rebinding) y corte estricto de redirecciones 3xx, Auth-Gate fail-closed con tokens acotados y bloqueo por IP, subidas limitadas, límites Pydantic, cuarentena anti-inyección y trace IDs distribuidos.</p></div>
       <div class="feat"><h3>Telegram, Email &amp; CRM</h3><p>Triaje de correos y mensajes de Telegram entrantes a tareas Kanban, sincronización de contactos y gestión de presupuestos y contratos en un único espacio de trabajo.</p></div>

@@ -107,8 +107,8 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.7.2.2",
-      "dateModified": "2026-12-21",
+      "softwareVersion": "0.7.3",
+      "dateModified": "2026-12-22",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/fr/",
       "codeRepository": "https://github.com/michaelbeatman/ARCHON-OS",
@@ -363,7 +363,7 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.2.2 &middot; Zero-Egress &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.3 &middot; Zero-Egress &middot; MIT Open Source</span></div>
         <h1>Un système d'exploitation multi-agents apte à la conformité RGPD avec fonction Zero-Egress (conformité selon configuration), conçu pour les entreprises - et pour vous.</h1>
         <p class="hero-lead">Archon OS transforme Hermes Agent en un Système d'Exploitation Agentique dont la conformité dépend de la configuration : 72 profils spécialistes dans 8 domaines, routage local Zero-Egress fail-closed, plafonds de coûts Atomic BudgetBank, validations par Passkey WebAuthn, débats structurés de l'AI Boardroom et un journal d'audit SHA-256 compatible GoBD. Vos documents, votre coffre Obsidian, vos modèles. Zero-Egress est implémenté.</p>
         <div class="btnrow">
@@ -374,7 +374,7 @@
         </div>
         <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
-          <span class="badge">v0.7.2.2 &middot; pre-1.0</span>
+          <span class="badge">v0.7.3 &middot; pre-1.0</span>
           <span class="badge">RGPD &amp; EU AI Act : exploitation conforme selon configuration</span>
           <span class="badge">72 spécialistes · 8 domaines</span>
           <span class="badge">80 frameworks de décision</span>
@@ -525,7 +525,7 @@
       <div class="feat"><h3>Zero-Egress &amp; RGPD</h3><p>Les données financières, RH, contractuelles et CRM restent sur des modèles locaux dans un réseau Docker isolé sans route internet. Le fail-closed ne s'applique qu'après activation : Zero-Egress est désactivé par défaut et nécessite des modèles locaux ou des fournisseurs de l'UE.</p></div>
       <div class="feat"><h3>Journal d'audit, EU AI Act &amp; GoBD</h3><p>Un journal chaîné par hachage SHA-256 consigne chaque envoi (fournisseur, modèle, hôte) de façon infalsifiable, associé à un registre des risques EU AI Act et à l'export de documentation procédurale GoBD en un clic.</p></div>
       <div class="feat"><h3>Coffre Obsidian + RAG</h3><p>Votre coffre est la base de connaissances. Documents et numérisations sont lus par OCR, convertis en Markdown et indexés dans AnythingLLM/Chroma - en local.</p></div>
-      <div class="feat"><h3>Kanban avec portes de validation</h3><p>Les tâches passent par une porte à quatre yeux : approuver, refuser avec motif ou escalader à l'expiration. Le tri des e-mails, le CRM et une suite ERP (alpha) viennent s'y superposer.</p></div>
+      <div class="feat"><h3>Kanban avec portes de validation</h3><p>Les tâches passent par une porte à quatre yeux : approuver, refuser avec motif ou escalader à l'expiration. Le tri des e-mails, le CRM et une suite ERP (alpha) viennent s'y superposer. La vue Human Interaction regroupe tout ce qui attend votre décision.</p></div>
       <div class="feat"><h3>Disponibilité 24/7 &amp; auto-réparation</h3><p>Un battement de cœur asynchrone de la boucle d'événements alimente <code>/livez</code> (503 en cas de blocage) et le redémarrage automatique Docker, épaulé par un webhook externe d'homme mort.</p></div>
       <div class="feat"><h3>SSRF épinglé par IP &amp; Auth Fail-Closed</h3><p>Blocage SSRF avec épinglage IP (protégé contre le DNS rebinding) et arrêt strict des redirections 3xx, Auth-Gate fail-closed avec jetons scopés et verrouillage IP, téléversements plafonnés, bornes Pydantic, quarantaine anti-injection et trace IDs distribués.</p></div>
       <div class="feat"><h3>Telegram, E-mail &amp; CRM</h3><p>Tri des e-mails et messages Telegram entrants en tâches Kanban, synchronisation des contacts et gestion des devis et contrats dans un seul espace de travail.</p></div>

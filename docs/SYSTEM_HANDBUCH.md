@@ -1,9 +1,9 @@
 # ARCHON AGENTIC OS 2026
 ## Offizielles System-Handbuch, Modul-Referenz & Praxisführer
 
-> **System-Version:** v0.7.2.2 (Hybrid Library RAG, CEO Cadre Governance HITL, Global 1-Click Approval Overlay & UI Polish)  
+> **System-Version:** v0.7.3 (Human Interaction, Kurzvideo-Vorlage, Websuche mit Quellen & Tagesbudget für alle Agenten)  
 > **Klassifizierung:** Intern / Streng Vertraulich (GoBD, EU AI Act & ISO 27001 konform)  
-> **Stand:** 21. Dezember 2026  
+> **Stand:** 22. Dezember 2026  
 > **Geltungsbereich:** Gesamtes Archon OS Ökosystem (72 Agenten-Profile, 3 konsolidierte Domänen-Datenbanken `ops.db`/`business.db`/`memory.db`, ARCX v1.1 Extension-Runtime, Workflow-DAG-Engine mit Mermaid-Export, Kanban + SCRUM-Engine, AI-Boardroom inkl. War-Room/Trading-Desk/VC-Simulation, React-19-UI `ui/` unter `/app/`, `wasmtime`-Tool-Sandbox, A2A-Ingress, Multi-Kanal-Adapter, FIDO2/WebAuthn Hardware Agent Authenticator M66, Zero-Egress & Governance-ADRs 001–006)
 
 ---
@@ -18,6 +18,7 @@
   - 1.4 Organisation
   - 1.5 n8n Automatisierung
   - 1.6 Kommunikation
+  - 1.7 Human Interaction
 - **2. Posteingang & Ereignis-Stream**
   - 2.1 Übersicht
   - 2.2 Webhooks
@@ -180,6 +181,13 @@ Die integrierte n8n Workflow-Engine (Port 5678) verbindet deterministische Cron-
 Der Funkverkehr-Monitor erlaubt die Echtzeit-Einsicht in die interne Agenten-zu-Agenten-Kommunikation:
 - Transparente Verfolgung von Kontextübergaben zwischen Spezialisten.
 - Frühzeitiges Erkennen von Klärungsbedarf oder Widersprüchen ohne manuelles Nachfragen.
+
+### 1.7 Human Interaction
+Der erste Tab in Operations zeigt alles, was gerade auf dich wartet. Die Kachel auf dem Dashboard nennt die Anzahl und führt direkt in die ältesten Aufgaben.
+- **Eine Aufgabe, ein Eintrag:** Jede Zeile nennt die Tätigkeit (entscheiden, freigeben, aufnehmen, Clips, abnehmen) und bei Material den Stand, zum Beispiel „2 von 5“.
+- **Workflow-Haltepunkte:** Skript, Quellen und Ergebnisse der Vorstufen stehen direkt an der Freigabe.
+- **Kurzvideo-Vorlage (9:16):** Plan freigeben, Skript prüfen und Einstieg wählen, je Szene den Sprechtext im Browser aufnehmen und einen Clip ablegen (`mp4`, `mov`, `webm`, bis 300 MB), am Ende Titel, Beschreibung und Hashtags abnehmen.
+- **Noch nicht enthalten:** automatischer Videoschnitt und Upload zu YouTube.
 
 
 ---
@@ -440,6 +448,7 @@ Das Research Lab dient der tiefgehenden, evidenzbasierten Wissensbeschaffung und
 ### 6.3 Quellen
 - Transparente Dokumentation aller herangezogenen Primär- und Sekundärquellen inklusive Vertrauenswürdigkeits-Score.
 - Erkennung von Widersprüchen zwischen unterschiedlichen Quellenberichten.
+- Suchwege in Workflows: OpenRouter-Websuche, DuckDuckGo, Wikipedia und YouTube-Titel (nur als Anregung, nie als Tatsachenquelle). Fällt ein Suchweg aus, erscheint eine Warnung am Ergebnis.
 
 
 ---
@@ -574,6 +583,8 @@ Der Token Guard (Guardian) schützt vor unkontrollierten API-Kosten und überwac
 - Identifikation ineffizienter Schleifen oder überlanger Kontextfenster.
 
 ### 12.3 Drosselung
+- Ein gemeinsames Tagesbudget für Chat, Workflows und Websuche (Standard 2,00 USD pro Tag, hier änderbar). Ist es erreicht, nennt die Meldung Verbrauch und Grenze.
+- Notschalter für Ausnahmefälle: `ARCHON_BUDGET_OVERRIDE=true` setzen und den Container neu erstellen. Standard ist aus.
 - Automatische Soft-Limits (Warnung bei 80% Budget) und Hard-Limits (Stop bei 100%).
 - Intelligente Downgrade-Kaskade auf kostenlose Modelle (`auto/best-free`) bei Budgetengpässen.
 

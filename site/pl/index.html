@@ -107,8 +107,8 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.7.2.2",
-      "dateModified": "2026-12-21",
+      "softwareVersion": "0.7.3",
+      "dateModified": "2026-12-22",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/pl/",
       "codeRepository": "https://github.com/michaelbeatman/ARCHON-OS",
@@ -363,7 +363,7 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.2.2 &middot; Zero-Egress &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.3 &middot; Zero-Egress &middot; MIT Open Source</span></div>
         <h1>System operacyjny multi-agentowy z obsługą RODO i Zero-Egress (zgodność zależy od konfiguracji), stworzony dla biznesu — i dla Ciebie.</h1>
         <p class="hero-lead">72 wyspecjalizowanych agentów wykonuje pracę w Twojej organizacji — z twardymi limitami budżetu, zatwierdzeniami passkey i odpornym na manipulację dziennikiem audytu. Chatbot odpowiada; Archon OS wykonuje. Zero-Egress jest w pełni zaimplementowany.</p>
         <div class="btnrow">
@@ -374,7 +374,7 @@
         </div>
         <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
-          <span class="badge">v0.7.2.2 &middot; pre-1.0</span>
+          <span class="badge">v0.7.3 &middot; pre-1.0</span>
           <span class="badge">RODO / unijny AI Act: zgodność zależy od konfiguracji</span>
           <span class="badge">72 specjalistów · 8 domen</span>
           <span class="badge">80 frameworków decyzyjnych</span>
@@ -525,7 +525,7 @@
       <div class="feat"><h3>Zero-Egress &amp; RODO</h3><p>Dane finansowe, kadrowe, umowne i CRM pozostają na modelach lokalnych w odizolowanej sieci Docker bez trasy do internetu. Po włączeniu działa w trybie fail-closed – Zero-Egress jest domyślnie wyłączony i można go aktywować z modelami lokalnymi lub dostawcami z UE.</p></div>
       <div class="feat"><h3>Dziennik audytu, unijny AI Act &amp; GoBD</h3><p>Łańcuchowany hashowo dziennik HMAC-SHA256 zapisuje każde wysłanie (dostawcę, model, host) w sposób odporny na manipulację, w parze z rejestrem ryzyk unijnego AI Act i eksportem dokumentacji proceduralnej GoBD jednym kliknięciem.</p></div>
       <div class="feat"><h3>Obsidian vault + RAG</h3><p>Twój vault to baza wiedzy. Dokumenty i skany są odczytywane przez OCR, konwertowane do Markdown i indeksowane w AnythingLLM/Chroma – lokalnie.</p></div>
-      <div class="feat"><h3>Kanban z bramkami zatwierdzeń</h3><p>Zadania przechodzą przez bramkę czterech oczu: zatwierdź, odrzuć z podaniem powodu lub eskaluj po upływie terminu. Na tym opierają się triage e-maili, CRM oraz pakiet ERP (alfa).</p></div>
+      <div class="feat"><h3>Kanban z bramkami zatwierdzeń</h3><p>Zadania przechodzą przez bramkę czterech oczu: zatwierdź, odrzuć z podaniem powodu lub eskaluj po upływie terminu. Na tym opierają się triage e-maili, CRM oraz pakiet ERP (alfa). Widok Human Interaction zbiera wszystko, co czeka na Twoją decyzję.</p></div>
       <div class="feat"><h3>Monitoring 24/7</h3><p>Sygnał heartbeat natychmiast zgłasza zawieszenie (<code>/livez</code> zwraca 503) i restartuje zawieszone usługi. Zewnętrzny watchdog uruchamia dodatkowy alarm.</p></div>
       <div class="feat"><h3>SSRF z przypięciem IP &amp; uwierzytelnianie fail-closed</h3><p>Blokowanie SSRF z przypięciem IP (odporne na DNS rebinding) ze ścisłym zatrzymywaniem przekierowań 3xx, bramka Auth-Gate działająca fail-closed z tokenami o ograniczonym zakresie &amp; blokadą IP, ograniczone przesyłanie plików, granice wejścia Pydantic, kwarantanna prompt injection z Dual-LLM oraz rozproszone identyfikatory śledzenia.</p></div>
       <div class="feat"><h3>Telegram, e-mail &amp; CRM</h3><p>Klasyfikuj przychodzące e-maile i wiadomości Telegram do zadań Kanban, synchronizuj kontakty i zarządzaj ofertami oraz umowami w jednym obszarze roboczym.</p></div>

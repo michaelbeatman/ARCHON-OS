@@ -1,5 +1,5 @@
 
-Current release: v0.7.2.2 (pre-1.0).
+Current release: v0.7.3 (pre-1.0).
 
 <div align="center">
 
@@ -10,7 +10,7 @@ Current release: v0.7.2.2 (pre-1.0).
 **Self-Hosted Multi-Agent Orchestration Suite — Governance-First, Fail-Closed Zero-Egress & Local Second Brain**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: v0.7.2.2](https://img.shields.io/badge/Release-v0.7.2.2-6366f1.svg)](CHANGELOG.md)
+[![Release: v0.7.3](https://img.shields.io/badge/Release-v0.7.3-6366f1.svg)](CHANGELOG.md)
 [![ARCHON-NEXUS: ARCX v1.1](https://img.shields.io/badge/ARCHON--NEXUS-ARCX%20v1.1%20Registry-ef233c.svg)](https://github.com/michaelbeatman/archon-nexus)
 [![Agents: 72 Profiles](https://img.shields.io/badge/Profiles-72%20in%208%20Domains%20(EN%2FDE)-emerald.svg)](agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
@@ -45,17 +45,18 @@ Archon OS is a **self-hosted, governance-first multi-agent orchestration suite**
 
 **Pre-1.0, and we say that up front:** interfaces and config keys may still evolve before `v1.0`, the ERP/CRM suite is Alpha, and multi-user role enforcement is continuously hardened. Issues and PRs are welcome.
 
-### Current Release State (`v0.7.2.2`, 2026-12-21)
+### Current Release State (`v0.7.3`, 2026-12-22)
 
-The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions in `v0.7.2.2` and recent releases:
+The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions in `v0.7.3` and recent releases:
 
+- **Human Interaction, Short-Video Template & Shared Daily Budget (new in `v0.7.3`):** The first Operations tab and a dashboard tile collect every task that is waiting for you. The built-in short-video workflow (9:16) covers research with sources, script, per-scene voice recording, clip collection, and title/description behind four approval stops; **automatic video editing and YouTube upload are not included yet**. Research can use OpenRouter web search, DuckDuckGo, Wikipedia, and YouTube titles. One daily budget now covers chat, workflows, and web search (default 2.00 USD per day; `ARCHON_BUDGET_OVERRIDE` is off by default).
 - **ARCX v1.1 Unified Extension Standard, Opt-In UI Surfaces & [ARCHON-NEXUS](https://github.com/michaelbeatman/archon-nexus) (M123, 9 Adapters & 31 Starter Extensions):** Connect any external tool, API, ERP, IoT broker, or robot through one declarative `arcx.json` manifest — supporting **9 real adapters** (`cli`, `http` REST/JSON-RPC/GraphQL/OpenAPI/Webhook, `mcp`, `python_module`, `wasm` M115, `core_hook`, `a2a`, `mqtt`, `ros2`), Opt-In **UI Surfaces** (`ui_surface` for Sidebar & Operations tabs with sandboxed iframe isolation), a unified `safety` profile (`physical_actuation` enforces HITL + FIDO2 Passkey + Simulate-First), `.env` secret isolation, the open **[ARCHON-NEXUS](https://github.com/michaelbeatman/archon-nexus)** Fair-Use registry (SHA-256 verification & 1-click catalog), GitHub **Inspect → Approve**, a **3-column Extension Studio**, and **4 ERP connectors** (`erp-odoo`, `erp-lexoffice`, `erp-sevdesk`, `erp-datev-zugferd`). See [ARCX v1.1 Spec & Quickstart](docs/system/ARCX_EXTENSION_STANDARD_SPEC.md).
 - **Workflow Studio (M121), SCRUM (M125) & VC Boardroom (M148):** 3-tab workflow station config modal + 1-click Mermaid export; native **Scrum** mode alongside Kanban (sprints, story points, DoD checklists, retrospectives); dedicated **VC-Simulation** tab in AI Boardroom (11-factor / 55-point scorecard + 10-slide Sequoia review).
 - **Hardened Sandbox, A2A Ingress & Multi-Channel Adapters (M115, M120, M133):** `wasmtime` tool sandbox with fuel/memory caps and Capability-Broker ABI (`archon.call_capability`), fail-closed A2A task ingress (`POST /api/a2a/tasks`) with automatic HITL gating and active ARCX discovery in `/.well-known/agent-card.json`, plus normalized channel adapters for Slack, Discord, Matrix, Signal-Bridge, and generic webhooks.
 - **25-Element Design System, M96 Report Builder & M145 Cleanup:** Live-wired 25-element `.os-*` design editor, drag-and-drop Telegram/Popup/App report designer, full React UI parity, and removal of 19 unused classic HTML templates.
 - **Core Governance & Reliability (M66, M110):** FIDO2/WebAuthn hardware keys, central PolicyEngine, atomic BudgetBank (`reserve → settle/release`), signed tool warrants, Effect Ledger with reconciliation, HMAC-SHA256 audit chain, and 24/7 `/livez` event-loop heartbeat.
 
-> **Configuration & security note (audit 23.11.2026):** the shipped `settings.json` has **no `auth` block at all**. The system therefore runs in an intentional **local single-user mode** (fallback admin, no login) when bound to `127.0.0.1`. **This mode is for local desktop use only.** Non-loopback binds already force auth via `_must_force_auth()`, but you must add `"auth": {"enabled": true}` before any LAN or production exposure. Egress flags are also off by default (`privacy.zero_egress = false`, `zero_egress_strict = false`; only `hard_block_on_local_offline = true`). `config/version.json` reports **v0.7.2.2**; the PDF manual still targets v0.5.2.1 — *PDF basiert weiter auf v0.5.2.1, siehe [CHANGELOG.md](CHANGELOG.md) für v0.6.0.1*.
+> **Configuration & security note (audit 23.11.2026):** the shipped `settings.json` has **no `auth` block at all**. The system therefore runs in an intentional **local single-user mode** (fallback admin, no login) when bound to `127.0.0.1`. **This mode is for local desktop use only.** Non-loopback binds already force auth via `_must_force_auth()`, but you must add `"auth": {"enabled": true}` before any LAN or production exposure. Egress flags are also off by default (`privacy.zero_egress = false`, `zero_egress_strict = false`; only `hard_block_on_local_offline = true`). `config/version.json` reports **v0.7.3**; the PDF manual still targets v0.5.2.1 — *PDF basiert weiter auf v0.5.2.1, siehe [CHANGELOG.md](CHANGELOG.md) für v0.6.0.1*.
 
 > **Counts measured in this checkout:** 72 entries in `agent_profiles.json`, 72 roles in `roles.json`, 72 synced profiles in `.hermes/profiles/`, 312 portrait assets in `static/avatars/`, 832 prompt templates and 11 UI locales. The PDF manuals were generated for `v0.5.2.1` and have not yet been regenerated for `v0.6.0.1` — see [CHANGELOG.md](CHANGELOG.md) for v0.6.0.1.
 

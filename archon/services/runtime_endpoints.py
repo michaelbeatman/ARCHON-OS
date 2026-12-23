@@ -31,6 +31,8 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from archon.core.hermes_parking import sync_parked_profiles_on_startup
+from archon.core.profiles_ssot import get_agent_profiles_ssot_path
 from archon.core.runtime import subscribe_events, unsubscribe_events
 from backend.trace_context import current_span_id as _current_span_id
 from backend.trace_context import current_trace_id as _current_trace_id
@@ -318,6 +320,8 @@ async def _warm_hermes_skill_caches() -> None:
     """Skills-Caches VOR dem ersten Request warm machen (Disk -> Memory)."""
 
     def _warm() -> None:
+        # Im selben Hintergrund-Thread: bereits inaktive Profile im Hermes-Gateway parken.
+        sync_parked_profiles_on_startup(get_agent_profiles_ssot_path())
         t0 = time.time()
         try:
             from archon.routers.skills import (

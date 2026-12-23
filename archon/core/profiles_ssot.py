@@ -11,6 +11,7 @@ import json
 import os
 from typing import Any, Callable, Dict, List, Optional, Union
 
+from archon.core.hermes_parking import sync_parked_profiles
 from archon.core.runtime import APP_ROOT, MEMORY_DIR, PROFILE_SSOT_LOCK, atomic_write_json, logger
 
 MutatorResult = Union[bool, List[Dict[str, Any]]]
@@ -112,6 +113,8 @@ def mutate_agent_profiles_ssot(
             if backup_fn is not None and os.path.exists(target):
                 backup_fn(target, max_backups=max_backups)
             atomic_write_json(target, next_data)
+            if path is None:
+                sync_parked_profiles(next_data)
 
     if changed and invalidate_cache:
         for _inv in list(_CACHE_INVALIDATORS):

@@ -372,6 +372,7 @@ def invalidate_hermes_profiles_cache():
 
 
 from archon.core.profiles_ssot import register_profiles_cache_invalidator as _reg_prof_inv  # noqa: E402
+
 _reg_prof_inv(invalidate_hermes_profiles_cache)
 
 _CATEGORY_DE_TO_EN = {
@@ -1075,6 +1076,8 @@ def save_all_agent_profiles(profiles_list: List[Dict[str, Any]]):
             _sync_hermes_profile_files(profiles_list)
         except Exception as exc:
             logger.error(f"[Profiles] profile.yaml/SOUL.md-Rueckschreiben fehlgeschlagen: {exc}")
+        from archon.core.hermes_parking import sync_parked_profiles
+        sync_parked_profiles(profiles_list)
         # K-4/D15: Abgeleitete Rollen-Projektion (roles.json) direkt mitsynchronisieren,
         # damit agent_profiles.json und roles.json niemals auseinanderdriften.
         try:

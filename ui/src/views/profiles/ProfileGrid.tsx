@@ -65,7 +65,9 @@ export function ProfileGrid({
     filter.query.trim() !== "" || filter.domain !== "all" || filter.status !== "all" || filter.favoritesOnly;
 
   return (
-    <div className="flex min-h-0 flex-col gap-2">
+    /* flex-1 statt Höhe: füllt die Spalte bis zur Leiste, auch wenn eine
+       CSS-Studio-Regel hier eine feste Höhe setzt. */
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
       {/* Suche */}
       <div className="relative min-w-0">
         <Input

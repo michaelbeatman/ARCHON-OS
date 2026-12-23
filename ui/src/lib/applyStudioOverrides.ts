@@ -65,6 +65,8 @@ function injectStyleTag(id: string, css: string): void {
   el.textContent = css;
 }
 
+const LIVE_RULE_STYLES = "#archon-studio-live-rules, #archon-css-studio-element-rules";
+
 function ensureCustomStudioLink(version?: string): void {
   let link = document.getElementById("archon-custom-studio-css") as HTMLLinkElement | null;
   const href = version
@@ -75,7 +77,10 @@ function ensureCustomStudioLink(version?: string): void {
     link.id = "archon-custom-studio-css";
     link.rel = "stylesheet";
     link.href = href;
-    document.head.appendChild(link);
+    // Vor die Live-Regeln: bei gleichem Selektor gilt sonst nach dem Neuladen
+    // wieder der ältere eingebrannte Wert.
+    const live = document.head.querySelector(LIVE_RULE_STYLES);
+    document.head.insertBefore(link, live);
   } else if (version) {
     link.href = href;
   }

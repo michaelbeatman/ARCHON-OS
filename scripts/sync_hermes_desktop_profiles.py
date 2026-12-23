@@ -5,10 +5,10 @@ Archon fills the .env only in its own profile dirs (~/.hermes/profiles, /opt/dat
 and Hermes reads keys strictly per profile. Without this sync a new profile fails in the
 Desktop app with "No LLM provider configured".
 
-What it does (idempotent, never prints secret values):
-  1. copies missing LLM provider keys from the root .env files into every profile .env
-  2. registers the OmniRoute provider (host port 127.0.0.1:20128) in each profile
-     config.yaml via `hermes config set` (only where it is missing)
+What it does (idempotent, never prints secret values): copies missing LLM provider keys
+from the root .env files into every profile .env.
+
+OmniRoute is left out on purpose: it belongs to Archon, not to the Desktop app's model menu.
 
 Usage:  python scripts/sync_hermes_desktop_profiles.py [--dry] [profile ...]
 """
@@ -16,16 +16,13 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
 import sys
 import time
 from pathlib import Path
 
 DESKTOP = Path(os.environ.get("LOCALAPPDATA", "")) / "hermes"
 ARCHON = Path(os.environ.get("ARCHON_HERMES_DIR") or Path.home() / ".hermes")
-HERMES_EXE = DESKTOP / "bin" / "hermes.exe"
-OMNIROUTE_URL = os.environ.get("OMNIROUTE_HOST_URL", "http://127.0.0.1:20128/v1")
-KEYS = ["OPENROUTER_API_KEY", "OMNIROUTE_API_KEY", "OPENCODE_GO_API_KEY", "OPENCODE_ZEN_API_KEY",
+KEYS = ["OPENROUTER_API_KEY", "OPENCODE_GO_API_KEY", "OPENCODE_ZEN_API_KEY",
         "GROQ_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY", "NVIDIA_API_KEY"]
 SKIP = {"default"}  # `hermes -p default` maps to the root home, not profiles/default
 HEADER = ("# Per-profile secrets for this Hermes profile.\n"
@@ -63,33 +60,6 @@ def sync_env(prof: Path, src: dict[str, str], stamp: str, dry: bool) -> list[str
     return sorted(missing)
 
 
-def has_omniroute(prof: Path) -> bool:
-    cfg = prof / "config.yaml"
-    if not cfg.exists():
-        return False
-    text = cfg.read_text(encoding="utf-8", errors="replace")
-    return "omniroute:" in text and "OMNIROUTE_API_KEY" in text
-
-
-def sync_omniroute(prof: Path, dry: bool) -> bool:
-    if has_omniroute(prof):
-        return False
-    if not dry:
-        for key, val in (("providers.omniroute.api", OMNIROUTE_URL),
-                         ("providers.omniroute.key_env", "OMNIROUTE_API_KEY"),
-                         ("providers.omniroute.name", "OmniRoute")):
-            subprocess.run(
-                [str(HERMES_EXE), "-p", prof.name, "config", "set", key, val],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-                timeout=180,
-                check=False,
-            )
-    return True
-
-
 def main(argv: list[str]) -> int:
     dry = "--dry" in argv
     only = [a for a in argv if not a.startswith("--")]
@@ -107,9 +77,8 @@ def main(argv: list[str]) -> int:
                 or (only and prof.name not in only)):
             continue
         added = sync_env(prof, src, stamp, dry)
-        omni = sync_omniroute(prof, dry) if HERMES_EXE.exists() else False
-        if added or omni:
-            print(f"{prof.name}: keys+{added or '-'} omniroute={'added' if omni else 'ok'}")
+        if added:
+            print(f"{prof.name}: keys+{added}")
     return 0
 
 

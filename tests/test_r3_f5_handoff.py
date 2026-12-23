@@ -189,7 +189,7 @@ def test_f5_11_02_replay_requires_stored_decision_id(hitl_event_db, monkeypatch)
 # ---------------------------------------------------------------------------
 
 _SPAWN_TARGETS = (
-    ("archon/routers/decisions.py", "api_decide_decision", "resume_workflow_run"),
+    ("archon/routers/decisions.py", "_resume_decided_workflow", "resume_workflow_run"),
     ("backend/dag_resume.py", "schedule_workflow_resume", "_resume_runner"),
     ("archon/routers/operations_calendar.py", "broadcast_calendar_update", "_send_all"),
     ("backend/plugin_manager.py", "reload_plugin", "on_unload"),

@@ -15,6 +15,7 @@ import secrets
 import tempfile
 import threading
 import time
+from dataclasses import dataclass, field
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Body, HTTPException, Request
@@ -1154,167 +1155,186 @@ def _decision_followup_ergebnis(ergebnis_text: Any) -> Dict[str, Any]:
     }
 
 
-@router.post("/api/decisions/decide", dependencies=[_ArchonDepends(_require_admin)])
-async def api_decide_decision(request: Request, body: PassthroughBody = Body(...)):
-    body = as_payload(body)  # type: ignore[assignment]
-    """EINZIGER Schreibpfad für Entscheidungen — Telegram UND Kanban rufen ihn."""
-    from archon.core.provider_registry import get_provider
-    app_main = get_provider("app_main")
+@dataclass
+class _DecisionTurn:
+    """Zustand eines Aufrufs von ``/api/decisions/decide``."""
 
-    task_id = str(body.get("task_id") or "").strip()  # type: ignore[attr-defined]
-    decision = str(body.get("decision") or "").lower().strip()  # type: ignore[attr-defined]
-    # Audit D14: ApproverIdentity NIE aus dem Body — sonst kann ein Client
-    # beliebige "von"-Werte simulieren und Vier-Augen vortäuschen.
-    from archon.routers._rbac import require_session_actor
+    request: Request
+    body: Any
+    task_id: str
+    decision: str
+    von: str
+    # Selbst-API des laufenden Servers; Tests ersetzen sie ueber app_main.
+    self_api: Any
+    # Kommen ausschliesslich aus _decision_hitl_proof(), nie aus dem Body.
+    proof_token: str = ""
+    proof_uid: str = ""
+    dec: Dict[str, Any] = field(default_factory=dict)
+    typ: Any = None
+    ziel: str = ""
 
-    von = require_session_actor(request)
-    if decision not in ("approve", "reject"):
-        raise HTTPException(status_code=400, detail="decision muss approve oder reject sein")
-    if not task_id:
-        raise HTTPException(status_code=400, detail="task_id fehlt")
 
-    global _APP_LOOP
-    _APP_LOOP = asyncio.get_running_loop()
-    _DECISION_ACTOR.set(von)
+def _four_eyes_claim_error(turn: _DecisionTurn, dec_local: dict) -> Optional[dict]:
+    task_id, von = turn.task_id, turn.von
+    creator = str(dec_local.get("created_by") or "").strip()
+    # Audit D04/D14 (HIGH): fail-closed. Der alte Check `if creator and ...`
+    # war toter Code, weil kein Produktivaufrufer created_by setzte. Ein
+    # leerer Ersteller ist jetzt EBENSO eine Vier-Augen-Verletzung.
+    # Handoff: chat.py / workflow_scheduler.py / workflow_dag_runner.py
+    # (andere Agents) müssen created_by=require_session_actor(...) bzw.
+    # den verantwortlichen Service-Principal übergeben.
+    if not creator:
+        logger.error(
+            "[Decision] Vier-Augen-Fail-Closed: Task %s hat keinen zuordenbaren "
+            "Ersteller (created_by leer) — Freigabe verweigert.", task_id
+        )
+        return {
+            "_error": "four_eyes_violation",
+            "detail": "Ersteller nicht zuordenbar — Freigabe verweigert (Vier-Augen-Prinzip, fail-closed).",
+        }
+    # R3-14-03/HIGH: kanonische Identitaet statt rohem Stringvergleich.
+    # `_actor_identity_tokens` ist die SSOT, die Gross-/Kleinschreibung
+    # und Stellvertretungs-Suffixe (i.V.) auflöst.
+    from backend.approval_policy_engine import _actor_identity_tokens
 
-    fn_self_api = getattr(app_main, "_decision_self_api", _decision_self_api)
+    if _actor_identity_tokens(creator) & _actor_identity_tokens(von):
+        logger.warning(
+            "[Decision] Vier-Augen-Verletzung: Task %s wurde von '%s' erstellt "
+            "und soll von derselben Person freigegeben werden.", task_id, von
+        )
+        return {"_error": "four_eyes_violation", "detail": "Ersteller darf nicht selbst freigeben (Vier-Augen-Prinzip)."}
+    return None
 
-    # A (HITL-Bypass): Proof wird VOR dem CAS-Marker geprüft. Bei Fehlschlag
-    # bleibt der Decision-Block 'offen' (pending) und es läuft keine Folgeaktion.
-    # Session-Actor ist einzige Autorität: proof_uid kommt ausschließlich aus
-    # _decision_hitl_proof() -> _decision_session_actor_uid(request). Eine
-    # Client-UID aus `body` wird bewusst nicht übernommen (auch nicht als
-    # Fallback) und fließt damit nie in den Service-Token-Followup.
-    proof_token, proof_uid = "", ""
 
-    # Vorgabe 4: Compare-And-Set atomar in EINEM to_thread-Block:
-    # Sidecar-Status-Read -> already_decided-Check -> 'in_bearbeitung'-Marker vor dem Followup.
-    # Wer 'offen' nicht mehr antrifft, bekommt already_decided (kein doppeltes Followup).
-    # D08/H1: frueher hielt _DECIDE_RACE_LOCK über BEIDEN Selbst-HTTP-Calls
-    # (bis 30 s Serialisierung aller Decisions). Jetzt: Lock pro task_id und
-    # harte 2-s-Timeouts — der globale Lock bleibt während Netzwerk-I/O frei.
-    def _cas_claim() -> dict:
-        nonlocal proof_token, proof_uid
-        with _decision_task_lock(task_id):
-            meta = fn_self_api(
-                "GET", "/api/operations/kanban/meta",
-                timeout=_DECISION_SELF_API_TIMEOUT_S,
-            )
-            dec_local = (meta.get("tasks", {}).get(task_id, {}) or {}).get("decision")
-            if not dec_local:
-                return {"_error": "no_decision"}
-            if (dec_local.get("status") or "offen") != "offen":
-                return {"_error": "already_decided", "dec": dec_local}
-            creator = str(dec_local.get("created_by") or "").strip()
-            # Audit D04/D14 (HIGH): fail-closed. Der alte Check `if creator and ...`
-            # war toter Code, weil kein Produktivaufrufer created_by setzte. Ein
-            # leerer Ersteller ist jetzt EBENSO eine Vier-Augen-Verletzung.
-            # Handoff: chat.py / workflow_scheduler.py / workflow_dag_runner.py
-            # (andere Agents) müssen created_by=require_session_actor(...) bzw.
-            # den verantwortlichen Service-Principal übergeben.
-            if not creator:
-                logger.error(
-                    "[Decision] Vier-Augen-Fail-Closed: Task %s hat keinen zuordenbaren "
-                    "Ersteller (created_by leer) — Freigabe verweigert.", task_id
-                )
-                return {
-                    "_error": "four_eyes_violation",
-                    "detail": "Ersteller nicht zuordenbar — Freigabe verweigert (Vier-Augen-Prinzip, fail-closed).",
-                }
-            # R3-14-03/HIGH: kanonische Identitaet statt rohem Stringvergleich.
-            # `_actor_identity_tokens` ist die SSOT, die Gross-/Kleinschreibung
-            # und Stellvertretungs-Suffixe (i.V.) auflöst.
-            from backend.approval_policy_engine import _actor_identity_tokens
+def _authority_claim_error(turn: _DecisionTurn, dec_local: dict) -> Optional[dict]:
+    """M5/D14: RBAC-admin allein ist keine Freigabeinstanz.
 
-            if _actor_identity_tokens(creator) & _actor_identity_tokens(von):
-                logger.warning(
-                    "[Decision] Vier-Augen-Verletzung: Task %s wurde von '%s' erstellt "
-                    "und soll von derselben Person freigegeben werden.", task_id, von
-                )
-                return {"_error": "four_eyes_violation", "detail": "Ersteller darf nicht selbst freigeben (Vier-Augen-Prinzip)."}
-            # M5/D14: RBAC-admin allein ist keine Freigabeinstanz. Die SSOT
-            # liegt im Organigramm; Vertretung nur als verifizierter Mensch mit
-            # aktiver Delegation (kein Agent-Fallback).
-            if decision == "approve":
-                autorisiert, grund = _decision_authority_check(von)
-                if not autorisiert:
-                    try:
-                        from backend.audit_log import chained_audit_log
-
-                        chained_audit_log.record_event(
-                            category="governance",
-                            action="decision_authority_violation",
-                            agent_id=str(von or "unknown"),
-                            payload={
-                                "task_id": task_id,
-                                "actor": str(von or ""),
-                                "typ": str(dec_local.get("typ") or ""),
-                                "grund": grund,
-                            },
-                        )
-                    except Exception as audit_exc:
-                        logger.error("[Decision] Authority-Audit fehlgeschlagen: %s", audit_exc)
-                    return {
-                        "_error": "authority_violation",
-                        "status": 403,
-                        "detail": {
-                            "code": "authority_violation",
-                            "message": "Keine Freigabeautoritaet im Organigramm und keine verifizierte Vertretung.",
-                            "grund": grund,
-                        },
-                    }
-            if decision == "approve" and str(dec_local.get("typ") or "") in _DECISION_HITL_TYPEN:
-                try:
-                    proof_token, proof_uid = _decision_hitl_proof(
-                        request, body, str(dec_local.get("typ")), str(dec_local.get("ref_id") or "")  # type: ignore[arg-type]
-                    )
-                except HTTPException as proof_err:
-                    logger.error(
-                        f"[Decision] HITL-Proof fehlt/ungueltig für Task {task_id} "
-                        f"(typ={dec_local.get('typ')}): {proof_err.detail} — Decision bleibt pending."
-                    )
-                    return {
-                        "_error": "hitl_proof_required",
-                        "status": proof_err.status_code,
-                        "detail": proof_err.detail,
-                    }
-            if str(dec_local.get("typ") or "") == "workflow_hitl_gate":
-                from backend.workflow_gate_context import check_workflow_gate_waiting
-
-                _wf_ref = str(dec_local.get("ref_id") or "")
-                _wf_rid, _, _wf_nid = _wf_ref.partition(":")
-                _wf_ok, _wf_reason = check_workflow_gate_waiting(_wf_rid, _wf_nid)
-                if not _wf_ok:
-                    return {"_error": "workflow_not_waiting", "detail": _wf_reason}
-            try:
-                # N14-F04: der CAS-Marker ist ebenfalls ein Hoheitsakt und
-                # braucht den serverseitig signierten Beleg gegen Sidecar-Reset.
-                from backend.operations_kanban_crud import issue_decision_patch_proof
-
-                fn_self_api(
-                    "POST",
-                    "/api/operations/kanban/meta",
-                    {
-                        "kind": "task",
-                        "task_id": task_id,
-                        "decision": {
-                            "status": "in_bearbeitung",
-                            "decided_by": von,
-                            "decision": decision,
-                            "cas_proof": issue_decision_patch_proof(task_id, "in_bearbeitung"),
-                        },
-                    },
-                    timeout=_DECISION_SELF_API_TIMEOUT_S,
-                )
-            except Exception as e:
-                logger.warning(f"[Decision] CAS-Marker ('in_bearbeitung') konnte nicht gesetzt werden: {e}")
-                return {"_error": "cas_write_failed", "detail": str(e)}
-            return {"_ok": True, "dec": dec_local}
-
+    Die SSOT liegt im Organigramm; Vertretung nur als verifizierter Mensch mit
+    aktiver Delegation (kein Agent-Fallback).
+    """
+    task_id, von = turn.task_id, turn.von
+    autorisiert, grund = _decision_authority_check(von)
+    if autorisiert:
+        return None
     try:
-        claim = await asyncio.to_thread(_cas_claim)
+        from backend.audit_log import chained_audit_log
+
+        chained_audit_log.record_event(
+            category="governance",
+            action="decision_authority_violation",
+            agent_id=str(von or "unknown"),
+            payload={
+                "task_id": task_id,
+                "actor": str(von or ""),
+                "typ": str(dec_local.get("typ") or ""),
+                "grund": grund,
+            },
+        )
+    except Exception as audit_exc:
+        logger.error("[Decision] Authority-Audit fehlgeschlagen: %s", audit_exc)
+    return {
+        "_error": "authority_violation",
+        "status": 403,
+        "detail": {
+            "code": "authority_violation",
+            "message": "Keine Freigabeautoritaet im Organigramm und keine verifizierte Vertretung.",
+            "grund": grund,
+        },
+    }
+
+
+def _hitl_proof_claim_error(turn: _DecisionTurn, dec_local: dict) -> Optional[dict]:
+    try:
+        turn.proof_token, turn.proof_uid = _decision_hitl_proof(
+            turn.request, turn.body, str(dec_local.get("typ")), str(dec_local.get("ref_id") or "")
+        )
+    except HTTPException as proof_err:
+        logger.error(
+            f"[Decision] HITL-Proof fehlt/ungueltig für Task {turn.task_id} "
+            f"(typ={dec_local.get('typ')}): {proof_err.detail} — Decision bleibt pending."
+        )
+        return {
+            "_error": "hitl_proof_required",
+            "status": proof_err.status_code,
+            "detail": proof_err.detail,
+        }
+    return None
+
+
+def _workflow_waiting_claim_error(dec_local: dict) -> Optional[dict]:
+    from backend.workflow_gate_context import check_workflow_gate_waiting
+
+    _wf_ref = str(dec_local.get("ref_id") or "")
+    _wf_rid, _, _wf_nid = _wf_ref.partition(":")
+    _wf_ok, _wf_reason = check_workflow_gate_waiting(_wf_rid, _wf_nid)
+    if not _wf_ok:
+        return {"_error": "workflow_not_waiting", "detail": _wf_reason}
+    return None
+
+
+def _set_cas_marker(turn: _DecisionTurn) -> Optional[dict]:
+    task_id, von, decision = turn.task_id, turn.von, turn.decision
+    try:
+        # N14-F04: der CAS-Marker ist ebenfalls ein Hoheitsakt und
+        # braucht den serverseitig signierten Beleg gegen Sidecar-Reset.
+        from backend.operations_kanban_crud import issue_decision_patch_proof
+
+        turn.self_api(
+            "POST",
+            "/api/operations/kanban/meta",
+            {
+                "kind": "task",
+                "task_id": task_id,
+                "decision": {
+                    "status": "in_bearbeitung",
+                    "decided_by": von,
+                    "decision": decision,
+                    "cas_proof": issue_decision_patch_proof(task_id, "in_bearbeitung"),
+                },
+            },
+            timeout=_DECISION_SELF_API_TIMEOUT_S,
+        )
     except Exception as e:
-        raise HTTPException(status_code=502, detail={"code": "decisions_sidecar_unreadable", "params": {"error": str(e)}})
+        logger.warning(f"[Decision] CAS-Marker ('in_bearbeitung') konnte nicht gesetzt werden: {e}")
+        return {"_error": "cas_write_failed", "detail": str(e)}
+    return None
+
+
+def _cas_claim(turn: _DecisionTurn) -> dict:
+    """Vorgabe 4: Compare-And-Set atomar in EINEM to_thread-Block.
+
+    Sidecar-Status-Read -> already_decided-Check -> 'in_bearbeitung'-Marker vor
+    dem Followup. Wer 'offen' nicht mehr antrifft, bekommt already_decided (kein
+    doppeltes Followup). D08/H1: Lock pro task_id und harte 2-s-Timeouts, damit
+    der globale Lock waehrend der Selbst-HTTP-Calls frei bleibt.
+
+    A (HITL-Bypass): Der Proof wird VOR dem CAS-Marker geprueft. Bei Fehlschlag
+    bleibt der Decision-Block 'offen' (pending) und es laeuft keine Folgeaktion.
+    """
+    task_id, approve = turn.task_id, turn.decision == "approve"
+    with _decision_task_lock(task_id):
+        meta = turn.self_api(
+            "GET", "/api/operations/kanban/meta",
+            timeout=_DECISION_SELF_API_TIMEOUT_S,
+        )
+        dec_local = (meta.get("tasks", {}).get(task_id, {}) or {}).get("decision")
+        if not dec_local:
+            return {"_error": "no_decision"}
+        if (dec_local.get("status") or "offen") != "offen":
+            return {"_error": "already_decided", "dec": dec_local}
+        error = _four_eyes_claim_error(turn, dec_local)
+        if not error and approve:
+            error = _authority_claim_error(turn, dec_local)
+        if not error and approve and str(dec_local.get("typ") or "") in _DECISION_HITL_TYPEN:
+            error = _hitl_proof_claim_error(turn, dec_local)
+        if not error and str(dec_local.get("typ") or "") == "workflow_hitl_gate":
+            error = _workflow_waiting_claim_error(dec_local)
+        if not error:
+            error = _set_cas_marker(turn)
+        return error or {"_ok": True, "dec": dec_local}
+
+
+def _raise_claim_error(claim: dict, task_id: str) -> None:
     if claim.get("_error") == "cas_write_failed":
         raise HTTPException(status_code=502, detail={"code": "decisions_cas_write_failed", "params": {"error": claim.get("detail", "")}})
     if claim.get("_error") == "no_decision":
@@ -1327,21 +1347,11 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
         raise HTTPException(status_code=409, detail=claim.get("detail") or "Workflow wartet nicht an diesem Haltepunkt.")
     if claim.get("_error") == "authority_violation":
         raise HTTPException(status_code=int(claim.get("status") or 403), detail=claim.get("detail"))
-    if claim.get("_error") == "already_decided":
-        dec = claim.get("dec") or {}
-        return {
-            "status": "already_decided",
-            "task_id": task_id,
-            "decision": decision,
-            "kanban_status": dec.get("status"),
-            "ergebnis": "Bereits entschieden — nicht erneut ausgeführt.",
-        }
-    dec = claim["dec"]
 
-    fn_stat = getattr(app_main, "_decision_kanban_status", _decision_kanban_status)
-    typ = dec.get("typ")
-    ziel = fn_stat(typ, decision)
 
+async def _patch_decided_status(turn: _DecisionTurn) -> str:
+    """Setzt den Kanban-Zielstatus; liefert den Fehlertext oder ''."""
+    task_id, ziel = turn.task_id, turn.ziel
     # N14-F03: serverseitig signierter Beleg fuer den internen Followup.
     # `source="decision"` allein ist clientgesteuert und ab jetzt wirkungslos.
     from backend.operations_kanban_crud import issue_decision_patch_proof
@@ -1350,93 +1360,94 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
 
     # D14/HIGH: ein fehlgeschlagener Kanban-PATCH darf nicht zu einer
     # Erfolgsquittung führen (früher nur eine Warnung im Log).
-    patch_fehler = ""
     try:
         patch_payload: Dict[str, Any] = {
             "status": ziel,
             "source": "decision",
             "decision_patch_proof": patch_beleg,
         }
-        if decision == "reject" and ziel == "blocked":
+        if turn.decision == "reject" and ziel == "blocked":
             patch_payload["block_kind"] = "hitl_rejected"
         await asyncio.to_thread(
-            fn_self_api,
+            turn.self_api,
             "PATCH",
             f"/api/operations/kanban/tasks/{task_id}/status",
             patch_payload,
             timeout=_DECISION_SELF_API_TIMEOUT_S,
         )
     except Exception as e:
-        patch_fehler = str(e)
         logger.error(f"[Decision] Kanban-Statusupdate fehlgeschlagen (keine Quittung): {e}")
+        return str(e)
+    return ""
 
-    ergebnis = ""
+
+async def _run_decided_followup(turn: _DecisionTurn, app_main: Any) -> str:
     try:
         fn_followup = getattr(app_main, "_decision_followup", _decision_followup)
-        ergebnis = await fn_followup(typ, dec, decision, proof_token, proof_uid)
+        return await fn_followup(turn.typ, turn.dec, turn.decision, turn.proof_token, turn.proof_uid)
     except Exception as e:
         logger.error(f"[Decision] Folgeaktion fehlgeschlagen: {e}")
-        ergebnis = f"FEHLER bei der Folgeaktion: {e}"
+        return f"FEHLER bei der Folgeaktion: {e}"
 
-    run_id = ""
-    # Workflow-HITL-Gate: Freigabe UND Ablehnung resume den Run (False = downstream wird skipped).
-    if typ == "workflow_hitl_gate":
-        ref = str(dec.get("ref_id") or "")
-        run_id, _, node_id = ref.partition(":")
-        if run_id and node_id:
-            try:
-                # DEFERRED-Import: Helper wird parallel in Paket B (backend/workflow_dag_runner.py) gebaut.
-                # schedule_workflow_resume ist ein sync-Caller (legt nur den Hintergrund-Task an) — direkt rufen.
-                from backend.workflow_dag_runner import schedule_workflow_resume
 
-                schedule_workflow_resume(
+def _resume_decided_workflow(run_id: str, node_id: str, decision: str) -> str:
+    """Freigabe UND Ablehnung setzen den Run fort (False = downstream wird skipped)."""
+    if not (run_id and node_id):
+        return " | Workflow-Resume übersprungen: ref_id enthält keine run_id:node_id-Kombination."
+    try:
+        # DEFERRED-Import: Helper wird parallel in Paket B (backend/workflow_dag_runner.py) gebaut.
+        # schedule_workflow_resume ist ein sync-Caller (legt nur den Hintergrund-Task an) — direkt rufen.
+        from backend.workflow_dag_runner import schedule_workflow_resume
+
+        schedule_workflow_resume(
+            run_id=run_id,
+            gate_approvals={node_id: decision == "approve"},
+        )
+        return f" | Workflow-Run `{run_id}` wird am Knoten `{node_id}` fortgesetzt."
+    except ImportError:
+        # FALLBACK (Helper noch nicht gemerged): direkter Hintergrund-Task — markiert als Uebergang.
+        try:
+            from archon.core.task_registry import spawn
+            from backend.workflow_dag_runner import resume_workflow_run
+
+            spawn(
+                resume_workflow_run(
                     run_id=run_id,
                     gate_approvals={node_id: decision == "approve"},
-                )
-                ergebnis += f" | Workflow-Run `{run_id}` wird am Knoten `{node_id}` fortgesetzt."
-            except ImportError:
-                # FALLBACK (Helper noch nicht gemerged): direkter Hintergrund-Task — markiert als Uebergang.
-                try:
-                    from archon.core.task_registry import spawn
-                    from backend.workflow_dag_runner import resume_workflow_run
+                ),
+                name=f"decision_workflow_resume:{run_id}:{node_id}",
+            )
+            return f" | Workflow-Run `{run_id}` wird am Knoten `{node_id}` fortgesetzt (Fallback-Pfad)."
+        except Exception as e:
+            logger.error(f"[Decision] Workflow-Resume-Fallback fehlgeschlagen: {e}")
+            return f" | Workflow-Resume nicht gestartet: {e}"
+    except Exception as e:
+        logger.error(f"[Decision] Workflow-Resume-Scheduling fehlgeschlagen: {e}")
+        return f" | Workflow-Resume nicht gestartet: {e}"
 
-                    spawn(
-                        resume_workflow_run(
-                            run_id=run_id,
-                            gate_approvals={node_id: decision == "approve"},
-                        ),
-                        name=f"decision_workflow_resume:{run_id}:{node_id}",
-                    )
-                    ergebnis += f" | Workflow-Run `{run_id}` wird am Knoten `{node_id}` fortgesetzt (Fallback-Pfad)."
-                except Exception as e:
-                    logger.error(f"[Decision] Workflow-Resume-Fallback fehlgeschlagen: {e}")
-                    ergebnis += f" | Workflow-Resume nicht gestartet: {e}"
-            except Exception as e:
-                logger.error(f"[Decision] Workflow-Resume-Scheduling fehlgeschlagen: {e}")
-                ergebnis += f" | Workflow-Resume nicht gestartet: {e}"
-        else:
-            ergebnis += " | Workflow-Resume übersprungen: ref_id enthält keine run_id:node_id-Kombination."
 
-    # HITL-Sackgasse schliessen: der DAG-Resume allein setzt die Content-Assets
-    # nicht auf approved/scheduled. Sie blieben auf 'review' und wurden nie
-    # publiziert. Idempotent: nur review/draft werden umgesetzt.
-    if typ == "workflow_hitl_gate" and run_id:
-        try:
-            from backend.content_machine import finalize_assets_for_workflow_run
+def _finalize_decided_assets(run_id: str, decision: str) -> str:
+    """HITL-Sackgasse schliessen: der DAG-Resume allein setzt die Content-Assets
+    nicht auf approved/scheduled. Sie blieben auf 'review' und wurden nie
+    publiziert. Idempotent: nur review/draft werden umgesetzt.
+    """
+    try:
+        from backend.content_machine import finalize_assets_for_workflow_run
 
-            fin = finalize_assets_for_workflow_run(run_id, approved=(decision == "approve"))
-            if fin.get("status") == "ok" and fin.get("updated"):
-                ergebnis += f" | {fin['updated']} Content-Assets → {fin['target_status']}."
-        except Exception as fin_exc:
-            logger.error(f"[Decision] Content-Asset-Abschluss fehlgeschlagen: {fin_exc}")
+        fin = finalize_assets_for_workflow_run(run_id, approved=(decision == "approve"))
+        if fin.get("status") == "ok" and fin.get("updated"):
+            return f" | {fin['updated']} Content-Assets → {fin['target_status']}."
+    except Exception as fin_exc:
+        logger.error(f"[Decision] Content-Asset-Abschluss fehlgeschlagen: {fin_exc}")
+    return ""
 
-    # Effekt-Verifikation und Quittung: erst nach Folgeprüfung, Kanban-Zielstatus
-    # und signiertem Audit-Eintrag darf "freigegeben" in den Sidecar.
-    folge = _decision_followup_ergebnis(ergebnis)
-    verifikation_grund = ""
+
+async def _verify_decided_status(turn: _DecisionTurn) -> str:
+    """Prueft, ob der Kanban-Zielstatus wirklich steht; liefert den Grund oder ''."""
+    task_id, ziel = turn.task_id, turn.ziel
     try:
         task_nachher = await asyncio.to_thread(
-            fn_self_api, "GET", f"/api/operations/kanban/tasks/{task_id}",
+            turn.self_api, "GET", f"/api/operations/kanban/tasks/{task_id}",
             timeout=_DECISION_SELF_API_TIMEOUT_S,
         )
         _task_obj = (task_nachher or {}).get("task") if isinstance(task_nachher, dict) else None
@@ -1446,58 +1457,57 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
             or ""
         )
         if status_nachher != ziel:
-            verifikation_grund = f"Kanban-Status '{status_nachher}' statt '{ziel}'"
+            return f"Kanban-Status '{status_nachher}' statt '{ziel}'"
     except Exception as e:
-        verifikation_grund = f"Kanban-Zielstatus nicht verifizierbar: {e}"
+        return f"Kanban-Zielstatus nicht verifizierbar: {e}"
+    return ""
 
-    def _quittung_zuruecksetzen_sync(marker_status: str, grund: str) -> None:
-        """CAS-Marker und Kanban-Status zurücknehmen — keine halbe Freigabe.
 
-        D08/H1: auch der Fehlerpfad darf keine Selbst-HTTP-Calls im Event-Loop
-        ausfuehren und keinen globalen Lock ueber Netzwerk-I/O halten.
-        """
-        with _decision_task_lock(task_id):
-            try:
-                fn_self_api(
-                    "POST", "/api/operations/kanban/meta",
-                    {"kind": "task", "task_id": task_id, "decision": {
-                        "status": marker_status, "decided_by": von,
-                        "decision": decision, "fehler": grund[:300],
-                        "cas_proof": issue_decision_patch_proof(task_id, marker_status),
-                    }},
-                    timeout=_DECISION_SELF_API_TIMEOUT_S,
-                )
-            except Exception as exc:
-                logger.error(f"[Decision] CAS-Rollback fehlgeschlagen: {exc}")
+def _rollback_decision_sync(turn: _DecisionTurn, marker_status: str, grund: str) -> None:
+    """CAS-Marker und Kanban-Status zurücknehmen — keine halbe Freigabe.
+
+    D08/H1: auch der Fehlerpfad darf keine Selbst-HTTP-Calls im Event-Loop
+    ausfuehren und keinen globalen Lock ueber Netzwerk-I/O halten.
+    """
+    from backend.operations_kanban_crud import issue_decision_patch_proof
+
+    task_id, von, decision = turn.task_id, turn.von, turn.decision
+    with _decision_task_lock(task_id):
         try:
-            rollback_beleg = issue_decision_patch_proof(task_id, "review")
-            fn_self_api(
-                "PATCH", f"/api/operations/kanban/tasks/{task_id}/status",
-                {"status": "review", "source": "decision", "decision_patch_proof": rollback_beleg},
+            turn.self_api(
+                "POST", "/api/operations/kanban/meta",
+                {"kind": "task", "task_id": task_id, "decision": {
+                    "status": marker_status, "decided_by": von,
+                    "decision": decision, "fehler": grund[:300],
+                    "cas_proof": issue_decision_patch_proof(task_id, marker_status),
+                }},
                 timeout=_DECISION_SELF_API_TIMEOUT_S,
             )
         except Exception as exc:
-            logger.error(f"[Decision] Kanban-Rollback fehlgeschlagen: {exc}")
+            logger.error(f"[Decision] CAS-Rollback fehlgeschlagen: {exc}")
+    try:
+        rollback_beleg = issue_decision_patch_proof(task_id, "review")
+        turn.self_api(
+            "PATCH", f"/api/operations/kanban/tasks/{task_id}/status",
+            {"status": "review", "source": "decision", "decision_patch_proof": rollback_beleg},
+            timeout=_DECISION_SELF_API_TIMEOUT_S,
+        )
+    except Exception as exc:
+        logger.error(f"[Decision] Kanban-Rollback fehlgeschlagen: {exc}")
 
-    async def _quittung_zuruecksetzen(marker_status: str, grund: str) -> None:
-        await asyncio.to_thread(_quittung_zuruecksetzen_sync, marker_status, grund)
 
-    fehler_grund = patch_fehler or folge["grund"] or verifikation_grund
-    if fehler_grund:
-        await _quittung_zuruecksetzen("blocked" if folge["grund"] else "offen", fehler_grund)
-        raise HTTPException(status_code=502, detail={
-            "code": "decision_followup_failed",
-            "status": "error",
-            "params": {"task_id": task_id, "grund": fehler_grund[:500]},
-        })
+async def _rollback_decision(turn: _DecisionTurn, marker_status: str, grund: str) -> None:
+    await asyncio.to_thread(_rollback_decision_sync, turn, marker_status, grund)
 
-    entscheidungs_hash = hashlib.sha256(
-        json.dumps(dec, sort_keys=True, default=str).encode("utf-8")
-    ).hexdigest()
+
+async def _audit_decision(turn: _DecisionTurn, folge: dict, entscheidungs_hash: str) -> Any:
+    """Pflicht-Audit: ohne Audit-Eintrag gibt es keine Quittung."""
+    task_id, von, decision = turn.task_id, turn.von, turn.decision
+    dec, typ, ziel = turn.dec, turn.typ, turn.ziel
     try:
         from backend.audit_log import _require_audit_event
 
-        audit_ereignis = await asyncio.to_thread(
+        return await asyncio.to_thread(
             _require_audit_event,
             category="governance",
             action="decision_resolved",
@@ -1509,7 +1519,7 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
                 "decision": decision,
                 "creator": str(dec.get("created_by") or ""),
                 "actor": von,
-                "proof_uid": proof_uid or None,
+                "proof_uid": turn.proof_uid or None,
                 "applied_tie_break": (dec.get("extra") or {}).get("applied_tie_break")
                 if isinstance(dec.get("extra"), dict) else None,
                 "veto_by": (dec.get("extra") or {}).get("veto_by")
@@ -1524,15 +1534,20 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
         )
     except Exception as audit_exc:
         logger.error(f"[Decision] Pflicht-Audit fehlgeschlagen (keine Quittung): {audit_exc}")
-        await _quittung_zuruecksetzen("blocked", f"audit_write_failed: {audit_exc}")
+        await _rollback_decision(turn, "blocked", f"audit_write_failed: {audit_exc}")
         raise HTTPException(status_code=503, detail={
             "code": "decision_audit_failed", "status": "error",
             "params": {"error": str(audit_exc)[:300]},
         })
 
+
+async def _write_decision_receipt(
+    turn: _DecisionTurn, folge: dict, audit_ereignis: Any, entscheidungs_hash: str
+) -> None:
+    task_id, von, decision, dec = turn.task_id, turn.von, turn.decision, turn.dec
     try:
         await asyncio.to_thread(
-            fn_self_api,
+            turn.self_api,
             "POST",
             "/api/operations/kanban/meta",
             {
@@ -1562,17 +1577,97 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
             "params": {"error": str(e)[:300]},
         })
 
-    if typ != "permission_gate":
-        try:
-            from telegram_notify import send_telegram_message, tg_escape
 
-            _e = tg_escape
-            send_telegram_message(
-                f"{'✅' if decision == 'approve' else '❌'} <b>{_e(dec.get('titel') or task_id)}</b>\n"
-                f"Kanban: <code>{_e(ziel)}</code>\n{_e(ergebnis[:700])}"
-            )
-        except Exception as e:
-            logger.warning(f"[Decision] Bestätigungs-Ping fehlgeschlagen: {e}")
+def _send_decision_ping(turn: _DecisionTurn, ergebnis: str) -> None:
+    try:
+        from telegram_notify import send_telegram_message, tg_escape
+
+        _e = tg_escape
+        send_telegram_message(
+            f"{'✅' if turn.decision == 'approve' else '❌'} <b>{_e(turn.dec.get('titel') or turn.task_id)}</b>\n"
+            f"Kanban: <code>{_e(turn.ziel)}</code>\n{_e(ergebnis[:700])}"
+        )
+    except Exception as e:
+        logger.warning(f"[Decision] Bestätigungs-Ping fehlgeschlagen: {e}")
+
+
+@router.post("/api/decisions/decide", dependencies=[_ArchonDepends(_require_admin)])
+async def api_decide_decision(request: Request, body: PassthroughBody = Body(...)):
+    body = as_payload(body)  # type: ignore[assignment]
+    """EINZIGER Schreibpfad für Entscheidungen — Telegram UND Kanban rufen ihn."""
+    from archon.core.provider_registry import get_provider
+    app_main = get_provider("app_main")
+
+    task_id = str(body.get("task_id") or "").strip()  # type: ignore[attr-defined]
+    decision = str(body.get("decision") or "").lower().strip()  # type: ignore[attr-defined]
+    # Audit D14: ApproverIdentity NIE aus dem Body — sonst kann ein Client
+    # beliebige "von"-Werte simulieren und Vier-Augen vortäuschen.
+    from archon.routers._rbac import require_session_actor
+
+    von = require_session_actor(request)
+    if decision not in ("approve", "reject"):
+        raise HTTPException(status_code=400, detail="decision muss approve oder reject sein")
+    if not task_id:
+        raise HTTPException(status_code=400, detail="task_id fehlt")
+
+    global _APP_LOOP
+    _APP_LOOP = asyncio.get_running_loop()
+    _DECISION_ACTOR.set(von)
+
+    fn_self_api = getattr(app_main, "_decision_self_api", _decision_self_api)
+    turn = _DecisionTurn(
+        request=request, body=body, task_id=task_id, decision=decision, von=von, self_api=fn_self_api
+    )
+
+    try:
+        claim = await asyncio.to_thread(_cas_claim, turn)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail={"code": "decisions_sidecar_unreadable", "params": {"error": str(e)}})
+    _raise_claim_error(claim, task_id)
+    if claim.get("_error") == "already_decided":
+        dec = claim.get("dec") or {}
+        return {
+            "status": "already_decided",
+            "task_id": task_id,
+            "decision": decision,
+            "kanban_status": dec.get("status"),
+            "ergebnis": "Bereits entschieden — nicht erneut ausgeführt.",
+        }
+    dec = turn.dec = claim["dec"]
+
+    fn_stat = getattr(app_main, "_decision_kanban_status", _decision_kanban_status)
+    typ = turn.typ = dec.get("typ")
+    ziel = turn.ziel = fn_stat(typ, decision)
+
+    patch_fehler = await _patch_decided_status(turn)
+    ergebnis = await _run_decided_followup(turn, app_main)
+    if typ == "workflow_hitl_gate":
+        run_id, _, node_id = str(dec.get("ref_id") or "").partition(":")
+        ergebnis += _resume_decided_workflow(run_id, node_id, decision)
+        if run_id:
+            ergebnis += _finalize_decided_assets(run_id, decision)
+
+    # Effekt-Verifikation und Quittung: erst nach Folgeprüfung, Kanban-Zielstatus
+    # und signiertem Audit-Eintrag darf "freigegeben" in den Sidecar.
+    folge = _decision_followup_ergebnis(ergebnis)
+    verifikation_grund = await _verify_decided_status(turn)
+    fehler_grund = patch_fehler or folge["grund"] or verifikation_grund
+    if fehler_grund:
+        await _rollback_decision(turn, "blocked" if folge["grund"] else "offen", fehler_grund)
+        raise HTTPException(status_code=502, detail={
+            "code": "decision_followup_failed",
+            "status": "error",
+            "params": {"task_id": task_id, "grund": fehler_grund[:500]},
+        })
+
+    entscheidungs_hash = hashlib.sha256(
+        json.dumps(dec, sort_keys=True, default=str).encode("utf-8")
+    ).hexdigest()
+    audit_ereignis = await _audit_decision(turn, folge, entscheidungs_hash)
+    await _write_decision_receipt(turn, folge, audit_ereignis, entscheidungs_hash)
+
+    if typ != "permission_gate":
+        _send_decision_ping(turn, ergebnis)
 
     fn_ticker = getattr(app_main, "add_ticker", None)
     if fn_ticker:

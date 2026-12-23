@@ -28,7 +28,6 @@
       "archon/routers/chat.py:_prepare_chat_stream_context": 44,
       "archon/routers/container_ops.py:send_prompt_to_agent": 64,
       "archon/routers/decisions.py:_decision_followup": 32,
-      "archon/routers/decisions.py:api_decide_decision": 92,
       "archon/routers/decisions.py:api_decide_permission_gate": 34,
       "archon/routers/decisions.py:register_decision": 33,
       "archon/routers/guardian.py:api_get_guardian_config": 33,
@@ -351,7 +350,7 @@
       "archon/routers/chat.py": 1,
       "archon/routers/containers.py": 10,
       "archon/routers/context_help.py": 7,
-      "archon/routers/decisions.py": 17,
+      "archon/routers/decisions.py": 16,
       "archon/routers/hermes_ops.py": 4,
       "archon/routers/hermes_profiles.py": 1,
       "archon/routers/hermes_proxy.py": 1,
@@ -417,7 +416,7 @@
     "type_ignores_meta": {
       "files": 73,
       "note": "2026-12-21: backend/wasm_sandbox.py 2 -> 0 (unused type: ignore entfernt); Gesamtzahl 362 -> 360 in 73 Dateien.",
-      "total": 353
+      "total": 352
     }
   },
   "audit_context": {

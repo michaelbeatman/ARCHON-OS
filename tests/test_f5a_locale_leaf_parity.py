@@ -27,7 +27,8 @@ LANGUAGES = (
 )
 # Messbeleg v0.6.8.3 (07.12.2026): 5801 + 14 neue i18n-Leaf-Keys (Inbox-Marker,
 # Settings-Fullscreen, App-Frame-Studio Raster/Resize, Dashboard-Tooltip) = 5815.
-EXPECTED_REFERENCE_KEYS = 5931
+# 23.12.2026: 5931 + 12 Keys der Vorschau vor dem Veroeffentlichen (ui.release_push) = 5943.
+EXPECTED_REFERENCE_KEYS = 5943
 
 # Dokumentierte CLDR-Ausnahme: Russisch benötigt zusätzlich ``few``/``many``.
 # Diese 20 Blätter sind abschlossene Positivliste — jede neue Abweichung ist rot.

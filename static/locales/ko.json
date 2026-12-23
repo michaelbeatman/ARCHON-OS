@@ -4888,6 +4888,20 @@
       "column_done": "완료",
       "node_blocked_title": "현재 차단됨"
     },
+    "release_push": {
+      "title": "다음 내용이 공개됩니다",
+      "target": "브랜치 {branch}에서 {target}(으)로, 전체 공개",
+      "files": "변경된 파일을 선택하세요",
+      "no_files": "변경된 파일이 없습니다",
+      "commits": "함께 업로드되는 완료된 커밋",
+      "commit_files": "이 커밋에 포함된 파일",
+      "artifacts": "릴리스가 직접 조정하는 파일",
+      "protected": "보호됨, 절대 공개되지 않음",
+      "cancel": "취소",
+      "confirm": "지금 공개",
+      "cancelled": "취소됨, 공개된 내용 없음",
+      "failed": "공개할 수 없습니다: "
+    },
     "system_settings": {
       "state_inactive": "비활성",
       "state_active": "활성",

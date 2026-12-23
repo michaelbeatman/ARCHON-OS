@@ -128,6 +128,8 @@ def _run_git(args: List[str], timeout: int = 60) -> Dict[str, Any]:
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             env=env,
             start_new_session=is_posix,
         )
@@ -361,6 +363,14 @@ def calculate_next_version(current_ver: str, step: str = "subpatch") -> str:
     return cur
 
 
+def _plan_version(cur_version: str, target_version: Optional[str], step: str) -> str:
+    """Zielversion: freie Eingabe vor Schritt, ohne etwas zu schreiben."""
+    wanted = (target_version or "").strip()
+    if wanted:
+        return wanted if wanted.startswith("v") else f"v{wanted}"
+    return cur_version if step == "none" else calculate_next_version(cur_version, step=step)
+
+
 def set_custom_version(target_version: Optional[str] = None, step: str = "custom", reason: str = "") -> Tuple[str, str]:
     """Setzt oder berechnet die Zielversion in config/version.json."""
     vpath = os.path.join(WORKSPACE_DIR, "config", "version.json")
@@ -374,14 +384,7 @@ def set_custom_version(target_version: Optional[str] = None, step: str = "custom
 
     cur_version = vdata.get("version", "v0.3.8")
 
-    if target_version and target_version.strip():
-        new_version = target_version.strip()
-        if not new_version.startswith("v"):
-            new_version = f"v{new_version}"
-    elif step == "none":
-        new_version = cur_version
-    else:
-        new_version = calculate_next_version(cur_version, step=step)
+    new_version = _plan_version(cur_version, target_version, step)
 
     vdata["previous_version"] = cur_version
     vdata["version"] = new_version
@@ -1063,98 +1066,84 @@ def _restart_with_health_gate(snapshot_id: str) -> Dict[str, Any]:
     return result
 
 
-@keep_runtime_files(WORKSPACE_DIR)
-def push_changes(commit_message: Optional[str] = None, custom_version: Optional[str] = None, version_step: str = "custom") -> Dict[str, Any]:
-    """
-    Sammelt alle lokalen Änderungen ein, wendet die gewünschte Version an,
-    prüft Master-Autorisierung, committet und pusht zu GitHub origin/main inklusive Release-Tag.
-    """
+def _run_sync_script(*args: str) -> bool:
+    """Startet scripts/sync_release_artifacts.py, falls vorhanden. True bei Erfolg."""
+    script = os.path.join(WORKSPACE_DIR, "scripts", "sync_release_artifacts.py")
+    if not os.path.isfile(script):
+        return False
+    done = subprocess.run([sys.executable, script, *args], cwd=WORKSPACE_DIR, check=False, timeout=60,
+                          stdout=subprocess.DEVNULL)
+    return done.returncode == 0
+
+
+def _push_refusal() -> Optional[Dict[str, Any]]:
+    """Grund, warum diese Instanz nichts veroeffentlichen darf oder kann, sonst None."""
     if not _has_git_repo():
         return {
             "status": "unsupported_in_container",
             "message": f"Release-Push im Container nicht moeglich. {_CONTAINER_NO_GIT_HINT}",
         }
-    auth = get_github_auth_info()
-    if not auth["can_push"]:
+    if not get_github_auth_info()["can_push"]:
         return {
             "status": "forbidden",
             "message": "Push verweigert: Diese Instanz ist als Read-Only Client konfiguriert oder besitzt keinen autorisierten GitHub Master-Token. Nur Michael darf Releases auf GitHub pushen."
         }
+    return None
 
-    status_chk = _run_git(["status", "--porcelain"])
-    if not status_chk["success"]:
-        return {"status": "error", "message": f"Git Status fehlgeschlagen: {status_chk['stderr']}"}
 
-    dirty = bool(status_chk["stdout"].strip())
-    if not dirty:
+def get_push_preview() -> Dict[str, Any]:
+    """Zeigt vor dem Hochladen, welche Dateien und Commits auf welchen Zweig gehen."""
+    from backend import release_push
+
+    refusal = _push_refusal()
+    if refusal:
+        return refusal
+    try:
+        return release_push.build_preview(_run_git, WORKSPACE_DIR)
+    except release_push.ReleaseError as exc:
+        return {"status": exc.status, "message": str(exc)}
+
+
+def push_changes(
+    commit_message: Optional[str] = None,
+    custom_version: Optional[str] = None,
+    version_step: str = "custom",
+    files: Optional[List[str]] = None,
+    preview_id: str = "",
+) -> Dict[str, Any]:
+    """
+    Veröffentlicht genau die in der Vorschau ausgewählten Dateien auf GitHub main.
+
+    Ohne gültige Vorschau passiert nichts. Regeln und Ablauf: backend/release_push.py.
+    """
+    from backend import release_push
+
+    refusal = _push_refusal()
+    if refusal:
+        return refusal
+    note = (commit_message or "").strip()
+    current = get_system_version_info().get("version", "v0.3.8")
+
+    def prepare() -> Tuple[str, str]:
+        old_ver, new_ver = set_custom_version(target_version=custom_version, step=version_step, reason=note)
+        _run_sync_script(old_ver, new_ver)
+        return old_ver, new_ver
+
+    try:
+        return release_push.publish(
+            _run_git, WORKSPACE_DIR,
+            files=files or [], preview_id=preview_id, prepare=prepare,
+            sync_pins=lambda: _run_sync_script("--pins"),
+            message=note,
+            fallback_note=f"Dev-Sync {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}",
+            current_version=current,
+            planned_version=_plan_version(current, custom_version, version_step),
+        )
+    except release_push.ReleaseError as exc:
+        return {"status": exc.status, "message": str(exc)}
+    finally:
         invalidate(get_update_status)
         invalidate(get_local_changes)
-        return {"status": "nothing_to_commit", "message": "Keine neuen lokalen Aenderungen zum Veroeffentlichen vorhanden."}
-
-    # 1. Flexible Versionierung (Benutzer-Eingabe oder Step)
-    user_note = commit_message.strip() if commit_message else ""
-    old_ver, new_ver = set_custom_version(target_version=custom_version, step=version_step, reason=user_note)
-    _sync_script = os.path.join(WORKSPACE_DIR, "scripts", "sync_release_artifacts.py")
-    if os.path.isfile(_sync_script):
-        subprocess.run([sys.executable, _sync_script, old_ver, new_ver], cwd=WORKSPACE_DIR, check=False, timeout=60)
-
-    # 2. git add -A (inklusive aktualisierter config/version.json + Doku/Compose/Site)
-    add_res = _run_git(["add", "-A"])
-    if not add_res["success"]:
-        return {"status": "error", "message": f"Git Add fehlgeschlagen: {add_res['stderr']}"}
-
-    # 3. git commit -m
-    ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-    if user_note:
-        msg = f"Release {new_ver}: {user_note}"
-    else:
-        msg = f"Release {new_ver}: Dev-Sync {ts}"
-
-    commit_res = _run_git(["commit", "-m", msg])
-    if not commit_res["success"]:
-        return {"status": "error", "message": f"Git Commit fehlgeschlagen: {commit_res['stderr'] or commit_res['stdout']}"}
-
-    # 4. Release-Tag setzen
-    tag_res = {"success": True}
-    if new_ver != old_ver:
-        tag_res = _run_git(["tag", "-a", new_ver, "-m", f"Release {new_ver}: {msg}"])
-    if not tag_res["success"]:
-        _run_git(["tag", "-f", "-a", new_ver, "-m", f"Release {new_ver}: {msg}"])
-
-    # 4b. Gate-Pins auf den Release-Commit nachziehen, damit CI-Pin-Tests gruen bleiben
-    if os.path.isfile(_sync_script):
-        pin_run = subprocess.run([sys.executable, _sync_script, "--pins"], cwd=WORKSPACE_DIR, check=False, timeout=30)
-        if pin_run.returncode == 0:
-            _run_git(["add", "config/architecture_budget.json", "docs/system/ARCHITECTURE_BUDGET_2026.md",
-                      "tests/test_fix_all_m9_ci.py", "tests/test_m10_docs_fixes.py", "tests/test_open_domain09_boundaries.py"])
-            _run_git(["commit", "-m", f"chore(gates): Pins nach Release {new_ver} nachgezogen"])
-
-    # 5. Pull rebase to ensure clean linear history
-    pull_res = _run_git(["pull", "origin", "main", "--rebase"], timeout=60)
-    if not pull_res["success"]:
-        _run_git(["rebase", "--abort"], timeout=30)
-        return {"status": "error", "message": f"Git Pull Rebase vor Push fehlgeschlagen: {pull_res['stderr'] or pull_res['stdout']}"}
-
-    # 6. Git Push mit Tags
-    push_res = _run_git(["push", "origin", "main", "--tags"], timeout=60)
-    if not push_res["success"]:
-        # Fallback: Push Branch zuerst, dann Tag einzeln
-        push_branch = _run_git(["push", "origin", "main"], timeout=60)
-        if not push_branch["success"]:
-            return {"status": "error", "message": f"Git Push fehlgeschlagen: {push_branch['stderr']}"}
-        _run_git(["push", "origin", new_ver], timeout=30)
-
-    new_head = _read_git_head_native().get("commit", "unknown")
-    invalidate(get_update_status)
-    invalidate(get_local_changes)
-    return {
-        "status": "success",
-        "commit": new_head,
-        "version": new_ver,
-        "previous_version": old_ver,
-        "commit_message": msg,
-        "message": f"Release {new_ver} erfolgreich zu GitHub hochgeladen (Commit {new_head})!"
-    }
 
 
 def rollback_snapshot(snapshot_id: str) -> Dict[str, Any]:
@@ -1297,6 +1286,8 @@ if __name__ == "__main__":
     parser.add_argument("--apply", action="store_true", help="Update ausführen (mit Pre-Backup)")
     parser.add_argument("--backup", action="store_true", help="Nur manuellen Snapshot erstellen")
     parser.add_argument("--list-snapshots", action="store_true", help="Vorhandene Snapshots auflisten")
+    parser.add_argument("--push-preview", action="store_true", help="Zeigen, was veröffentlicht würde")
+    parser.add_argument("--push", action="store_true", help="Auswahl veröffentlichen (JSON über die Standardeingabe)")
     parser.add_argument("--rollback", type=str, help="Snapshot-ID zur Wiederherstellung angeben")
     args = parser.parse_args()
 
@@ -1308,6 +1299,15 @@ if __name__ == "__main__":
         print(json.dumps(create_snapshot(tag="manual"), indent=2, ensure_ascii=False))
     elif args.list_snapshots:
         print(json.dumps(list_snapshots(), indent=2, ensure_ascii=False))
+    elif args.push_preview:
+        print(json.dumps(get_push_preview()))
+    elif args.push:
+        order = json.load(sys.stdin)
+        print(json.dumps(push_changes(
+            commit_message=order.get("message"), custom_version=order.get("version"),
+            version_step=str(order.get("step") or "custom"), files=order.get("files"),
+            preview_id=str(order.get("preview_id") or ""),
+        )))
     elif args.rollback:
         print(json.dumps(rollback_snapshot(args.rollback), indent=2, ensure_ascii=False))
     else:

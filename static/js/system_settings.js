@@ -2940,13 +2940,20 @@ async function pushChangesToGitHub() {
         const customVer = targetInput ? targetInput.value.trim() : "";
         const stepVal = window._activeVersionStep || "custom";
 
+        const choice = await window.chooseReleaseFiles();
+        if (!choice) {
+          if (badge) badge.innerText = cfgT('ui.release_push.cancelled', "Abgebrochen, nichts veröffentlicht");
+          return;
+        }
+
         const res = await fetch("/api/v1/system/update/push", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             message: msg,
             version: customVer,
-            step: stepVal
+            step: stepVal,
+            ...choice
           })
         });
         const data = await res.json();
@@ -2965,16 +2972,16 @@ async function pushChangesToGitHub() {
             badge.className = "px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20";
           }
         } else {
-          showPushResult(`Push fehlgeschlagen: ${data.message || cfgT('ui.system_settings.unknown_error', "Unbekannter Fehler")}`, "error");
+          showPushResult(`Push fehlgeschlagen: ${data.message || data.detail || cfgT('ui.system_settings.unknown_error', "Unbekannter Fehler")}`, "error");
           if (badge) {
             badge.innerText = cfgT('ui.system_settings.error', "Fehler");
             badge.className = "px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-500/10 text-rose-600 border border-rose-500/20";
           }
         }
       } catch (err) {
-        showPushResult(cfgT('ui.system_settings.push_network_error', "Netzwerkfehler beim Pushen: ") + err.message, "error");
+        showPushResult(cfgT('ui.release_push.failed', "Veröffentlichen nicht möglich: ") + err.message, "error");
         if (badge) {
-          badge.innerText = "Netzwerkfehler";
+          badge.innerText = cfgT('ui.system_settings.error', "Fehler");
           badge.className = "px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-500/10 text-rose-600 border border-rose-500/20";
         }
       } finally {

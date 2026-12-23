@@ -359,7 +359,7 @@
       "archon/routers/proxies.py": 1,
       "archon/routers/resilience.py": 11,
       "archon/routers/router_registry.py": 1,
-      "archon/routers/system.py": 34,
+      "archon/routers/system.py": 30,
       "archon/routers/telemetry.py": 11,
       "archon/routers/vault.py": 1,
       "archon/services/lifecycle.py": 1,
@@ -418,7 +418,7 @@
     "type_ignores_meta": {
       "files": 76,
       "note": "2026-12-21: backend/wasm_sandbox.py 2 -> 0 (unused type: ignore entfernt); Gesamtzahl 362 -> 360 in 73 Dateien.",
-      "total": 352
+      "total": 348
     }
   },
   "audit_context": {

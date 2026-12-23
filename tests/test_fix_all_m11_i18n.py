@@ -24,7 +24,8 @@ EXPECTED_NEW_KEYS = 30
 # Soll: v0.6.8.3 hat 14 weitere i18n-Leaf-Keys in allen 11 Katalogen ergaenzt
 # (Inbox-Marker, Settings-Fullscreen, App-Frame-Studio Raster/Resize, Dashboard-Tooltip);
 # gemessen in test_f5a_locale_leaf_parity.py (5815).
-EXPECTED_REFERENCE_KEYS = 5931
+# 23.12.2026: 5931 + 12 Keys der Vorschau vor dem Veroeffentlichen (ui.release_push) = 5943.
+EXPECTED_REFERENCE_KEYS = 5943
 
 
 def _load(name: str, path: pathlib.Path):

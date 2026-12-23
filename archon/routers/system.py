@@ -63,6 +63,9 @@ class SystemUpdatePushRequest(BaseModel):
     message: Optional[str] = None
     version: Optional[str] = None
     step: str = "custom"
+    files: List[str] = []
+    preview_id: str = ""
+    passkey_proof_token: Optional[str] = None
 
 
 class SystemUpdateApplyRequest(BaseModel):
@@ -443,17 +446,21 @@ def api_system_update_local_changes(force: bool = False):
     return system_updater.get_local_changes()
 
 
+@router.post("/api/v1/system/update/push-preview")
+def api_system_update_push_preview(request: Request):
+    """Zeigt vor dem Hochladen Dateien, Commits und Zielzweig."""
+    _require_admin(request)
+    from backend import host_updater_client
+
+    return host_updater_client.push_preview()
+
+
 @router.post("/api/v1/system/update/push")
 def api_system_update_push(request: Request, payload: SystemUpdatePushRequest = Body(default=SystemUpdatePushRequest())):
     _require_admin(request)
-    payload = payload.model_dump()  # type: ignore[assignment]# RBAC: Admin-Sache
-    from backend import (
-        system_updater,  # kein reload: zerstoerte Caches und kostete ~0.5-1.5s/Request
-    )
-    msg = payload.get("message")  # type: ignore[attr-defined]
-    version = payload.get("version")  # type: ignore[attr-defined]
-    step = payload.get("step", "custom")  # type: ignore[attr-defined]
-    return system_updater.push_changes(commit_message=msg, custom_version=version, version_step=step)
+    from backend import host_updater_client
+
+    return host_updater_client.push_release(request, payload.model_dump())
 
 
 @router.post("/api/v1/system/update/apply")

@@ -4888,6 +4888,20 @@
       "column_done": "完了",
       "node_blocked_title": "現在ブロック中"
     },
+    "release_push": {
+      "title": "公開される内容",
+      "target": "ブランチ {branch} から {target} へ（一般公開）",
+      "files": "変更されたファイルを選択してください",
+      "no_files": "変更されたファイルはありません",
+      "commits": "一緒にアップロードされる完了済みコミット",
+      "commit_files": "これらのコミット内のファイル",
+      "artifacts": "リリース時に自動調整されるファイル",
+      "protected": "保護対象のため公開されません",
+      "cancel": "キャンセル",
+      "confirm": "今すぐ公開",
+      "cancelled": "キャンセルしました。何も公開されていません",
+      "failed": "公開できません: "
+    },
     "system_settings": {
       "state_inactive": "無効",
       "state_active": "有効",

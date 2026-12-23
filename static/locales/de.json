@@ -4888,6 +4888,20 @@
       "column_done": "Abgeschlossen",
       "node_blocked_title": "Aktuell blockiert"
     },
+    "release_push": {
+      "title": "Das wird veröffentlicht",
+      "target": "Zweig {branch} nach {target}, öffentlich sichtbar",
+      "files": "Geänderte Dateien, bitte auswählen",
+      "no_files": "Keine geänderten Dateien",
+      "commits": "Fertige Commits, die mit hochgeladen werden",
+      "commit_files": "Dateien in diesen Commits",
+      "artifacts": "Passt das Release selbst an",
+      "protected": "Geschützt, wird nie veröffentlicht",
+      "cancel": "Abbrechen",
+      "confirm": "Jetzt veröffentlichen",
+      "cancelled": "Abgebrochen, nichts veröffentlicht",
+      "failed": "Veröffentlichen nicht möglich: "
+    },
     "system_settings": {
       "state_inactive": "Inaktiv",
       "state_active": "Aktiv",

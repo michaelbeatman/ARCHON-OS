@@ -46,6 +46,7 @@ def _load_secret() -> str:
 
 SECRET = _load_secret()
 _JOB_LOCK = threading.Lock()
+_RELEASE_LOCK = threading.Lock()
 _JOB_STATE: Dict[str, Any] = {
     "status": "idle",
     "action": None,
@@ -68,6 +69,18 @@ def _verify_hmac(ts_header: str, sig_header: str, body: bytes) -> bool:
     msg = f"{ts}.".encode("utf-8") + body
     expected = hmac.new(SECRET.encode("utf-8"), msg, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, sig_header.strip().lower())
+
+
+def _run_release(flag: str, body: bytes = b"") -> Dict[str, Any]:
+    """Vorschau oder Veroeffentlichung ueber den geprueften Weg in backend/release_push.py."""
+    done = subprocess.run(
+        [sys.executable, "-m", "backend.system_updater", flag],
+        cwd=str(REPO_ROOT), input=body, capture_output=True, timeout=600,
+    )
+    try:
+        return dict(json.loads(done.stdout.decode("utf-8").strip().splitlines()[-1]))
+    except (ValueError, IndexError):
+        return {"status": "error", "message": done.stderr.decode("utf-8", "replace")[-1000:] or "Keine Antwort"}
 
 
 def _run_update_job(action: str) -> None:
@@ -114,16 +127,6 @@ def _run_update_job(action: str) -> None:
             )
             logs.append(f"$ docker compose up -d --build archon-os\n{up.stdout}\n{up.stderr}")
             code = up.returncode
-        elif action == "push":
-            push = subprocess.run(
-                ["git", "push", "origin", "main"],
-                cwd=str(REPO_ROOT),
-                capture_output=True,
-                text=True,
-                timeout=120,
-            )
-            logs.append(f"$ git push origin main\n{push.stdout}\n{push.stderr}")
-            code = push.returncode
         else:
             raise ValueError(f"Unsupported action: {action}")
 
@@ -168,22 +171,30 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         length = int(self.headers.get("Content-Length", "0") or "0")
-        body = self.rfile.read(min(length, 16384))
+        body = self.rfile.read(min(length, 1_048_576))
         ts = self.headers.get("X-Archon-Timestamp", "")
         sig = self.headers.get("X-Archon-Signature", "")
         if not _verify_hmac(ts, sig, body):
             self._send(403, {"error": "invalid_signature"})
             return
-        if self.path not in ("/update", "/push"):
+        if self.path in ("/push-preview", "/push"):
+            if not _RELEASE_LOCK.acquire(blocking=False):
+                self._send(409, {"error": "already_running"})
+                return
+            try:
+                self._send(200, _run_release("-" + self.path.replace("/", "-"), body))
+            finally:
+                _RELEASE_LOCK.release()
+            return
+        if self.path != "/update":
             self._send(404, {"error": "not_found"})
             return
         with _JOB_LOCK:
             if _JOB_STATE.get("status") == "running":
                 self._send(409, {"error": "already_running", "job": dict(_JOB_STATE)})
                 return
-        action = "update" if self.path == "/update" else "push"
-        threading.Thread(target=_run_update_job, args=(action,), daemon=True).start()
-        self._send(202, {"status": "started", "action": action})
+        threading.Thread(target=_run_update_job, args=("update",), daemon=True).start()
+        self._send(202, {"status": "started", "action": "update"})
 
 
 if __name__ == "__main__":

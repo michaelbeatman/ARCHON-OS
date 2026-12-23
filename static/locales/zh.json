@@ -4888,6 +4888,20 @@
       "column_done": "已完成",
       "node_blocked_title": "当前被阻塞"
     },
+    "release_push": {
+      "title": "以下内容将被发布",
+      "target": "分支 {branch} 到 {target}，公开可见",
+      "files": "已更改的文件，请选择",
+      "no_files": "没有已更改的文件",
+      "commits": "将一并上传的已完成提交",
+      "commit_files": "这些提交中的文件",
+      "artifacts": "由发布流程自动调整",
+      "protected": "受保护，绝不发布",
+      "cancel": "取消",
+      "confirm": "立即发布",
+      "cancelled": "已取消，未发布任何内容",
+      "failed": "无法发布："
+    },
     "system_settings": {
       "state_inactive": "未启用",
       "state_active": "已启用",

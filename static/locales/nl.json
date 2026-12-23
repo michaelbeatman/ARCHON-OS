@@ -4892,6 +4892,20 @@
       "column_done": "Voltooid",
       "node_blocked_title": "Momenteel geblokkeerd"
     },
+    "release_push": {
+      "title": "Dit wordt gepubliceerd",
+      "target": "Branch {branch} naar {target}, openbaar zichtbaar",
+      "files": "Gewijzigde bestanden, maak een keuze",
+      "no_files": "Geen gewijzigde bestanden",
+      "commits": "Voltooide commits die ook worden geüpload",
+      "commit_files": "Bestanden in deze commits",
+      "artifacts": "Past de release zelf aan",
+      "protected": "Beschermd, wordt nooit gepubliceerd",
+      "cancel": "Annuleren",
+      "confirm": "Nu publiceren",
+      "cancelled": "Geannuleerd, niets gepubliceerd",
+      "failed": "Publiceren niet mogelijk: "
+    },
     "system_settings": {
       "state_inactive": "Inactief",
       "state_active": "Actief",

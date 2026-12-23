@@ -51,7 +51,7 @@ def _require_passkey_proof(request: Request, token: Optional[str], action: str, 
         )
 
 
-def _signed_post(path: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+def _signed_post(path: str, payload: Dict[str, Any], timeout: float = 8.0) -> Dict[str, Any]:
     secret = _updater_secret()
     if not secret:
         raise HTTPException(status_code=503, detail="ARCHON_HOST_UPDATER_SECRET ist nicht konfiguriert.")
@@ -69,13 +69,43 @@ def _signed_post(path: str, payload: Dict[str, Any]) -> Dict[str, Any]:
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=8.0) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="ignore")
         raise HTTPException(status_code=exc.code, detail=detail or str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"Host-Updater nicht erreichbar: {exc}") from exc
+
+
+def _push_runs_on_host() -> bool:
+    """Im Container gibt es kein .git, dort uebernimmt der Host-Updater."""
+    from backend import system_updater
+
+    return not system_updater._has_git_repo() and probe_host_updater()
+
+
+def push_preview() -> Dict[str, Any]:
+    """Vorschau der Veroeffentlichung, lokal oder ueber den Host-Updater."""
+    from backend import system_updater
+
+    if _push_runs_on_host():
+        return {**_signed_post("/push-preview", {}, timeout=120.0), "passkey_required": True}
+    return system_updater.get_push_preview()
+
+
+def push_release(request: Request, payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Veroeffentlicht die Auswahl. Ueber den Host-Updater nur mit Passkey."""
+    from backend import system_updater
+
+    if _push_runs_on_host():
+        _require_passkey_proof(request, payload.pop("passkey_proof_token", None), "system_update_push", "archon-os")
+        return _signed_post("/push", payload, timeout=600.0)
+    return system_updater.push_changes(
+        commit_message=payload.get("message"), custom_version=payload.get("version"),
+        version_step=payload.get("step") or "custom", files=payload.get("files"),
+        preview_id=payload.get("preview_id") or "",
+    )
 
 
 def apply_update_with_passkey(

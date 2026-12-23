@@ -61,9 +61,9 @@ def test_geaenderte_datei_ueberlebt_stash_und_pull(clone: Path):
 
 def test_alle_pulls_sind_geschuetzt_und_dateien_ignoriert():
     updater = (ROOT / "backend/system_updater.py").read_text(encoding="utf-8")
-    for name in ("apply_update", "push_changes"):
-        assert f"@keep_runtime_files(WORKSPACE_DIR)\ndef {name}(" in updater
-    assert updater.count('"pull"') == 2
+    assert "@keep_runtime_files(WORKSPACE_DIR)\ndef apply_update(" in updater
+    # Das Veroeffentlichen holt nichts mehr selbst, es bleibt nur der Pull im Update.
+    assert updater.count('"pull"') == 1
     daemon = (ROOT / "scripts/host_updater_daemon.py").read_text(encoding="utf-8")
     assert daemon.count('"pull"') == daemon.count("with keep_runtime_files(") == 1
     ignored = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()

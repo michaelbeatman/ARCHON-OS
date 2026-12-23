@@ -102,6 +102,21 @@ def test_rotation_behaelt_die_neuesten_staende(manager):
     ]
 
 
+def test_klartext_kopien_laufen_nur_mit_verschluesseltem_ersatz_aus(manager):
+    backups, now = Path(manager.backup_dir), time.time()
+    for name, days in {
+        "a_20260101_000000.secret.gz": 40, "a_20260102_000000.secret.gz": 1,
+        "a_20260103_000000.secret.sealed": 0, "b_20260101_000000.secret.gz": 40,
+    }.items():
+        (backups / name).write_bytes(b"x")
+        os.utime(backups / name, (now - days * 86400,) * 2)
+    manager._rotate_backups(keep_days=7)
+    # a: nur die alte Klartext-Kopie geht; b hat keinen verschluesselten Ersatz.
+    assert sorted(os.listdir(backups)) == [
+        "a_20260102_000000.secret.gz", "a_20260103_000000.secret.sealed", "b_20260101_000000.secret.gz",
+    ]
+
+
 def test_versiegeln_und_oeffnen(tmp_path):
     code, public = crypto.generate_recovery_code()
     for size in (0, 1, crypto._CHUNK, crypto._CHUNK + 1, 3 * crypto._CHUNK):

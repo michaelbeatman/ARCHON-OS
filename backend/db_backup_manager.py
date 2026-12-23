@@ -657,10 +657,14 @@ class DBBackupManager:
             for f in os.listdir(self.backup_dir):
                 if f.endswith(_BACKUP_SUFFIXES) or _SET_MANIFEST_RE.match(f):
                     series.setdefault(re.sub(r"_\d{8}_\d{6}(?=\.)", "", f), []).append(f)
-            for names in series.values():
+            for key, names in series.items():
+                # Unverschluesselte Kopien laufen ganz aus, sobald dieselbe Datei
+                # auch verschluesselt vorliegt.
+                replaced = key.endswith(".secret.gz") and key[:-3] + ".sealed" in series
+                keep = 0 if replaced else _KEEP_NEWEST
                 paths = [os.path.join(self.backup_dir, f) for f in names]
                 paths.sort(key=os.path.getmtime, reverse=True)
-                for f_path in paths[_KEEP_NEWEST:]:
+                for f_path in paths[keep:]:
                     if datetime.datetime.fromtimestamp(os.path.getmtime(f_path)) < cutoff:
                         os.remove(f_path)
         except OSError as exc:

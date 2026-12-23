@@ -9,6 +9,7 @@ import threading
 import time
 import uuid
 import weakref
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, AsyncGenerator, Dict, List, Optional
 
@@ -238,6 +239,284 @@ def _detect_chat_silent_failure(run_id: str, final_output: str) -> List[str]:
         flags = ["detector_unavailable"]
         _audit_silent_failure(run_id, flags)
         return flags
+
+
+@dataclass(frozen=True)
+class _DispatchRequest:
+    """Unveränderliche Angaben eines Aufrufs, die für jeden Fallback-Hop gelten."""
+
+    messages: List[Dict]
+    provider: str
+    api_keys: Dict[str, str]
+    agent_id: str
+    role: str
+    category: str
+    flightlog_run_id: str
+
+
+@dataclass(frozen=True)
+class _ProviderHop:
+    """Geprüfter und bereinigter Aufruf genau eines Kandidatenmodells."""
+
+    model: str
+    provider: str
+    target_url: str
+    headers: Dict[str, str]
+    payload: Optional[Dict[str, Any]]
+    is_local: bool
+    session_id: str
+    gate: Dict[str, Any]
+
+
+def _resolve_gate_and_candidates(
+    gate: Dict[str, Any], provider: str, model: str
+) -> tuple[str, List[str]]:
+    """Übernimmt die Gate-Umleitung und baut die Fallback-Kette."""
+    if gate.get("routed_to_local"):
+        provider = "local"
+        model = str(gate.get("model") or model)
+    elif gate.get("provider"):
+        provider = str(gate.get("provider"))
+        model = str(gate.get("model") or model)
+
+    prov_low = provider.lower().strip()
+    if prov_low == "openrouter" and model in AUTO_MODEL_MAP:
+        model = AUTO_MODEL_MAP[model]
+    candidate_models = [model]
+    if prov_low == "openrouter" and not gate.get("zero_egress_active"):
+        for fb in OPENROUTER_FALLBACK_CHAIN:
+            if fb != model and fb not in candidate_models:
+                candidate_models.append(fb)
+    return provider, candidate_models
+
+
+def _inject_hop_trace(
+    request_headers: Dict[str, str], label: str
+) -> tuple[Dict[str, str], str, str]:
+    """D16/H2: eigene Kind-Span je Provider-Hop; liefert Header, Trace- und Span-ID.
+
+    C1: Die Kind-ID des tatsächlich gesendeten Dispatch-Spans wird festgehalten.
+    Der with-Block stellt danach den Eltern-Span wieder her; ohne das Festhalten
+    signierte der Audit den Eltern-Span.
+    """
+    trace_id = ""
+    span_id = ""
+    try:
+        from backend.trace_context import child_span, current_trace_id, inject_headers
+
+        with child_span() as (_ctid, child_span_id, _parent):
+            request_headers = inject_headers(request_headers)
+            span_id = str(child_span_id or "")
+            trace_id = current_trace_id()
+    except Exception as tr_exc:
+        logger.warning("[%s] Trace-Injektion am Provider-Hop fehlgeschlagen: %s", label, tr_exc)
+    return request_headers, trace_id, span_id
+
+
+def _mirror_hop_to_trace(hop: _ProviderHop, agent_id: str, provider: str, label: str) -> None:
+    """D13/HIGH: Flight-Event zusätzlich unter der Trace-ID spiegeln.
+
+    Der Dispatcher (A4) liest current_trace_id(); der Router schreibt unter
+    ``flightlog_run_id``.
+    """
+    try:
+        from backend.flightlog_backtester import mirror_flight_event_to_trace
+
+        mirror_flight_event_to_trace(
+            run_id=hop.session_id, agent_id=agent_id,
+            tool_name="llm_dispatch",
+            args={"model": hop.model, "provider": provider,
+                  "flightlog_run_id": hop.session_id},
+            tool_ok=True, tokens_used=0,
+        )
+    except Exception as fm_exc:
+        logger.debug("[%s] Flightlog-Trace-Mirror fehlgeschlagen: %s", label, fm_exc)
+
+
+async def _backoff_within_deadline(
+    chain_deadline: float, status_code: int, headers: Any, exhausted_message: str
+) -> None:
+    """D07: Backoff darf die Ketten-Deadline nicht sprengen."""
+    _backoff_budget = chain_deadline - time.monotonic()
+    if _backoff_budget <= 0:
+        raise TimeoutError(exhausted_message)
+    try:
+        await asyncio.wait_for(
+            _router_provider_backoff(status_code, dict(headers)),
+            timeout=min(_backoff_budget, 10.0),
+        )
+    except asyncio.TimeoutError:
+        raise TimeoutError("FALLBACK_CHAIN_DEADLINE: Backoff nicht innerhalb der Kette möglich")
+
+
+def _response_body_text(resp: Any) -> str:
+    """Antworttext für die Breaker-Prüfung; ohne lesbaren Inhalt leer."""
+    body = ""
+    try:
+        body = str(resp.text or "")
+    except Exception:
+        body = ""
+    if not body:
+        try:
+            body = json.dumps(resp.json())
+        except Exception:
+            body = ""
+    return body
+
+
+def _extract_completion_text(data: Any, eff_provider: str, m_try: str) -> str:
+    """Prüft die Antwortstruktur und liefert den nicht leeren Antworttext."""
+    if not isinstance(data, dict):
+        raise RuntimeError(f"Ungueltige LLM-Antwortstruktur von {eff_provider}/{m_try} (kein JSON-Objekt).")
+    if eff_provider == "anthropic":
+        blocks = data.get("content") or []
+        if not isinstance(blocks, list) or not blocks:
+            raise RuntimeError(f"Leere Anthropic-Antwort ohne content-Bloecke von {m_try}.")
+        raw_text = "".join(
+            b.get("text", "")
+            for b in blocks
+            if isinstance(b, dict) and b.get("type") == "text"
+        )
+    else:
+        choices = data.get("choices")
+        if not isinstance(choices, list) or not choices:
+            raise RuntimeError(f"Leere LLM-Antwort ohne choices von {eff_provider}/{m_try}.")
+        msg_obj = choices[0].get("message") if isinstance(choices[0], dict) else None
+        raw_text = msg_obj.get("content") if isinstance(msg_obj, dict) else None  # type: ignore[assignment]
+    if not isinstance(raw_text, str) or not raw_text.strip():
+        raise RuntimeError(f"Leerer LLM-Antworttext von {eff_provider}/{m_try} (HTTP 200 ohne Inhalt).")
+    return raw_text
+
+
+def _issue_completion_receipt(
+    hop: _ProviderHop, agent_id: str, messages: List[Dict], usage: Dict[str, Any], raw_text: str
+) -> None:
+    m_try = hop.model
+    p_toks = int(usage.get("prompt_tokens") or usage.get("input_tokens") or max(1, sum(len(str(m.get("content", ""))) for m in messages) // 4))
+    c_toks = int(usage.get("completion_tokens") or usage.get("output_tokens") or max(1, len(raw_text) // 4))
+    est_cost_unverified = True
+    est_cost = 0.0
+    try:
+        # R-B2 (Re-Audit D12): `estimate_cost_usd` existiert nicht —
+        # der Import schlug fehl und die Receipt enthielt dauerhaft 0.0.
+        from backend.llm_kernel import estimate_model_cost_usd
+        est_cost = float(estimate_model_cost_usd(m_try, p_toks, c_toks, provider=hop.provider))
+        est_cost_unverified = False
+    except Exception as cost_exc:
+        logger.error("[AgentRouter] Kostenberechnung fehlgeschlagen: %s", cost_exc)
+        # D12: nie 0.0 als realen Preis signieren — konservative
+        # Fallback-Schätzung und Unverifiziert-Marker in der Receipt.
+        est_cost = round((p_toks * 0.00000015) + (c_toks * 0.00000030), 6)
+    # D05/M: Receipt ist Pflicht — bei ARCHON_AUDIT_STRICT=1
+    # (Default) abbrechen, kein Erfolg ohne Ketteneintrag.
+    _issue_execution_receipt(
+        task_id=hop.session_id,
+        agent_role=agent_id or "router",
+        model_used=m_try,
+        prompt_tokens=p_toks,
+        completion_tokens=c_toks,
+        cost_usd=est_cost,
+        tools_invoked=["agent_router.chat_completion"] + (
+            ["cost_unverified"] if est_cost_unverified else []
+        ),
+    )
+
+
+def _issue_stream_receipt(
+    hop: _ProviderHop, agent_id: str, messages: List[Dict], provider: str, total_chars: int
+) -> None:
+    m_try = hop.model
+    _p_toks = max(1, sum(len(str(m.get("content", ""))) for m in messages) // 4)
+    _c_toks = max(1, total_chars // 4)
+    # D12: auch im Stream-Pfad echte Kosten schätzen.
+    _stream_cost_unverified = True
+    _stream_cost = 0.0
+    try:
+        from backend.llm_kernel import estimate_model_cost_usd
+        _stream_cost = float(
+            estimate_model_cost_usd(m_try, _p_toks, _c_toks, provider=provider)
+        )
+        _stream_cost_unverified = False
+    except Exception as _cost_exc:
+        logger.error(
+            "[AgentRouter] Stream-Kostenberechnung fehlgeschlagen: %s", _cost_exc
+        )
+        _stream_cost = round((_p_toks * 0.00000015) + (_c_toks * 0.00000030), 6)
+    # D05/M: auch im Stream-Pfad kein Erfolg ohne
+    # signierten Receipt (STRICT fail-closed).
+    _issue_execution_receipt(
+        task_id=hop.session_id,
+        agent_role=agent_id or "router",
+        model_used=m_try,
+        prompt_tokens=_p_toks,
+        completion_tokens=_c_toks,
+        cost_usd=_stream_cost,
+        tools_invoked=["agent_router.stream_chat_completion"] + (
+            ["cost_unverified"] if _stream_cost_unverified else []
+        ),
+    )
+
+
+def _record_stream_hop_status(
+    hop: _ProviderHop, agent_id: str, provider: str, breaker: Any, breaker_key: str, status_code: int
+) -> None:
+    """Verbucht den HTTP-Status eines Stream-Hops beim Circuit-Breaker."""
+    if status_code in (401, 403, 404):
+        # C: Auth-/Routing-Fehler zaehlen weder als Success
+        # noch als Failure (sonst wird ein downer Provider
+        # durch 404-Fallbacks kuenstlich "gesund" gemeldet).
+        logger.debug(
+            "[AgentRouter Stream] Provider '%s' antwortete %s (kein Breaker-Event)",
+            provider, status_code,
+        )
+    elif status_code >= 500 or status_code == 429:
+        breaker.record_failure(breaker_key)
+    else:
+        # I3/H4a: Breaker-Success erst NACH der Payload-Validierung
+        # (siehe Ende von _relay_stream_body).
+        _mirror_hop_to_trace(hop, agent_id, provider, "AgentRouter Stream")
+
+
+def _record_stream_exception(eff_provider: str) -> None:
+    # B: der Half-Open-Probe muss bei Verbindungsfehlern als Failure
+    # verbucht werden, sonst bleibt `probing=True` gesetzt und
+    # allow() verweigert den Provider dauerhaft (gleiches Muster wie
+    # im Non-Stream-Pfad bei client.post).
+    try:
+        from backend.provider_circuit_breaker import (
+            normalize_provider_name,
+            provider_breaker,
+        )
+
+        # D06-03: auch der Exception-Pfad zählt auf den effektiven Hop,
+        # nicht auf den Eingangsprovider.
+        provider_breaker.record_failure(normalize_provider_name(eff_provider))
+    except Exception as _pb_err:
+        logger.debug(f"[AgentRouter Stream] Breaker-Failure-Record fehlgeschlagen: {_pb_err}")
+
+
+def _sse_piece(chunk: Dict[str, Any], eff_provider: str) -> str:
+    """Textanteil eines SSE-Chunks; leer, wenn der Chunk keinen Text trägt."""
+    if eff_provider == "anthropic":
+        if chunk.get("type") == "content_block_delta":
+            delta = chunk.get("delta", {})
+            if delta.get("type") == "text_delta":
+                return delta.get("text", "")
+        return ""
+    choices = chunk.get("choices") or []
+    if not choices:
+        return ""
+    choice = choices[0] or {}
+    delta = choice.get("delta") or {}
+    return delta.get("content", "")
+
+
+def _split_incomplete_tag(stream_buf: str) -> tuple[str, str]:
+    """Hält ein unvollständiges [EMAIL_N] / [GESCHÜTZT...]-Tag am Pufferende zurück."""
+    open_idx = stream_buf.rfind("[")
+    if open_idx != -1 and "]" not in stream_buf[open_idx:] and (len(stream_buf) - open_idx) < 32:
+        return stream_buf[:open_idx], stream_buf[open_idx:]
+    return stream_buf, ""
 
 
 class RoutePolicy:
@@ -1483,7 +1762,6 @@ class AgentRouter:
         from backend.llm_egress_guard import (
             AuditDispatchError,
             ZeroEgressBlockedError,
-            audit_dispatch_async,
             evaluate_and_gate_llm_dispatch,
         )
 
@@ -1500,236 +1778,159 @@ class AgentRouter:
             role=role,
             explicit_category=category,
         )
-        if gate.get("routed_to_local"):
-            provider = "local"
-            model = str(gate.get("model") or model)
-        elif gate.get("provider"):
-            provider = str(gate.get("provider"))
-            model = str(gate.get("model") or model)
-
-        prov_low = provider.lower().strip()
-        if prov_low == "openrouter" and model in AUTO_MODEL_MAP:
-            model = AUTO_MODEL_MAP[model]
-        candidate_models = [model]
-        if prov_low == "openrouter" and not gate.get("zero_egress_active"):
-            for fb in OPENROUTER_FALLBACK_CHAIN:
-                if fb != model and fb not in candidate_models:
-                    candidate_models.append(fb)
+        provider, candidate_models = _resolve_gate_and_candidates(gate, provider, model)
+        request = _DispatchRequest(
+            messages, provider, api_keys, agent_id, role, category, flightlog_run_id
+        )
 
         last_err = None
         client = self._get_shared_client()
         # D07/S-7.4: 90-s-Deadline für die GESAMTE Fallback-Kette, nicht 90 s
         # pro Hop. Sonst konnten N Kandidaten × 90 s + Backoff blockieren.
         chain_deadline = time.monotonic() + 90.0
-        if True:
-            for idx, m_try in enumerate(candidate_models):
-                if time.monotonic() >= chain_deadline:
-                    raise TimeoutError("FALLBACK_CHAIN_DEADLINE: 90 s der Provider-Kette überschritten")
-                try:
-                    from backend.llm_egress_guard import (
-                        enforce_egress_firewall_for_url,
-                        sanitize_llm_endpoint,
-                        sanitize_outbound_llm_payload,
+        for idx, m_try in enumerate(candidate_models):
+            if time.monotonic() >= chain_deadline:
+                raise TimeoutError("FALLBACK_CHAIN_DEADLINE: 90 s der Provider-Kette überschritten")
+            try:
+                hop = self._prepare_hop(
+                    request, m_try, "router", stream=False,
+                    max_tokens=max_tokens, reasoning_level=reasoning_level,
+                )
+                eff_provider = hop.provider
+                from backend.provider_circuit_breaker import (
+                    normalize_provider_name,
+                    provider_breaker,
+                )
+                breaker_key = normalize_provider_name(eff_provider)
+                if not provider_breaker.allow(breaker_key):
+                    # A: auch der Circuit-Breaker-Skip ist ein Fehlerfall —
+                    # ohne last_err wuerde die Kette still None zurueckgeben.
+                    last_err = RuntimeError(f"Provider '{breaker_key}' circuit-open")
+                    logger.warning(f"[AgentRouter] Provider '{breaker_key}' circuit-open — Fallback")
+                    continue
+                resp = await self._post_hop(
+                    client, hop, request, provider_breaker, breaker_key, chain_deadline
+                )
+                if resp.status_code in (429, 500, 502, 503, 504, 404) and idx < len(candidate_models) - 1:
+                    logger.warning(f"[AgentRouter] Model '{m_try}' -> {resp.status_code}, fallback '{candidate_models[idx+1]}'...")
+                    await _backoff_within_deadline(
+                        chain_deadline, resp.status_code, resp.headers,
+                        "FALLBACK_CHAIN_DEADLINE: 90 s der Provider-Kette überschritten",
                     )
-                    hop_gate = evaluate_and_gate_llm_dispatch(
-                        agent_id=agent_id,
-                        provider=provider,
-                        model=m_try,
-                        messages=messages,
-                        role=role,
-                        explicit_category=category,
-                    )
-                    eff_provider = "local" if hop_gate.get("routed_to_local") and prov_low not in ("local", "ollama", "lmstudio", "vllm") else provider
-                    # D06-03: allow() und record_*() teilen sich exakt diesen
-                    # kanonischen Key des tatsächlichen Ziel-Hops.
-                    eff_model = (hop_gate.get("model") or hop_gate.get("routed_model") or m_try) if hop_gate.get("routed_to_local") else m_try
-                    target_url, request_headers, client_payload = self._build_request_payload(
-                        messages, eff_provider, eff_model, api_keys, stream=False, max_tokens=max_tokens, reasoning_level=reasoning_level
-                    )
-                    enforce_egress_firewall_for_url(target_url, agent_id=agent_id)
-                    _, _, ep_zone = sanitize_llm_endpoint(target_url)
-                    is_local_hop = (
-                        bool(hop_gate.get("routed_to_local"))
-                        or ep_zone == "LOCAL_ON_PREM"
-                        or (eff_provider or "").strip().lower() in ("local", "ollama", "lmstudio", "vllm")
-                    )
-                    hop_sid = str(flightlog_run_id or f"router-{agent_id}-{uuid.uuid4().hex[:8]}")
-                    safe_payload = sanitize_outbound_llm_payload(
-                        client_payload,
-                        agent_id=agent_id,
-                        session_id=hop_sid,
-                        is_local=is_local_hop,
-                    )
-                    from backend.provider_circuit_breaker import (
-                        normalize_provider_name,
-                        provider_breaker,
-                    )
-                    breaker_key = normalize_provider_name(eff_provider)
-                    if not provider_breaker.allow(breaker_key):
-                        # A: auch der Circuit-Breaker-Skip ist ein Fehlerfall —
-                        # ohne last_err wuerde die Kette still None zurueckgeben.
-                        last_err = RuntimeError(f"Provider '{breaker_key}' circuit-open")
-                        logger.warning(f"[AgentRouter] Provider '{breaker_key}' circuit-open — Fallback")
-                        continue
-                    active_trace_id = ""
-                    active_span_id = ""
-                    try:
-                        from backend.trace_context import (
-                            child_span,
-                            current_trace_id,
-                            inject_headers,
-                        )
-                        with child_span() as (_hop_ctid, _hop_csid, _hop_parent):
-                            # D16/H2: NEUE Span-ID im traceparent — kein
-                            # Self-Parenting. active_trace_id bleibt dieselbe
-                            # Trace-ID (child_span() aendert nur die Span-ID).
-                            request_headers = inject_headers(request_headers)
-                            active_trace_id = current_trace_id()
-                            # C1: die Kind-ID des tatsaechlich gesendeten
-                            # Dispatch-Spans festhalten. Der with-Block stellt
-                            # danach den Eltern-Span wieder her — ohne dieses
-                            # Festhalten signierte der Audit den Eltern-Span.
-                            active_span_id = str(_hop_csid or "")
-                    except Exception as tr_exc:
-                        logger.warning("[AgentRouter] Trace-Injektion am Provider-Hop fehlgeschlagen: %s", tr_exc)
-                    _remaining = chain_deadline - time.monotonic()
-                    if _remaining <= 0:
-                        raise TimeoutError("FALLBACK_CHAIN_DEADLINE: 90 s der Provider-Kette überschritten")
-                    try:
-                        resp = await client.post(
-                            target_url, headers=request_headers, json=safe_payload,
-                            timeout=min(90.0, max(1.0, _remaining)),
-                        )
-                    except Exception:
-                        provider_breaker.record_failure(breaker_key)
-                        await _router_provider_backoff()
-                        raise
-                    # I3/H4a: Breaker-Event NUR mit validierter Nutzlast —
-                    # analog core_dispatcher._record_provider_hop. HTTP 200
-                    # ohne choices/content ist ein Failure, kein Success.
-                    _hop_body = ""
-                    try:
-                        _hop_body = str(resp.text or "")
-                    except Exception:
-                        _hop_body = ""
-                    if not _hop_body:
-                        try:
-                            _hop_body = json.dumps(resp.json())
-                        except Exception:
-                            _hop_body = ""
-                    _hop_outcome, _hop_reason = _record_router_provider_hop(
-                        provider_breaker, breaker_key, resp.status_code, _hop_body
-                    )
-                    if _hop_outcome == "neutral":
-                        logger.debug("[AgentRouter] Provider '%s' antwortete %s (kein Breaker-Event)", provider, resp.status_code)
-                        # D13/HIGH: Flightlog-Namensraum vereinheitlichen. Der
-                        # Dispatcher (A4) liest current_trace_id(); der Router
-                        # schreibt unter `flightlog_run_id`. Das Event wird
-                        # zusätzlich unter der Trace-ID gespiegelt.
-                        try:
-                            from backend.flightlog_backtester import mirror_flight_event_to_trace
-                            mirror_flight_event_to_trace(
-                                run_id=hop_sid, agent_id=agent_id,
-                                tool_name="llm_dispatch",
-                                args={"model": m_try, "provider": eff_provider,
-                                      "flightlog_run_id": hop_sid},
-                                tool_ok=True, tokens_used=0,
-                            )
-                        except Exception as fm_exc:
-                            logger.debug("[AgentRouter] Flightlog-Trace-Mirror fehlgeschlagen: %s", fm_exc)
-                    await audit_dispatch_async(
-                        agent_id=agent_id,
-                        provider=eff_provider,
-                        model=m_try,
-                        target_endpoint=target_url,
-                        http_status=resp.status_code,
-                        data_category=hop_gate["data_category"],
-                        zero_egress_active=hop_gate["zero_egress_active"],
-                        trace_id=active_trace_id,
-                        span_id=active_span_id,
-                    )
-                    if resp.status_code in (429, 500, 502, 503, 504, 404) and idx < len(candidate_models) - 1:
-                        logger.warning(f"[AgentRouter] Model '{m_try}' -> {resp.status_code}, fallback '{candidate_models[idx+1]}'...")
-                        # D07: Backoff darf die Ketten-Deadline nicht sprengen.
-                        _backoff_budget = chain_deadline - time.monotonic()
-                        if _backoff_budget <= 0:
-                            raise TimeoutError("FALLBACK_CHAIN_DEADLINE: 90 s der Provider-Kette überschritten")
-                        try:
-                            await asyncio.wait_for(
-                                _router_provider_backoff(resp.status_code, dict(resp.headers)),
-                                timeout=min(_backoff_budget, 10.0),
-                            )
-                        except asyncio.TimeoutError:
-                            raise TimeoutError("FALLBACK_CHAIN_DEADLINE: Backoff nicht innerhalb der Kette möglich")
-                        continue
-                    resp.raise_for_status()
-                    data = resp.json()
-                    if not isinstance(data, dict):
-                        raise RuntimeError(f"Ungueltige LLM-Antwortstruktur von {eff_provider}/{m_try} (kein JSON-Objekt).")
-                    if eff_provider == "anthropic":
-                        blocks = data.get("content") or []
-                        if not isinstance(blocks, list) or not blocks:
-                            raise RuntimeError(f"Leere Anthropic-Antwort ohne content-Bloecke von {m_try}.")
-                        raw_text = "".join(
-                            b.get("text", "")
-                            for b in blocks
-                            if isinstance(b, dict) and b.get("type") == "text"
-                        )
-                    else:
-                        choices = data.get("choices")
-                        if not isinstance(choices, list) or not choices:
-                            raise RuntimeError(f"Leere LLM-Antwort ohne choices von {eff_provider}/{m_try}.")
-                        msg_obj = choices[0].get("message") if isinstance(choices[0], dict) else None
-                        raw_text = msg_obj.get("content") if isinstance(msg_obj, dict) else None  # type: ignore[assignment]
-                    if not isinstance(raw_text, str) or not raw_text.strip():
-                        raise RuntimeError(f"Leerer LLM-Antworttext von {eff_provider}/{m_try} (HTTP 200 ohne Inhalt).")
-                    # 12-01: Truncation darf nie still als sauberer Abschluss gelten.
-                    self.last_completion_meta = {**inspect_llm_completion(data, raw_text), "provider": eff_provider, "model": m_try, "session_id": hop_sid}
-                    raw_text = self._finalize_output_guard(raw_text, hop_sid, is_local_hop)
-                    usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
-                    p_toks = int(usage.get("prompt_tokens") or usage.get("input_tokens") or max(1, sum(len(str(m.get("content", ""))) for m in messages) // 4))  # type: ignore[union-attr]
-                    c_toks = int(usage.get("completion_tokens") or usage.get("output_tokens") or max(1, len(raw_text) // 4))  # type: ignore[union-attr]
-                    est_cost_unverified = True
-                    est_cost = 0.0
-                    try:
-                        # R-B2 (Re-Audit D12): `estimate_cost_usd` existiert nicht —
-                        # der Import schlug fehl und die Receipt enthielt dauerhaft 0.0.
-                        from backend.llm_kernel import estimate_model_cost_usd
-                        est_cost = float(estimate_model_cost_usd(m_try, p_toks, c_toks, provider=eff_provider))
-                        est_cost_unverified = False
-                    except Exception as cost_exc:
-                        logger.error("[AgentRouter] Kostenberechnung fehlgeschlagen: %s", cost_exc)
-                        # D12: nie 0.0 als realen Preis signieren — konservative
-                        # Fallback-Schätzung und Unverifiziert-Marker in der Receipt.
-                        est_cost = round((p_toks * 0.00000015) + (c_toks * 0.00000030), 6)
-                    # D05/M: Receipt ist Pflicht — bei ARCHON_AUDIT_STRICT=1
-                    # (Default) abbrechen, kein Erfolg ohne Ketteneintrag.
-                    _issue_execution_receipt(
-                        task_id=hop_sid,
-                        agent_role=agent_id or "router",
-                        model_used=m_try,
-                        prompt_tokens=p_toks,
-                        completion_tokens=c_toks,
-                        cost_usd=est_cost,
-                        tools_invoked=["agent_router.chat_completion"] + (
-                            ["cost_unverified"] if est_cost_unverified else []
-                        ),
-                    )
-                    return raw_text
-                except (ZeroEgressBlockedError, AuditDispatchError):
-                    # 05-01: Audit-Verstoesse niemals still ueber ein
-                    # Fallback-Modell umgehen — sofort eskalieren.
-                    raise
-                except Exception as e:
-                    last_err = e  # type: ignore[assignment]
-                    if idx < len(candidate_models) - 1:
-                        logger.warning(f"[AgentRouter] Call to '{m_try}' failed ({e}), trying fallback '{candidate_models[idx+1]}'...")
-                        continue
-                    raise last_err  # type: ignore[misc]
-            # A: wenn jeder Kandidat per Circuit-Breaker uebersprungen wurde,
-            # endet die Schleife ohne return/raise. Ein stilles None wird von
-            # Konsumenten (z. B. context_help.py) als leerer Treffer gewertet.
-            raise last_err or RuntimeError("all candidates circuit-open / unavailable")
+                    continue
+                resp.raise_for_status()
+                data = resp.json()
+                raw_text = _extract_completion_text(data, eff_provider, m_try)
+                # 12-01: Truncation darf nie still als sauberer Abschluss gelten.
+                self.last_completion_meta = {**inspect_llm_completion(data, raw_text), "provider": eff_provider, "model": m_try, "session_id": hop.session_id}
+                raw_text = self._finalize_output_guard(raw_text, hop.session_id, hop.is_local)
+                usage = data["usage"] if isinstance(data.get("usage"), dict) else {}
+                _issue_completion_receipt(hop, agent_id, messages, usage, raw_text)
+                return raw_text
+            except (ZeroEgressBlockedError, AuditDispatchError):
+                # 05-01: Audit-Verstoesse niemals still ueber ein
+                # Fallback-Modell umgehen — sofort eskalieren.
+                raise
+            except Exception as e:
+                last_err = e  # type: ignore[assignment]
+                if idx < len(candidate_models) - 1:
+                    logger.warning(f"[AgentRouter] Call to '{m_try}' failed ({e}), trying fallback '{candidate_models[idx+1]}'...")
+                    continue
+                raise last_err  # type: ignore[misc]
+        # A: wenn jeder Kandidat per Circuit-Breaker uebersprungen wurde,
+        # endet die Schleife ohne return/raise. Ein stilles None wird von
+        # Konsumenten (z. B. context_help.py) als leerer Treffer gewertet.
+        raise last_err or RuntimeError("all candidates circuit-open / unavailable")
+
+    def _prepare_hop(
+        self, request: _DispatchRequest, m_try: str, sid_prefix: str, **build_options: Any
+    ) -> _ProviderHop:
+        """Gate, Egress-Firewall und Payload-Bereinigung für einen Kandidaten."""
+        from backend.llm_egress_guard import (
+            enforce_egress_firewall_for_url,
+            evaluate_and_gate_llm_dispatch,
+            sanitize_llm_endpoint,
+            sanitize_outbound_llm_payload,
+        )
+
+        provider, agent_id = request.provider, request.agent_id
+        prov_low = provider.lower().strip()
+        hop_gate = evaluate_and_gate_llm_dispatch(
+            agent_id=agent_id,
+            provider=provider,
+            model=m_try,
+            messages=request.messages,
+            role=request.role,
+            explicit_category=request.category,
+        )
+        eff_provider = "local" if hop_gate.get("routed_to_local") and prov_low not in ("local", "ollama", "lmstudio", "vllm") else provider
+        # D06-03: allow() und record_*() teilen sich exakt diesen
+        # kanonischen Key des tatsächlichen Ziel-Hops.
+        eff_model = (hop_gate.get("model") or hop_gate.get("routed_model") or m_try) if hop_gate.get("routed_to_local") else m_try
+        target_url, request_headers, client_payload = self._build_request_payload(
+            request.messages, eff_provider, eff_model, request.api_keys, **build_options
+        )
+        enforce_egress_firewall_for_url(target_url, agent_id=agent_id)
+        _, _, ep_zone = sanitize_llm_endpoint(target_url)
+        is_local_hop = (
+            bool(hop_gate.get("routed_to_local"))
+            or ep_zone == "LOCAL_ON_PREM"
+            or (eff_provider or "").strip().lower() in ("local", "ollama", "lmstudio", "vllm")
+        )
+        hop_sid = str(request.flightlog_run_id or f"{sid_prefix}-{agent_id}-{uuid.uuid4().hex[:8]}")
+        safe_payload = sanitize_outbound_llm_payload(
+            client_payload,
+            agent_id=agent_id,
+            session_id=hop_sid,
+            is_local=is_local_hop,
+        )
+        return _ProviderHop(
+            model=m_try, provider=eff_provider, target_url=target_url,
+            headers=request_headers, payload=safe_payload, is_local=is_local_hop,
+            session_id=hop_sid, gate=hop_gate,
+        )
+
+    async def _post_hop(
+        self, client: Any, hop: _ProviderHop, request: _DispatchRequest,
+        provider_breaker: Any, breaker_key: str, chain_deadline: float,
+    ) -> Any:
+        """Sendet einen Hop, verbucht ihn beim Breaker und schreibt den Audit-Eintrag."""
+        from backend.llm_egress_guard import audit_dispatch_async
+
+        request_headers, active_trace_id, active_span_id = _inject_hop_trace(hop.headers, "AgentRouter")
+        _remaining = chain_deadline - time.monotonic()
+        if _remaining <= 0:
+            raise TimeoutError("FALLBACK_CHAIN_DEADLINE: 90 s der Provider-Kette überschritten")
+        try:
+            resp = await client.post(
+                hop.target_url, headers=request_headers, json=hop.payload,
+                timeout=min(90.0, max(1.0, _remaining)),
+            )
+        except Exception:
+            provider_breaker.record_failure(breaker_key)
+            await _router_provider_backoff()
+            raise
+        # I3/H4a: Breaker-Event NUR mit validierter Nutzlast —
+        # analog core_dispatcher._record_provider_hop. HTTP 200
+        # ohne choices/content ist ein Failure, kein Success.
+        _hop_outcome, _hop_reason = _record_router_provider_hop(
+            provider_breaker, breaker_key, resp.status_code, _response_body_text(resp)
+        )
+        if _hop_outcome == "neutral":
+            logger.debug("[AgentRouter] Provider '%s' antwortete %s (kein Breaker-Event)", request.provider, resp.status_code)
+            _mirror_hop_to_trace(hop, request.agent_id, hop.provider, "AgentRouter")
+        await audit_dispatch_async(
+            agent_id=request.agent_id,
+            provider=hop.provider,
+            model=hop.model,
+            target_endpoint=hop.target_url,
+            http_status=resp.status_code,
+            data_category=hop.gate["data_category"],
+            zero_egress_active=hop.gate["zero_egress_active"],
+            trace_id=active_trace_id,
+            span_id=active_span_id,
+        )
+        return resp
 
     async def stream_chat_completion(
         self,
@@ -1842,21 +2043,10 @@ class AgentRouter:
             yield f"ERROR: [Zero-Egress Hard-Block] {ze_err}"
             return
 
-        if gate.get("routed_to_local"):
-            provider = "local"
-            model = str(gate.get("model") or model)
-        elif gate.get("provider"):
-            provider = str(gate.get("provider"))
-            model = str(gate.get("model") or model)
-
-        prov_low = provider.lower().strip()
-        if prov_low == "openrouter" and model in AUTO_MODEL_MAP:
-            model = AUTO_MODEL_MAP[model]
-        candidate_models = [model]
-        if prov_low == "openrouter" and not gate.get("zero_egress_active"):
-            for fb in OPENROUTER_FALLBACK_CHAIN:
-                if fb != model and fb not in candidate_models:
-                    candidate_models.append(fb)
+        provider, candidate_models = _resolve_gate_and_candidates(gate, provider, model)
+        request = _DispatchRequest(
+            messages, provider, api_keys, agent_id, role, category, flightlog_run_id
+        )
 
         last_err = None
         # D07/S-7.4: 90-s-Kettendeadline auch im Stream-Pfad. Vorher konnte
@@ -1867,39 +2057,8 @@ class AgentRouter:
                 yield "ERROR: FALLBACK_CHAIN_DEADLINE: 90 s der Provider-Kette überschritten"
                 return
             try:
-                from backend.llm_egress_guard import (
-                    enforce_egress_firewall_for_url,
-                    sanitize_llm_endpoint,
-                    sanitize_outbound_llm_payload,
-                )
-                hop_gate = evaluate_and_gate_llm_dispatch(
-                    agent_id=agent_id,
-                    provider=provider,
-                    model=m_try,
-                    messages=messages,
-                    role=role,
-                    explicit_category=category,
-                )
-                eff_provider = "local" if hop_gate.get("routed_to_local") and prov_low not in ("local", "ollama", "lmstudio", "vllm") else provider
-                # D06-03: allow() und record_*() teilen sich exakt diesen
-                # kanonischen Key des tatsächlichen Ziel-Hops.
-                eff_model = (hop_gate.get("model") or hop_gate.get("routed_model") or m_try) if hop_gate.get("routed_to_local") else m_try
-                target_url, request_headers, client_payload = self._build_request_payload(
-                    messages, eff_provider, eff_model, api_keys, stream=True, reasoning_level=reasoning_level
-                )
-                enforce_egress_firewall_for_url(target_url, agent_id=agent_id)
-                _, _, ep_zone = sanitize_llm_endpoint(target_url)
-                is_local_hop = (
-                    bool(hop_gate.get("routed_to_local"))
-                    or ep_zone == "LOCAL_ON_PREM"
-                    or (eff_provider or "").strip().lower() in ("local", "ollama", "lmstudio", "vllm")
-                )
-                hop_sid = str(flightlog_run_id or f"router-stream-{agent_id}-{uuid.uuid4().hex[:8]}")
-                safe_payload = sanitize_outbound_llm_payload(
-                    client_payload,
-                    agent_id=agent_id,
-                    session_id=hop_sid,
-                    is_local=is_local_hop,
+                hop = self._prepare_hop(
+                    request, m_try, "router-stream", stream=True, reasoning_level=reasoning_level
                 )
             except ZeroEgressBlockedError as ze_err:
                 yield f"ERROR: [Zero-Egress Hard-Block] {ze_err}"
@@ -1910,195 +2069,59 @@ class AgentRouter:
 
             try:
                 client = self._get_shared_client()
-                if True:
-                    from backend.provider_circuit_breaker import (
-                        normalize_provider_name,
-                        provider_breaker,
+                from backend.provider_circuit_breaker import (
+                    normalize_provider_name,
+                    provider_breaker,
+                )
+                breaker_key = normalize_provider_name(hop.provider)
+                if not provider_breaker.allow(breaker_key):
+                    last_err = RuntimeError(f"Provider '{breaker_key}' circuit-open")
+                    logger.warning(f"[AgentRouter Stream] Provider '{breaker_key}' circuit-open — Fallback")
+                    continue
+                _remaining = chain_deadline - time.monotonic()
+                if _remaining <= 0:
+                    raise TimeoutError("FALLBACK_CHAIN_DEADLINE: 90 s der Provider-Kette überschritten")
+                # D16/HIGH: der Produktiv-Stream braucht dieselbe echte
+                # Kind-Kante wie der Nicht-Stream-Pfad. Ohne Injektion
+                # fehlt am Provider-Hop der W3C-traceparent (verification
+                # =missing) und der Chat-Span bleibt ohne Kind-Kante.
+                request_headers, _stream_trace_id, _stream_span_id = _inject_hop_trace(
+                    hop.headers, "AgentRouter Stream"
+                )
+                async with client.stream(
+                    "POST", hop.target_url, headers=request_headers, json=hop.payload,
+                    timeout=min(90.0, max(1.0, _remaining)),
+                ) as response:
+                    await audit_dispatch_async(
+                        agent_id=agent_id,
+                        provider=provider,
+                        model=m_try,
+                        target_endpoint=hop.target_url,
+                        http_status=response.status_code,
+                        data_category=hop.gate["data_category"],
+                        zero_egress_active=hop.gate["zero_egress_active"],
+                        trace_id=_stream_trace_id,
+                        span_id=_stream_span_id,
                     )
-                    breaker_key = normalize_provider_name(eff_provider)
-                    if not provider_breaker.allow(breaker_key):
-                        last_err = RuntimeError(f"Provider '{breaker_key}' circuit-open")
-                        logger.warning(f"[AgentRouter Stream] Provider '{breaker_key}' circuit-open — Fallback")
-                        continue
-                    _remaining = chain_deadline - time.monotonic()
-                    if _remaining <= 0:
-                        raise TimeoutError("FALLBACK_CHAIN_DEADLINE: 90 s der Provider-Kette überschritten")
-                    # D16/HIGH: der Produktiv-Stream braucht dieselbe echte
-                    # Kind-Kante wie der Nicht-Stream-Pfad. Ohne Injektion
-                    # fehlt am Provider-Hop der W3C-traceparent (verification
-                    # =missing) und der Chat-Span bleibt ohne Kind-Kante.
-                    _stream_span_id = ""
-                    _stream_trace_id = ""
-                    try:
-                        from backend.trace_context import (
-                            child_span as _stream_child_span,
-                        )
-                        from backend.trace_context import (
-                            current_trace_id as _stream_current_trace_id,
-                        )
-                        from backend.trace_context import (
-                            inject_headers as _stream_inject_headers,
-                        )
-                        with _stream_child_span() as (_sctid, _scsid, _scparent):
-                            request_headers = _stream_inject_headers(request_headers)
-                            # C1: die gesendete Kind-Span-ID festhalten, damit
-                            # Audit-Eintrag und otel-Span denselben Dispatch
-                            # korrelieren (der with-Block restauriert danach
-                            # den Eltern-Span).
-                            _stream_span_id = str(_scsid or "")
-                            _stream_trace_id = _stream_current_trace_id()
-                    except Exception as tr_exc:
-                        logger.warning(
-                            "[AgentRouter Stream] Trace-Injektion am Provider-Hop fehlgeschlagen: %s",
-                            tr_exc,
-                        )
-                    async with client.stream(
-                        "POST", target_url, headers=request_headers, json=safe_payload,
-                        timeout=min(90.0, max(1.0, _remaining)),
-                    ) as response:
-                        await audit_dispatch_async(
-                            agent_id=agent_id,
-                            provider=provider,
-                            model=m_try,
-                            target_endpoint=target_url,
-                            http_status=response.status_code,
-                            data_category=hop_gate["data_category"],
-                            zero_egress_active=hop_gate["zero_egress_active"],
-                            trace_id=_stream_trace_id,
-                            span_id=_stream_span_id,
-                        )
-                        if response.status_code in (401, 403, 404):
-                            # C: Auth-/Routing-Fehler zaehlen weder als Success
-                            # noch als Failure (sonst wird ein downer Provider
-                            # durch 404-Fallbacks kuenstlich "gesund" gemeldet).
-                            logger.debug(
-                                "[AgentRouter Stream] Provider '%s' antwortete %s (kein Breaker-Event)",
-                                provider, response.status_code,
+                    _record_stream_hop_status(
+                        hop, agent_id, provider, provider_breaker, breaker_key, response.status_code
+                    )
+                    if response.status_code != 200:
+                        err_body = await response.aread()
+                        if response.status_code in (429, 500, 502, 503, 504, 404) and idx < len(candidate_models) - 1:
+                            logger.warning(f"[AgentRouter Stream] Model '{m_try}' returned {response.status_code}, falling back to '{candidate_models[idx+1]}'...")
+                            await _backoff_within_deadline(
+                                chain_deadline, response.status_code, response.headers,
+                                "FALLBACK_CHAIN_DEADLINE: Backoff nicht innerhalb der Kette möglich",
                             )
-                        elif response.status_code >= 500 or response.status_code == 429:
-                            provider_breaker.record_failure(breaker_key)
-                        else:
-                            # I3/H4a: Breaker-Success erst NACH der
-                            # Payload-Validierung (siehe Ende des Stream-Blocks).
-                            # D13/HIGH: Flight-Event zusätzlich unter der
-                            # Trace-ID spiegeln (Konsument: core_dispatcher).
-                            try:
-                                from backend.flightlog_backtester import (
-                                    mirror_flight_event_to_trace,
-                                )
-                                mirror_flight_event_to_trace(
-                                    run_id=hop_sid, agent_id=agent_id,
-                                    tool_name="llm_dispatch",
-                                    args={"model": m_try, "provider": provider,
-                                          "flightlog_run_id": hop_sid},
-                                    tool_ok=True, tokens_used=0,
-                                )
-                            except Exception as fm_exc:
-                                logger.debug("[AgentRouter Stream] Flightlog-Trace-Mirror fehlgeschlagen: %s", fm_exc)
-                        if response.status_code != 200:
-                            err_body = await response.aread()
-                            if response.status_code in (429, 500, 502, 503, 504, 404) and idx < len(candidate_models) - 1:
-                                logger.warning(f"[AgentRouter Stream] Model '{m_try}' returned {response.status_code}, falling back to '{candidate_models[idx+1]}'...")
-                                _backoff_budget = chain_deadline - time.monotonic()
-                                if _backoff_budget <= 0:
-                                    raise TimeoutError("FALLBACK_CHAIN_DEADLINE: Backoff nicht innerhalb der Kette möglich")
-                                try:
-                                    await asyncio.wait_for(
-                                        _router_provider_backoff(response.status_code, dict(response.headers)),
-                                        timeout=min(_backoff_budget, 10.0),
-                                    )
-                                except asyncio.TimeoutError:
-                                    raise TimeoutError("FALLBACK_CHAIN_DEADLINE: Backoff nicht innerhalb der Kette möglich")
-                                continue
-                            yield f"ERROR: {provider.capitalize()} Fehler (Status {response.status_code}): {err_body.decode('utf-8', errors='ignore')[:300]}"
-                            return
-                        else:
-                            stream_buf = ""
-                            total_chars = 0
-                            received_payload_chunks = 0
-                            async for line in response.aiter_lines():
-                                if time.monotonic() >= chain_deadline:
-                                    raise TimeoutError("FALLBACK_CHAIN_DEADLINE: Stream nicht innerhalb von 90 s beendet")
-                                if not line:
-                                    continue
-                                if line.startswith("data: "):
-                                    data_str = line[6:].strip()
-                                    if data_str == "[DONE]":
-                                        break
-                                    try:
-                                        chunk = json.loads(data_str)
-                                        piece = ""
-                                        if eff_provider == "anthropic":
-                                            if chunk.get("type") == "content_block_delta":
-                                                delta = chunk.get("delta", {})
-                                                if delta.get("type") == "text_delta":
-                                                    piece = delta.get("text", "")
-                                        else:
-                                            choices = chunk.get("choices") or []
-                                            if not choices:
-                                                continue
-                                            choice = choices[0] or {}
-                                            delta = choice.get("delta") or {}
-                                            piece = delta.get("content", "")
-                                        if piece:
-                                            received_payload_chunks += 1
-                                            stream_buf += piece
-                                            total_chars += len(piece)
-                                            # Unvollständigen [EMAIL_N] / [GESCHÜTZT...]-Tag am Pufferende zurückhalten
-                                            open_idx = stream_buf.rfind("[")
-                                            if open_idx != -1 and "]" not in stream_buf[open_idx:] and (len(stream_buf) - open_idx) < 32:
-                                                ready = stream_buf[:open_idx]
-                                                stream_buf = stream_buf[open_idx:]
-                                            else:
-                                                ready = stream_buf
-                                                stream_buf = ""
-                                            if ready:
-                                                cleaned = self._finalize_output_guard(ready, hop_sid, is_local_hop)
-                                                if cleaned:
-                                                    yield cleaned
-                                    except json.JSONDecodeError as dec_err:
-                                        logger.debug(f"[AgentRouter] Ungueltiger SSE-Chunk uebersprungen: {dec_err}")
-                            # D12: HTTP 200 ohne Nutzlast ist ein Fehler, kein Erfolg.
-                            if received_payload_chunks == 0 and not stream_buf.strip():
-                                provider_breaker.record_failure(breaker_key)
-                                logger.error("[AgentRouter] Leere LLM-Antwort (HTTP 200 ohne Nutzlast)")
-                                yield "ERROR: Leere LLM-Antwort (HTTP 200 ohne Nutzlast)"
-                                return
-                            if stream_buf:
-                                cleaned_tail = self._finalize_output_guard(stream_buf, hop_sid, is_local_hop)
-                                if cleaned_tail:
-                                    yield cleaned_tail
-                            _p_toks = max(1, sum(len(str(m.get("content", ""))) for m in messages) // 4)
-                            _c_toks = max(1, total_chars // 4)
-                            # D12: auch im Stream-Pfad echte Kosten schätzen.
-                            _stream_cost_unverified = True
-                            _stream_cost = 0.0
-                            try:
-                                from backend.llm_kernel import estimate_model_cost_usd
-                                _stream_cost = float(
-                                    estimate_model_cost_usd(m_try, _p_toks, _c_toks, provider=provider)
-                                )
-                                _stream_cost_unverified = False
-                            except Exception as _cost_exc:
-                                logger.error(
-                                    "[AgentRouter] Stream-Kostenberechnung fehlgeschlagen: %s", _cost_exc
-                                )
-                                _stream_cost = round((_p_toks * 0.00000015) + (_c_toks * 0.00000030), 6)
-                            # D05/M: auch im Stream-Pfad kein Erfolg ohne
-                            # signierten Receipt (STRICT fail-closed).
-                            _issue_execution_receipt(
-                                task_id=hop_sid,
-                                agent_role=agent_id or "router",
-                                model_used=m_try,
-                                prompt_tokens=_p_toks,
-                                completion_tokens=_c_toks,
-                                cost_usd=_stream_cost,
-                                tools_invoked=["agent_router.stream_chat_completion"] + (
-                                    ["cost_unverified"] if _stream_cost_unverified else []
-                                ),
-                            )
-                            provider_breaker.record_success(breaker_key)
-                            return
+                            continue
+                        yield f"ERROR: {provider.capitalize()} Fehler (Status {response.status_code}): {err_body.decode('utf-8', errors='ignore')[:300]}"
+                        return
+                    async for cleaned in self._relay_stream_body(
+                        response, hop, request, provider_breaker, breaker_key, chain_deadline
+                    ):
+                        yield cleaned
+                    return
             except TimeoutError as timeout_err:
                 # D07: Ketten-Deadline ist erreichte Obergrenze, kein Provider-
                 # Ausfall — kein weiterer Fallback-Hop, kein false-healthy-Breaker.
@@ -2108,24 +2131,7 @@ class AgentRouter:
                 return
             except Exception as e:
                 last_err = e  # type: ignore[assignment]
-                # B: der Half-Open-Probe muss bei Verbindungsfehlern als Failure
-                # verbucht werden, sonst bleibt `probing=True` gesetzt und
-                # allow() verweigert den Provider dauerhaft (gleiches Muster wie
-                # im Non-Stream-Pfad bei client.post).
-                try:
-                    from backend.provider_circuit_breaker import (
-                        normalize_provider_name,
-                    )
-                    from backend.provider_circuit_breaker import (
-                        provider_breaker as _stream_breaker,
-                    )
-                    # D06-03: auch der Exception-Pfad zählt auf den
-                    # effektiven Hop, nicht auf den Eingangsprovider.
-                    _stream_breaker.record_failure(
-                        normalize_provider_name(locals().get("eff_provider") or provider)
-                    )
-                except Exception as _pb_err:
-                    logger.debug(f"[AgentRouter Stream] Breaker-Failure-Record fehlgeschlagen: {_pb_err}")
+                _record_stream_exception(hop.provider or provider)
                 if idx < len(candidate_models) - 1:
                     logger.warning(f"[AgentRouter Stream] Error with '{m_try}' ({e}), falling back to '{candidate_models[idx+1]}'...")
                     continue
@@ -2138,6 +2144,48 @@ class AgentRouter:
         logger.error(f"[AgentRouter Stream]Alle Kandidaten nicht verfuegbar: {last_err}")
         yield f"ERROR: Alle LLM-Provider nicht verfuegbar ({last_err or 'circuit-open'})"
         return
+
+    async def _relay_stream_body(
+        self, response: Any, hop: _ProviderHop, request: _DispatchRequest,
+        provider_breaker: Any, breaker_key: str, chain_deadline: float,
+    ) -> AsyncGenerator[str, None]:
+        """Reicht den SSE-Text bereinigt weiter und schließt den Hop mit Receipt ab."""
+        stream_buf = ""
+        total_chars = 0
+        received_payload_chunks = 0
+        async for line in response.aiter_lines():
+            if time.monotonic() >= chain_deadline:
+                raise TimeoutError("FALLBACK_CHAIN_DEADLINE: Stream nicht innerhalb von 90 s beendet")
+            if not line:
+                continue
+            if line.startswith("data: "):
+                data_str = line[6:].strip()
+                if data_str == "[DONE]":
+                    break
+                try:
+                    piece = _sse_piece(json.loads(data_str), hop.provider)
+                    if piece:
+                        received_payload_chunks += 1
+                        total_chars += len(piece)
+                        ready, stream_buf = _split_incomplete_tag(stream_buf + piece)
+                        if ready:
+                            cleaned = self._finalize_output_guard(ready, hop.session_id, hop.is_local)
+                            if cleaned:
+                                yield cleaned
+                except json.JSONDecodeError as dec_err:
+                    logger.debug(f"[AgentRouter] Ungueltiger SSE-Chunk uebersprungen: {dec_err}")
+        # D12: HTTP 200 ohne Nutzlast ist ein Fehler, kein Erfolg.
+        if received_payload_chunks == 0 and not stream_buf.strip():
+            provider_breaker.record_failure(breaker_key)
+            logger.error("[AgentRouter] Leere LLM-Antwort (HTTP 200 ohne Nutzlast)")
+            yield "ERROR: Leere LLM-Antwort (HTTP 200 ohne Nutzlast)"
+            return
+        if stream_buf:
+            cleaned_tail = self._finalize_output_guard(stream_buf, hop.session_id, hop.is_local)
+            if cleaned_tail:
+                yield cleaned_tail
+        _issue_stream_receipt(hop, request.agent_id, request.messages, request.provider, total_chars)
+        provider_breaker.record_success(breaker_key)
 
     def suspend_task(self, task_id: str) -> bool:
         """D01/S-1.6: kein wirkungsloser Stub mehr.

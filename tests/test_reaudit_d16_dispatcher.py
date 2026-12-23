@@ -105,7 +105,9 @@ def test_every_outbound_call_has_inject_headers_inside_child_span(relative_path)
             node for node in ast.walk(tree)
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
             and any(
-                _call_name(n) in ("trace_outbound_request", "_inject_child_trace_with_ids")
+                _call_name(n) in (
+                    "trace_outbound_request", "_inject_child_trace_with_ids", "_inject_hop_trace",
+                )
                 for n in ast.walk(node)
             )
         ]
@@ -114,6 +116,18 @@ def test_every_outbound_call_has_inject_headers_inside_child_span(relative_path)
             if any(_call_name(n) == "_inject_child_trace_with_ids" for n in ast.walk(fn)):
                 ports_src = (ROOT / "archon/core/dispatch_ports_leaf.py").read_text(encoding="utf-8")
                 assert "with child_span()" in ports_src and "inject_headers(" in ports_src
+            # Der Router bündelt beide Pfade in einem lokalen Helfer: denselben
+            # Vertrag dort prüfen statt an der Aufrufstelle.
+            if any(_call_name(n) == "_inject_hop_trace" for n in ast.walk(fn)):
+                helper = next(
+                    n for n in ast.walk(tree)
+                    if isinstance(n, ast.FunctionDef) and n.name == "_inject_hop_trace"
+                )
+                spans = [
+                    n for n in ast.walk(helper) if isinstance(n, ast.With)
+                    and any(_call_name(i.context_expr) == "child_span" for i in n.items)
+                ]
+                assert any(_call_name(c) == "inject_headers" for w in spans for c in ast.walk(w))
             continue
 
         inject_calls = [n for n in ast.walk(fn) if _call_name(n) == "inject_headers"]

@@ -255,7 +255,10 @@ def test_fallback_chain_has_global_deadline():
     )[0]
     assert "FALLBACK_CHAIN_DEADLINE" in block
     assert "timeout=min(90.0" in block
-    assert "asyncio.wait_for" in block
+    # Der Backoff zwischen zwei Hops läuft in beiden Pfaden gegen die Deadline.
+    assert src.count("await _backoff_within_deadline(") == 2
+    backoff = src.split("async def _backoff_within_deadline", 1)[1].split("\ndef ", 1)[0]
+    assert "asyncio.wait_for" in backoff
 
 
 def test_receipt_cost_never_claims_zero_on_estimation_error():

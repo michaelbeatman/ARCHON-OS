@@ -57,9 +57,7 @@
       "archon/services/profiles_service.py:save_profile": 81,
       "backend/agent_rbac_jail.py:AgentRBACJail.check_access": 33,
       "backend/agent_router.py:AgentRouter._build_request_payload": 56,
-      "backend/agent_router.py:AgentRouter._chat_completion_unreserved": 65,
       "backend/agent_router.py:AgentRouter._reserve_task_budget": 34,
-      "backend/agent_router.py:AgentRouter._stream_chat_completion_unreserved": 74,
       "backend/agent_scorecard_engine.py:AgentScorecardEngine.get_scorecard": 38,
       "backend/approval_policy_engine.py:ApprovalPolicyEngine.approve_request": 34,
       "backend/approval_policy_engine.py:ApprovalPolicyEngine.evaluate_and_enqueue": 34,
@@ -371,7 +369,7 @@
       "archon/services/lifecycle.py": 1,
       "archon/services/mission_sync.py": 8,
       "archon/services/shutdown_clients.py": 1,
-      "backend/agent_router.py": 15,
+      "backend/agent_router.py": 13,
       "backend/approval_policy_engine.py": 1,
       "backend/arcx_loader.py": 1,
       "backend/async_write_batcher.py": 7,
@@ -422,7 +420,7 @@
     "type_ignores_meta": {
       "files": 73,
       "note": "2026-12-21: backend/wasm_sandbox.py 2 -> 0 (unused type: ignore entfernt); Gesamtzahl 362 -> 360 in 73 Dateien.",
-      "total": 356
+      "total": 354
     }
   },
   "audit_context": {

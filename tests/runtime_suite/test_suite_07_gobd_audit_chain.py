@@ -319,11 +319,24 @@ class _CommitFailureConnection:
         self._real.row_factory = value
 
 
-def test_szenario_3_readonly_audit_db_denies_write(tmp_path: Path) -> None:
+def test_szenario_3_readonly_audit_db_denies_write(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     db_path = tmp_path / "readonly.db"
     log = al.ChainedAuditLog(db_path=str(db_path), start_anchor=False)
     first = log.record_event(category="system", action="success", agent_id="a", payload={"seq": 1})
     assert first["event_id"] == 1
+
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        # Root ignoriert Dateirechte. SQLite sperrt dann selbst, mit derselben Ausnahme.
+        original_get_conn = log._get_conn
+
+        def _readonly_conn():
+            conn = original_get_conn()
+            conn.execute("PRAGMA query_only = ON")
+            return conn
+
+        monkeypatch.setattr(log, "_get_conn", _readonly_conn)
 
     os.chmod(db_path, 0o444)
     sidecars = [Path(str(db_path) + suffix) for suffix in ("-wal", "-shm")]

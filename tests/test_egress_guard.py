@@ -33,6 +33,11 @@ def test_local_targets_allowed(url):
 
 def test_env_allowlist_allows_explicit_host(monkeypatch):
     monkeypatch.setenv("ARCHON_PROXY_ALLOWED_TARGETS", "example.org:8080")
+    # Geprueft wird die Freigabeliste, nicht das DNS der Testumgebung.
+    monkeypatch.setattr(
+        "utils.egress_guard.socket.getaddrinfo",
+        lambda *_a, **_k: [(2, 1, 6, "", ("93.184.215.14", 8080))],
+    )
     assert check_target_url("http://example.org:8080/pfad")
 
 

@@ -320,7 +320,7 @@ def test_reg_dag_resume_keeps_its_server_trajectory():
 
 # ------------------------------------------------------- Regression: Chaos-SLA
 def test_reg_chaos_failed_measurement_reports_sla_violation(monkeypatch):
-    sys.path.insert(0, str(ROOT / "scripts"))
+    sys.path.append(str(ROOT / "scripts"))
     import chaos_tester as ct
 
     monkeypatch.setattr(ct, "RESTART_SLA_S", 0.001)

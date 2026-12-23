@@ -137,18 +137,22 @@ def test_vault_edit_blocks_system_file(client):
     assert not os.path.exists("/tmp/archon_jail_test.txt")
 
 
-def test_vault_edit_inside_vault_allowed(client):
-    target = "/opt/data/obsidian/.pytest_jail_ok.md"
-    if not os.path.isdir("/opt/data/obsidian"):
-        pytest.skip("/opt/data/obsidian existiert hier nicht")
-    try:
-        r = client.post("/api/vault/edit", json={"path": target, "content": "ok"})
-        assert r.status_code == 200
-    finally:
-        try:
-            os.unlink(target)
-        except OSError:
-            pass
+def test_vault_edit_inside_vault_allowed(client, monkeypatch, tmp_path):
+    # Der Endpunkt erlaubt nur den Vault des aktiven Mandanten, nicht die Wurzel.
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    monkeypatch.setattr(
+        "archon.routers.vault._tenant_vault_context", lambda: ("default", str(vault))
+    )
+    target = vault / "jail_ok.md"
+    r = client.post("/api/vault/edit", json={"path": str(target), "content": "ok"})
+    assert r.status_code == 200, r.text
+    assert target.read_text(encoding="utf-8") == "ok"
+
+    outside = tmp_path / "ausserhalb.md"
+    r = client.post("/api/vault/edit", json={"path": str(outside), "content": "x"})
+    assert r.status_code == 403
+    assert not outside.exists()
 
 
 def test_hermes_config_jail(client):

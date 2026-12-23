@@ -40,6 +40,39 @@ ROOT = Path(__file__).resolve().parents[1]
 # Key — sonst bricht der App-Lifespan beim ersten Test-Client ab.
 os.environ.setdefault("ARCHON_AUDIT_HMAC_KEY", "test-only-" + "a" * 64)
 
+# Ein aeusserer Trace-Kontext (CI-Runner, Agenten-Shell) wuerde sonst in jeden
+# Test hineinlaufen und die erwarteten IDs ueberschreiben.
+for _trace_var in ("TRACEPARENT", "TRACESTATE"):
+    os.environ.pop(_trace_var, None)
+
+
+@pytest.fixture(autouse=True)
+def _reset_trace_context():
+    """Jeder Test beginnt ohne Trace: ``start_trace()`` wirkt sonst im naechsten nach."""
+    from backend import trace_context as tc
+
+    tc._current_trace.set("")
+    tc._current_span.set("")
+    tc._current_tracestate.set("")
+    tc._current_sampled.set(None)
+    tc._outbound_hop_parents.set({})
+    yield
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _ensure_eu_ai_act_inventory():
+    """Das Inventar ist eine erzeugte, nicht versionierte Datei.
+
+    Mehrere Tests lesen sie direkt. In einer frischen Kopie gab es sie nur,
+    wenn zufaellig vorher ein anderer Test die App gestartet hatte.
+    """
+    from backend.eu_ai_act_inventory import INVENTORY_FILE, EUAIActInventoryManager
+
+    if not os.path.exists(INVENTORY_FILE):
+        os.makedirs(os.path.dirname(INVENTORY_FILE), exist_ok=True)
+        EUAIActInventoryManager().generate_inventory(save=True)
+    yield
+
 
 @pytest.fixture(autouse=True)
 def _restore_profile_ssot_from_test_artifact():
@@ -257,3 +290,9 @@ else:
         os.environ["ARCHON_DATA_DIR"] = _test_data_dir
         atexit.register(lambda: shutil.rmtree(_test_data_dir, ignore_errors=True))
         print(f"[conftest] Test-DB-Isolation aktiv (Default): {_test_data_dir}")
+
+    # Die Prozess-Locks liegen neben state.db, also ausserhalb von ARCHON_DATA_DIR.
+    # Ohne Umlenkung warten Testlaeufe aufeinander und auf ein laufendes Archon.
+    from backend import process_lock as _process_lock
+
+    _process_lock._LOCK_DIR = os.environ["ARCHON_DATA_DIR"]

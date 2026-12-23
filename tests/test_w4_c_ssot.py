@@ -25,7 +25,7 @@ def _load_org():
 
 def _build_ssot_module():
     """Laedt scripts/build_souls_ssot.py ohne Seiteneffekte auf sys.argv."""
-    sys.path.insert(0, str(ROOT / "scripts"))
+    sys.path.append(str(ROOT / "scripts"))
     spec = importlib.util.spec_from_file_location(
         "w4c_build_souls_ssot", ROOT / "scripts" / "build_souls_ssot.py"
     )

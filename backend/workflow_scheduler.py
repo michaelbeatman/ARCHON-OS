@@ -1688,7 +1688,10 @@ def _integration_tenant_ids() -> List[str]:
         from backend.tenant_context import sanitize_tenant_id, tenant_context
         base = tenant_context.tenants_base_dir
         for name in os.listdir(base):
-            if os.path.isdir(os.path.join(base, name)):
+            tdir = os.path.join(base, name)
+            # Ordner ohne DB (z. B. nur company_profile.json) sind kein Mandant:
+            # sonst legt der Drainer dort alle 30 s eine leere memory.db neu an.
+            if os.path.isdir(tdir) and any(f.endswith(".db") for f in os.listdir(tdir)):
                 tid = sanitize_tenant_id(name)
                 if tid:
                     ids.add(tid)

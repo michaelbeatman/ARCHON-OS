@@ -22,10 +22,10 @@ def aufrufe(monkeypatch) -> List[Any]:
 
     monkeypatch.setattr(core_dispatcher, "dispatch_to_omniroute_or_container", dispatch)
     monkeypatch.setattr(
-        oe, "_persist_kanban_result_sync",
+        "backend.kanban_task_store._persist_kanban_result_sync",
         lambda task_id, **kwargs: calls.append((kwargs["mode"], kwargs.get("target_status"))),
     )
-    monkeypatch.setattr(oe, "require_accepted_handoff", lambda *a, **k: {"allowed": True})
+    monkeypatch.setattr("backend.kanban_admission.require_accepted_handoff", lambda *a, **k: {"allowed": True})
     return calls
 
 
@@ -38,7 +38,7 @@ def _run(**extra: Any) -> oe._KanbanRun:
 
 
 def test_abgelehntes_gate_verhindert_den_modellaufruf(aufrufe, monkeypatch):
-    monkeypatch.setattr(oe, "require_accepted_handoff", lambda *a, **k: {"allowed": False, "reason": "fehlt"})
+    monkeypatch.setattr("backend.kanban_admission.require_accepted_handoff", lambda *a, **k: {"allowed": False, "reason": "fehlt"})
     _, ended = asyncio.run(oe._fenced_dispatch(_run(), "auftrag"))
     assert ended == {"blocked": "handoff_not_accepted", "task_id": "t1"}
     assert aufrufe == [("result", "blocked")]
@@ -64,9 +64,9 @@ def test_gate_gilt_auch_fuer_den_nachversuch(aufrufe, monkeypatch):
     async def verify(*args, **kwargs):
         return {"status": "retry", "reason": "unvollständig"}
 
-    monkeypatch.setattr(oe, "require_accepted_handoff", lambda *a, **k: next(antworten))
-    monkeypatch.setattr(oe, "_build_task_prompt", prompt)
-    monkeypatch.setattr(oe, "_verify_reply", verify)
+    monkeypatch.setattr("backend.kanban_admission.require_accepted_handoff", lambda *a, **k: next(antworten))
+    monkeypatch.setattr("backend.kanban_admission._build_task_prompt", prompt)
+    monkeypatch.setattr("backend.kanban_outcome._verify_reply", verify)
     run = _run(deps=SimpleNamespace(load_kanban_meta=lambda: {}))
     ended = asyncio.run(oe._work_on_task(run))
     assert ended == {"blocked": "handoff_not_accepted", "task_id": "t1"}

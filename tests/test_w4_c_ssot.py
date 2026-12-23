@@ -10,6 +10,8 @@ import json
 import sys
 from pathlib import Path
 
+from quelltext import bereich_text
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -50,7 +52,7 @@ def test_h3_all_production_prompt_paths_consume_append_negative_scope():
         "archon/routers/governance.py",
         "archon/core/orchestration.py",
     ):
-        assert "append_negative_scope" in (ROOT / rel).read_text(encoding="utf-8"), rel
+        assert "append_negative_scope" in bereich_text(rel), rel
 
 
 def test_h3_domain4_all_profiles_get_baugb_hoai_notice_in_prompt(tmp_path, monkeypatch):

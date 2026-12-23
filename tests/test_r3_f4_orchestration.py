@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
+from quelltext import bereich_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,7 +28,7 @@ def _async_test(fn):
 
 
 def _src(rel: str) -> str:
-    return (ROOT / rel).read_text(encoding="utf-8")
+    return bereich_text(rel)
 
 
 def _fn_source(rel: str, name: str) -> str:
@@ -126,7 +127,7 @@ def test_r3_02_02_timeout_cancels_children_registered_tasks_and_persists(monkeyp
                         lambda tid, reason: seen.update(persist=(tid, reason)) or True)
     monkeypatch.setattr(delegation, "_enqueue_delegation_failure",
                         lambda *a, **kw: seen.update(dlq=a))
-    monkeypatch.setattr(delegation, "_save_message_to_db", lambda *a, **kw: None)
+    monkeypatch.setattr("archon.core.delegation_store._save_message_to_db", lambda *a, **kw: None)
 
     asyncio.run(delegation._handle_delegation_timeout(
         "r3f4-child", "sess-r3f4", "target_r3f4", 30.0,
@@ -155,7 +156,7 @@ def test_r3_02_03_envelope_failure_writes_receipt(monkeypatch):
         return f"DELEGATION BLOCKIERT: {reason}: {detail}"
 
     monkeypatch.setattr(delegation, "_block_receipt", _fake_receipt)
-    monkeypatch.setattr(delegation, "_save_message_to_db",
+    monkeypatch.setattr("archon.core.delegation_store._save_message_to_db",
                         lambda *a, **kw: seen.update(saved=(a, kw)))
 
     receipt = delegation._receipt_for_envelope_failure(

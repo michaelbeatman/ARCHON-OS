@@ -13,12 +13,14 @@ import sys
 import types
 from pathlib import Path
 
+from quelltext import bereich_text
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 RUNTIME_SRC = REPO_ROOT / "archon" / "core" / "runtime.py"
-DELEGATION_SRC = REPO_ROOT / "archon" / "core" / "delegation.py"
+DELEGATION_SRC = "archon/core/delegation.py"
 
 
 # ---------------------------------------------------------------------------
@@ -37,7 +39,7 @@ def test_runtime_exposes_bounded_subscription_helpers():
 
 def test_watcher_uses_event_driven_wait_and_persisted_config():
     """Der Watcher darf nicht mehr 10s pollen und muss Config-Keys nutzen."""
-    src = DELEGATION_SRC.read_text(encoding="utf-8")
+    src = bereich_text(DELEGATION_SRC)
     assert "asyncio.sleep(10)" not in src
     assert "subscribe_events()" in src
     assert "unsubscribe_events(events)" in src
@@ -120,21 +122,24 @@ async def test_watcher_finalizes_on_terminal_event_without_waiting(tmp_path, mon
     )
     # Keine echte Finalisierung: Nachrichten nur sammeln.
     monkeypatch.setattr(
-        delegation, "_save_message_to_db",
+        "archon.core.delegation_store._save_message_to_db",
         lambda sid, role, content, token_count=None: saved.append((sid, role, content)),
     )
     # Datei-/DB-/Netzwerk-Seiteneffekte der Finalisierung neutralisieren.
-    monkeypatch.setattr(delegation, "OPT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setattr("archon.core.delegation_result.OPT_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setattr(delegation, "PROJEKTE_DIR", str(tmp_path / "vault" / "01_PROJEKTE"))
+    monkeypatch.setattr("archon.core.delegation_result.PROJEKTE_DIR", str(tmp_path / "vault" / "01_PROJEKTE"))
     monkeypatch.setattr(delegation, "WORKSPACE_DIR", str(tmp_path / "ws"))
+    monkeypatch.setattr("archon.core.delegation_result.WORKSPACE_DIR", str(tmp_path / "ws"))
     monkeypatch.setattr(
-        delegation, "_get_obsidian_vault_dir", lambda: str(tmp_path / "vault")
+        "archon.core.delegation_store._get_obsidian_vault_dir", lambda: str(tmp_path / "vault")
     )
     monkeypatch.setattr(
         delegation, "mc_get_parent_context_sqlite", lambda tid: (None, None)
     )
+    monkeypatch.setattr("archon.core.delegation_result.mc_get_parent_context_sqlite", lambda tid: (None, None))
     monkeypatch.setattr(delegation, "mc_update_task_sqlite", lambda *a, **k: None)
-    monkeypatch.setattr(delegation, "_register_decision", lambda *a, **k: None)
+    monkeypatch.setattr("archon.core.delegation_store._register_decision", lambda *a, **k: None)
 
     fake_notify = types.ModuleType("telegram_notify")
     fake_notify.notify_task_status = lambda *a, **k: None  # type: ignore[attr-defined]
@@ -195,18 +200,21 @@ async def test_watcher_ignores_foreign_and_non_terminal_events(tmp_path, monkeyp
 
     monkeypatch.setattr(delegation, "_poll_kanban_row", _fake_poll)
     monkeypatch.setattr(
-        delegation, "_save_message_to_db",
+        "archon.core.delegation_store._save_message_to_db",
         lambda sid, role, content, token_count=None: saved.append((sid, role, content)),
     )
-    monkeypatch.setattr(delegation, "OPT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setattr("archon.core.delegation_result.OPT_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setattr(delegation, "PROJEKTE_DIR", str(tmp_path / "vault" / "01_PROJEKTE"))
+    monkeypatch.setattr("archon.core.delegation_result.PROJEKTE_DIR", str(tmp_path / "vault" / "01_PROJEKTE"))
     monkeypatch.setattr(delegation, "WORKSPACE_DIR", str(tmp_path / "ws"))
+    monkeypatch.setattr("archon.core.delegation_result.WORKSPACE_DIR", str(tmp_path / "ws"))
     monkeypatch.setattr(
-        delegation, "_get_obsidian_vault_dir", lambda: str(tmp_path / "vault")
+        "archon.core.delegation_store._get_obsidian_vault_dir", lambda: str(tmp_path / "vault")
     )
     monkeypatch.setattr(
         delegation, "mc_get_parent_context_sqlite", lambda tid: (None, None)
     )
+    monkeypatch.setattr("archon.core.delegation_result.mc_get_parent_context_sqlite", lambda tid: (None, None))
     monkeypatch.setattr(delegation, "mc_update_task_sqlite", lambda *a, **k: None)
     fake_notify = types.ModuleType("telegram_notify")
     fake_notify.notify_task_status = lambda *a, **k: None  # type: ignore[attr-defined]

@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from quelltext import bereich_text
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -123,7 +124,7 @@ def test_typed_a2a_envelope_is_verified_and_structural(monkeypatch) -> None:
 
 
 def test_delegator_feedback_uses_structured_envelope() -> None:
-    src = (ROOT / "archon/core/delegation.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/core/delegation.py")
     index = src.index("delegator_feedback = (")
     # Aufbau der Nachricht + Aufruf des Helpers liegen direkt beieinander.
     window = src[index - 700 : index + 1200]

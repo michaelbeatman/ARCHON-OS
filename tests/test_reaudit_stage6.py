@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from quelltext import bereich_text
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -20,7 +22,7 @@ def test_d02_boardroom_prompts_produce_consensus_markers():
 
 
 def test_d02_delegation_timeout_persists_cancelled():
-    src = (ROOT / "archon" / "core" / "delegation.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/core/delegation.py")
     assert "UPDATE tasks SET status = 'cancelled'" in src
     assert "VALUES (?, 'cancelled', ?" in src
     assert '"to": "cancelled"' in src

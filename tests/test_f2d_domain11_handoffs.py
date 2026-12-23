@@ -16,20 +16,21 @@ from pathlib import Path
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
+from quelltext import bereich_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def _src(rel: str) -> str:
-    return (ROOT / rel).read_text(encoding="utf-8", errors="replace")
+    return bereich_text(rel)
 
 
 # --- D11-06: modell-dynamisches Kontextfenster ------------------------------
 
 def test_d11_06_context_window_helper_is_dynamic() -> None:
-    from backend import agent_router as ar
+    from backend import router_token_guard
 
-    helper = getattr(ar, "_resolved_context_window", None)
+    helper = getattr(router_token_guard, "_resolved_context_window", None)
     assert callable(helper), "AgentRouter hat keinen SSOT-Resolver für Kontextfenster"
 
     unknown = helper("lokales-unbekanntes-modell", {"max_context_tokens": 32000})

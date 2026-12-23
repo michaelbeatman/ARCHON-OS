@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from quelltext import bereich_text
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -31,14 +33,14 @@ def test_d12_receipt_no_invented_financial_facts():
 
 
 def test_d12_stream_cost_is_estimated():
-    src = (ROOT / "backend" / "agent_router.py").read_text(encoding="utf-8")
+    src = bereich_text("backend/agent_router.py")
     assert "cost_usd=0.0" not in src
     assert "estimate_model_cost_usd(m_try, _p_toks, _c_toks" in src
     assert "Stream-Kostenberechnung fehlgeschlagen" in src
 
 
 def test_d12_empty_sse_is_an_error():
-    router = (ROOT / "backend" / "agent_router.py").read_text(encoding="utf-8")
+    router = bereich_text("backend/agent_router.py")
     kernel = (ROOT / "backend" / "llm_kernel.py").read_text(encoding="utf-8")
     assert "received_payload_chunks" in router
     assert "Leere LLM-Antwort (HTTP 200 ohne Nutzlast)" in router
@@ -46,7 +48,7 @@ def test_d12_empty_sse_is_an_error():
 
 
 def test_d12_flightlog_trace_fallback():
-    src = (ROOT / "backend" / "agent_router.py").read_text(encoding="utf-8")
+    src = bereich_text("backend/agent_router.py")
     block = src.split("def _detect_chat_silent_failure", 1)[1].split("\nclass ", 1)[0]
     assert "current_trace_id" in block
 

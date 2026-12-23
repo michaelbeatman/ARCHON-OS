@@ -181,7 +181,7 @@ def test_h4a_n11_compaction_summary_survives_chat_history_cap(monkeypatch):
     def _fake_db():
         yield _Conn()
 
-    monkeypatch.setattr(chat, "_get_state_db", _fake_db)
+    monkeypatch.setattr("archon.routers._chat_store._get_state_db", _fake_db)
     loaded = chat.load_recent_chat_history_with_marker("s-h4a", 50)
     assert any("COMPACTION_MARKER" in str(m.get("content")) for m in loaded), loaded
 

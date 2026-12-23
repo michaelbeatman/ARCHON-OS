@@ -6,36 +6,36 @@ Exakt aus workflow_dag_runner.py extrahiert; keine Verhaltensaenderung.
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import json
 import logging
-import os
 import secrets
 import threading
 import time
-from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set
 
-logger = logging.getLogger("archon.workflow_dag")
-
-from backend.daily_budget import cost_stop_message  # noqa: E402
-from backend.dag_execution import (  # noqa: E402
+from backend.dag_execution import (
     _estimate_dag_node_cost_eur,
     _exec_with_retry_and_timeout,
     _register_hitl_gate_decision,
     _update_kanban_task_status,
     default_agent_node_executor,
 )
-from backend.dag_observability import (  # noqa: E402
+from backend.dag_node_run import (
+    _broadcast_node_state,
+    _build_node_call,
+    _idempotency_db_scope,
+    _items_from_upstream,
+    _node_upstream,
+    _reuse_cached_node,
+    _trace_node,
+)
+from backend.dag_observability import (
     _otel_end,
-    _otel_root_span_id,
-    _otel_span,
     _otel_start,
     _recovery_audit,
 )
-from backend.dag_persistence import (  # noqa: E402
+from backend.dag_persistence import (
     FAILURE_NODE_STATES,
-    SUCCESS_NODE_STATES,
     TERMINAL_NODE_STATES,
     ExecutorFn,
     _claim_kernel_run,
@@ -48,41 +48,27 @@ from backend.dag_persistence import (  # noqa: E402
     _persist_node_state_sync,
     _persist_node_states_cancelled_sync,
     _persist_run_cancelled_sync,
-    _persist_run_status_sync,
     _suspend_run_at_gate,
 )
-from backend.dag_validation import (  # noqa: E402
-    MAX_REPLAN_COUNT,
-    _PRIVILEGED_NODE_TOOLS,
+from backend.dag_run_state import (
+    _bind_run_trajectory,
+    _dag_server_trajectory_id,
+    _DagNodeCall,
+    _DagRun,
+    _inherit_run_replans,
+    _refuse_unknown_dependency,
+    _resolve_run_status,
+    _validate_run_plan,
+)
+from backend.dag_validation import (
     _all_dependencies_for_node,
     _edge_condition_matches,
     _extract_edge_map,
-    _shape_upstream_output,
     compute_node_fingerprint,
-    gate_ancestors_for_node,
-    validate_dag_def,
 )
 
+logger = logging.getLogger("archon.workflow_dag")
 
-def _dag_server_trajectory_id(
-    dag_def: Dict[str, Any], rid: str, *, allow_stored: bool = False
-) -> str:
-    """Einzige zulaessige Trajectory-Ableitung fuer DAG-Runs (serverseitig).
-
-    Clientwerte aus `dag_def["trajectory_id"]` duerfen beim INITIALLAUF hier
-    NIE einfliessen: eine frische `traj-*` ID wuerde Hop-/Replan-/Token-Caps
-    zuruecksetzen. Bei einem RESUME (`allow_stored=True`) ist derselbe Wert
-    jedoch die vom ersten Lauf persistierte Server-SSOT — ihn zu verwerfen
-    wuerde die Trajectory wechseln und den Wiedereinstieg blockieren (D13).
-    """
-    if allow_stored:
-        stored = str(dag_def.get("trajectory_id") or "").strip()
-        if stored.startswith("traj-"):
-            return stored
-    from backend.trajectory_budget import server_trajectory_id
-
-    root = str(dag_def.get("root_ticket_id") or dag_def.get("id") or "")
-    return server_trajectory_id(root_ticket_id=root, task_id=rid)
 
 # Per-run_id-Locks: verhindert doppelte/parallele Ausfuehrung desselben Runs.
 # Erzeugung neuer Locks geschuetzt ueber threading.Lock (Sync-Kontext, async-sicher).
@@ -312,218 +298,6 @@ async def _run_dag_locked_with_trace(*args: Any, **kwargs: Any) -> Dict[str, Any
                 logger.warning("[WorkflowDAG] Trace nicht geschlossen (%s): %s", outcome, exc)
 
 
-@dataclass
-class _DagRun:
-    """Zustand eines DAG-Laufs, den Zulassung, Scheduler und Abschluss teilen."""
-
-    rid: str
-    wf_id: str
-    dag_def: Dict[str, Any]
-    executor: ExecutorFn
-    db_path: Optional[str]
-    tenant_id: str
-    now: float
-    node_map: Dict[str, Dict[str, Any]]
-    edge_map: Dict[str, List[Dict[str, Any]]]
-    cancel_token: Optional[Any] = None
-    fencing_token: str = ""
-    lease_guard: Optional[_LeaseGuard] = None
-    kernel: Optional[Any] = None
-    trajectory_id: str = ""
-    root_ticket: str = ""
-    trace_id: Optional[str] = None
-    approvals: Dict[str, bool] = field(default_factory=dict)
-    cached: Dict[str, Dict[str, Any]] = field(default_factory=dict)
-    outputs: Dict[str, Any] = field(default_factory=dict)
-    statuses: Dict[str, str] = field(default_factory=dict)
-    pending: Set[str] = field(default_factory=set)
-    running: Dict[str, "asyncio.Task[None]"] = field(default_factory=dict)
-    budget_blocked: bool = False
-    budget_message: str = ""
-    lease_lost: bool = False
-
-
-@dataclass
-class _DagNodeCall:
-    """Ein einzelner Node-Aufruf samt aufgelöstem Kontext."""
-
-    nid: str
-    node: Dict[str, Any]
-    ntype: str
-    upstream: Dict[str, Any]
-    fingerprint: str
-    requires_gate: bool
-    unapproved_gates: Optional[List[str]]
-    ctx: Dict[str, Any]
-
-
-async def _persist_refused_run(run: _DagRun, status: str, dag_json: Optional[str] = None) -> None:
-    """Schreibt den Endstatus eines Laufs, der nicht starten darf."""
-    await asyncio.to_thread(
-        _persist_run_status_sync, run.db_path, run.rid, run.wf_id, status,
-        json.dumps(run.dag_def, ensure_ascii=False) if dag_json is None else dag_json,
-        run.now, tenant_id=run.tenant_id,
-    )
-
-
-def _requested_max_hops(dag_def: Dict[str, Any]) -> int:
-    """D13/F032: max_hops aus den Metadaten; darf die SSOT nur verschärfen.
-
-    ``min(50, ...)`` ist ausschließlich ein Parser-Guard gegen unsinnige
-    Eingaben und wird unmittelbar auf die SSOT heruntergezogen.
-    """
-    from backend.trajectory_budget import MAX_DELEGATION_DEPTH
-
-    _max_hops_cfg = dag_def.get("max_hops") or dag_def.get("trajectory_max_hops") or 0
-    try:
-        _parsed_hops = max(1, min(50, int(_max_hops_cfg))) if _max_hops_cfg else 0
-    except (TypeError, ValueError):
-        _parsed_hops = 0
-    return min(MAX_DELEGATION_DEPTH, _parsed_hops) if _parsed_hops else 0
-
-
-async def _bind_run_trajectory(run: _DagRun, nodes: List[Any]) -> Optional[Dict[str, Any]]:
-    """D13: Trajectory über run_id hinweg vererben; liefert die Absage bei Sperre.
-
-    Der Replan-Zähler lebt am Root-Ticket, nicht am (bei jedem Resume neuen) run_id.
-    """
-    from backend.trajectory_budget import ensure_trajectory, record_trajectory_actor
-
-    dag_def, rid, wf_id = run.dag_def, run.rid, run.wf_id
-    _root_ticket = run.root_ticket = str(dag_def.get("root_ticket_id") or dag_def.get("id") or wf_id)
-    # N13-F02: Trajectory ist serverseitig aus Root-Ticket + run_id abzuleiten.
-    # Ein clientgelieferter traj-* Wert darf keine frische Trajectory minten.
-    # Ein Resume bringt die vom ersten Lauf persistierte Server-Trajectory mit;
-    # nur dann ist der gespeicherte Wert vertrauenswuerdig (fencing_token gesetzt).
-    _tid = run.trajectory_id = _dag_server_trajectory_id(
-        dag_def, rid, allow_stored=bool(dag_def.get("_server_resume"))
-    )
-    _client_tid = str(dag_def.get("trajectory_id") or "").strip()
-    if _client_tid and _client_tid != _tid:
-        logger.error(
-            "[WorkflowDAG] Run '%s': abweichende Client-Trajectory '%s' (Server '%s') — blockiert.",
-            rid, _client_tid[:80], _tid,
-        )
-        await _persist_refused_run(run, "failed")
-        return {
-            "run_id": rid, "workflow_id": wf_id, "status": "failed",
-            "failure_reason": "TRAJECTORY_MISMATCH", "needs_human": True,
-            "error": "Client-Trajectory weicht von der serverseitigen SSOT ab.",
-            "node_statuses": {}, "outputs": {}, "trajectory_id": _tid,
-        }
-    dag_def["trajectory_id"] = _tid
-    dag_def["root_ticket_id"] = _root_ticket
-    _node_token_cap = sum(
-        int(float(n.get("token_budget") or 0)) for n in nodes if isinstance(n, dict)
-    )
-    # `ensure_trajectory` ist die einzige Schreibstelle und verschärft nur
-    # (min(SSOT, angefragter Wert)).
-    _traj_row = ensure_trajectory(
-        _tid, _root_ticket,
-        max_tokens=(int(_node_token_cap) if _node_token_cap > 0 else None),
-        max_hops=(_requested_max_hops(dag_def) or None),
-    )
-    record_trajectory_actor(_tid, str(run.tenant_id or ""))
-    # M6/D13: Validierung VOR der Uebernahme des geerbten Zaehlers. Ein
-    # ungueltiger Plan (z. B. _replan_count=999) darf keine CHECK-Verletzung
-    # in trajectory_budgets ausloesen (vorher sqlite3.IntegrityError/HTTP 500).
-    if str(_traj_row.get("state") or "") == "blocked":
-        logger.error("[WorkflowDAG] Run '%s' blockiert: Trajectory %s state=blocked",
-                     rid, _tid)
-        await _persist_refused_run(run, "blocked")
-        return {
-            "run_id": rid, "workflow_id": wf_id, "status": "blocked",
-            "needs_human": True, "failure_reason": "TRAJECTORY_BLOCKED",
-            "node_statuses": {}, "outputs": {}, "trajectory_id": _tid,
-            "error": "Trajectory-Cap erreicht — Replan/Resume blockiert.",
-        }
-    return None
-
-
-async def _validate_run_plan(run: _DagRun) -> Optional[Dict[str, Any]]:
-    """M110 Pre-Execution Validator: kein halber Start.
-
-    Zyklen, Schema, Mapping, Budget, Deadline, RBAC, HITL und Replan-Count
-    werden VOR jedem Node geprüft.
-    """
-    rid = run.rid
-    validation = validate_dag_def(run.dag_def, now=run.now)
-    if not validation["valid"]:
-        err_msg = "Plan-Validator: " + "; ".join(validation["errors"][:8])
-        logger.error(f"[WorkflowDAG] Run '{rid}' von Plan-Validator abgelehnt: {err_msg}")
-        await _persist_refused_run(run, "failed")
-        return {
-            "run_id": rid,
-            "workflow_id": run.wf_id,
-            "status": "failed",
-            "node_statuses": {},
-            "outputs": {},
-            "error": err_msg,
-            "validation_errors": validation["errors"],
-        }
-    return None
-
-
-async def _inherit_run_replans(run: _DagRun) -> Optional[Dict[str, Any]]:
-    """M6/D13: geerbten Zähler erst NACH der Validierung übernehmen.
-
-    Ein Cap-Überschuss wird als sichtbare Blockade quittiert, nicht als 500.
-    """
-    from backend.trajectory_budget import inherit_replan_count
-
-    dag_def, rid, wf_id, _tid = run.dag_def, run.rid, run.wf_id, run.trajectory_id
-    _inherited = inherit_replan_count(_tid, rid, dag_def, db_path=run.db_path)
-    if not _inherited.get("allowed", True):
-        logger.error("[WorkflowDAG] Run '%s' blockiert: %s", rid, _inherited.get("reason"))
-        await _persist_refused_run(run, "blocked")
-        return {
-            "run_id": rid, "workflow_id": wf_id, "status": "blocked",
-            "needs_human": True, "failure_reason": "TRAJECTORY_BLOCKED",
-            "error": str(_inherited.get("reason") or "replan_cap_reached"),
-            "node_statuses": {}, "outputs": {}, "trajectory_id": _tid,
-        }
-    dag_def["_replan_count"] = max(
-        int(dag_def.get("_replan_count") or 0), int(_inherited.get("replan_count") or 0)
-    )
-    if dag_def["_replan_count"] > MAX_REPLAN_COUNT:
-        return {
-            "run_id": rid, "workflow_id": wf_id, "status": "blocked",
-            "needs_human": True, "failure_reason": "REPLAN_CAP_REACHED",
-            "node_statuses": {}, "outputs": {}, "trajectory_id": _tid,
-        }
-    return None
-
-
-async def _refuse_unknown_dependency(run: _DagRun) -> Optional[Dict[str, Any]]:
-    """Unbekannte depends_on-IDs / Kanten-Quellen: sofort failed mit klarer Diagnose."""
-    rid = run.rid
-    for _nid, _node in run.node_map.items():
-        for _dep in _all_dependencies_for_node(_node, run.edge_map.get(_nid, [])):
-            if _dep not in run.node_map:
-                _err_msg = f"Unknown dependency: {_dep}"
-                logger.error(f"[WorkflowDAG] Run '{rid}': {_err_msg}")
-                await _persist_refused_run(run, "failed", "{}")
-                return {
-                    "run_id": rid,
-                    "workflow_id": run.wf_id,
-                    "status": "failed",
-                    "node_statuses": {},
-                    "outputs": {},
-                    "error": _err_msg,
-                }
-    return None
-
-
-def _broadcast_node_state(run: _DagRun, nid: str, status: str, phase: str, **extra: Any) -> None:
-    try:
-        from archon.core.runtime import broadcast_event
-        broadcast_event("workflow_node_state", {
-            "run_id": run.rid, "workflow_id": run.wf_id, "node_id": nid, "status": status, **extra,
-        })
-    except Exception as _bexc:
-        logger.debug("[WorkflowDAG] SSE %s-Event uebersprungen: %s", phase, _bexc)
-
-
 async def _claim_node_budget(run: _DagRun, nid: str, node: Dict[str, Any]) -> tuple[bool, Optional[float]]:
     """Prüft die Kostengrenze; liefert (darf starten, restliches Run-Budget)."""
     dag_def, outputs, statuses, rid = run.dag_def, run.outputs, run.statuses, run.rid
@@ -563,62 +337,6 @@ async def _claim_node_budget(run: _DagRun, nid: str, node: Dict[str, Any]) -> tu
         logger.error("[WorkflowDAG] '%s': Budget-Cap vor Node '%s' erreicht.", rid, nid)
         return False, None
     return True, _remaining_cap
-
-
-def _reuse_cached_node(run: _DagRun, nid: str, fp: str) -> bool:
-    """Übernimmt ein bereits fertiges Ergebnis mit gleichem Fingerprint."""
-    prev = run.cached.get(nid)
-    if prev and prev["fingerprint"] == fp and prev["status"] in ("completed", "skipped_cached"):
-        run.outputs[nid] = json.loads(prev["output_json"] or "{}")
-        run.statuses[nid] = "skipped_cached"
-        return True
-    return False
-
-
-def _node_upstream(run: _DagRun, nid: str, node: Dict[str, Any]) -> Dict[str, Any]:
-    inc_edges = run.edge_map.get(nid, [])
-    edge_by_src = {e["from"]: e for e in inc_edges}
-    return {
-        d: _shape_upstream_output(run.outputs.get(d), (edge_by_src.get(d) or {}).get("data_mode", "full"))
-        for d in _all_dependencies_for_node(node, inc_edges)
-    }
-
-
-def _build_node_call(
-    run: _DagRun, nid: str, node: Dict[str, Any], upstream: Dict[str, Any],
-    fp: str, remaining_cap: Optional[float],
-) -> _DagNodeCall:
-    """Löst Freigabepflicht und Ausführungskontext eines Nodes auf."""
-    ntype = str(node.get("type") or "agent").lower()
-    requires_gate = ntype == "gate" or bool(node.get("require_hitl"))
-    # N02-F03: ein privilegiertes Tool braucht die Freigabe EINES
-    # Gate-Vorfahren. Ein Gate bloss „irgendwo“ im Plan reicht nicht.
-    tool_name = str(node.get("tool") or node.get("plugin_id") or "")
-    _privileged = any(tool_name.lower().startswith(p) for p in _PRIVILEGED_NODE_TOOLS)
-    _gate_ids = (
-        gate_ancestors_for_node(run.dag_def, nid)
-        if _privileged and not requires_gate else []
-    )
-    _gate_unapproved = bool(
-        _privileged and not requires_gate
-        and (not _gate_ids or not any(run.approvals.get(g) is True for g in _gate_ids))
-    )
-    node_ctx = {
-        **node, "workflow_id": run.wf_id, "_dag_run_id": run.rid, "_dag_db_path": run.db_path,
-        # D03/H2: Mandant an Node-Executoren durchreichen (inkl. Tool-
-        # Checkpoints), damit auch Folge-Schreiber tenant-scoped arbeiten.
-        "_dag_tenant_id": run.tenant_id,
-        "_trajectory_id": run.trajectory_id, "_dag_max_budget_eur": run.dag_def.get("max_budget_eur"),
-        # D02/M1: effektiver Node-Cap = restliches Run-Budget (fail-closed).
-        "_dag_run_cap_remaining_eur": remaining_cap,
-        "_root_ticket_id": run.root_ticket,
-    }
-    return _DagNodeCall(
-        nid=nid, node=node, ntype=ntype, upstream=upstream, fingerprint=fp,
-        requires_gate=requires_gate,
-        unapproved_gates=_gate_ids if _gate_unapproved else None,
-        ctx=node_ctx,
-    )
 
 
 async def _hold_or_reject_at_gate(
@@ -681,37 +399,6 @@ async def _run_quality_gate_node(call: _DagNodeCall) -> tuple[Dict[str, Any], st
         block_kind=None if q_ok else "quality_gate_failed",
     )
     return out, st
-
-
-def _items_from_upstream(upstream: Dict[str, Any], items_key: str) -> List[Any]:
-    """Erste Liste, die ein Vorgänger liefert (strukturiert oder als JSON-Text)."""
-    for up_val in upstream.values():
-        if isinstance(up_val, list):
-            return up_val
-        if not isinstance(up_val, dict):
-            continue
-        po = up_val.get("parsed_output")
-        if isinstance(po, list):
-            return po
-        if isinstance(po, dict) and isinstance(po.get(items_key), list):
-            return po[items_key]
-        for key in ("items", "results"):
-            if isinstance(up_val.get(key), list):
-                return up_val[key]
-        raw_c = str(up_val.get("content") or up_val.get("result") or "").strip()
-        if raw_c.startswith("[") and raw_c.endswith("]"):
-            try:
-                loaded = json.loads(raw_c)
-                if isinstance(loaded, list):
-                    return loaded
-            except Exception:
-                pass
-    return []
-
-
-def _idempotency_db_scope(db_path: Optional[str]) -> str:
-    """Verhindert Ledger-Kollisionen zwischen isolierten Test-/Mandanten-DBs."""
-    return hashlib.sha256(os.path.abspath(db_path).encode("utf-8")).hexdigest()[:10] if db_path else "default"
 
 
 async def _run_plain_node(
@@ -836,38 +523,6 @@ async def _dispatch_node(run: _DagRun, call: _DagNodeCall) -> tuple[Dict[str, An
     return await _run_plain_node(
         run, call,
         idempotency_key=f"dag-{_idempotency_db_scope(run.db_path)}-{run.rid}-{call.nid}-{call.fingerprint}",
-    )
-
-
-async def _trace_node(run: _DagRun, call: _DagNodeCall, out: Any, st: str, node_started: float) -> None:
-    """D16/MED: HITL-Gates sind eigene Span-Typen, keine agent-Spans.
-
-    Ohne diese Unterscheidung fehlten Gate-Schritte in Replay-Fixtures und
-    kausale Fehlerketten (wartet/abgelehnt/freigegeben) waren im OTel-Baum
-    nicht erkennbar.
-    """
-    rid, nid, node, ntype, trace_id = run.rid, call.nid, call.node, call.ntype, str(run.trace_id)
-    _is_gate = call.requires_gate or ntype == "quality_gate"
-    await _otel_span(
-        trace_id,
-        # D16/H4: explizite Parent-Kante — die to_thread-Kopie des
-        # Trace-Starts laesst current_span_id() im Runner leer.
-        parent_span_id=_otel_root_span_id(trace_id) or None,
-        name=f"dag.node.{nid}",
-        span_type="gate" if _is_gate else "agent",
-        agent_id=str(node.get("agent_id") or "workflow_engine"),
-        model=str(node.get("model") or ""),
-        output_data=out if isinstance(out, dict) else {"result": out},
-        status="OK" if st in SUCCESS_NODE_STATES else "ERROR",
-        cost_usd=float(out.get("cost_usd") or 0.0) if isinstance(out, dict) else 0.0,
-        duration_ms=round((time.perf_counter() - node_started) * 1000.0, 2),
-        attributes={
-            "run_id": rid, "node_id": nid, "node_type": ntype, "status": st,
-            "gate.required": bool(_is_gate),
-            "gate.decision": str(
-                out.get("status") if isinstance(out, dict) else st
-            ),
-        },
     )
 
 
@@ -1046,50 +701,6 @@ async def _drive_ready_queue(run: _DagRun) -> None:
             break
         done_set, _ = await asyncio.wait(list(run.running.values()), return_when=asyncio.FIRST_COMPLETED)
         _collect_finished(run, done_set)
-
-
-def _has_unrecovered_failure(run: _DagRun) -> bool:
-    """Ein fehlgeschlagener Node gilt als aufgefangen, wenn ein nachgelagerter
-    on_failure-Knoten erfolgreich abgeschlossen wurde."""
-    statuses = run.statuses
-    recovered_failures = set()
-    for target_nid, inc_edges in run.edge_map.items():
-        if statuses.get(target_nid) in ("completed", "skipped_cached"):
-            for e in inc_edges:
-                if e.get("condition") == "on_failure" and statuses.get(e.get("from")) == "failed":  # type: ignore[arg-type]
-                    recovered_failures.add(e["from"])
-    return any(
-        (st == "rejected") or (st == "failed" and nid not in recovered_failures)
-        for nid, st in statuses.items()
-    )
-
-
-def _resolve_run_status(run: _DagRun) -> tuple[str, Optional[str]]:
-    """Leitet Endstatus und Fehlertext des Laufs aus den Node-Status ab."""
-    statuses = run.statuses
-    if any(st == "cancelled" for st in statuses.values()):
-        # Cancel muss als terminaler Zustand persistiert werden, sonst bleibt
-        # der Run dauerhaft 'running' und blockiert Resume/UI.
-        return "cancelled", "Run cancelled"
-    if run.lease_lost:
-        error = "Lease lost during execution — run aborted (fenced)"
-        logger.error(f"[WorkflowDAG] Run '{run.rid}': {error}")
-        return "failed", error
-    if _has_unrecovered_failure(run):
-        return "failed", next(
-            (msg for nid, out in run.outputs.items() if statuses.get(nid) == "failed"
-             and (msg := cost_stop_message(out))), None,
-        )
-    if any(s == "awaiting_gate" for s in statuses.values()):
-        return "paused", None
-    if run.budget_blocked:
-        return "blocked", f"BUDGET_EXHAUSTED — {run.budget_message}"
-    if run.pending:
-        # Kein Fortschritt moeglich und kein wartendes Gate: Zyklus / unresolvable dependency
-        error = "Cycle or unresolvable dependency detected"
-        logger.error(f"[WorkflowDAG] Run '{run.rid}': {error}")
-        return "failed", error
-    return "completed", None
 
 
 async def _update_workflow_card(

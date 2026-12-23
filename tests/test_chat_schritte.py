@@ -24,11 +24,11 @@ def test_quittungen_bleiben_erhalten_wenn_ein_spaeterer_schritt_scheitert(monkey
     monkeypatch.setenv("ARCHON_AUDIT_STRICT", "1")
     monkeypatch.setattr(tb, "DEFAULT_MAX_DELEGATIONS_PER_RESPONSE", 1)
     monkeypatch.setattr(tb, "_audit", _audit_kaputt)
-    monkeypatch.setattr(chat, "_parse_delegation_blocks", lambda _text, **_k: (
+    monkeypatch.setattr("archon.routers._chat_turn._parse_delegation_blocks", lambda _text, **_k: (
         [{"ziel_agent": z, "auftrag": z} for z in "ab"], []
     ))
     ausgefuehrt: list[object] = []
-    monkeypatch.setattr(chat, "_execute_delegation", lambda *a, **_k: ausgefuehrt.append(a))
+    monkeypatch.setattr("archon.routers._chat_turn._execute_delegation", lambda *a, **_k: ausgefuehrt.append(a))
     quittungen: list[str] = []
     asyncio.run(chat._run_delegations(_turn(full_text="Text"), quittungen))
     assert "FANOUT_CAP" in quittungen[0] and "Ziel: b" in quittungen[0]
@@ -61,9 +61,9 @@ def test_abbruch_durch_den_client_schliesst_den_span_sofort(monkeypatch):
 
     monkeypatch.setattr(ar, "router_instance", SimpleNamespace(stream_chat_completion=_antwort))
     monkeypatch.setattr(tc, "child_span", _span)
-    monkeypatch.setattr(chat, "_begin_llm_trace", _kein_trace)
-    monkeypatch.setattr(chat, "_finish_llm_trace", _ende)
-    monkeypatch.setattr(chat, "_m67_stream_host_state", lambda _sid: None)
+    monkeypatch.setattr("archon.routers._chat_turn._begin_llm_trace", _kein_trace)
+    monkeypatch.setattr("archon.routers._chat_turn._finish_llm_trace", _ende)
+    monkeypatch.setattr("archon.routers._chat_turn._m67_stream_host_state", lambda _sid: None)
 
     async def _lauf():
         stream = chat._chat_event_stream(_turn())

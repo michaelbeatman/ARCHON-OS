@@ -3,133 +3,40 @@ import inspect
 import json
 import logging
 import os
-import random
-import re
 import threading
 import time
 import uuid
 import weakref
-from dataclasses import dataclass
-from datetime import datetime
 from typing import Any, AsyncGenerator, Dict, List, Optional
 
 import httpx
 
+from backend import router_failures, router_steps
 from backend.llm_finish_guard import inspect_llm_completion
+from backend.router_failures import (
+    BudgetExceededError,
+    SilentFailureBlockedError,
+    _backoff_within_deadline,
+    _record_router_provider_hop,
+)
+from backend.router_failures import _audit_silent_failure as _audit_silent_failure
+from backend.router_steps import (
+    OPENROUTER_FALLBACK_CHAIN,
+    _DispatchRequest,
+    _extract_completion_text,
+    _inject_hop_trace,
+    _mirror_hop_to_trace,
+    _ProviderHop,
+    _record_stream_exception,
+    _record_stream_hop_status,
+    _response_body_text,
+    _split_incomplete_tag,
+    _sse_piece,
+)
+from backend.router_steps import _issue_execution_receipt as _issue_execution_receipt
+from backend.router_token_guard import TokenGuardMixin
 
 logger = logging.getLogger("agent_router")
-
-def _audit_strict() -> bool:
-    """D05/M: Schreibfehler im GoBD-Nachweis sind default fail-closed."""
-    return str(os.environ.get("ARCHON_AUDIT_STRICT", "1") or "1").strip().lower() not in {
-        "0", "false", "no", "off",
-    }
-
-
-def _provider_payload_has_content(body_text: Any) -> bool:
-    """I3/H4a: echte LLM-Nutzlast — kein HTTP-200-Erfolg ohne Inhalt."""
-    if not isinstance(body_text, str) or not body_text.strip():
-        return False
-    try:
-        data = json.loads(body_text)
-    except (TypeError, ValueError):
-        return False
-    if not isinstance(data, dict):
-        return False
-    choices = data.get("choices")
-    if isinstance(choices, list) and choices:
-        first = choices[0] if isinstance(choices[0], dict) else {}
-        msg = m if isinstance(m := first.get("message"), dict) else {}
-        if msg.get("content") or first.get("text") or first.get("content"):
-            return True
-    blocks = data.get("content")
-    if isinstance(blocks, list):
-        if any(isinstance(b, dict) and b.get("text") for b in blocks):
-            return True
-    elif isinstance(blocks, str) and blocks.strip():
-        return True
-    for key in ("output", "result"):
-        if isinstance(data.get(key), str) and data[key].strip():
-            return True
-    return False
-
-
-def _classify_router_provider_hop(status_code: Any, body_text: Any) -> tuple[str, str]:
-    """I3/H4a: Breaker-Klasse + sichtbarer Grund, ohne Seiteneffekt."""
-    try:
-        code = int(status_code)
-    except (TypeError, ValueError):
-        code = 0
-    if code in (401, 403, 404):
-        return "neutral", ""
-    if 200 <= code < 300:
-        if _provider_payload_has_content(body_text):
-            return "success", ""
-        return "failure", "EMPTY_LLM_RESPONSE"
-    if code >= 500 or code == 429:
-        return "failure", "PROVIDER_UNAVAILABLE"
-    return "failure", "PROVIDER_HTTP_ERROR"
-
-
-def _record_router_provider_hop(
-    breaker: Any, provider_id: str, status_code: Any, body_text: Any = ""
-) -> tuple[str, str]:
-    """I3/H4a: einziger Chokepoint fuer Router-Breaker-Updates.
-
-    Vorher wurde bei jeder 2xx sofort ``record_success`` gerufen — noch bevor
-    ``resp.json()`` und der Antworttext geprueft wurden. Ein leerer Provider-
-    Hop machte den Breaker damit kuenstlich gesund. Jetzt gilt dieselbe
-    Reihenfolge wie in ``core_dispatcher._record_provider_hop``: Klassifikation
-    anhand der validierten Nutzlast, dann Breaker-Event.
-    """
-    outcome, reason = _classify_router_provider_hop(status_code, body_text)
-    if outcome == "failure":
-        breaker.record_failure(provider_id)
-    elif outcome == "success":
-        breaker.record_success(provider_id)
-    return outcome, reason
-
-
-def _resolved_context_window(model: str, policy: Dict[str, Any]) -> int:
-    """D11-06/MED: modell-dynamisches Kontextfenster aus der SSOT.
-
-    ``guardian_limits.json`` liefert nur den Override für unbekannte/lokale
-    Modelle. Bekannte Modellfamilien (128k/200k/1M) werden von
-    ``resolve_model_context_window()`` aus ``backend/context_compactor.py``
-    bestimmt — der 32k-Wert darf sie nicht kappen. Fällt die SSOT aus, bleibt
-    der sichere 32k-Fallback, aber mit sichtbarem Fehler im Log.
-    """
-    try:
-        from backend.context_compactor import resolve_model_context_window
-
-        try:
-            override = int(policy.get("max_context_tokens", 32000))
-        except (TypeError, ValueError):
-            override = 32000
-        return int(resolve_model_context_window(model, configured_override=override))
-    except Exception as exc:
-        logger.error(
-            "[AgentRouter] Kontextfenster-SSOT nicht verfügbar — sicherer 32k-Fallback: %s",
-            exc,
-        )
-        return 32000
-
-
-def _issue_execution_receipt(**kwargs: Any) -> None:
-    """D05/M: kein LLM-Erfolg ohne Execution-Receipt-Ketteneintrag.
-
-    Vorher wurde ein fehlgeschlagener Receipt-Schreibvorgang nur gewarnt und
-    der Antworttext trotzdem zurückgegeben. Bei ``ARCHON_AUDIT_STRICT=1``
-    (Default) wird der Aufruf jetzt hart abgebrochen; nur der explizite
-    Opt-out (``=0``) lässt den Fehler sichtbar markiert passieren.
-    """
-    try:
-        from backend.execution_receipt_ledger import execution_receipt_ledger
-        execution_receipt_ledger.issue_receipt(**kwargs)
-    except Exception as exc:
-        logger.error("[AgentRouter] Audit-Logging (execution receipt) fehlgeschlagen: %s", exc)
-        if _audit_strict():
-            raise RuntimeError("audit_write_failed") from exc
 
 
 from backend.llm_kernel import AUTO_MODEL_MAP  # noqa: E402
@@ -141,131 +48,7 @@ from backend.llm_kernel import AUTO_MODEL_MAP  # noqa: E402
 # eigener RAM-Zähler im Router würde die SSOT duplizieren und bei Restart
 # verloren gehen — daher bewusst KEIN lokaler Zähler mehr.
 
-OPENROUTER_FALLBACK_CHAIN = [
-    "deepseek/deepseek-chat",
-    "nvidia/nemotron-3-ultra-550b-a55b:free",
-    "openai/gpt-4o-mini"
-]
 
-BUDGET_WARN_MARKER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", ".budget_warn.json")
-
-
-async def _router_provider_backoff(status_code: int = 0, headers: Optional[Dict[str, str]] = None) -> None:
-    """H1: Jitter-Backoff nach fehlgeschlagenem Provider-Hop im Agent-Router."""
-    delay = 0.2
-    if status_code == 429:
-        try:
-            delay = max(delay, float(dict(headers or {}).get("Retry-After", "0")))
-        except (TypeError, ValueError):
-            pass
-    await asyncio.sleep(min(3.0, delay) * (0.75 + random.random() * 0.5))
-
-
-class BudgetExceededError(RuntimeError):
-    """Wird geworfen, wenn das Tagesbudget zu 100% ausgeschöpft ist und kein Override aktiv ist."""
-
-
-class SilentFailureBlockedError(BudgetExceededError):
-    """Agent E: Flightlog-Flags -> status=blocked, needs_human, kein Erfolg."""
-
-    def __init__(self, run_id: str, flags: List[str]):
-        self.status = "blocked"
-        self.needs_human = True
-        self.failure_reason = "SILENT_FAILURE"
-        self.run_id = run_id
-        self.flags = list(flags or [])
-        super().__init__(
-            f"[SILENT_FAILURE] run={run_id} flags={','.join(self.flags)} — HITL erforderlich"
-        )
-
-
-def _audit_silent_failure(run_id: str, flags: List[str]) -> None:
-    msg = f"SILENT_FAILURE im Agent-Router: run={run_id} flags={','.join(flags)}"
-    logger.error("[AgentRouter] %s", msg)
-    errors: List[str] = []
-    try:
-        from archon.core.mission_control import mc_append_audit_sqlite
-        mc_append_audit_sqlite("agent_router", msg, run_id or "_system")
-    except Exception as exc:
-        errors.append(f"audit: {exc}")
-        logger.error("[AgentRouter] Silent-Failure-Audit fehlgeschlagen: %s", exc)
-    try:
-        from archon.core.runtime import broadcast_event
-        broadcast_event("hitl_required", {
-            "run_id": run_id, "status": "blocked",
-            "failure_reason": "SILENT_FAILURE", "flags": list(flags or []),
-        })
-    except Exception as exc:
-        errors.append(f"broadcast: {exc}")
-        logger.error("[AgentRouter] Silent-Failure-HITL-Broadcast fehlgeschlagen: %s", exc)
-    # D07/MED: ein als HITL markierter Fehler darf nicht revisionslos oder
-    # unsichtbar versanden — kein DEBUG, kein pass.
-    if errors:
-        raise RuntimeError(
-            "SILENT_FAILURE-Eskalation unvollstaendig: " + "; ".join(errors)
-        )
-
-
-def _detect_chat_silent_failure(run_id: str, final_output: str) -> List[str]:
-    """Agent E: detect_silent_failures() im Chat-/Stream-Abschluss."""
-    if not run_id:
-        return []
-    try:
-        from backend.flightlog_backtester import detect_silent_failures
-        report = detect_silent_failures(
-            run_id, final_status="success", final_output=str(final_output or "")
-        )
-        flags = [str(x) for x in (report.get("flags") or [])]
-        # D12: der Tool-Chokepoint schreibt unter der aktiven Trace-ID, der
-        # Chat-Konsument fragte bisher nur die Router-TID ab -> 0 Events,
-        # Silent-Failure-Guard wirkungslos. Zweiten Namespace mitpruefen.
-        if not flags:
-            try:
-                from backend.trace_context import current_trace_id
-                trace_run = str(current_trace_id() or "").strip()
-                if trace_run and trace_run != run_id:
-                    alt = detect_silent_failures(
-                        trace_run, final_status="success", final_output=str(final_output or "")
-                    )
-                    flags = [str(x) for x in (alt.get("flags") or [])]
-            except Exception as alt_exc:
-                logger.debug("[AgentRouter] Trace-ID-Flightlog-Fallback nicht verfuegbar: %s", alt_exc)
-        if flags:
-            _audit_silent_failure(run_id, flags)
-        return flags
-    except Exception as exc:
-        # Fail-closed: Detektor nicht auswertbar -> kein Erfolg quittieren.
-        logger.error("[AgentRouter] Silent-Failure-Detektor nicht verfuegbar: %s", exc)
-        flags = ["detector_unavailable"]
-        _audit_silent_failure(run_id, flags)
-        return flags
-
-
-@dataclass(frozen=True)
-class _DispatchRequest:
-    """Unveränderliche Angaben eines Aufrufs, die für jeden Fallback-Hop gelten."""
-
-    messages: List[Dict]
-    provider: str
-    api_keys: Dict[str, str]
-    agent_id: str
-    role: str
-    category: str
-    flightlog_run_id: str
-
-
-@dataclass(frozen=True)
-class _ProviderHop:
-    """Geprüfter und bereinigter Aufruf genau eines Kandidatenmodells."""
-
-    model: str
-    provider: str
-    target_url: str
-    headers: Dict[str, str]
-    payload: Optional[Dict[str, Any]]
-    is_local: bool
-    session_id: str
-    gate: Dict[str, Any]
 
 
 def _resolve_gate_and_candidates(
@@ -290,104 +73,6 @@ def _resolve_gate_and_candidates(
     return provider, candidate_models
 
 
-def _inject_hop_trace(
-    request_headers: Dict[str, str], label: str
-) -> tuple[Dict[str, str], str, str]:
-    """D16/H2: eigene Kind-Span je Provider-Hop; liefert Header, Trace- und Span-ID.
-
-    C1: Die Kind-ID des tatsächlich gesendeten Dispatch-Spans wird festgehalten.
-    Der with-Block stellt danach den Eltern-Span wieder her; ohne das Festhalten
-    signierte der Audit den Eltern-Span.
-    """
-    trace_id = ""
-    span_id = ""
-    try:
-        from backend.trace_context import child_span, current_trace_id, inject_headers
-
-        with child_span() as (_ctid, child_span_id, _parent):
-            request_headers = inject_headers(request_headers)
-            span_id = str(child_span_id or "")
-            trace_id = current_trace_id()
-    except Exception as tr_exc:
-        logger.warning("[%s] Trace-Injektion am Provider-Hop fehlgeschlagen: %s", label, tr_exc)
-    return request_headers, trace_id, span_id
-
-
-def _mirror_hop_to_trace(hop: _ProviderHop, agent_id: str, provider: str, label: str) -> None:
-    """D13/HIGH: Flight-Event zusätzlich unter der Trace-ID spiegeln.
-
-    Der Dispatcher (A4) liest current_trace_id(); der Router schreibt unter
-    ``flightlog_run_id``.
-    """
-    try:
-        from backend.flightlog_backtester import mirror_flight_event_to_trace
-
-        mirror_flight_event_to_trace(
-            run_id=hop.session_id, agent_id=agent_id,
-            tool_name="llm_dispatch",
-            args={"model": hop.model, "provider": provider,
-                  "flightlog_run_id": hop.session_id},
-            tool_ok=True, tokens_used=0,
-        )
-    except Exception as fm_exc:
-        logger.debug("[%s] Flightlog-Trace-Mirror fehlgeschlagen: %s", label, fm_exc)
-
-
-async def _backoff_within_deadline(
-    chain_deadline: float, status_code: int, headers: Any, exhausted_message: str
-) -> None:
-    """D07: Backoff darf die Ketten-Deadline nicht sprengen."""
-    _backoff_budget = chain_deadline - time.monotonic()
-    if _backoff_budget <= 0:
-        raise TimeoutError(exhausted_message)
-    try:
-        await asyncio.wait_for(
-            _router_provider_backoff(status_code, dict(headers)),
-            timeout=min(_backoff_budget, 10.0),
-        )
-    except asyncio.TimeoutError:
-        raise TimeoutError("FALLBACK_CHAIN_DEADLINE: Backoff nicht innerhalb der Kette möglich")
-
-
-def _response_body_text(resp: Any) -> str:
-    """Antworttext für die Breaker-Prüfung; ohne lesbaren Inhalt leer."""
-    body = ""
-    try:
-        body = str(resp.text or "")
-    except Exception:
-        body = ""
-    if not body:
-        try:
-            body = json.dumps(resp.json())
-        except Exception:
-            body = ""
-    return body
-
-
-def _extract_completion_text(data: Any, eff_provider: str, m_try: str) -> str:
-    """Prüft die Antwortstruktur und liefert den nicht leeren Antworttext."""
-    if not isinstance(data, dict):
-        raise RuntimeError(f"Ungueltige LLM-Antwortstruktur von {eff_provider}/{m_try} (kein JSON-Objekt).")
-    if eff_provider == "anthropic":
-        blocks = data.get("content") or []
-        if not isinstance(blocks, list) or not blocks:
-            raise RuntimeError(f"Leere Anthropic-Antwort ohne content-Bloecke von {m_try}.")
-        raw_text = "".join(
-            b.get("text", "")
-            for b in blocks
-            if isinstance(b, dict) and b.get("type") == "text"
-        )
-    else:
-        choices = data.get("choices")
-        if not isinstance(choices, list) or not choices:
-            raise RuntimeError(f"Leere LLM-Antwort ohne choices von {eff_provider}/{m_try}.")
-        msg_obj = choices[0].get("message") if isinstance(choices[0], dict) else None
-        raw_text = msg_obj.get("content") if isinstance(msg_obj, dict) else None  # type: ignore[assignment]
-    if not isinstance(raw_text, str) or not raw_text.strip():
-        raise RuntimeError(f"Leerer LLM-Antworttext von {eff_provider}/{m_try} (HTTP 200 ohne Inhalt).")
-    return raw_text
-
-
 def _issue_completion_receipt(
     hop: _ProviderHop, agent_id: str, messages: List[Dict], usage: Dict[str, Any], raw_text: str
 ) -> None:
@@ -409,7 +94,7 @@ def _issue_completion_receipt(
         est_cost = round((p_toks * 0.00000015) + (c_toks * 0.00000030), 6)
     # D05/M: Receipt ist Pflicht — bei ARCHON_AUDIT_STRICT=1
     # (Default) abbrechen, kein Erfolg ohne Ketteneintrag.
-    _issue_execution_receipt(
+    router_steps._issue_execution_receipt(
         task_id=hop.session_id,
         agent_role=agent_id or "router",
         model_used=m_try,
@@ -444,7 +129,7 @@ def _issue_stream_receipt(
         _stream_cost = round((_p_toks * 0.00000015) + (_c_toks * 0.00000030), 6)
     # D05/M: auch im Stream-Pfad kein Erfolg ohne
     # signierten Receipt (STRICT fail-closed).
-    _issue_execution_receipt(
+    router_steps._issue_execution_receipt(
         task_id=hop.session_id,
         agent_role=agent_id or "router",
         model_used=m_try,
@@ -457,75 +142,13 @@ def _issue_stream_receipt(
     )
 
 
-def _record_stream_hop_status(
-    hop: _ProviderHop, agent_id: str, provider: str, breaker: Any, breaker_key: str, status_code: int
-) -> None:
-    """Verbucht den HTTP-Status eines Stream-Hops beim Circuit-Breaker."""
-    if status_code in (401, 403, 404):
-        # C: Auth-/Routing-Fehler zaehlen weder als Success
-        # noch als Failure (sonst wird ein downer Provider
-        # durch 404-Fallbacks kuenstlich "gesund" gemeldet).
-        logger.debug(
-            "[AgentRouter Stream] Provider '%s' antwortete %s (kein Breaker-Event)",
-            provider, status_code,
-        )
-    elif status_code >= 500 or status_code == 429:
-        breaker.record_failure(breaker_key)
-    else:
-        # I3/H4a: Breaker-Success erst NACH der Payload-Validierung
-        # (siehe Ende von _relay_stream_body).
-        _mirror_hop_to_trace(hop, agent_id, provider, "AgentRouter Stream")
-
-
-def _record_stream_exception(eff_provider: str) -> None:
-    # B: der Half-Open-Probe muss bei Verbindungsfehlern als Failure
-    # verbucht werden, sonst bleibt `probing=True` gesetzt und
-    # allow() verweigert den Provider dauerhaft (gleiches Muster wie
-    # im Non-Stream-Pfad bei client.post).
-    try:
-        from backend.provider_circuit_breaker import (
-            normalize_provider_name,
-            provider_breaker,
-        )
-
-        # D06-03: auch der Exception-Pfad zählt auf den effektiven Hop,
-        # nicht auf den Eingangsprovider.
-        provider_breaker.record_failure(normalize_provider_name(eff_provider))
-    except Exception as _pb_err:
-        logger.debug(f"[AgentRouter Stream] Breaker-Failure-Record fehlgeschlagen: {_pb_err}")
-
-
-def _sse_piece(chunk: Dict[str, Any], eff_provider: str) -> str:
-    """Textanteil eines SSE-Chunks; leer, wenn der Chunk keinen Text trägt."""
-    if eff_provider == "anthropic":
-        if chunk.get("type") == "content_block_delta":
-            delta = chunk.get("delta", {})
-            if delta.get("type") == "text_delta":
-                return delta.get("text", "")
-        return ""
-    choices = chunk.get("choices") or []
-    if not choices:
-        return ""
-    choice = choices[0] or {}
-    delta = choice.get("delta") or {}
-    return delta.get("content", "")
-
-
-def _split_incomplete_tag(stream_buf: str) -> tuple[str, str]:
-    """Hält ein unvollständiges [EMAIL_N] / [GESCHÜTZT...]-Tag am Pufferende zurück."""
-    open_idx = stream_buf.rfind("[")
-    if open_idx != -1 and "]" not in stream_buf[open_idx:] and (len(stream_buf) - open_idx) < 32:
-        return stream_buf[:open_idx], stream_buf[open_idx:]
-    return stream_buf, ""
-
-
 class RoutePolicy:
     def __init__(self, requires_high_reasoning: bool = False, max_cost_per_1k: float = 1.0, data_residency_local_only: bool = False):
         self.requires_high_reasoning = requires_high_reasoning
         self.max_cost_per_1k = max_cost_per_1k
         self.data_residency_local_only = data_residency_local_only
 
-class AgentRouter:
+class AgentRouter(TokenGuardMixin):
     """
     Hardware Abstraction Layer (HAL) for LLM routing.
     Routes tasks dynamically, enforces Token Guard budgets, and provides automatic provider fallback.
@@ -542,127 +165,6 @@ class AgentRouter:
         # Connection-Pools ewig fest. WeakKeyDictionary wie in
         # core_dispatcher.py:321 — der Loop ist der richtige Schlüssel.
         self._http_clients: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, httpx.AsyncClient]" = weakref.WeakKeyDictionary()
-
-    def _enforce_token_guard(self, messages: List[Dict], provider: str, model: str, reasoning_level: str) -> tuple:
-        """F-056: gesperrter Einstieg — kein paralleler Cache-Rebuild.
-
-        D13/HIGH: Guard-Ausfall ist fail-closed `blocked`, nie Debug-Log.
-        """
-        with self._guard_cache_lock:
-            try:
-                return self._enforce_token_guard_unlocked(messages, provider, model, reasoning_level)
-            except BudgetExceededError:
-                raise
-            except Exception as exc:
-                logger.error("[AgentRouter] Token-Guard nicht auswertbar — fail-closed: %s", exc)
-                raise BudgetExceededError(f"[GUARD_UNAVAILABLE]: {exc}") from exc
-
-    # --- Token Guard: Verbrauchsmessung -------------------------------------
-    # Bewusst NICHT über /api/guardian/stats: dieser Endpunkt blockiert bei
-    # 24h-Abfragen den Worker. Hier wird direkt und mit hartem Zeitlimit gelesen.
-    def _daily_spend_usd(self) -> tuple:
-        """Summe der LLM-Kosten der letzten 24h aus allen state.db (max. 2s, read-only)."""
-        now = time.time()
-        if self._spend_cache.get("ok") and (now - self._spend_cache.get("ts", 0.0)) < 60.0:
-            return float(self._spend_cache["spend"]), True
-
-        import glob
-        import sqlite3
-
-        total = 0.0
-        ok = False
-        db_errors = 0
-        deadline = now + 2.0
-        dbs = []
-        try:
-            from archon.core.paths import HERMES_PROFILES_BASE, STATE_DB_PATH
-            dbs.extend(glob.glob(os.path.join(HERMES_PROFILES_BASE, "*", "state.db")))
-            dbs.append(STATE_DB_PATH)
-        except Exception as exc:
-            logger.debug(f"[AgentRouter] Konnte Hermes-State-DB-Pfade nicht aufloesen: {exc}")
-        dbs.extend(glob.glob("/opt/data/profiles/*/state.db"))
-        dbs.append("/opt/data/state.db")
-        dbs.append(os.path.expanduser("~/.hermes/state.db"))
-        dbs = sorted({os.path.abspath(p) for p in dbs if p and os.path.exists(p)})
-        for db in dbs:
-            if time.time() > deadline:
-                db_errors += 1
-                break
-            try:
-                from backend.db_paths import DB_BUSY_TIMEOUT_S
-
-                con = sqlite3.connect(
-                    f"file:{db}?mode=ro", uri=True, timeout=DB_BUSY_TIMEOUT_S
-                )
-                try:
-                    row = con.execute(
-                        "SELECT COALESCE(SUM(estimated_cost_usd), 0) FROM session_model_usage "
-                        "WHERE COALESCE(last_seen, first_seen, 0) >= ?",
-                        (now - 86400,),
-                    ).fetchone()
-                    if row:
-                        total += float(row[0] or 0.0)
-                        ok = True
-                finally:
-                    con.close()
-            except Exception:
-                db_errors += 1
-                continue
-
-        # Der eigene Buchungsbeleg zaehlt immer mit. Er deckt auch den Fall ab, dass
-        # keine Hermes-state.db lesbar ist ("inf von $2.00", Notschalter vom 05.12.).
-        from backend.daily_budget import ledger_spend_usd
-        booked = ledger_spend_usd()
-        if booked is not None:
-            total, ok = max(total, booked), True
-
-        # P0-9: Frueher galt Fail-Closed nur, wenn DBs vorhanden, aber unlesbar
-        # waren. Ohnestate.db (frische Installation / falscher Pfad) blieb
-        # ``ok=False`` und der Budget-Check wurde komplett uebersprungen.
-        if not ok and not self._budget_override():
-            logger.error("[TokenGuard] Verbrauch nicht verifizierbar — Budget-Check fail-closed (Block).")
-            total = float("inf")
-            ok = True
-
-        self._spend_cache = {"ts": now, "spend": total, "ok": ok}
-        return total, ok
-
-    def _budget_override(self) -> bool:
-        """Notausstieg: Umgebungsvariable oder cost-budget.json -> "override": true."""
-        if str(os.environ.get("ARCHON_BUDGET_OVERRIDE", "")).lower() in ("1", "true", "yes", "on"):
-            return True
-        cost_file = os.path.expanduser("~/.hermes/cost-budget.json")
-        if not os.path.exists(cost_file):
-            cost_file = "/opt/data/cost-budget.json"
-        try:
-            if os.path.exists(cost_file):
-                with open(cost_file, "r", encoding="utf-8") as f:
-                    return bool(json.load(f).get("override", False))
-        except (OSError, ValueError) as exc:
-            logger.warning(f"[AgentRouter] cost-budget.json Override nicht lesbar: {exc}")
-        return False
-
-    def _warn_budget_once(self, spend: float, budget: float) -> None:
-        """Einmal pro Kalendertag Telegram-Warnung bei >= 80% Budget."""
-        today = datetime.now().strftime("%Y-%m-%d")
-        try:
-            state = {}  # type: ignore[var-annotated]
-            if os.path.exists(BUDGET_WARN_MARKER):
-                with open(BUDGET_WARN_MARKER, "r", encoding="utf-8") as f:
-                    state = json.load(f) or {}
-            if state.get("date") == today:
-                return
-            import telegram_notify
-            telegram_notify.send_telegram_message(
-                f"⚠️ *Token Guard*: Tagesbudget zu {spend / budget * 100:.0f}% verbraucht.\n"
-                f"Verbrauch: *${spend:.2f}* von *${budget:.2f}*.\n"
-                f"Bei 100% werden LLM-Aufrufe blockiert."
-            )
-            os.makedirs(os.path.dirname(BUDGET_WARN_MARKER), exist_ok=True)
-            with open(BUDGET_WARN_MARKER, "w", encoding="utf-8") as f:
-                json.dump({"date": today, "spend": round(spend, 4)}, f)
-        except Exception as e:
-            logger.warning(f"[TokenGuard] Budget-Warnung nicht gesendet: {e}")
 
     def _get_shared_client(self) -> httpx.AsyncClient:
         loop = asyncio.get_running_loop()
@@ -696,442 +198,6 @@ class AgentRouter:
             self._http_clients.clear()
         except Exception as exc:
             logger.debug("[AgentRouter] HTTP-Client-Dict-Clear fehlgeschlagen: %s", exc)
-
-    def _get_guardian_policy(self) -> Dict[str, Any]:
-        now = time.time()
-        if now - self._guardian_cache.get("ts", 0.0) < 15.0:
-            return self._guardian_cache
-
-        daily_budget = 2.0
-        max_context_tokens = 32000
-        try:
-            cost_file = os.path.expanduser("~/.hermes/cost-budget.json")
-            if not os.path.exists(cost_file):
-                cost_file = "/opt/data/cost-budget.json"
-            if os.path.exists(cost_file):
-                with open(cost_file, "r", encoding="utf-8") as f:
-                    bdata = json.load(f)
-                    daily_budget = float(bdata.get("daily_budget", 2.0))
-        except (OSError, ValueError, TypeError) as exc:
-            logger.warning(f"[AgentRouter] cost-budget.json nicht lesbar, nutze Default-Budget: {exc}")
-
-        try:
-            # D13/MED: gemeinsamer Pfad mit der Guardian-UI statt eigener
-            # `<workspace>/memory/`-Ableitung (Host/Container-Drift).
-            from archon.core.paths import GUARDIAN_LIMITS_FILE
-            limits_file = GUARDIAN_LIMITS_FILE
-            if os.path.exists(limits_file):
-                with open(limits_file, "r", encoding="utf-8") as f:
-                    ldata = json.load(f)
-                    max_context_tokens = int(ldata.get("max_context_tokens", 32000))
-        except (OSError, ValueError, TypeError) as exc:
-            logger.warning(f"[AgentRouter] guardian_limits.json nicht lesbar, nutze Default: {exc}")
-
-        current_spend, spend_ok = self._daily_spend_usd()
-
-        cb_cfg = {}
-        try:
-            from backend.autonomy_settings import get_module_config
-            cb_cfg = get_module_config("circuit_breaker")
-        except Exception as exc:
-            logger.debug(f"[AgentRouter] Circuit-Breaker-Config Fallback auf Defaults: {exc}")
-
-        # D13/HIGH: harte Code-Invarianten — Config darf den Guard nicht
-        # abschalten oder die Schwellen ueber/clampen.
-        def _clamp_int(value: Any, low: int, high: int, default: int) -> int:
-            try:
-                return max(low, min(high, int(value)))
-            except (TypeError, ValueError):
-                return default
-
-        def _clamp_float(value: Any, low: float, high: float, default: float) -> float:
-            try:
-                return max(low, min(high, float(value)))
-            except (TypeError, ValueError):
-                return default
-
-        _disable_requested = not bool(cb_cfg.get("loop_detection_enabled", True))
-        _disable_allowed = os.environ.get("ARCHON_ALLOW_LOOP_DETECTION_OFF", "").strip() == "1"
-        _loop_enabled = True
-        if _disable_requested:
-            if _disable_allowed:
-                _loop_enabled = False
-                logger.error(
-                    "[AgentRouter] LOOP_DETECTION_OFF explizit erlaubt via "
-                    "ARCHON_ALLOW_LOOP_DETECTION_OFF — Audit-Event."
-                )
-                try:
-                    from archon.core.mission_control import mc_append_audit_sqlite
-                    mc_append_audit_sqlite(
-                        "agent_router", "LOOP_DETECTION_OFF via ENV-Override erlaubt",
-                        "_system",
-                    )
-                except Exception:
-                    pass
-            else:
-                logger.error(
-                    "[AgentRouter] loop_detection_enabled=False ohne ARCHON_ALLOW_LOOP_DETECTION_OFF "
-                    "ignoriert — Guard bleibt fail-closed aktiv."
-                )
-
-        self._guardian_cache = {
-            "ts": now,
-            "daily_budget": daily_budget,
-            "current_spend": current_spend,
-            "spend_ok": spend_ok,
-            "max_context_tokens": max_context_tokens,
-            "loop_detection_enabled": _loop_enabled,
-            "max_identical_turns": _clamp_int(cb_cfg.get("max_identical_turns"), 2, 10, 3),
-            "jaccard_similarity_threshold": _clamp_float(
-                cb_cfg.get("jaccard_similarity_threshold"), 0.5, 0.99, 0.90),
-            "max_steps_per_task": _clamp_int(cb_cfg.get("max_steps_per_task"), 5, 30, 15),
-            "budget_downgrade_threshold_pct": _clamp_int(
-                cb_cfg.get("budget_downgrade_threshold_pct"), 50, 95, 80),
-            "token_clipper_enabled": bool(cb_cfg.get("token_clipper_enabled", True))
-        }
-        return self._guardian_cache
-
-    @staticmethod
-    def guard_window_size(policy: Optional[Dict[str, Any]] = None) -> int:
-        """HANDOFF an core_dispatcher.py: Boardroom-Slice >= max_steps+1."""
-        from backend.trajectory_budget import guard_window_size as _gws
-        return _gws(policy or None)
-
-    def _compress_conversation_window(self, messages: List[Dict], max_ctx_chars: int) -> List[Dict]:
-        """
-        Sliding Window Memory Compression (Pillar 4 / Transient Context Compression):
-        Verhindert Datenverlust bei langen Sessions (> max_context_tokens).
-        Extrahiert Beschlüsse, Rollen-Aussagen und Kontext aus überlaufenden Nachrichten
-        und bindet sie als kompakte Zusammenfassung dauerhaft oben im Prompt ein.
-        """
-        if len(messages) <= 3:
-            return messages
-
-        # F011/B-11: Session-/Tenant-Kontext einmal ableiten (kein erfundenes
-        # Korrelationsfeld) und als Artefakt-Ziel für Kürzungsmarker nutzen.
-        try:
-            from backend.lossless_session_dag import derive_session_id, derive_tenant_id
-            _lcm_sid = derive_session_id(messages)
-            _lcm_tid = derive_tenant_id(messages)
-        except Exception as _lcm_ctx_exc:
-            logger.error("[AgentRouter] Lossless-Kontext nicht ableitbar: %s", _lcm_ctx_exc)
-            _lcm_sid, _lcm_tid = "router-unknown", "default"
-        try:
-            from backend.handoff_desk import mark_truncated
-        except Exception as _mark_exc:
-            logger.error("[AgentRouter] mark_truncated nicht verfuegbar: %s", _mark_exc)
-            mark_truncated = None  # type: ignore[assignment]
-
-        sys_msg = messages[0]
-        recent_count = max(3, min(8, len(messages) // 3))
-        recent_msgs = messages[-recent_count:]
-        older_msgs = messages[1:-recent_count]
-
-        if not older_msgs:
-            return messages
-
-        summary_lines = []
-        for m in older_msgs:
-            role = str(m.get("role", "unknown")).upper()
-            content = str(m.get("content", "")).strip()
-            if not content:
-                continue
-            # Audit D11/MED: nicht nur die erste Zeile behalten. Der Marker
-            # nennt die tatsächlich verworfenen Zeichen und den Volltext-Ort.
-            if mark_truncated is not None:
-                preview = mark_truncated(
-                    content, 160, artifact=f"lossless-session:{_lcm_sid}"
-                )
-            else:  # nur wenn der Marker-Import selbst fehlschlägt
-                preview = content[:160] + f" … [GEKÜRZT: {len(content) - 160} Zeichen]"
-            summary_lines.append(f"- [{role}]: {preview}")
-
-        # Kopf (Aufgabenstellung, frühe Regeln) + Schwanz (letzte Entscheidungen)
-        if len(summary_lines) > 18:
-            head = "\n".join(summary_lines[:3])
-            tail = "\n".join(summary_lines[-12:])
-            if mark_truncated is not None:
-                middle = mark_truncated(
-                    "\n".join(summary_lines[3:-12]), 160,
-                    artifact=f"lossless-session:{_lcm_sid}",
-                )
-            else:
-                middle = (
-                    f"… [gekürzt: {len(summary_lines) - 15} Zeilen; "
-                    f"vollständig in lossless-session:{_lcm_sid}] …"
-                )
-            kept_lines = head + "\n" + middle + "\n" + tail
-        else:
-            kept_lines = "\n".join(summary_lines)
-        # D11/MED: EIN kanonischer, maschinenlesbarer Marker mit Vollversion-Ort
-        # — identisch mit dem Konsumenten-Prädikat in archon/routers/chat.py.
-        compact_text = (
-            "[kontext gekürzt: Konsolidierter Gesprächs- & Entscheidungskontext; "
-            f"vollständig in lossless-session:{_lcm_sid}]\n" + kept_lines
-        )
-
-        # F011/B-11: ECHTER PRODUZENT — die komprimierten Turns werden mitsamt
-        # dem Summary-Knoten in die konsolidierte memory.db geschrieben. Ohne
-        # diesen Schritt wäre search_lossless_history() im Betrieb dauerhaft leer.
-        try:
-            from backend.lossless_session_dag import compact_conversation_turns
-            compact_conversation_turns(_lcm_sid, older_msgs, compact_text, tenant_id=_lcm_tid)
-        except Exception as _lcm_exc:
-            logger.error(
-                "[AgentRouter] Lossless-Compaction-Persistenz fehlgeschlagen "
-                "(tenant=%s, session=%s): %s",
-                _lcm_tid, _lcm_sid, _lcm_exc,
-            )
-
-        compact_msg = {
-            "role": "system",
-            "content": compact_text
-        }
-
-        # Erste Nutzernachricht unverändert voranstellen (Aufgabenanker), ohne aufeinanderfolgende user-Nachrichten zu erzeugen
-        anchor = None
-        for m in older_msgs:
-            if m.get("role") == "user":
-                original = str(m.get("content", ""))
-                if len(original) > 1500:
-                    if mark_truncated is not None:
-                        anchor_text = mark_truncated(
-                            original, 1500, artifact=f"lossless-session:{_lcm_sid}"
-                        )
-                    else:
-                        anchor_text = (
-                            original[:750]
-                            + f"… [gekürzt: {len(original) - 1500} Zeichen; "
-                            f"vollständig in lossless-session:{_lcm_sid}] …"
-                            + original[-750:]
-                        )
-                else:
-                    anchor_text = original
-                anchor = {"role": "user", "content": anchor_text}
-                break
-        if anchor and recent_msgs and recent_msgs[0].get("role") == "user":
-            compact_msg["content"] = f"{compact_text}\n\n### [URSPRÜNGLICHER AUFGABENANKER]:\n{anchor['content']}"
-            anchor = None
-        compressed = ([sys_msg, compact_msg] + ([anchor] if anchor else []) + recent_msgs)
-        total_len = sum(len(str(m.get("content", ""))) for m in compressed)
-        if total_len > max_ctx_chars:
-            trimmed = [sys_msg, compact_msg] + ([anchor] if anchor else [])
-            insert_idx = 3 if anchor else 2
-            acc = len(str(sys_msg.get("content", ""))) + len(compact_text)
-            if anchor:
-                acc += len(str(anchor.get("content", "")))
-            dropped = 0
-            stopped = False
-            for m in reversed(recent_msgs):
-                m_len = len(str(m.get("content", "")))
-                if not stopped and (acc + m_len <= max_ctx_chars or len(trimmed) < 3):
-                    trimmed.insert(insert_idx, m)
-                    acc += m_len
-                else:
-                    # D11: keine stille Kompression — verworfene Nachrichten
-                    # werden als System-Streifen sichtbar gemacht.
-                    stopped = True
-                    dropped += 1
-            if dropped:
-                trimmed.insert(insert_idx, {
-                    "role": "system",
-                    "content": (
-                        f"[KONTEXT GEKÜRZT: {dropped} ältere Nachricht(en) entfernt — "
-                        f"Vollversion bleibt im Session-Store]"
-                    ),
-                })
-            compressed = trimmed
-
-        return compressed
-
-    def check_loop_or_circuit_breaker(self, messages: List[Dict], max_identical_turns: int = 3) -> Dict[str, Any]:
-        """
-        Pillar 1 & 6: Loop-Detection & Runaway Circuit-Breaker
-        Verhindert unendliche Argumentations- oder Tool-Schleifen.
-        Prüft:
-        1. Identische/wiederholte Modell-Antworten oder Tool-Aufrufe
-        2. Ping-Pong-Muster zwischen Agenten
-        3. Überschreitung des max_steps Limits
-        """
-        policy = self._get_guardian_policy()
-        loop_enabled = policy.get("loop_detection_enabled", True)
-        if not loop_enabled:
-            return {"loop_detected": False, "tripped": False}
-
-        max_identical_turns = int(policy.get("max_identical_turns", max_identical_turns))
-        jaccard_thresh = float(policy.get("jaccard_similarity_threshold", 0.90))
-
-        # 2. Schrittgrenzen-Prüfung (max_steps_per_task) laeuft VOR dem
-        # Identitaets-Fenster: Boardroom-/Subagenten-Ketten bestehen aus
-        # `role="agent"`-Aussagen. Vorher zaehlten nur `assistant`/`tool`,
-        # deshalb ergaben >15 verschiedene Agent-Statements
-        # `trailing_agent_steps=0` und der Loop-Breaker loeste nie aus
-        # (C9: 13-02 Boardroom-Schrittgrenze).
-        max_steps = int(policy.get("max_steps_per_task", 15))
-        trailing_agent_steps = 0
-        for m in reversed(messages):
-            role = (m.get("role") or "").lower()
-            if role in ("assistant", "tool", "agent"):
-                trailing_agent_steps += 1
-            elif role == "user":
-                break
-        if trailing_agent_steps > max_steps:
-            logger.error(f"[CircuitBreaker] Maximale autonome Schrittanzahl ({max_steps}) überschritten ({trailing_agent_steps}).")
-            return {
-                "loop_detected": True,
-                "tripped": True,
-                "reason": f"Task-Limit erreicht: {trailing_agent_steps} autonome Folgeschritte überschreiten max_steps ({max_steps})."
-            }
-
-        if len(messages) < max_identical_turns * 2:
-            return {"loop_detected": False, "tripped": False}
-
-        # 1. Prüfe die letzten N Antworten der Assistenz/Agenten
-        assistant_contents = []
-        for m in reversed(messages):
-            if m.get("role") in ("assistant", "agent"):
-                c = str(m.get("content", "")).strip()
-                if c:
-                    assistant_contents.append(c)
-                if len(assistant_contents) >= max_identical_turns + 1:
-                    break
-
-        if len(assistant_contents) >= max_identical_turns:
-            # Exakte Wiederholung der letzten N Turns
-            first = assistant_contents[0]
-            if all(first == other for other in assistant_contents[1:max_identical_turns]):
-                logger.error(f"[CircuitBreaker] Endlosschleife erkannt! {max_identical_turns} identische Ausgaben.")
-                return {
-                    "loop_detected": True,
-                    "tripped": True,
-                    "reason": f"Endlosschleife: Agent wiederholt exakt dieselbe Ausgabe ({max_identical_turns}-mal)."
-                }
-
-            # Semantische Wiederholung / Ping-Pong (Token-Jaccard-Ähnlichkeit > 90%)
-            def _tokens(txt):
-                return set(re.findall(r'\w+', txt.lower()))
-
-            t0 = _tokens(assistant_contents[0])
-            t1 = _tokens(assistant_contents[1])
-            if t0 and t1:
-                overlap = len(t0 & t1) / len(t0 | t1)
-                if overlap > jaccard_thresh and len(t0) > 10:
-                    logger.warning(f"[CircuitBreaker] Hohe semantische Redundanz ({overlap*100:.1f}%) zwischen den letzten Runden.")
-                    if len(assistant_contents) > 2:
-                        t2 = _tokens(assistant_contents[2])
-                        if t2 and (len(t0 & t2) / len(t0 | t2) >= jaccard_thresh):
-                            logger.error("[CircuitBreaker] Zirkulärer Argumentations-Kreis erkannt. Circuit Breaker ausgelöst.")
-                            return {
-                                "loop_detected": True,
-                                "tripped": True,
-                                "reason": f"Zirkuläre Konversation erkannt (Ähnlichkeit > 90% über {max_identical_turns} Runden)."
-                            }
-
-        return {"loop_detected": False, "tripped": False}
-
-    def _enforce_token_guard_unlocked(self, messages: List[Dict], provider: str, model: str, reasoning_level: str) -> tuple:
-        policy = self._get_guardian_policy()
-        # 0. Loop-Detection & Circuit-Breaker Prüfung
-        cb_res = self.check_loop_or_circuit_breaker(messages)
-        if cb_res.get("tripped"):
-            logger.critical(f"[AgentRouter] CIRCUIT BREAKER AUSGELÖST: {cb_res.get('reason')}")
-            raise BudgetExceededError(f"[CIRCUIT BREAKER]: {cb_res.get('reason')}")
-
-        daily_budget = float(policy.get("daily_budget", 2.0) or 0.0)
-        current_spend = float(policy.get("current_spend", 0.0) or 0.0)
-        # D11-06/MED: beide Caps (Zeichen-Fenster UND TokenClipper) kommen aus
-        # EINEM modell-dynamisch aufgelösten Fenster — kein pauschales 32k mehr.
-        context_window = _resolved_context_window(model, policy)
-        max_ctx_chars = max(8000, context_window * 4)
-
-        # F011/B-11: ECHTER PRODUZENT — jeder echte Session-Turn landet
-        # idempotent in der verlustfreien Historie der konsolidierten memory.db.
-        # Läuft im Worker-Thread (asyncio.to_thread), nie im Event-Loop.
-        try:
-            from backend.lossless_session_dag import (
-                derive_session_id,
-                derive_tenant_id,
-                record_turns,
-            )
-            _lcm_sid = derive_session_id(messages)
-            _lcm_tid = derive_tenant_id(messages)
-            record_turns(_lcm_sid, messages, tenant_id=_lcm_tid)
-        except Exception as _lcm_exc:
-            logger.error("[AgentRouter] Lossless-Turn-Persistenz fehlgeschlagen: %s", _lcm_exc)
-
-        # 1. Context-Window Cap mit intelligenter Rolling Summarization (Sliding Window Memory Compression)
-        total_chars = sum(len(str(m.get("content", ""))) for m in messages)
-        if total_chars > max_ctx_chars and len(messages) > 3:
-            messages = self._compress_conversation_window(messages, max_ctx_chars)
-        elif total_chars > max_ctx_chars and len(messages) > 2:
-            trimmed = [messages[0]]
-            acc = len(str(messages[0].get("content", "")))
-            dropped = 0
-            for m in reversed(messages[1:]):
-                m_len = len(str(m.get("content", "")))
-                if acc + m_len <= max_ctx_chars or len(trimmed) < 2:
-                    trimmed.insert(1, m)
-                    acc += m_len
-                else:
-                    # D11/MED: kein stilles break — verworfene Turns werden
-                    # wie im 4+-Pfad als System-Streifen sichtbar gemacht.
-                    dropped += 1
-            if dropped:
-                trimmed.insert(1, {
-                    "role": "system",
-                    "content": (
-                        f"[KONTEXT GEKÜRZT: {dropped} ältere Nachricht(en) entfernt — "
-                        f"Vollversion bleibt im Session-Store]"
-                    ),
-                })
-            messages = trimmed
-
-        # 1b. Dynamischer Token-Clipper (schützt kleine/lokale Modelle, Pillar 5)
-        if policy.get("token_clipper_enabled", True):
-            try:
-                from backend.token_clipper import clip_messages_to_limit
-                messages, was_clipped, tok_before, tok_after = clip_messages_to_limit(
-                    messages, max_tokens=max(1000, context_window)
-                )
-                if was_clipped:
-                    logger.info(
-                        f"[TokenClipper] {tok_before} -> {tok_after} Tokens "
-                        f"(modell-dynamisches Limit {context_window}, Modell {model})"
-                    )
-            except Exception as clip_err:
-                logger.warning(f"[TokenClipper] nicht angewendet: {clip_err}")
-
-        # 2. Budget-Stufenprüfung: 80% drosseln + warnen, 100% hart blockieren
-        # P0-9: frueher `and spend_ok` — damit wurde bei nicht verifizierbarem
-        # Verbrauch (keine state.db) der Budget-Check KOMPLETT uebersprungen.
-        # Jetzt gilt: nur der explizite Override darf den Check abschalten.
-        if daily_budget > 0 and not self._budget_override():
-            ratio = current_spend / daily_budget
-            if ratio >= 1.0:
-                if self._budget_override():
-                    logger.warning(
-                        f"[TokenGuard] Budget überschritten (${current_spend:.2f}/${daily_budget:.2f}), "
-                        f"Override aktiv — Aufruf wird zugelassen."
-                    )
-                else:
-                    logger.error(
-                        f"[TokenGuard] BLOCKIERT: ${current_spend:.2f} von ${daily_budget:.2f} verbraucht."
-                    )
-                    raise BudgetExceededError(
-                        f"Tagesbudget ausgeschöpft: ${current_spend:.2f} von ${daily_budget:.2f} "
-                        f"in den letzten 24 h. LLM-Aufrufe sind blockiert. "
-                        f"Freigabe: in cost-budget.json \"override\": true setzen oder "
-                        f"\"daily_budget\" erhöhen."
-                    )
-            else:
-                downgrade_thresh = max(0.1, min(0.99, float(policy.get("budget_downgrade_threshold_pct", 80)) / 100.0))
-                if ratio >= downgrade_thresh:
-                    self._warn_budget_once(current_spend, daily_budget)
-                    if reasoning_level in ("max", "deep", "high", "medium"):
-                        logger.info(f"[TokenGuard] Budget bei {ratio*100:.0f}% (Schwelle {downgrade_thresh*100:.0f}%): Drossele Reasoning von '{reasoning_level}' auf 'low'.")
-                        reasoning_level = "low"
-
-        return messages, model, reasoning_level
 
     def _build_request_payload(self, messages: List[Dict], provider: str, model: str, api_keys: Dict[str, str], stream: bool = False, max_tokens: int = 4096, reasoning_level: str = "medium") -> tuple:
         target_url = "http://omniroute:20128/v1/chat/completions"
@@ -1713,7 +779,7 @@ class AgentRouter:
                 agent_id=agent_id, role=role, category=category,
                 flightlog_run_id=tid,
             )
-            flags = _detect_chat_silent_failure(tid, text)
+            flags = router_failures._detect_chat_silent_failure(tid, text)
             if flags:
                 # M8a/02.11: ein fehlgeschlagener Verifikationslauf eskaliert
                 # einmal auf frontier_model, statt sofort HITL zu erzwingen.
@@ -1734,7 +800,7 @@ class AgentRouter:
                         agent_id=agent_id, role=role, category=category,
                         flightlog_run_id=tid,
                     )
-                    flags = _detect_chat_silent_failure(tid, text)
+                    flags = router_failures._detect_chat_silent_failure(tid, text)
             if flags:
                 raise SilentFailureBlockedError(tid, flags)
             await self._settle_task_budget(reservation, tokens, eur, hop_tid)
@@ -1908,7 +974,7 @@ class AgentRouter:
             )
         except Exception:
             provider_breaker.record_failure(breaker_key)
-            await _router_provider_backoff()
+            await router_failures._router_provider_backoff()
             raise
         # I3/H4a: Breaker-Event NUR mit validierter Nutzlast —
         # analog core_dispatcher._record_provider_hop. HTTP 200
@@ -1987,7 +1053,7 @@ class AgentRouter:
             ):
                 stream_buf.append(piece)
                 yield piece
-            flags = _detect_chat_silent_failure(tid, "".join(stream_buf))
+            flags = router_failures._detect_chat_silent_failure(tid, "".join(stream_buf))
             if flags:
                 yield f"ERROR: [SILENT_FAILURE] status=blocked needs_human=true flags={','.join(flags)}"
                 return

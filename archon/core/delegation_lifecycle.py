@@ -10,6 +10,8 @@ import json
 import time
 from typing import Any, Dict, Optional, Union
 
+from archon.core import delegation_store
+
 
 def _core():
     """Fassade zur Laufzeit: Re-Exporte und Monkeypatch-Ziele bleiben wirksam."""
@@ -250,7 +252,7 @@ async def resume_pending_delegation_watchers() -> Union[int, Dict[str, Any]]:
             # nach einem Neustart. Der Kontext muss VOR dem Spawn stehen,
             # damit asyncio.create_task() ihn in den Watcher kopiert.
             with _core()._resume_trace_context(meta):
-                _core()._spawn_background(
+                delegation_store._spawn_background(
                     _core()._watch_delegated_task(
                         tid, tgt_sess, assignee or "default", origin_sess, delegator, project_id or None,
                         acceptance_criteria=meta.get("acceptance_criteria"),

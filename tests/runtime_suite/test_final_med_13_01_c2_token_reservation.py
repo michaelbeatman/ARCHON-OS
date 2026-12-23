@@ -18,6 +18,7 @@ import time
 from types import SimpleNamespace
 
 import pytest
+from quelltext import bereich_text
 
 from backend import trajectory_budget as tb
 
@@ -90,7 +91,7 @@ def test_record_tokens_matches_by_reservation_id(traj_db):
 
 
 def test_router_wires_the_source_key_into_reserve_and_settle():
-    src = (__import__("pathlib").Path(__file__).resolve().parents[2] / "backend" / "agent_router.py").read_text(encoding="utf-8")
+    src = bereich_text("backend/agent_router.py")
     assert 'source_key=(f"router:{_bank_rid}" if _bank_rid else "")' in src
     # Sowohl reserve_tokens als auch record_tokens muessen den Key mitgeben.
     assert src.count('source_key=(f"router:{_bank_rid}" if _bank_rid else "")') >= 2

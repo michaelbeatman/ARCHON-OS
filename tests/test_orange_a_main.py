@@ -422,10 +422,10 @@ def test_providerfehler_wird_nicht_als_antwort_gespeichert(monkeypatch):
         yield turn.frame({"type": "error", "error": "kaputt"})
 
     gebucht: list[str] = []
-    monkeypatch.setattr(chat, "_stream_provider_answer", _fehler)
-    monkeypatch.setattr(chat, "_m67_stream_host_state", lambda _sid: None)
-    for name in ("_save_message_to_db", "_record_session_model_usage", "_execute_delegation"):
-        monkeypatch.setattr(chat, name, lambda *_a, _name=name, **_k: gebucht.append(_name))
+    monkeypatch.setattr("archon.routers._chat_turn._stream_provider_answer", _fehler)
+    monkeypatch.setattr("archon.routers._chat_turn._m67_stream_host_state", lambda _sid: None)
+    for ziel in ("_chat_store._save_message_to_db", "_chat_store._record_session_model_usage", "_chat_turn._execute_delegation"):
+        monkeypatch.setattr(f"archon.routers.{ziel}", lambda *_a, _name=ziel, **_k: gebucht.append(_name))
     turn = chat._ChatTurn("s", "a", "Frage", {}, "openrouter", "m", "low", {}, [])
 
     async def _frames():

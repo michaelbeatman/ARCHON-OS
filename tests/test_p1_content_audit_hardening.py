@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from quelltext import bereich_text
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -76,7 +77,7 @@ def test_p1_resume_finalizes_hitl_assets():
     src = (REPO_ROOT / "backend/workflow_dag_runner.py").read_text(encoding="utf-8")
     assert "finalize_assets_for_workflow_run(run_id" in src
     #Die Finalisierung darf nicht nur im decisions.py-Router haengen.
-    router = (REPO_ROOT / "archon/routers/decisions.py").read_text(encoding="utf-8")
+    router = bereich_text("archon/routers/decisions.py")
     assert "finalize_assets_for_workflow_run" in router
 
 

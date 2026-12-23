@@ -161,7 +161,7 @@ def test_d06_03_breaker_allow_uses_effective_local_provider(monkeypatch):
         router, "_build_request_payload",
         lambda messages, provider, model, api_keys, **kw: ("http://127.0.0.1:11434/v1/chat/completions", {}, {}),
     )
-    monkeypatch.setattr(ar, "_router_provider_backoff", lambda *a, **kw: _done(None))
+    monkeypatch.setattr("backend.router_failures._router_provider_backoff", lambda *a, **kw: _done(None))
 
     with pytest.raises(Exception):
         asyncio.run(router._chat_completion_unreserved(

@@ -5,11 +5,13 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+from quelltext import bereich_text
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def _text(rel: str) -> str:
-    return (ROOT / rel).read_text(encoding="utf-8")
+    return bereich_text(rel)
 
 
 def test_dispatch_audits_prompt_version():

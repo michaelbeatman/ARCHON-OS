@@ -41,7 +41,7 @@ def test_task_id_gilt_erst_nach_dem_commit(tmp_path, monkeypatch):
             "created_at, started_at, model_override, project_id, block_kind)"
         )
     monkeypatch.setattr(ops, "_get_kanban_connection", lambda: sqlite3.connect(db))
-    monkeypatch.setattr(delegation, "_delegation_autonomy", lambda: "manual")
+    monkeypatch.setattr("archon.core.delegation_start._delegation_autonomy", lambda: "manual")
     run = _run()
     with pytest.raises(sqlite3.OperationalError):
         delegation._insert_delegation_task(run)
@@ -56,10 +56,11 @@ def test_projektpfad_bleibt_nach_abgebrochenem_export(tmp_path, monkeypatch):
     async def _voll(**_kwargs):
         raise OSError("voll")
 
-    monkeypatch.setattr(delegation, "OPT_DATA_DIR", str(tmp_path))
-    monkeypatch.setattr(delegation, "_get_obsidian_vault_dir", lambda: str(tmp_path / "vault"))
+    monkeypatch.setattr("archon.core.delegation_result.OPT_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr("archon.core.delegation_store._get_obsidian_vault_dir", lambda: str(tmp_path / "vault"))
     monkeypatch.setattr(delegation, "mc_get_parent_context_sqlite", lambda _tid: (None, None))
-    monkeypatch.setattr(delegation, "_persist_delegation_result_async", _voll)
+    monkeypatch.setattr("archon.core.delegation_result.mc_get_parent_context_sqlite", lambda _tid: (None, None))
+    monkeypatch.setattr("archon.core.delegation_result._persist_delegation_result_async", _voll)
     monkeypatch.setattr(pipeline, "project_folder_name", lambda _task: "ordner")
     name, pfad = asyncio.run(delegation._export_delegation_to_vault(
         task_id="t-1", clean_tid="t-1", prof_id="ziel", status="done",

@@ -99,8 +99,8 @@ def _setup_p2c_env(tmp_path, monkeypatch, *, search_hits: bool = True, llm_statu
     monkeypatch.setattr(rbe.budget_bank, "db_path", budget_db)
     monkeypatch.setattr(audit_mod, "chained_audit_log", audit_mod.ChainedAuditLog(db_path=audit_db))
     monkeypatch.setattr(perm_mod, "get_decision_factory", lambda: dec_mod.create_decision)
-    monkeypatch.setattr(dec_mod, "_DECISION_SELF_API_TIMEOUT_S", 10.0)
-    monkeypatch.setattr(dec_mod, "_decision_hitl_proof", lambda *a, **kw: ("", "", ""))
+    monkeypatch.setattr("archon.routers._decision_api._DECISION_SELF_API_TIMEOUT_S", 10.0)
+    monkeypatch.setattr("archon.routers._decision_api._decision_hitl_proof", lambda *a, **kw: ("", "", ""))
 
     # Active profiles for the 3 pilot agents
     profiles = [

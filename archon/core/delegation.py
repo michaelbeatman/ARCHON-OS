@@ -9,132 +9,29 @@ Extrahiert aus main.py zur Modularisierung.
 from __future__ import annotations
 
 import asyncio
-import dataclasses
 import datetime
 import html as _html
 import json
 import os
-import re
 import secrets
-import shutil
-import sqlite3
 import sys
-import tempfile
 import time
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-
+from archon.core import delegation_store
 from archon.core.constants import DELEGATION_PROTOCOL_PROMPT  # noqa: F401
+from archon.core.delegation_payload import (
+    HandoffDelegationPayload,
+    _a2a_correlation_from_trace,
+    _create_child_handoff_envelope,
+    _require_handoff_criteria,
+)
+from archon.core.delegation_payload import _a2a_correlation_id as _a2a_correlation_id
+from archon.core.delegation_store import _DEPS, _ensure_session_exists, _inherit_parent_taint
+from archon.core.delegation_store import _get_obsidian_vault_dir as _get_obsidian_vault_dir
+from archon.core.delegation_store import _register_decision as _register_decision
+from archon.core.delegation_store import configure as configure
 from backend.handoff_desk import mark_truncated
-
-
-class HandoffDelegationPayload(BaseModel):
-    """F030/H-11-1+2: EIN kanonisches Schema an der Orchestrator→Subagent-Kante.
-
-    Ersetzt die beiden bisher konkurrierenden, ``extra="ignore"``-Schemas
-    (`DelegationPayload` hier und `KanbanDelegationPayload` in
-    `backend/operations_api.py`), deren aufeinanderfolgende ``model_dump()``-
-    Projektionen M75-Isolation und A2A-Korrelation vor dem Child verloren.
-
-    ``extra="forbid"` macht Schattenfelder sichtbar. Bekannte Legacy-Keys
-    werden von :func:`canonicalize_delegation_payload` explizit nach
-    ``extensions`` überführt und protokolliert — nie still verworfen.
-    Tenant/Budget/Cancel/Taint werden serverseitig aufgelöst und signiert
-    (siehe :func:`resolve_server_delegation_context` /
-    :func:`sign_delegation_payload`).
-    """
-
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-    # BUG-05-03/04 (Suite 05): Steuerzeichen und Massen-Fuzzing strikt
-    # abweisen — NUL/\x1f und 100-kB-Identifier haben auf der Uebergabekante
-    # nichts verloren (vorher: validiert + HMAC-signiert + persistiert).
-    @field_validator("ziel_agent", "auftrag")
-    @classmethod
-    def _reject_control_chars(cls, v: str, info: Any = None) -> str:
-        allowed_ws = () if getattr(info, "field_name", "") == "ziel_agent" else ("\n", "\r", "\t")
-        if any((ord(ch) < 32 and ch not in allowed_ws) or ord(ch) == 127 for ch in v):
-            raise ValueError("Steuerzeichen im Delegations-Payload nicht erlaubt.")
-        return v
-
-    # Pflichtfelder des Delegationsprotokolls
-    ziel_agent: str = Field(min_length=1, max_length=200)
-    auftrag: str = Field(min_length=1, max_length=200_000)
-
-    # Protokoll-/Modellfelder (altes DelegationPayload)
-    modell: str = ""
-    model: str = ""
-    prioritaet: str = "normal"
-    reasoning_level: str = "medium"
-    reasoning: str = ""
-    acceptance_criteria: str = ""
-    reply_to: str = ""
-    root_ticket_id: str = ""
-    root_ticket: str = ""
-    trajectory_id: str = ""
-    parent_project_id: str = ""
-    projekt: str = ""
-    projekt_titel: str = ""
-    titel: str = ""
-    memory_scope: str = ""
-    delegation_chain: List[str] = Field(default_factory=list)
-    handed_off_via: str = ""
-
-    # Kanban→Agent-Kante (altes KanbanDelegationPayload)
-    task_id: str = ""
-    title: str = ""
-    assignee: str = ""
-    via: str = ""
-    delegator: str = ""
-    tgt_session_id: str = ""
-    origin_session_id: str = ""
-    session_id: str = ""
-    trace_id: str = ""
-    correlation_id: str = ""
-    isolated: bool = False
-    allowed_tools: List[str] = Field(default_factory=list)
-    allowed_skills: List[str] = Field(default_factory=list)
-    memory_acl: List[str] = Field(default_factory=list)
-    memory_ttl_seconds: int = 0
-    hops_used: int = 0
-
-    # F030: neue, serverseitig gesetzte Kontextfelder
-    tenant_id: str = ""
-    project_id: str = ""
-    cancel_scope: str = ""
-    taint_status: str = "unknown"
-    budget_remaining_tokens: Optional[int] = None
-    soul_mode: str = "compact"
-    payload_signature: str = ""
-
-    # D11/W3-C: serverseitig gesetzte, signierte Kontextfelder des Kindes.
-    # Ohne diese Felder verliert der Subagent Trace, Warrant und sein
-    # komplexitätsgewichtiges Teilbudget (M1/M5).
-    trace_id: str = ""  # type: ignore[no-redef]
-    # D16/M2: der vollstaendige W3C-Kontext der signierten Übergabekante.
-    # Ohne span_id/traceparent kann ein Resume nach Neustart/Cross-Prozess
-    # nur eine neue Root-Span starten (Kette bricht an der Orchestrator→Child-Grenze).
-    span_id: str = ""
-    traceparent: str = ""
-    # H3/D11-02: W3C-tracestate gehoert zur selben signierten Kante. Ohne ihn
-    # verliert ein Resume Vendor-Kontext (z. B. `congo=...`) im Kind.
-    tracestate: str = ""
-    warrant_id: str = ""
-    complexity_weight: float = 1.0
-    budget_share_pct: float = 0.0
-    token_budget: int = 0
-
-    # D14/F033: strukturierte Hoheits-/Guardrail-Felder (vom Dispatch-Result)
-    consensus_verdict: str = ""
-    verdict: str = ""
-    decision_status: str = ""
-    policy_violation: bool = False
-    guardrail_violation: bool = False
-
-    # Explizites Auffangbecken für unbekannte (aber nicht verworfene) Keys.
-    extensions: Dict[str, Any] = Field(default_factory=dict)
-
 
 # Rückwärtskompatibles Symbol: alle bisherigen Importe (operations_api,
 # chat.py, Tests) sehen jetzt dasselbe kanonische Schema.
@@ -170,18 +67,6 @@ _SIGNED_DELEGATION_FIELDS = (
 )
 _DELEGATION_HMAC_PREFIX = "dlg-hmac-sha256:"
 
-_DELEGATION_RESULT_MAX_BYTES = int(
-    os.environ.get("ARCHON_DELEGATION_RESULT_MAX_BYTES", str(2000))
-)
-
-
-def _require_handoff_criteria(criteria: Any, prof_id: str, task_id: str) -> str:
-    """N11-F06: Akzeptanzkriterien sind Pflicht — nie erfinden."""
-    text = str(criteria or "").strip()
-    if not text:
-        raise ValueError(f"ACCEPTANCE_CRITERIA_MISSING: task={task_id} agent={prof_id}")
-    return text
-
 
 def _read_fallback_event_sync(task_id: str) -> str:
     """SQLite-Fallback des Watchers — nur im Worker-Thread aufrufen."""
@@ -205,126 +90,6 @@ def _read_fallback_event_sync(task_id: str) -> str:
         return mark_truncated(ev[0], 500, artifact="task_events.summary")
 
 
-def _atomic_write_text(path: str, text: str) -> None:
-    """A04-B1/B2 (Suite 04): crash-sicherer Artefakt-Write.
-
-    Tempfile im Zielverzeichnis + fsync + os.replace — ein Crash mitten im
-    Write truncatiert NIE ein vorheriges Artefakt und hinterlaesst kein
-    halbes Markdown (gleiche Invariante wie local_memory_bridge).
-    """
-    d = os.path.dirname(os.path.abspath(path)) or "."
-    os.makedirs(d, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=d, prefix=".archon_tmp_", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(text)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tmp, path)
-    except BaseException:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-        raise
-
-
-def _copy_delegation_attachments_sync(src_dir: str, medien_dir: str) -> None:
-    """Anhangsverzeichnis lesen/kopieren — nur im Worker-Thread aufrufen."""
-    from utils.path_jail import safe_filename, safe_path_within
-
-    if not os.path.isdir(src_dir):
-        return
-    os.makedirs(medien_dir, exist_ok=True)
-    for f in os.listdir(src_dir):
-        src_f = os.path.join(src_dir, f)
-        if os.path.isfile(src_f):
-            sf_name = safe_filename(f)
-            dst_f = safe_path_within(
-                os.path.join(medien_dir, sf_name), [medien_dir],
-                allow_write=True, allow_dirs=False,
-            )
-            shutil.copy2(src_f, dst_f)
-
-
-def _capped_delegation_result(result: Any, limit: Optional[int] = None) -> str:
-    """N08-F01: harte Obergrenze fuer das Obsidian-Ergebnis."""
-    cap = max(1, int(limit or _DELEGATION_RESULT_MAX_BYTES))
-    return mark_truncated(str(result or ""), cap, artifact="delegation_result")
-
-
-def _write_capped_result_file(
-    result_path: str, title: str, task_id: str, prof_id: str,
-    status: str, result: Any, limit: Optional[int] = None,
-) -> str:
-    """Sync-Schreiber; ausschliesslich im Worker-Thread aufrufen."""
-    text = _capped_delegation_result(result, limit)
-    _atomic_write_text(
-        result_path,
-        f"# {str(title or 'Delegation')[:80]}\n\n"
-        f"**Task:** `{task_id}` | **Ziel-Agent:** `@{prof_id}` "
-        f"| **Status:** {str(status).upper()}\n\n{text}\n",
-    )
-    return text
-
-
-async def _persist_delegation_result_async(
-    *, result_path: str, title: str, task_id: str, prof_id: str,
-    status: str, result: Any, limit: Optional[int] = None,
-) -> str:
-    """N08-F01: Obsidian-Schreibvorgang nie im Event-Loop."""
-    return await asyncio.to_thread(
-        _write_capped_result_file, result_path, title, task_id,
-        prof_id, status, result, limit,
-    )
-
-
-def _a2a_correlation_id(value: Any) -> str:
-    """N11-F02: nur echte Korrelation aus der signierten Kante.
-
-    ``trace:<id>`` und ``task:<id>`` sind synthetische Formate: sie werden
-    aus anderen Feldern erfunden und sind in kombinierten Läufen sogar
-    fremd. Ohne echten Wert bleibt die Korrelation leer; die echte trace_id
-    steht im eigenen, signierten Feld.
-    """
-    raw = value
-    if isinstance(value, dict):
-        raw = value.get("correlation_id")
-    raw = str(raw or "").strip()
-    if not raw or raw.lower().startswith(("trace:", "task:")):
-        return ""
-    return raw
-
-
-def _a2a_correlation_from_trace(_trace_id: Any) -> str:
-    """Aus einem Ambient-Trace darf NIE eine Korrelation abgeleitet werden."""
-    return ""
-
-
-def _create_child_handoff_envelope(
-    *, task_id: str, from_agent: str, to_agent: str,
-    deliverables: Dict[str, Any], acceptance_criteria: str,
-    trace_id: str, session_id: str, signed_payload: Any,
-) -> Dict[str, Any]:
-    """Einziger Produzent des signierten Kind-Auftrags (phase=dispatched)."""
-    from backend.handoff_desk import handoff_desk
-
-    correlation = (
-        signed_payload.get("correlation_id")
-        if isinstance(signed_payload, dict) else ""
-    )
-    return handoff_desk.create_handoff(
-        task_id=task_id,
-        from_agent=from_agent,
-        to_agent=to_agent,
-        deliverables=deliverables,
-        acceptance_criteria=acceptance_criteria,
-        trace_id=trace_id,
-        session_id=session_id,
-        correlation_id=_a2a_correlation_id(correlation),
-        phase="dispatched",
-    )
-
 _DELEGATION_HMAC_ENV = "ARCHON_DELEGATION_HMAC_KEY"
 # Bekannte Legacy-/Schattenfelder, die in `extensions` landen dürfen (nie still
 # verworfen). Alles andere löst `extra="forbid"` hart ab.
@@ -335,21 +100,12 @@ _DELEGATION_EXTENSION_KEYS = frozenset({
 })
 
 
-
-
-
-
-
-
-
 from archon.core.mission_control import (  # noqa: E402
     mc_get_parent_context_sqlite,
-    mc_link_subtask_sqlite,
     mc_update_task_sqlite,
     update_mission_control_data,
 )
 from archon.core.orchestration import _fan_in_maybe_start_synthesis, _run_synthesis_cascade  # noqa: E402
-from archon.core.paths import OPT_DATA_DIR  # noqa: E402
 from archon.core.profiles import api_get_hermes_profiles  # noqa: E402
 from archon.core.runtime import (  # noqa: E402
     WORKSPACE_DIR,
@@ -362,30 +118,7 @@ from archon.core.state_db import _get_state_db  # noqa: E402
 from backend.platform_paths import PROJEKTE_DIR  # noqa: E402
 
 # Batch D/4: Supervisor-Rollover aus der Org-Hierarchie (links bleiben SSOT).
-from backend.supervisor_rollover import on_supervisor_failure, resolve_supervisor  # noqa: E402
-
-_DEPS: Dict[str, Any] = {}
-
-
-def configure(**deps: Any) -> None:
-    """Registriert Abhaengigkeiten aus main.py (einmalig beim Import)."""
-    _DEPS.update(deps)
-
-
-def _get_obsidian_vault_dir() -> str:
-    # Pfad-SSOT: kein main.py-Fallback mehr, sondern der gemeinsame Resolver.
-    from archon.core.runtime import resolve_obsidian_vault_path
-    return resolve_obsidian_vault_path()
-
-
-def _spawn_background(coro, name: str = ""):
-    fn = _DEPS.get("_spawn_background")
-    if fn:
-        return fn(coro, name=name)
-    main_mod = sys.modules.get("main")
-    if main_mod and hasattr(main_mod, "_spawn_background"):
-        return main_mod._spawn_background(coro, name=name)
-    return asyncio.create_task(coro, name=name)
+from backend.supervisor_rollover import resolve_supervisor  # noqa: E402
 
 
 async def _invoke_fan_in(parent_pid: str) -> None:
@@ -404,162 +137,10 @@ async def _invoke_fan_in(parent_pid: str) -> None:
     )
 
 
-def _ensure_session_exists(conn: sqlite3.Connection, session_id: str, profile_id: str, model: str, title: str):
-    fn = _DEPS.get("_ensure_session_exists")
-    if fn:
-        return fn(conn, session_id, profile_id, model, title)
-    main_mod = sys.modules.get("main")
-    if main_mod and hasattr(main_mod, "_ensure_session_exists"):
-        return main_mod._ensure_session_exists(conn, session_id, profile_id, model, title)
-    now = time.time()
-    cur = conn.cursor()
-    cur.execute("SELECT id FROM sessions WHERE id = ?", (session_id,))
-    if not cur.fetchone():
-        try:
-            cur.execute("""
-                INSERT INTO sessions (
-                    id, source, display_name, title, model, profile_name, started_at, message_count,
-                    input_tokens, output_tokens, estimated_cost_usd, actual_cost_usd
-                ) VALUES (?, 'master_chat', ?, ?, ?, ?, ?, 0, 0, 0, 0.0, 0.0)
-            """, (session_id, title[:50], title[:50], model, profile_id, now))
-            conn.commit()
-        except sqlite3.IntegrityError:
-            unique_title = f"{title[:36]} [{session_id[3:19]}]"
-            try:
-                cur.execute("""
-                    INSERT INTO sessions (
-                        id, source, display_name, title, model, profile_name, started_at, message_count,
-                        input_tokens, output_tokens, estimated_cost_usd, actual_cost_usd
-                    ) VALUES (?, 'master_chat', ?, ?, ?, ?, ?, 0, 0, 0, 0.0, 0.0)
-                """, (session_id, unique_title, unique_title, model, profile_id, now))
-                conn.commit()
-            except sqlite3.IntegrityError:
-                unique_title = f"{title[:30]} [{time.time_ns() % 1000000000}]"
-                cur.execute("""
-                    INSERT INTO sessions (
-                        id, source, display_name, title, model, profile_name, started_at, message_count,
-                        input_tokens, output_tokens, estimated_cost_usd, actual_cost_usd
-                    ) VALUES (?, 'master_chat', ?, ?, ?, ?, ?, 0, 0, 0, 0.0, 0.0)
-                """, (session_id, unique_title, unique_title, model, profile_id, now))
-                conn.commit()
-
-
-def _save_message_to_db(session_id: str, role: str, content: str, token_count: Optional[int] = None):
-    fn = _DEPS.get("_save_message_to_db")
-    if fn:
-        return fn(session_id, role, content, token_count=token_count)
-    main_mod = sys.modules.get("main")
-    if main_mod and hasattr(main_mod, "_save_message_to_db"):
-        return main_mod._save_message_to_db(session_id, role, content, token_count=token_count)
-    try:
-        with _get_state_db() as conn:
-            now = time.time()
-            conn.execute("""
-                INSERT INTO messages (
-                    session_id, role, content, timestamp, token_count, active, compacted
-                ) VALUES (?, ?, ?, ?, ?, 1, 0)
-            """, (session_id, role, content, now, token_count))
-            conn.execute("""
-                UPDATE sessions 
-                SET message_count = message_count + 1, last_activity_at = ?
-                WHERE id = ?
-            """, (now, session_id))
-            conn.commit()
-    except Exception as e:
-        logger.error(f"[Delegation] Fehler beim Speichern der Nachricht: {e}")
-
-
-def _register_decision(
-    *args: Any,
-    trace_id: str = "",
-    span_id: str = "",
-    traceparent: str = "",
-    **kwargs: Any,
-) -> Any:
-    """Entscheidungs-Registrierung + D16/M5: Trace am Artefakt persistieren.
-
-    Die Signatur des konsumierenden ``main.register_decision`` bleibt unverändert
-    (nicht in diesem Dateibesitz); der Trace-Kontext geht über den eigenen
-    Kanban-Sidecar an dieselbe task_id. Damit ist das Vault-/Entscheidungs-
-    Artefakt ohne SQLite-Join einem Span zuordenbar.
-    """
-    fn = _DEPS.get("register_decision")
-    if not fn:
-        main_mod = sys.modules.get("main")
-        if main_mod and hasattr(main_mod, "register_decision"):
-            fn = main_mod.register_decision
-    # B6: fail-closed Vier-Augen — Entscheidungen aus dem Hintergrund haben
-    # keinen HTTP-Session-Actor, daher einen benannten Service-Principal setzen.
-    # Ein verifizierter Session-Actor hat Vorrang; ein leerer/whitespace-Wert
-    # darf dagegen nie durchgereicht werden (setdefault greift nur bei fehlendem
-    # Key, nicht bei '' — sonst 403 four_eyes_violation am decide-Endpoint).
-    creator = str(kwargs.get("created_by") or "").strip()
-    kwargs["created_by"] = creator or "service:delegation-review"
-    result = fn(*args, **kwargs) if fn else None
-    if fn is None:
-        logger.warning("[Delegation] register_decision nicht verfuegbar.")
-    if trace_id or span_id or traceparent:
-        try:
-            from backend.kanban_sidecar import set_task_trace_context
-
-            ref_task = str(args[0] if args else kwargs.get("task_id") or "")
-            set_task_trace_context(
-                ref_task,
-                trace_id=trace_id,
-                span_id=span_id,
-                traceparent=traceparent,
-                source="delegation_review",
-            )
-        except Exception as exc:
-            logger.warning("[Delegation] Trace-Kontext im Sidecar nicht gespeichert: %s", exc)
-    return result
-
-
-
-
-
-
 # D11/MED (Re-Audit): die reply_to-Kette lag frueher in einem RAM-Dict und wurde
 # unter task_id geschrieben, aber unter parent_pid (einer Projekt-ID!) gelesen.
 # SSOT ist jetzt die SQLite-Spalte `agent_handoffs.reply_to`; Seele liest
 # `handoff_desk.latest_handoff_id_for_task()` mit demselben Key (task_id/project_id).
-
-
-
-
-
-
-
-def _inherit_parent_taint(parent_session_id: str, child_session_id: str, taint_status: str) -> Optional[str]:
-    """M6/D02: Taint der Parent-Session in die Kind-Session übernehmen.
-
-    Der signierte Feldwert allein wirkt nicht: der zentrale Tool-Gate fragt
-    ``session_taint_guard`` nach der *Kind*-Session. Ein Markierungsfehler
-    (fail-closed) wird als Grundzeugnis zurückgegeben, damit der Dispatcher
-    den Task blockieren kann.
-    """
-    normalized = str(taint_status or "").strip().lower()
-    if normalized not in ("tainted", "unknown", ""):
-        return None
-    # R4/Fail-Closed: "unknown" (Lesefehler/fehlende Taint-Zeile) ist wie
-    # kontaminiert zu behandeln — sonst laesst der Tool-Gate der Kind-Session
-    # pay/git_push/telegram_send ohne Freigabe zu.
-    unknown = normalized != "tainted"
-    from backend.session_taint_guard import mark_session_tainted
-
-    reason = (
-        f"Delegations-Taint von Session {str(parent_session_id or '')[:120]} "
-        + (
-            "(unbekannter/nicht lesbarer Taint-Status -> fail-closed)"
-            if unknown else "(signierter Kontext der Parent-Kante)"
-        )
-    )
-    mark_session_tainted(
-        str(child_session_id),
-        source="taint_unknown_fail_closed" if unknown else "delegation",
-        reason=reason,
-    )
-    return reason
 
 
 def _project_report_counts(rows: Any) -> Dict[str, int]:
@@ -813,7 +394,7 @@ async def _trigger_autonomous_orchestrator_followup(delegator_id, session_id, ta
                 + ("Die Fachagenten wurden nach erfolgreichem Projektabschluss wieder in den Standby versetzt."
                    if _all_ok else "HITL-Prüfung der fehlgeschlagenen Pakete erforderlich.")
             )
-            _save_message_to_db(session_id, "assistant", summary_msg)
+            delegation_store._save_message_to_db(session_id, "assistant", summary_msg)
             broadcast_event("chat_message_received", {
                 "session_id": session_id,
                 "agent_id": "executive_decision_architect",
@@ -838,8 +419,6 @@ _DELEGATED_WORKER_TASKS: dict[str, Any] = {}
 
 # Terminale Kanban-Status (auf die ein Delegations-Watcher wartet).
 _TERMINAL_TASK_STATUSES = ("done", "blocked", "review", "failed", "cancelled")
-
-
 
 
 # V03: die Lease-TTL (120 s, deadlock_supervisor) ist KEINE Task-Deadline.
@@ -884,7 +463,7 @@ def _receipt_for_envelope_failure(tid: str, ziel: str, chain: Any, exc: Any, *, 
     receipt = _block_receipt(str(tid), str(ziel), list(chain or []), reason, str(exc))
     if session_id:
         try:
-            _save_message_to_db(str(session_id), "assistant", str(receipt))
+            delegation_store._save_message_to_db(str(session_id), "assistant", str(receipt))
         except Exception as save_exc:
             logger.error(
                 "[Delegation] Envelope-Fehler-Quittung %s nicht persistiert: %s",
@@ -939,28 +518,10 @@ async def _handle_delegation_timeout(
     _enqueue_delegation_failure(task_id, prof_id, "cancelled", reason)
     logger.warning("[Delegation] Timeout %s — Task terminal markiert: %s", task_id, timed_out)
     _cancel_delegation_timeout(task_id, worker, child_scope=child_scope)
-    _save_message_to_db(s_id, "assistant",
+    delegation_store._save_message_to_db(s_id, "assistant",
         f"⏱️ DELEGATION-TIMEOUT — Der Task läuft {reason}. "
         "Status im Kanban: cancelled (DELEGATION-TIMEOUT, kein automatischer Wiederholungslauf).")
     return reason
-
-
-def _delegation_watch_config() -> Dict[str, Any]:
-    """Gespeicherte Delegations-Einstellungen; leer, wenn sie nicht lesbar sind."""
-    try:
-        from backend.autonomy_settings import get_module_config
-        cfg = get_module_config("delegation") or {}
-    except Exception:
-        cfg = {}
-    return cfg
-
-
-def _positive_config_number(cfg: Dict[str, Any], key: str, default: float, cast: Any) -> float:
-    try:
-        value = cast(cfg.get(key, default))
-    except (TypeError, ValueError):
-        return default
-    return value if value > 0 else default
 
 
 async def _poll_terminal_row(task_id: str) -> Any:
@@ -972,7 +533,6 @@ async def _poll_terminal_row(task_id: str) -> Any:
     except Exception as poll_err:
         logger.debug(f"[Delegation] Kanban-Poll fuer {task_id} fehlgeschlagen: {poll_err}")
     return None
-
 
 
 async def _wait_for_terminal_row(
@@ -1035,174 +595,6 @@ async def _wait_for_terminal_row(
     finally:
         unsubscribe_events(events)
     return final
-
-
-def _supervisor_rollover_hint(status: str, prof_id: str) -> str:
-    """Vertretung bei blockierten/fehlgeschlagenen Tasks ausloesen und beschreiben."""
-    supervisor_hint = ""
-    if status in ("blocked", "failed"):
-        try:
-            _current_supervisor = resolve_supervisor(str(prof_id))
-            _rollover = on_supervisor_failure(
-                str(prof_id), _current_supervisor, reason=str(status)
-            )
-            _new_supervisor = str(_rollover.get("new_supervisor") or _current_supervisor)
-            _chain_val = _rollover.get("chain")
-            _chain_str = ", ".join(str(x) for x in _chain_val) if isinstance(_chain_val, (list, tuple)) else _new_supervisor
-            supervisor_hint = (
-                f"\n\n**Supervisor-Rollover:** @{_new_supervisor} "
-                f"(Kette: {_chain_str})"
-            )
-            logger.info(
-                f"[Delegation] Rollover fuer {prof_id}: {_current_supervisor} -> {_new_supervisor} ({status})"
-            )
-        except Exception as rollover_exc:
-            logger.debug(f"[Delegation] Supervisor-Rollover fehlgeschlagen: {rollover_exc}")
-    return supervisor_hint
-
-
-def _delegation_attachment_note(task_id: str, clean_tid: str) -> str:
-    from utils.path_jail import safe_filename
-
-    attach_note = ""
-    try:
-        attach_dir = os.path.join(OPT_DATA_DIR, "kanban", "attachments", clean_tid)
-        if os.path.isdir(attach_dir):
-            files = [safe_filename(f) for f in os.listdir(attach_dir) if os.path.isfile(os.path.join(attach_dir, f))]
-            if files:
-                attach_note = "\n\n**Angehängte Artefakte:**\n" + "\n".join(f"- {f}" for f in files)
-    except OSError as att_exc:
-        logger.debug(f"[Delegation] Anhangsverzeichnis fuer {task_id} nicht lesbar: {att_exc}")
-    return attach_note
-
-
-def _write_delegation_project_file(
-    proj_folder: str, *, title: str, slug: str, clean_tid: str, task_id: str,
-    prof_id: str, status: str, fan_parent: Any, fan_parent_title: Any,
-) -> None:
-    """PROJEKT.md einmalig anlegen; eine vorhandene Datei bleibt unveraendert."""
-    proj_title = fan_parent_title if (fan_parent and fan_parent_title) else title
-    p_herkunft = (f"Teilauftrag von Projekt `{fan_parent}`" if fan_parent
-                  else f"Delegation über Archon OS (Task `{task_id}`)")
-    p_parent_line = f'parent_project: "{fan_parent}"\n' if fan_parent else ""
-    try:
-        with open(os.path.join(proj_folder, "PROJEKT.md"), "x", encoding="utf-8") as fh:
-            fh.write("---\nproject_folder: \"" + os.path.basename(proj_folder) + "\"\ncreated_at: \""
-                    + str(datetime.datetime.now().timestamp()) + "\"\n"
-                    "title: \"" + proj_title + "\"\nstatus: \"" + str(status)
-                    + "\"\nsource_task: \"" + task_id + "\"\n"
-                    "source: \"delegation_engine_v2\"\n" + p_parent_line + "---\n\n"
-                    "# Projekt: " + str(proj_title) + "\n\n"
-                    "- **Herkunft:** " + p_herkunft + "\n"
-                    "- **Ziel-Agent:** `@" + str(prof_id) + "` | **Status:** " + str(status).upper() + "\n"
-                    "- **Hauptdokument:** [[" + clean_tid + "-" + slug + "]]\n\n"
-                    "### 📁 Projekt-Struktur:\n"
-                    "- `01_Zwischenberichte/`: Entwürfe und Arbeitsprotokolle\n"
-                    "- `02_Medien/`: Artefakte der Fachagenten\n"
-                    "- `03_Endprodukte/`: [[" + clean_tid + "-" + slug + "]]"
-                    + ("+ Lisa-Synthese + finale Beschlussvorlage" if fan_parent else "")
-                    + "\n\n---\n[[00_VAULT_KNOWLEDGE]] | [[Archiv-Hubs]]\n")
-    except FileExistsError:
-        logger.debug(f"[Delegation] PROJEKT.md existiert bereits in {proj_folder}")
-
-
-def _first_writable_projects_dir() -> Optional[str]:
-    for cand in (os.path.join(_get_obsidian_vault_dir(), "01_PROJEKTE"),
-                  PROJEKTE_DIR,
-                  os.path.join(WORKSPACE_DIR, "obsidian_vault", "01_PROJEKTE")):
-        try:
-            os.makedirs(cand, exist_ok=True)
-            return cand
-        except Exception:
-            continue
-    return None
-
-
-async def _export_delegation_to_vault(
-    *, task_id: str, clean_tid: str, prof_id: str, status: str, result: str,
-    final_title: str, parent_pid: Optional[str],
-) -> tuple[Optional[str], Optional[str]]:
-    """Ergebnis im Obsidian-Vault ablegen: (Ordnername, Projektpfad).
-
-    Scheitert der Export unterwegs, ist der Ordnername None. Der Projektpfad bleibt
-    dann gesetzt, falls er schon feststand (Anhang des A2A-Envelopes).
-    """
-    from utils.path_jail import safe_filename, safe_path_within
-
-    obsidian_rel = None
-    proj_folder = None  # Batch D/1: Artefaktpfad fuer das A2A-Envelope.
-    try:
-        title = (final_title or "Delegation")[:80]
-        slug = re.sub(r"[^a-zA-Z0-9]+", "-", title.lower()).strip("-")[:50] or "auftrag"
-        obsidian_rel = _first_writable_projects_dir()
-        if obsidian_rel:
-            fan_parent = None
-            fan_parent_title = None
-            try:
-                fan_parent, fan_parent_title = await asyncio.to_thread(
-                    mc_get_parent_context_sqlite, task_id
-                )
-            except Exception as fp_exc:
-                logger.debug(f"[Delegation] Parent-Kontext fuer {task_id} nicht ladbar: {fp_exc}")
-            try:
-                from backend.post_task_pipeline import project_folder_name
-                proj_name = project_folder_name({
-                    "id": clean_tid, "title": final_title or "Delegation",
-                    "parent_project_id": fan_parent or "",
-                    "parent_project_title": fan_parent_title or "",
-                })
-            except Exception:
-                proj_name = f"{datetime.datetime.now().strftime('%Y%m%d')}-{clean_tid}-{slug}"
-            proj_folder = safe_path_within(os.path.join(obsidian_rel, proj_name), [obsidian_rel], allow_dirs=True)
-            target_sub = "01_Zwischenberichte" if parent_pid else "03_Endprodukte"
-            dest_dir = os.path.join(proj_folder, target_sub)
-            os.makedirs(dest_dir, exist_ok=True)
-            for sub in ("01_Zwischenberichte", "02_Medien", "03_Endprodukte"):
-                os.makedirs(os.path.join(proj_folder, sub), exist_ok=True)
-            try:
-                att_src = os.path.join(OPT_DATA_DIR, "kanban", "attachments", clean_tid)
-                medien_dir = os.path.join(proj_folder, "02_Medien")
-                await asyncio.to_thread(_copy_delegation_attachments_sync, att_src, medien_dir)
-            except Exception as cp_exc:
-                logger.warning(f"[Delegation] Medien-Kopie fuer {task_id} fehlgeschlagen: {cp_exc}")
-            result_fn = safe_filename(f"{clean_tid}-{slug}.md")
-            result_path = safe_path_within(os.path.join(dest_dir, result_fn), [dest_dir], allow_write=True, allow_dirs=False)
-            # N08-F01: kein blockierendes FS-I/O im Event-Loop und keine
-            # ungekappte Ergebnisdatei.
-            await _persist_delegation_result_async(
-                result_path=result_path, title=title, task_id=task_id,
-                prof_id=prof_id, status=status, result=result,
-            )
-            _write_delegation_project_file(
-                proj_folder, title=title, slug=slug, clean_tid=clean_tid, task_id=task_id,
-                prof_id=prof_id, status=status, fan_parent=fan_parent,
-                fan_parent_title=fan_parent_title,
-            )
-            obsidian_rel = os.path.basename(proj_folder)
-    except Exception as oe:
-        logger.warning(f"[Delegation] Obsidian-Export fehlgeschlagen: {oe}")
-        obsidian_rel = None
-    return obsidian_rel, proj_folder
-
-
-def _delegation_result_message(
-    *, task_id: str, status: str, result: str, attach_note: str, obsidian_rel: Optional[str],
-) -> str:
-    """Text fuer die Sub-Session; der Status entscheidet ueber die Fassung."""
-    if status == "done":
-        msg = ("✅ DELEGATION ABGESCHLOSSEN — Der Sub-Agent hat die Aufgabe erledigt.\n\n"
-               f"**Zusammenfassung/Ergebnis:**\n{result or '(siehe Kanban-Task und Anhänge)'}{attach_note}\n\n"
-               f"Task-ID: {task_id} | Status im Kanban: done"
-               + (f"\n📁 Obsidian-Projekt: `01_PROJEKTE/{obsidian_rel}` (auch im Showroom sichtbar)" if obsidian_rel else ""))
-    elif status == "review":
-        msg = ("🔍 DELEGATION IN REVIEW — Das Ergebnis liegt zur Prüfung bereit.\n\n"
-               f"**Ergebnis:**\n{result or '(siehe Kanban-Task)'}{attach_note}\n\nTask-ID: {task_id}")
-    else:
-        msg = ("⛔ DELEGATION BLOCKIERT — Der Sub-Agent konnte die Aufgabe nicht abschließen.\n\n"
-               f"**Grund/Eskalation:**\n{result or 'Siehe Task-Events im Kanban (Kommentare des Agenten).'}{attach_note}\n\n"
-               f"Task-ID: {task_id} | Ggf. Kontextdaten nachliefern oder Aufgabe umformulieren."
-               + (f"\n📁 Dokumentation: `01_PROJEKTE/{obsidian_rel}`" if obsidian_rel else ""))
-    return msg
 
 
 def _close_delegation_run(
@@ -1384,7 +776,7 @@ def _send_delegator_feedback(
         # K-5: Das Ergebnis eines Sub-Agenten ist KEINE User-Aussage.
         # Vorher role='user' → Taint-/HITL-/Audit-Logik sah einen
         # Nutzer, der nie etwas gesagt hat.
-        _save_message_to_db(origin_sess_id, "assistant", delegator_feedback)
+        delegation_store._save_message_to_db(origin_sess_id, "assistant", delegator_feedback)
         broadcast_event("chat_message_received", {
             "session_id": origin_sess_id,
             "agent_id": orig_delegator,
@@ -1392,58 +784,11 @@ def _send_delegator_feedback(
             "status": status
         })
         if not parent_pid and orig_delegator in ("executive_decision_architect", "robert", "hermes-orchestrator", "founder", "default"):
-            _spawn_background(_trigger_autonomous_orchestrator_followup(
+            delegation_store._spawn_background(_trigger_autonomous_orchestrator_followup(
                 orig_delegator, origin_sess_id, task_id, status, result, final_title, parent_pid
             ), name=f"followup_{task_id}")
     except Exception as feed_err:
         logger.warning(f"[Delegation] Feedback an Delegator-Session fehlgeschlagen: {feed_err}")
-
-
-async def _report_delegation_result(
-    *, task_id: str, clean_tid: str, status: str, result: str, final_title: str,
-    obsidian_rel: Optional[str],
-) -> None:
-    """Entscheidung registrieren (review/blocked) oder Statusmeldung verschicken."""
-    try:
-        _doss_dir = None
-        vault_dir = _get_obsidian_vault_dir()
-        if obsidian_rel:
-            try:
-                _doss_dir = os.path.join(vault_dir, "01_PROJEKTE",
-                                         obsidian_rel, "01_Zwischenberichte")
-            except Exception:
-                _doss_dir = None
-        if status in ("review", "blocked"):
-            # D16/M5: Vault ist die letzte Systemgrenze der Propagation.
-            # Der Trace-Kontext kommt aus derselben SSOT wie die signierte
-            # Übergabe — kein zweiter Root an der Dateisystemgrenze.
-            _vault_trace = _server_delegation_trace_context({})
-            _doss = None
-            if _doss_dir and (result or "").strip():
-                try:
-                    from dossier_builder import build_dossier_from_report
-                    _doss = build_dossier_from_report(
-                        f"{'Review' if status == 'review' else 'Blockiert'}: {final_title}",
-                        result, _doss_dir, f"{clean_tid}_{status}",
-                        ref_id=task_id, quelle="Archon-Delegation",
-                        trace_id=_vault_trace["trace_id"],
-                        span_id=_vault_trace["span_id"],
-                        traceparent=_vault_trace["traceparent"])
-                except Exception as _de:
-                    logger.warning(f"[Delegation] Dossier fehlgeschlagen: {_de}")
-            await asyncio.to_thread(
-                _register_decision, task_id, "delegation_review",
-                final_title, result, task_id, _doss, "", None,
-                f"01_PROJEKTE/{obsidian_rel}" if obsidian_rel else None,
-                trace_id=_vault_trace["trace_id"],
-                span_id=_vault_trace["span_id"],
-                traceparent=_vault_trace["traceparent"])
-        else:
-            from telegram_notify import notify_task_status
-            notify_task_status(task_id, status, final_title, result, obsidian_rel or "",
-                               dossier_dir=_doss_dir or "")
-    except Exception as tg_err:
-        logger.warning(f"[Telegram] Delegations-Ping für Task {task_id} fehlgeschlagen: {tg_err}")
 
 
 async def _return_result_to_parent(task_id: str, prof_id: str, status: str, result: str) -> None:
@@ -1488,7 +833,7 @@ async def _return_result_to_parent(task_id: str, prof_id: str, status: str, resu
             },
         )
         if fan_parent:
-            _spawn_background(_invoke_fan_in(fan_parent), name=f"fan_in_{fan_parent}")
+            delegation_store._spawn_background(_invoke_fan_in(fan_parent), name=f"fan_in_{fan_parent}")
     except Exception as fan_err:
         logger.warning(f"[Delegation] Fan-in-Ruecklauf fehlgeschlagen: {fan_err}")
 
@@ -1572,7 +917,7 @@ async def _watch_delegated_task(
             attach_note=attach_note, obsidian_rel=obsidian_rel,
         )
         msg += supervisor_hint
-        _save_message_to_db(s_id, "assistant", msg)
+        delegation_store._save_message_to_db(s_id, "assistant", msg)
 
         _close_delegation_run(
             task_id=task_id, s_id=s_id, prof_id=prof_id, status=status,
@@ -1604,108 +949,6 @@ async def _watch_delegated_task(
         logger.error(f"[Delegation] Task-Watcher error: {e}")
     finally:
         _ACTIVE_WATCHERS.discard(task_id)
-
-
-
-
-_DELEGATION_MODEL_ALIASES = frozenset({
-    "auto", "best-reasoning", "best-coding", "best-free", "best-vision",
-})
-
-
-def _resolve_delegation_model(requested: str, target_profile: Any) -> str:
-    """R3-02-05: LLM-Modellwünsse nie als Freitext in das Modell-Routing.
-
-    Nur symbolische Aliase (``auto/best-*``) werden akzeptiert und gegen das
-    Zielprofil aufgelöst. Das effektive Modell stammt ausschliesslich aus der
-    Profil-SSOT; ein vom LLM gelieferter Provider/Modell-String wird verworfen.
-    """
-    raw = str(requested or "").strip()
-    alias = raw.lower().removeprefix("auto/").strip()
-    if raw and alias not in _DELEGATION_MODEL_ALIASES:
-        logger.warning(
-            "[Delegation] Modell '%s' vom LLM ist kein symbolischer Alias — "
-            "verworfen; Profil-SSOT entscheidet.", raw[:120],
-        )
-        alias = ""
-    prof = target_profile if isinstance(target_profile, dict) else {}
-    profile_model = str(prof.get("model") or "").strip()
-    if profile_model and profile_model.lower() != "free-forever":
-        return profile_model
-    # Nur wenn das Zielprofil KEIN Modell declares: symbolischer Fallback.
-    role = f"{prof.get('role') or ''} {prof.get('name') or ''} {prof.get('id') or ''}".lower()
-    if alias == "best-vision" or any(w in role for w in ("vision", "design", "frontend", "ui", "ux")):
-        return "auto/best-vision"
-    if alias == "best-reasoning" or any(
-        w in role for w in ("strateg", "decision", "legal", "compliance", "law", "finance", "scrum", "board")
-    ):
-        return "auto/best-reasoning"
-    if alias == "best-free":
-        return "auto/best-free"
-    return "auto/best-coding"
-
-
-@dataclasses.dataclass
-class _DelegationRun:
-    """Zustand einer Delegation; jeder Schritt von _execute_delegation ergaenzt ihn."""
-
-    delegator_id: Any
-    payload: Dict[str, Any]
-    origin_session_id: Any
-    ziel_raw: str
-    auftrag: str
-    modell: str
-    prioritaet: str
-    reasoning_lvl: str
-    acceptance_criteria: str
-    reply_to: str
-    profiles: List[Dict[str, Any]] = dataclasses.field(default_factory=list)
-    ziel: str = ""
-    tid: str = ""
-    root_ticket: str = ""
-    chain: List[str] = dataclasses.field(default_factory=list)
-    persisted_chain: tuple[str, ...] = ()
-    t_prof: Dict[str, Any] = dataclasses.field(default_factory=dict)
-    t_name: str = ""
-    d_name: str = ""
-    t_model: str = ""
-    hop: Dict[str, Any] = dataclasses.field(default_factory=dict)
-    isolated_scope: Dict[str, Any] = dataclasses.field(default_factory=dict)
-    isolation_header: str = ""
-    memory_scope: str = "project"
-    memory_acl: List[str] = dataclasses.field(default_factory=list)
-    memory_ttl_seconds: int = 86400
-    tgt_sess: str = ""
-    child_task_id: str = ""
-    cancel_scope: str = ""
-    child_cancel_token: Any = None
-    handoff_payload: Dict[str, Any] = dataclasses.field(default_factory=dict)
-    handoff_json: str = ""
-    task_id: Optional[str] = None
-
-
-class _DelegationRejected(Exception):
-    """Delegation vor dem Anlegen des Tasks beendet; `receipt` geht an den Delegator."""
-
-    def __init__(self, receipt: Any) -> None:
-        super().__init__(str(receipt))
-        self.receipt = receipt
-
-
-def _read_delegation_request(delegator_id: Any, payload: Any, origin_session_id: Any) -> _DelegationRun:
-    return _DelegationRun(
-        delegator_id=delegator_id,
-        payload=payload,
-        origin_session_id=origin_session_id,
-        ziel_raw=str(payload.get("ziel_agent") or "").strip(),
-        auftrag=str(payload.get("auftrag") or "").strip(),
-        modell=str(payload.get("modell") or payload.get("model") or "").strip(),
-        prioritaet=str(payload.get("prioritaet") or "normal").strip().lower(),
-        reasoning_lvl=str(payload.get("reasoning_level") or payload.get("reasoning") or "medium").strip().lower(),
-        # Batch D/2: explizite Akzeptanzkriterien aus dem Delegations-Payload.
-        acceptance_criteria=str(payload.get("acceptance_criteria") or "").strip(),
-        reply_to=str(payload.get("reply_to") or "").strip(),
-    )
 
 
 def _resolve_delegation_target(run: _DelegationRun) -> None:
@@ -1826,37 +1069,6 @@ def _authorize_delegation(run: _DelegationRun) -> None:
             _tid, ziel, _chain, str(_hop.get("reason") or "HOP_CAP_REACHED"),
             f"hops_used={_hop.get('hops_used')}/{_hop.get('max_hops')}"))
     run.hop = _hop
-
-
-def _isolate_child_scope(run: _DelegationRun) -> None:
-    """Modell, Tool-Grenzen und Memory-Scope des Kindes festlegen."""
-    payload, delegator_id, ziel = run.payload, run.delegator_id, run.ziel
-    # R3-02-05: nur symbolische Aliase aus dem LLM-Payload zulassen; das
-    # tatsächliche Modell kommt immer aus der Zielprofil-SSOT.
-    t_model = _resolve_delegation_model(run.modell, run.t_prof)
-
-    # M75/H-15-1: Strikte Rollen- & Tool-Isolation inkl. negativer Grenzen.
-    isolated_scope = resolve_isolated_scope_with_role_limits(ziel, t_model, run.profiles)
-    isolation_header = build_isolation_header_with_negative_scope(
-        isolated_scope, known_id=bool(isolated_scope.get("found"))
-    )
-
-    # Batch C: Memory-Scope-Bindung pro Delegation. Sub-Agents operieren
-    # standardmäßig im Projekt-Scope; der Delegator steht in der ACL und darf
-    # die Ergebnisse mitlesen. TTL verhindert unbeschränktes Wachstum.
-    try:
-        from backend.core_memory_manager import SCOPE_PROJECT, normalize_scope
-        memory_scope = normalize_scope(str(payload.get("memory_scope") or SCOPE_PROJECT))
-    except Exception:
-        memory_scope = "project"
-    memory_acl = [str(delegator_id)] if delegator_id else []
-    memory_ttl_seconds = 86400
-    isolation_header += (
-        f"\nMEMORY_SCOPE: {memory_scope} | ACL: {','.join(memory_acl) or '-'} "
-        f"| TTL_SECONDS: {memory_ttl_seconds}"
-    )
-    run.t_model, run.isolated_scope, run.isolation_header = t_model, isolated_scope, isolation_header
-    run.memory_scope, run.memory_acl, run.memory_ttl_seconds = memory_scope, memory_acl, memory_ttl_seconds
 
 
 def _open_child_scope(run: _DelegationRun) -> None:
@@ -1989,7 +1201,7 @@ def _seed_child_session(run: _DelegationRun) -> None:
     # H-15-1/F023: der Isolations-Header ist eine SYSTEM-Vorgabe, keine
     # praependierte User-Nachricht — sonst kann der Subagent sie als Inhalt
     # der Aufgabe interpretieren und die Negativ-Grenze verwaessern.
-    _save_message_to_db(tgt_sess, "system", isolation_header)
+    delegation_store._save_message_to_db(tgt_sess, "system", isolation_header)
     _effective_soul_mode = resolve_effective_soul_mode(
         ziel, isolated_scope.get("soul_mode") or ""
     )
@@ -2001,34 +1213,12 @@ def _seed_child_session(run: _DelegationRun) -> None:
         max_chars=soul_tier_max_chars(_effective_soul_mode),
     )
     if _soul_tier_text:
-        _save_message_to_db(
+        delegation_store._save_message_to_db(
             tgt_sess, "system",
             f"[AKTIVER SOUL-TIER: {_effective_soul_mode.upper()}]\n"
             f"{_soul_tier_text}",
         )
-    _save_message_to_db(tgt_sess, "user", msg_text)
-
-
-def _delegation_autonomy() -> str:
-    try:
-        from backend.autonomy_settings import get_module_config
-        _del_cfg = get_module_config("delegation") or {}
-        _del_autonomy = str(_del_cfg.get("autonomy", "manual")).lower()
-    except Exception as _aut_exc:
-        # D07: fail-closed — ohne verifizierte Config KEIN HITL-Bypass.
-        logger.error(
-            "[Delegation] Autonomie-Config nicht lesbar — fail-closed manual: %s", _aut_exc
-        )
-        try:
-            from backend.audit_log import chained_audit_log
-            chained_audit_log.record_event(
-                category="delegation", action="autonomy_config_unavailable",
-                agent_id="system", payload={"error": str(_aut_exc)[:300]},
-            )
-        except Exception:
-            logger.error("[Delegation] Audit AUTONOMY_CONFIG_UNAVAILABLE fehlgeschlagen")
-        _del_autonomy = "manual"
-    return _del_autonomy
+    delegation_store._save_message_to_db(tgt_sess, "user", msg_text)
 
 
 def _insert_delegation_task(run: _DelegationRun) -> None:
@@ -2053,7 +1243,7 @@ def _insert_delegation_task(run: _DelegationRun) -> None:
         # Subtask mit `awaiting_approval`, der Watchdog meldete nach 20 min
         # einen Timeout, obwohl nur eine Freigabe fehlte. Eigener,
         # konfigurierbarer Scope `delegation` mit Audit-Event.
-        _del_autonomy = _delegation_autonomy()
+        _del_autonomy = delegation_start._delegation_autonomy()
         _block_kind = "approval_granted" if _del_autonomy == "autonomous" else None
         try:
             _task_cols = {r[1] for r in kconn.execute("PRAGMA table_info(tasks)").fetchall()}
@@ -2078,15 +1268,6 @@ def _insert_delegation_task(run: _DelegationRun) -> None:
         run.task_id = new_task_id
     finally:
         kconn.close()
-
-
-def _allocate_child_budget(run: _DelegationRun) -> None:
-    new_task_id, _handoff_payload = run.child_task_id, run.handoff_payload
-    try:
-        from backend.role_budget_engine import allocate_task_budget_to_subagents as _alloc_tb
-        _alloc_tb(parent_task_id=new_task_id, total_token_budget=int(_handoff_payload.get("token_budget") or 60000), subtasks=[], total_cost_limit_eur=0.50, orchestrator_reserve_pct=1.0)
-    except Exception as _ae:
-        logger.warning("[Delegation] Budget-Allokation %s: %s", new_task_id, _ae)
 
 
 def _file_child_envelope(run: _DelegationRun) -> Any:
@@ -2125,52 +1306,12 @@ def _file_child_envelope(run: _DelegationRun) -> Any:
     return None
 
 
-def _record_delegation_span(run: _DelegationRun, worker_task: Any) -> None:
-    ziel, delegator_id, task_id = run.ziel, run.delegator_id, run.task_id
-    tgt_sess, _tid, _persisted_chain = run.tgt_sess, run.tid, run.persisted_chain
-    # D16/MED: echte Kausalkante Parent -> Child im OTel-Baum. Ohne
-    # diesen Produzenten existierten nur LLM-/Hop-Spans; Delegationen
-    # waren in Trace-Baum und Replay-Fixture unsichtbar. Der aktive
-    # Span des Dispatchers ist der Elternspan (kein Self-Parenting),
-    # der Child-Task bekommt eine eigene Span-ID.
-    try:
-        from backend.trace_context import current_span_id, current_trace_id
-
-        _parent_trace = str(current_trace_id() or "")
-        _parent_span = str(current_span_id() or "")
-        if _parent_trace and _parent_span and _parent_span != "0" * 16:
-            from backend.otel_tracer import tracer
-
-            tracer.record_span(
-                trace_id=_parent_trace,
-                name=f"delegation.{ziel}",
-                span_type="delegation",
-                parent_span_id=_parent_span,
-                agent_id=str(ziel),
-                attributes={
-                    "delegation.parent_agent": str(delegator_id),
-                    "delegation.child_task_id": str(task_id or ""),
-                    "delegation.session_id": str(tgt_sess),
-                    "delegation.trajectory_id": str(_tid),
-                    "delegation.depth": len(_persisted_chain),
-                },
-                status="OK" if worker_task is not None else "ERROR",
-            )
-    except Exception as _span_exc:
-        try:
-            from backend.trace_context import note_local_trace_error
-
-            note_local_trace_error("delegation-span", _span_exc)
-        except Exception:
-            logger.warning("[Delegation] Delegations-Span nicht geschrieben: %s", _span_exc)
-
-
 def _start_delegation_worker(run: _DelegationRun) -> Optional[str]:
     """Worker im Hintergrund starten; liefert den Fehlertext, wenn das scheitert."""
     task_id, ziel, _cancel_scope = run.child_task_id, run.ziel, run.cancel_scope
     try:
         from backend.operations_api import _execute_kanban_task_async
-        worker_task = _spawn_background(
+        worker_task = delegation_store._spawn_background(
             _execute_kanban_task_async(task_id), name=f"kanban_{task_id}"
         )
         if worker_task is not None and hasattr(worker_task, "cancel"):
@@ -2191,54 +1332,6 @@ def _start_delegation_worker(run: _DelegationRun) -> Optional[str]:
         _enqueue_delegation_failure(task_id, ziel, "blocked", delegation_error)
         return delegation_error
     return None
-
-
-def _link_delegation_to_project(run: _DelegationRun, parent_pid: str) -> None:
-    payload, delegator_id, auftrag = run.payload, run.delegator_id, run.auftrag
-    task_id, d_name, t_name = run.task_id, run.d_name, run.t_name
-    try:
-        parent_title_var = str(payload.get("projekt_titel") or payload.get("titel") or "").strip()
-        mc_link_subtask_sqlite(
-            parent_pid,
-            task_id,  # type: ignore[arg-type]
-            parent_defaults={
-                "id": parent_pid,
-                "title": parent_title_var or f"Delegationsprojekt {parent_pid}",
-                "agent_id": delegator_id,
-                "agent_name": d_name,
-                "status": "active",
-                "phase": "in_progress",
-                "created_via": "delegation_bridge",
-                "capture_input": auftrag[:400],
-                "target_action": "none",
-            },
-            child_updates={
-                "agent_name": t_name,
-                "phase": "in_progress",
-                "created_via": "delegation_bridge",
-                "capture_input": auftrag[:400],
-                "target_action": "none",
-            } if task_id else None,
-        )
-        logger.info(f"[Delegation] Fan-in Link '{parent_pid}' -> '{task_id}' in kanban.db gespeichert")
-    except Exception as fan_err:
-        logger.warning(f"[Delegation] Fan-in-Anbindung fehlgeschlagen: {fan_err}")
-
-
-def _delegation_receipt_text(run: _DelegationRun, delegation_error: Optional[str]) -> str:
-    ziel, ziel_raw, t_name, task_id = run.ziel, run.ziel_raw, run.t_name, run.task_id
-    tgt_sess, t_model = run.tgt_sess, run.t_model
-    resolve_str = f" [aufgelöst von '{ziel_raw}']" if ziel_raw and ziel_raw != ziel else ""
-    if delegation_error:
-        # F-039: ehrlicher Fehlerstatus statt gruener Quittung.
-        return (f"❌ DELEGATION BLOCKIERT — Ziel: {ziel} ({t_name}{resolve_str}) | "
-                f"Kanban-Task: {task_id or 'n/a'} | Grund: {delegation_error} | "
-                f"Der Fehler liegt in der DLQ (`delegation_result`). "
-                f"Eskalation: @{resolve_supervisor(ziel)}")
-    return (f"✅ DELEGATION QUITTUNG — Ziel: {ziel} ({t_name}{resolve_str}) | Kanban-Task: {task_id or 'n/a'} | "
-            f"Sub-Session: {tgt_sess} | Modell (Empfehlung): {t_model} | "
-            f"Ausführung: Hermes-Agent-Worker | Ergebnis erscheint im Kanban und wird automatisch in die Sub-Session gespiegelt."
-            f" | Eskalation: @{resolve_supervisor(ziel)}")
 
 
 def _execute_delegation(delegator_id, payload, provider, all_keys, origin_session_id=None):
@@ -2279,7 +1372,7 @@ def _execute_delegation(delegator_id, payload, provider, all_keys, origin_sessio
         _link_delegation_to_project(run, parent_pid)
 
     if run.task_id and not delegation_error:
-        _spawn_background(
+        delegation_store._spawn_background(
             _watch_delegated_task(
                 run.task_id, run.tgt_sess, ziel, origin_session_id, delegator_id, parent_pid,
                 acceptance_criteria=run.acceptance_criteria, reply_to=run.reply_to,
@@ -2302,6 +1395,8 @@ def _execute_delegation(delegator_id, payload, provider, all_keys, origin_sessio
 #   _enqueue_delegation_failure(task_id, prof_id, status, result) — mark_truncated(result, 2000
 # delegation_lifecycle.py: UPDATE tasks SET status = 'cancelled'; VALUES (?, 'cancelled', ?;
 #   "to": "cancelled" (Timeout-Event)
+# Erst hier: beide brauchen delegation_identity, das dieses Modul schon geladen erwartet.
+from archon.core import delegation_start  # noqa: E402
 from archon.core.delegation_context import (  # noqa: E402
     _resume_trace_context,
     _server_budget_allocation,
@@ -2363,6 +1458,31 @@ from archon.core.delegation_parsing import (  # noqa: E402
     _get_delegation_prompt_for,
     _parse_delegation_blocks,
 )
+from archon.core.delegation_result import (  # noqa: E402
+    _atomic_write_text,
+    _delegation_attachment_note,
+    _delegation_result_message,
+    _delegation_watch_config,
+    _export_delegation_to_vault,
+    _positive_config_number,
+    _report_delegation_result,
+    _supervisor_rollover_hint,
+)
+from archon.core.delegation_result import (  # noqa: E402
+    _persist_delegation_result_async as _persist_delegation_result_async,
+)
+from archon.core.delegation_result import _write_capped_result_file as _write_capped_result_file  # noqa: E402
+from archon.core.delegation_start import (  # noqa: E402
+    _allocate_child_budget,
+    _delegation_receipt_text,
+    _DelegationRejected,
+    _DelegationRun,
+    _isolate_child_scope,
+    _link_delegation_to_project,
+    _read_delegation_request,
+    _record_delegation_span,
+)
+from archon.core.delegation_start import _resolve_delegation_model as _resolve_delegation_model  # noqa: E402
 from archon.core.delegation_trajectory import (  # noqa: E402
     _CHAIN_LOCK,
     _CHAIN_TASK_BY_TRAJECTORY,

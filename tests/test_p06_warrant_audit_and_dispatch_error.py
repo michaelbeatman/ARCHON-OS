@@ -50,7 +50,7 @@ def _router_for_dispatch(monkeypatch: pytest.MonkeyPatch, fake_client: Any, cfg:
     monkeypatch.setattr(router, "_reserve_task_budget", _reserve)
     monkeypatch.setattr(router, "_settle_task_budget", AsyncMock(return_value=None))
     monkeypatch.setattr(router, "_release_task_budget", AsyncMock(return_value=None))
-    monkeypatch.setattr(agent_router, "_detect_chat_silent_failure", lambda *_a, **_k: [])
+    monkeypatch.setattr("backend.router_failures._detect_chat_silent_failure", lambda *_a, **_k: [])
     monkeypatch.setattr(
         "backend.compliance_engine.compliance_engine.check_activation_allowed",
         lambda *_a, **_k: {"allowed": True},

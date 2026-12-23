@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from quelltext import bereich_text
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -78,7 +79,7 @@ def test_handoff_reply_to_lookup_uses_sqlite(tmp_path):
 
 
 def test_delegation_has_no_ram_handoff_dict_and_no_removed_profile():
-    src = (ROOT / "archon" / "core" / "delegation.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/core/delegation.py")
     assert "_HANDOFF_IDS_BY_TASK" not in src
     assert "latest_handoff_id_for_task" in src
     assert '"micha"' not in src

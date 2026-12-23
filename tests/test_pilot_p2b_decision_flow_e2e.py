@@ -130,7 +130,7 @@ def _build_isolated_env(tmp_path, monkeypatch):
     monkeypatch.setattr(perm_mod, "get_decision_factory", lambda: dec_mod.create_decision)
 
     # Telegram-Pings im Test neutralisieren (kein externer Netzverkehr)
-    monkeypatch.setattr(dec_mod, "_DECISION_SELF_API_TIMEOUT_S", 10.0)
+    monkeypatch.setattr("archon.routers._decision_api._DECISION_SELF_API_TIMEOUT_S", 10.0)
 
     # Eingeschaltete Anmeldung + read_only Service-Token simulieren:
     # Nur gueltige Session-Header ("X-Test-User") duerfen admin-Routen aufrufen.
@@ -148,9 +148,9 @@ def _build_isolated_env(tmp_path, monkeypatch):
     monkeypatch.setattr(rbac_mod, "require_session_actor", lambda req: _auth_checker(req)["username"])
     monkeypatch.setattr(ops_api, "require_admin_or_503", _auth_checker)
     monkeypatch.setattr(ops_api, "require_session_actor", lambda req: _auth_checker(req)["username"])
-    monkeypatch.setattr(dec_mod, "_require_admin", _auth_checker)
+    monkeypatch.setattr("archon.routers._decision_api._require_admin", _auth_checker)
     # Passkey-Gate im lokalen Unit-Test nicht blockieren (kein YubiKey)
-    monkeypatch.setattr(dec_mod, "_decision_hitl_proof", lambda *a, **kw: ("", "", ""))
+    monkeypatch.setattr("archon.routers._decision_api._decision_hitl_proof", lambda *a, **kw: ("", "", ""))
 
     # App-Provider mit minimalem read_only Service-Token (wird bei In-Process nicht fuer Kanban gebraucht)
     fake_main = SimpleNamespace(

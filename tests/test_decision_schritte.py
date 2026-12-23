@@ -35,8 +35,8 @@ def test_claim_ohne_passkey_beleg_setzt_keinen_marker(monkeypatch):
     def kein_beleg(*args):
         raise HTTPException(status_code=401, detail="Passkey fehlt")
 
-    monkeypatch.setattr(decisions, "_decision_authority_check", lambda von: (True, "org"))
-    monkeypatch.setattr(decisions, "_decision_hitl_proof", kein_beleg)
+    monkeypatch.setattr("archon.routers._decision_api._decision_authority_check", lambda von: (True, "org"))
+    monkeypatch.setattr("archon.routers._decision_api._decision_hitl_proof", kein_beleg)
     calls: list = []
     turn = _turn("approve", _block(), calls)
     claim = decisions._cas_claim(turn)
@@ -46,8 +46,8 @@ def test_claim_ohne_passkey_beleg_setzt_keinen_marker(monkeypatch):
 
 
 def test_claim_uebernimmt_den_beleg_und_setzt_den_marker(monkeypatch):
-    monkeypatch.setattr(decisions, "_decision_authority_check", lambda von: (True, "org"))
-    monkeypatch.setattr(decisions, "_decision_hitl_proof", lambda *args: ("tok", "uid"))
+    monkeypatch.setattr("archon.routers._decision_api._decision_authority_check", lambda von: (True, "org"))
+    monkeypatch.setattr("archon.routers._decision_api._decision_hitl_proof", lambda *args: ("tok", "uid"))
     calls: list = []
     turn = _turn("approve", _block(), calls)
     claim = decisions._cas_claim(turn)
@@ -58,7 +58,7 @@ def test_claim_uebernimmt_den_beleg_und_setzt_den_marker(monkeypatch):
 
 def test_ablehnung_braucht_keinen_passkey(monkeypatch):
     monkeypatch.setattr(
-        decisions, "_decision_hitl_proof", lambda *args: pytest.fail("Beleg bei Ablehnung verlangt")
+        "archon.routers._decision_api._decision_hitl_proof", lambda *args: pytest.fail("Beleg bei Ablehnung verlangt")
     )
     claim = decisions._cas_claim(_turn("reject", _block(), []))
     assert claim["_ok"] is True

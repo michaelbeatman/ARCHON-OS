@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 import yaml
+from quelltext import bereich_text
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPOSE = ROOT / "docker-compose.yml"
@@ -153,6 +154,6 @@ def test_plugin_toggle_route_still_has_a_ui_consumer() -> None:
 
 def test_suspend_task_stays_a_fail_closed_contract() -> None:
     """01-08: suspend_task ist ein gepinnter Fail-Closed-Vertrag, kein toter Stub."""
-    src = (ROOT / "backend" / "agent_router.py").read_text(encoding="utf-8")
+    src = bereich_text("backend/agent_router.py")
     assert "def suspend_task" in src
     assert "NotImplementedError" in src.split("def suspend_task", 1)[1].split("\n# Global", 1)[0]

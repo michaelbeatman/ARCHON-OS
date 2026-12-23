@@ -71,16 +71,16 @@ def _patch_stream_dependencies(monkeypatch, spy):
             "model": "auto/best-coding",
         },
     )
-    monkeypatch.setattr(chat_mod, "_db_init_session_and_message", lambda *a, **k: None)
-    monkeypatch.setattr(chat_mod, "load_recent_chat_history_with_marker", lambda *a, **k: [])
-    monkeypatch.setattr(chat_mod, "resolve_effective_prompt_messages", lambda msgs, *a, **k: msgs)
-    monkeypatch.setattr(chat_mod, "_m67_stream_host_state", lambda *a, **k: None)
-    monkeypatch.setattr(chat_mod, "_save_message_to_db", lambda *a, **k: None)
-    monkeypatch.setattr(chat_mod, "_record_session_model_usage", lambda *a, **k: None)
-    monkeypatch.setattr(chat_mod, "get_llm_prices", lambda: {"prices": {}})
-    monkeypatch.setattr(chat_mod, "_parse_delegation_blocks", lambda text, **k: ([], []))
-    monkeypatch.setattr(chat_mod, "_execute_delegation", lambda *a, **k: "")
-    monkeypatch.setattr(chat_mod, "build_skills_file_index", lambda: {})
+    monkeypatch.setattr("archon.routers._chat_store._db_init_session_and_message", lambda *a, **k: None)
+    monkeypatch.setattr("archon.routers._chat_store.load_recent_chat_history_with_marker", lambda *a, **k: [])
+    monkeypatch.setattr("archon.routers._chat_prompt.resolve_effective_prompt_messages", lambda msgs, *a, **k: msgs)
+    monkeypatch.setattr("archon.routers._chat_turn._m67_stream_host_state", lambda *a, **k: None)
+    monkeypatch.setattr("archon.routers._chat_store._save_message_to_db", lambda *a, **k: None)
+    monkeypatch.setattr("archon.routers._chat_store._record_session_model_usage", lambda *a, **k: None)
+    monkeypatch.setattr("archon.routers._chat_turn.get_llm_prices", lambda: {"prices": {}})
+    monkeypatch.setattr("archon.routers._chat_turn._parse_delegation_blocks", lambda text, **k: ([], []))
+    monkeypatch.setattr("archon.routers._chat_turn._execute_delegation", lambda *a, **k: "")
+    monkeypatch.setattr("archon.routers._chat_prompt.build_skills_file_index", lambda: {})
 
     sanitizer = importlib.import_module("backend.dual_llm_sanitizer")
     monkeypatch.setattr(

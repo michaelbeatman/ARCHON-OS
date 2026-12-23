@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from quelltext import bereich_text
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -43,7 +44,7 @@ def _call_name(node: ast.AST) -> str | None:
 
 
 def _parse(relative_path: str):
-    source = (ROOT / relative_path).read_text(encoding="utf-8")
+    source = bereich_text(relative_path)
     tree = ast.parse(source, filename=relative_path)
     parents: dict[ast.AST, ast.AST] = {}
     for node in ast.walk(tree):

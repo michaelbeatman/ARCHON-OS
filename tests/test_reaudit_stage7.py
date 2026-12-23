@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
+from quelltext import bereich_text
 
 from archon.core.delegation import (
     DelegationPayload,
@@ -66,13 +67,13 @@ def test_d11_no_dead_import_fallback(tmp_path, monkeypatch):
     # G7/D3-6: Ausfuehrungsteil liegt in backend/operations_execution.py;
     # keine toten Import-Fallbacks mehr + echter Verhaltens-Gate-Aufruf.
     api_src = (ROOT / "backend" / "operations_api.py").read_text(encoding="utf-8")
-    exec_src = (ROOT / "backend" / "operations_execution.py").read_text(encoding="utf-8")
+    exec_src = bereich_text("backend/operations_execution.py")
     combined = api_src + "\n" + exec_src
     assert "DelegationPayload = None" not in combined
     assert "class KanbanDelegationPayload" not in combined
 
+    import backend.kanban_admission as kanban_admission
     import backend.operations_api as ops_api
-    import backend.operations_execution as ops_exec
     from backend.handoff_desk import HandoffDesk, require_accepted_handoff
 
     monkeypatch.setenv("ARCHON_DELEGATION_HMAC_KEY", "f00-stage7-delegation-key")
@@ -85,7 +86,7 @@ def test_d11_no_dead_import_fallback(tmp_path, monkeypatch):
     assert isinstance(loaded, HandoffDelegationPayload)
     assert loaded.ziel_agent == "coder"
     assert ops_api._load_kanban_delegation_payload({"ziel_agent": ""}, task_id="task-f00-bad") is None
-    assert ops_exec.require_accepted_handoff is require_accepted_handoff
+    assert kanban_admission.require_accepted_handoff is require_accepted_handoff
 
     desk = HandoffDesk(db_path=str(tmp_path / "handoffs.db"))
 

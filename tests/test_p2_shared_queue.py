@@ -6,6 +6,8 @@ import sys
 import time
 from pathlib import Path
 
+from quelltext import bereich_text
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -66,7 +68,7 @@ def test_p2_queue_attempts_end_in_dead_letter(tmp_path, monkeypatch):
 
 
 def test_p2_delegation_wires_failures_into_shared_queue():
-    src = (REPO_ROOT / "archon" / "core" / "delegation.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/core/delegation.py")
     assert "def _enqueue_delegation_failure(" in src
     assert "_enqueue_delegation_failure(task_id, prof_id, status, result)" in src
     exec_src = (REPO_ROOT / "archon" / "routers" / "execution.py").read_text(encoding="utf-8")

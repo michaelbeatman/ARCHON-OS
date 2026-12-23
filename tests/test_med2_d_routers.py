@@ -25,6 +25,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from quelltext import bereich_text
 
 _HERE = Path(__file__).resolve().parent
 ROOT = Path(os.environ.get("ARCHON_ROOT") or _HERE.parent)
@@ -45,7 +46,7 @@ def _http_exception():
 
 
 def _source(rel_path: str) -> str:
-    return (ROOT / rel_path).read_text(encoding="utf-8")
+    return bereich_text(rel_path)
 
 
 def _tree(rel_path: str) -> ast.Module:

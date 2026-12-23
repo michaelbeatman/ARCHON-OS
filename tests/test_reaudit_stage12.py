@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from quelltext import bereich_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -47,7 +48,7 @@ def test_d07_no_undocumented_proof_bypass():
 
 
 def test_d07_autonomy_config_failure_is_manual():
-    src = (ROOT / "archon" / "core" / "delegation.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/core/delegation.py")
     block = src.split("Autonomie-Config nicht lesbar", 1)[1][:1200]
     assert '_del_autonomy = "manual"' in block
     assert "autonomy_config_unavailable" in block

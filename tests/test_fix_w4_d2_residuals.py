@@ -13,11 +13,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from quelltext import bereich_text
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def _source(relative: str) -> str:
-    return (ROOT / relative).read_text(encoding="utf-8")
+    return bereich_text(relative)
 
 
 # ---------------------------------------------------------------------------

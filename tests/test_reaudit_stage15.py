@@ -3,11 +3,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from quelltext import bereich_text
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_d02_zero_token_path_wired_in_master_chat():
-    src = (ROOT / "backend" / "agent_router.py").read_text(encoding="utf-8")
+    src = bereich_text("backend/agent_router.py")
     helper = src.split("async def _check_deterministic_execution_layer", 1)[1].split(
         "async def chat_completion", 1
     )[0]

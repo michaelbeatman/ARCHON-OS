@@ -18,6 +18,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
+from quelltext import bereich_text
+
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -161,7 +163,7 @@ def test_m2_resume_watcher_inherits_persisted_trace(monkeypatch):
     monkeypatch.setattr(tb, "ensure_trajectory", lambda *a: None)
     monkeypatch.setattr(d, "_put_chain", lambda *a, **k: None)
     monkeypatch.setattr(d, "_ACTIVE_WATCHERS", set())
-    monkeypatch.setattr(d, "_spawn_background", _fake_spawn)
+    monkeypatch.setattr("archon.core.delegation_store._spawn_background", _fake_spawn)
 
     with _ctx(tc, trace_id="c" * 32, span_id="d" * 16):
         n = asyncio.run(d.resume_pending_delegation_watchers())
@@ -379,7 +381,7 @@ def test_m5_kanban_sidecar_stores_trace_without_losing_data(tmp_path, monkeypatc
 
 def test_m5_delegation_caller_wires_vault_and_resume_context():
     """Statischer Vertrag: Produktivpfad nutzt die neuen Parameter/Helfer."""
-    source = (ROOT / "archon" / "core" / "delegation.py").read_text(encoding="utf-8")
+    source = bereich_text("archon/core/delegation.py")
     tree = ast.parse(source)
     dossier_calls = [
         node for node in ast.walk(tree)

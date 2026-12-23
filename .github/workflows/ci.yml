@@ -204,7 +204,7 @@ jobs:
         run: |
           set -euo pipefail
           cat > /tmp/archon_busy_timeout_allowlist.txt <<'ARCHON_BUSY_TIMEOUT_ALLOWLIST'
-          archon/routers/chat.py
+          archon/routers/_chat_mission.py
           archon/routers/hermes_ops.py
           archon/routers/telemetry.py
           backend/agent_eval_arena.py

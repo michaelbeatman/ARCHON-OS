@@ -71,12 +71,12 @@ def _install_worker_deps(monkeypatch, *, dispatched_calls, blocked_calls, task=N
         load_kanban_meta=lambda: {},
     )
     monkeypatch.setattr(
-        oe, "_resolve_deps", lambda supplied=None: supplied if supplied is not None else fake_deps
+        "backend.kanban_task_store._resolve_deps", lambda supplied=None: supplied if supplied is not None else fake_deps
     )
     monkeypatch.setattr(oe, "_kanban_load_task_sync", lambda task_id: dict(task or _worker_task(task_id)))
-    monkeypatch.setattr(oe, "_kanban_autonomy_gate_sync", lambda *a, **k: "continue")
-    monkeypatch.setattr(oe, "_kanban_mark_started_sync", lambda *a, **k: None)
-    monkeypatch.setattr(oe, "_persist_kanban_result_sync", lambda *a, **k: blocked_calls.append(k))
+    monkeypatch.setattr("backend.kanban_task_store._kanban_autonomy_gate_sync", lambda *a, **k: "continue")
+    monkeypatch.setattr("backend.kanban_task_store._kanban_mark_started_sync", lambda *a, **k: None)
+    monkeypatch.setattr("backend.kanban_task_store._persist_kanban_result_sync", lambda *a, **k: blocked_calls.append(k))
 
     async def _fake_dispatch(**kwargs):
         dispatched_calls.append(kwargs)
@@ -84,7 +84,7 @@ def _install_worker_deps(monkeypatch, *, dispatched_calls, blocked_calls, task=N
 
     monkeypatch.setattr(core_dispatcher, "dispatch_to_omniroute_or_container", _fake_dispatch)
     monkeypatch.setattr(
-        oe, "get_provider",
+        "backend.kanban_outcome.get_provider",
         lambda name: SimpleNamespace(broadcast_event=lambda *a, **k: None),
     )
     monkeypatch.setattr(

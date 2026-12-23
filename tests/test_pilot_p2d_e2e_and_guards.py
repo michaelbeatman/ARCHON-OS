@@ -199,7 +199,7 @@ def test_p2d_decide_on_blocked_run_returns_error_and_keeps_open(tmp_path: Path, 
     import main as _app_main  # noqa: F401 - verdrahtet _rbac._checker ohne Monkeypatch
     monkeypatch.setattr(_app_main, "_decision_self_api", fake_self_api)
     monkeypatch.setattr(dec_mod, "_decision_self_api", fake_self_api)
-    monkeypatch.setattr(dec_mod, "_decision_authority_check", lambda actor: (True, "ok"))
+    monkeypatch.setattr("archon.routers._decision_api._decision_authority_check", lambda actor: (True, "ok"))
     monkeypatch.setattr(dp, "DEFAULT_DB_PATH", ops_db)
 
     from archon.routers import _rbac, auth as auth_mod

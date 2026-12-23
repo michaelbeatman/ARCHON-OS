@@ -14,6 +14,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from quelltext import bereich_text
 
 # =====================================================================
 # STUFE 1: P0 Security, Data & Workflow Fixes
@@ -140,10 +141,8 @@ def test_path_jail_rejects_bare_string_roots(tmp_path):
 
 
 def test_agent_router_streaming_empty_choices_guard():
-    import backend.agent_router as ar_mod
-
     # Sicherstellen, dass streaming-Parser bei choices=[] keinen IndexError wirft
-    src = Path(ar_mod.__file__).read_text(encoding="utf-8")
+    src = bereich_text("backend/agent_router.py")
     assert "if not choices:" in src
     assert 'if eff_provider == "anthropic":' in src
 

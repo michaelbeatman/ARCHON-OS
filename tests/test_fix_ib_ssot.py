@@ -17,6 +17,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from quelltext import bereich_text
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -45,18 +46,18 @@ def _worker_setup(monkeypatch, dispatched, *, profile=None):
         resolve_task_obsidian_rel=lambda *a, **k: None,
         load_kanban_meta=lambda: {},
     )
-    monkeypatch.setattr(oe, "_resolve_deps", lambda supplied=None: supplied if supplied is not None else deps)
+    monkeypatch.setattr("backend.kanban_task_store._resolve_deps", lambda supplied=None: supplied if supplied is not None else deps)
     task = {
         "id": TASK_ID, "title": "IB Auftrag", "body": "Bitte Bericht erstellen",
         "assignee": WORKER, "status": "in_progress", "model_override": "probe-model",
         "provider_override": "", "_delegation_signed": False, "_delegation_payload_model": None,
     }
     monkeypatch.setattr(oe, "_kanban_load_task_sync", lambda tid: dict(task))
-    monkeypatch.setattr(oe, "_kanban_autonomy_gate_sync", lambda *a, **k: "continue")
-    monkeypatch.setattr(oe, "_kanban_mark_started_sync", lambda *a, **k: None)
-    monkeypatch.setattr(oe, "_persist_kanban_result_sync", lambda *a, **k: None)
-    monkeypatch.setattr(oe, "_merge_task_meta_facts", lambda *a, **k: None)
-    monkeypatch.setattr(oe, "get_provider", lambda name: SimpleNamespace(broadcast_event=lambda *a, **k: None))
+    monkeypatch.setattr("backend.kanban_task_store._kanban_autonomy_gate_sync", lambda *a, **k: "continue")
+    monkeypatch.setattr("backend.kanban_task_store._kanban_mark_started_sync", lambda *a, **k: None)
+    monkeypatch.setattr("backend.kanban_task_store._persist_kanban_result_sync", lambda *a, **k: None)
+    monkeypatch.setattr("backend.kanban_task_store._merge_task_meta_facts", lambda *a, **k: None)
+    monkeypatch.setattr("backend.kanban_outcome.get_provider", lambda name: SimpleNamespace(broadcast_event=lambda *a, **k: None))
 
     async def _dispatch(**kwargs):
         dispatched.append(kwargs)
@@ -121,7 +122,7 @@ def test_h16_telegram_prompt_role_is_profile_name():
 
 # ---------------------------------------------------------------- H17
 def test_h17_dag_trace_end_is_in_finally():
-    src = (ROOT / "backend" / "dag_run.py").read_text(encoding="utf-8")
+    src = bereich_text("backend/dag_run.py")
     start = src.index("async def _run_dag_locked_with_trace")
     body = src[start:src.index("\nasync def _run_workflow_dag_locked", start)]
     assert "finally:" in body, "Trace-Abschluss haengt nur an except-Zweigen"
@@ -151,7 +152,7 @@ def test_h17_dag_cancel_closes_trace_exactly_once(monkeypatch):
 
 # ---------------------------------------------------------------- H18
 def test_h18_every_sse_frame_carries_correlation_id():
-    src = (ROOT / "archon" / "routers" / "chat.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/routers/chat.py")
     raw = [line for line in src.splitlines() if line.lstrip().startswith('yield f"data:')]
     assert not raw, f"SSE-Frames ohne Korrelation: {len(raw)}"
 
@@ -162,7 +163,7 @@ def test_h18_every_sse_frame_carries_correlation_id():
 
 # ---------------------------------------------------------------- H19 / H25
 def test_h19_llm_stream_span_has_prompt_version_hash_and_canary():
-    src = (ROOT / "archon" / "routers" / "chat.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/routers/chat.py")
     assert "_prompt_span_attributes" in src, "Stream-Span verliert Prompt-Provenienz"
     from core_dispatcher import _prompt_span_attributes
 

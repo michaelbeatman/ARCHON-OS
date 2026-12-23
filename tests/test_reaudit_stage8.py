@@ -5,6 +5,7 @@ import asyncio
 from pathlib import Path
 
 import pytest
+from quelltext import bereich_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -45,14 +46,14 @@ def test_d14_no_constant_creator_in_task_create():
 
 
 def test_d11_truncations_are_marked():
-    delegation = (ROOT / "archon" / "core" / "delegation.py").read_text(encoding="utf-8")
+    delegation = bereich_text("archon/core/delegation.py")
     dispatcher = (
         (ROOT / "core_dispatcher.py").read_text(encoding="utf-8")
         + "\n"
         + (ROOT / "archon" / "core" / "dispatch_orchestrator_settle.py").read_text(encoding="utf-8")
     )
     consensus = (ROOT / "backend" / "consensus_gate.py").read_text(encoding="utf-8")
-    router = (ROOT / "backend" / "agent_router.py").read_text(encoding="utf-8")
+    router = bereich_text("backend/agent_router.py")
     assert 'mark_truncated(result, 2000' in delegation
     assert 'mark_truncated(ev[0], 500' in delegation
     assert '_mark_truncated(prompt, 500' in dispatcher

@@ -33,7 +33,7 @@ class _Request:
 # 1 / 2 — domain_14 HIGH: Governance-Kategorien umgehen den HITL-Proof
 # ---------------------------------------------------------------------------
 def test_governance_decide_requires_and_consumes_hitl_proof(monkeypatch):
-    monkeypatch.setattr(decisions, "_decision_session_actor_uid", lambda request: "approver")
+    monkeypatch.setattr("archon.routers._decision_api._decision_session_actor_uid", lambda request: "approver")
     monkeypatch.setattr(
         "archon.core.provider_registry.get_provider", lambda name: SimpleNamespace()
     )

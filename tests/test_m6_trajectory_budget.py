@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from quelltext import bereich_text
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -101,7 +102,7 @@ def test_m6_cancelled_is_terminal_state(traj_db):
     tid = tb.ensure_trajectory(root_ticket_id="ticket-m6-cancel", db_path=traj_db)["trajectory_id"]
     assert tb.close_trajectory(tid, "cancelled", db_path=traj_db)["state"] == "cancelled"
     assert tb.get_trajectory(tid, db_path=traj_db)["state"] == "cancelled"
-    src = (REPO_ROOT / "archon" / "core" / "delegation.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/core/delegation.py")
     assert '"cancelled"' in src
 
 

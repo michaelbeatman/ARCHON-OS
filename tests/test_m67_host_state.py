@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
+from quelltext import bereich_text
 
 from backend import llm_prices
 from backend.context_compactor import (
@@ -247,7 +248,7 @@ def test_m99_compaction_and_marker_card_remain_compatible(
     assert "HOST_STATE_MARKER" in chat_js
     assert 'data-host-state-marker="true"' in chat_js
 
-    chat_py = (ROOT / "archon/routers/chat.py").read_text(encoding="utf-8")
+    chat_py = bereich_text("archon/routers/chat.py")
     assert "'type': 'compaction_marker'" in chat_py
     assert "'type': 'host_state'" in chat_py
 
@@ -260,7 +261,7 @@ def test_rbac_guards_on_m67_endpoints(monkeypatch: pytest.MonkeyPatch) -> None:
     from archon.routers import _rbac
     from archon.routers import auth as auth_router
 
-    src = (ROOT / "archon/routers/chat.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/routers/chat.py")
     tree = ast.parse(src)
     expected = {
         "api_get_host_state",

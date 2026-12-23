@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from quelltext import bereich_text
+
 import backend.flightlog_backtester as fb
 import backend.trace_context as tc
 from backend.tool_runtime import _record_tool_flight_event
@@ -64,7 +66,7 @@ def test_rb4_flightlog_uses_explicit_run_id(monkeypatch):
 
 
 def test_rb2_cost_import_is_real():
-    src = (ROOT / "backend" / "agent_router.py").read_text(encoding="utf-8")
+    src = bereich_text("backend/agent_router.py")
     assert "estimate_model_cost_usd" in src
     assert "import estimate_cost_usd" not in src
 

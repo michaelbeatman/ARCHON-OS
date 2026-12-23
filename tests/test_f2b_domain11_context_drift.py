@@ -14,7 +14,6 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import hashlib
-import inspect
 import itertools
 import re
 import sqlite3
@@ -22,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from quelltext import bereich_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -355,7 +355,7 @@ def test_chat_stream_uses_the_same_effective_prompt_seam(
     assert out[0]["content"] == "AUS-REGISTRY"
     assert seen["args"] == ("agent-f2b", "task-f2b-03")
 
-    src = inspect.getsource(chat_router)
+    src = bereich_text("archon/routers/chat.py")
     assert src.count("resolve_effective_prompt_messages(") >= 2, (
         "Der Chokepoint ist definiert, aber nicht im Chat-Stream-Pfad aufgerufen"
     )
@@ -395,14 +395,14 @@ def test_chat_history_cut_carries_dropped_marker(
         finally:
             c.close()
 
-    monkeypatch.setattr(chat_router, "_get_state_db", _db)
+    monkeypatch.setattr("archon.routers._chat_store._get_state_db", _db)
     history = helper("s-f2b", 50)
     assert len(history) == 51, len(history)
     assert history[0]["role"] == "system", history[0]
     assert "5 ältere Turns entfernt" in history[0]["content"], history[0]
     assert "state.db.messages" in history[0]["content"], history[0]
 
-    src = inspect.getsource(chat_router)
+    src = bereich_text("archon/routers/chat.py")
     # Der Aufruf im Stream-Pfad steht ueber mehrere Zeilen; gezählt wird
     # daher der Bezeichner (Definition + Produktivaufruf).
     assert src.count("load_recent_chat_history_with_marker") >= 2, (

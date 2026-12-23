@@ -420,7 +420,7 @@ def test_m8a_quota_threshold_escalation_is_consumed(monkeypatch):
         "backend.agent_router.AgentRouter._chat_completion_unreserved", _completion
     )
     monkeypatch.setattr(
-        "backend.agent_router._detect_chat_silent_failure", lambda *_a, **_k: []
+        "backend.router_failures._detect_chat_silent_failure", lambda *_a, **_k: []
     )
     router = _router_with_policy(
         monkeypatch, {"daily_budget": 100.0, "current_spend": 60.0, "token_clipper_enabled": False}
@@ -445,7 +445,7 @@ def test_m8a_verification_failure_escalates_to_frontier(monkeypatch):
 
     monkeypatch.setattr(ar.AgentRouter, "_chat_completion_unreserved", _completion)
     flags = iter([["EMPTY_RESPONSE"], []])
-    monkeypatch.setattr(ar, "_detect_chat_silent_failure", lambda *_a, **_k: next(flags))
+    monkeypatch.setattr("backend.router_failures._detect_chat_silent_failure", lambda *_a, **_k: next(flags))
     router = _router_with_policy(
         monkeypatch, {"daily_budget": 0.0, "current_spend": 0.0, "token_clipper_enabled": False}
     )

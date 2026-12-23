@@ -322,7 +322,7 @@ def test_agent_router_logs_provider_model_and_target_host_in_sha256_chain(tmp_pa
          patch.object(router, "_daily_spend_usd", return_value=(0.0, True)), \
          patch("backend.compliance_engine.compliance_engine.check_activation_allowed",
                return_value={"allowed": True}), \
-         patch("backend.agent_router._detect_chat_silent_failure", return_value=[]):
+         patch("backend.router_failures._detect_chat_silent_failure", return_value=[]):
         reply = asyncio.run(
             router.chat_completion(
                 messages=[{"role": "user", "content": "Hallo Welt"}],

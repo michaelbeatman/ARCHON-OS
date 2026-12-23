@@ -72,7 +72,7 @@ def test_m5_admin_ohne_organigramm_autoritaet_wird_403(monkeypatch):
         lambda request: {"id": "u-1", "username": "random-admin", "role": "admin"},
     )
     monkeypatch.setattr(
-        dec, "_decision_hitl_proof", lambda request, body, typ, ref: ("p", "random-admin")
+        "archon.routers._decision_api._decision_hitl_proof", lambda request, body, typ, ref: ("p", "random-admin")
     )
 
     with pytest.raises(HTTPException) as exc:
@@ -95,7 +95,7 @@ def test_m5_synthesis_freigabe_braucht_passkey_proof(monkeypatch):
     # decisions.py:1116-1131 — die Organigramm-Autorität wird VOR dem HITL-
     # Proof geprüft. Der Test simuliert einen autorisierten CEO, damit die
     # Passkey-Erwartung überhaupt erreichbar bleibt.
-    monkeypatch.setattr(dec, "_decision_authority_check", lambda actor: (True, "org_authority"))
+    monkeypatch.setattr("archon.routers._decision_api._decision_authority_check", lambda actor: (True, "org_authority"))
     monkeypatch.setattr(
         auth_router, "get_current_user_from_request",
         lambda request: {"id": "u-ceo", "username": CEO, "role": "admin"},

@@ -3,22 +3,24 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from quelltext import bereich_text
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_d13_fanout_cap_wired_in_chat():
-    src = (ROOT / "archon" / "routers" / "chat.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/routers/chat.py")
     block = src.split("payloads, invalid_blocks = _parse_delegation_blocks(", 1)[1][:200]
     assert "fanout_cap=" in block
     assert "invalid_blocks.fanout_cap = cap" in src
 
 
 def test_d13_router_hop_no_traj_prefix_gate():
-    src = (ROOT / "backend" / "agent_router.py").read_text(encoding="utf-8")
+    src = bereich_text("backend/agent_router.py")
     assert 'if str(task_id or "").startswith("traj-"):' not in src
     assert "normalize_trajectory_id(" in src
     assert "allow_repeat=True" in src
-    assert "task_id=turn.mission_task_id or turn.session_id" in (ROOT / "archon" / "routers" / "chat.py").read_text(encoding="utf-8")
+    assert "task_id=turn.mission_task_id or turn.session_id" in bereich_text("archon/routers/chat.py")
 
 
 def test_d13_reserve_hop_allow_repeat(tmp_path):

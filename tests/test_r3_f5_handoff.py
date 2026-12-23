@@ -18,12 +18,13 @@ import uuid
 from pathlib import Path
 
 import pytest
+from quelltext import bereich_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def _src(rel: str) -> str:
-    return (ROOT / rel).read_text(encoding="utf-8")
+    return bereich_text(rel)
 
 
 def _fn_source(rel: str, name: str) -> str:
@@ -322,7 +323,7 @@ def test_f5_med_max_retries_clamped_at_two(monkeypatch):
         return {"status": "error", "error": "provider_down", "node_id": "n-f5"}
 
     monkeypatch.setattr(de.random, "uniform", lambda _a, _b: 0.0)
-    monkeypatch.setattr(de, "_enqueue_dag_node_dlq", lambda *_a, **_kw: None)
+    monkeypatch.setattr("backend.dag_node_results._enqueue_dag_node_dlq", lambda *_a, **_kw: None)
     out = asyncio.run(de._exec_with_retry_and_timeout(
         _always_error, {"id": "n-f5", "max_retries": 5}, {}
     ))

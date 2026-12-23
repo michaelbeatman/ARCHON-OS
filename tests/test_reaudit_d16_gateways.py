@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 import pytest
+from quelltext import bereich_text
 
 ROOT = Path(__file__).resolve().parents[1]
 _TRACEPARENT_RE = re.compile(
@@ -21,7 +22,7 @@ _TRACEPARENT_RE = re.compile(
 
 
 def _source(rel_path: str) -> str:
-    return (ROOT / rel_path).read_text(encoding="utf-8")
+    return bereich_text(rel_path)
 
 
 def _reset_trace() -> None:

@@ -340,8 +340,9 @@
     "type_ignores": {
       "api_provider.py": 6,
       "archon/core/cache.py": 2,
-      "archon/core/delegation.py": 2,
       "archon/core/delegation_identity.py": 2,
+      "archon/core/delegation_payload.py": 1,
+      "archon/core/delegation_start.py": 1,
       "archon/core/mission_control.py": 5,
       "archon/core/orchestration.py": 2,
       "archon/routers/boardroom.py": 3,
@@ -364,7 +365,7 @@
       "archon/services/lifecycle.py": 1,
       "archon/services/mission_sync.py": 8,
       "archon/services/shutdown_clients.py": 1,
-      "backend/agent_router.py": 13,
+      "backend/agent_router.py": 10,
       "backend/approval_policy_engine.py": 1,
       "backend/arcx_loader.py": 1,
       "backend/async_write_batcher.py": 7,
@@ -374,7 +375,7 @@
       "backend/crm_service.py": 1,
       "backend/dag_execution.py": 1,
       "backend/dag_resume.py": 1,
-      "backend/dag_run.py": 1,
+      "backend/dag_run_state.py": 1,
       "backend/docuseal_client.py": 1,
       "backend/email_draft_engine.py": 5,
       "backend/ephemeral_team_spawner.py": 1,
@@ -388,6 +389,8 @@
       "backend/operations_enrichment.py": 1,
       "backend/otel_tracer.py": 8,
       "backend/qr_girocode.py": 1,
+      "backend/router_steps.py": 1,
+      "backend/router_token_guard.py": 2,
       "backend/scheduling_bulkheads.py": 1,
       "backend/session_taint_guard.py": 1,
       "backend/task_sizing.py": 1,
@@ -413,7 +416,7 @@
       "watchdog_daemon.py": 18
     },
     "type_ignores_meta": {
-      "files": 73,
+      "files": 76,
       "note": "2026-12-21: backend/wasm_sandbox.py 2 -> 0 (unused type: ignore entfernt); Gesamtzahl 362 -> 360 in 73 Dateien.",
       "total": 352
     }

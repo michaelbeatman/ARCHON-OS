@@ -14,11 +14,13 @@ import json
 import sys
 from pathlib import Path
 
+from quelltext import bereich_text
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-DELEGATION_SRC = REPO_ROOT / "archon" / "core" / "delegation.py"
+DELEGATION_SRC = "archon/core/delegation.py"
 HANDOFF_SRC = REPO_ROOT / "backend" / "handoff_desk.py"
 PROFILES_SRC = REPO_ROOT / "archon" / "services" / "profiles_service.py"
 ORG_PATH = REPO_ROOT / "config" / "org_hierarchy.json"
@@ -44,7 +46,7 @@ def test_d1_handoff_schema_has_typed_a2a_columns_and_migration():
 
 
 def test_d1_delegation_passes_full_envelope_and_keeps_assistant_role():
-    src = DELEGATION_SRC.read_text(encoding="utf-8")
+    src = bereich_text(DELEGATION_SRC)
     assert 'message_id=f"msg-{secrets.token_hex(6)}"' in src
     assert "correlation_id=(" in src  # M6: keine erfundenen task:-Korrelationen
     assert 'if _handoff_trace else ""' in src
@@ -99,7 +101,7 @@ def test_d1_handoff_roundtrip_and_backward_compatible_defaults(tmp_path):
 # 2. Akzeptanzkriterien + Kompression
 # ---------------------------------------------------------------------------
 def test_d2_criteria_derivation_and_acceptance_validation_is_wired():
-    src = DELEGATION_SRC.read_text(encoding="utf-8")
+    src = bereich_text(DELEGATION_SRC)
     # N11-F06: der Helper wurde in delegation_trajectory.py ausgelagert und
     # wird in delegation.py importiert; der Aufruf dort heißt jetzt
     # _require_handoff_criteria (fail-closed bei fehlenden Kriterien).
@@ -153,7 +155,7 @@ def test_d2_accept_rejects_empty_deliverables_and_keeps_full_result(tmp_path):
 # 3. Eval-/Promotion-Gates
 # ---------------------------------------------------------------------------
 def test_d3_eval_gate_is_wired_in_dispatch_and_profile_activation():
-    src = DELEGATION_SRC.read_text(encoding="utf-8")
+    src = bereich_text(DELEGATION_SRC)
     for token in (
         "_check_delegation_eval_gate(",
         "require_eval_gate",
@@ -211,7 +213,7 @@ def test_d3_gate_default_off_then_fail_closed(monkeypatch):
 # 4. Supervisor-Rollover
 # ---------------------------------------------------------------------------
 def test_d4_rollover_calls_are_wired_in_delegation():
-    src = DELEGATION_SRC.read_text(encoding="utf-8")
+    src = bereich_text(DELEGATION_SRC)
     assert (
         "from backend.supervisor_rollover import on_supervisor_failure, resolve_supervisor"
         in src

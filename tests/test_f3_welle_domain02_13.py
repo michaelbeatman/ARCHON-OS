@@ -217,7 +217,7 @@ def _drive_watchdog(monkeypatch, elapsed: float):
     messages = []
     monkeypatch.setattr(d, "_mark_delegation_task_timed_out", lambda tid, reason: timed_out.append((tid, reason)) or True)
     monkeypatch.setattr(d, "_enqueue_delegation_failure", lambda *a, **kw: None)
-    monkeypatch.setattr(d, "_save_message_to_db", lambda sid, role, text: messages.append(text))
+    monkeypatch.setattr("archon.core.delegation_store._save_message_to_db", lambda sid, role, text: messages.append(text))
     try:
         asyncio.run(d._watch_delegated_task("watch-f3-1", "s", "default"))
     except _StopWatch:

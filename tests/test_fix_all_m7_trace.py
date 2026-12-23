@@ -428,7 +428,7 @@ async def test_production_stream_injects_traceparent(monkeypatch):
     monkeypatch.setattr(fb, "mirror_flight_event_to_trace", lambda **k: None)
     monkeypatch.setattr(cb.provider_breaker, "allow", lambda key: True)
     monkeypatch.setattr(cb.provider_breaker, "record_success", lambda key: None)
-    monkeypatch.setattr(ar, "_issue_execution_receipt", lambda **k: None)
+    monkeypatch.setattr("backend.router_steps._issue_execution_receipt", lambda **k: None)
 
     chunks = []
     with tc.use_trace_context(trace_id=tid, span_id=active_sid):

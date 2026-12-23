@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 import pytest
+from quelltext import bereich_text
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -215,7 +216,7 @@ def test_m6_project_report_counts_failures_and_never_claims_success():
     counts = _project_report_counts(rows)
     assert counts["success_count"] == 1
     assert counts["failure_count"] == 3
-    src = (REPO_ROOT / "archon" / "core" / "delegation.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/core/delegation.py")
     assert "status NOT IN ('done', 'review')" in src
 
 
@@ -246,13 +247,13 @@ def test_m6_deprecated_target_hard_blocked(tmp_path, monkeypatch):
 
 
 def test_m6_worker_never_invents_trace_or_correlation():
-    src = (REPO_ROOT / "backend" / "operations_execution.py").read_text(encoding="utf-8")
+    src = bereich_text("backend/operations_execution.py")
     assert 'structured.get("trace_id") or _active_trace or f"task:{task_id}"' not in src
     assert 'structured.get("correlation_id") or f"trace:' not in src
     assert 'structured.setdefault("task_id", task_id)' in src
 
 
 def test_m6_result_summary_uses_truncation_marker():
-    src = (REPO_ROOT / "archon" / "core" / "delegation.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/core/delegation.py")
     assert '"result_summary": mark_truncated(' in src
     assert "handoff:" in src

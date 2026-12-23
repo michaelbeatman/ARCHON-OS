@@ -215,7 +215,7 @@ def test_obsidian_persist_laeuft_im_worker_thread(monkeypatch):
         seen["thread"] = threading.get_ident()
         return True
 
-    monkeypatch.setattr(exec_mod, "_persist_obsidian_final_sync", _record, raising=False)
+    monkeypatch.setattr("backend.kanban_vault_io._persist_obsidian_final_sync", _record, raising=False)
     asyncio.run(
         exec_mod._persist_obsidian_final(
             task_id="t-obs",

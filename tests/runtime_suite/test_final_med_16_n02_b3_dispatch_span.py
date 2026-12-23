@@ -15,6 +15,8 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
+from quelltext import bereich_text
+
 from backend import llm_egress_guard as egress
 from backend import trace_context as tc
 
@@ -77,7 +79,7 @@ def test_async_variant_forwards_span_id():
 
 
 def test_dispatch_callers_pass_the_child_span_id():
-    router_src = (ROOT / "backend" / "agent_router.py").read_text(encoding="utf-8")
+    router_src = bereich_text("backend/agent_router.py")
     assert "span_id=active_span_id" in router_src, "Router (non-stream) uebergibt die Span-ID nicht"
     assert "span_id=_stream_span_id" in router_src, "Router (stream) uebergibt die Span-ID nicht"
     dispatcher_src = (

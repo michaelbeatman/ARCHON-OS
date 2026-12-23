@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from backend import dag_run as dr
+from backend import dag_validation
 
 
 def _run(nodes=(), edges=None, **changes):
@@ -70,7 +71,7 @@ def test_werkzeug_ohne_freigegebenen_haltepunkt_wird_nicht_ausgefuehrt(monkeypat
         raise AssertionError("Werkzeug ohne Freigabe ausgeführt")
 
     monkeypatch.setattr(dr, "_exec_with_retry_and_timeout", _verboten)
-    node = {"id": "a", "tool": sorted(dr._PRIVILEGED_NODE_TOOLS)[0]}
+    node = {"id": "a", "tool": sorted(dag_validation._PRIVILEGED_NODE_TOOLS)[0]}
     run = _run([node])
     call = dr._build_node_call(run, "a", node, {}, "fp", None)
     out, status = asyncio.run(dr._dispatch_node(run, call))

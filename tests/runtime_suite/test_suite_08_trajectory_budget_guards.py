@@ -130,7 +130,7 @@ def delegation_harness(traj_db, monkeypatch):
         calls["guard_passed"] += 1
         raise _StopAfterGuards()
 
-    monkeypatch.setattr(delegation_mod, "_resolve_delegation_model", _stop)
+    monkeypatch.setattr("archon.core.delegation_start._resolve_delegation_model", _stop)
 
     def dispatch(delegator, target, forced_tid=None):
         payload = {

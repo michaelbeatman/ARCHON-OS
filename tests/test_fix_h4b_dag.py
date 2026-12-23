@@ -90,7 +90,7 @@ def test_n02f03_runtime_blocks_privileged_node_when_ancestor_gate_unapproved(mon
     monkeypatch.setattr(dr, "_suspend_run_at_gate", lambda *a, **kw: {"suspended": True})
     monkeypatch.setattr(dr, "_otel_start", _start)
     monkeypatch.setattr(dr, "_otel_end", _noop_async)
-    monkeypatch.setattr(dr, "_otel_span", _noop_async)
+    monkeypatch.setattr("backend.dag_node_run._otel_span", _noop_async)
     monkeypatch.setattr(dr, "_finalize_run_sync",
                         lambda *a, **kw: {"final_status": a[3], "cycle_error": None, "flight_flags": []})
 
@@ -312,12 +312,12 @@ def test_n13f02_client_trajectory_id_cannot_reset_caps(monkeypatch):
     monkeypatch.setattr(tb, "ensure_trajectory",
                         lambda tid, *a, **kw: ensured.append(tid) or {"state": "active"})
     monkeypatch.setattr(tb, "inherit_replan_count", lambda *a, **kw: {"allowed": True, "replan_count": 0})
-    monkeypatch.setattr(dr, "_persist_run_status_sync", lambda *a, **kw: None)
+    monkeypatch.setattr("backend.dag_run_state._persist_run_status_sync", lambda *a, **kw: None)
     monkeypatch.setattr(dr, "_persist_node_state_sync", lambda *a, **kw: None)
     monkeypatch.setattr(dr, "_load_run_gate_state_sync", lambda *a, **kw: {"approvals": {}, "cached": {}})
     monkeypatch.setattr(dr, "_otel_start", _noop_async)
     monkeypatch.setattr(dr, "_otel_end", _noop_async)
-    monkeypatch.setattr(dr, "_otel_span", _noop_async)
+    monkeypatch.setattr("backend.dag_node_run._otel_span", _noop_async)
     monkeypatch.setattr(dr, "_finalize_run_sync",
                         lambda *a, **kw: {"final_status": "completed", "cycle_error": None, "flight_flags": []})
 

@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
+from quelltext import bereich_text
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BASE_DIR not in sys.path:
@@ -27,7 +28,7 @@ from backend.operations_api import QualityReviewRequest, TaskStatusUpdateRequest
 
 
 def _read(rel: str) -> str:
-    return (Path(BASE_DIR) / rel).read_text(encoding="utf-8")
+    return bereich_text(rel)
 
 
 # ---------------------------------------------------------------------------

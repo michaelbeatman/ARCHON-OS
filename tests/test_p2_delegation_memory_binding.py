@@ -4,13 +4,15 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+from quelltext import bereich_text
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 
 def test_p2_delegation_binds_memory_scope():
-    src = (REPO_ROOT / "archon" / "core" / "delegation.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/core/delegation.py")
     assert 'payload.get("memory_scope")' in src
     assert "MEMORY_SCOPE: {memory_scope}" in src
     assert '"memory_scope": memory_scope' in src

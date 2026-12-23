@@ -10,12 +10,13 @@ import asyncio
 from pathlib import Path
 
 import pytest
+from quelltext import bereich_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def _src(rel: str) -> str:
-    return (ROOT / rel).read_text(encoding="utf-8")
+    return bereich_text(rel)
 
 
 async def _events(*items):

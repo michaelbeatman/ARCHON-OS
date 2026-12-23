@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
+from quelltext import bereich_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -140,5 +141,5 @@ def test_negative_scope_english_prompt_gets_english_scope_once():
 
 @pytest.mark.xfail(reason="HANDOFF: archon/routers/chat.py (tabu) nutzt weiter nur Compact-EN im Chat")
 def test_handoff_chat_chat_path_resolves_soul_tier():
-    src = (ROOT / "archon" / "routers" / "chat.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/routers/chat.py")
     assert "format_soul_tier_block" in src and "resolve_effective_soul_mode" in src

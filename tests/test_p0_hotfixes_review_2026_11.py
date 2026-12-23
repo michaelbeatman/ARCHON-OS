@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from quelltext import bereich_text
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -173,7 +174,7 @@ def test_p07_outbox_retries_delivery_failed_and_reconciles(tmp_path, monkeypatch
 # ---------------------------------------------------------------- P0-4
 def test_p04_egress_guard_calls_use_valid_keywords():
     for rel in ("archon/routers/chat.py", "archon/routers/container_ops.py", "backend/voice_pipeline.py"):
-        src = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        src = bereich_text(rel)
         assert "enforce_egress_firewall_for_url(eff_url, data_category=" not in src
         assert "enforce_egress_firewall_for_url(url, data_category=" not in src
         assert "enforce_egress_firewall_for_url(groq_url, data_category=" not in src

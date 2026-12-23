@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from quelltext import bereich_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -77,7 +78,7 @@ def test_b8_pin_fails_closed_when_no_canonical_soul_exists(tmp_path, monkeypatch
 
 @pytest.mark.xfail(reason="HANDOFF: anderer Agent korrigiert Dispatch-Hash in archon/core/delegation.py (tabu)")
 def test_handoff_dispatch_hash_uses_shared_prompt_resolver():
-    src = (ROOT / "archon" / "core" / "delegation.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/core/delegation.py")
     assert "compute_live_soul_sha256" in src, (
         "delegation.py:929-947/_canonical_soul_sha256_for_dispatch hashlt weiter "
         "souls/<id>/SOUL.md; auf backend.eu_ai_act_inventory.compute_live_soul_sha256 umstellen"

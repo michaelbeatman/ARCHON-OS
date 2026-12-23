@@ -85,10 +85,11 @@ def test_m1_fan_in_sync_block_runs_off_the_event_loop(tmp_path, monkeypatch):
         d, "_project_approval_evidence",
         lambda _pid: {"approval_id": "appr-w6b", "approver": "Test Approver"},
     )
-    monkeypatch.setattr(d, "_save_message_to_db", lambda *_a, **_kw: None)
+    monkeypatch.setattr("archon.core.delegation_store._save_message_to_db", lambda *_a, **_kw: None)
     events = []
     monkeypatch.setattr(d, "broadcast_event", lambda typ, data: events.append((typ, data)))
     monkeypatch.setattr(d, "PROJEKTE_DIR", str(tmp_path))
+    monkeypatch.setattr("archon.core.delegation_result.PROJEKTE_DIR", str(tmp_path))
 
     async def _run():
         heartbeat, latency = _latency_probe()

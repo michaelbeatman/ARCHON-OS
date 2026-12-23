@@ -78,6 +78,7 @@ def _deps(db_path: Path, profiles: Dict[str, Any], loader: Any) -> Any:
 
 @pytest.fixture()
 def worker_deps(monkeypatch: pytest.MonkeyPatch):
+    import backend.kanban_task_store as kanban_task_store
     import backend.operations_execution as ops_exec
 
     installed: Dict[str, Any] = {}
@@ -86,11 +87,11 @@ def worker_deps(monkeypatch: pytest.MonkeyPatch):
         ops_exec.register_execution_deps_provider(lambda: deps)
         installed["deps"] = deps
 
-    previous = ops_exec._DEPS_PROVIDER
+    previous = kanban_task_store._DEPS_PROVIDER
     try:
         yield _install
     finally:
-        ops_exec._DEPS_PROVIDER = previous
+        kanban_task_store._DEPS_PROVIDER = previous
 
 
 def _signed_payload(**overrides: Any) -> Dict[str, Any]:

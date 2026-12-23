@@ -7,6 +7,7 @@ Vor allen Imports wird ``ARCHON_DATA_DIR`` (falls nicht bereits durch
 """
 import os
 import tempfile
+from quelltext import BEREICHE, bereich_text
 
 if not os.environ.get("ARCHON_DATA_DIR"):
     os.environ["ARCHON_DATA_DIR"] = tempfile.mkdtemp(prefix="archon_w3b_testdata_")
@@ -25,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _src(rel_path: str) -> str:
-    return (ROOT / rel_path).read_text(encoding="utf-8")
+    return bereich_text(rel_path)
 
 
 def _async_test(fn):
@@ -244,9 +245,12 @@ def test_kanban_terminal_status_uses_single_worker_helper():
     import backend.operations_api as ops
 
     helper = inspect.getsource(ops._persist_kanban_result_sync)
-    module_src = _src("backend/operations_execution.py")
-    start = module_src.index("class _KanbanRun")
-    inner = module_src[start:module_src.index("OBSIDIAN_REPLY_HARD_CAP_CHARS =", start)]
+    worker_src = (ROOT / "backend/operations_execution.py").read_text(encoding="utf-8")
+    inner = "\n".join((
+        worker_src[worker_src.index("async def _admit_task("):],
+        _src("backend/kanban_admission.py"),
+        _src("backend/kanban_outcome.py"),
+    ))
     assert "async def _execute_kanban_task_inner(" in inner
     assert "_get_kanban_connection" in helper
     assert "conn.commit()" in helper
@@ -481,10 +485,13 @@ def test_accepted_handoff_is_a_hard_gate_before_dispatch():
     assert "require_accepted_handoff" in src
     # Es gibt genau einen Weg zum Modellaufruf, und das Gate steht davor.
     dispatch_call = "await core_dispatcher.dispatch_to_omniroute_or_container("
-    worker = src[src.index("async def _fenced_dispatch("):src.index("def _tokens_used(")]
+    worker = src[src.index("async def _fenced_dispatch("):src.index("async def _work_on_task(")]
     assert worker.index("await _handoff_gate_ok(run)") < worker.index(dispatch_call)
+    # Der Pruefer am Dateiende ruft sein eigenes Modell auf und zaehlt hier nicht mit.
     rest = src.replace(worker, "")
-    assert dispatch_call not in rest[rest.index("class _KanbanRun"):rest.index("async def _cross_model_verify_task_result(")]
+    assert dispatch_call not in rest[:rest.index("async def _cross_model_verify_task_result(")]
+    for datei in BEREICHE["backend/operations_execution.py"]:
+        assert dispatch_call not in _src(datei), datei
     assert "handoff_not_accepted" in src
     assert "handoff_gate_unavailable" in src
 

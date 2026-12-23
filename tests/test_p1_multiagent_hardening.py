@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from quelltext import bereich_text
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -25,7 +26,7 @@ def test_p1_root_orchestrator_can_delegate():
 
 
 def test_p1_delegation_subtasks_are_not_stuck_in_approval():
-    src = (REPO_ROOT / "archon/core/delegation.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/core/delegation.py")
     # D07: fail-closed Default 'manual' — kein HITL-Bypass bei Config-Fehler.
     assert '_del_cfg.get("autonomy", "manual")' in src
     assert '"approval_granted" if _del_autonomy == "autonomous"' in src
@@ -33,7 +34,7 @@ def test_p1_delegation_subtasks_are_not_stuck_in_approval():
 
 
 def test_p1_unknown_agent_is_not_silently_redirected():
-    src = (REPO_ROOT / "archon/routers/chat.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/routers/chat.py")
     assert "if not prof and profiles:" not in src
     assert 'raise ValueError(f"Unbekannte agent_id' in src
 
@@ -47,7 +48,7 @@ def test_p1_boardroom_consensus_check_excludes_negation():
 
 
 def test_p1_delegation_result_uses_agent_role_and_handoff():
-    src = (REPO_ROOT / "archon/core/delegation.py").read_text(encoding="utf-8")
+    src = bereich_text("archon/core/delegation.py")
     assert '_save_message_to_db(origin_sess_id, "assistant", delegator_feedback)' in src
     assert "handoff_desk.create_handoff" in src
 

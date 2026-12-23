@@ -40,7 +40,7 @@ def test_backoff_startet_nach_der_deadline_nicht(monkeypatch):
     async def _verboten(*_args):
         raise AssertionError("Backoff trotz abgelaufener Deadline")
 
-    monkeypatch.setattr(ar, "_router_provider_backoff", _verboten)
+    monkeypatch.setattr("backend.router_failures._router_provider_backoff", _verboten)
     with pytest.raises(TimeoutError, match="aufgebraucht"):
         asyncio.run(ar._backoff_within_deadline(time.monotonic() - 1, 503, {}, "aufgebraucht"))
 
@@ -71,7 +71,7 @@ def test_breaker_meldet_stream_erst_nach_nutzlast_gesund(monkeypatch):
             for line in self.lines:
                 yield line
 
-    monkeypatch.setattr(ar, "_issue_execution_receipt", lambda **_kwargs: None)
+    monkeypatch.setattr("backend.router_steps._issue_execution_receipt", lambda **_kwargs: None)
     router = ar.AgentRouter()
     monkeypatch.setattr(router, "_finalize_output_guard", lambda text, _sid, _local: text)
     hop = ar._ProviderHop("m", "openrouter", "https://x.invalid", {}, {}, False, "s", {})

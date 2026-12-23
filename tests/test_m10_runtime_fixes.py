@@ -15,12 +15,13 @@ import threading
 from pathlib import Path
 
 import pytest
+from quelltext import bereich_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def _src(rel: str) -> str:
-    return (ROOT / rel).read_text(encoding="utf-8", errors="replace")
+    return bereich_text(rel)
 
 
 # ---------------------------------------------------------------- F01 guardian

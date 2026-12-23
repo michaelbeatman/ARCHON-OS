@@ -381,7 +381,7 @@ def test_s3_resume_pending_delegation_watchers_reactivates_orphan(tmp_path, monk
         coro.close()
 
     monkeypatch.setattr(delegation, "_watch_delegated_task", _dummy_watch)
-    monkeypatch.setattr(delegation, "_spawn_background", _spawn)
+    monkeypatch.setattr("archon.core.delegation_store._spawn_background", _spawn)
     monkeypatch.setattr(delegation, "_resume_trace_context", lambda _m: contextlib.nullcontext())
     monkeypatch.setattr(delegation, "_ACTIVE_WATCHERS", set())
     monkeypatch.setattr(delegation, "_SESSION_TRAJECTORY", {})

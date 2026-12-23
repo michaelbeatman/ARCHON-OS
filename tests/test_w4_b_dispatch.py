@@ -125,7 +125,7 @@ def _install_worker(
     def _resolve(deps: Any = None) -> Any:
         return deps if deps is not None else deps_fallback
 
-    monkeypatch.setattr(ops_exec, "_resolve_deps", _resolve)
+    monkeypatch.setattr("backend.kanban_task_store._resolve_deps", _resolve)
 
     task = {
         "id": "t-w4b",
@@ -140,9 +140,9 @@ def _install_worker(
         "consecutive_failures": 0,
     }
     monkeypatch.setattr(ops_exec, "_kanban_load_task_sync", lambda _tid: dict(task))
-    monkeypatch.setattr(ops_exec, "_kanban_mark_started_sync", lambda *a, **k: None)
+    monkeypatch.setattr("backend.kanban_task_store._kanban_mark_started_sync", lambda *a, **k: None)
     monkeypatch.setattr(
-        ops_exec, "require_accepted_handoff", lambda *a, **k: {"allowed": True}
+        "backend.kanban_admission.require_accepted_handoff", lambda *a, **k: {"allowed": True}
     )
     monkeypatch.setattr(model_routing, "autonomy_level", lambda _domain: "autonomous")
     monkeypatch.setattr(model_routing, "is_enabled", lambda: False)
@@ -170,14 +170,14 @@ def _install_worker(
         persisted.append((args, kwargs))
 
     monkeypatch.setattr(dispatcher, "dispatch_to_omniroute_or_container", _fake_dispatch)
-    monkeypatch.setattr(ops_exec, "_persist_kanban_result_sync", _persist)
-    monkeypatch.setattr(ops_exec, "_merge_task_meta_facts", lambda *a, **k: None)
+    monkeypatch.setattr("backend.kanban_task_store._persist_kanban_result_sync", _persist)
+    monkeypatch.setattr("backend.kanban_task_store._merge_task_meta_facts", lambda *a, **k: None)
     monkeypatch.setattr(ops_exec, "_cross_model_verify_task_result", _cross_ok)
     monkeypatch.setattr(
         "backend.kanban_verifier.verify_card_completion",
         lambda *a, **k: {"status": "done"},
     )
-    monkeypatch.setattr(ops_exec, "get_provider", lambda _name: None)
+    monkeypatch.setattr("backend.kanban_outcome.get_provider", lambda _name: None)
     monkeypatch.setattr("backend.trajectory_budget._audit", lambda *a, **k: None)
     return dispatched, persisted, ops_exec
 

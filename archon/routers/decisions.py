@@ -2,20 +2,14 @@
 from __future__ import annotations
 
 import asyncio
-import base64
-import contextlib
 import datetime
 import hashlib
-import hmac
 import json
 import logging
 import os
 import re
-import secrets
 import tempfile
 import threading
-import time
-from dataclasses import dataclass, field
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Body, HTTPException, Request
@@ -29,6 +23,43 @@ from archon.core.permissions import (
 from archon.core.permissions import (
     save_permission_gates as _save_permission_gates,
 )
+from archon.routers import _decision_api
+from archon.routers._decision_api import (
+    _DECISION_ACTOR,
+    _PK_REG_HINT,
+    _consume_sse_trace,
+    _decision_kanban_status,
+    _issue_gate_actor_proof,
+    _require_internal_gate_call,
+    _run_coro_on_app_loop,
+    _verify_gate_actor_proof,
+)
+from archon.routers._decision_api import _DECISION_HITL_TYPEN as _DECISION_HITL_TYPEN
+from archon.routers._decision_api import _decision_authority_check as _decision_authority_check
+from archon.routers._decision_api import _decision_hitl_proof as _decision_hitl_proof
+from archon.routers._decision_followups import (
+    _FOLGE_OK,
+    _decision_followup_ergebnis,
+    _folge_nicht,
+    _pruefe_gate_antwort,
+    _pruefe_move_antwort,
+    _pruefe_synthese_beleg,
+    _read_dossier_capped,
+    _synthese_parent,
+)
+from archon.routers._decision_followups import _antwort_grund as _antwort_grund
+from archon.routers._decision_followups import _pruefe_gate_persistiert as _pruefe_gate_persistiert
+from archon.routers._decision_steps import (
+    _audit_decision,
+    _cas_claim,
+    _DecisionTurn,
+    _patch_decided_status,
+    _raise_claim_error,
+    _rollback_decision,
+    _send_decision_ping,
+    _verify_decided_status,
+    _write_decision_receipt,
+)
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._validated_body import PassthroughBody, as_payload
 
@@ -36,9 +67,6 @@ logger = logging.getLogger("archon.routers.decisions")
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["decisions"])
 
-_FOLGE_OK = "Folgeaktion ausgeführt"
-# Fail-closed 403 muss den Weg zur Erstregistrierung zeigen.
-_PK_REG_HINT = " Passkey-Registrierung erforderlich: /api/auth/passkey/register/options"
 
 # Vorgabe 4: prozessweiter Lock gegen das Decide-Race (zwei parallele Decides auf denselben Task).
 # WICHTIG: Der Lock wird NUR innerhalb eines einzigen sync-to_thread-Blocks gehalten — niemals
@@ -46,153 +74,11 @@ _PK_REG_HINT = " Passkey-Registrierung erforderlich: /api/auth/passkey/register/
 _DECIDE_RACE_LOCK = threading.RLock()
 # D14/MED: ein einziger Schreiber-Lock für config/org_hierarchy.json.
 _ORG_SSOT_LOCK = threading.RLock()
-# D08/H1: Selbst-HTTP ist auf 2 s begrenzt und der globale Lock wird NIE ueber
-# einen Netzwerkaufruf gehalten. Die CAS-Serialisierung läuft ueber einen Lock
-# PRO task_id: gleiche Task bleibt atomar, verschiedene Tasks blockieren sich
-# nicht gegenseitig (frueher: bis 30 s Serialisierung aller Freigaben).
-_DECISION_SELF_API_TIMEOUT_S = 2.0
-_DECISION_TASK_LOCKS: Dict[str, Any] = {}
-_DECISION_TASK_LOCKS_GUARD = threading.Lock()
-
-
-def _decision_task_lock(task_id: str) -> Any:
-    """Lock genau fuer diesen Task — nur der CAS-Streck darf serializeeren."""
-    with _DECISION_TASK_LOCKS_GUARD:
-        lock = _DECISION_TASK_LOCKS.get(task_id)
-        if lock is None:
-            lock = threading.RLock()
-            _DECISION_TASK_LOCKS[task_id] = lock
-        return lock
-
-
-# R3-04-03/HIGH: Der interne Gate-Followup läuft mit Service-Token und darf
-# die menschliche Identität NICHT als rohen Body-Wert setzen. Produzent und
-# Konsument liegen in diesem Modul; der HMAC-Key verlässt den Prozess nie.
-_DECISION_ACTOR_PROOF_KEY = secrets.token_bytes(32)
-_DECISION_ACTOR_PROOF_TTL_S = 300
-
-
-def _issue_gate_actor_proof(uid: str, gate_id: str) -> str:
-    """Signiert den verifizierten Session-Actor an ein konkretes Gate."""
-    payload = {
-        "uid": str(uid or "").strip(),
-        "gate": str(gate_id or "").strip(),
-        "iat": int(time.time()),
-    }
-    if not payload["uid"] or not payload["gate"]:
-        raise ValueError("Gate-Actor-Proof ohne Identität oder Ziel.")
-    raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    signature = hmac.new(_DECISION_ACTOR_PROOF_KEY, raw, hashlib.sha256).hexdigest()
-    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=") + "." + signature
-
-
-def _verify_gate_actor_proof(proof: str, gate_id: str) -> str:
-    """Nur ein signierter, gate-gebundener und frischer Actor-Proof zählt."""
-    try:
-        raw_b64, signature = str(proof or "").strip().rsplit(".", 1)
-        raw = base64.urlsafe_b64decode(raw_b64 + "=" * (-len(raw_b64) % 4))
-        payload = json.loads(raw.decode("utf-8"))
-    except Exception as exc:
-        raise HTTPException(status_code=403, detail="Kein verifizierter Gate-Actor-Proof.") from exc
-    if not isinstance(payload, dict):
-        raise HTTPException(status_code=403, detail="Ungueltiger Gate-Actor-Proof.")
-    expected = hmac.new(_DECISION_ACTOR_PROOF_KEY, raw, hashlib.sha256).hexdigest()
-    if (
-        not hmac.compare_digest(signature, expected)
-        or str(payload.get("gate") or "") != str(gate_id or "")
-        or int(payload.get("iat") or 0) < int(time.time()) - _DECISION_ACTOR_PROOF_TTL_S
-        or not str(payload.get("uid") or "").strip()
-    ):
-        raise HTTPException(status_code=403, detail="Gate-Actor-Proof ungueltig oder abgelaufen.")
-    return str(payload["uid"]).strip()
-
-
-def _sse_trace_values(source: Any) -> tuple:
-    """traceparent/tracestate aus einer SSE-Payload lesen (flach oder verschachtelt)."""
-    if not isinstance(source, dict):
-        return "", ""
-    candidates = [source]
-    for key in ("data", "sse", "event", "trace", "trace_context", "meta"):
-        nested = source.get(key)
-        if isinstance(nested, dict):
-            candidates.append(nested)
-    tp, ts = "", ""
-    for candidate in candidates:
-        lowered = {str(k).lower(): v for k, v in candidate.items()}
-        if not tp:
-            raw_tp = lowered.get("traceparent") or lowered.get("trace_parent") or ""
-            tp = str(raw_tp) if raw_tp else ""
-        if not ts:
-            raw_ts = lowered.get("tracestate") or ""
-            ts = str(raw_ts) if raw_ts else ""
-        if tp:
-            break
-    return tp, ts
-
-
-@contextlib.contextmanager
-def _consume_sse_trace(source: Any) -> Any:
-    """D16/Grenze 11: SSE-traceparent validieren und als aktiven Kontext setzen.
-
-    Der Telegram-Adapter oeffnet in ``_telegram_trace_headers()`` bereits einen
-    Child-Span; er braucht dazu nur einen gueltigen Elternkontext. Ungueltige
-    oder fehlende Header fuehren bewusst zu keinem Kontextwechsel.
-    """
-    tp, ts = _sse_trace_values(source)
-    cm = None
-    if tp:
-        try:
-            from backend.trace_context import parse_traceparent, use_trace_context
-            if parse_traceparent(tp):
-                cm = use_trace_context(traceparent=tp, tracestate=ts or None)
-            else:
-                logger.debug("[Decision] Ungueltiger SSE-traceparent verworfen: %s", tp[:80])
-        except Exception as exc:
-            logger.warning("[Decision] SSE-Trace-Kontext nicht uebernommen: %s", exc)
-            try:
-                from backend.trace_context import note_local_trace_error as _note
-                _note("decision-sse-trace", exc)
-            except Exception:
-                pass
-    if cm is None:
-        yield
-        return
-    with cm:
-        yield
-
-
-def _require_admin(request: Request):
-    # Zentraler Rollenzaun: eine Pruefung, ein Injectionspunkt, fail-closed.
-    from archon.routers._rbac import require_admin_or_503
-
-    require_admin_or_503(request)
 
 
 # =========================================================================
 # PERMISSION-GATE (Owner-Bestaetigung per Telegram)
 # =========================================================================
-
-
-def _require_internal_gate_call(request: Request) -> None:
-    """4a: der Gate-Executor ist HTTP-seitig nur für den Decision-Service da.
-
-    Als Router-Dependency (nicht im Handler-Body) greift sie für jeden
-    echten HTTP-Call — auch für Admins mit Passkey. Der Decision-Service
-    ruft den Endpunkt per Service-Token auf; direkte Python-Calls aus
-    internen Modulen/Tests umgehen bewusst nur den HTTP-Zaun, nicht die
-    HITL-/Vier-Augen-Logik im Handler.
-    """
-    from archon.core.provider_registry import get_provider
-
-    app_main = get_provider("app_main")
-    hat_svc = getattr(app_main, "_request_has_service_token", None)
-    if callable(hat_svc) and hat_svc(request):
-        return
-    raise HTTPException(
-        status_code=403,
-        detail="Gate-Entscheidungen nur intern (Decision-Service). "
-               "Externe Freigaben: POST /api/decisions/decide.",
-    )
 
 
 @router.post(
@@ -207,7 +93,7 @@ def api_decide_permission_gate(request: Request, gate_id: str, body: Passthrough
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
 
-    fn_admin = getattr(app_main, "require_admin", _require_admin)
+    fn_admin = getattr(app_main, "require_admin", _decision_api._require_admin)
     fn_admin(request)
     body = as_payload(body)  # type: ignore[assignment]
 
@@ -355,42 +241,9 @@ def api_decide_permission_gate(request: Request, gate_id: str, body: Passthrough
 # =========================================================================
 
 
-def _decision_kanban_status(typ: str, decision: str) -> str:
-    """Semantik der Entscheidung -> Kanban-Zielstatus (review = offen)."""
-    approve = decision == "approve"
-    return {
-        "delegation_review": "todo" if approve else "archived",
-        "synthesis_freigabe": "done" if approve else "archived",
-        "mission_freigabe": "in_progress" if approve else "archived",
-        "permission_gate": "done" if approve else "archived", "cadre_model_change": "done" if approve else "archived",
-        "workflow_hitl_gate": "done" if approve else "blocked",
-    }.get(typ, "todo" if approve else "archived")
 
 
-import contextvars
-
-_DECISION_ACTOR: contextvars.ContextVar[str] = contextvars.ContextVar("_DECISION_ACTOR", default="")
-_APP_LOOP: Optional[asyncio.AbstractEventLoop] = None
-
-
-def _run_coro_on_app_loop(coro: Any, timeout: float) -> Any:
-    """Fuehrt eine Coroutine auf dem laufenden App-Event-Loop aus (kein asyncio.run im Thread)."""
-    loop = _APP_LOOP
-    if loop is None or not loop.is_running():
-        try:
-            running = asyncio.get_running_loop()
-            if running.is_running():
-                loop = running
-        except RuntimeError:
-            loop = None
-    if loop is None or not loop.is_running():
-        coro.close()
-        raise RuntimeError("Kein laufender App-Event-Loop fuer internen Kanban-Statuswechsel verfuegbar.")
-    fut = asyncio.run_coroutine_threadsafe(coro, loop)
-    return fut.result(timeout=timeout)
-
-
-def _decision_self_api(method: str, path: str, payload: dict = None, timeout: float = _DECISION_SELF_API_TIMEOUT_S):  # type: ignore[assignment]
+def _decision_self_api(method: str, path: str, payload: dict = None, timeout: float = _decision_api._DECISION_SELF_API_TIMEOUT_S):  # type: ignore[assignment]
     """Interner Aufruf: Kanban direkt im Prozess, mission-control & permission-gates per HTTP."""
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
@@ -506,7 +359,7 @@ def register_decision(
         try:
             existing_meta = fn_self_api(
                 "GET", "/api/operations/kanban/meta",
-                timeout=_DECISION_SELF_API_TIMEOUT_S,
+                timeout=_decision_api._DECISION_SELF_API_TIMEOUT_S,
             ) or {}
             existing_dec = ((existing_meta.get("tasks") or {}).get(task_id) or {}).get("decision")
             if isinstance(existing_dec, dict) and str(existing_dec.get("status") or "").strip():
@@ -525,7 +378,7 @@ def register_decision(
 
         fn_self_api(
             "POST", "/api/operations/kanban/meta", _meta_payload,
-            timeout=_DECISION_SELF_API_TIMEOUT_S,
+            timeout=_decision_api._DECISION_SELF_API_TIMEOUT_S,
         )
         markup = {
             "inline_keyboard": [
@@ -624,7 +477,7 @@ def create_decision(
                     "column": "review",
                     "priority": 1,
                 },
-                timeout=_DECISION_SELF_API_TIMEOUT_S,
+                timeout=_decision_api._DECISION_SELF_API_TIMEOUT_S,
             )
         finally:
             _DECISION_ACTOR.reset(_actor_tok)
@@ -642,223 +495,6 @@ def create_decision(
     )
 
 
-def _folge_nicht(aktion: str, grund: str) -> str:
-    """Ehrliche Meldung: nichts ausgefuehrt, Grund aus der Antwort."""
-    return f"Folgeaktion nicht ausgeführt: {aktion} — {grund}"
-
-
-def _antwort_grund(antwort: Any) -> str:
-    """Kurzgrund aus einer Fehlerantwort, ohne den Body zu verschlucken."""
-    if not isinstance(antwort, dict):
-        return f"Antwort ist kein JSON-Objekt ({type(antwort).__name__})"
-    detail = antwort.get("error") or antwort.get("detail") or antwort.get("ergebnis")
-    return str(detail or antwort.get("status") or "ohne Begründung")[:300]
-
-
-def _pruefe_move_antwort(antwort: Any, ref: str) -> str:
-    """Vertrag von POST /api/mission-control/tasks/move: {"status": "ok", "task": {...}}"""
-    if not isinstance(antwort, dict) or antwort.get("status") != "ok":
-        return _antwort_grund(antwort)
-    task = antwort.get("task")
-    if not isinstance(task, dict):
-        return "Antwort ohne Task-Objekt"
-    if str(task.get("id") or "") != str(ref):
-        return f"Antwort betrifft Task '{task.get('id')}' statt '{ref}'"
-    if task.get("status") != "in_progress":
-        return f"Task-Status '{task.get('status')}' statt 'in_progress'"
-    return ""
-
-
-def _pruefe_gate_persistiert(ref: str) -> str:
-    """Persistierter Gate-Status: nur ein 'approved'-Gate gilt als ausgefuehrt."""
-    from archon.core.provider_registry import get_provider
-    app_main = get_provider("app_main")
-
-    fn_load_gates = getattr(app_main, "_load_permission_gates", _load_permission_gates)
-    try:
-        gates = fn_load_gates() or {}
-    except Exception as e:
-        return f"Gate-Status nicht lesbar ({e})"
-    gate = next((g for g in gates.get("gates", []) if str(g.get("id")) == str(ref)), None)
-    if gate is None:
-        return f"Gate '{ref}' nicht im Gate-Store gefunden"
-    if gate.get("status") != "approved":
-        return f"Gate-Status '{gate.get('status')}' statt 'approved'"
-    return ""
-
-
-def _pruefe_gate_antwort(antwort: Any, ref: str) -> str:
-    """Vertrag von POST /api/permission-gates/{id}/decide: status ok|error|already_decided."""
-    if not isinstance(antwort, dict) or antwort.get("status") != "ok":
-        return _antwort_grund(antwort)
-    if str(antwort.get("gate_id") or "") != str(ref):
-        return f"Antwort betrifft Gate '{antwort.get('gate_id')}' statt '{ref}'"
-    if str(antwort.get("decision") or "").lower() != "approve":
-        return f"Antwort meldet Entscheidung '{antwort.get('decision')}' statt 'approve'"
-    return _pruefe_gate_persistiert(ref)
-
-
-# A (Audit 23.11.2026): Decision-Freigaben dieser Typen duerfen niemals ohne
-# verifizierten, an die ref_id gebundenen Passkey-Proof ausgefuehrt werden.
-_DECISION_HITL_TYPEN = {
-    "permission_gate", "mission_freigabe", "boardroom_no_consensus", "synthesis_freigabe",
-}
-
-
-def _decision_authority_check(actor: str) -> tuple[bool, str]:
-    """M5/D14: Organigramm-SSOT + menschlicher Stellvertreter als einzige Instanz.
-
-    RBAC-admin allein ist KEINE Freigabeautoritaet. Ein Stellvertreter zaehlt
-    nur mit aktiver, in der Policy-Engine persistierter Delegation einer
-    zuständigen Instanz und einem verifizierten menschlichen Principal.
-    """
-    from archon.core.profiles import get_approval_authority_ids
-
-    autoritaeten = {str(x).strip() for x in (get_approval_authority_ids() or ()) if str(x).strip()}
-    if not autoritaeten:
-        logger.error("[Decision] Keine Freigabeinstanz im Organigramm — fail-closed.")
-        return False, "no_authority_configured"
-    principal = str(actor or "").strip()
-    if principal in autoritaeten:
-        return True, "org_authority"
-
-    def _tokens(value: str) -> frozenset:
-        return frozenset(t for t in re.split(r"[^a-z0-9]+", str(value or "").lower()) if t)
-
-    token = _tokens(principal)
-    try:
-        from backend.approval_policy_engine import approval_engine
-
-        for authority_id in sorted(autoritaeten):
-            delegation = approval_engine.get_delegation(user_id=authority_id) or {}
-            if not bool(delegation.get("is_active")):
-                continue
-            substitute = str(delegation.get("substitute_id") or "").strip()
-            if not substitute or not (_tokens(substitute) & token) or not (token & _tokens(substitute)):
-                continue
-            verified = approval_engine.validate_human_deputy(
-                substitute, delegating_user_id=authority_id, domain="governance"
-            )
-            if verified:
-                return True, "verified_deputy_of:" + authority_id
-    except Exception as exc:
-        logger.error("[Decision] Stellvertreter-Pruefung fehlgeschlagen (fail-closed): %s", exc)
-        return False, "deputy_check_failed"
-    return False, "not_approval_authority"
-
-
-def _decision_session_actor_uid(request: Request) -> str:
-    """Einzige Autoritaet fuer die Proof-Identitaet: der Session-Actor.
-
-    WICHTIG (User-Entscheidung 24.11.2026): Der externe Decision-Endpoint
-    akzeptiert NIEMALS eine Client-UID aus dem Body (``user_id``, ``username``
-    o. a.) als Proof-Identitaet. Body-``user_id`` wird ausschliesslich vom
-    internen Service-Token-Followup an den Gate-Endpoint weitergegeben
-    (siehe ``_followup_permission_gate``). Diese Funktion liest bewusst nur
-    den Request (Session/Cookie/Header) — nie den Body.
-    """
-    try:
-        from archon.routers.auth import get_current_user_from_request
-        actor = get_current_user_from_request(request)
-    except Exception as exc:
-        logger.error(f"[Decision] HITL-Actor nicht ermittelbar (fail-closed): {exc}")
-        raise HTTPException(status_code=503, detail="HITL-Actor nicht verfuegbar")
-    uid = str(actor.get("id") or actor.get("username") or "").strip()
-    if not uid or str(actor.get("role") or "") == "anonymous":
-        raise HTTPException(status_code=403, detail="Kein authentifizierter Session-Actor fuer den Passkey-Proof.")
-    return uid
-
-
-def _decision_hitl_proof(request: Request, body: dict, typ: str, ref: str) -> tuple:
-    """Prueft den HITL-Proof einer Decision-Freigabe (fail-closed).
-
-    Liefert ``(proof_token, uid)`` zurueck. Für Gate-Freigaben wird der Proof
-    bewusst NICHT konsumiert (``consume=False``): derselbe Token wird vom
-    Followup an den Gate-Endpoint weitergeleitet und dort genau einmal
-    verbraucht. Governance-Typen haben keinen solchen Followup-Konsumenten
-    und werden hier genau einmal verbraucht (kein Replay).
-
-    Die Bindung an ``resource=ref`` stellt sicher, dass ein Proof fuer Gate A
-    keine Mission B oder Gate B freigeben kann.
-
-    Identitaet: ausschliesslich ``_decision_session_actor_uid(request)``. Der
-    ``body``-Parameter existiert nur fuer den Proof-Token; eine dort mitgelieferte
-    UID wird ignoriert (siehe ``_decision_session_actor_uid``).
-    """
-    from archon.core.provider_registry import get_provider
-    app_main = get_provider("app_main")
-    from backend.passkey_hitl import (
-        consume_hitl_proof_token,
-        decision_proof_action,
-        is_passkey_required,
-    )
-
-    # Ohne ref_id gibt es keine Zielbindung fuer den Proof -> fail-closed.
-    if not str(ref or "").strip():
-        raise HTTPException(status_code=403, detail="Entscheidung ohne ref_id — kein HITL-Proof moeglich.")
-
-    uid = _decision_session_actor_uid(request)
-
-    consume_proof = False
-    if typ == "permission_gate":
-        fn_load_gates = getattr(app_main, "_load_permission_gates", _load_permission_gates)
-        try:
-            gates = fn_load_gates() or {}
-        except Exception:
-            gates = {}  # Kategorie bleibt 'system' (Hochrisiko) -> fail-closed
-        gate = next((g for g in gates.get("gates", []) if str(g.get("id")) == str(ref)), None)
-        category = "destructive_actions" if gate and gate.get("kind") == "profil_loeschen" else "system"
-    elif typ in ("boardroom_no_consensus", "synthesis_freigabe"):
-        # M2/N14-F01: "governance" ist in der passkey-SSOT (M1-Datei, tabu)
-        # weder HIGH-RISK noch DEFAULT — is_passkey_required() lieferte False
-        # und der Decide-Endpoint finalisierte ohne HITL-Nachweis. Lokal auf
-        # "system" eskalieren (UV-Pflicht, auch ohne Credentials 403) und den
-        # Proof hier verbrauchen: der Governance-Followup leitet ihn nicht
-        # weiter, sonst bliebe er 120 s replaybar.
-        category = "system"
-        consume_proof = True
-    else:
-        category = "system"
-    # B5: EIN Aktionsstring aus der SSOT — identisch mit Gate-Executor und
-    # Frontend. `typ` allein war die Divergenzursache (jede Freigabe 403).
-    action = decision_proof_action(typ, ref)
-
-    # Fail-closed (D04): is_passkey_required() ist fuer system /
-    # destructive_actions auch OHNE Credentials True. Der fruehere
-    # Kurzschluss `if not required: return "", uid` ist damit wirkungslos
-    # bzw. wird entfernt: ohne Proof gibt es 403, nie ein stilles Ueberspringen.
-    try:
-        if not is_passkey_required(uid, category):
-            return "", uid
-    except Exception as exc:
-        logger.error(f"[Decision] Passkey-Konfiguration nicht lesbar (fail-closed): {exc}")
-        raise HTTPException(status_code=503, detail="HITL-Konfiguration nicht verfuegbar")
-
-    proof = str(body.get("passkey_proof_token") or "").strip()
-    if not proof:
-        proof = str(request.headers.get("x-passkey-proof") or "").strip()
-    if not proof:
-        raise HTTPException(
-            status_code=403,
-            detail="Passkey-Verifizierung erforderlich, um diese Entscheidung freizugeben." + _PK_REG_HINT,
-        )
-
-    try:
-        ok = consume_hitl_proof_token(
-            proof, uid, category, action=action, resource=ref, consume=consume_proof
-        )
-    except Exception as exc:
-        logger.error(f"[Decision] HITL-Pruefung fehlgeschlagen (fail-closed): {exc}")
-        raise HTTPException(status_code=503, detail="HITL-Pruefung nicht verfuegbar")
-    if not ok:
-        logger.warning(f"[Decision] Ungueltiger/abweichend gebundener HITL-Proof fuer {typ} {ref} (uid={uid}).")
-        raise HTTPException(
-            status_code=403,
-            detail="Ungueltiger oder nicht an diese Entscheidung gebundener Passkey-Proof." + _PK_REG_HINT,
-        )
-    return proof, uid
-
-
 @router.get("/api/decisions/proof-action")
 def api_decision_proof_action(typ: str, ref: str) -> Dict[str, str]:
     """B5: SSOT-Endpunkt fuer die HITL-Proof-Aktion.
@@ -870,60 +506,6 @@ def api_decision_proof_action(typ: str, ref: str) -> Dict[str, str]:
     from backend.passkey_hitl import decision_proof_action
 
     return {"action": decision_proof_action(typ, ref)}
-
-
-def _pruefe_synthese_beleg(task: Any) -> str:
-    """Persistierter Parent-Task der Synthese: finalized UND completed."""
-    if task is None:
-        return "Parent-Task nicht in Mission Control gefunden"
-    if not task.get("synthesis_finalized"):
-        return "synthesis_finalized nicht gesetzt"
-    if task.get("status") != "completed":
-        return f"Parent-Status '{task.get('status')}' statt 'completed'"
-    return ""
-
-
-async def _synthese_parent(pid: str):
-    """(lesbar, task) aus dem persistierten Mission-Control-Store."""
-    from archon.core.provider_registry import get_provider
-    app_main = get_provider("app_main")
-
-    fn_load_mc = getattr(app_main, "_load_mission_control_data", None)
-    try:
-        if fn_load_mc:
-            data = await asyncio.to_thread(fn_load_mc) or {}
-        else:
-            from archon.core.mission_control import _load_mission_control_data as _def_load_mc
-
-            data = await asyncio.to_thread(_def_load_mc) or {}
-    except Exception as e:
-        logger.warning(f"[Decision] Mission-Control-Store nicht lesbar: {e}")
-        return False, None
-    task = next((t for t in data.get("tasks", []) if str(t.get("id")) == str(pid)), None)
-    return True, task
-
-
-DOSSIER_READ_CAP_CHARS = 64_000
-
-
-def _read_dossier_capped(path: str, max_chars: int = DOSSIER_READ_CAP_CHARS) -> str:
-    """N08-F08: Sync-Helfer, NUR via asyncio.to_thread aufrufen, hart gekappt."""
-    limit = max(1, min(int(max_chars or DOSSIER_READ_CAP_CHARS), DOSSIER_READ_CAP_CHARS))
-    if not path or not os.path.isfile(path):
-        return ""
-    try:
-        total_bytes = os.path.getsize(path)
-    except OSError:
-        total_bytes = 0
-    with open(path, "r", encoding="utf-8", errors="replace") as df:
-        text = df.read(limit + 1)
-    if len(text) > limit:
-        return (
-            text[:limit]
-            + f"\n\n[… gekürzt: Dossier {os.path.basename(path)}, "
-            f"mindestens {max(total_bytes, len(text))} Byte …]"
-        )
-    return text
 
 
 async def _followup_synthesis(pid: str, dossier: str, dec: dict) -> str:
@@ -980,7 +562,7 @@ async def _followup_mission_start(ref: str) -> str:
         fn_self_api = getattr(app_main, "_decision_self_api", _decision_self_api)
         antwort = await asyncio.to_thread(
             fn_self_api, "POST", "/api/mission-control/tasks/move", {"task_id": ref, "target_status": "in_progress"},
-            timeout=_DECISION_SELF_API_TIMEOUT_S,
+            timeout=_decision_api._DECISION_SELF_API_TIMEOUT_S,
         )
     except Exception as e:
         return _folge_nicht(aktion, f"Aufruf fehlgeschlagen: {e}")
@@ -1029,7 +611,7 @@ async def _followup_permission_gate(ref: str, proof_token: str = "", proof_uid: 
         fn_self_api = getattr(app_main, "_decision_self_api", _decision_self_api)
         antwort = await asyncio.to_thread(
             fn_self_api, "POST", f"/api/permission-gates/{ref}/decide", payload,
-            timeout=_DECISION_SELF_API_TIMEOUT_S,
+            timeout=_decision_api._DECISION_SELF_API_TIMEOUT_S,
         )
     except Exception as e:
         return _folge_nicht(aktion, f"Aufruf fehlgeschlagen: {e}")
@@ -1122,265 +704,6 @@ async def _decision_followup(typ: str, dec: dict, decision: str, proof_token: st
     return "Keine Folgeaktion nötig (Statusänderung genügt)."
 
 
-# D14/HIGH: "Erfolg ohne Effekt" darf keine Quittung erzeugen. Die
-# Folgeaktionen bleiben als String-Vertrag (alte Tests/Consumer), aber der
-# Endpoint bewertet das Ergebnis strukturiert. Jeder Fehler-Marker ⇒ ok=False.
-_FOLGE_FEHLER_MARKER = (
-    "Folgeaktion nicht ausgeführt:",
-    "FEHLER",
-    "nicht gestartet",
-    "übersprungen",
-    "nicht verifizierbar",
-)
-
-
-def _folge_fehler_grund(text: Any) -> str:
-    """Gibt den Grund zurück, wenn der Folgetext keinen Effekt belegt."""
-    wert = str(text or "")
-    for marker in _FOLGE_FEHLER_MARKER:
-        if marker in wert:
-            return wert[:500]
-    return ""
-
-
-def _decision_followup_ergebnis(ergebnis_text: Any) -> Dict[str, Any]:
-    """Strukturierte Bewertung einer Folgeaktion (ok/effekt/grund)."""
-    text = str(ergebnis_text or "")
-    grund = _folge_fehler_grund(text)
-    return {
-        "ok": not grund,
-        "ergebnis": text,
-        "effekt": "" if grund else text[:300],
-        "grund": grund,
-    }
-
-
-@dataclass
-class _DecisionTurn:
-    """Zustand eines Aufrufs von ``/api/decisions/decide``."""
-
-    request: Request
-    body: Any
-    task_id: str
-    decision: str
-    von: str
-    # Selbst-API des laufenden Servers; Tests ersetzen sie ueber app_main.
-    self_api: Any
-    # Kommen ausschliesslich aus _decision_hitl_proof(), nie aus dem Body.
-    proof_token: str = ""
-    proof_uid: str = ""
-    dec: Dict[str, Any] = field(default_factory=dict)
-    typ: Any = None
-    ziel: str = ""
-
-
-def _four_eyes_claim_error(turn: _DecisionTurn, dec_local: dict) -> Optional[dict]:
-    task_id, von = turn.task_id, turn.von
-    creator = str(dec_local.get("created_by") or "").strip()
-    # Audit D04/D14 (HIGH): fail-closed. Der alte Check `if creator and ...`
-    # war toter Code, weil kein Produktivaufrufer created_by setzte. Ein
-    # leerer Ersteller ist jetzt EBENSO eine Vier-Augen-Verletzung.
-    # Handoff: chat.py / workflow_scheduler.py / workflow_dag_runner.py
-    # (andere Agents) müssen created_by=require_session_actor(...) bzw.
-    # den verantwortlichen Service-Principal übergeben.
-    if not creator:
-        logger.error(
-            "[Decision] Vier-Augen-Fail-Closed: Task %s hat keinen zuordenbaren "
-            "Ersteller (created_by leer) — Freigabe verweigert.", task_id
-        )
-        return {
-            "_error": "four_eyes_violation",
-            "detail": "Ersteller nicht zuordenbar — Freigabe verweigert (Vier-Augen-Prinzip, fail-closed).",
-        }
-    # R3-14-03/HIGH: kanonische Identitaet statt rohem Stringvergleich.
-    # `_actor_identity_tokens` ist die SSOT, die Gross-/Kleinschreibung
-    # und Stellvertretungs-Suffixe (i.V.) auflöst.
-    from backend.approval_policy_engine import _actor_identity_tokens
-
-    if _actor_identity_tokens(creator) & _actor_identity_tokens(von):
-        logger.warning(
-            "[Decision] Vier-Augen-Verletzung: Task %s wurde von '%s' erstellt "
-            "und soll von derselben Person freigegeben werden.", task_id, von
-        )
-        return {"_error": "four_eyes_violation", "detail": "Ersteller darf nicht selbst freigeben (Vier-Augen-Prinzip)."}
-    return None
-
-
-def _authority_claim_error(turn: _DecisionTurn, dec_local: dict) -> Optional[dict]:
-    """M5/D14: RBAC-admin allein ist keine Freigabeinstanz.
-
-    Die SSOT liegt im Organigramm; Vertretung nur als verifizierter Mensch mit
-    aktiver Delegation (kein Agent-Fallback).
-    """
-    task_id, von = turn.task_id, turn.von
-    autorisiert, grund = _decision_authority_check(von)
-    if autorisiert:
-        return None
-    try:
-        from backend.audit_log import chained_audit_log
-
-        chained_audit_log.record_event(
-            category="governance",
-            action="decision_authority_violation",
-            agent_id=str(von or "unknown"),
-            payload={
-                "task_id": task_id,
-                "actor": str(von or ""),
-                "typ": str(dec_local.get("typ") or ""),
-                "grund": grund,
-            },
-        )
-    except Exception as audit_exc:
-        logger.error("[Decision] Authority-Audit fehlgeschlagen: %s", audit_exc)
-    return {
-        "_error": "authority_violation",
-        "status": 403,
-        "detail": {
-            "code": "authority_violation",
-            "message": "Keine Freigabeautoritaet im Organigramm und keine verifizierte Vertretung.",
-            "grund": grund,
-        },
-    }
-
-
-def _hitl_proof_claim_error(turn: _DecisionTurn, dec_local: dict) -> Optional[dict]:
-    try:
-        turn.proof_token, turn.proof_uid = _decision_hitl_proof(
-            turn.request, turn.body, str(dec_local.get("typ")), str(dec_local.get("ref_id") or "")
-        )
-    except HTTPException as proof_err:
-        logger.error(
-            f"[Decision] HITL-Proof fehlt/ungueltig für Task {turn.task_id} "
-            f"(typ={dec_local.get('typ')}): {proof_err.detail} — Decision bleibt pending."
-        )
-        return {
-            "_error": "hitl_proof_required",
-            "status": proof_err.status_code,
-            "detail": proof_err.detail,
-        }
-    return None
-
-
-def _workflow_waiting_claim_error(dec_local: dict) -> Optional[dict]:
-    from backend.workflow_gate_context import check_workflow_gate_waiting
-
-    _wf_ref = str(dec_local.get("ref_id") or "")
-    _wf_rid, _, _wf_nid = _wf_ref.partition(":")
-    _wf_ok, _wf_reason = check_workflow_gate_waiting(_wf_rid, _wf_nid)
-    if not _wf_ok:
-        return {"_error": "workflow_not_waiting", "detail": _wf_reason}
-    return None
-
-
-def _set_cas_marker(turn: _DecisionTurn) -> Optional[dict]:
-    task_id, von, decision = turn.task_id, turn.von, turn.decision
-    try:
-        # N14-F04: der CAS-Marker ist ebenfalls ein Hoheitsakt und
-        # braucht den serverseitig signierten Beleg gegen Sidecar-Reset.
-        from backend.operations_kanban_crud import issue_decision_patch_proof
-
-        turn.self_api(
-            "POST",
-            "/api/operations/kanban/meta",
-            {
-                "kind": "task",
-                "task_id": task_id,
-                "decision": {
-                    "status": "in_bearbeitung",
-                    "decided_by": von,
-                    "decision": decision,
-                    "cas_proof": issue_decision_patch_proof(task_id, "in_bearbeitung"),
-                },
-            },
-            timeout=_DECISION_SELF_API_TIMEOUT_S,
-        )
-    except Exception as e:
-        logger.warning(f"[Decision] CAS-Marker ('in_bearbeitung') konnte nicht gesetzt werden: {e}")
-        return {"_error": "cas_write_failed", "detail": str(e)}
-    return None
-
-
-def _cas_claim(turn: _DecisionTurn) -> dict:
-    """Vorgabe 4: Compare-And-Set atomar in EINEM to_thread-Block.
-
-    Sidecar-Status-Read -> already_decided-Check -> 'in_bearbeitung'-Marker vor
-    dem Followup. Wer 'offen' nicht mehr antrifft, bekommt already_decided (kein
-    doppeltes Followup). D08/H1: Lock pro task_id und harte 2-s-Timeouts, damit
-    der globale Lock waehrend der Selbst-HTTP-Calls frei bleibt.
-
-    A (HITL-Bypass): Der Proof wird VOR dem CAS-Marker geprueft. Bei Fehlschlag
-    bleibt der Decision-Block 'offen' (pending) und es laeuft keine Folgeaktion.
-    """
-    task_id, approve = turn.task_id, turn.decision == "approve"
-    with _decision_task_lock(task_id):
-        meta = turn.self_api(
-            "GET", "/api/operations/kanban/meta",
-            timeout=_DECISION_SELF_API_TIMEOUT_S,
-        )
-        dec_local = (meta.get("tasks", {}).get(task_id, {}) or {}).get("decision")
-        if not dec_local:
-            return {"_error": "no_decision"}
-        if (dec_local.get("status") or "offen") != "offen":
-            return {"_error": "already_decided", "dec": dec_local}
-        error = _four_eyes_claim_error(turn, dec_local)
-        if not error and approve:
-            error = _authority_claim_error(turn, dec_local)
-        if not error and approve and str(dec_local.get("typ") or "") in _DECISION_HITL_TYPEN:
-            error = _hitl_proof_claim_error(turn, dec_local)
-        if not error and str(dec_local.get("typ") or "") == "workflow_hitl_gate":
-            error = _workflow_waiting_claim_error(dec_local)
-        if not error:
-            error = _set_cas_marker(turn)
-        return error or {"_ok": True, "dec": dec_local}
-
-
-def _raise_claim_error(claim: dict, task_id: str) -> None:
-    if claim.get("_error") == "cas_write_failed":
-        raise HTTPException(status_code=502, detail={"code": "decisions_cas_write_failed", "params": {"error": claim.get("detail", "")}})
-    if claim.get("_error") == "no_decision":
-        raise HTTPException(status_code=404, detail={"code": "decisions_no_decision_block", "params": {"task_id": task_id}})
-    if claim.get("_error") == "hitl_proof_required":
-        raise HTTPException(status_code=int(claim.get("status") or 403), detail=(claim.get("detail") or "Passkey-Verifizierung erforderlich.") + _PK_REG_HINT)
-    if claim.get("_error") == "four_eyes_violation":
-        raise HTTPException(status_code=403, detail=claim.get("detail") or "Vier-Augen-Prinzip verletzt.")
-    if claim.get("_error") == "workflow_not_waiting":
-        raise HTTPException(status_code=409, detail=claim.get("detail") or "Workflow wartet nicht an diesem Haltepunkt.")
-    if claim.get("_error") == "authority_violation":
-        raise HTTPException(status_code=int(claim.get("status") or 403), detail=claim.get("detail"))
-
-
-async def _patch_decided_status(turn: _DecisionTurn) -> str:
-    """Setzt den Kanban-Zielstatus; liefert den Fehlertext oder ''."""
-    task_id, ziel = turn.task_id, turn.ziel
-    # N14-F03: serverseitig signierter Beleg fuer den internen Followup.
-    # `source="decision"` allein ist clientgesteuert und ab jetzt wirkungslos.
-    from backend.operations_kanban_crud import issue_decision_patch_proof
-
-    patch_beleg = issue_decision_patch_proof(task_id, ziel)
-
-    # D14/HIGH: ein fehlgeschlagener Kanban-PATCH darf nicht zu einer
-    # Erfolgsquittung führen (früher nur eine Warnung im Log).
-    try:
-        patch_payload: Dict[str, Any] = {
-            "status": ziel,
-            "source": "decision",
-            "decision_patch_proof": patch_beleg,
-        }
-        if turn.decision == "reject" and ziel == "blocked":
-            patch_payload["block_kind"] = "hitl_rejected"
-        await asyncio.to_thread(
-            turn.self_api,
-            "PATCH",
-            f"/api/operations/kanban/tasks/{task_id}/status",
-            patch_payload,
-            timeout=_DECISION_SELF_API_TIMEOUT_S,
-        )
-    except Exception as e:
-        logger.error(f"[Decision] Kanban-Statusupdate fehlgeschlagen (keine Quittung): {e}")
-        return str(e)
-    return ""
-
-
 async def _run_decided_followup(turn: _DecisionTurn, app_main: Any) -> str:
     try:
         fn_followup = getattr(app_main, "_decision_followup", _decision_followup)
@@ -1442,156 +765,7 @@ def _finalize_decided_assets(run_id: str, decision: str) -> str:
     return ""
 
 
-async def _verify_decided_status(turn: _DecisionTurn) -> str:
-    """Prueft, ob der Kanban-Zielstatus wirklich steht; liefert den Grund oder ''."""
-    task_id, ziel = turn.task_id, turn.ziel
-    try:
-        task_nachher = await asyncio.to_thread(
-            turn.self_api, "GET", f"/api/operations/kanban/tasks/{task_id}",
-            timeout=_DECISION_SELF_API_TIMEOUT_S,
-        )
-        _task_obj = (task_nachher or {}).get("task") if isinstance(task_nachher, dict) else None
-        status_nachher = str(
-            (_task_obj.get("status") if isinstance(_task_obj, dict) else None)
-            or (task_nachher or {}).get("status")
-            or ""
-        )
-        if status_nachher != ziel:
-            return f"Kanban-Status '{status_nachher}' statt '{ziel}'"
-    except Exception as e:
-        return f"Kanban-Zielstatus nicht verifizierbar: {e}"
-    return ""
-
-
-def _rollback_decision_sync(turn: _DecisionTurn, marker_status: str, grund: str) -> None:
-    """CAS-Marker und Kanban-Status zurücknehmen — keine halbe Freigabe.
-
-    D08/H1: auch der Fehlerpfad darf keine Selbst-HTTP-Calls im Event-Loop
-    ausfuehren und keinen globalen Lock ueber Netzwerk-I/O halten.
-    """
-    from backend.operations_kanban_crud import issue_decision_patch_proof
-
-    task_id, von, decision = turn.task_id, turn.von, turn.decision
-    with _decision_task_lock(task_id):
-        try:
-            turn.self_api(
-                "POST", "/api/operations/kanban/meta",
-                {"kind": "task", "task_id": task_id, "decision": {
-                    "status": marker_status, "decided_by": von,
-                    "decision": decision, "fehler": grund[:300],
-                    "cas_proof": issue_decision_patch_proof(task_id, marker_status),
-                }},
-                timeout=_DECISION_SELF_API_TIMEOUT_S,
-            )
-        except Exception as exc:
-            logger.error(f"[Decision] CAS-Rollback fehlgeschlagen: {exc}")
-    try:
-        rollback_beleg = issue_decision_patch_proof(task_id, "review")
-        turn.self_api(
-            "PATCH", f"/api/operations/kanban/tasks/{task_id}/status",
-            {"status": "review", "source": "decision", "decision_patch_proof": rollback_beleg},
-            timeout=_DECISION_SELF_API_TIMEOUT_S,
-        )
-    except Exception as exc:
-        logger.error(f"[Decision] Kanban-Rollback fehlgeschlagen: {exc}")
-
-
-async def _rollback_decision(turn: _DecisionTurn, marker_status: str, grund: str) -> None:
-    await asyncio.to_thread(_rollback_decision_sync, turn, marker_status, grund)
-
-
-async def _audit_decision(turn: _DecisionTurn, folge: dict, entscheidungs_hash: str) -> Any:
-    """Pflicht-Audit: ohne Audit-Eintrag gibt es keine Quittung."""
-    task_id, von, decision = turn.task_id, turn.von, turn.decision
-    dec, typ, ziel = turn.dec, turn.typ, turn.ziel
-    try:
-        from backend.audit_log import _require_audit_event
-
-        return await asyncio.to_thread(
-            _require_audit_event,
-            category="governance",
-            action="decision_resolved",
-            agent_id=von,
-            payload={
-                "task_id": task_id,
-                "decision_id": task_id,
-                "typ": typ,
-                "decision": decision,
-                "creator": str(dec.get("created_by") or ""),
-                "actor": von,
-                "proof_uid": turn.proof_uid or None,
-                "applied_tie_break": (dec.get("extra") or {}).get("applied_tie_break")
-                if isinstance(dec.get("extra"), dict) else None,
-                "veto_by": (dec.get("extra") or {}).get("veto_by")
-                if isinstance(dec.get("extra"), dict) else None,
-                "ref_id": str(dec.get("ref_id") or ""),
-                "ergebnis": folge["ergebnis"][:2000],
-                "ergebnis_ok": folge["ok"],
-                "kanban_status": ziel,
-                "entschieden_am": datetime.datetime.now().isoformat(),
-                "decision_hash": entscheidungs_hash,
-            },
-        )
-    except Exception as audit_exc:
-        logger.error(f"[Decision] Pflicht-Audit fehlgeschlagen (keine Quittung): {audit_exc}")
-        await _rollback_decision(turn, "blocked", f"audit_write_failed: {audit_exc}")
-        raise HTTPException(status_code=503, detail={
-            "code": "decision_audit_failed", "status": "error",
-            "params": {"error": str(audit_exc)[:300]},
-        })
-
-
-async def _write_decision_receipt(
-    turn: _DecisionTurn, folge: dict, audit_ereignis: Any, entscheidungs_hash: str
-) -> None:
-    task_id, von, decision, dec = turn.task_id, turn.von, turn.decision, turn.dec
-    try:
-        await asyncio.to_thread(
-            turn.self_api,
-            "POST",
-            "/api/operations/kanban/meta",
-            {
-                "kind": "task",
-                "task_id": task_id,
-                "decision": {
-                    "status": "freigegeben" if decision == "approve" else "abgelehnt",
-                    "decision_id": task_id,
-                    "entschieden_von": von,
-                    "entschieden_am": datetime.datetime.now().isoformat(),
-                    "ergebnis_status": "ausgeführt" if folge["ok"] else "fehlgeschlagen",
-                    "ergebnis": folge["ergebnis"][:600],
-                    "audit_event_id": str(
-                        audit_ereignis.get("event_id") or audit_ereignis.get("id") or ""
-                    )
-                    if isinstance(audit_ereignis, dict) else "",
-                    "decision_hash": entscheidungs_hash,
-                    "creator": str(dec.get("created_by") or ""),
-                },
-            },
-            timeout=_DECISION_SELF_API_TIMEOUT_S,
-        )
-    except Exception as e:
-        logger.error(f"[Decision] Sidecar-Quittung fehlgeschlagen: {e}")
-        raise HTTPException(status_code=503, detail={
-            "code": "decision_receipt_write_failed", "status": "error",
-            "params": {"error": str(e)[:300]},
-        })
-
-
-def _send_decision_ping(turn: _DecisionTurn, ergebnis: str) -> None:
-    try:
-        from telegram_notify import send_telegram_message, tg_escape
-
-        _e = tg_escape
-        send_telegram_message(
-            f"{'✅' if turn.decision == 'approve' else '❌'} <b>{_e(turn.dec.get('titel') or turn.task_id)}</b>\n"
-            f"Kanban: <code>{_e(turn.ziel)}</code>\n{_e(ergebnis[:700])}"
-        )
-    except Exception as e:
-        logger.warning(f"[Decision] Bestätigungs-Ping fehlgeschlagen: {e}")
-
-
-@router.post("/api/decisions/decide", dependencies=[_ArchonDepends(_require_admin)])
+@router.post("/api/decisions/decide", dependencies=[_ArchonDepends(_decision_api._require_admin)])
 async def api_decide_decision(request: Request, body: PassthroughBody = Body(...)):
     body = as_payload(body)  # type: ignore[assignment]
     """EINZIGER Schreibpfad für Entscheidungen — Telegram UND Kanban rufen ihn."""
@@ -1611,7 +785,7 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
         raise HTTPException(status_code=400, detail="task_id fehlt")
 
     global _APP_LOOP
-    _APP_LOOP = asyncio.get_running_loop()
+    _decision_api._APP_LOOP = asyncio.get_running_loop()
     _DECISION_ACTOR.set(von)
 
     fn_self_api = getattr(app_main, "_decision_self_api", _decision_self_api)

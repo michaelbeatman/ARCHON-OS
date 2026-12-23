@@ -6,18 +6,20 @@ import ast
 import re
 from pathlib import Path
 
+from quelltext import bereich_text
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def _text(rel: str) -> str:
-    return (ROOT / rel).read_text(encoding="utf-8")
+    return bereich_text(rel)
 
 
 def test_chat_sse_writes_off_the_event_loop():
     text = _text("archon/routers/chat.py")
     ast.parse(text)
     for name in ("_save_message_to_db", "_record_session_model_usage"):
-        assert re.search(rf"await asyncio\.to_thread\(\s*{name}", text), name
+        assert re.search(rf"await asyncio\.to_thread\(\s*(?:_chat_store\.)?{name}", text), name
 
 
 def test_bounded_read_queries():

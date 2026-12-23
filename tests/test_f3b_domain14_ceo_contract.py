@@ -224,8 +224,8 @@ def test_button_ueber_decide_fuehrt_gate_aus(admin_rbac_bypass, selbst_api, monk
     # (archon/routers/decisions.py:1116-1131) die Freigabeautoritaet gegen die
     # Organigramm-SSOT. Der Test simuliert einen autorisierten CEO; RBAC-admin
     # allein genuegt nicht mehr.
-    monkeypatch.setattr(dec, "_decision_authority_check", lambda actor: (True, "org_authority"))
-    monkeypatch.setattr(dec, "_decision_hitl_proof",
+    monkeypatch.setattr("archon.routers._decision_api._decision_authority_check", lambda actor: (True, "org_authority"))
+    monkeypatch.setattr("archon.routers._decision_api._decision_hitl_proof",
                         lambda request, body, typ, ref: ("proof-4a", "usr_test_admin"))
     client = TestClient(main.app)
     resp = client.post("/api/decisions/decide", json={
@@ -353,8 +353,8 @@ def test_folgefehler_erzeugt_keine_erfolgsquittung(admin_rbac_bypass, selbst_api
     # (archon/routers/decisions.py:1116-1131) die Freigabeautoritaet gegen die
     # Organigramm-SSOT. Der Test simuliert einen autorisierten CEO; RBAC-admin
     # allein genuegt nicht mehr.
-    monkeypatch.setattr(dec, "_decision_authority_check", lambda actor: (True, "org_authority"))
-    monkeypatch.setattr(dec, "_decision_hitl_proof",
+    monkeypatch.setattr("archon.routers._decision_api._decision_authority_check", lambda actor: (True, "org_authority"))
+    monkeypatch.setattr("archon.routers._decision_api._decision_hitl_proof",
                         lambda request, body, typ, ref: ("proof-synth", "usr_test_admin"))
     client = TestClient(main.app)
     resp = client.post("/api/decisions/decide", json={
@@ -385,8 +385,8 @@ def test_auditfehler_sperrt_quittung(admin_rbac_bypass, selbst_api, monkeypatch,
     # (archon/routers/decisions.py:1116-1131) die Freigabeautoritaet gegen die
     # Organigramm-SSOT. Der Test simuliert einen autorisierten CEO; RBAC-admin
     # allein genuegt nicht mehr.
-    monkeypatch.setattr(dec, "_decision_authority_check", lambda actor: (True, "org_authority"))
-    monkeypatch.setattr(dec, "_decision_hitl_proof",
+    monkeypatch.setattr("archon.routers._decision_api._decision_authority_check", lambda actor: (True, "org_authority"))
+    monkeypatch.setattr("archon.routers._decision_api._decision_hitl_proof",
                         lambda request, body, typ, ref: ("proof-audit", "usr_test_admin"))
     client = TestClient(main.app)
     resp = client.post("/api/decisions/decide", json={
@@ -408,11 +408,11 @@ def test_audit_event_traegt_provenienz(admin_rbac_bypass, selbst_api, monkeypatc
     # (archon/routers/decisions.py:1116-1131) die Freigabeautoritaet gegen die
     # Organigramm-SSOT. Der Test simuliert einen autorisierten CEO; RBAC-admin
     # allein genuegt nicht mehr.
-    monkeypatch.setattr(dec, "_decision_authority_check", lambda actor: (True, "org_authority"))
+    monkeypatch.setattr("archon.routers._decision_api._decision_authority_check", lambda actor: (True, "org_authority"))
     # decisions.py:570-573 + passkey_hitl._HIGH_RISK_CATEGORIES: synthesis_freigabe
     # ist ein HITL-Typ; der Test liefert einen gueltigen Proof (wie die anderen
     # Decide-Tests), statt das Gate zu umgehen.
-    monkeypatch.setattr(dec, "_decision_hitl_proof",
+    monkeypatch.setattr("archon.routers._decision_api._decision_hitl_proof",
                         lambda request, body, typ, ref: ("proof-prov", "usr_test_admin"))
     client = TestClient(main.app)
     resp = client.post("/api/decisions/decide", json={

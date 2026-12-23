@@ -254,6 +254,21 @@ def _wait_for_status(dres, run_id: str, wanted: set[str], wf_db: str, timeout: f
     raise AssertionError(f"Timeout waiting for status {wanted} on {run_id}: {dres.get_workflow_run(run_id, db_path=wf_db)}")
 
 
+def _wait_for_card(kanban_db: str, task_id: str, wanted: str, timeout: float = 8.0) -> str:
+    """Der Lauf gilt kurz vor seiner Sammelkarte als fertig, daher auf den Endstand warten."""
+    deadline = time.time() + timeout
+    while True:
+        conn = sqlite3.connect(kanban_db)
+        try:
+            row = conn.execute("SELECT status FROM tasks WHERE id = ?", (task_id,)).fetchone()
+        finally:
+            conn.close()
+        status = str(row[0]) if row else "fehlt"
+        if status == wanted or time.time() >= deadline:
+            return status
+        time.sleep(0.05)
+
+
 def test_p2b_full_decision_flow_three_runs_and_rejection_and_meta_guard(tmp_path, monkeypatch):
     """Gesamter Freigabeweg mit Auth + read_only Service-Token ohne Mock auf _decision_self_api."""
     from backend.deadlock_supervisor import DeadlockSupervisor
@@ -324,10 +339,10 @@ def test_p2b_full_decision_flow_three_runs_and_rejection_and_meta_guard(tmp_path
             conn = sqlite3.connect(kanban_db)
             conn.row_factory = sqlite3.Row
             research_row = conn.execute("SELECT status FROM tasks WHERE id = ?", (task_by_node["kv_research"],)).fetchone()
-            parent_row = conn.execute("SELECT status FROM tasks WHERE id = ?", (run_id,)).fetchone()
             conn.close()
             assert research_row["status"] == "done", f"kv_research blieb auf {research_row['status']}"
-            assert parent_row["status"] == "done", f"[Workflow]-Sammelkarte blieb auf {parent_row['status']}"
+            parent_status = _wait_for_card(kanban_db, run_id, "done")
+            assert parent_status == "done", f"[Workflow]-Sammelkarte blieb auf {parent_status}"
 
         # Jeder Arbeitsschritt ueber alle 3 Laeufe genau 1x pro Lauf (also 3x gesamt)
         total_by_node = Counter()

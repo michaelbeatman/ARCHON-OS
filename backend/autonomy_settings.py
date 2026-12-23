@@ -120,7 +120,9 @@ DEFAULT_AUTONOMY_SETTINGS: Dict[str, Dict[str, Any]] = {
         "db_backup_keep_days": 7,
         # Mindestabstand zwischen zwei vollen Sicherungen. Ein Neustart kurz
         # nach einer Sicherung loest dadurch keine weitere aus.
-        "db_backup_min_interval_hours": 6,
+        # 24 = einmal taeglich. Fuer den Dauerbetrieb auf dem Server in
+        # settings.json unter fleet_and_hygiene kleiner stellen, z. B. 6.
+        "db_backup_min_interval_hours": 24,
         # Technische Ablaufprotokolle, siehe backend/trace_retention.py
         "trace_retention_enabled": True,
         "trace_probe_keep_days": 1,

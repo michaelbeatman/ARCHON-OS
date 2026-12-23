@@ -416,7 +416,7 @@ class DBBackupManager:
         """0, wenn eine Sicherung faellig ist, sonst die Restzeit."""
         from backend.autonomy_settings import get_module_config
 
-        hours = float(get_module_config("fleet_and_hygiene").get("db_backup_min_interval_hours", 6))
+        hours = float(get_module_config("fleet_and_hygiene").get("db_backup_min_interval_hours", 24))
         age = self.last_success_age_seconds()
         return 0.0 if age is None else max(0.0, hours * 3600.0 - age)
 

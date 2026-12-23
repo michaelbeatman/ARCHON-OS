@@ -469,7 +469,7 @@ def _alert_db_backup_failure(reason: str) -> None:
 
 @_exclusive_loop("db_maintenance")
 async def _db_maintenance_loop() -> None:
-    """Periodische Wartung alle 6h: Protokolle begrenzen, sichern, optimieren.
+    """Periodische Wartung (Vorgabe: taeglich): Protokolle begrenzen, sichern, optimieren.
 
     Nach einem Neustart wird nur gesichert, wenn die letzte vollstaendige
     Sicherung alt genug ist. Sonst liefe nach jedem Neustart eine volle.
@@ -486,7 +486,9 @@ async def _db_maintenance_loop() -> None:
             wait_seconds = await asyncio.to_thread(db_backup_manager.seconds_until_due)
             if wait_seconds > 0:
                 _DB_MAINTENANCE_STATUS.update(status="ok", error=None, ts=time.time())
-                await asyncio.sleep(wait_seconds)
+                # Stuendlich nachsehen: im Ruhezustand des Rechners steht die
+                # Wartezeit still, die Uhr laeuft weiter.
+                await asyncio.sleep(min(wait_seconds, 3600.0))
                 continue
 
             try:

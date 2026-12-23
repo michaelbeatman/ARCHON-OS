@@ -73,6 +73,14 @@ def test_zwischenkopie_entsteht_nicht_im_sicherungsordner(manager, monkeypatch):
 def test_nach_frischer_sicherung_ist_keine_weitere_faellig(manager):
     assert manager.seconds_until_due() == 0.0
     manager.checkpoint_and_backup(keep_days=7)
+    assert 23.9 * 3600 < manager.seconds_until_due() <= 24 * 3600
+
+
+def test_sicherungstakt_ist_einstellbar(manager, monkeypatch):
+    import backend.autonomy_settings as settings
+
+    manager.checkpoint_and_backup(keep_days=7)
+    monkeypatch.setattr(settings, "get_module_config", lambda _: {"db_backup_min_interval_hours": 6})
     assert 5.9 * 3600 < manager.seconds_until_due() <= 6 * 3600
 
 

@@ -170,7 +170,10 @@ def test_r3_02_03_envelope_failure_writes_receipt(monkeypatch):
 
 
 def test_r3_02_03_watcher_has_no_undefined_receipt_names():
-    src = _fn_source("archon/core/delegation.py", "_watch_delegated_task")
+    src = "\n\n".join(
+        _fn_source("archon/core/delegation.py", name)
+        for name in ("_watch_delegated_task", "_send_delegator_feedback", "_create_result_envelope")
+    )
     tree = ast.parse(src)
     loaded = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
     for forbidden in ("_tid", "ziel", "_persisted_chain"):

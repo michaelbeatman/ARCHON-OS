@@ -2,9 +2,7 @@
   "allowlists": {
     "complexity": {
       "api_provider.py:list_real_hermes_profiles": 38,
-      "archon/core/delegation.py:_execute_delegation": 119,
       "archon/core/delegation.py:_trigger_autonomous_orchestrator_followup": 39,
-      "archon/core/delegation.py:_watch_delegated_task": 134,
       "archon/core/delegation_lifecycle.py:resume_pending_delegation_watchers": 33,
       "archon/core/dispatch_context_builder.py:build_dispatch_context_sync_impl": 36,
       "archon/core/dispatch_llm_fallback.py:try_fallback_chain_hops": 52,

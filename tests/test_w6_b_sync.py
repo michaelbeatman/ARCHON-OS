@@ -428,7 +428,7 @@ def test_w6b_all_sync_sites_keep_their_thread_boundary():
 
     checks = [
         (d._trigger_autonomous_orchestrator_followup, r"asyncio\.to_thread\(\s*_fan_in_context_sync"),
-        (d._watch_delegated_task, r"asyncio\.to_thread\(\s*_write_cancelled_event_sync"),
+        (d._return_result_to_parent, r"asyncio\.to_thread\(\s*_write_cancelled_event_sync"),
         (ws._handle_delegation_result, r"asyncio\.to_thread\(\s*_load_task_status_sync"),
         (th.TaskSelfHealer.attempt_self_healing, r"asyncio\.to_thread\(\s*_apply_patch_sync"),
         (th.TaskSelfHealer.attempt_self_healing, r"asyncio\.to_thread\(\s*_log_healing_sync"),

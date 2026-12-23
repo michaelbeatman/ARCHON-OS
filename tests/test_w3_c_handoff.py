@@ -274,12 +274,18 @@ def test_producer_writes_single_signed_payload_and_envelope_before_dispatch():
 
     from archon.core import delegation
 
-    src = inspect.getsource(delegation._execute_delegation)
-    created = src.split('INSERT INTO task_events (task_id, kind, payload, created_at)', 1)[1]
+    created = inspect.getsource(delegation._insert_delegation_task).split('INSERT INTO task_events (task_id, kind, payload, created_at)', 1)[1]
     assert '"created", _handoff_json' in created
     # Soll (archon/core/delegation.py:1585): signierter Kind-Envelope vor dem Worker-Spawn
-    assert src.index("_create_child_handoff_envelope(") < src.index("_execute_kanban_task_async")
-    assert "verify_payload_hash" in src
+    src = inspect.getsource(delegation._execute_delegation)
+    assert (
+        src.index("_insert_delegation_task(run)")
+        < src.index("_file_child_envelope(run)")
+        < src.index("_start_delegation_worker(run)")
+    )
+    envelope = inspect.getsource(delegation._file_child_envelope)
+    assert "_create_child_handoff_envelope(" in envelope and "verify_payload_hash" in envelope
+    assert "_execute_kanban_task_async" in inspect.getsource(delegation._start_delegation_worker)
 
 
 def test_worker_reads_full_signed_payload_unchanged(

@@ -468,7 +468,8 @@ def api_get_models_catalog(provider: str = Query("omniroute")):
         "status": "ok",
         "provider": p,
         "configured": configured,
-        "local_dsgvo": p in ("omniroute", "ollama"),
+        # OmniRoute vermittelt an Cloud-Modelle und ist deshalb nicht lokal.
+        "local_dsgvo": p == "ollama",
         "provenance": {"source": source},
         "models": entries,
     }

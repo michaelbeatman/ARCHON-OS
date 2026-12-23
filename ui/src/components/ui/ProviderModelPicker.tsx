@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Cpu, Search, Sparkles, ShieldCheck } from "lucide-react";
+import { Check, ChevronDown, Cpu, Search, Sparkles } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
@@ -18,6 +18,7 @@ export interface ModelCatalogResponse {
   status: string;
   provider: string;
   configured: boolean;
+  /** Nur true, wenn der Provider auf dem eigenen Rechner läuft (Anzeige, kein Routing). */
   local_dsgvo: boolean;
   provenance?: { source?: string };
   models: CatalogModelEntry[];
@@ -26,12 +27,11 @@ export interface ModelCatalogResponse {
 export interface ProviderDef {
   id: string;
   label: string;
-  localDsgvo?: boolean;
 }
 
 export const ALL_PROVIDERS: ReadonlyArray<ProviderDef> = [
-  { id: "omniroute", label: "OmniRoute (Lokal / DSGVO)", localDsgvo: true },
-  { id: "ollama", label: "Ollama (Lokal / DSGVO)", localDsgvo: true },
+  { id: "omniroute", label: "OmniRoute (Vermittler, Cloud-Modelle)" },
+  { id: "ollama", label: "Ollama (lokaler Server)" },
   { id: "openrouter", label: "OpenRouter" },
   { id: "google", label: "Google Gemini" },
   { id: "anthropic", label: "Anthropic Claude" },
@@ -51,6 +51,8 @@ export interface ProviderModelPickerProps {
   showProvider?: boolean;
   disabled?: boolean;
   compact?: boolean;
+  /** Status und Preis neben den Beschriftungen; aus, wenn die Ansicht eine eigene Infozeile hat. */
+  showMeta?: boolean;
   providerId?: string;
   modelId?: string;
   placement?: "bottom" | "top";
@@ -58,8 +60,64 @@ export interface ProviderModelPickerProps {
 }
 
 const catalogCache = new Map<string, ModelCatalogResponse>();
+const catalogRequests = new Map<string, Promise<ModelCatalogResponse | null>>();
 
-function formatContext(ctx: number): string {
+export function normalizeProvider(provider: string): string {
+  return (provider || "omniroute").toLowerCase().trim();
+}
+
+/** Lädt den Modellkatalog eines Providers; gleichzeitige Aufrufer teilen sich eine Anfrage. */
+function fetchCatalog(provider: string): Promise<ModelCatalogResponse | null> {
+  const running = catalogRequests.get(provider);
+  if (running) return running;
+  const request = apiFetch<ModelCatalogResponse>(
+    `/api/v1/models/catalog?provider=${encodeURIComponent(provider)}`,
+    { timeoutMs: 8000 },
+  )
+    .then((res) => {
+      if (!res || !Array.isArray(res.models)) return null;
+      catalogCache.set(provider, res);
+      return res;
+    })
+    .catch(() => null)
+    .finally(() => catalogRequests.delete(provider));
+  catalogRequests.set(provider, request);
+  return request;
+}
+
+/** Modellkatalog zum Provider — dieselbe Quelle für Picker und Infozeilen. */
+export function useModelCatalog(provider: string): { catalog: ModelCatalogResponse | null; loading: boolean } {
+  const key = normalizeProvider(provider);
+  const [catalog, setCatalog] = useState<ModelCatalogResponse | null>(() => catalogCache.get(key) ?? null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    const cached = catalogCache.get(key) ?? null;
+    setCatalog(cached);
+    setLoading(!cached);
+    void fetchCatalog(key).then((res) => {
+      if (!alive) return;
+      if (res) setCatalog(res);
+      setLoading(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+
+  return { catalog, loading };
+}
+
+/**
+ * Läuft das Modell nachweislich auf dem eigenen Rechner? Ollama reicht Modelle
+ * mit der Endung „cloud“ an seinen Cloud-Dienst weiter, die zählen nicht.
+ */
+export function runsLocally(provider: string, model: string): boolean {
+  return normalizeProvider(provider) === "ollama" && !/[:-]cloud$/i.test(model.trim());
+}
+
+export function formatContext(ctx: number): string {
   if (!ctx || ctx <= 0) return "";
   if (ctx >= 1_000_000) return `${(ctx / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
   if (ctx >= 1_000) return `${Math.round(ctx / 1_000)}k`;
@@ -74,6 +132,26 @@ function formatPrice(m: CatalogModelEntry): string {
   return "—";
 }
 
+/** Kurzer Hinweis neben „Provider“: lokal, Vermittler oder Key-Status. */
+function ProviderHint({ provider, model, configured }: { provider: string; model: string; configured: boolean }) {
+  let label = configured ? "Key OK" : "Kein Key";
+  let tone = configured
+    ? "bg-sky-500/15 text-sky-600 dark:text-sky-400"
+    : "bg-amber-500/15 text-amber-600 dark:text-amber-400";
+  if (provider === "omniroute" || provider === "ollama") {
+    const local = runsLocally(provider, model);
+    label = local ? "Lokal" : provider === "omniroute" ? "Vermittler" : "Cloud-Modell";
+    tone = local
+      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+      : "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)]";
+  }
+  return (
+    <span className={cn("inline-flex items-center rounded-full px-1.5 py-0.2 font-mono text-[9px] font-semibold", tone)}>
+      {label}
+    </span>
+  );
+}
+
 /**
  * Hermes-Desktop-inspirierter Provider- & Modell-Picker mit Live-Katalog pro Provider,
  * Suche, Capability-Filtern (Free, Reasoning, 128k+) und Preisanzeige.
@@ -85,48 +163,19 @@ export function ProviderModelPicker({
   showProvider = true,
   disabled = false,
   compact = false,
+  showMeta = true,
   providerId,
   modelId,
   placement = "bottom",
   className,
 }: ProviderModelPickerProps) {
-  const normProvider = (provider || "omniroute").toLowerCase().trim();
-  const [catalog, setCatalog] = useState<ModelCatalogResponse | null>(
-    () => catalogCache.get(normProvider) ?? null,
-  );
-  const [loading, setLoading] = useState(false);
+  const normProvider = normalizeProvider(provider);
+  const { catalog, loading } = useModelCatalog(normProvider);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [chip, setChip] = useState<FilterChip>("all");
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    const cached = catalogCache.get(normProvider);
-    if (cached) {
-      setCatalog(cached);
-    }
-    setLoading(!cached);
-    apiFetch<ModelCatalogResponse>(
-      `/api/v1/models/catalog?provider=${encodeURIComponent(normProvider)}`,
-      { timeoutMs: 8000 },
-    )
-      .then((res) => {
-        if (!alive || !res || !Array.isArray(res.models)) return;
-        catalogCache.set(normProvider, res);
-        setCatalog(res);
-      })
-      .catch(() => {
-        /* Fallback: vorhandener State bleibt stehen */
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [normProvider]);
 
   useEffect(() => {
     if (!open) return;
@@ -177,6 +226,12 @@ export function ProviderModelPicker({
     setQuery("");
   };
 
+  const labelClass = cn(
+    "uppercase",
+    showMeta
+      ? "font-mono text-[9.5px] font-bold tracking-wider text-[var(--ds-text-muted)]"
+      : "text-[10px] font-semibold tracking-wide text-[var(--text-muted)]",
+  );
   const customQuery = query.trim();
   const hasExact = customQuery && models.some((m) => m.id.toLowerCase() === customQuery.toLowerCase());
 
@@ -194,32 +249,11 @@ export function ProviderModelPicker({
           <div className="flex items-center justify-between gap-1.5">
             <label
               htmlFor={providerId}
-              className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]"
+              className={labelClass}
             >
               Provider
             </label>
-            {catalog && (
-              <span
-                className={cn(
-                  "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.2 font-mono text-[9px] font-semibold",
-                  catalog.local_dsgvo
-                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                    : catalog.configured
-                      ? "bg-sky-500/15 text-sky-600 dark:text-sky-400"
-                      : "bg-amber-500/15 text-amber-600 dark:text-amber-400",
-                )}
-              >
-                {catalog.local_dsgvo ? (
-                  <>
-                    <ShieldCheck className="h-2.5 w-2.5" /> DSGVO
-                  </>
-                ) : catalog.configured ? (
-                  "Key OK"
-                ) : (
-                  "Kein Key"
-                )}
-              </span>
-            )}
+            {showMeta && catalog && <ProviderHint provider={normProvider} model={model} configured={catalog.configured} />}
           </div>
           <select
             id={providerId}
@@ -247,11 +281,11 @@ export function ProviderModelPicker({
         <div className="flex items-center justify-between gap-1.5">
           <label
             htmlFor={modelId}
-            className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]"
+            className={labelClass}
           >
             Modell
           </label>
-          {selectedMeta && (
+          {showMeta && selectedMeta && (
             <span className="font-mono text-[9.5px] text-[var(--ds-text-muted)]">
               {formatPrice(selectedMeta)}
               {selectedMeta.context_length > 0 && ` · ${formatContext(selectedMeta.context_length)}`}

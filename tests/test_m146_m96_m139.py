@@ -18,6 +18,18 @@ def test_m146_profile_provider_status_returns_booleans_never_secrets(monkeypatch
     assert dummy_val not in str(res)
 
 
+def test_katalog_nennt_nur_eigenen_rechner_lokal(monkeypatch):
+    """OmniRoute vermittelt an Cloud-Modelle und darf keine Lokal-Plakette bekommen."""
+    from archon.routers import llm_providers
+
+    monkeypatch.setattr(llm_providers, "get_llm_prices", lambda refresh=0: {"prices": {}})
+    lokal = {
+        provider: llm_providers.api_get_models_catalog(provider)["local_dsgvo"]
+        for provider in ("omniroute", "openrouter", "ollama")
+    }
+    assert lokal == {"omniroute": False, "openrouter": False, "ollama": True}
+
+
 def test_m139_project_index_fts5_search_pagination_and_vault_sync(tmp_path):
     idx = OperationsProjectIndex(db_path=tmp_path / "ops_test.db")
 

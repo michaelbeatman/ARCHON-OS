@@ -31,6 +31,10 @@ export { PageHeader, type PageHeaderProps, type PageHeaderStatus } from "./PageH
 export {
   ALL_PROVIDERS,
   ProviderModelPicker,
+  formatContext,
+  normalizeProvider,
+  runsLocally,
+  useModelCatalog,
   type CatalogModelEntry,
   type ModelCatalogResponse,
   type ProviderDef,

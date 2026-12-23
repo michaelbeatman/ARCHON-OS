@@ -22,6 +22,8 @@ Grundsatz: nur Messwerte. Fehlen Daten, liefert die API `null` und die Oberfläc
 
 Die ersten sechs Kacheln erscheinen im Agentenkader als schmale Reihe `#agent-scorecard-light` in der Leiste am unteren Rand (`#agent-action-bar`), zusammen mit den Profil-Knöpfen.
 
+Im Abschnitt „Modell & Reasoning“ steht unter Provider und Modell genau eine Infozeile (`ProfileModelInfoRow.tsx`): Key-Status, Preis je 1 Mio. Tokens und Kontextgröße aus `GET /api/v1/models/catalog`. „Lokal“ erscheint nur bei Modellen auf dem eigenen Rechner. OmniRoute ist ein Vermittler und kann an Cloud-Modelle weiterleiten.
+
 ---
 
 ## 3. Qualitative Inhalte & Obsidian-Sync

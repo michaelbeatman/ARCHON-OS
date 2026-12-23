@@ -56,6 +56,7 @@
 | **M147** | **Lokaler Open-Source-Media-Stack via ARCX (ComfyUI, OmniVoice, Handy-STT, Duix-Avatar)** | Hoch | Phase 1 Umgesetzt (20.12.2026) | Phase 1 erledigt: Vorkonfigurierte ARCX-Manifeste (`plugins/arcx/comfyui`, `omnivoice`, `handy-stt`, initial deaktiviert, Zero-Egress-kompatibel). Phase 2 offen: optionales Docker-Compose-Overlay für GPU-/Local-Hosts & End-to-End-Storyboard-Pipeline |
 | **M148** | **Boardroom-Framework „Kritische VC- & Investor-Simulation“** | Mittel | Umgesetzt (20.12.2026) | Eigener Boardroom-Tab **VC-Simulation** (`ui/src/views/boardroom/VcSimulationTab.tsx`) mit 11-Faktoren-/55-Punkte-Ideen-Scorecard, automatischer Top-3-Red-Flag-Erkennung, 10-Slide-Sequoia-Review & 1-Klick-Start als kritische Investor-Debatte |
 | **M149** | **API-Anything MCP-Adapter-Schicht vor Browser-Use** | Hoch | Geplant | Strukturierte Website-zu-API-Extraktion als vorgeschaltete MCP-Schicht vor Browser-Automation (deutlich geringere Token-/Klick-Kosten & höhere Stabilität; strikt hinter SSRF-, Egress- und Policy-Prüfung) |
+| **M150** | **ERP-Bereich als eigenständige ARCX auslagern** | Mittel | Geplant (ruht seit 23.12.2026) | Adressen/CRM, Artikel, Vorgänge/Verträge und Rechnungswesen sind über den Modulschalter `erp_alpha` ausgeblendet, Code und Daten bleiben erhalten. Später Umzug in eine ARCX; echte Mandantensteuerung erst danach |
 
 ---
 
@@ -331,6 +332,18 @@
 - **Zielbild (Umfang in drei Schritten):** (1) Provider-Karten im Agentenkader mit Status (Credential in Profil-`.env` vorhanden fehlt / OmniRoute-lokal), Modellwahl als durchsuchbarer Katalog (Preis + Kontextlänge aus `/prices` bzw. OmniRoute-`/v1/models`, Favoriten/Pin), Base-URL-Anzeige je Provider. (2) Speichern nur nach Auflösbarkeits-Check (Provider konfiguriert UND Key vorhanden ODER lokaler Proxy) mit klarer Fehlermeldung statt spaetem `ProviderNotConfiguredError`; Test-Connection-Button. (3) Aux-Modelle (Vision/Transkription/Titel) und Fallback-Modell pro Profil — spiegelt die Desktop-`config.yaml`-Struktur in Archons `config.yaml`-Schreiber (`profiles_service`).
 - **Backend-Umfang:** schlanker Status-Endpoint (Provider × Credential-Präsenz je Profil aus den `.env`-Key-Namen — **nie Werte ausliefern**, nur vorhanden/fehlt); Key-Setzen schreibt wie bisher nur in die Profil-`.env` (Helper aus M145-Nachtrag `ensure_profile_env_file`, 0600, nie loggen). OmniRoute bleibt Default für 71/73 Profile (kein Key nötig, Proxy `127.0.0.1:20128` hostseitig), OpenRouter/OpenCode-Go nur mit Key im Profil.
 - **Abnahme:** Neues Profil im Agentenkader anlegen → Provider wählen → ohne Key blockiert mit erklärendem Hinweis (kein 403-/Provider-Fehler zur Laufzeit) → Key setzen (wird in `.env` geschrieben, Test-Connection grün) → Modell aus Katalog wählen → Chat-Antwort im Agenten-Tab. Danach M145-Transpiler-Regel für die ersetzten Selects.
+
+### M150: ERP-Bereich als eigenständige ARCX auslagern (Geplant – Mittel, ruht seit 23.12.2026)
+
+- **Ist-Stand:** Der Bereich „Wirtschaft & ERP“ ruht ab Werk (`erp_alpha` in `backend/module_registry.py`, `default_enabled: False`). Es wurde nichts gelöscht, Code, Tests und Datenbanken sind unverändert vorhanden.
+- **Ein Schalter:** Seitenleiste → „Sektionen“ → „Wirtschaft & ERP“ (Admin), wirkt sofort und dauerhaft (`settings.json["modules"]["erp_alpha"]`). Gleichwertig: `POST /api/v1/modules/erp_alpha/toggle` oder `ARCHON_ENABLED_MODULES=erp_alpha`.
+- **Ruht mit:** die vier Menüpunkte und ihre Seiten, `/api/crm`, `/api/erp`, `/api/deals`, `/api/contracts`, `/api/operations/receipts`, `/api/operations/dunning`, `/api/v2/treasury`, ERP-Fälligkeiten im Kalender, Kontakt- und Belegsuche vor jedem Agentenauftrag sowie die laufende Prüfung der Treasury-Kette.
+- **Läuft weiter:** Token Guard und Budgets, Freigaben, Kanban, Kurzvideo-Ablauf, Firmendaten und Briefvorlagen (`/api/corporate`), elektronische Signatur, Datensicherung, GoBD-Export unter `/api/governance` sowie Personalakte und SOUL der Agenten (`archon/routers/hr.py`, vorher fälschlich am ERP-Schalter).
+- **Vor der Auslagerung zu klären:**
+  - Rechnungszähler: Er steht im Datenordner `default` auf 5, in `archon-systems` auf 2. Vor dem Wiedereinschalten für echte Rechnungen einen führenden Bestand festlegen, damit keine Rechnungsnummer doppelt vergeben wird.
+  - Kontakte liegen doppelt vor (`crm.db` und `erp.db`), Abgrenzung zum externen CRM siehe M124.
+  - Mandantensteuerung (mehrere virtuelle Firmen) wird erst mit der ARCX gebraucht und dort entworfen.
+- **Zielbild:** Manifest unter `plugins/arcx/` mit eigener Ansicht (`ui_surface`), ERP-Router und `erp_*.py` als Paket, Zugriff auf Kernfunktionen nur über Freigaben, Ereignisse und Firmendaten. Die vorhandenen ERP-Adapter (`erp-datev-zugferd`, `erp-lexoffice`, `erp-odoo`, `erp-sevdesk`) docken dort an.
 
 ## Ideen-Pool (beobachten, noch nicht geplant)
 

@@ -108,12 +108,13 @@ STANDARD_ROUTERS: Tuple[RouteSpec, ...] = (
 # Aufruf-Zaehler: erlaubt Tests zu beweisen, dass die Funktion NICHT doppelt
 # laeuft (doppelte ``include_router`` wuerden Pfade verdoppeln).
 # Core-Hardening P2-6: Optionale Router werden ueber module_registry.is_module_enabled() gegatet.
+# Der ERP-Bereich (``erp_alpha``) fehlt hier: seine Router sperren sich selbst ueber
+# ``_module_gate.require_module``. ``hr`` gehoert nicht dazu, dort liegen Personalakte
+# und SOUL der Agenten.
 OPTIONAL_ROUTER_MODULE_MAP: Dict[str, str] = {
     "archon.routers.content_machine": "content_media_studio",
     "archon.routers.oracle_seo": "content_media_studio",
     "archon.routers.prompts": "prompt_studio",
-    "archon.routers.deals": "erp_alpha",
-    "archon.routers.hr": "erp_alpha",
     "archon.routers.marketplace": "squad_packs",
 }
 

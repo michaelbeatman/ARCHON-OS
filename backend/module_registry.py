@@ -9,6 +9,7 @@ Trennt sauber zwischen:
   - ``addon`` : Optionale / spätere Premium-Module (AI-Boardroom, Prompt Studio,
                 Visual CSS Studio, Full-SOUL-Tier, .archonpack Squad-Packs).
   - ``alpha`` : Post-1.0 Alpha-Module (``erp_alpha``: CRM, ERP, DATEV, ZUGFeRF, Treasury).
+                Der ERP-Bereich ruht ab Werk und wird spaeter eine ARCX (Roadmap M150).
 
 Steuerung:
   - ``ARCHON_CORE_ONLY=1`` schaltet alle ``addon``- und ``alpha``-Module ab (reiner 1.0-Core-Start).
@@ -22,6 +23,8 @@ from __future__ import annotations
 import json
 import os
 from typing import Any, Dict, List, Optional
+
+from backend.settings_json import atomic_update_settings
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SETTINGS_PATH = os.path.join(WORKSPACE_DIR, "settings.json")
@@ -42,7 +45,7 @@ MODULE_CATALOG: Dict[str, Dict[str, Any]] = {
         "default_enabled": True,
         "can_disable": False,
         "description": "Zero-Egress-Firewall, BudgetBank, signierte Tool-Warrants, Passkey-HITL & HMAC-Audit.",
-        "routers": ["security", "governance", "guardian", "contracts"],
+        "routers": ["security", "governance", "guardian"],
     },
     "second_brain_rag": {
         "name": "Second Brain, Obsidian & Corrective RAG",
@@ -127,10 +130,10 @@ MODULE_CATALOG: Dict[str, Dict[str, Any]] = {
     "erp_alpha": {
         "name": "ERP, CRM, DATEV & ZUGFeRF (Alpha)",
         "tier": "alpha",
-        "default_enabled": True,
+        "default_enabled": False,
         "can_disable": True,
-        "description": "Post-1.0 Alpha-Suite: Adressen/CRM, Artikel, Angebote/Rechnungen, Deals, HR, DATEV, ZUGFeRF & Treasury.",
-        "routers": ["crm", "erp", "deals", "hr"],
+        "description": "Ruht bis zur Auslagerung als ARCX (M150): Adressen/CRM, Artikel, Angebote/Rechnungen, Deals, Verträge, Belege, Mahnwesen, DATEV, ZUGFeRF & Treasury.",
+        "routers": ["crm", "erp", "deals", "contracts", "operations_receipts", "operations_dunning"],
     },
 }
 
@@ -202,28 +205,17 @@ def set_module_enabled(
     if not enabled and (meta["tier"] == "core" or not meta.get("can_disable", True)):
         raise ValueError(f"Core-Modul '{module_id}' kann nicht deaktiviert werden.")
 
-    data: Dict[str, Any] = {}
-    if os.path.exists(path):
-        try:
-            with open(path, "r", encoding="utf-8") as fh:
-                loaded = json.load(fh)
-            if isinstance(loaded, dict):
-                data = loaded
-        except Exception:
-            data = {}
+    def _apply(data: Dict[str, Any]) -> None:
+        modules_cfg = data.get("modules")
+        if not isinstance(modules_cfg, dict):
+            modules_cfg = {}
+        modules_cfg[module_id] = bool(enabled)
+        data["modules"] = modules_cfg
 
-    modules_cfg = data.get("modules")
-    if not isinstance(modules_cfg, dict):
-        modules_cfg = {}
-    modules_cfg[module_id] = bool(enabled)
-    data["modules"] = modules_cfg
-
+    # settings.json ist im Container ein einzeln eingehaengter Bind-Mount: dort
+    # scheitert ein eigenes os.replace, atomic_update_settings kennt den Fall.
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    tmp_path = f"{path}.tmp"
-    with open(tmp_path, "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(data, fh, indent=2, ensure_ascii=False)
-        fh.write("\n")
-    os.replace(tmp_path, path)
+    atomic_update_settings(path, _apply)
 
     return {
         "id": module_id,

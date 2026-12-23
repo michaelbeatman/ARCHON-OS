@@ -77,6 +77,10 @@ function stubApiResponse(pathname) {
   if (pathname === "/api/auth/passkey/config") {
     return { enabled: false, scope: "all", categories: {}, credentials: [] };
   }
+  // Der ERP-Bereich ruht ab Werk; hier an, damit seine Ansichten mitgeprüft werden.
+  if (pathname === "/api/v1/modules") {
+    return { status: "success", modules: [{ id: "erp_alpha", enabled: true }] };
+  }
   if (pathname === "/api/settings") {
     return { settings: { gateway_url: "http://127.0.0.1:20128" } };
   }

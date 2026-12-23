@@ -19,6 +19,8 @@ import datetime
 from collections import OrderedDict
 from typing import Dict, Any, List, Optional
 
+from backend.module_registry import is_module_enabled
+
 # D08/MED: harte Obergrenze des RAM-Caches. Vorher wuchs `_cache` zwischen
 # zwei Prune-Laeufen unbegrenzt (hochkardinale CRM-/ERP-/Learning-Keys).
 _MAX_CACHE_ENTRIES = 1000
@@ -101,8 +103,11 @@ class SpeculativePrefetcher:
         prefetched: dict[str, Any] = {}
         scope = f"{tenant_id or 'active'}:{agent_id or 'global'}"
 
+        # Kontakte und Belege liegen beide in der erp.db des ERP-Bereichs.
+        erp_active = is_module_enabled("erp_alpha")
+
         # 1. CRM / E-Mail Erkennung
-        if bool(cfg.get("prefetch_crm", True)):
+        if erp_active and bool(cfg.get("prefetch_crm", True)):
             email_match = re.search(r'[\w\.-]+@[\w\.-]+\.\w+', prompt)
             if email_match:
                 email = email_match.group(0)
@@ -112,7 +117,7 @@ class SpeculativePrefetcher:
                     self._cache_put(f"{scope}:crm:{email}", contact, now + ttl)
 
         # 2. ERP Beleg-Erkennung (z. B. RE-2026, ANG-1001, ART-200)
-        if bool(cfg.get("prefetch_erp", True)):
+        if erp_active and bool(cfg.get("prefetch_erp", True)):
             doc_match = re.search(r'\b(RE|ANG|AB|AUF|ART)-\d+\b', prompt, re.I)
             if doc_match:
                 doc_nr = doc_match.group(0).upper()

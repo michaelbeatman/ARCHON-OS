@@ -1,6 +1,7 @@
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, Cpu, Moon, Palette, Puzzle, Settings, SlidersHorizontal, Sun } from "lucide-react";
-import { DASHBOARD, NAV_PILLARS, type NavItem } from "../nav/navigation";
+import { DASHBOARD, NAV_PILLARS, type NavItem, type NavPillar } from "../nav/navigation";
+import { setModuleEnabled, useModuleStates } from "../lib/modules";
 import { applySavedStudioOverrides } from "@/lib/applyStudioOverrides";
 import { useTheme } from "@/lib/theme";
 import type { ArcxSurfaceItem } from "@/views/plugins/arcxTypes";
@@ -128,7 +129,8 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
     }
     return set;
   });
-  const [disabledModules, setDisabledModules] = useState<Set<string>>(() => new Set());
+  const moduleStates = useModuleStates();
+  const [sectionError, setSectionError] = useState<string | null>(null);
   const [arcxSurfaces, setArcxSurfaces] = useState<ArcxSurfaceItem[]>([]);
   const [showSections, setShowSections] = useState(false);
   const [activeAgents, setActiveAgents] = useState<Array<{ id: string; status: string }>>([]);
@@ -259,19 +261,6 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
   useEffect(() => {
     refreshHealth();
     void applySavedStudioOverrides();
-    fetch("/api/v1/modules", { headers: { Accept: "application/json" } })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        const list = Array.isArray(d?.modules) ? d.modules : [];
-        const off = new Set<string>();
-        for (const m of list) {
-          if (m && typeof m.id === "string" && m.enabled === false) off.add(m.id);
-        }
-        setDisabledModules(off);
-      })
-      .catch(() => {
-        /* optional */
-      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -309,10 +298,32 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
     [arcxSurfaces],
   );
 
+  // Säulen mit Modul hängen allein am Modulschalter, alle anderen an der Browser-Auswahl.
+  const isPillarVisible = useCallback(
+    (p: NavPillar) => (p.moduleId ? moduleStates?.get(p.moduleId) === true : !hidden.has(p.id)),
+    [hidden, moduleStates],
+  );
+
+  const togglePillar = (p: NavPillar) => {
+    setSectionError(null);
+    if (p.moduleId) {
+      setModuleEnabled(p.moduleId, !isPillarVisible(p)).catch((err: unknown) =>
+        setSectionError(
+          `„${p.title}" konnte nicht umgeschaltet werden: ${err instanceof Error ? err.message : String(err)}`,
+        ),
+      );
+      return;
+    }
+    setHidden((prev) => {
+      const next = new Set(prev);
+      if (next.has(p.id)) next.delete(p.id);
+      else next.add(p.id);
+      return next;
+    });
+  };
+
   const pillars = useMemo(() => {
-    const base = NAV_PILLARS.filter(
-      (p) => !hidden.has(p.id) && (!p.moduleId || !disabledModules.has(p.moduleId)),
-    ).map((p) => ({
+    const base = NAV_PILLARS.filter(isPillarVisible).map((p) => ({
       ...p,
       items: p.items.filter((item) => !hiddenNativeRoutes.has(item.path)),
     }));
@@ -330,7 +341,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
       });
     }
     return base;
-  }, [hidden, disabledModules, hiddenNativeRoutes, customSidebarSurfaces]);
+  }, [isPillarVisible, hiddenNativeRoutes, customSidebarSurfaces]);
 
   const toggleCollapse = (id: string) => {
     setCollapsed((prev) => {
@@ -791,26 +802,22 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
           >
             <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Sektionen ein-/ausblenden</div>
             <div style={{ fontSize: 11, fontFamily: MONO, color: "var(--muted-foreground)", marginBottom: 12 }}>
-              Das Grundsystem bleibt vollständig. Ausgeblendete Sektionen verschwinden nur aus der Navigation.
+              Das Grundsystem bleibt vollständig. Ausgeblendete Sektionen verschwinden nur aus der Navigation. „Wirtschaft &amp; ERP" ruht dann ganz, die Daten bleiben erhalten.
             </div>
             {NAV_PILLARS.map((p) => (
               <label key={p.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 4px", fontSize: 12, cursor: "pointer" }}>
                 <input
                   type="checkbox"
-                  checked={!hidden.has(p.id)}
-                  onChange={() =>
-                    setHidden((prev) => {
-                      const next = new Set(prev);
-                      if (next.has(p.id)) next.delete(p.id);
-                      else next.add(p.id);
-                      return next;
-                    })
-                  }
+                  checked={isPillarVisible(p)}
+                  onChange={() => togglePillar(p)}
                 />
                 <span style={{ flex: 1 }}>{p.title}</span>
                 <span style={{ fontSize: 9.5, fontFamily: MONO, color: "var(--muted-foreground)" }}>{p.items.length} Punkte</span>
               </label>
             ))}
+            {sectionError ? (
+              <div role="alert" style={{ fontSize: 11, color: "#ef233c", marginTop: 8 }}>{sectionError}</div>
+            ) : null}
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
               <button type="button" onClick={() => setShowSections(false)} style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--secondary)", color: "inherit", fontSize: 12, cursor: "pointer" }}>
                 Schließen

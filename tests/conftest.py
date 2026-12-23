@@ -40,6 +40,10 @@ ROOT = Path(__file__).resolve().parents[1]
 # Key — sonst bricht der App-Lifespan beim ersten Test-Client ab.
 os.environ.setdefault("ARCHON_AUDIT_HMAC_KEY", "test-only-" + "a" * 64)
 
+# Der ERP-Bereich ruht ab Werk (M150). Sein Code bleibt erhalten und getestet;
+# den Ruhezustand prueft tests/test_erp_ruht.py.
+os.environ.setdefault("ARCHON_ENABLED_MODULES", "erp_alpha")
+
 # Ein aeusserer Trace-Kontext (CI-Runner, Agenten-Shell) wuerde sonst in jeden
 # Test hineinlaufen und die erwarteten IDs ueberschreiben.
 for _trace_var in ("TRACEPARENT", "TRACESTATE"):

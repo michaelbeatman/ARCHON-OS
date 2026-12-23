@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, List, Plus, RefreshCw, Search } from "lucide
 import { Badge, Button, Input, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
+import { ERP_MODULE, useModuleEnabled } from "@/lib/modules";
 import { formatMonthYear } from "./format";
 import {
   CALENDAR_LAYERS,
@@ -63,6 +64,7 @@ export function CalendarToolbar({
   onFocusDaysChange,
 }: CalendarToolbarProps) {
   const { t, lang } = useI18n();
+  const erpEnabled = useModuleEnabled(ERP_MODULE);
   const locale = lang === "de" ? "de-DE" : lang;
 
   return (
@@ -155,7 +157,7 @@ export function CalendarToolbar({
         <span className="text-[10px] font-mono uppercase tracking-wide text-[var(--text-muted)]">
           {t("view.calendar.layers_title", "Ebenen")}
         </span>
-        {CALENDAR_LAYERS.map((layer) => (
+        {CALENDAR_LAYERS.filter((layer) => layer !== "erp" || erpEnabled).map((layer) => (
           <label
             key={layer}
             className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] cursor-pointer select-none"

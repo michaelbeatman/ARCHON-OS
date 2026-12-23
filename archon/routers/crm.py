@@ -1,4 +1,5 @@
 from fastapi import Depends as _ArchonDepends
+from archon.routers._module_gate import require_module as _require_module
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 """Router /api/crm — ausgelagerte Routen.
 
@@ -34,7 +35,7 @@ from archon.core.runtime import (  # noqa: F401
 
 from archon.routers._rbac import require_admin_or_503
 
-router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], deprecated=True)
+router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes), _ArchonDepends(_require_module("erp_alpha"))], deprecated=True)
 
 
 class CrmContactBody(PassthroughBody):

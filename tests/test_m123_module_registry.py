@@ -19,6 +19,7 @@ from backend.module_registry import (
 def test_core_modules_cannot_be_disabled(tmp_path, monkeypatch):
     settings = str(tmp_path / "settings.json")
     monkeypatch.setenv("ARCHON_CORE_ONLY", "1")
+    monkeypatch.delenv("ARCHON_ENABLED_MODULES", raising=False)
 
     for mod_id, meta in MODULE_CATALOG.items():
         if meta["tier"] == "core":
@@ -35,14 +36,15 @@ def test_addon_and_alpha_modules_toggle_persistently(tmp_path, monkeypatch):
     monkeypatch.delenv("ARCHON_ENABLED_MODULES", raising=False)
     settings = str(tmp_path / "settings.json")
 
-    assert is_module_enabled("erp_alpha", settings_path=settings) is True
-    res = set_module_enabled("erp_alpha", False, settings_path=settings)
-    assert res["enabled"] is False
+    # Der ERP-Bereich ruht ab Werk (M150).
     assert is_module_enabled("erp_alpha", settings_path=settings) is False
-
-    res2 = set_module_enabled("erp_alpha", True, settings_path=settings)
-    assert res2["enabled"] is True
+    res = set_module_enabled("erp_alpha", True, settings_path=settings)
+    assert res["enabled"] is True
     assert is_module_enabled("erp_alpha", settings_path=settings) is True
+
+    res2 = set_module_enabled("erp_alpha", False, settings_path=settings)
+    assert res2["enabled"] is False
+    assert is_module_enabled("erp_alpha", settings_path=settings) is False
 
 
 def test_modules_api_list_and_locked_core_guard(tmp_path, monkeypatch):

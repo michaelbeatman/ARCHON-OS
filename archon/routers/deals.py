@@ -1,4 +1,5 @@
 from fastapi import Depends as _ArchonDepends
+from archon.routers._module_gate import require_module as _require_module
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 """Deals Pipeline & Forecast Router.
 
@@ -13,7 +14,7 @@ from archon.routers._rbac import require_admin_or_503
 
 from archon.routers._validated_body import TypedBody, PassthroughBody, as_payload
 
-router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["deals"])
+router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes), _ArchonDepends(_require_module("erp_alpha"))], tags=["deals"])
 
 
 class DealSaveBody(PassthroughBody):

@@ -18,6 +18,7 @@ from fastapi import Depends as _ArchonDepends
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator  # noqa: E402
 
+from archon.routers._module_gate import require_module as _require_module
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import (
     get_session_actor,
@@ -28,6 +29,9 @@ from archon.routers._rbac import (
 logger = logging.getLogger("archon.routers.v2_capabilities")
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["archon_v2"])
+
+# Treasury gehoert zum ERP-Bereich, die uebrigen Routen hier nicht.
+_ERP_ONLY = [_ArchonDepends(_require_module("erp_alpha"))]
 
 
 # --- Pydantic-v2 Payload-Modelle (Etappe 3, Teil 1) --------------------------
@@ -792,14 +796,14 @@ def _treasury_actor(request: Request) -> str:
         return "anonymous"
 
 
-@router.get("/api/v2/treasury/overview")
+@router.get("/api/v2/treasury/overview", dependencies=_ERP_ONLY)
 async def api_v2_treasury_overview(request: Request):
     require_admin_or_503(request)
     from backend.treasury_engine import get_treasury_overview
     return {"status": "ok", **(await asyncio.to_thread(get_treasury_overview, user_id=_treasury_actor(request)))}
 
 
-@router.post("/api/v2/treasury/accounts")
+@router.post("/api/v2/treasury/accounts", dependencies=_ERP_ONLY)
 async def api_v2_treasury_accounts_save(request: Request, req: TreasuryAccountSaveRequest):
     require_admin_or_503(request)
     from backend.passkey_hitl import consume_hitl_proof_token, is_passkey_required
@@ -827,7 +831,7 @@ async def api_v2_treasury_accounts_save(request: Request, req: TreasuryAccountSa
         )
 
 
-@router.delete("/api/v2/treasury/accounts/{acc_id}")
+@router.delete("/api/v2/treasury/accounts/{acc_id}", dependencies=_ERP_ONLY)
 async def api_v2_treasury_accounts_delete(request: Request, acc_id: str):
     require_admin_or_503(request)
     from backend.passkey_hitl import consume_hitl_proof_token, is_passkey_required
@@ -846,7 +850,7 @@ async def api_v2_treasury_accounts_delete(request: Request, acc_id: str):
     return {"status": "ok", "deleted": acc_id}
 
 
-@router.post("/api/v2/treasury/payments/request")
+@router.post("/api/v2/treasury/payments/request", dependencies=_ERP_ONLY)
 async def api_v2_treasury_payment_request(request: Request, req: TreasuryPaymentRequest):
     require_admin_or_503(request)
     from backend.treasury_engine import request_payment
@@ -866,7 +870,7 @@ async def api_v2_treasury_payment_request(request: Request, req: TreasuryPayment
         raise HTTPException(status_code=404, detail=str(exc))
 
 
-@router.post("/api/v2/treasury/payments/{tx_id}/approve")
+@router.post("/api/v2/treasury/payments/{tx_id}/approve", dependencies=_ERP_ONLY)
 async def api_v2_treasury_payment_approve(
     request: Request,
     tx_id: str,
@@ -899,7 +903,7 @@ async def api_v2_treasury_payment_approve(
         raise HTTPException(status_code=404, detail=str(exc))
 
 
-@router.post("/api/v2/treasury/payments/{tx_id}/reject")
+@router.post("/api/v2/treasury/payments/{tx_id}/reject", dependencies=_ERP_ONLY)
 async def api_v2_treasury_payment_reject(
     request: Request,
     tx_id: str,

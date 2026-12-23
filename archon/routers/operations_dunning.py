@@ -1,4 +1,5 @@
 from fastapi import Depends as _ArchonDepends
+from archon.routers._module_gate import require_module as _require_module
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes, require_admin_or_503
 """Sub-Router fuer Mahnwesen & Debitorenmanagement (Dunning Engine).
 
@@ -9,7 +10,7 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, Body, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
+router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes), _ArchonDepends(_require_module("erp_alpha"))])
 
 
 class InvoiceCreateRequest(BaseModel):

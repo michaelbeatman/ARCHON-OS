@@ -15,6 +15,7 @@ from archon.core.runtime import logger
 
 
 from backend._mixin_protocols import CalendarMixinBase
+from backend.module_registry import is_module_enabled
 
 
 class CalendarEventsMixin(CalendarMixinBase):
@@ -425,7 +426,7 @@ class CalendarEventsMixin(CalendarMixinBase):
                     events.extend(self._expand_recurring(ev, start_date, end_date))
         if source in ("all", "kanban"):
             events.extend(self._collect_kanban_deadlines())
-        if source in ("all", "erp"):
+        if source in ("all", "erp") and is_module_enabled("erp_alpha"):
             events.extend(self._collect_erp_due_dates(company_id=cid))
         if source in ("all", "n8n"):
             events.extend(self._collect_n8n_routines(start_date, end_date))

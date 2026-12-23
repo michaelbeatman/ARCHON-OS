@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
-import { DASHBOARD, NAV_ITEMS } from "@/nav/navigation";
+import { DASHBOARD, NAV_ITEMS, NAV_PILLARS } from "@/nav/navigation";
+import { useModuleStates } from "@/lib/modules";
 import { Sidebar } from "@/shell/Sidebar";
 import { ErrorBoundary } from "@/shell/ErrorBoundary";
 import { ROUTE_VIEWS } from "@/views/routes";
@@ -142,6 +143,9 @@ function AppShell() {
   const navItem = NAV_ITEMS.find((i) => i.path === path);
   const key = isDashboard ? "dashboard" : extSurfaceId ? `ext:${extSurfaceId}` : navItem?.id ?? "";
   const View = ROUTE_VIEWS[key];
+  const moduleStates = useModuleStates();
+  const moduleId = NAV_PILLARS.find((p) => p.items.some((i) => i.id === key))?.moduleId;
+  const moduleOff = moduleId !== undefined && moduleStates?.get(moduleId) !== true;
 
   return (
     <div
@@ -205,6 +209,12 @@ function AppShell() {
               <DialogHost />
             </Suspense>
           </ErrorBoundary>
+        ) : moduleOff ? (
+          <div style={{ padding: 24, fontSize: 13, color: "#94a3b8" }}>
+            {moduleStates === null
+              ? "Ansicht wird geladen …"
+              : "Dieser Bereich ist ausgeblendet. Einblenden: unten in der Seitenleiste auf „Sektionen“ klicken."}
+          </div>
         ) : View ? (
           <ErrorBoundary resetKey={`${key}:${authEpoch}`}>
             <Suspense fallback={<div style={{ padding: 24, fontSize: 13, color: "#94a3b8" }}>Ansicht wird geladen …</div>}>

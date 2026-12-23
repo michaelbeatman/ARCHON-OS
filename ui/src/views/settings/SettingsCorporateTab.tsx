@@ -27,6 +27,7 @@ import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
+import { ERP_MODULE, useModuleEnabled } from "@/lib/modules";
 import { useI18n } from "@/lib/i18n";
 import { Banner, Busy, ErrorBanner, LoadingBlock } from "./SettingsKit";
 import { toSettingsError, type SettingsError } from "./shared";
@@ -90,6 +91,7 @@ function hexForPicker(v: string): string {
 
 export function SettingsCorporateTab() {
   const { t } = useI18n();
+  const erpEnabled = useModuleEnabled(ERP_MODULE);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<SettingsError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -242,6 +244,7 @@ export function SettingsCorporateTab() {
   };
 
   const loadErpDocs = async (cid: string) => {
+    if (!erpEnabled) return;
     try {
       const tenant = (window as unknown as { activeTenantId?: string }).activeTenantId || "";
       const useCid = tenant || cid;
@@ -255,6 +258,7 @@ export function SettingsCorporateTab() {
   };
 
   const loadCrmEntities = async (cid: string) => {
+    if (!erpEnabled) return;
     try {
       const data = await apiFetch<Rec>(`/api/erp/entities?company_id=${encodeURIComponent(cid || "archon-systems")}`);
       const list = Array.isArray(data.entities) ? data.entities : Array.isArray(data.items) ? data.items : [];
@@ -930,7 +934,7 @@ export function SettingsCorporateTab() {
                 ))}
               </select>
             </div>
-            <div className="space-y-1.5 rounded-lg border border-[color-mix(in_srgb,var(--ds-accent)_25%,transparent)] bg-[var(--ds-accent)]/5 p-2.5">
+            <div hidden={!erpEnabled} className="space-y-1.5 rounded-lg border border-[color-mix(in_srgb,var(--ds-accent)_25%,transparent)] bg-[var(--ds-accent)]/5 p-2.5">
               <div className="flex items-center justify-between">
                 <label htmlFor="tmpl-select-erp-doc" className="text-[10.5px] font-bold tracking-wider text-[var(--ds-accent)] uppercase">
                   {t("view.corporate.field_erp_doc", "ERP-Beleg verknüpfen")}
@@ -949,9 +953,9 @@ export function SettingsCorporateTab() {
             <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)]/50 p-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold">{t("view.corporate.recipient_title", "Empfänger / Vertragspartner")}</span>
-                <span className="font-mono text-[9.5px] text-[var(--ds-accent)]">{t("view.corporate.recipient_badge", "Live-CRM")}</span>
+                <span hidden={!erpEnabled} className="font-mono text-[9.5px] text-[var(--ds-accent)]">{t("view.corporate.recipient_badge", "Live-CRM")}</span>
               </div>
-              <div>
+              <div hidden={!erpEnabled}>
                 <label className="block text-[10px] text-[var(--ds-text-muted)]" htmlFor="tmpl-select-crm-entity">
                   {t("view.corporate.field_crm_pick", "Aus Adressstamm (Mandanten-DB) übernehmen")}
                 </label>

@@ -96,10 +96,10 @@ def install() -> bool:
     if not getattr(server_cls, "_archon_total_shutdown_patched", False):
         original_shutdown = server_cls.shutdown
 
-        async def _shutdown_bounded(self):
+        async def _shutdown_bounded(self, *args, **kwargs):
             try:
                 await asyncio.wait_for(
-                    original_shutdown(self), timeout=TOTAL_SHUTDOWN_BUDGET_SECONDS
+                    original_shutdown(self, *args, **kwargs), timeout=TOTAL_SHUTDOWN_BUDGET_SECONDS
                 )
             except asyncio.TimeoutError:
                 logger.error(

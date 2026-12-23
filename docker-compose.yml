@@ -285,6 +285,9 @@ services:
       - ./.agents/skills:/app/.agents/skills:ro
       - ./antigravity_complete_skills_package:/app/antigravity_complete_skills_package:ro
       - ${ARCHON_OBSIDIAN_DIR:-./obsidian_vault}:/opt/data/obsidian
+    # Gesamtbudget beim Beenden sind 25 s (uvicorn_shutdown_guard); Docker
+    # wuerde sonst nach 10 s hart abbrechen.
+    stop_grace_period: 30s
     healthcheck:
       # Audit D10 + P0-Followup: /livez statt /health — Antigravitys
       # Loop-Liveness meldet bei Event-Loop-Hang 503, Docker restartet dann.

@@ -56,6 +56,7 @@ _PREFIX_CASES = [
     ("archon.routers.skills", "skills: "),
     ("archon.routers.mission_control", "mission_control: "),
     ("archon.routers.onboarding", "onboarding: "),
+    ("archon.routers.monitoring_settings", "monitoring_settings: "),
     ("archon.routers.demo", "demo: "),
     ("archon.routers.mcp_gateway", "mcp_gateway: "),
     ("archon.routers.squad_packs", "squad_packs: "),

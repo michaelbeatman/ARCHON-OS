@@ -77,15 +77,18 @@ def test_m3_dr_is_decoupled_from_observability_in_ansible_and_compose():
 # D10-M4 — Dead-Man-Switch: Pflicht-Env + unabhaengiger Heartbeat
 # ---------------------------------------------------------------------------
 
-def test_m4_deadman_switch_has_required_env_and_independent_heartbeat():
+def test_m4_deadman_switch_is_visible_and_has_independent_heartbeat():
     compose = _read("docker-compose.yml")
     tasks = _read("ansible/roles/archon_node/tasks/main.yml")
     variables = _read("ansible/roles/archon_node/vars/main.yml")
 
-    required = "${ARCHON_HEARTBEAT_WEBHOOK_URL:?ARCHON_HEARTBEAT_WEBHOOK_URL muss in .env gesetzt sein"
-    # Produzent (archon-os) UND externer Autoheal duerfen nicht ohne Empfaenger starten.
-    assert compose.count(required) >= 2
-    assert "${ARCHON_HEARTBEAT_WEBHOOK_URL:-}" not in compose
+    # Kein Startabbruch mehr ohne Adresse: das Lebenszeichen ist in der
+    # Oberflaeche einstellbar. Eingeschaltet ohne Adresse meldet /readyz.
+    assert "${ARCHON_HEARTBEAT_WEBHOOK_URL:-}" in compose
+    assert '"missing_url"' in _read("archon/services/health_probes.py")
+
+    # Der Server-Deploy verlangt weiterhin einen Empfaenger.
+    assert "grep -qE '^ARCHON_HEARTBEAT_WEBHOOK_URL=.+' .env" in tasks
 
     # Fail-Fast im Ansible-Deploy, bevor Container gestartet werden.
     assert "docker compose -f {{ archon_compose_file }} config --quiet" in tasks

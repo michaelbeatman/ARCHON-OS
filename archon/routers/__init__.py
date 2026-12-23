@@ -371,6 +371,14 @@ def register_late_routers(
         load_errors.append("onboarding: " + str(_err_onb))
 
     try:
+        from archon.routers.monitoring_settings import router as _monitoring_settings_r
+        app.include_router(_monitoring_settings_r)
+    except Exception as _err_mon:
+        logger.warning(f"[Router] monitoring_settings nicht geladen: {_err_mon}")
+
+        load_errors.append("monitoring_settings: " + str(_err_mon))
+
+    try:
         from archon.routers.demo import router as _demo_r
         app.include_router(_demo_r)
     except Exception as _err_demo:

@@ -204,13 +204,15 @@ def run_readiness_sync_checks(get_state_db: Callable[[], Any]) -> List[str]:
     try:
         # I3: H5 meldet einen ausgefallenen Heartbeat-Webhook als
         # fleet_self_healing=degraded. Das darf nicht still als ready durchgehen.
-        from backend.fleet_self_healing import get_heartbeat_webhook_failure_count
+        from backend.fleet_self_healing import get_heartbeat_webhook_failure_count, heartbeat_settings
 
         _webhook_failures = int(get_heartbeat_webhook_failure_count() or 0)
         if _webhook_failures > 0:
             problems.append(
                 f"fleet_self_healing: degraded (webhook_failures={_webhook_failures})"
             )
+        if heartbeat_settings()["state"] == "missing_url":
+            problems.append("dead_man_switch: eingeschaltet, aber ohne Empfaenger-Adresse")
     except Exception as exc:
         problems.append(f"fleet_self_healing_check: {exc}")
     try:

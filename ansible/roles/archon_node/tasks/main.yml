@@ -129,15 +129,23 @@
 
 - name: Fail fast on Compose contract before starting the stack (Audit D10/M3+M4)
   # W5-C: `docker compose config --quiet` loest die ${VAR:?...}-Pflicht-Env
-  # auf (ARCHON_HEARTBEAT_WEBHOOK_URL) und verifiziert die gehaertete Compose.
-  # Ohne echten Empfaenger bricht der Deploy HIER ab, statt einen stillen
-  # Dead-Man-Switch zu deployen. Ensures no override file is merged: -f is
+  # auf und verifiziert die gehaertete Compose. Ensures no override file is merged: -f is
   # explicit in every downstream command of this role.
   command:
     cmd: "docker compose -f {{ archon_compose_file }} config --quiet"
     chdir: "{{ archon_install_root }}"
   become_user: "{{ archon_user_name }}"
   changed_when: false
+
+- name: Require a heartbeat receiver before starting the stack (Audit D10/M4)
+  # Compose startet auch ohne Adresse. Auf dem Server braucht der Cron-Heartbeat
+  # aber einen Empfaenger, deshalb bricht der Deploy hier ab.
+  command:
+    cmd: "grep -qE '^ARCHON_HEARTBEAT_WEBHOOK_URL=.+' .env"
+    chdir: "{{ archon_install_root }}"
+  become_user: "{{ archon_user_name }}"
+  changed_when: false
+  when: archon_deadman_enabled | bool
 
 - name: Launch Docker Compose stack
   command:
@@ -305,7 +313,7 @@
   # raus. Empfänger-Contract: status:ok gilt NUR mit source:archon-cron-heartbeat;
   # In-App-`stale` darf nie durch diesen Cron ueberschrieben werden.
   # Die Webhook-URL bleibt NUR in der .env (nicht in crontab -l sichtbar);
-  # Compose erzwingt sie zusaetzlich ueber ${...:?...}.
+  # eine eigene Aufgabe vor dem Start prueft, dass sie gesetzt ist.
   cron:
     name: "archon-deadman-heartbeat"
     minute: "*/5"

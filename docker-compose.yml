@@ -182,13 +182,10 @@ services:
       # im Code und umgehen damit die Ratio. Keine echten Keys/Endpunkte hier.
       - OTEL_TRACES_SAMPLER=${OTEL_TRACES_SAMPLER:-parentbased_traceidratio}
       - OTEL_TRACES_SAMPLER_ARG=${OTEL_TRACES_SAMPLER_ARG:-1.0}
-      # W5-C/D10-M4: Pflicht-Env. Ohne echten Empfaenger ist der Dead-Man-
-      # Switch wirkungslos (fleet_self_healing.py setzt
-      # dead_man_switch_configured nur bei erreichbarem Ziel). `${VAR:?...}`
-      # laesst `docker compose config/up` hart abbrechen — kein stilles
-      # `dead_man_switch_configured: false` im Produktiv-Deploy.
-      # Kein erfundenes Ziel: der Betreiber traegt die URL in .env ein.
-      - ARCHON_HEARTBEAT_WEBHOOK_URL=${ARCHON_HEARTBEAT_WEBHOOK_URL:?ARCHON_HEARTBEAT_WEBHOOK_URL muss in .env gesetzt sein (Dead-Man-Switch ohne Empfaenger wirkungslos, Audit D10-M4)}
+      # Externes Lebenszeichen. Leer = aus; einstellbar auch unter
+      # Einstellungen > Container, der dort gespeicherte Stand geht vor.
+      # Eingeschaltet ohne Adresse meldet /readyz (health_probes.py).
+      - ARCHON_HEARTBEAT_WEBHOOK_URL=${ARCHON_HEARTBEAT_WEBHOOK_URL:-}
       # 0 = Heartbeat-Webhook bewusst aus (Rechner ohne Alarm-Empfaenger).
       - ARCHON_DEAD_MAN_SWITCH_ENABLED=${ARCHON_DEAD_MAN_SWITCH_ENABLED:-}
       # Audit D10 / E2E 24.11.2026: Liveness-Schwellen an den 3-s-Healthcheck-
@@ -1321,9 +1318,6 @@ services:
       - AUTOHEAL_TARGET_URL=${AUTOHEAL_TARGET_URL:-http://archon-os:8501/livez}
       # R3-10-11: vor jedem Eingriff den echten Drain-Status lesen.
       - AUTOHEAL_DRAIN_STATUS_URL=${AUTOHEAL_DRAIN_STATUS_URL:-http://archon-os:8501/api/system/drain/status}
-      # W5-C/D10-M4: gleicher Pflicht-Env-Vertrag wie in archon-os. Der
-      # externe Autoheal darf nicht ohne Dead-Man-Empfaenger starten.
-      - ARCHON_HEARTBEAT_WEBHOOK_URL=${ARCHON_HEARTBEAT_WEBHOOK_URL:?ARCHON_HEARTBEAT_WEBHOOK_URL muss in .env gesetzt sein (Dead-Man-Switch ohne Empfaenger wirkungslos, Audit D10-M4)}
       - AUTOHEAL_CONTAINER=${ARCHON_CONTAINER_NAME:-ARCHON-OS}
       # BLOCKER B3: Werte aus .env.example, auf <15 s abgestimmt
       # (5 × 2 + 2 = 12 s Erkennung). Nicht auf 30/5/5/1 zuruecksetzen —

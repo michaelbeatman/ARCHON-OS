@@ -83,8 +83,8 @@ archon_dr_enabled: true
 
 # Audit D10/M4 (W5-C): externer Dead-Man-Switch. Der Cron-Heartbeat wird
 # unabhaengig vom ueberwachten 30-s-In-App-Loop geschrieben und braucht einen
-# echten Empfaenger (ARCHON_HEARTBEAT_WEBHOOK_URL in .env, von Compose
-# erzwungen). Ohne Empfaenger bricht der Deploy am config-Gate ab.
+# echten Empfaenger (ARCHON_HEARTBEAT_WEBHOOK_URL in .env). Ohne Empfaenger
+# bricht der Deploy vor dem Start ab.
 archon_deadman_enabled: true
 
 # Audit D10/F1a (Welle F1a): 7 Tage lokal / 180 Tage NAS sind ein

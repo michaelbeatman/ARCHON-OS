@@ -11,11 +11,10 @@ import json
 import logging
 import os
 import time
-import urllib.request
 from typing import Any, Dict, List, Optional
 
 from archon.core.cache import ttl_cache  # noqa: E402
-from backend import fleet_restart_policy
+from backend import dead_man_switch, fleet_restart_policy
 from utils.docker_client import DockerClient, DockerError, validate_container_name
 
 logger = logging.getLogger("archon.fleet_self_healing")
@@ -168,33 +167,23 @@ def _status_config_paths() -> List[str]:
 
 
 def _is_dead_man_switch_enabled() -> bool:
-    """Dead-Man-Switch ist aktiv, wenn explizit eingeschaltet oder ARCHON_HEARTBEAT_WEBHOOK_URL gesetzt ist."""
+    """Gespeicherte Einstellung, sonst ARCHON_DEAD_MAN_SWITCH_ENABLED, sonst: Adresse vorhanden."""
+    saved = dead_man_switch.load_saved()
+    if saved is not None:
+        return bool(saved["enabled"])
     raw = os.environ.get("ARCHON_DEAD_MAN_SWITCH_ENABLED", "").strip().lower()
     if raw in ("1", "true", "yes", "on"):
         return True
     if raw in ("0", "false", "no", "off"):
         return False
-    if os.environ.get("ARCHON_HEARTBEAT_WEBHOOK_URL", "").strip():
-        return True
-    try:
-        from backend.settings_json import load_settings
-        cfg = load_settings("settings.json")
-        if isinstance(cfg, dict) and "dead_man_switch_enabled" in cfg:
-            return bool(cfg.get("dead_man_switch_enabled"))
-    except Exception:
-        pass
-    return False
+    return bool(os.environ.get("ARCHON_HEARTBEAT_WEBHOOK_URL", "").strip())
 
 
-def _get_heartbeat_webhook_url() -> str:
-    """Liest Env-Override oder die bestehende evey-status-Plugin-Config.
-
-    Audit D10: ohne externen Dead-Man-Switch ist der Selbstheilungsloop
-    blind — ein haengender Watchdog wird nicht gemeldet. Die URL kann
-    deshalb explizit ueber ARCHON_HEARTBEAT_WEBHOOK_URL gesetzt werden.
-    """
-    if not _is_dead_man_switch_enabled():
-        return ""
+def configured_heartbeat_url() -> str:
+    """Adresse des Empfaengers, auch wenn das Lebenszeichen gerade aus ist."""
+    saved = dead_man_switch.load_saved()
+    if saved is not None:
+        return str(saved.get("url") or "").strip()
     env_url = os.environ.get("ARCHON_HEARTBEAT_WEBHOOK_URL", "").strip()
     if env_url:
         return env_url
@@ -211,8 +200,42 @@ def _get_heartbeat_webhook_url() -> str:
     return ""
 
 
+def _get_heartbeat_webhook_url() -> str:
+    """Adresse, an die gesendet wird; leer, solange das Lebenszeichen aus ist."""
+    return configured_heartbeat_url() if _is_dead_man_switch_enabled() else ""
+
+
+def reset_heartbeat_state() -> None:
+    """Nach einer Aenderung zaehlen Fehler und Erfolge des alten Empfaengers nicht mehr."""
+    global _HEARTBEAT_WEBHOOK_LAST_TS, _HEARTBEAT_WEBHOOK_FAILURES
+    _HEARTBEAT_WEBHOOK_LAST_TS = 0.0
+    _HEARTBEAT_WEBHOOK_FAILURES = 0
+    _report_webhook_alert(False, 0)
+
+
+def heartbeat_settings() -> Dict[str, Any]:
+    """Stand fuer die Oberflaeche, ohne die Adresse im Klartext."""
+    enabled = _is_dead_man_switch_enabled()
+    url = configured_heartbeat_url()
+    if not enabled:
+        state = "off"
+    elif not url:
+        state = "missing_url"
+    elif _HEARTBEAT_WEBHOOK_FAILURES:
+        state = "failing"
+    else:
+        state = "ok" if _HEARTBEAT_WEBHOOK_LAST_TS else "waiting"
+    return {
+        "enabled": enabled,
+        "url_hint": dead_man_switch.url_hint(url),
+        "state": state,
+        "last_success_ts": _HEARTBEAT_WEBHOOK_LAST_TS or None,
+        "source": "settings" if dead_man_switch.load_saved() is not None else "env",
+    }
+
+
 def _post_heartbeat_webhook(status: str, *, force: bool = False, **extra: Any) -> bool:
-    """POST an den konfigurierten Dead-Man-Switch (timeout=5). Keine URL = no-op."""
+    """Lebenszeichen an den konfigurierten Empfaenger. Keine URL = no-op."""
     url = _get_heartbeat_webhook_url()
     if not url:
         return False
@@ -220,45 +243,8 @@ def _post_heartbeat_webhook(status: str, *, force: bool = False, **extra: Any) -
     now = time.time()
     if not force and (now - _HEARTBEAT_WEBHOOK_LAST_TS) < _HEARTBEAT_WEBHOOK_MIN_INTERVAL:
         return False
-    payload = {
-        "service": "archon-os",
-        "status": status,
-        "timestamp": datetime.datetime.now().isoformat(),
-        **extra,
-    }
-    # F-036: exakt dieselbe kompakte Serialisierung wie alle anderen HMAC-Sender,
-    # damit ein n8n-Empfaenger mit JSON.stringify() dieselben Bytes signiert.
-    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), default=str).encode("utf-8")
-    headers = {"Content-Type": "application/json"}
     try:
-        ack_body = b""
-        try:
-            from utils.safe_http import safe_http_request, webhook_signature_headers
-            headers.update(webhook_signature_headers(body))
-            status_code, _resp_headers, ack_body = safe_http_request(
-                url, method="POST", headers=headers, data=body, timeout=5.0
-            )
-            if int(status_code) < 200 or int(status_code) >= 300:
-                raise RuntimeError(f"HTTP {status_code}")
-        except ImportError:
-            req = urllib.request.Request(url, data=body, headers=headers, method="POST")
-            with urllib.request.urlopen(req, timeout=5.0) as resp:
-                ack_body = resp.read(1024)
-                if int(getattr(resp, "status", 200)) >= 300:
-                    raise RuntimeError(f"HTTP {resp.status}")
-        # D12/HIGH + D06/MED: HTTP 200 OHNE Nutzlast ist kein Dead-Man-Ack.
-        ack_text = (ack_body or b"").decode("utf-8", errors="ignore").strip()
-        if not ack_text:
-            raise ValueError("EMPTY_WEBHOOK_ACK")
-        try:
-            ack = json.loads(ack_text)
-        except (ValueError, TypeError):
-            ack = None
-        if isinstance(ack, dict):
-            ack_status = str(ack.get("status") or "").strip().lower()
-            if ack_status in ("error", "failed", "blocked", "rejected", "denied", "invalid_signature"):
-                raise ValueError(f"WEBHOOK_ACK_REJECTED: {ack_status}")
-        logger.debug("[DeadManSwitch] Heartbeat-Ack: %s", ack_text[:120])
+        dead_man_switch.send(url, status, **extra)
     except Exception as exc:
         # URL/key nie loggen — nur den Fehlertyp. N10-F03: der letzte
         # Erfolg darf nach einem Fehlschlag nicht als Beweis weiter gelten.
@@ -269,6 +255,18 @@ def _post_heartbeat_webhook(status: str, *, force: bool = False, **extra: Any) -
 
     _HEARTBEAT_WEBHOOK_LAST_TS = now
     _HEARTBEAT_WEBHOOK_FAILURES = 0
+    return True
+
+
+def send_test_heartbeat() -> bool:
+    """Ein einzelnes Lebenszeichen auf Knopfdruck; geht auch vor dem Einschalten."""
+    if _is_dead_man_switch_enabled():
+        return _post_heartbeat_webhook("ok", force=True)
+    try:
+        dead_man_switch.send(configured_heartbeat_url(), "ok")
+    except Exception as exc:
+        logger.warning("[DeadManSwitch] Test-Lebenszeichen fehlgeschlagen: %s", type(exc).__name__)
+        return False
     return True
 
 

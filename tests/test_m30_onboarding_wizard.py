@@ -673,3 +673,28 @@ def test_telegram_getme_verification_and_token_redaction(
     assert tg_ver["bot_username"] == "archon_exec_bot"
     assert "ABCDEFGHIJKLMNOPQRSTUVWX" not in resp.text
 
+
+def test_complete_speichert_das_lebenszeichen(isolated_onboarding_paths, monkeypatch):
+    from backend import dead_man_switch, fleet_self_healing
+
+    config = isolated_onboarding_paths["tmp"] / "monitoring.json"
+    monkeypatch.setattr(dead_man_switch, "CONFIG_FILE", str(config))
+    monkeypatch.setattr(fleet_self_healing, "_report_webhook_alert", lambda *a: None)
+    monkeypatch.setenv("ARCHON_DEAD_MAN_SWITCH_ENABLED", "0")
+    app = FastAPI()
+    app.include_router(onboarding_router)
+    client = TestClient(app)
+    url = "http://uptime-kuma:3001/api/push/geheim"
+    payload = {
+        "company_profile": {"company_name": "Test GmbH"},
+        "integrations": {"dead_man_switch_enabled": False, "heartbeat_webhook_url": None},
+        "sync_souls": False,
+    }
+    assert client.post("/api/onboarding/complete", json=payload).status_code == 200
+    assert not config.exists()
+    payload["integrations"] = {"dead_man_switch_enabled": True, "heartbeat_webhook_url": url}
+    assert client.post("/api/onboarding/complete", json=payload).status_code == 200
+    assert json.loads(config.read_text(encoding="utf-8")) == {"enabled": True, "url": url}
+    status = client.get("/api/onboarding/status")
+    assert status.json()["heartbeat"]["enabled"] is True
+    assert "geheim" not in status.text

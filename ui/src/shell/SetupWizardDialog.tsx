@@ -103,10 +103,10 @@ const WIZARD_STRINGS = {
     "linkedin_token": "LinkedIn Access-Token (Social-Media-Publishing)",
     "github_token": "GitHub Personal Access Token (Repos & PR-Automation)",
     "brave_key": "Brave Search API-Key (Research Scout)",
-    "dms_section": "Dead-Man-Switch & Externer Heartbeat (Monitoring / Alertmanager)",
-    "dms_desc": "Sendet alle 120s ein Lebenszeichen an einen externen Empfänger (z. B. Alertmanager, Uptime Kuma oder Healthchecks.io), damit ein kompletter System-Hänger außerhalb von Archon OS erkannt wird. Im lokalen Einzelbetrieb standardmäßig deaktiviert.",
-    "dms_enable": "Externen Dead-Man-Switch aktivieren (ARCHON_DEAD_MAN_SWITCH_ENABLED)",
-    "dms_url": "Heartbeat Webhook-URL (ARCHON_HEARTBEAT_WEBHOOK_URL)",
+    "dms_section": "Lebenszeichen für den Serverbetrieb (Dead-Man-Switch)",
+    "dms_desc": "Archon meldet sich alle zwei Minuten bei einem Dienst auf einem anderen Rechner, z. B. Healthchecks.io oder Uptime Kuma. Bleibt die Meldung aus, schlägt dieser Dienst Alarm. Auf einem Laptop kann es aus bleiben. Später änderbar unter Einstellungen > Container, dort steht auch der Alertmanager.",
+    "dms_enable": "Lebenszeichen senden",
+    "dms_url": "Adresse des Empfängers",
     "step4_title": "Spezialisten-Domänen aktivieren (70 Spezialisten)",
     "step4_desc": "Wählen Sie die aktiven Fachbereiche für Mission Control und den AI Boardroom. Die kompakten SOUL-Direktiven werden automatisch synchronisiert.",
     "select_all": "Alle auswählen (8)",
@@ -223,10 +223,10 @@ const WIZARD_STRINGS = {
     "linkedin_token": "LinkedIn Access Token (Social Publishing)",
     "github_token": "GitHub Personal Access Token (Code & PRs)",
     "brave_key": "Brave Search API Key (Research Scout)",
-    "dms_section": "Dead-Man-Switch & External Heartbeat (Monitoring / Alertmanager)",
-    "dms_desc": "Sends a heartbeat every 120s to an external receiver (e.g. Alertmanager, Uptime Kuma, or Healthchecks.io) so a full system freeze is detected outside Archon OS. Disabled by default for local setups.",
-    "dms_enable": "Enable external Dead-Man-Switch (ARCHON_DEAD_MAN_SWITCH_ENABLED)",
-    "dms_url": "Heartbeat Webhook URL (ARCHON_HEARTBEAT_WEBHOOK_URL)",
+    "dms_section": "Heartbeat for Server Operation (Dead Man's Switch)",
+    "dms_desc": "Archon reports every two minutes to a service on another machine, e.g. Healthchecks.io or Uptime Kuma. If the report stops, that service raises the alarm. You can leave this off on a laptop. Change it later under Settings > Container, where you also find the Alertmanager.",
+    "dms_enable": "Send heartbeat",
+    "dms_url": "Receiver address",
     "step4_title": "Activate Specialist Domains (70 Specialists)",
     "step4_desc": "Select which specialist departments should be active in Mission Control and the AI Boardroom. Compact SOUL directives will be synchronized automatically.",
     "select_all": "Select All (8)",
@@ -542,6 +542,7 @@ export function SetupWizardDialog() {
           n8n_url: asString(intg.n8n_url, "http://localhost:5678") || "http://localhost:5678",
           n8n_webhook_path: asString(intg.n8n_webhook_path, "/webhook/archon-execution") || "/webhook/archon-execution",
           pocketbase_url: asString(intg.pocketbase_url, "http://127.0.0.1:8090") || "http://127.0.0.1:8090",
+          dead_man_switch_enabled: Boolean(asRecord(data.heartbeat).enabled),
           active_domains: activeAdv,
         }));
       } catch {
@@ -584,6 +585,7 @@ export function SetupWizardDialog() {
     : [];
   const channels = asRecord(statusData.channels);
   const integrations = asRecord(statusData.integrations);
+  const heartbeat = asRecord(statusData.heartbeat);
   const existingDetected = Boolean(statusData.existing_data_detected);
 
   const validateStep = useCallback(
@@ -1275,7 +1277,7 @@ export function SetupWizardDialog() {
               <span className="text-[12px] text-[var(--text-primary)]">{wt("dms_enable")}</span>
             </label>
             <FormField label={wt("dms_url")}>
-              <Input className="font-mono" disabled={!form.dead_man_switch_enabled} value={form.heartbeat_webhook_url} placeholder="https://hc-ping.com/... oder http://alertmanager:9093/..." onChange={(e) => patch({ heartbeat_webhook_url: e.target.value })} />
+              <Input className="font-mono" disabled={!form.dead_man_switch_enabled} value={form.heartbeat_webhook_url} placeholder={asString(heartbeat.url_hint) || "https://hc-ping.com/…"} onChange={(e) => patch({ heartbeat_webhook_url: e.target.value })} />
             </FormField>
           </div>
         </section>

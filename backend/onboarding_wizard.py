@@ -22,6 +22,7 @@ from urllib.parse import urlparse
 import httpx
 
 from archon.core.runtime import APP_ROOT, DATA_DIR, WORKSPACE_DIR, atomic_write_json
+from backend import dead_man_switch, fleet_self_healing
 from utils.secret_files import write_secret_file
 
 logger = logging.getLogger("archon.onboarding_wizard")
@@ -1544,11 +1545,28 @@ def get_onboarding_status() -> Dict[str, Any]:
         "providers_catalog": providers_catalog,
         "channels": sanitized_channels,
         "integrations": sanitized_integrations,
+        "heartbeat": fleet_self_healing.heartbeat_settings(),
         "active_domains": [d["id"] for d in domains_summary if d["enabled"]],
         "specialist_domains": domains_summary,
         "total_domains": len(domains_summary),
         "total_specialists": sum(d["specialist_count"] for d in domains_summary),
     }
+
+
+def _heartbeat_change(cfg: Dict[str, Any]) -> Optional[Tuple[bool, str]]:
+    """Nur eine echte Aenderung speichern, sonst wuerde jeder Lauf die .env ueberstimmen."""
+    if cfg.get("dead_man_switch_enabled") is None:
+        return None
+    enabled = bool(cfg["dead_man_switch_enabled"])
+    url = str(cfg.get("heartbeat_webhook_url") or "").strip() if enabled else ""
+    current = fleet_self_healing.heartbeat_settings()
+    if enabled == current["enabled"] and not url:
+        return None
+    if url:
+        dead_man_switch.validate_url(url)
+    elif enabled and not current["url_hint"]:
+        raise ValueError("Zum Einschalten des Lebenszeichens fehlt die Adresse des Empfängers.")
+    return enabled, url
 
 
 def complete_onboarding(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -1597,6 +1615,8 @@ def complete_onboarding(payload: Dict[str, Any]) -> Dict[str, Any]:
     if "\x00" in str(raw_channels.get("obsidian_vault_path") or ""):
         raise ValueError("Invalid null byte in obsidian_vault_path.")
 
+    heartbeat_change = _heartbeat_change(raw_integrations)
+
     normalize_selected_domains(selected_domains)
 
     # Phase 2: Atomic persistence across tenant profile, .env (0600), and settings files
@@ -1606,6 +1626,9 @@ def complete_onboarding(payload: Dict[str, Any]) -> Dict[str, Any]:
         providers_summary = save_providers_and_privacy(raw_providers, zero_egress=zero_egress)
         channels_summary = save_channels_config(raw_channels)
         integrations_summary = save_external_integrations(raw_integrations)
+        if heartbeat_change:
+            dead_man_switch.save(*heartbeat_change)
+            fleet_self_healing.reset_heartbeat_state()
         domains_result = activate_specialist_domains(
             selected_domains,
             language=language,

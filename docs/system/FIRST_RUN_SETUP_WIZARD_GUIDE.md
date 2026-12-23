@@ -158,6 +158,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1 -NonInteractive
 4. **n8n & externe Zugänge:**
    - Hinterlegt die n8n-Basis-URL (Loopback bzw. `host.docker.internal`) und den Webhook-Secret (nur in `.env`, `0600`). Der Verbindungstest ist SSRF-geschützt und erlaubt für HTTP ausschließlich lokale Hosts.
    - Aktiviert optionale externe Kanäle (z. B. GitHub-Webhooks) und prüft deren Erreichbarkeit mit 5-s-Timeout.
+   - Schaltet das Lebenszeichen für den Serverbetrieb ein und speichert die Adresse des Empfängers, siehe [MONITORING_GUIDE.md](MONITORING_GUIDE.md).
 5. **Spezialisten-Domänen (8 Domänen / 70 Spezialisten):**
    - Aktiviert alle oder ausgewählte Fachbereiche und synchronisiert fehlertolerant die kompakten Direktiven über `sync_soul_modes.apply_soul_mode(mode="compact", lang=language)`.
 

@@ -231,6 +231,14 @@ export const SEARCH_INDEX: SearchEntry[] = [
   },
   {
     tab: "services",
+    elementId: "settings-monitoring",
+    title: "Lebenszeichen & Alertmanager",
+    section: "CONTAINER & DIENSTE",
+    description: "Lebenszeichen an einen Empfänger außerhalb (Dead-Man-Switch) und Stand des Alertmanagers.",
+    keywords: ["lebenszeichen", "heartbeat", "dead-man-switch", "alertmanager", "alarm", "überwachung", "monitoring", "uptime kuma", "healthchecks", "server", "24/7"],
+  },
+  {
+    tab: "services",
     elementId: "setting-workspace-dir",
     title: "Workspace Hauptverzeichnis",
     section: "CONTAINER & DIENSTE",

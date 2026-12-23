@@ -95,6 +95,8 @@ class IntegrationsInput(BaseModel):
     linkedin_access_token: Optional[str] = None
     github_token: Optional[str] = None
     brave_api_key: Optional[str] = None
+    dead_man_switch_enabled: Optional[bool] = None
+    heartbeat_webhook_url: Optional[str] = None
 
 
 class OnboardingCompleteRequest(BaseModel):

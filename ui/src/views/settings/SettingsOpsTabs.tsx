@@ -29,6 +29,7 @@ import {
   isWorkspacePersistenceEnabled,
   setWorkspacePersistenceEnabled,
 } from "@/lib/workspacePersistence";
+import { MonitoringPanel } from "./MonitoringPanel";
 import { Banner, Busy, ErrorBanner, Field, LoadingBlock, Panel } from "./SettingsKit";
 import { toSettingsError, type SettingsError } from "./shared";
 
@@ -308,6 +309,7 @@ export function SettingsServicesTab() {
               </div>
             )}
           </Panel>
+          <MonitoringPanel />
           <Panel title={t("settings.services.paths_title", "System-Pfade & Cache-Verwaltung")}>
             <div className="space-y-3">
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

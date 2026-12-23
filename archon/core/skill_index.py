@@ -17,6 +17,8 @@ _SKILL_INDEX_DISK_PATH = os.path.join(DATA_DIR, "hermes_skills_index.json")
 _SKILL_INDEX_LOCK = threading.Lock()
 _SKILL_FILE_INDEX: Dict[str, str] = {}
 _SKILL_FILE_INDEX_TIME: float = 0.0
+_SKILL_INDEX_TTL = 300.0
+_REFRESH_LOCK = threading.Lock()  # gehalten, solange ein Hintergrund-Rundgang laeuft
 
 
 def _atomic_write_json(path: str, data: Any) -> None:
@@ -75,12 +77,47 @@ def get_all_skill_search_roots():
     return roots
 
 
-@_serialized(_SKILL_INDEX_LOCK)
+def _refresh_in_background() -> None:
+    """Startet hoechstens einen Rundgang; Leser behalten solange den alten Index."""
+    if not _REFRESH_LOCK.acquire(blocking=False):
+        return
+
+    def _run() -> None:
+        try:
+            _build_index_locked(force=False)
+        except Exception as exc:
+            logger.warning("[Skills] Index-Auffrischung fehlgeschlagen, alter Stand bleibt: %s", exc)
+        finally:
+            _REFRESH_LOCK.release()
+
+    try:
+        threading.Thread(target=_run, daemon=True, name="skill-index-refresh").start()
+    except RuntimeError:
+        _REFRESH_LOCK.release()
+        raise
+
+
 def build_skills_file_index(force: bool = False):
-    """Globaler, atomar gecachter Index aller SKILL.md-Dateien."""
+    """Globaler Index aller SKILL.md-Dateien.
+
+    Ein abgelaufener Index wird sofort geliefert und im Hintergrund erneuert:
+    der Rundgang ueber den Windows-Mount dauert rund 8 s und lief frueher in
+    der Anfrage des Nutzers. ``force=True`` wartet auf den frischen Stand.
+    """
+    index = _SKILL_FILE_INDEX
+    if force or not index:
+        return _build_index_locked(force=force)
+    if (time.time() - _SKILL_FILE_INDEX_TIME) >= _SKILL_INDEX_TTL:
+        _refresh_in_background()
+    return index
+
+
+@_serialized(_SKILL_INDEX_LOCK)
+def _build_index_locked(force: bool = False):
+    """Rundgang ueber alle Skill-Ordner; immer nur einer gleichzeitig."""
     global _SKILL_FILE_INDEX, _SKILL_FILE_INDEX_TIME
     now = time.time()
-    if not force and _SKILL_FILE_INDEX and (now - _SKILL_FILE_INDEX_TIME) < 300.0:
+    if not force and _SKILL_FILE_INDEX and (now - _SKILL_FILE_INDEX_TIME) < _SKILL_INDEX_TTL:
         return _SKILL_FILE_INDEX
 
     if not force and not _SKILL_FILE_INDEX and os.path.exists(_SKILL_INDEX_DISK_PATH):

@@ -311,9 +311,12 @@ def test_v01_apex_and_lead_tiers_match_ssot():
     assert ceo_apex or tiers["executive_decision_architect"] == 2
     assert tiers["default"] == 1
     assert sum(1 for v in tiers.values() if v == 1) == 1 + ceo_apex
+    # UWE steht nicht im ausgelieferten Organigramm, kann lokal aber eingetragen sein.
+    uwe = tiers.pop("usecase_workflow_architect", None)
+    assert uwe in (None, 2, 3)
     assert sum(1 for v in tiers.values() if v == 2) == 7 - ceo_apex
     assert sum(1 for v in tiers.values() if v == 3) == 64
-    assert sum(1 for v in tiers.values() if v in (1, 2, 3)) == len(org["nodes"])
+    assert sum(1 for v in tiers.values() if v in (1, 2, 3)) == len(org["nodes"]) - (uwe is not None)
     assert tiers["scientific_literature_synthesizer"] == 2
     assert tiers["telegram_bot"] == 3  # Transport, keine Delegationsrechte
     apex = _apex_ids()

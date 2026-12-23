@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { AgentProfile } from "@/lib/api";
-import { ConfirmDialog, ProtectedNotice } from "@/views/profiles/Feedback";
+import { ConfirmDialog } from "@/views/profiles/Feedback";
 import {
   PROTECTED_PROFILE_IDS,
   displayName,
@@ -116,9 +116,4 @@ export function ProfileDeleteDialog({
       />
     </>
   );
-}
-
-/** Kompakter Schutz-Hinweis fuer den Editor (ohne Dialog). */
-export function DeleteProtectedHint({ profileId, t }: { profileId: string; t: TFn }) {
-  return <ProtectedNotice profileId={profileId} t={t} />;
 }

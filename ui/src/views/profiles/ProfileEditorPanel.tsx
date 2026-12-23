@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useState, type RefObject } from "react";
-import { Cpu, Save, Trash2, UserRound } from "lucide-react";
+import { Cpu, UserRound } from "lucide-react";
 import { Badge, Button, Card, EmptyState } from "@/components/ui";
 import type { AgentProfile } from "@/lib/api";
-import { DeleteProtectedHint } from "@/views/profiles/ProfileDeleteDialog";
 import { ProfileEditorFields, type ProfileDraft } from "@/views/profiles/ProfileEditorFields";
 import type { SaveProfilePayload } from "@/views/profiles/useAgentProfiles";
 import {
@@ -16,10 +15,16 @@ import {
   type TFn,
 } from "@/views/profiles/shared";
 
-/** Imperative Aktionen für die Aktionsleiste der Katalog-Spalte (V2). */
+/** Aktionen des Editors für die Leiste am unteren Rand (`ProfileActionBar`). */
 export interface ProfileEditorHandle {
   save: () => void;
-  requestDelete: () => void;
+  reset: () => void;
+}
+
+/** Zustand des Entwurfs, nach dem die Leiste ihre Knöpfe freigibt. */
+export interface EditorState {
+  dirty: boolean;
+  invalid: boolean;
 }
 
 export interface ProfileEditorPanelProps {
@@ -27,11 +32,11 @@ export interface ProfileEditorPanelProps {
   models: ReadonlyArray<string>;
   busy: boolean;
   t: TFn;
-  /** Optionaler Handle für Speichern/Löschen aus der Katalog-Aktionsleiste. */
+  /** Handle für Speichern/Verwerfen aus der Leiste am unteren Rand. */
   handleRef?: RefObject<ProfileEditorHandle | null>;
   onSave: (payload: SaveProfilePayload) => void;
   onToggleFavorite?: (profileId: string) => void;
-  onRequestDelete: (profileId: string) => void;
+  onStateChange: (state: EditorState) => void;
   /** Optionaler Avatar-Draft aus dem Header-Overlay (wird mit Speichern persistiert). */
   avatarDraft?: string | null;
   /** Optionaler Avatar-Fehler aus dem Header-Overlay. */
@@ -73,7 +78,7 @@ export function ProfileEditorPanel({
   t,
   handleRef,
   onSave,
-  onRequestDelete,
+  onStateChange,
   avatarDraft,
   externalAvatarError,
   onModelCommit,
@@ -118,8 +123,11 @@ export function ProfileEditorPanel({
     [draft, onModelCommit, profile?.id],
   );
 
-  // V2: Speichern als Hook VOR dem Early-Return (kein #310) — die
-  // Katalog-Aktionsleiste löst Speichern/Löschen über handleRef aus.
+  const invalid = !draft || !draft.name.trim() || !draft.person_name.trim() || !draft.model.trim();
+  useEffect(() => onStateChange({ dirty, invalid }), [dirty, invalid, onStateChange]);
+
+  // Hooks VOR dem Early-Return (kein #310) — die Leiste am unteren Rand löst
+  // Speichern/Verwerfen über handleRef aus.
   const saveDraft = useCallback(() => {
     if (!profile || !draft) return;
     onSave({
@@ -147,11 +155,9 @@ export function ProfileEditorPanel({
     handleRef,
     () => ({
       save: saveDraft,
-      requestDelete: () => {
-        if (profile) onRequestDelete(profile.id);
-      },
+      reset: () => setDraft(profile ? draftFrom(profile) : null),
     }),
-    [saveDraft, profile, onRequestDelete],
+    [saveDraft, profile],
   );
 
   if (!profile || !draft) {
@@ -171,9 +177,6 @@ export function ProfileEditorPanel({
 
   const locked = isProtectedProfile(profile.id);
   const statusLabel = STATUS_OPTIONS.find((option) => option.value === draft.status);
-  const invalid = !draft.name.trim() || !draft.person_name.trim() || !draft.model.trim();
-
-  const submit = saveDraft;
 
   return (
     <Card className="flex h-full min-h-0 flex-col overflow-hidden">
@@ -242,65 +245,7 @@ export function ProfileEditorPanel({
             />
           )}
         </div>
-
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5">
-          <div className="flex items-center gap-1.5">
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={submit}
-              disabled={busy || invalid || !dirty || profileLocked}
-              title={
-                invalid
-                  ? t("view.agent_profiles.fill_required", "Name, Person und Modell sind Pflichtfelder.")
-                  : undefined
-              }
-            >
-              <Save className="w-3.5 h-3.5" />
-              {busy ? t("ui.agent_profiles.saving", "Speichere…") : t("ui.agent_profiles.save", "Speichern")}
-            </Button>
-            {dirty && !busy && (
-              <Button size="sm" variant="ghost" onClick={() => setDraft(draftFrom(profile))}>
-                {t("view.agent_profiles.reset", "Verwerfen")}
-              </Button>
-            )}
-            {!dirty && !busy && (
-              <span className="text-[10px] text-[var(--text-muted)]">
-                {t("ui.agent_profiles.label_saved", "Gespeichert!")}
-              </span>
-            )}
-          </div>
-
-          {locked ? (
-            <DeleteProtectedHint profileId={profile.id} t={t} />
-          ) : (
-            <div className="flex items-center gap-1.5">
-              {onToggleInactive && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() =>
-                    onToggleInactive(profile.id, profileLocked ? "active" : "inactive")
-                  }
-                  title={
-                    profileLocked
-                      ? "Profil wieder aktivieren"
-                      : "Profil inaktivieren (Schlafmodus, wird beim Cold-Cache-Scan übersprungen)"
-                  }
-                >
-                  {profileLocked ? "Aktivieren" : "Inaktivieren (Zzz)"}
-                </Button>
-              )}
-              <Button size="sm" variant="danger" onClick={() => onRequestDelete(profile.id)} disabled={busy}>
-                <Trash2 className="w-3.5 h-3.5" />
-                {t("ui.agent_profiles.delete", "Löschen")}
-              </Button>
-            </div>
-          )}
-        </div>
       </div>
-
     </Card>
   );
 }

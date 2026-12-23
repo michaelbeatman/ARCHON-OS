@@ -1,22 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Save, Trash2 } from "lucide-react";
+import { CheckCircle2, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { Button, PageHeader, PageShell, Skeleton, Tabs, type TabItem } from "@/components/ui";
+import { PageHeader, PageShell, Skeleton, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { Banner, ErrorBanner, GateBanner } from "@/views/profiles/Feedback";
 import { HeaderAvatarOverlay } from "@/views/profiles/HeaderAvatarOverlay";
+import { ProfileActionBar } from "@/views/profiles/ProfileActionBar";
 import { ProfileActivityPanel } from "@/views/profiles/ProfileActivityPanel";
 import { ProfileChatTab } from "@/views/profiles/ProfileChatTab";
 import { ProfileDeleteDialog } from "@/views/profiles/ProfileDeleteDialog";
 import { ProfileBotScreenTab } from "@/views/profiles/ProfileBotScreenTab";
-import { ProfileEditorPanel, type ProfileEditorHandle } from "@/views/profiles/ProfileEditorPanel";
+import { ProfileEditorPanel, type EditorState, type ProfileEditorHandle } from "@/views/profiles/ProfileEditorPanel";
 import { ProfileGrid } from "@/views/profiles/ProfileGrid";
 import { ProfileMarketplaceTab } from "@/views/profiles/ProfileMarketplaceTab";
 import { ProfileOperationsTab } from "@/views/profiles/ProfileOperationsTab";
 import { ProfilePersonalakteTab } from "@/views/profiles/ProfilePersonalakteTab";
-import { ProfileScorecardStrip } from "@/views/profiles/ProfileScorecardStrip";
 import { ProfileSkillsTab } from "@/views/profiles/ProfileSkillsTab";
 import { ProfileSoulTab } from "@/views/profiles/ProfileSoulTab";
 import { useAgentProfiles, type SaveProfilePayload } from "@/views/profiles/useAgentProfiles";
@@ -24,7 +24,6 @@ import { useSoul } from "@/views/profiles/useSoul";
 import {
   EMPTY_FILTER,
   isLockedProfile,
-  isProtectedProfile,
   type ProfileFilterState,
 } from "@/views/profiles/shared";
 
@@ -181,6 +180,10 @@ export function AgentProfilesView() {
   );
 
   const editorHandleRef = useRef<ProfileEditorHandle | null>(null);
+  const [editorState, setEditorState] = useState<EditorState>({ dirty: false, invalid: true });
+  // Kurze Meldungen passen unter die Überschrift, lange stehen darunter als Box.
+  const shortNotice = controller.notice && controller.notice.length <= 60 ? controller.notice : null;
+  const longNotice = shortNotice ? null : controller.notice;
   const handleNewProfile = () => {
     controller.createDraft();
     onTabChange("overview");
@@ -197,6 +200,25 @@ export function AgentProfilesView() {
           className="relative z-20 overflow-visible"
           compactTitle
           title={t("view.agent_profiles.agentenkader", "Agentenkader")}
+          subtitle={
+            // Zeile immer belegen, damit die Überschrift beim Melden nicht springt.
+            <span id="agent-status-message" role="status" className="flex min-h-4 items-center gap-1 text-[var(--ds-success)]">
+              {shortNotice && (
+                <>
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  <span className="truncate" title={shortNotice}>{shortNotice}</span>
+                  <button
+                    type="button"
+                    onClick={controller.dismissNotice}
+                    aria-label={t("ui.common.close", "Schließen")}
+                    className="shrink-0 cursor-pointer opacity-70 hover:opacity-100"
+                  >
+                    <X className="h-3 w-3" aria-hidden />
+                  </button>
+                </>
+              )}
+            </span>
+          }
           onHelp={() => openContextHelp("agent_profiles")}
           helpTitle={t("view.agent_profiles.title_help", "Hilfe zum Agenten-Kader")}
           media={
@@ -241,11 +263,11 @@ export function AgentProfilesView() {
         />
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 py-3">
+      <div className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 py-3">
 
-      {/* Meldungen als schwebende Toast-Box unten rechts — verschiebt nie das Layout oder den Header */}
-      {(controller.loadError || (controller.modelsError && !controller.loadError) || controller.gate || controller.actionError || controller.notice) && (
-        <div className="fixed bottom-5 right-5 z-50 flex w-[calc(100vw-2.5rem)] max-w-md flex-col gap-2 drop-shadow-xl">
+      {/* Fehler und Rückfragen direkt unter der Überschrift, über dem Katalog. Verschiebt nie das Layout. */}
+      {(controller.loadError || (controller.modelsError && !controller.loadError) || controller.gate || controller.actionError || longNotice) && (
+        <div className="absolute left-4 top-2 z-50 flex max-h-full w-[250px] flex-col gap-2 overflow-y-auto rounded-[var(--ds-radius-md)] bg-[var(--ds-bg-surface)] drop-shadow-xl">
           {controller.loadError && (
             <ErrorBanner
               error={controller.loadError}
@@ -272,10 +294,10 @@ export function AgentProfilesView() {
               onDismiss={controller.dismissError}
             />
           )}
-          {controller.notice && (
+          {longNotice && (
             <Banner
-              tone="success"
-              title={controller.notice}
+              tone="warning"
+              title={longNotice}
               onDismiss={controller.dismissNotice}
             />
           )}
@@ -318,31 +340,6 @@ export function AgentProfilesView() {
               />
             )}
           </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-[var(--ds-border)] pt-2">
-            <Button size="sm" variant="primary" onClick={handleNewProfile} disabled={controller.busy}>
-              <Plus className="h-3.5 w-3.5" />
-              {t("view.agent_profiles.new_profile", "Neues Profil")}
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => editorHandleRef.current?.save()}
-              disabled={!controller.selectedId || controller.busy || profileLocked}
-            >
-              <Save className="h-3.5 w-3.5" />
-              {t("ui.agent_profiles.save", "Speichern")}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => editorHandleRef.current?.requestDelete()}
-              disabled={!controller.selectedId || controller.busy || isProtectedProfile(controller.selectedId)}
-              className="text-[var(--ds-danger)]"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              {t("ui.agent_profiles.delete", "Löschen")}
-            </Button>
-          </div>
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -357,16 +354,15 @@ export function AgentProfilesView() {
                   handleRef={editorHandleRef}
                   onSave={handleSave}
                   onToggleFavorite={handleFavorite}
-                  onRequestDelete={setDeleteTarget}
+                  onStateChange={setEditorState}
                   avatarDraft={avatarDraft}
                   externalAvatarError={avatarError}
                   onModelCommit={handleModelCommit}
                   onToggleInactive={(id, nextStatus) => void controller.setStatus(id, nextStatus)}
                 />
               </div>
-              <div className="flex h-72 min-h-0 min-w-0 flex-col gap-2 overflow-hidden lg:h-full">
+              <div className="flex h-56 min-h-0 min-w-0 flex-col overflow-hidden lg:h-full">
                 <ProfileActivityPanel profileId={dataId} t={t} />
-                <ProfileScorecardStrip profileId={dataId} t={t} />
               </div>
             </div>
           </section>
@@ -437,6 +433,18 @@ export function AgentProfilesView() {
         onCancel={() => setDeleteTarget(null)}
       />
       </div>
+
+      <ProfileActionBar
+        profile={controller.selected}
+        editor={editorState}
+        busy={controller.busy}
+        t={t}
+        onNew={handleNewProfile}
+        onSave={() => editorHandleRef.current?.save()}
+        onReset={() => editorHandleRef.current?.reset()}
+        onToggleStatus={(id, next) => void controller.setStatus(id, next)}
+        onDelete={setDeleteTarget}
+      />
     </PageShell>
   );
 }

@@ -137,21 +137,6 @@ export function GateBanner({
   );
 }
 
-/** Kompakter Hinweis fuer geschuetzte System-Profile (statt Loeschbutton). */
-export function ProtectedNotice({ profileId, t }: { profileId: string; t: TFn }) {
-  return (
-    <DsBanner
-      tone="info"
-      title={t("ui.agent_profiles.protected_title", "Geschütztes System-Profil")}
-      description={t(
-        "ui.agent_profiles.protected_body",
-        "„{id}“ gehört zum Grundgerüst des Systems und kann nicht gelöscht werden.",
-        { id: profileId },
-      )}
-    />
-  );
-}
-
 /* ------------------------------------------------------------------ *
  * Bestaetigungsdialog (Fach-Wrapper auf dem zentralen Modal, DS-3)
  * ------------------------------------------------------------------ */

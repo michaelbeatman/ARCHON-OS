@@ -154,7 +154,7 @@ export function ProfileEditorFields({
   const statusLabel = STATUS_OPTIONS.find((option) => option.value === draft.status);
 
   return (
-    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto archon-scroll p-3">
+    <div className="flex min-h-full flex-col gap-3 p-3">
       <SectionLabel>{t("view.agent_profiles.section_identity", "Identität")}</SectionLabel>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Field
@@ -334,13 +334,14 @@ export function ProfileEditorFields({
       <Field
         label={t("view.agent_profiles.beschreibung", "Kurzbeschreibung")}
         htmlFor="prof-description"
+        className="flex flex-1 flex-col gap-0.5 space-y-0"
       >
         <textarea
           id="prof-description"
           value={draft.description}
           onChange={(event) => onChange({ description: event.target.value })}
           rows={4}
-          className="w-full resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 text-[11px] leading-relaxed text-[var(--text-primary)] select-text focus:border-[var(--accent-primary)] focus:outline-none"
+          className="min-h-24 w-full flex-1 resize-none rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 text-[11px] leading-relaxed text-[var(--text-primary)] select-text focus:border-[var(--accent-primary)] focus:outline-none"
         />
       </Field>
     </div>

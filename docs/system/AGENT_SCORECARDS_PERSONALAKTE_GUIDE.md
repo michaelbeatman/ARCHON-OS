@@ -20,7 +20,7 @@ Grundsatz: nur Messwerte. Fehlen Daten, liefert die API `null` und die Oberfläc
 | Positives Feedback | `feedback_rate`, `feedback_count` | `human_feedback` |
 | Learnings | `learnings_count` | `learnings` |
 
-Die ersten sechs Kacheln erscheinen als schmale Reihe `#agent-scorecard-light` im Agentenkader unter dem Aktivitäts-Log `#agent-activity-log`.
+Die ersten sechs Kacheln erscheinen im Agentenkader als schmale Reihe `#agent-scorecard-light` in der Leiste am unteren Rand (`#agent-action-bar`), zusammen mit den Profil-Knöpfen.
 
 ---
 

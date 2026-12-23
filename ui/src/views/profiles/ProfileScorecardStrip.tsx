@@ -1,6 +1,6 @@
 /**
- * ProfileScorecardStrip — schmale Scorecards als Abschluss unter dem
- * Aktivitäts-Log. Gleiche Quelle wie die Personalakte.
+ * ProfileScorecardStrip — schmale Scorecards in der Leiste am unteren
+ * Rand des Agentenkaders. Gleiche Quelle wie die Personalakte.
  */
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
@@ -48,7 +48,7 @@ export function ProfileScorecardStrip({ profileId, t }: { profileId: string | nu
 
   if (error) {
     return (
-      <p id="agent-scorecard-light" role="alert" className="shrink-0 text-[10.5px] text-rose-600 dark:text-rose-400">
+      <p id="agent-scorecard-light" role="alert" className="truncate text-[10.5px] text-rose-600 dark:text-rose-400">
         {t("view.agent_profiles.sc_error", "Scorecard nicht erreichbar")}: {error}
       </p>
     );
@@ -58,7 +58,7 @@ export function ProfileScorecardStrip({ profileId, t }: { profileId: string | nu
     <section
       id="agent-scorecard-light"
       aria-label={t("view.agent_profiles.sc_title", "Scorecard")}
-      className="grid shrink-0 grid-cols-3 gap-1.5 2xl:grid-cols-6"
+      className="grid grid-cols-6 gap-1.5"
     >
       {scorecardKpis(scorecard, t)
         .filter((kpi) => LIGHT_KPIS.has(kpi.id))
@@ -66,7 +66,7 @@ export function ProfileScorecardStrip({ profileId, t }: { profileId: string | nu
           <div
             key={kpi.id}
             title={kpi.hint}
-            className="min-w-0 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-1"
+            className="min-w-0 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-1.5 py-0.5"
           >
             <p className="truncate text-[10px] text-[var(--text-muted)]">{kpi.label}</p>
             <p

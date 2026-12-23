@@ -117,7 +117,15 @@ DEFAULT_AUTONOMY_SETTINGS: Dict[str, Dict[str, Any]] = {
         "auto_container_restart": True,
         "secret_masking_enabled": True,
         "visual_browser_audit": True,
-        "db_backup_keep_days": 7
+        "db_backup_keep_days": 7,
+        # Mindestabstand zwischen zwei vollen Sicherungen. Ein Neustart kurz
+        # nach einer Sicherung loest dadurch keine weitere aus.
+        "db_backup_min_interval_hours": 6,
+        # Technische Ablaufprotokolle, siehe backend/trace_retention.py
+        "trace_retention_enabled": True,
+        "trace_probe_keep_days": 1,
+        "trace_keep_days": 7,
+        "trace_error_keep_days": 30
     },
     # Bereits vorhandene Gruppe: Nächtliche Gedächtnis-Konsolidierung
     "memory_consolidation": {

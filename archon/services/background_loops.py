@@ -469,7 +469,11 @@ def _alert_db_backup_failure(reason: str) -> None:
 
 @_exclusive_loop("db_maintenance")
 async def _db_maintenance_loop() -> None:
-    """Periodische DB-Sicherung & Optimierung (WAL-Truncate, Backup, VACUUM alle 6h)."""
+    """Periodische Wartung alle 6h: Protokolle begrenzen, sichern, optimieren.
+
+    Nach einem Neustart wird nur gesichert, wenn die letzte vollstaendige
+    Sicherung alt genug ist. Sonst liefe nach jedem Neustart eine volle.
+    """
     await asyncio.sleep(120)
     while True:
         backup_error = ""
@@ -477,6 +481,20 @@ async def _db_maintenance_loop() -> None:
         try:
             from backend.db_backup_manager import db_backup_manager
             from backend.db_optimizer import optimize_all_databases
+            from backend.trace_retention import prune_traces
+
+            wait_seconds = await asyncio.to_thread(db_backup_manager.seconds_until_due)
+            if wait_seconds > 0:
+                _DB_MAINTENANCE_STATUS.update(status="ok", error=None, ts=time.time())
+                await asyncio.sleep(wait_seconds)
+                continue
+
+            try:
+                pruned = await asyncio.to_thread(prune_traces)
+                logger.info("[DBMaintenance] Protokolle begrenzt: %s", pruned)
+            except Exception as e:
+                # Aufraeumen darf die Sicherung nie verhindern.
+                logger.error("[DBMaintenance] Protokoll-Begrenzung fehlgeschlagen: %s", e)
 
             try:
                 # D10-B4: vorher wurde das Result komplett verworfen — ein
@@ -486,7 +504,7 @@ async def _db_maintenance_loop() -> None:
                 )
                 if not isinstance(backup_result, dict):
                     backup_error = "Backup-Ergebnis nicht auswertbar"
-                elif backup_result.get("status") == "error":
+                elif backup_result.get("status") in ("error", "busy"):
                     backup_error = str(backup_result.get("error") or "Backup-Fehler")
                 elif int(backup_result.get("expected_targets") or 0) > int(
                     backup_result.get("db_backed_up_count") or 0

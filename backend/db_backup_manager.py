@@ -9,6 +9,7 @@ import datetime
 import glob
 import gzip
 import hashlib
+import json
 import logging
 import os
 import re
@@ -70,6 +71,17 @@ SECRET_FILES: Dict[str, str] = {
     "archon_service_token": os.path.join(WORKSPACE_DIR, "data", ".archon_service_token"),
     "initial_admin_password": os.path.join(WORKSPACE_DIR, ".archon_initial_admin_password"),
 }
+# Manifest je vollstaendigem Lauf. Fehlt es, war der Lauf unvollstaendig.
+SET_MANIFEST_TEMPLATE = "set_{now_str}.json"
+_SET_MANIFEST_RE = re.compile(r"^set_(\d{8}_\d{6})\.json$")
+_BACKUP_SUFFIXES = (".gz", ".secret.sealed")
+# So viele neueste Staende je Datei bleiben, auch wenn sie abgelaufen sind.
+# Sonst raeumt die Rotation nach laengeren Ausfaellen die letzten guten weg.
+_KEEP_NEWEST = 3
+_STAGING_PREFIX = "archon_bkp_"
+_PART_PREFIX = ".archon_part_"
+# Laufende Daten, die bewusst nicht in Git liegen (Postfach, Aufgaben, Projekte).
+STATE_FILES = ("ceo_inbox.json", "kanban_meta.json", "projects_meta.json")
 _SECRET_NAME_RE = re.compile(r"^[A-Za-z0-9_.\-]+\.secret\.gz$")
 
 # K1 (Audit 23.11.2026): parallele Restores müssen serialisiert werden.
@@ -118,7 +130,7 @@ def _gzip_atomic(src_path: str, dst_path: str) -> None:
     """
     dst_dir = os.path.dirname(dst_path) or "."
     os.makedirs(dst_dir, exist_ok=True)
-    fd, tmp_path = tempfile.mkstemp(prefix=".gzip_", suffix=".tmp", dir=dst_dir)
+    fd, tmp_path = tempfile.mkstemp(prefix=_PART_PREFIX, suffix=".tmp", dir=dst_dir)
     os.close(fd)
     try:
         with open(tmp_path, "wb") as raw:
@@ -325,12 +337,123 @@ def _collect_db_targets() -> List[str]:
 _INITIAL_DB_TARGETS = _collect_db_targets()
 DB_TARGETS = list(_INITIAL_DB_TARGETS)
 
+
+def _staging_dir(backup_dir: str) -> str:
+    """Arbeitsordner fuer Zwischenkopien.
+
+    Der Sicherungsordner ist ein Windows-Bind-Mount: Kopieren und Pruefen der
+    grossen Datenbank dauerte dort 8 bis 14 Minuten. Neustarts in dieser Zeit
+    liessen die Zwischenkopie liegen. Neben den Live-Daten geht es schnell.
+    """
+    preferred = os.environ.get("ARCHON_BACKUP_STAGING_DIR") or os.path.join(_APP_DATA_DIR, ".backup_staging")
+    try:
+        os.makedirs(preferred, exist_ok=True)
+        if os.access(preferred, os.W_OK):
+            return preferred
+    except OSError as exc:
+        logger.warning("[DBBackup] Arbeitsordner %s nicht nutzbar: %s", preferred, exc)
+    fallback = os.path.join(backup_dir, ".staging")
+    os.makedirs(fallback, exist_ok=True)
+    return fallback
+
+
+def _remove_interrupted_leftovers(staging_dir: str, backup_dir: str) -> List[str]:
+    """Raeumt Zwischendateien eines abgebrochenen Laufs weg.
+
+    Nur unter dem Sicherungs-Lock aufrufen: dann gehoert keine dieser Dateien
+    zu einem laufenden Vorgang. Der Arbeitsordner enthaelt nie fertige
+    Sicherungen, im Sicherungsordner zaehlt nur das eigene Teil-Praefix.
+    """
+    removed: List[str] = []
+    for directory, prefix in ((staging_dir, _STAGING_PREFIX), (backup_dir, _PART_PREFIX)):
+        for name in os.listdir(directory):
+            if not name.startswith(prefix):
+                continue
+            try:
+                os.unlink(os.path.join(directory, name))
+                removed.append(name)
+            except OSError as exc:
+                logger.warning("[DBBackup] Rest %s nicht entfernbar: %s", name, exc)
+    if removed:
+        logger.warning("[DBBackup] %d Reste eines abgebrochenen Laufs entfernt.", len(removed))
+    return removed
+
+
+def _discard_snapshot(path: Optional[str]) -> None:
+    """Entfernt eine Zwischenkopie samt SQLite-Begleitdateien."""
+    if not path:
+        return
+    for suffix in ("", "-wal", "-shm", "-journal"):
+        if os.path.exists(path + suffix):
+            try:
+                os.unlink(path + suffix)
+            except OSError as exc:
+                logger.warning("[DBBackup] Zwischenkopie %s nicht entfernt: %s", path + suffix, exc)
+
+
+def _sha256(path: str) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 class DBBackupManager:
     def __init__(self, backup_dir: str = BACKUP_DIR):
         self.backup_dir = backup_dir
         os.makedirs(self.backup_dir, exist_ok=True)
 
+    def last_success_age_seconds(self) -> Optional[float]:
+        """Alter der letzten vollstaendigen Sicherung, None wenn es keine gibt."""
+        stamps = [m.group(1) for m in map(_SET_MANIFEST_RE.match, os.listdir(self.backup_dir)) if m]
+        if not stamps:
+            return None
+        newest = datetime.datetime.strptime(max(stamps), "%Y%m%d_%H%M%S")
+        return max(0.0, (datetime.datetime.now() - newest).total_seconds())
+
+    def seconds_until_due(self) -> float:
+        """0, wenn eine Sicherung faellig ist, sonst die Restzeit."""
+        from backend.autonomy_settings import get_module_config
+
+        hours = float(get_module_config("fleet_and_hygiene").get("db_backup_min_interval_hours", 6))
+        age = self.last_success_age_seconds()
+        return 0.0 if age is None else max(0.0, hours * 3600.0 - age)
+
+    def _write_manifest(self, now_str: str, backed_up: List[Dict[str, Any]]) -> None:
+        files = [
+            {
+                "name": os.path.basename(entry["backup_file"]),
+                "size_bytes": entry["size_bytes"],
+                "sha256": _sha256(entry["backup_file"]),
+            }
+            for entry in backed_up
+        ]
+        target = os.path.join(self.backup_dir, SET_MANIFEST_TEMPLATE.format(now_str=now_str))
+        fd, tmp_path = tempfile.mkstemp(prefix=_PART_PREFIX, suffix=".tmp", dir=self.backup_dir)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump({"stamp": now_str, "files": files}, handle, indent=1)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, target)
+
     def checkpoint_and_backup(self, keep_days: Optional[int] = None) -> Dict[str, Any]:
+        """Sichert alle Datenbanken; nie zwei Laeufe gleichzeitig."""
+        from backend.process_lock import try_acquire_loop_lock
+
+        lock = try_acquire_loop_lock("db_backup", timeout=1.0)
+        if lock is None:
+            message = "Es laeuft bereits eine Sicherung."
+            return {
+                "status": "busy", "error": message, "errors": [message], "backups": [],
+                "backed_up_count": 0, "db_backed_up_count": 0, "expected_targets": 0,
+            }
+        try:
+            return self._run_backup(keep_days)
+        finally:
+            lock.release()
+
+    def _run_backup(self, keep_days: Optional[int]) -> Dict[str, Any]:
         """Führt WAL-Truncate durch und sichert jede existierende SQLite-Datenbank komprimiert ab."""
         try:
             from backend.autonomy_settings import get_module_config
@@ -352,6 +475,9 @@ class DBBackupManager:
         if sweep["count"]:
             logger.info("[DBBackup] %d verwaisste Sidecars entfernt: %s",
                         sweep["count"], sweep["removed"])
+
+        staging = _staging_dir(self.backup_dir)
+        _remove_interrupted_leftovers(staging, self.backup_dir)
 
         # Statische Kern-DBs (respektiert Test-Monkeypatches auf DB_TARGETS) + dynamische Mandanten-DBs
         base_targets = list(DB_TARGETS) if DB_TARGETS != _INITIAL_DB_TARGETS else _collect_db_targets()
@@ -388,7 +514,7 @@ class DBBackupManager:
                     # Die SQLite-Backup-API unten erzeugt einen konsistenten
                     # Snapshot inkl. WAL; der TRUNCATE war ein schreibender
                     # Eingriff mit SQLITE_BUSY-Risiko für andere Connections.
-                    fd, tmp_snapshot = tempfile.mkstemp(prefix="archon_bkp_", suffix=".db", dir=self.backup_dir)
+                    fd, tmp_snapshot = tempfile.mkstemp(prefix=_STAGING_PREFIX, suffix=".db", dir=staging)
                     os.close(fd)
                     dst_conn = sqlite3.connect(tmp_snapshot)
                     try:
@@ -414,11 +540,7 @@ class DBBackupManager:
                 failed_targets.append(db_name)
                 print(f"[DBBackupManager] Backup error for {db_name}: {e}", file=sys.stderr)
             finally:
-                if tmp_snapshot and os.path.exists(tmp_snapshot):
-                    try:
-                        os.unlink(tmp_snapshot)
-                    except OSError as rm_exc:
-                        logger.debug(f"[DBBackupManager] Temp-Snapshot {tmp_snapshot} nicht entfernt: {rm_exc}")
+                _discard_snapshot(tmp_snapshot)
 
         expected_targets = len(all_targets)
         db_backed_up_count = len(backed_up)
@@ -436,6 +558,13 @@ class DBBackupManager:
         # Secret-Dateien gehoeren zum Wiederherstellungs-Umfang: ohne sie
         # hilft das beste DB-Backup nichts (settings/HITL/Token weg).
         backed_up.extend(self._backup_secret_files(now_str, errors=errors))
+        backed_up.extend(self._backup_state_files(now_str, errors))
+
+        if not errors:
+            try:
+                self._write_manifest(now_str, backed_up)
+            except OSError as exc:
+                errors.append(f"Manifest nicht geschrieben: {exc}")
 
         self._rotate_backups(keep_days=keep_days, errors=errors)
 
@@ -459,15 +588,25 @@ class DBBackupManager:
     ) -> List[Dict[str, Any]]:
         """Sichert settings.json, compartment.key, warrant_hmac.key,
         passkey_hitl.json und .archon_service_token komprimiert im Ringpuffer.
+
+        Ist ein Sicherungs-Schluessel eingerichtet, werden sie versiegelt
+        abgelegt und lassen sich nur mit dem Wiederherstellungs-Code oeffnen.
         """
+        from backend.backup_crypto import load_public_key, seal_file
+
+        public_key = load_public_key(self.backup_dir)
         secured: List[Dict[str, Any]] = []
         all_secrets = {**SECRET_FILES, **_tenant_secret_files()}
         for logical_name, src_path in all_secrets.items():
             if not os.path.isfile(src_path):
                 continue
-            backup_file = os.path.join(self.backup_dir, f"{logical_name}_{now_str}.secret.gz")
+            suffix = ".secret.sealed" if public_key else ".secret.gz"
+            backup_file = os.path.join(self.backup_dir, f"{logical_name}_{now_str}{suffix}")
             try:
-                _gzip_atomic(src_path, backup_file)
+                if public_key:
+                    seal_file(src_path, backup_file, public_key)
+                else:
+                    _gzip_atomic(src_path, backup_file)
                 secured.append({
                     "db_name": logical_name,
                     "kind": "secret",
@@ -488,14 +627,41 @@ class DBBackupManager:
                     pass
         return secured
 
+    def _backup_state_files(self, now_str: str, errors: List[str]) -> List[Dict[str, Any]]:
+        """Sichert die laufenden JSON-Daten aus config/ als `<name>_<Stempel>.json.gz`."""
+        saved: List[Dict[str, Any]] = []
+        for name in STATE_FILES:
+            src_path = os.path.join(WORKSPACE_DIR, "config", name)
+            if not os.path.isfile(src_path):
+                continue
+            stem = name.removesuffix(".json")
+            backup_file = os.path.join(self.backup_dir, f"{stem}_{now_str}.json.gz")
+            try:
+                _gzip_atomic(src_path, backup_file)
+            except OSError as exc:
+                errors.append(f"{name}: {exc}")
+                continue
+            saved.append({
+                "db_name": name,
+                "kind": "state",
+                "backup_file": backup_file,
+                "size_bytes": os.path.getsize(backup_file),
+                "integrity": "ok",
+            })
+        return saved
+
     def _rotate_backups(self, keep_days: int = 7, errors: Optional[List[str]] = None):
         cutoff = datetime.datetime.now() - datetime.timedelta(days=keep_days)
         try:
+            series: Dict[str, List[str]] = {}
             for f in os.listdir(self.backup_dir):
-                if f.endswith(".gz"):
-                    f_path = os.path.join(self.backup_dir, f)
-                    mtime = datetime.datetime.fromtimestamp(os.path.getmtime(f_path))
-                    if mtime < cutoff:
+                if f.endswith(_BACKUP_SUFFIXES) or _SET_MANIFEST_RE.match(f):
+                    series.setdefault(re.sub(r"_\d{8}_\d{6}(?=\.)", "", f), []).append(f)
+            for names in series.values():
+                paths = [os.path.join(self.backup_dir, f) for f in names]
+                paths.sort(key=os.path.getmtime, reverse=True)
+                for f_path in paths[_KEEP_NEWEST:]:
+                    if datetime.datetime.fromtimestamp(os.path.getmtime(f_path)) < cutoff:
                         os.remove(f_path)
         except OSError as exc:
             message = f"[DBBackupManager] Backup-Rotation fehlgeschlagen: {exc}"

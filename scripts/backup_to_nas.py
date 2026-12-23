@@ -18,6 +18,18 @@ from datetime import datetime
 NAS_BASE_URI = "smb://nasdc73fa.local/home/_ARCHON Backups/daily"
 
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if PROJECT_DIR not in sys.path:
+    sys.path.insert(0, PROJECT_DIR)
+
+from backend.backup_crypto import (  # noqa: E402
+    BackupKeyMissing,
+    SealedFileError,
+    load_public_key,
+    seal_tree,
+)
+
+# Derselbe Schluessel wie fuer scripts/backup_mirror.py.
+SEAL_KEY_DIR = os.path.join(PROJECT_DIR, ".hermes", "backups", "db")
 HERMES_DIR = os.environ.get("ARCHON_HERMES_DIR", os.path.expanduser("~/.hermes"))
 
 # D03/MED (F015): wird zur Laufzeit aus APP_DATA_DIR + Konsolidierung +
@@ -172,6 +184,15 @@ def run_backup():
                 shutil.copytree(src_dir, os.path.join(backup_root, name), dirs_exist_ok=True)
                 print(f"[OK] Verzeichnis gesichert: {name}")
 
+        # Auf das NAS geht nur Versiegeltes: Datenbanken, Profile und Config
+        # enthalten Zugangsdaten.
+        sealed_root = os.path.join(tmp_dir, "sealed", folder_name)
+        try:
+            seal_tree(backup_root, sealed_root, load_public_key(SEAL_KEY_DIR))
+        except (BackupKeyMissing, SealedFileError, OSError) as exc:
+            print(f"[FEHLER] Versiegeln fehlgeschlagen, nichts hochgeladen: {exc}")
+            return False
+
         # 4. Ordner auf NAS anlegen
         cmd_mkdir = ["gio", "mkdir", "-p", target_uri]
         res_mkdir = subprocess.run(cmd_mkdir, capture_output=True, text=True)
@@ -180,8 +201,8 @@ def run_backup():
             return False
 
         # 5. Dateien und Verzeichnisse via GIO hochladen
-        for item in os.listdir(backup_root):
-            local_item = os.path.join(backup_root, item)
+        for item in os.listdir(sealed_root):
+            local_item = os.path.join(sealed_root, item)
             dest_item_uri = f"{target_uri}/{item}"
             try:
                 upload_path(local_item, dest_item_uri)

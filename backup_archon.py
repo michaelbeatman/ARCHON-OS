@@ -84,6 +84,9 @@ for _root in _TENANT_ROOTS:
                 _stem = _name[:-3]
                 DATABASES.append((f"tenant_{_tid}_{_stem}", _path, False))
 
+# Derselbe Schluessel wie fuer scripts/backup_mirror.py. Auf das NAS geht
+# nichts Unverschluesseltes: Datenbanken und Profile enthalten Zugangsdaten.
+SEAL_KEY_DIR = os.path.join(PROJECT, ".hermes", "backups", "db")
 LOCAL_BACKUP_DIR = os.path.join(PROJECT, "data", "backups")
 # F1a/MED: der NAS-Pfad ist deploy-seitig konfigurierbar (Ansible-Variable
 # ``archon_nas_backup_dir``). Ohne Env bleibt der historische Default aktiv;
@@ -169,6 +172,19 @@ def main():
 
     print(f"[{datetime.datetime.now().isoformat(timespec='seconds')}] Backup-Lauf archon_{stamp}")
     ok, fail, nas_fail = 0, 0, 0
+    nas_key = ""
+    if not args.no_nas:
+        # Erst hier laden: die lokale Sicherung braucht `cryptography` nicht.
+        try:
+            from backend.backup_crypto import load_public_key, seal_tree
+            nas_key = load_public_key(SEAL_KEY_DIR)
+            problem = "" if nas_key else "kein Sicherungs-Schlüssel (scripts/backup_mirror.py --setup-key)"
+        except (ImportError, ValueError) as exc:
+            problem = str(exc)
+        if problem:
+            print(f"  ! NAS: {problem}, nur lokale Sicherung.")
+            nas_fail += 1
+            args.no_nas = True
     for name, path, required in DATABASES:
         if not os.path.exists(path):
             if required:
@@ -208,7 +224,7 @@ def main():
             try:
                 run_dir_nas = os.path.join(NAS_BACKUP_DIR, f"archon_{stamp}")
                 os.makedirs(run_dir_nas, exist_ok=True)
-                shutil.copy2(dst_local, os.path.join(run_dir_nas, name))
+                seal_tree(dst_local, os.path.join(run_dir_nas, name), nas_key)
                 print(f"  + {name}: NAS-Kopie OK")
             except Exception as e:
                 print(f"  ! {name}: NAS-Kopie fehlgeschlagen ({e})")
@@ -232,7 +248,7 @@ def main():
                 if not args.no_nas:
                     cfg_dir_nas = os.path.join(NAS_BACKUP_DIR, f"archon_{stamp}", "config")
                     os.makedirs(cfg_dir_nas, exist_ok=True)
-                    shutil.copy2(cpath, os.path.join(cfg_dir_nas, cname))
+                    seal_tree(cpath, os.path.join(cfg_dir_nas, cname), nas_key)
             except Exception as ce:
                 print(f"  ! [Config] {cname}: Fehler ({ce})")
 
@@ -249,7 +265,7 @@ def main():
                 print(f"  + [Profile] {pdir}: gesichert")
                 if not args.no_nas:
                     prof_dst_nas = os.path.join(NAS_BACKUP_DIR, f"archon_{stamp}", "profiles")
-                    shutil.copytree(pdir, prof_dst_nas, dirs_exist_ok=True)
+                    seal_tree(pdir, prof_dst_nas, nas_key)
                 break
             except Exception as pe:
                 print(f"  ! [Profile] {pdir}: Fehler ({pe})")

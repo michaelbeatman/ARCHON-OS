@@ -563,25 +563,6 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
             </Fragment>
           );
         })}
-
-        <button
-          type="button"
-          onClick={() => setShowSections(true)}
-          style={{
-            marginTop: 8,
-            marginLeft: 7,
-            padding: 0,
-            background: "transparent",
-            border: 0,
-            cursor: "pointer",
-            fontSize: 9.5,
-            fontFamily: MONO,
-            color: "#94a3b8",
-            textDecoration: "underline",
-          }}
-        >
-          Sektionen ein-/ausblenden
-        </button>
       </nav>
 
       {/* Footer 1:1 nach Original: Kill-Switch-Pill, Statuszeile, Update-LEDs,

@@ -12,6 +12,7 @@ import hmac
 import json
 import os
 import subprocess
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -19,6 +20,10 @@ from pathlib import Path
 from typing import Any, Dict
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.append(str(REPO_ROOT))
+
+from utils.runtime_files import keep_runtime_files  # noqa: E402
+
 PORT = int(os.environ.get("ARCHON_HOST_UPDATER_PORT", "8765"))
 BIND_HOST = os.environ.get("ARCHON_HOST_UPDATER_BIND", "127.0.0.1")
 
@@ -78,13 +83,14 @@ def _run_update_job(action: str) -> None:
     try:
         logs = []
         if action == "update":
-            pull = subprocess.run(
-                ["git", "pull", "--rebase", "--autostash", "origin", "main"],
-                cwd=str(REPO_ROOT),
-                capture_output=True,
-                text=True,
-                timeout=120,
-            )
+            with keep_runtime_files(str(REPO_ROOT)):
+                pull = subprocess.run(
+                    ["git", "pull", "--rebase", "--autostash", "origin", "main"],
+                    cwd=str(REPO_ROOT),
+                    capture_output=True,
+                    text=True,
+                    timeout=120,
+                )
             logs.append(f"$ git pull --rebase --autostash origin main\n{pull.stdout}\n{pull.stderr}")
             if pull.returncode != 0:
                 raise RuntimeError(f"git pull failed ({pull.returncode})")

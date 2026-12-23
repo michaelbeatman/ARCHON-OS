@@ -83,6 +83,10 @@ paperclip_data/
 pb_data/
 data/
 audit_anchor/
+# Laufende Daten von Archon: die Dateien bleiben auf der Platte, gehoeren aber nicht ins Repo
+config/ceo_inbox.json
+config/kanban_meta.json
+config/projects_meta.json
 
 # Node & Frontend
 node_modules/

@@ -498,7 +498,7 @@ def test_m02_invalid_replan_does_not_consume_slot(tmp_path, monkeypatch):
 def test_m03_kanban_meta_max_hops_matches_ssot():
     from backend.trajectory_budget import MAX_DELEGATION_DEPTH
 
-    meta = json.loads((ROOT / "config" / "kanban_meta.json").read_text(encoding="utf-8"))
+    meta = json.loads((ROOT / "config" / "kanban_meta.example.json").read_text(encoding="utf-8"))
     assert meta["budget_caps"]["max_hops"] == MAX_DELEGATION_DEPTH == 3
 
 

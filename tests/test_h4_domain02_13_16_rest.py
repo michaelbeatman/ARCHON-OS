@@ -87,8 +87,8 @@ def test_h4_dag_otel_start_persists_root_and_node_uses_it(tmp_path, monkeypatch)
 
 # ------------------------------------------------------------------ D13 / M03
 def test_h4_kanban_meta_max_hops_is_ssot_three():
-    """config/kanban_meta.json darf nicht mehr max_hops=5 behaupten."""
-    cfg = json.loads((ROOT / "config" / "kanban_meta.json").read_text(encoding="utf-8"))
+    """config/kanban_meta.example.json darf nicht mehr max_hops=5 behaupten."""
+    cfg = json.loads((ROOT / "config" / "kanban_meta.example.json").read_text(encoding="utf-8"))
     assert cfg["budget_caps"]["max_hops"] == 3
     assert cfg["budget_caps"]["enforced_by"] == "backend/trajectory_budget.py"
 

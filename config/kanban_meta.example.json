@@ -1,0 +1,14 @@
+{
+  "tasks": {},
+  "wip": {},
+  "budget_caps": {
+    "max_hops": 3,
+    "max_tokens": 200000,
+    "max_replans": 2,
+    "max_delegations_per_response": 5,
+    "reservation_ttl_seconds": 7200,
+    "zombie_reset_max_age_seconds": 21600,
+    "enforced_by": "backend/trajectory_budget.py",
+    "note": "D13: Caps sind hart; Verbrauch wird pro trajectory_id in SQLite (trajectory_budgets) persistiert."
+  }
+}

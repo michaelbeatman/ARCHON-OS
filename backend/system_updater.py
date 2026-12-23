@@ -24,6 +24,7 @@ import sys
 from typing import Any, Dict, List, Optional, Tuple
 
 from archon.core.cache import invalidate, ttl_cache  # noqa: E402
+from utils.runtime_files import keep_runtime_files  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -868,6 +869,7 @@ def list_snapshots() -> List[Dict[str, Any]]:
     return items
 
 
+@keep_runtime_files(WORKSPACE_DIR)
 def apply_update(make_backup: bool = True) -> Dict[str, Any]:
     """
     Führt das System-Update auf dem Server aus:
@@ -1061,6 +1063,7 @@ def _restart_with_health_gate(snapshot_id: str) -> Dict[str, Any]:
     return result
 
 
+@keep_runtime_files(WORKSPACE_DIR)
 def push_changes(commit_message: Optional[str] = None, custom_version: Optional[str] = None, version_step: str = "custom") -> Dict[str, Any]:
     """
     Sammelt alle lokalen Änderungen ein, wendet die gewünschte Version an,

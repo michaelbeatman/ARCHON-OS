@@ -1,9 +1,10 @@
 """HITL-geschützte Kader- & Modell-Governance für den CEO-Agenten (Jenson).
 
-Agenten schreiben NIEMALS direkt in Profile oder Modell-Konfigurationen.
-Jeder Vorschlag wird als `cadre_model_change`-Entscheidung im HITL-Gate
-(Autonomie & Freigaben) angelegt und erst nach menschlicher Freigabe
-atomar in `profile.yaml` + Audit-Log übernommen.
+Profile der Stufe 1 im Organigramm dürfen andere Profile direkt aktivieren und
+deaktivieren. Modell-Konfigurationen ändert KEIN Agent direkt: solche Vorschläge
+werden als `cadre_model_change`-Entscheidung im HITL-Gate (Autonomie & Freigaben)
+angelegt und erst nach menschlicher Freigabe atomar in `profile.yaml` + Audit-Log
+übernommen. Das gilt auch für Statuswechsel von Profilen unterhalb der Stufe 1.
 """
 from __future__ import annotations
 
@@ -39,6 +40,20 @@ CEO_CADRE_PROTOCOL_PROMPT = (
     "Archon legt daraus sofort eine 1-Klick-Freigabe unter 'Autonomie & Freigaben' an.\n"
 )
 
+APEX_STATUS_PROMPT = (
+    "\n=== STATUS DIREKT ÄNDERN (NUR STUFE 1) ===\n"
+    "Du stehst auf Stufe 1. Abweichend von oben gilt für dich: Enthält eine Änderung NUR `status` "
+    "(\"active\" oder \"inactive\"), führt Archon sie sofort aus und quittiert sie im Chat. Beispiel:\n"
+    "```cadre_proposal\n"
+    '{"reason": "<kurze Begründung>", "changes": [{"agent_id": "<profil_id>", "status": "inactive"}]}\n'
+    "```\n"
+    "Änderungen an `provider`, `model` oder `reasoning_level` brauchen weiter die Freigabe.\n"
+    "Aktiviere nur, was der Plan braucht, und deaktiviere Profile wieder, wenn ihre Arbeit fertig ist. "
+    "Stufe-1-Profile und Profile mit laufendem Auftrag lassen sich nicht deaktivieren. "
+    "Schreibe die Quittung nie selbst.\n"
+)
+_BUSY_STATUSES = ("in_progress", "running", "ready")
+
 
 def _load_profile_map() -> Dict[str, Dict[str, Any]]:
     from archon.core.profiles import api_get_hermes_profiles
@@ -48,6 +63,130 @@ def _load_profile_map() -> Dict[str, Dict[str, Any]]:
         if isinstance(p, dict) and p.get("id"):
             out[str(p["id"])] = p
     return out
+
+
+def _apex_ids() -> frozenset:
+    from archon.core.delegation import _apex_ids as apex_ids
+
+    return apex_ids()
+
+
+def _busy_agent_ids() -> set:
+    """Profile mit laufendem Auftrag im Kanban. Lesefehler gehen an den Aufrufer."""
+    from backend.operations_api import _get_kanban_connection
+
+    conn = _get_kanban_connection()
+    try:
+        marks = ",".join("?" for _ in _BUSY_STATUSES)
+        rows = conn.execute(f"SELECT DISTINCT assignee FROM tasks WHERE status IN ({marks})", _BUSY_STATUSES)
+        return {str(row[0] or "") for row in rows}
+    finally:
+        conn.close()
+
+
+def _status_refusal(prof: Optional[Dict[str, Any]], new_status: str, apex: frozenset, busy: Optional[set]) -> str:
+    """Grund, warum der Statuswechsel nicht erlaubt ist. Leer = erlaubt."""
+    if prof is None:
+        return "unbekanntes Profil"
+    pid, current = str(prof["id"]), str(prof.get("status") or "active").strip().lower()
+    if current == "deprecated":
+        return "veraltetes Profil"
+    if new_status == "active":
+        from archon.core.delegation import _check_delegation_eval_gate
+
+        passed, reason = _check_delegation_eval_gate(pid, prof)
+        return "" if passed else reason
+    if pid == "default" or pid in apex:
+        return "Stufe-1-Profile bleiben immer aktiv"
+    if busy is None:
+        return "laufende Aufträge waren nicht prüfbar"
+    return "hat noch einen laufenden Auftrag" if pid in busy else ""
+
+
+def _write_statuses(wanted: Dict[str, str]) -> None:
+    """Schreibt alle Statuswechsel in einem Zug, danach die profile.yaml der Profile."""
+    from archon.core.profile_files import patch_profile_yaml
+    from archon.core.profiles import (
+        create_rolling_backup,
+        get_hermes_profiles_base_dirs,
+        invalidate_hermes_profiles_cache,
+    )
+    from archon.core.profiles_ssot import mutate_agent_profiles_ssot
+
+    def _mutate(profiles: List[Dict[str, Any]]) -> bool:
+        hits = [p for p in profiles if p.get("id") in wanted]
+        for prof in hits:
+            prof["status"] = wanted[prof["id"]]
+        return bool(hits)
+
+    if not mutate_agent_profiles_ssot(_mutate, backup_fn=create_rolling_backup):
+        raise RuntimeError("Profilliste nicht beschreibbar")
+    for pid, status in wanted.items():
+        try:
+            patch_profile_yaml(
+                get_hermes_profiles_base_dirs(), pid, "profile.yaml",
+                lambda data, status=status: data.update(status=status),
+            )
+        except Exception as exc:  # Status liest zuerst die SSOT, daher kein harter Fehler
+            logger.warning("[CEO-Cadre] profile.yaml von %s nicht abgeglichen: %s", pid, exc)
+    invalidate_hermes_profiles_cache()
+
+
+def _record_status_changes(actor: str, reason: str, wanted: Dict[str, str]) -> None:
+    try:
+        from archon.core.runtime import add_ticker
+        from backend.audit_log import chained_audit_log
+
+        add_ticker("Agenten-Kader", f"{actor}: " + ", ".join(f"{pid} -> {st}" for pid, st in wanted.items()))
+        chained_audit_log.record_event(
+            category="ceo_cadre_governance", action="cadre_status_changed", agent_id=actor,
+            payload={"changes": wanted, "reason": reason[:240]},
+        )
+    except Exception as exc:
+        logger.error("[CEO-Cadre] Audit-Log-Eintrag fehlgeschlagen: %s", exc)
+
+
+def apply_status_changes(changes: List[Dict[str, Any]], reason: str, actor: str) -> str:
+    """Aktiviert/deaktiviert Profile direkt fuer ein Stufe-1-Profil; liefert die Quittung fuer den Chat."""
+    apex = _apex_ids()
+    if actor not in apex:
+        return "❌ PROFILSTATUS NICHT GEÄNDERT: Nur Stufe-1-Profile dürfen direkt aktivieren und deaktivieren."
+    profiles = _load_profile_map()
+    try:
+        busy: Optional[set] = _busy_agent_ids()
+    except Exception as exc:
+        logger.error("[CEO-Cadre] Laufende Aufträge nicht lesbar: %s", exc)
+        busy = None
+    wanted: Dict[str, str] = {}
+    lines: List[str] = []
+    for item in changes:
+        pid = str(item.get("agent_id") or "").strip()
+        status = str(item["status"]).strip().lower()
+        status = {"work": "active", "zzz": "inactive"}.get(status, status)
+        prof = profiles.get(pid)
+        name = str((prof or {}).get("person_name") or (prof or {}).get("name") or pid)
+        refusal = _status_refusal(prof, status, apex, busy) if status in ("active", "inactive") else "unbekannter Status"
+        if refusal:
+            lines.append(f"- ❌ {name} (`{pid}`) unverändert: {refusal}")
+        elif str((prof or {}).get("status") or "active").strip().lower() == status:
+            lines.append(f"- {name} (`{pid}`) war schon {'aktiv' if status == 'active' else 'inaktiv'}")
+        else:
+            wanted[pid] = status
+            lines.append(f"- ✅ {name} (`{pid}`) {'aktiviert' if status == 'active' else 'deaktiviert'}")
+    if wanted:
+        try:
+            _write_statuses(wanted)
+        except Exception as exc:
+            logger.error("[CEO-Cadre] Statuswechsel nicht gespeichert: %s", exc)
+            return f"❌ PROFILSTATUS NICHT GEÄNDERT: Speichern fehlgeschlagen ({exc})."
+        _record_status_changes(actor, reason, wanted)
+    return "👥 **Profilstatus**\n" + "\n".join(lines)
+
+
+def _is_status_only(item: Any) -> bool:
+    return isinstance(item, dict) and bool(item.get("status")) and not any(
+        item.get(key) for key in ("provider", "model", "reasoning_level")
+    )
 
 
 def propose_cadre_changes(
@@ -129,8 +268,9 @@ def propose_cadre_changes(
 
 
 def extract_and_propose_from_text(reply_text: str, agent_id: str) -> Optional[str]:
-    """Parst `cadre_proposal`-Blöcke aus der CEO-Antwort und erzeugt HITL-Freigaben."""
-    if str(agent_id or "").strip() not in AUTHORIZED_PROPOSERS or not reply_text:
+    """Parst `cadre_proposal`-Blöcke: Statuswechsel der Stufe 1 direkt, alles andere als HITL-Freigabe."""
+    actor = str(agent_id or "").strip()
+    if not reply_text or (actor not in AUTHORIZED_PROPOSERS and actor not in _apex_ids()):
         return None
     matches = _PROPOSAL_RE.findall(reply_text)
     if not matches:
@@ -142,10 +282,18 @@ def extract_and_propose_from_text(reply_text: str, agent_id: str) -> Optional[st
         except Exception as exc:
             logger.warning("[CEO-Cadre] Ungültiges JSON in cadre_proposal: %s", exc)
             continue
-        if not isinstance(data, dict):
+        if not isinstance(data, dict) or not isinstance(data.get("changes"), list):
             continue
+        changes = data["changes"]
+        if actor in _apex_ids():
+            direct = [item for item in changes if _is_status_only(item)]
+            changes = [item for item in changes if not _is_status_only(item)]
+            if direct:
+                notices.append("\n\n---\n" + apply_status_changes(direct, str(data.get("reason") or ""), actor))
+            if not changes:
+                continue
         res = propose_cadre_changes(
-            changes=data.get("changes") or [],
+            changes=changes,
             reason=str(data.get("reason") or ""),
             proposed_by=agent_id,
         )

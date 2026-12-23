@@ -205,8 +205,9 @@ def test_delegation_distinguishes_inactive_vs_deprecated_target(tmp_path, monkey
     monkeypatch.setattr(delegation, "_resolve_target_agent_id", lambda target, profs: (target, ""))
     monkeypatch.setattr(delegation, "_check_delegation_permission", lambda a, b: (True, "APEX"))
 
+    # Stufe-1-Profile wecken inaktive Ziele selbst (tests/test_stufe1_kader.py), alle anderen nicht.
     out_inactive = delegation._execute_delegation(
-        "default",
+        "team_lead",
         {"ziel_agent": "video_editor", "auftrag": "Schneide das Kurzvideo"},
         "provider",
         {},

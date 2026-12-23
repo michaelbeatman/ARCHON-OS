@@ -305,25 +305,25 @@ def test_v01_apex_and_lead_tiers_match_ssot():
 
     org = json.loads((ROOT / "config" / "org_hierarchy.json").read_text(encoding="utf-8"))
     tiers = {n["id"]: n["tier"] for n in org["nodes"]}
-    # User-Entscheidung: nur default ist Tier 1/APEX. Der CEO ist LEAD (Tier 2)
-    # und delegiert ueber das eigene Team bzw. dokumentierte Authority-Edges —
-    # APEX-Rechte sind bewusst nicht mehr an seine Rolle gekoppelt.
-    assert sum(1 for v in tiers.values() if v == 1) == 1
+    # Ausgeliefert ist nur default auf Stufe 1, der CEO ist LEAD (Stufe 2). Der Nutzer
+    # darf den CEO auf Stufe 1 setzen (Entscheidung vom 23.12.2026), sonst niemanden.
+    ceo_apex = tiers["executive_decision_architect"] == 1
+    assert ceo_apex or tiers["executive_decision_architect"] == 2
     assert tiers["default"] == 1
-    assert tiers["executive_decision_architect"] == 2
-    assert sum(1 for v in tiers.values() if v == 2) == 7
+    assert sum(1 for v in tiers.values() if v == 1) == 1 + ceo_apex
+    assert sum(1 for v in tiers.values() if v == 2) == 7 - ceo_apex
     assert sum(1 for v in tiers.values() if v == 3) == 64
     assert sum(1 for v in tiers.values() if v in (1, 2, 3)) == len(org["nodes"])
     assert tiers["scientific_literature_synthesizer"] == 2
     assert tiers["telegram_bot"] == 3  # Transport, keine Delegationsrechte
     apex = _apex_ids()
-    assert apex == {"default"}
+    assert apex == {"default"} | ({"executive_decision_architect"} if ceo_apex else set())
     allowed, reason = _check_delegation_permission("default", "senior_fullstack_engineer")
     assert allowed is True and reason == "APEX"
     allowed, reason = _check_delegation_permission("executive_decision_architect", "red_team_challenger")
-    assert allowed is True and reason == "LEAD->Team"
+    assert allowed is True and reason == ("APEX" if ceo_apex else "LEAD->Team")
     allowed, reason = _check_delegation_permission("executive_decision_architect", "senior_fullstack_engineer")
-    assert allowed is False and reason.startswith("LEAD ")
+    assert allowed is ceo_apex and (ceo_apex or reason.startswith("LEAD "))
     allowed, _ = _check_delegation_permission("commercial_jurist_contracts", "senior_fullstack_engineer")
     assert allowed is False
     allowed, _ = _check_delegation_permission("telegram_bot", "default")

@@ -330,10 +330,10 @@ def test_no_fabricated_approval_text():
 def test_single_authority_source_of_truth():
     from backend.role_budget_engine import EXECUTIVE_ROLE_IDS, LEAD_ROLE_IDS, authority_tier
 
-    # W4-C/D15-H6: `default` bleibt einzige executive APEX-Instanz; der CEO
-    # (`robert`) ist Tier 2/lead und hat kein alleiniges Freigabemandat mehr.
+    # W4-C/D15-H6: Ausgeliefert ist der CEO (`robert`) Tier 2/lead. Der Nutzer darf ihn
+    # auf Stufe 1 setzen; ein alleiniges Freigabemandat bekommt er dadurch nicht.
     assert authority_tier("default") == "executive"
-    assert authority_tier("robert") == "lead"
+    assert authority_tier("robert") in ("lead", "executive")
     assert authority_tier("scientific_literature_synthesizer") == "lead"
     assert authority_tier("labor_law_hr_governance") == "specialist"
     assert "labor_law_hr_governance" not in EXECUTIVE_ROLE_IDS

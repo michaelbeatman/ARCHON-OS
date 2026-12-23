@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import logging
 import os
 from typing import Any, Dict, Optional
 
@@ -10,6 +11,7 @@ _RAG_PATH = os.path.join(os.path.dirname(__file__), "ceo-cadre-governance", "lib
 _UNIFIER_PATH = os.path.join(os.path.dirname(__file__), "ceo-cadre-governance", "approval_unifier.py")
 _MOD: Any = None
 _RAG_MOD: Any = None
+logger = logging.getLogger("archon.ceo_cadre_governance")
 _UNIFIER_MOD: Any = None
 
 
@@ -59,7 +61,10 @@ def decide_unified_request(request_id: str, decision: str, actor: str = "operato
 
 def get_ceo_cadre_prompt(agent_id: str) -> str:
     mod = _load()
-    return mod.CEO_CADRE_PROTOCOL_PROMPT if str(agent_id or "").strip() in mod.AUTHORIZED_PROPOSERS else ""
+    aid = str(agent_id or "").strip()
+    apex = aid in mod._apex_ids()
+    prompt = mod.CEO_CADRE_PROTOCOL_PROMPT if apex or aid in mod.AUTHORIZED_PROPOSERS else ""
+    return prompt + (mod.APEX_STATUS_PROMPT if apex else "")
 
 
 def build_library_rag_context(user_msg: str = "") -> str:
@@ -96,8 +101,10 @@ def append_cadre_receipt(receipts: list, reply_text: str, agent_id: str) -> None
         notice = extract_and_propose_from_text(reply_text, agent_id)
         if notice:
             receipts.append(notice.strip())
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.error("[CEO-Cadre] Antwort nicht verarbeitet: %s", exc)
+        if "cadre_proposal" in str(reply_text):
+            receipts.append(f"❌ PROFILSTATUS NICHT GEÄNDERT: interner Fehler ({type(exc).__name__}).")
 
 
 def extract_and_propose_from_text(reply_text: str, agent_id: str) -> Optional[str]:

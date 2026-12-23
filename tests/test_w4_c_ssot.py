@@ -246,7 +246,8 @@ def test_m2_single_apex_and_orchestrator_alias_points_to_default():
 
     org = _load_org()
     tier1 = {n["id"] for n in org["nodes"] if n.get("tier") == 1}
-    assert tier1 == {"default"}
+    # Der Nutzer darf den CEO zusaetzlich auf Stufe 1 setzen, sonst niemanden.
+    assert "default" in tier1 and tier1 <= {"default", "executive_decision_architect"}
     assert org["aliases"]["apex"] == "default"
     assert ALIASES["hermes-orchestrator"] == "default"
     known = {p["id"] for p in _load_profiles()}

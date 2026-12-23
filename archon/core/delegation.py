@@ -67,10 +67,6 @@ _SIGNED_DELEGATION_FIELDS = (
 )
 _DELEGATION_HMAC_PREFIX = "dlg-hmac-sha256:"
 
-# Der CEO bespricht Ziele, plant und stellt das Team zusammen. Nur er darf
-# inaktive Profile durch eine Delegation aktivieren.
-PROFILE_ACTIVATOR_ID = "executive_decision_architect"
-
 
 def _read_fallback_event_sync(task_id: str) -> str:
     """SQLite-Fallback des Watchers — nur im Worker-Thread aufrufen."""
@@ -1041,11 +1037,11 @@ def _authorize_delegation(run: _DelegationRun) -> None:
             f"❌ DELEGATION ABGELEHNT — Ziel-Agent '{ziel}' existiert nicht im Agenten-Kader.")
     # M6/D02: nicht-aktive Profile sind vor jedem Hop, Task oder Warrant hart
     # gesperrt. Veraltete Profile melden DEPRECATED_TARGET, inaktive/standby
-    # Profile melden INACTIVE_TARGET. Ausnahme: Der CEO stellt sein Team selbst
-    # zusammen, siehe _activate_target.
+    # Profile melden INACTIVE_TARGET. Ausnahme: Profile der Stufe 1 stellen ihr
+    # Team selbst zusammen, siehe _activate_target.
     _target_status = str(t_prof.get("status") or "active").strip().lower()
     run.needs_activation = (
-        delegator_id == PROFILE_ACTIVATOR_ID and _target_status in ("inactive", "standby")
+        _target_status in ("inactive", "standby") and delegator_id in _apex_ids()
     )
     if _target_status != "active" and not run.needs_activation:
         _block_reason = "DEPRECATED_TARGET" if _target_status == "deprecated" else "INACTIVE_TARGET"
@@ -1080,7 +1076,7 @@ def _authorize_delegation(run: _DelegationRun) -> None:
 
 
 def _activate_target(run: _DelegationRun) -> None:
-    """Weckt das Zielprofil fuer den CEO, erst wenn alle Pruefungen bestanden sind."""
+    """Weckt das Zielprofil fuer ein Stufe-1-Profil, erst wenn alle Pruefungen bestanden sind."""
     if not run.needs_activation:
         return
     from archon.core.orchestration import _paperclip_hire_profile_by_id

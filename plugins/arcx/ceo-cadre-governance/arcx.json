@@ -4,7 +4,7 @@
   "name": "CEO Cadre & Model Governance (HITL)",
   "version": "1.0.0",
   "category": "governance",
-  "description": "Erlaubt dem CEO-Agenten (Jenson), Profil-Aktivierungen und LLM-Modell-Zuweisungen über das HITL-Freigabe-Gate (Autonomie & Freigaben) vorzuschlagen. Änderungen werden erst nach menschlicher 1-Klick-Freigabe atomar angewendet.",
+  "description": "Erlaubt dem CEO-Agenten (Jenson), Profil-Aktivierungen und LLM-Modell-Zuweisungen über das HITL-Freigabe-Gate (Autonomie & Freigaben) vorzuschlagen. Änderungen werden erst nach menschlicher 1-Klick-Freigabe atomar angewendet. Ausnahme: Stufe-1-Profile aktivieren und deaktivieren andere Profile direkt.",
   "author": "Archon OS Core",
   "license": "MIT",
   "homepage": "https://github.com/michaelbeatman/ARCHON-OS",

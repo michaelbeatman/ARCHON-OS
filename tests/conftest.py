@@ -59,6 +59,15 @@ def _reset_trace_context():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _reset_provider_breaker():
+    """Fehlversuche anderer Tests duerfen einen Anbieter nicht fuer den naechsten sperren."""
+    from backend.provider_circuit_breaker import provider_breaker
+
+    provider_breaker._state.clear()
+    yield
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _ensure_eu_ai_act_inventory():
     """Das Inventar ist eine erzeugte, nicht versionierte Datei.

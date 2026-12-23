@@ -15,6 +15,7 @@ import urllib.request
 from typing import Any, Dict, List, Optional
 
 from archon.core.cache import ttl_cache  # noqa: E402
+from backend import fleet_restart_policy
 from utils.docker_client import DockerClient, DockerError, validate_container_name
 
 logger = logging.getLogger("archon.fleet_self_healing")
@@ -384,15 +385,8 @@ def restart_service_container(service_name: str) -> Dict[str, Any]:
             # Der Proxy sperrt `restart`; stop?t=<grace> + start sind die
             # einzigen erlaubten Lifecycle-Aktionen und lassen den
             # Checkpoint-/WAL-Flush des Zielcontainers laufen.
-            client.request_json_checked(
-                "POST", f"/containers/{container_target}/stop?t={FLEET_STOP_GRACE_S}",
-                timeout=30.0,
-            )
-            client.request_json_checked(
-                "POST", f"/containers/{container_target}/start", timeout=30.0
-            )
+            output = fleet_restart_policy.graceful_restart(client, container_target, FLEET_STOP_GRACE_S)
             success = True
-            output = f"stop?t={FLEET_STOP_GRACE_S}+start via docker-socket-proxy"
         else:
             client.restart_container(container_target)
             success = True
@@ -500,14 +494,13 @@ def check_fleet_and_heal(services: Optional[List[str]] = None) -> Dict[str, Any]
             # "Up ... (unhealthy)" und "Up ... (starting)" sind KEIN
             # nachgewiesener Betriebszustand. Ohne Health-Angabe bleibt der
             # frühere Up-Check gelten (Container ohne Healthcheck).
-            lowered = status.lower()
-            considered_unhealthy = (
-                "unhealthy" in lowered or "starting" in lowered or "health: starting" in lowered
-            )
-            is_healthy = status.startswith("Up") and not considered_unhealthy
-            if not is_healthy:
+            # Neu gestartet wird erst nach der Anlaufzeit und mit Wartezeit
+            # zwischen den Versuchen (fleet_restart_policy).
+            if fleet_restart_policy.is_healthy(status):
+                fleet_restart_policy.reset(s_alias)
+            else:
                 missing.append(s_alias)
-                if auto_restart:
+                if auto_restart and fleet_restart_policy.claim_restart(s_alias, status):
                     res = restart_service_container(s_alias)
                     healed.append(res)
 

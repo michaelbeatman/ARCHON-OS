@@ -92,7 +92,6 @@
       "backend/crm_service.py:CRMService.list_all_messages": 32,
       "backend/crm_service.py:CRMService.list_contacts": 33,
       "backend/dag_execution.py:_exec_with_retry_and_timeout": 36,
-      "backend/dag_execution.py:_execute_research_dag_node": 99,
       "backend/dag_execution.py:default_agent_node_executor": 37,
       "backend/dag_resume.py:resume_workflow_run": 33,
       "backend/dag_validation.py:validate_dag_def": 65,

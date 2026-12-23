@@ -11,6 +11,7 @@ import json
 import logging
 import random
 import time
+from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("archon.workflow_dag")
@@ -162,20 +163,31 @@ def _register_hitl_gate_decision(
     return None
 
 
-async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, Any]) -> Dict[str, Any]:
-    """Nativer Research-Knoten: ruft research_engine_v2 (echte Quellen) statt
-    eines Prompt-Agenten auf. P1/Content B1: vorher war 'Research' nur ein
-    LLM-Auftrag ohne Triangulation, Quellenbewertung oder Zitationen.
+@dataclass
+class _ResearchStep:
+    """Aufgelöste Modell- und Agentenangaben eines Research-Knotens."""
 
-    Laeuft in einem Thread, weil die Research-Engine synchron HTTP + LLM macht.
-    """
-    from backend.daily_budget import book_external_cost, exhausted_message
-    from backend.price_notice import price_warning
-    from backend.role_budget_engine import record_budget_usage
-    budget_stop = exhausted_message()
-    if budget_stop:
-        # Vor der ersten bezahlten Websuche stoppen, nicht erst beim Modellaufruf.
-        return {**_blocked_node_result(node, "GLOBAL_DAILY_EUR_BUDGET_EXCEEDED"), "content": budget_stop}
+    node: Dict[str, Any]
+    model: str
+    agent_id: str
+    provider: str
+    # Verbrauch aller Modellaufrufe dieses Knotens.
+    usage: Dict[str, Any]
+
+
+def _research_step(node: Dict[str, Any]) -> _ResearchStep:
+    step_model = str(node.get("model") or "").strip()
+    step_agent_id = str(node.get("agent_id") or "research_scout").strip() or "research_scout"
+    step_provider = str(node.get("provider") or "").strip()
+    if not step_provider and step_model.lower().startswith("openrouter/"):
+        step_provider = "openrouter"
+    return _ResearchStep(
+        node=node, model=step_model, agent_id=step_agent_id, provider=step_provider,
+        usage={"input_tokens": 0, "output_tokens": 0, "model": step_model},
+    )
+
+
+def _research_query(node: Dict[str, Any], upstream: Dict[str, Any]) -> str:
     query = str(node.get("query") or node.get("prompt") or "").strip()
     # Upstream-Kontext (z. B. Quell-Notizen der Campaign) anhaengen.
     extra = []
@@ -186,15 +198,12 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
                 extra.append(txt[:2000])
     if extra:
         query = f"{query}\n\nZusaetzlicher Kontext:\n" + "\n---\n".join(extra[:4])
+    return query
 
-    search_query = str(node.get("search_query") or "").strip() or None
-    step_model = str(node.get("model") or "").strip()
-    step_agent_id = str(node.get("agent_id") or "research_scout").strip() or "research_scout"
-    step_provider = str(node.get("provider") or "").strip()
-    if not step_provider and step_model.lower().startswith("openrouter/"):
-        step_provider = "openrouter"
-    loop = asyncio.get_running_loop()
-    agg_res: Dict[str, Any] = {"input_tokens": 0, "output_tokens": 0, "model": step_model}
+
+def _research_llm_call(step: _ResearchStep, loop: asyncio.AbstractEventLoop) -> Callable[..., Dict[str, Any]]:
+    """Modellaufruf für den Research-Thread: budgetiert und auf dem Haupt-Loop."""
+    node, agg_res = step.node, step.usage
 
     def _workflow_research_llm_call(
         call_model: str,
@@ -203,15 +212,15 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
         max_tokens: int = 1200,
         phase: str = "research_llm",
     ) -> Dict[str, Any]:
-        eff_model = str(call_model or step_model or "openrouter/mistralai/mistral-5-flash").strip()
-        eff_prov = step_provider or ("openrouter" if eff_model.lower().startswith("openrouter/") else "")
+        eff_model = str(call_model or step.model or "openrouter/mistralai/mistral-5-flash").strip()
+        eff_prov = step.provider or ("openrouter" if eff_model.lower().startswith("openrouter/") else "")
         coro = _dispatch_with_node_budget(
             node,
             agg_res,
             eff_model,
             prompt=user_prompt,
-            agent_id=step_agent_id,
-            agent_name=str(node.get("title") or step_agent_id),
+            agent_id=step.agent_id,
+            agent_name=str(node.get("title") or step.agent_id),
             role="Research Analyst",
             system_prompt=system_prompt,
             model=eff_model,
@@ -232,45 +241,39 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
             return d_out if isinstance(d_out, dict) else {"status": "blocked", "error": "NODE_BUDGET_BLOCKED"}
         return d_out if isinstance(d_out, dict) else {"status": "error", "error": "invalid_dispatch_response"}
 
-    try:
-        import research_engine_v2
-        from backend.research_web_search import format_hook_examples
-        run_kwargs: Dict[str, Any] = {
-            "max_rounds": max(1, min(4, int(node.get("max_rounds", 2)))),
-            "max_pages": max(1, min(10, int(node.get("max_pages", 4)))),
-            "depth": max(1, min(5, int(node.get("depth", 3)))),
-            "llm_call": _workflow_research_llm_call,
-        }
-        if step_model:
-            run_kwargs["model"] = step_model
-            run_kwargs["fast_model"] = step_model
-        if search_query:
-            run_kwargs["search_query"] = search_query
-        if isinstance(node.get("engines"), list) and node.get("engines"):
-            run_kwargs["engines"] = [str(e).strip() for e in node["engines"] if str(e).strip()]
-        result = await asyncio.to_thread(
-            research_engine_v2.run_research_mission_v2,
-            query,
-            **run_kwargs,
-        )
-    except Exception as exc:
-        logger.error("[WorkflowDAG] Research-Knoten fehlgeschlagen: %s", exc, exc_info=exc)
-        reason = f"Recherche abgebrochen ({type(exc).__name__}): {exc}"
-        return {
-            "status": "error",
-            "error": reason,
-            "content": f"Research fehlgeschlagen ({reason})",
-            "agent_id": step_agent_id,
-            "node_id": node.get("id"),
-            "input_tokens": int(agg_res.get("input_tokens") or 0),
-            "output_tokens": int(agg_res.get("output_tokens") or 0),
-        }
+    return _workflow_research_llm_call
 
-    synthesis = str(result.get("synthesis") or "")
-    # research_engine_v2 liefert 'triangulation_verdict'; alte Mocks/Fixtures
-    # nutzen 'verdict'. Beide Keys werden unterstuetzt (P2-Verdict-Fix).
-    verdict = str(result.get("triangulation_verdict") or result.get("verdict") or "")
-    sources = result.get("sources") or []
+
+def _research_run_kwargs(step: _ResearchStep, llm_call: Callable[..., Dict[str, Any]]) -> Dict[str, Any]:
+    node = step.node
+    run_kwargs: Dict[str, Any] = {
+        "max_rounds": max(1, min(4, int(node.get("max_rounds", 2)))),
+        "max_pages": max(1, min(10, int(node.get("max_pages", 4)))),
+        "depth": max(1, min(5, int(node.get("depth", 3)))),
+        "llm_call": llm_call,
+    }
+    if step.model:
+        run_kwargs["model"] = step.model
+        run_kwargs["fast_model"] = step.model
+    search_query = str(node.get("search_query") or "").strip()
+    if search_query:
+        run_kwargs["search_query"] = search_query
+    if isinstance(node.get("engines"), list) and node.get("engines"):
+        run_kwargs["engines"] = [str(e).strip() for e in node["engines"] if str(e).strip()]
+    return run_kwargs
+
+
+def _research_failure_reason(result: Dict[str, Any], sources: List[Any]) -> str:
+    raw_reason = str(result.get("failure_reason") or "").strip()
+    if raw_reason:
+        return raw_reason
+    if result.get("status") == "no_evidence" or not sources:
+        return "keine Treffer gefunden"
+    err_code = str(result.get("error_code") or result.get("synthesis_error_code") or result.get("status") or "").strip()
+    return f"Modellfehler ({err_code})" if err_code else "Modellfehler (leere Synthese)"
+
+
+def _research_source_lines(sources: List[Any]) -> List[str]:
     source_lines = []
     for idx, src in enumerate(sources[:12], start=1):
         if not isinstance(src, dict):
@@ -279,42 +282,30 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
         url = str(src.get("url") or src.get("link") or "")[:200]
         domain = str(src.get("domain") or "")
         source_lines.append(f"[{idx}] {title} — {domain} — {url}")
-    ok = bool(synthesis) and result.get("status") not in ("no_evidence", "error")
+    return source_lines
 
-    failure_reason = ""
-    if not ok:
-        raw_reason = str(result.get("failure_reason") or "").strip()
-        if raw_reason:
-            failure_reason = raw_reason
-        elif result.get("status") == "no_evidence" or not sources:
-            failure_reason = "keine Treffer gefunden"
-        else:
-            err_code = str(result.get("error_code") or result.get("synthesis_error_code") or result.get("status") or "").strip()
-            failure_reason = f"Modellfehler ({err_code})" if err_code else "Modellfehler (leere Synthese)"
 
-    # Batch D: Dossier aus dem strukturierten v2-Ergebnis schreiben (gleicher
-    # Pfad wie run_research_mission_reflect). Fehler duerfen den Research-Knoten
-    # nicht scheitern lassen.
-    dossier_path = ""
-    if ok and str(result.get("status")) == "success":
-        try:
-            dossier_path = str(
-                research_engine_v2.save_dossier_for_result(result, query) or ""
-            )
-        except Exception as exc:
-            logger.debug("[WorkflowDAG] Research-Dossier nicht gespeichert: %s", exc)
+def _save_research_dossier(result: Dict[str, Any], query: str) -> str:
+    """Batch D: Dossier aus dem strukturierten v2-Ergebnis schreiben.
 
-    content = (
-        "### Research-Synthese (quellenbasiert)\n"
-        f"{synthesis or ('(keine Synthese — Grund: ' + failure_reason + ')')}\n\n"
-        f"### Verifikationsstatus\n{verdict}\n\n"
-        f"### Belegquellen ({len(sources)})\n" + "\n".join(source_lines)
-        + (f"\n\n### Research-Dossier\n{dossier_path}" if dossier_path else "")
-        + format_hook_examples(result.get("hook_examples") or [])
-    )
+    Gleicher Pfad wie run_research_mission_reflect. Fehler dürfen den
+    Research-Knoten nicht scheitern lassen.
+    """
+    import research_engine_v2
+
+    try:
+        return str(research_engine_v2.save_dossier_for_result(result, query) or "")
+    except Exception as exc:
+        logger.debug("[WorkflowDAG] Research-Dossier nicht gespeichert: %s", exc)
+        return ""
+
+
+def _research_usage(step: _ResearchStep, result: Dict[str, Any]) -> Dict[str, Any]:
+    """Tokens, Modell und Kosten (Modellaufrufe plus bezahlte Websuche)."""
+    agg_res = step.usage
     r_in = int(agg_res.get("input_tokens") or result.get("input_tokens") or 0)
     r_out = int(agg_res.get("output_tokens") or result.get("output_tokens") or 0)
-    r_model = str(agg_res.get("model") or result.get("model") or step_model or "")
+    r_model = str(agg_res.get("model") or result.get("model") or step.model or "")
     r_cost_usd, r_cost_unverified = _compute_node_cost(
         res={"input_tokens": r_in, "output_tokens": r_out},
         model=r_model,
@@ -326,19 +317,97 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
         _repair_model_used="",
     )
     r_cost_usd = float(r_cost_usd or 0.0) + float(result.get("search_cost_usd") or 0.0)
+    return {
+        "model": r_model,
+        "input_tokens": r_in,
+        "output_tokens": r_out,
+        "cost_usd": r_cost_usd,
+        "cost_unverified": r_cost_unverified,
+    }
 
+
+def _research_warnings(
+    step: _ResearchStep, result: Dict[str, Any], usage: Dict[str, Any], single_domain: bool
+) -> List[str]:
+    """Bucht die Suchkosten und sammelt alle sichtbaren Hinweise."""
+    from backend.daily_budget import book_external_cost
+    from backend.price_notice import price_warning
+    from backend.role_budget_engine import record_budget_usage
+
+    source_warnings: List[str] = [str(w) for w in (result.get("search_warnings") or [])]
+    source_warnings += [w for w in (
+        book_external_cost(record_budget_usage, step.agent_id, float(result.get("search_cost_usd") or 0.0)),
+        price_warning(usage["model"]) if usage["input_tokens"] or usage["output_tokens"] else "",
+    ) if w]
+    if single_domain:
+        source_warnings.append("Hinweis: Alle Quellen stammen von weniger als zwei unabhaengigen Domains.")
+    return source_warnings
+
+
+async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, Any]) -> Dict[str, Any]:
+    """Nativer Research-Knoten: ruft research_engine_v2 (echte Quellen) statt
+    eines Prompt-Agenten auf. P1/Content B1: vorher war 'Research' nur ein
+    LLM-Auftrag ohne Triangulation, Quellenbewertung oder Zitationen.
+
+    Laeuft in einem Thread, weil die Research-Engine synchron HTTP + LLM macht.
+    """
+    from backend.daily_budget import exhausted_message
+    budget_stop = exhausted_message()
+    if budget_stop:
+        # Vor der ersten bezahlten Websuche stoppen, nicht erst beim Modellaufruf.
+        return {**_blocked_node_result(node, "GLOBAL_DAILY_EUR_BUDGET_EXCEEDED"), "content": budget_stop}
+    query = _research_query(node, upstream)
+    step = _research_step(node)
+    llm_call = _research_llm_call(step, asyncio.get_running_loop())
+
+    try:
+        import research_engine_v2
+        from backend.research_web_search import format_hook_examples
+        result = await asyncio.to_thread(
+            research_engine_v2.run_research_mission_v2,
+            query,
+            **_research_run_kwargs(step, llm_call),
+        )
+    except Exception as exc:
+        logger.error("[WorkflowDAG] Research-Knoten fehlgeschlagen: %s", exc, exc_info=exc)
+        reason = f"Recherche abgebrochen ({type(exc).__name__}): {exc}"
+        return {
+            "status": "error",
+            "error": reason,
+            "content": f"Research fehlgeschlagen ({reason})",
+            "agent_id": step.agent_id,
+            "node_id": node.get("id"),
+            "input_tokens": int(step.usage.get("input_tokens") or 0),
+            "output_tokens": int(step.usage.get("output_tokens") or 0),
+        }
+
+    synthesis = str(result.get("synthesis") or "")
+    # research_engine_v2 liefert 'triangulation_verdict'; alte Mocks/Fixtures
+    # nutzen 'verdict'. Beide Keys werden unterstuetzt (P2-Verdict-Fix).
+    verdict = str(result.get("triangulation_verdict") or result.get("verdict") or "")
+    sources = result.get("sources") or []
+    ok = bool(synthesis) and result.get("status") not in ("no_evidence", "error")
+    failure_reason = "" if ok else _research_failure_reason(result, sources)
+    source_lines = _research_source_lines(sources)
+    dossier_path = ""
+    if ok and str(result.get("status")) == "success":
+        dossier_path = _save_research_dossier(result, query)
+
+    content = (
+        "### Research-Synthese (quellenbasiert)\n"
+        f"{synthesis or ('(keine Synthese — Grund: ' + failure_reason + ')')}\n\n"
+        f"### Verifikationsstatus\n{verdict}\n\n"
+        f"### Belegquellen ({len(sources)})\n" + "\n".join(source_lines)
+        + (f"\n\n### Research-Dossier\n{dossier_path}" if dossier_path else "")
+        + format_hook_examples(result.get("hook_examples") or [])
+    )
+    usage = _research_usage(step, result)
     unique_domains = sorted({
         str(src.get("domain") or "").strip().lower()
         for src in sources
         if isinstance(src, dict) and str(src.get("domain") or "").strip() and not src.get("ai_generated")
     })
-    source_warnings: List[str] = [str(w) for w in (result.get("search_warnings") or [])]
-    source_warnings += [w for w in (
-        book_external_cost(record_budget_usage, step_agent_id, float(result.get("search_cost_usd") or 0.0)),
-        price_warning(r_model) if r_in or r_out else "",
-    ) if w]
-    if ok and len(unique_domains) < 2:
-        source_warnings.append("Hinweis: Alle Quellen stammen von weniger als zwei unabhaengigen Domains.")
+    source_warnings = _research_warnings(step, result, usage, ok and len(unique_domains) < 2)
 
     out_dict: Dict[str, Any] = {
         "status": "success" if ok else "error",
@@ -349,13 +418,9 @@ async def _execute_research_dag_node(node: Dict[str, Any], upstream: Dict[str, A
         "total_sources": len(sources),
         "unique_domains": len(unique_domains),
         "dossier_path": dossier_path,
-        "agent_id": step_agent_id,
+        "agent_id": step.agent_id,
         "node_id": node.get("id"),
-        "model": r_model,
-        "input_tokens": r_in,
-        "output_tokens": r_out,
-        "cost_usd": r_cost_usd,
-        "cost_unverified": r_cost_unverified,
+        **usage,
     }
     if source_warnings:
         out_dict["warnings"] = source_warnings

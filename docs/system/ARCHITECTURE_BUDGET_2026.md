@@ -10,6 +10,32 @@
 > Soll: `audit_reports/00_SOLL_SPEC.md` §10; Befunde: `audit_reports/domain_09.md`
 > (69 HIGH, 70/71/73 MED). Diese Datei ist ein Migrationsplan, kein Refactoring-Report.
 
+## 0. Regeln seit 23.12.2026 (gelten vor allem Folgenden)
+
+Das Zeilenlimit je Datei ist abgeschafft. Zeilengrenzen und Einzelgrenzen für Klassen in den
+Abschnitten 1 bis 13 sind Messprotokoll, keine Vorgabe.
+
+| Regel | Wert im Budget | Wirkung |
+|---|---|---|
+| Neue Funktion | `max_complexity_per_function` = 30 Verzweigungen | darüber rot |
+| 198 Bestandsfunktionen über 30 | `complexity_growth_percent` = 10 | fester Ausgangswert plus 10 %, darüber rot |
+| Dateilänge | `loc_notice_per_module` = 1000 | nur Hinweis, nie rot |
+| Methoden je Klasse | `max_methods_per_class` = 30 | darüber rot, keine Einzelgrenzen mehr |
+| Importzyklen | 48 gelistete Paare | neue rot, auf Modulebene immer rot |
+
+- **Zählweise:** 1 plus jedes if/elif, jeder bedingte Ausdruck, jede Schleife, Comprehension,
+  except, assert, case und jedes weitere Glied einer and/or-Kette. Eingebettete Funktionen
+  zählen zur äußeren (`function_complexity` in `scripts/check_arch_boundaries.py`).
+- **Warum:** Reparaturen je 1.000 Zeilen lagen bei kurzen und langen Dateien fast gleich
+  (6,2 bis 7,3). Das Zeilenlimit hielt 432 von 479 Dateien auf ihrer exakten Länge fest und
+  zwang seit 28.11. in 156 von 571 Commits zu Änderungen am Budget.
+- **Ausgangswerte** (`allowlists.complexity`, Stand `f4d52832`) werden nie angehoben. Wird eine
+  Funktion verkleinert, sinkt ihr Eintrag oder er entfällt. Beim Umbenennen zieht er um.
+- **`PassthroughBody`-Sites** stehen mit Funktionsnamen statt Zeilennummer im Budget.
+- **`mypy_meta.scope_files`** entfällt. Die CI vergleicht den Umfang im Lauf selbst.
+- **Große Dateien** zerlegt man nach Aufgaben, wenn es das Ändern leichter macht, nicht wegen
+  ihrer Länge.
+
 ## 1. Warum Budget statt Schein-Splitting
 
 Am finalen Mess-HEAD `809368b` messen die ehemaligen Monolithen: `backend/erp_manager.py`
@@ -27,8 +53,8 @@ ein neues `# type: ignore`, ein neuer MyPy-Fehler oder eine neue Importkante ent
 
 | Ratchet | Audit (3b5eb764) | Jetzt | Hartes Limit / Ziel |
 |---|---:|---:|---|
-| Module > 400 LOC | 5 Monolithen | 165 Module (466 ratchetiert) | 400 LOC/Modul; Bestand nur bis ratchetierter Zeilenzahl |
-| Methoden > 30 pro Klasse | 42 / 59 | 0 Klassen (746 Legacy-Ratchets) | 30; Bestand nur bis ratchetierter Zahl |
+| Verzweigungen > 30 je Funktion | nicht gemessen | 198 Bestandsfunktionen (Stand 23.12.2026) | 30; Bestand bis Ausgangswert plus 10 % |
+| Methoden > 30 pro Klasse | 42 / 59 | 0 Klassen | 30 |
 | `main.py` Router-Imports | 355 | 313 (sha256-Marker `7ab0edf…`) | 40 neu / Ziel 0; kein Wachstum, kein Austausch |
 | `PassthroughBody`-Handler | 32 | 31 | 2 neu (Text-Edit-Endpunkte in v0.6.8.3) / Ziel 0 |
 | Zyklische Modulpaare | 49 | 48 | 0 neu; 0 auf Modulebene (hart) |
@@ -68,8 +94,9 @@ bewusst unverändert).
 
 ## 3. Was das Gate konkret erzwingt
 
-1. **LOC/Methoden:** Dateien über 400 LOC bzw. Klassen über 30 Methoden brauchen einen
-   datierten Allowlist-Eintrag. Wert überschritten ⇒ Exit 1 (`LOC growth` / `method growth`).
+1. **Verzweigungen/Methoden:** Funktionen über 30 Verzweigungen brauchen einen Eintrag in
+   `allowlists.complexity`, Klassen über 30 Methoden sind rot (`complexity growth` /
+   `complexity budget exceeded` / `method budget exceeded`). Dateilänge ist nur ein Hinweis.
 2. **`main.py`:** 356 Router-Importzeilen sind über einen sha256-Marker
    (`allowlists.router_imports_main.marker`, `a6c4c198…`) als genehmigte Menge
    eingefroren; `main.py:506` (`usecase_catalog`) ist der einzeln begründete 356.
@@ -129,7 +156,7 @@ Verbleibender Handoff nach Abwärtsabhängigkeit, **nie** zwei Monolithen gleich
 3. `backend/audit_log.py` (2487 LOC) → Audit-Sinks/Schema getrennt; Tabu.
 4. `archon/core/orchestration.py` (2317 LOC) → Orchestrierungsfassaden; Tabu.
 5. `archon/core/delegation.py` (2112 LOC) → Envelope/Validation/Fan-in in getrennte Module; Tabu.
-Jede Etappe: LOC-Wert im Budget sinkt, `compileall`, `ruff`, gezielte Tests und Full-Run
+Jede Etappe: Ausgangswerte der zerlegten Funktionen sinken, `compileall`, `ruff`, gezielte Tests und Full-Run
 müssen grün bleiben. Ein „Umzug“ nur per Re-Export zählt nicht.
 
 ### Phase 4 — Typ- und Zyklusschuld abbauen (laufend)

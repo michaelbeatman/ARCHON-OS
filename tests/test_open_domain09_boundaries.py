@@ -5,6 +5,7 @@ kein pytest-asyncio, keine tabu Dateien.
 """
 from __future__ import annotations
 
+import ast
 import importlib.util
 import json
 import re
@@ -45,43 +46,78 @@ def test_budget_config_is_dated_and_machine_readable():
     assert budget["baseline_date"] >= "2026-11-29"
     assert budget["head"].startswith("9278b2243756b8ed6cdda5a7d19e39375d8b4057")
     assert {
-        "max_loc_per_module",
+        "max_complexity_per_function",
+        "complexity_growth_percent",
+        "loc_notice_per_module",
         "max_methods_per_class",
         "max_router_imports_in_main",
     } <= set(budget["limits"])
-    assert {"loc", "methods", "router_imports_main", "passthrough"} <= set(budget["allowlists"])
+    assert {"complexity", "methods", "router_imports_main", "passthrough"} <= set(budget["allowlists"])
 
 
-def test_new_loc_violation_is_red_baseline_is_allowed():
+def test_new_complex_function_is_red_baseline_is_allowed():
     checker = load_checker()
     budget = load_budget()
-    cap = budget["limits"]["max_loc_per_module"]
-    legacy, legacy_size = next(iter(budget["allowlists"]["loc"].items()))
-    violations = checker.evaluate_loc(
-        {"archon/routers/brand_new.py": cap + 1, legacy: legacy_size}, budget
+    cap = budget["limits"]["max_complexity_per_function"]
+    legacy, value = next(iter(budget["allowlists"]["complexity"].items()))
+    violations = checker.evaluate_complexity(
+        {"archon/routers/neu.py:am_limit": cap, "archon/routers/neu.py:zu_viel": cap + 1, legacy: value},
+        budget,
     )
-    assert any("brand_new.py" in v for v in violations)
-    assert not any(legacy in v for v in violations)
+    assert len(violations) == 1 and "neu.py:zu_viel" in violations[0], violations
 
 
-def test_baseline_growth_is_red():
+def test_legacy_function_may_grow_ten_percent_but_not_more():
+    checker = load_checker()
+    budget = {
+        "limits": {"max_complexity_per_function": 30, "complexity_growth_percent": 10},
+        "allowlists": {"complexity": {"backend/alt.py:gross": 100}},
+    }
+    assert checker.evaluate_complexity({"backend/alt.py:gross": 110}, budget) == []
+    violations = checker.evaluate_complexity({"backend/alt.py:gross": 111}, budget)
+    assert violations == ["complexity growth: backend/alt.py:gross 111 > 110 (Ausgangswert 100)"]
+
+
+def test_complexity_counts_branches_and_nested_functions():
+    checker = load_checker()
+    source = (
+        "class K:\n"
+        "    def f(self, a, b):\n"
+        "        if a and b:\n"
+        "            return [x for x in a if x]\n"
+        "        elif b:\n"
+        "            return 1 if a else 2\n"
+        "        def innen():\n"
+        "            for _ in a:\n"
+        "                pass\n"
+        "def leer():\n"
+        "    return 1\n"
+    )
+    # 1 + if + and + Comprehension + elif + bedingter Ausdruck + for
+    assert checker.collect_complexity(ast.parse(source)) == {"K.f": 7, "leer": 1}
+
+
+def test_file_length_is_only_a_notice():
     checker = load_checker()
     budget = load_budget()
-    legacy, legacy_size = next(iter(budget["allowlists"]["loc"].items()))
-    violations = checker.evaluate_loc({legacy: legacy_size + 1}, budget)
-    assert any(legacy in v and "growth" in v for v in violations)
+    limit = budget["limits"]["loc_notice_per_module"]
+    scan = checker.scan_repository(ROOT)
+    before = checker.evaluate_all(scan, budget)
+    scan["loc"] = {**scan["loc"], "backend/lang.py": limit + 9000, "backend/kurz.py": limit}
+    assert checker.evaluate_all(scan, budget) == before
+    notices = checker.loc_notices(scan["loc"], budget)
+    assert notices[0].startswith("backend/lang.py")
+    assert not any("kurz.py" in n for n in notices)
 
 
-def test_new_method_explosion_is_red():
+def test_method_explosion_is_red_small_class_may_grow():
     checker = load_checker()
     budget = load_budget()
     cap = budget["limits"]["max_methods_per_class"]
-    legacy, legacy_count = next(iter(budget["allowlists"]["methods"].items()))
     violations = checker.evaluate_methods(
-        {"archon/services/new.py:NewService": cap + 1, legacy: legacy_count}, budget
+        {"archon/services/new.py:Gross": cap + 1, "archon/services/new.py:Klein": cap}, budget
     )
-    assert any("new.py:NewService" in v for v in violations)
-    assert not any(legacy in v for v in violations)
+    assert len(violations) == 1 and "new.py:Gross" in violations[0], violations
 
 
 def test_real_repository_has_no_new_boundary_violation():
@@ -95,7 +131,7 @@ def test_real_repository_has_no_new_boundary_violation():
 def test_migration_plan_documents_phases_and_targets():
     doc = DOC_PATH.read_text(encoding="utf-8")
     assert "4bed7a06" in doc
-    for marker in ("Phase 1", "Phase 2", "Phase 3", "400", "TYPE_IGNORE", "Zyklus"):
+    for marker in ("Phase 1", "Phase 2", "Phase 3", "Verzweigungen", "TYPE_IGNORE", "Zyklus"):
         assert marker in doc, marker
 
 
@@ -144,8 +180,8 @@ def test_new_passthrough_handler_is_red():
     budget = load_budget()
     baseline = set(budget["allowlists"]["passthrough"]["sites"])
     existing = next(iter(baseline))
-    violations = checker.evaluate_passthrough({existing, "archon/routers/neu.py:17"}, budget)
-    assert any("neu.py:17" in v for v in violations)
+    violations = checker.evaluate_passthrough({existing, "archon/routers/neu.py:api_neu"}, budget)
+    assert any("neu.py:api_neu" in v for v in violations)
     assert not any(existing in v for v in violations)
 
 

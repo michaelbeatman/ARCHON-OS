@@ -47,11 +47,8 @@ def test_f19_architecture_budget_doc_matches_gate():
     src = _src("docs/system/ARCHITECTURE_BUDGET_2026.md")
     rep = _report()
     budget = json.loads(_src("config/architecture_budget.json"))
-    gt400 = sum(1 for v in rep["loc"].values() if isinstance(v, int) and v > 400)
-    for rel in ("backend/erp_manager.py", "backend/workflow_dag_runner.py", "archon/core/delegation.py"):
-        count = len((ROOT / rel).read_text(encoding="utf-8", errors="replace").splitlines())
-        assert f"{count}" in src, (rel, count)
-    assert f"{gt400} Module" in src, gt400
+    for key in ("max_complexity_per_function", "complexity_growth_percent", "loc_notice_per_module"):
+        assert f"`{key}` = {budget['limits'][key]}" in src, key
     # M9 Final: die Doku spiegelt den stabilen Arbeitsbaum-HEAD und die mit
     # demselben Gate neu emittierten Ratchets (Quelle: Budget + Gate-Scan).
     head = "9278b2243756b8ed6cdda5a7d19e39375d8b4057"

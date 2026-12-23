@@ -7,7 +7,6 @@ Es werden keine Gates lockerer gemacht und keine fremden Dateien geändert.
 """
 from __future__ import annotations
 
-import ast
 import contextlib
 import json
 import subprocess
@@ -179,12 +178,12 @@ def test_r3_16_02_omniroute_models_hop_evaluates_response(monkeypatch):
 # D16-04 — Exception im Dispatch erzeugt einen exportierten ERROR-Span
 # ---------------------------------------------------------------------------
 def test_r3_16_04_dispatch_finally_finalizes_error_trace(monkeypatch):
-    import core_dispatcher as cd
     import backend.concurrency_throttle as throttle
-    import backend.scheduling_bulkheads as bulkheads
-    import backend.role_budget_engine as budgets
-    import backend.semantic_cache as cache
     import backend.otel_tracer as otel
+    import backend.role_budget_engine as budgets
+    import backend.scheduling_bulkheads as bulkheads
+    import backend.semantic_cache as cache
+    import core_dispatcher as cd
     from backend import trace_context as tc
 
     finalizations: list[dict] = []
@@ -286,7 +285,7 @@ def test_r3_f9_prometheus_scrapes_chroma_litestream_promtail():
 def test_r3_f9_architecture_budget_ratchets_are_measured_and_gate_is_green():
     budget = json.loads((ROOT / "config/architecture_budget.json").read_text(encoding="utf-8"))
     # Limits/Targets sind eingefroren — nur gemessene Ratchets duerfen nachgezogen sein.
-    assert budget["limits"]["max_loc_per_module"] == 400
+    assert budget["limits"]["max_complexity_per_function"] == 30
     assert budget["limits"]["target_cycles"] == 0
     assert budget["limits"]["target_passthrough_handlers"] == 0
 

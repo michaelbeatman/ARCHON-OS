@@ -77,10 +77,9 @@ def test_m11_passthrough_ratchet_was_recounted_not_loosened():
         for site in sites:
             if not site.startswith(rel + ":"):
                 continue
-            line_no = int(site.rsplit(":", 1)[1])
-            line = _src(rel).splitlines()[line_no - 1]
-            assert "api_save_settings" not in line and "api_skills_mcp_execute" not in line, site
+            name = site.rsplit(":", 1)[1]
+            assert name not in ("api_save_settings", "api_skills_mcp_execute"), site
     limits = budget["limits"]
-    assert limits["max_loc_per_module"] == 400
+    assert limits["max_complexity_per_function"] == 30
     assert limits["max_methods_per_class"] == 30
     assert limits["target_passthrough_handlers"] == 0

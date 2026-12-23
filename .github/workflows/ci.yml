@@ -968,7 +968,7 @@ jobs:
           fi
 
       - name: D09/F69+F73 — Architektur-Budget-Gate (HARTES GATE, datiert)
-        # LOC/Methoden/Router-Imports/Passthrough/Zyklen/type-ignore:
+        # Verzweigungen/Methoden/Router-Imports/Passthrough/Zyklen/type-ignore:
         # bestehende Verstoesse sind im datierten config/architecture_budget.json
         # als Ratchet abgelegt; jede Erhoehung und jeder neue Zyklus ist rot.
         shell: bash

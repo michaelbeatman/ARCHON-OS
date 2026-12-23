@@ -1,9 +1,14 @@
 """D09 Architektur-Budget-Gate: harte, rot werdende Ratchets statt Schein-Refactoring.
 
-Findet 69 (LOC/Methoden/Router-Importe), 70 (neue PassthroughBody-Handler),
-71 (neue `# type: ignore` / neue MyPy-Fehler) und 73 (neue Importzyklen).
-Bestehende Verstoesse sind im DATIERTEN config/architecture_budget.json als
-Allowlist mit Head und Datum abgelegt; jede Veraenderung nach oben ist rot.
+Findet 69 (Verzweigungen je Funktion, Methoden, Router-Importe), 70 (neue
+PassthroughBody-Handler), 71 (neue `# type: ignore` / neue MyPy-Fehler) und
+73 (neue Importzyklen). Bestehende Verstoesse stehen im DATIERTEN
+config/architecture_budget.json als Allowlist.
+
+Die Laenge einer Datei ist seit 23.12.2026 nur ein Hinweis und nie rot. Gemessen
+wird stattdessen, wie verschachtelt eine Funktion ist (`function_complexity`):
+neue Funktionen bis `max_complexity_per_function`, gelistete Bestandsfunktionen
+bis zu ihrem festen Ausgangswert plus `complexity_growth_percent`.
 
 Aufruf in CI:
     python scripts/check_arch_boundaries.py --root . --budget config/architecture_budget.json
@@ -121,6 +126,43 @@ def _cyclic_pairs(edges: Iterable[tuple[str, str]]) -> list[tuple[str, str]]:
     return sorted(pairs)
 
 
+def function_complexity(node: ast.AST) -> int:
+    """1 + Zahl der Verzweigungen einer Funktion, eingebettete Funktionen inklusive.
+
+    Es zaehlen if/elif, bedingter Ausdruck, Schleife, Comprehension, except,
+    assert, case und jedes weitere Glied einer and/or-Kette.
+    """
+    branches = (
+        ast.If, ast.IfExp, ast.For, ast.AsyncFor, ast.While, ast.comprehension,
+        ast.ExceptHandler, ast.Assert, ast.match_case,
+    )
+    total = 1
+    for child in ast.walk(node):
+        if isinstance(child, branches):
+            total += 1
+        elif isinstance(child, ast.BoolOp):
+            total += len(child.values) - 1
+    return total
+
+
+def collect_complexity(tree: ast.AST) -> dict[str, int]:
+    """`Klasse.funktion` -> Verzweigungen; gleichnamige Definitionen: Maximum."""
+    found: dict[str, int] = {}
+
+    def visit(node: ast.AST, prefix: str) -> None:
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                name = prefix + child.name
+                found[name] = max(found.get(name, 0), function_complexity(child))
+            elif isinstance(child, ast.ClassDef):
+                visit(child, f"{prefix}{child.name}.")
+            else:
+                visit(child, prefix)
+
+    visit(tree, "")
+    return found
+
+
 ROOT_CORE_MODULES = ("core_dispatcher.py",)
 
 
@@ -166,6 +208,7 @@ def scan_repository(root: Path | str = ROOT) -> dict[str, Any]:
     mod_names = {_module_name(f) for f in prod_files}
     loc: dict[str, int] = {}
     methods: dict[str, int] = {}
+    complexity: dict[str, int] = {}
     ignores: dict[str, int] = {}
     passthrough: set[str] = set()
     edges: set[tuple[str, str]] = set()
@@ -184,6 +227,8 @@ def scan_repository(root: Path | str = ROOT) -> dict[str, Any]:
             tree = ast.parse(text, filename=rel)
         except SyntaxError:
             continue
+        for name, value in collect_complexity(tree).items():
+            complexity[f"{rel}:{name}"] = value
 
         def walk(node: ast.AST, in_function: bool = False) -> None:
             for child in ast.iter_child_nodes(node):
@@ -210,7 +255,9 @@ def scan_repository(root: Path | str = ROOT) -> dict[str, Any]:
                     for arg in list(child.args.args) + list(child.args.kwonlyargs):
                         annotation = ast.unparse(arg.annotation) if arg.annotation else ""
                         if "PassthroughBody" in annotation:
-                            passthrough.add(f"{rel}:{child.lineno}")
+                            # Funktionsname statt Zeilennummer: sonst macht jede Zeile,
+                            # die darueber dazukommt, das Gate rot.
+                            passthrough.add(f"{rel}:{child.name}")
                 walk(child, nested)
 
         walk(tree)
@@ -226,6 +273,7 @@ def scan_repository(root: Path | str = ROOT) -> dict[str, Any]:
     return {
         "loc": loc,
         "methods": methods,
+        "complexity": complexity,
         "passthrough": sorted(passthrough),
         "cycles": [" -> ".join(p) for p in _cyclic_pairs(edges)],
         "module_level_cycles": [" -> ".join(p) for p in _cyclic_pairs(module_edges)],
@@ -237,16 +285,36 @@ def scan_repository(root: Path | str = ROOT) -> dict[str, Any]:
     }
 
 
-def evaluate_loc(loc: dict[str, int], budget: dict[str, Any]) -> list[str]:
-    cap = budget["limits"]["max_loc_per_module"]
-    allow = budget["allowlists"]["loc"]
+def loc_notices(loc: dict[str, int], budget: dict[str, Any]) -> list[str]:
+    """Lange Dateien nur melden. Kein Verstoss, beeinflusst den Exit-Code nie."""
+    limit = budget["limits"]["loc_notice_per_module"]
+    ranked = sorted(loc.items(), key=lambda item: (-item[1], item[0]))
+    return [f"{path} {value} Zeilen" for path, value in ranked if value > limit]
+
+
+def complexity_limit(name: str, budget: dict[str, Any]) -> int:
+    """Erlaubte Verzweigungen: Obergrenze oder fester Ausgangswert plus Spielraum."""
+    cap = int(budget["limits"]["max_complexity_per_function"])
+    baseline = budget["allowlists"]["complexity"].get(name)
+    if baseline is None:
+        return cap
+    percent = int(budget["limits"]["complexity_growth_percent"])
+    return max(cap, int(baseline) * (100 + percent) // 100)
+
+
+def evaluate_complexity(complexity: dict[str, int], budget: dict[str, Any]) -> list[str]:
+    allow = budget["allowlists"]["complexity"]
     out = []
-    for path, value in sorted(loc.items()):
-        if path in allow:
-            if value > allow[path]:
-                out.append(f"LOC growth: {path} {value} > ratchet {allow[path]}")
-        elif value > cap:
-            out.append(f"LOC budget exceeded: {path} {value} > {cap}")
+    for name, value in sorted(complexity.items()):
+        limit = complexity_limit(name, budget)
+        if value <= limit:
+            continue
+        if name in allow:
+            out.append(
+                f"complexity growth: {name} {value} > {limit} (Ausgangswert {allow[name]})"
+            )
+        else:
+            out.append(f"complexity budget exceeded: {name} {value} > {limit}")
     return out
 
 
@@ -426,7 +494,7 @@ def evaluate_all(
     mypy_exit: int | None = None,
 ) -> list[str]:
     out = []
-    out += evaluate_loc(scan["loc"], budget)
+    out += evaluate_complexity(scan["complexity"], budget)
     out += evaluate_methods(scan["methods"], budget)
     out += evaluate_passthrough(scan["passthrough"], budget)
     out += evaluate_cycles(
@@ -442,10 +510,16 @@ def evaluate_all(
     return out
 
 
-def emit_baseline(scan: dict[str, Any], mypy_text: str | None = None) -> dict[str, Any]:
+def emit_baseline(
+    scan: dict[str, Any], mypy_text: str | None = None, limits: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    # Nur echte Ausnahmen gehoeren in die Allowlist, nicht jeder Ist-Wert.
+    limits = limits or load_budget()["limits"]
+    max_complexity = limits["max_complexity_per_function"]
+    max_methods = limits["max_methods_per_class"]
     baseline: dict[str, Any] = {
-        "loc": dict(sorted(scan["loc"].items())),
-        "methods": dict(sorted(scan["methods"].items())),
+        "complexity": {k: v for k, v in sorted(scan["complexity"].items()) if v > max_complexity},
+        "methods": {k: v for k, v in sorted(scan["methods"].items()) if v > max_methods},
         "passthrough": {"count": len(scan["passthrough"]), "sites": scan["passthrough"]},
         "cycles": {"pairs": scan["cycles"]},
         "router_imports_main": {
@@ -489,18 +563,26 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     mypy_text = Path(args.mypy_output).read_text(encoding="utf-8", errors="replace") if args.mypy_output else None
     if args.emit_baseline:
-        print(json.dumps(emit_baseline(scan, mypy_text), indent=2, ensure_ascii=False, sort_keys=True))
+        limits = load_budget(args.budget)["limits"]
+        print(json.dumps(emit_baseline(scan, mypy_text, limits), indent=2, ensure_ascii=False, sort_keys=True))
         return 0
     budget = load_budget(args.budget)
     mypy_exit = int(Path(args.mypy_exit).read_text(encoding="utf-8").strip()) if args.mypy_exit else None
     violations = evaluate_all(scan, budget, mypy_text, mypy_exit)
+    notices = loc_notices(scan["loc"], budget)
+    if notices:
+        print(
+            f"HINWEIS: {len(notices)} Dateien ueber "
+            f"{budget['limits']['loc_notice_per_module']} Zeilen (nicht rot), "
+            f"laengste: {', '.join(notices[:3])}"
+        )
     if violations:
         print(f"ARCH-BUDGET: {len(violations)} Verstoesse (Baseline {budget['baseline_date']}):")
         for item in violations:
             print(f"  FAIL {item}")
         return 1
     print(
-        f"ARCH-BUDGET OK: LOC {len(scan['loc'])} Module, "
+        f"ARCH-BUDGET OK: {len(scan['loc'])} Module, {len(scan['complexity'])} Funktionen, "
         f"{len(scan['cycles'])} ratchetierte Zyklen, "
         f"{len(scan['passthrough'])} Passthrough-Handler, "
         f"{len(scan['type_ignores'])} Dateien mit type-ignore, "

@@ -69,11 +69,10 @@ def test_m9_ratchets_were_remessured_with_the_real_gate():
     assert sorted(allow["passthrough"]["sites"]) == sorted(scan["passthrough"])
     assert allow["passthrough"]["count"] == len(scan["passthrough"])
     assert set(scan["cycles"]) <= set(allow["cycles"]["pairs"])
-    for path, count in scan["loc"].items():
-        assert allow["loc"].get(path, budget["limits"]["max_loc_per_module"]) >= count, path
+    for name, count in scan["complexity"].items():
+        assert count <= checker.complexity_limit(name, budget), name
     for name, count in scan["methods"].items():
         assert allow["methods"].get(name, budget["limits"]["max_methods_per_class"]) >= count, name
-    assert allow["mypy_meta"]["scope_files"] == scan["mypy_files"]
     assert allow["mypy_meta"]["total_errors"] == sum(
         int(meta["count"]) for meta in allow["mypy_errors"].values()
     )
@@ -101,7 +100,7 @@ def test_m9_new_violations_stay_red_after_remessure(monkeypatch):
     assert any(
         "new PassthroughBody handler" in v
         for v in checker.evaluate_passthrough(
-            [*scan["passthrough"], "archon/routers/m9_new.py:17"], budget
+            [*scan["passthrough"], "archon/routers/m9_new.py:api_neu"], budget
         )
     )
     lines = list(scan["router_import_lines_main"])
@@ -121,8 +120,6 @@ def test_m9_documentation_spiegelt_die_gemessenen_zahlen():
     checker = _checker()
     scan = checker.scan_repository(ROOT)
     doc = DOC_PATH.read_text(encoding="utf-8")
-    gt400 = sum(1 for value in scan["loc"].values() if value > 400)
-    assert f"{gt400} Module" in doc
     assert f"{len(scan['cycles'])}" in doc
     assert f"{len(scan['passthrough'])}" in doc
     assert "TYPE_IGNORE" in doc

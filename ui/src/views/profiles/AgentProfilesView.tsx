@@ -16,6 +16,7 @@ import { ProfileGrid } from "@/views/profiles/ProfileGrid";
 import { ProfileMarketplaceTab } from "@/views/profiles/ProfileMarketplaceTab";
 import { ProfileOperationsTab } from "@/views/profiles/ProfileOperationsTab";
 import { ProfilePersonalakteTab } from "@/views/profiles/ProfilePersonalakteTab";
+import { ProfileScorecardStrip } from "@/views/profiles/ProfileScorecardStrip";
 import { ProfileSkillsTab } from "@/views/profiles/ProfileSkillsTab";
 import { ProfileSoulTab } from "@/views/profiles/ProfileSoulTab";
 import { useAgentProfiles, type SaveProfilePayload } from "@/views/profiles/useAgentProfiles";
@@ -363,8 +364,9 @@ export function AgentProfilesView() {
                   onToggleInactive={(id, nextStatus) => void controller.setStatus(id, nextStatus)}
                 />
               </div>
-              <div className="flex h-56 min-h-0 min-w-0 flex-col overflow-hidden lg:h-full">
+              <div className="flex h-72 min-h-0 min-w-0 flex-col gap-2 overflow-hidden lg:h-full">
                 <ProfileActivityPanel profileId={dataId} t={t} />
+                <ProfileScorecardStrip profileId={dataId} t={t} />
               </div>
             </div>
           </section>

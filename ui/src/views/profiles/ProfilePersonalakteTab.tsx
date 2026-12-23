@@ -15,17 +15,8 @@ import { MarkdownView } from "@/components/ui";
 import { parseMarkdownBlocks } from "@/views/research/markdown";
 import { Banner, ErrorBanner } from "@/views/profiles/Feedback";
 import { formatCount, type TFn } from "@/views/profiles/shared";
+import { scorecardKpis } from "@/views/profiles/scorecard";
 import { usePersonalakte } from "@/views/profiles/usePersonalakte";
-
-function fmtPct(v: number | undefined): string {
-  return typeof v === "number" && Number.isFinite(v) ? `${v.toFixed(1).replace(".", ",")} %` : "–";
-}
-function fmtNum(v: number | undefined): string {
-  return typeof v === "number" && Number.isFinite(v) ? formatCount(v) : "–";
-}
-function fmtMoney(v: number | undefined): string {
-  return typeof v === "number" && Number.isFinite(v) ? `${v.toFixed(4).replace(".", ",")} €` : "–";
-}
 
 export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | null; t: TFn }) {
   const ctrl = usePersonalakte(profileId);
@@ -41,19 +32,7 @@ export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | n
   }
 
   const sc = ctrl.scorecard;
-  const kpis: Array<{ label: string; value: string }> = [
-    { label: t("view.agent_profiles.sc_success", "Erfolgsquote"), value: fmtPct(sc?.successRate) },
-    {
-      label: t("view.agent_profiles.sc_tasks", "Tasks"),
-      value: sc ? `${fmtNum(sc.completedTasks)} / ${fmtNum(sc.totalTasks)}` : "–",
-    },
-    { label: t("view.agent_profiles.sc_tokens", "Tokens gesamt"), value: fmtNum(sc?.totalTokens) },
-    { label: t("view.agent_profiles.sc_cost", "Ø Kosten"), value: fmtMoney(sc?.avgCost) },
-    { label: t("view.agent_profiles.sc_duration", "Ø Dauer (Min.)"), value: fmtNum(sc?.avgDurationMinutes) },
-    { label: t("view.agent_profiles.sc_autonomy", "Autonomie"), value: fmtPct(sc?.autonomyRate) },
-    { label: t("view.agent_profiles.sc_feedback", "Feedback-Rate"), value: fmtPct(sc?.feedbackRate) },
-    { label: t("view.agent_profiles.sc_learnings", "Learnings"), value: fmtNum(sc?.learningsCount) },
-  ];
+  const kpis = scorecardKpis(sc, t);
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3">
@@ -155,9 +134,9 @@ export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | n
           <>
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
               {kpis.map((kpi) => (
-                <div key={kpi.label} className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-1.5">
+                <div key={kpi.id} title={kpi.hint} className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-1.5">
                   <p className="text-[9px] uppercase tracking-wide text-[var(--text-muted)]">{kpi.label}</p>
-                  <p className="font-mono text-[12px] font-bold text-[var(--text-primary)]">{kpi.value}</p>
+                  <p className="font-mono text-[12px] font-bold text-[var(--text-primary)]">{kpi.value ?? "–"}</p>
                 </div>
               ))}
             </div>

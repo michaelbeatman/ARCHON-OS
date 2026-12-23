@@ -5,11 +5,10 @@ und Operator-Notizen für die Agent-Scorecards in der Personalakte (t-f257ba).
 Synchronisiert qualitative Beurteilungen mit dem lokalen Obsidian HR-Vault.
 """
 
+import datetime
 import os
 import sqlite3
-import json
-import datetime
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 from backend.platform_paths import PERSONALAKTEN_DIR
 
@@ -28,6 +27,46 @@ OBSIDIAN_VAULT_DIRS = [
     PERSONALAKTEN_DIR
 ]
 
+# Ereignisse, die eine Aufgabe als "nicht im ersten Anlauf erledigt" ausweisen.
+REWORK_EVENTS = ("blocked", "failed", "quality_review_changes_requested", "quality_review_override")
+MAX_DURATION_MINUTES = 7 * 24 * 60
+
+
+def _agent_handles(agent_id: str) -> List[str]:
+    """Alle Schreibweisen dieses Agenten samt Altnamen, exakt statt per Teilstring.
+
+    Die fruehere Suche mit ``LIKE %id%`` rechnete fremde Aufgaben mit, sobald
+    eine ID in einer anderen steckte.
+    """
+    from backend.agent_aliases import ALIASES
+
+    names = {agent_id, *(alt for alt, ziel in ALIASES.items() if ziel == agent_id)}
+    lowered = {n.strip().lower() for n in names}
+    return sorted(lowered | {n.replace("_", "-") for n in lowered} | {n.replace("-", "_") for n in lowered})
+
+
+def _to_epoch(raw: Any) -> Optional[float]:
+    """Kanban speichert Zeiten je nach Schreiber als ISO-Text oder als Unix-Sekunden."""
+    if raw is None or raw == "":
+        return None
+    try:
+        return float(raw)
+    except (TypeError, ValueError):
+        pass
+    try:
+        return datetime.datetime.fromisoformat(str(raw).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def _duration_minutes(task: Dict[str, Any]) -> Optional[float]:
+    start, end = _to_epoch(task.get("started_at")), _to_epoch(task.get("completed_at"))
+    if start is None or end is None:
+        return None
+    minutes = (end - start) / 60.0
+    return minutes if 0 < minutes < MAX_DURATION_MINUTES else None
+
+
 class AgentScorecardEngine:
     def __init__(self, kanban_db: str = KANBAN_DB_PATH, memory_db: str = MEMORY_DB_PATH):
         self.kanban_db = kanban_db
@@ -43,163 +82,151 @@ class AgentScorecardEngine:
         conn.row_factory = sqlite3.Row
         return conn
 
-    def get_scorecard(self, agent_id: str) -> Dict[str, Any]:
-        """Berechnet alle Scorecard-KPIs und zieht qualitative Projektdaten zusammen."""
-        # 1. Kanban Tasks des Agenten abfragen
-        tasks = []
+    def _load_tasks(self, handles: List[str]) -> Optional[List[Dict[str, Any]]]:
+        """Aufgaben des Agenten; ``None``, wenn die Datenbank nicht lesbar ist."""
+        marks = ",".join("?" * len(handles))
         try:
-            with self._get_kanban_conn() as kconn:
-                rows = kconn.execute("""
-                    SELECT id, title, status, priority, created_at, started_at, completed_at, result
-                    FROM tasks
-                    WHERE assignee = ? OR assignee = ? OR assignee LIKE ?
-                    ORDER BY created_at DESC
-                """, (agent_id, agent_id.replace("_", "-"), f"%{agent_id}%")).fetchall()
-                tasks = [dict(r) for r in rows]
-        except Exception as e:
-            print(f"[ScorecardEngine] Error loading tasks: {e}")
+            with self._get_kanban_conn() as conn:
+                rows = conn.execute(
+                    "SELECT id, title, status, priority, created_at, started_at, completed_at, result "
+                    f"FROM tasks WHERE LOWER(assignee) IN ({marks}) ORDER BY created_at DESC",
+                    handles,
+                ).fetchall()
+                return [dict(r) for r in rows]
+        except Exception as exc:
+            print(f"[ScorecardEngine] Error loading tasks: {exc}")
+            return None
 
-        # 2. Sidecar Metadaten (Tokens, Kosten, 4-Augen Review, Obsidian Projekte)
-        from backend.kanban_sidecar import load_kanban_meta
-        meta = load_kanban_meta()
-        meta_tasks = meta.get("tasks", {})
-
-        total_tasks = len(tasks)
-        completed_tasks = [t for t in tasks if t["status"] == "done"]
-        completed_count = len(completed_tasks)
-        in_progress_count = len([t for t in tasks if t["status"] == "in_progress"])
-        review_count = len([t for t in tasks if t["status"] == "review"])
-
-        # Durchlaufzeit (Speed) berechnen
-        durations = []
-        for t in completed_tasks:
-            s_at = t.get("started_at")
-            c_at = t.get("completed_at")
-            if s_at and c_at:
-                try:
-                    t_start = datetime.datetime.fromisoformat(s_at.replace("Z", "+00:00"))
-                    t_comp = datetime.datetime.fromisoformat(c_at.replace("Z", "+00:00"))
-                    diff_m = (t_comp - t_start).total_seconds() / 60.0
-                    if 0 < diff_m < 10080:  # Plausibel: bis zu 7 Tage
-                        durations.append(diff_m)
-                except Exception as exc:
-                    print(f"[ScorecardEngine] Task-Zeitraum nicht parsebar: {exc}")
-
-        avg_duration_minutes = round(sum(durations) / len(durations), 1) if durations else 0.0
-
-        # Token & Kosten Aggregation
-        total_tokens = 0
-        total_cost = 0.0
-        review_scores = []
-        review_approved_count = 0
-        projects = set()
-
-        for t in tasks:
-            tid = t["id"]
-            tmeta = meta_tasks.get(tid, {})
-            tok = tmeta.get("tokens") or 0
-            if isinstance(tok, (int, float)):
-                total_tokens += int(tok)
-
-            cost = tmeta.get("cost") or 0.0
-            if isinstance(cost, (int, float)):
-                total_cost += float(cost)
-
-            q_rev = tmeta.get("quality_review")
-            if q_rev:
-                if q_rev.get("status") == "approved":
-                    review_approved_count += 1
-                if q_rev.get("score"):
-                    review_scores.append(q_rev["score"])
-
-            obs = tmeta.get("obsidian")
-            if obs:
-                p_name = str(obs).split("/")[0] if "/" in str(obs) else str(obs)
-                projects.add(p_name)
-
-        avg_tokens = round(total_tokens / total_tasks) if total_tasks > 0 else 0
-        avg_cost = round(total_cost / total_tasks, 3) if total_tasks > 0 else 0.0
-
-        # M-3: erfundene 98 % fuer Agenten ohne Daten entfernt. Eine Scorecard
-        # ohne Belege darf keine Erfolgsquote behaupten — Consumer muessen
-        # `None` als "unzureichende Daten" behandeln.
-        if review_scores:
-            success_rate = round(sum(review_scores) / len(review_scores), 1)
-        elif total_tasks > 0:
-            success_rate = round((completed_count / total_tasks) * 100.0, 1)
-        else:
-            success_rate = None
-
-        # 3. Human Feedback Daten aus agentic_memory.db abfragen
-        feedback_positive = 0
-        feedback_total = 0
+    def _rework_free_rate(self, done_ids: List[str]) -> Optional[float]:
+        """Anteil erledigter Aufgaben, die nie blockiert, gescheitert oder beanstandet waren."""
+        if not done_ids:
+            return None
+        marks = ",".join("?" * len(REWORK_EVENTS))
         try:
-            with self._get_memory_conn() as mconn:
-                fb_rows = mconn.execute("""
-                    SELECT score FROM human_feedback WHERE agent_id = ? OR agent_id LIKE ?
-                """, (agent_id, f"%{agent_id}%")).fetchall()
-                feedback_total = len(fb_rows)
-                if feedback_total > 0:
-                    feedback_positive = sum(1 for r in fb_rows if r["score"] > 0)
+            with self._get_kanban_conn() as conn:
+                rows = conn.execute(
+                    f"SELECT DISTINCT task_id FROM task_events WHERE kind IN ({marks})", REWORK_EVENTS
+                ).fetchall()
+        except Exception as exc:
+            print(f"[ScorecardEngine] Aufgaben-Verlauf nicht ladbar: {exc}")
+            return None
+        reworked = {str(r["task_id"]) for r in rows}
+        clean = sum(1 for tid in done_ids if str(tid) not in reworked)
+        return round(clean / len(done_ids) * 100.0, 1)
+
+    def _load_usage(self, handles: List[str]) -> Dict[str, Any]:
+        """Abgerechneter Verbrauch aus dem Budget-Buch (gleiche Quelle wie das Tageslimit).
+
+        Der Kanban-Sidecar taugt dafuer nicht: im Bestand (23.12.2026) trug keine
+        der 511 Aufgaben Tokens oder Kosten, die Summe war deshalb immer 0.
+        """
+        leer = {"total_tokens": None, "avg_tokens": None, "total_cost": None, "avg_cost": None,
+                "llm_calls": None, "usage_since": None}
+        marks = ",".join("?" * len(handles))
+        try:
+            with self._get_memory_conn() as conn:
+                row = conn.execute(
+                    "SELECT SUM(tokens_used) AS tok, SUM(cost_eur) AS eur, SUM(dispatch_count) AS calls, "
+                    "MIN(usage_date) AS since FROM role_daily_budget_ledger "
+                    f"WHERE dispatch_count > 0 AND LOWER(agent_id) IN ({marks})",
+                    handles,
+                ).fetchone()
+        except Exception as exc:
+            print(f"[ScorecardEngine] Verbrauch nicht ladbar: {exc}")
+            return leer
+        calls = int(row["calls"] or 0) if row else 0
+        if not calls:
+            return leer
+        tokens, cost = int(row["tok"] or 0), float(row["eur"] or 0.0)
+        return {"total_tokens": tokens, "avg_tokens": round(tokens / calls), "total_cost": round(cost, 4),
+                "avg_cost": round(cost / calls, 5), "llm_calls": calls, "usage_since": row["since"]}
+
+    def _load_feedback(self, handles: List[str]) -> tuple[int, Optional[float]]:
+        marks = ",".join("?" * len(handles))
+        try:
+            with self._get_memory_conn() as conn:
+                rows = conn.execute(
+                    f"SELECT score FROM human_feedback WHERE LOWER(agent_id) IN ({marks})", handles
+                ).fetchall()
         except Exception as exc:
             print(f"[ScorecardEngine] Feedback-Statistiken nicht ladbar: {exc}")
+            return 0, None
+        if not rows:
+            return 0, None
+        positive = sum(1 for r in rows if r["score"] > 0)
+        return len(rows), round(positive / len(rows) * 100.0, 1)
 
-        feedback_rate = round((feedback_positive / feedback_total) * 100.0, 1) if feedback_total > 0 else None
-
-        # 4. Autonomie-Index (First-Pass Rate ohne Korrekturschleifen)
-        rework_count = review_count + sum(1 for t in tasks if t["status"] == "blocked")
-        if total_tasks > 0:
-            autonomy_rate = round(max(0.0, ((total_tasks - rework_count) / total_tasks) * 100.0), 1)
-        else:
-            autonomy_rate = None
-
-        # 5. Learnings & Heuristiken aus agentic_memory.db
-        learnings_count = 0
+    def _count_learnings(self, handles: List[str]) -> Optional[int]:
+        marks = ",".join("?" * len(handles))
         try:
-            with self._get_memory_conn() as mconn:
-                l_row = mconn.execute("""
-                    SELECT count(*) FROM learnings WHERE agent_id = ? OR category LIKE ? OR summary LIKE ?
-                """, (agent_id, f"%{agent_id}%", f"%{agent_id}%")).fetchone()
-                learnings_count = l_row[0] if l_row else 0
+            with self._get_memory_conn() as conn:
+                row = conn.execute(
+                    f"SELECT COUNT(*) FROM learnings WHERE LOWER(agent_id) IN ({marks})", handles
+                ).fetchone()
+            return int(row[0])
         except Exception as exc:
             print(f"[ScorecardEngine] Learnings-Count nicht ladbar: {exc}")
+            return None
 
-        # 6. Operator Notizen abrufen
-        operator_notes = self.get_operator_notes(agent_id)
+    def get_scorecard(self, agent_id: str) -> Dict[str, Any]:
+        """Berechnet die Scorecard nur aus Messwerten. ``None`` heisst: keine Daten."""
+        handles = _agent_handles(agent_id)
+        loaded = self._load_tasks(handles)
+        tasks = loaded or []
+        done = [t for t in tasks if t["status"] == "done"]
+        durations = [d for d in (_duration_minutes(t) for t in done) if d is not None]
 
-        # 7. Letzte Meilensteine (Top 5 Tasks)
-        recent_tasks = []
-        for t in tasks[:5]:
-            recent_tasks.append({
-                "id": t["id"],
-                "title": t["title"],
-                "status": t["status"],
-                "completed_at": t.get("completed_at") or t.get("created_at")
-            })
+        from backend.kanban_sidecar import load_kanban_meta
+        meta_tasks = load_kanban_meta().get("tasks", {})
+        review_scores = []
+        projects = set()
+        for t in tasks:
+            tmeta = meta_tasks.get(t["id"], {})
+            # Note 0 vergibt nur der gescheiterte Pruef-Lauf, sie ist keine Bewertung.
+            score = (tmeta.get("quality_review") or {}).get("score")
+            if score:
+                review_scores.append(score)
+            if tmeta.get("obsidian"):
+                projects.add(str(tmeta["obsidian"]).split("/")[0])
 
-        # Consumer koennen an `data_sufficient` erkennen, ob die KPI-Werte
-        # auf echten Daten beruhen oder None (= "noch keine Daten") sind.
-        data_sufficient = total_tasks > 0 or feedback_total > 0
+        # M-3: ohne Belege keine Quote — Consumer behandeln `None` als "keine Daten".
+        success_rate, success_basis = None, None
+        if review_scores:
+            success_rate, success_basis = round(sum(review_scores) / len(review_scores), 1), "review"
+        elif tasks:
+            success_rate, success_basis = round(len(done) / len(tasks) * 100.0, 1), "completion"
+
+        feedback_total, feedback_rate = self._load_feedback(handles)
+
+        def count(status: str) -> Optional[int]:
+            return None if loaded is None else sum(1 for t in tasks if t["status"] == status)
+
         return {
             "agent_id": agent_id,
-            "data_sufficient": data_sufficient,
-            "total_tasks": total_tasks,
-            "completed_tasks": completed_count,
-            "in_progress_tasks": in_progress_count,
-            "review_tasks": review_count,
+            "data_sufficient": bool(tasks) or feedback_total > 0,
+            "total_tasks": None if loaded is None else len(tasks),
+            "completed_tasks": count("done"),
+            "in_progress_tasks": count("in_progress"),
+            "review_tasks": count("review"),
             "success_rate": success_rate,
-            "avg_duration_minutes": avg_duration_minutes,
-            "total_tokens": total_tokens,
-            "avg_tokens": avg_tokens,
-            "total_cost": total_cost,
-            "avg_cost": avg_cost,
+            "success_basis": success_basis,
+            "avg_duration_minutes": round(sum(durations) / len(durations), 1) if durations else None,
+            **self._load_usage(handles),
             "feedback_rate": feedback_rate,
             "feedback_count": feedback_total,
-            "autonomy_rate": autonomy_rate,
-            "learnings_count": learnings_count,
-            "projects": sorted(list(projects)) if projects else ["Archon Core Operations"],
-            "recent_tasks": recent_tasks,
-            "operator_notes": operator_notes
+            "autonomy_rate": self._rework_free_rate([t["id"] for t in done]),
+            "learnings_count": self._count_learnings(handles),
+            "projects": sorted(projects),
+            "recent_tasks": [
+                {
+                    "id": t["id"],
+                    "title": t["title"],
+                    "status": t["status"],
+                    "completed_at": t.get("completed_at") or t.get("created_at"),
+                }
+                for t in tasks[:5]
+            ],
+            "operator_notes": self.get_operator_notes(agent_id),
         }
 
     def get_operator_notes(self, agent_id: str) -> str:

@@ -3920,33 +3920,33 @@ window.openToolConfigModalFromInspector = typeof openToolConfigModalFromInspecto
         // 1. Update 6 KPI Tiles
         const elSuccess = document.getElementById("pa-kpi-success");
         const elSuccessSub = document.getElementById("pa-kpi-success-sub");
-        if (elSuccess) elSuccess.innerText = `${sc.success_rate}%`;
-        if (elSuccessSub) elSuccessSub.innerText = `${sc.completed_tasks} / ${sc.total_tasks} Tasks`;
+        if (elSuccess) elSuccess.innerText = sc.success_rate == null ? "–" : `${sc.success_rate}%`;
+        if (elSuccessSub) elSuccessSub.innerText = `${sc.completed_tasks ?? "–"} / ${sc.total_tasks ?? "–"} Tasks`;
 
         const elTokens = document.getElementById("pa-kpi-tokens");
         const elTokensSub = document.getElementById("pa-kpi-tokens-sub");
         const tokenK = sc.total_tokens >= 1000 ? (sc.total_tokens / 1000).toFixed(1) + 'k' : sc.total_tokens;
-        if (elTokens) elTokens.innerText = `${tokenK} Tok`;
-        if (elTokensSub) elTokensSub.innerText = `$${sc.avg_cost.toFixed(2)} / Task`;
+        if (elTokens) elTokens.innerText = sc.total_tokens == null ? "–" : `${tokenK} Tok`;
+        if (elTokensSub) elTokensSub.innerText = sc.avg_cost == null ? "–" : `${sc.avg_cost.toFixed(4)} € / Aufruf`;
 
         const elSpeed = document.getElementById("pa-kpi-speed");
         const elSpeedSub = document.getElementById("pa-kpi-speed-sub");
-        if (elSpeed) elSpeed.innerText = sc.avg_duration_minutes > 0 ? `${sc.avg_duration_minutes}m` : `< 1m`;
+        if (elSpeed) elSpeed.innerText = sc.avg_duration_minutes == null ? "–" : `${sc.avg_duration_minutes}m`;
         if (elSpeedSub) elSpeedSub.innerText = `Ø Durchlaufzeit`;
 
         const elFeedback = document.getElementById("pa-kpi-feedback");
         const elFeedbackSub = document.getElementById("pa-kpi-feedback-sub");
-        if (elFeedback) elFeedback.innerText = `${sc.feedback_rate}%`;
+        if (elFeedback) elFeedback.innerText = sc.feedback_rate == null ? "–" : `${sc.feedback_rate}%`;
         if (elFeedbackSub) elFeedbackSub.innerText = `${sc.feedback_count} Ratings`;
 
         const elAutonomy = document.getElementById("pa-kpi-autonomy");
         const elAutonomySub = document.getElementById("pa-kpi-autonomy-sub");
-        if (elAutonomy) elAutonomy.innerText = `${sc.autonomy_rate}%`;
+        if (elAutonomy) elAutonomy.innerText = sc.autonomy_rate == null ? "–" : `${sc.autonomy_rate}%`;
         if (elAutonomySub) elAutonomySub.innerText = `First-Pass Rate`;
 
         const elLearnings = document.getElementById("pa-kpi-learnings");
         const elLearningsSub = document.getElementById("pa-kpi-learnings-sub");
-        if (elLearnings) elLearnings.innerText = sc.learnings_count;
+        if (elLearnings) elLearnings.innerText = sc.learnings_count ?? "–";
         if (elLearningsSub) elLearningsSub.innerText = `Heuristiken`;
 
         // 2. Projects Badges

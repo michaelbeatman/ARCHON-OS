@@ -6,14 +6,21 @@ Mit dem Feature `t-f257ba` wurden die **Agent-Scorecards** direkt in die **Digit
 
 ---
 
-## 2. Die 6 Leistungs-KPIs
+## 2. Die Leistungs-KPIs und ihre Quellen
 
-1. **Erfolgsquote & 4-Augen-Review (🎯):** Anteil der Aufgaben ohne Beanstandung im 4-Augen-Gate.
-2. **Token- & Kosten-Effizienz (🪙):** Ø Token-Verbrauch und durchschnittliche Kosten (\$ pro Task).
-3. **Durchlaufzeit / Speed (⏱️):** Ø Bearbeitungsdauer vom Start (`started_at`) bis Abschluss (`completed_at`).
-4. **Operator-Feedbackwert (👍):** Positiv-Quote aus der Master Console (`human_feedback`).
-5. **Autonomie-Index / First-Pass (🤖):** Quote von Aufgaben, die ohne Nachbesserung oder manuelle Intervention direkt abgeschlossen wurden.
-6. **Erkenntnisgewinn / Learnings (💡):** Anzahl der extrahierten Heuristiken und System-Regeln (`learnings`).
+Grundsatz: nur Messwerte. Fehlen Daten, liefert die API `null` und die Oberfläche zeigt „–“ oder „keine Daten“. Gezählt wird exakt je Agent samt Altnamen aus `backend/agent_aliases.py`.
+
+| Kachel | Feld | Quelle |
+|---|---|---|
+| Erledigt | `completed_tasks` / `total_tasks` | Kanban-Aufgaben des Agenten |
+| Prüfnote oder Abschlussquote | `success_rate`, `success_basis` | Noten der 4-Augen-Prüfung (`review`), sonst erledigte durch alle Aufgaben (`completion`) |
+| Ohne Nacharbeit | `autonomy_rate` | Erledigte Aufgaben ohne Ereignis `blocked`, `failed` oder Beanstandung in `task_events` |
+| Ø Dauer | `avg_duration_minutes` | `started_at` bis `completed_at`, ISO-Text und Unix-Sekunden |
+| Tokens, Kosten | `total_tokens`, `total_cost`, `avg_cost` (je Aufruf), `usage_since` | `role_daily_budget_ledger`. Nennt der Anbieter keinen Preis, ist der Betrag nach Preisliste berechnet |
+| Positives Feedback | `feedback_rate`, `feedback_count` | `human_feedback` |
+| Learnings | `learnings_count` | `learnings` |
+
+Die ersten sechs Kacheln erscheinen als schmale Reihe `#agent-scorecard-light` im Agentenkader unter dem Aktivitäts-Log `#agent-activity-log`.
 
 ---
 

@@ -19,14 +19,8 @@ import { normalizeStatus, type TFn } from "@/views/profiles/shared";
 import { useGateway } from "@/views/profiles/useGateway";
 import type { KanbanTask } from "@/lib/api";
 import { TASKS_API, STATUS_BADGES, priorityLabel } from "@/views/operations/shared";
+import { parseScorecard, successLabel, type ScorecardData } from "@/views/profiles/scorecard";
 import { scorecardApi } from "@/views/profiles/shared";
-
-interface ScorecardMini {
-  successRate?: number;
-  totalTasks?: number;
-  completedTasks?: number;
-  recentTasks?: Array<{ title?: string; status?: string }>;
-}
 
 function flattenBoard(raw: unknown): KanbanTask[] {
   if (!raw || typeof raw !== "object") return [];
@@ -46,7 +40,7 @@ export function ProfileOperationsTab({ profile, t }: { profile: AgentProfile | n
   const [tasks, setTasks] = useState<KanbanTask[]>([]);
   const [tasksLoading, setTasksLoading] = useState(false);
   const [tasksError, setTasksError] = useState<ProfileError | null>(null);
-  const [scorecard, setScorecard] = useState<ScorecardMini | null>(null);
+  const [scorecard, setScorecard] = useState<ScorecardData | null>(null);
   const [idleInput, setIdleInput] = useState("30");
 
   useEffect(() => {
@@ -78,14 +72,7 @@ export function ProfileOperationsTab({ profile, t }: { profile: AgentProfile | n
       const res = await apiFetch<{ scorecard?: Record<string, unknown> }>(scorecardApi(profile.id), {
         timeoutMs: 20_000,
       });
-      const sc = (res?.scorecard ?? {}) as Record<string, unknown>;
-      const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
-      setScorecard({
-        successRate: num(sc.success_rate),
-        totalTasks: num(sc.total_tasks),
-        completedTasks: num(sc.completed_tasks),
-        recentTasks: Array.isArray(sc.recent_tasks) ? (sc.recent_tasks as ScorecardMini["recentTasks"]) : [],
-      });
+      setScorecard(parseScorecard(res?.scorecard));
     } catch {
       setScorecard(null);
     }
@@ -201,7 +188,7 @@ export function ProfileOperationsTab({ profile, t }: { profile: AgentProfile | n
           <div className="space-y-1 pt-1">
             <p className="text-[9.5px] uppercase tracking-wide text-[var(--text-muted)]">
               {t("view.agent_profiles.ops_recent_scorecard", "Zuletzt (Scorecard)")}
-              {typeof scorecard.successRate === "number" ? ` · ${t("view.agent_profiles.sc_success", "Erfolgsquote")} ${scorecard.successRate.toFixed(1).replace(".", ",")} %` : ""}
+              {typeof scorecard.successRate === "number" ? ` · ${successLabel(scorecard.successBasis, t)} ${scorecard.successRate.toFixed(1).replace(".", ",")} %` : ""}
             </p>
             <ul className="flex flex-wrap gap-1">
               {scorecard.recentTasks.slice(0, 5).map((task, i) => (

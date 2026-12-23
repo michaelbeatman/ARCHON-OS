@@ -16,23 +16,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { describeError, isAbort, type ProfileError } from "@/views/profiles/errors";
+import { parseScorecard, type ScorecardData } from "@/views/profiles/scorecard";
 import { operatorNotesApi, personalakteApi, scorecardApi } from "@/views/profiles/shared";
-
-export interface ScorecardData {
-  successRate?: number;
-  totalTasks?: number;
-  completedTasks?: number;
-  totalTokens?: number;
-  avgCost?: number;
-  avgDurationMinutes?: number;
-  feedbackRate?: number;
-  feedbackCount?: number;
-  autonomyRate?: number;
-  learningsCount?: number;
-  projects?: string[];
-  recentTasks?: Array<{ title?: string; status?: string }>;
-  operatorNotes?: string;
-}
 
 interface AkteResponse {
   status?: string;
@@ -77,30 +62,12 @@ export function usePersonalakte(profileId: string | null) {
       const res = await apiFetch<{ scorecard?: Record<string, unknown> }>(scorecardApi(id), {
         timeoutMs: 30_000,
       });
-      if (!aliveRef.current) return;
-      const sc = (res?.scorecard ?? {}) as Record<string, unknown>;
-      const num = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
-      const data: ScorecardData = {
-        successRate: num(sc.success_rate),
-        totalTasks: num(sc.total_tasks),
-        completedTasks: num(sc.completed_tasks),
-        totalTokens: num(sc.total_tokens),
-        avgCost: num(sc.avg_cost),
-        avgDurationMinutes: num(sc.avg_duration_minutes),
-        feedbackRate: num(sc.feedback_rate),
-        feedbackCount: num(sc.feedback_count),
-        autonomyRate: num(sc.autonomy_rate),
-        learningsCount: num(sc.learnings_count),
-        projects: Array.isArray(sc.projects) ? (sc.projects as string[]) : [],
-        recentTasks: Array.isArray(sc.recent_tasks)
-          ? (sc.recent_tasks as Array<{ title?: string; status?: string }>)
-          : [],
-        operatorNotes: typeof sc.operator_notes === "string" ? sc.operator_notes : "",
-      };
+      if (!aliveRef.current || prevIdRef.current !== id) return;
+      const data = parseScorecard(res?.scorecard);
       setScorecard(data);
       setNotesDraft((cur) => notesRef.current.get(id) ?? data.operatorNotes ?? cur);
     } catch (e) {
-      if (!aliveRef.current || isAbort(e)) return;
+      if (!aliveRef.current || prevIdRef.current !== id || isAbort(e)) return;
       setScorecardError(describeError(e));
       setScorecard(null);
     } finally {
@@ -119,10 +86,11 @@ export function usePersonalakte(profileId: string | null) {
     setNotice(null);
     setNotesError(null);
     setNotesNotice(null);
+    // Nie die Werte des vorherigen Agenten unter dem neuen Namen zeigen.
+    setScorecard(null);
     if (!profileId) {
       setMarkdown("");
       setDraft("");
-      setScorecard(null);
       return;
     }
     let cancelled = false;

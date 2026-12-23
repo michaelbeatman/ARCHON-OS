@@ -95,7 +95,6 @@
       "backend/dag_execution.py:_execute_research_dag_node": 99,
       "backend/dag_execution.py:default_agent_node_executor": 37,
       "backend/dag_resume.py:resume_workflow_run": 33,
-      "backend/dag_run.py:_run_workflow_dag_locked": 222,
       "backend/dag_validation.py:validate_dag_def": 65,
       "backend/db_backup_manager.py:DBBackupManager.restore_backup": 48,
       "backend/db_consolidation.py:run_consolidation": 68,
@@ -378,7 +377,7 @@
       "backend/crm_service.py": 1,
       "backend/dag_execution.py": 1,
       "backend/dag_resume.py": 1,
-      "backend/dag_run.py": 2,
+      "backend/dag_run.py": 1,
       "backend/docuseal_client.py": 1,
       "backend/email_draft_engine.py": 5,
       "backend/ephemeral_team_spawner.py": 1,
@@ -419,7 +418,7 @@
     "type_ignores_meta": {
       "files": 73,
       "note": "2026-12-21: backend/wasm_sandbox.py 2 -> 0 (unused type: ignore entfernt); Gesamtzahl 362 -> 360 in 73 Dateien.",
-      "total": 354
+      "total": 353
     }
   },
   "audit_context": {

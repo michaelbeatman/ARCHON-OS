@@ -244,7 +244,10 @@ def test_kanban_terminal_status_uses_single_worker_helper():
     import backend.operations_api as ops
 
     helper = inspect.getsource(ops._persist_kanban_result_sync)
-    inner = inspect.getsource(ops._execute_kanban_task_inner)
+    module_src = _src("backend/operations_execution.py")
+    start = module_src.index("class _KanbanRun")
+    inner = module_src[start:module_src.index("OBSIDIAN_REPLY_HARD_CAP_CHARS =", start)]
+    assert "async def _execute_kanban_task_inner(" in inner
     assert "_get_kanban_connection" in helper
     assert "conn.commit()" in helper
     assert "await asyncio.to_thread(" in inner
@@ -476,7 +479,12 @@ def test_accepted_handoff_is_a_hard_gate_before_dispatch():
     # G7/D3-6: Ausfuehrungslogik liegt jetzt in backend/operations_execution.py.
     src = _src("backend/operations_execution.py")
     assert "require_accepted_handoff" in src
-    assert src.count("_handoff_gate_ok()") >= 2
+    # Es gibt genau einen Weg zum Modellaufruf, und das Gate steht davor.
+    dispatch_call = "await core_dispatcher.dispatch_to_omniroute_or_container("
+    worker = src[src.index("async def _fenced_dispatch("):src.index("def _tokens_used(")]
+    assert worker.index("await _handoff_gate_ok(run)") < worker.index(dispatch_call)
+    rest = src.replace(worker, "")
+    assert dispatch_call not in rest[rest.index("class _KanbanRun"):rest.index("async def _cross_model_verify_task_result(")]
     assert "handoff_not_accepted" in src
     assert "handoff_gate_unavailable" in src
 

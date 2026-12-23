@@ -21,8 +21,9 @@ import re
 import sqlite3
 import sys
 import time
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Dict, NamedTuple, Optional, Set
+from typing import Any, Callable, Dict, NamedTuple, Optional, Set, Tuple
 
 from archon.core.provider_registry import get_provider
 from backend.handoff_desk import mark_truncated, require_accepted_handoff
@@ -552,17 +553,30 @@ def _cancel_persist_failed(task_id: str, exc: BaseException) -> Dict[str, Any]:
     return result
 
 
-async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> Any:
-    """Fuehrt eine Kanban-Aufgabe autonom ueber core_dispatcher aus (alter dag_scheduler entfernt)."""
-    import core_dispatcher
+@dataclass
+class _KanbanRun:
+    """Aufgelöste Angaben einer Kanban-Aufgabe vor und während des Dispatch."""
 
-    deps = _resolve_deps()
+    task_id: str
+    lease_token: str
+    task: Dict[str, Any]
+    deps: ExecutionDeps
+    cancel_token: Any
+    assignee: str
+    profile: Dict[str, Any]
+    title: str
+    body: str
+    agent_name: str = ""
+    role: Any = None
+    model: str = ""
+    provider: str = ""
+    system_prompt: str = ""
+    reasoning_level: str = "medium"
+
+
+async def _open_cancel_token(task_id: str) -> Any:
+    """Cancel-Token der Aufgabe; ohne Token-Modul kein Dispatch (fail-closed)."""
     _cancel_token: Any = None
-
-    def _check_cancel() -> None:
-        if _cancel_token is not None:
-            _cancel_token.check()
-
     try:
         from backend.cancellation import get_token as _get_cancel_token
 
@@ -604,28 +618,54 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
         except Exception as persist_exc:
             logger.error("[KanbanWorker] Blocked-Status nicht persistiert: %s", persist_exc)
         raise RuntimeError("cancellation unavailable") from cancel_import_exc
+    return _cancel_token
 
+
+async def _block_dispatch(
+    task_id: str,
+    block_kind: str,
+    reason: str,
+    *,
+    reply_reason: str = "",
+    error_code: str = "",
+    **persist: Any,
+) -> None:
+    """Haelt eine Aufgabe vor dem kostenpflichtigen Dispatch sichtbar an."""
+    verdict: Dict[str, Any] = {
+        "block_kind": block_kind,
+        "hitl_options": ["retry", "abort"],
+        "reason": reason,
+    }
+    if error_code:
+        verdict["error_code"] = error_code
+    await asyncio.to_thread(
+        _persist_kanban_result_sync,
+        task_id,
+        mode="result",
+        target_status="blocked",
+        verdict=verdict,
+        reply=f"Dispatch verweigert: {reply_reason or reason}"[:500],
+        **persist,
+    )
+
+
+async def _admit_task(task_id: str) -> Tuple[Optional[Dict[str, Any]], Any]:
+    """Laedt die Aufgabe und prueft Signatur und Autonomie.
+
+    ``(aufgabe, None)`` = weiter, ``(None, ergebnis)`` = hier ist Schluss.
+    """
     t_dict = await asyncio.to_thread(_kanban_load_task_sync, task_id)
     if not t_dict:
-        return None
+        return None, None
 
     if t_dict.get("_delegation_signature_invalid"):
         # D11-H1: manipuliertes created-Event → kein LLM-Call, harter Block.
         reason = "delegation_signature_invalid"
         logger.error("[KanbanWorker] %s fuer Task %s — Dispatch verweigert.", reason, task_id)
-        await asyncio.to_thread(
-            _persist_kanban_result_sync,
-            task_id,
-            mode="result",
-            target_status="blocked",
-            verdict={
-                "block_kind": reason,
-                "hitl_options": ["retry", "abort"],
-                "reason": "Signatur der Delegationsuebergabe ungueltig",
-            },
-            reply=f"Dispatch verweigert: {reason}"[:500],
+        await _block_dispatch(
+            task_id, reason, "Signatur der Delegationsuebergabe ungueltig", reply_reason=reason
         )
-        return {"blocked": reason, "task_id": task_id}
+        return None, {"blocked": reason, "task_id": task_id}
 
     if t_dict["id"].startswith("dag-") and not any(
         t_dict["id"].endswith(f"-{s}") for s in ["1", "2", "3", "4", "syn"]
@@ -635,7 +675,7 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
             "dag_scheduler — Ausfuehrung nicht moeglich. Nachfolger: Workflow-Engine (/api/v2/workflows/templates/{id}/run).",
             file=sys.stderr,
         )
-        return None
+        return None, None
 
     try:
         from backend.model_routing import autonomy_level
@@ -646,7 +686,7 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
 
     if _autonomy != "autonomous":
         if await asyncio.to_thread(_kanban_autonomy_gate_sync, task_id, _autonomy) != "continue":
-            return None
+            return None, None
 
     try:
         await asyncio.to_thread(_kanban_mark_started_sync, task_id, t_dict.get("assignee") or "")
@@ -655,10 +695,15 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
             f"[OperationsAPI] WARNUNG (MEDIUM) _execute_kanban_task_async: Exception im Fehler-/Fallback-Pfad: {exc}",
             file=sys.stderr,
         )
+    return t_dict, None
 
+
+async def _resolve_assignee(
+    task_id: str, t_dict: Dict[str, Any], profiles: Dict[str, Any]
+) -> Optional[str]:
+    """Ziel-Agent aus der Profil-SSOT; ``None``, wenn die Aufgabe blockiert wurde."""
     from backend.agent_aliases import UNKNOWN_AGENT_ID, resolve_agent_id
 
-    profiles = await asyncio.to_thread(deps.load_profiles_map)
     # W2-B: leere/unbekannte Ziel-IDs muessen hart blockiert werden. known_ids
     # kommt aus der Profil-SSOT; nur wenn sie (degradiert) leer ist, bleibt der
     # Legacy-Alias-Pfad fuer unsignierte Kanban-Tasks erhalten.
@@ -676,77 +721,54 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
                 file=sys.stderr,
             )
     assignee = resolve_agent_id(raw_assignee, known_ids=_known_ids)
-    title = t_dict.get("title") or "Aufgabe"
-    body = t_dict.get("body") or title
-
-    async def _block_unknown_agent(reason: str) -> None:
-        logger.error("[KanbanWorker] %s — Task %s wird nicht dispatched.", reason, task_id)
-        await asyncio.to_thread(
-            _persist_kanban_result_sync,
-            task_id,
-            mode="result",
-            target_status="blocked",
-            verdict={
-                "block_kind": "UNKNOWN_AGENT_ID",
-                "hitl_options": ["retry", "abort"],
-                "reason": reason,
-            },
-            reply=f"Dispatch verweigert: {reason}"[:500],
-        )
-
     if assignee == UNKNOWN_AGENT_ID or (
         t_dict.get("_delegation_signed") and _known_ids is None
     ):
-        await _block_unknown_agent(
-            f"UNKNOWN_AGENT_ID: {raw_assignee or '(leer)'} nicht in der Profil-SSOT"
+        reason = f"UNKNOWN_AGENT_ID: {raw_assignee or '(leer)'} nicht in der Profil-SSOT"
+        logger.error("[KanbanWorker] %s — Task %s wird nicht dispatched.", reason, task_id)
+        await _block_dispatch(task_id, "UNKNOWN_AGENT_ID", reason)
+        return None
+    return assignee
+
+
+async def _handoff_gate_ok(run: _KanbanRun) -> bool:
+    """F030/W3-A: harter Konsument-Gate vor jedem kostenpflichtigen Dispatch.
+
+    D11-H3: signierte Delegations-Kinder brauchen zwingend den vor dem
+    Dispatch angelegten Envelope (``require_envelope=True``).
+    """
+    task_id, assignee = run.task_id, run.assignee
+    _require_envelope = bool(run.task.get("_delegation_signed"))
+    try:
+        gate = await asyncio.to_thread(
+            require_accepted_handoff, task_id, assignee,
+            require_envelope=_require_envelope,
+            # P0/B1/B9: der Produzent legt den Pflicht-Envelope als
+            # `phase="dispatched"` VOR dem Dispatch an. Nur dieser
+            # Vor-Dispatch-Gate darf den signierten Auftrag durchlassen;
+            # accept_handoff() bleibt auf echte `result`-Quittungen
+            # beschraenkt (kein Auftrag als Ergebnis).
+            allow_dispatched_order=_require_envelope,
         )
-        return {"blocked": "UNKNOWN_AGENT_ID", "task_id": task_id}
-
-    async def _handoff_gate_ok() -> bool:
-        """F030/W3-A: harter Konsument-Gate vor jedem kostenpflichtigen Dispatch.
-
-        D11-H3: signierte Delegations-Kinder brauchen zwingend den vor dem
-        Dispatch angelegten Envelope (``require_envelope=True``).
-        """
-        _require_envelope = bool(t_dict.get("_delegation_signed"))
-        try:
-            gate = await asyncio.to_thread(
-                require_accepted_handoff, task_id, assignee,
-                require_envelope=_require_envelope,
-                # P0/B1/B9: der Produzent legt den Pflicht-Envelope als
-                # `phase="dispatched"` VOR dem Dispatch an. Nur dieser
-                # Vor-Dispatch-Gate darf den signierten Auftrag durchlassen;
-                # accept_handoff() bleibt auf echte `result`-Quittungen
-                # beschraenkt (kein Auftrag als Ergebnis).
-                allow_dispatched_order=_require_envelope,
-            )
-        except Exception as gate_exc:
-            logger.error(
-                "[KanbanWorker] Handoff-Gate nicht auswertbar — Dispatch verweigert: %s",
-                gate_exc,
-            )
-            gate = {"allowed": False, "reason": f"handoff_gate_unavailable: {gate_exc}"}
-        if bool(gate.get("allowed", False)):
-            return True
-        reason = str(gate.get("reason") or "handoff_not_accepted")
-        logger.error("[KanbanWorker] Handoff-Gate blockiert Task %s: %s", task_id, reason)
-        await asyncio.to_thread(
-            _persist_kanban_result_sync,
-            task_id,
-            mode="result",
-            title=title,
-            assignee=assignee,
-            target_status="blocked",
-            verdict={
-                "block_kind": "handoff_not_accepted",
-                "hitl_options": ["retry", "abort"],
-                "reason": reason,
-            },
-            reply=f"Dispatch verweigert: {reason}"[:500],
+    except Exception as gate_exc:
+        logger.error(
+            "[KanbanWorker] Handoff-Gate nicht auswertbar — Dispatch verweigert: %s",
+            gate_exc,
         )
-        return False
+        gate = {"allowed": False, "reason": f"handoff_gate_unavailable: {gate_exc}"}
+    if bool(gate.get("allowed", False)):
+        return True
+    reason = str(gate.get("reason") or "handoff_not_accepted")
+    logger.error("[KanbanWorker] Handoff-Gate blockiert Task %s: %s", task_id, reason)
+    await _block_dispatch(
+        task_id, "handoff_not_accepted", reason, title=run.title, assignee=assignee
+    )
+    return False
 
-    prof = profiles.get(assignee, {})
+
+def _resolve_task_model(run: _KanbanRun) -> None:
+    """Modell der Aufgabe: Vorgabe, sonst Modell-Routing, sonst Agentenprofil."""
+    t_dict, task_id = run.task, run.task_id
     model = (t_dict.get("model_override") or "").strip()
     provider_override = (t_dict.get("provider_override") or "").strip()
     if not model:
@@ -754,7 +776,7 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
             from backend.model_routing import classify_task, is_enabled, resolve
 
             if is_enabled():
-                _task_type = (t_dict.get("task_type") or "").strip() or classify_task(f"{title} {body}")
+                _task_type = (t_dict.get("task_type") or "").strip() or classify_task(f"{run.title} {run.body}")
                 _route = resolve(_task_type)
                 if _route:
                     model = _route["model"]
@@ -762,32 +784,29 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
                     print(f"[ModelRouting] Task {task_id}: '{_task_type}' -> {model} ({provider_override})")
         except Exception as _mr_err:
             print(f"[ModelRouting] Fallback auf Profilmodell: {_mr_err}")
-    model = model or prof.get("model") or "deepseek/deepseek-chat"
+    run.model = model or run.profile.get("model") or "deepseek/deepseek-chat"
+    run.provider = provider_override
 
-    agent_name = prof.get("name") or assignee
-    from core_dispatcher import _dispatch_role_from_profile
 
-    role = _dispatch_role_from_profile(prof)
-    system_prompt = (
-        prof.get("prompt")
-        or prof.get("system_prompt")
-        or f"Du bist {agent_name} in Archon OS. Bearbeite die Aufgabe präzise, lösungsorientiert und strukturiert."
-    )
+async def _inject_soul_tier(run: _KanbanRun) -> Optional[Dict[str, Any]]:
+    """D15-H1/D08-M8: der 3-Tier-SOUL-Text wird HIER konsumiert — im echten
+    Worker, nicht nur als Systemnachricht in state.db. Der effektive Tier
+    wird aus Risikoklasse/Organigramm aufgelöst; der SOUL-Pin gegen das
+    Inventar geprüft. Bei Drift fail-closed VOR dem kostenpflichtigen
+    Dispatch. Rollen ohne Inventar-Pin bleiben dem Default-Deny des
+    zentralen Compliance-Gates überlassen (kein Pin -> kein Driftbegriff).
 
-    # D15-H1/D08-M8: der 3-Tier-SOUL-Text wird HIER konsumiert — im echten
-    # Worker, nicht nur als Systemnachricht in state.db. Der effektive Tier
-    # wird aus Risikoklasse/Organigramm aufgelöst; der SOUL-Pin gegen das
-    # Inventar geprüft. Bei Drift fail-closed VOR dem kostenpflichtigen
-    # Dispatch. Rollen ohne Inventar-Pin bleiben dem Default-Deny des
-    # zentralen Compliance-Gates überlassen (kein Pin -> kein Driftbegriff).
+    Liefert bei Drift das Ergebnis, mit dem die Aufgabe endet.
+    """
     from archon.core.delegation import (
         build_dispatch_soul_context,
         format_soul_tier_block,
         soul_tier_already_injected,
     )
 
+    task_id, assignee = run.task_id, run.assignee
     _soul_ctx = await asyncio.to_thread(
-        build_dispatch_soul_context, assignee, str(prof.get("soul_mode") or "")
+        build_dispatch_soul_context, assignee, str(run.profile.get("soul_mode") or "")
     )
     if not _soul_ctx.get("pin_ok", False) and _soul_ctx.get("inventory_known"):
         _soul_error_code = str(_soul_ctx.get("error_code") or "SOUL_SHA256_MISMATCH")
@@ -796,20 +815,9 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
             f"{_soul_ctx.get('pin_error') or _soul_error_code}"
         )
         logger.error("[KanbanWorker] %s — Task %s wird nicht dispatched.", _soul_reason, task_id)
-        await asyncio.to_thread(
-            _persist_kanban_result_sync,
-            task_id,
-            mode="result",
-            title=title,
-            assignee=assignee,
-            target_status="blocked",
-            verdict={
-                "block_kind": "SOUL_PIN_DRIFT",
-                "hitl_options": ["retry", "abort"],
-                "reason": _soul_reason,
-                "error_code": _soul_error_code,
-            },
-            reply=f"Dispatch verweigert: {_soul_reason}"[:500],
+        await _block_dispatch(
+            task_id, "SOUL_PIN_DRIFT", _soul_reason,
+            error_code=_soul_error_code, title=run.title, assignee=assignee,
         )
         return {
             "blocked": "SOUL_PIN_DRIFT",
@@ -817,318 +825,414 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
             "task_id": task_id,
         }
     _soul_block = format_soul_tier_block(_soul_ctx.get("tier"), _soul_ctx.get("text"))
-    if _soul_block and not soul_tier_already_injected(system_prompt):
-        system_prompt = f"{system_prompt}\n\n{_soul_block}"
+    if _soul_block and not soul_tier_already_injected(run.system_prompt):
+        run.system_prompt = f"{run.system_prompt}\n\n{_soul_block}"
+    return None
 
-    _delegation_model = t_dict.get("_delegation_payload_model")
-    _dispatch_reasoning = "medium"
-    if _delegation_model is not None:
-        structured = {
-            k: v for k, v in _delegation_model.model_dump().items()
-            if k in _DELEGATION_CHILD_FIELDS
-        }
-        structured.setdefault("task_id", task_id)
-        try:
-            from backend.trace_context import current_trace_id
 
-            _active_trace = str(current_trace_id() or "")
-        except Exception:
-            _active_trace = ""
-        # M6/D11: keine erfundenen Korrelations-IDs. Ein fehlender Trace
-        # bleibt leer; `task_id` wird als eigenes, klar benanntes Feld
-        # weitergegeben (kein `task:`-Pseudo-Trace, kein `trace:`-Pseudo-Corr).
-        structured.setdefault("trace_id", _active_trace)
-        structured.setdefault("correlation_id", "")
-        structured.setdefault("task_id", task_id)
-        _dispatch_reasoning = str(_delegation_model.reasoning_level or "medium")
-        system_prompt = (
-            f"{system_prompt}\n\n[STRUKTURIERTE_DELEGATION_JSON]\n"
-            + json.dumps(structured, sort_keys=True, ensure_ascii=False)
-            + "\n[/STRUKTURIERTE_DELEGATION_JSON]"
-        )
-        # W3-C/M2: der signierte soul_mode wird produktiv konsumiert, statt
-        # nur als tote System-Nachricht in state.db zu landen.
-        try:
-            from archon.core.delegation import active_soul_tier_text
-
-            _soul_mode = str(structured.get("soul_mode") or "compact")
-            if soul_tier_already_injected(system_prompt):
-                # D15-H1/D08-M8: der kanonische Konsument hat den effektiven
-                # Tier bereits injiziert — kein doppelter SOUL-Block.
-                logger.debug(
-                    "[KanbanWorker] SOUL-Tier fuer %s bereits im System-Prompt.", assignee
-                )
-            else:
-                _soul_text = active_soul_tier_text(assignee, _soul_mode)
-                if _soul_text:
-                    system_prompt += (
-                        f"\n\n[AKTIVER_SOUL_TIER: {_soul_mode.upper()}]\n{_soul_text}\n"
-                        "[/AKTIVER_SOUL_TIER]"
-                    )
-                elif _soul_mode in ("pro", "full"):
-                    logger.error(
-                        "[KanbanWorker] SOUL-Tier '%s' fuer %s nicht gefunden — kompakter Fallback sichtbar.",
-                        _soul_mode, assignee,
-                    )
-        except Exception as _soul_exc:
-            logger.error("[KanbanWorker] SOUL-Tier nicht konsumierbar: %s", _soul_exc)
-
+def _append_active_soul_tier(run: _KanbanRun, soul_mode: str) -> None:
+    """W3-C/M2: der signierte soul_mode wird produktiv konsumiert, statt
+    nur als tote System-Nachricht in state.db zu landen.
+    """
     try:
-        try:
-            from backend.graceful_shutdown_coordinator import graceful_shutdown_coordinator
+        from archon.core.delegation import active_soul_tier_text, soul_tier_already_injected
 
-            graceful_shutdown_coordinator.register_task(
-                task_id=task_id,
-                title=t_dict.get("title", task_id),
-                agent_name=t_dict.get("assignee", "system"),
-                total_steps=1,
-                current_step=0,
-                state_payload={"task_id": task_id, "status": t_dict.get("status")},
+        if soul_tier_already_injected(run.system_prompt):
+            # D15-H1/D08-M8: der kanonische Konsument hat den effektiven
+            # Tier bereits injiziert — kein doppelter SOUL-Block.
+            logger.debug(
+                "[KanbanWorker] SOUL-Tier fuer %s bereits im System-Prompt.", run.assignee
             )
-        except Exception as exc:
-            print(
-                f"[OperationsAPI] Fallback _execute_kanban_task_async: Exception im Fehler-/Fallback-Pfad: {exc}",
-                file=sys.stderr,
+            return
+        _soul_text = active_soul_tier_text(run.assignee, soul_mode)
+        if _soul_text:
+            run.system_prompt += (
+                f"\n\n[AKTIVER_SOUL_TIER: {soul_mode.upper()}]\n{_soul_text}\n"
+                "[/AKTIVER_SOUL_TIER]"
             )
-
-        proj_context = ""
-        p_rel = deps.resolve_task_obsidian_rel(task_id)
-        if p_rel:
-            # N08-F03: iterdir()/is_file() und Pfadauflösung gehören in den
-            # Threadpool; die Liste wird vor dem Materialisieren gekappt.
-            proj_context = await _obsidian_project_context_async(p_rel)
-
-        precedent_block = ""
-        try:
-            from backend.precedent_log import (
-                find_matching_precedents,
-                format_precedents_for_prompt,
-                resolve_task_tenant_id,
+        elif soul_mode in ("pro", "full"):
+            logger.error(
+                "[KanbanWorker] SOUL-Tier '%s' fuer %s nicht gefunden — kompakter Fallback sichtbar.",
+                soul_mode, run.assignee,
             )
+    except Exception as _soul_exc:
+        logger.error("[KanbanWorker] SOUL-Tier nicht konsumierbar: %s", _soul_exc)
 
-            _tenant_id = resolve_task_tenant_id(t_dict)
-            _project_id = str(t_dict.get("project_id") or "")
-            _matched_precs = await asyncio.to_thread(
-                find_matching_precedents, _tenant_id, _project_id, f"{title} {body}"
-            )
-            precedent_block = format_precedents_for_prompt(_matched_precs)
-        except Exception as exc:
-            print(f"[OperationsAPI] Fallback _execute_kanban_task_async: Exception im Fehler-/Fallback-Pfad: {exc}", file=sys.stderr)
-        from plugins.arcx.ceo_cadre_governance_bridge import build_library_rag_context
-        library_rag_block = await asyncio.to_thread(build_library_rag_context, f"{title}\n{body}")
-        task_prompt = f"Führe bitte folgende Projektaufgabe in Archon OS durch:\n\nTITEL: {title}\nAUFTRAG / DETAILS:\n{body}{proj_context}{precedent_block}{library_rag_block}\n\nLiefere eine klare, fundierte Ausarbeitung sowie die wichtigsten Handlungsschritte."
-        _check_cancel()
-        if lease_token:
-            from backend.deadlock_supervisor import deadlock_supervisor as _fence
 
-            if not await asyncio.to_thread(_fence.heartbeat, task_id, lease_token):
-                if _cancel_token is not None:
-                    _cancel_token.cancel("lease_lost")
-                raise asyncio.CancelledError("lease_lost")
-        if not await _handoff_gate_ok():
-            return {"blocked": "handoff_not_accepted", "task_id": task_id}
-        res = await core_dispatcher.dispatch_to_omniroute_or_container(
-            agent_id=assignee,
-            agent_name=agent_name,
-            prompt=task_prompt,
-            role=role,
-            system_prompt=system_prompt,
-            model=model,
-            provider=provider_override,
-            reasoning_level=_dispatch_reasoning,
+def _apply_delegation_payload(run: _KanbanRun) -> None:
+    """Haengt die signierte Delegation strukturiert an den System-Prompt."""
+    task_id, _delegation_model = run.task_id, run.task.get("_delegation_payload_model")
+    if _delegation_model is None:
+        return
+    structured = {
+        k: v for k, v in _delegation_model.model_dump().items()
+        if k in _DELEGATION_CHILD_FIELDS
+    }
+    structured.setdefault("task_id", task_id)
+    try:
+        from backend.trace_context import current_trace_id
+
+        _active_trace = str(current_trace_id() or "")
+    except Exception:
+        _active_trace = ""
+    # M6/D11: keine erfundenen Korrelations-IDs. Ein fehlender Trace
+    # bleibt leer; `task_id` wird als eigenes, klar benanntes Feld
+    # weitergegeben (kein `task:`-Pseudo-Trace, kein `trace:`-Pseudo-Corr).
+    structured.setdefault("trace_id", _active_trace)
+    structured.setdefault("correlation_id", "")
+    structured.setdefault("task_id", task_id)
+    run.reasoning_level = str(_delegation_model.reasoning_level or "medium")
+    run.system_prompt = (
+        f"{run.system_prompt}\n\n[STRUKTURIERTE_DELEGATION_JSON]\n"
+        + json.dumps(structured, sort_keys=True, ensure_ascii=False)
+        + "\n[/STRUKTURIERTE_DELEGATION_JSON]"
+    )
+    _append_active_soul_tier(run, str(structured.get("soul_mode") or "compact"))
+
+
+def _register_for_shutdown(run: _KanbanRun) -> None:
+    t_dict, task_id = run.task, run.task_id
+    try:
+        from backend.graceful_shutdown_coordinator import graceful_shutdown_coordinator
+
+        graceful_shutdown_coordinator.register_task(
             task_id=task_id,
+            title=t_dict.get("title", task_id),
+            agent_name=t_dict.get("assignee", "system"),
+            total_steps=1,
+            current_step=0,
+            state_payload={"task_id": task_id, "status": t_dict.get("status")},
         )
-        # V04/DAG-Cancel: ein vom DAG/Dispatcher quittierter Cancel ist ein
-        # Terminalzustand — nicht als `error`/`blocked` fehlinterpretieren.
-        if str(res.get("status") or "").lower() == "cancelled" or bool(res.get("cancelled")):
+    except Exception as exc:
+        print(
+            f"[OperationsAPI] Fallback _execute_kanban_task_async: Exception im Fehler-/Fallback-Pfad: {exc}",
+            file=sys.stderr,
+        )
+
+
+async def _build_task_prompt(run: _KanbanRun) -> str:
+    """Auftragstext mit Projektordner, Praezedenzfaellen und Bibliothekswissen."""
+    t_dict, title, body = run.task, run.title, run.body
+    proj_context = ""
+    p_rel = run.deps.resolve_task_obsidian_rel(run.task_id)
+    if p_rel:
+        # N08-F03: iterdir()/is_file() und Pfadauflösung gehören in den
+        # Threadpool; die Liste wird vor dem Materialisieren gekappt.
+        proj_context = await _obsidian_project_context_async(p_rel)
+
+    precedent_block = ""
+    try:
+        from backend.precedent_log import (
+            find_matching_precedents,
+            format_precedents_for_prompt,
+            resolve_task_tenant_id,
+        )
+
+        _tenant_id = resolve_task_tenant_id(t_dict)
+        _project_id = str(t_dict.get("project_id") or "")
+        _matched_precs = await asyncio.to_thread(
+            find_matching_precedents, _tenant_id, _project_id, f"{title} {body}"
+        )
+        precedent_block = format_precedents_for_prompt(_matched_precs)
+    except Exception as exc:
+        print(f"[OperationsAPI] Fallback _execute_kanban_task_async: Exception im Fehler-/Fallback-Pfad: {exc}", file=sys.stderr)
+    from plugins.arcx.ceo_cadre_governance_bridge import build_library_rag_context
+    library_rag_block = await asyncio.to_thread(build_library_rag_context, f"{title}\n{body}")
+    return f"Führe bitte folgende Projektaufgabe in Archon OS durch:\n\nTITEL: {title}\nAUFTRAG / DETAILS:\n{body}{proj_context}{precedent_block}{library_rag_block}\n\nLiefere eine klare, fundierte Ausarbeitung sowie die wichtigsten Handlungsschritte."
+
+
+async def _fenced_dispatch(
+    run: _KanbanRun, prompt: str, *, cancel_suffix: str = "", **extra: Any
+) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
+    """Der einzige Weg zum kostenpflichtigen Modellaufruf dieser Aufgabe.
+
+    Vor JEDEM Aufruf: Abbruch pruefen, Lease bestaetigen, Handoff-Gate. Liefert
+    ``(antwort, None)`` oder ``({}, ergebnis)``, wenn die Aufgabe hier endet.
+    """
+    import core_dispatcher
+
+    task_id, token = run.task_id, run.cancel_token
+    if token is not None:
+        token.check()
+    if run.lease_token:
+        from backend.deadlock_supervisor import deadlock_supervisor as _fence
+
+        if not await asyncio.to_thread(_fence.heartbeat, task_id, run.lease_token):
+            if token is not None:
+                token.cancel("lease_lost")
+            raise asyncio.CancelledError("lease_lost")
+    if not await _handoff_gate_ok(run):
+        return {}, {"blocked": "handoff_not_accepted", "task_id": task_id}
+    res = await core_dispatcher.dispatch_to_omniroute_or_container(
+        agent_id=run.assignee,
+        agent_name=run.agent_name,
+        prompt=prompt,
+        role=run.role,
+        system_prompt=run.system_prompt,
+        model=run.model,
+        provider=run.provider,
+        reasoning_level=run.reasoning_level,
+        task_id=task_id,
+        **extra,
+    )
+    # V04/DAG-Cancel: ein vom DAG/Dispatcher quittierter Cancel ist ein
+    # Terminalzustand — nicht als `error`/`blocked` fehlinterpretieren.
+    if str(res.get("status") or "").lower() == "cancelled" or bool(res.get("cancelled")):
+        await asyncio.to_thread(
+            _persist_kanban_result_sync, task_id, mode="cancelled",
+            reply=f"Aufgabe durch DAG-/Dispatch-Cancel abgebrochen{cancel_suffix}",
+        )
+        return {}, {"cancelled": True, "task_id": task_id}
+    return res, None
+
+
+def _tokens_used(res: Dict[str, Any]) -> int:
+    return int(
+        res.get("total_tokens")
+        or res.get("tokens_used")
+        or ((res.get("input_tokens") or 0) + (res.get("output_tokens") or 0))
+        or 0
+    )
+
+
+def _proof_limits(run: _KanbanRun) -> Tuple[str, int, int]:
+    """Pruefbefehl, Token-Budget und bisherige Fehlversuche der Aufgabe."""
+    t_dict = run.task
+    _sidecar_tmeta: Dict[str, Any] = {}
+    try:
+        _sidecar_tmeta = (run.deps.load_kanban_meta().get("tasks") or {}).get(run.task_id) or {}
+    except Exception:
+        _sidecar_tmeta = {}
+    _token_budget = int(t_dict.get("token_budget") or _sidecar_tmeta.get("token_budget") or 0)
+    _proof_cmd = str(t_dict.get("proof_command") or _sidecar_tmeta.get("proof_command") or "").strip()
+    _retry_cnt = int(t_dict.get("consecutive_failures") or t_dict.get("retry_count") or 0)
+    return _proof_cmd, _token_budget, _retry_cnt
+
+
+async def _record_proof_facts(run: _KanbanRun, res: Dict[str, Any]) -> Dict[str, Any]:
+    _delegation_model = run.task.get("_delegation_payload_model")
+    _delegation_dump = _delegation_model.model_dump() if _delegation_model is not None else {}
+    _proof_facts: Dict[str, Any] = {}
+    for _k in ("trace_id", "session_id", "correlation_id"):
+        _v = res.get(_k) or _delegation_dump.get(_k)
+        if _v:
+            _proof_facts[_k] = str(_v)
+    _prompt_info = res.get("effective_prompt_info")
+    if _prompt_info:
+        _proof_facts["effective_prompt_info"] = _prompt_info
+    if _proof_facts:
+        await asyncio.to_thread(_merge_task_meta_facts, run.task_id, _proof_facts)
+    return _proof_facts
+
+
+async def _apply_verifier_fact(
+    run: _KanbanRun, verdict: Dict[str, Any], proof_facts: Dict[str, Any]
+) -> Dict[str, Any]:
+    """H14: ein Verifikationsbeleg aus dem bereits vorhandenen Primär-
+    Verdict + modellosem Precheck. Kein zweiter QA-Modellcall mehr.
+    """
+    task_id, assignee = run.task_id, run.assignee
+    _cross = _single_verifier_fact(
+        task_id=task_id,
+        verdict=verdict,
+        primary_model=str(run.model or ""),
+    )
+    if not _cross.get("passed"):
+        verdict = dict(verdict)
+        verdict["status"] = "blocked"
+
+    # Block 1 Live-Wiring: Verifier-Fehlschläge/Blocks automatisch ins Napkin-Fehlerlog schreiben
+    if verdict.get("status") in ("blocked", "retry") and assignee:
+        try:
+            from local_memory_bridge import LocalMemoryBridge
+            _nap_reason = str(verdict.get("reason") or _cross.get("reason") or "Verifier-Check fehlgeschlagen")[:180]
+            _nb_err = LocalMemoryBridge()
             await asyncio.to_thread(
-                _persist_kanban_result_sync, task_id, mode="cancelled",
-                reply="Aufgabe durch DAG-/Dispatch-Cancel abgebrochen",
+                _nb_err.record_mistake,
+                str(assignee),
+                f"Kanban-Task {task_id} ({verdict.get('status')})",
+                _nap_reason,
+                "Vor Abschluss Proof-Command & Akzeptanzkriterien vollständig verifizieren.",
+                severity="high" if verdict.get("status") == "blocked" else "medium",
             )
-            return {"cancelled": True, "task_id": task_id}
-        raw_reply = (res.get("content") or "").strip()
-        _token_used = int(
-            res.get("total_tokens")
-            or res.get("tokens_used")
-            or ((res.get("input_tokens") or 0) + (res.get("output_tokens") or 0))
-            or 0
-        )
-        _sidecar_tmeta: Dict[str, Any] = {}
-        try:
-            _sidecar_tmeta = (deps.load_kanban_meta().get("tasks") or {}).get(task_id) or {}
-        except Exception:
-            _sidecar_tmeta = {}
-        _token_budget = int(t_dict.get("token_budget") or _sidecar_tmeta.get("token_budget") or 0)
-        _proof_cmd = str(t_dict.get("proof_command") or _sidecar_tmeta.get("proof_command") or "").strip()
-        _retry_cnt = int(t_dict.get("consecutive_failures") or t_dict.get("retry_count") or 0)
+        except Exception as _nap_exc:
+            logger.debug("[OpsExec] Napkin-Auto-Log uebersprungen: %s", _nap_exc)
+        verdict["block_kind"] = _cross.get("block_kind") or "cross_model_verification_failed_hitl"
+        verdict["reason"] = _cross.get("reason") or "Cross-Modell-Verifier abgelehnt."
+        verdict["hitl_options"] = ["override_budget", "retry", "abort"]
+    _cross_fact = {
+        "passed": bool(_cross.get("passed")),
+        "verifier_model": _cross.get("verifier_model"),
+        "model_call": bool(_cross.get("model_call")),
+        "reason": _cross.get("reason"),
+    }
+    proof_facts["cross_model_verification"] = _cross_fact
+    await asyncio.to_thread(
+        _merge_task_meta_facts, task_id, {"cross_model_verification": _cross_fact}
+    )
+    return verdict
 
-        from backend.kanban_verifier import verify_card_completion
 
-        verdict = await asyncio.to_thread(
-            verify_card_completion,
-            task_id=task_id,
-            result_text=raw_reply,
-            proof_command=_proof_cmd or None,
-            token_used=_token_used,
-            token_budget=_token_budget,
-            retry_count=_retry_cnt,
-        )
-        if verdict["status"] == "retry":
-            _check_cancel()
-            if lease_token:
-                from backend.deadlock_supervisor import deadlock_supervisor as _fence2
+async def _persist_task_outcome(
+    run: _KanbanRun,
+    res: Dict[str, Any],
+    raw_reply: str,
+    verdict: Dict[str, Any],
+    proof_facts: Dict[str, Any],
+    proof_cmd: str,
+) -> Tuple[str, str]:
+    """Leitet den Zielstatus ab und speichert ihn; liefert Status und Antworttext."""
+    is_success = verdict["status"] == "done" and res.get("status") == "success"
+    _no_proof_review = (not proof_cmd) and res.get("status") == "success" and (verdict.get("proof") or {}).get("error_code") == "EMPTY_PROOF_COMMAND"
+    target_status = "done" if is_success else ("review" if _no_proof_review else ("blocked" if verdict["status"] == "blocked" else "failed"))
+    if _no_proof_review:
+        verdict["block_kind"] = None
+    reply = raw_reply or f"Aufgabe '{run.title}' abgeschlossen ({target_status})."
+    if not is_success and not _no_proof_review and verdict.get("reason"):
+        reply = f"{reply}\n\n[VERIFIER / HITL]: {verdict['reason']}"
+    await asyncio.to_thread(
+        _persist_kanban_result_sync, run.task_id, mode="result", title=run.title, assignee=run.assignee,
+        target_status=target_status,
+        reply=reply,
+        verdict=verdict,
+        proof_facts=proof_facts,
+        is_success=is_success,
+    )
+    return target_status, reply
 
-                if not await asyncio.to_thread(_fence2.heartbeat, task_id, lease_token):
-                    if _cancel_token is not None:
-                        _cancel_token.cancel("lease_lost")
-                    raise asyncio.CancelledError("lease_lost")
-            if not await _handoff_gate_ok():
-                return {"blocked": "handoff_not_accepted", "task_id": task_id}
-            res = await core_dispatcher.dispatch_to_omniroute_or_container(
-                agent_id=assignee,
-                agent_name=agent_name,
-                prompt=f"{task_prompt}\n\n[VERIFIER RETRY]: {verdict['reason']}",
-                role=role,
-                system_prompt=system_prompt,
-                model=model,
-                provider=provider_override,
-                reasoning_level=_dispatch_reasoning,
-                task_id=task_id,
-                trajectory_reason="retry:verifier",
-            )
-            if str(res.get("status") or "").lower() == "cancelled" or bool(res.get("cancelled")):
-                await asyncio.to_thread(
-                    _persist_kanban_result_sync, task_id, mode="cancelled",
-                    reply="Aufgabe durch DAG-/Dispatch-Cancel abgebrochen (Retry)",
-                )
-                return {"cancelled": True, "task_id": task_id}
-            raw_reply = (res.get("content") or "").strip()
-            _token_used += int(
-                res.get("total_tokens")
-                or res.get("tokens_used")
-                or ((res.get("input_tokens") or 0) + (res.get("output_tokens") or 0))
-                or 0
-            )
-            verdict = await asyncio.to_thread(
-                verify_card_completion,
-                task_id=task_id,
-                result_text=raw_reply,
-                proof_command=_proof_cmd or None,
-                token_used=_token_used,
-                token_budget=_token_budget,
-                retry_count=_retry_cnt + 1,
-            )
 
-        _delegation_dump = _delegation_model.model_dump() if _delegation_model is not None else {}
-        _proof_facts: Dict[str, Any] = {}
-        for _k in ("trace_id", "session_id", "correlation_id"):
-            _v = res.get(_k) or _delegation_dump.get(_k)
-            if _v:
-                _proof_facts[_k] = str(_v)
-        _prompt_info = res.get("effective_prompt_info")
-        if _prompt_info:
-            _proof_facts["effective_prompt_info"] = _prompt_info
-        if _proof_facts:
-            await asyncio.to_thread(_merge_task_meta_facts, task_id, _proof_facts)
+async def _write_obsidian_result(run: _KanbanRun, target_status: str, reply: str) -> None:
+    obs_status_label = "ABGESCHLOSSEN" if target_status == "done" else target_status.upper()
+    # N08-F02: NS etc. ist blockierendes FS-I/O und gehoert nicht in den
+    # Event-Loop. Der Sync-Helfer laeuft ueber asyncio.to_thread und
+    # kappen das Reply vor dem Schreiben.
+    try:
+        from backend.post_task_pipeline import get_vault_dir
 
-        # H14: ein Verifikationsbeleg aus dem bereits vorhandenen Primär-
-        # Verdict + modellosem Precheck. Kein zweiter QA-Modellcall mehr.
-        _cross = _single_verifier_fact(
-            task_id=task_id,
-            verdict=verdict,
-            primary_model=str(model or ""),
-        )
-        if not _cross.get("passed"):
-            verdict = dict(verdict)
-            verdict["status"] = "blocked"
-
-        # Block 1 Live-Wiring: Verifier-Fehlschläge/Blocks automatisch ins Napkin-Fehlerlog schreiben
-        if verdict.get("status") in ("blocked", "retry") and assignee:
-            try:
-                from local_memory_bridge import LocalMemoryBridge
-                _nap_reason = str(verdict.get("reason") or _cross.get("reason") or "Verifier-Check fehlgeschlagen")[:180]
-                _nb_err = LocalMemoryBridge()
-                await asyncio.to_thread(
-                    _nb_err.record_mistake,
-                    str(assignee),
-                    f"Kanban-Task {task_id} ({verdict.get('status')})",
-                    _nap_reason,
-                    "Vor Abschluss Proof-Command & Akzeptanzkriterien vollständig verifizieren.",
-                    severity="high" if verdict.get("status") == "blocked" else "medium",
-                )
-            except Exception as _nap_exc:
-                logger.debug("[OpsExec] Napkin-Auto-Log uebersprungen: %s", _nap_exc)
-            verdict["block_kind"] = _cross.get("block_kind") or "cross_model_verification_failed_hitl"
-            verdict["reason"] = _cross.get("reason") or "Cross-Modell-Verifier abgelehnt."
-            verdict["hitl_options"] = ["override_budget", "retry", "abort"]
-        _cross_fact = {
-            "passed": bool(_cross.get("passed")),
-            "verifier_model": _cross.get("verifier_model"),
-            "model_call": bool(_cross.get("model_call")),
-            "reason": _cross.get("reason"),
-        }
-        _proof_facts["cross_model_verification"] = _cross_fact
-        await asyncio.to_thread(
-            _merge_task_meta_facts, task_id, {"cross_model_verification": _cross_fact}
-        )
-
-        is_success = verdict["status"] == "done" and res.get("status") == "success"
-        _no_proof_review = (not _proof_cmd) and res.get("status") == "success" and (verdict.get("proof") or {}).get("error_code") == "EMPTY_PROOF_COMMAND"
-        target_status = "done" if is_success else ("review" if _no_proof_review else ("blocked" if verdict["status"] == "blocked" else "failed"))
-        if _no_proof_review:
-            verdict["block_kind"] = None
-        reply = raw_reply or f"Aufgabe '{title}' abgeschlossen ({target_status})."
-        if not is_success and not _no_proof_review and verdict.get("reason"):
-            reply = f"{reply}\n\n[VERIFIER / HITL]: {verdict['reason']}"
-        await asyncio.to_thread(
-            _persist_kanban_result_sync, task_id, mode="result", title=title, assignee=assignee,
-            target_status=target_status,
+        await _persist_obsidian_final(
+            task_id=run.task_id,
+            title=run.title,
+            assignee=run.assignee,
+            status_label=obs_status_label,
             reply=reply,
-            verdict=verdict,
-            proof_facts=_proof_facts,
-            is_success=is_success,
+            vault_dir=get_vault_dir(),
+            rel_path=run.deps.resolve_task_obsidian_rel(run.task_id),
         )
+    except Exception as e_upd:
+        print(f"[OperationsAPI] Could not update obsidian markdown: {e_upd}", file=sys.stderr)
 
-        obs_status_label = "ABGESCHLOSSEN" if target_status == "done" else target_status.upper()
-        # N08-F02: NS etc. ist blockierendes FS-I/O und gehoert nicht in den
-        # Event-Loop. Der Sync-Helfer laeuft ueber asyncio.to_thread und
-        # kappen das Reply vor dem Schreiben.
-        try:
-            from backend.post_task_pipeline import get_vault_dir
 
-            await _persist_obsidian_final(
-                task_id=task_id,
-                title=title,
-                assignee=assignee,
-                status_label=obs_status_label,
-                reply=reply,
-                vault_dir=get_vault_dir(),
-                rel_path=deps.resolve_task_obsidian_rel(task_id),
+def _broadcast_task_status(run: _KanbanRun, target_status: str, *, ticker: bool) -> None:
+    try:
+        main = get_provider("app_main")
+        if hasattr(main, "broadcast_event"):
+            main.broadcast_event(
+                "kanban_updated",
+                {"action": "status_changed", "task_id": run.task_id, "from": "in_progress", "to": target_status},
             )
-        except Exception as e_upd:
-            print(f"[OperationsAPI] Could not update obsidian markdown: {e_upd}", file=sys.stderr)
-
-        try:
-            main = get_provider("app_main")
-            if hasattr(main, "broadcast_event"):
-                main.broadcast_event(
-                    "kanban_updated",
-                    {"action": "status_changed", "task_id": task_id, "from": "in_progress", "to": target_status},
-                )
+            if ticker:
                 main.broadcast_event(
                     "ticker_update",
                     {
-                        "agent": agent_name,
-                        "message": f"Aufgabe '{title[:30]}...' ({target_status}).",
+                        "agent": run.agent_name,
+                        "message": f"Aufgabe '{run.title[:30]}...' ({target_status}).",
                         "time": datetime.datetime.now().strftime("%H:%M:%S"),
                     },
                 )
-        except Exception as exc:
-            print(
-                f"[OperationsAPI] WARNUNG (MEDIUM) _execute_kanban_task_async: Exception im Fehler-/Fallback-Pfad: {exc}",
-                file=sys.stderr,
-            )
+    except Exception as exc:
+        print(
+            f"[OperationsAPI] WARNUNG (MEDIUM) _execute_kanban_task_async: Exception im Fehler-/Fallback-Pfad: {exc}",
+            file=sys.stderr,
+        )
 
+
+async def _verify_reply(
+    run: _KanbanRun, raw_reply: str, limits: Tuple[str, int, int], token_used: int, *, retries: int = 0
+) -> Dict[str, Any]:
+    from backend.kanban_verifier import verify_card_completion
+
+    proof_cmd, token_budget, retry_count = limits
+    return await asyncio.to_thread(
+        verify_card_completion,
+        task_id=run.task_id,
+        result_text=raw_reply,
+        proof_command=proof_cmd or None,
+        token_used=token_used,
+        token_budget=token_budget,
+        retry_count=retry_count + retries,
+    )
+
+
+async def _work_on_task(run: _KanbanRun) -> Any:
+    """Dispatch, Pruefung mit hoechstens einem Nachversuch, Ergebnis speichern."""
+    task_prompt = await _build_task_prompt(run)
+    res, ended = await _fenced_dispatch(run, task_prompt)
+    if ended is not None:
+        return ended
+    raw_reply = (res.get("content") or "").strip()
+    token_used = _tokens_used(res)
+    limits = _proof_limits(run)
+    verdict = await _verify_reply(run, raw_reply, limits, token_used)
+    if verdict["status"] == "retry":
+        res, ended = await _fenced_dispatch(
+            run,
+            f"{task_prompt}\n\n[VERIFIER RETRY]: {verdict['reason']}",
+            cancel_suffix=" (Retry)",
+            trajectory_reason="retry:verifier",
+        )
+        if ended is not None:
+            return ended
+        raw_reply = (res.get("content") or "").strip()
+        token_used += _tokens_used(res)
+        verdict = await _verify_reply(run, raw_reply, limits, token_used, retries=1)
+
+    proof_facts = await _record_proof_facts(run, res)
+    verdict = await _apply_verifier_fact(run, verdict, proof_facts)
+    target_status, reply = await _persist_task_outcome(
+        run, res, raw_reply, verdict, proof_facts, limits[0]
+    )
+    await _write_obsidian_result(run, target_status, reply)
+    _broadcast_task_status(run, target_status, ticker=True)
+    return None
+
+
+async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> Any:
+    """Fuehrt eine Kanban-Aufgabe autonom ueber core_dispatcher aus (alter dag_scheduler entfernt)."""
+    import core_dispatcher
+
+    deps = _resolve_deps()
+    cancel_token = await _open_cancel_token(task_id)
+    t_dict, ended = await _admit_task(task_id)
+    if t_dict is None:
+        return ended
+
+    profiles = await asyncio.to_thread(deps.load_profiles_map)
+    assignee = await _resolve_assignee(task_id, t_dict, profiles)
+    if assignee is None:
+        return {"blocked": "UNKNOWN_AGENT_ID", "task_id": task_id}
+
+    prof = profiles.get(assignee, {})
+    title = t_dict.get("title") or "Aufgabe"
+    run = _KanbanRun(
+        task_id=task_id, lease_token=lease_token, task=t_dict, deps=deps, cancel_token=cancel_token,
+        assignee=assignee, profile=prof, title=title, body=t_dict.get("body") or title,
+        agent_name=prof.get("name") or assignee,
+    )
+    _resolve_task_model(run)
+    run.role = core_dispatcher._dispatch_role_from_profile(prof)
+    run.system_prompt = (
+        prof.get("prompt")
+        or prof.get("system_prompt")
+        or f"Du bist {run.agent_name} in Archon OS. Bearbeite die Aufgabe präzise, lösungsorientiert und strukturiert."
+    )
+    ended = await _inject_soul_tier(run)
+    if ended is not None:
+        return ended
+    _apply_delegation_payload(run)
+
+    try:
+        _register_for_shutdown(run)
+        return await _work_on_task(run)
     except asyncio.CancelledError:
         try:
             await asyncio.to_thread(
@@ -1150,18 +1254,7 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
             assignee=assignee,
             reply=f"Fehler bei Ausführung: {ex}",
         )
-        try:
-            main = get_provider("app_main")
-            if hasattr(main, "broadcast_event"):
-                main.broadcast_event(
-                    "kanban_updated",
-                    {"action": "status_changed", "task_id": task_id, "from": "in_progress", "to": "blocked"},
-                )
-        except Exception as exc:
-            print(
-                f"[OperationsAPI] WARNUNG (MEDIUM) _execute_kanban_task_async: Exception im Fehler-/Fallback-Pfad: {exc}",
-                file=sys.stderr,
-            )
+        _broadcast_task_status(run, "blocked", ticker=False)
     finally:
         try:
             from backend.graceful_shutdown_coordinator import graceful_shutdown_coordinator

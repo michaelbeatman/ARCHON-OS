@@ -138,7 +138,6 @@
       "backend/onboarding_wizard.py:save_channels_config": 34,
       "backend/operations_bulk.py:execute_kanban_bulk_action": 32,
       "backend/operations_enrichment.py:_build_kanban_obsidian_map": 59,
-      "backend/operations_execution.py:_execute_kanban_task_inner": 143,
       "backend/operations_kanban_crud.py:create_kanban_task_impl": 54,
       "backend/operations_kanban_crud.py:update_task_status_impl": 35,
       "backend/operations_kanban_meta.py:persist_kanban_meta": 64,

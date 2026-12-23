@@ -143,8 +143,8 @@ def test_wp1_login_ip_lockout_blocks_username_rotation(monkeypatch):
 def test_wp6_operations_execution_offloads_verify_card_completion():
     from backend import operations_execution as oe
 
-    src = inspect.getsource(oe._execute_kanban_task_inner)
-    assert "await asyncio.to_thread(\n            verify_card_completion" in src or "await asyncio.to_thread(\n                verify_card_completion" in src
+    src = inspect.getsource(oe._verify_reply)
+    assert "await asyncio.to_thread(\n        verify_card_completion" in src
     assert "verdict = verify_card_completion(" not in src
 
 

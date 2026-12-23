@@ -580,18 +580,6 @@ def _omniroute_base() -> str:
     return raw[:-3] if raw.endswith("/v1") else raw
 
 
-@router.get('/api/llm-providers/models')
-def api_get_omniroute_models():
-    """Modellliste direkt aus OmniRoute (SSOT der aktiven Connections)."""
-    try:
-        with urllib.request.urlopen(f"{_omniroute_base()}/v1/models", timeout=8) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        ids = sorted({str(m.get("id") or "") for m in data.get("data", []) if m.get("id")})
-        return {"status": "ok", "models": ids}
-    except Exception as exc:
-        return JSONResponse(status_code=502, content={"status": "error", "message": str(exc), "models": []})
-
-
 @router.get('/api/llm-providers/available')
 def api_get_available_providers():
     """Provider aus Env-Keys UND OmniRoute-Connections (nur Namen, keine Secrets)."""

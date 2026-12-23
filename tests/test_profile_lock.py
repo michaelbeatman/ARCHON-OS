@@ -207,3 +207,23 @@ def test_ablaeufe_arbeiten_auch_mit_inaktiven_profilen(monkeypatch):
     for _, schritt in schritte:
         asyncio.run(dag_execution.default_agent_node_executor(dict(schritt), {}))
     assert beauftragt == [resolve_agent_id(schritt["agent_id"]) for _, schritt in schritte]
+
+
+def test_kein_ablauf_braucht_den_hermes_container():
+    """Geparkte Profile fehlen nur im Hermes-Container. Dorthin gehen allein die Container-Namen selbst."""
+    import core_dispatcher
+    from archon.core.dispatch_helpers import CONTAINER_BRANCHES
+    from backend.agent_aliases import resolve_agent_id
+    from backend.workflow_templates import _builtin_templates
+
+    ids = {
+        resolve_agent_id(schritt["agent_id"])
+        for vorlage in _builtin_templates()
+        for schritt in vorlage["nodes"]
+        if schritt.get("agent_id")
+    }
+    assert "research_scout" in ids  # auch die Themenvorschläge laufen unter diesem Profil
+    assert not ids & set(CONTAINER_BRANCHES)
+    for pid in ids:
+        zweig = core_dispatcher._dispatch_container_branch(pid, pid, "Hallo", "modell", 5, "")
+        assert asyncio.run(zweig) is None

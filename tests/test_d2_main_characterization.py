@@ -187,8 +187,8 @@ def test_c4_router_registration_and_rbac_wiring():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
         paths = sorted(app_main.app.openapi()["paths"])
-    assert len(paths) == 946, (
-        f"Pfade: {len(paths)} (Referenz 882 + v0.7.1/v0.7.2 ARCX, SCRUM, A2A, Channels, Watchdog 2.0, VoiceOver-Studio, Für dich & Vorschau vor dem Veröffentlichen)"
+    assert len(paths) == 949, (
+        f"Pfade: {len(paths)} (Referenz 882 + v0.7.1/v0.7.2 ARCX, SCRUM, A2A, Channels, Watchdog 2.0, VoiceOver-Studio, Für dich & Vorschau vor dem Veröffentlichen, Überwachung)"
     )
 
     # Fail-closed Negativprobe: absichtlich defekter Router MUSS raisen.

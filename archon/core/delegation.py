@@ -67,6 +67,10 @@ _SIGNED_DELEGATION_FIELDS = (
 )
 _DELEGATION_HMAC_PREFIX = "dlg-hmac-sha256:"
 
+# Der CEO bespricht Ziele, plant und stellt das Team zusammen. Nur er darf
+# inaktive Profile durch eine Delegation aktivieren.
+PROFILE_ACTIVATOR_ID = "executive_decision_architect"
+
 
 def _read_fallback_event_sync(task_id: str) -> str:
     """SQLite-Fallback des Watchers — nur im Worker-Thread aufrufen."""
@@ -1037,9 +1041,13 @@ def _authorize_delegation(run: _DelegationRun) -> None:
             f"❌ DELEGATION ABGELEHNT — Ziel-Agent '{ziel}' existiert nicht im Agenten-Kader.")
     # M6/D02: nicht-aktive Profile sind vor jedem Hop, Task oder Warrant hart
     # gesperrt. Veraltete Profile melden DEPRECATED_TARGET, inaktive/standby
-    # Profile melden INACTIVE_TARGET.
+    # Profile melden INACTIVE_TARGET. Ausnahme: Der CEO stellt sein Team selbst
+    # zusammen, siehe _activate_target.
     _target_status = str(t_prof.get("status") or "active").strip().lower()
-    if _target_status != "active":
+    run.needs_activation = (
+        delegator_id == PROFILE_ACTIVATOR_ID and _target_status in ("inactive", "standby")
+    )
+    if _target_status != "active" and not run.needs_activation:
         _block_reason = "DEPRECATED_TARGET" if _target_status == "deprecated" else "INACTIVE_TARGET"
         _status_label = "veraltet" if _block_reason == "DEPRECATED_TARGET" else "inaktiv"
         raise _DelegationRejected(_block_receipt(
@@ -1069,6 +1077,19 @@ def _authorize_delegation(run: _DelegationRun) -> None:
             _tid, ziel, _chain, str(_hop.get("reason") or "HOP_CAP_REACHED"),
             f"hops_used={_hop.get('hops_used')}/{_hop.get('max_hops')}"))
     run.hop = _hop
+
+
+def _activate_target(run: _DelegationRun) -> None:
+    """Weckt das Zielprofil fuer den CEO, erst wenn alle Pruefungen bestanden sind."""
+    if not run.needs_activation:
+        return
+    from archon.core.orchestration import _paperclip_hire_profile_by_id
+
+    if not _paperclip_hire_profile_by_id(run.ziel, run.profiles):
+        raise _DelegationRejected(_block_receipt(
+            run.tid, run.ziel, list(run.chain), "ACTIVATION_FAILED",
+            f"Zielprofil '{run.ziel}' konnte nicht aktiviert werden. Der Auftrag wurde nicht ausgeführt.",
+        ))
 
 
 def _open_child_scope(run: _DelegationRun) -> None:
@@ -1346,6 +1367,7 @@ def _execute_delegation(delegator_id, payload, provider, all_keys, origin_sessio
         _isolate_child_scope(run)
         _open_child_scope(run)
         _build_signed_handoff(run)
+        _activate_target(run)
         _seed_child_session(run)
     except _DelegationRejected as rejected:
         return rejected.receipt

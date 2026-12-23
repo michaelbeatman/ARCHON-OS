@@ -31,6 +31,11 @@ def _get_delegation_prompt_for(agent_id: str):
             roster = _core()._build_kader_roster_summary()
             if roster:
                 prompt += f"\n\n=== OFFIZIELLES KADER-REGISTER (NUR DIESE ECHTEN IDs IM FELD 'ziel_agent' NUTZEN!) ===\n{roster}\n"
+                if agent_id == _core().PROFILE_ACTIVATOR_ID:
+                    prompt += ("\nProfile mit [inaktiv] oder [Standby] darfst du beauftragen. Archon aktiviert sie "
+                               "bei der Delegation automatisch. Wähle nur Profile, die der Plan wirklich braucht.\n")
+                else:
+                    prompt += "\nProfile mit [inaktiv] oder [Standby] nehmen keine Aufträge an.\n"
             return prompt
     except Exception as e:
         _core().logger.warning(f"[Delegation] Protokoll-Prompt-Aufbau fehlgeschlagen: {e}")

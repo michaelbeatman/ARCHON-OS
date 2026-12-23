@@ -87,6 +87,7 @@ class _DelegationRun:
     handoff_payload: Dict[str, Any] = dataclasses.field(default_factory=dict)
     handoff_json: str = ""
     task_id: Optional[str] = None
+    needs_activation: bool = False
 
 
 class _DelegationRejected(Exception):
@@ -257,7 +258,8 @@ def _delegation_receipt_text(run: _DelegationRun, delegation_error: Optional[str
                 f"Kanban-Task: {task_id or 'n/a'} | Grund: {delegation_error} | "
                 f"Der Fehler liegt in der DLQ (`delegation_result`). "
                 f"Eskalation: @{resolve_supervisor(ziel)}")
-    return (f"✅ DELEGATION QUITTUNG — Ziel: {ziel} ({t_name}{resolve_str}) | Kanban-Task: {task_id or 'n/a'} | "
+    activated = " | Profil war inaktiv und wurde automatisch aktiviert" if run.needs_activation else ""
+    return (f"✅ DELEGATION QUITTUNG — Ziel: {ziel} ({t_name}{resolve_str}){activated} | Kanban-Task: {task_id or 'n/a'} | "
             f"Sub-Session: {tgt_sess} | Modell (Empfehlung): {t_model} | "
             f"Ausführung: Hermes-Agent-Worker | Ergebnis erscheint im Kanban und wird automatisch in die Sub-Session gespiegelt."
             f" | Eskalation: @{resolve_supervisor(ziel)}")

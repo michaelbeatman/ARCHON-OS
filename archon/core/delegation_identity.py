@@ -509,7 +509,9 @@ def _build_kader_roster_summary():
                 continue
             pname = p.get("person_name") or p.get("name") or pid
             role = p.get("role") or p.get("name") or ""
-            lines.append(f"  • {pid} ({pname} | {role})")
+            status = str(p.get("status") or "active").strip().lower()
+            note = {"inactive": " [inaktiv]", "standby": " [Standby]", "deprecated": " [veraltet]"}.get(status, "")
+            lines.append(f"  • {pid} ({pname} | {role}){note}")
         return "\n".join(lines)
     except Exception:
         return ""

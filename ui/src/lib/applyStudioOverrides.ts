@@ -4,7 +4,7 @@
  * sofort wieder aktiv sind (auch ohne dass das Studio-Panel geöffnet wird).
  */
 
-import { applyElementRules, ELEMENT_RULES_KEY } from "@/lib/elementRules";
+import { applyElementRules, ELEMENT_RULES_KEY, scopeOutsideStudio } from "@/lib/elementRules";
 import { applyTextOverridesToDOM, loadTextOverrides, saveTextOverrides, TEXT_OVERRIDES_KEY, type TextOverrides } from "@/lib/textOverrides";
 
 interface LiveOverridesPayload {
@@ -43,7 +43,7 @@ function buildCssFromRules(rules?: Record<string, Record<string, string>>): stri
       decls.push(`  ${prop}: ${cleanVal};`);
     }
     if (decls.length > 0) {
-      const ruleBlock = `${selector} {\n${decls.join("\n")}\n}`;
+      const ruleBlock = `${scopeOutsideStudio(selector)} {\n${decls.join("\n")}\n}`;
       const media = bp ? BP_MEDIA[bp] : "";
       chunks.push(media ? `@media ${media} {\n${ruleBlock}\n}` : ruleBlock);
     }

@@ -51,6 +51,18 @@ function isSafeSelector(sel: string): boolean {
   return sel.length > 0 && !/[{};<]/.test(sel) && !sel.includes("</");
 }
 
+/** Nimmt das Studio-Fenster aus einem Selektor aus: Regeln wie `.os-btn { display: none }`
+ *  gelten für die App, dürfen aber nie die Bedienung des Studios treffen. `:where` hält
+ *  die Spezifität unverändert. */
+const OUTSIDE_STUDIO = ":not(:where([data-studio-panel], [data-studio-panel] *))";
+
+export function scopeOutsideStudio(selector: string): string {
+  return selector
+    .split(/,(?![^()]*\))/)
+    .map((part) => part.trim().replace(/(::[a-zA-Z-]+)?$/, (pseudo) => `${OUTSIDE_STUDIO}${pseudo}`))
+    .join(", ");
+}
+
 export function loadElementRules(): ElementRules {
   try {
     const raw = window.localStorage.getItem(ELEMENT_RULES_KEY);
@@ -115,7 +127,7 @@ export function rulesToCssText(rules: ElementRules): string {
         .map(([prop, v]) => `${prop}: ${cleanValue(v)} !important;`)
         .join(" ");
       if (!decls) return "";
-      const block = `${selector} { ${decls} }`;
+      const block = `${scopeOutsideStudio(selector)} { ${decls} }`;
       return bp === "all" ? block : `${MEDIA_QUERIES[bp]} { ${block} }`;
     })
     .filter(Boolean)

@@ -18,6 +18,7 @@
  * Öffnen: Palette-Knopf im Sidebar-Footer oder Alt+S.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowUp, ChevronDown, ChevronUp, LayoutGrid, MousePointerClick, Redo2, RotateCcw, Save, Type, Undo2, X } from "lucide-react";
 import { Button, FormField, Input, Select, Tabs, Textarea, type TabItem } from "@/components/ui";
 import {
@@ -207,6 +208,27 @@ function buildSelector(el: HTMLElement): string {
     cur = cur.parentElement;
   }
   return parts.join(" > ");
+}
+
+/** Selektor für genau dieses eine Element. In der Hauptfläche an die Seite gebunden,
+ *  damit an gleicher Stelle anderer Seiten nichts verschwindet. "" = nicht eindeutig. */
+function buildExactSelector(el: HTMLElement): string {
+  let path = "";
+  let cur: HTMLElement | null = el;
+  while (cur && cur !== document.body && !cur.dataset.archonPath) {
+    const parent: HTMLElement | null = cur.parentElement;
+    if (!parent) return "";
+    const tag = cur === el ? el.tagName.toLowerCase() : "";
+    path = ` > ${tag}:nth-child(${Array.from(parent.children).indexOf(cur) + 1})${path}`;
+    cur = parent;
+  }
+  if (!cur || !path) return "";
+  const root = cur === document.body ? "body" : `main[data-archon-path="${CSS.escape(cur.dataset.archonPath ?? "")}"]`;
+  const selector = root + path;
+  // Der Server lehnt Schlüssel über 512 Zeichen ab.
+  if (selector.length > 500) return "";
+  const hits = document.querySelectorAll(selector);
+  return hits.length === 1 && hits[0] === el ? selector : "";
 }
 
 interface PickedInfo {
@@ -888,6 +910,39 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     commitRules((rules) => ({ ...rules, [activeRuleKey]: next }));
   };
 
+  // Ausblenden trifft nur das gewählte Element, nie den ganzen Baustein-Typ (.os-btn usw.).
+  // Bei Klick auf Text oder Symbol in einem Knopf ist der Knopf gemeint.
+  const hideEl = pickedElRef.current?.closest<HTMLElement>("button, a, [role='button']") ?? pickedElRef.current;
+  const hideKey = picked && hideEl?.isConnected ? buildExactSelector(hideEl) : "";
+  const isHidden = elProps.display === "none" || (hideKey !== "" && elementRules[hideKey]?.display === "none");
+
+  const setHidden = (hide: boolean) => {
+    if (hide) {
+      if (!hideKey) {
+        setStatus("Dieses Element lässt sich nicht einzeln ausblenden. Bitte ein anderes Element wählen.");
+        return;
+      }
+      commitRules((rules) => ({ ...rules, [hideKey]: { ...rules[hideKey], display: "none" } }));
+      setStatus("Nur dieses Element ist ausgeblendet. Zurückholen: hier „Einblenden“ oder unter „Aktive Regeln“ löschen.");
+      return;
+    }
+    if (elProps.display === "none") setElProp("display", "");
+    if (hideKey && elementRules[hideKey]) {
+      commitRules((rules) => {
+        const next = { ...rules };
+        delete next[hideKey];
+        return next;
+      });
+      // Server-Merge kennt kein Einzel-Löschen: leere Regel senden.
+      void fetch("/api/theme/live-overrides", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rules: { [hideKey]: {} } }),
+      }).catch(() => {});
+    }
+    setStatus("Element wieder eingeblendet");
+  };
+
   const setAllSides = (prefix: "padding" | "margin", value: string) => {
     if (!picked || !activeRuleKey) return;
     const next: ElementRule = { ...elProps };
@@ -1423,7 +1478,8 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     [textOverrides],
   );
 
-  return (
+  // Direkt an <body>: Das Studio lag im Menü und verschwand mit, sobald das Menü ausgeblendet wurde.
+  return createPortal(
     <>
       {gridOn && (
         <div
@@ -1439,6 +1495,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       <div
         ref={panelRef}
         data-studio-panel
+        data-css-studio="1"
         role="dialog"
         aria-label="CSS-Live-Studio"
         className="fixed flex flex-col overflow-hidden rounded-[var(--ds-radius-lg)] border border-[var(--ds-border)] bg-[var(--ds-bg-elevated)] text-[var(--ds-text-primary)] shadow-2xl"
@@ -2059,10 +2116,10 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "border-width": "2px", "border-style": "solid", "border-color": "#ef233c", "border-radius": "10px" })}>Akzent-Rahmen</Button>
                         <Button
                           size="xs"
-                          variant={elProps.display === "none" ? "primary" : "secondary"}
-                          onClick={() => setElProp("display", elProps.display === "none" ? "" : "none")}
+                          variant={isHidden ? "primary" : "secondary"}
+                          onClick={() => setHidden(!isHidden)}
                         >
-                          {elProps.display === "none" ? "Einblenden" : "Ausblenden"}
+                          {isHidden ? "Einblenden" : "Ausblenden"}
                         </Button>
                       </div>
                     </div>
@@ -2672,8 +2729,12 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                           <div className="grid grid-cols-2 gap-2">
                             <FormField label="Display">
                               <Select
-                                value={elProps.display ?? ""}
-                                onChange={(e) => setElProp("display", e.target.value)}
+                                value={isHidden ? "none" : (elProps.display ?? "")}
+                                onChange={(e) => {
+                                  if (e.target.value === "none") return setHidden(true);
+                                  if (isHidden) setHidden(false);
+                                  setElProp("display", e.target.value);
+                                }}
                                 aria-label="Display"
                               >
                                 <option value="">— unverändert —</option>
@@ -2923,8 +2984,8 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                           <label className="flex cursor-pointer items-center gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2">
                             <input
                               type="checkbox"
-                              checked={elProps.display === "none"}
-                              onChange={(e) => setElProp("display", e.target.checked ? "none" : "")}
+                              checked={isHidden}
+                              onChange={(e) => setHidden(e.target.checked)}
                               className="accent-[var(--ds-accent)]"
                               aria-label="Element ausblenden"
                             />
@@ -3027,6 +3088,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
           />
         </div>
       )}
-    </>
+    </>,
+    document.body,
   );
 }

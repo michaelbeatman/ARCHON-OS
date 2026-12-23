@@ -272,6 +272,16 @@ def api_save_theme_live_overrides(payload: PassthroughBody = Body(...)):
     return {"status": "success"}
 
 
+# Eingebrannte Regeln gelten nie für das Fenster des CSS-Live-Studios selbst
+# (Gegenstück: scopeOutsideStudio in ui/src/lib/elementRules.ts).
+_OUTSIDE_STUDIO = ":not(:where([data-studio-panel], [data-studio-panel] *))"
+
+
+def _scope_outside_studio(selector: str) -> str:
+    parts = re.split(r",(?![^()]*\))", selector)
+    return ", ".join(re.sub(r"(::[a-zA-Z-]+)?$", lambda m: _OUTSIDE_STUDIO + m.group(0), p.strip(), count=1) for p in parts)
+
+
 @router.post("/api/theme/bake-into-main-design", dependencies=[_ArchonDepends(_check_admin)])
 def api_bake_theme_into_main_design(payload: PassthroughBody = Body(None)):
     body = as_payload(payload)
@@ -288,8 +298,8 @@ def api_bake_theme_into_main_design(payload: PassthroughBody = Body(None)):
     if os.path.isfile(studio_css_path):
         try:
             with open(studio_css_path, "r", encoding="utf-8") as existing_f:
-                for block in re.finditer(r"([^{}]+)\{([^{}]+)\}", existing_f.read()):
-                    s_key = block.group(1).strip()
+                for block in re.finditer(r"([^{}]+)\{([^{}]+)\}", re.sub(r"/\*.*?\*/", "", existing_f.read(), flags=re.S)):
+                    s_key = block.group(1).replace(_OUTSIDE_STUDIO, "").strip()
                     if not s_key or s_key.startswith("/*"):
                         continue
                     props_dict = merged_rules.setdefault(s_key, {})
@@ -341,7 +351,7 @@ def api_bake_theme_into_main_design(payload: PassthroughBody = Body(None)):
                     clean_props.append(f"  {clean_prop}: {clean_val} !important;")
                     prop_count += 1
         if clean_props:
-            css_lines.append(f"{clean_sel} {{")
+            css_lines.append(f"{_scope_outside_studio(clean_sel)} {{")
             css_lines.extend(clean_props)
             css_lines.append("}\n")
 

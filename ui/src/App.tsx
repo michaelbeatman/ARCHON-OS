@@ -159,7 +159,7 @@ function AppShell() {
     >
       <Sidebar activePath={isDashboard ? DASHBOARD.path : path} onNavigate={navigate} />
 
-      <main style={{ flex: 1, minWidth: 0, height: "100%", overflow: "hidden", display: "flex", flexDirection: "column" }}>
+      <main data-archon-path={path} style={{ flex: 1, minWidth: 0, height: "100%", overflow: "hidden", display: "flex", flexDirection: "column" }}>
         {authState === "unauthenticated" && (
           <div
             role="alert"

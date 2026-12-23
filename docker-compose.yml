@@ -189,6 +189,8 @@ services:
       # `dead_man_switch_configured: false` im Produktiv-Deploy.
       # Kein erfundenes Ziel: der Betreiber traegt die URL in .env ein.
       - ARCHON_HEARTBEAT_WEBHOOK_URL=${ARCHON_HEARTBEAT_WEBHOOK_URL:?ARCHON_HEARTBEAT_WEBHOOK_URL muss in .env gesetzt sein (Dead-Man-Switch ohne Empfaenger wirkungslos, Audit D10-M4)}
+      # 0 = Heartbeat-Webhook bewusst aus (Rechner ohne Alarm-Empfaenger).
+      - ARCHON_DEAD_MAN_SWITCH_ENABLED=${ARCHON_DEAD_MAN_SWITCH_ENABLED:-}
       # Audit D10 / E2E 24.11.2026: Liveness-Schwellen an den 3-s-Healthcheck-
       # Timeout angleichen (mit 15 s/5000 ms blieb /livez bei 4-s-Haengern 200).
       - ARCHON_LIVEZ_MAX_HEARTBEAT_AGE_S=${ARCHON_LIVEZ_MAX_HEARTBEAT_AGE_S:-8}

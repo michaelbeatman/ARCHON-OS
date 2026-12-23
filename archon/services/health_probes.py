@@ -30,6 +30,9 @@ _READINESS_PROBE_READY: Dict[str, bool] = {"ok": False}
 # R3-10-12: die gebündelten blockierenden Checks dürfen /readyz selbst nicht
 # hängen lassen. 5 s ist die harte Obergrenze (Soll-Spezifikation D10/MED).
 READINESS_SYNC_TIMEOUT_S = 5.0
+# Die Modell-Liste von OmniRoute ist groesser als 1 MiB; ein zu kleines Limit
+# meldete einen gesunden Dienst als Ausfall.
+PROBE_MAX_BYTES = 8 * 1024 * 1024
 
 
 def alertmanager_noop_status(
@@ -127,7 +130,7 @@ def _probe_external_dependency(name: str, url: str) -> str:
     try:
         from utils.safe_http import safe_http_request
 
-        status, _, raw = safe_http_request(url, timeout=1.5, max_bytes=1024 * 1024)
+        status, _, raw = safe_http_request(url, timeout=1.5, max_bytes=PROBE_MAX_BYTES)
         if status < 200 or status >= 300:
             return f"{name}: HTTP {status}"
         if not raw or not raw.strip():

@@ -845,6 +845,42 @@ def get_overall_privacy_status() -> Dict[str, Any]:
     }
 
 
+def _offline_fallback(category: str, cfg: Dict[str, Any]) -> Dict[str, Any]:
+    """Lokales Modell offline und Hard-Block vom Operator bewusst abgeschaltet.
+
+    Erlaubt ist dann NUR ein ausdruecklich freigegebener EU-Fallback mit
+    hinterlegtem Schluessel. Sonst verlaesst nichts das Haus. Das Dispatch-Gate
+    prueft zusaetzlich, dass der Aufruf wirklich an diesen Anbieter geht.
+    """
+    if not bool(cfg.get("zero_egress_strict", False)) and cfg.get("fallback_to_eu") and (
+        cfg.get("mistral_api_key") or os.environ.get("MISTRAL_API_KEY")
+    ):
+        logger.warning(
+            f"[PrivacyRouter] Lokales LLM offline! Explizit freigegebener Fallback für ({category}) auf Mistral AI (EU-DSGVO)."
+        )
+        return {
+            "routed": True,
+            "blocked": False,
+            "provider": "mistral",
+            "model": cfg.get("mistral_model", "mistral-large-latest"),
+            "base_url": "https://api.mistral.ai/v1",
+            "privacy_tier": "EU_DSGVO_FALLBACK",
+            "reason": "Lokales LLM offline: Ausweichen auf EU-DSGVO-Provider Mistral AI.",
+        }
+
+    logger.error(
+        f"[PrivacyRouter] BLOCKIERT: Lokales LLM offline und kein zulässiger Fallback für '{category}'!"
+    )
+    return {
+        "routed": False,
+        "blocked": True,
+        "error_code": "LOCAL_LLM_OFFLINE_HARD_BLOCK",
+        "provider": None,
+        "model": None,
+        "reason": "Sensibles Routing aktiv, aber lokales LLM offline und kein EU-Fallback hinterlegt — Anfrage blockiert (DSGVO-Fail-Closed).",
+    }
+
+
 def route_sensitive_payload(
     category: str,
     messages: List[Dict],
@@ -920,6 +956,9 @@ def route_sensitive_payload(
             ),
         }
 
+    if local_offline:
+        return _offline_fallback(category, cfg)
+
     model = str(cfg.get("local_llm_model") or verified_models[0])
     logger.info(
         "[PrivacyRouter] Task (%s) On-Premise delegiert an verifiziertes lokales LLM (%s); "
@@ -937,51 +976,6 @@ def route_sensitive_payload(
             f"Verifiziertes lokales On-Premise-Modell {model} für Kategorie '{category}' — "
             "Zero-Egress-Routing freigegeben (kein TCP-Connect-Fallback)."
         ),
-    }
-
-    # Harter Block bei sensiblen Kategorien (Finanzen, Verträge, CRM) oder striktem Zero-Egress,
-    # sobald das lokale Modell offline ist!
-    if hard_block_offline:
-        logger.error(
-            f"[PrivacyRouter] HARD-BLOCK (LOCAL_LLM_OFFLINE): Lokales Modell offline — Kategorie '{category}' hart blockiert!"
-        )
-        return {
-            "routed": False,
-            "blocked": True,
-            "error_code": "LOCAL_LLM_OFFLINE_HARD_BLOCK",
-            "provider": None,
-            "model": None,
-            "reason": (
-                f"Privacy-Router Hard-Block: Lokales On-Premise-Modell ({local_url}) ist offline. "
-                f"Anfrage der Kategorie '{category}' wurde hart blockiert — keine Daten verlassen das Haus."
-            ),
-        }
-
-    # Optionaler EU-Fallback NUR falls Operator hard_block_on_local_offline explizit abgeschaltet hat
-    if not zero_strict and cfg.get("fallback_to_eu") and (cfg.get("mistral_api_key") or os.environ.get("MISTRAL_API_KEY")):
-        logger.warning(
-            f"[PrivacyRouter] Lokales LLM offline! Explizit freigegebener Fallback für ({category}) auf Mistral AI (EU-DSGVO)."
-        )
-        return {
-            "routed": True,
-            "blocked": False,
-            "provider": "mistral",
-            "model": cfg.get("mistral_model", "mistral-large-latest"),
-            "base_url": "https://api.mistral.ai/v1",
-            "privacy_tier": "EU_DSGVO_FALLBACK",
-            "reason": "Lokales LLM offline: Ausweichen auf EU-DSGVO-Provider Mistral AI.",
-        }
-
-    logger.error(
-        f"[PrivacyRouter] BLOCKIERT: Lokales LLM offline und kein zulässiger Fallback für '{category}'!"
-    )
-    return {
-        "routed": False,
-        "blocked": True,
-        "error_code": "LOCAL_LLM_OFFLINE_HARD_BLOCK",
-        "provider": None,
-        "model": None,
-        "reason": "Sensibles Routing aktiv, aber lokales LLM offline und kein EU-Fallback hinterlegt — Anfrage blockiert (DSGVO-Fail-Closed).",
     }
 
 from backend.autonomy_settings import register_autonomy_hooks as _reg_autonomy  # noqa: E402

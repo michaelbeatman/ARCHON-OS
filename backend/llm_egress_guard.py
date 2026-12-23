@@ -19,6 +19,7 @@ import subprocess
 import threading
 import time
 from typing import Any, Dict, List, NamedTuple, Optional, Tuple
+from urllib.parse import urlsplit
 
 logger = logging.getLogger(__name__)
 
@@ -343,6 +344,63 @@ def _is_zero_egress_violation(provider: str, model: str, intended_url: str) -> b
     return sanitize_llm_endpoint(intended_url)[2] not in ("LOCAL_ON_PREM", "INTERNAL_GATEWAY")
 
 
+def _targets_eu_fallback(route_decision: Dict[str, Any], provider: str, intended_url: str) -> bool:
+    """Geht der Aufruf bereits an genau den freigegebenen EU-Anbieter?
+
+    Die Aufrufer uebernehmen ein umgeleitetes Ziel nur bei ``routed_to_local``.
+    Eine Freigabe fuer ein ANDERES Ziel liesse den Aufruf also zum urspruenglichen
+    Anbieter durch, deshalb zaehlt hier das tatsaechliche Ziel.
+    """
+    allowed = urlsplit(str(route_decision.get("base_url") or ""))
+    target = urlsplit(str(intended_url or ""))
+    return (
+        str(provider or "").strip().lower() == str(route_decision.get("provider") or "").strip().lower()
+        and target.scheme == "https"
+        and bool(target.hostname)
+        and target.hostname == allowed.hostname
+        and target.port in (None, 443)
+    )
+
+
+def _gate_eu_fallback(
+    route_decision: Dict[str, Any],
+    *,
+    agent_id: str,
+    provider: str,
+    model: str,
+    category: str,
+    intended_url: str,
+    alog: Any,
+) -> Dict[str, Any]:
+    """Lokales Modell offline: nur der freigegebene EU-Anbieter darf ran."""
+    if _targets_eu_fallback(route_decision, provider, intended_url):
+        return {
+            "allowed": True,
+            "routed_to_local": False,
+            "provider": provider,
+            "model": model,
+            "target_url": intended_url,
+            "data_category": category,
+            "zero_egress_active": True,
+        }
+    reason = (
+        f"Lokales Modell offline: Kategorie '{category}' darf nur an den freigegebenen "
+        f"EU-Anbieter '{route_decision.get('provider')}', angefragt war '{provider or 'unbekannt'}'."
+    )
+    ev = _record_blocked_proof(
+        alog=alog,
+        agent_id=agent_id or "system",
+        provider=provider or "egress-policy",
+        model=model or "egress-policy",
+        target_endpoint=sanitize_llm_endpoint(intended_url)[0] if intended_url else "egress-firewall://no-target",
+        action="llm_dispatch_blocked_eu_fallback_target",
+        error_code="EU_FALLBACK_TARGET_MISMATCH",
+        reason=reason,
+        data_category=category,
+    )
+    raise ZeroEgressBlockedError(reason, audit_event=ev, error_code="EU_FALLBACK_TARGET_MISMATCH")
+
+
 def evaluate_and_gate_llm_dispatch(
     *,
     agent_id: str,
@@ -393,6 +451,12 @@ def evaluate_and_gate_llm_dispatch(
             route_decision.get("reason") or "Zero-Egress Hard-Block: Lokales Modell ist offline.",
             audit_event=ev,
             error_code=route_decision.get("error_code", "LOCAL_LLM_OFFLINE_HARD_BLOCK"),
+        )
+
+    if route_decision.get("routed") and route_decision.get("provider") != "local":
+        return _gate_eu_fallback(
+            route_decision, agent_id=agent_id, provider=provider, model=model,
+            category=category, intended_url=intended_url, alog=alog,
         )
 
     if route_decision.get("routed"):

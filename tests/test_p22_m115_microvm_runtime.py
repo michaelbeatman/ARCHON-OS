@@ -237,14 +237,17 @@ def test_sandbox_runtime_is_pure_stdlib() -> None:
 def test_module_imports_without_backend_package() -> None:
     """Beweis im Subprozess: blockierte backend.*-Importe duerfen nicht knallen."""
     code = (
-        "import sys\n"
+        "import importlib.util, sys\n"
         "class _Block:\n"
-        "    def find_module(self, name, path=None):\n"
-        "        return self if name.split('.')[0] in ('backend', 'archon') else None\n"
-        "    def load_module(self, name):\n"
-        "        raise AssertionError('stdlib-Modul importierte ' + name)\n"
+        "    def find_spec(self, name, path=None, target=None):\n"
+        "        if name.split('.')[0] in ('backend', 'archon'):\n"
+        "            raise AssertionError('stdlib-Modul importierte ' + name)\n"
         "sys.meta_path.insert(0, _Block())\n"
-        "import backend.sandbox_runtime as sr\n"
+        # Direkt aus der Datei laden: der Paketname selbst waere sonst gesperrt.
+        "spec = importlib.util.spec_from_file_location('sr', 'backend/sandbox_runtime.py')\n"
+        "sr = importlib.util.module_from_spec(spec)\n"
+        "sys.modules['sr'] = sr\n"
+        "spec.loader.exec_module(sr)\n"
         "print(sr.select_sandbox_runtime(available_runtimes=('runc',)).selected_runtime)\n"
     )
     proc = subprocess.run(
